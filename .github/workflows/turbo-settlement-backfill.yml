@@ -1,0 +1,81 @@
+name: Turbo Settlement Backfill
+
+# Copies legacy turboMetadata.settlementStatus=SETTLED state onto the canonical
+# Shipment rows so /shipping-settlement stops showing the same shipment twice with
+# two different settlement states. Idempotent; dry-run by default.
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry-run (read-only) or apply (write)'
+        required: true
+        default: 'dry-run'
+        type: choice
+        options:
+          - dry-run
+          - apply
+      companyId:
+        description: 'Optional companyId — leave empty for all tenants'
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  backfill:
+    name: Backfill Turbo settlement to Shipment rows
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup SSH
+        shell: bash
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_SSH_PORT: ${{ secrets.SERVER_PORT || '22' }}
+        run: |
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$SERVER_SSH_KEY" | tr -d '\r' > "$HOME/.ssh/maxp_deploy_key"
+          chmod 600 "$HOME/.ssh/maxp_deploy_key"
+          ssh-keyscan -p "$SERVER_SSH_PORT" -H "$SERVER_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null || true
+
+      - name: Copy backfill script to server
+        shell: bash
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_SSH_PORT: ${{ secrets.SERVER_PORT || '22' }}
+        run: |
+          scp -i "$HOME/.ssh/maxp_deploy_key" \
+            -P "$SERVER_SSH_PORT" \
+            -o StrictHostKeyChecking=accept-new \
+            apps/backend/scripts/backfill_turbo_settlement_to_shipments.js \
+            "$SERVER_USER@$SERVER_HOST:/var/www/backend2/scripts/backfill_turbo_settlement_to_shipments.js"
+
+      - name: Run backfill on server
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          MODE: ${{ inputs.mode }}
+          COMPANY_ID: ${{ inputs.companyId }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          timeout: 120s
+          command_timeout: 15m
+          envs: MODE,COMPANY_ID
+          script: |
+            set -e
+            export NODE_ENV=production
+            cd /var/www/backend2
+            FLAGS=""
+            if [ "$MODE" = "apply" ]; then FLAGS="--apply"; fi
+            if [ -n "$COMPANY_ID" ]; then FLAGS="$FLAGS --companyId=$COMPANY_ID"; fi
+            node scripts/backfill_turbo_settlement_to_shipments.js $FLAGS

@@ -120,6 +120,18 @@ describe('shippingSettlementController', () => {
 
       expect(res.json.mock.calls[0][0].data).toHaveLength(0);
     });
+
+    test('ignores Turbo orders that already have a Shipment row', async () => {
+      mockPrisma.shippingCompany.findMany.mockResolvedValue([]);
+      mockPrisma.shipment.findMany.mockResolvedValue([]);
+      mockPrisma.order.findMany.mockResolvedValue([]);
+
+      const res = mockRes();
+      await getSummary(baseReq(), res);
+
+      const where = mockPrisma.order.findMany.mock.calls[0][0].where;
+      expect(where.shipments).toEqual({ none: { carrierType: { not: 'INTERNAL_COURIER' } } });
+    });
   });
 
   describe('listOrders', () => {
@@ -214,6 +226,19 @@ describe('shippingSettlementController', () => {
       expect(body.data[0].cost).toBe(25);
     });
 
+    test('Turbo fallback skips orders that already have a Shipment row', async () => {
+      mockPrisma.shipment.findMany.mockResolvedValue([]);
+      mockPrisma.order.findMany.mockResolvedValue([]);
+
+      const res = mockRes();
+      await listOrders(baseReq({ query: { page: '1', limit: '20' } }), res);
+
+      const turboWhere = mockPrisma.order.findMany.mock.calls[0][0].where;
+      expect(turboWhere.shipments).toEqual({
+        none: { carrierType: { not: 'INTERNAL_COURIER' } },
+      });
+    });
+
     test('shippingCompanyId=TURBO loads only Turbo orders (skips Shipment query)', async () => {
       const res = mockRes();
       await listOrders(
@@ -290,7 +315,6 @@ describe('shippingSettlementController', () => {
           turboMetadata: '{}',
         },
       ]);
-
       const res = mockRes();
       await settle(baseReq({ body: { turboOrderIds: ['o-9'] } }), res);
 
@@ -298,6 +322,26 @@ describe('shippingSettlementController', () => {
       expect(mockPrisma.order.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: expect.objectContaining({ id: { in: ['o-9'] } }) }),
       );
+    });
+
+    test('company-wide Turbo settle skips orders that already have a Shipment row', async () => {
+      mockPrisma.order.findMany.mockResolvedValue([]);
+
+      const res = mockRes();
+      await settle(baseReq({ body: { shippingCompanyId: 'TURBO' } }), res);
+
+      const where = mockPrisma.order.findMany.mock.calls[0][0].where;
+      expect(where.shipments).toEqual({ none: { carrierType: { not: 'INTERNAL_COURIER' } } });
+    });
+
+    test('explicit turboOrderIds settle without the duplicate filter', async () => {
+      mockPrisma.order.findMany.mockResolvedValue([]);
+
+      const res = mockRes();
+      await settle(baseReq({ body: { turboOrderIds: ['o-9'] } }), res);
+
+      const where = mockPrisma.order.findMany.mock.calls[0][0].where;
+      expect(where.shipments).toBeUndefined();
     });
 
     test('Shipment settle uses delivered OR (order.status OR shipment.status)', async () => {

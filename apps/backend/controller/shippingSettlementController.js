@@ -6,6 +6,14 @@ const TURBO_COMPANY_NAME = 'Turbo Express';
 const DELIVERED_STATUSES = ['DELIVERED', 'COMPLETED', 'REMITTED'];
 const TURBO_DELIVERED_CANONICAL = new Set(['delivered', 'remitted']);
 
+// An order-level Turbo entry is only a fallback for shipments that never produced
+// a Shipment row. When the row exists it is the single source of truth — otherwise
+// the same shipment is listed twice and its money is counted twice.
+// The predicate mirrors listOrders' Shipment filter so the two stay consistent.
+const TURBO_ORDER_ONLY_FILTER = {
+  shipments: { none: { carrierType: { not: 'INTERNAL_COURIER' } } }
+};
+
 const normalizeStatus = (value) => String(value || '').trim().toUpperCase();
 
 const isDelivered = (orderStatus, shipmentStatus) =>
@@ -179,7 +187,11 @@ const getSummary = async (req, res) => {
     // (turboShipmentId / turboShipmentStatus / turboMetadata), not on Shipment rows,
     // so they never reach the Shipment-based settlement above. Merge them here.
     const turboOrders = await prisma.order.findMany({
-      where: { companyId, OR: [{ turboShipmentId: { not: null } }, { turboTrackingNumber: { not: null } }] },
+      where: {
+        companyId,
+        OR: [{ turboShipmentId: { not: null } }, { turboTrackingNumber: { not: null } }],
+        ...TURBO_ORDER_ONLY_FILTER
+      },
       select: { id: true, total: true, status: true, turboShipmentStatus: true, turboMetadata: true }
     });
 
@@ -268,7 +280,11 @@ const listOrders = async (req, res) => {
     }
 
     if (includeTurbo) {
-      const turboWhere = { companyId, OR: [{ turboShipmentId: { not: null } }, { turboTrackingNumber: { not: null } }] };
+      const turboWhere = {
+        companyId,
+        OR: [{ turboShipmentId: { not: null } }, { turboTrackingNumber: { not: null } }],
+        ...TURBO_ORDER_ONLY_FILTER
+      };
 
       if (req.query.startDate || req.query.endDate) {
         turboWhere.createdAt = buildDateRange(req.query.startDate, req.query.endDate);
@@ -353,6 +369,7 @@ const settle = async (req, res) => {
         turboWhere.id = { in: turboOrderIds };
       } else {
         turboWhere.OR = [{ turboShipmentId: { not: null } }, { turboTrackingNumber: { not: null } }];
+        Object.assign(turboWhere, TURBO_ORDER_ONLY_FILTER);
       }
 
       const turboOrders = await prisma.order.findMany({
