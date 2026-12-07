@@ -2768,8 +2768,9 @@
 [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr);
-  gap: 16px;
-  padding-top: 8px;
+  column-gap: 32px;
+  row-gap: 16px;
+  padding-top: 0;
   align-items: start;
 }
 
@@ -2781,7 +2782,7 @@
 }
 
 [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__gallery-frame {
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
   background: var(--ruff-beige);
 }
@@ -2794,14 +2795,14 @@
 
 [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__info {
   grid-column: 3;
-  padding: 10px 24px 0;
+  padding: 96px 0 0;
   text-align: center;
 }
 
 [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__vendor {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
   font-family: var(--ruff-font-product);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -2905,7 +2906,8 @@
 }
 
 [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__sizes button {
-  flex: 1;
+  flex: 0 0 110px;
+  max-width: 110px;
   height: 46px;
   border: 1px solid var(--ruff-border);
   background: var(--ruff-beige);
