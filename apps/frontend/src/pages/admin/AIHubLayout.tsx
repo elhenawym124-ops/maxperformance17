@@ -229,8 +229,24 @@ export default function AIHubLayout() {
             </div>
           </div>
 
-          {/* Tabs strip: full-width row so every section stays visible/reachable */}
-          <div className="relative mt-2">
+          {/* Phone: compact section switcher — 9 tabs cannot be read in a 390px strip */}
+          <div className="mt-2 sm:hidden">
+            <select
+              value={currentTab}
+              onChange={(e) => setSearchParams({ tab: e.target.value })}
+              aria-label="القسم"
+              className="h-9 w-full rounded-lg border border-border/70 bg-background px-2.5 text-[16px] font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary sm:text-xs"
+            >
+              {availableTabs.map((tab) => (
+                <option key={tab.key} value={tab.key}>
+                  {t(tab.labelKey)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Desktop/tablet: full-width tab strip with overflow fades */}
+          <div className="relative mt-2 hidden sm:block">
             <div
               ref={tabsBarRef}
               role="tablist"

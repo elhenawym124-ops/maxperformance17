@@ -124,7 +124,7 @@ export const SkillFilterBar: React.FC<SkillFilterBarProps> = ({
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder="بحث في المهارات..."
           aria-label="بحث في المهارات"
-          className="h-9 border-border/70 bg-background pe-9 ps-9 text-xs focus-visible:ring-1"
+          className="h-9 border-border/70 bg-background pe-9 ps-9 text-[16px] focus-visible:ring-1 sm:text-xs"
         />
         {query && (
           <button
