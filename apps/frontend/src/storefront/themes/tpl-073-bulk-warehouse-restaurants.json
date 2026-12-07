@@ -156,6 +156,7 @@
   "footer": {
     "variant": "default",
     "description": "مستودع المطاعم — وجبات عائلية وقوائم كبيرة بأسعار الجملة وتوصيل ساخن خلال ٤٥ دقيقة.",
+    "phoneText": "0100 123 4567",
     "copyrightText": "© 2026 مستودع المطاعم",
     "socialLinks": {
       "instagram": "https://instagram.com",
@@ -236,8 +237,10 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "عروض الجملة",
             "secondaryCtaLink": "/collections",
-            "backgroundImage": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero.jpg",
-            "panelImage": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero-1600.webp",
+            "backgroundImageSrcSet": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero-640.webp 640w, /assets/themes/tpl-073-bulk-warehouse-restaurants/hero-1600.webp 1600w",
+            "backgroundImageSizes": "100vw",
+            "panelImage": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero-640.webp",
             "highlights": [
               {
                 "label": "توصيل",
@@ -271,31 +274,31 @@
               {
                 "title": "وجبات عائلية",
                 "description": "صواني وبوكسات تكفي من ٤ إلى ١٢ فرد مع أرز بسمتي وخبز بلدي وسلطات.",
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero-640.webp",
                 "link": "/shop?category=family"
               },
               {
                 "title": "صواني وطواجن",
                 "description": "طواجن لحمة وعكاوي، كفتة حاتي بالفرن، وفراخ بلدي محمرة بالوزن.",
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1-480.webp",
                 "link": "/shop?category=grill"
               },
               {
                 "title": "ساندوتشات",
                 "description": "بوكسات ساندوتشات حواوشي وكفتة وشاورما وبرجر للصحبة والشغل.",
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2-480.webp",
                 "link": "/shop?category=sandwiches"
               },
               {
                 "title": "مقبلات",
                 "description": "ورق عنب، ممبار، سمبوسك، طحينة وتومية وسلطة بلدي بعبوات كبيرة.",
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1-480.webp",
                 "link": "/shop?category=appetizers"
               },
               {
                 "title": "مشروبات",
                 "description": "عبوات عائلية من العصائر الطبيعية والمشروبات الغازية والمياه المبردة.",
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2-480.webp",
                 "link": "/shop?category=beverages"
               }
             ],
@@ -311,7 +314,9 @@
             "ctaLink": "/collections",
             "looks": [
               {
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero-1600.webp",
+                "imageSrcSet": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero-640.webp 640w, /assets/themes/tpl-073-bulk-warehouse-restaurants/hero-1600.webp 1600w",
+                "imageSizes": "(max-width: 767px) 100vw, 58vw",
                 "title": "صينية اللمة الملكية (٦–٨ أفراد)",
                 "subtitle": "٢ كيلو لحوم وطيور متنوعة مع أرز بسمتي بالخلطة و٦ سلطات وخبز طازج",
                 "priceLabel": "١٬٣٥٠ ج.م",
@@ -323,7 +328,9 @@
                 "link": "/shop?category=family"
               },
               {
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1-960.webp",
+                "imageSrcSet": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1-480.webp 480w, /assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1-960.webp 960w",
+                "imageSizes": "(max-width: 767px) 100vw, 42vw",
                 "title": "بوكس الشركات والمكاتب (١٠ وجبات)",
                 "subtitle": "١٠ وجبات ساخنة مغلفة فرديًا مع مقبلات ومشروبات بخصم الجملة",
                 "priceLabel": "١٬٦٥٠ ج.م",
@@ -335,7 +342,9 @@
                 "link": "/collections"
               },
               {
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2-480.webp",
+                "imageSrcSet": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2-480.webp 480w, /assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2-960.webp 960w",
+                "imageSizes": "(max-width: 767px) 50vw, 21vw",
                 "title": "طاجن عكاوي وبصل مكرمل عائلي",
                 "subtitle": "يكفي ٤ أفراد مع أرز بالشعرية",
                 "priceLabel": "٥٩٠ ج.م",
@@ -346,7 +355,9 @@
                 "link": "/shop?category=grill"
               },
               {
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1-480.webp",
+                "imageSrcSet": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1-480.webp 480w, /assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1-960.webp 960w",
+                "imageSizes": "(max-width: 767px) 50vw, 21vw",
                 "title": "بوكس ١٢ ساندوتش حواوشي وكفتة",
                 "subtitle": "تشكيلة سريعة مع بطاطس وطحينة وتومية",
                 "priceLabel": "٦٨٠ ج.م",
@@ -357,7 +368,9 @@
                 "link": "/shop?category=sandwiches"
               },
               {
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2-480.webp",
+                "imageSrcSet": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2-480.webp 480w, /assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2-960.webp 960w",
+                "imageSizes": "(max-width: 767px) 50vw, 21vw",
                 "title": "صينية مقبلات السفرة",
                 "subtitle": "ورق عنب وممبار وسمبوسك وكبيبة",
                 "priceLabel": "٤٤٠ ج.م",
@@ -368,7 +381,9 @@
                 "link": "/shop?category=appetizers"
               },
               {
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero-640.webp",
+                "imageSrcSet": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero-640.webp 640w, /assets/themes/tpl-073-bulk-warehouse-restaurants/hero-1600.webp 1600w",
+                "imageSizes": "(max-width: 767px) 50vw, 21vw",
                 "title": "باقة مشروبات العيلة المبردة",
                 "subtitle": "٣ لتر عصائر طبيعية ومشروبات غازية",
                 "priceLabel": "٢١٠ ج.م",
@@ -450,7 +465,7 @@
           "settings": {
             "label": "اطلب الجملة والمناسبات على واتساب",
             "subtitle": "فريقنا جاهز لتنسيق العزومات، طلبات الشركات، والكميات الكبيرة بنفس اليوم",
-            "phone": "+201000000000",
+            "phone": "+201001234567",
             "message": "مرحباً مستودع المطاعم، أود الاستفسار عن طلب جملة / وجبة عائلية"
           }
         },
@@ -585,21 +600,21 @@
                 "label": "وجبات عائلية",
                 "title": "صواني اللمة (٤–٨ أفراد)",
                 "subtitle": "لحوم وطيور وأرز بسمتي وسلطات كاملة",
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero-640.webp",
                 "link": "/shop?category=family"
               },
               {
                 "label": "طلبات شركات",
                 "title": "بوكسات الجملة والمكاتب",
                 "subtitle": "من ١٠ إلى ٥٠ وجبة مغلفة فرديًا بخصم مباشر",
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1-480.webp",
                 "link": "/shop?category=sandwiches"
               },
               {
                 "label": "طواجن ومقبلات",
                 "title": "طواجن السفرة والمقبلات",
                 "subtitle": "عكاوي، ورق عنب، ممبار وسلطات بالحجم الكبير",
-                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2.jpg",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2-480.webp",
                 "link": "/shop?category=appetizers"
               }
             ]
@@ -637,7 +652,7 @@
           "settings": {
             "label": "تواصل مباشر لطلبات الجملة على واتساب",
             "subtitle": "تنسيق سريع لطلبات العزومات والشركات والمناسبات",
-            "phone": "+201000000000",
+            "phone": "+201001234567",
             "message": "مرحباً مستودع المطاعم، أحتاج تنسيق طلب جملة أو عزومة"
           }
         }

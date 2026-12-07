@@ -6,6 +6,8 @@ interface LookMosaicItem {
   title?: string;
   subtitle?: string;
   image?: string;
+  imageSrcSet?: string;
+  imageSizes?: string;
   priceLabel?: string;
   pieces?: string[];
   link?: string;
@@ -71,7 +73,15 @@ const LookMosaic: React.FC<{
               className="impact-media-card"
             >
               {look.image ? (
-                <img src={look.image} alt={look.title || ''} loading="lazy" className="impact-media-image" />
+                <img
+                  src={look.image}
+                  srcSet={look.imageSrcSet || undefined}
+                  sizes={look.imageSrcSet ? (look.imageSizes || '(max-width: 767px) 100vw, 50vw') : undefined}
+                  alt={look.title || ''}
+                  loading="lazy"
+                  decoding="async"
+                  className="impact-media-image"
+                />
               ) : null}
               <span className="impact-media-scrim" aria-hidden="true" />
               <span className="impact-media-copy">
@@ -117,7 +127,15 @@ const LookMosaic: React.FC<{
             className="group relative md:col-span-7 block min-h-[24rem] overflow-hidden rounded-[1.5rem] border border-primary/10 bg-secondary shadow-[0_28px_70px_-50px_hsl(var(--primary)/0.55)]"
           >
             {lead.image ? (
-              <img src={lead.image} alt={lead.title || ''} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+              <img
+                src={lead.image}
+                srcSet={lead.imageSrcSet || undefined}
+                sizes={lead.imageSrcSet ? (lead.imageSizes || '(max-width: 767px) 100vw, 58vw') : undefined}
+                alt={lead.title || ''}
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+              />
             ) : (
               <div className="absolute inset-0 bg-secondary" />
             )}
@@ -153,7 +171,19 @@ const LookMosaic: React.FC<{
                   }`}
                 >
                   {look.image ? (
-                    <img src={look.image} alt={look.title || ''} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]" />
+                    <img
+                      src={look.image}
+                      srcSet={look.imageSrcSet || undefined}
+                      sizes={
+                        look.imageSrcSet
+                          ? (look.imageSizes || (idx === 0 ? '(max-width: 767px) 100vw, 42vw' : '(max-width: 767px) 50vw, 21vw'))
+                          : undefined
+                      }
+                      alt={look.title || ''}
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+                    />
                   ) : (
                     <div className="absolute inset-0 bg-secondary" />
                   )}
