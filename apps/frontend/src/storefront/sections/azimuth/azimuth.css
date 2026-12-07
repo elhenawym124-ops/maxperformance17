@@ -1815,6 +1815,10 @@
 }
 
 @media (min-width: 1160px) {
+  .azh-bar {
+    grid-template-columns: 1fr auto 1fr;
+  }
+
   .azh-logo {
     justify-self: center;
   }

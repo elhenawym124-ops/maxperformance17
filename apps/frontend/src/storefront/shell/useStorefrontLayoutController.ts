@@ -346,13 +346,15 @@ export const useStorefrontLayoutController = ({
     !isGracefulTheme &&
     !isAcademyStageTheme &&
     !isFlorilTheme &&
-    theme?.header?.variant !== 'ruff';
+    theme?.header?.variant !== 'ruff' &&
+    theme?.header?.variant !== 'azimuth';
 
   const showPreviewThemeBanner =
     Boolean(previewThemeId) &&
     !isKhemetMinimalCommerce &&
     !isKhemetLuxeInnerRoute &&
-    theme?.header?.variant !== 'ruff';
+    theme?.header?.variant !== 'ruff' &&
+    theme?.header?.variant !== 'azimuth';
 
   const isHyperFurnitureHome =
     theme?.id === 'tpl-001-bulk-commerce-women-fashion';
