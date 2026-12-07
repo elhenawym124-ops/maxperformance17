@@ -204,22 +204,13 @@ class TicketThreadService {
       createdAt: true,
     };
 
-    try {
-      if (thread.orderId) {
-        context.order = await this.prisma.order.findFirst({
-          where: { id: thread.orderId, companyId },
-          select: orderSelect,
-        });
-      }
-      // Threads created from a carrier ticket usually carry the order number in `code`
-      if (!context.order && thread.code) {
-        context.order = await this.prisma.order.findFirst({
-          where: { companyId, orderNumber: String(thread.code) },
-          select: orderSelect,
-        });
-      }
-    } catch (err) {
-      console.warn('[SHIPPING-THREAD] order context lookup failed:', err.message);
+    // Real carrier tickets rarely carry orderId: TURBO sends the order number in the
+    // subject ("الأوردر ORD-831560-311 تم إلغاؤه…") and the waybill number in `code`.
+    const orderNumbers = new Set();
+    if (thread.code) orderNumbers.add(String(thread.code).trim());
+    const subjectMatch = String(thread.subject || '').match(/\b(ORD[-\s]?\d[\w-]*)\b/i);
+    if (subjectMatch) {
+      orderNumbers.add(subjectMatch[1].replace(/\s+/g, '').toUpperCase());
     }
 
     try {
@@ -238,8 +229,56 @@ class TicketThreadService {
           },
         });
       }
+      // `code` is usually the waybill/tracking number, not the order number
+      if (!context.shipment && thread.code) {
+        const code = String(thread.code).trim();
+        context.shipment = await this.prisma.shipment.findFirst({
+          where: {
+            companyId,
+            OR: [
+              { trackingNumber: code },
+              { externalShipmentId: code },
+              { merchantOrderId: code },
+            ],
+          },
+          select: {
+            id: true,
+            orderId: true,
+            status: true,
+            trackingNumber: true,
+            carrierType: true,
+            destinationCity: true,
+            destinationGovernorate: true,
+            labelUrl: true,
+          },
+        });
+      }
     } catch (err) {
       console.warn('[SHIPPING-THREAD] shipment context lookup failed:', err.message);
+    }
+
+    try {
+      if (thread.orderId) {
+        context.order = await this.prisma.order.findFirst({
+          where: { id: thread.orderId, companyId },
+          select: orderSelect,
+        });
+      }
+      if (!context.order && context.shipment?.orderId) {
+        context.order = await this.prisma.order.findFirst({
+          where: { id: context.shipment.orderId, companyId },
+          select: orderSelect,
+        });
+      }
+      for (const orderNumber of orderNumbers) {
+        if (context.order) break;
+        context.order = await this.prisma.order.findFirst({
+          where: { companyId, orderNumber },
+          select: orderSelect,
+        });
+      }
+    } catch (err) {
+      console.warn('[SHIPPING-THREAD] order context lookup failed:', err.message);
     }
 
     return context;

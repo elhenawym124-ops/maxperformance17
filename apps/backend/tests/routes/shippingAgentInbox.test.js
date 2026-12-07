@@ -178,6 +178,62 @@ describe('carrier inbox API', () => {
         reason: 'PROVIDER_UNSUPPORTED',
       });
     });
+
+    it('resolves the order from the subject when the carrier ticket carries no orderId', async () => {
+      prismaMock.carrierTicket.findFirst.mockResolvedValue({
+        ...TURBO_THREAD,
+        orderId: null,
+        shipmentId: null,
+        code: '39299197',
+        subject: 'الأوردر ORD-831560-311 تم إلغاؤه من المتجر، والشحنة بوليصة 39299197',
+      });
+      prismaMock.carrierTicketMessage.findMany.mockResolvedValue([]);
+      prismaMock.shipment.findFirst.mockResolvedValue(null);
+      prismaMock.order.findFirst.mockImplementation(({ where }) =>
+        Promise.resolve(
+          where.orderNumber === 'ORD-831560-311'
+            ? { id: 'order-831', orderNumber: 'ORD-831560-311' }
+            : null,
+        ),
+      );
+
+      const res = await request(app).get('/api/v1/shipping-agent/threads/thread-1');
+
+      expect(res.body.thread.order).toEqual({ id: 'order-831', orderNumber: 'ORD-831560-311' });
+      const lookedUp = prismaMock.order.findFirst.mock.calls.map((call) => call[0].where.orderNumber);
+      expect(lookedUp).toContain('ORD-831560-311');
+    });
+
+    it('links the shipment by waybill number and follows it back to the order', async () => {
+      prismaMock.carrierTicket.findFirst.mockResolvedValue({
+        ...TURBO_THREAD,
+        orderId: null,
+        shipmentId: null,
+        code: '39299197',
+        subject: 'استفسار عن الشحنة',
+      });
+      prismaMock.carrierTicketMessage.findMany.mockResolvedValue([]);
+      prismaMock.shipment.findFirst.mockResolvedValue({
+        id: 'ship-1',
+        orderId: 'order-ship',
+        trackingNumber: '39299197',
+        status: 'IN_TRANSIT',
+      });
+      prismaMock.order.findFirst.mockImplementation(({ where }) =>
+        Promise.resolve(
+          where.id === 'order-ship' ? { id: 'order-ship', orderNumber: 'ORD-555' } : null,
+        ),
+      );
+
+      const res = await request(app).get('/api/v1/shipping-agent/threads/thread-1');
+
+      expect(res.body.thread.shipment).toMatchObject({ trackingNumber: '39299197' });
+      expect(res.body.thread.order).toEqual({ id: 'order-ship', orderNumber: 'ORD-555' });
+      const shipmentWhere = prismaMock.shipment.findFirst.mock.calls[0][0].where;
+      expect(shipmentWhere.OR).toEqual(
+        expect.arrayContaining([{ trackingNumber: '39299197' }]),
+      );
+    });
   });
 
   describe('POST /threads/:id/read', () => {
