@@ -260,20 +260,36 @@ const listOrders = async (req, res) => {
       // (courier custody → treasury remittance); they must never appear here.
       const shipmentWhere = { companyId, carrierType: { not: 'INTERNAL_COURIER' } };
       if (!isTurboFilter && shippingCompanyId) shipmentWhere.shippingCompanyId = shippingCompanyId;
-      if (settlementStatusFilter === 'SETTLED') shipmentWhere.settlementStatus = 'SETTLED';
-      else if (settlementStatusFilter === 'PENDING') shipmentWhere.settlementStatus = { not: 'SETTLED' };
+
+      // Turbo settlements written before the Shipment ledger live on the order's
+      // turboMetadata, so the status filter has to look at both stores.
+      const legacySettledFilter = {
+        order: { is: { turboMetadata: { contains: '"settlementStatus":"SETTLED"' } } }
+      };
+      if (settlementStatusFilter === 'SETTLED') {
+        shipmentWhere.OR = [{ settlementStatus: 'SETTLED' }, legacySettledFilter];
+      } else if (settlementStatusFilter === 'PENDING') {
+        shipmentWhere.settlementStatus = { not: 'SETTLED' };
+        shipmentWhere.NOT = legacySettledFilter;
+      }
 
       if (req.query.startDate || req.query.endDate) {
         shipmentWhere.createdAt = buildDateRange(req.query.startDate, req.query.endDate);
       }
 
       if (search) {
-        shipmentWhere.OR = [
+        const searchOr = [
           { order: { is: { orderNumber: { contains: search, mode: 'insensitive' } } } },
           { order: { is: { customerName: { contains: search, mode: 'insensitive' } } } },
           { trackingNumber: { contains: search, mode: 'insensitive' } },
           { externalShipmentId: { contains: search, mode: 'insensitive' } }
         ];
+        if (shipmentWhere.OR) {
+          shipmentWhere.AND = [{ OR: shipmentWhere.OR }, { OR: searchOr }];
+          delete shipmentWhere.OR;
+        } else {
+          shipmentWhere.OR = searchOr;
+        }
       }
 
       const shipments = await prisma.shipment.findMany({

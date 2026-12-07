@@ -226,6 +226,58 @@ describe('shippingSettlementController', () => {
       expect(body.data[0].cost).toBe(25);
     });
 
+    test('settlementStatus=SETTLED accepts Shipment and legacy Turbo settlements', async () => {
+      mockPrisma.shipment.findMany.mockResolvedValue([]);
+      mockPrisma.order.findMany.mockResolvedValue([]);
+
+      const res = mockRes();
+      await listOrders(
+        baseReq({ query: { page: '1', limit: '20', settlementStatus: 'SETTLED' } }),
+        res,
+      );
+
+      const where = mockPrisma.shipment.findMany.mock.calls[0][0].where;
+      expect(where.OR).toEqual([
+        { settlementStatus: 'SETTLED' },
+        { order: { is: { turboMetadata: { contains: '"settlementStatus":"SETTLED"' } } } },
+      ]);
+    });
+
+    test('settlementStatus=PENDING excludes legacy Turbo settlements', async () => {
+      mockPrisma.shipment.findMany.mockResolvedValue([]);
+      mockPrisma.order.findMany.mockResolvedValue([]);
+
+      const res = mockRes();
+      await listOrders(
+        baseReq({ query: { page: '1', limit: '20', settlementStatus: 'PENDING' } }),
+        res,
+      );
+
+      const where = mockPrisma.shipment.findMany.mock.calls[0][0].where;
+      expect(where.settlementStatus).toEqual({ not: 'SETTLED' });
+      expect(where.NOT).toEqual({
+        order: { is: { turboMetadata: { contains: '"settlementStatus":"SETTLED"' } } },
+      });
+    });
+
+    test('search combines with the settlement filter instead of overwriting it', async () => {
+      mockPrisma.shipment.findMany.mockResolvedValue([]);
+      mockPrisma.order.findMany.mockResolvedValue([]);
+
+      const res = mockRes();
+      await listOrders(
+        baseReq({ query: { page: '1', limit: '20', settlementStatus: 'SETTLED', search: 'ORD-1' } }),
+        res,
+      );
+
+      const where = mockPrisma.shipment.findMany.mock.calls[0][0].where;
+      expect(where.OR).toBeUndefined();
+      expect(where.AND).toHaveLength(2);
+      expect(where.AND[0].OR[1]).toEqual({
+        order: { is: { turboMetadata: { contains: '"settlementStatus":"SETTLED"' } } },
+      });
+    });
+
     test('Turbo fallback skips orders that already have a Shipment row', async () => {
       mockPrisma.shipment.findMany.mockResolvedValue([]);
       mockPrisma.order.findMany.mockResolvedValue([]);
