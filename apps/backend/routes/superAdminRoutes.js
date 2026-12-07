@@ -5,6 +5,7 @@ const path = require("path");
 const superAdminController = require("../controller/superAdminController");
 const devTaskIntegrationController = require("../controller/devTaskIntegrationController");
 const superAdminExternalApiController = require("../controller/superAdminExternalApiController");
+const superAdminDeveloperHubController = require("../controller/superAdminDeveloperHubController");
 const socialPlatformAppController = require("../controller/socialPlatformAppController");
 const storePagesController = require("../controller/storePagesController");
 const superAdminCompanyOrdersController = require("../controller/superAdminCompanyOrdersController");
@@ -236,6 +237,73 @@ router.get(
   "/external-api/companies",
   checkPermission("canViewReports"),
   superAdminExternalApiController.listTenantCompanies,
+);
+
+// 🧩 Super Admin Developer Hub (Merchant API/MCP Keys, OAuth Apps, Webhooks, Usage & Audits)
+router.get(
+  "/developer-hub/overview",
+  checkPermission("canViewReports"),
+  superAdminDeveloperHubController.getOverview,
+);
+router.get(
+  "/developer-hub/credentials",
+  checkPermission("canViewReports"),
+  superAdminDeveloperHubController.listMerchantCredentials,
+);
+router.patch(
+  "/developer-hub/credentials/:id",
+  checkPermission("canManageSettings"),
+  superAdminDeveloperHubController.updateMerchantCredential,
+);
+router.get(
+  "/developer-hub/user-keys",
+  checkPermission("canViewReports"),
+  superAdminDeveloperHubController.listUserApiKeys,
+);
+router.patch(
+  "/developer-hub/user-keys/:id",
+  checkPermission("canManageSettings"),
+  superAdminDeveloperHubController.updateUserApiKey,
+);
+router.get(
+  "/developer-hub/oauth-apps",
+  checkPermission("canViewReports"),
+  superAdminDeveloperHubController.listOAuthApps,
+);
+router.get(
+  "/developer-hub/oauth-apps/:appId/installations",
+  checkPermission("canViewReports"),
+  superAdminDeveloperHubController.listOAuthAppInstallations,
+);
+router.patch(
+  "/developer-hub/oauth-apps/:appId",
+  checkPermission("canManageSettings"),
+  superAdminDeveloperHubController.updateOAuthApp,
+);
+router.delete(
+  "/developer-hub/oauth-installations/:installationId",
+  checkPermission("canManageSettings"),
+  superAdminDeveloperHubController.revokeOAuthInstallation,
+);
+router.get(
+  "/developer-hub/webhooks",
+  checkPermission("canViewReports"),
+  superAdminDeveloperHubController.listWebhooks,
+);
+router.patch(
+  "/developer-hub/webhooks/:webhookId",
+  checkPermission("canManageSettings"),
+  superAdminDeveloperHubController.updateWebhook,
+);
+router.get(
+  "/developer-hub/webhook-logs",
+  checkPermission("canViewReports"),
+  superAdminDeveloperHubController.listWebhookLogs,
+);
+router.get(
+  "/developer-hub/usage-logs",
+  checkPermission("canViewReports"),
+  superAdminDeveloperHubController.listUsageAndAuditLogs,
 );
 
 // 👨‍💻 Team Management - Protected

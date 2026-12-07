@@ -281,6 +281,11 @@ export const getSuperAdminMenuGroups = (
         path: "/super-admin/external-api", // path="/super-admin/external-api"
       },
       {
+        text: t("superAdmin.sidebar.developerHub") || "بوابة المطورين والـ API",
+        icon: ic(Code2, "h-4 w-4"),
+        path: "/super-admin/developer-hub", // path="/super-admin/developer-hub"
+      },
+      {
         text: t("superAdmin.sidebar.aiIncidents") || "رصد أعطال أدوات الوكلاء",
         icon: ic(ShieldAlert, "h-4 w-4 text-rose-500"),
         path: "/super-admin/ai-incidents", // path="/super-admin/ai-incidents"

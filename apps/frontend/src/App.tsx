@@ -1705,6 +1705,9 @@ const DevTaskIntegrations = React.lazy(
 const ExternalApiCredentialsPage = React.lazy(
   () => import("./pages/super-admin/external-api/ExternalApiCredentialsPage"),
 );
+const SuperAdminDeveloperHub = React.lazy(
+  () => import("./pages/super-admin/developer-hub/SuperAdminDeveloperHub"),
+);
 const DevGoalsList = React.lazy(
   () => import("./pages/super-admin/DevGoalsList"),
 );
@@ -3581,6 +3584,14 @@ const AppContent = () => {
               element={
                 <Layout>
                   <ExternalApiCredentialsPage />
+                </Layout>
+              }
+            />
+            <Route
+              path="/super-admin/developer-hub"
+              element={
+                <Layout>
+                  <SuperAdminDeveloperHub />
                 </Layout>
               }
             />
