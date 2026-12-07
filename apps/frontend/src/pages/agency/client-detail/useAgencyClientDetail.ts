@@ -150,7 +150,8 @@ export function useAgencyClientDetail(clientId: string | undefined) {
     async (isPaid: boolean) => {
       if (!client) return;
       try {
-        const res = await apiClient.put(
+        // الراوت بيقبل PATCH مش PUT — PUT كان بيرجّع 405
+        const res = await apiClient.patch(
           `/agency/clients/${client.id}/invoices/${selectedMonth}/status`,
           { isPaid },
         );
