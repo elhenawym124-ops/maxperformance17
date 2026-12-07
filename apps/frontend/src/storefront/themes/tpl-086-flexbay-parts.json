@@ -1,0 +1,468 @@
+{
+  "id": "tpl-086-flexbay-parts",
+  "name": "فلكس باي — قطع وخدمة",
+  "description": "قالب مرن بمنطق مركز خدمة وقطع غيار: شريط عرض، هيرو نصين، أقسام واسعة، باقات صيانة، شبكة قطع، شريط ثقة، صور عملاء ودليل صيانة. أحمر محرك ورمادي فحمي على أبيض دافي — مبني لمركز بيبيع القطعة وبيركّبها.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "4 68% 42%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "30 24% 93%",
+      "secondaryForeground": "20 24% 16%",
+      "accent": "32 82% 48%",
+      "accentForeground": "0 0% 100%",
+      "background": "36 32% 98%",
+      "foreground": "20 20% 12%",
+      "muted": "30 20% 94%",
+      "mutedForeground": "20 8% 40%",
+      "border": "30 16% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "20 20% 12%",
+      "ring": "32 82% 48%"
+    },
+    "typography": {
+      "headingFont": "Almarai, Cairo, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.75rem",
+      "buttonRadius": "0.5rem"
+    },
+    "productCard": {
+      "borderRadius": "0.75rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | فلكس باي",
+    "description": "قالب مرن بمنطق مركز خدمة وقطع غيار: شريط عرض، هيرو نصين، أقسام واسعة، باقات صيانة، شبكة قطع، شريط ثقة، صور عملاء ودليل صيانة. أحمر محرك ورمادي فحمي على أبيض دافي — مبني لمركز بيبيع القطعة وبيركّبها."
+  },
+  "preview": {
+    "colors": [
+      "4 68% 42%",
+      "32 82% 48%",
+      "36 32% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-086-flexbay-parts/preview.png"
+  },
+  "header": {
+    "variant": "oceanwp",
+    "brandName": "فلكس باي",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "قطع وتركيب · ميعاد في نفس اليوم · ضمان على التركيب",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "المتجر",
+        "to": "/shop"
+      },
+      {
+        "label": "قطع",
+        "to": "/shop?category=parts"
+      },
+      {
+        "label": "زيوت",
+        "to": "/shop?category=oils"
+      },
+      {
+        "label": "الصيانة",
+        "to": "/collections"
+      },
+      {
+        "label": "احجز",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "oceanwp",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "فلكس باي — قالب مرن بمنطق مركز خدمة وقطع غيار.",
+    "copyrightText": "© 2026 فلكس باي",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "المتجر",
+            "to": "/shop"
+          },
+          {
+            "label": "قطع",
+            "to": "/shop?category=parts"
+          },
+          {
+            "label": "زيوت",
+            "to": "/shop?category=oils"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "sale-signal",
+          "settings": {
+            "badge": "عرض الصيانة",
+            "message": "خصم على باقة الزيت والفلاتر لحد آخر الشهر — بالتركيب",
+            "saleLabel": "خصم الباقة",
+            "shippingLabel": "ميعاد في نفس اليوم",
+            "returnLabel": "ضمان التركيب",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "split-panel",
+          "settings": {
+            "eyebrow": "مركز الخدمة",
+            "title": "القطعة والتركيب… في زيارة واحدة",
+            "subtitle": "قطع غيار أصلية وبديلة مع تركيب في نفس اليوم — وأسعار مكتوبة قبل ما تيجي.",
+            "ctaText": "احجز ميعاد",
+            "ctaLink": "/contact",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-086-flexbay-parts/hero.jpg",
+            "panelImage": "/assets/themes/tpl-086-flexbay-parts/hero.jpg",
+            "panelEyebrow": "مركز الخدمة",
+            "panelTitle": "القطعة والتركيب… في زيارة واحدة",
+            "panelSubtitle": "قطع غيار أصلية وبديلة مع تركيب في نفس اليوم — وأسعار مكتوبة قبل ما تيجي.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المركز",
+            "subtitle": "فرامل · فلاتر · زيوت · إطارات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "campaign-stack",
+          "settings": {
+            "badge": "عروض الشهر",
+            "title": "باقات صيانة بالسعر النهائي",
+            "subtitle": "سعر الباقة شامل القطعة والتركيب",
+            "cards": [
+              {
+                "label": "للصيانة الدورية",
+                "title": "باقة الزيت والفلاتر",
+                "subtitle": "زيت ٥ لتر + فلتر زيت + فلتر هواء + تركيب",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "٢٬٨٥٠ ج.م"
+              },
+              {
+                "label": "للفرامل",
+                "title": "باقة الفرامل الأمامية",
+                "subtitle": "أقراص + تيل + تركيب + فحص",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "٤٬٢٠٠ ج.م"
+              },
+              {
+                "label": "للشتا",
+                "title": "باقة الفحص الشامل",
+                "subtitle": "بطارية + إطارات + سوائل + فحص ٢٠ نقطة",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "٣٬٩٠٠ ج.م"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "retail-air-grid",
+          "settings": {
+            "eyebrow": "وصل حديثًا",
+            "title": "قطع على الرف",
+            "subtitle": "أصناف واصلة الأسبوع ده — الكمية محدودة",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "trust-strip",
+          "settings": {
+            "title": "ليه فلكس باي",
+            "subtitle": "قطعة · تركيب · ضمان — في نفس المكان",
+            "items": [
+              {
+                "title": "تركيب في نفس اليوم",
+                "description": "لو القطعة على الرف — بتتركب قبل ما تروح"
+              },
+              {
+                "title": "ضمان التركيب",
+                "description": "٦ شهور على التركيب و١٤ يوم استبدال للقطعة"
+              },
+              {
+                "title": "أسعار مكتوبة",
+                "description": "سعر القطعة والتركيب قبل ما تحجز"
+              },
+              {
+                "title": "قطع أصلية وبديلة",
+                "description": "بتختار الأصلية أو البديلة بالسعر والمواصفة"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "من ورش المركز",
+            "subtitle": "صور من شغل حقيقي — بإذن أصحابها",
+            "handle": "@flexbay.auto",
+            "images": [
+              "/assets/themes/tpl-086-flexbay-parts/hero.jpg",
+              "/assets/themes/tpl-086-flexbay-parts/aisle-1.jpg",
+              "/assets/themes/tpl-086-flexbay-parts/aisle-2.jpg"
+            ]
+          }
+        },
+        {
+          "type": "journal-strip",
+          "variant": "editorial-cards",
+          "settings": {
+            "badge": "دليل الصيانة",
+            "title": "اعرف إمتى تغيّر",
+            "subtitle": "كل مقال مربوط بقطعة على الرف",
+            "items": [
+              {
+                "tag": "صيانة",
+                "title": "كل قد إيه تغيّر الزيت؟",
+                "excerpt": "المسافة والزمن — وأيه اللي بيفرق في مصر.",
+                "image": "/assets/themes/tpl-086-flexbay-parts/aisle-1.jpg",
+                "link": "/shop?category=oils"
+              },
+              {
+                "tag": "فرامل",
+                "title": "علامات تيل الفرامل خلص",
+                "excerpt": "٣ علامات تسمعها قبل ما الفرامل تخونك.",
+                "image": "/assets/themes/tpl-086-flexbay-parts/hero.jpg",
+                "link": "/shop?category=brakes"
+              },
+              {
+                "tag": "بطارية",
+                "title": "البطارية ولا الدينامو؟",
+                "excerpt": "اختبار بسيط تعرف بيه السبب قبل ما تشتري.",
+                "image": "/assets/themes/tpl-086-flexbay-parts/aisle-2.jpg",
+                "link": "/shop?category=parts"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "split-panel",
+          "settings": {
+            "title": "عروض الصيانة في بريدك",
+            "subtitle": "رسالة واحدة كل أسبوع: باقات الصيانة والقطع الجديدة.",
+            "buttonText": "اشترك في العروض",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "رف القطع",
+            "subtitle": "قطع · زيوت · إطارات — بالسعر والتركيب",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "decision-deck"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "grid"
+        },
+        {
+          "type": "product-info",
+          "variant": "gear-loadout",
+          "settings": {
+            "descriptionTitle": "المواصفات والمطابقة",
+            "addToCartText": "أضف للسلة",
+            "buyNowText": "اطلب القطعة",
+            "shippingTitle": "شحن وتركيب",
+            "shippingText": "شحن ٢-٤ يوم أو استلام وتركيب في المركز.",
+            "guaranteesTitle": "ضمان القطعة والتركيب",
+            "guaranteesSubtitle": "٦ شهور على التركيب و١٤ يوم استبدال."
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "editorial"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "compact",
+          "settings": {
+            "title": "سلة المركز",
+            "subtitle": "راجع القطع — لو محتاج تركيب اكتبه في ملاحظات الأوردر.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المركز",
+            "subtitle": "فرامل · فلاتر · زيوت · إطارات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

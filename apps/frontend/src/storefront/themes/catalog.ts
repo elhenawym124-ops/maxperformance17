@@ -555,6 +555,30 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "tools-equipment",
     "أدوات ومعدات",
   ),
+  "tpl-085-nileline-parts": createThemeCategoryMeta(
+    "automotive",
+    "سيارات وقطع غيار",
+    "car-accessories",
+    "قطع غيار وسيارات",
+  ),
+  "tpl-086-flexbay-parts": createThemeCategoryMeta(
+    "automotive",
+    "سيارات وقطع غيار",
+    "car-accessories",
+    "قطع غيار وسيارات",
+  ),
+  "tpl-087-souq-auto-market": createThemeCategoryMeta(
+    "automotive",
+    "سيارات وقطع غيار",
+    "car-accessories",
+    "قطع غيار وسيارات",
+  ),
+  "tpl-088-warsha-auto": createThemeCategoryMeta(
+    "automotive",
+    "سيارات وقطع غيار",
+    "car-accessories",
+    "قطع غيار وسيارات",
+  ),
   "mono-jewel-atelier": createThemeCategoryMeta(
     "luxury",
     "فخامة",
@@ -1299,6 +1323,14 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "قالب سوق خليجي بمنطق المعرض: شريط عرض، هيرو عريض، فئات معرض، شبكة مواصفات، شريط خدمة، صور شركاء وتبويبات أقسام. أخضر غامق وذهبي على عاجي — مبني لسوق أدوات بيبيع للمحلات والمقاولين بالكمية وفاتورة ضريبية.",
   "tpl-116-original-tools":
     "قالب ورشة صناعي أصلي بمنطق «اختار على حسب الشغل»: هيرو سرعة، مخطّط شغل، موزايك استخدامات، فئات سريعة، شبكة مواصفات، عروض يومية، تقييمات وشريط نظام. جرافيت وبرتقالي أمان على رمادي فاتح — مبني لورشة بتبيع للمحترفين.",
+  "tpl-085-nileline-parts":
+    "قالب قطع غيار بمنطق الكتالوج التقني: هيرو صورة هادي، أقسام حسب الماركة، شبكة منتجات بمواصفات وأرقام OEM، موزايك استخدامات، تقييمات من ورش ونشرة أسعار. كحلي صلب وفولاذي على أبيض بارد — مبني لمتجر قطع بيبيع بالرقم والمواصفة.",
+  "tpl-086-flexbay-parts":
+    "قالب مرن بمنطق مركز خدمة وقطع غيار: شريط عرض، هيرو نصين، أقسام واسعة، باقات صيانة، شبكة قطع، شريط ثقة، صور عملاء ودليل صيانة. أحمر محرك ورمادي فحمي على أبيض دافي — مبني لمركز بيبيع القطعة وبيركّبها.",
+  "tpl-087-souq-auto-market":
+    "قالب سوق خليجي لقطع الغيار: شريط عرض، هيرو عريض، فئات معرض، شبكة مواصفات، شريط خدمة، صور شركاء وتبويبات أقسام. رملي وجرافيت على عاجي — مبني لسوق قطع بيبيع للمحلات والورش بالكمية بفاتورة ضريبية.",
+  "tpl-088-warsha-auto":
+    "قالب ورشة سيارات أصلي بمنطق «قول العَرَض… ونجهّز القطعة»: هيرو سرعة، مخطّط عَرَض، موزايك أعطال، فئات سريعة، شبكة قطع، عروض يومية، تقييمات وشريط نظام. أسود ورشة وأصفر تحذير على رمادي فاتح — مبني لورشة بتكلّم العميل بلغة العَرَض.",
   "mono-jewel-atelier":
     "قالب مجوهرات أحادي اللون بمنطق الأتيليه: شريط إعلان رفيع، هيرو صورة واحدة كبيرة، فئات مختارة، شبكة منتجات ٤×٢، لوك بوك إصدارين، آراء ثلاثية، شريط مجلة، شبكة إنستجرام، ونشرة انضمام — حدود رقيقة وradius صغير.",
   "menswear-regent":
@@ -1624,6 +1656,14 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
     "/assets/themes/tpl-115-gulf-market-tools/preview.png",
   "tpl-116-original-tools":
     "/assets/themes/tpl-116-original-tools/preview.png",
+  "tpl-085-nileline-parts":
+    "/assets/themes/tpl-085-nileline-parts/preview.png",
+  "tpl-086-flexbay-parts":
+    "/assets/themes/tpl-086-flexbay-parts/preview.png",
+  "tpl-087-souq-auto-market":
+    "/assets/themes/tpl-087-souq-auto-market/preview.png",
+  "tpl-088-warsha-auto":
+    "/assets/themes/tpl-088-warsha-auto/preview.png",
   "mono-jewel-atelier":
     "/assets/themes/mono-jewel-atelier/preview.png",
   "menswear-regent":

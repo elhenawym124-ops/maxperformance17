@@ -1,0 +1,465 @@
+{
+  "id": "tpl-087-souq-auto-market",
+  "name": "سوق قطع الغيار",
+  "description": "قالب سوق خليجي لقطع الغيار: شريط عرض، هيرو عريض، فئات معرض، شبكة مواصفات، شريط خدمة، صور شركاء وتبويبات أقسام. رملي وجرافيت على عاجي — مبني لسوق قطع بيبيع للمحلات والورش بالكمية.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "30 14% 20%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "36 30% 92%",
+      "secondaryForeground": "30 16% 16%",
+      "accent": "18 66% 46%",
+      "accentForeground": "0 0% 100%",
+      "background": "40 34% 97%",
+      "foreground": "30 16% 12%",
+      "muted": "36 22% 93%",
+      "mutedForeground": "30 8% 40%",
+      "border": "36 18% 85%",
+      "card": "0 0% 100%",
+      "cardForeground": "30 16% 12%",
+      "ring": "18 66% 46%"
+    },
+    "typography": {
+      "headingFont": "Reem Kufi, Cairo, sans-serif",
+      "bodyFont": "Tajawal, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.5rem",
+      "buttonRadius": "0.375rem"
+    },
+    "productCard": {
+      "borderRadius": "0.5rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | سوق القطع",
+    "description": "قالب سوق خليجي لقطع الغيار: شريط عرض، هيرو عريض، فئات معرض، شبكة مواصفات، شريط خدمة، صور شركاء وتبويبات أقسام. رملي وجرافيت على عاجي — مبني لسوق قطع بيبيع للمحلات والورش بالكمية."
+  },
+  "preview": {
+    "colors": [
+      "30 14% 20%",
+      "18 66% 46%",
+      "40 34% 97%"
+    ],
+    "imageUrl": "/assets/themes/tpl-087-souq-auto-market/preview.png"
+  },
+  "header": {
+    "variant": "marketplace-bazaar",
+    "brandName": "سوق القطع",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "أسعار جملة للكميات · فاتورة ضريبية · توصيل للمخزن",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "السوق",
+        "to": "/shop"
+      },
+      {
+        "label": "فرامل",
+        "to": "/shop?category=brakes"
+      },
+      {
+        "label": "فلاتر",
+        "to": "/shop?category=filters"
+      },
+      {
+        "label": "زيوت",
+        "to": "/shop?category=oils"
+      },
+      {
+        "label": "طلب عرض",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "سوق القطع — قالب سوق خليجي لقطع الغيار.",
+    "copyrightText": "© 2026 سوق القطع",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "السوق",
+            "to": "/shop"
+          },
+          {
+            "label": "فرامل",
+            "to": "/shop?category=brakes"
+          },
+          {
+            "label": "فلاتر",
+            "to": "/shop?category=filters"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "sale-signal",
+          "settings": {
+            "badge": "عرض الجملة",
+            "message": "خصم على الكميات من ٢٠ قطعة — عرض سعر رسمي خلال يوم عمل",
+            "saleLabel": "خصم كمية",
+            "shippingLabel": "توصيل للمخزن",
+            "returnLabel": "فاتورة ضريبية",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "سوق القطع",
+            "title": "قطع غيار بسعر السوق… بالكمية",
+            "subtitle": "قطع أصلية وبديلة للمحلات والورش — عرض سعر رسمي وفاتورة ضريبية وتوصيل للمخزن.",
+            "ctaText": "اطلب عرض سعر",
+            "ctaLink": "/contact",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-087-souq-auto-market/hero.jpg",
+            "panelImage": "/assets/themes/tpl-087-souq-auto-market/hero.jpg",
+            "panelEyebrow": "سوق القطع",
+            "panelTitle": "قطع غيار بسعر السوق… بالكمية",
+            "panelSubtitle": "قطع أصلية وبديلة للمحلات والورش — عرض سعر رسمي وفاتورة ضريبية وتوصيل للمخزن.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام السوق",
+            "subtitle": "فرامل · فلاتر · زيوت · كهرباء · إطارات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "spec-rack",
+          "settings": {
+            "eyebrow": "الأكثر طلبًا",
+            "title": "قطع بتتكرر في كل طلبية",
+            "subtitle": "اللي المحلات بتطلبه كل شهر — بمواصفات وأرقام",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "service-clarity",
+          "settings": {
+            "title": "خدمة السوق",
+            "subtitle": "عرض سعر · فاتورة · توصيل",
+            "items": [
+              {
+                "title": "عرض سعر رسمي",
+                "description": "خلال يوم عمل — بالمواصفات والكمية"
+              },
+              {
+                "title": "فاتورة ضريبية",
+                "description": "لكل أوردر — تصلح للمحلات والورش"
+              },
+              {
+                "title": "توصيل للمخزن",
+                "description": "شحن بالكمية للمخزن أو الورشة"
+              },
+              {
+                "title": "ضمان الوكيل",
+                "description": "ضمان معتمد على القطع الكهربائية"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "شركاء السوق",
+            "subtitle": "صور من مخازن وورش عملائنا",
+            "handle": "@souq.parts",
+            "images": [
+              "/assets/themes/tpl-087-souq-auto-market/hero.jpg",
+              "/assets/themes/tpl-087-souq-auto-market/aisle-1.jpg",
+              "/assets/themes/tpl-087-souq-auto-market/aisle-2.jpg"
+            ]
+          }
+        },
+        {
+          "type": "collection-tab",
+          "variant": "pills",
+          "settings": {
+            "badge": "الأقسام",
+            "title": "اختار القسم",
+            "subtitle": "كل قسم بأرقامه وأسعار كمياته",
+            "columns": 3,
+            "ctaText": "شوف القسم",
+            "ctaLink": "/collections",
+            "tabs": [
+              {
+                "label": "فرامل",
+                "title": "فرامل",
+                "subtitle": "أقراص · تيل · طنابير",
+                "image": "/assets/themes/tpl-087-souq-auto-market/aisle-1.jpg",
+                "link": "/shop?category=brakes"
+              },
+              {
+                "label": "فلاتر",
+                "title": "فلاتر",
+                "subtitle": "زيت · هواء · تكييف",
+                "image": "/assets/themes/tpl-087-souq-auto-market/hero.jpg",
+                "link": "/shop?category=filters"
+              },
+              {
+                "label": "زيوت",
+                "title": "زيوت وسوائل",
+                "subtitle": "موتور · فتيس · تبريد",
+                "image": "/assets/themes/tpl-087-souq-auto-market/aisle-2.jpg",
+                "link": "/shop?category=oils"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "standard",
+          "settings": {
+            "title": "نشرة أسعار الجملة",
+            "subtitle": "أسعار الكميات والدفعات الجديدة — كل أسبوع.",
+            "buttonText": "اطلب النشرة",
+            "placeholder": "بريد الشركة"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "سوق القطع",
+            "subtitle": "فرامل · فلاتر · زيوت — أسعار جملة",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "spec-console"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "masonry"
+        },
+        {
+          "type": "product-info",
+          "variant": "marketplace-bazaar",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "editorial"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "market-basket",
+          "settings": {
+            "title": "سلة الطلبية",
+            "subtitle": "راجع القطع والكمية — عرض الجملة بيتأكد قبل الشحن.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "market-summary"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام السوق",
+            "subtitle": "فرامل · فلاتر · زيوت · كهرباء · إطارات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "collection-tab",
+          "variant": "pills",
+          "settings": {
+            "badge": "الأقسام",
+            "title": "اختار القسم",
+            "subtitle": "كل قسم بأرقامه وأسعار كمياته",
+            "columns": 3,
+            "ctaText": "شوف القسم",
+            "ctaLink": "/collections",
+            "tabs": [
+              {
+                "label": "فرامل",
+                "title": "فرامل",
+                "subtitle": "أقراص · تيل · طنابير",
+                "image": "/assets/themes/tpl-087-souq-auto-market/aisle-1.jpg",
+                "link": "/shop?category=brakes"
+              },
+              {
+                "label": "فلاتر",
+                "title": "فلاتر",
+                "subtitle": "زيت · هواء · تكييف",
+                "image": "/assets/themes/tpl-087-souq-auto-market/hero.jpg",
+                "link": "/shop?category=filters"
+              },
+              {
+                "label": "زيوت",
+                "title": "زيوت وسوائل",
+                "subtitle": "موتور · فتيس · تبريد",
+                "image": "/assets/themes/tpl-087-souq-auto-market/aisle-2.jpg",
+                "link": "/shop?category=oils"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1663,6 +1663,46 @@
       "minFontSize": 8.5,
       "firstProductScreen": 5.72,
       "updatedAt": "2026-12-07"
+    },
+    "tpl-085-nileline-parts": {
+      "cls": 0.098,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.91,
+      "updatedAt": "2026-12-07"
+    },
+    "tpl-086-flexbay-parts": {
+      "cls": 0.214,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 10,
+      "firstProductScreen": 6.36,
+      "updatedAt": "2026-12-07"
+    },
+    "tpl-087-souq-auto-market": {
+      "cls": 0.012,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.93,
+      "updatedAt": "2026-12-07"
+    },
+    "tpl-088-warsha-auto": {
+      "cls": 0.002,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.67,
+      "updatedAt": "2026-12-07"
     }
   },
   "updatedAt": "2026-12-07"

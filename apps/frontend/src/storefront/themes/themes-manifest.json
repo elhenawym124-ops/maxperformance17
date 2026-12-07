@@ -5735,6 +5735,130 @@
     }
   },
   {
+    "id": "tpl-085-nileline-parts",
+    "name": "نايل لاين — قطع غيار",
+    "description": "قالب قطع غيار بمنطق الكتالوج التقني: هيرو صورة هادي، أقسام حسب الماركة، شبكة منتجات بمواصفات وأرقام OEM، موزايك استخدامات، تقييمات من ورش ونشرة أسعار. كحلي صلب وفولاذي على أبيض بارد — مبني لمتجر قطع بيبيع بالرقم والمواصفة.",
+    "category": "automotive",
+    "categoryMeta": {
+      "primary": {
+        "id": "automotive",
+        "label": "سيارات وقطع غيار"
+      },
+      "secondary": {
+        "id": "car-accessories",
+        "label": "قطع غيار وسيارات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "214 42% 20%",
+      "210 24% 92%",
+      "204 78% 44%"
+    ],
+    "previewImage": "/assets/themes/tpl-085-nileline-parts/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-086-flexbay-parts",
+    "name": "فلكس باي — قطع وخدمة",
+    "description": "قالب مرن بمنطق مركز خدمة وقطع غيار: شريط عرض، هيرو نصين، أقسام واسعة، باقات صيانة، شبكة قطع، شريط ثقة، صور عملاء ودليل صيانة. أحمر محرك ورمادي فحمي على أبيض دافي — مبني لمركز بيبيع القطعة وبيركّبها.",
+    "category": "automotive",
+    "categoryMeta": {
+      "primary": {
+        "id": "automotive",
+        "label": "سيارات وقطع غيار"
+      },
+      "secondary": {
+        "id": "car-accessories",
+        "label": "قطع غيار وسيارات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "4 68% 42%",
+      "30 24% 93%",
+      "32 82% 48%"
+    ],
+    "previewImage": "/assets/themes/tpl-086-flexbay-parts/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-087-souq-auto-market",
+    "name": "سوق قطع الغيار",
+    "description": "قالب سوق خليجي لقطع الغيار: شريط عرض، هيرو عريض، فئات معرض، شبكة مواصفات، شريط خدمة، صور شركاء وتبويبات أقسام. رملي وجرافيت على عاجي — مبني لسوق قطع بيبيع للمحلات والورش بالكمية بفاتورة ضريبية.",
+    "category": "automotive",
+    "categoryMeta": {
+      "primary": {
+        "id": "automotive",
+        "label": "سيارات وقطع غيار"
+      },
+      "secondary": {
+        "id": "car-accessories",
+        "label": "قطع غيار وسيارات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "30 14% 20%",
+      "36 30% 92%",
+      "18 66% 46%"
+    ],
+    "previewImage": "/assets/themes/tpl-087-souq-auto-market/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-088-warsha-auto",
+    "name": "ورشتك — قطع وميكانيكا",
+    "description": "قالب ورشة سيارات أصلي بمنطق «قول العَرَض… ونجهّز القطعة»: هيرو سرعة، مخطّط عَرَض، موزايك أعطال، فئات سريعة، شبكة قطع، عروض يومية، تقييمات وشريط نظام. أسود ورشة وأصفر تحذير على رمادي فاتح — مبني لورشة بتكلّم العميل بلغة العَرَض.",
+    "category": "automotive",
+    "categoryMeta": {
+      "primary": {
+        "id": "automotive",
+        "label": "سيارات وقطع غيار"
+      },
+      "secondary": {
+        "id": "car-accessories",
+        "label": "قطع غيار وسيارات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "0 0% 12%",
+      "45 12% 90%",
+      "45 92% 50%"
+    ],
+    "previewImage": "/assets/themes/tpl-088-warsha-auto/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
     "id": "tpl-113-calm-clean-tools",
     "name": "مِتر — أدوات بقياس",
     "description": "قالب أدوات بمنطق «أداة واحدة تعمل سنين»: شريط شروط، هيرو صورة هادي، أقسام حسب الشغل، شبكة منتجات بمساحات واسعة، موزايك استخدامات حقيقية، تقييمات من ورش ونشرة أسعار. حبر جرافيت وأخضر مريمي على ورق كريمي — كثافة منخفضة، مبني لمتجر بيبيع بالسمعة والضمان.",

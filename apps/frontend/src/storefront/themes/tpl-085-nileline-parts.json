@@ -1,0 +1,438 @@
+{
+  "id": "tpl-085-nileline-parts",
+  "name": "نايل لاين — قطع غيار",
+  "description": "قالب قطع غيار بمنطق الكتالوج التقني: هيرو صورة هادي، أقسام حسب الماركة، شبكة منتجات بمواصفات وأرقام OEM، موزايك استخدامات، تقييمات من ورش ونشرة أسعار. كحلي صلب وفولاذي على أبيض بارد — مبني لمتجر قطع غيار بيبيع بالرقم والمواصفة.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "214 42% 20%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "210 24% 92%",
+      "secondaryForeground": "214 30% 16%",
+      "accent": "204 78% 44%",
+      "accentForeground": "0 0% 100%",
+      "background": "210 30% 98%",
+      "foreground": "214 26% 12%",
+      "muted": "210 20% 94%",
+      "mutedForeground": "214 10% 42%",
+      "border": "210 16% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "214 26% 12%",
+      "ring": "204 78% 44%"
+    },
+    "typography": {
+      "headingFont": "IBM Plex Sans Arabic, Cairo, sans-serif",
+      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.375rem",
+      "buttonRadius": "0.375rem"
+    },
+    "productCard": {
+      "borderRadius": "0.375rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | نايل لاين",
+    "description": "قالب قطع غيار بمنطق الكتالوج التقني: هيرو صورة هادي، أقسام حسب الماركة، شبكة منتجات بمواصفات وأرقام OEM، موزايك استخدامات، تقييمات من ورش ونشرة أسعار. كحلي صلب وفولاذي على أبيض بارد — مبني لمتجر قطع غيار بيبيع بالرقم والمواصفة."
+  },
+  "preview": {
+    "colors": [
+      "214 42% 20%",
+      "204 78% 44%",
+      "210 30% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-085-nileline-parts/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "نايل لاين",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "مطابقة بالموديل · أرقام OEM · شحن ٢-٤ يوم",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "القطع",
+        "to": "/shop"
+      },
+      {
+        "label": "فرامل",
+        "to": "/shop?category=brakes"
+      },
+      {
+        "label": "فلاتر",
+        "to": "/shop?category=filters"
+      },
+      {
+        "label": "زيوت",
+        "to": "/shop?category=oils"
+      },
+      {
+        "label": "المطابقة",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "نايل لاين — قالب قطع غيار بمنطق الكتالوج التقني.",
+    "copyrightText": "© 2026 نايل لاين",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "القطع",
+            "to": "/shop"
+          },
+          {
+            "label": "فرامل",
+            "to": "/shop?category=brakes"
+          },
+          {
+            "label": "فلاتر",
+            "to": "/shop?category=filters"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "مطابقة مجانية",
+            "message": "ابعت رقم الشاسيه وهنطابق القطعة قبل الشحن — من غير أي رسوم",
+            "saleLabel": "مطابقة OEM",
+            "shippingLabel": "شحن ٢-٤ يوم",
+            "returnLabel": "استبدال ١٤ يوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "dawn-image-banner",
+          "settings": {
+            "eyebrow": "كتالوج القطع",
+            "title": "القطعة الصح… برقمها",
+            "subtitle": "قطع غيار أصلية وبديلة بمواصفات وأرقام OEM — بنطابقها على موديل عربيتك قبل الشحن.",
+            "ctaText": "شوف القطع",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-085-nileline-parts/hero.jpg",
+            "panelImage": "/assets/themes/tpl-085-nileline-parts/hero.jpg",
+            "panelEyebrow": "كتالوج القطع",
+            "panelTitle": "القطعة الصح… برقمها",
+            "panelSubtitle": "قطع غيار أصلية وبديلة بمواصفات وأرقام OEM — بنطابقها على موديل عربيتك قبل الشحن.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "editorial-categories",
+          "settings": {
+            "title": "أقسام القطع",
+            "subtitle": "فرامل · فلاتر · زيوت · كهرباء",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "spec-rack",
+          "settings": {
+            "eyebrow": "مطابقة مضمونة",
+            "title": "قطع بتتطابق مع موديلك",
+            "subtitle": "كل قطعة برقمها ومواصفاتها — والمطابقة بتتأكد قبل الشحن",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "masonry",
+          "settings": {
+            "title": "مركّبة على عربيات",
+            "subtitle": "صور من ورش عملاء — مش صور كتالوج",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-085-nileline-parts/aisle-1.jpg",
+                "title": "طقم فرامل",
+                "subtitle": "أقراص + تيل أمامي",
+                "priceLabel": "٢٬٤٥٠ ج.م",
+                "link": "/shop?category=brakes"
+              },
+              {
+                "image": "/assets/themes/tpl-085-nileline-parts/hero.jpg",
+                "title": "فلتر زيت",
+                "subtitle": "أصلي بوش — لكل ١٠ آلاف كم",
+                "priceLabel": "٣٨٠ ج.م",
+                "link": "/shop?category=filters"
+              },
+              {
+                "image": "/assets/themes/tpl-085-nileline-parts/aisle-2.jpg",
+                "title": "زيت موتور",
+                "subtitle": "٥ لتر تخليقي ٥W-30",
+                "priceLabel": "١٬٩٠٠ ج.م",
+                "link": "/shop?category=oils"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "compact",
+          "settings": {
+            "title": "تقييمات من ورش",
+            "intro": "تقييمات من أوردرات اتوصلت لورش وصنايعية.",
+            "reviews": [
+              {
+                "author": "محمود ص.",
+                "text": "طقم الفرامل طابق العربية بالرقم واتركب من غير أي تعديل.",
+                "rating": 5
+              },
+              {
+                "author": "أيمن ح.",
+                "text": "فلتر الزيت أصلي والسعر أقل من التوكيل.",
+                "rating": 4
+              },
+              {
+                "author": "شريف م.",
+                "text": "بعتلهم رقم الشاسيه وردوا عليّا بنفس القطعة — ريحني.",
+                "rating": 5
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "delivery-clarity",
+          "settings": {
+            "title": "شروط واضحة",
+            "subtitle": "مطابقة · ضمان · استبدال — مكتوبين قبل الشراء",
+            "items": [
+              {
+                "title": "مطابقة بالموديل",
+                "description": "بنراجع رقم القطعة على موديل عربيتك قبل الشحن"
+              },
+              {
+                "title": "أرقام OEM",
+                "description": "كل قطعة برقمها الأصلي — تقدر تقارن"
+              },
+              {
+                "title": "ضمان ٦ شهور",
+                "description": "على القطع الكهربائية والميكانيكية"
+              },
+              {
+                "title": "شحن ٢-٤ يوم",
+                "description": "لكل المحافظات — ودفع عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "minimal",
+          "settings": {
+            "title": "أسعار القطع في بريدك",
+            "subtitle": "رسالة واحدة كل أسبوع: القطع اللي نزل سعرها والدفعات الجديدة.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "قطع الغيار",
+            "subtitle": "فرامل · فلاتر · زيوت — بالموديل والرقم",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "spec-console"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "standard",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة القطع",
+            "subtitle": "راجع القطع وأرقامها — المطابقة بتتأكد قبل الشحن.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام القطع",
+            "subtitle": "فرامل · فلاتر · زيوت · كهرباء",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

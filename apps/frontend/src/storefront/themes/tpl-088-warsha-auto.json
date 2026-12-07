@@ -1,0 +1,539 @@
+{
+  "id": "tpl-088-warsha-auto",
+  "name": "ورشتك — قطع وميكانيكا",
+  "description": "قالب ورشة سيارات أصلي بمنطق «قول العَرَض… ونجهّز القطعة»: هيرو سرعة، مخطّط عَرَض، موزايك أعطال، فئات سريعة، شبكة قطع، عروض يومية، تقييمات وشريط نظام. أسود ورشة وأصفر تحذير على رمادي فاتح — مبني لورشة بتكلّم العميل بلغة العَرَض مش لغة الكتالوج.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "0 0% 12%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "45 12% 90%",
+      "secondaryForeground": "0 0% 10%",
+      "accent": "45 92% 50%",
+      "accentForeground": "0 0% 12%",
+      "background": "40 10% 96%",
+      "foreground": "0 0% 10%",
+      "muted": "40 8% 92%",
+      "mutedForeground": "0 0% 40%",
+      "border": "40 8% 84%",
+      "card": "0 0% 100%",
+      "cardForeground": "0 0% 10%",
+      "ring": "45 92% 50%"
+    },
+    "typography": {
+      "headingFont": "Cairo, Tajawal, sans-serif",
+      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.125rem",
+      "buttonRadius": "0.125rem"
+    },
+    "productCard": {
+      "borderRadius": "0.125rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | ورشتك",
+    "description": "قالب ورشة سيارات أصلي بمنطق «قول العَرَض… ونجهّز القطعة»: هيرو سرعة، مخطّط عَرَض، موزايك أعطال، فئات سريعة، شبكة قطع، عروض يومية، تقييمات وشريط نظام. أسود ورشة وأصفر تحذير على رمادي فاتح — مبني لورشة بتكلّم العميل بلغة العَرَض مش لغة الكتالوج."
+  },
+  "preview": {
+    "colors": [
+      "0 0% 12%",
+      "45 92% 50%",
+      "40 10% 96%"
+    ],
+    "imageUrl": "/assets/themes/tpl-088-warsha-auto/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "ورشتك",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "تشخيص مجاني · قطعة وتركيب · ضمان ٦ شهور",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "القطع",
+        "to": "/shop"
+      },
+      {
+        "label": "فرامل",
+        "to": "/shop?category=brakes"
+      },
+      {
+        "label": "فلاتر",
+        "to": "/shop?category=filters"
+      },
+      {
+        "label": "الأعطال",
+        "to": "/collections"
+      },
+      {
+        "label": "احجز",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "ورشتك — قالب ورشة سيارات أصلي بمنطق «قول العَرَض… ونجهّز القطعة».",
+    "copyrightText": "© 2026 ورشتك",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "القطع",
+            "to": "/shop"
+          },
+          {
+            "label": "فرامل",
+            "to": "/shop?category=brakes"
+          },
+          {
+            "label": "فلاتر",
+            "to": "/shop?category=filters"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "speed-banner",
+          "settings": {
+            "eyebrow": "تشخيص قبل الشراء",
+            "title": "قول العرض… ونجهّز القطعة الصح",
+            "subtitle": "اختار العَرَض اللي عندك، والورشة تقولك القطعة المتوقعة وسعرها قبل ما تيجي.",
+            "ctaText": "اختار العَرَض",
+            "ctaLink": "/collections",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-088-warsha-auto/hero.jpg",
+            "panelImage": "/assets/themes/tpl-088-warsha-auto/hero.jpg",
+            "panelEyebrow": "تشخيص قبل الشراء",
+            "panelTitle": "قول العرض… ونجهّز القطعة الصح",
+            "panelSubtitle": "اختار العَرَض اللي عندك، والورشة تقولك القطعة المتوقعة وسعرها قبل ما تيجي.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "look-planner",
+          "variant": "chips",
+          "settings": {
+            "title": "العَرَض إيه؟",
+            "subtitle": "اختار العَرَض والموديل — ونجهّز القطعة",
+            "ctaText": "شوف الرف",
+            "ctaLink": "/collections",
+            "occasions": [
+              {
+                "label": "فرامل"
+              },
+              {
+                "label": "تبريد"
+              },
+              {
+                "label": "كهرباء"
+              },
+              {
+                "label": "زيوت"
+              }
+            ],
+            "moods": [
+              {
+                "label": "ملاكي"
+              },
+              {
+                "label": "نقل"
+              },
+              {
+                "label": "ورشة"
+              }
+            ],
+            "looks": [
+              {
+                "title": "فرامل ملاكي",
+                "image": "/assets/themes/tpl-088-warsha-auto/aisle-1.jpg",
+                "occasions": [
+                  "فرامل"
+                ],
+                "moods": [
+                  "ملاكي"
+                ],
+                "price": "من ١٬٤٥٠ ج.م",
+                "link": "/shop?category=brakes"
+              },
+              {
+                "title": "تبريد نقل",
+                "image": "/assets/themes/tpl-088-warsha-auto/hero.jpg",
+                "occasions": [
+                  "تبريد"
+                ],
+                "moods": [
+                  "نقل"
+                ],
+                "price": "من ٢٬٣٠٠ ج.م",
+                "link": "/shop?category=parts"
+              },
+              {
+                "title": "كهرباء ورشة",
+                "image": "/assets/themes/tpl-088-warsha-auto/aisle-2.jpg",
+                "occasions": [
+                  "كهرباء"
+                ],
+                "moods": [
+                  "ورشة"
+                ],
+                "price": "من ٩٥٠ ج.م",
+                "link": "/shop?category=parts"
+              }
+            ]
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "bento",
+          "settings": {
+            "title": "من الورشة",
+            "subtitle": "أعطال حقيقية وقطع اتغيرت",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-088-warsha-auto/aisle-1.jpg",
+                "title": "فرامل بتصفر",
+                "subtitle": "تيل + فحص أقراص",
+                "priceLabel": "١٬٤٥٠ ج.م",
+                "link": "/shop?category=brakes"
+              },
+              {
+                "image": "/assets/themes/tpl-088-warsha-auto/hero.jpg",
+                "title": "زيت بقاله كتير",
+                "subtitle": "زيت + فلتر + فحص",
+                "priceLabel": "٢٬١٠٠ ج.م",
+                "link": "/shop?category=oils"
+              },
+              {
+                "image": "/assets/themes/tpl-088-warsha-auto/aisle-2.jpg",
+                "title": "بطارية بتنام",
+                "subtitle": "بطارية + فحص دينامو",
+                "priceLabel": "٢٬٩٠٠ ج.م",
+                "link": "/shop?category=parts"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
+          "settings": {
+            "title": "فئات حسب العَرَض",
+            "subtitle": "فرامل · تبريد · كهرباء · زيوت",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "spec-rack",
+          "settings": {
+            "eyebrow": "من الرف",
+            "title": "قطع بتتغير كل يوم",
+            "subtitle": "كل قطعة بمواصفاتها وموديلاتها — والسعر النهائي",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "daily-picks",
+          "settings": {
+            "badge": "عروض اليوم",
+            "title": "بوكسات صيانة جاهزة",
+            "subtitle": "سعر البوكس ثابت — ومكتوب فيه إيه بالظبط",
+            "cards": [
+              {
+                "label": "النهاردة",
+                "title": "بوكس الفرامل",
+                "subtitle": "تيل + فحص أقراص + تركيب",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "١٬٤٥٠ ج.م"
+              },
+              {
+                "label": "النهاردة",
+                "title": "بوكس الزيت",
+                "subtitle": "زيت + فلتر + فحص ١٠ نقاط",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "٢٬١٠٠ ج.م"
+              },
+              {
+                "label": "النهاردة",
+                "title": "بوكس البطارية",
+                "subtitle": "بطارية + فحص دينامو",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "٢٬٩٠٠ ج.م"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "voice-notes",
+          "settings": {
+            "title": "كلام اللي صلّح عندنا",
+            "intro": "تقييمات من أوردرات حقيقية بعد التوصيل.",
+            "reviews": [
+              {
+                "author": "عمرو س.",
+                "text": "قعدت أقول العَرَض وهم قالوا القطعة على طول — من غير لفة.",
+                "rating": 5
+              },
+              {
+                "author": "إبراهيم ف.",
+                "text": "سعر القطعة والتركيب كان مكتوب قبل الحجز، ومفيش مفاجآت.",
+                "rating": 5
+              },
+              {
+                "author": "هاني م.",
+                "text": "الضمان على التركيب اتسجل في الفاتورة.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "system-assurance",
+          "settings": {
+            "title": "نظام الورشة",
+            "subtitle": "عَرَض · قطعة · تركيب — كله مكتوب",
+            "items": [
+              {
+                "title": "تشخيص قبل الشراء",
+                "description": "بتقول العَرَض والورشة تحدد القطعة"
+              },
+              {
+                "title": "قطعة وتركيب",
+                "description": "سعر القطعة والتركيب مكتوب قبل الحجز"
+              },
+              {
+                "title": "ضمان ٦ شهور",
+                "description": "على القطعة والتركيب"
+              },
+              {
+                "title": "فاتورة موثقة",
+                "description": "كل شغل بفاتورة — تقدر ترجع بيها"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "editorial-strip",
+          "settings": {
+            "title": "جديد الورشة في بريدك",
+            "subtitle": "قطع جديدة وعروض صيانة — رسالة واحدة كل أسبوع.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "رف الورشة",
+            "subtitle": "قطع بالموديل والمواصفة",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "gear-loadout",
+          "settings": {
+            "descriptionTitle": "المواصفات والموديلات",
+            "addToCartText": "أضف للرف",
+            "buyNowText": "اطلب القطعة",
+            "shippingTitle": "شحن وتركيب",
+            "shippingText": "شحن ٢-٤ يوم أو تركيب في الورشة.",
+            "guaranteesTitle": "ضمان ٦ شهور",
+            "guaranteesSubtitle": "على القطعة والتركيب — وفاتورة موثقة."
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "pairing-rail"
+        },
+        {
+          "type": "related-products",
+          "variant": "list"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "command-cart",
+          "settings": {
+            "title": "سلة الورشة",
+            "subtitle": "راجع القطع — والتركيب بيتحدد مع الأوردر.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "command-summary"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "فئات حسب العَرَض",
+            "subtitle": "فرامل · تبريد · كهرباء · زيوت",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}
