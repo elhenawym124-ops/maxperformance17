@@ -24,6 +24,8 @@ const FlorilHome: React.FC = () => {
   const isPreview = Boolean(previewThemeId) && resolvePreviewSource(location.search) === 'marketplace';
   const { products: liveProducts } = useProducts({ limit: 9 }, null, { enabled: !isPreview });
   const [slide, setSlide] = useState(0);
+  const [showNewsletter, setShowNewsletter] = useState(false);
+  const [subscribed, setSubscribed] = useState(false);
 
   const currency = settings?.storefront?.settings?.currency || settings?.company?.currency || 'USD';
 
@@ -34,6 +36,22 @@ const FlorilHome: React.FC = () => {
     const timer = window.setInterval(() => setSlide((current) => (current + 1) % FLORIL_SLIDES.length), 7000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    if (window.sessionStorage.getItem('floril-newsletter-dismissed') === '1') return undefined;
+    const timer = window.setTimeout(() => setShowNewsletter(true), 2600);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const dismissNewsletter = () => {
+    setShowNewsletter(false);
+    try {
+      window.sessionStorage.setItem('floril-newsletter-dismissed', '1');
+    } catch {
+      /* ignore private-mode storage errors */
+    }
+  };
 
   const formatPrice = (value: number) =>
     isPreview ? `$${value.toFixed(2)}` : formatStorefrontCurrency(value, currency);
@@ -177,6 +195,40 @@ const FlorilHome: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {showNewsletter ? (
+        <div className="fl-popup-overlay" role="dialog" aria-modal="true" aria-label="Join our mailing list">
+          <div className="fl-popup">
+            <button type="button" className="fl-popup-close" aria-label="Close newsletter" onClick={dismissNewsletter}>
+              ×
+            </button>
+            <div className="fl-popup-copy">
+              <h2>Join Our Mailing List</h2>
+              <p>Pellentesque id fermentum mollis commodo an famesous</p>
+              <form
+                className="fl-popup-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setSubscribed(true);
+                }}
+              >
+                <input type="email" required placeholder="Email" aria-label="Email" />
+                <button type="submit">{subscribed ? 'THANK YOU' : 'SIGN IN'}</button>
+              </form>
+              <p className="fl-popup-note">SIGN UP FOR EXCLUSIVE UPDATES, NEW ARRIVALS AND INSIDER ONLY DISCOUNTS</p>
+              <div className="fl-popup-social">
+                <a href="https://twitter.com" target="_blank" rel="noreferrer" aria-label="Twitter">♥</a>
+                <a href="https://dribbble.com" target="_blank" rel="noreferrer" aria-label="Dribbble">◉</a>
+                <a href="https://behance.net" target="_blank" rel="noreferrer" aria-label="Behance">Be</a>
+                <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">◎</a>
+              </div>
+            </div>
+            <div className="fl-popup-image">
+              <img src={florilAsset('popup-newsletter.jpg')} alt="Flowers in a glass vase" />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };

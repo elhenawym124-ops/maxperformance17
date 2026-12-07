@@ -582,6 +582,78 @@
 .fl-latest { margin-top: 70px; }
 .fl-latest h2 { margin-bottom: 36px; text-align: center; color: #333333; font-size: 22px; font-weight: 500; }
 
+/* ---------- Newsletter popup ---------- */
+.fl-popup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.62);
+}
+.fl-popup {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 318px;
+  width: min(830px, 100%);
+  min-height: 400px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+}
+.fl-popup-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  color: #333333;
+  font-size: 24px;
+  line-height: 1;
+}
+.fl-popup-copy { display: flex; flex-direction: column; justify-content: center; padding: 48px 46px; }
+.floril-theme .fl-popup-copy h2 { color: #333333; font-size: 24px; font-weight: 400; letter-spacing: normal; text-transform: none; }
+.fl-popup-copy > p { margin-top: 10px; color: #868686; font-size: 13px; line-height: 1.6; }
+.fl-popup-form { display: flex; margin-top: 22px; }
+.fl-popup-form input {
+  flex: 1;
+  min-width: 0;
+  height: 39px;
+  padding: 0 12px;
+  border: 1px solid #d7d7d7;
+  border-radius: 0;
+  font-size: 12px;
+  outline: none;
+}
+.fl-popup-form button {
+  height: 39px;
+  padding: 0 26px;
+  border: 1px solid #000000;
+  background: #000000;
+  color: #ffffff;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+}
+.floril-theme .fl-popup-copy .fl-popup-note { margin-top: 18px; color: #868686; font-size: 10px; letter-spacing: 1.4px; line-height: 1.6; }
+.fl-popup-social { display: flex; gap: 12px; margin-top: 26px; }
+.fl-popup-social a {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #333333;
+  color: #ffffff;
+  font-size: 11px;
+}
+.fl-popup-image { background: #f7f7f7; overflow: hidden; }
+.fl-popup-image img { width: 100%; height: 100%; object-fit: cover; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1199.98px) {
   .fl-header.is-absolute { position: relative; top: 0 !important; background: #ffffff; border-bottom: 1px solid #f1f1f1; }
@@ -627,6 +699,7 @@
 }
 @media (max-width: 767.98px) {
   .floril-theme .fl-wrap.fl-wrap { width: calc(100% - 30px); }
+  .fl-popup-overlay { display: none; }
   .fl-header-inner { height: 65px; }
   .fl-hero { height: 520px; }
   .floril-theme .fl-hero-content { top: 104px; left: 20px; right: 19px; width: auto; transform: none; }
