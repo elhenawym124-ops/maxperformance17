@@ -26,34 +26,18 @@ export const AgentUpdateBanner: React.FC<AgentUpdateBannerProps> = ({
   const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  // One phrase per entity: "أدوات +4 · −3" reads; "أدوات +4 · أدوات −3" stutters.
+  const delta = (added: number, removed: number) =>
+    [added ? `+${added}` : null, removed ? `−${removed}` : null].filter(Boolean).join(" · ");
+
   const parts: string[] = [];
-  if (update.addedTools.length) {
-    parts.push(
-      t("agentProfiles.update.addedTools", "أدوات +{{count}}", {
-        count: update.addedTools.length,
-      }),
-    );
+  const toolsDelta = delta(update.addedTools.length, update.removedTools.length);
+  if (toolsDelta) {
+    parts.push(t("agentProfiles.update.toolsDelta", "أدوات {{delta}}", { delta: toolsDelta }));
   }
-  if (update.removedTools.length) {
-    parts.push(
-      t("agentProfiles.update.removedTools", "أدوات −{{count}}", {
-        count: update.removedTools.length,
-      }),
-    );
-  }
-  if (update.addedSkills.length) {
-    parts.push(
-      t("agentProfiles.update.addedSkills", "مهارات +{{count}}", {
-        count: update.addedSkills.length,
-      }),
-    );
-  }
-  if (update.removedSkills.length) {
-    parts.push(
-      t("agentProfiles.update.removedSkills", "مهارات −{{count}}", {
-        count: update.removedSkills.length,
-      }),
-    );
+  const skillsDelta = delta(update.addedSkills.length, update.removedSkills.length);
+  if (skillsDelta) {
+    parts.push(t("agentProfiles.update.skillsDelta", "مهارات {{delta}}", { delta: skillsDelta }));
   }
 
   const handleUpdate = async () => {

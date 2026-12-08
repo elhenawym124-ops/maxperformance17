@@ -81,6 +81,19 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
     label: "التحقق من كوبون",
     description: "تتأكد من صلاحية كوبون الخصم وقيمته.",
   },
+  // ── Self-edit tools: the agent asks the merchant to change its own behaviour ──
+  manage_agent_skill: {
+    label: "إدارة مهارة",
+    description: "تضيف أو تعدّل مهارة على الوكيل بعد موافقة التاجر.",
+  },
+  update_agent_identity: {
+    label: "تعديل الهوية",
+    description: "تغيّر اسم الوكيل أو هويته بعد موافقة التاجر.",
+  },
+  record_learned_rule: {
+    label: "تثبيت قاعدة",
+    description: "تسجّل قاعدة تشغيل جديدة من ملاحظة التاجر.",
+  },
 };
 
 /** Arabic label for a tool id, falling back to a spaced-out id (never an empty cell). */

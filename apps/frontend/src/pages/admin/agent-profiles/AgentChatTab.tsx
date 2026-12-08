@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import {
   AlertTriangle,
   Check,
@@ -31,7 +30,7 @@ interface AgentChatTabProps {
   agentRole?: string;
 }
 
-type ChatRole = "user" | "agent" | "note";
+type ChatRole = "user" | "agent" | "note" | "error";
 
 interface ChatMessage {
   id: string;
@@ -182,7 +181,10 @@ export default function AgentChatTab({ agentId, agentName }: AgentChatTabProps) 
         });
       }
     } catch (error) {
-      toast.error(
+      // Failures belong inside the thread: a floating toast over the page header
+      // hides the agent you were talking to and cannot be re-read.
+      append(
+        "error",
         error instanceof Error
           ? error.message
           : t("agentProfiles.chat.sendFailed", "تعذر إرسال الرسالة"),
@@ -207,8 +209,8 @@ export default function AgentChatTab({ agentId, agentName }: AgentChatTabProps) 
             threadId,
             tool: approval.tool,
             reason: approved
-              ? t("agentProfiles.chat.approveReason", "اعتماد من تبويب التحدث للايجنت")
-              : t("agentProfiles.chat.rejectReason", "رفض من تبويب التحدث للايجنت"),
+              ? t("agentProfiles.chat.approveReason", "اعتماد من صفحة الوكيل")
+              : t("agentProfiles.chat.rejectReason", "رفض من صفحة الوكيل"),
           }),
         },
       );
@@ -227,7 +229,8 @@ export default function AgentChatTab({ agentId, agentName }: AgentChatTabProps) 
       );
       setPending((prev) => prev.filter((item) => item.id !== approval.id));
     } catch (error) {
-      toast.error(
+      append(
+        "error",
         error instanceof Error
           ? error.message
           : t("agentProfiles.chat.decisionFailed", "تعذر تنفيذ القرار"),
@@ -252,23 +255,30 @@ export default function AgentChatTab({ agentId, agentName }: AgentChatTabProps) 
                 <MessageSquare className="size-5" />
               </span>
               <p className="text-sm font-semibold text-foreground">
-                {t("agentProfiles.chat.emptyTitle", "اكتب لـ {{name}}", { name: agentName })}
+                {t("agentProfiles.chat.emptyTitle", "ابدأ محادثة مع {{name}}", { name: agentName })}
               </p>
             </div>
           ) : (
             messages.map((message) => (
               <div
                 key={message.id}
-                className={cn("flex", message.role === "user" ? "justify-end" : "justify-start")}
+                className={cn(
+                  "flex",
+                  message.role === "user" ? "justify-end" : "justify-start",
+                  (message.role === "note" || message.role === "error") && "w-full",
+                )}
               >
                 <div
                   className={cn(
-                    "max-w-[88%] whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-sm leading-relaxed",
-                    message.role === "user" && "bg-primary text-primary-foreground",
+                    "whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-[13px] leading-relaxed",
+                    message.role === "user" &&
+                      "max-w-[75%] bg-primary text-primary-foreground",
                     message.role === "agent" &&
-                      "border border-border/70 bg-muted/40 text-foreground",
+                      "max-w-[80%] border border-border/70 bg-muted/40 text-foreground",
                     message.role === "note" &&
                       "w-full border border-success/30 bg-success/10 text-xs text-foreground",
+                    message.role === "error" &&
+                      "w-full border border-destructive/30 bg-destructive/10 text-xs text-destructive",
                   )}
                 >
                   {message.text}
@@ -359,7 +369,7 @@ export default function AgentChatTab({ agentId, agentName }: AgentChatTabProps) 
             }}
             placeholder={t(
               "agentProfiles.chat.placeholder",
-              "كلّم {{name}}… واسأله عن اعتراضاته أو اطلب تعديل",
+              "اكتب رسالة إلى {{name}}…",
               { name: agentName },
             )}
             className="min-h-[72px] resize-y text-base leading-relaxed sm:text-sm"

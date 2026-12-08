@@ -49,7 +49,7 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
     },
     {
       key: "chat",
-      label: t("agentProfiles.tabs.chat", "التحدث للايجنت"),
+      label: t("agentProfiles.tabs.chat", "محادثة الوكيل"),
       icon: <MessageSquare className="size-4 text-primary" />,
     },
     {
@@ -95,7 +95,7 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
 
   return (
     <>
-      {/* ── < xl: one compact selector — all six destinations reachable, nothing clipped ── */}
+      {/* ── < xl: one compact selector — every destination reachable, nothing clipped ── */}
       <div className="xl:hidden shrink-0 border-b border-border/70 bg-card px-2 sm:px-4">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -142,22 +142,22 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
         </DropdownMenu>
       </div>
 
-      {/* ── >= xl: full tab strip with an edge fade when it overflows ── */}
+      {/* ── >= xl: full tab strip. Labels only until 2xl so eight tabs still fit a laptop ── */}
       <div className="relative hidden shrink-0 border-b border-border/70 bg-card xl:block">
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 2xl:px-6">
+        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto px-3 2xl:px-6">
           {tabs.map(({ key, label, count, icon }) => (
             <button
               key={key}
               ref={activeTab === key ? activeRef : undefined}
               onClick={() => onSelectTab(key)}
               className={cn(
-                "flex min-h-[44px] items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition-colors active:scale-98 2xl:gap-2 2xl:px-4",
+                "flex min-h-[44px] items-center gap-1 whitespace-nowrap border-b-2 px-2.5 py-3 text-xs font-medium transition-colors active:scale-98 2xl:gap-2 2xl:px-4 2xl:text-sm",
                 activeTab === key
                   ? "border-primary font-semibold text-primary"
                   : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
-              {icon}
+              <span className="hidden 2xl:inline-flex">{icon}</span>
               <span>{label}</span>
               {typeof count === "number" && (
                 <span
