@@ -4931,7 +4931,7 @@
   {
     "id": "tpl-053-haven-housewares",
     "name": "Haven — أدوات منزلية",
-    "description": "قالب أدوات منزلية هادي بمنطق الصور الكبيرة: بانر صورة واحدة، فئات بصور، شبكة منتجات واسعة، وموزايك لمطبخ حقيقي، وتقييمات. أبيض دافئ وسيج مع كليم — مبني لمتجر أدوات بيت بيبيع بالصورة والخامة.",
+    "description": "قالب أدوات منزلية هادي مستوحى من سينس: بانر صورة كبيرة مع لوحة كريمي-ليموني، شبكة منتجات 4 أعمدة، اقتباس، كولاج منتجات، صف قيم، 3 أقسام، ونشرة بريد — أبيض دافئ ولمسة ليموني.",
     "category": "home",
     "categoryMeta": {
       "primary": {
@@ -4945,18 +4945,18 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "150 14% 28%",
-      "40 22% 93%",
-      "24 48% 56%"
+      "252 15% 19%",
+      "73 100% 83%",
+      "0 100% 95%"
     ],
     "previewImage": "/assets/themes/tpl-053-haven-housewares/preview.png",
     "pageStats": {
-      "homeSections": 9,
+      "homeSections": 7,
       "shopSections": 5,
       "checkoutSections": 0,
       "pdpSections": 6,
       "cartSections": 2,
-      "totalSections": 22
+      "totalSections": 20
     }
   },
   {
