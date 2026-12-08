@@ -102,6 +102,10 @@ async def get_center_info(company_id: str) -> dict[str, Any]:
                     "scheduledAtCairo": cairo_dt.strftime("%Y-%m-%d %I:%M %p (توقيت مصر)"),
                     "durationMinutes": d.get("durationMinutes", 60),
                     "locationType": d.get("locationType", "ONLINE"),
+                    # Venue must come from the event itself: a branch named in the
+                    # soul is a different branch than the one the demo day is at.
+                    "branchName": d.get("branchName") or "",
+                    "room": d.get("room") or d.get("classroomName") or "",
                     "capacity": d.get("capacity", 20),
                     "spotsLeft": max(0, int(d.get("capacity", 20)) - int(d.get("totalAttendees", 0) or 0)),
                 })
