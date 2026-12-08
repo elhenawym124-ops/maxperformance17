@@ -30,7 +30,10 @@ Disallow: /wholesale
 Disallow: /pos
 Disallow: /ai-agents
 Disallow: /agency
-Disallow: /developer
+Allow: /developer$
+Allow: /developer/$
+Allow: /developer/docs
+Disallow: /developer/
 Disallow: /partner-dashboard
 Disallow: /moderator-dashboard
 Disallow: /my-dashboard
