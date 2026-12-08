@@ -68,9 +68,12 @@ export const FAQ: React.FC = () => {
       const data = await supportService.getFAQs(params);
       if (data.success) {
         setFaqs(data.faqs || {});
+      } else {
+        setFaqs({});
       }
     } catch (error) {
       console.error("Error fetching FAQs:", error);
+      setFaqs({});
     } finally {
       setLoading(false);
     }
@@ -100,7 +103,11 @@ export const FAQ: React.FC = () => {
     setExpandedFAQ(expandedFAQ === faqId ? null : faqId);
   };
 
-  const totalQuestions = Object.values(faqs).reduce((acc, curr) => acc + curr.length, 0);
+  const totalQuestions = Object.values(faqs).reduce(
+    (acc, curr) => acc + (Array.isArray(curr) ? curr.length : 0),
+    0,
+  );
+  const hasActiveFilter = Boolean(searchTerm.trim() || selectedCategory);
 
   if (loading && Object.keys(faqs).length === 0) {
     return (
@@ -230,11 +237,17 @@ export const FAQ: React.FC = () => {
       </div>
 
       {/* FAQs Accordion Cards */}
-      {Object.keys(faqs).length === 0 ? (
+      {totalQuestions === 0 ? (
         <div className="bg-card border border-border/70 rounded-xl p-10 text-center space-y-2 shadow-2xs">
           <HelpCircle className="w-8 h-8 text-muted-foreground/30 mx-auto stroke-[1.5]" />
-          <h3 className="text-xs font-semibold text-foreground">لم يتم العثور على نتائج</h3>
-          <p className="text-xs text-muted-foreground">جرب البحث بكلمات أخرى أو تواصل مع الدعم الفني مباشرة</p>
+          <h3 className="text-xs font-semibold text-foreground">
+            {hasActiveFilter ? "لم يتم العثور على نتائج" : "لا توجد أسئلة شائعة متاحة حالياً"}
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            {hasActiveFilter
+              ? "جرب البحث بكلمات أخرى أو تواصل مع الدعم الفني مباشرة"
+              : "يمكنك التواصل مع الدعم الفني مباشرة عبر فتح تذكرة دعم"}
+          </p>
           <button
             type="button"
             onClick={() => navigate(supportTicketPath)}

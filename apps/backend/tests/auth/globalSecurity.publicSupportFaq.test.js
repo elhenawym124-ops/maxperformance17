@@ -30,6 +30,26 @@ describe('globalSecurity public FAQ access', () => {
     expect(isPublicRoute('POST', '/api/v1/support/faq/faq-123/rate')).toBe(true);
   });
 
+  test('skips authentication for public FAQ list requests', async () => {
+    const req = {
+      method: 'GET',
+      originalUrl: '/api/v1/support/faq?companyId=cmvgsn2wg01mfjux20yv27uqv',
+      path: '/api/v1/support/faq',
+      ip: '127.0.0.1',
+      headers: {},
+      cookies: {},
+      connection: { remoteAddress: '127.0.0.1' },
+    };
+    const res = createResponse();
+    const next = jest.fn();
+
+    await globalAuthentication(req, res, next);
+
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+  });
+
   test('skips authentication for public FAQ category requests', async () => {
     const req = {
       method: 'GET',

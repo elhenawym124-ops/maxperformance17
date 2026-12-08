@@ -41,18 +41,27 @@ const refreshFaqVectorKnowledge = async (faq) => {
   }
 };
 
-// Get all FAQs (Public or Admin filtered by tenant)
+// Get all FAQs (scoped strictly to verified req.user.companyId)
 const getFAQs = async (req, res) => {
   try {
-    const { category, search, includeInactive } = req.query;
-    const companyId = req.user?.companyId || req.query.companyId;
+    const { category, search, includeInactive } = req.query || {};
+    const companyId = typeof req.user?.companyId === 'string' ? req.user.companyId.trim() : '';
 
-    const where = {};
+    if (!companyId) {
+      return res.json({
+        success: true,
+        data: [],
+        items: [],
+        faqs: {},
+        total: 0
+      });
+    }
+
+    const where = { companyId };
     // Only filter active if includeInactive is not explicitly requested by authenticated user
     if (includeInactive !== 'true') {
       where.isActive = true;
     }
-    if (companyId) where.companyId = companyId;
     if (category && category !== 'all') where.category = category;
     if (search) {
       where.OR = [
@@ -107,12 +116,19 @@ const getFAQs = async (req, res) => {
   }
 };
 
-// Get FAQ categories
+// Get FAQ categories (scoped strictly to verified req.user.companyId)
 const getFAQCategories = async (req, res) => {
   try {
-    const companyId = req.user?.companyId || req.query.companyId;
-    const where = { isActive: true };
-    if (companyId) where.companyId = companyId;
+    const companyId = typeof req.user?.companyId === 'string' ? req.user.companyId.trim() : '';
+
+    if (!companyId) {
+      return res.json({
+        success: true,
+        categories: []
+      });
+    }
+
+    const where = { isActive: true, companyId };
 
     const faqs = await getPrisma().faq.findMany({
       where,
