@@ -148,11 +148,12 @@ exports.createVideo = async (req, res) => {
           error: limitError.message,
         });
       }
-      if (limitError.code === 'DAILY_LIMIT_REACHED') {
+      if (limitError.code === 'DAILY_LIMIT_REACHED' || limitError.code === 'PLATFORM_QUOTA_REACHED') {
         return res.status(429).json({
           success: false,
-          code: 'DAILY_LIMIT_REACHED',
+          code: limitError.code,
           error: limitError.message,
+          retryAfter: limitError.resetAt || null,
         });
       }
       throw limitError;

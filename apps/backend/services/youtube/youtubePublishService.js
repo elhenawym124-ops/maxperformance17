@@ -88,6 +88,7 @@ async function assertUploadAllowed(dbClient, companyId) {
         : `تم الوصول للحد الأقصى للرفع اليومي (${quota.max} فيديو)`
     );
     err.code = platformBlocked ? 'PLATFORM_QUOTA_REACHED' : 'DAILY_LIMIT_REACHED';
+    err.resetAt = platformBlocked && quota.platform ? quota.platform.resetAt : null;
     throw err;
   }
 
