@@ -8,6 +8,7 @@ import { WorkspaceWhatsAppModeTabs } from './WorkspaceWhatsAppModeTabs';
 import { WorkspaceWhatsAppReEvaluation } from './WorkspaceWhatsAppReEvaluation';
 import { WorkspaceWhatsAppTemplateComposer } from './WorkspaceWhatsAppTemplateComposer';
 import { WorkspaceWhatsAppFreeComposer } from './WorkspaceWhatsAppFreeComposer';
+import { AgentCoachPanel } from '@/components/agent-eval/AgentCoachPanel';
 import { normalizeArabicDigits, sanitizeWhatsAppPhone } from './whatsappHelpers';
 import { publishOrderSnapshot } from './agentActivityBus';
 import {
@@ -122,7 +123,14 @@ export const WorkspaceWhatsAppDrawer: React.FC<WorkspaceWhatsAppDrawerProps> = (
 
         {/* Main Content Area */}
         <div className="flex flex-1 flex-col overflow-hidden bg-muted/5">
-          {activeTab === 'review' ? (
+          {activeTab === 'agent' ? (
+            <AgentCoachPanel
+              conversationId={order.id}
+              threadId={order.id}
+              isArabic={isArabic}
+              withCommand
+            />
+          ) : activeTab === 'review' ? (
             <WorkspaceWhatsAppReEvaluation
               isArabic={isArabic}
               reviews={reviews}
@@ -153,7 +161,7 @@ export const WorkspaceWhatsAppDrawer: React.FC<WorkspaceWhatsAppDrawerProps> = (
         </div>
 
         {/* Composer Footer */}
-        {activeTab !== 'review' && (
+        {activeTab !== 'review' && activeTab !== 'agent' && (
           <div className="border-t border-border/70 bg-card p-3">
             {activeSession?.outboundEnabled === false ? (
               <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">

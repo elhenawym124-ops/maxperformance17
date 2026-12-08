@@ -10,6 +10,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { apiService } from "../../services/apiService";
+import { AgentCoachPanel } from "../agent-eval/AgentCoachPanel";
 
 interface Customer {
   id: string;
@@ -43,6 +44,8 @@ interface CustomerProfileProps {
   onClose: () => void;
   onCreateOrder?: () => void;
   pageId?: string; // 🚫 معرف صفحة الفيس بوك (لحظر العميل على صفحة معينة)
+  /** Canonical conversation key for the agent review/command panel. */
+  conversationId?: string;
 }
 
 const CustomerProfile: React.FC<CustomerProfileProps> = ({
@@ -51,12 +54,13 @@ const CustomerProfile: React.FC<CustomerProfileProps> = ({
   onClose,
   onCreateOrder,
   pageId,
+  conversationId,
 }) => {
   const { t } = useTranslation();
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"profile" | "orders" | "notes">(
+  const [activeTab, setActiveTab] = useState<"profile" | "orders" | "notes" | "agent">(
     "profile",
   );
   const [isBlocked, setIsBlocked] = useState(false);
@@ -303,6 +307,7 @@ const CustomerProfile: React.FC<CustomerProfileProps> = ({
                   { key: "profile", label: t("customers.tabs.profile", "Profile") },
                   { key: "orders", label: t("customers.tabs.orders", "Orders") },
                   { key: "notes", label: t("customers.tabs.notes", "Notes") },
+                  { key: "agent", label: t("customers.tabs.agent", "الأيجنت") },
                 ].map((tab) => (
                   <button
                     key={tab.key}
@@ -441,6 +446,23 @@ const CustomerProfile: React.FC<CustomerProfileProps> = ({
                   <button className="mt-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
                     {t("common.save", "Save")}
                   </button>
+                </div>
+              )}
+
+              {activeTab === "agent" && (
+                <div className="h-[26rem]">
+                  {conversationId ? (
+                    <AgentCoachPanel
+                      conversationId={conversationId}
+                      threadId={conversationId}
+                      isArabic
+                      withCommand
+                    />
+                  ) : (
+                    <p className="p-4 text-xs text-gray-500">
+                      {t("customers.agentNeedsConversation", "افتح المحادثة أولاً ثم أعد المحاولة")}
+                    </p>
+                  )}
                 </div>
               )}
             </div>

@@ -122,6 +122,7 @@ const MessengerChat: React.FC = () => {
       {showCustomerProfile && customerProfile && selectedConversation && (
         <CustomerProfile
           customerId={selectedConversation.customerId}
+          conversationId={selectedConversation.id}
           isOpen={showCustomerProfile}
           onClose={() => setShowCustomerProfile(false)}
         />

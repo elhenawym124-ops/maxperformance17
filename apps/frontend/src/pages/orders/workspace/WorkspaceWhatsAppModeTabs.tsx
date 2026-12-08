@@ -5,7 +5,7 @@ import {
   SparklesIcon,
 } from "@heroicons/react/24/outline";
 
-export type WhatsAppDrawerTab = "chat" | "templates" | "review";
+export type WhatsAppDrawerTab = "chat" | "templates" | "review" | "agent";
 
 export interface WorkspaceWhatsAppModeTabsProps {
   activeTab: WhatsAppDrawerTab;
@@ -73,6 +73,15 @@ export const WorkspaceWhatsAppModeTabs: React.FC<WorkspaceWhatsAppModeTabsProps>
             {reviewsCount}
           </span>
         )}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setActiveTab("agent")}
+        className={tabClass(activeTab === "agent")}
+      >
+        <SparklesIcon className="h-4 w-4" />
+        <span className="whitespace-nowrap">{isArabic ? "الأيجنت" : "Agent"}</span>
       </button>
     </div>
   );

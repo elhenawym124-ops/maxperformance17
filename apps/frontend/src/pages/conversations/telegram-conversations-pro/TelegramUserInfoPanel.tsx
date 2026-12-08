@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   X,
   Phone,
@@ -7,8 +7,11 @@ import {
   Trash2,
   Video,
   File,
+  Sparkles,
+  ChevronDown,
 } from "lucide-react";
 import { Conversation, Message } from "./types";
+import { AgentCoachPanel } from "@/components/agent-eval/AgentCoachPanel";
 
 interface TelegramUserInfoPanelProps {
   activeConversation: Conversation;
@@ -25,6 +28,8 @@ export const TelegramUserInfoPanel: React.FC<TelegramUserInfoPanelProps> = ({
   mediaMessages,
   onDeleteConversation,
 }) => {
+  const [agentOpen, setAgentOpen] = useState(false);
+
   return (
     <div
       className={`w-[300px] business-bg-panel border-l business-border flex flex-col z-20 shadow-lg animate-in slide-in-from-right duration-300 ${
@@ -96,6 +101,36 @@ export const TelegramUserInfoPanel: React.FC<TelegramUserInfoPanelProps> = ({
               {isRTL ? "مصر (تقريبي)" : "Egypt (Approx.)"}
             </span>
           </div>
+        </div>
+
+        {/* Agent review & command */}
+        <div className="pt-4 border-t business-border">
+          <button
+            type="button"
+            onClick={() => setAgentOpen((prev) => !prev)}
+            className={`w-full flex items-center justify-between text-xs font-bold business-text-subtle uppercase tracking-wider ${
+              isRTL ? "flex-row-reverse" : ""
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <Sparkles size={14} className="business-text-primary" />
+              {isRTL ? "الأيجنت" : "Agent"}
+            </span>
+            <ChevronDown
+              size={14}
+              className={`transition-transform ${agentOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+          {agentOpen && (
+            <div className="mt-3 h-[22rem] rounded-lg overflow-hidden">
+              <AgentCoachPanel
+                conversationId={activeConversation.id}
+                threadId={activeConversation.id}
+                isArabic={isRTL}
+                withCommand
+              />
+            </div>
+          )}
         </div>
 
         {/* Shared Media Section */}
