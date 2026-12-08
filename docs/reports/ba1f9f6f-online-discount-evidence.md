@@ -15,9 +15,9 @@
 
 | الحقل | قبل تأكيد الدفع (أثناء المهلة) | بعد انتهاء المهلة (60 دقيقة) |
 |---|---|---|
-| الإجمالي الأصلي (`originalTotal`) | `525.00` ج.م | `525.00` ج.م |
-| قيمة الخصم المقترح (`walletDiscount` 10%) | `35.00` ج.م (`appliedToTotal: false`) | `0.00` ج.م (مُلغى) |
-| المبلغ المطلوب أونلاين (`payableOnlineAmount`) | `480.00` ج.م | — |
+| الإجمالي الأصلي (`originalTotal`) | `525.00` ج.م (`subtotal = 450` + شحن `75`) | `525.00` ج.م |
+| قيمة الخصم المقترح (`walletDiscount` 10%) | `45.00` ج.م (`onlineDiscountAmount = 45`, `appliedToTotal: false`) | `0.00` ج.م (مُلغى) |
+| المبلغ المطلوب أونلاين (`payableOnlineAmount`) | `480.00` ج.م (`525 - 45`) | — |
 | الإجمالي النهائي (`total`) | `525.00` ج.م | **`525.00` ج.م** |
 | حالة الخصم (`discountStatus`) | `PENDING` | `CANCELLED` |
 | حالة الدفع (`paymentStatus`) | `PENDING` | `FAILED` |
@@ -49,6 +49,30 @@
 |---|---|---:|---:|---|
 | دفع كارت ناجح (`COMPLETED`) | `ORD-172215-028` | `1` | **`0`** | تم تفريغ السلة و`localStorage` وعرض رسالة التأكيد |
 | دفع كارت فاشل (`FAILED`) | `ORD-110149-825` | `1` | **`1`** | بقيت السلة كما هي وعُرضت رسالة عدم اكتمال الدفع |
+
+### هـ) إثبات الحالة المعلّقة قبل الدفع (معيار القبول 1)
+
+أوردر QA حقيقي أُنشئ بكود `main` الحالي (`9498ae3c5`) على بيئة QA المحلية — الأوردر **`ORD-744177-330`**:
+
+| الحقل | القيمة الفعلية قبل الدفع |
+|---|---|
+| `paymentMethod` | `CREDIT_CARD` |
+| `status` | `PENDING` |
+| `paymentStatus` | `PENDING` |
+| `subtotal` | `450` |
+| `shipping` | `0` |
+| `discount` | `0` |
+| `total` | **`450`** (بدون خصم) |
+| `discountStatus` | `PENDING` |
+| `onlineDiscountAmount` | `45` |
+| `onlineDiscountExpiresAt` | `2026-12-08T01:45:43` |
+| `metadata.originalTotal` | `450` |
+| `metadata.walletDiscount` | `{percent: 10, discountAmount: 45, status: "PENDING", appliedToTotal: false, payableOnlineAmount: 405}` |
+
+- **الأدلة الخام (ملفان خارج الريبو):**
+  - `C:/Users/ali wazery/maxp-qa/run-2026-12-08/evidence/ba1f9f6f/qa_pending_order_ORD-744177-330.json`
+  - `C:/Users/ali wazery/maxp-qa/run-2026-12-08/evidence/ba1f9f6f/qa_order_create_response_ORD-744177-330.json`
+- **توضيح بيئة التحقق:** الإنتاج ممنوع الكتابة فيه (إنشاء أوردر جديد يُعدّ كتابة على الإنتاج)، وتدقيق الإنتاج بتاريخ `2026-12-08` الساعة `02:20` وجد صفر أوردرات في حالة `PENDING` حالياً (جميع الأوردرات إما تم تأكيدها أو إلغاؤها)، لذلك نُفِّذ الإثبات الحيّ للحالة المعلّقة على بيئة QA المحلية بنفس الكود (`9498ae3c5`)؛ وأول أوردر إنتاجي حقيقي يبقى في حالة `PENDING` سيتم توثيقه بلقطة شاشة من صفحة الأوردر وقتها.
 
 ---
 
