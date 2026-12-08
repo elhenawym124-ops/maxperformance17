@@ -12,45 +12,12 @@ from src.pipeline.context import PipelineContext
 
 logger = structlog.get_logger(__name__)
 
-# Company timezone cache — the prompt is rebuilt every turn, the timezone
-# changes essentially never. TTL keeps an edited setting from going stale.
-_TZ_CACHE: dict[str, tuple[str, float]] = {}
-_TZ_TTL_SECONDS = 600.0
-
 
 async def resolve_company_timezone(ctx: PipelineContext) -> str:
-    """IANA timezone for the tenant, falling back to Africa/Cairo then UTC.
+    """Thin wrapper — the implementation lives in src.tools.company_timezone."""
+    from src.tools.company_timezone import resolve_company_timezone as _resolve
 
-    The prompt used to hardcode UTC for every tenant; for Egypt/Saudi tenants
-    that reports yesterday's date between 22:00 and 00:00 local time, which is
-    how "بكرة" ended up one day off on a live demo-day answer.
-    """
-    from datetime import datetime as _dt
-
-    from src.tools.datetime_labels import DEFAULT_COMPANY_TIMEZONE
-
-    company_id = getattr(ctx, "company_id", None)
-    if not company_id or not getattr(ctx, "session", None):
-        return DEFAULT_COMPANY_TIMEZONE
-
-    cached = _TZ_CACHE.get(company_id)
-    if cached and cached[1] > _dt.now().timestamp():
-        return cached[0]
-
-    tz_name = DEFAULT_COMPANY_TIMEZONE
-    try:
-        result = await ctx.session.execute(
-            text('SELECT timezone FROM public.companies WHERE id = :cid LIMIT 1'),
-            {"cid": company_id},
-        )
-        row = result.fetchone()
-        if row and row[0]:
-            tz_name = str(row[0]).strip() or DEFAULT_COMPANY_TIMEZONE
-    except Exception as exc:  # never break prompt assembly over a timezone read
-        logger.debug("company_timezone_fetch_failed", company_id=company_id, error=str(exc))
-
-    _TZ_CACHE[company_id] = (tz_name, _dt.now().timestamp() + _TZ_TTL_SECONDS)
-    return tz_name
+    return await _resolve(ctx)
 
 
 class ContextAssembler:
