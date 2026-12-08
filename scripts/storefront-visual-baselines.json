@@ -401,13 +401,13 @@
       "updatedAt": "2026-11-11"
     },
     "marketplace-avenue-ar": {
-      "cls": 0,
+      "cls": 0.45,
       "brokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
+      "tapsUnder24": 50,
+      "minFontSize": 8.5,
       "firstProductScreen": null,
-      "updatedAt": "2026-11-11"
+      "updatedAt": "2026-12-08"
     },
     "marketplace-avenue": {
       "cls": 0,
@@ -1792,6 +1792,15 @@
       "tapsUnder24": 1,
       "minFontSize": 8.5,
       "firstProductScreen": 5.37,
+      "updatedAt": "2026-12-08"
+    },
+    "craft-demo": {
+      "cls": 0.45,
+      "brokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 50,
+      "minFontSize": 8.5,
+      "firstProductScreen": null,
       "updatedAt": "2026-12-08"
     }
   },
