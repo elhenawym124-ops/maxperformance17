@@ -45,6 +45,106 @@ const resolveClassroomName = (classroomId, branchClassrooms, fallbackRoom = null
   return classroomId || fallbackRoom || null;
 };
 
+// Public (unauthenticated) helpers -------------------------------------------------
+const resolvePublicCompanyId = (req) =>
+  String(req.query?.companyId || req.headers?.['x-company-id'] || req.headers?.['X-Company-Id'] || '').trim() || null;
+
+// «10-13» / 12 / «12 سنة» → 12 ؛ «other» → null (مش بندس رقم غلط)
+const parseAgeValue = (value) => {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'number') return Number.isFinite(value) && value > 0 && value < 120 ? Math.trunc(value) : null;
+  const match = String(value).match(/\d+/);
+  if (!match) return null;
+  const num = parseInt(match[0], 10);
+  return Number.isFinite(num) && num > 0 && num < 120 ? num : null;
+};
+
+// الفعالية مقفولة؟ (ملغية/خلصت/الوقت عدّى) → مفيش تسجيل جديد
+const isDemoEventClosed = (event) => {
+  const status = String(event?.status || '').toUpperCase();
+  if (status === 'CANCELLED' || status === 'COMPLETED') return true;
+  const start = new Date(event?.scheduledAt).getTime();
+  if (!Number.isFinite(start)) return false;
+  const duration = (parseInt(event?.durationMinutes, 10) || 60) * 60000;
+  return start + duration < Date.now();
+};
+
+const sendDemoNotificationSafely = async (payload, timeoutMs = 2500) => {
+  try {
+    const educationNotificationService = require('../services/educationNotificationService');
+    const result = await Promise.race([
+      educationNotificationService.notifyDemoDayRegistered(payload),
+      new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs)),
+    ]);
+    if (!result || typeof result !== 'object') return false;
+    return result.success !== false;
+  } catch (err) {
+    console.warn('[DemoDayWhatsApp] notify warn:', err.message);
+    return false;
+  }
+};
+
+// 0. Public list of upcoming bookable demo days (used by storefront booking form)
+const getPublicUpcomingDemoDays = async (req, res) => {
+  try {
+    const companyId = resolvePublicCompanyId(req);
+    if (!companyId) {
+      return res.status(400).json({ success: false, error: 'companyId مطلوب' });
+    }
+
+    const prisma = getSharedPrismaClient();
+    await ensureTablesExist(prisma);
+
+    const rows = await prisma.$queryRawUnsafe(`
+      SELECT
+        d.id,
+        d.title,
+        d.description,
+        d."scheduledAt",
+        d."durationMinutes",
+        d."locationType",
+        d.room,
+        d.capacity,
+        d.status,
+        b.name AS "branchName",
+        b.city AS "branchCity",
+        s.name AS "subjectName",
+        COALESCE(x.total, 0)::integer AS "registeredCount"
+      FROM "education_demo_days" d
+      LEFT JOIN "branches" b ON b.id = d."branchId" AND b."companyId" = d."companyId"
+      LEFT JOIN "education_subjects" s ON s.id = d."subjectId" AND s."companyId" = d."companyId"
+      LEFT JOIN (
+        SELECT "demoDayId", COUNT(*)::integer AS total
+        FROM "education_demo_attendees"
+        GROUP BY "demoDayId"
+      ) x ON x."demoDayId" = d.id
+      WHERE d."companyId" = $1
+        AND d.status NOT IN ('CANCELLED', 'COMPLETED')
+        AND d."scheduledAt" >= NOW()
+      ORDER BY d."scheduledAt" ASC
+      LIMIT 20
+    `, companyId);
+
+    const data = (rows || [])
+      .map((row) => {
+        const registeredCount = Number(row.registeredCount || 0);
+        const capacity = Number(row.capacity || 0);
+        return {
+          ...row,
+          registeredCount,
+          capacity,
+          spotsLeft: Math.max(0, capacity - registeredCount),
+        };
+      })
+      .filter((row) => row.spotsLeft > 0);
+
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('Error in getPublicUpcomingDemoDays:', error);
+    res.status(500).json({ success: false, error: 'فشل جلب مواعيد الديمو داي' });
+  }
+};
+
 // 1. Get all demo days with counts
 const getAllDemoDays = async (req, res) => {
   try {
@@ -443,17 +543,15 @@ const registerAttendee = async (req, res) => {
       }
     } catch (_) {}
 
-    // Find or create Customer (CRM Lead)
-    let customer = await prisma.customer.findFirst({
-      where: {
-        companyId,
-        OR: [
-          { phone: cleanPhone },
-          { phone2: cleanPhone },
-          { phoneNormalized: cleanPhone }
-        ]
-      }
-    });
+    if (!demoDay) {
+      return res.status(404).json({ success: false, error: 'فعالية الديمو داي غير موجودة لهذه الشركة' });
+    }
+
+    // Find or create Customer (CRM Lead) — هوية موحّدة مع باقي الفلو لمنع التكرار
+    const { findCustomerByPhone, createCustomerByPhone } = require('../utils/customerIdentity');
+    const parsedAge = parseAgeValue(age);
+
+    let customer = await findCustomerByPhone(prisma, cleanPhone, companyId);
 
     // Registered By details (from token / authenticated user, not body)
     const registeredByUserId = req.user?.id ? String(req.user.id) : (req.user?.userId ? String(req.user.userId) : null);
@@ -517,12 +615,12 @@ const registerAttendee = async (req, res) => {
     const hashedPassword = creds.password ? await hashPassword(creds.password) : null;
 
     if (!customer) {
-      customer = await prisma.customer.create({
+      customer = await createCustomerByPhone(prisma, {
+        companyId,
+        phone: cleanPhone,
         data: {
-          companyId,
           firstName: guardianName ? guardianName.trim() : studentName.trim(),
           lastName: guardianName ? studentName.trim() : '',
-          phone: cleanPhone,
           phone2: phone2 ? String(phone2).replace(/[^\d+]/g, '').trim() : null,
           email: email ? String(email).trim() : null,
           password: hashedPassword,
@@ -535,6 +633,7 @@ const registerAttendee = async (req, res) => {
     } else {
       const custUpdate = {};
       if (hashedPassword && !customer.password) custUpdate.password = hashedPassword;
+      if (!customer.phoneNormalized) custUpdate.phoneNormalized = require('../utils/phoneNormalization').toCanonicalE164(cleanPhone) || null;
       // Guard: Only update leadSource if empty or OTHER
       if ((!customer.leadSource || customer.leadSource === 'OTHER') && ['WHATSAPP', 'FACEBOOK', 'INSTAGRAM', 'WEBSITE', 'PHONE', 'WALK_IN', 'REFERRAL'].includes(sourceChannel)) {
         custUpdate.leadSource = ['WHATSAPP', 'FACEBOOK', 'INSTAGRAM', 'WEBSITE'].includes(sourceChannel) ? sourceChannel : 'OTHER';
@@ -575,7 +674,7 @@ const registerAttendee = async (req, res) => {
           phone: cleanPhone,
           phone2: phone2 ? String(phone2).replace(/[^\d+]/g, '').trim() : null,
           grade: grade || null,
-          age: age ? parseInt(age, 10) : null,
+          age: parsedAge,
           branchId: resolvedBranchId,
           username: creds.username,
           plainPassword: creds.password,
@@ -599,29 +698,24 @@ const registerAttendee = async (req, res) => {
       )
     `, attendeeId, companyId, demoDayId, customer.id, studentName.trim(), guardianName ? guardianName.trim() : null,
        cleanPhone, phone2 ? String(phone2).replace(/[^\d+]/g, '').trim() : null,
-       email ? String(email).trim() : null, age ? parseInt(age, 10) : null, grade || null,
+       email ? String(email).trim() : null, parsedAge, grade || null,
        student.id, resolvedBranchId, finalNotes,
        registeredByType, registeredByUserId, registeredByName,
        sourceChannel, sourceRaw, resolvedCampaignName, adRef, postRef, landingUrl);
 
     // Auto-send WhatsApp Confirmation Notification
-    try {
-      if (demoDay) {
-        const educationNotificationService = require('../services/educationNotificationService');
-        educationNotificationService.notifyDemoDayRegistered({
-          companyId,
-          demoDay,
-          attendee: {
-            id: attendeeId,
-            studentName: studentName.trim(),
-            guardianName: guardianName ? guardianName.trim() : null,
-            phone: cleanPhone,
-            age: age ? parseInt(age, 10) : null,
-          },
-          leadSource: sourceChannel,
-        }).catch((e) => console.warn('[DemoDayWhatsApp] Auto notification warn:', e.message));
-      }
-    } catch (_) {}
+    const whatsappSent = await sendDemoNotificationSafely({
+      companyId,
+      demoDay,
+      attendee: {
+        id: attendeeId,
+        studentName: studentName.trim(),
+        guardianName: guardianName ? guardianName.trim() : null,
+        phone: cleanPhone,
+        age: parsedAge,
+      },
+      leadSource: sourceChannel,
+    });
 
     await logEducationEvent({
       companyId,
@@ -641,7 +735,8 @@ const registerAttendee = async (req, res) => {
         studentCode: student.code,
         customerId: customer.id,
         branchId: resolvedBranchId,
-        credentials: creds
+        credentials: creds,
+        whatsappSent
       }
     });
   } catch (error) {
@@ -939,6 +1034,7 @@ const deleteAttendee = async (req, res) => {
 const getPublicDemoDay = async (req, res) => {
   try {
     const { id } = req.params;
+    const requestedCompanyId = resolvePublicCompanyId(req);
     const prisma = getSharedPrismaClient();
     await ensureTablesExist(prisma);
 
@@ -976,6 +1072,9 @@ const getPublicDemoDay = async (req, res) => {
     }
 
     const event = demoDays[0];
+    if (requestedCompanyId && event.companyId !== requestedCompanyId) {
+      return res.status(404).json({ success: false, error: 'الفعالية غير متاحة' });
+    }
     const classroomName = resolveClassroomName(event.classroomId, event.branchClassrooms, event.room);
 
     const counts = await prisma.$queryRawUnsafe(`
@@ -992,7 +1091,8 @@ const getPublicDemoDay = async (req, res) => {
         classroomName,
         registeredCount: registered,
         spotsLeft,
-        isFull: spotsLeft <= 0
+        isFull: spotsLeft <= 0,
+        isClosed: isDemoEventClosed(event),
       }
     });
   } catch (error) {
@@ -1030,6 +1130,14 @@ const registerPublicAttendee = async (req, res) => {
     const event = events[0];
     const companyId = event.companyId;
 
+    const requestedCompanyId = resolvePublicCompanyId(req);
+    if (requestedCompanyId && requestedCompanyId !== companyId) {
+      return res.status(404).json({ success: false, error: 'الفعالية غير متاحة' });
+    }
+    if (isDemoEventClosed(event)) {
+      return res.status(400).json({ success: false, error: 'انتهت هذه الفعالية، برجاء اختيار موعد ديمو داي قادم' });
+    }
+
     // Check capacity
     const counts = await prisma.$queryRawUnsafe(`
       SELECT COUNT(*) AS total FROM "education_demo_attendees" WHERE "demoDayId" = $1
@@ -1039,12 +1147,24 @@ const registerPublicAttendee = async (req, res) => {
       return res.status(400).json({ success: false, error: 'عذراً، اكتملت السعة القصوى لهذه الجلسة' });
     }
 
-    // Guard against duplicate registration (same phone in same demo session)
-    const existingAttendees = await prisma.$queryRawUnsafe(`
-      SELECT "id" FROM "education_demo_attendees"
-      WHERE "demoDayId" = $1 AND ("phone" = $2 OR "phone2" = $2)
-      LIMIT 1
-    `, demoDayId, cleanPhone);
+    // Guard against duplicate registration — بنقارن الأرقام بصيغة موحّدة (010.. / +2010.. / 2010..)
+    const { getPhoneVariants } = require('../utils/phoneNormalization');
+    const phoneVariants = Array.from(new Set(
+      getPhoneVariants(cleanPhone)
+        .map((variant) => String(variant).replace(/\D/g, ''))
+        .filter(Boolean)
+    ));
+    const existingAttendees = phoneVariants.length > 0
+      ? await prisma.$queryRawUnsafe(`
+          SELECT "id" FROM "education_demo_attendees"
+          WHERE "demoDayId" = $1
+            AND (
+              regexp_replace(COALESCE("phone", ''), '\\D', '', 'g') = ANY($2::text[])
+              OR regexp_replace(COALESCE("phone2", ''), '\\D', '', 'g') = ANY($2::text[])
+            )
+          LIMIT 1
+        `, demoDayId, phoneVariants)
+      : [];
 
     if (existingAttendees && existingAttendees.length > 0) {
       return res.status(409).json({
@@ -1132,21 +1252,19 @@ const registerPublicAttendee = async (req, res) => {
     };
     const hashedPassword = creds.password ? await hashPassword(creds.password) : null;
 
-    // CRM Lead
-    let customer = await prisma.customer.findFirst({
-      where: {
-        companyId,
-        OR: [{ phone: cleanPhone }, { phone2: cleanPhone }]
-      }
-    });
+    // CRM Lead — نفس هوية العميل المستخدمة في باقي الفلو (phoneNormalized + variants) لمنع التكرار
+    const { findCustomerByPhone, createCustomerByPhone } = require('../utils/customerIdentity');
+    const parsedAge = parseAgeValue(age);
+
+    let customer = await findCustomerByPhone(prisma, cleanPhone, companyId);
 
     if (!customer) {
-      customer = await prisma.customer.create({
+      customer = await createCustomerByPhone(prisma, {
+        companyId,
+        phone: cleanPhone,
         data: {
-          companyId,
           firstName: guardianName ? guardianName.trim() : studentName.trim(),
           lastName: guardianName ? studentName.trim() : '',
-          phone: cleanPhone,
           phone2: phone2 ? String(phone2).replace(/[^\d+]/g, '').trim() : null,
           email: email ? String(email).trim() : null,
           password: hashedPassword,
@@ -1161,6 +1279,7 @@ const registerPublicAttendee = async (req, res) => {
       if (hashedPassword && !customer.password) custUpdate.password = hashedPassword;
       if (email && !customer.email) custUpdate.email = String(email).trim();
       if (phone2 && !customer.phone2) custUpdate.phone2 = String(phone2).replace(/[^\d+]/g, '').trim();
+      if (!customer.phoneNormalized) custUpdate.phoneNormalized = require('../utils/phoneNormalization').toCanonicalE164(cleanPhone) || null;
       // Guard: Only update leadSource if empty or OTHER
       if ((!customer.leadSource || customer.leadSource === 'OTHER') && ['WHATSAPP', 'FACEBOOK', 'INSTAGRAM', 'WEBSITE'].includes(sourceChannel)) {
         custUpdate.leadSource = sourceChannel;
@@ -1199,7 +1318,7 @@ const registerPublicAttendee = async (req, res) => {
           phone: cleanPhone,
           phone2: phone2 ? String(phone2).replace(/[^\d+]/g, '').trim() : null,
           grade: grade ? String(grade).trim() : null,
-          age: age ? parseInt(age, 10) : null,
+          age: parsedAge,
           branchId: resolvedBranchId,
           username: creds.username,
           plainPassword: creds.password,
@@ -1208,7 +1327,7 @@ const registerPublicAttendee = async (req, res) => {
       });
     } else {
       const studentUpdate = {};
-      if (age && !student.age) studentUpdate.age = parseInt(age, 10);
+      if (parsedAge && !student.age) studentUpdate.age = parsedAge;
       if (grade && !student.grade) studentUpdate.grade = String(grade).trim();
       if (resolvedBranchId && !student.branchId) studentUpdate.branchId = resolvedBranchId;
       if (creds.username && !student.username) studentUpdate.username = creds.username;
@@ -1238,27 +1357,24 @@ const registerPublicAttendee = async (req, res) => {
       )
     `, attendeeId, companyId, demoDayId, customer.id, studentName.trim(), guardianName ? guardianName.trim() : null,
        cleanPhone, phone2 ? String(phone2).replace(/[^\d+]/g, '').trim() : null,
-       email ? String(email).trim() : null, age ? parseInt(age, 10) : null, grade ? String(grade).trim() : null,
+       email ? String(email).trim() : null, parsedAge, grade ? String(grade).trim() : null,
        student.id, resolvedBranchId, finalNotes,
        registeredByType, registeredByUserId, registeredByName,
        sourceChannel, sourceRaw, resolvedCampaignName, adRef, postRef, landingUrl);
 
-    // Auto WhatsApp confirmation for public registrant
-    try {
-      const educationNotificationService = require('../services/educationNotificationService');
-      educationNotificationService.notifyDemoDayRegistered({
-        companyId,
-        demoDay: event,
-        attendee: {
-          id: attendeeId,
-          studentName: studentName.trim(),
-          guardianName: guardianName ? guardianName.trim() : null,
-          phone: cleanPhone,
-          age: age ? parseInt(age, 10) : null,
+    // Auto WhatsApp confirmation for public registrant (نرجّع النتيجة للواجهة بدل ما نفشل بصمت)
+    const whatsappSent = await sendDemoNotificationSafely({
+      companyId,
+      demoDay: event,
+      attendee: {
+        id: attendeeId,
+        studentName: studentName.trim(),
+        guardianName: guardianName ? guardianName.trim() : null,
+        phone: cleanPhone,
+        age: parsedAge,
         },
-        leadSource: sourceChannel,
-      }).catch((e) => console.warn('[DemoDayWhatsApp] Public registration notification error:', e.message));
-    } catch (_) {}
+      leadSource: sourceChannel,
+    });
 
     await logEducationEvent({
       companyId,
@@ -1294,7 +1410,9 @@ const registerPublicAttendee = async (req, res) => {
         customerId: customer.id,
         registeredCount: newTotal,
         spotsLeft,
-        capacity: event.capacity
+        capacity: event.capacity,
+        whatsappSent,
+        guardianName: guardianName ? guardianName.trim() : null
       }
     });
   } catch (error) {
@@ -1671,6 +1789,7 @@ module.exports = {
   convertAttendeeToStudent,
   deleteAttendee,
   getPublicDemoDay,
+  getPublicUpcomingDemoDays,
   registerPublicAttendee,
   getAttributionAnalytics,
   broadcastReminder,

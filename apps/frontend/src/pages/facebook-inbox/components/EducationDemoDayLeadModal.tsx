@@ -51,11 +51,17 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
     setNotes("");
     setRegistrationType("demo_day");
 
-    // Fetch upcoming demo days
+    // Fetch upcoming demo days (الحالة الفعلية للفعاليات هي SCHEDULED وليس ACTIVE)
     setLoadingEvents(true);
-    fetchDemoDays({ status: "ACTIVE" })
+    fetchDemoDays({ status: "SCHEDULED" })
       .then((data) => {
-        const activeEvents = Array.isArray(data) ? data : [];
+        const scheduled = Array.isArray(data) ? data : [];
+        const now = Date.now();
+        const upcoming = scheduled.filter((ev) => {
+          const ts = new Date(ev.scheduledAt).getTime();
+          return Number.isFinite(ts) ? ts >= now : true;
+        });
+        const activeEvents = upcoming.length > 0 ? upcoming : scheduled;
         setEvents(activeEvents);
         if (activeEvents.length > 0) {
           setSelectedEventId(activeEvents[0].id);
@@ -87,7 +93,12 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
     setSubmitting(true);
     try {
       const selectedEvent = events.find((ev) => ev.id === selectedEventId);
-      const eventTargetId = selectedEventId || (events[0]?.id ?? "general");
+
+      const eventTargetId = selectedEvent?.id || events[0]?.id;
+      if (!eventTargetId) {
+        toast.error("أضف فعالية ديمو داي أولاً من إدارة التعليم لتسجيل العميل عليها");
+        return;
+      }
 
       const payload = {
         studentName: studentName.trim(),

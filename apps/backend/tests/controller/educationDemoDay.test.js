@@ -154,8 +154,13 @@ test('educationDemoDayController unit test suite', async (t) => {
       }
       if (sql.includes('FROM "education_demo_days" d')) {
         const companyId = params[0];
+        const onlyUpcoming = sql.includes('d."scheduledAt" >= NOW()');
+        const now = Date.now();
         return demoDaysDb
           .filter(d => d.companyId === companyId)
+          .filter(d => (onlyUpcoming
+            ? !['CANCELLED', 'COMPLETED'].includes(d.status) && new Date(d.scheduledAt).getTime() >= now
+            : true))
           .map(d => ({
             ...d,
             subjectName: null,
@@ -164,6 +169,11 @@ test('educationDemoDayController unit test suite', async (t) => {
             attendedCount: attendeesDb.filter(a => a.demoDayId === d.id && a.companyId === companyId && a.attendanceStatus === 'ATTENDED').length,
             convertedCount: attendeesDb.filter(a => a.demoDayId === d.id && a.companyId === companyId && a.conversionStatus === 'CONVERTED').length
           }));
+      }
+      // Admin lookup (unquoted column) — «SELECT * FROM "education_demo_days" WHERE id = $1 AND "companyId" = $2»
+      if (sql.includes('FROM "education_demo_days"') && sql.includes('WHERE id = $1')) {
+        const [id, companyId] = params;
+        return demoDaysDb.filter(d => d.id === id && (!companyId || d.companyId === companyId));
       }
       if (sql.includes('FROM "education_demo_days"') && sql.includes('WHERE "id" = $1')) {
         const id = params[0];
@@ -175,8 +185,12 @@ test('educationDemoDayController unit test suite', async (t) => {
         return [{ total: count }];
       }
       if (sql.includes('SELECT "id" FROM "education_demo_attendees"') && sql.includes('WHERE "demoDayId" = $1')) {
-        const [demoDayId, phone] = params;
-        const found = attendeesDb.find(a => a.demoDayId === demoDayId && (a.phone === phone || a.phone2 === phone));
+        const [demoDayId, variantsOrPhone] = params;
+        const digits = (v) => String(v || '').replace(/\D/g, '');
+        const variants = (Array.isArray(variantsOrPhone) ? variantsOrPhone : [variantsOrPhone]).map(digits);
+        const found = attendeesDb.find(a => a.demoDayId === demoDayId && (
+          variants.includes(digits(a.phone)) || variants.includes(digits(a.phone2))
+        ));
         return found ? [{ id: found.id }] : [];
       }
       if (sql.includes('SELECT * FROM "education_demo_attendees" WHERE "id" = $1')) {
@@ -187,22 +201,30 @@ test('educationDemoDayController unit test suite', async (t) => {
     },
     customer: {
       findFirst: async ({ where }) => {
-        return customersDb.find(c => {
+        const matches = (c) => {
           if (where.companyId && c.companyId !== where.companyId) return false;
           if (where.id && c.id !== where.id) return false;
-          if (where.phone && c.phone !== where.phone) return false;
+          if (where.phone && typeof where.phone === 'string' && c.phone !== where.phone) return false;
           if (where.OR) {
             return where.OR.some(cond => {
-              if (cond.phone && c.phone === cond.phone) return true;
+              if (cond.phoneNormalized && c.phoneNormalized === cond.phoneNormalized) return true;
+              if (cond.phone && typeof cond.phone === 'string' && c.phone === cond.phone) return true;
+              if (cond.phone && cond.phone.in && cond.phone.in.includes(c.phone)) return true;
               if (cond.phone2 && c.phone2 === cond.phone2) return true;
               return false;
             });
           }
           return true;
-        }) || null;
+        };
+        return customersDb.find(matches) || null;
       },
       create: async ({ data }) => {
-        const newCust = { id: `cust_${customersDb.length + 1}`, ...data };
+        const { company, ...rest } = data || {};
+        const newCust = {
+          id: `cust_${customersDb.length + 1}`,
+          companyId: rest.companyId || company?.connect?.id || null,
+          ...rest
+        };
         customersDb.push(newCust);
         return newCust;
       },

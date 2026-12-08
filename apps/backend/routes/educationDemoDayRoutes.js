@@ -4,10 +4,13 @@ const controller = require('../controller/educationDemoDayController');
 const verifyToken = require('../utils/verifyToken');
 const requireEducationAppInstalled = require('../middleware/requireEducationAppInstalled');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
+const { createRateLimiter } = require('../middleware/rateLimiter');
 
 // Public routes (External landing registration)
-router.get('/public/:id', controller.getPublicDemoDay);
-router.post('/public/:id/register', controller.registerPublicAttendee);
+const publicLimiter = createRateLimiter();
+router.get('/public/upcoming', publicLimiter, controller.getPublicUpcomingDemoDays);
+router.get('/public/:id', publicLimiter, controller.getPublicDemoDay);
+router.post('/public/:id/register', publicLimiter, controller.registerPublicAttendee);
 
 // Authenticated Admin routes
 router.use(verifyToken.authenticateToken, requireEducationAppInstalled);

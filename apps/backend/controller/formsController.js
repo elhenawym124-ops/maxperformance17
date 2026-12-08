@@ -182,17 +182,33 @@ const getAnalytics = async (req, res) => {
   }
 };
 
+const resolvePublicForm = async (req, slug) => {
+  // slug فريد لكل شركة (companyId, slug) — لازم نحترم companyId عشان مانسحبش بيانات شركة تانية
+  const companyId = String(req.query?.companyId || req.headers?.['x-company-id'] || '').trim() || null;
+  const where = { slug, isActive: true, ...(companyId ? { companyId } : {}) };
+  return getSharedPrismaClient().formDefinition.findFirst({ where, orderBy: { createdAt: 'asc' } });
+};
+
 const getPublic = async (req, res) => {
   try {
     const { slug } = req.params;
-    const data = await getSharedPrismaClient().formDefinition.findFirst({
-      where: { slug, isActive: true },
-      select: { id: true, title: true, description: true, fields: true, pixelId: true, submitLabel: true, thankYouTitle: true, thankYouBody: true, companyId: true }
-    });
-    if (!data) return res.status(404).json({ success: false, error: 'النموذج غير موجود' });
+    const form = await resolvePublicForm(req, slug);
+    if (!form) return res.status(404).json({ success: false, error: 'النموذج غير موجود' });
+
+    const data = {
+      id: form.id,
+      title: form.title,
+      description: form.description,
+      fields: form.fields,
+      pixelId: form.pixelId,
+      submitLabel: form.submitLabel,
+      thankYouTitle: form.thankYouTitle,
+      thankYouBody: form.thankYouBody,
+      companyId: form.companyId,
+    };
 
     await getSharedPrismaClient().formDefinition.update({
-      where: { id: data.id },
+      where: { id: form.id },
       data: { viewCount: { increment: 1 } }
     });
 
@@ -208,9 +224,7 @@ const submitPublic = async (req, res) => {
     const { slug } = req.params;
     const { data: fieldValues } = req.body;
 
-    const form = await getSharedPrismaClient().formDefinition.findFirst({
-      where: { slug, isActive: true }
-    });
+    const form = await resolvePublicForm(req, slug);
     if (!form) return res.status(404).json({ success: false, error: 'النموذج غير موجود' });
     if (!fieldValues || typeof fieldValues !== 'object') return res.status(400).json({ success: false, error: 'بيانات النموذج مطلوبة' });
     if (!Array.isArray(form.fields)) return res.status(500).json({ success: false, error: 'خطأ في تكوين النموذج' });

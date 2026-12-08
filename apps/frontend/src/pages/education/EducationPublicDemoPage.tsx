@@ -129,7 +129,11 @@ export default function EducationPublicDemoPage() {
 
       setRegisteredStudent(data.data || null);
       setSubmitted(true);
-      toast.success("تم تأكيد تسجيلك في اليوم التجريبي بنجاح!");
+      toast.success(
+        data.data?.whatsappSent
+          ? "تم تأكيد تسجيلك وسيصلك تأكيد على واتساب"
+          : "تم تأكيد تسجيلك في اليوم التجريبي بنجاح!",
+      );
     } catch (err: any) {
       const msg = err.message || "فشل إتمام التسجيل";
       setFormError(msg);
@@ -293,7 +297,9 @@ export default function EducationPublicDemoPage() {
                 </div>
               )}
               <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                شكراً لك. تم حجز مقعدك في اليوم التجريبي وسيصلك تفاصيل الموعد ورابط الدخول عبر رسالة واتساب على رقمك المسجل.
+                {registeredStudent?.whatsappSent
+                  ? "شكراً لك. تم حجز مقعدك في اليوم التجريبي وسيصلك تفاصيل الموعد ورابط الدخول عبر رسالة واتساب على رقمك المسجل."
+                  : "شكراً لك. تم حجز مقعدك في اليوم التجريبي، وسيتواصل معك فريق الأكاديمية لتأكيد التفاصيل."}
               </p>
               {event.locationType === "OFFLINE" && (event.branchGoogleMapsUrl || event.googleMapsUrl) && (
                 <div className="pt-2">
@@ -309,6 +315,14 @@ export default function EducationPublicDemoPage() {
                   </a>
                 </div>
               )}
+            </div>
+          ) : event.isClosed ? (
+            <div className="text-center py-6 space-y-2">
+              <div className="w-12 h-12 rounded-full bg-muted text-muted-foreground flex items-center justify-center mx-auto">
+                <AlertCircle className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-foreground">انتهت هذه الفعالية</h3>
+              <p className="text-xs text-muted-foreground">التسجيل مغلق لهذه الجلسة. يرجى متابعتنا لمعرفة مواعيد الديمو داي القادمة.</p>
             </div>
           ) : (event.isFull || (event.spotsLeft !== undefined && event.spotsLeft <= 0)) ? (
             <div className="text-center py-6 space-y-2">
