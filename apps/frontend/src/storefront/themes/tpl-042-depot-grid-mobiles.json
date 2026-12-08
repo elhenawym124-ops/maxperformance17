@@ -303,7 +303,7 @@
         },
         {
           "type": "shop-command-bar",
-          "variant": "boutique-discovery"
+          "variant": "minimal-toolbar"
         },
         {
           "type": "filters-sidebar"
