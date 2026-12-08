@@ -18,6 +18,15 @@ import {
   AutoChangeRule,
 } from "./automation/AutomationRulesList";
 
+interface ApiOrderStatus extends OrderStatusDefinition {
+  statusType?: string;
+  mapsToSystem?: string | null;
+  isSystemStatus?: boolean;
+  isActive?: boolean;
+}
+
+const ALLOWED_RULE_STATUS_TYPES = new Set(["order", "shipping", "preparation"]);
+
 const TIME_UNITS = [
   { value: "Minutes" },
   { value: "Hours" },
@@ -57,13 +66,58 @@ export default function OrderStatusAutomationPage() {
   const [loadingSettings, setLoadingSettings] = useState(false);
 
   const [statuses, setStatuses] = useState<OrderStatusDefinition[]>(DEFAULT_STATUSES);
+  const [ruleStatuses, setRuleStatuses] = useState<OrderStatusDefinition[]>(DEFAULT_STATUSES);
 
-  // Fetch store statuses
+  // Fetch all store statuses once, then derive order-only and rule-eligible lists
   const fetchStatuses = useCallback(async () => {
     try {
-      const res = await apiClient.get("/order-status?statusType=order");
-      if (res.data?.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
-        setStatuses(res.data.data);
+      const res = await apiClient.get("/order-status");
+      const rawData: ApiOrderStatus[] =
+        res.data?.success && Array.isArray(res.data.data) ? res.data.data : [];
+
+      if (rawData.length === 0) {
+        return;
+      }
+
+      const activeStatuses = rawData.filter(
+        (s) => Boolean(s?.code) && s.isActive !== false
+      );
+
+      // Order-only statuses for event-based automation (Print / Turbo)
+      const orderStatuses = activeStatuses.filter((s) => s.statusType === "order");
+
+      // Rule-eligible statuses: order + shipping + preparation (excluding TRASH & payment).
+      // Non-order statuses must be system statuses or have a valid mapsToSystem mapping.
+      const eligibleRuleCandidates = activeStatuses.filter((s) => {
+        const normalizedCode = s.code.trim().toUpperCase();
+        if (normalizedCode === "TRASH") return false;
+        if (!s.statusType || !ALLOWED_RULE_STATUS_TYPES.has(s.statusType)) return false;
+        if (s.statusType === "order") return true;
+        const hasValidMapping =
+          typeof s.mapsToSystem === "string" && s.mapsToSystem.trim().length > 0;
+        return s.isSystemStatus === true || hasValidMapping;
+      });
+
+      // Deduplicate by code with order statuses always taking priority over other types
+      const prioritizedCandidates = [
+        ...eligibleRuleCandidates.filter((s) => s.statusType === "order"),
+        ...eligibleRuleCandidates.filter((s) => s.statusType !== "order"),
+      ];
+
+      const seenCodes = new Set<string>();
+      const dedupedRuleStatuses: OrderStatusDefinition[] = [];
+      for (const status of prioritizedCandidates) {
+        const normalizedCode = status.code.trim().toUpperCase();
+        if (seenCodes.has(normalizedCode)) continue;
+        seenCodes.add(normalizedCode);
+        dedupedRuleStatuses.push(status);
+      }
+
+      if (orderStatuses.length > 0) {
+        setStatuses(orderStatuses);
+      }
+      if (dedupedRuleStatuses.length > 0) {
+        setRuleStatuses(dedupedRuleStatuses);
       }
     } catch (err) {
       console.error("Failed to fetch order statuses", err);
@@ -173,16 +227,26 @@ export default function OrderStatusAutomationPage() {
     }
   };
 
+  const findStatusByCode = (code: string) => {
+    if (!code) return undefined;
+    const normalized = code.trim().toUpperCase();
+    return (
+      ruleStatuses.find((s) => s.code === code || s.code.trim().toUpperCase() === normalized) ||
+      statuses.find((s) => s.code === code || s.code.trim().toUpperCase() === normalized)
+    );
+  };
+
   const getStatusName = (code: string) => {
+    if (!code) return "";
     const statusKey = `orders.${code.toLowerCase()}`;
     const translated = t(statusKey);
     return translated !== statusKey
       ? translated
-      : statuses.find((s) => s.code === code)?.name || code;
+      : findStatusByCode(code)?.name || code;
   };
 
   const getStatusColor = (code: string) => {
-    return statuses.find((s) => s.code === code)?.color || "#6B7280";
+    return findStatusByCode(code)?.color || "#6B7280";
   };
 
   const formatWaitTime = (waitTime: number, timeUnit: string) => {
@@ -236,7 +300,7 @@ export default function OrderStatusAutomationPage() {
           <AutomationRuleForm
             form={form}
             setForm={setForm}
-            statuses={statuses}
+            statuses={ruleStatuses}
             saving={saving}
             onCreate={handleCreate}
             getStatusName={getStatusName}
