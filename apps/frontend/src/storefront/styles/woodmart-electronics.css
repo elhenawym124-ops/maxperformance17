@@ -2702,6 +2702,14 @@
   align-items: start;
 }
 
+.wmp-top > .wmp-gallery {
+  order: 2;
+}
+
+.wmp-top > .wmp-summary {
+  order: 1;
+}
+
 .wmp-gallery {
   display: grid;
   grid-template-columns: 86px minmax(0, 1fr);
@@ -3590,6 +3598,14 @@
   .wmp-top {
     grid-template-columns: minmax(0, 1fr);
     gap: 26px;
+  }
+
+  .wmp-top > .wmp-gallery {
+    order: 0;
+  }
+
+  .wmp-top > .wmp-summary {
+    order: 1;
   }
 
   .wmp-gallery {
