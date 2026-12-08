@@ -7,6 +7,7 @@ import { KhemetLuxeHeader } from "./subheaders/KhemetLuxeHeader";
 import { ButcherAtelierHeader } from "./subheaders/ButcherAtelierHeader";
 import { FarmisonButcherHeader } from "./subheaders/FarmisonButcherHeader";
 import { WoodMartOrganicHeader } from "./subheaders/WoodMartOrganicHeader";
+import { WoodmartElectronicsHeader } from "./subheaders/WoodmartElectronicsHeader";
 import { LegacyDefaultOldHeader } from "./subheaders/LegacyDefaultOldHeader";
 import { PcHubHeader } from "./subheaders/PcHubHeader";
 import { DigitalCommandHeader } from "./subheaders/DigitalCommandHeader";
@@ -40,7 +41,7 @@ import type { StorefrontHeaderProps } from "./storefrontHeaderTypes";
  */
 export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
   const controller = useStorefrontHeaderController(props);
-  const { isMinimal, isAcademyStageHeader, isGracefulTheme, isMensGroomingPro, isRedlineAutoHeader, isKhemetLuxe, isKhemetUnifiedHeaderPath, isButcherAtelierHeader, isFarmisonButcherHeader, isWoodMartOrganicHeader, isLegacyDefaultOldHeader, isPcHub, isDigitalCommandHeader, isVelaFashionHeader, isMarketplaceBazaarHeader, isWarehouseMegaHeader, isPharmacyHeader, isGroceryHeader } = controller as any;
+  const { isMinimal, isAcademyStageHeader, isGracefulTheme, isMensGroomingPro, isRedlineAutoHeader, isKhemetLuxe, isKhemetUnifiedHeaderPath, isButcherAtelierHeader, isFarmisonButcherHeader, isWoodMartOrganicHeader, isWoodmartElectronicsHeader, isLegacyDefaultOldHeader, isPcHub, isDigitalCommandHeader, isVelaFashionHeader, isMarketplaceBazaarHeader, isWarehouseMegaHeader, isPharmacyHeader, isGroceryHeader } = controller as any;
 
   if (controller.theme?.header?.variant === "oceanwp") {
     return <OceanwpHeader controller={controller} />;
@@ -67,6 +68,11 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
   // Rafiq / Crush-Ruff pets header
   if (controller.theme?.header?.variant === "ruff") {
     return <RuffHeader controller={controller} />;
+  }
+
+  // 0. WoodMart Electronics 3-band header (utility bar + search header + category nav)
+  if (isWoodmartElectronicsHeader && !isMinimal) {
+    return <WoodmartElectronicsHeader controller={controller} />;
   }
 
   // 0. WoodMart Organic transparent-overlay-to-dark-sticky header

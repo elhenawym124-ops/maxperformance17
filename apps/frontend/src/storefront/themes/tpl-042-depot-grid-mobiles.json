@@ -5,35 +5,35 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "222 58% 24%",
+      "primary": "200 100% 38%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "222 24% 92%",
-      "secondaryForeground": "222 58% 18%",
-      "accent": "18 88% 55%",
+      "secondary": "0 0% 96%",
+      "secondaryForeground": "0 0% 20%",
+      "accent": "200 100% 38%",
       "accentForeground": "0 0% 100%",
       "background": "0 0% 100%",
-      "foreground": "222 30% 12%",
-      "muted": "222 18% 96%",
-      "mutedForeground": "222 10% 44%",
-      "border": "222 18% 89%",
+      "foreground": "0 0% 20%",
+      "muted": "0 0% 97.6%",
+      "mutedForeground": "0 0% 46%",
+      "border": "0 0% 91%",
       "card": "0 0% 100%",
-      "cardForeground": "222 30% 12%",
-      "ring": "18 88% 55%"
+      "cardForeground": "0 0% 20%",
+      "ring": "200 100% 38%"
     },
     "typography": {
-      "headingFont": "Almarai, sans-serif",
-      "bodyFont": "Almarai, sans-serif",
-      "baseSize": "16px",
+      "headingFont": "Cairo, Poppins, sans-serif",
+      "bodyFont": "Cairo, Lato, sans-serif",
+      "baseSize": "15px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.5rem",
-      "buttonRadius": "0.5rem"
+      "borderRadius": "0px",
+      "buttonRadius": "35px"
     },
     "productCard": {
-      "borderRadius": "0.5rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .07)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .26)"
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none"
     },
     "layout": {
       "contentAlign": "center"
@@ -41,154 +41,229 @@
   },
   "seo": {
     "titleTemplate": "%s | DEPOT GRID",
-    "description": "قالب موبايلات بمنطق المخزن المتعدد: هيرو شريط قيادة، فئات ماركت بلاطات، شبكة منتجات كثيفة، شريط مميزات المتجر، ودليل شراء. مبني لمتجر بيجمع أكتر من مورّد وأكتر من نوع."
+    "description": "قالب إلكترونيات بستايل WoodMart: هيدر ثلاثي، سايدبار أقسام، سلايدر عروض، شبكة منتجات، عروض اليوم، وشركاء."
   },
   "preview": {
     "colors": [
-      "222 58% 24%",
-      "18 88% 55%",
+      "200 100% 38%",
+      "0 0% 96%",
       "0 0% 100%"
     ],
     "imageUrl": "/assets/themes/tpl-042-depot-grid-mobiles/preview.png"
   },
   "header": {
-    "variant": "digital-command",
+    "variant": "woodmart-electronics",
     "brandName": "DEPOT GRID",
-    "transparentOnHome": true,
+    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "12 مورّد · ضمان سنة · استبدال 14 يوم",
+    "announcementText": "شحن مجاني للطلبات فوق 1,500 ج.م",
     "announcementLinkText": "اعرف أكتر",
-    "announcementLinkTo": "/collections",
+    "announcementLinkTo": "/shop",
+    "actions": [
+      {
+        "label": "تتبع طلبك",
+        "to": "/registration"
+      },
+      {
+        "label": "النشرة البريدية",
+        "to": "/contact"
+      },
+      {
+        "label": "تواصل معنا",
+        "to": "/contact"
+      },
+      {
+        "label": "الأسئلة الشائعة",
+        "to": "/contact"
+      }
+    ],
     "navigation": [
+      {
+        "label": "الرئيسية",
+        "to": "/"
+      },
+      {
+        "label": "المتجر",
+        "to": "/shop"
+      },
       {
         "label": "الأقسام",
         "to": "/collections"
       },
       {
-        "label": "موبايلات",
-        "to": "/shop?category=phones"
+        "label": "العروض",
+        "to": "/shop?sortBy=createdAt&sortOrder=desc"
       },
       {
-        "label": "لابتوب",
-        "to": "/shop?category=laptop"
-      },
-      {
-        "label": "إكسسوارات",
-        "to": "/shop?category=accessories"
-      },
-      {
-        "label": "كلمنا",
+        "label": "تواصل معنا",
         "to": "/contact"
       }
     ],
     "dropdowns": [
       {
         "label": "هواتف ذكية Flagship",
-        "to": "/shop?category=flagship-phones",
+        "to": "/shop?category=mobiles",
         "items": [
           {
             "label": "أحدث هواتف آبل وسامسونج",
-            "to": "/shop?category=top-smartphones"
+            "to": "/shop?category=mobiles"
           },
           {
             "label": "هواتف قابلة للطي Fold & Flip",
-            "to": "/shop?category=foldable"
+            "to": "/shop?category=mobiles"
+          },
+          {
+            "label": "تابلت وأجهزة لوحية",
+            "to": "/shop?category=mobiles"
           }
         ]
       },
       {
-        "label": "هواتف الفئة المتوسطة والتوفير",
-        "to": "/shop?category=budget-phones",
+        "label": "لابتوبات وشاشات",
+        "to": "/shop?category=laptops",
         "items": [
           {
-            "label": "هواتف ببطاريات ضخمة 5000mAh",
-            "to": "/shop?category=big-battery"
+            "label": "لابتوبات للشغل والدراسة",
+            "to": "/shop?category=laptops"
           },
           {
-            "label": "أفضل هواتف للألعاب بسعر اقتصادي",
-            "to": "/shop?category=budget-gaming"
+            "label": "لابتوبات جيمنج واحترافية",
+            "to": "/shop?category=laptops"
+          },
+          {
+            "label": "شاشات وملحقات مكتب",
+            "to": "/shop?category=accessories"
           }
         ]
       },
       {
-        "label": "شواحن وكابلات وبنوك طاقة",
-        "to": "/shop?category=chargers",
-        "items": [
-          {
-            "label": "شواحن سريعة 65W GaN",
-            "to": "/shop?category=fast-chargers"
-          },
-          {
-            "label": "باور بانك شحن سريع وسلكي",
-            "to": "/shop?category=power-banks"
-          },
-          {
-            "label": "كابلات شحن معتمدة Type-C و Lightning",
-            "to": "/shop?category=cables"
-          }
-        ]
-      },
-      {
-        "label": "حماية وإكسسوارات وساعات",
+        "label": "إكسسوارات وشواحن",
         "to": "/shop?category=accessories",
         "items": [
           {
-            "label": "سكرينات حماية زجاجية ضد الكسر",
-            "to": "/shop?category=screen-protectors"
+            "label": "شواحن سريعة 65W GaN",
+            "to": "/shop?category=accessories"
           },
           {
-            "label": "جرابات حماية أصلية ضد الصدمات",
-            "to": "/shop?category=cases"
+            "label": "باور بانك وكابلات شحن",
+            "to": "/shop?category=accessories"
           },
           {
             "label": "ساعات ذكية وسماعات TWS",
-            "to": "/shop?category=smart-wearables"
+            "to": "/shop?category=accessories"
           }
         ]
       }
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "DEPOT GRID — قالب موبايلات بمنطق المخزن المتعدد.",
-    "copyrightText": "© 2026 DEPOT GRID",
+    "variant": "woodmart-electronics",
+    "description": "كل الأجهزة تحت سقف واحد: موبايلات، لابتوبات، سماعات وإكسسوارات — من 12 مورّد، بضمان سنة، وشحن سريع لكل المحافظات.",
+    "copyrightText": "© 2026 DEPOT GRID — جميع الحقوق محفوظة.",
+    "addressText": "القاهرة، مصر",
+    "phoneText": "+20 100 000 0000",
+    "emailText": "hello@depotgrid.com",
+    "contactRows": [
+      {
+        "label": "العنوان",
+        "value": "القاهرة، مصر"
+      },
+      {
+        "label": "الهاتف",
+        "value": "+20 100 000 0000",
+        "href": "tel:+201000000000"
+      },
+      {
+        "label": "البريد الإلكتروني",
+        "value": "hello@depotgrid.com",
+        "href": "mailto:hello@depotgrid.com"
+      }
+    ],
     "socialLinks": {
       "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
+      "facebook": "https://facebook.com",
+      "twitter": "https://x.com",
+      "youtube": "https://youtube.com"
     },
     "navigation": [
       {
-        "title": "المتجر",
+        "title": "أحدث المقالات",
         "links": [
           {
-            "label": "الأقسام",
-            "to": "/collections"
+            "label": "طريقة جديدة لتحضير القهوة",
+            "to": "/shop?category=accessories"
           },
           {
-            "label": "موبايلات",
-            "to": "/shop?category=phones"
+            "label": "أفكار خارجية: 10 كراسي ملونة",
+            "to": "/shop?category=accessories"
           },
           {
-            "label": "لابتوب",
-            "to": "/shop?category=laptop"
+            "label": "جولة في أحدث بيوت أتلانتا",
+            "to": "/shop?category=accessories"
           }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "فروعنا",
         "links": [
           {
-            "label": "الشحن",
-            "to": "/shipping"
+            "label": "القاهرة — مدينة نصر",
+            "to": "/contact"
           },
           {
-            "label": "الاستبدال",
+            "label": "الجيزة — المهندسين",
+            "to": "/contact"
+          },
+          {
+            "label": "الإسكندرية — سموحة",
+            "to": "/contact"
+          },
+          {
+            "label": "أونلاين — كل المحافظات",
+            "to": "/shop"
+          }
+        ]
+      },
+      {
+        "title": "روابط مفيدة",
+        "links": [
+          {
+            "label": "سياسة الخصوصية",
+            "to": "/privacy"
+          },
+          {
+            "label": "الاستبدال والاسترجاع",
             "to": "/returns"
           },
           {
-            "label": "كلمنا",
+            "label": "الشروط والأحكام",
+            "to": "/terms"
+          },
+          {
+            "label": "تواصل معنا",
             "to": "/contact"
+          }
+        ]
+      },
+      {
+        "title": "قائمة المتجر",
+        "links": [
+          {
+            "label": "كل المنتجات",
+            "to": "/shop"
+          },
+          {
+            "label": "موبايلات",
+            "to": "/shop?category=mobiles"
+          },
+          {
+            "label": "لابتوبات",
+            "to": "/shop?category=laptops"
+          },
+          {
+            "label": "جيمنج",
+            "to": "/shop?category=gaming"
           }
         ]
       }
@@ -209,133 +284,7 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "benefit-ribbon",
-          "settings": {
-            "badge": "ضمان سنة",
-            "message": "كل جهاز بضمان سنة من المورّد — والاستبدال من عندنا",
-            "saleLabel": "خصومات يومية",
-            "shippingLabel": "شحن سريع",
-            "returnLabel": "استبدال سهل"
-          }
-        },
-        {
-          "type": "hero-banner",
-          "variant": "retail-command",
-          "settings": {
-            "eyebrow": "متجر متعدد",
-            "title": "كل الأجهزة تحت سقف واحد",
-            "subtitle": "موبايلات، لابتوبات، سماعات، وملحقات — من 12 مورّد، بضمان سنة، ومقارنة سعر في نفس الصفحة.",
-            "ctaText": "اتفرج على الأقسام",
-            "ctaLink": "/collections",
-            "secondaryCtaText": "كل المنتجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&q=80&w=2000",
-            "panelImage": "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&q=80&w=2000"
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "marketplace-tiles",
-          "settings": {
-            "title": "الأقسام",
-            "subtitle": "12 مورّد · 4 أقسام رئيسية"
-          }
-        },
-        {
-          "type": "offer-bento",
-          "variant": "category-promo",
-          "settings": {
-            "badge": "عروض الأسبوع",
-            "title": "باقات وعروض مختارة",
-            "subtitle": "السعر النهائي مكتوب — من غير شروط مخفية",
-            "cards": [
-              {
-                "label": "موبايلات",
-                "title": "من 4,900 ج.م",
-                "subtitle": "أكتر من 40 موديل",
-                "link": "/shop?category=phones",
-                "ctaText": "اعرف أكتر",
-                "stat": "4 أقسام"
-              },
-              {
-                "label": "لابتوب",
-                "title": "من 18,900 ج.م",
-                "subtitle": "شغل ودراسة وجيمنج",
-                "link": "/shop?category=laptop",
-                "ctaText": "اعرف أكتر",
-                "stat": "خصم"
-              },
-              {
-                "label": "إكسسوارات",
-                "title": "من 250 ج.م",
-                "subtitle": "جرابات وشواحن وكابلات",
-                "link": "/shop?category=accessories",
-                "ctaText": "اعرف أكتر",
-                "stat": "جديد"
-              }
-            ]
-          }
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "الملحقات المعروضة"
-          },
-          "variant": "spec-rack"
-        },
-        {
-          "type": "features-bar",
-          "variant": "marketplace-utility-strip",
-          "settings": {
-            "title": "ليه مننا",
-            "subtitle": "شحن · ضمان · استبدال — مكتوبين قبل ما تشتري"
-          }
-        },
-        {
-          "type": "social-gallery",
-          "variant": "marquee",
-          "settings": {
-            "badge": "صور العملاء",
-            "title": "من المتجر",
-            "subtitle": "صور العملاء",
-            "handle": "qa.lab",
-            "images": [
-              "https://images.unsplash.com/photo-1616348436168-de43ad0db179?auto=format&fit=crop&q=80&w=800",
-              "https://images.unsplash.com/photo-1527814050087-3793815479db?auto=format&fit=crop&q=80&w=800",
-              "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&q=80&w=800",
-              "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=800",
-              "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&q=80&w=800",
-              "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&q=80&w=800"
-            ]
-          }
-        },
-        {
-          "type": "journal-strip",
-          "variant": "editorial-cards",
-          "settings": {
-            "title": "دليل الشراء",
-            "subtitle": "موبايل جديد ولا مستعمل بحالة الزيرو؟ 4 أسئلة قبل القرار"
-          }
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "minimal",
-          "settings": {
-            "title": "",
-            "subtitle": ""
-          }
+          "type": "woodmart-electronics-home"
         }
       ]
     },

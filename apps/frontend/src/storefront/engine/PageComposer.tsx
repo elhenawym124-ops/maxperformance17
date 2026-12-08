@@ -151,6 +151,12 @@ export const getSectionSkeletonClassName = (
     return 'min-h-[269rem]';
   }
 
+  if (key.includes('woodmart-electronics-home')) {
+    // Single-section WoodMart-style home (~6,300px desktop / ~9,000px mobile).
+    // Reserve its real height so the lazy chunk swap does not move the footer.
+    return 'min-h-[560rem] md:min-h-[395rem]';
+  }
+
   if (key.includes('hero-banner') || key.includes('hero-sidebar')) {
     if (getSectionVariant(sectionEntry) === 'easyorders-image-banner') {
       // native 1140x641 banner: 390px mobile ≈ 219px, 1140px desktop = 641px

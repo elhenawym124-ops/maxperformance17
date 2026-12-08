@@ -120,6 +120,9 @@ export const useStorefrontFooterController = ({
   const isFashionRetailFooter = footerVariant === 'fashion-retail';
   const isButcherAtelierFooter = footerVariant === 'butcher-atelier';
   const isFarmisonButcherFooter = footerVariant === 'farmison-butcher';
+  const isWoodmartElectronicsFooter =
+    footerVariant === 'woodmart-electronics' ||
+    theme.id === 'tpl-042-depot-grid-mobiles';
   const isWoodMartOrganicFooter =
     footerVariant === 'woodmart-organic' ||
     theme.id === 'tpl-064-mazra3a-produce';
@@ -400,6 +403,7 @@ export const useStorefrontFooterController = ({
     isButcherAtelierFooter,
     isFarmisonButcherFooter,
     isWoodMartOrganicFooter,
+    isWoodmartElectronicsFooter,
     isLegacyDefaultOldFooter,
     isVelaFashionFooter,
     isAutomotiveChassis,

@@ -96,6 +96,9 @@ export const useStorefrontHeaderController = (
   const isWoodMartOrganicHeader =
     headerVariant === "woodmart-organic" ||
     theme.id === "tpl-064-mazra3a-produce";
+  const isWoodmartElectronicsHeader =
+    headerVariant === "woodmart-electronics" ||
+    theme.id === "tpl-042-depot-grid-mobiles";
   const isRedlineAutoHeader =
     theme.id === "redline-auto" || headerVariant === "automotive-chassis";
   const isLegacyDefaultOldHeader = headerVariant === "legacy-default-old";
@@ -503,6 +506,7 @@ export const useStorefrontHeaderController = (
     isButcherAtelierHeader,
     isFarmisonButcherHeader,
     isWoodMartOrganicHeader,
+    isWoodmartElectronicsHeader,
     isLegacyDefaultOldHeader,
     isPcHub,
     isDigitalCommandHeader,

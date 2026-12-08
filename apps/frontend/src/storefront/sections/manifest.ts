@@ -4016,6 +4016,14 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "baby-shop-shop-header",
     note: "مسار تنقل وشريط أدوات صفحة المتجر بستايل xStore Baby Shop.",
   },
+  "woodmart-electronics-home": {
+    label: "WoodMart Electronics Home",
+    component: "woodmart-electronics-home",
+    note: "صفحة رئيسية كاملة بستايل WoodMart Electronics: سايدبار أقسام، سلايدر عروض، بانرات، شبكة منتجات بتابات، عروض اليوم، منتجات مميزة، بانر جيمنج، مقالات وشركاء.",
+    pages: ["home"],
+    variants: [],
+    fields: [],
+  },
   "hyper-home": {
     label: "Hyper Home (Furniture Clone)",
     component: "hyper-home",

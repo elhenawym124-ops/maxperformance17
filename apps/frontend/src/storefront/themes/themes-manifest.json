@@ -736,11 +736,11 @@
     "previewImage": "/assets/themes/craft-demo/video-poster.jpg",
     "pageStats": {
       "homeSections": 1,
-      "shopSections": 3,
+      "shopSections": 1,
       "checkoutSections": 0,
       "pdpSections": 3,
       "cartSections": 2,
-      "totalSections": 9
+      "totalSections": 7
     }
   },
   {
@@ -2109,8 +2109,8 @@
   },
   {
     "id": "marketplace-avenue-ar",
-    "name": "ماركت بليس أفنيو",
-    "description": "Preset رسمي للـ storefront.",
+    "name": "Craft — تحريري هادئ",
+    "description": "قالب Craft التحريري: خلفية كريمية، خطوط Serif عربية، كروت تصنيفات غير متماثلة، فيديو، آراء عملاء، مجلة، ونشرة بريدية داكنة — نسخة عربية لمتجر عروض كايرو.",
     "category": "general",
     "categoryMeta": {
       "primary": {
@@ -2124,18 +2124,18 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "23 27% 53%",
-      "0 0% 100%",
-      "352 71% 59%"
+      "145 7% 19%",
+      "150 8% 28%",
+      "145 7% 19%"
     ],
-    "previewImage": "",
+    "previewImage": "/assets/themes/craft-demo/video-poster.jpg",
     "pageStats": {
       "homeSections": 1,
-      "shopSections": 2,
+      "shopSections": 1,
       "checkoutSections": 0,
       "pdpSections": 3,
       "cartSections": 2,
-      "totalSections": 8
+      "totalSections": 7
     }
   },
   {
@@ -4604,18 +4604,18 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "222 58% 24%",
-      "222 24% 92%",
-      "18 88% 55%"
+      "200 100% 38%",
+      "0 0% 96%",
+      "200 100% 38%"
     ],
     "previewImage": "/assets/themes/tpl-042-depot-grid-mobiles/preview.png",
     "pageStats": {
-      "homeSections": 10,
+      "homeSections": 1,
       "shopSections": 5,
       "checkoutSections": 0,
       "pdpSections": 6,
       "cartSections": 2,
-      "totalSections": 23
+      "totalSections": 14
     }
   },
   {

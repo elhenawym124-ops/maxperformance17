@@ -69,6 +69,7 @@ export interface StorefrontHeaderController {
   isButcherAtelierHeader: boolean;
   isFarmisonButcherHeader: boolean;
   isWoodMartOrganicHeader: boolean;
+  isWoodmartElectronicsHeader: boolean;
   isLegacyDefaultOldHeader: boolean;
   isPcHub: boolean;
   isDigitalCommandHeader: boolean;

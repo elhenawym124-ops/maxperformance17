@@ -85,6 +85,8 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
   const isAzimuthTheme = theme?.header?.variant === 'azimuth';
   const isRuffTheme = theme?.header?.variant === 'ruff';
   const isSenseHavenTheme = theme?.id === 'tpl-053-haven-housewares';
+  const isWoodmartElectronicsTheme =
+    theme?.id === 'tpl-042-depot-grid-mobiles';
 
   if (legacyProductSlugAliasTarget) {
     return null;
@@ -127,15 +129,15 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
 
       {isGracefulTheme ? <GracefulScrollTop /> : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isRuffTheme && !isSenseHavenTheme ? (
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme ? (
         <FreeShippingBar />
       ) : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isRuffTheme && !isSenseHavenTheme ? <StorePromotionBar /> : null}
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme ? <StorePromotionBar /> : null}
 
       {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && !isAzimuthTheme && !isRuffTheme && !isSenseHavenTheme && canRenderConversionHosts ? (
         <React.Suspense fallback={null}>
-          {!isElessiPackTheme && !isBabyShopTheme ? <GlobalConversionHost /> : null}
+          {!isElessiPackTheme && !isBabyShopTheme && !isWoodmartElectronicsTheme ? <GlobalConversionHost /> : null}
           <StickyAddToCartHost />
         </React.Suspense>
       ) : null}

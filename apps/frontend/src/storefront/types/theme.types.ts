@@ -138,6 +138,7 @@ export interface StorefrontHeaderConfig {
     | 'azimuth'
     | 'ruff'
     | 'baby-shop'
+    | 'woodmart-electronics'
     | 'oceanwp'
     | 'floril'
     | 'sense';
@@ -205,6 +206,7 @@ export interface StorefrontFooterConfig {
     | 'ruff'
     | 'automotive-chassis'
     | 'baby-shop'
+    | 'woodmart-electronics'
     | 'oceanwp'
     | 'floril'
     | 'sense';
