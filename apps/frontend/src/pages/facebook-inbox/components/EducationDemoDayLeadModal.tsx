@@ -113,6 +113,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
         leadSource: "FACEBOOK",
         adId: conversation?.adId || undefined,
         postId: conversation?.postId || undefined,
+        conversationId: conversation?.id || undefined,
       };
 
       await registerAttendee(eventTargetId, payload);

@@ -260,25 +260,131 @@ const getDemoDayById = async (req, res) => {
         COALESCE(b.name, d_b.name) AS "branchName",
         COALESCE(b.city, d_b.city) AS "branchCity",
         COALESCE(b.address, d_b.address) AS "branchAddress",
-        stu.code AS "studentCode",
-        conv.id AS "conversationId",
-        conv.channel AS "conversationChannel"
+        stu.code AS "studentCode"
       FROM "education_demo_attendees" a
       LEFT JOIN "customers" c ON c.id = a."customerId"
       LEFT JOIN "education_demo_days" d ON d.id = a."demoDayId"
       LEFT JOIN "branches" b ON b.id = a."branchId"
       LEFT JOIN "branches" d_b ON d_b.id = d."branchId"
       LEFT JOIN "education_students" stu ON stu.id = a."convertedStudentId"
-      LEFT JOIN LATERAL (
-        SELECT cv.id, cv.channel
-        FROM "conversations" cv
-        WHERE cv."customerId" = a."customerId" AND cv."companyId" = a."companyId"
-        ORDER BY cv."updatedAt" DESC
-        LIMIT 1
-      ) conv ON TRUE
       WHERE a."demoDayId" = $1 AND a."companyId" = $2
       ORDER BY a."createdAt" DESC
     `, id, companyId);
+
+    // اربط كل حاضر بمحادثته: (٠) المحادثة المخزنة وقت التسجيل، (١) بنفس customerId، (٢) بآخر ٩ أرقام من الهاتف
+    try {
+      const last9 = (value) => String(value || '').replace(/\D/g, '').slice(-9);
+
+      const storedIds = [...new Set(attendees.map((row) => row.conversationId).filter(Boolean))];
+      const storedById = new Map();
+      if (storedIds.length > 0) {
+        const rows = await prisma.$queryRawUnsafe(`
+          SELECT id, channel FROM "conversations"
+          WHERE "companyId" = $1 AND id = ANY($2::text[])
+        `, companyId, storedIds);
+        rows.forEach((row) => storedById.set(row.id, row));
+      }
+
+      const customerIds = [...new Set(attendees.map((row) => row.customerId).filter(Boolean))];
+
+      const conversationByCustomer = new Map();
+      if (customerIds.length > 0) {
+        const rows = await prisma.$queryRawUnsafe(`
+          SELECT DISTINCT ON ("customerId") "customerId", id, channel
+          FROM "conversations"
+          WHERE "companyId" = $1 AND "customerId" = ANY($2::text[])
+          ORDER BY "customerId", "updatedAt" DESC
+        `, companyId, customerIds);
+        rows.forEach((row) => conversationByCustomer.set(row.customerId, row));
+      }
+
+      const missing = attendees.filter(
+        (row) => !storedById.has(row.conversationId) && !conversationByCustomer.has(row.customerId),
+      );
+      const phoneKeys = [...new Set(missing.map((row) => last9(row.phone)).filter((key) => key.length >= 8))];
+
+      const conversationByPhone = new Map();
+      if (phoneKeys.length > 0) {
+        const rows = await prisma.$queryRawUnsafe(`
+          SELECT DISTINCT ON (phone_key) phone_key, id, channel
+          FROM (
+            SELECT
+              RIGHT(regexp_replace(COALESCE(c."phone", c."phoneNormalized", ''), '\\D', '', 'g'), 9) AS phone_key,
+              cv.id,
+              cv.channel,
+              cv."updatedAt"
+            FROM "conversations" cv
+            JOIN "customers" c ON c.id = cv."customerId" AND c."companyId" = cv."companyId"
+            WHERE cv."companyId" = $1
+              AND RIGHT(regexp_replace(COALESCE(c."phone", c."phoneNormalized", ''), '\\D', '', 'g'), 9) = ANY($2::text[])
+          ) matched
+          ORDER BY phone_key, "updatedAt" DESC
+        `, companyId, phoneKeys);
+        rows.forEach((row) => conversationByPhone.set(row.phone_key, row));
+      }
+
+      // آخر محاولة للصفوف القديمة اللي اتعمل لها عميل مكرر (عميل الشات بدون رقم):
+      // مطابقة الاسم بالكامل — بنقبلها بس لو الاسم فريد (عميل واحد بس بنفس الاسم)
+      const stillMissing = missing.filter((row) => !conversationByPhone.get(last9(row.phone)));
+      const conversationByName = new Map();
+      if (stillMissing.length > 0) {
+        const normalizeName = (value) => String(value || '')
+          .replace(/[\u0640\u064B-\u0652]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toLowerCase();
+        const nameKeys = [...new Set(
+          stillMissing.flatMap((row) => [normalizeName(row.studentName), normalizeName(row.guardianName)]),
+        )].filter((key) => key.split(' ').filter(Boolean).length >= 2);
+
+        if (nameKeys.length > 0) {
+          const rows = await prisma.$queryRawUnsafe(`
+            SELECT
+              lower(regexp_replace(trim(COALESCE(c."firstName", '') || ' ' || COALESCE(c."lastName", '')), '\\s+', ' ', 'g')) AS name_key,
+              c.id AS customer_id,
+              cv.id,
+              cv.channel,
+              cv."updatedAt"
+            FROM "conversations" cv
+            JOIN "customers" c ON c.id = cv."customerId" AND c."companyId" = cv."companyId"
+            WHERE cv."companyId" = $1
+              AND lower(regexp_replace(trim(COALESCE(c."firstName", '') || ' ' || COALESCE(c."lastName", '')), '\\s+', ' ', 'g')) = ANY($2::text[])
+            ORDER BY cv."updatedAt" DESC
+          `, companyId, nameKeys);
+
+          const grouped = new Map();
+          rows.forEach((row) => {
+            if (!grouped.has(row.name_key)) grouped.set(row.name_key, []);
+            grouped.get(row.name_key).push(row);
+          });
+          grouped.forEach((list, key) => {
+            const uniqueCustomers = new Set(list.map((row) => row.customer_id));
+            if (uniqueCustomers.size === 1) conversationByName.set(key, list[0]);
+          });
+        }
+      }
+
+      attendees.forEach((row) => {
+        const normalizedName = (value) => String(value || '')
+          .replace(/[\u0640\u064B-\u0652]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toLowerCase();
+        const resolved = storedById.get(row.conversationId)
+          || conversationByCustomer.get(row.customerId)
+          || conversationByPhone.get(last9(row.phone))
+          || conversationByName.get(normalizedName(row.studentName))
+          || conversationByName.get(normalizedName(row.guardianName));
+        row.conversationId = resolved?.id || null;
+        row.conversationChannel = resolved?.channel || null;
+      });
+    } catch (convError) {
+      console.warn('[DemoDay] conversation link lookup warn:', convError.message);
+      attendees.forEach((row) => {
+        if (row.conversationId === undefined) row.conversationId = null;
+        if (row.conversationChannel === undefined) row.conversationChannel = null;
+      });
+    }
 
     res.json({
       success: true,
@@ -527,7 +633,7 @@ const registerAttendee = async (req, res) => {
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
 
     const { id: demoDayId } = req.params;
-    const { studentName, guardianName, phone, phone2, email, age, grade, notes, branchId: inputBranchId, leadSource, campaignName, adId: inputAdId, postId: inputPostId } = req.body;
+    const { studentName, guardianName, phone, phone2, email, age, grade, notes, branchId: inputBranchId, leadSource, campaignName, adId: inputAdId, postId: inputPostId, conversationId: inputConversationId } = req.body;
 
     if (!studentName || !phone) {
       return res.status(400).json({ success: false, error: 'اسم الطالب ورقم الهاتف مطلوبان' });
@@ -556,11 +662,43 @@ const registerAttendee = async (req, res) => {
       return res.status(404).json({ success: false, error: 'فعالية الديمو داي غير موجودة لهذه الشركة' });
     }
 
+    // المحادثة اللي اتسجل منها الليد (لو جاي من الإنبوكس) — بنتحقق إنها لنفس الشركة
+    let resolvedConversation = null;
+    if (inputConversationId) {
+      resolvedConversation = await prisma.conversation
+        .findFirst({
+          where: { id: String(inputConversationId).trim(), companyId },
+          select: { id: true, customerId: true, channel: true },
+        })
+        .catch(() => null);
+    }
+    const resolvedConversationId = resolvedConversation?.id || null;
+
     // Find or create Customer (CRM Lead) — هوية موحّدة مع باقي الفلو لمنع التكرار
     const { findCustomerByPhone, createCustomerByPhone } = require('../utils/customerIdentity');
     const parsedAge = parseAgeValue(age);
 
     let customer = await findCustomerByPhone(prisma, cleanPhone, companyId);
+
+    // لو التسجيل جاي من محادثة: نفضّل عميل المحادثة (بدل ما نعمل عميل مكرر برقم جديد)
+    if (resolvedConversation?.customerId) {
+      const conversationCustomer = await prisma.customer
+        .findFirst({ where: { id: resolvedConversation.customerId, companyId } })
+        .catch(() => null);
+      if (conversationCustomer && (!customer || customer.id === conversationCustomer.id)) {
+        customer = conversationCustomer;
+        const backfill = {};
+        if (!customer.phone) backfill.phone = cleanPhone;
+        if (!customer.phoneNormalized) {
+          backfill.phoneNormalized = require('../utils/phoneNormalization').toCanonicalE164(cleanPhone) || null;
+        }
+        if (Object.keys(backfill).length > 0) {
+          customer = await prisma.customer
+            .update({ where: { id: customer.id }, data: backfill })
+            .catch(() => customer);
+        }
+      }
+    }
 
     // Registered By details (from token / authenticated user, not body)
     const registeredByUserId = req.user?.id ? String(req.user.id) : (req.user?.userId ? String(req.user.userId) : null);
@@ -692,23 +830,24 @@ const registerAttendee = async (req, res) => {
       });
     }
 
+    // المحادثة اللي اتسجل منها الليد (محلولة فوق قبل تسجيل العميل) — بنستخدمها في صف الحاضر
     const attendeeId = generateAttendeeId();
     await prisma.$executeRawUnsafe(`
       INSERT INTO "education_demo_attendees" (
         "id", "companyId", "demoDayId", "customerId", "studentName", "guardianName",
         "phone", "phone2", "email", "age", "grade", "attendanceStatus",
-        "conversionStatus", "convertedStudentId", "branchId", "notes",
+        "conversionStatus", "convertedStudentId", "branchId", "notes", "conversationId",
         "registeredByType", "registeredByUserId", "registeredByName",
         "sourceChannel", "sourceRaw", "campaignName", "adRef", "postRef", "landingUrl",
         "createdAt", "updatedAt"
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'REGISTERED', 'PENDING', $12, $13, $14,
-        $15, $16, $17, $18, $19, $20, $21, $22, $23, NOW(), NOW()
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'REGISTERED', 'PENDING', $12, $13, $14, $15,
+        $16, $17, $18, $19, $20, $21, $22, $23, $24, NOW(), NOW()
       )
     `, attendeeId, companyId, demoDayId, customer.id, studentName.trim(), guardianName ? guardianName.trim() : null,
        cleanPhone, phone2 ? String(phone2).replace(/[^\d+]/g, '').trim() : null,
        email ? String(email).trim() : null, parsedAge, grade || null,
-       student.id, resolvedBranchId, finalNotes,
+       student.id, resolvedBranchId, finalNotes, resolvedConversationId,
        registeredByType, registeredByUserId, registeredByName,
        sourceChannel, sourceRaw, resolvedCampaignName, adRef, postRef, landingUrl);
 

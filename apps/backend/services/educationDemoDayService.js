@@ -55,6 +55,7 @@ const STATEMENTS = [
   `ALTER TABLE "education_demo_days" ADD COLUMN IF NOT EXISTS "classroomId" TEXT;`,
   `ALTER TABLE "education_demo_days" ADD COLUMN IF NOT EXISTS "googleMapsUrl" TEXT;`,
   `ALTER TABLE "education_demo_attendees" ADD COLUMN IF NOT EXISTS "branchId" TEXT;`,
+  `ALTER TABLE "education_demo_attendees" ADD COLUMN IF NOT EXISTS "conversationId" TEXT;`,
   `ALTER TABLE "education_students" ADD COLUMN IF NOT EXISTS "age" INTEGER;`,
   `ALTER TABLE "education_students" ADD COLUMN IF NOT EXISTS "branchId" TEXT;`,
   `ALTER TABLE "education_students" ADD COLUMN IF NOT EXISTS "username" TEXT;`,

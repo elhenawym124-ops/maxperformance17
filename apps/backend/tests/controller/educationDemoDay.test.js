@@ -44,20 +44,23 @@ test('educationDemoDayController unit test suite', async (t) => {
         const convertedStudentId = params[11] && typeof params[11] === 'string' && params[11].startsWith('stu_') ? params[11] : null;
         const branchId = params[12] || null;
         const notes = params[13] || params[11] || null;
-        const registeredByType = params[14] || null;
-        const registeredByUserId = params[15] || null;
-        const registeredByName = params[16] || null;
-        const sourceChannel = params[17] || null;
-        const sourceRaw = params[18] || null;
-        const campaignName = params[19] || null;
-        const adRef = params[20] || null;
-        const postRef = params[21] || null;
-        const landingUrl = params[22] || null;
+        // المسار الإداري بيبعت "conversationId" بعد notes → مؤشرات الإسناد بتتزح لقدام واحد
+        const attributionBase = sql.includes('"conversationId"') ? 15 : 14;
+        const conversationId = sql.includes('"conversationId"') ? (params[14] || null) : null;
+        const registeredByType = params[attributionBase] || null;
+        const registeredByUserId = params[attributionBase + 1] || null;
+        const registeredByName = params[attributionBase + 2] || null;
+        const sourceChannel = params[attributionBase + 3] || null;
+        const sourceRaw = params[attributionBase + 4] || null;
+        const campaignName = params[attributionBase + 5] || null;
+        const adRef = params[attributionBase + 6] || null;
+        const postRef = params[attributionBase + 7] || null;
+        const landingUrl = params[attributionBase + 8] || null;
 
         attendeesDb.push({
           id, companyId, demoDayId, customerId, studentName, guardianName, phone, phone2, email, age, grade,
           attendanceStatus: 'REGISTERED', conversionStatus: 'PENDING',
-          convertedStudentId, branchId, notes,
+          convertedStudentId, branchId, notes, conversationId,
           registeredByType, registeredByUserId, registeredByName,
           sourceChannel, sourceRaw, campaignName, adRef, postRef, landingUrl,
           createdAt: new Date(), updatedAt: new Date()

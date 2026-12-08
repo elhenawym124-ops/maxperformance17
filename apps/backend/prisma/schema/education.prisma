@@ -676,6 +676,8 @@ model EducationDemoAttendee {
   convertedStudentId String?
   /// تتبّع مصدر التسجيل (يُستخدم عبر raw SQL في DemoDay controller)
   registeredByType   String?  @default("EMPLOYEE")
+  /// المحادثة اللي اتسجل منها الليد (من الإنبوكس) — بيرجّع لينك «مصدر الحجز»
+  conversationId     String?
   registeredByUserId String?
   registeredByName   String?
   sourceChannel      String?
