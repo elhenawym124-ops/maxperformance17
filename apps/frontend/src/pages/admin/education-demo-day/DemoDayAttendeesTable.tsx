@@ -19,6 +19,7 @@ import {
   Ban,
   Clock,
   Search,
+  CalendarDays,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -364,29 +365,48 @@ export function DemoDayAttendeesTable({
       ? isEn ? "Open conversation" : "فتح المحادثة"
       : isEn ? "Open customer file" : "فتح ملف العميل";
 
-  // نقل العميل لديمو داي آخر: الصف يختفي من الجلسة الحالية ويظهر في الجدول المستهدف
-  const demoDaySelect = (att: DemoDayAttendee, full = false) => (
-    <select
-      value={att.demoDayId}
-      onChange={(e) => {
-        const next = e.target.value;
-        if (next && next !== att.demoDayId && onMoveDemoDay) void onMoveDemoDay(att.id, next);
-      }}
-      disabled={!onMoveDemoDay || demoDays.length < 2}
-      aria-label={isEn ? `Demo day of ${att.studentName}` : `ديمو ${att.studentName}`}
-      title={isEn ? "Move to another Demo Day" : "نقل إلى ديمو آخر"}
-      className={`text-[11px] font-medium px-2 py-1 rounded-lg border border-border/80 bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none max-w-[190px] ${full ? "w-full max-w-none py-1.5" : ""}`}
-    >
-      {!demoDays.some((day) => day.id === att.demoDayId) && (
-        <option value={att.demoDayId}>{isEn ? "Current demo" : "الديمو الحالي"}</option>
-      )}
-      {demoDays.map((day) => (
-        <option key={day.id} value={day.id}>
-          {day.title}
-        </option>
-      ))}
-    </select>
-  );
+  // تغيير الديمو من الإجراءات: نقل العميل لفعالية ديمو داي أخرى
+  const demoDayMenu = (att: DemoDayAttendee, full = false) => {
+    const targets = demoDays.filter((day) => day.id !== att.demoDayId);
+    const current = demoDays.find((day) => day.id === att.demoDayId);
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            disabled={!onMoveDemoDay || demoDays.length < 2}
+            title={isEn ? "Change Demo Day" : "تغيير الديمو"}
+            aria-label={isEn ? `Change demo day of ${att.studentName}` : `تغيير ديمو ${att.studentName}`}
+            className={`inline-flex items-center justify-center gap-1 rounded-lg text-[11px] font-semibold bg-primary/5 text-primary border border-primary/20 hover:bg-primary/10 active:scale-[0.97] transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:cursor-not-allowed ${
+              full ? "w-full px-2 py-1.5" : "px-2 py-1"
+            }`}
+          >
+            <CalendarDays className="w-3.5 h-3.5" />
+            <span>{isEn ? "Change demo" : "تغيير الديمو"}</span>
+            <ChevronDown className="w-3 h-3" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuLabel className="text-[10px] text-muted-foreground font-normal truncate">
+            {isEn ? "Current" : "الحالي"}: {current?.title || "—"}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {targets.length === 0 ? (
+            <DropdownMenuItem disabled>
+              {isEn ? "No other demo days" : "لا يوجد ديمو آخر"}
+            </DropdownMenuItem>
+          ) : (
+            targets.map((day) => (
+              <DropdownMenuItem key={day.id} onClick={() => void onMoveDemoDay?.(att.id, day.id)}>
+                <CalendarDays className="w-3.5 h-3.5 text-primary" />
+                <span className="truncate">{day.title}</span>
+              </DropdownMenuItem>
+            ))
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
 
   // المتابعة السريعة: نتيجة المكالمة (تأكيد / إلغاء / حضور) وحالة العميل
   const followUpMenu = (att: DemoDayAttendee, full = false) => {
@@ -684,7 +704,6 @@ export function DemoDayAttendeesTable({
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Student / Guardian" : "الطالب / ولي الأمر"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Phone & WhatsApp" : "الهاتف والواتساب"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Age / Grade" : "السن والمرحلة"}</th>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Demo Day" : "الديمو"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Booking Source" : "مصدر الحجز"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Registered By" : "سجّله"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Attendance" : "حالة الحضور"}</th>
@@ -748,9 +767,6 @@ export function DemoDayAttendeesTable({
                             </div>
                           ) : null}
                         </td>
-                        <td className="py-3 px-3.5">
-                          {demoDaySelect(att)}
-                        </td>
 
                         {/* Column 5: Booking Source (Channel + Campaign + Ad ID) → clickable to the customer conversation */}
                         <td className="py-3 px-3.5">
@@ -798,6 +814,7 @@ export function DemoDayAttendeesTable({
                         </td>
                         <td className="py-3 px-3.5">
                           <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                            {demoDayMenu(att)}
                             {followUpMenu(att)}
                             {convertBtn(att, isConverted)}
                             {deleteBtn(att, "")}
@@ -913,10 +930,10 @@ export function DemoDayAttendeesTable({
                       <option value="CONVERTED">{isEn ? "Converted" : "مشترك"}</option>
                       <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم"}</option>
                     </select>
-                    {demoDaySelect(att, true)}
                   </div>
 
-                  <div className="grid grid-cols-1 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    {demoDayMenu(att, true)}
                     {followUpMenu(att, true)}
                   </div>
 
