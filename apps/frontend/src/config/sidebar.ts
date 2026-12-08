@@ -326,11 +326,19 @@ const EDUCATION_TAB_DEFS: EducationTabDef[] = [
     },
 ];
 
+// Education-only companies hide the storefront section that normally hosts the
+// knowledge base pages, so give them their own entry points next to Reports.
+const EDUCATION_KNOWLEDGE_TAB_DEFS: EducationTabDef[] = [
+    { id: 'faqs', to: '/admin/faqs', itemId: 'education-faqs', icon: HelpCircle, i18nKey: 'sidebar.faqs', defaultFallbackAr: 'الأسئلة الشائعة', requiredPermissions: ['education.view'] },
+    { id: 'policies', to: '/admin/policies', itemId: 'education-policies', icon: ClipboardCheck, i18nKey: 'sidebar.policies', defaultFallbackAr: 'السياسات', requiredPermissions: ['education.view'] },
+];
+
 const buildEducationSection = (
     t: (key: string, fallback?: string) => string,
     isEn: boolean,
     isAppInstalled: (slug: string) => boolean,
     educationSettings?: EducationSettingsData | null,
+    showKnowledgeLinks = false,
 ): SidebarSection => {
     const title = educationSettings
         ? (isEn
@@ -356,7 +364,11 @@ const buildEducationSection = (
         ? Boolean(educationSettings.enableDemoDay)
         : (savedTabsMap.get('demo-day')?.visible === true);
 
-    const items = EDUCATION_TAB_DEFS.map((def, idx) => {
+    const tabDefs = showKnowledgeLinks
+        ? [...EDUCATION_TAB_DEFS, ...EDUCATION_KNOWLEDGE_TAB_DEFS]
+        : EDUCATION_TAB_DEFS;
+
+    const items = tabDefs.map((def, idx) => {
         const saved = savedTabsMap.get(def.id.toLowerCase());
         const isSubjects = def.id === 'subjects';
         const isDemoDay = def.id === 'demo-day';
@@ -382,7 +394,7 @@ const buildEducationSection = (
         const hasCustomOrder = typeof saved?.order === 'number';
         const order = hasCustomOrder
             ? saved.order
-            : (savedTabsMap.size > 0 ? EDUCATION_TAB_DEFS.length + idx : idx);
+            : (savedTabsMap.size > 0 ? tabDefs.length + idx : idx);
 
         return {
             to: def.to,
@@ -2137,7 +2149,7 @@ export const getSidebarConfig = (
         },
 
         // 7️⃣.7️⃣ النظام التعليمي
-        buildEducationSection(t, isEn, isAppInstalled, educationSettings),
+        buildEducationSection(t, isEn, isAppInstalled, educationSettings, isEducationOnlyCompany),
 
         // 7️⃣.8️⃣ نظام الفنادق
         {
