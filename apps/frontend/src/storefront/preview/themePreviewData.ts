@@ -713,11 +713,23 @@ const normalizeDataset = (dataset: ThemePreviewDataset): ThemePreviewDataset => 
   };
 };
 
+const PREVIEW_CATEGORY_ALIASES: Record<string, string> = {
+  'kitchen-tools': 'kitchen',
+  cookware: 'kitchen',
+  appliances: 'kitchen',
+  'home-kitchen': 'kitchen',
+  electronics: 'kitchen',
+  dinnerware: 'table',
+  bedding: 'table',
+  'storage-organization': 'storage',
+};
+
 const matchesCategory = (
   product: ThemePreviewProduct,
   categoryValue: string,
 ): boolean => {
-  const normalizedValue = normalizeText(categoryValue);
+  const normalizedToken = normalizeText(categoryValue);
+  const normalizedValue = PREVIEW_CATEGORY_ALIASES[normalizedToken] || normalizedToken;
   return [
     product.categoryId,
     product.category?.id,

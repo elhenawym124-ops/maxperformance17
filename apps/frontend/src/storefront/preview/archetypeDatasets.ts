@@ -2392,7 +2392,7 @@ export const resolveArchetypeCatalog = (themeId: string): ArchetypeCatalog => {
     return ELECTRONICS_CATALOG;
   }
   
-  if (tid.includes('housewares') ||
+  if (tid.includes('housewares') || tid.includes('craft') || tid === 'marketplace-avenue-ar' ||
       (tid.startsWith('tpl-05') && parseInt(tid.slice(4, 7) || '0') >= 53 && parseInt(tid.slice(4, 7) || '0') <= 56)) {
     return HOUSEWARES_CATALOG;
   }

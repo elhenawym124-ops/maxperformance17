@@ -61,6 +61,8 @@ const QUIET_DISCOVERY_CHROME_THEME_IDS = new Set([
   "tpl-067-qasab-sultan",
   "tpl-068-baladi-butchery",
   "tpl-071-salama-pharmacy",
+  "craft-demo",
+  "marketplace-avenue-ar",
 ]);
 
 const hashSeed = (value: string): number =>
