@@ -30,7 +30,7 @@ const VITEST_ENTRY = join(FRONTEND_ROOT, 'node_modules', 'vitest', 'vitest.mjs')
 const CONFIG_ENTRY = join(SCRIPT_DIR, 'vitest.storefront.config.ts');
 const REPORT_DIR = join(FRONTEND_ROOT, 'node_modules', '.cache', 'studio-tests');
 
-const ALWAYS_INCLUDED = ['storefrontProStudio.test.tsx'];
+const ALWAYS_INCLUDED = ['storefrontProStudio.test.tsx', 'storefrontRuntimeImports.test.ts'];
 const STUDIO_FILE_PATTERN = /^studio.*\.test\.(ts|tsx)$/;
 const PER_FILE_TIMEOUT_MS = Number(process.env.STUDIO_TEST_FILE_TIMEOUT_MS || 300000);
 

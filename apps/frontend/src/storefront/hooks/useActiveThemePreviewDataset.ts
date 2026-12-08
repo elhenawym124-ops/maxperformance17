@@ -19,12 +19,13 @@ export const useActiveThemePreviewDataset = (
   const [asyncDataset, setAsyncDataset] = useState<ThemePreviewDataset | null>(null);
 
   useEffect(() => {
+    setAsyncDataset(null);
+
     if (
       !previewThemeId ||
       syncDataset ||
       typeof resolveActiveThemePreviewDatasetAsync !== 'function'
     ) {
-      setAsyncDataset(null);
       return;
     }
 
@@ -50,5 +51,8 @@ export const useActiveThemePreviewDataset = (
     return null;
   }
 
-  return syncDataset ?? asyncDataset;
+  const matchingAsyncDataset =
+    asyncDataset && asyncDataset.themeId === previewThemeId ? asyncDataset : null;
+
+  return syncDataset ?? matchingAsyncDataset;
 };

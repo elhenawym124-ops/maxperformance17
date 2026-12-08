@@ -802,6 +802,14 @@ const buildArchetypeThemePreviewDataset = (
   return normalizeDataset(generated);
 };
 
+/**
+ * Synchronously resolves a preview dataset for inline themes or already-cached
+ * archetype datasets. When the lazy archetype module has not been cached yet,
+ * this starts a background preload and returns `null` so public storefronts
+ * never statically bundle `archetypeDatasets`. Sync consumers MUST handle a
+ * `null` return value (or use `getThemePreviewDatasetAsync` /
+ * `useActiveThemePreviewDataset`).
+ */
 export const getThemePreviewDataset = (
   themeId: string,
   locale: 'ar' | 'en' = 'ar',
@@ -813,6 +821,7 @@ export const getThemePreviewDataset = (
   }
 
   if (!cachedArchetypeDatasetsModule) {
+    void loadArchetypeDatasetsModule().catch(() => null);
     return null;
   }
 
