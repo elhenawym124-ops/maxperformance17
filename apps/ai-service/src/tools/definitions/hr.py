@@ -288,19 +288,34 @@ async def hr_leave_request_create(input_data: HrLeaveRequestCreateInput) -> dict
         "leave_type": input_data.leave_type.upper(),
         "start_date": input_data.start_date,
         "end_date": input_data.end_date,
+        "start_weekday": _weekday_label(input_data.start_date),
+        "end_weekday": _weekday_label(input_data.end_date),
         "total_days": total_days,
         "status": status,
     }
+
+
+def _weekday_label(date_str: Any) -> str:
+    """Arabic weekday for YYYY-MM-DD — the model must never derive it."""
+    try:
+        from src.tools.datetime_labels import weekday_ar
+
+        return weekday_ar(date.fromisoformat(str(date_str)[:10]))
+    except Exception:
+        return ""
 
 
 def _format_hr_leave_request_create(res: dict[str, Any]) -> str:
     if res.get("error"):
         return f"تعذر تسجيل طلب الإجازة: {res['error']}"
 
+    start_day = res.get("start_weekday") or ""
+    end_day = res.get("end_weekday") or ""
     return (
-        f"تم تسجيل طلب الإجازة بنجاح برقم قيد ({res.get('request_id', '')[:8]}…).\n"
+        f"تم تسجيل طلب الإجازة بنجاح برقم قيد ({str(res.get('request_id', ''))[:8]}…).\n"
         f"- النوع: {res.get('leave_type')}\n"
-        f"- الفترة: من {res.get('start_date')} إلى {res.get('end_date')} (إجمالي {res.get('total_days')} يوم).\n"
+        f"- الفترة: من {start_day} {res.get('start_date')} إلى {end_day} {res.get('end_date')} "
+        f"(إجمالي {res.get('total_days')} يوم).\n"
         f"- الحالة: معلق (PENDING) وبانتظار اعتماد المدير المباشر."
     )
 
@@ -382,6 +397,7 @@ async def hr_permission_request_create(input_data: HrPermissionRequestCreateInpu
     return {
         "request_id": str(req_id),
         "date": input_data.date,
+        "weekday": _weekday_label(input_data.date),
         "start_time": input_data.start_time,
         "end_time": input_data.end_time,
         "total_hours": float(total_hours),
@@ -395,7 +411,7 @@ def _format_hr_permission_request_create(res: dict[str, Any]) -> str:
 
     return (
         f"تم تسجيل طلب الإذن الساعي بنجاح.\n"
-        f"- التاريخ: {res.get('date')}\n"
+        f"- التاريخ: {res.get('weekday') or ''} {res.get('date')}\n"
         f"- الوقت: من {res.get('start_time')} حتى {res.get('end_time')} (المدة: {res.get('total_hours')} ساعة).\n"
         f"- الحالة: معلق (PENDING) وبانتظار اعتماد الإدارة."
     )
