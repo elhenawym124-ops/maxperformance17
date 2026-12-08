@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertCircle, Menu, Store } from "lucide-react";
 import "../../../styles/polaris-track.css";
+import "./agent-profiles.css";
 import { apiClient } from "../../../services/apiClient";
 import AgentProfileHeader from "./AgentProfileHeader";
 import AgentSettingsTab from "./AgentSettingsTab";
@@ -128,7 +129,7 @@ export default function AgentProfilesPage() {
     : null;
 
   return (
-    <div className="polaris-track business-shell-main flex h-full w-full overflow-hidden">
+    <div className="ap-chrome polaris-track business-shell-main flex h-full w-full overflow-hidden">
       {/* ── Mobile Drawer ── */}
       {isMobile && (
         <Sheet open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
@@ -266,7 +267,7 @@ export default function AgentProfilesPage() {
             />
 
             {/* Tab Content */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 lg:p-5 pb-24 sm:pb-6 min-h-0 min-w-0">
+            <div className="ap-body flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 lg:p-5 pb-24 sm:pb-6 min-h-0 min-w-0">
               {profileError && (
                 <div
                   role="alert"

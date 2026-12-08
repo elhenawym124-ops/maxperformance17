@@ -157,7 +157,7 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
                   : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
-              <span className="hidden 2xl:inline-flex">{icon}</span>
+              <span className="hidden min-[1700px]:inline-flex">{icon}</span>
               <span>{label}</span>
               {typeof count === "number" && (
                 <span

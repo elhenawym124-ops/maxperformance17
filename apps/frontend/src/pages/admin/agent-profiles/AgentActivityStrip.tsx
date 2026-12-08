@@ -60,7 +60,7 @@ export const AgentActivityStrip: React.FC<{ agentId: string }> = ({ agentId }) =
 
   return (
     <div className="mb-5">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-3 sm:px-0">
         <h3 className="text-sm font-bold text-foreground">التشغيل</h3>
         {lastActiveAt && (
           <span className="text-[11px] text-muted-foreground">
@@ -103,7 +103,7 @@ export const AgentActivityStrip: React.FC<{ agentId: string }> = ({ agentId }) =
           />
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <p className="px-3 sm:px-0 text-xs text-muted-foreground">
           الوكيل لسه مفيش له نشاط مسجّل.
         </p>
       )}

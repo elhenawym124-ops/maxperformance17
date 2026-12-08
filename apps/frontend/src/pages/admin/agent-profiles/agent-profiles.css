@@ -1,0 +1,29 @@
+/* ============================================================
+   Agent Profiles — phone surface rules (MOB-015)
+   Scope: /admin/agent-profiles only. Nothing here leaks outside
+   `.ap-chrome` / `.ap-body`, and every rule is phone-only.
+   Goal: kill the stacked insets (shell gutter → page gutter →
+   content padding → card frame) so the page reads as ONE surface
+   with hairline dividers instead of a box inside a box.
+   ============================================================ */
+
+@media (max-width: 639px) {
+  /* The shell already insets the page; the Polaris canvas gutter on top of it
+     just shifted every band 16px further in. Drop it on phones only. */
+  .ap-chrome.polaris-track {
+    padding: 0;
+  }
+
+  /* Sections reach the same edge as the header and the tab bar. */
+  .ap-body {
+    padding-inline: 0;
+  }
+
+  /* Section-level cards become full-bleed bands: no side frame, no radius,
+     no floating shadow. Their own top/bottom hairlines keep them apart. */
+  .ap-body .rounded-xl {
+    border-radius: 0;
+    border-inline-width: 0;
+    box-shadow: none;
+  }
+}
