@@ -1493,6 +1493,8 @@ enum WhatsAppNotificationQueueEventType {
   PRODUCT_REVIEW_REQUEST
   BIRTHDAY_GREETING
   SYSTEM_INCIDENT
+  /// AI customer-channel agent free-form follow-up (queue row created by aiFollowUpService)
+  AI_FOLLOWUP
 
   @@map("whatsapp_notification_queue_eventType")
 }

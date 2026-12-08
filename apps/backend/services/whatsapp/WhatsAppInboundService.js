@@ -24,6 +24,7 @@ const {
   logDuplicateSkipped
 } = require('../inboundDeduplicationGuard');
 const { isSessionInboundEnabled } = require('./sessionChannelPolicy');
+const AiFollowUpService = require('./aiFollowUpService');
 
 const getIO = () => socketService.getIO();
 
@@ -117,6 +118,13 @@ async function saveIncomingMessage(payload) {
   } = payload;
 
   const { normalizedJid } = normalizeWhatsAppContactIdentity(remoteJid);
+
+  // 🤖 The customer replied → any pending AI follow-up for this phone is stale.
+  // Fire-and-forget: never await, never let a failure touch the inbound path.
+  if (companyId) {
+    AiFollowUpService.cancelPendingForPhone(companyId, normalizedJid.split('@')[0], 'CUSTOMER_REPLIED')
+      .catch((err) => console.warn('[AI-FOLLOWUP] cancel-on-reply failed:', err.message));
+  }
 
   if (sessionId) {
     try {

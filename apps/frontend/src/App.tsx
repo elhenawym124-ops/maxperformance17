@@ -1311,6 +1311,9 @@ const SuperAdminSupportSettings = React.lazy(
 const SuperAdminAIImageGeneratorSettings = React.lazy(
   () => import("./pages/super-admin/SuperAdminAIImageGeneratorSettings"),
 );
+const ReplyGuardPatternsPage = React.lazy(
+  () => import("./pages/admin/reply-guard/ReplyGuardPatternsPage"),
+);
 // Merchant AI Pages
 const AIHubLayout = React.lazy(
   () => import("./pages/admin/AIHubLayout"),
@@ -3289,6 +3292,16 @@ const AppContent = () => {
                 <Layout fullWidth>
                   <React.Suspense fallback={<div className="flex items-center justify-center min-h-[400px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" /></div>}>
                     <SuperAdminAIImageGeneratorSettings />
+                  </React.Suspense>
+                </Layout>
+              }
+            />
+            <Route
+              path="/super-admin/reply-guard"
+              element={
+                <Layout>
+                  <React.Suspense fallback={<div className="flex items-center justify-center min-h-[400px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}>
+                    <ReplyGuardPatternsPage />
                   </React.Suspense>
                 </Layout>
               }

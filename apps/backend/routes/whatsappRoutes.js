@@ -273,6 +273,53 @@ router.post('/whatsapp', requireLocalBridgeSecret, async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// 🤖 AI Customer-Channel Agent — WhatsApp Follow-Up Scheduling
+// Called by apps/ai-service (service token / local bridge secret), NOT by users.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+router.post('/followups', requireLocalBridgeSecret, async (req, res) => {
+    try {
+        const { companyId, phone, message, delayMinutes, customerId, templateName, reason } = req.body || {};
+        const AiFollowUpService = require('../services/whatsapp/aiFollowUpService');
+
+        const result = await AiFollowUpService.scheduleFollowUp({
+            companyId,
+            phone,
+            message,
+            delayMinutes,
+            customerId,
+            templateName,
+            reason
+        });
+
+        if (result.success) {
+            return res.status(200).json(result);
+        }
+
+        const status = result.errorCode === 'CAP_EXCEEDED'
+            ? 409
+            : (result.errorCode === 'TEMPLATE_REQUIRED' || result.errorCode === 'NO_SESSION')
+                ? 422
+                : result.errorCode === 'INTERNAL_ERROR'
+                    ? 500
+                    : 400;
+
+        return res.status(status).json({
+            success: false,
+            errorCode: result.errorCode,
+            error: result.error
+        });
+    } catch (error) {
+        console.error('❌ [AI-FOLLOWUP] Route error:', error);
+        return res.status(500).json({
+            success: false,
+            errorCode: 'INTERNAL_ERROR',
+            error: error.message
+        });
+    }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // �📱 إدارة الجلسات
 // ═══════════════════════════════════════════════════════════════════════════════
 

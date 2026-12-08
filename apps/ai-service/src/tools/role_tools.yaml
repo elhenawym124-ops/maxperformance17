@@ -127,6 +127,7 @@ roles:
     - shipping_rates
     - shipping_update
     - whatsapp_send
+    - schedule_followup
     - handoff_to_agent
     - knowledge_search
     - knowledge_ask_merchant
@@ -164,6 +165,7 @@ roles:
     - shipping_ticket_get
     - customer_info
     - whatsapp_send
+    - schedule_followup
     - handoff_to_agent
 
   SHIPPING:
@@ -218,6 +220,7 @@ roles:
     - order_create_draft
     - order_create_confirmed
     - whatsapp_send
+    - schedule_followup
     - shipping_rates
     - session_search
 
@@ -354,6 +357,7 @@ roles:
     - company_snapshot
     - shipping_rates
     - whatsapp_send
+    - schedule_followup
     - knowledge_search
     - handoff_to_agent
     - lead_score
@@ -375,6 +379,7 @@ roles:
     - inventory_check
     - shipping_rates
     - whatsapp_send
+    - schedule_followup
     - facebook_reply
     - knowledge_search
     - knowledge_ask_merchant

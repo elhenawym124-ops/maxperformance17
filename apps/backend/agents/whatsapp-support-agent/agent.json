@@ -66,6 +66,7 @@
     "courier_status",
     "shipping_ticket_reply",
     "whatsapp_send",
+    "schedule_followup",
     "handoff_to_agent",
     "escalate_to_human",
     "knowledge_ask_merchant"

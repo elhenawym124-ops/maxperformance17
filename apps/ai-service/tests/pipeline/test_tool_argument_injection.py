@@ -1,0 +1,166 @@
+"""Narrow tool-argument injection in ``_execute_one_tool``.
+
+The model cannot know the conversation's customer record or phone number, so
+``schedule_followup`` gets them injected from verified context. Every other tool
+must keep receiving exactly what the model sent (plus the existing generic
+company_id / conversation_id / user_id injections).
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+from pydantic import BaseModel
+
+from src.pipeline.context import PipelineContext
+from src.pipeline.stages.skills_pipeline import _execute_one_tool
+
+
+class _CapturingInput(BaseModel):
+    company_id: str | None = None
+    conversation_id: str | None = None
+    user_id: str | None = None
+    customer_id: str | None = None
+    phone: str | None = None
+    message: str | None = None
+    delay_minutes: int | None = None
+
+
+class _StubRegistry:
+    def __init__(self, tool: Any) -> None:
+        self._tool = tool
+
+    def resolve(self, name: str) -> Any:
+        return self._tool if name == self._tool.name else None
+
+
+def _capturing_tool(name: str, captured: dict[str, Any]) -> Any:
+    class _Tool:
+        pass
+
+    tool = _Tool()
+    tool.name = name
+    tool.approval_mode = "never_require"
+    tool.input_model = _CapturingInput
+
+    async def _func(validated: _CapturingInput) -> dict[str, Any]:
+        captured.update(validated.model_dump())
+        return {"ok": True}
+
+    tool.func = _func
+    return tool
+
+
+def _ctx(**overrides: Any) -> PipelineContext:
+    data: dict[str, Any] = {
+        "message": "ابعتلي بكرة",
+        "thread_id": "thread-1",
+        "company_id": "comp-1",
+        "customer_id": "cust-1",
+        "channel": "whatsapp",
+    }
+    data.update(overrides)
+    return PipelineContext(**data)
+
+
+def _tool_call(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    return {"function": {"name": name, "arguments": json.dumps(arguments)}}
+
+
+async def _run(ctx: PipelineContext, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    captured: dict[str, Any] = {}
+    tool = _capturing_tool(tool_name, captured)
+    result = await _execute_one_tool(ctx, _StubRegistry(tool), _tool_call(tool_name, arguments))
+    assert result["status"] == "success"
+    return captured
+
+
+@pytest.mark.asyncio
+async def test_schedule_followup_injects_customer_id_and_session_phone():
+    captured = await _run(
+        _ctx(customer_id="cust-42", session_state={"phone": "+20 101 234 5678"}),
+        "schedule_followup",
+        {"message": "هنتابع مع حضرتك", "delay_minutes": 30},
+    )
+
+    assert captured["company_id"] == "comp-1"
+    assert captured["customer_id"] == "cust-42"
+    assert captured["phone"] == "201012345678"
+
+
+@pytest.mark.asyncio
+async def test_schedule_followup_extracts_phone_from_remote_jid():
+    captured = await _run(
+        _ctx(session_state={"remote_jid": "201012345678@s.whatsapp.net"}),
+        "schedule_followup",
+        {"message": "هنتابع مع حضرتك", "delay_minutes": 30},
+    )
+
+    assert captured["phone"] == "201012345678"
+
+
+@pytest.mark.asyncio
+async def test_schedule_followup_falls_back_across_session_phone_keys():
+    captured = await _run(
+        _ctx(session_state={"phone": "", "customer_phone": "01012345678"}),
+        "schedule_followup",
+        {"message": "هنتابع مع حضرتك", "delay_minutes": 30},
+    )
+
+    assert captured["phone"] == "01012345678"
+
+
+@pytest.mark.asyncio
+async def test_schedule_followup_ignores_implausible_session_phone():
+    captured = await _run(
+        _ctx(session_state={"phone": "123"}),
+        "schedule_followup",
+        {"message": "هنتابع مع حضرتك", "delay_minutes": 30},
+    )
+
+    assert captured["phone"] is None
+
+
+@pytest.mark.asyncio
+async def test_schedule_followup_keeps_explicit_arguments():
+    captured = await _run(
+        _ctx(customer_id="cust-42", session_state={"phone": "201012345678"}),
+        "schedule_followup",
+        {
+            "message": "هنتابع مع حضرتك",
+            "delay_minutes": 30,
+            "customer_id": "cust-explicit",
+            "phone": "01099998888",
+        },
+    )
+
+    assert captured["customer_id"] == "cust-explicit"
+    assert captured["phone"] == "01099998888"
+
+
+@pytest.mark.asyncio
+async def test_sentinel_customer_ids_are_not_injected():
+    captured = await _run(
+        _ctx(customer_id="anonymous"),
+        "schedule_followup",
+        {"message": "هنتابع مع حضرتك", "delay_minutes": 30},
+    )
+
+    assert captured["customer_id"] is None
+
+
+@pytest.mark.asyncio
+async def test_customer_id_does_not_leak_into_other_tools():
+    captured = await _run(
+        _ctx(customer_id="cust-42", session_state={"phone": "201012345678"}),
+        "order_lookup",
+        {"order_number": "ORD-1"},
+    )
+
+    # The generic user_id injection still happens (pre-existing behaviour)…
+    assert captured["user_id"] == "cust-42"
+    # …but customer_id / phone stay schedule_followup-only.
+    assert captured["customer_id"] is None
+    assert captured["phone"] is None

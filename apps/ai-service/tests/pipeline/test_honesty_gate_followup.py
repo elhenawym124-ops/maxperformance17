@@ -22,6 +22,31 @@ def test_keeps_a_reply_without_followup_promise():
     assert _enforce_honesty_gate(text, []) == text
 
 
+def test_customer_channel_strips_followup_promise():
+    text = "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير."
+    assert (
+        _enforce_honesty_gate(text, [], channel="whatsapp") == _PROACTIVE_FOLLOWUP_FALLBACK
+    )
+
+
+def test_dashboard_channel_keeps_followup_promise():
+    """A dashboard/merchant agent CAN follow up — no customer-channel stripping."""
+    text = "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير."
+    assert _enforce_honesty_gate(text, [], channel="dashboard") == text
+
+
+def test_scheduled_followup_legitimises_the_promise():
+    text = "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير."
+    tools = [{"tool": "schedule_followup", "status": "success", "result": {"success": True}}]
+    assert _enforce_honesty_gate(text, tools) == text
+
+
+def test_failed_scheduled_followup_does_not_legitimise_the_promise():
+    text = "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير."
+    tools = [{"tool": "schedule_followup", "status": "failed", "result": {"success": False}}]
+    assert _enforce_honesty_gate(text, tools) == _PROACTIVE_FOLLOWUP_FALLBACK
+
+
 def test_status_labels_explain_hold_states():
     assert "معلّق" in _status_label("ON_HOLD_PREP")
     assert _status_label("processing") == "قيد التجهيز"

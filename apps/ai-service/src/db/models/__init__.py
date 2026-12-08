@@ -15,6 +15,7 @@ from src.db.models.product import Product
 from src.db.models.provider import AiKey, AiModelConfig, GlobalAiConfig, Provider, ProviderLog
 from src.db.models.review_log import ReviewLog
 from src.db.models.conversation_review import ConversationReview
+from src.db.models.reply_guard_pattern import ReplyGuardPattern
 from src.db.models.skill import Skill
 from src.db.models.task import AiAgentRun, AiAgentTask
 from src.db.models.thread import Thread
@@ -46,6 +47,7 @@ __all__ = [
     "ProviderLog",
     "ReviewLog",
     "ConversationReview",
+    "ReplyGuardPattern",
     "Skill",
     "Thread",
     "ToolCall",

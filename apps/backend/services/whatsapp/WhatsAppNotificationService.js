@@ -3983,10 +3983,36 @@ async function processNotificationQueue() {
           throw new Error('Session not connected');
         }
 
+        // 🤖 AI follow-up (free-form): Meta Cloud allows it only inside the 24h customer
+        // window — outside it mark the row CANCELLED with one log line instead of retrying.
+        // Baileys sessions have no window restriction (same law as WhatsAppWindowPolicyService).
+        if (notification.eventType === 'AI_FOLLOWUP' && String(queueSessionProvider || '').toUpperCase() === 'META_CLOUD') {
+          const { computeWindowStatus } = require('./WhatsAppWindowService');
+          const followUpContact = await safeQuery(() => prisma.whatsAppContact.findFirst({
+            where: {
+              phoneNumber: notification.recipientPhone,
+              whatsAppSession: { companyId: notification.companyId }
+            },
+            orderBy: { lastCustomerMessageAt: 'desc' },
+            select: { lastCustomerMessageAt: true }
+          }));
+          if (!computeWindowStatus(followUpContact).isOpen) {
+            await prisma.whatsAppNotificationQueue.update({
+              where: { id: notification.id },
+              data: { status: 'CANCELLED', processedAt: new Date() }
+            });
+            console.log(
+              `⏭️ [WHATSAPP-QUEUE] AI follow-up ${notification.id} cancelled — 24h customer window closed for ${notification.recipientPhone}`
+            );
+            continue;
+          }
+        }
+
         // 🛡️ الحارس المركزي في الطابور: META_CLOUD مايسمحش بأي نص حر.
         // الرسالة اللي اتحجزت (ANNOUNCEMENT مثلاً) بلا قالب معتمد بترفض مرة واحدة
         // (FAILED بدون retry) بدل 3 محاولات × كل دورة معالجة.
-        if (String(queueSessionProvider || '').toUpperCase() === 'META_CLOUD') {
+        // AI_FOLLOWUP مستثنى: النص الحر مسموح داخل نافذة الـ24 ساعة (المفحوصة فوق).
+        if (String(queueSessionProvider || '').toUpperCase() === 'META_CLOUD' && notification.eventType !== 'AI_FOLLOWUP') {
           const queueTemplate = notification.templateId
             ? await safeQuery(() => prisma.whatsAppNotificationTemplate.findUnique({ where: { id: notification.templateId } }))
             : null;

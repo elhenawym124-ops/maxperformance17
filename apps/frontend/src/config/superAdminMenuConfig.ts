@@ -291,6 +291,11 @@ export const getSuperAdminMenuGroups = (
         path: "/super-admin/ai-incidents", // path="/super-admin/ai-incidents"
       },
       {
+        text: "حارس الردود",
+        icon: ic(Shield, "h-4 w-4"),
+        path: "/super-admin/reply-guard", // path="/super-admin/reply-guard"
+      },
+      {
         text: t("superAdmin.sidebar.aiPlayground") || "منصة تجربة AI Playground",
         icon: ic(Play, "h-4 w-4"),
         path: "/super-admin/ai-playground", // path="/super-admin/ai-playground"

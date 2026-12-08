@@ -252,6 +252,10 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     # messaging) — immediate execution; bulk message_broadcast stays gated.
     "whatsapp_send",
     "facebook_reply",
+    # Customer explicitly asked to be contacted later / agreed on a time. The
+    # follow-up row is per-conversation and customer-requested (never a
+    # broadcast), so it executes immediately like whatsapp_send.
+    "schedule_followup",
     # Operational carrier-ticket workflow (shipping-agent), mirrors
     # order_update_details: routine, non-financial, reversible.
     "shipping_ticket_create",

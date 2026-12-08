@@ -594,6 +594,21 @@ class BackendClient:
             json_body=body,
         )
 
+    async def schedule_whatsapp_followup(
+        self, company_id: str, payload: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Schedule ONE delayed WhatsApp follow-up message for a customer.
+
+        Same local-bridge auth as ``send_whatsapp_message``. Backend contract:
+        200 {success: true, followupId, scheduledAt} on success, else
+        {success: false, errorCode, error}.
+        """
+        return await self._request(
+            "POST",
+            "/api/v1/whatsapp/followups",
+            json_body={**payload, "companyId": company_id},
+        )
+
     # ── Facebook/Messenger APIs ──
 
     async def send_facebook_message(

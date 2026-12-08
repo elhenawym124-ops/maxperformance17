@@ -26,6 +26,18 @@ logger = structlog.get_logger(__name__)
 # sent the reply as a tool call, then the pipeline sent the final reply again).
 CUSTOMER_OUTBOUND_TOOL_NAMES = {"whatsapp_send", "facebook_reply"}
 
+# Keys the channel/session context may carry the customer's dialable number in.
+_SESSION_PHONE_KEYS = ("phone", "customer_phone", "whatsapp_phone", "remote_jid")
+
+# Context customer ids that are sentinels, not real customer records.
+_NON_CUSTOMER_IDS = {"", "anonymous", "merchant_admin"}
+
+
+def _dialable_phone(value: Any) -> str | None:
+    """Digits-only phone when it looks dialable (8..15 digits), else None."""
+    digits = re.sub(r"\D", "", str(value or ""))
+    return digits if 8 <= len(digits) <= 15 else None
+
 
 async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> dict:
     """Execute a single tool call from an LLM response."""
@@ -69,6 +81,23 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     effective_user_id = ctx.customer_id if (ctx.customer_id and ctx.customer_id != "anonymous") else None
     if effective_user_id and "user_id" not in arguments:
         arguments = {**arguments, "user_id": str(effective_user_id)}
+
+    # `schedule_followup` only: the model cannot know the conversation's customer
+    # record or phone, so inject them from verified context. Narrow on purpose —
+    # other tools must not receive customer_id. Absent phone is fine (the backend
+    # resolves it from customerId).
+    if func_name == "schedule_followup":
+        customer_ref = str(getattr(ctx, "customer_id", "") or "").strip()
+        if "customer_id" not in arguments and customer_ref not in _NON_CUSTOMER_IDS:
+            arguments = {**arguments, "customer_id": customer_ref}
+        if "phone" not in arguments:
+            session_state = getattr(ctx, "session_state", None) or {}
+            if isinstance(session_state, dict):
+                for key in _SESSION_PHONE_KEYS:
+                    phone = _dialable_phone(session_state.get(key))
+                    if phone:
+                        arguments = {**arguments, "phone": phone}
+                        break
 
     # Approval gate: write tools (approval_mode='always_require') must NEVER
     # execute directly in the chat pipeline. Return the structured awaiting

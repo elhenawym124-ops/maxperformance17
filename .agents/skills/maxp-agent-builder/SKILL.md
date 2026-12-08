@@ -169,7 +169,7 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 
 - **الإطار:** Microsoft Agent Framework 1.8.1 (مثبت). أحدث متاح 1.26.0 — خطة الترقية في [references/2026-gap-register.md](references/2026-gap-register.md).
 - **التدفق:** `process_with_skills` → `validate_reply`، مع مراحل الحقن قبل الموديل: `match_product_by_image` (Stage 0) → `retrieve_knowledge` (`<company_knowledge>`) → `retrieve_episodic`.
-- **الحارس النهائي `validate_reply`:** `_strip_internal_tags` (يحجب تعليمات الحوكمة عن العرض) + `_scrub_output_risks` (أسرار مزودين/tracebacks) + كاشف هلوسة النجاح + بوابة الصدق (`toolCalls==0` يمنع ادعاء المراجعة).
+- **الحارس النهائي `validate_reply`:** `_strip_internal_tags` (يحجب تعليمات الحوكمة عن العرض) + `_scrub_output_risks` (أسرار مزودين/tracebacks) + كاشف هلوسة النجاح + بوابة الصدق (`toolCalls==0` يمنع ادعاء المراجعة) + بوابة الوعود المستقبلية المحصورة بقنوات العملاء فقط (قانون 31؛ قوائم العبارات من `ai.reply_guard_patterns` عبر `reply_guard_config.py` — لا تُدفن في الـpipeline المشترك، والوعد شرعي فقط عند نجاح `schedule_followup`).
 - **`identity_sanitizer.py`:** تنظيف حتمي بعد الموديل لكلمات الآلة («مساعد آلي»/chatbot/AI) ولغة البحث/الكتالوج في ردود قنوات العملاء + حظر نفس اللغة من البرومبت (`template_registry`).
 - **مستوى التفكير:** 6 مستويات لكل قالب — يظهر في السوبر أدمن وبروفايل الوكيل ويُستهلك في الـpipeline (`thinking_level.py`).
 - **سلسلة النماذج:** fallback واعٍ بالتخصص لقنوات العملاء (شركة تعليم → قالب تعليمي) — ممنوع سقوط عميل على إيجنت مبيعات عام.

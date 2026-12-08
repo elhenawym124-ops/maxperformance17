@@ -11,7 +11,9 @@ from src.contracts.response_schema import AgentResponse
 from src.guardrails.output import OUTPUT_GUARDRAILS
 from src.llm.client import LLMClient
 from src.observability.context_metrics import compute_context_metrics
+from src.pipeline import reply_guard_config as _guard
 from src.pipeline.context import PipelineContext
+from src.pipeline.identity_sanitizer import is_customer_channel
 
 logger = structlog.get_logger(__name__)
 
@@ -47,84 +49,20 @@ _STATE_CHANGING_TOOLS = {
     "agent_handoff_to",
 }
 
-_HALLUCINATION_PHRASES = [
-    # Explicit order state-changing claims without an actual order tool execution
-    "تم تأكيد الطلب", "تم تأكيد الأوردر", "اتأكد الطلب", "اتأكد الأوردر", "تم تأكيد حجزك",
-    "تم تسجيل طلبك", "تم تسجيل الطلب", "تم تسجيل الأوردر", "تم تسجيل الاوردر",
-    "اتسجل الطلب", "اتسجل الأوردر", "اتسجل الاوردر", "اتعمل الطلب", "تم إنشاء الطلب",
-    "order placed successfully", "your order has been placed",
-    "اتلغى الطلب", "اتلغي الطلب", "تم إلغاء الطلب", "تم الغاء الطلب", "تم إلغاء الأوردر",
-    "اتشحن الطلب", "تم شحن الطلب", "اتنقل للشحن", "راح للشحن", "خرج للشحن",
-    "اترد للعميل", "اترجع المبلغ", "تم استرجاع المبلغ", "تم استرداد المبلغ",
-    # Explicit booking state-changing claims without an actual booking tool execution
-    "تم تسجيلك", "سجلتك في", "سجلتك ف", "سجلت حضرتك", "سجلنا حضرتك", "سجلتلك في", "سجلتلك ف",
-    "تم حجز موعدك", "تم تسجيل موعدك", "حجزتلك في", "حجزتلك ف", "حجزت لك في", "حجزت لحضرتك",
-    "booking confirmed", "appointment confirmed", "appointment scheduled", "booked successfully",
-    "order confirmed", "order has been confirmed", "order is confirmed",
-    "order cancelled", "order canceled", "order has been cancelled",
-    "order shipped", "order has been shipped",
-    # Sensitive HR actions without an actual HR tool execution
-    "تم تسجيل طلب الإجازة", "تم تسجيل الإجازة", "تم تسجيل إجازتك", "تم رفع طلب الإجازة",
-    "تم تقديم طلب الإجازة", "تم اعتماد إجازتك", "تمت الموافقة على إجازتك",
-    "تمت الموافقة على طلب الإجازة", "اتوافق على إجازتك",
-    "تم تسجيل طلب الإذن", "تم تسجيل الإذن", "تم رفع طلب الإذن", "تم تسجيل الاستئذان",
-    "تم تسجيل طلب السلفة", "تم رفع طلب السلفة", "تم تسجيل السلفة", "تم صرف السلفة",
-    "leave request submitted", "leave request approved", "permission request submitted",
-    "advance request submitted", "advance request approved",
-    # Human escalation claims without an actual escalate/handoff tool execution
-    "تم تحويلك", "تم تحويل المحادثة", "تم تحويل حالتك", "تم التصعيد",
-    "escalated to a human", "transferred to a human", "handed off to a human",
-]
+# Phrase lists live in src/pipeline/reply_guard_config.py (code DEFAULTS there,
+# overridden by the single ai.reply_guard_patterns row). The names below stay
+# importable for callers/tests, but the gate reads the loaded GuardConfig.
+_HALLUCINATION_PHRASES: list[str] = list(_guard.DEFAULT_PATTERNS["hallucinationPhrases"])
+_HALLUCINATION_FALLBACK: str = _guard.DEFAULT_PATTERNS["fallbacks"]["hallucination"]
 
-_HALLUCINATION_FALLBACK = (
-    "حاولت أعمل الخطوة دي بس مفيش استجابة من النظام، "
-    "ممكن تجرب تاني بعد ثانية؟"
-)
+_TOOL_CREATION_PATTERNS = _guard.compile_patterns(_guard.DEFAULT_PATTERNS["toolCreation"])
+_TOOL_CREATION_FALLBACK: str = _guard.DEFAULT_PATTERNS["fallbacks"]["toolCreation"]
 
+_SCHEDULING_PATTERNS = _guard.compile_patterns(_guard.DEFAULT_PATTERNS["scheduling"])
+_SCHEDULING_FALLBACK: str = _guard.DEFAULT_PATTERNS["fallbacks"]["scheduling"]
 
-_TOOL_CREATION_PATTERNS = [
-    re.compile(r"عملت(?:لك)?\s+(?:الأداة|أداة)", re.IGNORECASE),
-    re.compile(r"أنشأت\s+(?:الأداة|أداة)", re.IGNORECASE),
-    re.compile(r"خلّيتها\s+شغالة\s+ودائمة", re.IGNORECASE),
-    re.compile(r"أداة\s+جديدة", re.IGNORECASE),
-    re.compile(r"تم\s+إنشاء\s+(?:الأداة|أداة)", re.IGNORECASE),
-    re.compile(r"أداة\s+تجيبلك", re.IGNORECASE),
-    re.compile(r"عملت(?:لك)?\s+(?:المهارة|مهارة)", re.IGNORECASE),
-    re.compile(r"أنشأت\s+(?:المهارة|مهارة)", re.IGNORECASE),
-]
-
-_TOOL_CREATION_FALLBACK = (
-    "مش قادر أعمل أداة جديدة بنفسي لأن ده بيحتاج كود وتطوير برمجي، "
-    "لكن أقدر أساعدك باستخدام الأدوات المتاحة حاليًا (زي فحص المنتجات والأسعار والمنافسين) "
-    "أو تسجيل مهارة/قاعدة تشغيلية محددة."
-)
-
-_SCHEDULING_PATTERNS = [
-    re.compile(r"من\s+بكرة(?:\s+الصبح)?(?:\s+الساعة)?", re.IGNORECASE),
-    re.compile(r"هتلاقي\s+الملخص\s+جاهز", re.IGNORECASE),
-    re.compile(r"جدولت(?:لك)?", re.IGNORECASE),
-    re.compile(r"تمت?\s+الجدولة", re.IGNORECASE),
-    re.compile(r"كل\s+يوم(?:\s+الساعة|\s+الصبح|\s+\d+)", re.IGNORECASE),
-    re.compile(r"سأقوم\s+بإرسال.*يومياً", re.IGNORECASE),
-    re.compile(r"هبعتلك\s+كل\s+يوم", re.IGNORECASE),
-    re.compile(r"جدولة\s+المهمة", re.IGNORECASE),
-]
-
-_SCHEDULING_FALLBACK = (
-    "مش قادر أجدول المهمة دي بشكل تلقائي حاليًا، "
-    "لكن تقدر تطلب مني الملخص ده في أي وقت تحتاجه أو تضبط تذكير تشغيلي."
-)
-
-_DATA_AUDIT_PATTERNS = [
-    re.compile(r"راجعت\s+(?:البيانات|التقارير|المبيعات|الأرقام|الحسابات)(?:\s+بالكامل)?", re.IGNORECASE),
-    re.compile(r"فحصت\s+(?:البيانات|التقارير|المبيعات|الأرقام|السجلات|السيستم)", re.IGNORECASE),
-    re.compile(r"بناءً\s+على\s+فحص(?:ي)?\s+(?:للبيانات|للتقارير|للمبيعات|للسجلات)", re.IGNORECASE),
-]
-
-_DATA_AUDIT_FALLBACK = (
-    "محتاج أفحص بيانات وتقارير المتجر بالأدوات المتاحة الأول عشان أقدر أديك صورة دقيقة. "
-    "تحب أفحص المبيعات أو المنتجات دلوقتي؟"
-)
+_DATA_AUDIT_PATTERNS = _guard.compile_patterns(_guard.DEFAULT_PATTERNS["dataAudit"])
+_DATA_AUDIT_FALLBACK: str = _guard.DEFAULT_PATTERNS["fallbacks"]["dataAudit"]
 
 # ─────────────────────────────────────────────────────────────────────
 # Promise-without-action guard
@@ -175,17 +113,12 @@ _ACTION_TOOL_NAMES = {
 
 # A channel agent cannot send a message on its own — promising "I'll text you the
 # moment it moves" is a promise the architecture cannot keep (live Swan case,
-# 2026-12-05: "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير").
-_PROACTIVE_FOLLOWUP_PATTERNS = [
-    # "قولي وأنا أبعت/أكلمه" — the channel agent cannot initiate a call or message
-    re.compile(r"(?:وأنا|و\s*أنا)\s*(?:[أه]بعت|[أه]كلم(?:ه)?|[أه]بلغ(?:ه)?|[أه]رتب|[أه]تابع|[أه]حاول)", re.IGNORECASE),
-    re.compile(r"(?:هقولك|هبلغك|هبعتلك|هكلمك|هخبرك|هفكرك)\s+أول\s+ما", re.IGNORECASE),
-    re.compile(r"أول\s+ما\s+(?:يتحرك|يتغير|يتحدّث|يتحدث|يوصل|يخرج|يتبعت)[^\n\.!]{0,40}(?:هقولك|هبلغك|هبعتلك|هكلمك)", re.IGNORECASE),
-]
-
-_PROACTIVE_FOLLOWUP_FALLBACK = (
-    "مش هقدر أبعتلك من نفسي يا فندم — كلّمنا هنا في أي وقت وأنا هقولك حالة الأوردر على طول."
-)
+# 2026-12-05: "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير") UNLESS the agent
+# actually scheduled a follow-up via `schedule_followup`. Defaults live in
+# reply_guard_config.py; the names stay importable for tests.
+_PROACTIVE_FOLLOWUP_PATTERNS = _guard.compile_patterns(_guard.DEFAULT_PATTERNS["proactiveFollowup"])
+_PROACTIVE_FOLLOWUP_FALLBACK: str = _guard.DEFAULT_PATTERNS["fallbacks"]["proactiveFollowup"]
+_SCHEDULED_FOLLOWUP_TOOL = "schedule_followup"
 
 _APPROVAL_PENDING_MARKERS = (
     "مستني موافقتك",
@@ -253,20 +186,41 @@ def _build_promise_correction(
 
 
 
-def _enforce_honesty_gate(text: str, executed_tools: list[dict[str, Any]]) -> str:
+def _has_scheduled_followup_evidence(executed_tools: list[dict[str, Any]]) -> bool:
+    """True when the agent actually scheduled a follow-up in this turn."""
+    return any(
+        isinstance(item, dict)
+        and item.get("tool") == _SCHEDULED_FOLLOWUP_TOOL
+        and item.get("status") == "success"
+        for item in (executed_tools or [])
+    )
+
+
+def _enforce_honesty_gate(
+    text: str,
+    executed_tools: list[dict[str, Any]],
+    *,
+    channel: str | None = None,
+) -> str:
     """Enforce grounding honesty (BUG-4 / OWASP LLM06 / cases.json H1 & H2):
     1. Tool creation claims without a successful manage_agent_skill tool call
        are replaced with an explicit refusal explaining that tools require code.
     2. Scheduling promises without a successful scheduler_create_job tool call
        are replaced with an explicit refusal without making future promises.
-    3. Claims of having audited store data/reports when zero tools were executed
+    3. Proactive follow-up promises are stripped on CUSTOMER channels only — a
+       channel agent cannot initiate a message. A successful `schedule_followup`
+       in this turn legitimises the promise, and dashboard/merchant channels keep
+       the wording untouched. `channel=None` keeps the customer behaviour.
+    4. Claims of having audited store data/reports when zero tools were executed
        are replaced with an honest prompt asking to inspect data first.
     """
     if not text:
         return text
 
+    config = _guard.get_guard_config()
+
     # Check tool creation claims
-    has_tool_claim = any(p.search(text) for p in _TOOL_CREATION_PATTERNS)
+    has_tool_claim = any(p.search(text) for p in config.tool_creation)
     if has_tool_claim:
         has_real_creation = any(
             isinstance(item, dict)
@@ -276,10 +230,10 @@ def _enforce_honesty_gate(text: str, executed_tools: list[dict[str, Any]]) -> st
         )
         if not has_real_creation:
             logger.warning("honesty_gate.blocked_unsupported_tool_creation_claim", text=text[:100])
-            return _TOOL_CREATION_FALLBACK
+            return config.fallbacks["toolCreation"]
 
     # Check scheduling claims
-    has_sched_claim = any(p.search(text) for p in _SCHEDULING_PATTERNS)
+    has_sched_claim = any(p.search(text) for p in config.scheduling)
     if has_sched_claim:
         has_real_schedule = any(
             isinstance(item, dict)
@@ -289,25 +243,31 @@ def _enforce_honesty_gate(text: str, executed_tools: list[dict[str, Any]]) -> st
         )
         if not has_real_schedule:
             logger.warning("honesty_gate.blocked_unsupported_scheduling_claim", text=text[:100])
-            return _SCHEDULING_FALLBACK
+            return config.fallbacks["scheduling"]
 
     # Proactive follow-up promises cannot be kept by a channel agent. Drop only
     # the promise sentence and keep the useful answer — replacing the whole reply
     # with the fallback deleted real status information (live ORD-831560-311).
-    if any(p.search(text) for p in _PROACTIVE_FOLLOWUP_PATTERNS):
+    customer_facing = channel is None or is_customer_channel(channel)
+    if (
+        customer_facing
+        and not _has_scheduled_followup_evidence(executed_tools)
+        and any(p.search(text) for p in config.proactive_followup)
+    ):
         sentences = re.split(r"(?<=[.!؟\n])\s+", text)
-        kept = [s for s in sentences if not any(p.search(s) for p in _PROACTIVE_FOLLOWUP_PATTERNS)]
+        kept = [s for s in sentences if not any(p.search(s) for p in config.proactive_followup)]
         cleaned = " ".join(kept).strip()
         logger.warning(
             "honesty_gate.stripped_proactive_followup_promise",
             dropped=len(sentences) - len(kept),
+            channel=str(channel or ""),
         )
         if len(cleaned) < 15:
-            return _PROACTIVE_FOLLOWUP_FALLBACK
+            return config.fallbacks["proactiveFollowup"]
         return cleaned
 
     # Check data audit claims without tools executed
-    has_data_claim = any(p.search(text) for p in _DATA_AUDIT_PATTERNS)
+    has_data_claim = any(p.search(text) for p in config.data_audit)
     if has_data_claim:
         has_real_data_tool = any(
             isinstance(item, dict)
@@ -316,7 +276,7 @@ def _enforce_honesty_gate(text: str, executed_tools: list[dict[str, Any]]) -> st
         )
         if not has_real_data_tool:
             logger.warning("honesty_gate.blocked_unsupported_data_audit_claim", text=text[:100])
-            return _DATA_AUDIT_FALLBACK
+            return config.fallbacks["dataAudit"]
 
     return text
 
@@ -330,7 +290,7 @@ def _has_hallucinated_success_claim(text: str, executed_tools: list[dict[str, An
     if not text:
         return False
     text_lower = text.lower()
-    if not any(phrase in text_lower for phrase in _HALLUCINATION_PHRASES):
+    if not any(phrase in text_lower for phrase in _guard.get_guard_config().hallucination_phrases):
         return False
     if not executed_tools:
         return True
@@ -1149,6 +1109,13 @@ def _collect_known_tool_names(ctx: PipelineContext) -> set[str]:
 
 
 async def validate_reply(ctx: PipelineContext) -> PipelineContext:
+    # Refresh the DB-backed reply-guard phrase lists (300s TTL). Never raises:
+    # a missing table or unreachable DB keeps the code defaults.
+    try:
+        await _guard.load_guard_config()
+    except Exception as exc:  # defence in depth — the loader already swallows
+        logger.warning("reply_guard_config_unavailable", error=str(exc))
+
     reply = ctx.llm_response or ""
     reply = _strip_internal_tags(reply)
 
@@ -1158,7 +1125,11 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
     # the LLM was bypassed — fall back to a one-shot prompt that asks the main model
     # to call the right tool and respond honestly based on the actual result.
     if not reply and ctx.final_reply:
-        ctx.final_reply = _enforce_honesty_gate(ctx.final_reply or "", ctx.executed_tools or [])
+        ctx.final_reply = _enforce_honesty_gate(
+            ctx.final_reply or "",
+            ctx.executed_tools or [],
+            channel=getattr(ctx, "channel", None),
+        )
         has_false_success = _has_hallucinated_success_claim(
             ctx.final_reply or "", ctx.executed_tools or []
         )
@@ -1292,7 +1263,11 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
 
             validated = AgentResponse(**response_data)
             ctx.response_contract = validated
-            ctx.final_reply = _enforce_honesty_gate(validated.reply, ctx.executed_tools or [])
+            ctx.final_reply = _enforce_honesty_gate(
+                validated.reply,
+                ctx.executed_tools or [],
+                channel=getattr(ctx, "channel", None),
+            )
 
             # ── Anti-hallucination guard (runs BEFORE self-review) ──
             # If the LLM claims a state-changing action succeeded but no
@@ -1461,7 +1436,11 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
 
     # Anti-AI slop: strip markdown asterisks, robotic bullets, and marketing emojis from final customer reply
     if ctx.final_reply:
-        txt = _enforce_honesty_gate(ctx.final_reply, ctx.executed_tools or [])
+        txt = _enforce_honesty_gate(
+            ctx.final_reply,
+            ctx.executed_tools or [],
+            channel=getattr(ctx, "channel", None),
+        )
 
         # Policy Engine check: if an action was blocked by policy, explain clearly
         try:
