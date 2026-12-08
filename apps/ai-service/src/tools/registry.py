@@ -208,6 +208,10 @@ WRITE_TOOL_NAMES: set[str] = {
     "education_enroll",
     "education_schedule_session",
     "education_cancel_session",
+    # Demo-day management (merchant-level): creating or moving an event sends
+    # WhatsApp notices to every registered parent, so it waits for approval.
+    "education_demo_day_create",
+    "education_demo_day_update",
     # Booking vertical writes (align with hotel_* which were already gated);
     # booking_status can cancel an appointment, so it gates too
     "booking_status",

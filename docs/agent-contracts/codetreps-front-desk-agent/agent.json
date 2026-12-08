@@ -2,9 +2,9 @@
   "slug": "codetreps-front-desk-agent",
   "name": "نور — منسقة التسجيل في كودتريبس",
   "role": "EDUCATION_CENTER",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "icon": "🎓",
-  "description": "وكيل استقبال أولياء الأمور لصفحة CodeTreps على فيسبوك — يجاوب عن البرامج والأسعار والعنوان، يدعو للـ Demo Day، ويسجل الطلاب بعد موافقة الإدارة",
+  "description": "وكيل استقبال أولياء الأمور لصفحة CodeTreps على فيسبوك — يجاوب عن البرامج والأسعار والعنوان، يدعو للـ Demo Day، ويسجل الطلاب بعد موافقة الإدارة، وينشئ/يعدّل فعاليات الديمو داي بطلب الفريق وبموافقتهم",
   "modelPolicy": {
     "default": "deepseek-flash",
     "fallback": "gemini-2.5-flash"
@@ -33,6 +33,9 @@
     "education_sessions",
     "education_cancel_session",
     "education_demo_day_book",
+    "education_demo_day_list",
+    "education_demo_day_create",
+    "education_demo_day_update",
     "agent_handoff_to",
     "knowledge_search",
     "knowledge_ask_merchant",
@@ -55,7 +58,9 @@
     "requiredTools": [
       "education_enroll",
       "education_schedule_session",
-      "education_cancel_session"
+      "education_cancel_session",
+      "education_demo_day_create",
+      "education_demo_day_update"
     ],
     "approvalCode": false,
     "merchantChannels": [
@@ -75,7 +80,7 @@
     "companyId": "cmw4rkr0o00eujuoh37tcjise",
     "instanceId": "agent_cdtreps_nour_01",
     "page": "CodeTreps (105327651894858)",
-    "notes": "الحقائق الثابتة (العنوان/السن/Demo Day) محقونة في persona.soulInstructions كـ Static Prefix — الأسعار إجبارياً من education_info (education_packages). المعرفة RAG (ai.knowledge_embeddings) تحسين لاحق عبر answer_knowledge_question endpoint. | أدوات إضافية 2026-11-14: knowledge_ask_merchant (تسجيل أسئلة العملاء غير المجهوبة في ai.knowledge_questions → الإدارة تجاوب → تتعلم كمعرفة).",
+    "notes": "الحقائق الثابتة (العنوان/السن/Demo Day) محقونة في persona.soulInstructions كـ Static Prefix — الأسعار إجبارياً من education_info (education_packages). المعرفة RAG (ai.knowledge_embeddings) تحسين لاحق عبر answer_knowledge_question endpoint. | أدوات إضافية 2026-11-14: knowledge_ask_merchant (تسجيل أسئلة العملاء غير المجهوبة في ai.knowledge_questions → الإدارة تجاوب → تتعلم كمعرفة). | v1.2.0 (2026-12-08): أدوات إدارة الديمو داي (list/create/update) — إنشاء الفعالية أو تغيير موعدها يُشعر أولياء الأمور المسجلين تلقائياً، فالإجراء يمر على بوابة الموافقات (WRITE_TOOL_NAMES) ولا يُنفذ من محادثة ولي أمر.",
     "governance": "أُنشئت بمساعدة المنصة بطلب المالك 2026-11-12 (created_by: mokhtar) — مخالفة إجرائية اتوثقت والسياسة رُسّخت في SKILL.md ❽.16. [2026-11-13] العقد نقل من apps/backend/agents/ (مسار الـ seed) إلى docs/agent-contracts/ — القالب المزروع في السوبر أدمن يحتاج حذفاً يدوياً من الواجهة (يتيم 0 شركات). التحرير مسلَّم لفريق كودتريبس من استوديوهم."
   }
 }

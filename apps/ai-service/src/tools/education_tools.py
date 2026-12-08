@@ -1,12 +1,38 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import structlog
 
 from src.tools.backend_client import BackendAPIError, get_backend_client
+from src.tools.datetime_labels import (
+    DEFAULT_COMPANY_TIMEZONE,
+    local_labels,
+    parse_datetime,
+    resolve_tz,
+)
 
 logger = structlog.get_logger(__name__)
+
+DEMO_DAY_STATUSES = ("SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED")
+
+
+def _local_to_utc(value: Any, tz_name: str) -> datetime | None:
+    """Tenant-local `YYYY-MM-DDTHH:MM` (or ISO) → aware UTC instant.
+
+    A naive input is read in the tenant's timezone, never in the server's:
+    "5 العصر" typed by the merchant in Cairo must land at 15:00 UTC+2.
+    """
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=resolve_tz(tz_name))
+    return parsed.astimezone(timezone.utc)
 
 
 async def book_demo_day(
@@ -62,6 +88,267 @@ async def book_demo_day(
         "student_name": data.get("studentName") or student_name.strip(),
         "demo_day_id": demo_day_id,
         "whatsapp_sent": bool(data.get("whatsappSent")),
+    }
+
+
+async def list_demo_days(
+    company_id: str,
+    status: str = "",
+    include_past: bool = False,
+    limit: int = 20,
+) -> dict[str, Any]:
+    """Every demo day of the center with the ids the create/update tools need.
+
+    Customer-facing ``education_info`` only exposes the next three upcoming
+    events; managing them needs the full board (past events included) plus the
+    branch ids, otherwise the agent answers "مش لاقي الفعالية".
+    """
+    if not company_id:
+        return {"error": "no company_id"}
+
+    client = get_backend_client()
+    tz_name = await client.get_company_timezone(company_id, DEFAULT_COMPANY_TIMEZONE)
+    try:
+        demo_days = await client.get_education_demo_days(company_id)
+    except BackendAPIError as exc:
+        return {"error": exc.message, "error_code": exc.error_code}
+    except Exception as exc:
+        logger.warning("demo_day_list_failed", company_id=company_id, error=str(exc))
+        return {"error": "تعذر جلب فعاليات الديمو داي، حاول تاني"}
+
+    wanted = str(status or "").strip().upper()
+    now_utc = datetime.now(timezone.utc)
+    events: list[dict[str, Any]] = []
+    for row in demo_days or []:
+        start = parse_datetime(row.get("scheduledAt"))
+        if start is None:
+            continue
+        state = str(row.get("status") or "SCHEDULED").upper()
+        if wanted and state != wanted:
+            continue
+        # An event ends when its duration is over, not when it starts: the
+        # merchant must still find this morning's demo day at lunch time.
+        duration = int(row.get("durationMinutes") or 60)
+        is_past = start + timedelta(minutes=duration) < now_utc
+        if is_past and not include_past:
+            continue
+        labels = local_labels(start, tz_name, now_utc=now_utc)
+        capacity = int(row.get("capacity") or 0)
+        registered = int(row.get("totalAttendees") or 0)
+        events.append({
+            "id": row.get("id"),
+            "title": row.get("title", ""),
+            "status": state,
+            "scheduledAt": start.isoformat(),
+            "scheduledAtCairo": labels.get("localLabel", ""),
+            "weekday": labels.get("weekday", ""),
+            "relativeDay": labels.get("relativeDay", ""),
+            "durationMinutes": duration,
+            "locationType": row.get("locationType") or "ONLINE",
+            "branchId": row.get("branchId") or "",
+            "branchName": row.get("branchName") or "",
+            "classroomName": row.get("classroomName") or "",
+            "room": row.get("room") or "",
+            "capacity": capacity,
+            "registered": registered,
+            "spotsLeft": max(0, capacity - registered),
+            "isPast": is_past,
+        })
+    events.sort(key=lambda event: event["scheduledAt"])
+
+    branches: list[dict[str, Any]] = []
+    try:
+        for branch in await client.get_education_branches(company_id):
+            branches.append({"id": branch.get("id"), "name": branch.get("name", "")})
+    except Exception as exc:  # a branch-module outage must not hide the events
+        logger.debug("education_branches_fetch_failed", company_id=company_id, error=str(exc))
+
+    return {
+        "events": events[: max(1, int(limit or 20))],
+        "total": len(events),
+        "branches": branches,
+        "nowCairo": local_labels(now_utc, tz_name, now_utc=now_utc).get("localLabel", ""),
+    }
+
+
+async def create_demo_day(
+    company_id: str,
+    title: str,
+    scheduled_at: str,
+    duration_minutes: int = 60,
+    capacity: int = 20,
+    location_type: str = "ONLINE",
+    meeting_link: str = "",
+    branch_id: str = "",
+    room: str = "",
+    subject_id: str = "",
+    description: str = "",
+    notes: str = "",
+) -> dict[str, Any]:
+    """Create a demo-day event. ``scheduled_at`` is tenant-local wall time."""
+    if not company_id:
+        return {"error": "no company_id"}
+    clean_title = str(title or "").strip()
+    if not clean_title:
+        return {"error": "عنوان الفعالية مطلوب"}
+    # `or` would turn a real 0 into the default — an explicit zero is a client
+    # error, not a silent fallback to 60 minutes / 20 seats.
+    duration = 60 if duration_minutes is None or duration_minutes == "" else int(duration_minutes)
+    if not 15 <= duration <= 480:
+        return {"error": "مدة الفعالية لازم تكون بين 15 و480 دقيقة"}
+    cap = 20 if capacity is None or capacity == "" else int(capacity)
+    if not 1 <= cap <= 500:
+        return {"error": "عدد المقاعد لازم يكون بين 1 و500"}
+
+    client = get_backend_client()
+    tz_name = await client.get_company_timezone(company_id, DEFAULT_COMPANY_TIMEZONE)
+    start_utc = _local_to_utc(scheduled_at, tz_name)
+    if start_utc is None:
+        return {"error": "صيغة الموعد غير صحيحة — استخدم YYYY-MM-DDTHH:MM بتوقيت المركز (مثال: 2026-12-10T17:00)"}
+    if start_utc <= datetime.now(timezone.utc) - timedelta(minutes=5):
+        return {"error": "الموعد اللي اتبعت عدّى — لازم تاريخ ووقت في المستقبل"}
+
+    location = "OFFLINE" if str(location_type or "").strip().upper() == "OFFLINE" else "ONLINE"
+    payload: dict[str, Any] = {
+        "title": clean_title,
+        "scheduledAt": start_utc.isoformat(),
+        "durationMinutes": duration,
+        "capacity": cap,
+        "locationType": location,
+    }
+    if location == "ONLINE":
+        if str(meeting_link or "").strip():
+            payload["meetingLink"] = str(meeting_link).strip()
+    else:
+        if str(branch_id or "").strip():
+            payload["branchId"] = str(branch_id).strip()
+        if str(room or "").strip():
+            payload["room"] = str(room).strip()
+    for key, value in (
+        ("subjectId", subject_id),
+        ("description", description),
+        ("notes", notes),
+    ):
+        if str(value or "").strip():
+            payload[key] = str(value).strip()
+
+    try:
+        result = await client.create_education_demo_day(company_id, payload)
+    except BackendAPIError as exc:
+        return {"error": exc.message, "error_code": exc.error_code}
+    except Exception as exc:
+        logger.warning("demo_day_create_failed", company_id=company_id, error=str(exc))
+        return {"error": "تعذر إنشاء فعالية الديمو داي، حاول تاني"}
+
+    data = result.get("data") or {}
+    labels = local_labels(start_utc, tz_name)
+    return {
+        "success": True,
+        "demo_day_id": data.get("id"),
+        "title": data.get("title") or clean_title,
+        "scheduledAt": start_utc.isoformat(),
+        "scheduledAtCairo": labels.get("localLabel", ""),
+        "weekday": labels.get("weekday", ""),
+        "relativeDay": labels.get("relativeDay", ""),
+        "durationMinutes": duration,
+        "capacity": cap,
+        "locationType": location,
+    }
+
+
+async def update_demo_day(
+    company_id: str,
+    demo_day_id: str,
+    title: str | None = None,
+    scheduled_at: str | None = None,
+    duration_minutes: int | None = None,
+    capacity: int | None = None,
+    location_type: str | None = None,
+    meeting_link: str | None = None,
+    branch_id: str | None = None,
+    room: str | None = None,
+    status: str | None = None,
+    description: str | None = None,
+    notes: str | None = None,
+) -> dict[str, Any]:
+    """Patch a demo-day event. Only the fields the merchant actually named change.
+
+    Text fields are sent only when non-empty: an LLM that echoes every schema
+    field as "" must never blank a real title/link (the controller would write
+    the empty string straight to the row).
+    """
+    if not company_id or not str(demo_day_id or "").strip():
+        return {"error": "معرف فعالية الديمو داي مطلوب"}
+
+    payload: dict[str, Any] = {}
+    if title is not None and title.strip():
+        payload["title"] = title.strip()
+    if location_type is not None and location_type.strip():
+        payload["locationType"] = "OFFLINE" if location_type.strip().upper() == "OFFLINE" else "ONLINE"
+    if status is not None and status.strip():
+        clean_status = status.strip().upper()
+        if clean_status not in DEMO_DAY_STATUSES:
+            return {"error": f"حالة غير معروفة: {status}. المسموح: {', '.join(DEMO_DAY_STATUSES)}"}
+        payload["status"] = clean_status
+    if capacity is not None:
+        cap = int(capacity)
+        if not 1 <= cap <= 500:
+            return {"error": "عدد المقاعد لازم يكون بين 1 و500"}
+        payload["capacity"] = cap
+    if duration_minutes is not None:
+        duration = int(duration_minutes)
+        if not 15 <= duration <= 480:
+            return {"error": "مدة الفعالية لازم تكون بين 15 و480 دقيقة"}
+        payload["durationMinutes"] = duration
+    for key, value in (
+        ("meetingLink", meeting_link),
+        ("branchId", branch_id),
+        ("room", room),
+        ("description", description),
+        ("notes", notes),
+    ):
+        if value is not None and value.strip():
+            payload[key] = value.strip()
+
+    client = get_backend_client()
+    tz_name = await client.get_company_timezone(company_id, DEFAULT_COMPANY_TIMEZONE)
+    labels: dict[str, Any] = {}
+    if scheduled_at is not None and scheduled_at.strip():
+        start_utc = _local_to_utc(scheduled_at, tz_name)
+        if start_utc is None:
+            return {"error": "صيغة الموعد غير صحيحة — استخدم YYYY-MM-DDTHH:MM بتوقيت المركز"}
+        still_running = payload.get("status") not in {"CANCELLED", "COMPLETED"}
+        if still_running and start_utc <= datetime.now(timezone.utc) - timedelta(minutes=5):
+            return {"error": "الموعد الجديد عدّى — محتاج تاريخ ووقت في المستقبل"}
+        payload["scheduledAt"] = start_utc.isoformat()
+        labels = local_labels(start_utc, tz_name)
+
+    if not payload:
+        return {"error": "مفيش أي تغيير محدد — قوللي الحقل الجديد (الموعد/السعة/الحالة/الفرع/العنوان)"}
+
+    try:
+        result = await client.update_education_demo_day(company_id, str(demo_day_id).strip(), payload)
+    except BackendAPIError as exc:
+        return {"error": exc.message, "error_code": exc.error_code}
+    except Exception as exc:
+        logger.warning("demo_day_update_failed", company_id=company_id, error=str(exc))
+        return {"error": "تعذر تحديث فعالية الديمو داي، حاول تاني"}
+
+    notification = ((result.get("data") or {}).get("changeNotification") or {})
+    return {
+        "success": True,
+        "demo_day_id": str(demo_day_id).strip(),
+        "updated_fields": sorted(payload),
+        "scheduledAtCairo": labels.get("localLabel", ""),
+        "weekday": labels.get("weekday", ""),
+        "relativeDay": labels.get("relativeDay", ""),
+        "attendees_notified": {
+            "total": int(notification.get("total") or 0),
+            "sent": int(notification.get("sent") or 0),
+            "timeChanged": bool(notification.get("timeChanged")),
+            "locationChanged": bool(notification.get("locationChanged")),
+            "cancelled": bool(notification.get("cancelled")),
+        },
     }
 
 

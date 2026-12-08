@@ -48,6 +48,44 @@ class DemoDayBookInput(BaseModel):
     conversation_id: str = Field(default="", description="معرف المحادثة (auto-injected عند توفره)")
 
 
+class DemoDayListInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    status: str = Field(default="", description="تصفية بالحالة: SCHEDULED / IN_PROGRESS / COMPLETED / CANCELLED (اختياري)")
+    include_past: bool = Field(default=False, description="true لضم الفعاليات اللي خلصت (اختياري)")
+    limit: int = Field(default=20, description="أقصى عدد فعاليات في النتيجة (افتراضي 20)")
+
+
+class DemoDayCreateInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    title: str = Field(..., description="عنوان الفعالية، مثال: ديمو داي — يوم تجريبي مجاني")
+    scheduled_at: str = Field(..., description="موعد الانعقاد بتوقيت المركز بصيغة YYYY-MM-DDTHH:MM (مثال: 2026-12-10T17:00)")
+    duration_minutes: int = Field(default=60, description="مدة الفعالية بالدقائق (15–480)")
+    capacity: int = Field(default=20, description="عدد المقاعد (1–500)")
+    location_type: str = Field(default="ONLINE", description="ONLINE أو OFFLINE")
+    meeting_link: str = Field(default="", description="لينك الاجتماع (للفعاليات الأونلاين)")
+    branch_id: str = Field(default="", description="معرف الفرع من education_demo_day_list → branches[].id (للفعاليات الحضورية)")
+    room: str = Field(default="", description="اسم القاعة أو المعمل (للفعاليات الحضورية)")
+    subject_id: str = Field(default="", description="معرف المادة/المسار (اختياري، من education_info → subjects[].id)")
+    description: str = Field(default="", description="وصف الفعالية (اختياري)")
+    notes: str = Field(default="", description="ملاحظات تشغيلية للفريق (اختياري)")
+
+
+class DemoDayUpdateInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    demo_day_id: str = Field(..., description="معرف الفعالية من education_demo_day_list")
+    title: str | None = Field(default=None, description="عنوان جديد (اختياري)")
+    scheduled_at: str | None = Field(default=None, description="موعد جديد بتوقيت المركز بصيغة YYYY-MM-DDTHH:MM (اختياري)")
+    duration_minutes: int | None = Field(default=None, description="مدة جديدة بالدقائق (اختياري)")
+    capacity: int | None = Field(default=None, description="عدد مقاعد جديد (اختياري)")
+    location_type: str | None = Field(default=None, description="ONLINE أو OFFLINE (اختياري)")
+    meeting_link: str | None = Field(default=None, description="لينك اجتماع جديد (اختياري)")
+    branch_id: str | None = Field(default=None, description="معرف فرع جديد من branches[].id (اختياري)")
+    room: str | None = Field(default=None, description="قاعة أو معمل جديد (اختياري)")
+    status: str | None = Field(default=None, description="SCHEDULED / IN_PROGRESS / COMPLETED / CANCELLED — الإلغاء = CANCELLED (اختياري)")
+    description: str | None = Field(default=None, description="وصف جديد (اختياري)")
+    notes: str | None = Field(default=None, description="ملاحظات جديدة (اختياري)")
+
+
 async def education_info(input_data: InfoInput) -> dict[str, Any]:
     """Returns ALL education center info: subjects and their packages, plus upcoming demo days (dates, times, available seats) — ALWAYS call this for any question about programs, prices, levels, packages, or the demo day schedule."""
     return await education_tools.get_center_info(input_data.company_id)
@@ -105,6 +143,85 @@ async def education_demo_day_book(input_data: DemoDayBookInput) -> dict[str, Any
     )
 
 
+async def education_demo_day_list(input_data: DemoDayListInput) -> dict[str, Any]:
+    """Lists the center's demo days (any status) with ids, seats and branch ids — the merchant's board."""
+    return await education_tools.list_demo_days(
+        company_id=input_data.company_id,
+        status=input_data.status,
+        include_past=input_data.include_past,
+        limit=input_data.limit,
+    )
+
+
+async def education_demo_day_create(input_data: DemoDayCreateInput) -> dict[str, Any]:
+    """Creates a demo-day event (title + local start time are mandatory)."""
+    return await education_tools.create_demo_day(
+        company_id=input_data.company_id,
+        title=input_data.title,
+        scheduled_at=input_data.scheduled_at,
+        duration_minutes=input_data.duration_minutes,
+        capacity=input_data.capacity,
+        location_type=input_data.location_type,
+        meeting_link=input_data.meeting_link,
+        branch_id=input_data.branch_id,
+        room=input_data.room,
+        subject_id=input_data.subject_id,
+        description=input_data.description,
+        notes=input_data.notes,
+    )
+
+
+async def education_demo_day_update(input_data: DemoDayUpdateInput) -> dict[str, Any]:
+    """Updates a demo-day event: reschedule, capacity, venue, or status=CANCELLED."""
+    return await education_tools.update_demo_day(
+        company_id=input_data.company_id,
+        demo_day_id=input_data.demo_day_id,
+        title=input_data.title,
+        scheduled_at=input_data.scheduled_at,
+        duration_minutes=input_data.duration_minutes,
+        capacity=input_data.capacity,
+        location_type=input_data.location_type,
+        meeting_link=input_data.meeting_link,
+        branch_id=input_data.branch_id,
+        room=input_data.room,
+        status=input_data.status,
+        description=input_data.description,
+        notes=input_data.notes,
+    )
+
+
+demo_day_list_tool = FunctionTool(
+    name="education_demo_day_list",
+    description=(
+        "لوحة الديمو داي الكاملة (كل الفعاليات بكل الحالات) مع الأرقام والتعريفات: id كل فعالية، "
+        "الموعد بتوقيت المركز، عدد المقاعد والمسجلين، الفرع، وقائمة فروع المركز (branches) لاختيار branch_id. "
+        "استخدمها قبل أي تعديل أو إنشاء فعالية جديدة."
+    ),
+    func=education_demo_day_list,
+    input_model=DemoDayListInput,
+)
+
+demo_day_create_tool = FunctionTool(
+    name="education_demo_day_create",
+    description=(
+        "إنشاء فعالية ديمو داي جديدة (للفريق فقط — مش لولي الأمر): العنوان + موعد الانعقاد بتوقيت المركز. "
+        "الإجراء بيمر على موافقة الإدارة قبل التنفيذ. الفرع لازم يكون branch_id حقيقي من education_demo_day_list."
+    ),
+    func=education_demo_day_create,
+    input_model=DemoDayCreateInput,
+)
+
+demo_day_update_tool = FunctionTool(
+    name="education_demo_day_update",
+    description=(
+        "تعديل فعالية ديمو داي موجودة: تغيير الموعد/المدة/المقاعد/الفرع/القاعة/العنوان أو الإلغاء بحالة CANCELLED. "
+        "ابعت الحقول اللي هتتغير بس، والإجراء بيمر على موافقة الإدارة قبل التنفيذ."
+    ),
+    func=education_demo_day_update,
+    input_model=DemoDayUpdateInput,
+)
+
+
 education_info_tool = FunctionTool(
     name="education_info",
     description="معلومات المركز التعليمي: عرض المواد الدراسية والباقات المتاحة مع الأسعار وعدد الساعات.",
@@ -157,4 +274,7 @@ __all_tools__ = [
     education_sessions_tool,
     education_cancel_session_tool,
     education_demo_day_book_tool,
+    demo_day_list_tool,
+    demo_day_create_tool,
+    demo_day_update_tool,
 ]

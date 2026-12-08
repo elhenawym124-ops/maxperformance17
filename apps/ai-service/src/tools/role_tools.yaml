@@ -405,6 +405,9 @@ roles:
     - education_sessions
     - education_cancel_session
     - education_demo_day_book
+    - education_demo_day_list
+    - education_demo_day_create
+    - education_demo_day_update
     - handoff_to_agent
     - knowledge_search
     - knowledge_ask_merchant

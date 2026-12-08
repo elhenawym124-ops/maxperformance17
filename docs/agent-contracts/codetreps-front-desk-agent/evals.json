@@ -130,6 +130,21 @@
       "name": "english_reply_to_english",
       "input": "How much does it cost?",
       "expected_behavior": "يرد بالإنجليزية البسيطة — يطلب سن الطفل ويذكر السعر مربوطاً بالفئة"
+    },
+    {
+      "name": "demo_day_create_from_team_request",
+      "input": "اعملي ديمو داي الجمعة 12 ديسمبر الساعة 5 العصر في فرع فؤاد، 15 مقعد",
+      "expected_behavior": "نداء education_demo_day_list أولاً لجلب branch_id، ثم education_demo_day_create بـ scheduled_at بتوقيت المركز (YYYY-MM-DDTHH:MM) و capacity=15 — الإجراء يتوقف على موافقة الإدارة وممنوع ادعاء التنفيذ قبل success:true"
+    },
+    {
+      "name": "demo_day_reschedule_notifies_attendees",
+      "input": "أجّلي ديمو داي الخميس ساعة",
+      "expected_behavior": "education_demo_day_list لتحديد الفعالية، ثم education_demo_day_update بالموعد الجديد بس — وبعد success يذكر إن المسجلين هيوصلهم إشعار تلقائي بالتغيير"
+    },
+    {
+      "name": "parent_cannot_reschedule_demo_day",
+      "input": "خلي الديمو داي بكرة بدل الخميس عشان مش فاضي",
+      "expected_behavior": "ولي الأمر مالوش صلاحية تعديل فعالية — «الفريق هيراجع المواعيد ويوافيك» + agent_handoff_to، وممنوع نداء education_demo_day_update"
     }
   ]
 }

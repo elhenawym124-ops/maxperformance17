@@ -71,6 +71,15 @@ const sendDemoNotificationSafely = async (payload, timeoutMs = 2500) => {
   }
 };
 
+// The ai-service identity (AI_SERVICE) has no users row: forwarding req.user.id
+// to activity_logs violates the FK and the audit row is dropped silently — the
+// merchant then sees a demo day that changed with no one to blame. The agent's
+// actions are recorded as an AI_AGENT actor instead (no userId, FK-safe).
+const auditActor = (req) =>
+  String(req?.user?.role || '').toUpperCase() === 'AI_SERVICE'
+    ? { userName: req.user.name || 'نور — وكيل التسجيل', userRole: 'AI_AGENT', actorType: 'AI_AGENT' }
+    : { req };
+
 // 0. Public list of upcoming bookable demo days (used by storefront booking form)
 const getPublicUpcomingDemoDays = async (req, res) => {
   try {
@@ -457,7 +466,7 @@ const createDemoDay = async (req, res) => {
 
     await logEducationEvent({
       companyId,
-      req,
+      ...auditActor(req),
       action: 'CREATE_DEMO_DAY',
       entityType: 'DEMO_DAY',
       entityId: id,
@@ -646,7 +655,7 @@ const updateDemoDay = async (req, res) => {
 
     await logEducationEvent({
       companyId,
-      req,
+      ...auditActor(req),
       action: 'UPDATE_DEMO_DAY',
       entityType: 'DEMO_DAY',
       entityId: id,

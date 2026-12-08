@@ -863,6 +863,39 @@ class BackendClient:
         result = await self._request("GET", "/api/v1/education/demo-day", params={"companyId": company_id})
         return result.get("data", [])
 
+    async def get_education_branches(self, company_id: str) -> list[dict[str, Any]]:
+        """Center branches — the only valid venue targets for an offline demo day."""
+        result = await self._request("GET", "/api/v1/education/branches", params={"companyId": company_id})
+        return result.get("data", [])
+
+    async def create_education_demo_day(self, company_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        """Create a demo-day event through the canonical admin endpoint.
+
+        Auth is the service identity (AI_SERVICE), which the education router
+        admits like an admin; the merchant approval gate lives in the tool
+        pipeline, never here.
+        """
+        return await self._request(
+            "POST",
+            "/api/v1/education/demo-day",
+            params={"companyId": company_id},
+            json_body={**data, "companyId": company_id},
+        )
+
+    async def update_education_demo_day(
+        self,
+        company_id: str,
+        demo_day_id: str,
+        data: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Update a demo-day event; the backend notifies registered attendees of the change."""
+        return await self._request(
+            "PUT",
+            f"/api/v1/education/demo-day/{demo_day_id}",
+            params={"companyId": company_id},
+            json_body={**data, "companyId": company_id},
+        )
+
     async def book_education_demo_day(
         self,
         company_id: str,

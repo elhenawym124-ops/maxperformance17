@@ -44,6 +44,26 @@
 اختياري: `guardian_name`, `age`, `grade`, `notes`, `conversation_id`
 **قاعدة:** ممنوع تقول «تم الحجز» قبل ما الأداة ترجع `success: true`. لو رجعت `already_registered: true`، قول إن الحجز مسجل بالفعل.
 
+## education_demo_day_list
+لوحة فعاليات الديمو داي الكاملة (كل الحالات) مع تعريفات `demo_day_id` + `branch_id` وعدد المقاعد والمسجلين، وقائمة فروع المركز.
+**لا تحتاج أي parameters** (اختياري: `status`, `include_past`, `limit`).
+**قاعدة:** قبل أي إنشاء أو تعديل — التعريفات والمواعيد من الأداة فقط، ممنوع من الذاكرة.
+
+## education_demo_day_create
+إنشاء فعالية ديمو داي جديدة (صلاحية الفريق من الداشبورد فقط — مش طلب ولي أمر).
+المعاملات المطلوبة:
+- `title`: عنوان الفعالية
+- `scheduled_at`: موعد الانعقاد بتوقيت المركز بصيغة `YYYY-MM-DDTHH:MM`
+اختياري: `duration_minutes` (افتراضي 60), `capacity` (افتراضي 20), `location_type` (ONLINE/OFFLINE), `meeting_link`, `branch_id` (من `branches[].id`), `room`, `subject_id`, `description`, `notes`.
+**قاعدة:** الإجراء بيوقف على موافقة الإدارة — ممنوع تقول إنه اتعمل قبل `success: true`.
+
+## education_demo_day_update
+تعديل فعالية موجودة (موعد/مدة/مقاعد/فرع/قاعة/عنوان) أو إلغاؤها.
+المعاملات المطلوبة:
+- `demo_day_id`: معرف الفعالية من `education_demo_day_list`
+اختياري (الحقول المتغيرة بس): `title`, `scheduled_at`, `duration_minutes`, `capacity`, `location_type`, `meeting_link`, `branch_id`, `room`, `status` (`SCHEDULED`/`IN_PROGRESS`/`COMPLETED`/`CANCELLED`), `description`, `notes`.
+**قاعدة:** التعديل بيوقف على موافقة الإدارة وبعدها بيتبعت إشعار تلقائي للمسجلين لو الموعد أو المكان اتغير — قول ده في سطر واحد.
+
 ## handoff_to_agent
 تسليم المحادثة فوراً للإدارة أو الدعم البشري في حالات: الشكاوى، طلب التحدث مع إنسان، النزاعات المالية، أو التفاوض خارج الأسعار المعلنة.
 المعاملات:
