@@ -53,6 +53,21 @@ const SEGMENT_LABELS = {
   status: "حالة الوكيل",
 };
 
+// POST is also used for read-only checks (conflict-check, preview, chat…):
+// these must never look like a change in the audit trail.
+const NON_MUTATING_TAILS = new Set([
+  "conflict-check",
+  "check",
+  "test",
+  "preview",
+  "simulate",
+  "evaluate",
+  "validate",
+  "search",
+  "chat",
+  "re-evaluate",
+]);
+
 /**
  * Central audit hook: every mutating /ai-admin call that targets a single agent
  * gets a row in the agent's change log, so no surface can change an agent silently.
@@ -70,6 +85,9 @@ async function logAgentMutation(req) {
     if (!companyId) return;
 
     const segment = rest.split("/")[0];
+    const tail = rest.split("/").filter(Boolean).pop() || "";
+    if (NON_MUTATING_TAILS.has(tail)) return;
+
     const label = SEGMENT_LABELS[segment] || segment;
     const verb =
       req.method === "DELETE" ? "حذف" : req.method === "POST" ? "إضافة" : "تعديل";
