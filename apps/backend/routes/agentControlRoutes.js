@@ -75,6 +75,16 @@ router.delete('/agents/:id', async (req, res) => {
       }
     }
     await agentMarketplaceCatalogService.cancelAgentSubscription({ companyId, agentId: req.params.id });
+    await agentChangeLogService.recordAgentEvent({
+      prisma: getSharedPrismaClient(),
+      companyId,
+      agentId: req.params.id,
+      userId: req.user?.id,
+      action: isArchive ? 'AGENT_ARCHIVED' : 'AGENT_DELETED',
+      description: isArchive ? 'تمت أرشفة الوكيل' : 'تم حذف الوكيل نهائياً',
+      severity: isArchive ? 'MEDIUM' : 'HIGH',
+      source: 'agent-profile',
+    });
     return res.json(result);
   } catch (error) {
     return res.status(error.statusCode || 500).json({ success: false, error: error.message });
@@ -298,6 +308,16 @@ router.post('/agents', async (req, res) => {
     });
     if (result && result.id) {
       console.log('[AGENT] Agent spawned via ai-service:', result.id);
+      await agentChangeLogService.recordAgentEvent({
+        prisma: getSharedPrismaClient(),
+        companyId,
+        agentId: result.id,
+        userId: req.user?.id,
+        action: 'AGENT_CREATED',
+        description: `تم إنشاء الوكيل «${result.name || req.body?.name || ''}»`,
+        source: 'agent-profile',
+        metadata: { templateSlug: templateSlug || null },
+      });
     }
     return res.status(201).json(result);
   } catch (error) {
@@ -317,6 +337,16 @@ router.patch('/agents/:id/status', async (req, res) => {
     const nextStatus = req.body?.status === 'PAUSED' || req.body?.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE';
     const pyResult = await aiServiceAdminClient.updateAgentStatus(req.params.id, nextStatus);
     if (!pyResult) return res.status(502).json({ success: false, error: 'AI service unreachable' });
+    await agentChangeLogService.recordAgentEvent({
+      prisma: getSharedPrismaClient(),
+      companyId,
+      agentId: req.params.id,
+      userId: req.user?.id,
+      action: 'AGENT_STATUS_CHANGED',
+      description: nextStatus === 'ACTIVE' ? 'تم تشغيل الوكيل' : 'تم إيقاف الوكيل',
+      source: 'agent-profile',
+      metadata: { status: nextStatus },
+    });
     try {
       const socketService = require('../services/socketService');
       socketService.emitToCompany(companyId, 'agent:global_ai_status_changed', {
@@ -348,6 +378,15 @@ router.put('/agents/:id/persona', async (req, res) => {
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
     const result = await aiServiceAdminClient.updateAgent(req.params.id, companyId, {
       persona: { soulInstructions: req.body?.soulInstructions || '' },
+    });
+    await agentChangeLogService.recordAgentEvent({
+      prisma: getSharedPrismaClient(),
+      companyId,
+      agentId: req.params.id,
+      userId: req.user?.id,
+      action: 'AGENT_PERSONA_UPDATED',
+      description: 'تم تحديث تعليمات شخصية الوكيل',
+      source: 'agent-profile',
     });
     return res.json(result || { success: true });
   } catch (error) {

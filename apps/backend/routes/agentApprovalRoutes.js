@@ -218,7 +218,7 @@ router.post('/:id/approve', async (req, res) => {
           userId: req.user?.id || null,
           category: 'GOVERNANCE',
           action: 'AGENT_APPROVAL_GRANTED',
-          description: `Approval granted for draft ${req.params.id} by ${decidedBy}`,
+          description: `تم اعتماد «${APPROVAL_ACTION_LABELS[String(req.body.tool || '').toLowerCase()] || 'إجراء'}» بواسطة ${decidedBy}`,
           targetType: 'DRAFT',
           targetId: req.params.id,
           severity: 'MEDIUM',
@@ -230,6 +230,8 @@ router.post('/:id/approve', async (req, res) => {
             decidedBy,
             tool: req.body.tool || null,
             args: req.body.args || null,
+            // Without this the agent's history cannot show its own self-edits.
+            agentId: req.body.agentId || null,
           }),
         },
       });
@@ -280,7 +282,7 @@ router.post('/:id/reject', async (req, res) => {
           userId: req.user?.id || null,
           category: 'GOVERNANCE',
           action: 'AGENT_APPROVAL_REJECTED',
-          description: `Approval rejected for draft ${req.params.id} by ${decidedBy}`,
+          description: `تم رفض «${APPROVAL_ACTION_LABELS[String(req.body.tool || '').toLowerCase()] || 'إجراء'}» بواسطة ${decidedBy}`,
           targetType: 'DRAFT',
           targetId: req.params.id,
           severity: 'MEDIUM',
@@ -290,6 +292,8 @@ router.post('/:id/reject', async (req, res) => {
             threadId: req.body.threadId || null,
             reason: req.body.reason || null,
             decidedBy,
+            tool: req.body.tool || null,
+            agentId: req.body.agentId || null,
           }),
         },
       });

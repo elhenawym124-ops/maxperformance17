@@ -265,6 +265,7 @@ export default function AgentChatTab({ agentId, agentName }: AgentChatTabProps) 
           body: JSON.stringify({
             threadId: activeId,
             tool: approval.tool,
+            agentId,
             reason: approved
               ? t("agentProfiles.chat.approveReason", "اعتماد من صفحة الوكيل")
               : t("agentProfiles.chat.rejectReason", "رفض من صفحة الوكيل"),

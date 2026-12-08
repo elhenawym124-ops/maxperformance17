@@ -41,6 +41,56 @@ const allowMerchantOrSystemAdmin = async (req, res, next) => {
   }
 };
 
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+const SEGMENT_LABELS = {
+  guardrails: "قواعد الوكيل",
+  skills: "مهارات الوكيل",
+  tools: "أدوات الوكيل",
+  persona: "شخصية الوكيل",
+  files: "ملفات الوكيل",
+  model: "موديل الوكيل",
+  status: "حالة الوكيل",
+};
+
+/**
+ * Central audit hook: every mutating /ai-admin call that targets a single agent
+ * gets a row in the agent's change log, so no surface can change an agent silently.
+ */
+async function logAgentMutation(req) {
+  try {
+    if (!MUTATING_METHODS.has(String(req.method).toUpperCase())) return;
+    const targetPath = String(req.params.path || "");
+    const match = /^agents\/([^/]+)\/(.+)$/.exec(targetPath);
+    if (!match) return;
+    const [, agentId, rest] = match;
+    if (!agentId || agentId === "spawn" || agentId === "bulk-status" || agentId === "chat") return;
+
+    const companyId = req.user?.companyId;
+    if (!companyId) return;
+
+    const segment = rest.split("/")[0];
+    const label = SEGMENT_LABELS[segment] || segment;
+    const verb =
+      req.method === "DELETE" ? "حذف" : req.method === "POST" ? "إضافة" : "تعديل";
+
+    const agentChangeLogService = require("../services/agentChangeLogService");
+    const { getSharedPrismaClient } = require("../services/sharedDatabase");
+    await agentChangeLogService.recordAgentEvent({
+      prisma: getSharedPrismaClient(),
+      companyId,
+      agentId,
+      userId: req.user?.id,
+      action: "AGENT_CONFIG_UPDATED",
+      description: `${verb} في ${label}`,
+      source: "agent-profile",
+      metadata: { path: targetPath, method: req.method },
+    });
+  } catch (error) {
+    console.warn("[ai-admin-proxy] change log hook failed:", error.message);
+  }
+}
+
 router.all("/:path(*)", allowMerchantOrSystemAdmin, async (req, res) => {
 
   try {
@@ -76,6 +126,9 @@ router.all("/:path(*)", allowMerchantOrSystemAdmin, async (req, res) => {
       let data = "";
       proxyRes.on("data", (chunk) => { data += chunk; });
       proxyRes.on("end", () => {
+        if ((proxyRes.statusCode || 200) < 400) {
+          void logAgentMutation(req);
+        }
         try {
           const parsed = data ? JSON.parse(data) : {};
           res.status(proxyRes.statusCode || 200).json(parsed);

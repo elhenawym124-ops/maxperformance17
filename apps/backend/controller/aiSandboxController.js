@@ -1303,6 +1303,21 @@ async function reconcileAgentInstance(req, res) {
 
     const reconciled = await aiServiceAdminClient.reconcileCompanyAgent(agentId, companyId, { keepPersona: true });
 
+    await agentChangeLogService.recordAgentEvent({
+      prisma: getSharedPrismaClient(),
+      companyId,
+      agentId,
+      userId: req.user?.id,
+      action: 'AGENT_TEMPLATE_RECONCILED',
+      description: `تمت مزامنة الوكيل مع القالب${reconciled?.version ? ` إصدار ${reconciled.version}` : ''}`,
+      source: 'agent-profile',
+      metadata: {
+        templateSlug: agentData.template_slug,
+        allowedTools: reconciled?.allowed_tools || [],
+        allowedSkills: reconciled?.allowed_skills || [],
+      },
+    });
+
     return res.json({
       success: true,
       agent: {

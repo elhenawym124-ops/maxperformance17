@@ -137,6 +137,45 @@ async function recordAgentConfigChange({ prisma, companyId, agentId, userId, bef
 }
 
 /**
+ * Append one lifecycle event (status, archive, create, reconcile…).
+ * Config edits go through `recordAgentConfigChange`; everything else lands here.
+ * Never throws.
+ */
+async function recordAgentEvent({
+  prisma,
+  companyId,
+  agentId,
+  userId,
+  action,
+  description,
+  severity = 'MEDIUM',
+  source = 'ui',
+  metadata = {},
+}) {
+  try {
+    if (!prisma || !companyId || !agentId || !action) return false;
+    await prisma.activityLog.create({
+      data: {
+        companyId,
+        userId: userId || null,
+        category: 'AI_AGENT',
+        action,
+        description: description || action,
+        targetType: 'AGENT',
+        targetId: agentId,
+        severity,
+        isSuccess: true,
+        metadata: JSON.stringify({ agentId, source, ...metadata }),
+      },
+    });
+    return true;
+  } catch (error) {
+    console.warn('[AgentChangeLog] failed to record event:', error.message);
+    return false;
+  }
+}
+
+/**
  * Read the agent's history, newest first. `activity_logs.userId` is resolved
  * through the User relation so the UI can name the actor without extra calls.
  */
@@ -196,5 +235,6 @@ module.exports = {
   TRACKED_FIELDS,
   computeChanges,
   recordAgentConfigChange,
+  recordAgentEvent,
   listAgentChangelog,
 };

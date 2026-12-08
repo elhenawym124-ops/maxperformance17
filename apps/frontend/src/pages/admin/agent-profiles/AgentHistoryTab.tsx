@@ -47,6 +47,14 @@ const FIELD_LABELS: Record<string, string> = {
   "config.reasoning_effort": "مستوى التفكير",
 };
 
+const SOURCE_LABELS: Record<string, string> = {
+  "agent-profile": "صفحة الوكيل",
+  ui: "الواجهة",
+  agent: "الوكيل نفسه",
+  system: "النظام",
+  reconcile: "مزامنة القالب",
+};
+
 const formatWhen = (iso?: string) => {
   if (!iso) return "";
   const date = new Date(iso);
@@ -212,7 +220,7 @@ export default function AgentHistoryTab({ agentId }: AgentHistoryTabProps) {
                         {entry.source && (
                           <>
                             <span aria-hidden>·</span>
-                            <span className="font-mono">{entry.source}</span>
+                            <span>{SOURCE_LABELS[entry.source] || entry.source}</span>
                           </>
                         )}
                       </span>
