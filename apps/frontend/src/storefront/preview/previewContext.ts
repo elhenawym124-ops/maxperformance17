@@ -89,10 +89,18 @@ export const TPL_PREFIX_TO_CANONICAL_ID: Record<string, string> = {
   'tpl-077': 'tpl-077-volt-sports',
   'tpl-078': 'tpl-078-rafiq-pets',
   'tpl-079': 'tpl-079-hadiya-gifts',
+  'tpl-117': 'tpl-117-bazaar-editorial',
+  'tpl-118': 'tpl-118-marsa-department',
+  'tpl-119': 'tpl-119-waha-market',
+  'tpl-120': 'tpl-120-plaza-market',
 };
 
 const THEME_ID_ALIASES: Record<string, string> = {
   allura: 'allure',
+  'tpl-117-heritage-craft-general-market': 'tpl-117-bazaar-editorial',
+  'tpl-118-lean-astra-general-market': 'tpl-118-marsa-department',
+  'tpl-119-gulf-market-general-market': 'tpl-119-waha-market',
+  'tpl-120-original-general-market': 'tpl-120-plaza-market',
 };
 
 // Exact theme ids that exist in the catalogue (generated manifest). A full id
@@ -107,14 +115,18 @@ const KNOWN_THEME_IDS: Record<string, true> = (() => {
   return ids;
 })();
 
+const hasOwnKey = <T extends Record<string, unknown>>(obj: T, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(obj, key);
+
 export const resolveCanonicalPreviewThemeId = (candidate: string): string => {
+  if (typeof candidate !== 'string') return '';
   const normalized = candidate.trim().toLowerCase();
   if (!normalized) return '';
-  if (THEME_ID_ALIASES[normalized]) return THEME_ID_ALIASES[normalized];
-  if (KNOWN_THEME_IDS[normalized]) return normalized;
-  if (TPL_PREFIX_TO_CANONICAL_ID[normalized]) return TPL_PREFIX_TO_CANONICAL_ID[normalized];
+  if (hasOwnKey(THEME_ID_ALIASES, normalized)) return THEME_ID_ALIASES[normalized];
+  if (hasOwnKey(KNOWN_THEME_IDS, normalized)) return normalized;
+  if (hasOwnKey(TPL_PREFIX_TO_CANONICAL_ID, normalized)) return TPL_PREFIX_TO_CANONICAL_ID[normalized];
   const tplMatch = normalized.match(/^(tpl-\d{3})(?:-.*)?$/i);
-  if (tplMatch && TPL_PREFIX_TO_CANONICAL_ID[tplMatch[1].toLowerCase()]) {
+  if (tplMatch && hasOwnKey(TPL_PREFIX_TO_CANONICAL_ID, tplMatch[1].toLowerCase())) {
     return TPL_PREFIX_TO_CANONICAL_ID[tplMatch[1].toLowerCase()];
   }
   return normalized;

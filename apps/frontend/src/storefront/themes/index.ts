@@ -815,9 +815,20 @@ const STOREFRONT_PREVIEW_ONLY_THEME_PRESETS: Record<string, StorefrontTheme> = {
 
 const getStorefrontThemePresetEntry = (
   themeId: string,
-): StorefrontTheme | undefined =>
-  STOREFRONT_THEME_PRESETS[themeId] ||
-  STOREFRONT_PREVIEW_ONLY_THEME_PRESETS[themeId];
+): StorefrontTheme | undefined => {
+  if (Object.prototype.hasOwnProperty.call(STOREFRONT_THEME_PRESETS, themeId)) {
+    return STOREFRONT_THEME_PRESETS[themeId];
+  }
+  if (
+    Object.prototype.hasOwnProperty.call(
+      STOREFRONT_PREVIEW_ONLY_THEME_PRESETS,
+      themeId,
+    )
+  ) {
+    return STOREFRONT_PREVIEW_ONLY_THEME_PRESETS[themeId];
+  }
+  return undefined;
+};
 
 
 export const getStorefrontThemePresetIds = (): string[] =>

@@ -232,24 +232,34 @@ export const DYNAMIC_THEME_REGISTRY: Record<string, ThemeLoaderFn> = {
 
 const THEME_CACHE = new Map<string, StorefrontTheme>();
 
+const getDynamicThemeLoader = (id: string): ThemeLoaderFn | undefined =>
+  Object.prototype.hasOwnProperty.call(DYNAMIC_THEME_REGISTRY, id)
+    ? DYNAMIC_THEME_REGISTRY[id]
+    : undefined;
+
 export const loadStorefrontThemeAsync = async (
   themeId: string = DEFAULT_STOREFRONT_THEME_ID,
 ): Promise<StorefrontTheme> => {
-  const normalizedId = (themeId || DEFAULT_STOREFRONT_THEME_ID).trim();
-  const canonicalId = resolveStorefrontThemeId(normalizedId);
+  const trimmedId = typeof themeId === "string" ? themeId.trim() : "";
+  const normalizedId = trimmedId || DEFAULT_STOREFRONT_THEME_ID;
+  const canonicalId = resolveStorefrontThemeId(normalizedId) || DEFAULT_STOREFRONT_THEME_ID;
 
   if (THEME_CACHE.has(canonicalId)) {
     return THEME_CACHE.get(canonicalId)!;
   }
 
-  const loader = DYNAMIC_THEME_REGISTRY[canonicalId] || DYNAMIC_THEME_REGISTRY[normalizedId];
+  const loader = getDynamicThemeLoader(canonicalId) || getDynamicThemeLoader(normalizedId);
   if (loader) {
     try {
       const mod = await loader();
       const rawTheme = ((mod as any)?.default || mod) as StorefrontTheme;
       if (rawTheme && (rawTheme.tokens || rawTheme.pages)) {
-        STOREFRONT_THEME_PRESETS[canonicalId] = rawTheme;
-        STOREFRONT_THEME_PRESETS[normalizedId] = rawTheme;
+        const presetKey =
+          (typeof rawTheme.id === "string" && rawTheme.id.trim()) || canonicalId;
+        STOREFRONT_THEME_PRESETS[presetKey] = rawTheme;
+        if (canonicalId !== presetKey) {
+          STOREFRONT_THEME_PRESETS[canonicalId] = rawTheme;
+        }
         THEME_CACHE.set(canonicalId, rawTheme);
         if (normalizedId !== canonicalId) {
           THEME_CACHE.set(normalizedId, rawTheme);
@@ -270,12 +280,16 @@ export const loadStorefrontThemeAsync = async (
 };
 
 export const preloadStorefrontTheme = (themeId: string): void => {
-  const normalizedId = (themeId || "").trim();
-  if (!normalizedId || THEME_CACHE.has(normalizedId)) {
+  const normalizedId = typeof themeId === "string" ? themeId.trim() : "";
+  if (!normalizedId) {
+    return;
+  }
+  const canonicalId = resolveStorefrontThemeId(normalizedId);
+  if (!canonicalId || THEME_CACHE.has(canonicalId) || THEME_CACHE.has(normalizedId)) {
     return;
   }
 
-  const loader = DYNAMIC_THEME_REGISTRY[normalizedId];
+  const loader = getDynamicThemeLoader(canonicalId) || getDynamicThemeLoader(normalizedId);
   if (loader) {
     void loader().catch(() => {});
   }
