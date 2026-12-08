@@ -102,13 +102,29 @@ No `search.list`, no scraping, no bulk download, no Content ID, no comments, no 
 | OAuth consent screen + both scopes | ✅ | Demo video: https://youtu.be/wUFHMJtNbnA |
 | In-app upload + scheduling + published result | ✅ | Same video; published test: https://youtu.be/icc2XB-7gDU |
 | Terms with YouTube ToS | ✅ | https://maxp.online/terms (section 12) |
-| Privacy policy with YouTube/Google section | ✅ after deploy | https://maxp.online/privacy (section 11) |
-| YouTube data deletion instructions | ✅ after deploy | https://maxp.online/data-deletion (section 3) |
+| Privacy policy with YouTube/Google section | ✅ Live | https://maxp.online/privacy (section 11) — screenshot 01 |
+| YouTube data deletion instructions | ✅ Live | https://maxp.online/data-deletion (section 3) — screenshot 03 |
 | Demo account with full access | ⏳ | Create demo company/user |
-| Screenshots: OAuth consent | ⏳ | Capture from demo flow |
-| Screenshots: upload UI + dashboard | ⏳ | Capture from demo flow |
-| Screenshots: privacy + terms YouTube sections | ⏳ | Capture after deploy |
+| Screenshot: OAuth consent + scopes | ✅ | `06-oauth-consent.png` (from the demo video) |
+| Screenshot: upload UI + dashboard | ✅ | `04-youtube-dashboard.png` |
+| Screenshot: published video on YouTube | ✅ | `05-published-video.png` |
+| Screenshots: privacy + terms YouTube sections | ✅ | `01-privacy-youtube.png` / `02-terms-youtube.png` |
 | Legal entity details | ⏳ | Awaiting confirmation |
+
+---
+
+## 7) Screenshot files
+
+All screenshots are in `docs/audit-screenshots/`:
+
+| File | Shows |
+|---|---|
+| `01-privacy-youtube.png` | Privacy policy section 11 — YouTube/Google API Services, data used, deletion, links |
+| `02-terms-youtube.png` | Terms section 12 — YouTube Terms of Service link and acceptance wording |
+| `03-deletion-youtube.png` | Data deletion page section 3 — YouTube/Google deletion steps |
+| `04-youtube-dashboard.png` | MaxP YouTube dashboard — connected channel, 2 published videos, platform quota 100/100 |
+| `05-published-video.png` | YouTube watch page — title, Unlisted, channel, description, video |
+| `06-oauth-consent.png` | Google OAuth consent — youtube.readonly + youtube.upload scopes |
 
 ---
 
