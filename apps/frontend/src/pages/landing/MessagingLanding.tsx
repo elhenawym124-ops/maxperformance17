@@ -547,10 +547,8 @@ const MessagingLanding: React.FC = () => {
           <motion.div className="max-w-md mx-auto" initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
             <div className="msg-pricing-card featured text-center">
               <div className="flex justify-center gap-2 mb-4">
-                <span className="msg-badge msg-badge-save">توفير ٦٩٪</span>
                 <span className="msg-badge" style={{ background: "rgba(197,95,106,0.12)", color: "#c55f6a" }}>الأفضل في السوق</span>
               </div>
-              {bundle && bundle.discount > 0 && <div className="msg-price-original mb-1">{Math.round(bundle.monthlyPrice / (1 - bundle.discount / 100)).toLocaleString("ar-EG")} ج.م/شهر</div>}
               <div className="msg-price mb-2">{bundle ? bundle.monthlyPrice.toLocaleString("ar-EG") : "—"} ج.م<span className="text-base font-normal" style={{ color: "var(--msg-text-muted)" }}>/شهر</span></div>
               <p className="text-xs mb-6" style={{ color: "var(--msg-text-muted)" }}>ضمان استرداد كامل خلال ٧ أيام — من غير ما تسأل</p>
               {activationType === "both" ? (
