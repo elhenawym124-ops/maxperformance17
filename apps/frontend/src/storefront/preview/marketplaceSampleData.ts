@@ -4403,6 +4403,73 @@ previewRecommendationIdsByTheme["tpl-013-modest-warehouse-atelier"] = {
   boughtTogether: { ...COUTURE_ATELIER_EG_RECOMMENDATIONS.boughtTogether },
 };
 previewProductReviewsByTheme["tpl-013-modest-warehouse-atelier"] = { ...COUTURE_ATELIER_EG_REVIEWS };
+
+previewProductReviewsByTheme["tpl-042-depot-grid-mobiles"] = {
+  "wireless-anc-headphones-pro": buildMarketplacePreviewReviewsResponse([
+    {
+      id: "tpl042-anc-review-1",
+      author: "أحمد سامي",
+      date: "2026-04-22",
+      createdAt: "2026-04-22T12:20:00.000Z",
+      rating: 5,
+      title: "عزل صوت ممتاز",
+      comment:
+        "السماعة مريحة جدًا في الشغل والبطارية بتقعد معايا اليوم كله. عزل الضوضاء فرق معايا في المواصلات.",
+      verified: true,
+      helpfulCount: 14,
+    },
+    {
+      id: "tpl042-anc-review-2",
+      author: "منة الله حسن",
+      date: "2026-04-18",
+      createdAt: "2026-04-18T09:10:00.000Z",
+      rating: 4,
+      title: "جودة صوت نضيفة",
+      comment:
+        "الصوت واضح والمايك في المكالمات كويس. الوزن خفيف على الودن، والتغليف وصل سليم.",
+      verified: true,
+      helpfulCount: 8,
+    },
+    {
+      id: "tpl042-anc-review-3",
+      author: "كريم مصطفى",
+      date: "2026-04-12",
+      createdAt: "2026-04-12T17:45:00.000Z",
+      rating: 5,
+      title: "تستاهل",
+      comment:
+        "جربت أكتر من سماعة في الفئة دي، دي أحسن واحدة من ناحية العزل والبطارية. الشحن كان سريع.",
+      verified: true,
+      helpfulCount: 11,
+    },
+  ]),
+  "flagship-pro-max-5g-256": buildMarketplacePreviewReviewsResponse([
+    {
+      id: "tpl042-phone-review-1",
+      author: "محمد عادل",
+      date: "2026-04-20",
+      createdAt: "2026-04-20T15:30:00.000Z",
+      rating: 5,
+      title: "كاميرا قوية جدًا",
+      comment:
+        "الكاميرا 200 ميجا بتفرق في الإضاءة المنخفضة، والشاشة 120Hz سلسة جدًا في الاستخدام.",
+      verified: true,
+      helpfulCount: 19,
+    },
+    {
+      id: "tpl042-phone-review-2",
+      author: "سارة إبراهيم",
+      date: "2026-04-15",
+      createdAt: "2026-04-15T11:05:00.000Z",
+      rating: 4,
+      title: "بطارية ممتازة",
+      comment:
+        "الشحن السريع 65W بيكمل البطارية بسرعة، والجهاز سريع في كل التطبيقات.",
+      verified: true,
+      helpfulCount: 7,
+    },
+  ]),
+};
 previewProductsByTheme["elegant-luxe"] = ELEGANT_LUXE_PRODUCTS;
 previewRecommendationIdsByTheme["elegant-luxe"] = {
   related: { ...ELEGANT_LUXE_RECOMMENDATIONS.related },

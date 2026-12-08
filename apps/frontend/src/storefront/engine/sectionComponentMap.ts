@@ -130,6 +130,7 @@ export const STOREFRONT_SECTION_COMPONENT_MAP: Readonly<Record<string, string>> 
   'bazaar-home': 'bazaar-home',
   'baby-shop-home': 'baby-shop-home',
   'woodmart-electronics-home': 'woodmart-electronics-home',
+  'woodmart-electronics-product': 'woodmart-electronics-product',
   'baby-shop-shop-header': 'baby-shop-shop-header',
   'noor-home': 'noor-home',
   'lines-home': 'lines-home',

@@ -171,6 +171,74 @@ export const MailIcon: React.FC<IconProps> = ({ size, className, strokeWidth }) 
   </svg>
 );
 
+export const StarIcon: React.FC<IconProps> = ({ size = 16, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z" />
+  </svg>
+);
+
+export const MinusIcon: React.FC<IconProps> = ({ size, className, strokeWidth }) => (
+  <svg {...base(size, className, strokeWidth)}>
+    <path d="M5 12h14" />
+  </svg>
+);
+
+export const PlusIcon: React.FC<IconProps> = ({ size, className, strokeWidth }) => (
+  <svg {...base(size, className, strokeWidth)}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+export const ZoomIcon: React.FC<IconProps> = ({ size, className, strokeWidth }) => (
+  <svg {...base(size, className, strokeWidth)}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.4-3.4M8 11h6M11 8v6" />
+  </svg>
+);
+
+export const CompareIcon: React.FC<IconProps> = ({ size, className, strokeWidth }) => (
+  <svg {...base(size, className, strokeWidth)}>
+    <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+  </svg>
+);
+
+export const TruckIcon: React.FC<IconProps> = ({ size, className, strokeWidth }) => (
+  <svg {...base(size, className, strokeWidth)}>
+    <path d="M3 6h11v11H3zM14 9h4l3 3v5h-7z" />
+    <circle cx="7" cy="18.5" r="1.6" />
+    <circle cx="17.5" cy="18.5" r="1.6" />
+  </svg>
+);
+
+export const ShieldIcon: React.FC<IconProps> = ({ size, className, strokeWidth }) => (
+  <svg {...base(size, className, strokeWidth)}>
+    <path d="M12 3 4.5 6v5.5c0 4.5 3.1 7.6 7.5 9.5 4.4-1.9 7.5-5 7.5-9.5V6L12 3Z" />
+    <path d="m9 12 2 2 4-4" />
+  </svg>
+);
+
+export const ReturnIcon: React.FC<IconProps> = ({ size, className, strokeWidth }) => (
+  <svg {...base(size, className, strokeWidth)}>
+    <path d="M3 9a9 9 0 1 1 2.6 8.4" />
+    <path d="M3 4v5h5" />
+  </svg>
+);
+
+export const ShareIcon: React.FC<IconProps> = ({ size, className, strokeWidth }) => (
+  <svg {...base(size, className, strokeWidth)}>
+    <circle cx="18" cy="5" r="2.6" />
+    <circle cx="6" cy="12" r="2.6" />
+    <circle cx="18" cy="19" r="2.6" />
+    <path d="m8.3 10.7 7.4-4.4M8.3 13.3l7.4 4.4" />
+  </svg>
+);
+
+export const CheckIcon: React.FC<IconProps> = ({ size, className, strokeWidth }) => (
+  <svg {...base(size, className, strokeWidth)}>
+    <path d="m5 12 4 4 10-10" />
+  </svg>
+);
+
 export const FacebookIcon: React.FC<IconProps> = ({ size = 15, className }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
     <path d="M13.5 21v-8h2.7l.4-3.1h-3.1V7.9c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.2H7.5V13h2.7v8h3.3Z" />

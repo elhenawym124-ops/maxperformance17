@@ -4024,6 +4024,14 @@ export const STOREFRONT_SECTION_MANIFEST = {
     variants: [],
     fields: [],
   },
+  "woodmart-electronics-product": {
+    label: "WoodMart Electronics Product Page",
+    component: "woodmart-electronics-product",
+    note: "صفحة منتج كاملة بستايل WoodMart: جاليري بصور مصغرة، ملخص بأسعار ومواصفات ومتغيرات، كمية وإضافة للسلة، تابس الوصف والمواصفات والتقييمات، ومنتجات ذات صلة.",
+    pages: ["pdp"],
+    variants: [],
+    fields: [],
+  },
   "hyper-home": {
     label: "Hyper Home (Furniture Clone)",
     component: "hyper-home",

@@ -2646,3 +2646,1085 @@
     font-size: 18px;
   }
 }
+
+/* ==========================================================================
+   WoodMart Electronics — PRODUCT PAGE
+   ========================================================================== */
+
+.wmp-page {
+  background: #fff;
+  color: var(--wme-ink);
+  font-family: var(--font-sans, "Cairo", sans-serif);
+  padding-block: 30px 70px;
+}
+
+.wmp-wrap {
+  width: 100%;
+  max-width: 1252px;
+  margin-inline: auto;
+  padding-inline: 15px;
+}
+
+.wmp-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+  color: var(--wme-gray);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.wmp-breadcrumb a {
+  color: var(--wme-gray);
+  text-decoration: none;
+}
+
+.wmp-breadcrumb a:hover {
+  color: var(--wme-blue);
+}
+
+.wmp-breadcrumb-sep {
+  color: #b5b5b5;
+}
+
+.wmp-breadcrumb-current {
+  color: var(--wme-ink-strong);
+  font-weight: 600;
+}
+
+.wmp-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: 50px;
+  align-items: start;
+}
+
+.wmp-gallery {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.wmp-thumbs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wmp-thumb {
+  width: 86px;
+  height: 86px;
+  padding: 6px;
+  border: 1px solid transparent;
+  background: var(--wme-soft);
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.wmp-thumb.is-active,
+.wmp-thumb:hover {
+  border-color: var(--wme-blue);
+}
+
+.wmp-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.wmp-gallery-main {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--wme-soft);
+  overflow: hidden;
+}
+
+.wmp-gallery-main > img {
+  max-width: 100%;
+  max-height: 100%;
+  padding: 30px;
+  object-fit: contain;
+}
+
+.wmp-sale-badge {
+  position: absolute;
+  top: 16px;
+  inset-inline-start: 16px;
+  z-index: 3;
+  padding: 4px 10px;
+  background: #d0021b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.wmp-gallery-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--wme-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--wme-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.wmp-gallery-main:hover .wmp-gallery-arrow {
+  opacity: 1;
+}
+
+.wmp-gallery-arrow:hover {
+  color: var(--wme-blue);
+}
+
+.wmp-gallery-arrow.prev {
+  inset-inline-start: 14px;
+}
+
+.wmp-gallery-arrow.next {
+  inset-inline-end: 14px;
+}
+
+.wmp-zoom {
+  position: absolute;
+  bottom: 16px;
+  inset-inline-start: 16px;
+  z-index: 3;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--wme-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--wme-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.wmp-zoom:hover {
+  color: var(--wme-blue);
+}
+
+.wmp-summary {
+  min-width: 0;
+  padding-top: 6px;
+}
+
+.wmp-title {
+  margin: 0;
+  color: var(--wme-ink-strong);
+  font-family: var(--font-heading, "Cairo", sans-serif);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.wmp-rating {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.wmp-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #eabe12;
+}
+
+.wmp-star {
+  color: #d8d8d8;
+}
+
+.wmp-star.is-on {
+  color: #eabe12;
+}
+
+.wmp-rating-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--wme-blue);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.wmp-price-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.wmp-price {
+  color: var(--wme-blue);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.wmp-compare {
+  color: var(--wme-gray-light);
+  font-size: 17px;
+}
+
+.wmp-discount {
+  padding: 3px 8px;
+  background: #d0021b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.wmp-short {
+  margin: 16px 0 0;
+  color: var(--wme-gray);
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.wmp-short-html p {
+  margin: 0;
+}
+
+.wmp-attributes {
+  margin-top: 22px;
+  border-top: 1px solid var(--wme-line);
+}
+
+.wmp-attr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--wme-line-soft);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.wmp-attr-row > span:first-child {
+  color: var(--wme-gray);
+}
+
+.wmp-attr-row > span:last-child {
+  color: var(--wme-ink);
+  font-weight: 600;
+  text-align: end;
+}
+
+.wmp-in-stock {
+  color: #2f8f46 !important;
+}
+
+.wmp-out-stock {
+  color: #d0021b !important;
+}
+
+.wmp-mono {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  direction: ltr;
+  unicode-bidi: plaintext;
+}
+
+.wmp-variants {
+  margin-top: 16px;
+}
+
+.wmp-variant {
+  margin-top: 14px;
+}
+
+.wmp-variant-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--wme-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wmp-variant-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wmp-variant-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--wme-line);
+  background: #fff;
+  color: var(--wme-ink);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.wmp-variant-option.is-active {
+  border-color: var(--wme-blue);
+  color: var(--wme-blue);
+}
+
+.wmp-color-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid #e0e0e0;
+}
+
+.wmp-buy-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.wmp-qty {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  border: 1px solid var(--wme-line);
+  background: #fff;
+}
+
+.wmp-qty button {
+  width: 42px;
+  height: 100%;
+  border: 0;
+  background: #fff;
+  color: var(--wme-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.wmp-qty button:hover {
+  color: var(--wme-blue);
+}
+
+.wmp-qty input {
+  width: 52px;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  text-align: center;
+  color: var(--wme-ink);
+  font-size: 15px;
+  font-weight: 600;
+  -moz-appearance: textfield;
+}
+
+.wmp-qty input::-webkit-outer-spin-button,
+.wmp-qty input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.wmp-add {
+  flex: 1 1 auto;
+  min-width: 210px;
+  height: 48px;
+  border: 0;
+  border-radius: 35px;
+  background: var(--wme-blue);
+  color: #fff;
+  font-family: var(--font-sans, "Cairo", sans-serif);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.wmp-add:hover {
+  background: var(--wme-blue-dark);
+}
+
+.wmp-add:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wmp-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.wmp-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 24px;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #555;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.wmp-action:hover,
+.wmp-action.is-active {
+  color: var(--wme-blue);
+}
+
+.wmp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--wme-line);
+  color: var(--wme-gray);
+  font-size: 12px;
+}
+
+.wmp-meta strong {
+  color: var(--wme-ink);
+}
+
+.wmp-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--wme-gray);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wmp-share:hover {
+  color: var(--wme-blue);
+}
+
+.wmp-trust {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--wme-line);
+}
+
+.wmp-trust > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+  color: #555;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.wmp-trust svg {
+  color: var(--wme-blue);
+}
+
+.wmp-tabs {
+  margin-top: 58px;
+}
+
+.wmp-tab-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 30px;
+  border-bottom: 1px solid var(--wme-line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.wmp-tab-head::-webkit-scrollbar {
+  display: none;
+}
+
+.wmp-tab {
+  padding: 0 0 13px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--wme-ink);
+  font-family: var(--font-heading, "Cairo", sans-serif);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.wmp-tab:hover {
+  color: var(--wme-blue);
+}
+
+.wmp-tab.is-active {
+  color: var(--wme-blue);
+  border-bottom-color: var(--wme-blue);
+}
+
+.wmp-tab-panel {
+  padding: 26px 0;
+}
+
+.wmp-description {
+  max-width: 900px;
+  color: #555;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.wmp-description p {
+  margin: 0 0 14px;
+}
+
+.wmp-description ul,
+.wmp-description ol {
+  margin: 0 0 14px;
+  padding-inline-start: 20px;
+}
+
+.wmp-description h2,
+.wmp-description h3,
+.wmp-description h4 {
+  margin: 20px 0 10px;
+  color: var(--wme-ink-strong);
+  font-family: var(--font-heading, "Cairo", sans-serif);
+}
+
+.wmp-description img {
+  max-width: 100%;
+  height: auto;
+}
+
+.wmp-specs {
+  max-width: 720px;
+}
+
+.wmp-spec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--wme-line-soft);
+  font-size: 14px;
+}
+
+.wmp-spec-row > span:first-child {
+  color: var(--wme-gray);
+}
+
+.wmp-spec-row > span:last-child {
+  color: var(--wme-ink);
+  font-weight: 600;
+  text-align: end;
+}
+
+.wmp-reviews-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--wme-line-soft);
+}
+
+.wmp-reviews-summary strong {
+  color: var(--wme-ink-strong);
+  font-size: 34px;
+  line-height: 1;
+}
+
+.wmp-reviews-summary span {
+  color: var(--wme-gray);
+  font-size: 13px;
+}
+
+.wmp-review {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--wme-line-soft);
+}
+
+.wmp-review-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.wmp-review-head strong {
+  color: var(--wme-ink-strong);
+  font-size: 14px;
+}
+
+.wmp-review-date {
+  color: var(--wme-gray-light);
+  font-size: 12px;
+}
+
+.wmp-review h3 {
+  margin: 8px 0 4px;
+  color: var(--wme-ink-strong);
+  font-size: 16px;
+}
+
+.wmp-review p {
+  margin: 4px 0 8px;
+  color: #666;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.wmp-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #2f8f46;
+  font-size: 12px;
+}
+
+.wmp-no-reviews {
+  padding: 24px 0;
+  color: var(--wme-gray);
+  font-size: 14px;
+}
+
+.wmp-no-reviews span {
+  display: block;
+  margin-top: 4px;
+  color: var(--wme-gray-light);
+  font-size: 13px;
+}
+
+.wmp-related {
+  margin-top: 50px;
+  padding-top: 36px;
+  border-top: 1px solid var(--wme-line);
+}
+
+.wmp-related-head h2 {
+  margin: 0 0 24px;
+  color: var(--wme-ink-strong);
+  font-family: var(--font-heading, "Cairo", sans-serif);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.wmp-related-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.wmp-related-card {
+  min-width: 0;
+  text-align: center;
+}
+
+.wmp-related-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  overflow: hidden;
+}
+
+.wmp-related-media img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transition: transform 0.4s ease;
+}
+
+.wmp-related-card:hover .wmp-related-media img {
+  transform: scale(1.04);
+}
+
+.wmp-related-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.wmp-related-add {
+  position: absolute;
+  bottom: 10px;
+  inset-inline-end: 10px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--wme-blue);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.wmp-related-card:hover .wmp-related-add {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.wmp-related-body h3 {
+  margin: 12px 0 0;
+  color: var(--wme-ink);
+  font-family: var(--font-heading, "Cairo", sans-serif);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wmp-related-body p {
+  margin: 3px 0 0;
+  color: var(--wme-gray-light);
+  font-size: 13px;
+}
+
+.wmp-related-price {
+  display: block;
+  margin-top: 5px;
+  color: var(--wme-blue);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.wmp-related-price del {
+  color: var(--wme-gray-light);
+  font-size: 12px;
+  font-weight: 400;
+  margin-inline-start: 6px;
+}
+
+.wmp-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  background: rgba(0, 0, 0, 0.84);
+}
+
+.wmp-lightbox img {
+  max-width: 90vw;
+  max-height: 90vh;
+  object-fit: contain;
+  background: #fff;
+}
+
+.wmp-lightbox-close {
+  position: absolute;
+  top: 20px;
+  inset-inline-end: 20px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.wmp-skeleton {
+  display: grid;
+  grid-template-columns: 1.12fr 0.88fr;
+  gap: 50px;
+  padding-block: 30px;
+}
+
+.wmp-skeleton-media {
+  aspect-ratio: 1 / 1;
+  background: var(--wme-soft);
+}
+
+.wmp-skeleton-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 20px;
+}
+
+.wmp-skeleton-summary span {
+  display: block;
+  height: 22px;
+  background: var(--wme-soft);
+}
+
+.wmp-skeleton-summary span:nth-child(1) {
+  width: 80%;
+  height: 34px;
+}
+
+.wmp-skeleton-summary span:nth-child(2) {
+  width: 40%;
+}
+
+.wmp-skeleton-summary span:nth-child(3) {
+  width: 100%;
+}
+
+.wmp-skeleton-summary span:nth-child(4) {
+  width: 65%;
+}
+
+.wmp-empty {
+  padding: 80px 0;
+  text-align: center;
+}
+
+.wmp-empty h1 {
+  margin: 0 0 10px;
+  color: var(--wme-ink-strong);
+  font-family: var(--font-heading, "Cairo", sans-serif);
+  font-size: 28px;
+}
+
+.wmp-empty p {
+  margin: 0 0 20px;
+  color: var(--wme-gray);
+  font-size: 15px;
+}
+
+.wmp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 8px 26px;
+  border-radius: 35px;
+  background: var(--wme-blue);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.wmp-btn:hover {
+  background: var(--wme-blue-dark);
+}
+
+@media (max-width: 1100px) {
+  .wmp-top {
+    gap: 30px;
+  }
+
+  .wmp-gallery {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .wmp-thumb {
+    width: 76px;
+    height: 76px;
+  }
+
+  .wmp-title {
+    font-size: 28px;
+  }
+}
+
+@media (max-width: 900px) {
+  .wmp-page {
+    padding-block: 20px 48px;
+  }
+
+  .wmp-breadcrumb {
+    margin-bottom: 16px;
+    font-size: 12px;
+  }
+
+  .wmp-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+
+  .wmp-gallery {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .wmp-gallery-main {
+    order: 1;
+  }
+
+  .wmp-thumbs {
+    order: 2;
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .wmp-thumbs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .wmp-thumb {
+    flex: 0 0 72px;
+    width: 72px;
+    height: 72px;
+  }
+
+  .wmp-title {
+    font-size: 26px;
+  }
+
+  .wmp-price {
+    font-size: 24px;
+  }
+
+  .wmp-add {
+    min-width: 0;
+  }
+
+  .wmp-trust {
+    gap: 8px;
+  }
+
+  .wmp-trust > div {
+    font-size: 11px;
+  }
+
+  .wmp-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  .wmp-wrap {
+    padding-inline: 14px;
+  }
+
+  .wmp-gallery-main > img {
+    padding: 14px;
+  }
+
+  .wmp-title {
+    font-size: 23px;
+  }
+
+  .wmp-price {
+    font-size: 22px;
+  }
+
+  .wmp-compare {
+    font-size: 15px;
+  }
+
+  .wmp-buy-row {
+    flex-direction: column;
+  }
+
+  .wmp-qty {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .wmp-qty input {
+    flex: 1 1 auto;
+  }
+
+  .wmp-add {
+    width: 100%;
+    flex: 0 0 auto;
+  }
+
+  .wmp-actions {
+    gap: 14px;
+  }
+
+  .wmp-trust {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .wmp-trust > div {
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  .wmp-tabs {
+    margin-top: 34px;
+  }
+
+  .wmp-tab-head {
+    gap: 22px;
+  }
+
+  .wmp-tab {
+    font-size: 14px;
+  }
+
+  .wmp-related {
+    margin-top: 34px;
+    padding-top: 26px;
+  }
+
+  .wmp-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .wmp-related-body h3 {
+    font-size: 13px;
+  }
+
+  .wmp-related-price {
+    font-size: 13px;
+  }
+}

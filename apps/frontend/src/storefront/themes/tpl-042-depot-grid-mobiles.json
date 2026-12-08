@@ -321,61 +321,7 @@
       "title": "المنتج",
       "sections": [
         {
-          "type": "product-gallery",
-          "variant": "standard"
-        },
-        {
-          "type": "product-info",
-          "variant": "elessi-digital-buybox",
-          "settings": {
-            "addToCartText": "أضف لسلة الهاتف",
-            "buyNowText": "اطلب الموبايل الآن فوراً",
-            "descriptionTitle": "مواصفات المعالج والذاكرة والكاميرات والبطارية",
-            "shippingTitle": "شحن مؤمّن للأجهزة الذكية ومعاينة فورية",
-            "shippingText": "توصيل مصفح مؤمن حتى باب منزلك مع فحص علبة الهاتف والباركود والسيريال نمبر والتأكد من المشتملات قبل الدفع.",
-            "guaranteesTitle": "أجهزة جديدة أصلية بضمان محلي رسمي",
-            "guaranteesSubtitle": "علب مختومة برشام المصنع الأصلي مع فاتورة ضريبية رسمية وضمان وكيل معتمد.",
-            "guaranteeItems": "[{\"title\": \"برشام المصنع الأصلي\", \"description\": \"علبة مغلقة تماماً بسيريال نمبر غير مفعّل مسبقاً.\"}, {\"title\": \"ضمان الوكيل المحلي\", \"description\": \"ضمان رسمي ضد عيوب الصناعة مع مراكز خدمة معتمدة.\"}, {\"title\": \"فحص السيريال مع المندوب\", \"description\": \"تحقق من السيريال على الموقع الرسمي قبل إتمام الدفع.\"}]"
-          }
-        },
-        {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "باقات الموبايل والإكسسوارات الأصلية",
-            "subtitle": "وفر مع باقة الشاحن السريع والجراب والاسكرينة الأصلية مع الهاتف.",
-            "placement": "inline-buybox",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكمل بيانات التوصيل"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "حجز وتأكيد شحن الموبايل",
-            "subtitle": "اكتب بياناتك وسنتواصل لتأكيد الرقم التسلسلي والشحن فوراً — الدفع عند الاستلام.",
-            "submitButtonText": "تأكيد طلب الهاتف الآن",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": true,
-            "showOrderSummary": true
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "standard",
-          "settings": {
-            "title": "تقييمات المستخدمين لأداء الهاتف",
-            "reviewLimit": 4
-          }
-        },
-        {
-          "type": "related-products",
-          "settings": {
-            "title": "هواتف وإكسسوارات مميزة",
-            "limit": 4
-          }
+          "type": "woodmart-electronics-product"
         }
       ]
     },

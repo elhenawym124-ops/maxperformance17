@@ -48,6 +48,9 @@ const BabyShopHome = React.lazy(() => import('../sections/BabyShopHome'));
 const WoodmartElectronicsHome = React.lazy(() =>
   import('../sections/woodmart-electronics/WoodmartElectronicsHome'),
 );
+const WoodmartElectronicsProductPage = React.lazy(() =>
+  import('../sections/woodmart-electronics/WoodmartElectronicsProductPage'),
+);
 const BabyShopShopHeader = React.lazy(() => import('../sections/babyshop/BabyShopShopHeader'));
 const NoorHome = React.lazy(() => import('../sections/noor/NoorHome'));
 const LinesHome = React.lazy(() => import('../sections/lines/LinesHome'));
@@ -306,6 +309,7 @@ const baseComponentRegistry: Record<
   'bazaar-home': BazaarHome,
   'baby-shop-home': BabyShopHome,
   'woodmart-electronics-home': WoodmartElectronicsHome,
+  'woodmart-electronics-product': WoodmartElectronicsProductPage,
   'baby-shop-shop-header': BabyShopShopHeader,
   'noor-home': NoorHome,
   'lines-home': LinesHome,

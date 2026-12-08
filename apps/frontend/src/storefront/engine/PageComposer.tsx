@@ -157,6 +157,11 @@ export const getSectionSkeletonClassName = (
     return 'min-h-[560rem] md:min-h-[395rem]';
   }
 
+  if (key.includes('woodmart-electronics-product')) {
+    // Single-section WoodMart-style product page.
+    return 'min-h-[340rem] md:min-h-[220rem]';
+  }
+
   if (key.includes('hero-banner') || key.includes('hero-sidebar')) {
     if (getSectionVariant(sectionEntry) === 'easyorders-image-banner') {
       // native 1140x641 banner: 390px mobile ≈ 219px, 1140px desktop = 641px
