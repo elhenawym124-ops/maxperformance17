@@ -51,7 +51,8 @@ export function usePaymentOffersController() {
           (data as { enabledPaymentMethods?: unknown })?.enabledPaymentMethods,
         );
         const hasGateway = Boolean(
-          (data as { paymentGatewayConfig?: unknown })?.paymentGatewayConfig,
+          (data as { platformGateway?: { canUseCard?: boolean } })?.platformGateway
+            ?.canUseCard,
         );
 
         if (!active) return;
@@ -89,6 +90,13 @@ export function usePaymentOffersController() {
     }
 
     const willWalletBeActive = form.walletEnabled && Boolean(form.walletNumber.trim());
+
+    if (form.cardEnabled && !form.hasGatewayConfig) {
+      toast.error(
+        'الدفع بالبطاقة محتاج بوابة دفع مفعّلة — اضبط مفاتيح Kashier أو اطلب بوابة المنصة من إعدادات المتجر',
+      );
+      return;
+    }
 
     if (form.discountEnabled && !willWalletBeActive && !form.cardEnabled) {
       toast.error(

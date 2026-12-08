@@ -49,6 +49,7 @@ jest.mock('../../services/orderService', () => ({
 
 jest.mock('../../services/kashierService', () => ({
   createPaymentSession: jest.fn(),
+  resolveCompanyGateway: jest.fn(),
 }));
 
 jest.mock('../../controller/shippingZoneController', () => ({
@@ -69,6 +70,13 @@ describe('POST /api/v1/payment/kashier/checkout', () => {
       name: 'Swan Store',
       slug: 'swan',
       isActive: true,
+    });
+    // Default policy for these tests: the store owns a working gateway.
+    KashierService.resolveCompanyGateway.mockResolvedValue({
+      mode: 'own',
+      reason: 'company_credentials',
+      feePercent: 0,
+      config: { merchantId: 'MID-1', apiKey: 'key', secretKey: 'secret', mode: 'test' },
     });
     app = express();
     app.use(express.json());
@@ -94,13 +102,41 @@ describe('POST /api/v1/payment/kashier/checkout', () => {
     expect(res.body.success).toBe(false);
   });
 
+  test('refuses card checkout when the store owns no gateway (no silent central account)', async () => {
+    KashierService.resolveCompanyGateway.mockResolvedValue({
+      mode: 'none',
+      reason: 'no_credentials',
+      feePercent: 0,
+      config: null,
+    });
+
+    mockPrisma.customer.findFirst.mockResolvedValue({ id: 'cust-1', phone: '01012345678' });
+    mockPrisma.product.findFirst.mockResolvedValue({ id: 'prod-1', name: 'Swan Sneaker', price: 500 });
+    resolvePublicShippingQuote.mockResolvedValue({ price: 50, zone: { id: 'zone-1' } });
+
+    const res = await request(app)
+      .post('/api/v1/payment/kashier/checkout')
+      .send({
+        guestName: 'Test Customer',
+        guestPhone: '01012345678',
+        shippingAddress: { address: '1 St', city: 'Cairo', governorate: 'Cairo' },
+        items: [{ productId: 'prod-1', quantity: 1 }],
+      });
+
+    expect(res.status).toBe(409);
+    expect(res.body.success).toBe(false);
+    expect(res.body.code).toBe('PAYMENT_GATEWAY_NOT_CONFIGURED');
+    expect(KashierService.createPaymentSession).not.toHaveBeenCalled();
+    expect(mockPrisma.order.create).not.toHaveBeenCalled();
+  });
+
   test('creates order with orderSource: REGULAR and returns Kashier sessionUrl', async () => {
     mockPrisma.customer.findFirst.mockResolvedValue({
       id: 'cust-1',
       phone: '01012345678',
     });
 
-    // DB is the price source of truth — honest client sends matching numbers
+    // DB is the price source of truth â€” honest client sends matching numbers
     mockPrisma.product.findFirst.mockResolvedValue({
       id: 'prod-1',
       name: 'Swan Sneaker',
@@ -167,7 +203,9 @@ describe('POST /api/v1/payment/kashier/checkout', () => {
       expect.objectContaining({
         redirectUrl: expect.stringContaining('https://swan.maxp.online/thank-you?orderId=ORD-TEST-12345'),
       }),
-      'cmleybpf70028juo2wwpmp8rt'
+      'cmleybpf70028juo2wwpmp8rt',
+      null,
+      { strictGateway: true },
     );
 
     // Verify cart was deleted
@@ -176,9 +214,9 @@ describe('POST /api/v1/payment/kashier/checkout', () => {
     });
   });
 
-  test('ignores client-sent prices/totals — server recomputes from DB (price tampering)', async () => {
+  test('ignores client-sent prices/totals â€” server recomputes from DB (price tampering)', async () => {
     mockPrisma.customer.findFirst.mockResolvedValue({ id: 'cust-1', phone: '01012345678' });
-    // DB price is 500 — attacker sends price 1 and total 1
+    // DB price is 500 â€” attacker sends price 1 and total 1
     mockPrisma.product.findFirst.mockResolvedValue({ id: 'prod-1', name: 'Swan Sneaker', price: 500 });
     resolvePublicShippingQuote.mockResolvedValue({ price: 50, zone: { id: 'zone-1' } });
     KashierService.createPaymentSession.mockResolvedValue({
@@ -213,7 +251,9 @@ describe('POST /api/v1/payment/kashier/checkout', () => {
     // Kashier session must be created for the SERVER total, not the client's
     expect(KashierService.createPaymentSession).toHaveBeenCalledWith(
       expect.objectContaining({ amount: 550 }),
-      expect.any(String)
+      expect.any(String),
+      null,
+      { strictGateway: true },
     );
   });
 
@@ -390,6 +430,7 @@ describe('POST /api/v1/payment/kashier/checkout', () => {
       id: 'o-vol', orderNumber: 'ORD-TEST-12345', total: 612,
     });
     mockPrisma.product.update.mockResolvedValue({});
+    mockPrisma.productVariant.update.mockResolvedValue({});
 
     const res = await request(app)
       .post('/api/v1/payment/kashier/checkout')
@@ -416,6 +457,8 @@ describe('POST /api/v1/payment/kashier/checkout', () => {
     expect(KashierService.createPaymentSession).toHaveBeenCalledWith(
       expect.objectContaining({ amount: 612 }),
       expect.any(String),
+      null,
+      { strictGateway: true },
     );
   });
 });

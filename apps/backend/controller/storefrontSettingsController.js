@@ -17,6 +17,7 @@ const { shouldLookupCustomDomain } = require('../middleware/subdomainMiddleware'
 const { invalidateCompanyStorefrontHtmlCache } = require('./storefrontHtmlController');
 const { isPlaceholderPhone } = require('../utils/placeholderContact');
 const storefrontSettingsRevisionService = require('../services/storefrontSettingsRevisionService');
+const KashierService = require('../services/kashierService');
 
 const PUBLIC_STOREFRONT_SETTINGS_CACHE_TTL = 300;
 const getPublicStorefrontSettingsCacheKey = (companyId) =>
@@ -312,6 +313,63 @@ const maskGatewayConfig = (config) => {
   }
 
   return masked;
+};
+
+const parseEnabledMethodsList = (raw) => {
+  if (Array.isArray(raw)) return raw.map(String);
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.map(String) : ['cod'];
+    } catch {
+      return ['cod'];
+    }
+  }
+  return ['cod'];
+};
+
+/**
+ * Merchants control their own credentials only. Approval status and the
+ * commission rate are written by the super admin review endpoint.
+ */
+const stripMerchantGatewayOverrides = (incoming, existing) => {
+  const existingConfig = isRecord(existing) ? existing : {};
+  const approval = isRecord(existingConfig.platformApproval)
+    ? existingConfig.platformApproval
+    : null;
+
+  if (!isRecord(incoming)) {
+    return approval ? { ownership: 'platform', platformApproval: approval } : null;
+  }
+
+  const config = { ...incoming };
+  delete config.platformApproval;
+  delete config.ownership;
+
+  if (approval) {
+    config.platformApproval = approval;
+  }
+
+  const hasCredentials = Boolean(config.merchantId && config.apiKey && config.secretKey);
+  const wantsPlatform = !hasCredentials && approval && approval.status !== 'none';
+  if (wantsPlatform) {
+    config.ownership = 'platform';
+  } else {
+    delete config.ownership; // default is "own" — keep the stored JSON clean
+  }
+
+  return config;
+};
+
+/** Attaches the effective gateway policy to a settings payload. */
+const withPlatformGateway = async (payload, companyId) => {
+  try {
+    const platformGateway = await KashierService.describeCompanyGateway(companyId);
+    return { ...payload, platformGateway };
+  } catch (error) {
+    console.warn('[STOREFRONT-SETTINGS] Gateway snapshot failed:', error.message);
+    return payload;
+  }
 };
 
 const serializeStorefrontSettings = (settings, company) => {
@@ -714,7 +772,10 @@ const getSettings = async (req, res) => {
 
     return res.json({
       success: true,
-      data: serializeStorefrontSettings(settings, company),
+      data: await withPlatformGateway(
+        serializeStorefrontSettings(settings, company),
+        companyId,
+      ),
     });
   } catch (error) {
     console.error('❌ [STOREFRONT-SETTINGS] Failed to get settings:', error);
@@ -794,6 +855,20 @@ const updateSettings = async (req, res) => {
       sanitizedInput.paymentGatewayConfig = mergeGatewayConfig(
         sanitizedInput.paymentGatewayConfig,
         existingSettings?.paymentGatewayConfig
+      );
+    }
+
+    // ─── Gateway ownership is server-controlled ─────────────────────────────
+    // A merchant may never mark itself approved, set its own commission, or
+    // claim the central gateway. Only /platform-gateway/request and the super
+    // admin review can change those fields.
+    const nextGatewayConfig = sanitizedInput.paymentGatewayConfig !== undefined
+      ? sanitizedInput.paymentGatewayConfig
+      : existingSettings?.paymentGatewayConfig;
+    if (sanitizedInput.paymentGatewayConfig !== undefined) {
+      sanitizedInput.paymentGatewayConfig = stripMerchantGatewayOverrides(
+        sanitizedInput.paymentGatewayConfig,
+        existingSettings?.paymentGatewayConfig,
       );
     }
     const nextDesignTokens = sanitizeDesignTokens({
@@ -882,6 +957,35 @@ const updateSettings = async (req, res) => {
       }
     }
 
+    // ─── Card payments require a real gateway ──────────────────────────────
+    // Enabling "card" without company credentials or an approved central
+    // gateway would silently charge customers through a shared merchant
+    // account, so it is rejected explicitly instead.
+    const requestedMethodsRaw = sanitizedInput.enabledPaymentMethods !== undefined
+      ? sanitizedInput.enabledPaymentMethods
+      : existingSettings?.enabledPaymentMethods;
+    const requestedMethods = parseEnabledMethodsList(requestedMethodsRaw);
+    if (requestedMethods.includes('card')) {
+      const centralGateway = await KashierService.getCentralGatewaySettings();
+      const evaluated = KashierService.evaluateCompanyGateway(
+        sanitizedInput.paymentGatewayConfig !== undefined
+          ? sanitizedInput.paymentGatewayConfig
+          : nextGatewayConfig,
+        centralGateway,
+      );
+      if (evaluated.mode === 'none') {
+        return res.status(400).json({
+          success: false,
+          code: 'PAYMENT_GATEWAY_NOT_CONFIGURED',
+          reason: evaluated.reason,
+          message:
+            evaluated.reason === 'approval_pending'
+              ? 'طلب استخدام بوابة المنصة قيد المراجعة — لا يمكن تفعيل الدفع بالبطاقة الآن'
+              : 'لا يمكن تفعيل الدفع بالبطاقة قبل إدخال مفاتيح Kashier الخاصة بمتجرك أو الحصول على موافقة بوابة المنصة',
+        });
+      }
+    }
+
     const settings = await runStorefrontSettingsQuery((prisma) =>
       prisma.storefrontSettings.upsert({
         where: { companyId },
@@ -917,7 +1021,10 @@ const updateSettings = async (req, res) => {
     return res.json({
       success: true,
       message: 'Storefront settings updated successfully',
-      data: serializeStorefrontSettings(settings, company),
+      data: await withPlatformGateway(
+        serializeStorefrontSettings(settings, company),
+        companyId,
+      ),
       revision,
     });
   } catch (error) {
@@ -2472,12 +2579,141 @@ const restoreRevision = async (req, res) => {
   }
 };
 
+/**
+ * POST /api/v1/storefront-settings/platform-gateway/request
+ * Merchant asks to collect cards through the platform's central gateway.
+ * Creates a PENDING record only — approval + commission are set by super admin.
+ */
+const requestPlatformGateway = async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(400).json({ success: false, message: 'Company context is required' });
+    }
+
+    const context = await getStorefrontContext(companyId);
+    if (!context) {
+      return res.status(404).json({ success: false, message: 'Company not found' });
+    }
+
+    const existing = isRecord(context.settings?.paymentGatewayConfig)
+      ? context.settings.paymentGatewayConfig
+      : {};
+    const hasCredentials = Boolean(
+      existing.merchantId && existing.apiKey && existing.secretKey,
+    );
+    if (hasCredentials) {
+      return res.status(400).json({
+        success: false,
+        message: 'متجرك مربوط بمفاتيح Kashier الخاصة به بالفعل — لا يحتاج بوابة المنصة',
+      });
+    }
+
+    const centralGateway = await KashierService.getCentralGatewaySettings();
+    if (!centralGateway.hasCredentials) {
+      return res.status(409).json({
+        success: false,
+        message: 'البوابة المركزية غير مهيأة على المنصة حاليًا — تواصل مع الدعم',
+      });
+    }
+
+    const currentApproval = isRecord(existing.platformApproval)
+      ? existing.platformApproval
+      : {};
+    if (currentApproval.status === 'approved') {
+      return res.json({
+        success: true,
+        data: await KashierService.describeCompanyGateway(companyId),
+      });
+    }
+
+    const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 500) : '';
+    const nextConfig = {
+      ownership: 'platform',
+      platformApproval: {
+        status: 'pending',
+        feePercent: null,
+        note: note || null,
+        requestedAt: new Date().toISOString(),
+        requestedBy: req.user?.id || null,
+        reviewedAt: null,
+        reviewedBy: null,
+      },
+    };
+
+    await runStorefrontSettingsQuery((prisma) =>
+      prisma.storefrontSettings.update({
+        where: { companyId },
+        data: { paymentGatewayConfig: nextConfig },
+      })
+    );
+
+    await invalidateStorefrontSettingsCaches(companyId);
+
+    return res.json({
+      success: true,
+      message: 'تم إرسال الطلب — هيتم مراجعته من إدارة المنصة',
+      data: await KashierService.describeCompanyGateway(companyId),
+    });
+  } catch (error) {
+    console.error('❌ [STOREFRONT-SETTINGS] Failed to request platform gateway:', error);
+    return res.status(500).json({ success: false, message: 'فشل إرسال الطلب' });
+  }
+};
+
+/** DELETE /api/v1/storefront-settings/platform-gateway/request — cancel a pending request. */
+const cancelPlatformGatewayRequest = async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(400).json({ success: false, message: 'Company context is required' });
+    }
+
+    const context = await getStorefrontContext(companyId);
+    if (!context) {
+      return res.status(404).json({ success: false, message: 'Company not found' });
+    }
+
+    const existing = isRecord(context.settings?.paymentGatewayConfig)
+      ? context.settings.paymentGatewayConfig
+      : {};
+    const approval = isRecord(existing.platformApproval) ? existing.platformApproval : null;
+
+    if (approval?.status === 'approved') {
+      return res.status(409).json({
+        success: false,
+        message: 'البوابة المركزية مفعّلة بالفعل — تواصل مع الدعم لإيقافها',
+      });
+    }
+
+    await runStorefrontSettingsQuery((prisma) =>
+      prisma.storefrontSettings.update({
+        where: { companyId },
+        data: { paymentGatewayConfig: null },
+      })
+    );
+
+    await invalidateStorefrontSettingsCaches(companyId);
+
+    return res.json({
+      success: true,
+      message: 'تم إلغاء الطلب',
+      data: await KashierService.describeCompanyGateway(companyId),
+    });
+  } catch (error) {
+    console.error('❌ [STOREFRONT-SETTINGS] Failed to cancel platform gateway request:', error);
+    return res.status(500).json({ success: false, message: 'فشل إلغاء الطلب' });
+  }
+};
+
 module.exports = {
   getSettings,
   getPublicSettings,
   resolvePublicCompany,
   invalidateStorefrontSettingsCaches,
   updateSettings,
+  requestPlatformGateway,
+  cancelPlatformGatewayRequest,
   resetSettings,
   getRevisions,
   getRevisionById,

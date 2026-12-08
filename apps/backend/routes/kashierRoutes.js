@@ -323,6 +323,28 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
     const webhookUrl = `https://${baseDomain}/api/v1/payment/kashier/webhook`;
     const sessionExpireAt = pricing.onlineDiscountExpiresAt || new Date(Date.now() + sessionTtlMinutes * 60 * 1000).toISOString();
 
+    // ─── Gateway policy (no silent central gateway) ─────────────────────────
+    // A store may collect cards only with its own Kashier credentials, or with
+    // an explicitly approved + commission-priced platform gateway.
+    const gatewayPolicy = await KashierService.resolveCompanyGateway(companyId);
+    if (gatewayPolicy.mode === 'none') {
+      return res.status(409).json({
+        success: false,
+        code: 'PAYMENT_GATEWAY_NOT_CONFIGURED',
+        reason: gatewayPolicy.reason || 'no_credentials',
+        error: gatewayPolicy.reason === 'approval_pending'
+          ? 'طلب تفعيل بوابة الدفع ما زال قيد المراجعة'
+          : 'الدفع بالبطاقة غير مفعّل لهذا المتجر',
+      });
+    }
+
+    const gatewayFeePercent = gatewayPolicy.mode === 'platform'
+      ? Math.max(0, Number(gatewayPolicy.feePercent) || 0)
+      : 0;
+    const gatewayFeeAmount = gatewayFeePercent > 0
+      ? Math.round(Number(payableOnlineAmount) * gatewayFeePercent) / 100
+      : 0;
+
     const session = await KashierService.createPaymentSession(
       {
         amount: payableOnlineAmount,
@@ -335,6 +357,8 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
         expireAt: sessionExpireAt,
       },
       companyId,
+      null,
+      { strictGateway: true },
     );
 
     if (!session.success) {
@@ -380,6 +404,12 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
           kashierSessionId: session.sessionId,
           kashierSessionUrl: session.sessionUrl,
           kashierMode: session.mode || process.env.KASHIER_MODE || 'live',
+          paymentGateway: {
+            mode: gatewayPolicy.mode,
+            feePercent: gatewayFeePercent,
+            feeAmount: gatewayFeeAmount,
+            ...(gatewayPolicy.mode === 'platform' ? { scope: 'platform_merchant' } : {}),
+          },
           cartId: cartId || null,
           pixelEventId: pixelEventId || null,
           attribution: attribution || null,

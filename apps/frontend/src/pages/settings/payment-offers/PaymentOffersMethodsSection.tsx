@@ -123,12 +123,13 @@ export const PaymentOffersMethodsSection: React.FC<PaymentOffersMethodsSectionPr
               <p className="text-xs text-muted-foreground">
                 {form.hasGatewayConfig
                   ? 'بوابة الدفع (Kashier) مهيأة في متجرك.'
-                  : 'يتطلب ربط بوابة الدفع Kashier من إعدادات المتجر.'}
+                  : 'محتاج تربط Kashier أو تتوافق بوابة المنصة من إعدادات المتجر.'}
               </p>
             </div>
           </div>
           <Switch
             checked={form.cardEnabled}
+            disabled={!form.hasGatewayConfig}
             onCheckedChange={(checked) => update('cardEnabled', checked)}
           />
         </div>
@@ -136,7 +137,7 @@ export const PaymentOffersMethodsSection: React.FC<PaymentOffersMethodsSectionPr
         {!form.hasGatewayConfig && form.cardEnabled ? (
           <div className="flex items-center justify-between gap-3 rounded-lg bg-warning/10 p-3 text-xs text-warning dark:bg-warning/30 dark:text-warning border border-warning/60 dark:border-warning/50">
             <span>
-              لم تُدخل مفاتيح بوابة Kashier بعد. يمكنك إعدادها من صفحة إعدادات المتجر.
+              لم تُدخل مفاتيح بوابة Kashier بعد، ومفيش موافقة على بوابة المنصة. البطاقة مش هتظهر للعملاء.
             </span>
             <button
               type="button"

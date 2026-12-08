@@ -32,6 +32,21 @@ interface KashierSettings {
   secretKey: string;
   mode: "test" | "live";
   enabledPaymentMethods: string[];
+  allowMerchantCentralGateway: boolean;
+  platformFeePercent: number;
+}
+
+interface CentralGatewayRequest {
+  companyId: string;
+  companyName: string;
+  companySlug?: string | null;
+  status: "none" | "pending" | "approved" | "rejected" | "revoked";
+  feePercent: number | null;
+  note?: string | null;
+  requestedAt?: string | null;
+  reviewedAt?: string | null;
+  hasOwnCredentials: boolean;
+  cardEnabledInStore: boolean;
 }
 
 const DEFAULT_SETTINGS: KashierSettings = {
@@ -40,6 +55,8 @@ const DEFAULT_SETTINGS: KashierSettings = {
   secretKey: "",
   mode: "test",
   enabledPaymentMethods: ["card", "wallet"],
+  allowMerchantCentralGateway: false,
+  platformFeePercent: 0,
 };
 
 export default function SuperAdminPaymentSettings() {
@@ -54,6 +71,10 @@ export default function SuperAdminPaymentSettings() {
     message: string;
   } | null>(null);
   const [isDirty, setIsDirty] = useState(false);
+  const [requests, setRequests] = useState<CentralGatewayRequest[]>([]);
+  const [requestsLoading, setRequestsLoading] = useState(false);
+  const [reviewBusy, setReviewBusy] = useState<string | null>(null);
+  const [feeDraft, setFeeDraft] = useState<Record<string, string>>({});
 
   const getAuthHeaders = () => {
     const token = tokenManager.getAccessToken();
@@ -62,7 +83,65 @@ export default function SuperAdminPaymentSettings() {
 
   useEffect(() => {
     fetchSettings();
+    fetchCentralRequests();
   }, []);
+
+  const fetchCentralRequests = async () => {
+    try {
+      setRequestsLoading(true);
+      const response = await axios.get(
+        buildApiUrl("super-admin/platform/settings/kashier/central-requests"),
+        { headers: getAuthHeaders() },
+      );
+      if (response.data.success) {
+        const rows: CentralGatewayRequest[] = response.data.data?.requests || [];
+        setRequests(rows);
+        setFeeDraft((prev) => {
+          const next = { ...prev };
+          rows.forEach((row) => {
+            if (next[row.companyId] === undefined) {
+              const suggested = row.feePercent ?? response.data.data?.centralGateway?.feePercent ?? 0;
+              next[row.companyId] = String(suggested);
+            }
+          });
+          return next;
+        });
+      }
+    } catch {
+      // Non-blocking: the settings form still works without the queue.
+    } finally {
+      setRequestsLoading(false);
+    }
+  };
+
+  const reviewRequest = async (
+    companyId: string,
+    action: "approve" | "reject" | "revoke",
+  ) => {
+    try {
+      setReviewBusy(`${companyId}:${action}`);
+      const feePercent = Number(feeDraft[companyId]);
+      if (action === "approve" && (!Number.isFinite(feePercent) || feePercent < 0 || feePercent > 100)) {
+        toast.error("أدخل نسبة عمولة صحيحة بين 0 و 100");
+        return;
+      }
+      await axios.post(
+        buildApiUrl(
+          `super-admin/platform/settings/kashier/central-requests/${companyId}/review`,
+        ),
+        { action, feePercent: action === "approve" ? feePercent : undefined },
+        { headers: getAuthHeaders() },
+      );
+      toast.success(
+        action === "approve" ? "تم اعتماد البوابة المركزية" : "تم تحديث حالة الطلب",
+      );
+      await fetchCentralRequests();
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "فشل تنفيذ العملية");
+    } finally {
+      setReviewBusy(null);
+    }
+  };
 
   const fetchSettings = async () => {
     try {
@@ -450,6 +529,145 @@ export default function SuperAdminPaymentSettings() {
         </div>
       </div>
 
+      {/* Central Gateway for merchants — opt-in + commission */}
+      <div className="rounded-xl border border-border/80 bg-card p-4 shadow-2xs space-y-3">
+        <div className="flex items-center justify-between border-b border-border/60 pb-2.5">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="size-4 text-primary" />
+            <h2 className="text-xs font-semibold text-foreground">بوابة المنصة للتجار</h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleChange("allowMerchantCentralGateway", !settings.allowMerchantCentralGateway)}
+            aria-pressed={settings.allowMerchantCentralGateway}
+            className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+              settings.allowMerchantCentralGateway
+                ? "border-success/40 bg-success/10 text-success"
+                : "border-border/60 bg-muted/20 text-muted-foreground"
+            }`}
+          >
+            <span className={`size-1.5 rounded-full ${settings.allowMerchantCentralGateway ? "bg-emerald-500" : "bg-muted-foreground/50"}`} />
+            {settings.allowMerchantCentralGateway ? "مسموح للتجار" : "مقفول"}
+          </button>
+        </div>
+
+        <p className="text-[11px] text-muted-foreground">
+          مش مدفوع صامت: التاجر لازم يطلب، وانت توافق وتحدد النسبة. التحصيل بيتم على حساب المنصة والنسبة بتتسجل على كل طلب.
+        </p>
+
+        <div className="flex items-center gap-3">
+          <label className="text-xs text-muted-foreground">نسبة العمولة الافتراضية</label>
+          <div className="relative w-28">
+            <Input
+              value={String(settings.platformFeePercent ?? 0)}
+              onChange={(e) =>
+                handleChange("platformFeePercent", Number(e.target.value) || 0)
+              }
+              inputMode="decimal"
+              className="h-8 text-xs font-mono bg-background pe-6"
+              dir="ltr"
+            />
+            <span className="absolute end-2 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground">%</span>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          {requestsLoading ? (
+            <div className="flex items-center gap-2 py-2 text-[11px] font-mono text-muted-foreground">
+              <RefreshCw className="size-3.5 animate-spin" />
+              جاري تحميل الطلبات...
+            </div>
+          ) : requests.length === 0 ? (
+            <p className="py-2 text-[11px] text-muted-foreground">مفيش طلبات.</p>
+          ) : (
+            requests.map((request) => (
+              <div
+                key={request.companyId}
+                className="flex flex-col gap-2 rounded-lg border border-border/60 bg-muted/10 p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-xs font-semibold text-foreground">
+                      {request.companyName}
+                    </span>
+                    <span className="text-[10px] font-mono text-muted-foreground">
+                      {request.companySlug || request.companyId}
+                    </span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                        request.status === "approved"
+                          ? "bg-success/10 text-success"
+                          : request.status === "pending"
+                            ? "bg-warning/10 text-warning"
+                            : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {request.status === "approved"
+                        ? `مفعّلة ${request.feePercent ?? 0}%`
+                        : request.status === "pending"
+                          ? "قيد المراجعة"
+                          : request.status === "rejected"
+                            ? "مرفوض"
+                            : "مسحوبة"}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">
+                    {request.hasOwnCredentials
+                      ? "عنده مفاتيح خاصة"
+                      : "بدون مفاتيح خاصة"}
+                    {request.cardEnabledInStore ? " · البطاقة مفعّلة في متجره" : " · البطاقة مقفولة"}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="relative w-20">
+                    <Input
+                      value={feeDraft[request.companyId] ?? ""}
+                      onChange={(e) =>
+                        setFeeDraft((prev) => ({ ...prev, [request.companyId]: e.target.value }))
+                      }
+                      inputMode="decimal"
+                      className="h-7 text-[11px] font-mono bg-background pe-5"
+                      dir="ltr"
+                    />
+                    <span className="absolute end-1.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">%</span>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={() => reviewRequest(request.companyId, "approve")}
+                    disabled={reviewBusy === `${request.companyId}:approve`}
+                    className="h-7 text-[11px]"
+                  >
+                    اعتماد
+                  </Button>
+                  {request.status === "approved" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => reviewRequest(request.companyId, "revoke")}
+                      disabled={reviewBusy === `${request.companyId}:revoke`}
+                      className="h-7 text-[11px]"
+                    >
+                      سحب
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => reviewRequest(request.companyId, "reject")}
+                      disabled={reviewBusy === `${request.companyId}:reject`}
+                      className="h-7 text-[11px]"
+                    >
+                      رفض
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
       {/* Test Connection Result */}
       {testResult && (
         <div
@@ -479,7 +697,7 @@ export default function SuperAdminPaymentSettings() {
       <div className="flex items-start gap-2.5 p-3 rounded-xl bg-muted/30 border border-border/60 text-muted-foreground text-[11px]">
         <Info className="size-4 text-primary shrink-0 mt-0.5" />
         <span>
-          هذه البيانات تُستخدم فقط لتحصيل رسوم اشتراكات التجار في منصة MaxP. أما إعدادات بوابات الدفع الخاصة بكل تاجر في متجره لعملائه، فيقوم التاجر بضبطها من شاشة &quot;إعدادات المتجر - بوابات الدفع&quot;.
+          البيانات دي بتُستخدم لتحصيل اشتراكات التجار، وكمان كبوابة مركزية اختيارية للمتاجر اللي بتطلبها وبتوافق عليها من القايمة فوق. كل متجر ليه مفاتيحه الخاصة من شاشة &quot;إعدادات المتجر - بوابات الدفع&quot;، والدفع بالبطاقة بيقفل تلقائيًا لو مفيش مفاتيح خاصة ولا موافقة مركزية.
         </span>
       </div>
     </div>

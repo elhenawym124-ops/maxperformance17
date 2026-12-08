@@ -83,5 +83,7 @@ router.post(['/meta-apps/:key/test-connection', '/facebook-apps/:key/test-connec
 router.get('/settings/kashier', superAdminSettingsController.getKashierSettings);
 router.put('/settings/kashier', superAdminSettingsController.updateKashierSettings);
 router.post('/settings/kashier/test-connection', superAdminSettingsController.testKashierConnection);
+router.get('/settings/kashier/central-requests', superAdminSettingsController.listCentralGatewayRequests);
+router.post('/settings/kashier/central-requests/:companyId/review', superAdminSettingsController.reviewCentralGatewayRequest);
 
 module.exports = router;

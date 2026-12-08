@@ -54,12 +54,52 @@ export const StorePaymentGatewaySection: React.FC<StorePaymentGatewaySectionProp
   >("disconnected");
   const [testMessage, setTestMessage] = useState("");
   const [togglingMethod, setTogglingMethod] = useState<string | null>(null);
+  const [gatewayRequestBusy, setGatewayRequestBusy] = useState(false);
 
   const isConfigured = Boolean(
     gatewayConfig.merchantId &&
       gatewayConfig.apiKey &&
       gatewayConfig.secretKey,
   );
+
+  const centralGateway = settings.platformGateway;
+  const centralApproved =
+    centralGateway?.requestStatus === "approved" && centralGateway?.mode === "platform";
+  const gatewayReady = isConfigured || centralApproved;
+
+  const requestCentralGateway = async () => {
+    setGatewayRequestBusy(true);
+    try {
+      const result = await storefrontSettingsService.requestPlatformGateway();
+      if (result?.data) {
+        onChange({ platformGateway: result.data } as Partial<StorefrontSettings>);
+      }
+      toast.success("تم إرسال الطلب — هيتم مراجعته من إدارة المنصة");
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message || error?.message || "فشل إرسال الطلب",
+      );
+    } finally {
+      setGatewayRequestBusy(false);
+    }
+  };
+
+  const cancelCentralGateway = async () => {
+    setGatewayRequestBusy(true);
+    try {
+      const result = await storefrontSettingsService.cancelPlatformGatewayRequest();
+      if (result?.data) {
+        onChange({ platformGateway: result.data } as Partial<StorefrontSettings>);
+      }
+      toast.success("تم إلغاء الطلب");
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message || error?.message || "فشل إلغاء الطلب",
+      );
+    } finally {
+      setGatewayRequestBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (settings.paymentGatewayConfig) {
@@ -393,6 +433,68 @@ export const StorePaymentGatewaySection: React.FC<StorePaymentGatewaySectionProp
         </div>
       )}
 
+      {/* Central (platform) gateway — explicit opt-in only, never silent */}
+      {!isConfigured && (
+        <div className={PAYMENT_CARD_CLS}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-1">
+              <h4 className="text-base font-semibold text-foreground">
+                بوابة المنصة المركزية
+              </h4>
+              <p className="text-xs text-muted-foreground">
+                {centralApproved
+                  ? `مفعّلة لمتجرك — عمولة المنصة ${centralGateway?.feePercent ?? 0}% تُحصَّل من كل عملية ناجحة.`
+                  : centralGateway?.centralEnabled
+                    ? "لو مش عندك حساب Kashier، اطلب استخدام بوابة المنصة. الطلب بيتراجع من إدارة المنصة وبتتحدد عمولتها وقت الموافقة."
+                    : "بوابة المنصة غير متاحة حاليًا — لازم تربط مفاتيح Kashier الخاصة بمتجرك."}
+              </p>
+            </div>
+            <span
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+                centralApproved
+                  ? "border-success bg-success/10 text-success"
+                  : centralGateway?.requestStatus === "pending"
+                    ? "border-warning bg-warning/10 text-warning"
+                    : "border-border bg-muted/40 text-muted-foreground"
+              }`}
+            >
+              {centralApproved
+                ? "مفعّلة"
+                : centralGateway?.requestStatus === "pending"
+                  ? "قيد المراجعة"
+                  : centralGateway?.requestStatus === "rejected"
+                    ? "مرفوضة"
+                    : centralGateway?.requestStatus === "revoked"
+                      ? "مسحوبة"
+                      : "غير مفعّلة"}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {!centralApproved && centralGateway?.requestStatus !== "pending" && centralGateway?.centralEnabled && (
+              <button
+                type="button"
+                onClick={requestCentralGateway}
+                disabled={gatewayRequestBusy || loading}
+                className="inline-flex items-center gap-2 rounded-xl border border-primary bg-primary/10 px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/15 disabled:opacity-60"
+              >
+                {gatewayRequestBusy ? "جارٍ الإرسال..." : "اطلب استخدام بوابة المنصة"}
+              </button>
+            )}
+            {centralGateway?.requestStatus === "pending" && (
+              <button
+                type="button"
+                onClick={cancelCentralGateway}
+                disabled={gatewayRequestBusy || loading}
+                className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-60"
+              >
+                {gatewayRequestBusy ? "جارٍ الإلغاء..." : "إلغاء الطلب"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Credentials Card (Edit / View) */}
       <StoreKashierCredentialsCard
         isEditing={isEditing}
@@ -422,8 +524,9 @@ export const StorePaymentGatewaySection: React.FC<StorePaymentGatewaySectionProp
                 key={method}
                 type="button"
                 onClick={() => handleMethodToggle(method)}
-                disabled={loading || togglingMethod === method}
+                disabled={loading || togglingMethod === method || !gatewayReady}
                 aria-pressed={isOn}
+                title={gatewayReady ? undefined : "فعّل بوابة دفع أولًا"}
                 className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all select-none disabled:opacity-60 ${
                   isOn
                     ? "border-success bg-success/10 dark:bg-success/30 text-success dark:text-success shadow-sm shadow-success/10"
@@ -460,7 +563,9 @@ export const StorePaymentGatewaySection: React.FC<StorePaymentGatewaySectionProp
           })}
         </div>
         <p className="text-xs text-muted-foreground">
-          اختر طرق الدفع التي تريد إظهارها للعملاء.
+          {gatewayReady
+            ? "اختر طرق الدفع التي تريد إظهارها للعملاء."
+            : "الدفع بالبطاقة مقفول لحد ما تربط مفاتيح Kashier الخاصة بمتجرك أو تتوافق بوابة المنصة."}
         </p>
       </div>
 

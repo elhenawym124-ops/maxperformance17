@@ -104,6 +104,27 @@ export interface StorefrontSettings {
     apiKey?: string;
     secretKey?: string;
     mode?: string;
+    ownership?: "own" | "platform";
+    platformApproval?: {
+      status?: "none" | "pending" | "approved" | "rejected" | "revoked";
+      feePercent?: number | null;
+      note?: string | null;
+      requestedAt?: string | null;
+      reviewedAt?: string | null;
+    };
+  };
+  platformGateway?: {
+    mode: "own" | "platform" | "none";
+    reason?: string | null;
+    ownership: "own" | "platform";
+    requestStatus: "none" | "pending" | "approved" | "rejected" | "revoked";
+    requestNote?: string | null;
+    feePercent: number;
+    centralEnabled: boolean;
+    centralFeePercent: number;
+    canUseCard: boolean;
+    cardEnabledInStore: boolean;
+    platformOwned?: boolean;
   };
   walletPaymentSettings?: {
     enabled?: boolean;
@@ -431,6 +452,34 @@ export const storefrontSettingsService = {
     return {
       data: normalized,
     };
+  },
+
+  requestPlatformGateway: async (
+    note?: string,
+    companyId?: string,
+  ): Promise<{ data: StorefrontSettings["platformGateway"] }> => {
+    const cacheKey = companyId || "current";
+    delete cachedStorefrontSettings[cacheKey];
+    delete inflightStorefrontPromises[cacheKey];
+    const response = await apiClient.post(
+      "/storefront-settings/platform-gateway/request",
+      { note: note || undefined },
+      companyId ? { params: { companyId } } : undefined,
+    );
+    return { data: response?.data?.data || response?.data };
+  },
+
+  cancelPlatformGatewayRequest: async (
+    companyId?: string,
+  ): Promise<{ data: StorefrontSettings["platformGateway"] }> => {
+    const cacheKey = companyId || "current";
+    delete cachedStorefrontSettings[cacheKey];
+    delete inflightStorefrontPromises[cacheKey];
+    const response = await apiClient.delete(
+      "/storefront-settings/platform-gateway/request",
+      companyId ? { params: { companyId } } : undefined,
+    );
+    return { data: response?.data?.data || response?.data };
   },
 
   resetSettings: async (

@@ -6,6 +6,7 @@ const {
 const { sanitizeMarketplaceAppSettings } = require('../utils/marketplaceAppSettings');
 const redisCacheService = require('../services/redisCacheService');
 const { getClientIp, resolveIpLocation, isLocalOrPrivateIp } = require('../utils/ipGeoLookup');
+const KashierService = require('../services/kashierService');
 
 const DEFAULT_THEME_ID = 'modern-minimal';
 const PUBLIC_MARKETPLACE_APP_SLUGS = [
@@ -406,6 +407,7 @@ const buildStorefrontConfig = ({
   storefrontSettings,
   company,
   marketplaceApps,
+  paymentGateway = null,
   defaultThemeId = DEFAULT_THEME_ID,
 }) => {
   const safeTemplateContent = isRecord(templateContent) ? templateContent : {};
@@ -439,9 +441,12 @@ const buildStorefrontConfig = ({
   }
   if (!Array.isArray(parsedEnabledMethods)) parsedEnabledMethods = ['cod'];
 
-  // Enable online card payment for max-p platform company
-  if (company?.id === 'cmopgxu3a07i4jujj6f1oh32h' && !parsedEnabledMethods.includes('card')) {
-    parsedEnabledMethods.push('card');
+  // Card payments are only offered when this store really owns a gateway
+  // (own Kashier credentials) or was explicitly approved for the central one.
+  // Never advertise "Visa" for a store that would be charged through another
+  // merchant account.
+  if (paymentGateway?.canUseCard !== true) {
+    parsedEnabledMethods = parsedEnabledMethods.filter((method) => method !== 'card');
   }
 
   let runtimeWalletSettings = storefrontSettings?.walletPaymentSettings || null;
@@ -623,11 +628,15 @@ exports.getStorefrontSettings = async (req, res) => {
       defaultThemeId,
     });
     const publicMarketplaceApps = buildPublicMarketplaceApps(companyApps);
+    const paymentGateway = await safeQuery(() =>
+      KashierService.describeCompanyGateway(companyId)
+    );
     const storefrontConfig = buildStorefrontConfig({
       templateContent: template?.publishedContent || template?.content || {},
       storefrontSettings: publicStorefrontSettings,
       company,
       marketplaceApps: publicMarketplaceApps,
+      paymentGateway,
       defaultThemeId,
     });
     const parsedCompanySettings = parseCompanySettings(company.settings);

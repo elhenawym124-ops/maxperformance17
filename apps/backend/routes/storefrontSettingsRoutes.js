@@ -80,6 +80,20 @@ router.put(
   storefrontSettingsController.updateSettings,
 );
 
+router.post(
+  '/platform-gateway/request',
+  verifyToken.authenticateToken,
+  verifyToken.requireCompanyAccess,
+  storefrontSettingsController.requestPlatformGateway,
+);
+
+router.delete(
+  '/platform-gateway/request',
+  verifyToken.authenticateToken,
+  verifyToken.requireCompanyAccess,
+  storefrontSettingsController.cancelPlatformGatewayRequest,
+);
+
 router.get(
   '/revisions',
   revisionsLimiter,
