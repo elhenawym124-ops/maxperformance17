@@ -4071,6 +4071,22 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "lines-home",
     note: "نسخة طبق الأصل من قالب Lines / Glozin: بانرات مزدوجة، شريط متحرك، دوائر فئات، صفوف منتجات أفقية، فيديو ستوري، تقييمات، وفوتر كامل.",
   },
+  "craft-home": {
+    label: "Craft Home (Editorial Storefront)",
+    component: "craft-home",
+    note: "الصفحة الرئيسية لقالب Craft التحريري: عنوان تحريري كبير، كروت تصنيفات غير متماثلة، فيديو، آراء عملاء، باكدجات، قيم المتجر، مجلة، ونشرة بريدية داكنة.",
+    fields: [
+      { key: "heroTitle", label: "العنوان الرئيسي", type: "text", placeholder: "أدوات مختارة بعناية ترفع مستوى كل يوم في بيتك." },
+      { key: "videoTitle", label: "عنوان الفيديو", type: "text", placeholder: "التفاصيل هي الفرق" },
+      { key: "videoUrl", label: "رابط الفيديو", type: "url", placeholder: "https://player.vimeo.com/video/..." },
+      { key: "videoPoster", label: "صورة الفيديو", type: "url", placeholder: "/assets/themes/craft-demo/video-poster.jpg" },
+      { key: "statement", label: "عبارة الرسالة", type: "text", placeholder: "نؤمن بالبساطة، والأناقة، والاختيارات المسؤولة." },
+      { key: "bundlesTitle", label: "عنوان الباكدجات", type: "text", placeholder: "اكتشف عروضنا المجمّعة" },
+      { key: "journalTitle", label: "عنوان المجلة", type: "text", placeholder: "من المدونة" },
+      { key: "newsletterTitle", label: "عنوان النشرة", type: "text", placeholder: "متضيّعش العروض" },
+      { key: "newsletterText", label: "نص النشرة", type: "textarea", placeholder: "اشترك في قائمتنا ليصلك كل جديد..." },
+    ],
+  },
   "lines-product": {
     label: "Lines Product Page (Glozin Clone)",
     component: "lines-product",

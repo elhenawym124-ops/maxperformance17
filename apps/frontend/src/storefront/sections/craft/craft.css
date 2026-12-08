@@ -1,0 +1,1109 @@
+/* ==========================================================================
+   Craft demo — editorial storefront replica
+   Palette: #efecec canvas / #252525 ink / #2c332f deep green
+   Type: Amiri display + IBM Plex Sans Arabic body
+   All rules are scoped to .craft-home / .craft-header / .craft-footer.
+   ========================================================================== */
+
+.craft-home {
+  --craft-bg: #efecec;
+  --craft-ink: #252525;
+  --craft-ink-soft: rgba(37, 37, 37, 0.75);
+  --craft-ink-muted: rgba(37, 37, 37, 0.6);
+  --craft-line: rgba(37, 37, 37, 0.2);
+  --craft-green: #2c332f;
+  --craft-green-soft: #3f5147;
+  --craft-radius: 6px;
+  --craft-gap: 20px;
+  --craft-page: 1200px;
+  --craft-pad: 50px;
+
+  width: 100%;
+  background: var(--craft-bg);
+  color: var(--craft-ink);
+  font-family: var(--font-sans, "IBM Plex Sans Arabic", "Quattrocento Sans", sans-serif);
+  font-size: 16px;
+  line-height: 1.65;
+  letter-spacing: 0;
+}
+
+.craft-home *,
+.craft-home *::before,
+.craft-home *::after {
+  box-sizing: border-box;
+}
+
+.craft-shell {
+  width: 100%;
+  max-width: var(--craft-page);
+  margin-inline: auto;
+  padding-inline: var(--craft-pad);
+}
+
+.craft-display {
+  font-family: var(--font-heading, "Amiri", Trirong, serif);
+  font-weight: 400;
+  color: var(--craft-ink);
+}
+
+.craft-arrow {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-inline-start: 0.35em;
+  vertical-align: -0.05em;
+}
+
+.storefront-shell[data-storefront-theme="craft-demo"],
+.storefront-shell[data-storefront-theme="marketplace-avenue-ar"] {
+  background: #efecec;
+}
+
+[dir="rtl"] .craft-card__label svg,
+[dir="rtl"] .craft-announcement svg,
+[dir="rtl"] .craft-newsletter__form button svg {
+  transform: scaleX(-1);
+}
+
+/* --------------------------------------------------------------------------
+   Hero statement
+   -------------------------------------------------------------------------- */
+.craft-hero {
+  padding-block: 64px 40px;
+}
+
+.craft-hero__title {
+  margin: 0 auto;
+  max-width: 760px;
+  font-size: clamp(1.9rem, 4.4vw, 2.75rem);
+  line-height: 1.27;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
+/* --------------------------------------------------------------------------
+   Collection cards
+   -------------------------------------------------------------------------- */
+.craft-collections {
+  padding-block: 0;
+}
+
+.craft-collections--primary {
+  padding-block: 36px 0;
+}
+
+.craft-collections--secondary {
+  padding-block: 24px 36px;
+}
+
+.craft-collections__grid {
+  display: grid;
+  gap: var(--craft-gap);
+}
+
+.craft-collections--primary .craft-collections__grid {
+  grid-template-columns: 1fr 2fr;
+  align-items: stretch;
+}
+
+.craft-collections--primary .craft-card__media {
+  aspect-ratio: auto;
+  flex: 1 1 auto;
+  min-height: 300px;
+}
+
+.craft-collections--primary .craft-card:nth-child(2) .craft-card__media {
+  aspect-ratio: 1.31;
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.craft-collections--secondary .craft-collections__grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.craft-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--craft-line);
+  border-radius: var(--craft-radius);
+  background: var(--craft-bg);
+  color: var(--craft-ink);
+  text-decoration: none;
+}
+
+.craft-card__media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #e4dfd9;
+}
+
+.craft-card__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.craft-card:hover .craft-card__media img {
+  transform: scale(1.035);
+}
+
+.craft-card__label {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--craft-line);
+  padding: 12px 20px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--craft-ink);
+}
+
+.craft-card__label svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* --------------------------------------------------------------------------
+   Video
+   -------------------------------------------------------------------------- */
+.craft-video {
+  padding-block: 28px 40px;
+}
+
+.craft-section-title {
+  margin: 0 0 20px;
+  font-size: clamp(1.35rem, 2.4vw, 1.55rem);
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+.craft-video__media {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--craft-radius);
+  background: #e4dfd9;
+  aspect-ratio: 1.293;
+}
+
+.craft-video__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.craft-video__play {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  width: 72px;
+  height: 72px;
+  transform: translate(-50%, -50%);
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--craft-green);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+  transition: transform 220ms ease, background 220ms ease;
+}
+
+.craft-video__media:hover .craft-video__play {
+  transform: translate(-50%, -50%) scale(1.06);
+  background: #f6f1ea;
+}
+
+.craft-video__play svg {
+  width: 26px;
+  height: 26px;
+  margin-inline-start: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Belief statement
+   -------------------------------------------------------------------------- */
+.craft-statement {
+  padding-block: 32px 40px;
+  text-align: center;
+}
+
+.craft-statement p {
+  margin: 0 auto;
+  max-width: 720px;
+  font-size: clamp(1.15rem, 2.2vw, 1.35rem);
+  line-height: 1.55;
+}
+
+/* --------------------------------------------------------------------------
+   Testimonials
+   -------------------------------------------------------------------------- */
+.craft-testimonials {
+  padding-block: 0 40px;
+}
+
+.craft-testimonials__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--craft-gap);
+}
+
+.craft-testimonial {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: var(--craft-ink-soft);
+}
+
+.craft-testimonial p {
+  margin: 0;
+}
+
+.craft-testimonial cite {
+  display: block;
+  margin-top: 14px;
+  font-style: normal;
+  font-size: 0.72rem;
+  color: var(--craft-ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Bundled collections collage
+   -------------------------------------------------------------------------- */
+.craft-bundles {
+  padding-block: 36px;
+}
+
+.craft-collage {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: repeat(2, 1fr);
+  gap: var(--craft-gap);
+}
+
+.craft-collage__feature {
+  grid-row: 1 / span 2;
+}
+
+.craft-collage__tile {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--craft-radius);
+  background: #e4dfd9;
+  aspect-ratio: 1.2;
+  text-decoration: none;
+}
+
+.craft-collage__tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.craft-collage__tile:hover img {
+  transform: scale(1.035);
+}
+
+.craft-collage__feature.craft-card {
+  aspect-ratio: auto;
+}
+
+.craft-collage__feature .craft-card__media {
+  aspect-ratio: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Value columns
+   -------------------------------------------------------------------------- */
+.craft-values {
+  padding-block: 28px 8px;
+}
+
+.craft-values__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.craft-value {
+  text-align: center;
+}
+
+.craft-value__icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 12px;
+  place-items: center;
+  color: var(--craft-green-soft);
+}
+
+.craft-value__icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.craft-value__title {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--craft-ink);
+}
+
+.craft-value__text {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.65;
+  color: var(--craft-ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Journal
+   -------------------------------------------------------------------------- */
+.craft-journal {
+  padding-block: 36px 0;
+}
+
+.craft-journal__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--craft-gap);
+}
+
+.craft-article {
+  display: flex;
+  flex-direction: column;
+  color: var(--craft-ink);
+  text-decoration: none;
+}
+
+.craft-article__media {
+  overflow: hidden;
+  border-radius: var(--craft-radius);
+  background: #e4dfd9;
+  aspect-ratio: 4 / 5;
+}
+
+.craft-article__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.craft-article:hover .craft-article__media img {
+  transform: scale(1.035);
+}
+
+.craft-article__title {
+  margin: 18px 0 0;
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  line-height: 1.35;
+}
+
+.craft-article__date {
+  margin: 10px 0 0;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--craft-ink-muted);
+}
+
+.craft-article__excerpt {
+  margin: 8px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.7;
+  color: var(--craft-ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Newsletter
+   -------------------------------------------------------------------------- */
+.craft-newsletter {
+  margin-top: 64px;
+  padding-block: 64px 52px;
+  background: var(--craft-green);
+  color: rgba(239, 236, 236, 0.82);
+  text-align: center;
+}
+
+.craft-newsletter__title {
+  margin: 0 0 10px;
+  color: #efecec;
+  font-size: clamp(1.55rem, 3vw, 1.9rem);
+}
+
+.craft-newsletter__text {
+  margin: 0 auto;
+  max-width: 560px;
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.craft-newsletter__form {
+  display: flex;
+  width: min(100%, 360px);
+  margin: 26px auto 0;
+  align-items: center;
+  border-bottom: 1px solid rgba(239, 236, 236, 0.4);
+}
+
+.craft-newsletter__form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 10px 0;
+  color: #efecec;
+  font-family: inherit;
+  font-size: 0.82rem;
+  outline: none;
+}
+
+.craft-newsletter__form input::placeholder {
+  color: rgba(239, 236, 236, 0.6);
+}
+
+.craft-newsletter__form button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #efecec;
+  cursor: pointer;
+}
+
+.craft-newsletter__form button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.craft-newsletter__done {
+  margin: 24px 0 0;
+  color: #d9e3db;
+  font-size: 0.9rem;
+}
+
+/* --------------------------------------------------------------------------
+   Header
+   -------------------------------------------------------------------------- */
+.craft-header {
+  --craft-bg: #efecec;
+  --craft-ink: #252525;
+  --craft-line: rgba(37, 37, 37, 0.18);
+  --craft-green: #2c332f;
+
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+  background: var(--craft-bg);
+  color: var(--craft-ink);
+  font-family: var(--font-sans, "IBM Plex Sans Arabic", "Quattrocento Sans", sans-serif);
+}
+
+.craft-announcement {
+  display: flex;
+  min-height: 39px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--craft-green);
+  padding: 7px 16px;
+  color: #efecec;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+}
+
+.craft-announcement svg {
+  width: 14px;
+  height: 14px;
+}
+
+.craft-header__bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 20px 50px 0;
+}
+
+.craft-header__icon {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--craft-ink);
+  cursor: pointer;
+}
+
+.craft-header__icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.craft-header__search {
+  justify-self: start;
+}
+
+.craft-header__cart {
+  position: relative;
+  justify-self: end;
+}
+
+.craft-header__cart-badge {
+  position: absolute;
+  inset-inline-end: 2px;
+  inset-block-start: 2px;
+  display: grid;
+  min-width: 16px;
+  height: 16px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--craft-green);
+  color: #efecec;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.craft-header__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  justify-self: center;
+  color: var(--craft-ink);
+  text-decoration: none;
+}
+
+.craft-header__mark {
+  width: 76px;
+  height: 76px;
+  color: var(--craft-ink);
+}
+
+.craft-header__brand-name {
+  font-size: 0.92rem;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+.craft-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 18px 50px 20px;
+  font-size: 0.86rem;
+  color: rgba(37, 37, 37, 0.72);
+}
+
+.craft-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+  color: inherit;
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+.craft-nav__link:hover,
+.craft-nav__link[aria-current="page"] {
+  color: var(--craft-ink);
+}
+
+.craft-nav__link svg {
+  width: 12px;
+  height: 12px;
+}
+
+.craft-nav__dropdown {
+  position: relative;
+}
+
+.craft-nav__menu {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: calc(100% + 8px);
+  display: none;
+  min-width: 210px;
+  transform: translateX(-50%);
+  border: 1px solid var(--craft-line);
+  border-radius: var(--craft-radius);
+  background: #f7f4f1;
+  padding: 10px;
+  box-shadow: 0 20px 40px -26px rgba(37, 37, 37, 0.45);
+}
+
+[dir="rtl"] .craft-nav__menu {
+  transform: translateX(50%);
+}
+
+.craft-nav__dropdown:hover .craft-nav__menu,
+.craft-nav__dropdown:focus-within .craft-nav__menu {
+  display: block;
+}
+
+.craft-nav__menu a {
+  display: block;
+  border-radius: 4px;
+  padding: 8px 10px;
+  color: var(--craft-ink-soft);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+.craft-nav__menu a:hover {
+  background: rgba(37, 37, 37, 0.06);
+  color: var(--craft-ink);
+}
+
+.craft-mobile-toggle {
+  display: none;
+}
+
+.craft-mobile-menu {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Footer
+   -------------------------------------------------------------------------- */
+.craft-footer {
+  --craft-bg: #efecec;
+  --craft-ink: #252525;
+  --craft-line: rgba(239, 236, 236, 0.18);
+  --craft-green: #2c332f;
+
+  background: var(--craft-green);
+  color: rgba(239, 236, 236, 0.72);
+  font-family: var(--font-sans, "IBM Plex Sans Arabic", "Quattrocento Sans", sans-serif);
+}
+
+.craft-footer__top {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 40px;
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 48px 50px 36px;
+}
+
+.craft-footer__heading {
+  margin: 0 0 14px;
+  color: #efecec;
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.craft-footer__links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.craft-footer__links a,
+.craft-footer__contact a {
+  color: rgba(239, 236, 236, 0.72);
+  font-size: 0.82rem;
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+.craft-footer__links a:hover,
+.craft-footer__contact a:hover {
+  color: #ffffff;
+}
+
+.craft-footer__text {
+  margin: 0;
+  max-width: 340px;
+  font-size: 0.82rem;
+  line-height: 1.8;
+}
+
+.craft-footer__contact {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+}
+
+.craft-footer__socials {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.craft-footer__socials a {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid rgba(239, 236, 236, 0.24);
+  border-radius: 999px;
+  color: rgba(239, 236, 236, 0.78);
+}
+
+.craft-footer__socials svg {
+  width: 14px;
+  height: 14px;
+}
+
+.craft-footer__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  border-top: 1px solid var(--craft-line);
+  padding: 18px 50px;
+  font-size: 0.72rem;
+}
+
+.craft-footer__locale {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(239, 236, 236, 0.24);
+  border-radius: 999px;
+  padding: 7px 14px;
+  color: rgba(239, 236, 236, 0.82);
+}
+
+.craft-footer__locale svg {
+  width: 12px;
+  height: 12px;
+}
+
+.craft-footer__payments {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.craft-pay {
+  display: inline-grid;
+  height: 22px;
+  min-width: 34px;
+  place-items: center;
+  border: 1px solid rgba(239, 236, 236, 0.2);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0 6px;
+  color: rgba(239, 236, 236, 0.78);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.craft-footer__legal {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 0 50px 26px;
+  color: rgba(239, 236, 236, 0.42);
+  font-size: 0.66rem;
+}
+
+.craft-footer__legal a {
+  color: inherit;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+@media (max-width: 989px) {
+  .craft-home {
+    --craft-pad: 24px;
+  }
+
+  .craft-header__bar {
+    padding: 14px 24px 0;
+  }
+
+  .craft-nav {
+    gap: 18px;
+    padding: 14px 24px 16px;
+    font-size: 0.8rem;
+  }
+
+  .craft-footer__top {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    padding: 40px 24px 30px;
+  }
+
+  .craft-footer__bottom,
+  .craft-footer__legal {
+    padding-inline: 24px;
+  }
+}
+
+@media (max-width: 749px) {
+  .craft-home {
+    --craft-gap: 10px;
+  }
+
+  .craft-hero {
+    padding-block: 38px 30px;
+  }
+
+  .craft-collections--primary {
+    padding-block: 22px 0;
+  }
+
+  .craft-collections--secondary {
+    padding-block: 10px 26px;
+  }
+
+  .craft-card__label {
+    min-height: 42px;
+    padding: 8px 10px;
+    font-size: 0.72rem;
+  }
+
+  .craft-card__label svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .craft-video {
+    padding-block: 20px 26px;
+  }
+
+  .craft-section-title {
+    margin-bottom: 12px;
+  }
+
+  .craft-video__play {
+    width: 52px;
+    height: 52px;
+  }
+
+  .craft-video__play svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .craft-statement {
+    padding-block: 24px 28px;
+  }
+
+  .craft-statement p {
+    max-width: 300px;
+    font-size: 1rem;
+  }
+
+  .craft-testimonials {
+    padding-block: 0 28px;
+  }
+
+  .craft-testimonials__grid {
+    gap: 14px;
+  }
+
+  .craft-testimonial {
+    font-size: 0.6rem;
+    line-height: 1.65;
+  }
+
+  .craft-testimonial cite {
+    margin-top: 8px;
+    font-size: 0.55rem;
+  }
+
+  .craft-bundles {
+    padding-block: 26px;
+  }
+
+  .craft-values {
+    padding-block: 18px 4px;
+  }
+
+  .craft-values__grid {
+    gap: 12px;
+  }
+
+  .craft-value__icon {
+    width: 26px;
+    height: 26px;
+    margin-bottom: 8px;
+  }
+
+  .craft-value__icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .craft-value__title {
+    font-size: 0.68rem;
+  }
+
+  .craft-value__text {
+    font-size: 0.56rem;
+    line-height: 1.55;
+  }
+
+  .craft-journal {
+    padding-block: 26px 0;
+  }
+
+  .craft-journal__grid {
+    gap: 12px;
+  }
+
+  .craft-article__title {
+    margin-top: 10px;
+    font-size: 0.9rem;
+  }
+
+  .craft-article__date {
+    margin-top: 6px;
+    font-size: 0.52rem;
+  }
+
+  .craft-article__excerpt {
+    margin-top: 5px;
+    font-size: 0.62rem;
+    line-height: 1.55;
+  }
+
+  .craft-newsletter {
+    margin-top: 34px;
+    padding-block: 44px 36px;
+  }
+
+  .craft-newsletter__text {
+    max-width: 300px;
+    font-size: 0.78rem;
+  }
+
+  .craft-newsletter__form {
+    margin-top: 20px;
+  }
+
+  /* Header */
+  .craft-header__bar {
+    grid-template-columns: 44px 1fr 44px;
+    padding: 10px 14px 4px;
+  }
+
+  .craft-header__mark {
+    width: 64px;
+    height: 64px;
+  }
+
+  .craft-header__brand-name {
+    font-size: 0.7rem;
+  }
+
+  .craft-nav {
+    display: none;
+  }
+
+  .craft-mobile-toggle {
+    display: inline-flex;
+    justify-self: start;
+  }
+
+  .craft-header__search {
+    display: none;
+  }
+
+  .craft-mobile-menu {
+    display: block;
+    border-top: 1px solid var(--craft-line);
+    padding: 10px 20px 16px;
+  }
+
+  .craft-mobile-menu a {
+    display: block;
+    padding: 10px 4px;
+    color: var(--craft-ink-soft);
+    font-size: 0.9rem;
+    text-decoration: none;
+  }
+
+  .craft-mobile-menu__search {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    border-top: 1px solid var(--craft-line);
+    background: transparent;
+    padding: 12px 4px 0;
+    color: var(--craft-ink-soft);
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .craft-mobile-menu__search svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Footer */
+  .craft-footer__top {
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    padding: 32px 20px 24px;
+  }
+
+  .craft-footer__text,
+  .craft-footer__contact,
+  .craft-footer__links a {
+    font-size: 0.68rem;
+  }
+
+  .craft-footer__bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 16px 20px;
+  }
+
+  .craft-footer__legal {
+    padding: 0 20px 22px;
+    font-size: 0.58rem;
+  }
+}

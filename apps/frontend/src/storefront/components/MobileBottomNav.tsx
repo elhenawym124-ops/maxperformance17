@@ -182,6 +182,10 @@ const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onSearchOpen }) => {
 
   const items: NavItem[] = rawItems.filter((item): item is NavItem => item !== null);
 
+  if (theme.id === 'craft-demo' || theme.id === 'marketplace-avenue-ar') {
+    return null;
+  }
+
   const biteRushDockStyle = {
     paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.55rem)',
   } as const;

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 import StorefrontHeader from '../components/header/StorefrontHeader';
 import { StorefrontThemeProvider } from '../engine/ThemeProvider';
-import marketplaceThemeData from '../themes/marketplace-avenue-ar.json';
+import marketplaceThemeData from '../themes/marketplace-avenue.json';
 
 vi.mock('../services/storefrontAnalytics', () => ({
   default: {
@@ -39,7 +39,7 @@ describe('Marketplace Header Mobile Menu Interactions', () => {
     cleanup();
     localStorage.clear();
     sessionStorage.clear();
-    window.history.pushState({}, '', `/?previewTheme=marketplace-avenue-ar&companyId=${companyId}`);
+    window.history.pushState({}, '', `/?previewTheme=marketplace-avenue&companyId=${companyId}`);
     queryClient = createQueryClient();
 
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
@@ -76,14 +76,14 @@ describe('Marketplace Header Mobile Menu Interactions', () => {
               logo: null,
             },
             storefront: {
-              themeId: 'marketplace-avenue-ar',
+              themeId: 'marketplace-avenue',
               settings: {
-                themeId: 'marketplace-avenue-ar',
+                themeId: 'marketplace-avenue',
                 storeName: 'Bto3 e3lanat',
               },
             },
             storefrontSettings: {
-              themeId: 'marketplace-avenue-ar',
+              themeId: 'marketplace-avenue',
               storeName: 'Bto3 e3lanat',
             },
           },
@@ -150,3 +150,4 @@ describe('Marketplace Header Mobile Menu Interactions', () => {
     expect(screen.queryByRole('dialog', { name: /قائمة التصفح|Navigation menu/i })).not.toBeInTheDocument();
   });
 });
+

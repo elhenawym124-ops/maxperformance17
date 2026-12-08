@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { StorefrontFooterController } from './useStorefrontFooterController';
 import { renderStorefrontSocialBrandIcon } from './FooterSocialIcons';
+import { CraftFooter } from './CraftFooter';
 
 export const StandardStorefrontFooter: React.FC<{ controller: StorefrontFooterController }> = ({
   controller,
@@ -27,6 +28,10 @@ export const StandardStorefrontFooter: React.FC<{ controller: StorefrontFooterCo
   } = controller;
 
   const isSalama = theme.id === 'tpl-071-salama-pharmacy';
+
+  if (theme.id === 'craft-demo' || theme.id === 'marketplace-avenue-ar') {
+    return <CraftFooter controller={controller} />;
+  }
 
   return (
     <footer

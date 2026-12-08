@@ -1,0 +1,317 @@
+{
+  "id": "craft-demo",
+  "name": "Craft — تحريري هادئ",
+  "description": "قالب Craft التحريري: خلفية كريمية، خطوط Serif عربية، كروت تصنيفات غير متماثلة، فيديو، آراء عملاء، مجلة، ونشرة بريدية داكنة — نسخة عربية لمتجر عروض كايرو.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "145 7% 19%",
+      "primaryForeground": "30 9% 93%",
+      "secondary": "150 8% 28%",
+      "secondaryForeground": "30 9% 93%",
+      "accent": "145 7% 19%",
+      "accentForeground": "30 9% 93%",
+      "background": "30 9% 93%",
+      "foreground": "0 0% 15%",
+      "muted": "30 7% 88%",
+      "mutedForeground": "30 4% 42%",
+      "border": "30 5% 80%",
+      "card": "30 9% 93%",
+      "cardForeground": "0 0% 15%",
+      "ring": "145 7% 19%"
+    },
+    "typography": {
+      "headingFont": "\"Amiri\", \"Trirong\", Georgia, serif",
+      "bodyFont": "\"IBM Plex Sans Arabic\", \"Quattrocento Sans\", sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl",
+      "headingWeight": "400",
+      "bodyWeight": "400",
+      "letterSpacing": "0"
+    },
+    "shape": {
+      "borderRadius": "6px",
+      "buttonRadius": "6px"
+    },
+    "productCard": {
+      "borderRadius": "6px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "6px",
+      "buttonRadius": "6px",
+      "surfaceOpacity": "1"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | عروض كايرو",
+    "description": "عروض كايرو — أدوات منزلية ومطبخ مختارة بعناية، بأسعار مناسبة وتوصيل لكل محافظات مصر مع الدفع عند الاستلام."
+  },
+  "preview": {
+    "colors": [
+      "145 7% 19%",
+      "30 5% 80%",
+      "30 9% 93%"
+    ],
+    "imageUrl": "/assets/themes/craft-demo/video-poster.jpg"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "عروض كايرو",
+    "tagline": "أدوات منزلية ومطبخ مختارة بعناية",
+    "announcementText": "اكتشف أحدث العروض المجمّعة",
+    "announcementLinkText": "",
+    "announcementLinkTo": "/collections/offers",
+    "showSearch": true,
+    "showCart": true,
+    "navigation": [
+      {
+        "label": "أواني الطعام",
+        "to": "/shop?category=dinnerware"
+      },
+      {
+        "label": "أدوات المطبخ",
+        "to": "/shop?category=kitchen-tools"
+      },
+      {
+        "label": "الأجهزة المنزلية",
+        "to": "/shop?category=appliances"
+      },
+      {
+        "label": "الإلكترونيات",
+        "to": "/shop?category=electronics"
+      },
+      {
+        "label": "العروض",
+        "to": "/collections/offers"
+      },
+      {
+        "label": "تواصل معنا",
+        "to": "/contact"
+      }
+    ],
+    "dropdowns": [
+      {
+        "label": "أدوات المطبخ",
+        "to": "/shop?category=kitchen-tools",
+        "items": [
+          {
+            "label": "أدوات الطهي",
+            "to": "/shop?category=cookware"
+          },
+          {
+            "label": "أدوات المائدة",
+            "to": "/shop?category=kitchen-tools"
+          },
+          {
+            "label": "التخزين والتنظيم",
+            "to": "/shop?category=storage-organization"
+          },
+          {
+            "label": "المفروشات",
+            "to": "/shop?category=bedding"
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "label": "تتبّع طلبك",
+        "to": "/track-order"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "description": "بنختار منتجات تجمع بين الجودة والسعر المناسب، عشان كل بيت مصري يلاقي اللي محتاجه بسهولة — من أواني المطبخ لحد الأجهزة المنزلية.",
+    "emailText": "btoo3e3lanat1@gmail.com",
+    "phoneText": "01003465663",
+    "addressText": "القاهرة، مصر",
+    "navigation": [
+      {
+        "title": "تعرف على عروض كايرو",
+        "links": [
+          {
+            "label": "من نحن",
+            "to": "/contact"
+          },
+          {
+            "label": "المدونة",
+            "to": "/shop?category=dinnerware"
+          },
+          {
+            "label": "رسالتنا",
+            "to": "/contact"
+          }
+        ]
+      },
+      {
+        "title": "تواصل معنا",
+        "links": [
+          {
+            "label": "اتصل بنا",
+            "to": "/contact"
+          },
+          {
+            "label": "تتبّع طلبك",
+            "to": "/track-order"
+          },
+          {
+            "label": "سياسة الاستبدال",
+            "to": "/terms"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "سياسة الخصوصية",
+        "to": "/privacy"
+      },
+      {
+        "label": "الشروط والأحكام",
+        "to": "/terms"
+      }
+    ],
+    "contactRows": [
+      {
+        "label": "اتصل بنا",
+        "value": "01003465663",
+        "href": "tel:01003465663"
+      },
+      {
+        "label": "البريد الإلكتروني",
+        "value": "btoo3e3lanat1@gmail.com",
+        "href": "mailto:btoo3e3lanat1@gmail.com"
+      },
+      {
+        "label": "العنوان",
+        "value": "القاهرة، مصر"
+      }
+    ],
+    "socialLinks": {
+      "facebook": "https://facebook.com",
+      "instagram": "https://instagram.com",
+      "whatsapp": "https://wa.me/201000000000"
+    },
+    "copyrightText": "© 2026 عروض كايرو. جميع الحقوق محفوظة."
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "craft-home",
+          "settings": {
+            "title": "أدوات مختارة بعناية ترفع مستوى كل يوم في بيتك.",
+            "heroTitle": "أدوات مختارة بعناية ترفع مستوى كل يوم في بيتك.",
+            "image": "/assets/themes/craft-demo/video-poster.jpg",
+            "ctaLink": "/collections/offers",
+            "i18n": {
+              "en": {
+                "title": "Carefully selected pieces to elevate your everyday.",
+                "heroTitle": "Carefully selected pieces to elevate your everyday."
+              }
+            }
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "كل احتياجات البيت في مكان واحد",
+            "subtitle": "أدوات مطبخ، أواني طعام، أجهزة منزلية وإلكترونيات — مختارة بعناية وبأسعار مناسبة.",
+            "ctaText": "تسوّق الآن",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "minimal-toolbar"
+        },
+        {
+          "type": "product-grid",
+          "variant": "minimal-card",
+          "settings": {
+            "title": ""
+          }
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "trust",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "standard"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard",
+          "settings": {
+            "title": "منتجات قد تعجبك",
+            "limit": 4
+          }
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة التسوق",
+            "subtitle": "راجع المنتجات قبل إتمام الطلب.",
+            "emptyText": "سلتك فاضية.",
+            "continueLabel": "كمّل تسوق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "collection-tab",
+          "variant": "pills"
+        },
+        {
+          "type": "product-grid",
+          "variant": "minimal-card",
+          "settings": {
+            "title": "كل التصنيفات"
+          }
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "تواصل معنا",
+            "subtitle": "عندك سؤال عن منتج أو طلب؟ ابعتلنا وهنرد عليك في أسرع وقت."
+          }
+        }
+      ]
+    }
+  }
+}

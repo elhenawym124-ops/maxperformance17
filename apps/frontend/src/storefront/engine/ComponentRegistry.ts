@@ -49,6 +49,7 @@ const BabyShopShopHeader = React.lazy(() => import('../sections/babyshop/BabySho
 const NoorHome = React.lazy(() => import('../sections/noor/NoorHome'));
 const LinesHome = React.lazy(() => import('../sections/lines/LinesHome'));
 const LinesProductPage = React.lazy(() => import('../sections/lines/LinesProductPage'));
+const CraftHome = React.lazy(() => import('../sections/craft/CraftHome'));
 const FlorilHome = React.lazy(() => import('../sections/floril/FlorilHome'));
 const FlorilShop = React.lazy(() => import('../sections/floril/FlorilShop'));
 const FlorilProduct = React.lazy(() => import('../sections/floril/FlorilProduct'));
@@ -304,6 +305,7 @@ const baseComponentRegistry: Record<
   'baby-shop-shop-header': BabyShopShopHeader,
   'noor-home': NoorHome,
   'lines-home': LinesHome,
+  'craft-home': CraftHome,
   'lines-product': LinesProductPage,
   'floril-home': FlorilHome,
   'floril-shop': FlorilShop,

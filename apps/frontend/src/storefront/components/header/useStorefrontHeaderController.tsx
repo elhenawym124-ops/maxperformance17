@@ -85,7 +85,9 @@ export const useStorefrontHeaderController = (
   const isEditorialSoftHeader = headerVariant === "editorial-soft";
   const isUtilityFrameHeader = headerVariant === "utility-frame";
   const isRetailDirectHeader = headerVariant === "retail-direct";
-  const isMarketplaceBazaarHeader = headerVariant === "marketplace-bazaar";
+  const isMarketplaceBazaarHeader =
+    headerVariant === "marketplace-bazaar" &&
+    theme.id !== "marketplace-avenue-ar";
   const isDigitalCommandHeader = headerVariant === "digital-command";
   const isFashionRetailHeader = headerVariant === "fashion-retail";
   const isImpactSoundHeader = headerVariant === "impact-sound";

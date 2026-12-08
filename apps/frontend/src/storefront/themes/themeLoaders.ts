@@ -99,6 +99,7 @@ export const DYNAMIC_THEME_REGISTRY: Record<string, ThemeLoaderFn> = {
   "furniture-demo": () => import("./furniture-demo.json"),
   "marketplace-avenue": () => import("./marketplace-avenue.json"),
   "marketplace-avenue-ar": () => import("./marketplace-avenue-ar.json"),
+  "craft-demo": () => import("./craft-demo.json"),
   "restaurant-demo": () => import("./restaurant-demo.json"),
   "smart-bazaar": () => import("./smart-bazaar.json"),
   "baladi-market-eg": () => import("./baladi-market-eg.json"),

@@ -43,12 +43,12 @@
     "description": "متجر أقسام متعددة: أجهزة منزلية وإلكترونيات وألعاب ومستلزمات البيت في مكان واحد."
   },
   "header": {
-    "variant": "marketplace-bazaar",
-    "brandName": "بتوع إعلانات",
+    "variant": "default",
+    "brandName": "عروض كايرو",
     "tagline": "أجهزة منزلية · إلكترونيات · ألعاب كونسول",
-    "announcementText": "",
+    "announcementText": "اكتشف أحدث العروض المجمّعة",
     "announcementLinkText": "",
-    "announcementLinkTo": "/contact",
+    "announcementLinkTo": "/collections/offers",
     "showSearch": true,
     "showCart": true,
     "navigation": [
@@ -573,7 +573,7 @@
     }
   },
   "footer": {
-    "variant": "retail-direct",
+    "variant": "default",
     "description": "متجر بتوع إعلانات (Bto3 e3lanat) — وجهتك الأولى لتسوق أحدث الأجهزة المنزلية والإلكترونيات، الكونسول وألعاب الفيديو، ومستلزمات البيت بأفضل الأسعار وأقوى العروض مع شحن سريع لكل المحافظات.",
     "phoneText": "01003465663",
     "emailText": "btoo3e3lanat1@gmail.com",
@@ -754,565 +754,19 @@
   },
   "pages": {
     "home": {
-      "title": "الرئيسية",
+      "pageGoal": "discovery",
       "sections": [
         {
-          "type": "hero-banner",
-          "variant": "marketplace-slider",
+          "type": "craft-home",
           "settings": {
-            "variant": "marketplace-slider",
-            "eyebrow": "عروض حصرية للأجهزة والإلكترونيات",
-            "title": "كل الأجهزة والإلكترونيات في متجر واحد",
-            "subtitle": "",
-            "ctaText": "تسوّق الآن",
-            "ctaLink": "/shop",
-            "slides": [
-              {
-                "eyebrow": "تصميم مبتكر وشاشة قابلة للطي",
-                "title": "سامسونج جالاكسي فليب 5",
-                "image": "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=1200&q=80",
-                "ctaText": "تسوّق الآن",
-                "ctaLink": "/shop"
-              },
-              {
-                "eyebrow": "تجربة سينمائية فائقة الوضوح",
-                "title": "أحدث شاشات وتلفزيونات 4K الذكية",
-                "image": "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=1200&q=80",
-                "ctaText": "تسوّق الآن",
-                "ctaLink": "/collections"
-              },
-              {
-                "eyebrow": "خصومات حصرية لمنتصف الأسبوع!",
-                "title": "سماعات ريدمي بودز 3 اللاسلكية",
-                "image": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=80",
-                "countdownEndAt": "2026-12-31T23:59:59+02:00",
-                "ctaText": "اذهب للتسوق",
-                "ctaLink": "/sale"
-              }
-            ],
-            "offerCard": {
-              "eyebrow": "عرض خاص",
-              "title": "غسالة أوتوماتيك 8 كجم",
-              "price": "7,999 ج.م",
-              "note": "عرض محدود",
-              "image": "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1200&q=80",
-              "link": "/sale"
-            },
-            "miniCategories": {
-              "title": "الأقسام الأكثر طلبًا",
-              "link": "/collections",
-              "items": [
-                {
-                  "label": "أجهزة منزلية",
-                  "image": "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1200&q=80",
-                  "link": "/collections"
-                },
-                {
-                  "label": "كونسولات",
-                  "image": "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=1200&q=80",
-                  "link": "/shop"
-                },
-                {
-                  "label": "ثلاجات",
-                  "image": "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=1200&q=80",
-                  "link": "/collections"
-                },
-                {
-                  "label": "ألعاب",
-                  "image": "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1200&q=80",
-                  "link": "/shop"
-                },
-                {
-                  "label": "غسالات",
-                  "image": "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1200&q=80",
-                  "link": "/collections"
-                },
-                {
-                  "label": "لابتوبات",
-                  "image": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1200&q=80",
-                  "link": "/shop"
-                },
-                {
-                  "label": "موبايلات",
-                  "image": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=80",
-                  "link": "/shop"
-                },
-                {
-                  "label": "شاشات",
-                  "image": "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=1200&q=80",
-                  "link": "/collections"
-                }
-              ]
-            },
-            "bestPicks": {
-              "title": "أفضل اختيارات الأسبوع",
-              "linkLabel": "تسوّق المزيد",
-              "link": "/shop?sort=popular",
-              "items": [
-                {
-                  "title": "Oculus Quest 2",
-                  "image": "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=1200&q=80",
-                  "price": "4,490 ج.م",
-                  "comparePrice": "4,990 ج.م",
-                  "rating": "4.5",
-                  "link": "/shop"
-                },
-                {
-                  "title": "PlayStation 5",
-                  "image": "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1200&q=80",
-                  "price": "8,000 ج.م",
-                  "rating": "5",
-                  "link": "/shop"
-                },
-                {
-                  "title": "Fossil Gen 6",
-                  "image": "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=1200&q=80",
-                  "price": "4,400 ج.م",
-                  "rating": "4.5",
-                  "link": "/shop"
-                },
-                {
-                  "title": "Apple MacBook Air M1",
-                  "image": "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1200&q=80",
-                  "price": "8,800 ج.م",
-                  "rating": "5",
-                  "link": "/shop"
-                }
-              ]
-            },
+            "title": "أدوات مختارة بعناية ترفع مستوى كل يوم في بيتك.",
+            "heroTitle": "أدوات مختارة بعناية ترفع مستوى كل يوم في بيتك.",
+            "image": "/assets/themes/craft-demo/video-poster.jpg",
+            "ctaLink": "/collections/offers",
             "i18n": {
               "en": {
-                "eyebrow": "Exclusive Electronics & Appliances Deals",
-                "title": "All Electronics & Appliances in One Store",
-                "ctaText": "Shop Now",
-                "slides": [
-                  {
-                    "eyebrow": "Innovative Foldable Display",
-                    "title": "Samsung Galaxy Flip5",
-                    "ctaText": "Buy Now"
-                  },
-                  {
-                    "eyebrow": "Ultra HD Cinematic Experience",
-                    "title": "Smart 4K Ultra HD TVs",
-                    "ctaText": "Buy Now"
-                  },
-                  {
-                    "eyebrow": "Midweek Exclusive Discounts!",
-                    "title": "Redmi Buds 3 Wireless",
-                    "ctaText": "Shop Deals"
-                  }
-                ],
-                "offerCard": {
-                  "eyebrow": "Special Offer",
-                  "title": "Automatic Washing Machine 8kg",
-                  "price": "7,999 EGP",
-                  "note": "Special Offer"
-                },
-                "miniCategories": {
-                  "title": "Hot Categories",
-                  "items": [
-                    {
-                      "label": "Home Appliances"
-                    },
-                    {
-                      "label": "Consoles"
-                    },
-                    {
-                      "label": "Fridges"
-                    },
-                    {
-                      "label": "Games"
-                    },
-                    {
-                      "label": "Washing Machines"
-                    },
-                    {
-                      "label": "Laptops"
-                    },
-                    {
-                      "label": "Phones"
-                    },
-                    {
-                      "label": "Smart TVs"
-                    }
-                  ]
-                },
-                "bestPicks": {
-                  "title": "Best Picks of the Week",
-                  "linkLabel": "Shop More",
-                  "items": [
-                    {
-                      "price": "4,490 EGP",
-                      "comparePrice": "4,990 EGP"
-                    },
-                    {
-                      "price": "8,000 EGP"
-                    },
-                    {
-                      "price": "4,400 EGP"
-                    },
-                    {
-                      "price": "8,800 EGP"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "marketplace-utility-strip",
-          "settings": {
-            "title": "",
-            "subtitle": "",
-            "items": [
-              {
-                "icon": "truck",
-                "title": "شحن سريع مجاني",
-                "description": "على الطلبات فوق 500 ج.م"
-              },
-              {
-                "icon": "clock",
-                "title": "توصيل اليوم التالي",
-                "description": "مجانًا فوق 990 ج.م"
-              },
-              {
-                "icon": "refresh",
-                "title": "استرجاع خلال 60 يوم",
-                "description": "لكل طرق الشحن بحالة المنتج الأصلية"
-              },
-              {
-                "icon": "headset",
-                "title": "خدمة عملاء وخبراء",
-                "description": "شات أو مكالمة 24/7"
-              },
-              {
-                "icon": "shield-check",
-                "title": "ضمان رسمي معتمد",
-                "description": "ماركات أصلية ومضمونة 100%"
-              }
-            ],
-            "i18n": {
-              "en": {
-                "items": [
-                  {
-                    "title": "Fast, Free Shipping",
-                    "description": "On orders over 500 EGP"
-                  },
-                  {
-                    "title": "Next Day Delivery",
-                    "description": "Free on orders over 990 EGP"
-                  },
-                  {
-                    "title": "60-Day Easy Returns",
-                    "description": "All shipping methods eligible"
-                  },
-                  {
-                    "title": "Expert Support 24/7",
-                    "description": "Live chat or hotline"
-                  },
-                  {
-                    "title": "Official Warranty",
-                    "description": "100% Genuine selection"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        {
-          "type": "recently-viewed",
-          "settings": {
-            "title": "شوهدت مؤخرًا",
-            "limit": 6,
-            "i18n": {
-              "en": {
-                "title": "Recently Viewed"
-              }
-            }
-          }
-        },
-        {
-          "type": "marketplace-magazine",
-          "settings": {
-            "limit": 12,
-            "bannerEyebrow": "أحدث التقنيات الصوتية",
-            "bannerTitle": "صوت نقي وتجربة استماع استثنائية",
-            "bannerImage": "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=1200&q=80",
-            "bannerLink": "/shop",
-            "articlesTitle": "أحدث المقالات والنصائح",
-            "articles": [
-              {
-                "title": "أفضل موديلات لابتوب للألعاب والعمل",
-                "date": "نوفمبر 2026",
-                "image": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1200&q=80",
-                "link": "/shop"
-              },
-              {
-                "title": "كيف تختار نظام صوت منزلي فائق النقاء",
-                "date": "نوفمبر 2026",
-                "image": "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=1200&q=80",
-                "link": "/shop"
-              },
-              {
-                "title": "دليل اختيار لوحة المفاتيح الميكانيكية للإنتاجية",
-                "date": "نوفمبر 2026",
-                "image": "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=1200&q=80",
-                "link": "/shop"
-              }
-            ],
-            "latestTitle": "أحدث المنتجات",
-            "tabsTitle": "منتجات مميزة",
-            "promoBadge": "لفترة محدودة",
-            "promoTitle": "خصم خاص على الدفايات والأجهزة المنزلية",
-            "promoText": "تشكيلة مختارة من أقوى أجهزة التدفئة والأجهزة المنزلية بخصومات حصرية وضمان رسمي",
-            "promoImage": "",
-            "promoLink": "/shop",
-            "appliancesTitle": "أقوى عروض الأجهزة المنزلية",
-            "i18n": {
-              "en": {
-                "bannerEyebrow": "Home Appliances",
-                "bannerTitle": "Premium Kitchen & Home Essentials",
-                "articlesTitle": "Latest Guides & Articles",
-                "articles": [
-                  {
-                    "title": "How to Choose the Right Pressure Cooker Size",
-                    "date": "November 2026"
-                  },
-                  {
-                    "title": "Top Energy-Efficient Room Heaters for Winter",
-                    "date": "November 2026"
-                  },
-                  {
-                    "title": "Essential Care Tips for Kitchenware & Cookware",
-                    "date": "November 2026"
-                  }
-                ],
-                "latestTitle": "Latest Products",
-                "tabsTitle": "Featured Products",
-                "promoBadge": "Limited Time",
-                "promoTitle": "Special Deals on Home Appliances & Heaters",
-                "promoText": "Handpicked selection of home essentials with official warranty and fast shipping",
-                "appliancesTitle": "Top Home Appliances Deals"
-              }
-            }
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "marketplace-tiles",
-          "settings": {
-            "title": "تسوّق حسب الأقسام",
-            "subtitle": "",
-            "hideBadge": true,
-            "hideSubtitle": true,
-            "hideCta": true,
-            "limit": 12,
-            "ctaText": "كل الأقسام",
-            "ctaLink": "/collections",
-            "preferRuntimeCategories": true,
-            "collections": [
-              {
-                "title": "أجهزة منزلية",
-                "image": "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "ثلاجات",
-                "image": "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "شاشات وتلفزيونات",
-                "image": "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "كونسول وجيمنج",
-                "image": "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1200&q=80",
-                "link": "/shop"
-              },
-              {
-                "title": "غسالات ومجففات",
-                "image": "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "لابتوبات وكمبيوتر",
-                "image": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1200&q=80",
-                "link": "/shop"
-              },
-              {
-                "title": "موبايلات وتابلت",
-                "image": "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=1200&q=80",
-                "link": "/shop"
-              },
-              {
-                "title": "أجهزة المطبخ",
-                "image": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "صوتيات وسماعات",
-                "image": "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=1200&q=80",
-                "link": "/shop"
-              },
-              {
-                "title": "مكانس وتنظيف",
-                "image": "https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "تكييفات ومراوح",
-                "image": "https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "العناية الشخصية",
-                "image": "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=80",
-                "link": "/shop"
-              }
-            ],
-            "i18n": {
-              "en": {
-                "title": "Shop by Department",
-                "ctaText": "All Departments",
-                "collections": [
-                  {
-                    "title": "Home Appliances"
-                  },
-                  {
-                    "title": "Refrigerators"
-                  },
-                  {
-                    "title": "Smart TVs"
-                  },
-                  {
-                    "title": "Gaming Consoles"
-                  },
-                  {
-                    "title": "Washing Machines"
-                  },
-                  {
-                    "title": "Laptops & PCs"
-                  },
-                  {
-                    "title": "Mobiles & Tablets"
-                  },
-                  {
-                    "title": "Kitchen Appliances"
-                  },
-                  {
-                    "title": "Audio & Headphones"
-                  },
-                  {
-                    "title": "Vacuums & Cleaning"
-                  },
-                  {
-                    "title": "Air Conditioners"
-                  },
-                  {
-                    "title": "Personal Care"
-                  }
-                ]
-              }
-            },
-            "hideTitle": false
-          }
-        },
-        {
-          "type": "hover-cards",
-          "variant": "marketplace-trio",
-          "settings": {
-            "variant": "marketplace-trio",
-            "heading": "عروض واختيارات سريعة",
-            "description": "مسارات سريعة لأقوى العروض وأحدث المنتجات في المتجر.",
-            "cards": [
-              {
-                "title": "ساعات ذكية وإكسسوارات",
-                "description": "متابعة صحية دقيقة وتنبيهات فورية بدون لمس الشاشة.",
-                "ctaText": "تسوّق الآن",
-                "link": "/shop",
-                "image": "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=1200&q=80"
-              },
-              {
-                "title": "أجهزة المطبخ العصرية",
-                "description": "خلاطات وقلايات هوائية بأعلى جودة وضمان رسمي معتمد.",
-                "ctaText": "تسوّق الآن",
-                "link": "/collections",
-                "image": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1200&q=80"
-              },
-              {
-                "title": "أجهزة العناية والمجففات",
-                "description": "مجففات شعر وماكينات حلاقة لتصفيف وعناية يومية متكاملة.",
-                "ctaText": "تسوّق الآن",
-                "link": "/shop",
-                "image": "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=1200&q=80"
-              }
-            ],
-            "i18n": {
-              "en": {
-                "heading": "Quick Deals & Picks",
-                "description": "Fast tracks to top deals and new arrivals across departments.",
-                "cards": [
-                  {
-                    "title": "Smart Watches & Wearables",
-                    "description": "Accurate health tracking and instant smart controls.",
-                    "ctaText": "Shop Now"
-                  },
-                  {
-                    "title": "Modern Kitchen Appliances",
-                    "description": "Blenders and air fryers with verified official warranty.",
-                    "ctaText": "Shop Now"
-                  },
-                  {
-                    "title": "Personal Care & Grooming",
-                    "description": "Hair dryers and shavers for everyday styling.",
-                    "ctaText": "Shop Now"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        {
-          "type": "product-grid",
-          "variant": "marketplace-rail",
-          "settings": {
-            "title": "منتجات مقترحة لك",
-            "limit": 12,
-            "ctaText": "تسوّق المزيد",
-            "ctaLink": "/shop",
-            "i18n": {
-              "en": {
-                "title": "Recommended for You",
-                "ctaText": "Browse More"
-              }
-            }
-          }
-        },
-        {
-          "type": "info-content",
-          "variant": "marketplace-simple",
-          "settings": {
-            "variant": "marketplace-simple",
-            "badge": "عن المتجر",
-            "title": "متجر بتوع إعلانات للأجهزة المنزلية والإلكترونيات",
-            "subtitle": "",
-            "body": "كل ما يحتاجه بيتك وأسرتك في مكان واحد — أجهزة منزلية، إلكترونيات، كونسول وألعاب، ومستلزمات العناية — بأسعار شفافة وضمان رسمي معتمد وشحن سريع لكل محافظات مصر.",
-            "detailsTitle": "لماذا تتسوق من بتوع إعلانات؟",
-            "details": "شحن سريع وآمن لكل المحافظات، ضمان رسمي معتمد على جميع الأجهزة، إرجاع واستبدال ميسر خلال 60 يوم، وفريق دعم فني متواجد للإجابة على كل استفساراتك قبل وبعد الشراء.",
-            "ctaText": "اعرف سياسة الشحن",
-            "ctaLink": "/shipping",
-            "i18n": {
-              "en": {
-                "badge": "About Store",
-                "title": "Bto3 E3lanat — Home Appliances & Electronics Store",
-                "body": "Everything your home and family needs in one place — appliances, electronics, gaming and care essentials — with transparent pricing, official warranty, and fast nationwide shipping across Egypt.",
-                "detailsTitle": "Why Shop With Us?",
-                "details": "Fast and insured nationwide delivery, official warranty on all appliances, 60-day easy returns, and an expert support team ready before and after your purchase.",
-                "ctaText": "Learn Shipping Policy"
+                "title": "Carefully selected pieces to elevate your everyday.",
+                "heroTitle": "Carefully selected pieces to elevate your everyday."
               }
             }
           }
@@ -1320,105 +774,24 @@
       ]
     },
     "shop": {
-      "title": "المتجر",
-      "layoutHint": "sidebar-left",
+      "pageGoal": "discovery",
       "sections": [
         {
-          "type": "filters-sidebar",
-          "settings": {
-            "showSearch": true,
-            "searchPlaceholder": "ابحث عن المنتجات أو الأقسام...",
-            "clearButtonText": "مسح الفلاتر",
-            "showMobileLabel": "إظهار الفلاتر",
-            "hideMobileLabel": "إخفاء الفلاتر",
-            "i18n": {
-              "en": {
-                "searchPlaceholder": "Search products or categories...",
-                "clearButtonText": "Clear Filters",
-                "showMobileLabel": "Show Filters",
-                "hideMobileLabel": "Hide Filters"
-              }
-            }
-          }
+          "type": "shop-command-bar",
+          "variant": "minimal-toolbar"
         },
         {
           "type": "product-grid",
-          "variant": "standard",
+          "variant": "minimal-card",
           "settings": {
-            "title": "جميع المنتجات",
-            "limit": 24,
-            "i18n": {
-              "en": {
-                "title": "All Products"
-              }
-            }
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "trust-strip",
-          "settings": {
-            "title": "",
-            "subtitle": "",
-            "items": [
-              {
-                "icon": "truck",
-                "title": "شحن سريع مجاني",
-                "description": "على الطلبات فوق 500 ج.م"
-              },
-              {
-                "icon": "clock",
-                "title": "توصيل اليوم التالي",
-                "description": "مجانًا فوق 990 ج.م"
-              },
-              {
-                "icon": "refresh",
-                "title": "استرجاع خلال 60 يوم",
-                "description": "لكل طرق الشحن بحالة المنتج الأصلية"
-              },
-              {
-                "icon": "headset",
-                "title": "خدمة عملاء وخبراء",
-                "description": "شات أو مكالمة 24/7"
-              },
-              {
-                "icon": "shield-check",
-                "title": "ضمان رسمي معتمد",
-                "description": "ماركات أصلية ومضمونة 100%"
-              }
-            ],
-            "i18n": {
-              "en": {
-                "items": [
-                  {
-                    "title": "Fast Free Shipping",
-                    "description": "On orders over 500 EGP"
-                  },
-                  {
-                    "title": "Next Day Delivery",
-                    "description": "Free on orders over 990 EGP"
-                  },
-                  {
-                    "title": "60-Day Easy Returns",
-                    "description": "All shipping methods eligible"
-                  },
-                  {
-                    "title": "Expert Support 24/7",
-                    "description": "Live chat or hotline"
-                  },
-                  {
-                    "title": "Official Warranty",
-                    "description": "100% Genuine selection"
-                  }
-                ]
-              }
-            }
+            "title": ""
           }
         }
       ]
     },
     "pdp": {
-      "title": "المنتج",
+      "pageGoal": "trust",
+      "layoutHint": "product-detail",
       "sections": [
         {
           "type": "product-gallery",
@@ -1426,375 +799,61 @@
         },
         {
           "type": "product-info",
-          "variant": "marketplace-bazaar",
-          "settings": {
-            "descriptionTitle": "وصف المنتج",
-            "shippingTitle": "الشحن والتوصيل",
-            "shippingText": "تجهيز الطلب يتم خلال 24 ساعة، والتوصيل من يوم إلى 3 أيام عمل حسب المحافظة.",
-            "returnsTitle": "الاسترجاع والاستبدال",
-            "returnsText": "استرجاع مجاني خلال 60 يوم من الاستلام بحالة المنتج الأصلية.",
-            "i18n": {
-              "en": {
-                "descriptionTitle": "Product Description",
-                "shippingTitle": "Shipping & Delivery",
-                "shippingText": "Orders are packed within 24 hours and delivered in 1-3 business days.",
-                "returnsTitle": "Returns & Exchanges",
-                "returnsText": "Free returns within 60 days of delivery in original product condition.",
-                "shippingWarranty": "Official 1 to 2 Years Warranty (Product-based)",
-                "shippingReturns": "Easy 30-Day Free Returns"
-              }
-            },
-            "deliveryBanner": {
-              "enabled": true,
-              "text": "توصيل سريع خلال 72 ساعة",
-              "subtext": "شحن مؤمَّن لجميع المحافظات",
-              "i18n": {
-                "en": {
-                  "text": "Fast Delivery Within 72 Hours",
-                  "subtext": "Insured Shipping Nationwide"
-                }
-              }
-            },
-            "shippingMethods": [
-              {
-                "label": "توصيل عادي",
-                "meta": "2-4 أيام",
-                "note": "شحن مجاني فوق 500 ج.م",
-                "i18n": {
-                  "en": {
-                    "label": "Standard Delivery",
-                    "meta": "2-4 Days",
-                    "note": "Free over 500 EGP"
-                  }
-                }
-              },
-              {
-                "label": "توصيل سريع",
-                "meta": "1-2 أيام",
-                "note": "رسوم إضافية حسب المحافظة",
-                "i18n": {
-                  "en": {
-                    "label": "Express Delivery",
-                    "meta": "1-2 Days",
-                    "note": "Extra fee by governorate"
-                  }
-                }
-              }
-            ],
-            "shippingWarranty": "ضمان رسمي من سنة إلى سنتين معتمد على المنتج",
-            "shippingReturns": "إرجاع مجاني ميسر خلال 30 يوم"
-          }
-        },
-        {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "عروض الباقات والوفر",
-            "subtitle": "اختر الباقة المناسبة ووفر مع كل قطعة إضافية",
-            "placement": "inline-buybox",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكمل الطلب الآن"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "بيانات الشحن السريع",
-            "subtitle": "اكتب بياناتك وسنؤكد طلبك ونجهزه للشحن فوراً — الدفع عند الاستلام.",
-            "submitButtonText": "تأكيد الطلب الآن",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": true,
-            "showOrderSummary": true
-          }
+          "variant": "standard"
         },
         {
           "type": "related-products",
+          "variant": "standard",
           "settings": {
-            "title": "منتجات مشابهة قد تعجبك",
-            "limit": 4,
-            "i18n": {
-              "en": {
-                "title": "Related Products You May Like"
-              }
-            }
+            "title": "منتجات قد تعجبك",
+            "limit": 4
           }
         }
       ]
     },
     "cart": {
-      "title": "سلة التسوق",
       "layoutHint": "sidebar-right",
       "sections": [
         {
           "type": "cart-items",
-          "variant": "compact",
+          "variant": "standard",
           "settings": {
             "title": "سلة التسوق",
-            "subtitle": "راجع طلبك قبل الانتقال لإتمام الدفع.",
-            "productLabel": "المنتج",
-            "priceLabel": "السعر",
-            "quantityLabel": "الكمية",
-            "totalLabel": "المجموع",
-            "removeLabel": "إزالة",
-            "continueShoppingText": "متابعة التسوق",
-            "couponPlaceholder": "كود الخصم",
-            "couponButtonText": "تطبيق الكوبون",
-            "i18n": {
-              "en": {
-                "title": "Shopping Cart",
-                "subtitle": "Review your order before proceeding to checkout.",
-                "productLabel": "Product",
-                "priceLabel": "Price",
-                "quantityLabel": "Quantity",
-                "totalLabel": "Subtotal",
-                "removeLabel": "Remove",
-                "continueShoppingText": "Continue Shopping",
-                "couponPlaceholder": "Coupon code",
-                "couponButtonText": "Apply coupon",
-                "emptyTitle": "Your cart is currently empty",
-                "emptyText": "You have not added any items to your cart yet."
-              }
-            },
-            "emptyTitle": "سلة التسوق فارغة حالياً",
-            "emptyText": "لم تقم بإضافة أي منتجات للسلة بعد."
+            "subtitle": "راجع المنتجات قبل إتمام الطلب.",
+            "emptyText": "سلتك فاضية.",
+            "continueLabel": "كمّل تسوق"
           }
         },
         {
           "type": "order-summary",
-          "variant": "standard",
-          "settings": {
-            "title": "إجمالي السلة",
-            "subtitle": "ملخص الطلب وخطوة الدفع.",
-            "checkoutButtonText": "التقدم لإتمام الطلب",
-            "subtotalLabel": "المجموع الفرعي",
-            "shippingLabel": "الشحن",
-            "shippingValueText": "يتم احتسابه عند إتمام الدفع",
-            "totalLabel": "الإجمالي الكلي",
-            "showCouponField": false,
-            "i18n": {
-              "en": {
-                "title": "Cart Totals",
-                "subtitle": "Order summary and checkout details.",
-                "checkoutButtonText": "Proceed to Checkout",
-                "subtotalLabel": "Subtotal",
-                "shippingLabel": "Shipping",
-                "shippingValueText": "Calculated at checkout",
-                "totalLabel": "Total"
-              }
-            }
-          }
+          "variant": "standard"
         }
       ]
     },
     "collections": {
-      "title": "الأقسام",
+      "pageGoal": "discovery",
       "sections": [
         {
-          "type": "featured-collections",
-          "variant": "retail-category-tiles",
+          "type": "collection-tab",
+          "variant": "pills"
+        },
+        {
+          "type": "product-grid",
+          "variant": "minimal-card",
           "settings": {
-            "title": "أقسام المتجر",
-            "subtitle": "تصفح جميع الأقسام والفئات المتوفرة بالمتجر.",
-            "hideBadge": true,
-            "hideSubtitle": true,
-            "hideCta": true,
-            "limit": 12,
-            "ctaText": "كل الأقسام",
-            "ctaLink": "/collections",
-            "preferRuntimeCategories": true,
-            "collections": [
-              {
-                "title": "أجهزة منزلية",
-                "image": "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "ثلاجات",
-                "image": "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "شاشات وتلفزيونات",
-                "image": "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "كونسول وجيمنج",
-                "image": "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1200&q=80",
-                "link": "/shop"
-              },
-              {
-                "title": "غسالات ومجففات",
-                "image": "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "لابتوبات وكمبيوتر",
-                "image": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1200&q=80",
-                "link": "/shop"
-              },
-              {
-                "title": "موبايلات وتابلت",
-                "image": "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=1200&q=80",
-                "link": "/shop"
-              },
-              {
-                "title": "أجهزة المطبخ",
-                "image": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "صوتيات وسماعات",
-                "image": "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=1200&q=80",
-                "link": "/shop"
-              },
-              {
-                "title": "مكانس وتنظيف",
-                "image": "https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "تكييفات ومراوح",
-                "image": "https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=1200&q=80",
-                "link": "/collections"
-              },
-              {
-                "title": "العناية الشخصية",
-                "image": "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=80",
-                "link": "/shop"
-              }
-            ],
-            "i18n": {
-              "en": {
-                "title": "Store Departments",
-                "subtitle": "Browse all departments and categories in our store.",
-                "collections": [
-                  {
-                    "title": "Home Appliances"
-                  },
-                  {
-                    "title": "Refrigerators"
-                  },
-                  {
-                    "title": "Smart TVs"
-                  },
-                  {
-                    "title": "Gaming Consoles"
-                  },
-                  {
-                    "title": "Washing Machines"
-                  },
-                  {
-                    "title": "Laptops & PCs"
-                  },
-                  {
-                    "title": "Mobiles & Tablets"
-                  },
-                  {
-                    "title": "Kitchen Appliances"
-                  },
-                  {
-                    "title": "Audio & Headphones"
-                  },
-                  {
-                    "title": "Vacuums & Cleaning"
-                  },
-                  {
-                    "title": "Air Conditioners"
-                  },
-                  {
-                    "title": "Personal Care"
-                  }
-                ]
-              }
-            }
+            "title": "كل التصنيفات"
           }
         }
       ]
     },
     "contact": {
-      "title": "اتصل بنا",
+      "pageGoal": "support",
       "sections": [
         {
-          "type": "info-content",
-          "variant": "split-form-cards",
+          "type": "contact-form",
           "settings": {
-            "title": "تواصل معنا لأي استفسار",
-            "helpTitle": "هل تحتاج مساعدة؟",
-            "phone": "01003465663",
-            "messenger": "ماسنجر",
-            "telegram": "تيليجرام",
-            "email": "btoo3e3lanat1@gmail.com",
-            "subscribeText": "تابعنا",
-            "submitText": "إرسال الرسالة",
-            "sidebarLinks": [
-              {
-                "title": "تتبع طلبك",
-                "link": "/track-order"
-              },
-              {
-                "title": "من نحن",
-                "link": "/about"
-              },
-              {
-                "title": "الأسئلة الشائعة",
-                "link": "/faq"
-              },
-              {
-                "title": "شركاؤنا",
-                "link": "/partners"
-              },
-              {
-                "title": "وظائف",
-                "link": "/careers"
-              },
-              {
-                "title": "اتصل بنا",
-                "link": "/contact",
-                "active": true
-              }
-            ],
-            "i18n": {
-              "en": {
-                "title": "Contact Us for Any Questions",
-                "helpTitle": "Need Help?",
-                "phone": "01003465663",
-                "messenger": "Messenger",
-                "telegram": "Telegram",
-                "email": "btoo3e3lanat1@gmail.com",
-                "subscribeText": "Follow Us",
-                "submitText": "Send Message",
-                "sidebarLinks": [
-                  {
-                    "title": "Track Your Order",
-                    "link": "/track-order"
-                  },
-                  {
-                    "title": "About Us",
-                    "link": "/about"
-                  },
-                  {
-                    "title": "FAQs",
-                    "link": "/faq"
-                  },
-                  {
-                    "title": "Our Partners",
-                    "link": "/partners"
-                  },
-                  {
-                    "title": "Careers",
-                    "link": "/careers"
-                  },
-                  {
-                    "title": "Contact Us",
-                    "link": "/contact",
-                    "active": true
-                  }
-                ]
-              }
-            }
+            "title": "تواصل معنا",
+            "subtitle": "عندك سؤال عن منتج أو طلب؟ ابعتلنا وهنرد عليك في أسرع وقت."
           }
         }
       ]
@@ -1808,5 +867,6 @@
   "supportedLocales": [
     "ar",
     "en"
-  ]
+  ],
+  "customCss": ".storefront-shell[data-storefront-theme=\"marketplace-avenue-ar\"]{--background:30 9% 93%;--foreground:0 0% 15%;--primary:145 7% 19%;--primary-foreground:30 9% 93%;--secondary:150 8% 28%;--secondary-foreground:30 9% 93%;--accent:145 7% 19%;--accent-foreground:30 9% 93%;--card:30 9% 93%;--card-foreground:0 0% 15%;--muted:30 7% 88%;--muted-foreground:30 4% 42%;--border:30 5% 80%;--ring:145 7% 19%;--font-heading:\"Amiri\",Georgia,serif;--font-sans:\"IBM Plex Sans Arabic\",sans-serif;--radius:6px;--button-radius:6px;background:#efecec;}.storefront-shell[data-storefront-theme=\"marketplace-avenue-ar\"] .storefront-page-composer{background:transparent;}"
 }

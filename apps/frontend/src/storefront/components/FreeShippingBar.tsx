@@ -65,6 +65,8 @@ export const FreeShippingBar: React.FC = () => {
     theme.id?.includes("butcher") ||
     theme.id?.includes("qassab");
   const isSalamaHome = theme.id === "tpl-071-salama-pharmacy";
+  const isCraftDemo =
+    theme.id === "craft-demo" || theme.id === "marketplace-avenue-ar";
 
   const subtotal = useCartStore((state) =>
     state.items.reduce((total, item) => total + item.price * item.quantity, 0),
@@ -130,6 +132,7 @@ export const FreeShippingBar: React.FC = () => {
     !(isRedlineAuto && isProductPage && subtotal === 0) &&
     !isKhemetLuxe &&
     !isMarketplaceAvenue &&
+    !isCraftDemo &&
     !(isSalamaHome && isHomePage) &&
     !(isButcherTheme && isHomePage) &&
     !(theme.id === 'tpl-001-bulk-commerce-women-fashion' && isHomePage) &&

@@ -30,7 +30,13 @@ describe("marketplace-avenue-ar bilingual theme", () => {
     const translated = homeAr.sections.filter(
       (section) => (section as { settings?: { i18n?: unknown } }).settings?.i18n,
     );
-    expect(translated.length).toBeGreaterThanOrEqual(7);
+    // The Craft editorial home is a single component-driven section; other storefront
+    // homes ship one i18n block per composed section.
+    if (homeAr.sections.length === 1 && (homeAr.sections[0] as { type?: string })?.type === 'craft-home') {
+      expect(translated.length).toBe(1);
+    } else {
+      expect(translated.length).toBeGreaterThanOrEqual(7);
+    }
 
     const page = localizePageConfig(homeAr, "en");
     const leadingArabic = page.sections

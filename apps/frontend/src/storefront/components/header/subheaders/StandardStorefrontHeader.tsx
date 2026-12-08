@@ -4,6 +4,7 @@ import { StorefrontHead } from "../../../engine/StorefrontHead";
 import LanguageSwitcher from "../../LanguageSwitcher";
 import { StorefrontHomeLink } from "../storefrontHeaderHelpers";
 import { StorefrontSearchOverlay } from "./StorefrontSearchOverlay";
+import { CraftHeader } from "../CraftHeader";
 import type { StorefrontHeaderController } from "../storefrontHeaderTypes";
 
 interface StandardStorefrontHeaderProps {
@@ -60,6 +61,10 @@ export const StandardStorefrontHeader: React.FC<StandardStorefrontHeaderProps> =
     isLoading,
     moreResultsPath,
   } = controller;
+
+  if (theme.id === "craft-demo" || theme.id === "marketplace-avenue-ar") {
+    return <CraftHeader controller={controller} />;
+  }
 
   // Department-store chrome for the marketplace-avenue theme: quick-link strip plus the popular
   // search tags row the source demo keeps under its search field. Scoped to the theme id so no

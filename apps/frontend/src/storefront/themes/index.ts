@@ -100,6 +100,7 @@ import dentalLabEliteData from "./dental-lab-elite.json";
 import redlineAutoData from "./redline-auto.json";
 import marketplaceAvenueData from "./marketplace-avenue.json";
 import marketplaceAvenueArData from "./marketplace-avenue-ar.json";
+import craftDemoData from "./craft-demo.json";
 import { ELESSI_PACK_THEME_PRESETS } from "./elessiPack";
 import {
   StorefrontPageConfig,
@@ -800,6 +801,7 @@ export const STOREFRONT_THEME_PRESETS: Record<string, StorefrontTheme> = {
   "redline-auto": asStorefrontTheme(redlineAutoData),
   "marketplace-avenue": asStorefrontTheme(marketplaceAvenueData),
   "marketplace-avenue-ar": asStorefrontTheme(marketplaceAvenueArData),
+  "craft-demo": asStorefrontTheme(craftDemoData),
   ...ELESSI_PACK_THEME_PRESETS,
 };
 

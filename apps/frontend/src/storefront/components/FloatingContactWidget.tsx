@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { buildWhatsAppUrl } from '../sections/elements/WhatsAppCtaElement';
+import { useStorefrontTheme } from '../engine/ThemeProvider';
 
 export type FloatingContactChannelId =
   | 'whatsapp'
@@ -264,6 +265,7 @@ export const FloatingContactWidget: React.FC<FloatingContactWidgetProps> = ({
   const [open, setOpen] = useState(false);
   const [pdpProductTitle, setPdpProductTitle] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
+  const { theme } = useStorefrontTheme();
 
   const isCheckoutPage =
     routePageKey === 'checkout' || /\/checkout(?:\/|$)/i.test(pathname);
@@ -326,7 +328,12 @@ export const FloatingContactWidget: React.FC<FloatingContactWidgetProps> = ({
     };
   }, [open]);
 
-  if (isCheckoutPage || channels.length === 0) {
+  if (
+    theme?.id === 'craft-demo' ||
+    theme?.id === 'marketplace-avenue-ar' ||
+    isCheckoutPage ||
+    channels.length === 0
+  ) {
     return null;
   }
 
