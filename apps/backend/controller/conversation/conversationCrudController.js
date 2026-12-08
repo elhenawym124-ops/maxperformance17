@@ -848,7 +848,7 @@ const getConversation = async (req, res) => {
 const updateConversation = async (req, res) => {
     try {
         const { id } = req.params;
-        const { status, assignedTo, priority, tab, aiEnabled } = req.body;
+        const { status, assignedTo, priority, tab, aiEnabled, reviewUrl } = req.body;
         const companyId = req.user?.companyId;
 
         if (!companyId) {
@@ -890,7 +890,7 @@ const updateConversation = async (req, res) => {
         }
 
         // Update metadata if tab is provided or aiEnabled is toggled
-        if (tab !== undefined || aiEnabled !== undefined) {
+        if (tab !== undefined || aiEnabled !== undefined || reviewUrl !== undefined) {
             let metadata = {};
             try {
                 metadata = conversation.metadata ? JSON.parse(conversation.metadata) : {};
@@ -902,6 +902,14 @@ const updateConversation = async (req, res) => {
             if (aiEnabled !== undefined) {
                 // When explicitly setting aiEnabled (manual stop or start), clear temporary handover pause
                 delete metadata.aiPausedUntil;
+            }
+            if (reviewUrl !== undefined) {
+                // Deep link the team opens to review an escalated chat.
+                if (reviewUrl && typeof reviewUrl === 'string' && /^https?:\/\//i.test(reviewUrl.trim())) {
+                    metadata.reviewUrl = reviewUrl.trim().slice(0, 500);
+                } else {
+                    delete metadata.reviewUrl;
+                }
             }
             updateData.metadata = JSON.stringify(metadata);
         }
