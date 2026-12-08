@@ -6,7 +6,13 @@ import {
   Customer,
   CustomerFilters,
 } from "@/services/customerService";
+import { apiClient } from "@/services/apiClient";
 import { useAuth } from "@/hooks/useAuthSimple";
+import {
+  CustomerAdvancedFilters,
+  EMPTY_ADVANCED_FILTERS,
+  countActiveAdvancedFilters,
+} from "./CustomerListFilterBar";
 
 export const useCustomerListController = () => {
   const { t } = useTranslation();
@@ -51,6 +57,11 @@ export const useCustomerListController = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [availableTags, setAvailableTags] = useState<{ name: string; count: number }[]>([]);
   const [selectedTag, setSelectedTag] = useState("");
+  const [advancedFilters, setAdvancedFilters] =
+    useState<CustomerAdvancedFilters>(EMPTY_ADVANCED_FILTERS);
+  const [assignees, setAssignees] = useState<{ id: string; label: string }[]>(
+    [],
+  );
 
   const statusOptions = customerService.getStatusOptions();
 
@@ -152,6 +163,65 @@ export const useCustomerListController = () => {
     setFilters((prev) => ({ ...prev, tag: tagName || undefined, page: 1 }));
   };
 
+  // 🎯 فلاتر متقدمة (المصدر / المرحلة / الأولوية / المسؤول / التقييم / تاريخ التسجيل)
+  const handleAdvancedFilters = (patch: Partial<CustomerAdvancedFilters>) => {
+    const next = { ...advancedFilters, ...patch };
+    setAdvancedFilters(next);
+    setFilters((prev) => ({
+      ...prev,
+      page: 1,
+      leadSource: next.source || undefined,
+      leadStage: next.stage || undefined,
+      leadPriority: next.priority || undefined,
+      assignedToId: next.assigneeId || undefined,
+      customerRating: next.rating || undefined,
+      dateFrom: next.dateFrom || undefined,
+      dateTo: next.dateTo || undefined,
+    }));
+  };
+
+  const handleClearFilters = () => {
+    setAdvancedFilters(EMPTY_ADVANCED_FILTERS);
+    setSelectedTag("");
+    setAutoDiscountFilter("");
+    setShowOnlyWithOrders(false);
+    setFilters((prev) => ({
+      page: 1,
+      limit: prev.limit,
+      sortBy: prev.sortBy,
+      sortOrder: prev.sortOrder,
+      search: prev.search,
+      ...(prev.status ? { status: prev.status } : {}),
+    }));
+  };
+
+  // 👤 قائمة الموظفين لفلتر المسؤول (للإدارة فقط)
+  const companyId = user?.companyId || null;
+  useEffect(() => {
+    if (!isAdmin || !companyId) return;
+    let cancelled = false;
+    apiClient
+      .get<{ data?: { users?: { id: string; firstName?: string; lastName?: string }[] } }>(
+        `/companies/${companyId}/users?limit=100`,
+      )
+      .then((res) => {
+        if (cancelled) return;
+        const users = res.data?.data?.users || [];
+        setAssignees(
+          users.map((item) => ({
+            id: item.id,
+            label: `${item.firstName || ""} ${item.lastName || ""}`.trim() || item.id,
+          })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setAssignees([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin, companyId]);
+
   // Auto-search debounce on typing (300ms)
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -221,6 +291,15 @@ export const useCustomerListController = () => {
     availableTags,
     selectedTag,
     handleTagFilter,
+    advancedFilters,
+    handleAdvancedFilters,
+    assignees,
+    activeFilterCount:
+      countActiveAdvancedFilters(advancedFilters) +
+      (selectedTag ? 1 : 0) +
+      (autoDiscountFilter ? 1 : 0) +
+      (showOnlyWithOrders ? 1 : 0),
+    handleClearFilters,
     statusOptions,
     currentStatus: searchParams.get("status") || "",
     handleStatusTabChange,

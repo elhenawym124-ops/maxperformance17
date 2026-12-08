@@ -1,4 +1,5 @@
 import React from "react";
+import { getSourceOption } from "./customerListFilterOptions";
 
 export const parseTags = (tags: any): string[] => {
   if (!tags) return [];
@@ -98,6 +99,19 @@ export const getTierBadge = (
       title={`مستوى الولاء: ${label}`}
     >
       {label}
+    </span>
+  );
+};
+
+export const getSourceBadge = (source?: string | null) => {
+  const option = getSourceOption(source);
+  if (!option) return null;
+  return (
+    <span
+      className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border/70"
+      title={`مصدر العميل: ${option.label}`}
+    >
+      {option.label}
     </span>
   );
 };

@@ -50,6 +50,11 @@ const CustomerList: React.FC = () => {
           availableTags={ctrl.availableTags}
           selectedTag={ctrl.selectedTag}
           onTagFilterChange={ctrl.handleTagFilter}
+          advanced={ctrl.advancedFilters}
+          onAdvancedChange={ctrl.handleAdvancedFilters}
+          assignees={ctrl.assignees}
+          activeFilterCount={ctrl.activeFilterCount}
+          onClearFilters={ctrl.handleClearFilters}
         />
 
         {/* Error Message */}
@@ -80,7 +85,11 @@ const CustomerList: React.FC = () => {
 
         {/* Empty State */}
         {!ctrl.isLoading && ctrl.customers.length === 0 && (
-          <CustomerListEmptyState isAdmin={ctrl.isAdmin} />
+          <CustomerListEmptyState
+            isAdmin={ctrl.isAdmin}
+            hasActiveFilters={ctrl.activeFilterCount > 0}
+            onClearFilters={ctrl.handleClearFilters}
+          />
         )}
       </div>
 

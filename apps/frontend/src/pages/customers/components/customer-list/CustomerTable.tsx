@@ -15,6 +15,7 @@ import {
   getRatingBadge,
   getAutoDiscountBadge,
   getTierBadge,
+  getSourceBadge,
 } from "./CustomerListBadges";
 
 interface CustomerTableProps {
@@ -123,8 +124,10 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                         {getTierBadge(customer.loyaltyTier)}
                         {getAutoDiscountBadge(customer.autoDiscountStatus)}
                       </div>
-                      {parseTags(customer.tags).length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1">
+                      {(customer.leadSource ||
+                        parseTags(customer.tags).length > 0) && (
+                        <div className="flex flex-wrap items-center gap-1 mt-1">
+                          {getSourceBadge(customer.leadSource)}
                           {parseTags(customer.tags)
                             .slice(0, 2)
                             .map((tag, index) => (

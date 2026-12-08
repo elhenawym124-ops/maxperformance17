@@ -13,6 +13,7 @@ const seededCustomers = [
     leadSource: 'WHATSAPP',
     leadStage: 'NEW_LEAD',
     leadPriority: 'HOT',
+    customerRating: 'EXCELLENT',
     assignedToId: null,
     tags: JSON.stringify(['leads-batch-2026-11']),
     createdAt: new Date('2026-11-10T10:00:00.000Z'),
@@ -30,6 +31,7 @@ const seededCustomers = [
     leadSource: 'FACEBOOK',
     leadStage: 'CONTACTED',
     leadPriority: 'WARM',
+    customerRating: 'GOOD',
     assignedToId: 'agent-1',
     tags: JSON.stringify(['fb-ads']),
     createdAt: new Date('2026-11-15T12:00:00.000Z'),
@@ -47,6 +49,7 @@ const seededCustomers = [
     leadSource: 'WEBSITE',
     leadStage: 'PROPOSAL_SENT',
     leadPriority: 'COLD',
+    customerRating: 'POOR',
     assignedToId: null,
     tags: JSON.stringify(['landing']),
     createdAt: new Date('2026-11-20T18:30:00.000Z'),
@@ -62,6 +65,7 @@ function applyCustomerWhere(rows, where = {}) {
     if (where.leadSource !== undefined && row.leadSource !== where.leadSource) return false;
     if (where.leadStage !== undefined && row.leadStage !== where.leadStage) return false;
     if (where.leadPriority !== undefined && row.leadPriority !== where.leadPriority) return false;
+    if (where.customerRating !== undefined && row.customerRating !== where.customerRating) return false;
     if (Object.prototype.hasOwnProperty.call(where, 'assignedToId')) {
       if (row.assignedToId !== where.assignedToId) return false;
     }
@@ -187,6 +191,18 @@ describe('GET /api/v1/customers - lead CRM filters', () => {
     expect(res.status).toBe(200);
     expect(res.body.pagination.total).toBe(1);
     expect(res.body.data.map((c) => c.id)).toEqual(['cust-web-cold']);
+  });
+
+  test('filters by customerRating and ignores invalid ratings', async () => {
+    const res = await request(app).get('/api/v1/customers?customerRating=GOOD');
+
+    expect(res.status).toBe(200);
+    expect(res.body.pagination.total).toBe(1);
+    expect(res.body.data.map((c) => c.id)).toEqual(['cust-fb-warm']);
+
+    const invalidRes = await request(app).get('/api/v1/customers?customerRating=SUPERB');
+    expect(invalidRes.status).toBe(200);
+    expect(invalidRes.body.pagination.total).toBe(3);
   });
 
   test('filters by assignedToId=unassigned and assignedToId=null to return unassigned only', async () => {

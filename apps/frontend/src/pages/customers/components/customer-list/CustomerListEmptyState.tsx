@@ -1,14 +1,18 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { PlusIcon } from "@heroicons/react/24/outline";
+import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
 
 interface CustomerListEmptyStateProps {
   isAdmin: boolean;
+  hasActiveFilters?: boolean;
+  onClearFilters?: () => void;
 }
 
 export const CustomerListEmptyState: React.FC<CustomerListEmptyStateProps> = ({
   isAdmin,
+  hasActiveFilters = false,
+  onClearFilters,
 }) => {
   const { t } = useTranslation();
 
@@ -28,21 +32,36 @@ export const CustomerListEmptyState: React.FC<CustomerListEmptyStateProps> = ({
         />
       </svg>
       <h3 className="mt-2 text-sm font-semibold text-foreground dark:text-muted-foreground">
-        {t("customers.noCustomers")}
+        {hasActiveFilters ? "لا توجد نتائج مطابقة" : t("customers.noCustomers")}
       </h3>
       <p className="mt-1 text-xs text-muted-foreground dark:text-muted-foreground">
-        {t("customers.noCustomersDesc")}
+        {hasActiveFilters
+          ? "جرّب تعديل الفلاتر أو مسحها لعرض كل العملاء"
+          : t("customers.noCustomersDesc")}
       </p>
-      {isAdmin && (
+      {hasActiveFilters && onClearFilters ? (
         <div className="mt-6">
-          <Link
-            to="/customers/new"
-            className="inline-flex items-center gap-1.5 px-4 py-2 border border-transparent shadow-xs text-xs font-semibold rounded-lg text-white bg-muted hover:bg-muted dark:bg-muted dark:text-foreground dark:hover:bg-muted"
+          <button
+            type="button"
+            onClick={onClearFilters}
+            className="inline-flex items-center gap-1.5 px-4 py-2 border border-border dark:border-border shadow-2xs text-xs font-semibold rounded-lg text-foreground bg-white dark:bg-muted hover:bg-muted dark:hover:bg-muted transition-all duration-150 active:scale-[0.97]"
           >
-            <PlusIcon className="h-4 w-4" />
-            <span>{t("customers.addCustomer")}</span>
-          </Link>
+            <XMarkIcon className="h-4 w-4" />
+            <span>مسح الفلاتر</span>
+          </button>
         </div>
+      ) : (
+        isAdmin && (
+          <div className="mt-6">
+            <Link
+              to="/customers/new"
+              className="inline-flex items-center gap-1.5 px-4 py-2 border border-transparent shadow-xs text-xs font-semibold rounded-lg text-white bg-muted hover:bg-muted dark:bg-muted dark:text-foreground dark:hover:bg-muted"
+            >
+              <PlusIcon className="h-4 w-4" />
+              <span>{t("customers.addCustomer")}</span>
+            </Link>
+          </div>
+        )
       )}
     </div>
   );

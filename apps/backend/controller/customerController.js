@@ -11,6 +11,7 @@ const socketService = require('../services/socketService');
 const LEAD_STAGE_VALUES = ['NEW_LEAD', 'CONTACTED', 'INTERESTED', 'FOLLOW_UP_SCHEDULED', 'PROPOSAL_SENT', 'NEGOTIATION', 'CONVERTED', 'NOT_INTERESTED', 'LOST'];
 const LEAD_PRIORITY_VALUES = ['HOT', 'WARM', 'COLD'];
 const LEAD_SOURCE_VALUES = ['WHATSAPP', 'FACEBOOK', 'INSTAGRAM', 'TIKTOK', 'CALL', 'WEBSITE', 'REFERRAL', 'WALK_IN', 'OTHER'];
+const CUSTOMER_RATING_VALUES = ['EXCELLENT', 'GOOD', 'AVERAGE', 'POOR', 'UNKNOWN'];
 
 const normalizeLeadEnum = (value, allowed) => {
   if (value === undefined || value === null || value === '') return undefined;
@@ -134,6 +135,11 @@ const getAllCustomer = async (req, res) => {
     const leadPriorityFilter = normalizeLeadEnum(req.query.leadPriority, LEAD_PRIORITY_VALUES);
     if (leadPriorityFilter) {
       where.leadPriority = leadPriorityFilter;
+    }
+
+    const ratingFilter = normalizeLeadEnum(req.query.customerRating, CUSTOMER_RATING_VALUES);
+    if (ratingFilter) {
+      where.customerRating = ratingFilter;
     }
 
     const rawAssignedToId = req.query.assignedToId;

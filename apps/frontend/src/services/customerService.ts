@@ -142,6 +142,11 @@ interface CustomerFilters {
   hasOrders?: boolean;
   tag?: string;
   autoDiscountStatus?: "AVAILABLE" | "PRE_ACTIVATION";
+  leadSource?: string;
+  leadStage?: string;
+  leadPriority?: string;
+  assignedToId?: string;
+  customerRating?: string;
 }
 
 class CustomerService {
