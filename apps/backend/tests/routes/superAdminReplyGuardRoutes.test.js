@@ -86,13 +86,14 @@ describe('Super Admin reply-guard patterns API', () => {
     expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
   });
 
-  test('PUT rejects unknown keys with 400 UNKNOWN_KEY', async () => {
+  test('PUT rejects unknown keys with 400 INVALID_SHAPE', async () => {
     const res = await request(app)
       .put('/api/v1/admin/reply-guard-patterns')
       .send({ patterns: { unknownKey: [] } });
 
     expect(res.status).toBe(400);
-    expect(res.body.detail.errorCode).toBe('UNKNOWN_KEY');
+    expect(res.body.detail.errorCode).toBe('INVALID_SHAPE');
+    expect(res.body.detail.key).toBe('unknownKey');
     expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
   });
 

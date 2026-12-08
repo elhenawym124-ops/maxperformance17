@@ -27,7 +27,7 @@ function validatePatterns(patterns) {
 
   const unknownKey = Object.keys(patterns).find((key) => !ALLOWED_KEYS.has(key));
   if (unknownKey) {
-    return invalid('UNKNOWN_KEY', {
+    return invalid('INVALID_SHAPE', {
       key: unknownKey,
       error: `unknown key "${unknownKey}" (allowed: ${[...ALLOWED_KEYS].join(', ')})`,
     });
@@ -55,7 +55,7 @@ function validatePatterns(patterns) {
     }
     for (const [key, value] of Object.entries(fallbacks)) {
       if (!ALLOWED_FALLBACK_KEYS.has(key)) {
-        return invalid('UNKNOWN_KEY', {
+        return invalid('INVALID_SHAPE', {
           key: `fallbacks.${key}`,
           error: `unknown fallbacks key "${key}" (allowed: ${[...ALLOWED_FALLBACK_KEYS].join(', ')})`,
         });
