@@ -11,7 +11,8 @@
 
 .wme-header,
 .wme-home,
-.wme-footer {
+.wme-footer,
+.wmp-page {
   --wme-blue: #007bc4;
   --wme-blue-dark: #0069a8;
   --wme-ink: #333333;
