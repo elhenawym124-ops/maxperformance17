@@ -14,6 +14,12 @@ router.use(addPublicCORS);
 router.use(authenticateToken);
 
 // Custom access check: allow Super Admin (system) OR company Owner/Admin (merchant)
+const MERCHANT_AGENT_ROLES = new Set(["OWNER", "COMPANY_ADMIN", "ADMIN", "MANAGER"]);
+
+// Merchant admins own their agents' guardrails/tools/skills — but never the
+// platform's central AI keys, which stay super-admin only.
+const AGENT_SCOPED_PATH = /^agents\/([^/]+)\/(guardrails|skills|tools|files|model|persona)(?:\/|$)/;
+
 const allowMerchantOrSystemAdmin = async (req, res, next) => {
   try {
     if (!req.user) return res.status(401).json({ success: false, message: 'Unauthorized' });
@@ -28,6 +34,23 @@ const allowMerchantOrSystemAdmin = async (req, res, next) => {
       const rolePerms = settings.permissions?.[req.user.role];
       if (rolePerms?.canAccessSettings) return next();
     } catch { /* ignore */ }
+
+    // 3. Merchant admins may manage an agent that belongs to their own company.
+    const scoped = AGENT_SCOPED_PATH.exec(String(req.params.path || ""));
+    if (MERCHANT_AGENT_ROLES.has(String(req.user.role || "").toUpperCase()) && scoped) {
+      const agentId = scoped[1];
+      const companyId = req.user.companyId;
+      if (agentId && companyId) {
+        try {
+          const aiServiceAdminClient = require("../services/aiServiceAdminClient");
+          const agent = await aiServiceAdminClient.getAgent(companyId, agentId);
+          const owner = agent?.company_id || agent?.companyId || null;
+          if (agent && (!owner || String(owner) === String(companyId))) return next();
+        } catch (err) {
+          console.warn('[ai-admin-proxy] ownership check failed:', err.message);
+        }
+      }
+    }
 
     // Central AI Admin routes manage platform-wide AI keys and global configs.
     // Merchant owners/admins are strictly forbidden from central keys.
