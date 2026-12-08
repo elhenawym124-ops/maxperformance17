@@ -220,6 +220,14 @@ export const DYNAMIC_THEME_REGISTRY: Record<string, ThemeLoaderFn> = {
   "tpl-114-flex-store-tools": () => import("./tpl-114-flex-store-tools.json"),
   "tpl-115-gulf-market-tools": () => import("./tpl-115-gulf-market-tools.json"),
   "tpl-116-original-tools": () => import("./tpl-116-original-tools.json"),
+  "tpl-117-bazaar-editorial": () => import("./tpl-117-bazaar-editorial.json"),
+  "tpl-117-heritage-craft-general-market": () => import("./tpl-117-bazaar-editorial.json"),
+  "tpl-118-marsa-department": () => import("./tpl-118-marsa-department.json"),
+  "tpl-118-lean-astra-general-market": () => import("./tpl-118-marsa-department.json"),
+  "tpl-119-waha-market": () => import("./tpl-119-waha-market.json"),
+  "tpl-119-gulf-market-general-market": () => import("./tpl-119-waha-market.json"),
+  "tpl-120-plaza-market": () => import("./tpl-120-plaza-market.json"),
+  "tpl-120-original-general-market": () => import("./tpl-120-plaza-market.json"),
 };
 
 const THEME_CACHE = new Map<string, StorefrontTheme>();
