@@ -41,8 +41,8 @@ router.get('/admin/users/:userId/tickets', verifyToken.authenticateToken, getUse
 router.get('/admin/staff', verifyToken.authenticateToken, getSupportStaff);
 
 // FAQ Routes (Public)
-router.get('/faq', getFAQs);
-router.get('/faq/categories', getFAQCategories);
+router.get('/faq', verifyToken.optionalAuth, getFAQs);
+router.get('/faq/categories', verifyToken.optionalAuth, getFAQCategories);
 router.post('/faq/:faqId/rate', rateFAQ);
 
 // Admin Routes for FAQ

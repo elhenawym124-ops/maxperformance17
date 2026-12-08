@@ -12,6 +12,9 @@ const {
   isPublicRoute,
   globalAuthentication,
 } = require('../../middleware/globalSecurity');
+const supportRoutes = require('../../routes/supportRoutes');
+const verifyToken = require('../../utils/verifyToken');
+const { getFAQs, getFAQCategories } = require('../../controller/faqController');
 
 describe('globalSecurity public FAQ access', () => {
   const createResponse = () => {
@@ -66,6 +69,44 @@ describe('globalSecurity public FAQ access', () => {
     await globalAuthentication(req, res, next);
 
     expect(next).toHaveBeenCalledTimes(1);
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+  });
+
+  test('wires verifyToken.optionalAuth before FAQ read handlers in supportRoutes', () => {
+    const findGetRouteHandles = (routePath) => {
+      const layer = supportRoutes.stack.find(
+        (entry) => entry.route && entry.route.path === routePath && entry.route.methods.get
+      );
+      expect(layer).toBeDefined();
+      return layer.route.stack.map((s) => s.handle);
+    };
+
+    expect(findGetRouteHandles('/faq')).toEqual([
+      verifyToken.optionalAuth,
+      getFAQs,
+    ]);
+    expect(findGetRouteHandles('/faq/categories')).toEqual([
+      verifyToken.optionalAuth,
+      getFAQCategories,
+    ]);
+  });
+
+  test('optionalAuth allows unauthenticated visitor without returning 401', async () => {
+    const req = {
+      method: 'GET',
+      originalUrl: '/api/v1/support/faq',
+      path: '/faq',
+      headers: {},
+      query: {},
+    };
+    const res = createResponse();
+    const next = jest.fn();
+
+    await verifyToken.optionalAuth(req, res, next);
+
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(req.user).toBeUndefined();
     expect(res.status).not.toHaveBeenCalled();
     expect(res.json).not.toHaveBeenCalled();
   });
