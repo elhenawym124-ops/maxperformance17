@@ -40,7 +40,6 @@ async function runKashierPendingDiscountExpiry({
         discountStatus: 'PENDING',
         paymentMethod: { in: ['CREDIT_CARD', 'WALLET'] },
         onlineDiscountExpiresAt: { lte: now },
-        metadata: { contains: 'kashierSessionId' },
       },
       orderBy: { onlineDiscountExpiresAt: 'asc' },
       take: batchSize,
@@ -61,59 +60,61 @@ async function runKashierPendingDiscountExpiry({
           (Number(order.discount || 0) > 0 && Boolean(walletMeta));
 
         // Manual wallet transfer receipts are verified by staff, not Kashier gateway sessions
-        if (hasManualWalletProof || !sessionId || !hasPendingOnlineDiscount) {
+        if (hasManualWalletProof || !hasPendingOnlineDiscount) {
           stats.skipped += 1;
           continue;
         }
 
-        const resolvedKashierClient = kashierClient || require('../services/kashierService');
-        const liveCheck = await resolvedKashierClient.getSessionStatus(
-          sessionId,
-          order.companyId,
-          meta?.kashierMode || null,
-        );
+        if (sessionId) {
+          const resolvedKashierClient = kashierClient || require('../services/kashierService');
+          const liveCheck = await resolvedKashierClient.getSessionStatus(
+            sessionId,
+            order.companyId,
+            meta?.kashierMode || null,
+          );
 
-        if (liveCheck?.success) {
-          const liveStatus = String(liveCheck.status || '').toUpperCase();
-          if (PAID_GATEWAY_STATUSES.has(liveStatus)) {
-            const expectedPayable = Number(walletMeta?.payableOnlineAmount ?? order.total ?? 0);
-            const capturedAmt = Number(liveCheck.capturedAmount || 0);
-            if (capturedAmt > 0 && expectedPayable > 0 && capturedAmt + 0.01 < expectedPayable) {
-              stats.skipped += 1;
+          if (liveCheck?.success) {
+            const liveStatus = String(liveCheck.status || '').toUpperCase();
+            if (PAID_GATEWAY_STATUSES.has(liveStatus)) {
+              const expectedPayable = Number(walletMeta?.payableOnlineAmount ?? order.total ?? 0);
+              const capturedAmt = Number(liveCheck.capturedAmount || 0);
+              if (capturedAmt > 0 && expectedPayable > 0 && capturedAmt + 0.01 < expectedPayable) {
+                stats.skipped += 1;
+                continue;
+              }
+              const rawMethod = String(liveCheck.method || '').toLowerCase();
+              const resolvedPaymentMethod = rawMethod.includes('wallet') ? 'WALLET' : 'CREDIT_CARD';
+              const res = await confirmOnlineOrderPayment({
+                prisma,
+                orderId: order.id,
+                companyId: order.companyId,
+                sessionId,
+                resolvedPaymentMethod,
+                kashierPayment: {
+                  transactionId: liveCheck.transactionId || null,
+                  orderReference: liveCheck.orderReference || null,
+                  kashierOrderId: sessionId,
+                  status: liveStatus,
+                  method: rawMethod || (resolvedPaymentMethod === 'WALLET' ? 'wallet' : 'card'),
+                  amount: capturedAmt || expectedPayable,
+                  currency: liveCheck.currency || order.currency || 'EGP',
+                  transactionResponseMessage: 'Approved (Cron Recovery)',
+                  confirmedAt: new Date().toISOString(),
+                },
+                source: 'CRON',
+              });
+              if (res?.found && !res?.alreadyCompleted) {
+                stats.confirmed += 1;
+              } else {
+                stats.skipped += 1;
+              }
               continue;
             }
-            const rawMethod = String(liveCheck.method || '').toLowerCase();
-            const resolvedPaymentMethod = rawMethod.includes('wallet') ? 'WALLET' : 'CREDIT_CARD';
-            const res = await confirmOnlineOrderPayment({
-              prisma,
-              orderId: order.id,
-              companyId: order.companyId,
-              sessionId,
-              resolvedPaymentMethod,
-              kashierPayment: {
-                transactionId: liveCheck.transactionId || null,
-                orderReference: liveCheck.orderReference || null,
-                kashierOrderId: sessionId,
-                status: liveStatus,
-                method: rawMethod || (resolvedPaymentMethod === 'WALLET' ? 'wallet' : 'card'),
-                amount: capturedAmt || expectedPayable,
-                currency: liveCheck.currency || order.currency || 'EGP',
-                transactionResponseMessage: 'Approved (Cron Recovery)',
-                confirmedAt: new Date().toISOString(),
-              },
-              source: 'CRON',
-            });
-            if (res?.found && !res?.alreadyCompleted) {
-              stats.confirmed += 1;
-            } else {
-              stats.skipped += 1;
-            }
+          } else if (liveCheck?.isTransientError) {
+            // Network/timeout/5xx error — fail-safe skip so we never revoke a paid customer's discount
+            stats.skipped += 1;
             continue;
           }
-        } else if (liveCheck?.isTransientError) {
-          // Network/timeout/5xx error — fail-safe skip so we never revoke a paid customer's discount
-          stats.skipped += 1;
-          continue;
         }
 
         const revokeRes = await revokePendingOnlineDiscount({

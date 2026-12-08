@@ -627,9 +627,6 @@ async function resolveCheckoutPricing({
       if (discountEnabled && percent > 0 && (isCard || isWalletActive) && netAfterBaseDiscounts > 0) {
         walletDiscountPercent = percent;
         walletDiscount = round2(Math.min(netAfterBaseDiscounts, (netAfterBaseDiscounts * percent) / 100));
-        console.log(
-          `🎁 [CHECKOUT-PRICING] Electronic discount calculated: ${walletDiscount} EGP (${percent}% of net ${netAfterBaseDiscounts}, defer=${Boolean(deferOnlineDiscount)}) for paymentMethod=${paymentMethod}`
-        );
       }
     } catch (walletDiscountErr) {
       console.warn('⚠️ [CHECKOUT-PRICING] Failed to apply wallet/electronic discount:', walletDiscountErr?.message);

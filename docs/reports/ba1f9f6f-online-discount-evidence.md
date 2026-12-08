@@ -64,19 +64,32 @@
 1. **عمل الـ cron بعد النشر في `2026-12-02`:** جميع الأوردرات الجديدة ذات الخصم المعلّق (`discountStatus = 'PENDING'`) التي لم يكتمل دفعها خلال 60 دقيقة ألغى الـ cron خصمها وأعاد `discount = 0` و`total = originalTotal`، فخرجت تلقائياً من شرط التقرير (`discount > 0`). هذا يفسّر وحده الفرق بين `2026-12-05` (`24` أوردر / `1,039.10` ج.م) و`2026-12-07` (`15` أوردر / `671.60` ج.م) بفارق **9 أوردرات / `367.50` ج.م**، إلى جانب تحرّك نافذة الاستعلام الزمنية (`--days=30`) من `2026-12-01` حتى `2026-12-07`.
 2. **الأوردرات الـ `15` المتبقية (`671.60` ج.م):** كلها أوردرات قديمة أُنشئت **قبل** النشر في `2026-12-02` (`14` ملغي/مرتجع + `1` مشحون/مسلَّم، و**صفر** أوردرات مفتوحة غير مشحونة). لم يتم تعديل أي أوردر تاريخي على قاعدة الإنتاج؛ التسوية قرار إداري بحت.
 
+### المتاح لتسوية كل bucket
+
+- **`A_PAID_MISSING_WEBHOOK` (الوضع الحالي: `0` أوردر / `0.00` ج.م):**
+  مطابقة المعاملة مع لوحة Kashier (أو تشغيل تقرير التدقيق مع `--check-kashier`) ثم تنفيذ تأكيد الدفع الإلكتروني (`confirmOnlineOrderPayment`) لتثبيت `COMPLETED` واعتماد الخصم، أو إجراء مراجعة مالية يدوية في حال وجود فرق في المبلغ المحصّل.
+- **`B_OPEN_NOT_SHIPPED` (الوضع الحالي: `0` أوردر / `0.00` ج.م):**
+  التواصل مع العميل لإرسال رابط دفع إلكتروني جديد لإتمام السداد قبل الشحن، أو تحويل الأوردر إلى الدفع عند الاستلام (`convert-to-cod`) مع إزالة الخصم الإلكتروني وإعادة الإجمالي للأصل قبل إصدار البوليصة.
+- **`C_SHIPPED_OR_DELIVERED` (الوضع الحالي: `1` أوردر / `55.20` ج.م):**
+  اعتماد الفرق (`55.20` ج.م) كخصم استثنائي وإغلاق التسوية دفترياً دون الرجوع على العميل بعد الاستلام، أو تسوية الفرق مع شركة الشحن/العميل فقط إذا لم يكن التحصيل النهائي قد أُقفل بعد.
+- **`D_CANCELLED_OR_RETURNED` (الوضع الحالي: `14` أوردر / `616.40` ج.م):**
+  لا توجد خسارة مالية محققة لأن الأوردرات ملغاة أو مرتجعة؛ يُكتفى بأرشفتها كما هي كسجل تاريخي أو تصفيتها دفترياً في تقارير ما قبل النشر (`2026-12-02`) دون تعديل بيانات الأوردرات.
+
+> **تنويه إداري:** الخيارات أعلاه للعرض والاختيار فقط — **القرار النهائي لتسوية أي bucket يعود لـ أ. مختار**، ولم يتم إجراء أي تعديل على أي أوردرات حقيقية على قاعدة الإنتاج.
+
 ---
 
 ## ٣) السبب الجذري للمشكلة ومواضع الإصلاح (`file:line`)
 
 | البند | السبب الجذري / الإصلاح | الموضع (`file:line`) |
 |---|---|---|
-| **تأجيل الخصم حتى الدفع الفعلي** | كان الخصم الإلكتروني يُخصم من `total` فور إنشاء الأوردر قبل الدفع؛ تم ربطه بمعامل `deferOnlineDiscount` لحفظ `discountStatus = 'PENDING'` و`onlineDiscountAmount` وإبقاء `total` على الأصل لحين التأكيد | `apps/backend/utils/orderDiscountUtils.js:276,640-653,685-699,724-737,763-771` |
+| **تأجيل الخصم حتى الدفع الفعلي** | كان الخصم الإلكتروني يُخصم من `total` فور إنشاء الأوردر قبل الدفع؛ تم ربطه بمعامل `deferOnlineDiscount` لحفظ `discountStatus = 'PENDING'` و`onlineDiscountAmount` وإبقاء `total` على الأصل لحين التأكيد | `apps/backend/utils/orderDiscountUtils.js:276,637-650,684-696,721-734,760-768` |
 | **دورة حياة التأكيد والإلغاء الذرية** | `confirmOnlineOrderPayment` يطبّق الخصم المؤجل ويحدّث الفاتورة و`GuestOrder` ذرياً عند التأكيد فقط، و`revokePendingOnlineDiscount` يُلغي الخصم المعلّق ويعيد `total` للأصل مع وسم «بدون خصم» | `apps/backend/services/onlineDiscountLifecycleService.js:132-325` و`:332-516` |
-| **Cron الإلغاء بعد 60 دقيقة** | تشغيل دوري كل 5 دقائق يفحص الأوردرات بحالة `discountStatus = 'PENDING'` المنتهية مهلتهـا والتي ترتبط بجلسة Kashier، دون المساس بالأوردرات التاريخية القديمة | `apps/backend/cron/kashierPendingDiscountExpiryCron.js` · التسجيل في `apps/backend/server.js:2056-2057` |
+| **Cron الإلغاء بعد 60 دقيقة** | تشغيل دوري كل 5 دقائق يفحص جميع أوردرات `discountStatus = 'PENDING'` المنتهية مهلتهـا (`onlineDiscountExpiresAt <= now`)؛ يتحقق من البوابة إذا وُجد `kashierSessionId` ويلغي الخصم مباشرةً عند عدم وجود `kashierSessionId` (مثل أوردرات الكارت المنشأة عبر `publicOrdersRoutes`)، مع إبقاء استثناء إيصالات التحويل اليدوي للمحفظة (`walletPaymentProof`) ودون المساس بالأوردرات التاريخية القديمة | `apps/backend/cron/kashierPendingDiscountExpiryCron.js:37-134` · التسجيل في `apps/backend/server.js:2056-2057` |
 | **BUG-1 — عدم تفريغ السلة بعد دفع الكارت** | مسار الكارت في `useCheckout.ts:313-349` كان يعود قبل `clearCart()`/`resetCheckout()` (اللذان نُفّذا لـ COD فقط في `:402-403`). أُضيف تفريغ السلة وإعادة ضبط الشيك أوت **مرة واحدة فقط** (عبر `clearedKashierCartRef`) عند تحقق `COMPLETED`/`PAID` في `verifyKashierSession`، مع إبقاء السلة كما هي عند `FAILED`/`PENDING` | `apps/frontend/src/storefront/hooks/useCheckout.ts:313-349,402-403`<br>`apps/frontend/src/storefront/sections/order-confirmation/useOrderConfirmationController.ts:8-9,118-124,856-867` |
 | **RISK-1 — إلغاء الخصم من Webhook failure غير موثّق** | مسار الفشل كان يستدعي `revokePendingOnlineDiscount` لأي payload بحالة فشل دون تحقق. أُضيف تحقق من الجلسة ضد كاشير عبر `KashierService.getSessionStatus(canonicalSessionId, order.companyId, existingMeta.kashierMode \|\| null)` مع تخطّي الإلغاء وتسجيل السبب (`missing_session_id` / `session_id_mismatch` / `gateway_verification_failed` / `gateway_order_mismatch` / `unlinked_session_order_unverified` / `gateway_status_not_failed`) دون تعديل `discountStatus` أو `paymentStatus` | `apps/backend/routes/kashierRoutes.js:559-563,920-921,985-1051` |
 | **RISK-2 — التحديث اليدوي `PAID`/`FAILED` يعيد حساب `total`** | أي تحديث يدوي عبر `/simple/:orderNumber/payment-status` كان يمرّ على `confirmOnlineOrderPayment`/`revokePendingOnlineDiscount`. تم تقييده بالأوردرات التي لديها خصم إلكتروني معلق فقط (`discountStatus === 'PENDING' \|\| onlineDiscountAmount > 0 \|\| metadata.walletDiscount.status === 'PENDING'`)؛ غير ذلك (مثل أوردرات COD العادية) يُحدّث `paymentStatus` و`statusHistory` بالمسار القديم دون لمس `total` أو `discount` | `apps/backend/routes/orders.js:6968-7012` |
-| **NIT-2 — تقنيع PII في تقرير التدقيق** | كان التقرير يطبع `customerPhone` كاملاً في الـ CSV وstdout. أُضيفت دالة `maskPhone()` (مثل `010****1234`) بشكل idempotent في `generateUnpaidOnlineDiscountReport` و`buildCsv` دون أي تعديل على قاعدة البيانات | `apps/backend/scripts/reportUnpaidOnlineDiscountOrders.js:58-65,216,270-276` |
+| **NIT-2 — تقنيع أرقام الهواتف فقط في تقرير التدقيق** | كان التقرير يطبع `customerPhone` كاملاً في الـ CSV وstdout. أُضيفت دالة `maskPhone()` (مثل `010****1234`) لتقنيع أرقام الهواتف فقط بشكل idempotent في `generateUnpaidOnlineDiscountReport` و`buildCsv` (بينما يبقى `customerName` دون تقنيع في الـ CSV لاحتياج المراجعة التشغيلية، ولا يُعدَّل أي سجل في قاعدة البيانات) | `apps/backend/scripts/reportUnpaidOnlineDiscountOrders.js:58-65,216,270-276` |
 
 ---
 
@@ -84,9 +97,12 @@
 
 ### ١. فحص الصياغة (Syntax Check — بدون `npm install`)
 ```bash
+node --check apps/backend/cron/kashierPendingDiscountExpiryCron.js
+node --check apps/backend/utils/orderDiscountUtils.js
 node --check apps/backend/routes/kashierRoutes.js
 node --check apps/backend/routes/orders.js
 node --check apps/backend/scripts/reportUnpaidOnlineDiscountOrders.js
+node --check apps/backend/tests/cron/kashierPendingDiscountExpiryCron.test.js
 node --check apps/backend/tests/routes/kashierWebhook.test.js
 node --check apps/backend/tests/routes/ordersManualPaymentStatus.test.js
 node --check apps/backend/tests/scripts/reportUnpaidOnlineDiscountOrders.test.js
@@ -110,7 +126,9 @@ npx jest tests/cron/kashierPendingDiscountExpiryCron.test.js
   - تحديث يدوي `PAID` لأوردر COD عادي ← يسجّل `paymentStatus: 'COMPLETED'` و`statusHistory` ويشغّل الكاش باك **بدون تعديل `total` أو `discount`** ودون استدعاء `confirmOnlineOrderPayment`.
   - تحديث يدوي `PAID`/`FAILED` لأوردر عليه خصم إلكتروني معلق ← يستدعي `confirmOnlineOrderPayment`/`revokePendingOnlineDiscount`.
 - نجاح `reportUnpaidOnlineDiscountOrders.test.js`:
-  - `maskPhone` يقنّع الأرقام الطويلة والمتوسطة والقصيرة ويعمل بشكل idempotent، والـ CSV لا يحتوي على أي رقم هاتف كامل.
+  - `maskPhone` يقنّع أرقام الهواتف فقط (الطويلة والمتوسطة والقصيرة ويعمل بشكل idempotent)، والـ CSV لا يحتوي على أي رقم هاتف كامل.
+- نجاح `kashierPendingDiscountExpiryCron.test.js`:
+  - استعادة الدفع عند تأكيد Kashier، وتخطي الأخطاء العابرة وإيصالات المحفظة اليدوية، وإلغاء الخصم المعلّق المنتهي سواء ارتبط بـ `kashierSessionId` أو بدون `kashierSessionId`.
 
 ### ٣. اختبار الـ Frontend (Vitest — في بيئة تحتوي على `node_modules`)
 ```bash
@@ -128,7 +146,7 @@ node apps/backend/scripts/reportUnpaidOnlineDiscountOrders.js \
   --company-id=cmleybpf70028juo2wwpmp8rt \
   --days=30
 ```
-**المتوقع:** طباعة ملخص الـ buckets وجدول CSV بأرقام هواتف مقنّعة (`010****1234`) فقط، بدون أي رقم كامل وبدون أي عملية كتابة على قاعدة البيانات.
+**المتوقع:** طباعة ملخص الـ buckets وجدول CSV مع تقنيع أرقام الهواتف فقط (`010****1234`) وبقاء `customerName` دون تقنيع، بدون أي رقم هاتف كامل وبدون أي عملية كتابة على قاعدة البيانات.
 
 ### ٥. التحقق الحيّ من السلة في المتصفح (بوابة ٢)
 1. أضف منتجاً للسلة على المتجر (`sf-cart-storage` يحتوي على عنصر واحد).
