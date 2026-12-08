@@ -118,7 +118,62 @@ const DataDeletionPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Section 3: Official Support Channels */}
+        {/* Section 3: YouTube / Google Data Deletion */}
+        <div className="bg-card border border-border/70 rounded-2xl p-6 sm:p-8 shadow-sm space-y-4">
+          <div className="flex items-center gap-2.5 text-sm font-bold text-foreground border-b border-border/40 pb-3">
+            <div className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-mono text-xs">
+              3
+            </div>
+            <h2>حذف بيانات YouTube وGoogle</h2>
+          </div>
+
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            إذا ربطت قناة YouTube بحسابك على MaxP، يمكنك سحب الوصول وحذف البيانات المرتبطة بها في أي وقت:
+          </p>
+
+          <ol className="space-y-2.5 text-xs text-foreground pr-2">
+            <li className="flex items-start gap-2">
+              <span className="font-mono text-primary font-bold">1.</span>
+              <span>من داخل MaxP: افتح <strong>المحتوى والنشر → ربط القنوات</strong>، اختر قناة YouTube، ثم اضغط <strong>فصل القناة</strong>.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="font-mono text-primary font-bold">2.</span>
+              <span>
+                أو من حساب Google: افتح
+                <a
+                  href="https://myaccount.google.com/permissions"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline mx-1"
+                >
+                  إعدادات الأذونات
+                </a>
+                واختر <strong>MaxP</strong> ثم <strong>إزالة الوصول</strong>.
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="font-mono text-primary font-bold">3.</span>
+              <span>لحذف السجلات المخزنة لدينا (بيانات القناة، رموز OAuth، وبيانات الفيديوهات): راسلنا على <a href="mailto:support@maxp.online" className="text-primary underline">support@maxp.online</a> بعنوان «طلب حذف بيانات YouTube».</span>
+            </li>
+          </ol>
+
+          <div className="bg-muted/20 border border-border/70 rounded-xl p-4 space-y-2 text-xs text-muted-foreground">
+            <p>
+              <strong className="text-foreground">ما يتم حذفه:</strong> معرف القناة واسمها وصورتها، رموز OAuth، وبيانات الفيديوهات التي رفعتها عبر MaxP.
+            </p>
+            <p className="flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5 text-primary" />
+              <span>يتم تنفيذ طلبات الحذف خلال مدة أقصاها <strong>48 ساعة</strong> مع إرسال تأكيد.</span>
+            </p>
+            <p>
+              لمزيد من التفاصيل راجع
+              <a href="/privacy" className="text-primary underline mx-1">سياسة الخصوصية</a>
+              (قسم بيانات YouTube وGoogle API Services).
+            </p>
+          </div>
+        </div>
+
+        {/* Section 4: Official Support Channels */}
         <div className="bg-card border border-border/70 rounded-2xl p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="text-xs font-bold text-foreground block">قنوات التواصل والدعم الفني المعتمدة</span>

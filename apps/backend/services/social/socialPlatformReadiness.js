@@ -321,7 +321,7 @@ async function getReadiness(companyId) {
           ? [
               requirement(
                 'youtube_quota',
-                'Quota تطبيق MaxP مشترك (~6 رفعات/يوم)',
+                'Quota تطبيق MaxP مشترك (~100 رفعة/يوم)',
                 false,
                 {
                   critical: false,

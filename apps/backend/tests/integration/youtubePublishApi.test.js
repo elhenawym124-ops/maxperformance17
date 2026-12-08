@@ -8,6 +8,7 @@ const jwt = require('jsonwebtoken');
 const { getSharedPrismaClient } = require('../../services/sharedDatabase');
 const { getJwtSecret } = require('../../utils/jwtSecret');
 const { runScheduledYouTubePublish } = require('../../cron/youtubePublishCron');
+const { getPtDayStart } = require('../../services/youtube/youtubeQuota');
 
 process.env.YOUTUBE_MOCK = '1';
 
@@ -423,16 +424,14 @@ describe('YouTube Publishing API Test Plan (A1 - A15)', () => {
   // A18: Daily upload cap -> 429 DAILY_LIMIT_REACHED
   test('A18: createVideo enforces the daily upload cap', async () => {
     const auth = { Authorization: `Bearer ${authToken}` };
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
     const usedToday = await prisma.youTubeVideo.count({
-      where: { companyId: testCompanyId, startedAt: { gte: start } },
+      where: { companyId: testCompanyId, startedAt: { gte: getPtDayStart() } },
     });
 
     await prisma.youTubeSettings.upsert({
       where: { companyId: testCompanyId },
-      create: { companyId: testCompanyId, maxUploadsPerDay: usedToday + 1, isEnabled: true },
-      update: { maxUploadsPerDay: usedToday + 1, isEnabled: true },
+      create: { companyId: testCompanyId, maxUploadsPerDay: usedToday + 1, isEnabled: true, appMode: 'own' },
+      update: { maxUploadsPerDay: usedToday + 1, isEnabled: true, appMode: 'own' },
     });
 
     try {

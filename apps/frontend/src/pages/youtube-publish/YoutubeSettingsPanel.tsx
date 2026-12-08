@@ -267,9 +267,16 @@ export default function YoutubeSettingsPanel() {
               </div>
 
               <div className="flex flex-col items-stretch gap-2 border-t border-border/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
-                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                  {settings ? `${settings.usedToday} مرفوع اليوم` : "…"}
-                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    {settings ? `${settings.usedToday} مرفوع اليوم` : "…"}
+                  </span>
+                  {settings?.platformQuota ? (
+                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                      حصة المنصة: {settings.platformQuota.remaining}/{settings.platformQuota.limit}
+                    </span>
+                  ) : null}
+                </div>
                 <button
                   type="button"
                   onClick={handleSave}

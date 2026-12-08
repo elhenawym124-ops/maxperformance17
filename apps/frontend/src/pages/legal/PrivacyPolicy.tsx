@@ -198,7 +198,83 @@ const PrivacyPolicy: React.FC = () => {
 
               <section className="mb-8">
                 <h2 className="text-2xl font-semibold text-foreground dark:text-white mb-4">
-                  11. تعليمات حذف بيانات المستخدم (User Data Deletion)
+                  11. بيانات YouTube وGoogle API Services
+                </h2>
+                <p className="text-foreground dark:text-gray-300 leading-relaxed mb-4">
+                  يستخدم تطبيق <strong>MaxP</strong> واجهات <strong>YouTube API Services</strong> (YouTube Data API v3)
+                  لتقديم ميزات ربط قناة YouTube ورفع وجدولة الفيديوهات. باستخدامك للمنصة وربط حساب YouTube،
+                  فإنك توافق على الالتزام بـ
+                  <a
+                    href="https://www.youtube.com/t/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-info underline mx-1"
+                  >
+                    شروط خدمة YouTube
+                  </a>
+                  و
+                  <a
+                    href="https://policies.google.com/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-info underline mx-1"
+                  >
+                    سياسة خصوصية Google
+                  </a>
+                  .
+                </p>
+
+                <h3 className="text-xl font-medium text-foreground dark:text-white mb-2">
+                  البيانات التي نصل إليها
+                </h3>
+                <ul className="list-disc list-inside text-foreground dark:text-gray-300 space-y-2 mb-4">
+                  <li>هوية القناة: معرف القناة (Channel ID)، الاسم، والصورة.</li>
+                  <li>بيانات الفيديو التي تنشئها: العنوان، الوصف، الوسوم، مستوى الخصوصية، وملف الفيديو.</li>
+                  <li>رموز OAuth (Access/Refresh Tokens) اللازمة للرفع نيابة عنك.</li>
+                </ul>
+
+                <h3 className="text-xl font-medium text-foreground dark:text-white mb-2">
+                  كيف نستخدمها
+                </h3>
+                <ul className="list-disc list-inside text-foreground dark:text-gray-300 space-y-2 mb-4">
+                  <li>عرض القناة المتصلة في لوحة التحكم.</li>
+                  <li>رفع وجدولة الفيديوهات التي تنشئها أنت داخل MaxP.</li>
+                  <li>عرض حالة الرفع ورابط الفيديو بعد النشر.</li>
+                </ul>
+
+                <p className="text-foreground dark:text-gray-300 leading-relaxed mb-4">
+                  لا نبيع بيانات YouTube ولا نشاركها مع أطراف ثالثة لأغراض إعلانية. نخزن رموز OAuth
+                  مشفرة، ونحتفظ بها فقط طالما بقيت القناة مربوطة بالمنصة.
+                </p>
+
+                <h3 className="text-xl font-medium text-foreground dark:text-white mb-2">
+                  الحذف وسحب الوصول
+                </h3>
+                <ul className="list-disc list-inside text-foreground dark:text-gray-300 space-y-2 mb-4">
+                  <li>يمكنك فصل قناة YouTube من إعدادات YouTube داخل MaxP في أي وقت.</li>
+                  <li>
+                    أو سحب وصول MaxP من
+                    <a
+                      href="https://myaccount.google.com/permissions"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-info underline mx-1"
+                    >
+                      Google Account Permissions
+                    </a>
+                    .
+                  </li>
+                  <li>
+                    لطلب حذف كل البيانات المرتبطة بحسابك، راجع
+                    <a href="/data-deletion" className="text-info underline mx-1">صفحة حذف البيانات</a>
+                    أو راسلنا على support@maxp.online وسيتم تأكيد الحذف خلال 48 ساعة.
+                  </li>
+                </ul>
+              </section>
+
+              <section className="mb-8">
+                <h2 className="text-2xl font-semibold text-foreground dark:text-white mb-4">
+                  12. تعليمات حذف بيانات المستخدم (User Data Deletion)
                 </h2>
                 <p className="text-foreground dark:text-gray-300 leading-relaxed mb-4">
                   وفقاً لسياسة منصة فيسبوك (Meta Platform Policy)، يمكنك طلب حذف بياناتك أو إلغاء ربط حسابك في أي وقت:

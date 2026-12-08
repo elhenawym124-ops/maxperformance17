@@ -9,6 +9,12 @@ const path = require('path');
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const { getAccount, getValidAccessToken } = require('./youtubeOAuthService');
 const youtubeTransport = require('./youtubeTransport');
+const {
+  getPtDayStart,
+  getNextPtReset,
+  getPlatformUploadUsage,
+  isQuotaExceededError,
+} = require('./youtubeQuota');
 
 const prisma = () => getSharedPrismaClient();
 
@@ -25,9 +31,9 @@ const YOUTUBE_VIDEOS_API = 'https://www.googleapis.com/youtube/v3/videos';
 const DEFAULT_MAX_UPLOADS_PER_DAY = 10;
 
 function startOfToday() {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  return start;
+  // Google's YouTube quota resets at midnight Pacific Time, not at the
+  // server's local midnight. Align our counters with Google's reset.
+  return getPtDayStart();
 }
 
 /**
@@ -45,13 +51,23 @@ async function getUploadQuota(dbClient, companyId) {
 
   const configuredMax = Number(settings?.maxUploadsPerDay);
   const max = Number.isFinite(configuredMax) && configuredMax > 0 ? configuredMax : DEFAULT_MAX_UPLOADS_PER_DAY;
+  const appMode = String(settings?.appMode || 'platform').toLowerCase() === 'own' ? 'own' : 'platform';
+
+  // Companies using the shared MaxP OAuth app also share Google's 100/day
+  // `videos.insert` bucket. Own-app companies have their own Cloud project
+  // and therefore their own bucket, so the shared check does not apply.
+  const platform = appMode === 'platform' ? await getPlatformUploadUsage(db, new Date()) : null;
+  const remaining = Math.max(0, max - used);
 
   return {
     settings: settings || null,
     isEnabled: settings ? settings.isEnabled !== false : true,
     max,
     used,
-    remaining: Math.max(0, max - used),
+    remaining,
+    effectiveRemaining: platform ? Math.min(remaining, platform.remaining) : remaining,
+    appMode,
+    platform,
   };
 }
 
@@ -64,13 +80,38 @@ async function assertUploadAllowed(dbClient, companyId) {
     throw err;
   }
 
-  if (quota.remaining <= 0) {
-    const err = new Error(`تم الوصول للحد الأقصى للرفع اليومي (${quota.max} فيديو)`);
-    err.code = 'DAILY_LIMIT_REACHED';
+  if (quota.effectiveRemaining <= 0) {
+    const platformBlocked = Boolean(quota.platform && quota.platform.remaining <= 0);
+    const err = new Error(
+      platformBlocked
+        ? 'تم استيفاء حصة YouTube اليومية للمنصة؛ سيتم إعادة المحاولة تلقائيًا بعد تجديد الحصة (منتصف الليل بتوقيت المحيط الهادئ)'
+        : `تم الوصول للحد الأقصى للرفع اليومي (${quota.max} فيديو)`
+    );
+    err.code = platformBlocked ? 'PLATFORM_QUOTA_REACHED' : 'DAILY_LIMIT_REACHED';
     throw err;
   }
 
   return quota;
+}
+
+/**
+ * A quota error is transient: move the video back to SCHEDULED and retry
+ * shortly after Google's next PT reset instead of marking it FAILED.
+ */
+async function rescheduleForQuota(dbClient, videoId, previousAttempts, message) {
+  const db = dbClient || prisma();
+  const resetAt = getNextPtReset();
+  const scheduledAt = new Date(resetAt.getTime() + 2 * 60 * 1000);
+
+  return db.youTubeVideo.update({
+    where: { id: videoId },
+    data: {
+      status: 'SCHEDULED',
+      scheduledAt,
+      attempts: typeof previousAttempts === 'number' ? previousAttempts : undefined,
+      errorMessage: message,
+    },
+  });
 }
 
 function resolveLocalFilePath(mediaUrl) {
@@ -246,6 +287,10 @@ async function pollStatus(dbClient, video) {
       },
     });
   } catch (error) {
+    if (isQuotaExceededError(error)) {
+      console.warn('⚠️ [YouTube Publish] Status poll hit the YouTube quota limit; will retry on the next cron run.');
+      return video;
+    }
     console.error('❌ [YouTube Publish] Status polling error:', error.response?.data || error.message);
     const failureMsg = error.response?.data?.error?.message || error.message || 'فشل الاتصال بـ YouTube أثناء الاستعلام عن الحالة';
     return db.youTubeVideo.update({
@@ -449,6 +494,7 @@ module.exports = {
   resolveLocalFilePath,
   getUploadQuota,
   assertUploadAllowed,
+  rescheduleForQuota,
   initUpload,
   pollStatus,
   listPosts,

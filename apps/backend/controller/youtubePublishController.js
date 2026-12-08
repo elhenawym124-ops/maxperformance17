@@ -36,7 +36,15 @@ async function serializeSettings(companyId, req = null) {
     defaultCategoryId: settings?.defaultCategoryId || '22',
     maxUploadsPerDay: quota.max,
     usedToday: quota.used,
-    remainingToday: quota.remaining,
+    remainingToday: quota.effectiveRemaining,
+    platformQuota: quota.platform
+      ? {
+          used: quota.platform.used,
+          limit: quota.platform.limit,
+          remaining: quota.platform.remaining,
+          resetAt: quota.platform.resetAt,
+        }
+      : null,
     hasCredentials: Boolean(credentials.clientId && credentials.clientSecret),
     clientIdHint: appMode === 'own' ? maskClientId(settings?.clientId) : '',
     redirectUri:

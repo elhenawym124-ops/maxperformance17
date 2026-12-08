@@ -84,6 +84,12 @@ export interface YouTubeSettings {
   maxUploadsPerDay: number;
   usedToday: number;
   remainingToday: number;
+  platformQuota?: {
+    used: number;
+    limit: number;
+    remaining: number;
+    resetAt: string;
+  } | null;
   hasCredentials: boolean;
   clientIdHint: string | null;
   redirectUri: string;

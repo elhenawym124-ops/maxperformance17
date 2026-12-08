@@ -8,6 +8,7 @@ const cron = require('node-cron');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const youtubePublishService = require('../services/youtube/youtubePublishService');
 const youtubeOAuthService = require('../services/youtube/youtubeOAuthService');
+const { isQuotaExceededError } = require('../services/youtube/youtubeQuota');
 
 const prisma = () => getSharedPrismaClient();
 
@@ -50,7 +51,27 @@ async function runScheduledYouTubePublish() {
     for (const v of dueVideos) {
       // 🚦 Respect per-company enablement and the daily upload cap before claiming
       const quota = await youtubePublishService.getUploadQuota(db, v.companyId);
-      if (!quota.isEnabled || quota.remaining <= 0) {
+      if (!quota.isEnabled) {
+        continue;
+      }
+
+      if (quota.remaining <= 0) {
+        await youtubePublishService.rescheduleForQuota(
+          db,
+          v.id,
+          v.attempts,
+          `تم الوصول للحد اليومي للشركة (${quota.max}). سيُعاد الرفع تلقائيًا بعد تجديد الحصة (منتصف الليل PT).`
+        );
+        continue;
+      }
+
+      if (quota.platform && quota.platform.remaining <= 0) {
+        await youtubePublishService.rescheduleForQuota(
+          db,
+          v.id,
+          v.attempts,
+          'تم استيفاء حصة YouTube اليومية للمنصة. سيُعاد الرفع تلقائيًا بعد تجديد الحصة (منتصف الليل PT).'
+        );
         continue;
       }
 
@@ -77,6 +98,15 @@ async function runScheduledYouTubePublish() {
           video: v,
         });
       } catch (err) {
+        if (isQuotaExceededError(err)) {
+          await youtubePublishService.rescheduleForQuota(
+            db,
+            v.id,
+            v.attempts,
+            'حصة YouTube اليومية استُنفدت أثناء الرفع. سيُعاد الرفع تلقائيًا بعد تجديد الحصة (منتصف الليل PT).'
+          );
+          continue;
+        }
         console.error(`❌ [YouTube Cron] Failed to upload video ${v.id}:`, err.message);
         await db.youTubeVideo.update({
           where: { id: v.id },
