@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 import {
   Users,
@@ -32,7 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
-import { DemoDayAttendee } from "./types";
+import { DemoDayAttendee, DemoDayAttendeeFilters } from "./types";
 
 interface DemoDayAttendeesTableProps {
   attendees: DemoDayAttendee[];
@@ -40,6 +40,7 @@ interface DemoDayAttendeesTableProps {
   onUpdateStatus: (attendeeId: string, update: { attendanceStatus?: string; conversionStatus?: string; notes?: string; branchId?: string }) => Promise<void>;
   onConvertLead: (attendee: DemoDayAttendee) => void;
   onDeleteAttendee: (attendeeId: string) => Promise<void>;
+  onFilteredChange?: (rows: DemoDayAttendee[], filters: DemoDayAttendeeFilters) => void;
   isEn?: boolean;
 }
 
@@ -112,12 +113,15 @@ function cleanNotes(notes?: string | null) {
   return notes.replace(/\[ATTR:\s*{.*?}\]/g, "").trim();
 }
 
+const EMPTY_BRANCHES: Array<{ id: string; name: string }> = [];
+
 export function DemoDayAttendeesTable({
   attendees,
-  branches = [],
+  branches = EMPTY_BRANCHES,
   onUpdateStatus,
   onConvertLead,
   onDeleteAttendee,
+  onFilteredChange,
   isEn = false,
 }: DemoDayAttendeesTableProps) {
   const [pendingDelete, setPendingDelete] = useState<DemoDayAttendee | null>(null);
@@ -177,6 +181,18 @@ export function DemoDayAttendeesTable({
     });
   }, [attendees, searchQuery, channelFilter, regTypeFilter, attendanceFilter, leadStatusFilter, branchFilter]);
 
+  // Expose the currently displayed slice upward so page reports match the visible rows exactly.
+  useEffect(() => {
+    onFilteredChange?.(filteredAttendees, {
+      search: searchQuery.trim(),
+      attendance: attendanceFilter === "ALL" ? "" : attendanceFilter,
+      lead: leadStatusFilter === "ALL" ? "" : leadStatusFilter,
+      channel: channelFilter === "ALL" ? "" : channelFilter,
+      registrar: regTypeFilter === "ALL" ? "" : regTypeFilter,
+      branchName: branchFilter === "ALL" ? "" : branches.find((b) => b.id === branchFilter)?.name || "",
+    });
+  }, [filteredAttendees, searchQuery, attendanceFilter, leadStatusFilter, channelFilter, regTypeFilter, branchFilter, branches, onFilteredChange]);
+
   if (!attendees.length) {
     return (
       <div className="p-8 sm:p-12 text-center rounded-xl border border-dashed border-border bg-card/50 space-y-2.5">
@@ -202,7 +218,7 @@ export function DemoDayAttendeesTable({
   };
 
   const attendanceSelectCls = (att: DemoDayAttendee) =>
-    `text-[11px] font-semibold px-2 py-1 rounded-lg w-full focus:outline-none cursor-pointer transition-colors ${
+    `text-[11px] font-semibold px-2 py-1 rounded-lg w-full min-w-[7.5rem] focus:outline-none cursor-pointer transition-colors ${
       att.attendanceStatus === "ATTENDED"
         ? "bg-success/10 text-success dark:text-success"
         : att.attendanceStatus === "CONFIRMED"
@@ -213,7 +229,7 @@ export function DemoDayAttendeesTable({
     }`;
 
   const leadSelectCls = (att: DemoDayAttendee) =>
-    `text-[11px] font-semibold px-2 py-1 rounded-lg w-full focus:outline-none cursor-pointer transition-colors ${
+    `text-[11px] font-semibold px-2 py-1 rounded-lg w-full min-w-[9rem] focus:outline-none cursor-pointer transition-colors ${
       att.conversionStatus === "CONVERTED"
         ? "bg-success/10 text-success dark:text-success font-bold"
         : att.conversionStatus === "NOT_INTERESTED"
@@ -527,9 +543,9 @@ export function DemoDayAttendeesTable({
           </span>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2">
           {/* Search by name / phone / guardian */}
-          <div className="relative flex-1 min-w-0">
+          <div className="relative w-full lg:w-64 shrink-0">
             <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" />
             <input
               type="text"
@@ -541,7 +557,7 @@ export function DemoDayAttendeesTable({
             />
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5 sm:pb-0 sm:flex-wrap">
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5 lg:pb-0 lg:flex-wrap">
             {/* Attendance Status Filter */}
             <select
               value={attendanceFilter}
@@ -549,7 +565,7 @@ export function DemoDayAttendeesTable({
               aria-label={isEn ? "Filter by attendance status" : "تصفية حسب حالة الحضور"}
               className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
             >
-              <option value="ALL">{isEn ? "All Attendance" : "كل حالات الحضور"}</option>
+              <option value="ALL">{isEn ? "All Attendance" : "كل الحضور"}</option>
               <option value="REGISTERED">{isEn ? "Registered" : "مسجل"}</option>
               <option value="CONFIRMED">{isEn ? "Confirmed" : "مؤكد"}</option>
               <option value="ATTENDED">{isEn ? "Attended" : "حضر الديمو"}</option>
@@ -564,7 +580,7 @@ export function DemoDayAttendeesTable({
               aria-label={isEn ? "Filter by lead status" : "تصفية حسب حالة العميل المحتمل"}
               className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
             >
-              <option value="ALL">{isEn ? "All Lead Statuses" : "كل حالات العميل"}</option>
+              <option value="ALL">{isEn ? "All Lead Statuses" : "كل العملاء"}</option>
               <option value="PENDING">{isEn ? "Lead (Pending)" : "عميل محتمل (متابعة)"}</option>
               <option value="FOLLOW_UP">{isEn ? "Follow-Up" : "مهتم - إعادة تواصل"}</option>
               <option value="CONVERTED">{isEn ? "Converted" : "مشترك (تم التحويل)"}</option>
@@ -614,7 +630,7 @@ export function DemoDayAttendeesTable({
               aria-label={isEn ? "Filter by registrant" : "تصفية حسب من سجّل"}
               className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
             >
-              <option value="ALL">{isEn ? "All Registrars" : "الكل (ذاتي وموظفين)"}</option>
+              <option value="ALL">{isEn ? "All Registrars" : "كل المسجّلين"}</option>
               <option value="SELF">👤 {isEn ? "Self (Client)" : "العميل نفسه (تسجيل ذاتي)"}</option>
               <option value="EMPLOYEE">👔 {isEn ? "Employee" : "موظف (من المنصة)"}</option>
               <option value="IMPORT">📥 {isEn ? "Import" : "استيراد ملف"}</option>

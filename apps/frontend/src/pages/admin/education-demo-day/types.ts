@@ -75,3 +75,12 @@ export interface DemoDayStats {
   convertedCount: number;
   conversionRate: number;
 }
+
+export interface DemoDayAttendeeFilters {
+  search: string;
+  attendance: string;
+  lead: string;
+  channel: string;
+  registrar: string;
+  branchName: string;
+}
