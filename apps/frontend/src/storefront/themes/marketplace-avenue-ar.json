@@ -1,41 +1,47 @@
 {
   "id": "marketplace-avenue-ar",
-  "name": "ماركت بليس أفنيو",
+  "name": "Craft — تحريري هادئ",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "23 27% 53%",
-      "primaryForeground": "0 0% 100%",
-      "secondary": "0 0% 100%",
-      "secondaryForeground": "0 0% 20%",
-      "accent": "352 71% 59%",
-      "accentForeground": "0 0% 100%",
-      "background": "260 14% 96%",
-      "foreground": "0 0% 20%",
-      "muted": "0 0% 96%",
-      "mutedForeground": "0 0% 47%",
-      "border": "0 0% 91%",
-      "card": "0 0% 100%",
-      "cardForeground": "0 0% 20%",
-      "ring": "23 27% 53%"
+      "primary": "145 7% 19%",
+      "primaryForeground": "30 9% 93%",
+      "secondary": "150 8% 28%",
+      "secondaryForeground": "30 9% 93%",
+      "accent": "145 7% 19%",
+      "accentForeground": "30 9% 93%",
+      "background": "30 9% 93%",
+      "foreground": "0 0% 15%",
+      "muted": "30 7% 88%",
+      "mutedForeground": "30 4% 42%",
+      "border": "30 5% 80%",
+      "card": "30 9% 93%",
+      "cardForeground": "0 0% 15%",
+      "ring": "145 7% 19%"
     },
     "typography": {
-      "headingFont": "\"Tajawal\", \"Urbanist\", sans-serif",
-      "bodyFont": "\"Tajawal\", \"Albert Sans\", sans-serif",
-      "baseSize": "15px",
-      "direction": "rtl"
+      "headingFont": "\"Amiri\", \"Trirong\", Georgia, serif",
+      "bodyFont": "\"IBM Plex Sans Arabic\", \"Quattrocento Sans\", sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl",
+      "headingWeight": "400",
+      "bodyWeight": "400",
+      "letterSpacing": "0"
     },
     "shape": {
-      "borderRadius": "0px",
-      "buttonRadius": "999px"
+      "borderRadius": "6px",
+      "buttonRadius": "6px"
     },
     "productCard": {
-      "borderRadius": "1.25rem",
+      "borderRadius": "6px",
       "boxShadow": "none",
-      "hoverShadow": "0 18px 40px -32px rgba(51, 51, 51, 0.45)",
-      "badgeRadius": "999px",
-      "buttonRadius": "999px",
+      "hoverShadow": "none",
+      "badgeRadius": "6px",
+      "buttonRadius": "6px",
       "surfaceOpacity": "1"
+    },
+    "layout": {
+      "contentAlign": "center"
     }
   },
   "seo": {
@@ -860,13 +866,18 @@
     }
   },
   "preview": {
-    "accent": "#ad7d61",
-    "summary": "متجر أقسام متعددة يقلّد تركيب ماركت بليس: سلايدر + عرض جانبي + أقسام ساخنة + رف أفضل الاختيارات."
+    "colors": [
+      "145 7% 19%",
+      "30 5% 80%",
+      "30 9% 93%"
+    ],
+    "imageUrl": "/assets/themes/craft-demo/video-poster.jpg"
   },
   "defaultLocale": "ar",
   "supportedLocales": [
     "ar",
     "en"
   ],
-  "customCss": ".storefront-shell[data-storefront-theme=\"marketplace-avenue-ar\"]{--background:30 9% 93%;--foreground:0 0% 15%;--primary:145 7% 19%;--primary-foreground:30 9% 93%;--secondary:150 8% 28%;--secondary-foreground:30 9% 93%;--accent:145 7% 19%;--accent-foreground:30 9% 93%;--card:30 9% 93%;--card-foreground:0 0% 15%;--muted:30 7% 88%;--muted-foreground:30 4% 42%;--border:30 5% 80%;--ring:145 7% 19%;--font-heading:\"Amiri\",Georgia,serif;--font-sans:\"IBM Plex Sans Arabic\",sans-serif;--radius:6px;--button-radius:6px;background:#efecec;}.storefront-shell[data-storefront-theme=\"marketplace-avenue-ar\"] .storefront-page-composer{background:transparent;}"
+  "customCss": ".storefront-shell[data-storefront-theme=\"marketplace-avenue-ar\"]{--background:30 9% 93%;--foreground:0 0% 15%;--primary:145 7% 19%;--primary-foreground:30 9% 93%;--secondary:150 8% 28%;--secondary-foreground:30 9% 93%;--accent:145 7% 19%;--accent-foreground:30 9% 93%;--card:30 9% 93%;--card-foreground:0 0% 15%;--muted:30 7% 88%;--muted-foreground:30 4% 42%;--border:30 5% 80%;--ring:145 7% 19%;--font-heading:\"Amiri\",Georgia,serif;--font-sans:\"IBM Plex Sans Arabic\",sans-serif;--radius:6px;--button-radius:6px;background:#efecec;}.storefront-shell[data-storefront-theme=\"marketplace-avenue-ar\"] .storefront-page-composer{background:transparent;}",
+  "description": "قالب Craft التحريري: خلفية كريمية، خطوط Serif عربية، كروت تصنيفات غير متماثلة، فيديو، آراء عملاء، مجلة، ونشرة بريدية داكنة — نسخة عربية لمتجر عروض كايرو."
 }

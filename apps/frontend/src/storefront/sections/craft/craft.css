@@ -41,7 +41,7 @@
 }
 
 .craft-display {
-  font-family: var(--font-heading, "Amiri", Trirong, serif);
+  font-family: "Amiri", "Trirong", Georgia, serif;
   font-weight: 400;
   color: var(--craft-ink);
 }

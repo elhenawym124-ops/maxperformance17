@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { buildStorefrontPath } from "../../utils/paths";
 import "./craft.css";
@@ -74,6 +74,18 @@ const VALUE_ICONS = {
 export const CraftHome: React.FC<CraftHomeProps> = ({ settings }) => {
   const location = useLocation();
   const [subscribed, setSubscribed] = useState(false);
+
+  useEffect(() => {
+    const id = "craft-google-fonts";
+    if (typeof document === "undefined" || document.getElementById(id)) return;
+    const link = document.createElement("link");
+    link.id = id;
+    link.rel = "stylesheet";
+    link.href =
+      "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap";
+    document.head.appendChild(link);
+  }, []);
+
   const path = (to: string) => buildStorefrontPath(location.pathname, to, location.search);
 
   const heroTitle =
