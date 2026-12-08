@@ -100,6 +100,7 @@ export const SenseHavenProduct: React.FC = () => {
 
   const [email, setEmail] = React.useState('');
   const [submitted, setSubmitted] = React.useState(false);
+  const [orderOpen, setOrderOpen] = React.useState(false);
   const handleNewsletterSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!email.trim()) return;
@@ -147,10 +148,21 @@ export const SenseHavenProduct: React.FC = () => {
         </div>
 
         <section className="sense-pdp__order" id="sense-pdp-order">
-          <PdpQuickOrderPanel
-            product={quickOrderProduct}
-            sectionSettings={{ ...checkoutSettings, showPanelHeader: false }}
-          />
+          <button
+            type="button"
+            className="sense-pdp__order-toggle"
+            onClick={() => setOrderOpen((open) => !open)}
+            aria-expanded={orderOpen}
+          >
+            <span>{theme.direction === 'rtl' ? 'اطلب الآن — الدفع عند الاستلام' : 'Order now — cash on delivery'}</span>
+            <span aria-hidden="true">{orderOpen ? '−' : '+'}</span>
+          </button>
+          {orderOpen ? (
+            <PdpQuickOrderPanel
+              product={quickOrderProduct}
+              sectionSettings={{ ...checkoutSettings, showPanelHeader: false }}
+            />
+          ) : null}
         </section>
       </div>
 

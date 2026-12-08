@@ -1047,6 +1047,29 @@
   margin-bottom: 20px;
 }
 
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-pdp__order-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 0;
+  background: transparent;
+  padding: 6px 0 18px;
+  color: var(--sense-ink);
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: clamp(1.1rem, 1.6vw, 1.35rem);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-pdp__order-toggle span:last-child {
+  font-size: 1.6rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
 [data-storefront-theme="tpl-053-haven-housewares"] .sense-pdp__order-head h2 {
   margin: 0;
   color: var(--sense-ink);
