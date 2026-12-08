@@ -4,6 +4,7 @@ import { useCustomerProfile } from "../../../hooks/inbox/useCustomerProfile";
 import { ConversationStatus } from "../../../types/inbox.types";
 import { apiClient } from "../../../services/apiClient";
 import EnhancedOrderModal from "../../orders/EnhancedOrderModal";
+import { AgentCoachPanel } from "../../agent-eval/AgentCoachPanel";
 import {
   CustomerProfileProps,
   Tab,
@@ -241,8 +242,8 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
         </div>
       )}
 
-      {/* Clean 3 Tabs: النشاط (Customer activity + Facebook message sync) | المواعيد/الطلبات | معلومات */}
-      <div className="business-inbox-tabs mx-2 my-1 grid grid-cols-3 gap-0.5">
+      {/* Clean 4 Tabs: النشاط | المواعيد/الطلبات | معلومات | الأيجنت */}
+      <div className="business-inbox-tabs mx-2 my-1 grid grid-cols-4 gap-0.5">
         <button
           type="button"
           onClick={() => setActiveTab("timeline")}
@@ -281,15 +282,37 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
             <span>معلومات</span>
           </span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("agent")}
+          className="business-inbox-tab text-center justify-center"
+          data-active={activeTab === "agent" ? "true" : "false"}
+        >
+          <span className="flex items-center justify-center gap-1">
+            <Sparkles size={13} className="shrink-0" />
+            <span>الأيجنت</span>
+          </span>
+        </button>
       </div>
 
       <div className="business-chat-stage flex-1 overflow-y-auto p-3">
-        {loading ? (
+        {loading && activeTab !== "agent" ? (
           <div className="flex justify-center p-6">
             <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent" />
           </div>
         ) : (
           <>
+            {activeTab === "agent" && (
+              <div className="h-[26rem]">
+                <AgentCoachPanel
+                  conversationId={conversation.id}
+                  threadId={conversation.id}
+                  isArabic
+                  withCommand
+                />
+              </div>
+            )}
             {activeTab === "actions" && (
               <CustomerVerticalActionsTab
                 conversation={conversation}

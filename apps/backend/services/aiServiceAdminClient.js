@@ -215,6 +215,22 @@ async function learnFromConversation({ companyId, threadId, title, instructions,
   );
 }
 
+/** Merchant instruction executed against one conversation's transcript. */
+async function sendConversationCommand({ companyId, conversationId, message, customerId, channel, agentId }) {
+  return request(
+    'POST',
+    '/agents/command',
+    {
+      conversation_id: conversationId,
+      message,
+      customer_id: customerId || 'merchant_admin',
+      channel: channel || 'merchant',
+      agent_id: agentId || null,
+    },
+    { 'X-Company-Id': String(companyId) },
+  );
+}
+
 async function evaluateSandboxResponse({ companyId, message, response, toolCalls, criteria, provider, model, keyId }) {
   return request('POST', '/admin/sandbox/evaluate-response', {
     company_id: companyId,
@@ -640,4 +656,5 @@ module.exports = {
   listConversationReviews,
   coachConversation,
   learnFromConversation,
+  sendConversationCommand,
 };

@@ -16,7 +16,12 @@ const TAB_DEFINITIONS = [
     id: 'timeline' as CustomerPanelTab,
     labelKey: 'unifiedInbox.activity' as const,
   },
+  { id: 'agent' as CustomerPanelTab, labelKey: 'unifiedInbox.agent' as const },
 ];
+
+const TAB_FALLBACK_LABEL: Partial<Record<CustomerPanelTab, string>> = {
+  agent: 'الأيجنت',
+};
 
 export const CustomerPanelTabs: React.FC<CustomerPanelTabsProps> = ({
   activeTab,
@@ -52,7 +57,9 @@ export const CustomerPanelTabs: React.FC<CustomerPanelTabsProps> = ({
             className="mp-panel-tab"
             onClick={() => onTabChange(tab.id)}
           >
-            <span className="mp-panel-tab-label">{t(tab.labelKey)}</span>
+            <span className="mp-panel-tab-label">
+              {t(tab.labelKey, { defaultValue: TAB_FALLBACK_LABEL[tab.id] ?? tab.labelKey })}
+            </span>
             {count > 0 ? (
               <span className="mp-panel-tab-count">{count}</span>
             ) : null}

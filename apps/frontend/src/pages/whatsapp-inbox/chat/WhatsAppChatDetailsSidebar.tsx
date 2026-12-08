@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRightLeft,
   ChevronRight,
@@ -8,11 +8,13 @@ import {
   Plus,
   Send,
   ShoppingBag,
+  Sparkles,
   Tag,
   User,
   X,
 } from 'lucide-react';
 import type { ConversationDetail, CustomerOrder } from './types';
+import { AgentCoachPanel } from '@/components/agent-eval/AgentCoachPanel';
 
 const statusOptions = ['NEW', 'QUEUED', 'ASSIGNED', 'ACTIVE', 'PENDING', 'WAITING_CUSTOMER', 'ESCALATED', 'CLOSED'];
 
@@ -64,6 +66,8 @@ export const WhatsAppChatDetailsSidebar: React.FC<WhatsAppChatDetailsSidebarProp
   onCloseDetailsPanel,
   translateStatus,
 }) => {
+  const [agentOpen, setAgentOpen] = useState(false);
+
   return (
     <aside
       className={`wa-slim-scroll min-h-0 flex-col overflow-y-auto border-l border-border/50 bg-card/60 p-4 space-y-4 rtl:border-l-0 rtl:border-r ${
@@ -102,6 +106,33 @@ export const WhatsAppChatDetailsSidebar: React.FC<WhatsAppChatDetailsSidebarProp
           <div className="mt-2.5 flex items-center gap-1.5 text-xs text-muted-foreground truncate border-t border-border/40 pt-2">
             <Mail className="size-3 shrink-0" />
             <span className="truncate">{conversation.customer.email}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Agent review & command */}
+      <div className="rounded-xl border border-border/50 bg-background/60 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setAgentOpen((prev) => !prev)}
+          className="flex w-full items-center justify-between p-3.5 text-xs font-semibold text-foreground"
+        >
+          <span className="flex items-center gap-1.5">
+            <Sparkles className="size-3.5 text-primary" />
+            الأيجنت
+          </span>
+          <ChevronRight
+            className={`size-4 text-muted-foreground transition-transform ${agentOpen ? 'rotate-90' : ''}`}
+          />
+        </button>
+        {agentOpen && (
+          <div className="h-[24rem] border-t border-border/50">
+            <AgentCoachPanel
+              conversationId={conversation.id}
+              threadId={conversation.id}
+              isArabic
+              withCommand
+            />
           </div>
         )}
       </div>

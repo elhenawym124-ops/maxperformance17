@@ -4,6 +4,7 @@ import type {
   CustomerProfile,
   UnifiedConversation,
 } from '../types/unifiedInboxTypes';
+import type { CustomerPanelTab } from '../types/unifiedInboxViewTypes';
 
 interface ApiResponse<T = unknown> {
   success: boolean;
@@ -17,9 +18,7 @@ export const useUnifiedInboxCustomerProfile = (
   const [customerProfile, setCustomerProfile] =
     useState<CustomerProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
-  const [profileActiveTab, setProfileActiveTab] = useState<
-    'timeline' | 'orders' | 'info'
-  >('timeline');
+  const [profileActiveTab, setProfileActiveTab] = useState<CustomerPanelTab>('timeline');
   const [editNote, setEditNote] = useState(false);
   const [noteText, setNoteText] = useState('');
   const profileAbortRef = useRef<AbortController | null>(null);

@@ -13,6 +13,7 @@ import { CustomerOrdersTab } from './CustomerOrdersTab';
 import { CustomerPanelTabs } from './CustomerPanelTabs';
 import { CustomerTimelineTab } from './CustomerTimelineTab';
 import { StatusMenu } from './StatusMenu';
+import { AgentCoachPanel } from '@/components/agent-eval/AgentCoachPanel';
 import {
   Avatar,
   ContactRow,
@@ -196,7 +197,7 @@ export const CustomerPanel: React.FC<CustomerPanelProps> = ({
         role="tabpanel"
         aria-labelledby={`mp-panel-tab-${activeTab}`}
       >
-        {loadingProfile ? (
+        {loadingProfile && activeTab !== 'agent' ? (
           <PanelSkeleton />
         ) : activeTab === 'info' ? (
           <CustomerInfoTab
@@ -213,8 +214,14 @@ export const CustomerPanel: React.FC<CustomerPanelProps> = ({
             profile={profile}
             contactId={conversation.contactId}
           />
-        ) : (
+        ) : activeTab === 'timeline' ? (
           <CustomerTimelineTab profile={profile} />
+        ) : (
+          <AgentCoachPanel
+            conversationId={conversation.id}
+            threadId={conversation.id}
+            withCommand
+          />
         )}
       </div>
     </div>

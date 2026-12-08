@@ -34,6 +34,198 @@ const normalizeTranscript = (messages) =>
     }));
 
 /**
+ * One conversation, one review key.
+ *
+ * Reviews used to be stored under whatever id each screen happened to have:
+ * the WhatsApp jid on /whatsapp, the order id in the orders workspace. That
+ * split the same thread across several histories. Every caller key is resolved
+ * here to the canonical `conversation.id`; unknown keys keep their old value so
+ * nothing is ever written to a key that cannot be read back.
+ */
+async function resolveCanonicalThreadId({ companyId, threadId, conversationId }) {
+  const explicit = typeof conversationId === 'string' ? conversationId.trim() : '';
+  if (explicit) return explicit;
+
+  const key = typeof threadId === 'string' ? threadId.trim() : '';
+  if (!key || key.includes('@')) return null;
+
+  try {
+    const { getSharedPrismaClient } = require('../services/sharedDatabase');
+    const prisma = getSharedPrismaClient();
+
+    const conversation = await prisma.conversation.findFirst({
+      where: { id: key, companyId },
+      select: { id: true },
+    });
+    if (conversation?.id) return conversation.id;
+
+    const order = await prisma.order.findFirst({
+      where: { id: key, companyId },
+      select: { conversationId: true },
+    });
+    return order?.conversationId || null;
+  } catch (error) {
+    console.warn('[ai-proxy] canonical thread resolution failed:', error.message);
+    return null;
+  }
+}
+
+/** Canonical key first, legacy caller key second — read both so old reviews stay visible. */
+const reviewKeysFor = (canonical, threadId) => {
+  const keys = [canonical, threadId]
+    .filter((key) => typeof key === 'string' && key.trim())
+    .map((key) => key.trim());
+  return [...new Set(keys)];
+};
+
+/** Merge review lists fetched per key into one chronological history. */
+const mergeReviewLists = (responses, limit) => {
+  const byId = new Map();
+  for (const response of responses) {
+    const rows = Array.isArray(response?.data) ? response.data : [];
+    for (const row of rows) {
+      if (row && row.id && !byId.has(row.id)) byId.set(row.id, row);
+    }
+  }
+  return [...byId.values()]
+    .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+    .slice(0, limit);
+};
+
+/**
+ * Resolve the tenant-safe conversation a merchant command targets. Accepts a
+ * conversation id, or an order id (the orders workspace only knows that one).
+ */
+async function loadConversationContext({ companyId, conversationId }) {
+  try {
+    const { getSharedPrismaClient } = require('../services/sharedDatabase');
+    const prisma = getSharedPrismaClient();
+
+    const select = { id: true, customerId: true, channel: true };
+    const conversation = await prisma.conversation.findFirst({
+      where: { id: conversationId, companyId },
+      select,
+    });
+    if (conversation) {
+      return {
+        conversationId: conversation.id,
+        customerId: conversation.customerId,
+        channel: String(conversation.channel || '').toLowerCase() || 'merchant',
+      };
+    }
+
+    const order = await prisma.order.findFirst({
+      where: { id: conversationId, companyId },
+      select: { conversationId: true },
+    });
+    if (!order?.conversationId) return null;
+
+    const linked = await prisma.conversation.findFirst({
+      where: { id: order.conversationId, companyId },
+      select,
+    });
+    if (!linked) return null;
+    return {
+      conversationId: linked.id,
+      customerId: linked.customerId,
+      channel: String(linked.channel || '').toLowerCase() || 'merchant',
+    };
+  } catch (error) {
+    console.warn('[ai-proxy] conversation context resolution failed:', error.message);
+    return null;
+  }
+}
+
+/**
+ * Rebuild a conversation transcript straight from the messages table. Needed for
+ * every channel that has a `conversation` row (unified inbox, Facebook, …) but no
+ * WhatsApp jid/session, so the judge still sees the whole thread.
+ */
+async function loadConversationTranscript({ companyId, conversationId, limit = MAX_SERVER_TRANSCRIPT }) {
+  if (!conversationId) return null;
+
+  const { getSharedPrismaClient } = require('../services/sharedDatabase');
+  const prisma = getSharedPrismaClient();
+
+  const owned = await prisma.conversation.findFirst({
+    where: { id: conversationId, companyId },
+    select: { id: true },
+  });
+  if (!owned) return null;
+
+  const [total, rows] = await Promise.all([
+    prisma.message.count({ where: { conversationId } }),
+    prisma.message.findMany({
+      where: { conversationId },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+      select: {
+        content: true,
+        type: true,
+        isFromCustomer: true,
+        senderId: true,
+        metadata: true,
+        createdAt: true,
+      },
+    }),
+  ]);
+
+  const messages = rows
+    .slice()
+    .reverse()
+    .map((row) => {
+      let metadata = {};
+      try {
+        metadata = row.metadata ? JSON.parse(row.metadata) : {};
+      } catch {
+        metadata = {};
+      }
+      const isAI = metadata?.isAIResponse === true || (!row.isFromCustomer && !row.senderId);
+      return {
+        role: row.isFromCustomer ? 'customer' : isAI ? 'ai' : 'human',
+        text: String(row.content || '').trim() || `[${row.type || 'MEDIA'}]`,
+        at: row.createdAt ? new Date(row.createdAt).toISOString() : null,
+      };
+    })
+    .filter((message) => message.text);
+
+  return { messages, total: Number(total) || messages.length };
+}
+
+/**
+ * One transcript builder for every caller: WhatsApp session when we have it,
+ * conversation row otherwise, client payload as the last resort.
+ */
+async function buildReviewTranscript({ companyId, sessionId, jid, conversationId, messages }) {
+  let transcript = normalizeTranscript(messages);
+  let coverage = null;
+
+  const loaders = [];
+  if (sessionId && jid) {
+    loaders.push(() => loadThreadTranscript({ companyId, sessionId, jid }));
+  }
+  if (conversationId) {
+    loaders.push(() => loadConversationTranscript({ companyId, conversationId }));
+  }
+
+  for (const load of loaders) {
+    try {
+      const server = await load();
+      if (server && server.messages.length > 0) {
+        return {
+          transcript: server.messages,
+          coverage: { total: server.total, included: server.messages.length },
+        };
+      }
+    } catch (error) {
+      console.warn('[ai-proxy] transcript assembly failed:', error.message);
+    }
+  }
+
+  return { transcript, coverage };
+}
+
+/**
  * Rebuild the whole thread server-side so the judge never depends on which
  * pages the UI happened to load. AI replies are flagged by `isAIResponse`;
  * every other outbound message belongs to a human staff member.
@@ -147,33 +339,78 @@ router.post('/agents/chat', async (req, res) => {
   }
 });
 
+// POST /agents/conversations/:conversationId/command — merchant tells the agent
+// to do something on one specific conversation ("سجّل الأوردر").
+router.post('/agents/conversations/:conversationId/command', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+
+    const conversationId = String(req.params.conversationId || '').trim();
+    if (!conversationId) {
+      return res.status(400).json({ success: false, error: 'conversationId is required' });
+    }
+
+    const { message, agentId } = req.body || {};
+    if (typeof message !== 'string' || message.trim().length < 2) {
+      return res.status(400).json({ success: false, error: 'message is required' });
+    }
+
+    const context = await loadConversationContext({ companyId, conversationId });
+    if (!context) {
+      return res.status(404).json({ success: false, error: 'CONVERSATION_NOT_FOUND' });
+    }
+
+    const result = await aiServiceAdminClient.sendConversationCommand({
+      companyId,
+      conversationId: context.conversationId,
+      message: message.trim().slice(0, 2000),
+      customerId: context.customerId || 'merchant_admin',
+      channel: context.channel || 'merchant',
+      agentId: typeof agentId === 'string' ? agentId.slice(0, 120) : null,
+    });
+    if (!result) {
+      return res.status(502).json({ success: false, error: 'ai-service unreachable or returned an error' });
+    }
+    return res.json(result);
+  } catch (error) {
+    console.error('[ai-proxy] conversation command failed:', error.message);
+    return res.status(502).json({ success: false, error: error.message });
+  }
+});
+
 // POST /agents/re-evaluate — post-action conversation re-evaluation (non-blocking)
 router.post('/agents/re-evaluate', async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
 
-    const { threadId, sessionId, scope, trigger, activityLabel, messages, orderContext, agentName } =
-      req.body || {};
+    const {
+      threadId,
+      conversationId,
+      sessionId,
+      scope,
+      trigger,
+      activityLabel,
+      messages,
+      orderContext,
+      agentName,
+    } = req.body || {};
     if (!threadId) return res.status(400).json({ success: false, error: 'threadId is required' });
 
-    let transcript = normalizeTranscript(messages);
-    let coverage = null;
-    if (sessionId) {
-      try {
-        const server = await loadThreadTranscript({ companyId, sessionId, jid: threadId });
-        if (server && server.messages.length > 0) {
-          transcript = server.messages;
-          coverage = { total: server.total, included: server.messages.length };
-        }
-      } catch (error) {
-        console.warn('[ai-proxy] transcript assembly failed:', error.message);
-      }
-    }
+    const canonicalThreadId = await resolveCanonicalThreadId({ companyId, threadId, conversationId });
+
+    const { transcript, coverage } = await buildReviewTranscript({
+      companyId,
+      sessionId,
+      jid: threadId,
+      conversationId: canonicalThreadId || conversationId,
+      messages,
+    });
 
     const result = await aiServiceAdminClient.reEvaluateConversation({
       companyId,
-      threadId: String(threadId),
+      threadId: canonicalThreadId || String(threadId),
       scope: ['ai', 'human', 'conversation'].includes(scope) ? scope : 'conversation',
       trigger: ['message_sent', 'site_action', 'manual'].includes(trigger) ? trigger : 'manual',
       activityLabel: typeof activityLabel === 'string' ? activityLabel.slice(0, 200) : null,
@@ -202,11 +439,20 @@ router.get('/agents/re-evaluate', async (req, res) => {
     if (!threadId) return res.status(400).json({ success: false, error: 'threadId is required' });
 
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
-    const result = await aiServiceAdminClient.listConversationReviews({ companyId, threadId, limit });
-    if (!result) {
+    const canonicalThreadId = await resolveCanonicalThreadId({
+      companyId,
+      threadId,
+      conversationId: typeof req.query.conversationId === 'string' ? req.query.conversationId : null,
+    });
+    const keys = reviewKeysFor(canonicalThreadId, threadId);
+
+    const responses = await Promise.all(
+      keys.map((key) => aiServiceAdminClient.listConversationReviews({ companyId, threadId: key, limit })),
+    );
+    if (responses.every((response) => response === null || response === undefined)) {
       return res.status(502).json({ success: false, error: 'ai-service unreachable or returned an error' });
     }
-    return res.json(result);
+    return res.json({ success: true, data: mergeReviewLists(responses, limit), threadIds: keys });
   } catch (error) {
     console.error('[ai-proxy] list re-evaluations failed:', error.message);
     return res.status(502).json({ success: false, error: error.message });
@@ -219,21 +465,22 @@ router.post('/agents/re-evaluate/coach', async (req, res) => {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
 
-    const { threadId, sessionId, message, messages, history, review, orderContext } = req.body || {};
+    const { threadId, conversationId, sessionId, message, messages, history, review, orderContext } =
+      req.body || {};
     if (!threadId) return res.status(400).json({ success: false, error: 'threadId is required' });
     if (typeof message !== 'string' || !message.trim()) {
       return res.status(400).json({ success: false, error: 'message is required' });
     }
 
-    let transcript = normalizeTranscript(messages);
-    if (sessionId) {
-      try {
-        const server = await loadThreadTranscript({ companyId, sessionId, jid: threadId });
-        if (server && server.messages.length > 0) transcript = server.messages;
-      } catch (error) {
-        console.warn('[ai-proxy] coach transcript assembly failed:', error.message);
-      }
-    }
+    const canonicalThreadId = await resolveCanonicalThreadId({ companyId, threadId, conversationId });
+
+    const { transcript } = await buildReviewTranscript({
+      companyId,
+      sessionId,
+      jid: threadId,
+      conversationId: canonicalThreadId || conversationId,
+      messages,
+    });
 
     const normalizedHistory = (Array.isArray(history) ? history : [])
       .filter(
@@ -248,7 +495,7 @@ router.post('/agents/re-evaluate/coach', async (req, res) => {
 
     const result = await aiServiceAdminClient.coachConversation({
       companyId,
-      threadId: String(threadId),
+      threadId: canonicalThreadId || String(threadId),
       message: message.trim().slice(0, 2000),
       messages: transcript,
       history: normalizedHistory,
@@ -271,7 +518,7 @@ router.post('/agents/re-evaluate/learn', async (req, res) => {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
 
-    const { threadId, title, instructions, category, reviewId } = req.body || {};
+    const { threadId, conversationId, title, instructions, category, reviewId } = req.body || {};
     if (!threadId) return res.status(400).json({ success: false, error: 'threadId is required' });
     if (typeof title !== 'string' || title.trim().length < 3) {
       return res.status(400).json({ success: false, error: 'title is required' });
@@ -280,9 +527,10 @@ router.post('/agents/re-evaluate/learn', async (req, res) => {
       return res.status(400).json({ success: false, error: 'instructions is required' });
     }
 
+    const canonicalThreadId = await resolveCanonicalThreadId({ companyId, threadId, conversationId });
     const result = await aiServiceAdminClient.learnFromConversation({
       companyId,
-      threadId: String(threadId),
+      threadId: canonicalThreadId || String(threadId),
       title: title.trim().slice(0, 120),
       instructions: instructions.trim().slice(0, 1000),
       category: typeof category === 'string' ? category.toUpperCase().slice(0, 40) : 'GENERAL',

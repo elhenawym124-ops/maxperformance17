@@ -179,6 +179,13 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 - **جسر الكتالوج:** endpoints جديدة تظهر تلقائيًا في `ai.agent_tool_catalog` (قراءة فورية، كتابة كمسودة مراجعة) بهوية `AI_BRIDGE` أقل صلاحية — التفاصيل في [references/incident-laws.md](references/incident-laws.md).
 - **جدولة:** NL → Cron (`scheduler_worker.py`) + إيجنت تقرير يومي بوقت القاهرة + أدوات `web_search`/`web_fetch`.
 
+### أوامر التاجر داخل محادثة (Conversation Command) + مفتاح تقييم موحّد
+
+- `POST /agents/command` ([agent_command.py](../../../apps/ai-service/src/api/agent_command.py)) — التاجر يأمر الأيجنت ينفّذ إجراء على `conversation_id` واحد («سجّل الأوردر»): يمر عبر `run_orchestration(is_merchant=True, conversation_id=…)` مع اختيار أقرب أيجنت قادر (ORDER → ORDER_CONFIRMATION → SALES → …) وأدوات الكتابة ترجع `awaiting_approval` → `ApprovalService.request_approval` (draft).
+- **مفتاح موحّد للتقييم:** كل الشاشات تكتب على `conversation.id` عبر `resolveCanonicalThreadId` في [aiServiceAgentProxy.js](../../../apps/backend/routes/aiServiceAgentProxy.js)، والقراءة تدمج المفتاح القديم (jid/orderId) + الجديد (`reviewKeysFor` / `mergeReviewLists`) — بلا migration.
+- **الترانزكريبت:** `buildReviewTranscript` — واتساب session أولًا، وإلا `loadConversationTranscript` من جدول `messages` (يمنع تقييم «آخر 12 رسالة» في الانبوكسات غير الواتسابية).
+- **واجهة واحدة:** `AgentCoachPanel` ([agent-eval](../../../apps/frontend/src/components/agent-eval/AgentCoachPanel.tsx)) = تقييم + كوتش + حفظ قاعدة + أمر تنفيذ؛ مثبّت في `/whatsapp` و`/unified-inbox` ودرج فيسبوك وسايدبار واتساب إنبوكس.
+
 ---
 
 ## ❻ دورة الحياة والنشر (Lifecycle & Seeding)
@@ -207,6 +214,7 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 
 | التحديث | الكومتات | أثره على بناء الوكلاء |
 |:---|:---|:---|
+| أوامر الأيجنت داخل محادثة + تقييم موحّد | `2026-12-08` | `/agents/command` + `AgentCoachPanel` مشترك + `conversation.id` كمفتاح تقييم واحد عبر كل الانبوكسات |
 | مستوى التفكير + `modelPolicy` end-to-end | `8bd8535e8` `7136c8c0a` `c78bb7775` | حقل reasoning effort في السوبر أدمن وبروفايل الوكيل؛ يُستهلك في الـpipeline |
 | `escalate_to_human` + `knowledge_ask_merchant` | `4391d7200` `9d3e11d67` `99e6987a8` | أدوات أول-class لكل قالب قناة عملاء |
 | `forbiddenTools` كdeny-list | `d9e65df2b` | اختبار عقد يثبت الدلالة — ليست مرآة سجل |

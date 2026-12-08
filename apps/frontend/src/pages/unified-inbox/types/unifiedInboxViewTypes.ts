@@ -14,7 +14,7 @@ export type InboxChannel =
 
 export type InboxMode = 'messages' | 'fb-comments' | 'ig-comments';
 
-export type CustomerPanelTab = 'info' | 'orders' | 'timeline';
+export type CustomerPanelTab = 'info' | 'orders' | 'timeline' | 'agent';
 
 export interface InboxCounts {
   all: number;

@@ -95,7 +95,7 @@ export interface CustomerProfileProps {
   onInsertSnippet?: (text: string) => void;
 }
 
-export type Tab = "actions" | "orders" | "info" | "timeline";
+export type Tab = "actions" | "orders" | "info" | "timeline" | "agent";
 
 export interface ApiErrorLike {
   response?: {

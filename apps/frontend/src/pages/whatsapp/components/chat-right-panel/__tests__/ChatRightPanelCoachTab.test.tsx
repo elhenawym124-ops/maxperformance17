@@ -60,7 +60,7 @@ describe('ChatRightPanelCoachTab', () => {
     expect(body.scope).toBe('ai');
     expect(body.messages).toEqual([
       { role: 'customer', text: 'بكام الحاجة دي؟', at: '2026-12-05T10:00:00Z' },
-      { role: 'agent', text: '٢٥٠ جنيه.', at: '2026-12-05T10:01:00Z' },
+      { role: 'human', text: '٢٥٠ جنيه.', at: '2026-12-05T10:01:00Z' },
     ]);
 
     await waitFor(() => expect(screen.getByText('58')).toBeInTheDocument());
