@@ -100,21 +100,34 @@ export const IncompleteOrderTableRow: React.FC<IncompleteOrderTableRowProps> = (
 
       {/* Contact */}
       <td className="px-3 py-2.5">
-        <div className="text-xs sm:text-sm text-foreground font-mono tabular-nums font-medium">
-          {contact.phone || (
-            <span className="text-muted-foreground font-sans text-xs">
+        <div className="text-sm font-medium leading-snug text-foreground">
+          {contact.phone ? (
+            <span dir="ltr" className="inline-block font-mono tabular-nums">
+              {contact.phone}
+            </span>
+          ) : (
+            <span className="text-xs font-normal text-muted-foreground">
               {t("orders.notSpecified")}
             </span>
           )}
         </div>
-        <div className="text-[11px] text-muted-foreground mt-0.5 truncate max-w-[140px]">
-          {contact.email || "…"}
+        <div
+          className="text-xs leading-snug text-muted-foreground mt-0.5 max-w-[160px]"
+          title={contact.email || undefined}
+        >
+          {contact.email ? (
+            <span dir="ltr" className="inline-block max-w-full truncate align-bottom">
+              {contact.email}
+            </span>
+          ) : (
+            "…"
+          )}
         </div>
         {(order.whatsappSummary || order.contactSummary) && (
           <div className="mt-1 flex flex-wrap items-center gap-1">
             {order.whatsappSummary && (
               <span
-                className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium border ${
+                className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium leading-snug border ${
                   order.whatsappSummary.status === "SENT"
                     ? "border-success/30 bg-success/10 text-success"
                     : order.whatsappSummary.status === "FAILED"
@@ -130,7 +143,7 @@ export const IncompleteOrderTableRow: React.FC<IncompleteOrderTableRowProps> = (
               </span>
             )}
             {order.contactSummary && (
-              <span className="inline-flex items-center rounded border border-border/70 bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="inline-flex items-center rounded border border-border/70 bg-muted/40 px-1.5 py-0.5 text-xs font-medium leading-snug text-muted-foreground">
                 متابعة ({order.contactSummary.count})
               </span>
             )}
@@ -140,20 +153,23 @@ export const IncompleteOrderTableRow: React.FC<IncompleteOrderTableRowProps> = (
 
       {/* Items */}
       <td className="px-3 py-2.5">
-        <div className="flex items-center gap-1">
-          <span className="text-xs sm:text-sm font-semibold font-mono tabular-nums text-foreground">
+        <div className="flex items-center gap-1 leading-snug">
+          <span
+            dir="ltr"
+            className="inline-block text-sm font-semibold font-mono tabular-nums text-foreground"
+          >
             {order.itemsCount || 0}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {t("orders.items")}
           </span>
         </div>
       </td>
 
       {/* Amount */}
-      <td className="px-3 py-2.5">
+      <td className="px-3 py-2.5 whitespace-nowrap">
         <div
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-border/60 bg-muted/30 text-xs font-semibold font-mono tabular-nums text-foreground"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-border/60 bg-muted/30 text-sm font-semibold leading-snug tabular-nums text-foreground"
           title={getValueLabel(valueTier, t)}
         >
           <span>{formatPrice(order.total || 0)}</span>
@@ -168,9 +184,9 @@ export const IncompleteOrderTableRow: React.FC<IncompleteOrderTableRowProps> = (
       )}
 
       {/* Last Updated */}
-      <td className="px-3 py-2.5">
+      <td className="px-3 py-2.5 whitespace-nowrap">
         <div
-          className="text-xs text-foreground/90 font-medium"
+          className="text-xs font-medium leading-snug text-foreground/90"
           title={
             lastUpdated ? formatDateTimeCompact(lastUpdated, lang) : ""
           }
@@ -181,7 +197,7 @@ export const IncompleteOrderTableRow: React.FC<IncompleteOrderTableRowProps> = (
             : "…"}
         </div>
         {lastUpdated && (
-          <div className="text-[10px] text-muted-foreground mt-0.5 font-mono tabular-nums">
+          <div className="text-xs leading-snug text-muted-foreground mt-0.5 tabular-nums">
             {formatDateTimeCompact(lastUpdated, lang)}
           </div>
         )}
@@ -191,7 +207,7 @@ export const IncompleteOrderTableRow: React.FC<IncompleteOrderTableRowProps> = (
       <td className="px-3 py-2.5">
         {order.abandonReason?.code ? (
           <span
-            className="inline-flex w-fit max-w-[210px] items-center rounded-md border border-warning/20 bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning dark:text-warning"
+            className="inline-flex w-fit max-w-[220px] items-center rounded-md border border-warning/20 bg-warning/10 px-2 py-0.5 text-xs font-medium leading-snug text-warning dark:text-warning"
             title={getAbandonReasonLabel(order.abandonReason, t)}
           >
             <span className="truncate">

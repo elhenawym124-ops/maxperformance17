@@ -29,19 +29,28 @@ export const IncompleteOrdersPagination: React.FC<IncompleteOrdersPaginationProp
   const endItem = Math.min(page * limit, totalOrders);
 
   return (
-    <div className="flex items-center justify-between flex-wrap gap-4 text-xs sm:text-sm">
-      <div className="text-muted-foreground font-mono tabular-nums">
-        <span className="font-semibold text-foreground">
+    <div className="flex items-center justify-between flex-wrap gap-3 text-xs sm:text-sm leading-normal">
+      <div className="text-muted-foreground">
+        <span
+          dir="ltr"
+          className="inline-block font-semibold font-mono tabular-nums text-foreground"
+        >
           {totalOrders.toLocaleString()}
         </span>{" "}
         <span>{t("orders.orders2")}</span>{" "}
         <span className="text-border mx-1">·</span>
         <span>{t("orders.showing")}</span>{" "}
-        <span className="font-semibold text-foreground">
+        <span
+          dir="ltr"
+          className="inline-block font-semibold font-mono tabular-nums text-foreground"
+        >
           {startItem.toLocaleString()}
         </span>{" "}
         <span>{t("orders.to")}</span>{" "}
-        <span className="font-semibold text-foreground">
+        <span
+          dir="ltr"
+          className="inline-block font-semibold font-mono tabular-nums text-foreground"
+        >
           {endItem.toLocaleString()}
         </span>
       </div>
@@ -51,9 +60,9 @@ export const IncompleteOrdersPagination: React.FC<IncompleteOrdersPaginationProp
           type="button"
           onClick={() => onPageChange(Math.max(page - 1, 1))}
           disabled={page === 1}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border/70 text-xs font-medium text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border/70 text-xs font-medium leading-none whitespace-nowrap text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
         >
-          <PrevIcon className="h-3.5 w-3.5" />
+          <PrevIcon className="h-3.5 w-3.5 shrink-0" />
           <span>{t("orders.previous")}</span>
         </button>
 
@@ -66,8 +75,9 @@ export const IncompleteOrdersPagination: React.FC<IncompleteOrdersPaginationProp
               <button
                 key={pg}
                 type="button"
+                dir="ltr"
                 onClick={() => onPageChange(pg)}
-                className={`h-8 w-8 rounded-lg text-xs font-semibold font-mono tabular-nums transition-all ${
+                className={`h-8 w-8 rounded-lg text-xs font-semibold leading-none font-mono tabular-nums transition-all ${
                   pg === page
                     ? "bg-primary text-primary-foreground shadow-2xs"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50 border border-border/60"
@@ -83,10 +93,10 @@ export const IncompleteOrdersPagination: React.FC<IncompleteOrdersPaginationProp
           type="button"
           onClick={() => onPageChange(Math.min(page + 1, totalPages))}
           disabled={page >= totalPages}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border/70 text-xs font-medium text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border/70 text-xs font-medium leading-none whitespace-nowrap text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
         >
           <span>{t("orders.next")}</span>
-          <NextIcon className="h-3.5 w-3.5" />
+          <NextIcon className="h-3.5 w-3.5 shrink-0" />
         </button>
       </div>
     </div>

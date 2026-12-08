@@ -73,10 +73,13 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
       <div className="px-3.5 py-3 sm:px-6 sm:py-4 border-b border-border/70 bg-muted/40">
         <div className="flex justify-between items-center gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <h3 className="text-base sm:text-lg font-bold text-foreground">
+            <h3 className="text-base sm:text-lg font-bold font-heading leading-snug text-foreground">
               {t("orderDetails.products", { defaultValue: "المنتجات" })}
             </h3>
-            <span className="px-2 py-0.5 bg-primary/10 text-primary border border-primary/20 text-xs sm:text-sm font-semibold rounded-full font-mono tabular-nums">
+            <span
+              dir="ltr"
+              className="inline-block px-2 py-0.5 bg-primary/10 text-primary border border-primary/20 text-xs sm:text-sm font-semibold leading-none rounded-full font-mono tabular-nums"
+            >
               {count}
             </span>
           </div>
@@ -133,7 +136,7 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
                               aria-label={String(
                                 t("orderDetails.color", { defaultValue: "اللون" })
                               ) + `: ${variant.color}`}
-                              className="inline-flex items-center px-1.5 py-0.5 bg-muted/70 text-foreground rounded text-[11px] sm:text-xs font-medium border border-border/60"
+                              className="inline-flex items-center px-1.5 py-0.5 bg-muted/70 text-foreground rounded text-xs font-medium leading-snug border border-border/60"
                             >
                               {variant.color}
                             </span>
@@ -143,26 +146,28 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
                               aria-label={String(
                                 t("orderDetails.size", { defaultValue: "المقاس" })
                               ) + `: ${variant.size}`}
-                              className="inline-flex items-center px-1.5 py-0.5 bg-muted/70 text-foreground rounded text-[11px] sm:text-xs font-medium border border-border/60"
+                              className="inline-flex items-center px-1.5 py-0.5 bg-muted/70 text-foreground rounded text-xs font-medium leading-snug border border-border/60"
                             >
                               {variant.size}
                             </span>
                           )}
                         </div>
                         {item.sku && (
-                          <p className="text-[11px] font-mono tabular-nums text-muted-foreground">
-                            {item.sku}
+                          <p className="text-xs leading-snug text-muted-foreground">
+                            <span dir="ltr" className="inline-block font-mono tabular-nums">
+                              {item.sku}
+                            </span>
                           </p>
                         )}
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-muted-foreground">
-                          <span className="font-mono tabular-nums">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm leading-snug text-muted-foreground">
+                          <span className="tabular-nums">
                             {quantity} × {formatPrice(price)}
                           </span>
                         </div>
                       </div>
 
                       <div className="text-end shrink-0">
-                        <div className="text-sm sm:text-base font-bold font-mono tabular-nums text-foreground">
+                        <div className="text-sm sm:text-base font-bold leading-snug tabular-nums text-foreground">
                           {formatPrice(lineTotal)}
                         </div>
                       </div>
@@ -185,12 +190,12 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
       {/* Totals */}
       {Boolean(items?.length) && (
         <div className="px-3.5 py-3 sm:px-6 sm:py-4 border-t border-border/70 bg-muted/20">
-          <div className="space-y-1.5 text-xs sm:text-sm">
+          <div className="space-y-1.5 text-xs sm:text-sm leading-snug">
             <div className="flex items-center justify-between gap-3">
               <span className="text-muted-foreground">
                 {t("orderDetails.subtotal", { defaultValue: "قيمة المنتجات" })}
               </span>
-              <span className="font-mono tabular-nums text-foreground">
+              <span className="tabular-nums text-foreground">
                 {formatPrice(subtotal)}
               </span>
             </div>
@@ -199,7 +204,7 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
                 <span className="text-muted-foreground">
                   {t("orderDetails.shipping", { defaultValue: "الشحن" })}
                 </span>
-                <span className="font-mono tabular-nums text-foreground">
+                <span className="tabular-nums text-foreground">
                   {formatPrice(shipping)}
                 </span>
               </div>
@@ -209,7 +214,7 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
                 <span className="text-muted-foreground">
                   {t("orderDetails.discount", { defaultValue: "الخصم" })}
                 </span>
-                <span className="font-mono tabular-nums text-destructive">
+                <span className="tabular-nums text-destructive">
                   -{formatPrice(discount)}
                 </span>
               </div>
@@ -219,7 +224,7 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
                 <span className="text-muted-foreground">
                   {t("orderDetails.tax", { defaultValue: "الضريبة" })}
                 </span>
-                <span className="font-mono tabular-nums text-foreground">
+                <span className="tabular-nums text-foreground">
                   {formatPrice(tax)}
                 </span>
               </div>
@@ -228,7 +233,7 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
               <span className="font-bold text-foreground">
                 {t("orders.total", { defaultValue: "الإجمالي" })}
               </span>
-              <span className="font-mono tabular-nums font-bold text-base text-primary">
+              <span className="tabular-nums font-bold text-base text-primary">
                 {formatPrice(total || 0)}
               </span>
             </div>

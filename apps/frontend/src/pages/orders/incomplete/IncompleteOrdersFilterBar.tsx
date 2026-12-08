@@ -58,7 +58,7 @@ export const IncompleteOrdersFilterBar: React.FC<IncompleteOrdersFilterBarProps>
             value={searchInput}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t("orders.incompleteSearchPlaceholder")}
-            className="w-full ps-9 pe-9 py-2 border border-border/70 rounded-lg bg-muted/30 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:bg-card focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all"
+            className="w-full ps-9 pe-9 py-2 border border-border/70 rounded-lg bg-muted/30 text-sm leading-normal text-foreground placeholder:text-muted-foreground focus:bg-card focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all"
           />
         </div>
 
@@ -68,32 +68,32 @@ export const IncompleteOrdersFilterBar: React.FC<IncompleteOrdersFilterBarProps>
             <button
               type="button"
               onClick={() => onStatusFilterChange("active")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold leading-snug whitespace-nowrap transition-all ${
                 statusFilter === "active"
                   ? "bg-card text-foreground shadow-2xs border border-border/40"
                   : "text-muted-foreground hover:text-foreground"
               }`}
               aria-pressed={statusFilter === "active"}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+              <span className="h-1.5 w-1.5 rounded-full bg-warning shrink-0" />
               <span>{t("orders.incompleteStatusActive")}</span>
-              <span className="font-mono tabular-nums text-[11px] opacity-80">
+              <span dir="ltr" className="inline-block font-mono tabular-nums text-xs opacity-80">
                 ({activeCount})
               </span>
             </button>
             <button
               type="button"
               onClick={() => onStatusFilterChange("lost")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold leading-snug whitespace-nowrap transition-all ${
                 statusFilter === "lost"
                   ? "bg-card text-foreground shadow-2xs border border-border/40"
                   : "text-muted-foreground hover:text-foreground"
               }`}
               aria-pressed={statusFilter === "lost"}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-destructive" />
+              <span className="h-1.5 w-1.5 rounded-full bg-destructive shrink-0" />
               <span>{t("orders.incompleteStatusLost")}</span>
-              <span className="font-mono tabular-nums text-[11px] opacity-80">
+              <span dir="ltr" className="inline-block font-mono tabular-nums text-xs opacity-80">
                 ({lostCount})
               </span>
             </button>
@@ -108,7 +108,7 @@ export const IncompleteOrdersFilterBar: React.FC<IncompleteOrdersFilterBarProps>
               id="incomplete-orders-phone"
               value={phoneFilter}
               onChange={(e) => onPhoneFilterChange(e.target.value as PhoneFilter)}
-              className="appearance-none ps-2.5 pe-7 py-1.5 border border-border/70 rounded-lg bg-card text-xs font-medium text-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all cursor-pointer"
+              className="appearance-none ps-2.5 pe-7 py-1.5 border border-border/70 rounded-lg bg-card text-xs font-medium leading-normal text-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all cursor-pointer max-w-full"
             >
               <option value="with_phone">{t("orders.incompletePhoneWith")}</option>
               <option value="no_phone">{t("orders.incompletePhoneWithout")}</option>
@@ -127,7 +127,7 @@ export const IncompleteOrdersFilterBar: React.FC<IncompleteOrdersFilterBarProps>
                 id="incomplete-orders-reason"
                 value={reasonFilter}
                 onChange={(e) => onReasonFilterChange(e.target.value)}
-                className="appearance-none ps-2.5 pe-7 py-1.5 border border-border/70 rounded-lg bg-card text-xs font-medium text-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all cursor-pointer"
+                className="appearance-none ps-2.5 pe-7 py-1.5 border border-border/70 rounded-lg bg-card text-xs font-medium leading-normal text-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all cursor-pointer max-w-full"
               >
                 <option value="">كل أسباب الترك</option>
                 <option value="checkout_error">أخطاء الشيك آوت</option>
@@ -149,7 +149,7 @@ export const IncompleteOrdersFilterBar: React.FC<IncompleteOrdersFilterBarProps>
               id="incomplete-orders-sort"
               value={sortValue}
               onChange={(e) => onSortValueChange(e.target.value as SortValue)}
-              className="appearance-none ps-2.5 pe-7 py-1.5 border border-border/70 rounded-lg bg-card text-xs font-medium text-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all cursor-pointer"
+              className="appearance-none ps-2.5 pe-7 py-1.5 border border-border/70 rounded-lg bg-card text-xs font-medium leading-normal text-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all cursor-pointer max-w-full"
             >
               <option value="priority">{t("orders.incompleteSortPriority")}</option>
               <option value="recent">{t("orders.incompleteSortLastUpdated")}</option>
@@ -168,7 +168,7 @@ export const IncompleteOrdersFilterBar: React.FC<IncompleteOrdersFilterBarProps>
               id="incomplete-orders-per-page"
               value={limit}
               onChange={(e) => onLimitChange(Number(e.target.value))}
-              className="appearance-none ps-2.5 pe-6 py-1.5 border border-border/70 rounded-lg bg-card text-xs font-medium text-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all cursor-pointer font-mono tabular-nums"
+              className="appearance-none ps-2.5 pe-6 py-1.5 border border-border/70 rounded-lg bg-card text-xs font-medium leading-normal text-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all cursor-pointer font-mono tabular-nums"
             >
               <option value={10}>10</option>
               <option value={20}>20</option>

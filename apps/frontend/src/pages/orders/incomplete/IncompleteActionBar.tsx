@@ -52,37 +52,34 @@ export const IncompleteActionBar: React.FC<IncompleteActionBarProps> = ({
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h1 className="text-base sm:text-xl font-bold text-foreground flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight min-w-0">
+            <h1 className="text-base sm:text-xl font-bold font-heading text-foreground flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight min-w-0">
               <ShoppingBag className="hidden sm:inline h-6 w-6 text-primary shrink-0" />
               <span className="hidden sm:inline">
                 {t("orders.incompleteDetailsTitle", {
                   defaultValue: "تفاصيل الطلب غير المكتمل",
                 })}
               </span>
-              <span dir="ltr" className="font-mono tabular-nums text-foreground">
+              <span dir="ltr" className="inline-block font-mono tabular-nums text-foreground">
                 #{displayId ? `INC-${displayId}` : cartId}
               </span>
             </h1>
             {totalLabel && (
-              <span
-                dir="ltr"
-                className="sm:hidden inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 text-xs font-bold font-mono tabular-nums shrink-0"
-              >
+              <span className="sm:hidden inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 text-xs font-bold leading-snug tabular-nums shrink-0">
                 {totalLabel}
               </span>
             )}
           </div>
 
-          <div className="mt-1 sm:mt-1.5 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+          <div className="mt-1 sm:mt-1.5 flex flex-wrap items-center gap-2 text-xs sm:text-sm leading-snug">
             {lastActivity && (
-              <p className="text-muted-foreground whitespace-nowrap tabular-nums text-xs">
+              <p className="text-muted-foreground tabular-nums text-xs leading-snug">
                 {t("orders.incompleteLastActivity", { defaultValue: "آخر نشاط" })}
                 {": "}
                 {formatDate(lastActivity)}
               </p>
             )}
             <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-sm font-medium ${getStatusBadgeClasses(status)}`}
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-sm font-medium leading-snug ${getStatusBadgeClasses(status)}`}
             >
               {getStatusLabel(status, t)}
             </span>

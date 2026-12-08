@@ -18,14 +18,14 @@ export const IncompleteOrderStatusCell: React.FC<IncompleteOrderStatusCellProps>
     <td className="px-3 py-2.5">
       <div className="flex flex-col gap-1">
         <span
-          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border w-fit ${
+          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium leading-snug whitespace-nowrap border w-fit ${
             status === "lost"
               ? "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
               : "bg-warning/10 text-warning dark:text-warning border-warning/20"
           }`}
         >
           <span
-            className={`h-1.5 w-1.5 rounded-full ${
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
               status === "lost" ? "bg-destructive" : "bg-warning"
             }`}
           />
@@ -33,11 +33,11 @@ export const IncompleteOrderStatusCell: React.FC<IncompleteOrderStatusCellProps>
         </span>
         {expiry && (
           <span
-            className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+            className={`inline-flex items-center gap-1 text-xs font-medium leading-snug whitespace-nowrap ${
               expiry.urgent ? "text-destructive" : "text-muted-foreground"
             }`}
           >
-            <Clock className="h-3 w-3" />
+            <Clock className="h-3 w-3 shrink-0" />
             <span>{expiry.label}</span>
           </span>
         )}

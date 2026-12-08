@@ -21,16 +21,20 @@ export const IncompleteOrderCustomerCell: React.FC<IncompleteOrderCustomerCellPr
           {name ? name.charAt(0).toUpperCase() : "?"}
         </div>
         <div className="min-w-0">
-          <div className="text-xs sm:text-sm font-medium text-foreground truncate max-w-[160px]">
+          <div
+            className="text-sm font-medium leading-snug text-foreground truncate max-w-[180px]"
+            title={name || undefined}
+          >
             {name || (
-              <span className="text-muted-foreground italic">
+              <span className="text-xs font-normal text-muted-foreground">
                 {t("orders.notSpecified")}
               </span>
             )}
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
+          <div className="flex items-center gap-1.5 text-xs leading-snug text-muted-foreground mt-0.5">
             <span
-              className="font-mono tabular-nums truncate max-w-[120px]"
+              dir="ltr"
+              className="inline-block font-mono tabular-nums truncate max-w-[120px]"
               title={cartId}
             >
               {cartId.slice(0, 12)}...
@@ -38,7 +42,7 @@ export const IncompleteOrderCustomerCell: React.FC<IncompleteOrderCustomerCellPr
             {governorate && (
               <>
                 <span className="text-border">·</span>
-                <span>{governorate}</span>
+                <span className="truncate max-w-[100px]">{governorate}</span>
               </>
             )}
           </div>

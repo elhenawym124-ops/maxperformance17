@@ -52,7 +52,7 @@ export const IncompleteOrdersContactModal: React.FC<IncompleteOrdersContactModal
         <div className="flex items-center justify-between pb-1 border-b border-border/50">
           <div className="flex items-center gap-2">
             <FileText className="h-4 w-4 text-primary" />
-            <h3 className="text-sm font-semibold tracking-tight text-foreground">
+            <h3 className="text-sm sm:text-base font-semibold font-heading leading-snug text-foreground">
               {t("orders.incompleteLogContact")}
             </h3>
           </div>
@@ -70,7 +70,7 @@ export const IncompleteOrdersContactModal: React.FC<IncompleteOrdersContactModal
           <div>
             <label
               htmlFor="contact-method"
-              className="block text-xs font-medium text-muted-foreground mb-1"
+              className="block text-xs font-medium leading-snug text-muted-foreground mb-1"
             >
               {t("orders.incompleteContactMethod")}
             </label>
@@ -78,7 +78,7 @@ export const IncompleteOrdersContactModal: React.FC<IncompleteOrdersContactModal
               id="contact-method"
               value={contactMethod}
               onChange={(e) => onMethodChange(e.target.value)}
-              className="w-full px-3 py-2 border border-border/70 rounded-lg bg-muted/20 text-xs sm:text-sm text-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all"
+              className="w-full px-3 py-2 border border-border/70 rounded-lg bg-muted/20 text-sm leading-normal text-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all"
             >
               <option value="call">{t("orders.incompleteCall")}</option>
               <option value="whatsapp">{t("orders.incompleteWhatsApp")}</option>
@@ -89,7 +89,7 @@ export const IncompleteOrdersContactModal: React.FC<IncompleteOrdersContactModal
           <div>
             <label
               htmlFor="contact-result"
-              className="block text-xs font-medium text-muted-foreground mb-1"
+              className="block text-xs font-medium leading-snug text-muted-foreground mb-1"
             >
               {t("orders.incompleteContactResult")}
             </label>
@@ -97,7 +97,7 @@ export const IncompleteOrdersContactModal: React.FC<IncompleteOrdersContactModal
               id="contact-result"
               value={contactResult}
               onChange={(e) => onResultChange(e.target.value)}
-              className="w-full px-3 py-2 border border-border/70 rounded-lg bg-muted/20 text-xs sm:text-sm text-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all"
+              className="w-full px-3 py-2 border border-border/70 rounded-lg bg-muted/20 text-sm leading-normal text-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all"
             >
               <option value="">{t("orders.notSpecified")}</option>
               <option value="answered">
@@ -120,14 +120,14 @@ export const IncompleteOrdersContactModal: React.FC<IncompleteOrdersContactModal
 
           {contactResult === "cancelled" && (
             <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 space-y-2">
-              <p className="text-xs text-destructive">
+              <p className="text-xs leading-relaxed text-destructive">
                 {t("orders.incompleteContactCancelledNotice")}
               </p>
               <div className="space-y-1.5">
-                <span className="block text-[11px] font-medium text-destructive">
+                <span className="block text-xs font-medium leading-snug text-destructive">
                   {t("orders.incompleteCancelReasonPrompt")}:
                 </span>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {cancelReasons.map((reason) => (
                     <button
                       key={reason}
@@ -137,7 +137,7 @@ export const IncompleteOrdersContactModal: React.FC<IncompleteOrdersContactModal
                           contactNote ? `${reason} - ${contactNote}` : reason
                         );
                       }}
-                      className="rounded-md border border-destructive/30 bg-card px-2 py-1 text-[11px] font-medium text-destructive hover:bg-destructive/15 transition-colors shadow-2xs"
+                      className="rounded-md border border-destructive/30 bg-card px-2 py-1 text-xs font-medium leading-snug text-destructive hover:bg-destructive/15 transition-colors shadow-2xs"
                     >
                       {reason}
                     </button>
@@ -150,7 +150,7 @@ export const IncompleteOrdersContactModal: React.FC<IncompleteOrdersContactModal
           <div>
             <label
               htmlFor="contact-note"
-              className="block text-xs font-medium text-muted-foreground mb-1"
+              className="block text-xs font-medium leading-snug text-muted-foreground mb-1"
             >
               {t("orders.incompleteContactNote")}
             </label>
@@ -160,7 +160,7 @@ export const IncompleteOrdersContactModal: React.FC<IncompleteOrdersContactModal
               onChange={(e) => onNoteChange(e.target.value)}
               rows={3}
               placeholder={t("orders.incompleteContactNote")}
-              className="w-full px-3 py-2 border border-border/70 rounded-lg bg-muted/20 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+              className="w-full px-3 py-2 border border-border/70 rounded-lg bg-muted/20 text-sm leading-normal text-foreground placeholder:text-muted-foreground focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
             />
           </div>
         </div>
@@ -169,7 +169,7 @@ export const IncompleteOrdersContactModal: React.FC<IncompleteOrdersContactModal
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded-lg border border-border/70 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="px-3.5 py-1.5 rounded-lg border border-border/70 text-xs font-medium leading-none whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           >
             {t("orders.incompleteCancel")}
           </button>
@@ -177,7 +177,7 @@ export const IncompleteOrdersContactModal: React.FC<IncompleteOrdersContactModal
             type="button"
             onClick={onSave}
             disabled={savingContact}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold leading-none whitespace-nowrap hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {savingContact ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

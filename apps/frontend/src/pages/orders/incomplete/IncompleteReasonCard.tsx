@@ -55,23 +55,23 @@ export const IncompleteReasonCard: React.FC<IncompleteReasonCardProps> = ({
 
   return (
     <div className="rounded-xl border border-warning/30 bg-warning/5 p-4 shadow-xs">
-      <h2 className="flex items-center gap-2 text-xs font-bold text-foreground">
-        <HelpCircle className="h-4 w-4 text-warning" />
+      <h2 className="flex items-center gap-2 text-sm font-bold font-heading leading-snug text-foreground">
+        <HelpCircle className="h-4 w-4 text-warning shrink-0" />
         <span>{t("orders.incompleteReasonTitle") || "سبب ترك السلة المحتمل"}</span>
       </h2>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center rounded-lg border border-warning/30 bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning dark:text-warning">
+        <span className="inline-flex items-center rounded-lg border border-warning/30 bg-warning/10 px-2.5 py-1 text-xs font-semibold leading-snug text-warning dark:text-warning">
           {getAbandonReasonLabel(reason, t)}
         </span>
         {missingFields.length > 0 && (
-          <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="inline-flex flex-wrap items-center gap-1.5 text-xs leading-snug text-muted-foreground">
             <span className="font-medium">
               {t("orders.incompleteReasonMissingFields") || "حقول غير مكتملة:"}
             </span>
             {missingFields.map((key) => (
               <span
                 key={key}
-                className="inline-flex items-center rounded-md border border-border/70 bg-card px-2 py-0.5 text-xs text-foreground"
+                className="inline-flex items-center rounded-md border border-border/70 bg-card px-2 py-0.5 text-xs leading-snug text-foreground"
               >
                 {getFieldLabel(key, t)}
               </span>

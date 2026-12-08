@@ -21,19 +21,19 @@ export const AttributionCell: React.FC<{
     <div className="flex flex-col items-start gap-1">
       <div className="flex flex-wrap items-center gap-1">
         {attribution.platform && (
-          <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary dark:text-primary">
+          <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium leading-snug text-primary dark:text-primary">
             {attribution.platform}
           </span>
         )}
         {sourceMedium && (
-          <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+          <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium leading-snug text-muted-foreground">
             {sourceMedium}
           </span>
         )}
       </div>
       {campaignLabel && (
         <span
-          className="inline-flex max-w-[170px] items-center rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning dark:text-warning"
+          className="inline-flex max-w-[180px] items-center rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium leading-snug text-warning dark:text-warning"
           title={campaignLabel}
         >
           <span className="truncate">{campaignLabel}</span>

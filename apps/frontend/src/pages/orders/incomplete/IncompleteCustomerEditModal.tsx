@@ -83,7 +83,7 @@ export const IncompleteCustomerEditModal: React.FC<
             ) : (
               <MapPin className="h-4 w-4 text-primary" />
             )}
-            <h3 className="text-sm font-semibold tracking-tight text-foreground">
+            <h3 className="text-sm sm:text-base font-semibold font-heading leading-snug text-foreground">
               {isContact
                 ? t("orders.incompleteEditCustomer", { defaultValue: "تعديل بيانات العميل" })
                 : t("orders.incompleteEditShipping", { defaultValue: "تعديل عنوان الشحن" })}
@@ -104,7 +104,7 @@ export const IncompleteCustomerEditModal: React.FC<
             <div key={field.key}>
               <label
                 htmlFor={`incomplete-edit-${field.key}`}
-                className="block text-[11px] font-medium text-muted-foreground mb-1"
+                className="block text-xs font-medium leading-snug text-muted-foreground mb-1"
               >
                 {t(field.label, { defaultValue: field.fallback })}
               </label>
@@ -114,7 +114,7 @@ export const IncompleteCustomerEditModal: React.FC<
                   rows={field.rows}
                   value={value[field.key]}
                   onChange={(e) => setField(field.key, e.target.value)}
-                  className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm leading-normal text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
               ) : (
                 <input
@@ -123,14 +123,14 @@ export const IncompleteCustomerEditModal: React.FC<
                   dir={field.dir}
                   value={value[field.key]}
                   onChange={(e) => setField(field.key, e.target.value)}
-                  className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm leading-normal text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
               )}
             </div>
           ))}
         </div>
 
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           {t("orders.incompleteEditCustomerHint", {
             defaultValue: "البيانات دي هتستخدم في إنشاء الطلب فقط، مش هتتعدل على السلة.",
           })}
@@ -140,14 +140,14 @@ export const IncompleteCustomerEditModal: React.FC<
           <button
             type="button"
             onClick={onSave}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors active:scale-97"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold leading-none whitespace-nowrap text-primary-foreground hover:bg-primary/90 transition-colors active:scale-97"
           >
             {t("orders.incompleteContactSave", { defaultValue: "حفظ" })}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-muted transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 px-3.5 py-2 text-xs font-medium leading-none whitespace-nowrap text-foreground hover:bg-muted transition-colors"
           >
             {t("orders.incompleteCancel", { defaultValue: "إلغاء" })}
           </button>

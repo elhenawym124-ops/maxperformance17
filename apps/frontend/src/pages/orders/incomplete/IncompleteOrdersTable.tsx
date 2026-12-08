@@ -57,33 +57,33 @@ export const IncompleteOrdersTable: React.FC<IncompleteOrdersTableProps> = ({
         <table className="w-full text-start min-w-[1080px]">
           <thead>
             <tr className="border-b border-border/70 bg-muted/40">
-              <th className="px-3 py-2.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <th className="px-3 py-2.5 text-start text-xs font-medium leading-snug text-muted-foreground whitespace-nowrap">
                 {t("orders.customer")}
               </th>
-              <th className="px-3 py-2.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <th className="px-3 py-2.5 text-start text-xs font-medium leading-snug text-muted-foreground whitespace-nowrap">
                 {t("orders.contact")}
               </th>
-              <th className="px-3 py-2.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <th className="px-3 py-2.5 text-start text-xs font-medium leading-snug text-muted-foreground whitespace-nowrap">
                 {t("orders.itemsCount")}
               </th>
-              <th className="px-3 py-2.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <th className="px-3 py-2.5 text-start text-xs font-medium leading-snug text-muted-foreground whitespace-nowrap">
                 {t("orders.amount")}
               </th>
               {canShowAttribution && (
-                <th className="px-3 py-2.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                <th className="px-3 py-2.5 text-start text-xs font-medium leading-snug text-muted-foreground whitespace-nowrap">
                   {t("orders.incompleteAdSource")}
                 </th>
               )}
-              <th className="px-3 py-2.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <th className="px-3 py-2.5 text-start text-xs font-medium leading-snug text-muted-foreground whitespace-nowrap">
                 {t("orders.lastUpdated")}
               </th>
-              <th className="px-3 py-2.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <th className="px-3 py-2.5 text-start text-xs font-medium leading-snug text-muted-foreground whitespace-nowrap">
                 {t("orders.incompleteReasonColumn")}
               </th>
-              <th className="px-3 py-2.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <th className="px-3 py-2.5 text-start text-xs font-medium leading-snug text-muted-foreground whitespace-nowrap">
                 {t("orders.orderStatus")}
               </th>
-              <th className="px-3 py-2.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <th className="px-3 py-2.5 text-start text-xs font-medium leading-snug text-muted-foreground whitespace-nowrap">
                 {t("orders.incompleteActions")}
               </th>
             </tr>
@@ -123,13 +123,13 @@ export const IncompleteOrdersTable: React.FC<IncompleteOrdersTableProps> = ({
                     <div className="p-3 rounded-full bg-destructive/10 text-destructive">
                       <AlertTriangle className="h-6 w-6" />
                     </div>
-                    <p className="text-sm font-medium text-destructive">
+                    <p className="text-sm font-medium leading-relaxed text-destructive">
                       {error}
                     </p>
                     <button
                       type="button"
                       onClick={onRetry}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 px-3.5 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10 active:scale-[0.98] transition-all"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 px-3.5 py-1.5 text-xs font-semibold leading-none text-destructive hover:bg-destructive/10 active:scale-[0.98] transition-all"
                     >
                       <RotateCw className="h-3.5 w-3.5" />
                       <span>{t("orders.incompleteRetry")}</span>
@@ -147,10 +147,10 @@ export const IncompleteOrdersTable: React.FC<IncompleteOrdersTableProps> = ({
                     <div className="p-3 rounded-full bg-muted text-muted-foreground">
                       <ShoppingCart className="h-6 w-6" />
                     </div>
-                    <p className="text-sm font-semibold text-foreground">
+                    <p className="text-sm font-semibold leading-snug text-foreground">
                       {t("orders.incompleteNoOrders")}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs leading-relaxed text-muted-foreground">
                       {t("orders.incompleteNoOrdersDesc")}
                     </p>
                   </div>

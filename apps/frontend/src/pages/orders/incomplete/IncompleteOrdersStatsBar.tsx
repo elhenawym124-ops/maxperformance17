@@ -63,25 +63,29 @@ export const IncompleteOrdersStatsBar: React.FC<IncompleteOrdersStatsBarProps> =
 
   return (
     <div className="rounded-xl border border-border/70 bg-card shadow-2xs overflow-hidden">
-      <div className="grid grid-cols-2 divide-y divide-border/50 sm:grid-cols-4 sm:divide-y-0 sm:divide-x rtl:">
+      <div className="grid grid-cols-2 divide-y divide-border/50 sm:grid-cols-4 sm:divide-y-0 sm:divide-x rtl:divide-x-reverse">
         {statCards.map((card, idx) => {
           const Icon = card.icon;
           return (
-            <div key={idx} className="p-3 sm:p-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1.5">
-                <div className="flex items-center gap-1.5">
-                  <Icon className={`h-3.5 w-3.5 ${card.color}`} />
-                  <span>{card.label}</span>
+            <div key={idx} className="p-3 sm:p-4 flex flex-col justify-between min-w-0">
+              <div className="flex items-center justify-between gap-1.5 text-xs font-medium leading-snug text-muted-foreground mb-1.5">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Icon className={`h-3.5 w-3.5 shrink-0 ${card.color}`} />
+                  <span className="leading-snug">{card.label}</span>
                 </div>
-                <span className={`h-1.5 w-1.5 rounded-full ${card.dotBg}`} />
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${card.dotBg}`} />
               </div>
-              <div className="text-lg sm:text-xl font-bold tracking-tight text-foreground font-mono tabular-nums">
-                {typeof card.value === "number"
-                  ? card.value.toLocaleString()
-                  : card.value}
+              <div className="text-lg sm:text-xl font-bold leading-tight text-foreground tabular-nums">
+                {typeof card.value === "number" ? (
+                  <span dir="ltr" className="inline-block font-mono tabular-nums">
+                    {card.value.toLocaleString()}
+                  </span>
+                ) : (
+                  card.value
+                )}
               </div>
               {card.sub && (
-                <div className="text-[11px] text-muted-foreground mt-1 truncate font-mono tabular-nums">
+                <div className="text-xs leading-snug text-muted-foreground mt-1 tabular-nums break-words">
                   {card.sub}
                 </div>
               )}
