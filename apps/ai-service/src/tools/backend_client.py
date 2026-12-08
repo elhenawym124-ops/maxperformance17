@@ -37,6 +37,27 @@ class BackendClient:
     Replaces the ai-bridge pattern by calling business APIs directly.
     """
 
+    # company timezone: read once per 10 minutes, not once per tool call
+    _company_tz_cache: dict[str, tuple[str, float]] = {}
+    _COMPANY_TZ_TTL = 600.0
+
+    async def get_company_timezone(self, company_id: str, default: str = "Africa/Cairo") -> str:
+        """IANA timezone of the tenant (cached). Never raises — falls back to `default`."""
+        if not company_id:
+            return default
+        now = time.monotonic()
+        cached = self._company_tz_cache.get(company_id)
+        if cached and cached[1] > now:
+            return cached[0]
+        tz_name = default
+        try:
+            result = await self._request("GET", f"/api/v1/internal/company/{company_id}/context")
+            tz_name = str((result.get("data") or {}).get("timezone") or default)
+        except Exception as exc:  # never break a customer reply over a timezone read
+            logger.debug("company_timezone_fetch_failed", company_id=company_id, error=str(exc))
+        self._company_tz_cache[company_id] = (tz_name, now + self._COMPANY_TZ_TTL)
+        return tz_name
+
     def __init__(self) -> None:
         settings = get_settings()
         api_url = settings.maxp_api_url.rstrip("/")

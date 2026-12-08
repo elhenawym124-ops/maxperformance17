@@ -180,6 +180,37 @@ router.post('/service-session', requireServiceToken, async (req, res) => {
 });
 
 /**
+ * Tenant context for the ai-service tools (service token only).
+ *
+ * Tools render dates for customers; without the company timezone they either
+ * hardcode Africa/Cairo or fall back to the server's UTC clock, which reports
+ * "yesterday" for Egypt/Saudi tenants late at night.
+ */
+router.get('/company/:companyId/context', requireServiceToken, async (req, res) => {
+  try {
+    const companyId = String(req.params.companyId || '').trim();
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId مطلوب' });
+    const prisma = require('../services/sharedDatabase').getSharedPrismaClient();
+    const rows = await prisma.$queryRawUnsafe(
+      'SELECT id, name, timezone FROM "companies" WHERE id = $1 LIMIT 1',
+      companyId,
+    );
+    if (!rows?.length) return res.status(404).json({ success: false, error: 'company not found' });
+    return res.json({
+      success: true,
+      data: {
+        id: rows[0].id,
+        name: rows[0].name,
+        timezone: rows[0].timezone || 'Africa/Cairo',
+      },
+    });
+  } catch (error) {
+    console.error('[internal][company-context] failed:', error.message);
+    return res.status(500).json({ success: false, error: 'تعذر قراءة إعدادات الشركة' });
+  }
+});
+
+/**
  * Agent-facing Demo Day booking (service token only).
  *
  * The education agent has no tenant RBAC, so the write is delegated to the

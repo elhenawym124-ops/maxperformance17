@@ -6,6 +6,7 @@ from typing import Any
 import structlog
 
 from src.tools.backend_client import get_backend_client
+from src.tools.datetime_labels import date_labels, now_in
 
 logger = structlog.get_logger(__name__)
 
@@ -79,9 +80,13 @@ async def get_center_info(company_id: str) -> dict[str, Any]:
 async def get_slots(company_id: str, date: str, gender: str = "") -> dict[str, Any]:
     if not company_id:
         return {"error": "no company_id"}
-    if not date:
-        date = date_type.today().isoformat()
     client = get_backend_client()
+    # "Today" must be the tenant's today, not the container's UTC date.
+    tz_name = await client.get_company_timezone(company_id)
+    today_local = now_in(tz_name).date()
+    if not date:
+        date = today_local.isoformat()
+    labels = date_labels(date, today=today_local)
     branches = await client.get_booking_branches(company_id)
     if not branches:
         return {"slots": [], "message": "لا يوجد فروع"}
@@ -95,8 +100,11 @@ async def get_slots(company_id: str, date: str, gender: str = "") -> dict[str, A
 
     # Gender info
     gd = _try_parse_json(branch.get("genderDays"))
-    day_idx = date_type.fromisoformat(date).weekday()
-    day_name = AR_DAY_NAMES.get(day_idx, str(day_idx))
+    try:
+        day_idx = date_type.fromisoformat(date).weekday()
+    except ValueError:
+        day_idx = -1
+    day_name = labels.get("weekday") or AR_DAY_NAMES.get(day_idx, str(day_idx))
     male_days = [d2i(k) for k in (gd.get("male", []) if gd else [])]
     female_days = [d2i(k) for k in (gd.get("female", []) if gd else [])]
     is_male_day = day_idx in male_days
@@ -104,6 +112,8 @@ async def get_slots(company_id: str, date: str, gender: str = "") -> dict[str, A
 
     return {
         "date": date, "day": day_name,
+        "weekday": day_name,
+        "relativeDay": labels.get("relativeDay", ""),
         "available": available, "booked": booked,
         "is_male_day": is_male_day, "is_female_day": is_female_day,
         "note": "رجال" if is_male_day else ("سيدات" if is_female_day else "مغلق"),
@@ -229,13 +239,15 @@ async def reserve_appointment(
     doctor_id = doctors[0].get("id", "") if doctors else ""
     doctor_name = doctors[0].get("name", "") if doctors else ""
 
-    # 4. Fallback for missing date
+    # 4. Fallback for missing date — the tenant's today, not the container's UTC date
+    tz_name = await client.get_company_timezone(company_id)
+    today_local = now_in(tz_name).date()
     if not date_str:
-        date_str = date_type.today().isoformat()
+        date_str = today_local.isoformat()
 
     # 5. Auto-correct year hallucination (LLMs often output stale years)
     if date_str and any(y in date_str for y in ("2024", "2025")):
-        today = date_type.today()
+        today = today_local
         date_str = date_str.replace("2024", str(today.year)).replace("2025", str(today.year))
         logger.info("auto_corrected_year", corrected_date=date_str, reason="LLM year hallucination")
 
@@ -302,6 +314,7 @@ async def reserve_appointment(
             return {"success": False, "error": f"الوقت {time_str} في {date_str} محجوز بالفعل. اختر وقت أو يوم آخر.", "date": date_str, "time": time_str}
         return {"success": False, "error": f"تعذر الحجز: {err}"}
 
+    booked_labels = date_labels(date_str, today=today_local)
     return {
         "success": True,
         "appointment": result,
@@ -310,7 +323,8 @@ async def reserve_appointment(
         "doctor": doctor_name,
         "date": date_str, "time": time_str,
         "patient": name, "phone": phone, "gender": g,
-        "day_arabic": AR_DAY_NAMES.get(day_idx, ""),
+        "day_arabic": booked_labels.get("weekday") or AR_DAY_NAMES.get(day_idx, ""),
+        "relativeDay": booked_labels.get("relativeDay", ""),
     }
 
 
