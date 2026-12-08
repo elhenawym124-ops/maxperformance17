@@ -223,23 +223,10 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "shop-hero",
-          "settings": {
-            "title": "كل احتياجات البيت في مكان واحد",
-            "subtitle": "أدوات مطبخ، أواني طعام، أجهزة منزلية وإلكترونيات — مختارة بعناية وبأسعار مناسبة.",
-            "ctaText": "تسوّق الآن",
-            "ctaLink": "/shop"
-          }
-        },
-        {
-          "type": "shop-command-bar",
-          "variant": "minimal-toolbar"
-        },
-        {
           "type": "product-grid",
           "variant": "minimal-card",
           "settings": {
-            "title": ""
+            "title": "كل المنتجات"
           }
         }
       ]

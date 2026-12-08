@@ -783,14 +783,10 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "shop-command-bar",
-          "variant": "minimal-toolbar"
-        },
-        {
           "type": "product-grid",
           "variant": "minimal-card",
           "settings": {
-            "title": ""
+            "title": "كل المنتجات"
           }
         }
       ]
