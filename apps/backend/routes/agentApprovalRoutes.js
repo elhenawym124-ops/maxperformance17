@@ -147,10 +147,15 @@ router.post('/:id/approve', async (req, res) => {
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
 
     if (!isAiServiceEnabled(companyId)) {
-      return res.status(409).json({
-        error: 'AI_SERVICE_OFF',
-        message: 'خدمة الذكاء الاصطناعي متوقفة — لا يمكن تنفيذ الأدوات من الباك.',
-      });
+      // The env allowlist is a rollout switch, not a health probe. When the
+      // Python service is actually up, approvals still have to work.
+      const healthy = await aiSdkClient.healthCheck({ retries: 0, timeoutMs: 3000 }).catch(() => false);
+      if (!healthy) {
+        return res.status(409).json({
+          error: 'AI_SERVICE_OFF',
+          message: 'خدمة الذكاء الاصطناعي غير متاحة دلوقتي — جرّب الاعتماد بعد لحظات.',
+        });
+      }
     }
 
     const decidedBy = req.user?.username || 'merchant';
@@ -243,10 +248,13 @@ router.post('/:id/reject', async (req, res) => {
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
 
     if (!isAiServiceEnabled(companyId)) {
-      return res.status(409).json({
-        error: 'AI_SERVICE_OFF',
-        message: 'خدمة الذكاء الاصطناعي متوقفة — لا يمكن تنفيذ الأدوات من الباك.',
-      });
+      const healthy = await aiSdkClient.healthCheck({ retries: 0, timeoutMs: 3000 }).catch(() => false);
+      if (!healthy) {
+        return res.status(409).json({
+          error: 'AI_SERVICE_OFF',
+          message: 'خدمة الذكاء الاصطناعي غير متاحة دلوقتي — جرّب الرفض بعد لحظات.',
+        });
+      }
     }
 
     const decidedBy = req.user?.username || 'merchant';

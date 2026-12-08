@@ -110,6 +110,15 @@ export interface AgentSkillDetail {
   requiresHumanApproval?: boolean;
 }
 
+export interface AgentChatSessionSummary {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messageCount: number;
+  preview: string;
+  messages: { id: string; role: "user" | "agent"; text: string }[];
+}
+
 export interface AgentActivity {
   lastActiveAt: string | null;
   sandbox: { sessions: number; messages: number; lastAt: string | null };
@@ -208,7 +217,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   });
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error || `Request failed: ${response.status}`);
+    throw new Error(errorData.message || errorData.error || `Request failed: ${response.status}`);
   }
   return response.json();
 }
@@ -418,6 +427,27 @@ export const sandboxApi = {
   /** What the agent actually did: trials, scheduled runs, tasks. */
   async getAgentActivity(agentId: string): Promise<{ success: boolean; activity: AgentActivity }> {
     return request(`ai-sandbox/agents/${agentId}/activity`);
+  },
+
+  async listAgentChatSessions(agentId: string): Promise<{ success: boolean; sessions: AgentChatSessionSummary[] }> {
+    return request(`ai-sandbox/agents/${agentId}/chat/sessions`);
+  },
+
+  async sendAgentChatMessage(
+    agentId: string,
+    payload: { sessionId?: string; message: string },
+  ): Promise<{
+    success: boolean;
+    sessionId: string;
+    reply: string;
+    toolCalls: unknown[];
+    status: string;
+    draftId: string | null;
+  }> {
+    return request(`ai-sandbox/agents/${agentId}/chat`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   },
 
   /** Copies the template contract onto the instance (tools/skills/guardrails/version). */

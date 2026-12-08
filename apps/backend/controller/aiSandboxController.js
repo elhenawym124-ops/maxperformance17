@@ -2217,10 +2217,163 @@ async function getAgentActivity(req, res) {
   }
 }
 
+const MANAGER_ROLE_LABELS = {
+  OWNER: 'مالك الشركة',
+  COMPANY_ADMIN: 'مدير الشركة',
+  ADMIN: 'مسؤول',
+  MANAGER: 'مدير',
+  SUPER_ADMIN: 'مسؤول المنصة',
+  EMPLOYEE: 'موظف',
+};
+
+/** Who is typing: the agent must answer its manager, not a customer. */
+async function buildManagerContext(req, companyId) {
+  const user = req.user || {};
+  const name = [user.firstName, user.lastName].filter(Boolean).join(' ').trim()
+    || user.username
+    || user.email
+    || 'المدير';
+  let companyName = '';
+  try {
+    const company = await getSharedPrismaClient().company.findUnique({
+      where: { id: companyId },
+      select: { name: true },
+    });
+    companyName = company?.name || '';
+  } catch {
+    companyName = '';
+  }
+  return {
+    name,
+    email: user.email || null,
+    role: user.role || null,
+    roleLabel: MANAGER_ROLE_LABELS[String(user.role || '').toUpperCase()] || 'مدير',
+    companyName,
+    isManager: true,
+  };
+}
+
+/** Domain keeps each agent's chat history separate inside the shared session store. */
+const agentChatDomain = (agentId) => `agent-profile:${agentId}`;
+
+async function listAgentChatSessions(req, res) {
+  try {
+    const { agentId } = req.params;
+    if (!agentId) return res.status(400).json({ success: false, error: 'agentId required' });
+    const companyId = await resolveEffectiveCompanyId(req, agentId);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+
+    const agentStudioSessionService = require('../services/agentStudioSessionService');
+    const sessions = await agentStudioSessionService.listSessions(companyId, agentChatDomain(agentId), 20);
+
+    return res.json({
+      success: true,
+      sessions: sessions.map((session) => {
+        const lastUser = [...session.messages].reverse().find((message) => message.role === 'user');
+        return {
+          id: session.id,
+          title: session.title,
+          updatedAt: session.updatedAt,
+          messageCount: session.messages.length,
+          preview: lastUser?.text?.slice(0, 90) || '',
+          messages: session.messages.map((message) => ({
+            id: message.id,
+            role: message.role === 'assistant' ? 'agent' : 'user',
+            text: message.text,
+          })),
+        };
+      }),
+    });
+  } catch (error) {
+    console.error('[AI-SANDBOX] listAgentChatSessions error:', error);
+    return res.status(500).json({ success: false, error: 'AGENT_CHAT_SESSIONS_FAILED' });
+  }
+}
+
+async function sendAgentChatMessage(req, res) {
+  try {
+    const { agentId } = req.params;
+    const message = String(req.body?.message || '').trim();
+    if (!agentId || !message) return res.status(400).json({ success: false, error: 'agentId and message required' });
+
+    const companyId = await resolveEffectiveCompanyId(req, agentId);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+
+    const domain = agentChatDomain(agentId);
+    const agentStudioSessionService = require('../services/agentStudioSessionService');
+    const manager = await buildManagerContext(req, companyId);
+
+    let sessionId = String(req.body?.sessionId || '').trim();
+    if (sessionId) {
+      const existing = await agentStudioSessionService.getSession(companyId, sessionId, domain);
+      if (!existing) sessionId = '';
+    }
+    if (!sessionId) {
+      sessionId = `agentchat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      await agentStudioSessionService.saveSession(companyId, req.user?.id || null, domain, {
+        id: sessionId,
+        title: message.slice(0, 70),
+        context: { agentId, managerName: manager.name },
+      });
+    }
+
+    await agentStudioSessionService.appendMessage(companyId, sessionId, {
+      sender: 'user',
+      text: message,
+    }, domain);
+
+    // The transcript stays clean; only the model sees who is speaking.
+    const framedMessage = [
+      `[سياق داخلي: المتحدث ${manager.name} — ${manager.roleLabel}${manager.companyName ? ` في «${manager.companyName}»` : ''}.`,
+      ' دي شاشة إدارة الوكيل مش عميل، فكلّمِه كمديرك واعرض عليه التعديلات بوضوح.]',
+      message,
+    ].join('\n');
+
+    const result = await aiServiceAdminClient.chatWithAgent({
+      companyId,
+      agentId,
+      message: framedMessage,
+      threadId: sessionId,
+      customerId: req.user?.id || undefined,
+      channel: 'dashboard',
+      memoryContext: { managerContext: manager },
+    });
+
+    const reply = String(result?.reply || '');
+    const toolCalls = Array.isArray(result?.tool_calls) ? result.tool_calls : [];
+    if (reply) {
+      await agentStudioSessionService.appendMessage(companyId, sessionId, {
+        sender: 'agent',
+        text: reply,
+        toolCalls,
+      }, domain);
+    }
+
+    return res.json({
+      success: true,
+      sessionId,
+      reply,
+      toolCalls,
+      status: result?.status || 'ok',
+      draftId: result?.draft_id || null,
+      manager,
+    });
+  } catch (error) {
+    console.error('[AI-SANDBOX] sendAgentChatMessage error:', error);
+    return res.status(502).json({
+      success: false,
+      error: 'AGENT_CHAT_FAILED',
+      message: error?.message || 'تعذر إرسال الرسالة للوكيل',
+    });
+  }
+}
+
 module.exports = {
   listAgents,
   getAgentProfile,
   getAgentActivity,
+  listAgentChatSessions,
+  sendAgentChatMessage,
   reconcileAgentInstance,
   listModels,
   listSessions,

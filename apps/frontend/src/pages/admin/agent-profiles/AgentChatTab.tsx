@@ -3,8 +3,10 @@ import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   Check,
+  History,
   Loader2,
   MessageSquare,
+  Plus,
   Send,
   Sparkles,
   X,
@@ -12,10 +14,21 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { getAgentToolLabel } from "@/lib/agentLabels";
 import tokenManager from "../../../utils/tokenManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
+import {
+  sandboxApi,
+  type AgentChatSessionSummary,
+} from "../ai-agent-sandbox/services/sandboxApi";
 
 /** Tools whose approval rewrites the agent's own behaviour. */
 const SELF_EDIT_TOOLS = new Set([
@@ -45,6 +58,20 @@ interface PendingApproval {
 }
 
 const uid = () => `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+const RELATIVE = new Intl.RelativeTimeFormat("ar", { numeric: "auto" });
+
+const relativeAr = (iso: string): string => {
+  const diff = Date.now() - new Date(iso).getTime();
+  const minute = 60_000;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+  if (diff < minute) return "الآن";
+  if (diff < hour) return RELATIVE.format(-Math.round(diff / minute), "minute");
+  if (diff < day) return RELATIVE.format(-Math.round(diff / hour), "hour");
+  if (diff < 30 * day) return RELATIVE.format(-Math.round(diff / day), "day");
+  return RELATIVE.format(-Math.round(diff / (30 * day)), "month");
+};
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
@@ -98,19 +125,52 @@ function describeApproval(tool: string, args: Record<string, unknown>): string {
 
 export default function AgentChatTab({ agentId, agentName }: AgentChatTabProps) {
   const { t } = useTranslation();
+  const [sessions, setSessions] = useState<AgentChatSessionSummary[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pending, setPending] = useState<PendingApproval[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [decidingId, setDecidingId] = useState<string | null>(null);
-  const [threadId, setThreadId] = useState(() => `agent-profile-${agentId}-${Date.now()}`);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    setMessages([]);
-    setPending([]);
-    setThreadId(`agent-profile-${agentId}-${Date.now()}`);
+  const storageKey = `agent-chat-session:${agentId}`;
+
+  const applySession = useCallback((session: AgentChatSessionSummary | null) => {
+    setActiveId(session?.id ?? null);
+    setMessages(
+      (session?.messages ?? []).map((message) => ({
+        id: message.id,
+        role: message.role,
+        text: message.text,
+      })),
+    );
+    if (session?.id) localStorage.setItem(storageKey, session.id);
+    else localStorage.removeItem(storageKey);
+  }, [storageKey]);
+
+  const refreshSessions = useCallback(async () => {
+    try {
+      const res = await sandboxApi.listAgentChatSessions(agentId);
+      return res.sessions || [];
+    } catch {
+      return [];
+    }
   }, [agentId]);
+
+  // Restore the conversation the manager was last in, so a refresh loses nothing.
+  useEffect(() => {
+    let alive = true;
+    refreshSessions().then((list) => {
+      if (!alive) return;
+      setSessions(list);
+      const saved = localStorage.getItem(storageKey);
+      applySession(list.find((session) => session.id === saved) || list[0] || null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [agentId, applySession, refreshSessions, storageKey]);
 
   useEffect(() => {
     const node = scrollRef.current;
@@ -155,34 +215,31 @@ export default function AgentChatTab({ agentId, agentName }: AgentChatTabProps) 
     setInput("");
     setSending(true);
     try {
-      const res = await fetch(buildApiUrl("proxy/ai-service/agents/chat"), {
-        method: "POST",
-        headers: {
-          ...tokenManager.createAuthHeaders(),
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ agentId, message: text, threadId }),
+      const data = await sandboxApi.sendAgentChatMessage(agentId, {
+        sessionId: activeId || undefined,
+        message: text,
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data?.error) {
-        throw new Error(String(data?.error || data?.message || `HTTP ${res.status}`));
+      if (!data?.success) {
+        throw new Error(String((data as { message?: string })?.message || "تعذر إرسال الرسالة"));
       }
+      setActiveId(data.sessionId);
+      localStorage.setItem(storageKey, data.sessionId);
       append("agent", String(data.reply || "…"));
 
-      if (data.status === "awaiting_approval" && data.draft_id) {
-        const call = pickToolCall(data.tool_calls);
+      if (data.status === "awaiting_approval" && data.draftId) {
+        const call = pickToolCall(data.toolCalls);
         setPending((prev) => {
           const next: PendingApproval = {
-            id: String(data.draft_id),
+            id: String(data.draftId),
             tool: call?.tool || "",
             args: call?.args || {},
           };
           return prev.some((item) => item.id === next.id) ? prev : [...prev, next];
         });
       }
+
+      refreshSessions().then((list) => setSessions(list));
     } catch (error) {
-      // Failures belong inside the thread: a floating toast over the page header
-      // hides the agent you were talking to and cannot be re-read.
       append(
         "error",
         error instanceof Error
@@ -206,7 +263,7 @@ export default function AgentChatTab({ agentId, agentName }: AgentChatTabProps) 
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            threadId,
+            threadId: activeId,
             tool: approval.tool,
             reason: approved
               ? t("agentProfiles.chat.approveReason", "اعتماد من صفحة الوكيل")
@@ -241,159 +298,231 @@ export default function AgentChatTab({ agentId, agentName }: AgentChatTabProps) 
   };
 
   const isEmpty = useMemo(() => messages.length === 0, [messages.length]);
+  const activeSession = sessions.find((session) => session.id === activeId) || null;
+
+  const historyList = (
+    <div className="flex flex-col gap-0.5">
+      {sessions.length === 0 ? (
+        <p className="px-2 py-6 text-center text-[11px] text-muted-foreground">
+          {t("agentProfiles.chat.noHistory", "مفيش محادثات سابقة")}
+        </p>
+      ) : (
+        sessions.map((session) => (
+          <button
+            key={session.id}
+            type="button"
+            onClick={() => applySession(session)}
+            className={cn(
+              "rounded-lg border px-2.5 py-2 text-start transition-colors",
+              session.id === activeId
+                ? "border-primary/30 bg-primary/10"
+                : "border-transparent hover:bg-muted/50",
+            )}
+          >
+            <span className="block truncate text-xs font-medium text-foreground">
+              {session.title}
+            </span>
+            <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">
+              {relativeAr(session.updatedAt)} · {session.messageCount} رسالة
+            </span>
+          </button>
+        ))
+      )}
+    </div>
+  );
 
   return (
-    <div className="max-w-4xl space-y-3">
-      <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
-        <div
-          ref={scrollRef}
-          className="max-h-[46vh] min-h-[240px] space-y-3 overflow-y-auto overflow-x-hidden p-3 sm:p-4"
+    <div className="grid max-w-5xl gap-3 lg:grid-cols-[230px_minmax(0,1fr)]">
+      {/* ── History: its own column, always showing where you are ── */}
+      <aside className="hidden flex-col gap-2 rounded-xl border border-border/70 bg-card p-2 lg:flex">
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-8 w-full justify-start gap-1.5 text-xs"
+          onClick={() => applySession(null)}
         >
-          {isEmpty && !sending ? (
-            <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-2.5 text-center">
-              <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <MessageSquare className="size-5" />
-              </span>
-              <p className="text-sm font-semibold text-foreground">
-                {t("agentProfiles.chat.emptyTitle", "ابدأ محادثة مع {{name}}", { name: agentName })}
-              </p>
-            </div>
-          ) : (
-            messages.map((message) => (
-              <div
-                key={message.id}
-                className={cn(
-                  "flex",
-                  message.role === "user" ? "justify-end" : "justify-start",
-                  (message.role === "note" || message.role === "error") && "w-full",
-                )}
-              >
-                <div
-                  className={cn(
-                    "whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-[13px] leading-relaxed",
-                    message.role === "user" &&
-                      "max-w-[75%] bg-primary text-primary-foreground",
-                    message.role === "agent" &&
-                      "max-w-[80%] border border-border/70 bg-muted/40 text-foreground",
-                    message.role === "note" &&
-                      "w-full border border-success/30 bg-success/10 text-xs text-foreground",
-                    message.role === "error" &&
-                      "w-full border border-destructive/30 bg-destructive/10 text-xs text-destructive",
-                  )}
-                >
-                  {message.text}
-                </div>
-              </div>
-            ))
-          )}
+          <Plus className="size-3.5" />
+          {t("agentProfiles.chat.newChat", "محادثة جديدة")}
+        </Button>
+        <div className="max-h-[52vh] overflow-y-auto">{historyList}</div>
+      </aside>
 
-          {sending && (
-            <div className="flex justify-start">
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                <Loader2 className="size-3.5 animate-spin" />
-                {agentName}
-              </span>
-            </div>
-          )}
+      <div className="min-w-0 space-y-2">
+        {/* Mobile: the same history behind one button */}
+        <div className="flex items-center gap-2 lg:hidden">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs">
+                <History className="size-3.5" />
+                <span className="max-w-[160px] truncate">
+                  {activeSession?.title || t("agentProfiles.chat.noTitle", "محادثة جديدة")}
+                </span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64" dir="rtl">
+              {sessions.slice(0, 10).map((session) => (
+                <DropdownMenuItem key={session.id} onClick={() => applySession(session)} className="text-xs">
+                  <span className="flex-1 truncate">{session.title}</span>
+                  <span className="text-[10px] text-muted-foreground">{relativeAr(session.updatedAt)}</span>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => applySession(null)} className="text-xs">
+                <Plus className="size-3.5" />
+                {t("agentProfiles.chat.newChat", "محادثة جديدة")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
-        <div className="space-y-2 border-t border-border/70 p-2.5 sm:p-3">
-          {pending.length > 0 && (
-            <div className="space-y-2">
-              {pending.map((approval) => (
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+          <div
+            ref={scrollRef}
+            className="max-h-[46vh] min-h-[220px] space-y-3 overflow-y-auto overflow-x-hidden p-3 sm:p-4"
+          >
+            {isEmpty && !sending ? (
+              <div className="flex h-full min-h-[180px] flex-col items-center justify-center gap-2.5 text-center">
+                <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <MessageSquare className="size-5" />
+                </span>
+                <p className="text-sm font-semibold text-foreground">
+                  {t("agentProfiles.chat.emptyTitle", "ابدأ محادثة مع {{name}}", { name: agentName })}
+                </p>
+              </div>
+            ) : (
+              messages.map((message) => (
                 <div
-                  key={approval.id}
-                  className="rounded-lg border border-warning/40 bg-warning/5 p-2.5"
+                  key={message.id}
+                  className={cn(
+                    "flex",
+                    message.role === "user" ? "justify-end" : "justify-start",
+                    (message.role === "note" || message.role === "error") && "w-full",
+                  )}
                 >
-                  <div className="flex items-start gap-2">
-                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-semibold text-foreground">
-                          {t("agentProfiles.chat.proposal", "اقتراح تعديل")}
-                        </span>
-                        {approval.tool && (
-                          <Badge variant="outline" className="h-4 px-1.5 font-mono text-[10px]">
-                            {getAgentToolLabel(approval.tool)}
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="break-words text-xs text-foreground/90">
-                        {describeApproval(approval.tool, approval.args)}
-                      </p>
-                      {Boolean(approval.args.instructions) && (
-                        <pre className="max-h-24 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-border/60 bg-card p-2 text-[11px] text-muted-foreground">
-                          {String(approval.args.instructions)}
-                        </pre>
-                      )}
-                    </div>
-                  </div>
-                  <div className="mt-2 flex items-center gap-1.5">
-                    <Button
-                      size="sm"
-                      className="h-7 gap-1 px-2.5 text-xs"
-                      disabled={decidingId === approval.id}
-                      onClick={() => handleDecision(approval, true)}
-                    >
-                      {decidingId === approval.id ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Check className="size-3.5" />
-                      )}
-                      {t("agentProfiles.chat.approve", "اعتماد")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7 gap-1 px-2.5 text-xs"
-                      disabled={decidingId === approval.id}
-                      onClick={() => handleDecision(approval, false)}
-                    >
-                      <X className="size-3.5" />
-                      {t("agentProfiles.chat.reject", "رفض")}
-                    </Button>
+                  <div
+                    className={cn(
+                      "whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-[13px] leading-relaxed",
+                      message.role === "user" && "max-w-[75%] bg-primary text-primary-foreground",
+                      message.role === "agent" &&
+                        "max-w-[80%] border border-border/70 bg-muted/40 text-foreground",
+                      message.role === "note" &&
+                        "w-full border border-success/30 bg-success/10 text-xs text-foreground",
+                      message.role === "error" &&
+                        "w-full border border-destructive/30 bg-destructive/10 text-xs text-destructive",
+                    )}
+                  >
+                    {message.text}
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-
-          <Textarea
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                handleSend();
-              }
-            }}
-            placeholder={t(
-              "agentProfiles.chat.placeholder",
-              "اكتب رسالة إلى {{name}}…",
-              { name: agentName },
+              ))
             )}
-            className="min-h-[72px] resize-y text-base leading-relaxed sm:text-sm"
-            disabled={sending}
-          />
 
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-              <Sparkles className="size-3" />
-              {t("agentProfiles.chat.hint", "Enter يرسل · Shift+Enter سطر جديد")}
-            </span>
-            <Button
-              size="sm"
-              className="h-8 gap-1.5 px-3 text-xs"
-              onClick={handleSend}
-              disabled={sending || !input.trim()}
-            >
-              {sending ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Send className="size-3.5" />
-              )}
-              {t("agentProfiles.chat.send", "إرسال")}
-            </Button>
+            {sending && (
+              <div className="flex justify-start">
+                <span className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  {agentName}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2 border-t border-border/70 p-2.5 sm:p-3">
+            {pending.length > 0 && (
+              <div className="space-y-2">
+                {pending.map((approval) => (
+                  <div
+                    key={approval.id}
+                    className="rounded-lg border border-warning/40 bg-warning/5 p-2.5"
+                  >
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-xs font-semibold text-foreground">
+                            {t("agentProfiles.chat.proposal", "اقتراح تعديل")}
+                          </span>
+                          {approval.tool && (
+                            <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
+                              {getAgentToolLabel(approval.tool)}
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="break-words text-xs text-foreground/90">
+                          {describeApproval(approval.tool, approval.args)}
+                        </p>
+                        {Boolean(approval.args.instructions) && (
+                          <pre className="max-h-24 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-border/60 bg-card p-2 text-[11px] text-muted-foreground">
+                            {String(approval.args.instructions)}
+                          </pre>
+                        )}
+                      </div>
+                    </div>
+                    <div className="mt-2 flex items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        className="h-7 gap-1 px-2.5 text-xs"
+                        disabled={decidingId === approval.id}
+                        onClick={() => handleDecision(approval, true)}
+                      >
+                        {decidingId === approval.id ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          <Check className="size-3.5" />
+                        )}
+                        {t("agentProfiles.chat.approve", "اعتماد")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 gap-1 px-2.5 text-xs"
+                        disabled={decidingId === approval.id}
+                        onClick={() => handleDecision(approval, false)}
+                      >
+                        <X className="size-3.5" />
+                        {t("agentProfiles.chat.reject", "رفض")}
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <Textarea
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  handleSend();
+                }
+              }}
+              placeholder={t("agentProfiles.chat.placeholder", "اكتب رسالة إلى {{name}}…", {
+                name: agentName,
+              })}
+              className="min-h-[72px] resize-y text-base leading-relaxed sm:text-sm"
+              disabled={sending}
+            />
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                <Sparkles className="size-3" />
+                {t("agentProfiles.chat.hint", "Enter يرسل · Shift+Enter سطر جديد")}
+              </span>
+              <Button
+                size="sm"
+                className="h-8 gap-1.5 px-3 text-xs"
+                onClick={handleSend}
+                disabled={sending || !input.trim()}
+              >
+                {sending ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Send className="size-3.5" />
+                )}
+                {t("agentProfiles.chat.send", "إرسال")}
+              </Button>
+            </div>
           </div>
         </div>
       </div>

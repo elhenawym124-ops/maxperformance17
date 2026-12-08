@@ -5,6 +5,8 @@ const {
   listAgents,
   getAgentProfile,
   getAgentActivity,
+  listAgentChatSessions,
+  sendAgentChatMessage,
   reconcileAgentInstance,
   listModels,
   listSessions,
@@ -28,6 +30,8 @@ router.use(verifyToken.authenticateToken);
 router.get('/agents', listAgents);
 router.get('/agents/:agentId/profile', getAgentProfile);
 router.get('/agents/:agentId/activity', getAgentActivity);
+router.get('/agents/:agentId/chat/sessions', listAgentChatSessions);
+router.post('/agents/:agentId/chat', sendAgentChatMessage);
 router.post('/agents/:agentId/reconcile', reconcileAgentInstance);
 router.get('/models', listModels);
 router.get('/tools', listSandboxTools);
