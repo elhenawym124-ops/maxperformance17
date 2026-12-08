@@ -363,6 +363,12 @@ const buildPublicStorefrontSettings = ({
   return {
     ...DEFAULT_PUBLIC_STOREFRONT_SETTINGS,
     ...(storefrontSettings || {}),
+    tiktokPixelEnabled:
+      storefrontSettings?.tiktokPixelEnabled ??
+      DEFAULT_PUBLIC_STOREFRONT_SETTINGS.tiktokPixelEnabled,
+    tiktokPixelId:
+      storefrontSettings?.tiktokPixelId ??
+      DEFAULT_PUBLIC_STOREFRONT_SETTINGS.tiktokPixelId,
     companyId: company.id,
     storeName:
       (typeof designTokens.storeName === 'string' && designTokens.storeName.trim()) ||

@@ -389,6 +389,15 @@ const serializeStorefrontSettings = (settings, company) => {
     paymentGatewayConfig: maskGatewayConfig(settings?.paymentGatewayConfig),
     // نفس سياسة مفاتيح الدفع: لا نرجّع توكن CAPI خام للعميل أبدًا
     facebookConvApiToken: maskToken(settings?.facebookConvApiToken),
+    tiktokPixelEnabled: settings?.tiktokPixelEnabled ?? false,
+    tiktokPixelId: settings?.tiktokPixelId ?? '',
+    tiktokTrackPageView: settings?.tiktokTrackPageView ?? true,
+    tiktokTrackViewContent: settings?.tiktokTrackViewContent ?? true,
+    tiktokTrackAddToCart: settings?.tiktokTrackAddToCart ?? true,
+    tiktokTrackInitiateCheckout: settings?.tiktokTrackInitiateCheckout ?? true,
+    tiktokTrackPurchase: settings?.tiktokTrackPurchase ?? true,
+    tiktokTrackSearch: settings?.tiktokTrackSearch ?? true,
+    tiktokTrackAddToWishlist: settings?.tiktokTrackAddToWishlist ?? false,
     enabledPaymentMethods: settings?.enabledPaymentMethods || '["cod"]',
     walletPaymentSettings: settings?.walletPaymentSettings || null,
   };

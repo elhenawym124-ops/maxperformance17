@@ -738,6 +738,9 @@ const WholesaleManageQueue = React.lazy(
 const FacebookPixelSettings = React.lazy(
   () => import("./pages/advertising/FacebookPixelSettings"),
 );
+const TikTokPixelSettings = React.lazy(
+  () => import("./pages/advertising/TikTokPixelSettings"),
+);
 const GoogleTagManagerSettings = React.lazy(
   () => import("./pages/advertising/GoogleTagManagerSettings"),
 );
@@ -4839,6 +4842,14 @@ const AppContent = () => {
                   }
                 />
                 <Route
+                  path="/advertising/tiktok-pixel"
+                  element={
+                    <Layout>
+                      <TikTokPixelSettings />
+                    </Layout>
+                  }
+                />
+                <Route
                   path="/advertising/google-tag-manager"
                   element={
                     <Layout>
@@ -7424,6 +7435,14 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <FacebookPixelSettings />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/advertising/tiktok-pixel"
+                  element={
+                    <Layout>
+                      <TikTokPixelSettings />
                     </Layout>
                   }
                 />

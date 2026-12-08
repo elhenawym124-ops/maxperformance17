@@ -636,6 +636,16 @@ model StorefrontSettings {
   googleAnalyticsTrackSearch        Boolean               @default(true)
   googleAdsEnabled                  Boolean               @default(false)
   googleAdsConversionId             String?
+  // TikTok Pixel Settings
+  tiktokPixelEnabled                Boolean               @default(false)
+  tiktokPixelId                     String?
+  tiktokTrackPageView               Boolean               @default(true)
+  tiktokTrackViewContent            Boolean               @default(true)
+  tiktokTrackAddToCart              Boolean               @default(true)
+  tiktokTrackInitiateCheckout       Boolean               @default(true)
+  tiktokTrackPurchase               Boolean               @default(true)
+  tiktokTrackSearch                 Boolean               @default(true)
+  tiktokTrackAddToWishlist          Boolean               @default(false)
   codDepositEnabled                Boolean               @default(false)
   codDepositType                   String                @default("PERCENTAGE")
   codDepositValue                  Decimal               @default(30.00) @db.Decimal(5, 2)

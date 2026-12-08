@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import {
   ChartBarIcon,
   RocketLaunchIcon,
@@ -90,26 +91,22 @@ const TikTokPixelSettings: React.FC = () => {
         />
       </SettingsSection>
 
-      <SettingsSection
-        title="Events API"
-        icon={ShieldCheckIcon}
-        enabled={settings.tiktokEventsApiEnabled ?? false}
-        onToggle={(value) => updateSetting("tiktokEventsApiEnabled", value)}
-        helperText="إعدادات إرسال الأحداث من الخادم (اختياري)"
-      >
-        <InputSetting
-          label="Access Token"
-          value={settings.tiktokEventsApiToken || ""}
-          onChange={(value) => updateSetting("tiktokEventsApiToken", value)}
-          placeholder="أدخل Access Token"
-        />
-        <InputSetting
-          label="Test Event Code"
-          value={settings.tiktokEventsApiTestCode || ""}
-          onChange={(value) => updateSetting("tiktokEventsApiTestCode", value)}
-          placeholder="اختياري"
-        />
-      </SettingsSection>
+      <div className="rounded-lg border border-border/70 bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheckIcon className="h-5 w-5 text-primary" />
+            <h2 className="text-sm font-semibold text-foreground">
+              TikTok Events API (Server-Side)
+            </h2>
+          </div>
+          <Link
+            to="/tiktok/settings"
+            className="inline-flex items-center rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            إدارة Events API في إعدادات TikTok
+          </Link>
+        </div>
+      </div>
     </SettingsPageLayout>
   );
 };

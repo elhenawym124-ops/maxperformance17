@@ -1652,6 +1652,7 @@ export const getSidebarConfig = (
                 // 5. تيك توك (متقدم)
                 { to: '/tiktok/shop', icon: ShoppingBag, label: isEn ? 'TikTok Shop' : t('sidebar.tiktokShop'), hidden: !isAppActive('tiktok-integrations') },
                 { to: '/tiktok-inbox', icon: MessageSquare, label: isEn ? 'TikTok Inbox' : t('sidebar.tiktokInbox'), hidden: !isAppActive('tiktok-integrations') },
+                { to: '/advertising/tiktok-pixel', icon: Target, label: isEn ? 'TikTok Pixel' : 'بيكسل تيك توك', hidden: !isAppActive('tiktok-integrations') },
                 { to: '/tiktok/settings', icon: Cog, label: isEn ? 'TikTok Settings' : t('sidebar.tiktokSettings'), hidden: !isAppActive('tiktok-integrations') },
                 // 6. حاسبات الربحية والتسعير
                 {
