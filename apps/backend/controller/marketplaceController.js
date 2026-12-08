@@ -22,7 +22,9 @@ const LEGACY_APP_SLUG_REDIRECTS = {
   // the catalog only has `break-even`. Without this entry every old link 404s.
   // product-break-even-calculator is deliberately NOT mapped: it is its own
   // catalog app (currently suspended) and must keep returning 404.
-  'project-break-even-calculator': 'break-even'
+  'project-break-even-calculator': 'break-even',
+  'facebook-catalog': 'facebook-catalog-shop',
+  'invoicing': 'invoicing-pro'
 };
 
 const LOG_FILE = path.join(__dirname, '../debug_marketplace.log');
