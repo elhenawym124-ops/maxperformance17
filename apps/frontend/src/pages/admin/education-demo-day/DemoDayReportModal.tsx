@@ -123,7 +123,7 @@ export function DemoDayReportModal({
     const parts: string[] = [];
     if (attendeeFilters.search) parts.push(`${t("بحث", "Search")}: ${attendeeFilters.search}`);
     if (attendeeFilters.attendance) parts.push(`${t("الحضور", "Attendance")}: ${labelOf(ATTENDANCE, attendeeFilters.attendance, isEn)}`);
-    if (attendeeFilters.lead) parts.push(`${t("حالة العميل", "Lead status")}: ${labelOf(LEAD, attendeeFilters.lead, isEn)}`);
+    if (attendeeFilters.lead) parts.push(`${t("حالة المتابعة", "Follow-up status")}: ${labelOf(LEAD, attendeeFilters.lead, isEn)}`);
     if (attendeeFilters.channel) parts.push(`${t("القناة", "Channel")}: ${labelOf(CHANNEL, attendeeFilters.channel, isEn)}`);
     if (attendeeFilters.branchName) parts.push(`${t("الفرع", "Branch")}: ${attendeeFilters.branchName}`);
     if (attendeeFilters.registrar) parts.push(`${t("سجّله", "Registered by")}: ${labelOf(REGISTRAR, attendeeFilters.registrar, isEn)}`);
@@ -202,10 +202,15 @@ export function DemoDayReportModal({
 
     return [
       build("حسب حالة الحضور", "By attendance", attendees.map((a) => a.attendanceStatus), ATTENDANCE),
-      build("حسب حالة العميل", "By lead status", attendees.map((a) => a.conversionStatus), LEAD),
+      build("حسب حالة المتابعة", "By follow-up status", attendees.map((a) => a.conversionStatus), LEAD),
       build("حسب القناة", "By channel", attendees.map((a) => a.sourceChannel || "OTHER"), CHANNEL),
       build("حسب الفرع", "By branch", attendees.map((a) => a.branchName || a.branch?.name || null), {}),
-      build("سجّل بواسطة", "Registered by", attendees.map((a) => a.registeredByType || "SELF"), REGISTRAR),
+      build(
+        "سجّل بواسطة",
+        "Registered by",
+        attendees.map((a) => a.registeredByName || labelOf(REGISTRAR, a.registeredByType || "SELF", isEn)),
+        {}
+      ),
     ];
   }, [isEvents, events, attendees, isEn]);
 
@@ -227,8 +232,9 @@ export function DemoDayReportModal({
       { key: "phone", label: t("الهاتف", "Phone") },
       { key: "branch", label: t("الفرع", "Branch") },
       { key: "channel", label: t("القناة", "Channel") },
+      { key: "registeredBy", label: t("سجّله", "Registered by") },
       { key: "attendance", label: t("الحضور", "Attendance") },
-      { key: "lead", label: t("حالة العميل", "Lead status") },
+      { key: "lead", label: t("حالة المتابعة", "Follow-up status") },
       { key: "createdAt", label: t("تاريخ التسجيل", "Registered at") },
     ];
   }, [isEvents, isEn]);
@@ -255,6 +261,7 @@ export function DemoDayReportModal({
       phone: a.phone,
       branch: a.branchName || a.branch?.name || "—",
       channel: labelOf(CHANNEL, a.sourceChannel || "OTHER", isEn),
+      registeredBy: a.registeredByName || labelOf(REGISTRAR, a.registeredByType || "SELF", isEn),
       attendance: labelOf(ATTENDANCE, a.attendanceStatus, isEn),
       lead: labelOf(LEAD, a.conversionStatus, isEn),
       createdAt: fmtDateTime(a.createdAt),
