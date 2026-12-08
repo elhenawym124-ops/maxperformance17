@@ -295,6 +295,7 @@ const WoodmartElectronicsProductPage: React.FC = () => {
       className="wmp-page"
       data-testid="woodmart-electronics-product"
       data-page="product"
+      data-product-style="woodmart"
       dir={theme.direction || 'rtl'}
     >
       <div className="wmp-wrap">
