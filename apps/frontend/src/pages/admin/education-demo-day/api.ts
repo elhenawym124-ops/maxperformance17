@@ -139,7 +139,7 @@ export const convertAttendeeToStudent = async (
   return data.data;
 };
 
-export const moveAttendeeToDemoDay = async (attendeeId: string, demoDayId: string): Promise<void> => {
+export const moveAttendeeToDemoDay = async (attendeeId: string, demoDayId: string): Promise<any> => {
   const res = await fetch(demoDayApi(`attendees/${attendeeId}/move`), {
     method: "PUT",
     headers: getAuthHeaders(),
@@ -147,6 +147,7 @@ export const moveAttendeeToDemoDay = async (attendeeId: string, demoDayId: strin
   });
   const data = await res.json();
   if (!data.success) throw new Error(data.error || "فشل نقل العميل إلى الفعالية الجديدة");
+  return data.data;
 };
 
 export const deleteAttendee = async (attendeeId: string): Promise<void> => {

@@ -228,8 +228,15 @@ export default function EducationDemoDayPage() {
 
   // Event handlers
   const handleSaveEvent = async (data: Partial<DemoDayEvent>) => {
-    await saveDemoDay(data, editingEvent?.id);
-    toast.success(editingEvent ? (isEn ? "Event updated" : "تم تحديث الفعالية بنجاح") : (isEn ? "Event created" : "تم جدولة الفعالية بنجاح"));
+    const saved = await saveDemoDay(data, editingEvent?.id);
+    const notified = Number(saved?.changeNotification?.sent || 0);
+    toast.success(
+      editingEvent
+        ? (isEn
+          ? `Event updated${notified ? ` — ${notified} registered attendees notified` : ""}`
+          : `تم تحديث الفعالية${notified ? ` — تم إبلاغ ${notified} من المسجلين بالتغيير` : ""}`)
+        : (isEn ? "Event scheduled" : "تم جدولة الفعالية بنجاح")
+    );
     await loadData();
     if (editingEvent && selectedEventId === editingEvent.id) {
       loadEventDetail(editingEvent.id);
@@ -271,12 +278,13 @@ export default function EducationDemoDayPage() {
 
   const handleMoveAttendee = async (attendeeId: string, demoDayId: string) => {
     try {
-      await moveAttendeeToDemoDay(attendeeId, demoDayId);
+      const moved = await moveAttendeeToDemoDay(attendeeId, demoDayId);
       const target = allDemoDays.find((d) => d.id === demoDayId);
+      const notified = Boolean(moved?.notified);
       toast.success(
         isEn
-          ? `Moved to ${target?.title || "the selected Demo Day"}`
-          : `تم نقل العميل إلى ${target?.title || "الفعالية المختارة"}`
+          ? `Moved to ${target?.title || "the selected Demo Day"}${notified ? " — guardian notified on WhatsApp" : ""}`
+          : `تم نقل العميل إلى ${target?.title || "الفعالية المختارة"}${notified ? " — وتم إبلاغ ولي الأمر على واتساب" : ""}`
       );
       if (selectedEventId) loadEventDetail(selectedEventId);
       await loadData();

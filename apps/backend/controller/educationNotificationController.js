@@ -419,6 +419,15 @@ const ALL_EDUCATION_EVENTS = [
     defaultDelayUnit: 'HOURS',
   },
   {
+    eventType: 'education_demo_day_updated',
+    label: 'تغيير موعد/مكان الديمو داي',
+    trigger: 'عند تعديل موعد أو مكان أو رابط فعالية الديمو داي (أو إلغائها) — للمسجلين فيها',
+    category: 'demoday',
+    color: '#0EA5E9',
+    defaultDelay: 0,
+    defaultDelayUnit: 'HOURS',
+  },
+  {
     eventType: 'education_installment_due',
     label: 'تذكير بموعد قسط',
     trigger: 'عند وصول قسط مستحق أو تأخره على ولي الأمر',

@@ -94,8 +94,24 @@ function generateAttendeeId() {
   return `att_${crypto.randomBytes(8).toString('hex')}`;
 }
 
+// اسم القاعة من classrooms (JSON) مع fallback للنص الحر
+function resolveClassroomName(classroomId, branchClassrooms, fallbackRoom = null) {
+  if (!classroomId) return fallbackRoom || null;
+  if (branchClassrooms) {
+    try {
+      const rooms = typeof branchClassrooms === 'string' ? JSON.parse(branchClassrooms) : branchClassrooms;
+      if (Array.isArray(rooms)) {
+        const found = rooms.find((room) => String(room.id) === String(classroomId));
+        if (found && found.name) return found.name;
+      }
+    } catch (_) {}
+  }
+  return classroomId || fallbackRoom || null;
+}
+
 module.exports = {
   ensureTablesExist,
   generateDemoDayId,
   generateAttendeeId,
+  resolveClassroomName,
 };

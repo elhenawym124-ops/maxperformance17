@@ -1,6 +1,6 @@
 const sharedDatabase = require('../services/sharedDatabase');
 const getSharedPrismaClient = () => sharedDatabase.getSharedPrismaClient();
-const { ensureTablesExist } = require('../services/educationDemoDayService');
+const { ensureTablesExist, resolveClassroomName } = require('../services/educationDemoDayService');
 const { logEducationEvent } = require('../services/educationAuditService');
 
 const DISALLOWED_ROLES = new Set(['SHIPPING_CLIENT', 'STUDENT', 'CUSTOMER', 'COURIER']);
@@ -34,7 +34,7 @@ const moveAttendee = async (req, res) => {
     await ensureTablesExist(prisma);
 
     const attendeeRows = await prisma.$queryRawUnsafe(
-      `SELECT id, phone, phone2, "demoDayId" FROM "education_demo_attendees" WHERE id = $1 AND "companyId" = $2`,
+      `SELECT id, phone, phone2, "demoDayId", "guardianName", "studentName", age FROM "education_demo_attendees" WHERE id = $1 AND "companyId" = $2`,
       attendeeId,
       companyId
     );
@@ -99,7 +99,42 @@ const moveAttendee = async (req, res) => {
       details: { fromDemoDayId: attendee.demoDayId, toDemoDayId: demoDayId, targetTitle: targetEvent.title },
     });
 
-    res.json({ success: true, message: 'تم نقل العميل إلى الفعالية الجديدة' });
+    // إبلاغ ولي الأمر إن حجزه اتنقل لفعالية بموعد/مكان جديد
+    let notified = false;
+    try {
+      const { describeDemoDayChanges, notifyDemoDayUpdated } = require('../services/educationNotificationService');
+      const eventRows = await prisma.$queryRawUnsafe(
+        `SELECT d.*, b.name AS "branchName", b.classrooms AS "branchClassrooms"
+           FROM "education_demo_days" d
+           LEFT JOIN "branches" b ON b.id = d."branchId" AND b."companyId" = d."companyId"
+          WHERE d."companyId" = $1 AND d.id = ANY($2::text[])`,
+        companyId,
+        [attendee.demoDayId, demoDayId]
+      );
+      const enrich = (row) => (row ? {
+        ...row,
+        classroomName: resolveClassroomName(row.classroomId, row.branchClassrooms, row.room),
+      } : null);
+      const previousEvent = enrich((eventRows || []).find((row) => row.id === attendee.demoDayId));
+      const nextEvent = enrich((eventRows || []).find((row) => row.id === demoDayId));
+      const changes = describeDemoDayChanges(previousEvent, nextEvent);
+      const endMs = new Date(nextEvent?.scheduledAt).getTime()
+        + (parseInt(nextEvent?.durationMinutes, 10) || 60) * 60000;
+
+      if (changes.changed && Number.isFinite(endMs) && endMs > Date.now()) {
+        const result = await notifyDemoDayUpdated({
+          companyId,
+          demoDay: nextEvent,
+          attendee,
+          changes,
+        });
+        notified = Boolean(result && result.success !== false);
+      }
+    } catch (error) {
+      console.warn('[DemoDayMove] notify failed:', error.message);
+    }
+
+    res.json({ success: true, message: 'تم نقل العميل إلى الفعالية الجديدة', data: { notified } });
   } catch (error) {
     console.error('Error in moveAttendee:', error);
     res.status(500).json({ success: false, error: 'فشل نقل العميل بين الفعاليات' });

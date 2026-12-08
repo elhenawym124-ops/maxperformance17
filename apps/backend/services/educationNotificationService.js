@@ -24,6 +24,7 @@ const EDUCATION_NOTIFICATION_EVENTS = {
   DEMO_DAY_REMINDER_2H: 'education_demo_day_reminder_2h',
   DEMO_DAY_ATTENDED_FEEDBACK: 'education_demo_day_attended_feedback',
   DEMO_DAY_NO_SHOW: 'education_demo_day_no_show',
+  DEMO_DAY_UPDATED: 'education_demo_day_updated',
 };
 
 const NOTIFICATION_TEMPLATES = {
@@ -271,6 +272,15 @@ const NOTIFICATION_TEMPLATES = {
 افتقدنا حضوركم اليوم في ورشة {eventTitle} لـ {studentName}.
 
 إذا كنتم ترغبون في إعادة الجدولة وحضور ديمو الأسبوع القادم، يمكنك الرد على هذه الرسالة وسنقوم بحجز مقعدكم فوراً! 🔄`,
+  },
+  [EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_UPDATED]: {
+    parent: `أهلاً {parentName} 👋
+
+تحديث بخصوص حجز {studentName} في {eventTitle}:
+
+{changeSummary}
+
+لو محتاج أي مساعدة، رد على الرسالة دي وإحنا نجهزهالك.`,
   },
 };
 
@@ -1439,6 +1449,88 @@ async function notifyDemoDayNoShow({ companyId, demoDay, attendee }) {
   });
 }
 
+function formatDemoDayDateTime(value) {
+  const dateObj = new Date(value);
+  if (!dateObj || Number.isNaN(dateObj.getTime())) return '';
+  const date = dateObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const time = dateObj.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  return `${date} — ${time}`;
+}
+
+function buildDemoDayLocationLabel(event) {
+  if (!event) return '';
+  if (String(event.locationType || '').toUpperCase() === 'ONLINE') {
+    return event.meetingLink ? String(event.meetingLink) : 'أونلاين — يُرسل رابط الحضور قبل الموعد';
+  }
+  const roomLabel = event.classroomName || event.room || null;
+  const branchLabel = event.branchName || null;
+  if (branchLabel && roomLabel) return `${branchLabel} — ${roomLabel}`;
+  return branchLabel || roomLabel || 'مقر المركز الرئيسي';
+}
+
+/**
+ * بيقارن حالة الفعالية قبل وبعد التعديل ويرجّع سطور التغيير الجاهزة للرسالة.
+ * previous/next ممكن يكون فيهم branchName/classroomName (الكونترولر بيضيفهم).
+ */
+function describeDemoDayChanges(previous, next) {
+  const empty = { changed: false, lines: [], cancelled: false, timeChanged: false, locationChanged: false };
+  if (!previous || !next) return empty;
+
+  const prevStart = previous.scheduledAt ? new Date(previous.scheduledAt).getTime() : null;
+  const nextStart = next.scheduledAt ? new Date(next.scheduledAt).getTime() : null;
+  const timeChanged = prevStart !== nextStart;
+
+  const previousLocation = buildDemoDayLocationLabel(previous);
+  const nextLocation = buildDemoDayLocationLabel(next);
+  const locationChanged = previousLocation !== nextLocation;
+
+  const cancelled = String(next.status || '').toUpperCase() === 'CANCELLED'
+    && String(previous.status || '').toUpperCase() !== 'CANCELLED';
+
+  if (cancelled) {
+    return {
+      changed: true,
+      lines: ['⛔ الفعالية اتلغت — فريقنا هيتواصل معكم لترتيب موعد بديل.'],
+      cancelled: true,
+      timeChanged,
+      locationChanged,
+    };
+  }
+
+  const lines = [];
+  if (timeChanged) lines.push(`📅 الموعد الجديد: ${formatDemoDayDateTime(next.scheduledAt)}`);
+  if (locationChanged) {
+    const isOnline = String(next.locationType || '').toUpperCase() === 'ONLINE';
+    lines.push(`${isOnline ? '🔗 رابط الحضور الجديد' : '📍 المكان الجديد'}: ${nextLocation}`);
+  }
+
+  return { changed: lines.length > 0, lines, cancelled: false, timeChanged, locationChanged };
+}
+
+/** إشعار المسجلين بتغيير موعد/مكان/رابط الفعالية أو إلغائها */
+async function notifyDemoDayUpdated({ companyId, demoDay, attendee, previous, changes }) {
+  if (!demoDay || !attendee || !attendee.phone) return null;
+
+  const resolution = changes || describeDemoDayChanges(previous, demoDay);
+  if (!resolution.changed) return null;
+
+  const vars = {
+    ...buildDemoDayFollowUpVariables(demoDay, attendee),
+    changeSummary: resolution.lines.join('\n'),
+  };
+
+  return sendEducationNotification({
+    companyId,
+    eventType: EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_UPDATED,
+    templates: NOTIFICATION_TEMPLATES[EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_UPDATED].parent,
+    variables: vars,
+    recipientPhone: attendee.phone,
+    recipientName: vars.parentName,
+    recipientType: 'CUSTOMER',
+    pruneEmptyVariables: true,
+  });
+}
+
 async function getFunnelStats(companyId, options = {}) {
   const { period = 'all' } = options;
   const prisma = getSharedPrismaClient();
@@ -1564,6 +1656,9 @@ module.exports = {
   notifyDemoDayReminder,
   notifyDemoDayFeedback,
   notifyDemoDayNoShow,
+  notifyDemoDayUpdated,
+  describeDemoDayChanges,
+  buildDemoDayLocationLabel,
   getFunnelStats,
   sendEducationNotification,
 };

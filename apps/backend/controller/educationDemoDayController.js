@@ -3,7 +3,8 @@ const getSharedPrismaClient = () => sharedDatabase.getSharedPrismaClient();
 const {
   ensureTablesExist,
   generateDemoDayId,
-  generateAttendeeId
+  generateAttendeeId,
+  resolveClassroomName
 } = require('../services/educationDemoDayService');
 const { logEducationEvent } = require('../services/educationAuditService');
 const { generateUniqueStudentCode } = require('./educationStudentsController');
@@ -29,20 +30,6 @@ const getCompanyId = (req) => {
     if (hasCompany) return String(headerCid).trim();
   }
   return req.user?.companyId || req.user?.effectiveCompanyId || req.user?.userCompanies?.[0]?.companyId || null;
-};
-
-const resolveClassroomName = (classroomId, branchClassrooms, fallbackRoom = null) => {
-  if (!classroomId) return fallbackRoom || null;
-  if (branchClassrooms) {
-    try {
-      const rooms = typeof branchClassrooms === 'string' ? JSON.parse(branchClassrooms) : branchClassrooms;
-      if (Array.isArray(rooms)) {
-        const found = rooms.find(r => String(r.id) === String(classroomId));
-        if (found && found.name) return found.name;
-      }
-    } catch (_) {}
-  }
-  return classroomId || fallbackRoom || null;
 };
 
 // Public (unauthenticated) helpers -------------------------------------------------
@@ -494,6 +481,81 @@ const createDemoDay = async (req, res) => {
   }
 };
 
+// إشعار مسجلي الديمو داي بتغيير الموعد/المكان/الرابط أو إلغاء الفعالية
+const DEMO_CHANGE_NOTIFY_TIMEOUT_MS = 4000;
+
+const notifyDemoDayChangesToAttendees = async ({ prisma, companyId, demoDayId, previous, next }) => {
+  const empty = { changed: false, cancelled: false, timeChanged: false, locationChanged: false, total: 0, sent: 0 };
+  try {
+    const { describeDemoDayChanges, notifyDemoDayUpdated } = require('../services/educationNotificationService');
+
+    const branchIds = [...new Set([previous?.branchId, next?.branchId].filter(Boolean).map(String))];
+    const branchRows = branchIds.length
+      ? await prisma.$queryRawUnsafe(
+        `SELECT id, name, classrooms FROM "branches" WHERE "companyId" = $1 AND id = ANY($2::text[])`,
+        companyId,
+        branchIds
+      )
+      : [];
+    const branchById = new Map((branchRows || []).map((branch) => [String(branch.id), branch]));
+
+    const enrich = (event) => {
+      const branch = event?.branchId ? branchById.get(String(event.branchId)) : null;
+      return {
+        ...event,
+        branchName: branch?.name || null,
+        classroomName: resolveClassroomName(event?.classroomId, branch?.classrooms, event?.room),
+      };
+    };
+
+    const demoDay = enrich(next);
+    const changes = describeDemoDayChanges(enrich(previous), demoDay);
+    if (!changes.changed) return empty;
+
+    // فعالية انتهت خلاص → مفيش فايدة من رسالة تغيير
+    const endMs = new Date(demoDay?.scheduledAt).getTime()
+      + (parseInt(demoDay?.durationMinutes, 10) || 60) * 60000;
+    if (!Number.isFinite(endMs) || endMs <= Date.now()) {
+      return { ...empty, changed: true, cancelled: changes.cancelled, timeChanged: changes.timeChanged, locationChanged: changes.locationChanged };
+    }
+
+    const attendees = await prisma.$queryRawUnsafe(
+      `SELECT id, phone, "guardianName", "studentName", age
+       FROM "education_demo_attendees"
+       WHERE "demoDayId" = $1 AND "companyId" = $2 AND "attendanceStatus" IN ('REGISTERED', 'CONFIRMED')`,
+      demoDayId,
+      companyId
+    );
+
+    const notifyOne = async (attendee) => {
+      try {
+        const result = await notifyDemoDayUpdated({ companyId, demoDay, attendee, changes });
+        return result && result.success !== false ? 1 : 0;
+      } catch (error) {
+        console.warn('[DemoDayChange] notify failed:', error.message);
+        return 0;
+      }
+    };
+
+    const results = await Promise.race([
+      Promise.all((attendees || []).map(notifyOne)),
+      new Promise((resolve) => setTimeout(() => resolve([]), DEMO_CHANGE_NOTIFY_TIMEOUT_MS)),
+    ]);
+
+    return {
+      changed: true,
+      cancelled: changes.cancelled,
+      timeChanged: changes.timeChanged,
+      locationChanged: changes.locationChanged,
+      total: (attendees || []).length,
+      sent: (results || []).reduce((sum, count) => sum + count, 0),
+    };
+  } catch (error) {
+    console.warn('[DemoDayChange] failed:', error.message);
+    return empty;
+  }
+};
+
 // 4. Update Demo Day
 const updateDemoDay = async (req, res) => {
   try {
@@ -591,7 +653,30 @@ const updateDemoDay = async (req, res) => {
       targetName: title
     });
 
-    res.json({ success: true, message: 'تم تحديث الفعالية بنجاح' });
+    const changeNotification = await notifyDemoDayChangesToAttendees({
+      prisma,
+      companyId,
+      demoDayId: id,
+      previous: current,
+      next: {
+        ...current,
+        title: title || current.title,
+        scheduledAt: scheduledAt ? new Date(scheduledAt) : current.scheduledAt,
+        durationMinutes: duration,
+        locationType: loc,
+        meetingLink: meetingLink !== undefined ? meetingLink : current.meetingLink,
+        room: room !== undefined ? room : current.room,
+        branchId: finalBranchId,
+        classroomId: finalClassroomId,
+        status: status || current.status,
+      },
+    });
+
+    res.json({
+      success: true,
+      message: 'تم تحديث الفعالية بنجاح',
+      data: { changeNotification }
+    });
   } catch (error) {
     console.error('Error in updateDemoDay:', error);
     res.status(500).json({ success: false, error: 'فشل تحديث الفعالية' });

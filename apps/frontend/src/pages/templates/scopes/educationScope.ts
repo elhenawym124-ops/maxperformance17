@@ -25,6 +25,7 @@ export const ALL_EDUCATION_EVENTS = [
   "education_demo_day_reminder_2h",
   "education_demo_day_attended_feedback",
   "education_demo_day_no_show",
+  "education_demo_day_updated",
 ];
 
 export const EDUCATION_VARIABLES = [
@@ -50,6 +51,7 @@ export const EDUCATION_VARIABLES = [
   { var: "{{meetLink}}", desc: "رابط الحضور أونلاين (Google Meet)" },
   { var: "{{discountCode}}", desc: "كود الخصم التشجيعي للحاضرين" },
   { var: "{{surveyLink}}", desc: "رابط استبيان التقييم" },
+  { var: "{{changeSummary}}", desc: "ملخص التغيير (الموعد أو المكان أو الرابط الجديد)" },
   { var: "{{age}}", desc: "سن الطالب" },
   { var: "{{leadSource}}", desc: "مصدر التسجيل (الإعلان / المحادثة)" },
 ];
@@ -91,6 +93,7 @@ export const EVENT_LABELS: Record<string, string> = {
   education_demo_day_reminder_2h: "تذكير الديمو داي (قبل ساعتين)",
   education_demo_day_attended_feedback: "متابعة وتقييم حضور الديمو داي",
   education_demo_day_no_show: "متابعة الغائبين عن الديمو داي",
+  education_demo_day_updated: "تغيير موعد/مكان الديمو داي",
 };
 
 export const EVENT_TRIGGERS: Record<string, string> = {
@@ -112,6 +115,7 @@ export const EVENT_TRIGGERS: Record<string, string> = {
   education_demo_day_reminder_2h: "تذكير أخير لولي الأمر برابط الحضور أو العنوان قبل البدء بساعتين",
   education_demo_day_attended_feedback: "إرسال استبيان وكود خصم للحاضرين بعد انتهاء الورشة",
   education_demo_day_no_show: "إرسال دعوة لإعادة الجدولة لمن لم يحضروا الورشة",
+  education_demo_day_updated: "عند تغيير موعد أو مكان أو رابط الفعالية (أو إلغائها) للمسجلين فيها",
 };
 
 export const EVENT_COLORS: Record<string, string> = {
@@ -133,6 +137,7 @@ export const EVENT_COLORS: Record<string, string> = {
   education_demo_day_reminder_2h: "#F59E0B",
   education_demo_day_attended_feedback: "#10B981",
   education_demo_day_no_show: "#EF4444",
+  education_demo_day_updated: "#0EA5E9",
 };
 
 export const DEFAULT_TEMPLATES: Record<string, string> = {
@@ -277,6 +282,14 @@ export const DEFAULT_TEMPLATES: Record<string, string> = {
 افتقدنا حضوركم اليوم في ورشة {{eventTitle}} لـ {{studentName}}.
 
 إذا كنتم ترغبون في إعادة الجدولة وحضور ديمو الأسبوع القادم، يمكنك الرد على هذه الرسالة وسنقوم بحجز مقعدكم فوراً! 🔄`,
+
+  education_demo_day_updated: `أهلاً {{parentName}} 👋
+
+تحديث بخصوص حجز {{studentName}} في {{eventTitle}}:
+
+{{changeSummary}}
+
+لو محتاج أي مساعدة، رد على الرسالة دي وإحنا نجهزهالك.`,
 };
 
 const DEFAULT_EDUCATION_TEMPLATE = DEFAULT_TEMPLATES.education_enrollment_created;
