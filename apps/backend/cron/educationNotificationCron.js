@@ -23,8 +23,15 @@ const DEFAULT_DELAYS = {
   education_session_reminder: 24,
   education_demo_day_reminder_24h: 24,
   education_demo_day_reminder_2h: 2,
+  education_demo_day_attended_feedback: 2,
+  education_demo_day_no_show: 3,
   education_enrollment_expiring: 7 * 24,
 };
+
+// نافذة متابعة الديمو داي بعد انتهاء الفعالية
+const DEMO_FOLLOWUP_WINDOW_MS = 7 * DAY_MS;
+const DEMO_FEEDBACK_EVENT = 'education_demo_day_attended_feedback';
+const DEMO_NO_SHOW_EVENT = 'education_demo_day_no_show';
 
 // حد "الرصيد المنخفض" الافتراضي (ساعات)
 const LOW_HOURS_THRESHOLD = 3;
@@ -32,6 +39,7 @@ const LOW_HOURS_THRESHOLD = 3;
 let sessionRemindersRunning = false;
 let balanceAlertsRunning = false;
 let demoRemindersRunning = false;
+let demoFollowUpsRunning = false;
 let paymentRemindersRunning = false;
 let absenceAlertsRunning = false;
 let statementRemindersRunning = false;
@@ -297,6 +305,143 @@ async function runDemoDayReminders(now = new Date()) {
   }
 }
 
+/** متابعة الديمو داي بعد انتهاء الفعالية (حاضر → استبيان/خصم، غايب → إعادة جدولة) — كل 30 دقيقة. */
+async function runDemoDayFollowUps(now = new Date()) {
+  if (demoFollowUpsRunning) return { skipped: true };
+  demoFollowUpsRunning = true;
+  try {
+    const prisma = getSharedPrismaClient();
+    const demoDays = await prisma.educationDemoDay.findMany({
+      where: {
+        status: { in: ['SCHEDULED', 'COMPLETED'] },
+        scheduledAt: {
+          gte: new Date(now.getTime() - DEMO_FOLLOWUP_WINDOW_MS),
+          lte: now,
+        },
+      },
+      select: {
+        id: true,
+        companyId: true,
+        title: true,
+        status: true,
+        scheduledAt: true,
+        durationMinutes: true,
+        locationType: true,
+        meetingLink: true,
+        room: true,
+      },
+      take: 200,
+    });
+
+    let feedbackSent = 0;
+    let noShowSent = 0;
+    let markedNoShow = 0;
+
+    for (const demoDay of demoDays) {
+      const endMs = new Date(demoDay.scheduledAt).getTime()
+        + (parseInt(demoDay.durationMinutes, 10) || 60) * 60000;
+      if (!Number.isFinite(endMs) || endMs > now.getTime()) continue;
+
+      const schedules = await loadScheduleMap(prisma, demoDay.companyId, [DEMO_FEEDBACK_EVENT, DEMO_NO_SHOW_EVENT]);
+      const feedbackRow = schedules.get(DEMO_FEEDBACK_EVENT);
+      const noShowRow = schedules.get(DEMO_NO_SHOW_EVENT);
+      const feedbackEnabled = !feedbackRow || feedbackRow.enabled !== false;
+      const noShowEnabled = !noShowRow || noShowRow.enabled !== false;
+      if (!feedbackEnabled && !noShowEnabled) continue;
+
+      const feedbackDelay = toHours(feedbackRow, DEFAULT_DELAYS[DEMO_FEEDBACK_EVENT]);
+      const noShowDelay = toHours(noShowRow, DEFAULT_DELAYS[DEMO_NO_SHOW_EVENT]);
+      const hoursSinceEnd = (now.getTime() - endMs) / HOUR_MS;
+
+      // لو الإدارة قفلت الفعالية (COMPLETED) والموعد عدّى → اللي لسه مسجل يعتبر غايب
+      if (noShowEnabled && hoursSinceEnd >= noShowDelay && String(demoDay.status || '').toUpperCase() === 'COMPLETED') {
+        try {
+          const marked = await prisma.educationDemoAttendee.updateMany({
+            where: {
+              demoDayId: demoDay.id,
+              companyId: demoDay.companyId,
+              attendanceStatus: { in: ['REGISTERED', 'CONFIRMED'] },
+            },
+            data: { attendanceStatus: 'NO_SHOW', updatedAt: now },
+          });
+          const count = Number(marked?.count || 0);
+          if (count > 0) {
+            markedNoShow += count;
+            require('../services/educationAuditService').logEducationEvent({
+              companyId: demoDay.companyId,
+              action: 'UPDATE_DEMO_ATTENDEE',
+              entityType: 'DEMO_DAY',
+              entityId: demoDay.id,
+              entityName: demoDay.title,
+              description: `تحديد ${count} مسجل كغائب تلقائياً بعد انتهاء الديمو داي`,
+              details: { auto: true, attendanceStatus: 'NO_SHOW', count },
+              actorType: 'SYSTEM',
+            }).catch(() => {});
+          }
+        } catch (error) {
+          console.warn(`[EDU-CRON] demo auto no-show failed (${demoDay.id}):`, error.message);
+        }
+      }
+
+      const attendees = await prisma.educationDemoAttendee.findMany({
+        where: {
+          demoDayId: demoDay.id,
+          companyId: demoDay.companyId,
+          attendanceStatus: { in: ['ATTENDED', 'NO_SHOW'] },
+        },
+        select: {
+          id: true,
+          phone: true,
+          guardianName: true,
+          studentName: true,
+          age: true,
+          attendanceStatus: true,
+        },
+        take: 500,
+      });
+
+      for (const attendee of attendees) {
+        const isAttended = String(attendee.attendanceStatus || '').toUpperCase() === 'ATTENDED';
+        const eventType = isAttended ? DEMO_FEEDBACK_EVENT : DEMO_NO_SHOW_EVENT;
+        if (isAttended ? !feedbackEnabled : !noShowEnabled) continue;
+        if (hoursSinceEnd < (isAttended ? feedbackDelay : noShowDelay)) continue;
+
+        const alreadySent = await alreadyNotified(prisma, {
+          companyId: demoDay.companyId,
+          eventType,
+          phone: attendee.phone,
+          since: new Date(endMs - HOUR_MS),
+        });
+        if (alreadySent) continue;
+
+        try {
+          if (isAttended) {
+            await educationNotificationService.notifyDemoDayFeedback({
+              companyId: demoDay.companyId,
+              demoDay,
+              attendee,
+            });
+            feedbackSent++;
+          } else {
+            await educationNotificationService.notifyDemoDayNoShow({
+              companyId: demoDay.companyId,
+              demoDay,
+              attendee,
+            });
+            noShowSent++;
+          }
+        } catch (error) {
+          console.warn(`[EDU-CRON] demo follow-up ${eventType} failed (${attendee.id}):`, error.message);
+        }
+      }
+    }
+
+    return { feedbackSent, noShowSent, markedNoShow };
+  } finally {
+    demoFollowUpsRunning = false;
+  }
+}
+
 /** تذكير الأقساط المتأخرة وتجديدات المجموعات — يومياً 11:00. */
 async function runPaymentReminders(now = new Date()) {
   if (paymentRemindersRunning) return { skipped: true };
@@ -479,6 +624,9 @@ function startEducationNotificationScheduler() {
   cron.schedule('*/15 * * * *', () => {
     runDemoDayReminders().catch((error) => console.error('[EDU-CRON] demo reminders job failed:', error.message));
   });
+  cron.schedule('*/30 * * * *', () => {
+    runDemoDayFollowUps().catch((error) => console.error('[EDU-CRON] demo follow-ups job failed:', error.message));
+  });
   cron.schedule('0 12 * * *', () => {
     runAbsenceAlerts().catch((error) => console.error('[EDU-CRON] absence alerts job failed:', error.message));
   });
@@ -491,7 +639,7 @@ function startEducationNotificationScheduler() {
   cron.schedule('0 8 * * 1', () => {
     runGroupAlerts().catch((error) => console.error('[EDU-CRON] group alerts job failed:', error.message));
   });
-  console.log('[EDU-CRON] Education notification scheduler registered (session */30, balance daily 10:00, payments daily 11:00, demo */15, absences daily 12:00, statements daily 13:00, winback daily 09:00, group alerts Mon 08:00).');
+  console.log('[EDU-CRON] Education notification scheduler registered (session */30, balance daily 10:00, payments daily 11:00, demo */15 + follow-ups */30, absences daily 12:00, statements daily 13:00, winback daily 09:00, group alerts Mon 08:00).');
 }
 
 async function runGroupAlerts() {
@@ -563,6 +711,7 @@ module.exports = {
   runBalanceAlerts,
   runPaymentReminders,
   runDemoDayReminders,
+  runDemoDayFollowUps,
   runAbsenceAlerts,
   runStatementReminders,
   runWinbackSync,

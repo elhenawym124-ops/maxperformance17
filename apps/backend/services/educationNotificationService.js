@@ -304,6 +304,33 @@ function replaceVariables(template, vars = {}) {
   return text;
 }
 
+const PLACEHOLDER_TOKEN = /\{\{?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}?\}/g;
+
+const isEmptyVariable = (vars, key) => {
+  const value = vars ? vars[key] : undefined;
+  return value === undefined || value === null || String(value).trim() === '';
+};
+
+/**
+ * يحذف السطور اللي فيها متغيّر مفقود (مثال: {discountCode} / {surveyLink} في متابعة الديمو داي)
+ * بدل ما توصل للعميل كسطر مقطوع، وبعدين يستبدل باقي المتغيّرات.
+ */
+function renderWithVariablePruning(template, vars = {}) {
+  const rawText = typeof template === 'string'
+    ? template
+    : (template?.parent || template?.content || (typeof template === 'object' ? Object.values(template)[0] : '') || '');
+
+  const kept = String(rawText || '')
+    .split('\n')
+    .filter((line) => {
+      const tokens = line.match(PLACEHOLDER_TOKEN) || [];
+      return !tokens.some((token) => isEmptyVariable(vars, token.replace(/[{}]/g, '').trim()));
+    })
+    .join('\n');
+
+  return replaceVariables(kept, vars).replace(/\n{3,}/g, '\n\n').trim();
+}
+
 function resolveBaseTemplate(eventType, explicitTemplate) {
   if (explicitTemplate) return explicitTemplate;
   const direct = NOTIFICATION_TEMPLATES[eventType];
@@ -321,6 +348,7 @@ async function sendEducationNotification({
   recipientName,
   recipientType = 'CUSTOMER',
   deliveryStrategy = 'platform-fallback',
+  pruneEmptyVariables = false,
 }) {
   try {
     const prisma = getSharedPrismaClient();
@@ -364,7 +392,9 @@ async function sendEducationNotification({
     } catch (_) {}
 
     const rawTemplate = customTemplate?.content || resolveBaseTemplate(eventType, templates);
-    const content = replaceVariables(rawTemplate, variables);
+    const content = pruneEmptyVariables
+      ? renderWithVariablePruning(rawTemplate, variables)
+      : replaceVariables(rawTemplate, variables);
     if (!content) return { success: false, reason: 'no_template', error: 'لم يتم العثور على نص القالب' };
 
     const { sendNotification } = require('./whatsapp/WhatsAppNotificationService');
@@ -1353,6 +1383,62 @@ async function notifyDemoDayReminder({ companyId, demoDay, attendee, type = '24h
   });
 }
 
+/** متغيرات ورشة الديمو المشتركة (حضور / عدم حضور) */
+function buildDemoDayFollowUpVariables(demoDay, attendee) {
+  const dateObj = new Date(demoDay.scheduledAt);
+  const eventDate = dateObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const eventTime = dateObj.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  const location = demoDay.locationType === 'ONLINE'
+    ? (demoDay.meetingLink || 'رابط الاجتماع')
+    : (demoDay.room ? `فرع المركز — قاعة ${demoDay.room}` : 'مقر المركز الرئيسي');
+
+  return {
+    parentName: attendee.guardianName || attendee.studentName || 'ولي الأمر',
+    studentName: attendee.studentName || 'الطالب',
+    eventTitle: demoDay.title || 'ورشة العمل',
+    eventDate,
+    eventTime,
+    eventLocation: location,
+    meetLink: demoDay.meetingLink || location,
+    parentPhone: attendee.phone,
+  };
+}
+
+/** متابعة الحاضرين: استبيان + كود خصم (المتغيّرات غير المتاحة بتتشال من الرسالة) */
+async function notifyDemoDayFeedback({ companyId, demoDay, attendee, discountCode = '', surveyLink = '' }) {
+  if (!demoDay || !attendee || !attendee.phone) return null;
+
+  const vars = { ...buildDemoDayFollowUpVariables(demoDay, attendee), discountCode, surveyLink };
+
+  return sendEducationNotification({
+    companyId,
+    eventType: EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_ATTENDED_FEEDBACK,
+    templates: NOTIFICATION_TEMPLATES[EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_ATTENDED_FEEDBACK].parent,
+    variables: vars,
+    recipientPhone: attendee.phone,
+    recipientName: vars.parentName,
+    recipientType: 'CUSTOMER',
+    pruneEmptyVariables: true,
+  });
+}
+
+/** متابعة الغائبين: دعوة لإعادة جدولة ديمو الأسبوع القادم */
+async function notifyDemoDayNoShow({ companyId, demoDay, attendee }) {
+  if (!demoDay || !attendee || !attendee.phone) return null;
+
+  const vars = buildDemoDayFollowUpVariables(demoDay, attendee);
+
+  return sendEducationNotification({
+    companyId,
+    eventType: EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_NO_SHOW,
+    templates: NOTIFICATION_TEMPLATES[EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_NO_SHOW].parent,
+    variables: vars,
+    recipientPhone: attendee.phone,
+    recipientName: vars.parentName,
+    recipientType: 'CUSTOMER',
+  });
+}
+
 async function getFunnelStats(companyId, options = {}) {
   const { period = 'all' } = options;
   const prisma = getSharedPrismaClient();
@@ -1476,6 +1562,8 @@ module.exports = {
   notifyStatementDue,
   notifyDemoDayRegistered,
   notifyDemoDayReminder,
+  notifyDemoDayFeedback,
+  notifyDemoDayNoShow,
   getFunnelStats,
   sendEducationNotification,
 };
