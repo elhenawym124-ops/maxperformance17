@@ -84,6 +84,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
   const isBabyShopTheme = theme?.id === 'tpl-010-multi-department-kids-fashion';
   const isAzimuthTheme = theme?.header?.variant === 'azimuth';
   const isRuffTheme = theme?.header?.variant === 'ruff';
+  const isSenseHavenTheme = theme?.id === 'tpl-053-haven-housewares';
 
   if (legacyProductSlugAliasTarget) {
     return null;
@@ -126,13 +127,13 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
 
       {isGracefulTheme ? <GracefulScrollTop /> : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isRuffTheme ? (
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isRuffTheme && !isSenseHavenTheme ? (
         <FreeShippingBar />
       ) : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isRuffTheme ? <StorePromotionBar /> : null}
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isRuffTheme && !isSenseHavenTheme ? <StorePromotionBar /> : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && !isAzimuthTheme && !isRuffTheme && canRenderConversionHosts ? (
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && !isAzimuthTheme && !isRuffTheme && !isSenseHavenTheme && canRenderConversionHosts ? (
         <React.Suspense fallback={null}>
           {!isElessiPackTheme && !isBabyShopTheme ? <GlobalConversionHost /> : null}
           <StickyAddToCartHost />
@@ -180,11 +181,11 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         <DeferredCartDrawerHost />
       )}
 
-      {showMobileBottomNav && !isOceanwpLanding && theme.header?.variant !== 'lines' && theme.header?.variant !== 'azimuth' && theme.header?.variant !== 'ruff' && (
+      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && theme.header?.variant !== 'lines' && theme.header?.variant !== 'azimuth' && theme.header?.variant !== 'ruff' && (
         <MobileBottomNav onSearchOpen={() => search.setIsOpen(true)} />
       )}
 
-      {!isOceanwpLanding && !isProductImageLandingPage && !isBabyShopTheme && !isAzimuthTheme && !isRuffTheme && (
+      {!isSenseHavenTheme && !isOceanwpLanding && !isProductImageLandingPage && !isBabyShopTheme && !isAzimuthTheme && !isRuffTheme && (
         <FloatingContactWidget
           designTokens={{
             ...((theme as any)?.designTokens || {}),
@@ -198,7 +199,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         />
       )}
 
-      {showMobileBottomNav && !isOceanwpLanding && (
+      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && (
         <div
           className={
             isBiteRush

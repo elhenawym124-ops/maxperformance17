@@ -1,0 +1,1372 @@
+/* ==========================================================================
+   Sense × Haven — tpl-053 visual system
+   Scoped to the Haven housewares preview so shared storefront components
+   keep their original look everywhere else.
+   ========================================================================== */
+
+[data-storefront-theme="tpl-053-haven-housewares"] {
+  --store-font-family: "Poppins", "Cairo", sans-serif;
+  --sense-ink: #2e2a39;
+  --sense-ink-soft: rgba(46, 42, 57, 0.75);
+  --sense-cream: #fdfbf7;
+  --sense-lime: #edffa7;
+  --sense-plum: #5e3653;
+  --sense-gradient: radial-gradient(
+    circle at 50% 50%,
+    #ffe5e5 0%,
+    #ffe0da 25%,
+    #d7ff89 100%
+  );
+  --sense-page-gradient: linear-gradient(180deg, #f0f4ec 0%, #f1ebe2 100%);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"].storefront-shell {
+  background: var(--sense-page-gradient);
+  font-family: "Poppins", "Cairo", sans-serif !important;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] main {
+  background: transparent;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-container {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding-inline: 50px;
+}
+
+/* Announcement ------------------------------------------------------------ */
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-announcement {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  background: var(--sense-gradient);
+  color: var(--sense-ink);
+  padding: 10px 20px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.055em;
+}
+
+/* Header ------------------------------------------------------------------ */
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-header {
+  position: relative;
+  z-index: 50;
+  background: transparent;
+  color: var(--sense-ink);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-header__inner {
+  padding-top: 20px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-header__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  min-height: 44px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-header__start,
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-header__end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-header__start {
+  justify-self: start;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-header__end {
+  justify-self: end;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-icon-button {
+  position: relative;
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sense-ink);
+  cursor: pointer;
+  transition: background-color 180ms ease, opacity 180ms ease;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-icon-button:hover {
+  background: rgba(46, 42, 57, 0.06);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-menu-toggle {
+  display: none;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-cart-count {
+  position: absolute;
+  top: 5px;
+  inset-inline-end: 4px;
+  display: inline-flex;
+  min-width: 17px;
+  height: 17px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--sense-ink);
+  color: var(--sense-lime);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  padding-inline: 4px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sense-ink);
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-logo__image {
+  display: block;
+  max-height: 34px;
+  width: auto;
+  object-fit: contain;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-nav__link {
+  position: relative;
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  padding: 12px;
+  color: var(--sense-ink-soft);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-nav__link::after {
+  content: "";
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 7px;
+  height: 1px;
+  transform: scaleX(0);
+  transform-origin: center;
+  background: currentColor;
+  transition: transform 180ms ease;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-nav__link:hover {
+  color: var(--sense-ink);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-nav__link:hover::after {
+  transform: scaleX(1);
+}
+
+/* Hero -------------------------------------------------------------------- */
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-hero {
+  padding-top: 24px;
+  padding-bottom: 30px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__grid {
+  display: flex;
+  align-items: flex-start;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__panel {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  width: 34.8%;
+  min-height: calc(clamp(420px, 52vw, 760px) + 62px);
+  flex-direction: column;
+  justify-content: center;
+  margin-block-start: 30px;
+  margin-inline-end: -40px;
+  padding: 60px 70px 70px;
+  border-radius: 24px;
+  background: var(--sense-gradient);
+  color: var(--sense-ink);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__title {
+  margin: 0;
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: 3rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--sense-ink);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__subtitle {
+  margin: 20px 0 0;
+  color: var(--sense-ink-soft);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.8;
+  letter-spacing: 0.01em;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-button {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 47px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 30px;
+  padding: 0 30px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--sense-ink);
+  color: var(--sense-lime);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-button:hover {
+  background: #1f1c27;
+  transform: translateY(-1px);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__media {
+  position: relative;
+  width: calc(65.2% + 40px);
+  height: clamp(420px, 52vw, 760px);
+  margin-block-start: 60px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--sense-cream);
+  box-shadow: 10px 12px 20px rgba(46, 42, 57, 0.1);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 52%;
+}
+
+/* Product rail ------------------------------------------------------------ */
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-products {
+  margin-top: 36px;
+  padding-top: 54px;
+  padding-bottom: 18px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-section-title {
+  margin: 0 0 16px;
+  color: var(--sense-ink);
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: clamp(1.55rem, 2.4vw, 1.8rem);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-products__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+  color: var(--sense-ink);
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card__media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--sense-cream);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card:hover .sense-card__image {
+  transform: scale(1.045);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card__fallback {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  background: #f3eee5;
+  color: rgba(46, 42, 57, 0.35);
+  font-size: 12px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card__badge {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 12px;
+  display: inline-flex;
+  min-height: 26px;
+  align-items: center;
+  border-radius: 20px;
+  background: var(--sense-plum);
+  color: var(--sense-cream);
+  padding: 6px 13px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.06em;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 16px;
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card__title {
+  margin: 0;
+  color: var(--sense-ink);
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card:hover .sense-card__title {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--sense-ink-soft);
+  font-size: 0.86rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card__price-compare {
+  opacity: 0.7;
+  font-size: 0.78rem;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card--skeleton .sense-card__media {
+  background: rgba(46, 42, 57, 0.06);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-skeleton-line {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(46, 42, 57, 0.08);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-skeleton-line--title {
+  width: 74%;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-skeleton-line--price {
+  width: 40%;
+  margin-top: 10px;
+}
+
+/* Quote ------------------------------------------------------------------- */
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-quote {
+  margin-top: 36px;
+  background: var(--sense-gradient);
+  color: var(--sense-ink);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-quote__inner {
+  max-width: 900px;
+  margin-inline: auto;
+  padding: 66px 50px 36px;
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-quote h2 {
+  margin: 0;
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: clamp(1.45rem, 2.1vw, 1.8rem);
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+  color: var(--sense-ink);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-quote p {
+  margin: 20px 0 0;
+  color: var(--sense-ink-soft);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+/* Collage ----------------------------------------------------------------- */
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collage {
+  margin-top: 36px;
+  padding-top: 60px;
+  padding-bottom: 16px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collage__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collage__small {
+  display: flex;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collage__small:nth-child(1) {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collage__small:nth-child(2) {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collage__feature {
+  display: flex;
+  grid-column: 2 / span 2;
+  grid-row: 1 / span 2;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collage__small .sense-card,
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collage__feature .sense-card {
+  width: 100%;
+  height: 100%;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card--feature .sense-card__media {
+  flex: 1 1 auto;
+  aspect-ratio: auto;
+  min-height: 320px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card--feature .sense-card__body {
+  padding-top: 20px;
+  padding-bottom: 8px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-card--feature .sense-card__title {
+  font-size: 1.2rem;
+}
+
+/* Values ------------------------------------------------------------------ */
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-values {
+  margin-top: 36px;
+  padding-top: 27px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-values__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-value {
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-value__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  color: var(--sense-ink);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-value h3 {
+  margin: 0;
+  color: var(--sense-ink);
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: 1.15rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-value p {
+  max-width: 210px;
+  margin: 10px auto 0;
+  color: var(--sense-ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+/* Collections ------------------------------------------------------------- */
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collections {
+  margin-top: 36px;
+  padding-top: 21px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collections__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 0.767;
+  border-radius: 12px;
+  background: #e9e4da;
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection:hover img {
+  transform: scale(1.035);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(46, 42, 57, 0) 35%,
+    rgba(46, 42, 57, 0.62) 100%
+  );
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection__content {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 24px;
+  color: var(--sense-cream);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection__label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection__title {
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: clamp(1.4rem, 2vw, 1.9rem);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection__subtitle {
+  margin-top: 2px;
+  color: rgba(253, 251, 247, 0.8);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection__arrow {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid rgba(253, 251, 247, 0.6);
+  transition: transform 180ms ease;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection:hover .sense-collection__arrow {
+  transform: translateX(4px);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"][dir="rtl"]
+  .sense-collection:hover
+  .sense-collection__arrow {
+  transform: translateX(-4px);
+}
+
+/* Newsletter -------------------------------------------------------------- */
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-newsletter {
+  margin-top: 36px;
+  background: var(--sense-gradient);
+  color: var(--sense-ink);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-newsletter__inner {
+  max-width: 900px;
+  margin-inline: auto;
+  padding: 68px 50px 52px;
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-newsletter h2 {
+  margin: 0;
+  color: var(--sense-ink);
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-newsletter p {
+  margin: 20px auto 0;
+  max-width: 640px;
+  color: var(--sense-ink-soft);
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-newsletter__form {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 360px;
+  margin: 26px auto 0;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-newsletter__form input {
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sense-lime);
+  color: var(--sense-ink);
+  padding: 0 52px 0 16px;
+  font-size: 0.95rem;
+  outline: none;
+  transition: box-shadow 180ms ease;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"][dir="rtl"]
+  .sense-newsletter__form
+  input {
+  padding: 0 16px 0 52px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-newsletter__form input::placeholder {
+  color: rgba(46, 42, 57, 0.62);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-newsletter__form input:focus {
+  box-shadow: 0 0 0 2px rgba(46, 42, 57, 0.25);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-newsletter__form button {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 8px;
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sense-ink);
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-newsletter__form button:hover {
+  background: rgba(46, 42, 57, 0.06);
+}
+
+/* Footer ------------------------------------------------------------------ */
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer {
+  background: var(--sense-gradient);
+  color: var(--sense-ink);
+  padding: 16px 0 48px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__logo {
+  color: var(--sense-ink);
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: 1.35rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__description {
+  max-width: 240px;
+  margin: 0;
+  color: var(--sense-ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__column h3 {
+  margin: 0 0 20px;
+  color: var(--sense-ink);
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__column ul {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__column li,
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__column a,
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__column span {
+  color: var(--sense-ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.9;
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__column a:hover {
+  color: var(--sense-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__social {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 36px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__social-link {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--sense-ink);
+  transition: background-color 180ms ease;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__social-link:hover {
+  background: rgba(46, 42, 57, 0.07);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+  border-top: 1px solid rgba(46, 42, 57, 0.16);
+  padding-top: 24px;
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__bottom p {
+  margin: 0;
+  color: rgba(46, 42, 57, 0.62);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__legal a {
+  color: rgba(46, 42, 57, 0.62);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__legal a:hover {
+  color: var(--sense-ink);
+}
+
+/* Mobile menu ------------------------------------------------------------- */
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-mobile-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #f4f8ef 0%, #f1ebe2 100%);
+  color: var(--sense-ink);
+  padding: 24px;
+  overflow-y: auto;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-mobile-menu__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-mobile-menu__nav {
+  display: flex;
+  flex-direction: column;
+  margin-top: 32px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-mobile-menu__link {
+  border-bottom: 1px solid rgba(46, 42, 57, 0.12);
+  padding: 18px 0;
+  color: var(--sense-ink);
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: 1.5rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-mobile-menu__search {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--sense-ink-soft);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+/* Shop -------------------------------------------------------------------- */
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop {
+  padding-top: 30px;
+  padding-bottom: 0;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 26px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__title {
+  margin: 0;
+  color: var(--sense-ink);
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: clamp(2.4rem, 4vw, 3.2rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__count {
+  margin: 8px 0 0;
+  color: rgba(46, 42, 57, 0.6);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 30px;
+  color: var(--sense-ink-soft);
+  font-size: 13px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__toolbar-label {
+  margin-inline-end: 10px;
+  color: rgba(46, 42, 57, 0.55);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-filter-chip {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  padding: 5px 10px;
+  color: var(--sense-ink-soft);
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-filter-chip:hover {
+  background: rgba(46, 42, 57, 0.05);
+  color: var(--sense-ink);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-filter-chip.is-active {
+  background: rgba(46, 42, 57, 0.08);
+  color: var(--sense-ink);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(46, 42, 57, 0.55);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__sort select {
+  border: 0;
+  background: transparent;
+  color: var(--sense-ink);
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 46px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__pagination button {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sense-ink-soft);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__pagination button:hover:not(:disabled) {
+  background: rgba(46, 42, 57, 0.06);
+  color: var(--sense-ink);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__pagination button.is-active {
+  background: var(--sense-ink);
+  color: var(--sense-lime);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__pagination button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__favorites {
+  margin-top: 64px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__favorites-title {
+  margin: 0 0 24px;
+  color: var(--sense-ink);
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: clamp(1.45rem, 2.1vw, 1.8rem);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-favorites__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-favorites__grid .sense-card--feature {
+  min-height: 560px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-favorites__grid .sense-card--feature .sense-card__media {
+  min-height: 430px;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection-card {
+  display: flex;
+  min-height: 560px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 12px;
+  background: var(--sense-cream);
+  padding: 40px;
+  color: var(--sense-ink);
+  text-align: center;
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection-card__eyebrow {
+  color: rgba(46, 42, 57, 0.55);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection-card__title {
+  font-family: var(--font-heading, var(--store-font-family, sans-serif));
+  font-size: clamp(1.7rem, 2.4vw, 2.2rem);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection-card__arrow {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgba(46, 42, 57, 0.5);
+  transition: transform 180ms ease;
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-collection-card:hover .sense-collection-card__arrow {
+  transform: translateX(4px);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"][dir="rtl"]
+  .sense-collection-card:hover
+  .sense-collection-card__arrow {
+  transform: translateX(-4px);
+}
+
+[data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__newsletter {
+  margin-top: 64px;
+}
+
+/* Responsive -------------------------------------------------------------- */
+
+@media (max-width: 1100px) {
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-container {
+    padding-inline: 32px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__panel {
+    padding: 44px 40px 48px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__title {
+    font-size: 2.8rem;
+  }
+}
+
+@media (max-width: 900px) {
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-container {
+    padding-inline: 24px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-nav {
+    display: none;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-menu-toggle {
+    display: inline-flex;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-header__inner {
+    padding-top: 10px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-logo {
+    font-size: 20px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-hero {
+    padding-top: 16px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__grid {
+    flex-direction: column;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__panel {
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 38px 30px 40px;
+    border-radius: 20px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__title {
+    font-size: clamp(2rem, 6vw, 2.7rem);
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__media {
+    width: 100%;
+    height: auto;
+    margin-top: 16px;
+    aspect-ratio: 4 / 3;
+    border-radius: 12px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-products {
+    padding-top: 38px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-products__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 20px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-quote,
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-newsletter {
+    margin-top: 28px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-quote__inner {
+    padding: 48px 24px 28px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-collage {
+    padding-top: 36px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-collage__grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-collage__small:nth-child(1),
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-collage__small:nth-child(2),
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-collage__feature {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-collage__feature {
+    order: -1;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-card--feature .sense-card__media {
+    min-height: 380px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-values__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 20px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-collections__grid {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-collection {
+    aspect-ratio: 4 / 3;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-newsletter__inner {
+    padding: 48px 24px 40px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 30px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__brand {
+    grid-column: span 2;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-shop {
+    padding-top: 18px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 20px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__favorites {
+    margin-top: 44px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-favorites__grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-collection-card,
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-favorites__grid .sense-card--feature {
+    min-height: 420px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-favorites__grid .sense-card--feature .sense-card__media {
+    min-height: 320px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__newsletter {
+    margin-top: 40px;
+  }
+}
+
+@media (max-width: 560px) {
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-container {
+    padding-inline: 18px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-announcement {
+    font-size: 12px;
+    padding-inline: 12px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__panel {
+    padding: 32px 22px 34px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-hero__subtitle {
+    font-size: 14px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-products__grid,
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__grid {
+    gap: 24px 14px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-shop__title {
+    font-size: 2.2rem;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-card__title {
+    font-size: 0.95rem;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-card__price {
+    font-size: 0.8rem;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-values__grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 14px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-value__icon {
+    width: 52px;
+    height: 52px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__grid {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__brand {
+    grid-column: auto;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-newsletter__form {
+    max-width: 100%;
+  }
+
+  [data-storefront-theme="tpl-053-haven-housewares"] .sense-mobile-menu {
+    padding: 18px;
+  }
+}

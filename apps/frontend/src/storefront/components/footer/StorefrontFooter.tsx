@@ -19,6 +19,7 @@ import { AzimuthFooter } from './storefrontFooter/AzimuthFooter';
 import { RuffFooter } from './storefrontFooter/RuffFooter';
 import { OceanwpFooter } from './OceanwpFooter';
 import { FlorilFooter } from './storefrontFooter/FlorilFooter';
+import { SenseHavenFooter } from './storefrontFooter/SenseHavenFooter';
 
 const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
   const controller = useStorefrontFooterController(props);
@@ -61,6 +62,10 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
 
   if (theme.footer?.variant === 'floril') {
     return <FlorilFooter controller={controller} />;
+  }
+
+  if (theme.footer?.variant === 'sense') {
+    return <SenseHavenFooter controller={controller} />;
   }
 
   if (theme.footer?.variant === 'azimuth') {

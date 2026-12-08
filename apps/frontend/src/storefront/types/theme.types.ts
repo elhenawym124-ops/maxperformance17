@@ -139,7 +139,8 @@ export interface StorefrontHeaderConfig {
     | 'ruff'
     | 'baby-shop'
     | 'oceanwp'
-    | 'floril';
+    | 'floril'
+    | 'sense';
   transparentOnHome?: boolean;
   logoUrl?: string;
   brandName?: string;
@@ -205,7 +206,8 @@ export interface StorefrontFooterConfig {
     | 'automotive-chassis'
     | 'baby-shop'
     | 'oceanwp'
-    | 'floril';
+    | 'floril'
+    | 'sense';
   backgroundImage?: string;
   description?: string;
   copyrightText?: string;

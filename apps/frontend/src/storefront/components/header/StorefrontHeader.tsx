@@ -14,6 +14,7 @@ import { VelaFashionHeader } from "./subheaders/VelaFashionHeader";
 import { BabyShopHeader } from "./subheaders/BabyShopHeader";
 import { AcademyStageHeader } from "./subheaders/AcademyStageHeader";
 import { StandardStorefrontHeader } from "./subheaders/StandardStorefrontHeader";
+import { SenseHavenHeader } from "./subheaders/SenseHavenHeader";
 import { ImpactSoundHeader } from "./subheaders/ImpactSoundHeader";
 import { MarketplaceHeader } from "./subheaders/MarketplaceHeader";
 import { WarehouseMegaHeader } from "./subheaders/WarehouseMegaHeader";
@@ -47,6 +48,10 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
 
   if (controller.theme?.header?.variant === "floril") {
     return <FlorilHeader controller={controller} />;
+  }
+
+  if (controller.theme?.header?.variant === "sense") {
+    return <SenseHavenHeader controller={controller} />;
   }
 
   // Lines / Glozin editorial kids-fashion header

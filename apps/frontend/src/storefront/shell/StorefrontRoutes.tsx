@@ -50,6 +50,8 @@ import {
 const StorefrontArticlePage = React.lazy(
   () => import('../pages/StorefrontArticlePage'),
 );
+const SenseHavenHome = React.lazy(() => import('../sections/SenseHavenHome'));
+const SenseHavenShop = React.lazy(() => import('../sections/SenseHavenShop'));
 
 export const PresentationRouteWrapper: React.FC<{ element: React.ReactElement }> = ({ element }) => {
   const { presentationSlug } = useParams<{ presentationSlug: string }>();
@@ -260,6 +262,7 @@ export const StorefrontRoutes: React.FC<StorefrontRoutesProps> = ({
   const isGarageFit = theme.id === 'elessi-garage-fit';
   const isChronoGallery = theme.id === 'elessi-chrono-gallery';
   const isCarryLane = theme.id === 'elessi-carry-lane';
+  const isSenseHavenTheme = theme.id === 'tpl-053-haven-housewares';
   const isElessiPackTheme = theme.id?.startsWith('elessi-') === true;
 
   const isHomeDraft =
@@ -279,18 +282,30 @@ export const StorefrontRoutes: React.FC<StorefrontRoutesProps> = ({
   const homePageElement = (
     <div className="w-full">
       {homeDraftBadge}
-      <PageComposer
-        key={`home:${routePageKey}`}
-        pageConfig={theme.pages.home}
-        layout={resolveStorefrontPageLayout(theme.pages.home)}
-        runtimeText={runtimeText}
-        renderSectionFrame={StorefrontSectionFrame}
-        locale={currentLocale}
-      />
+      {isSenseHavenTheme ? (
+        <React.Suspense fallback={null}>
+          <SenseHavenHome />
+        </React.Suspense>
+      ) : (
+        <PageComposer
+          key={`home:${routePageKey}`}
+          pageConfig={theme.pages.home}
+          layout={resolveStorefrontPageLayout(theme.pages.home)}
+          runtimeText={runtimeText}
+          renderSectionFrame={StorefrontSectionFrame}
+          locale={currentLocale}
+        />
+      )}
     </div>
   );
 
-  const shopPageElement = (
+  const shopPageElement = isSenseHavenTheme ? (
+    <div key={`shop:${routePageKey}`} className="w-full flex flex-col">
+      <React.Suspense fallback={null}>
+        <SenseHavenShop />
+      </React.Suspense>
+    </div>
+  ) : (
     <div key={`shop:${routePageKey}`} className="w-full flex flex-col">
       {isSproutRoom
         ? sproutRoomPageBanner(

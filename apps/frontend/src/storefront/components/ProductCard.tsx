@@ -16,6 +16,7 @@ import { ButcherProductCard } from './product-card/variants/ButcherProductCard';
 import { FarmisonProductCard } from './product-card/variants/FarmisonProductCard';
 import { WoodMartOrganicProductCard } from './product-card/variants/WoodMartOrganicProductCard';
 import { RetailProductCard } from './product-card/variants/RetailProductCard';
+import { SenseProductCard } from './product-card/variants/SenseProductCard';
 import { FastlyProductCard } from './product-card/variants/FastlyProductCard';
 import { FashionProductCard } from './product-card/variants/FashionProductCard';
 import { SpecialtyFrameProductCard } from './product-card/variants/SpecialtyFrameProductCard';
@@ -51,6 +52,9 @@ const renderVariant = (ctrl: ProductCardController): React.ReactNode => {
     case 'retail-air':
     case 'retail-direct':
       return <RetailProductCard ctrl={ctrl} />;
+    case 'sense':
+    case 'sense-feature':
+      return <SenseProductCard ctrl={ctrl} />;
     case 'fastly-offer':
       return <FastlyProductCard ctrl={ctrl} />;
     case 'glass':

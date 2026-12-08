@@ -14,6 +14,8 @@ export type ProductCardVariant =
   | 'playful'
   | 'retail-air'
   | 'retail-direct'
+  | 'sense'
+  | 'sense-feature'
   | 'pastel-fashion'
   | 'fastly-offer'
   | 'boutique-air'

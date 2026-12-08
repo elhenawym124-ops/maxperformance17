@@ -1248,6 +1248,171 @@ export const GIFTS_CATALOG: ArchetypeCatalog = {
   ],
 };
 
+export const HOUSEWARES_CATALOG: ArchetypeCatalog = {
+  categories: [
+    {
+      id: 'kitchen',
+      name: 'أدوات المطبخ',
+      slug: 'kitchen',
+      description: 'حلل وصواني وأدوات تحضير عملية تخلي المطبخ أسهل وأجمل.',
+      image: '/assets/themes/tpl-053-haven-housewares/hero.jpg',
+    },
+    {
+      id: 'table',
+      name: 'المائدة والضيافة',
+      slug: 'table',
+      description: 'أطقم عشاء وأدوات مائدة وكوبايات لضيافة كل يوم ومناسبات البيت.',
+      image: '/assets/themes/tpl-053-haven-housewares/product-table.jpg',
+    },
+    {
+      id: 'storage',
+      name: 'التخزين والتنظيم',
+      slug: 'storage',
+      description: 'حلول تخزين هادية تخلي كل ركن في البيت له مكان.',
+      image: '/assets/themes/tpl-053-haven-housewares/product-textiles.jpg',
+    },
+    {
+      id: 'cleaning',
+      name: 'التنظيف والعناية',
+      slug: 'cleaning',
+      description: 'أدوات تنظيف عملية بتوفر مجهود وتحافظ على خامات البيت.',
+      image: '/assets/themes/tpl-053-haven-housewares/room-2.jpg',
+    },
+  ],
+  products: [
+    {
+      id: 'haven-ceramic-dinner-set',
+      slug: 'haven-ceramic-dinner-set',
+      name: 'طقم عشاء سيراميك 12 قطعة',
+      description: 'طقم عشاء سيراميك بلمسة مطفية، 12 قطعة تكفي 4 أفراد، آمن في الميكروويف وغسالة الأطباق.',
+      price: 2450,
+      comparePrice: 2890,
+      images: [
+        '/assets/themes/tpl-053-haven-housewares/product-dinnerware.png',
+        '/assets/themes/tpl-053-haven-housewares/product-stoneware.jpg',
+      ],
+      categoryId: 'table',
+      tags: ['سيراميك', 'طقم عشاء'],
+    },
+    {
+      id: 'haven-stainless-cutlery',
+      slug: 'haven-stainless-cutlery',
+      name: 'طقم ملاعق ستانلس 16 قطعة',
+      description: '16 قطعة ستانلس ستيل 18/10 بتشطيب مطفي، خفيفة على الإيد ومقاومة للصدأ.',
+      price: 1290,
+      comparePrice: 1590,
+      images: ['/assets/themes/tpl-053-haven-housewares/product-flatware.jpg'],
+      categoryId: 'table',
+      tags: ['ستانلس', 'أدوات مائدة'],
+    },
+    {
+      id: 'haven-crystal-glasses',
+      slug: 'haven-crystal-glasses',
+      name: 'كوبايات كريستال 6 قطع',
+      description: '6 كوبايات كريستال بتصميم مستقيم بسيط، مناسبة للعصير والمياه والتقديم اليومي.',
+      price: 890,
+      comparePrice: 1100,
+      images: [
+        '/assets/themes/tpl-053-haven-housewares/product-glass.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-glass-detail.jpg',
+      ],
+      categoryId: 'table',
+      tags: ['كريستال', 'كوبايات'],
+    },
+    {
+      id: 'haven-serving-platter',
+      slug: 'haven-serving-platter',
+      name: 'صينية تقديم سيراميك',
+      description: 'صينية تقديم بحواف عالية وخامة سيراميك صحية، مناسبة للمقبلات والفواكه والحلويات.',
+      price: 1150,
+      images: ['/assets/themes/tpl-053-haven-housewares/product-serveware.jpg'],
+      categoryId: 'kitchen',
+      tags: ['تقديم', 'سيراميك'],
+    },
+    {
+      id: 'haven-linen-napkins',
+      slug: 'haven-linen-napkins',
+      name: 'مفارش كتان طبيعي 4 قطع',
+      description: '4 مفارش كتان طبيعي بلون بيج هادي، تتغسل في الغسالة وتدوم مع الاستخدام اليومي.',
+      price: 690,
+      comparePrice: 850,
+      images: ['/assets/themes/tpl-053-haven-housewares/product-textiles.jpg'],
+      categoryId: 'table',
+      tags: ['كتان', 'مفارش'],
+    },
+    {
+      id: 'haven-stoneware-plates',
+      slug: 'haven-stoneware-plates',
+      name: 'أطباق حجرية 8 قطع',
+      description: '8 أطباق حجرية بمقاسات متدرجة، خامة تقيلة بتحافظ على حرارة الأكل وشكلها بسيط.',
+      price: 1890,
+      comparePrice: 2200,
+      images: [
+        '/assets/themes/tpl-053-haven-housewares/product-stoneware.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-dinnerware.png',
+      ],
+      categoryId: 'table',
+      tags: ['أطباق', 'حجري'],
+    },
+    {
+      id: 'haven-kitchen-bundle',
+      slug: 'haven-kitchen-bundle',
+      name: 'طقم مطبخ متكامل',
+      description: 'حلة ستانلس + مقلاة جرانيت + أدوات خشب، كل قطعة مختارة تشتغل مع التانية في مطبخ صغير.',
+      price: 3490,
+      comparePrice: 4200,
+      images: [
+        '/assets/themes/tpl-053-haven-housewares/hero.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-plate-detail.jpg',
+      ],
+      categoryId: 'kitchen',
+      tags: ['حلل', 'جرانيت', 'أدوات مطبخ'],
+    },
+    {
+      id: 'haven-table-setting',
+      slug: 'haven-table-setting',
+      name: 'طقم مائدة كامل 24 قطعة',
+      description: 'طقم مائدة 24 قطعة يشمل أطباق عشاء وأطباق تقديم وكوبايات، جاهز لاستقبال الضيوف.',
+      price: 2890,
+      comparePrice: 3400,
+      images: [
+        '/assets/themes/tpl-053-haven-housewares/product-table.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-table-dark.jpg',
+      ],
+      categoryId: 'table',
+      tags: ['طقم مائدة', 'ضيافة'],
+    },
+    {
+      id: 'haven-glass-carafe',
+      slug: 'haven-glass-carafe',
+      name: 'كارة مياه زجاج',
+      description: 'كارة زجاج شفافة بغطاء محكم، 1.2 لتر، مناسبة المياه والعصير على السفرة.',
+      price: 490,
+      comparePrice: 620,
+      images: [
+        '/assets/themes/tpl-053-haven-housewares/product-glass-detail.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-glass.jpg',
+      ],
+      categoryId: 'kitchen',
+      tags: ['زجاج', 'كارة'],
+    },
+    {
+      id: 'haven-storage-baskets',
+      slug: 'haven-storage-baskets',
+      name: 'صناديق تخزين كتان 3 قطع',
+      description: '3 صناديق قماش بمقاسات متدرجة لتنظيم الدولاب أو رفوف الحمام، قابلة للطي.',
+      price: 780,
+      comparePrice: 950,
+      images: [
+        '/assets/themes/tpl-053-haven-housewares/product-textiles.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-stoneware.jpg',
+      ],
+      categoryId: 'storage',
+      tags: ['تخزين', 'قماش'],
+    },
+  ],
+};
+
 export const FURNITURE_CATALOG: ArchetypeCatalog = {
   categories: [
     {
@@ -2161,9 +2326,14 @@ export const resolveArchetypeCatalog = (themeId: string): ArchetypeCatalog => {
     return ELECTRONICS_CATALOG;
   }
   
-  if (tid.includes('furniture') || tid.includes('housewares') ||
+  if (tid.includes('housewares') ||
+      (tid.startsWith('tpl-05') && parseInt(tid.slice(4, 7) || '0') >= 53 && parseInt(tid.slice(4, 7) || '0') <= 56)) {
+    return HOUSEWARES_CATALOG;
+  }
+
+  if (tid.includes('furniture') ||
       (tid.startsWith('tpl-04') && parseInt(tid.slice(4, 7) || '0') >= 49) ||
-      (tid.startsWith('tpl-05') && parseInt(tid.slice(4, 7) || '0') <= 56)) {
+      (tid.startsWith('tpl-05') && parseInt(tid.slice(4, 7) || '0') <= 52)) {
     return FURNITURE_CATALOG;
   }
 

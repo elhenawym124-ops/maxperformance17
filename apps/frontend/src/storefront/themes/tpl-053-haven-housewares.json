@@ -1,63 +1,63 @@
 {
   "id": "tpl-053-haven-housewares",
   "name": "Haven — أدوات منزلية",
-  "description": "قالب أدوات منزلية هادي بمنطق الصور الكبيرة: بانر صورة واحدة، فئات بصور، شبكة منتجات واسعة، وموزايك لمطبخ حقيقي، وتقييمات. أبيض دافئ وسيج مع كليم — مبني لمتجر أدوات بيت بيبيع بالصورة والخامة.",
+  "description": "قالب أدوات منزلية هادي مستوحى من سينس: بانر صورة كبيرة مع لوحة كريمي-ليموني، شبكة منتجات 4 أعمدة، اقتباس، كولاج منتجات، صف قيم، 3 أقسام، ونشرة بريد — أبيض دافئ ولمسة ليموني.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "150 14% 28%",
-      "primaryForeground": "0 0% 100%",
-      "secondary": "40 22% 93%",
-      "secondaryForeground": "150 12% 18%",
-      "accent": "24 48% 56%",
-      "accentForeground": "0 0% 100%",
-      "background": "40 30% 98%",
-      "foreground": "150 10% 12%",
-      "muted": "40 18% 94%",
-      "mutedForeground": "150 8% 40%",
-      "border": "40 14% 88%",
-      "card": "0 0% 100%",
-      "cardForeground": "150 10% 12%",
-      "ring": "150 14% 28%"
+      "primary": "252 15% 19%",
+      "primaryForeground": "40 38% 98%",
+      "secondary": "73 100% 83%",
+      "secondaryForeground": "252 15% 19%",
+      "accent": "0 100% 95%",
+      "accentForeground": "252 15% 19%",
+      "background": "40 38% 98%",
+      "foreground": "252 15% 19%",
+      "muted": "40 22% 94%",
+      "mutedForeground": "252 8% 42%",
+      "border": "38 18% 88%",
+      "card": "40 38% 98%",
+      "cardForeground": "252 15% 19%",
+      "ring": "252 15% 19%"
     },
     "typography": {
-      "headingFont": "Tajawal, Almarai, sans-serif",
-      "bodyFont": "Almarai, sans-serif",
+      "headingFont": "Poppins, Cairo, sans-serif",
+      "bodyFont": "Poppins, Cairo, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.5rem",
-      "buttonRadius": "0.35rem"
+      "borderRadius": "0.75rem",
+      "buttonRadius": "0.7rem"
     },
     "productCard": {
-      "borderRadius": "0.5rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .07)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .26)"
+      "borderRadius": "0.75rem",
+      "boxShadow": "none",
+      "hoverShadow": "none"
     },
     "layout": {
-      "contentAlign": "center"
+      "contentAlign": "start"
     }
   },
   "seo": {
     "titleTemplate": "%s | HAVEN",
-    "description": "قالب أدوات منزلية هادي بمنطق الصور الكبيرة: بانر صورة واحدة، فئات بصور، شبكة منتجات واسعة، وموزايك لمطبخ حقيقي، وتقييمات. أبيض دافئ وسيج مع كليم — مبني لمتجر أدوات بيت بيبيع بالصورة والخامة."
+    "description": "قالب أدوات منزلية هادي مستوحى من سينس: بانر صورة كبيرة مع لوحة كريمي-ليموني، شبكة منتجات 4 أعمدة، اقتباس، كولاج منتجات، صف قيم، 3 أقسام، ونشرة بريد — أبيض دافئ ولمسة ليموني."
   },
   "preview": {
     "colors": [
-      "150 14% 28%",
-      "24 48% 56%",
-      "40 30% 98%"
+      "252 15% 19%",
+      "73 100% 83%",
+      "0 100% 95%"
     ],
     "imageUrl": "/assets/themes/tpl-053-haven-housewares/preview.png"
   },
   "header": {
-    "variant": "retail-direct",
+    "variant": "sense",
     "brandName": "HAVEN",
-    "transparentOnHome": true,
+    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "توصيل مجاني فوق 1,500 ج.م · استبدال 14 يوم من غير أسئلة",
+    "announcementText": "توصيل مجاني فوق 1,500 ج.م · استبدال 14 يوم من غير أسئلة ♡",
     "announcementLinkText": "اعرف أكتر",
     "announcementLinkTo": "/collections",
     "navigation": [
@@ -76,6 +76,10 @@
       {
         "label": "التنظيف",
         "to": "/shop?category=cleaning"
+      },
+      {
+        "label": "العروض",
+        "to": "/collections"
       },
       {
         "label": "كلمنا",
@@ -154,12 +158,15 @@
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "HAVEN — قالب أدوات منزلية هادي بمنطق الصور الكبيرة.",
-    "copyrightText": "© 2026 HAVEN",
+    "variant": "sense",
+    "description": "HAVEN — قطع مختارة للبيت بخامات نضيفة ومقاسات واضحة، من المطبخ للسفرة.",
+    "copyrightText": "© 2026 HAVEN — جميع الحقوق محفوظة.",
     "socialLinks": {
       "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
+      "facebook": "https://facebook.com",
+      "twitter": "https://twitter.com",
+      "tiktok": "https://tiktok.com",
+      "pinterest": "https://pinterest.com"
     },
     "navigation": [
       {
@@ -176,6 +183,10 @@
           {
             "label": "التخزين",
             "to": "/shop?category=storage"
+          },
+          {
+            "label": "التنظيف",
+            "to": "/shop?category=cleaning"
           }
         ]
       },
@@ -206,6 +217,22 @@
         "label": "الشروط",
         "to": "/contact"
       }
+    ],
+    "contactRows": [
+      {
+        "label": "الخط الساخن",
+        "value": "+20 100 000 0000",
+        "href": "tel:+201000000000"
+      },
+      {
+        "label": "الإيميل",
+        "value": "hello@haven.com",
+        "href": "mailto:hello@haven.com"
+      },
+      {
+        "label": "المواعيد",
+        "value": "يوميًا 9 ص – 9 م"
+      }
     ]
   },
   "pages": {
@@ -213,195 +240,97 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "benefit-ribbon",
-          "settings": {
-            "badge": "توصيل مجاني",
-            "message": "على أي طلب فوق 1,500 ج.م — وبنغلّف الزجاج بطبقتين فوم",
-            "saleLabel": "عروض الأسبوع",
-            "shippingLabel": "شحن سريع",
-            "returnLabel": "استبدال 14 يوم",
-            "ctaText": "اعرف أكتر",
-            "ctaLink": "/collections"
-          }
-        },
-        {
           "type": "hero-banner",
           "variant": "graceful-banner",
           "settings": {
-            "eyebrow": "مجموعة المطبخ",
             "title": "بيتك يبدأ من المطبخ",
             "subtitle": "أواني ستانلس، برطمانات تخزين، وأدوات خشب — كل قطعة بمقاسها وخامتها مكتوبة قبل ما تشتري.",
             "ctaText": "اتفرج على المطبخ",
-            "ctaLink": "/collections",
-            "secondaryCtaText": "كل المنتجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-053-haven-housewares/hero.jpg",
-            "panelImage": "/assets/themes/tpl-053-haven-housewares/hero.jpg",
-            "highlights": [
+            "ctaLink": "/shop?category=kitchen",
+            "backgroundImage": "/assets/themes/tpl-053-haven-housewares/product-table.jpg",
+            "panelImage": "/assets/themes/tpl-053-haven-housewares/product-table.jpg"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "retail-direct-grid",
+          "settings": {
+            "title": "مختاراتنا الأكثر ثقة",
+            "limit": 4
+          }
+        },
+        {
+          "type": "richtext",
+          "variant": "impact-statement",
+          "settings": {
+            "title": "«بنختار كل قطعة في البيت كأنها لبيتنا — خامة نضيفة، مقاس واضح، وسعر على قد الإيد.»",
+            "subtitle": "فريق هيفن"
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "bento",
+          "settings": {}
+        },
+        {
+          "type": "features-bar",
+          "variant": "delivery-clarity",
+          "settings": {
+            "items": [
               {
-                "label": "توصيل",
-                "value": "2-3 أيام"
+                "title": "خامات آمنة",
+                "description": "ستانلس وسيراميك آمنين على الأكل، وكل خامة مكتوبة قبل الشراء."
               },
               {
-                "label": "تغليف",
-                "value": "زجاج آمن"
+                "title": "مقاسات حقيقية",
+                "description": "كل مقاس بالسنتيمتر — عشان تعرف القطعة هتاخد مساحة قد إيه."
               },
               {
-                "label": "استبدال",
-                "value": "14 يوم"
+                "title": "تغليف يحمي",
+                "description": "الزجاج والكريستال بيتغلّفوا بطبقتين فوم قبل الشحن."
+              },
+              {
+                "title": "استبدال 14 يوم",
+                "description": "لو المقاس مش مناسب، بنستبدله من غير أسئلة."
               }
-            ],
-            "panelEyebrow": "مجموعة المطبخ",
-            "panelTitle": "بيتك يبدأ من المطبخ",
-            "panelSubtitle": "أواني ستانلس، برطمانات تخزين، وأدوات خشب — كل قطعة بمقاسها وخامتها مكتوبة قبل ما تشتري."
+            ]
           }
         },
         {
           "type": "collection-tab",
           "variant": "pills",
           "settings": {
-            "badge": "أقسام البيت",
-            "title": "اختار القسم",
-            "subtitle": "مطبخ · مائدة · تخزين · تنظيف",
-            "ctaText": "شوف القسم",
-            "ctaLink": "/collections",
             "columns": 3,
             "tabs": [
               {
-                "label": "مطبخ",
-                "title": "كل أدوات المطبخ",
+                "label": "المطبخ",
+                "title": "أدوات المطبخ",
                 "subtitle": "حلل · مقلاة · أدوات خشب",
                 "image": "/assets/themes/tpl-053-haven-housewares/hero.jpg",
                 "link": "/shop?category=kitchen"
               },
               {
-                "label": "مائدة",
+                "label": "المائدة",
                 "title": "طقم المائدة",
                 "subtitle": "أطباق · كوبايات · صواني",
-                "image": "/assets/themes/tpl-053-haven-housewares/room-1.jpg",
+                "image": "/assets/themes/tpl-053-haven-housewares/product-table.jpg",
                 "link": "/shop?category=table"
               },
               {
-                "label": "تخزين",
+                "label": "التنظيم",
                 "title": "تنظيم وتخزين",
-                "subtitle": "برطمانات · صناديق · رفوف",
+                "subtitle": "صناديق · رفوف · مفارش",
                 "image": "/assets/themes/tpl-053-haven-housewares/room-2.jpg",
                 "link": "/shop?category=storage"
               }
             ]
-          }
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "eyebrow": "مختارة لك",
-            "title": "قطع بيتباع منها فعلًا",
-            "ctaText": "شوف كل القطع",
-            "ctaLink": "/shop"
-          },
-          "variant": "retail-direct-grid"
-        },
-        {
-          "type": "look-mosaic",
-          "variant": "bento",
-          "settings": {
-            "title": "غرف جاهزة زي ما هي",
-            "subtitle": "من بيوت عملاء — مش استوديو",
-            "ctaText": "شوف الغرف",
-            "ctaLink": "/collections",
-            "looks": [
-              {
-                "image": "/assets/themes/tpl-053-haven-housewares/hero.jpg",
-                "title": "مطبخ كامل",
-                "subtitle": "حلل + برطمانات + أدوات خشب",
-                "priceLabel": "من 4,900 ج.م",
-                "link": "/collections"
-              },
-              {
-                "image": "/assets/themes/tpl-053-haven-housewares/room-1.jpg",
-                "title": "ركن القهوة",
-                "subtitle": "كانة ستانلس + كوبين حراريين",
-                "priceLabel": "1,250 ج.م",
-                "link": "/shop?category=table"
-              },
-              {
-                "image": "/assets/themes/tpl-053-haven-housewares/room-2.jpg",
-                "title": "تنظيم الدولاب",
-                "subtitle": "صناديق قماش بمقاسات",
-                "priceLabel": "890 ج.م",
-                "link": "/shop?category=storage"
-              }
-            ]
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "standard",
-          "settings": {
-            "title": "كلام البيت",
-            "intro": "تقييمات موثقة من طلبات حقيقية بعد التوصيل.",
-            "reviews": [
-              {
-                "author": "منى ش.",
-                "text": "البرطمانات وصلت ملفوفة واحدة واحدة، مفيش ولا كسر.",
-                "rating": 5
-              },
-              {
-                "author": "أحمد ع.",
-                "text": "الحلة ستانلس تقيلة ومحترمة، والمقاس زي ما هو مكتوب.",
-                "rating": 5
-              },
-              {
-                "author": "سارة م.",
-                "text": "طلبت صناديق التخزين، لونها أغمق سنة عن الصورة بس حلوة.",
-                "rating": 4
-              }
-            ]
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "delivery-clarity",
-          "settings": {
-            "title": "ليه تشتري مننا",
-            "subtitle": "كل شرط مكتوب قبل الدفع",
-            "items": [
-              {
-                "title": "تغليف آمن",
-                "description": "كل قطعة زجاج بتتغلّف بطبقتين فوم قبل الشحن"
-              },
-              {
-                "title": "استبدال 14 يوم",
-                "description": "لو المقاس مش مناسب، بنستبدله من غير أسئلة"
-              },
-              {
-                "title": "توصيل 2-3 يوم",
-                "description": "لكل المحافظات — القاهرة والجيزة في يوم"
-              },
-              {
-                "title": "ضمان سنة",
-                "description": "على كل أواني الستانلس والخشب"
-              }
-            ]
-          }
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
           }
         },
         {
           "type": "newsletter",
           "variant": "minimal",
           "settings": {
-            "title": "جديد المطبخ",
+            "title": "جديد البيت أول بأول",
             "subtitle": "رسالة واحدة في الشهر — لما تنزل مجموعة جديدة بس، مش كل أسبوع.",
             "buttonText": "اشترك",
             "placeholder": "بريدك الإلكتروني"
