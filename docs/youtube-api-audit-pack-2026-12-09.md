@@ -68,10 +68,11 @@ Without an extension, only the first ~100 uploads in a PT day succeed; the rest 
 - **Privacy policy URL:** https://maxp.online/privacy
 - **Terms of service URL:** https://maxp.online/terms
 - **Publicly accessible:** Yes
-- **Demo account:** `[TO BE CREATED — demo company + demo user]`
-  - Username: `[demo@maxp.online]`
-  - Password: `[set at creation; do not commit to git]`
-  - Notes: The demo company has the YouTube publishing app enabled; the reviewer can connect a YouTube channel and schedule a test video.
+- **Demo account:** MaxP Audit Demo — https://maxp.online/login
+  - Email: `audit@maxp.online`
+  - Password: provided separately (local credentials file; not committed)
+  - Company: `MaxP Audit Demo` — OWNER role, trial valid until 2027-12-31
+  - The YouTube publishing app is installed/ACTIVE; no channel is pre-connected, so the reviewer can connect their own YouTube channel and schedule a test video.
 
 ### Use case category
 > Video Uploading & Account Management — tools that assist users with video uploads, editing metadata, or managing playlists in bulk.
@@ -104,7 +105,7 @@ No `search.list`, no scraping, no bulk download, no Content ID, no comments, no 
 | Terms with YouTube ToS | ✅ | https://maxp.online/terms (section 12) |
 | Privacy policy with YouTube/Google section | ✅ Live | https://maxp.online/privacy (section 11) — screenshot 01 |
 | YouTube data deletion instructions | ✅ Live | https://maxp.online/data-deletion (section 3) — screenshot 03 |
-| Demo account with full access | ⏳ | Create demo company/user |
+| Demo account with full access | ✅ | `audit@maxp.online` / MaxP Audit Demo (password provided separately) |
 | Screenshot: OAuth consent + scopes | ✅ | `06-oauth-consent.png` (from the demo video) |
 | Screenshot: upload UI + dashboard | ✅ | `04-youtube-dashboard.png` |
 | Screenshot: published video on YouTube | ✅ | `05-published-video.png` |
