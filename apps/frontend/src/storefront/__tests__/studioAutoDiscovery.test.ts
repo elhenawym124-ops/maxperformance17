@@ -17,8 +17,10 @@ import {
   type StudioSectionCategoryId,
 } from "../studio/StudioTypes";
 import { StudioSectionCatalogModal } from "../studio/StudioSectionCatalogModal";
+import { listDynamicCatalogSections } from "../studio/dynamicSectionRegistry";
 import { getStudioSectionThumbnail } from "../studio/StudioSectionThumbnails";
 import { getAllAppPresetSections } from "../presets/appSectionPresets";
+import type { StorefrontTheme } from "../types/theme.types";
 
 describe("Storefront Studio 2026: Zero-Touch Component Auto-Discovery", () => {
   afterEach(() => {
@@ -121,7 +123,7 @@ describe("Storefront Studio 2026: Zero-Touch Component Auto-Discovery", () => {
   });
 
   describe("3. Section Catalog Modal & Zero-Touch Discoverability", () => {
-    it("renders category 'all' and displays all non-legacy sections from manifest", () => {
+    it("renders category 'all' and displays all non-legacy static sections from manifest", () => {
       const onAddSection = vi.fn();
       const onClose = vi.fn();
 
@@ -133,17 +135,88 @@ describe("Storefront Studio 2026: Zero-Touch Component Auto-Discovery", () => {
         })
       );
 
-      const nonLegacyEntries = Object.entries(STOREFRONT_SECTION_MANIFEST).filter(
-        ([_, manifest]) => !manifest.legacy
-      );
-      expect(nonLegacyEntries.length).toBeGreaterThanOrEqual(106);
+      // declarative-block is registered in the manifest as a dynamic wrapper surfaced per theme.customBlocks
+      expect(STOREFRONT_SECTION_MANIFEST["declarative-block"]).toBeDefined();
 
-      // Verify that cards are rendered in the catalog
+      const staticCatalogEntries = Object.entries(STOREFRONT_SECTION_MANIFEST).filter(
+        ([type, manifest]) => !manifest.legacy && type !== "declarative-block"
+      );
+      expect(staticCatalogEntries.length).toBeGreaterThanOrEqual(106);
+
+      // Verify that cards are rendered in the catalog (strict match to static catalog contract)
       const cards = screen.getAllByTestId("section-catalog-card");
-      expect(cards.length).toBe(nonLegacyEntries.length);
+      expect(cards.length).toBe(staticCatalogEntries.length);
 
       // Verify specialized section 'dental-sample-kit' is discoverable
       expect(screen.getByText(/طقم عينات الأسنان/)).toBeDefined();
+    });
+
+    it("discovers declarative-block custom blocks dynamically via listDynamicCatalogSections", () => {
+      const baseTheme: StorefrontTheme = {
+        id: "test-custom-blocks-theme",
+        name: "Test Custom Blocks Theme",
+        direction: "rtl",
+        tokens: {
+          colors: {
+            primary: "#000000",
+            primaryForeground: "#ffffff",
+            secondary: "#111111",
+            secondaryForeground: "#ffffff",
+            accent: "#222222",
+            accentForeground: "#ffffff",
+            background: "#ffffff",
+            foreground: "#000000",
+            muted: "#f5f5f5",
+            mutedForeground: "#555555",
+            border: "#e5e5e5",
+            card: "#ffffff",
+            cardForeground: "#000000",
+            ring: "#000000",
+          },
+          typography: {
+            headingFont: "IBM Plex Sans Arabic",
+            bodyFont: "IBM Plex Sans Arabic",
+            baseSize: "16px",
+          },
+          shape: {
+            borderRadius: "8px",
+            buttonRadius: "8px",
+          },
+        },
+        pages: {
+          home: { sections: [] },
+          shop: { sections: [] },
+          pdp: { sections: [] },
+          cart: { sections: [] },
+          checkout: { sections: [] },
+        },
+        customBlocks: [
+          {
+            id: "promo-spotlight",
+            label: "بانر ترويجي مخصص",
+            category: "promotions",
+            allowedPages: ["home", "shop"],
+            fields: [
+              { key: "title", label: "عنوان العرض", type: "text", placeholder: "خصم 20%" },
+            ],
+            template: "<div class=\"promo-box\"><h3>{{settings.title}}</h3></div>",
+          },
+        ],
+      };
+
+      expect(listDynamicCatalogSections(null)).toEqual([]);
+      expect(listDynamicCatalogSections({ ...baseTheme, customBlocks: [] })).toEqual([]);
+
+      const dynamicSections = listDynamicCatalogSections(baseTheme);
+      expect(dynamicSections.length).toBe(1);
+      expect(dynamicSections[0]).toMatchObject({
+        id: "declarative-block:promo-spotlight",
+        type: "declarative-block",
+        variant: "promo-spotlight",
+        label: "بانر ترويجي مخصص",
+        category: "promotions",
+        initialSettings: { blockId: "promo-spotlight" },
+      });
     });
 
     it("allows switching categories and finds categorized sections", () => {
