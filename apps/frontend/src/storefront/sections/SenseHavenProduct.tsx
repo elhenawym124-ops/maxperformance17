@@ -147,15 +147,6 @@ export const SenseHavenProduct: React.FC = () => {
         </div>
 
         <section className="sense-pdp__order" id="sense-pdp-order">
-          <div className="sense-pdp__order-head">
-            <h2>{asText(checkoutSettings.title, 'اطلب أدوات البيت الآن')}</h2>
-            <p>
-              {asText(
-                checkoutSettings.subtitle,
-                'اكتب بياناتك وسنؤكد طلبك ونجهزه للشحن — الدفع عند الاستلام بعد المعاينة.',
-              )}
-            </p>
-          </div>
           <PdpQuickOrderPanel
             product={quickOrderProduct}
             sectionSettings={{ ...checkoutSettings, showPanelHeader: false }}
