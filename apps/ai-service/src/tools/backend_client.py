@@ -842,6 +842,24 @@ class BackendClient:
         result = await self._request("GET", "/api/v1/education/demo-day", params={"companyId": company_id})
         return result.get("data", [])
 
+    async def book_education_demo_day(
+        self,
+        company_id: str,
+        demo_day_id: str,
+        data: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Register a parent/child on a demo day through the internal agent endpoint.
+
+        The endpoint owns ownership/capacity/idempotency checks; the returned
+        ``alreadyRegistered`` flag keeps a parent repeating the request from
+        creating a duplicate attendee.
+        """
+        return await self._request(
+            "POST",
+            f"/api/v1/internal/education/demo-day/{demo_day_id}/attendee",
+            json_body={**data, "companyId": company_id},
+        )
+
     async def get_education_students(self, company_id: str, customer_id: str | None = None) -> list[dict[str, Any]]:
         params: dict[str, Any] = {"companyId": company_id}
         if customer_id:

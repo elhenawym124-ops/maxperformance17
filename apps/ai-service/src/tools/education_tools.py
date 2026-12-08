@@ -4,9 +4,65 @@ from typing import Any
 
 import structlog
 
-from src.tools.backend_client import get_backend_client
+from src.tools.backend_client import BackendAPIError, get_backend_client
 
 logger = structlog.get_logger(__name__)
+
+
+async def book_demo_day(
+    company_id: str,
+    demo_day_id: str,
+    student_name: str,
+    phone: str,
+    guardian_name: str = "",
+    age: int | None = None,
+    grade: str = "",
+    notes: str = "",
+    conversation_id: str | None = None,
+) -> dict[str, Any]:
+    """Register a child/parent on a demo day — customer, student, and attendee rows.
+
+    The backend owns ownership/capacity/duplicate checks, so the agent must
+    treat the returned flags as the only truth about the booking.
+    """
+    if not company_id:
+        return {"error": "no company_id"}
+    if not demo_day_id or not student_name.strip() or not phone.strip():
+        return {"error": "بيانات غير مكتملة. مطلوب: فعالية الديمو داي، اسم الطفل، ورقم ولي الأمر."}
+
+    payload: dict[str, Any] = {
+        "studentName": student_name.strip(),
+        "phone": phone.strip(),
+    }
+    if guardian_name.strip():
+        payload["guardianName"] = guardian_name.strip()
+    if age:
+        payload["age"] = int(age)
+    if grade.strip():
+        payload["grade"] = grade.strip()
+    if notes.strip():
+        payload["notes"] = notes.strip()
+    if conversation_id:
+        payload["conversationId"] = str(conversation_id)
+
+    client = get_backend_client()
+    try:
+        result = await client.book_education_demo_day(company_id, demo_day_id, payload)
+    except BackendAPIError as exc:
+        return {"error": exc.message, "error_code": exc.error_code}
+    except Exception as exc:
+        logger.warning("demo_day_book_failed", company_id=company_id, error=str(exc))
+        return {"error": "تعذر تسجيل الحجز، حاول تاني"}
+
+    data = result.get("data") or {}
+    return {
+        "success": True,
+        "already_registered": bool(result.get("alreadyRegistered")),
+        "attendee_id": data.get("id"),
+        "student_name": data.get("studentName") or student_name.strip(),
+        "demo_day_id": demo_day_id,
+        "whatsapp_sent": bool(data.get("whatsappSent")),
+    }
 
 
 async def get_center_info(company_id: str) -> dict[str, Any]:

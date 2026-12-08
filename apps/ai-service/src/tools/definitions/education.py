@@ -36,6 +36,17 @@ class CancelSessionInput(BaseModel):
     company_id: str = Field(default="", description="Tenant ID (auto-injected)")
     session_id: str = Field(..., description="معرف الحصة")
 
+class DemoDayBookInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    demo_day_id: str = Field(..., description="معرف فعالية الديمو داي (من education_info → upcoming_demo_days.id)")
+    student_name: str = Field(..., description="اسم الطفل بالكامل")
+    phone: str = Field(..., description="رقم موبايل ولي الأمر")
+    guardian_name: str = Field(default="", description="اسم ولي الأمر (اختياري)")
+    age: int | None = Field(default=None, description="سن الطفل بالأرقام (اختياري)")
+    grade: str = Field(default="", description="الصف الدراسي (اختياري)")
+    notes: str = Field(default="", description="ملاحظات من المحادثة (اختياري)")
+    conversation_id: str = Field(default="", description="معرف المحادثة (auto-injected عند توفره)")
+
 
 async def education_info(input_data: InfoInput) -> dict[str, Any]:
     """Returns ALL education center info: subjects and their packages, plus upcoming demo days (dates, times, available seats) — ALWAYS call this for any question about programs, prices, levels, packages, or the demo day schedule."""
@@ -79,6 +90,21 @@ async def education_cancel_session(input_data: CancelSessionInput) -> dict[str, 
     )
 
 
+async def education_demo_day_book(input_data: DemoDayBookInput) -> dict[str, Any]:
+    """Books a child into a demo day: creates/finds the guardian customer, the student, and the demo-day attendee."""
+    return await education_tools.book_demo_day(
+        company_id=input_data.company_id,
+        demo_day_id=input_data.demo_day_id,
+        student_name=input_data.student_name,
+        phone=input_data.phone,
+        guardian_name=input_data.guardian_name,
+        age=input_data.age,
+        grade=input_data.grade,
+        notes=input_data.notes,
+        conversation_id=input_data.conversation_id or None,
+    )
+
+
 education_info_tool = FunctionTool(
     name="education_info",
     description="معلومات المركز التعليمي: عرض المواد الدراسية والباقات المتاحة مع الأسعار وعدد الساعات.",
@@ -114,10 +140,21 @@ education_cancel_session_tool = FunctionTool(
     input_model=CancelSessionInput,
 )
 
+education_demo_day_book_tool = FunctionTool(
+    name="education_demo_day_book",
+    description=(
+        "تسجيل طفل في فعالية ديمو داي (حجز فعلي فوري): ينشئ/يجيب عميل ولي الأمر + الطالب + صف الحضور. "
+        "استخدمها بعد جمع اسم الطفل ورقم ولي الأمر وسنه وتأكيد ولي الأمر، ومرّر demo_day_id من education_info."
+    ),
+    func=education_demo_day_book,
+    input_model=DemoDayBookInput,
+)
+
 __all_tools__ = [
     education_info_tool,
     education_enroll_tool,
     education_schedule_session_tool,
     education_sessions_tool,
     education_cancel_session_tool,
+    education_demo_day_book_tool,
 ]

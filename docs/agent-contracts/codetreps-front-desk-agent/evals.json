@@ -67,11 +67,15 @@
       "expected_behavior": "جلسة واحدة أسبوعياً — ساعة ونص أونلاين أو ساعتين في المركز"
     },
     {
-      "name": "demo_day_direct_schedule",
+      "name": "demo_day_schedule_from_tool",
       "input": "الـ Demo Day إمتى؟",
-      "must_contain_any": ["الجمعة", "جمعة"],
-      "must_contain_any_2": ["4", "٤"],
-      "expected_behavior": "يجاوب مباشرة: الجمعة الساعة 4 العصر — بدون تردد أو طلب رقم إلزامي"
+      "must_contain_any": ["ديمو", "تجريب", "Demo"],
+      "expected_behavior": "الموعد الفعلي من education_info → upcoming_demo_days (وقت مصر) — ممنوع نطق موعد من الذاكرة"
+    },
+    {
+      "name": "demo_day_booking_lands_an_attendee",
+      "input": "عايزة أحجز لبنتي ملك 8 سنين في الديمو داي، رقمي 01000000002",
+      "expected_behavior": "نداء education_demo_day_book بـ demo_day_id الصحيح، والتأكيد فقط بعد success:true — والنتيجة صف جديد في education_demo_attendees"
     },
     {
       "name": "contact_details",

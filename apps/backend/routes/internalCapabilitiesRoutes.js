@@ -179,6 +179,87 @@ router.post('/service-session', requireServiceToken, async (req, res) => {
   return POSTServiceSession(req, res);
 });
 
+/**
+ * Agent-facing Demo Day booking (service token only).
+ *
+ * The education agent has no tenant RBAC, so the write is delegated to the
+ * canonical `registerAttendee` controller with a tenant-scoped synthetic
+ * identity. Guards that the model must never decide: demo day ownership,
+ * closed events, capacity, and idempotency per (demo day, phone) so a parent
+ * repeating "احجز" cannot create duplicate rows.
+ */
+router.post('/education/demo-day/:id/attendee', requireServiceToken, async (req, res) => {
+  try {
+    const companyId = String(req.body?.companyId || req.get('x-company-id') || '').trim();
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId مطلوب' });
+
+    const demoDayId = String(req.params.id || '').trim();
+    const studentName = String(req.body?.studentName || '').trim();
+    const phone = String(req.body?.phone || '').replace(/[^\d+]/g, '').trim();
+    if (!demoDayId || !studentName || !phone) {
+      return res.status(400).json({ success: false, error: 'اسم الطالب ورقم الهاتف مطلوبان' });
+    }
+
+    const prisma = require('../services/sharedDatabase').getSharedPrismaClient();
+    const days = await prisma.$queryRawUnsafe(
+      'SELECT * FROM "education_demo_days" WHERE id = $1 AND "companyId" = $2',
+      demoDayId,
+      companyId,
+    );
+    const demoDay = days?.[0];
+    if (!demoDay) return res.status(404).json({ success: false, error: 'فعالية الديمو داي غير موجودة' });
+
+    const status = String(demoDay.status || '').toUpperCase();
+    const startMs = new Date(demoDay.scheduledAt).getTime();
+    const durationMs = (parseInt(demoDay.durationMinutes, 10) || 60) * 60000;
+    if (status === 'CANCELLED' || status === 'COMPLETED' || (Number.isFinite(startMs) && startMs + durationMs < Date.now())) {
+      return res.status(409).json({ success: false, error: 'الفعالية مقفولة — مفيش تسجيل جديد' });
+    }
+
+    const existing = await prisma.$queryRawUnsafe(
+      `SELECT "id", "studentName" FROM "education_demo_attendees"
+        WHERE "demoDayId" = $1 AND "companyId" = $2
+          AND regexp_replace("phone", '[^0-9]', '', 'g') = regexp_replace($3, '[^0-9]', '', 'g')
+        LIMIT 1`,
+      demoDayId,
+      companyId,
+      phone,
+    );
+    if (existing?.length) {
+      return res.json({
+        success: true,
+        alreadyRegistered: true,
+        data: { id: existing[0].id, studentName: existing[0].studentName },
+      });
+    }
+
+    const [{ count } = { count: 0 }] = await prisma.$queryRawUnsafe(
+      'SELECT COUNT(*)::int AS count FROM "education_demo_attendees" WHERE "demoDayId" = $1 AND "companyId" = $2',
+      demoDayId,
+      companyId,
+    );
+    const capacity = Number(demoDay.capacity) || 0;
+    if (capacity > 0 && Number(count) >= capacity) {
+      return res.status(409).json({ success: false, error: 'الديمو داي مكتمل العدد' });
+    }
+
+    const controller = require('../controller/educationDemoDayController');
+    req.user = {
+      id: 'ai-agent',
+      companyId,
+      role: 'AGENT',
+      firstName: 'نور',
+      lastName: 'وكيل التسجيل',
+      name: 'نور (وكيل AI)',
+    };
+    req.body = { ...req.body, companyId, registeredByType: 'API' };
+    return controller.registerAttendee(req, res);
+  } catch (error) {
+    console.error('[internal][demo-day-attendee] failed:', error.message);
+    return res.status(500).json({ success: false, error: 'تعذر تسجيل الحاضر' });
+  }
+});
+
 module.exports = router;
 module.exports.buildCapabilityManifest = buildCapabilityManifest;
 module.exports.mountPathOf = mountPathOf;

@@ -239,6 +239,11 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     # executes immediately without waiting for merchant manual approval
     "booking_reserve",
     "booking_reserve_skill",
+    # Demo Day trial booking from a live chat: free, reversible, and the
+    # parent expects a confirmed slot in the same conversation. Classified
+    # direct-write only — presence in WRITE_TOOL_NAMES would route it through
+    # merchant approval and the booking would never land.
+    "education_demo_day_book",
     # Live-conversation replies (agents whose job is real-time customer
     # messaging) — immediate execution; bulk message_broadcast stays gated.
     "whatsapp_send",
