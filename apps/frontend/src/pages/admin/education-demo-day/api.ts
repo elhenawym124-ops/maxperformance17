@@ -139,6 +139,16 @@ export const convertAttendeeToStudent = async (
   return data.data;
 };
 
+export const moveAttendeeToDemoDay = async (attendeeId: string, demoDayId: string): Promise<void> => {
+  const res = await fetch(demoDayApi(`attendees/${attendeeId}/move`), {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ demoDayId }),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل نقل العميل إلى الفعالية الجديدة");
+};
+
 export const deleteAttendee = async (attendeeId: string): Promise<void> => {
   const res = await fetch(demoDayApi(`attendees/${attendeeId}`), {
     method: "DELETE",

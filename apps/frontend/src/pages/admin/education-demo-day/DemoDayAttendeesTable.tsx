@@ -7,9 +7,6 @@ import {
   Trash2,
   CheckCircle2,
   Info,
-  Globe,
-  Phone,
-  PhoneCall,
   Building2,
   User,
   Filter,
@@ -32,12 +29,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
-import { DemoDayAttendee, DemoDayAttendeeFilters } from "./types";
+import { DemoDayEvent, DemoDayAttendee, DemoDayAttendeeFilters } from "./types";
 
 interface DemoDayAttendeesTableProps {
   attendees: DemoDayAttendee[];
   branches?: Array<{ id: string; name: string }>;
+  demoDays?: DemoDayEvent[];
   onUpdateStatus: (attendeeId: string, update: { attendanceStatus?: string; conversionStatus?: string; notes?: string; branchId?: string }) => Promise<void>;
+  onMoveDemoDay?: (attendeeId: string, demoDayId: string) => Promise<void>;
   onConvertLead: (attendee: DemoDayAttendee) => void;
   onDeleteAttendee: (attendeeId: string) => Promise<void>;
   onFilteredChange?: (rows: DemoDayAttendee[], filters: DemoDayAttendeeFilters) => void;
@@ -118,7 +117,9 @@ const EMPTY_BRANCHES: Array<{ id: string; name: string }> = [];
 export function DemoDayAttendeesTable({
   attendees,
   branches = EMPTY_BRANCHES,
+  demoDays = [],
   onUpdateStatus,
+  onMoveDemoDay,
   onConvertLead,
   onDeleteAttendee,
   onFilteredChange,
@@ -363,21 +364,29 @@ export function DemoDayAttendeesTable({
       ? isEn ? "Open conversation" : "فتح المحادثة"
       : isEn ? "Open customer file" : "فتح ملف العميل";
 
-  const callBtn = (att: DemoDayAttendee, size: string) => {
-    const dial = String(att.phone || "").replace(/[^\d+]/g, "");
-    if (!dial) return null;
-    return (
-      <a
-        href={`tel:${dial}`}
-        title={isEn ? `Call ${att.studentName}` : `مكالمة ${att.studentName}`}
-        aria-label={isEn ? `Call ${att.phone}` : `اتصال على ${att.phone}`}
-        className={`inline-flex items-center justify-center gap-1 rounded-lg text-primary dark:text-primary hover:bg-primary/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${size}`}
-      >
-        <PhoneCall className="w-3.5 h-3.5" />
-        {size.includes("w-full") && <span>{isEn ? "Call" : "اتصال"}</span>}
-      </a>
-    );
-  };
+  // نقل العميل لديمو داي آخر: الصف يختفي من الجلسة الحالية ويظهر في الجدول المستهدف
+  const demoDaySelect = (att: DemoDayAttendee, full = false) => (
+    <select
+      value={att.demoDayId}
+      onChange={(e) => {
+        const next = e.target.value;
+        if (next && next !== att.demoDayId && onMoveDemoDay) void onMoveDemoDay(att.id, next);
+      }}
+      disabled={!onMoveDemoDay || demoDays.length < 2}
+      aria-label={isEn ? `Demo day of ${att.studentName}` : `ديمو ${att.studentName}`}
+      title={isEn ? "Move to another Demo Day" : "نقل إلى ديمو آخر"}
+      className={`text-[11px] font-medium px-2 py-1 rounded-lg border border-border/80 bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none max-w-[190px] ${full ? "w-full max-w-none py-1.5" : ""}`}
+    >
+      {!demoDays.some((day) => day.id === att.demoDayId) && (
+        <option value={att.demoDayId}>{isEn ? "Current demo" : "الديمو الحالي"}</option>
+      )}
+      {demoDays.map((day) => (
+        <option key={day.id} value={day.id}>
+          {day.title}
+        </option>
+      ))}
+    </select>
+  );
 
   // المتابعة السريعة: نتيجة المكالمة (تأكيد / إلغاء / حضور) وحالة العميل
   const followUpMenu = (att: DemoDayAttendee, full = false) => {
@@ -675,7 +684,7 @@ export function DemoDayAttendeesTable({
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Student / Guardian" : "الطالب / ولي الأمر"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Phone & WhatsApp" : "الهاتف والواتساب"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Age / Grade" : "السن والمرحلة"}</th>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Branch" : "فرع الحضور"}</th>
+                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Demo Day" : "الديمو"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Booking Source" : "مصدر الحجز"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Registered By" : "سجّله"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Attendance" : "حالة الحضور"}</th>
@@ -740,19 +749,7 @@ export function DemoDayAttendeesTable({
                           ) : null}
                         </td>
                         <td className="py-3 px-3.5">
-                          <select
-                            value={att.branchId || ""}
-                            onChange={(e) => onUpdateStatus(att.id, { branchId: e.target.value })}
-                            aria-label={isEn ? `Branch for ${att.studentName}` : `فرع حضور ${att.studentName}`}
-                            className="text-[11px] font-medium px-2 py-1 rounded-lg border border-border/80 bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-                          >
-                            <option value="">{isEn ? "-- No branch --" : "-- فرع الحضور --"}</option>
-                            {branches.map((b) => (
-                              <option key={b.id} value={b.id}>
-                                {b.name}
-                              </option>
-                            ))}
-                          </select>
+                          {demoDaySelect(att)}
                         </td>
 
                         {/* Column 5: Booking Source (Channel + Campaign + Ad ID) → clickable to the customer conversation */}
@@ -801,7 +798,6 @@ export function DemoDayAttendeesTable({
                         </td>
                         <td className="py-3 px-3.5">
                           <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                            {callBtn(att, "p-1.5")}
                             {followUpMenu(att)}
                             {convertBtn(att, isConverted)}
                             {deleteBtn(att, "")}
@@ -848,7 +844,6 @@ export function DemoDayAttendeesTable({
                       )}
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      {callBtn(att, "p-1.5")}
                       {whatsappBtn(att, "")}
                       {deleteBtn(att, "")}
                     </div>
@@ -918,10 +913,10 @@ export function DemoDayAttendeesTable({
                       <option value="CONVERTED">{isEn ? "Converted" : "مشترك"}</option>
                       <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم"}</option>
                     </select>
+                    {demoDaySelect(att, true)}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    {callBtn(att, "min-h-[36px] w-full bg-primary/5 border border-border/70")}
+                  <div className="grid grid-cols-1 gap-2">
                     {followUpMenu(att, true)}
                   </div>
 

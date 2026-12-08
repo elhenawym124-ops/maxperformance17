@@ -34,6 +34,7 @@ import {
   fetchEducationLookup,
   broadcastDemoDayReminder,
   exportDemoDayAttendeesCsv,
+  moveAttendeeToDemoDay,
 } from "./api";
 import { DemoDayEventsList } from "./DemoDayEventsList";
 import { DemoDayAttendeesTable } from "./DemoDayAttendeesTable";
@@ -47,6 +48,7 @@ export default function EducationDemoDayPage() {
   const isEn = i18n.language === "en";
 
   const [events, setEvents] = useState<DemoDayEvent[]>([]);
+  const [allDemoDays, setAllDemoDays] = useState<DemoDayEvent[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [selectedEventDetail, setSelectedEventDetail] = useState<(DemoDayEvent & { attendees: DemoDayAttendee[] }) | null>(null);
@@ -156,11 +158,13 @@ export default function EducationDemoDayPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [eventsData, lookups] = await Promise.all([
+      const [eventsData, allEventsData, lookups] = await Promise.all([
         fetchDemoDays({ status: statusFilter, search: debouncedSearch }),
+        fetchDemoDays({}).catch(() => []),
         fetchEducationLookup().catch(() => ({ subjects: [], teachers: [], packages: [], groups: [], branches: [] })),
       ]);
       setEvents(eventsData);
+      setAllDemoDays(allEventsData || []);
       setSubjects(lookups.subjects || []);
       setTeachers(lookups.teachers || []);
       setPackages(lookups.packages || []);
@@ -262,6 +266,22 @@ export default function EducationDemoDayPage() {
       await loadData();
     } catch (err: any) {
       toast.error(err.message || (isEn ? "Failed to update status" : "فشل تحديث الحالة"));
+    }
+  };
+
+  const handleMoveAttendee = async (attendeeId: string, demoDayId: string) => {
+    try {
+      await moveAttendeeToDemoDay(attendeeId, demoDayId);
+      const target = allDemoDays.find((d) => d.id === demoDayId);
+      toast.success(
+        isEn
+          ? `Moved to ${target?.title || "the selected Demo Day"}`
+          : `تم نقل العميل إلى ${target?.title || "الفعالية المختارة"}`
+      );
+      if (selectedEventId) loadEventDetail(selectedEventId);
+      await loadData();
+    } catch (err: any) {
+      toast.error(err.message || (isEn ? "Failed to move the attendee" : "فشل نقل العميل إلى الفعالية الجديدة"));
     }
   };
 
@@ -553,7 +573,9 @@ export default function EducationDemoDayPage() {
           <DemoDayAttendeesTable
             attendees={selectedEventDetail?.attendees || []}
             branches={branches}
+            demoDays={allDemoDays}
             onUpdateStatus={handleUpdateAttendeeStatus}
+            onMoveDemoDay={handleMoveAttendee}
             onFilteredChange={handleAttendeeFilteredChange}
             onConvertLead={(att) => {
               setTargetAttendeeForConvert(att);
