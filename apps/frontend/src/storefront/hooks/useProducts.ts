@@ -4,7 +4,7 @@ import { getStorefrontScope } from '../../utils/storefrontApi';
 import { resolvePreviewSource, resolvePreviewThemeId } from '../preview/previewContext';
 import {
   filterThemePreviewProducts,
-  resolveActiveThemePreviewDataset,
+  resolveActiveThemePreviewDatasetAsync,
   resolveThemeCatalogPreviewKey,
 } from '../preview/themePreviewData';
 import {
@@ -51,7 +51,7 @@ export const fetchStorefrontProducts = async (
   params: ProductsParams = {},
   companyIdOverride?: string | null,
 ): Promise<ProductsResponse> => {
-  const previewDataset = resolveActiveThemePreviewDataset();
+  const previewDataset = await resolveActiveThemePreviewDatasetAsync();
   if (previewDataset) {
     return filterThemePreviewProducts(previewDataset, params);
   }

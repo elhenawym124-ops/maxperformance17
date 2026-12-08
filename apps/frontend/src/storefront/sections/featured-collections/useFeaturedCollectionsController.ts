@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useCategories } from '../../hooks/useCategories';
 import { useStorefrontTheme } from '../../engine/ThemeProvider';
 import { resolvePreviewThemeId } from '../../preview/previewContext';
-import { resolveActiveThemePreviewDataset } from '../../preview/themePreviewData';
+import { useActiveThemePreviewDataset } from '../../hooks/useActiveThemePreviewDataset';
 import { buildStorefrontPath } from '../../utils/paths';
 import { isStorefrontDemoImage } from '../../utils/productImages';
 import {
@@ -33,10 +33,7 @@ export const useFeaturedCollectionsController = (
   const { categories, isLoading } = useCategories();
   const location = useLocation();
 
-  const previewDataset = React.useMemo(
-    () => resolveActiveThemePreviewDataset(location.search),
-    [location.search],
-  );
+  const previewDataset = useActiveThemePreviewDataset(location.search);
 
   const previewThemeId = React.useMemo(
     () => resolvePreviewThemeId(location.search),

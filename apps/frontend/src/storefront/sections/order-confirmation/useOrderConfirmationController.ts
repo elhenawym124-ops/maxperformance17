@@ -17,10 +17,6 @@ import {
   localizeBiteRushAttributeRecord,
   localizeBiteRushName,
 } from '../../utils/biteRushCopy';
-import {
-  getMarketplacePreviewPurchaseTracking,
-  getMarketplacePreviewTrackedOrder,
-} from '../../preview/marketplacePreviewOrder';
 import { resolvePreviewThemeId } from '../../preview/previewContext';
 import { isPharmacyThemeId } from '../../utils/pharmacyThemes';
 import { isKhemetLuxeTheme } from '../../utils/navigationGuards';
@@ -163,17 +159,43 @@ export const useOrderConfirmationController = (props: OrderConfirmationProps) =>
       ) as PurchaseTrackingState | null,
     [orderQueryParam, storefrontSettings?.companyId],
   );
-  const previewPurchaseTracking = useMemo<PurchaseTrackingState | null>(
-    () =>
-      getMarketplacePreviewPurchaseTracking(
-        previewThemeId,
-      ) as PurchaseTrackingState | null,
-    [previewThemeId],
-  );
-  const previewTrackedOrder = useMemo<TrackedOrderSummary | null>(
-    () => getMarketplacePreviewTrackedOrder(previewThemeId) as TrackedOrderSummary | null,
-    [previewThemeId],
-  );
+  const [previewPurchaseTracking, setPreviewPurchaseTracking] =
+    useState<PurchaseTrackingState | null>(null);
+  const [previewTrackedOrder, setPreviewTrackedOrder] =
+    useState<TrackedOrderSummary | null>(null);
+
+  useEffect(() => {
+    if (!previewThemeId) {
+      setPreviewPurchaseTracking(null);
+      setPreviewTrackedOrder(null);
+      return;
+    }
+
+    let cancelled = false;
+    void import('../../preview/marketplacePreviewOrder')
+      .then(({ getMarketplacePreviewPurchaseTracking, getMarketplacePreviewTrackedOrder }) => {
+        if (cancelled) return;
+        setPreviewPurchaseTracking(
+          getMarketplacePreviewPurchaseTracking(
+            previewThemeId,
+          ) as PurchaseTrackingState | null,
+        );
+        setPreviewTrackedOrder(
+          getMarketplacePreviewTrackedOrder(
+            previewThemeId,
+          ) as TrackedOrderSummary | null,
+        );
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setPreviewPurchaseTracking(null);
+        setPreviewTrackedOrder(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [previewThemeId]);
   const directPurchaseTracking = submittedPurchaseTracking || storedPurchaseTracking;
   const purchaseTracking = directPurchaseTracking || previewPurchaseTracking || null;
   const submittedTrackedOrder = useMemo<TrackedOrderSummary | null>(() => {

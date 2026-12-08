@@ -7,10 +7,8 @@ import { useProducts, type Product } from '../../hooks/useProducts';
 import { useStorefrontSettings } from '../../hooks/useStorefrontSettings';
 import { shouldStorefrontForceDocumentNavigation } from '../../utils/navigationGuards';
 import { isMarketplaceThemePreview } from '../../preview/previewContext';
-import {
-  getThemePreviewProductRecommendations,
-  resolveActiveThemePreviewDataset,
-} from '../../preview/themePreviewData';
+import { getThemePreviewProductRecommendations } from '../../preview/themePreviewData';
+import { useActiveThemePreviewDataset } from '../../hooks/useActiveThemePreviewDataset';
 import {
   getStorefrontMarketplaceAppSettings,
   isStorefrontMarketplaceAppEnabled,
@@ -68,10 +66,7 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
   const [recommendedProducts, setRecommendedProducts] = useState<Product[]>([]);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
 
-  const previewDataset = useMemo(
-    () => resolveActiveThemePreviewDataset(location.search),
-    [location.search],
-  );
+  const previewDataset = useActiveThemePreviewDataset(location.search);
 
   const isMarketplacePreview = useMemo(
     () => isMarketplaceThemePreview(location.search),

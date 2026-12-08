@@ -3,7 +3,7 @@ import { useLocation, useParams } from 'react-router-dom';
 import { useStorefrontSettings } from '../../hooks/useStorefrontSettings';
 import { useProduct } from '../../hooks/useProduct';
 import { isMarketplaceThemePreview } from '../../preview/previewContext';
-import { resolveActiveThemePreviewDataset } from '../../preview/themePreviewData';
+import { useActiveThemePreviewDataset } from '../../hooks/useActiveThemePreviewDataset';
 import { usePdpSelectionStore } from '../../store/usePdpSelectionStore';
 import {
   getStorefrontMarketplaceAppSettings,
@@ -34,10 +34,7 @@ export const useBoughtTogetherController = ({
   const { theme } = useStorefrontTheme();
   const { product, isLoading: productLoading } = useProduct(id);
 
-  const previewDataset = useMemo(
-    () => resolveActiveThemePreviewDataset(location.search),
-    [location.search],
-  );
+  const previewDataset = useActiveThemePreviewDataset(location.search);
   const isMarketplacePreview = useMemo(
     () => isMarketplaceThemePreview(location.search),
     [location.search],

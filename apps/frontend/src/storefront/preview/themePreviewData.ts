@@ -3,8 +3,47 @@ import {
   resolvePreviewSource,
   resolvePreviewThemeId,
 } from './previewContext';
-import { localizeArchetypeCatalog, resolveArchetypeCatalog } from './archetypeDatasets';
 import { getStorefrontLocale } from '../i18n/storefrontLocale';
+
+type ArchetypeDatasetsModule = typeof import('./archetypeDatasets');
+
+let cachedArchetypeDatasetsModule: ArchetypeDatasetsModule | null = null;
+let pendingArchetypeDatasetsModule: Promise<ArchetypeDatasetsModule> | null = null;
+
+const loadArchetypeDatasetsModule = (): Promise<ArchetypeDatasetsModule> => {
+  if (cachedArchetypeDatasetsModule) {
+    return Promise.resolve(cachedArchetypeDatasetsModule);
+  }
+
+  if (!pendingArchetypeDatasetsModule) {
+    pendingArchetypeDatasetsModule = import('./archetypeDatasets')
+      .then((mod) => {
+        cachedArchetypeDatasetsModule = mod;
+        return mod;
+      })
+      .catch((error) => {
+        pendingArchetypeDatasetsModule = null;
+        throw error;
+      });
+  }
+
+  return pendingArchetypeDatasetsModule;
+};
+
+const buildGeneratedThemePreviewMetadata = (themeId: string) => {
+  const cleanName = themeId.replace(/^tpl-\d+-/, '').replace(/-/g, ' ');
+  const storeTitle = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+
+  return {
+    themeId,
+    version: '1.0.0',
+    companyName: storeTitle,
+    companySlug: themeId,
+    storeName: storeTitle,
+    currency: 'EGP',
+    description: `متجر تجريبي لقالب ${storeTitle}`,
+  };
+};
 
 export interface ThemePreviewCategory {
   id: string;
@@ -743,6 +782,26 @@ const buildPagination = (
   pages: total === 0 ? 0 : Math.ceil(total / limit),
 });
 
+const buildArchetypeThemePreviewDataset = (
+  archetypeModule: ArchetypeDatasetsModule,
+  themeId: string,
+  locale: 'ar' | 'en',
+): ThemePreviewDataset => {
+  const catalog = archetypeModule.localizeArchetypeCatalog(
+    archetypeModule.resolveArchetypeCatalog(themeId),
+    themeId,
+    locale,
+  );
+
+  const generated: ThemePreviewDataset = {
+    ...buildGeneratedThemePreviewMetadata(themeId),
+    categories: catalog.categories,
+    products: catalog.products,
+  };
+
+  return normalizeDataset(generated);
+};
+
 export const getThemePreviewDataset = (
   themeId: string,
   locale: 'ar' | 'en' = 'ar',
@@ -753,27 +812,29 @@ export const getThemePreviewDataset = (
     return normalizeDataset(dataset);
   }
 
-  const catalog = localizeArchetypeCatalog(
-    resolveArchetypeCatalog(themeId),
+  if (!cachedArchetypeDatasetsModule) {
+    return null;
+  }
+
+  return buildArchetypeThemePreviewDataset(
+    cachedArchetypeDatasetsModule,
     themeId,
     locale,
   );
-  const cleanName = themeId.replace(/^tpl-\d+-/, '').replace(/-/g, ' ');
-  const storeTitle = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+};
 
-  const generated: ThemePreviewDataset = {
-    themeId,
-    version: '1.0.0',
-    companyName: storeTitle,
-    companySlug: themeId,
-    storeName: storeTitle,
-    currency: 'EGP',
-    description: `متجر تجريبي لقالب ${storeTitle}`,
-    categories: catalog.categories,
-    products: catalog.products,
-  };
+export const getThemePreviewDatasetAsync = async (
+  themeId: string,
+  locale: 'ar' | 'en' = 'ar',
+): Promise<ThemePreviewDataset | null> => {
+  if (!themeId) return null;
+  const dataset = THEME_PREVIEW_DATASETS[themeId];
+  if (dataset) {
+    return normalizeDataset(dataset);
+  }
 
-  return normalizeDataset(generated);
+  const archetypeModule = await loadArchetypeDatasetsModule();
+  return buildArchetypeThemePreviewDataset(archetypeModule, themeId, locale);
 };
 
 export const resolveActiveThemePreviewDataset = (
@@ -785,11 +846,27 @@ export const resolveActiveThemePreviewDataset = (
   return getThemePreviewDataset(themeId, locale);
 };
 
-export const resolveThemeCatalogPreviewKey = (search?: string): string => {
-  const dataset = resolveActiveThemePreviewDataset(search);
-  if (!dataset) return '';
+export const resolveActiveThemePreviewDatasetAsync = async (
+  search?: string,
+): Promise<ThemePreviewDataset | null> => {
+  const themeId = resolvePreviewThemeId(search);
+  if (!themeId) return null;
   const locale = getStorefrontLocale(search, 'ar');
-  return `${dataset.themeId}:${dataset.version}:${locale}`;
+  return getThemePreviewDatasetAsync(themeId, locale);
+};
+
+export const preloadActiveThemePreviewDataset = async (
+  search?: string,
+): Promise<ThemePreviewDataset | null> =>
+  resolveActiveThemePreviewDatasetAsync(search);
+
+export const resolveThemeCatalogPreviewKey = (search?: string): string => {
+  const themeId = resolvePreviewThemeId(search);
+  if (!themeId) return '';
+  const locale = getStorefrontLocale(search, 'ar');
+  const inlineDataset = THEME_PREVIEW_DATASETS[themeId];
+  const version = inlineDataset?.version ?? '1.0.0';
+  return `${themeId}:${version}:${locale}`;
 };
 
 export const filterThemePreviewProducts = (
@@ -900,11 +977,12 @@ export const applyThemePreviewSettingsPatch = <
   previewThemeId: string,
   previewSource: string = resolvePreviewSource(),
 ): T => {
-  const dataset = getThemePreviewDataset(previewThemeId);
-
-  if (!dataset || previewSource !== 'marketplace') {
+  if (!previewThemeId || previewSource !== 'marketplace') {
     return settings;
   }
+
+  const inlineDataset = THEME_PREVIEW_DATASETS[previewThemeId];
+  const datasetMeta = inlineDataset || buildGeneratedThemePreviewMetadata(previewThemeId);
 
   const company = isRecord(settings.company) ? settings.company : {};
   const companySettings = isRecord(company.settings) ? company.settings : {};
@@ -918,37 +996,37 @@ export const applyThemePreviewSettingsPatch = <
       storefrontRuntimeSettings['currency'] ||
       publicStorefrontSettings['currency'] ||
       company['currency'] ||
-      dataset.currency,
-    ).trim() || dataset.currency;
+      datasetMeta.currency,
+    ).trim() || datasetMeta.currency;
 
   return {
     ...settings,
     company: {
       ...company,
-      name: dataset.companyName,
-      slug: dataset.companySlug,
-      logo: dataset.logo ?? company.logo ?? null,
+      name: datasetMeta.companyName,
+      slug: datasetMeta.companySlug,
+      logo: inlineDataset?.logo ?? company.logo ?? null,
       currency: resolvedCurrency,
       settings: {
         ...companySettings,
-        description: dataset.description,
+        description: datasetMeta.description,
       },
     },
     storefront: {
       ...storefront,
       settings: {
         ...storefrontRuntimeSettings,
-        storeName: dataset.storeName,
+        storeName: datasetMeta.storeName,
         currency: resolvedCurrency,
-        description: dataset.description,
+        description: datasetMeta.description,
       },
     },
     storefrontSettings: {
       ...publicStorefrontSettings,
-      storeName: dataset.storeName,
-      description: dataset.description,
+      storeName: datasetMeta.storeName,
+      description: datasetMeta.description,
       currency: resolvedCurrency,
-      companySlug: dataset.companySlug,
+      companySlug: datasetMeta.companySlug,
     },
   };
 };

@@ -16,7 +16,7 @@ import { useStorefrontTheme } from '../../engine/ThemeProvider';
 import { useCheckoutShippingQuote } from '../../hooks/useCheckoutShippingQuote';
 import { isValidStorefrontPhone } from '../../utils/phoneValidation';
 import { resolveLocationCaptureSettingsFromStorefront } from '../../utils/locationCaptureSettings';
-import { resolveActiveThemePreviewDataset } from '../../preview/themePreviewData';
+import { useActiveThemePreviewDataset } from '../../hooks/useActiveThemePreviewDataset';
 import { toast } from 'sonner';
 import {
   getMethodCardClassName,
@@ -34,7 +34,7 @@ export const usePaymentSectionController = (props: PaymentSectionProps) => {
   const { paymentMethod, setPaymentMethod, formData, appliedCoupon } = useCheckoutStore();
   const { placeOrder, isSubmitting, orderSuccess } = useCheckout();
   const { items: cartItems, getSubtotal } = useCartStore();
-  const previewDataset = resolveActiveThemePreviewDataset();
+  const previewDataset = useActiveThemePreviewDataset();
   const sampleProduct = previewDataset?.products?.[0];
   const previewCartItem = useMemo(() => {
     if (!sampleProduct) return null;

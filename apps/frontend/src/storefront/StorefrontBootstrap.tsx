@@ -24,7 +24,10 @@ import {
   type StorefrontSettings,
 } from "./hooks/useStorefrontSettings";
 import { resolvePreviewSource } from "./preview/previewContext";
-import { resolveThemeCatalogPreviewKey } from "./preview/themePreviewData";
+import {
+  preloadActiveThemePreviewDataset,
+  resolveThemeCatalogPreviewKey,
+} from "./preview/themePreviewData";
 import { getCatalogProductQuery } from "./utils/catalogFilters";
 import {
   buildResponsiveStorefrontImage,
@@ -248,6 +251,9 @@ export const prefetchStorefrontBootstrapData = async (): Promise<void> => {
   const previewThemeId = resolvePreviewThemeId();
   const previewSource = resolvePreviewSource();
   const themeCatalogPreviewKey = resolveThemeCatalogPreviewKey();
+  if (previewThemeId) {
+    void preloadActiveThemePreviewDataset().catch(() => null);
+  }
   const initialStorefrontScope = getStorefrontScope();
   const initialSettingsQueryKey = getStorefrontSettingsQueryKey(
     initialStorefrontScope,

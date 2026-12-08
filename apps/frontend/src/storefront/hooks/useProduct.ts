@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { resolvePreviewSource, resolvePreviewThemeId } from '../preview/previewContext';
 import {
   findThemePreviewProduct,
-  resolveActiveThemePreviewDataset,
+  resolveActiveThemePreviewDatasetAsync,
   resolveThemeCatalogPreviewKey,
 } from '../preview/themePreviewData';
 import { getCompanyId, getStorefrontScope, storefrontFetch } from '../../utils/storefrontApi';
@@ -267,7 +267,7 @@ const executeFetchStorefrontProduct = async (
   }
 
   const requestIdOrSlug = resolveProductSlugForStorefrontRequest(idOrSlug) || idOrSlug;
-  const previewDataset = resolveActiveThemePreviewDataset();
+  const previewDataset = await resolveActiveThemePreviewDatasetAsync();
   if (previewDataset) {
     const previewProduct =
       findThemePreviewProduct(previewDataset, requestIdOrSlug) ||

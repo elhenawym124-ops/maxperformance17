@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getStorefrontScope, storefrontFetch } from '../../utils/storefrontApi';
 import { resolvePreviewSource, resolvePreviewThemeId } from '../preview/previewContext';
 import {
-  resolveActiveThemePreviewDataset,
+  resolveActiveThemePreviewDatasetAsync,
   resolveThemeCatalogPreviewKey,
 } from '../preview/themePreviewData';
 import { isAhmedGadStore } from '../utils/quantityTierVariants';
@@ -45,7 +45,7 @@ const resolveStorefrontCategoriesPreviewKey = (): string => {
 export const fetchStorefrontCategories = async (
   companyIdOverride?: string | null,
 ): Promise<Category[]> => {
-  const previewDataset = resolveActiveThemePreviewDataset();
+  const previewDataset = await resolveActiveThemePreviewDatasetAsync();
   if (previewDataset) {
     return previewDataset.categories;
   }

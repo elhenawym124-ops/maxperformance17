@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useStorefrontTheme } from './ThemeProvider';
 import { useStorefrontSettings } from '../hooks/useStorefrontSettings';
 import { resolvePreviewThemeId } from '../preview/previewContext';
-import { resolveActiveThemePreviewDataset } from '../preview/themePreviewData';
+import { useActiveThemePreviewDataset } from '../hooks/useActiveThemePreviewDataset';
 import { getStorefrontLocale } from '../i18n/storefrontLocale';
 
 /** Map of route segments to human-readable page names */
@@ -194,6 +194,7 @@ export const StorefrontHead: React.FC<StorefrontHeadProps> = ({
   const themeContext = useStorefrontTheme();
   const settingsContext = useStorefrontSettings();
   const location = useLocation();
+  const activePreviewDataset = useActiveThemePreviewDataset(location.search);
 
   const theme = propTheme ?? themeContext?.theme ?? null;
   const storefrontSettings = propSettings ?? settingsContext?.settings ?? null;
@@ -269,7 +270,7 @@ export const StorefrontHead: React.FC<StorefrontHeadProps> = ({
 
     // In preview mode, prioritize the template brand/theme name over company tenant data
     const isPreview = Boolean(resolvePreviewThemeId());
-    const previewDataset = isPreview ? resolveActiveThemePreviewDataset(location.search) : null;
+    const previewDataset = isPreview ? activePreviewDataset : null;
     const storeName = isPreview
       ? (theme?.header?.brandName || theme?.name || previewDataset?.themeName || storefrontSettings?.storefront?.settings?.storeName || storefrontSettings?.company?.name || '')
       : (storefrontSettings?.storefront?.settings?.storeName ||
@@ -642,7 +643,7 @@ export const StorefrontHead: React.FC<StorefrontHeadProps> = ({
         originalOgImageSnapshot = null;
       }
     };
-  }, [theme, location, storefrontSettings, propSettings, propTheme, propActivePageKey, productImage]);
+  }, [theme, location, storefrontSettings, propSettings, propTheme, propActivePageKey, productImage, activePreviewDataset]);
 
   return null;
 };

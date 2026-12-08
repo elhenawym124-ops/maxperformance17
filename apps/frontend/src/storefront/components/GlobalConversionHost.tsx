@@ -3,10 +3,8 @@ import { Link, useLocation } from "react-router-dom";
 import { storefrontFetch } from "../../utils/storefrontApi";
 import { useStorefrontSettings } from "../hooks/useStorefrontSettings";
 import { useCartStore } from "../store/useCartStore";
-import {
-  filterThemePreviewProducts,
-  resolveActiveThemePreviewDataset,
-} from "../preview/themePreviewData";
+import { filterThemePreviewProducts } from "../preview/themePreviewData";
+import { useActiveThemePreviewDataset } from "../hooks/useActiveThemePreviewDataset";
 import { buildStorefrontPath } from "../utils/paths";
 import { formatStorefrontCurrency } from "../utils/currency";
 import type { Product } from "../hooks/useProducts";
@@ -151,10 +149,7 @@ const GlobalConversionHost: React.FC = () => {
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth < 768 : false,
   );
-  const previewDataset = useMemo(
-    () => resolveActiveThemePreviewDataset(location.search),
-    [location.search],
-  );
+  const previewDataset = useActiveThemePreviewDataset(location.search);
   const isMarketplacePreview = useMemo(() => {
     return isMarketplaceThemePreview(location.search);
   }, [location.search]);

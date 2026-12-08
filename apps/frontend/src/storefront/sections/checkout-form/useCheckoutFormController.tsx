@@ -8,7 +8,7 @@ import { isKhemetLuxeTheme } from '../../utils/navigationGuards';
 import { useTierProgress } from '../../hooks/useTierProgress';
 import type { CustomerLocationData } from '../../utils/locationCaptureSettings';
 import type { AutoFillAddressPatch } from '../../components/CustomerLocationPicker';
-import { resolveActiveThemePreviewDataset } from '../../preview/themePreviewData';
+import { useActiveThemePreviewDataset } from '../../hooks/useActiveThemePreviewDataset';
 import type { CheckoutFormProps } from './checkoutFormTypes';
 import {
   getStepWrapperClassName,
@@ -22,7 +22,7 @@ import {
 export const useCheckoutFormController = ({ section, settings }: CheckoutFormProps) => {
   const { formData, updateFormData, setPaymentMethod, setPendingCouponCode } = useCheckoutStore();
   const { items: cartItems, restoreItems } = useCartStore();
-  const previewDataset = resolveActiveThemePreviewDataset();
+  const previewDataset = useActiveThemePreviewDataset();
   const sampleProduct = previewDataset?.products?.[0];
   const previewCartItem = useMemo(() => {
     if (!sampleProduct) return null;

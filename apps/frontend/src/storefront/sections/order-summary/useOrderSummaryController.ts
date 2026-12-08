@@ -21,7 +21,7 @@ import {
   getActiveStorePromotionFromCompany,
   calculateStorePromotionDiscount,
 } from "../../utils/storePromotion";
-import { resolveActiveThemePreviewDataset } from "../../preview/themePreviewData";
+import { useActiveThemePreviewDataset } from "../../hooks/useActiveThemePreviewDataset";
 import {
   OrderSummaryProps,
   StorefrontSettingsRecord,
@@ -50,7 +50,7 @@ export function useOrderSummaryController({
 
   const { items: cartItems, getSubtotal, hasQuantityOfferFreeShipping, updateQuantity } =
     useCartStore();
-  const previewDataset = resolveActiveThemePreviewDataset();
+  const previewDataset = useActiveThemePreviewDataset();
   const sampleProduct = previewDataset?.products?.[0];
   const previewCartItem = useMemo(() => {
     if (!sampleProduct) return null;

@@ -12,7 +12,10 @@ import {
   resolvePreviewThemeId,
   resolvePreviewToken,
 } from '../preview/previewContext';
-import { applyThemePreviewSettingsPatch } from '../preview/themePreviewData';
+import {
+  applyThemePreviewSettingsPatch,
+  preloadActiveThemePreviewDataset,
+} from '../preview/themePreviewData';
 
 export interface StorefrontSettings {
   company: {
@@ -213,6 +216,10 @@ export const fetchStorefrontSettings = async (
   previewThemeId = resolvePreviewThemeId(),
   previewSource = resolvePreviewSource(),
 ): Promise<StorefrontSettings> => {
+  if (previewThemeId) {
+    void preloadActiveThemePreviewDataset().catch(() => null);
+  }
+
   if (previewSource === 'marketplace' && previewThemeId) {
     const previewFallback = await buildPreviewStorefrontSettingsFallback(
       previewThemeId,

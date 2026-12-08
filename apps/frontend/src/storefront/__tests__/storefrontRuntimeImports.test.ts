@@ -265,6 +265,37 @@ describe("storefront runtime imports", () => {
     expect(khemetTheme.pages.terms.sections).toHaveLength(2);
   });
 
+  it("keeps archetype preview datasets, order preview helpers, and shared core chunks free of storefront-preview and storefront-themes", () => {
+    const themePreviewDataSource = readSource(
+      "src/storefront/preview/themePreviewData.ts",
+    );
+    const orderConfirmationControllerSource = readSource(
+      "src/storefront/sections/order-confirmation/useOrderConfirmationController.ts",
+    );
+    const viteConfigSource = readSource("vite.config.ts");
+    const storefrontSettingsHelpersSource = readSource(
+      "src/utils/storefrontSettingsHelpers.ts",
+    );
+
+    expect(themePreviewDataSource).not.toMatch(
+      /from\s+["']\.\/archetypeDatasets["']/,
+    );
+    expect(themePreviewDataSource).toContain("import('./archetypeDatasets')");
+    expect(orderConfirmationControllerSource).not.toMatch(
+      /from\s+["'][^"']*marketplacePreviewOrder["']/,
+    );
+    expect(orderConfirmationControllerSource).toContain(
+      "import('../../preview/marketplacePreviewOrder')",
+    );
+    expect(viteConfigSource).not.toContain("pages\\/settings\\/store-settings\\/types");
+    expect(storefrontSettingsHelpersSource).not.toMatch(
+      /from\s+["']\.\.\/storefront\/themes["']/,
+    );
+    expect(storefrontSettingsHelpersSource).toContain(
+      "../storefront/engine/themeDefaults",
+    );
+  });
+
   it("decouples studio editor chunk from storefront runtime icons and removes 11-font CSS waterfall", () => {
     const iconElementSource = readSource("src/storefront/sections/elements/IconElement.tsx");
     const arabicFontsCss = readSource("src/storefront/styles/arabic-fonts.css");

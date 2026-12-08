@@ -1,5 +1,5 @@
-import { DEFAULT_STOREFRONT_THEME_ID } from "../storefront/themes";
-import { StorefrontThemeCatalogItem } from "../storefront/themes/catalog";
+import { DEFAULT_STOREFRONT_THEME_ID } from "../storefront/engine/themeDefaults";
+import type { StorefrontThemeCatalogItem } from "../storefront/themes/catalog";
 import {
   getStorefrontContentOverridesFromDesignTokens,
   serializeStorefrontContentOverrides,
