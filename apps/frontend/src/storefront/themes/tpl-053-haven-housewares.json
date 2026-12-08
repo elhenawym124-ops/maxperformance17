@@ -21,7 +21,7 @@
       "ring": "252 15% 19%"
     },
     "typography": {
-      "headingFont": "Poppins, Cairo, sans-serif",
+      "headingFont": "Cairo, Poppins, sans-serif",
       "bodyFont": "Poppins, Cairo, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
