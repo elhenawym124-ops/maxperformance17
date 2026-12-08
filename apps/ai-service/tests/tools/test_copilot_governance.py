@@ -199,7 +199,7 @@ class TestUpdateAgentIdentityGovernance:
         mock_agent.name = "المساعد التنفيذي"
         mock_agent.description = "مساعد المتجر"
         mock_agent.role = "MEDIA_BUYER"
-        mock_agent.persona_meta = {}
+        mock_agent.persona = {}
         mock_res = MagicMock()
         mock_res.scalars.return_value.first.return_value = mock_agent
         mock_session_obj.execute.return_value = mock_res
@@ -274,7 +274,7 @@ class TestUpdateAgentIdentityGovernance:
         mock_agent.id = "agent_1"
         mock_agent.name = "عباس"
         mock_agent.role = "MEDIA_BUYER"
-        mock_agent.persona_meta = {
+        mock_agent.persona = {
             "identity_history": [
                 {"name": "المساعد الأصلي", "description": "وصف أصلي"}
             ]

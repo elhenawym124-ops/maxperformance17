@@ -67,6 +67,7 @@ from src.llm.model_capabilities import (
     supports_vision,
 )
 from src.mcp_integration.registry import get_mcp_registry
+from src.pipeline.agent_scope import agent_scope
 from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL, PipelineContext
 from src.pipeline.runner import execute_pipeline
 from src.pipeline.stages.retrieve_knowledge import retrieve_knowledge
@@ -1000,7 +1001,8 @@ class BaseAgent:
 
         if self._should_use_sdk_runtime(task):
             try:
-                return await self._run_with_sdk_agent(message, thread_id, task, run_id)
+                with agent_scope(self.id, self.role):
+                    return await self._run_with_sdk_agent(message, thread_id, task, run_id)
             except Exception as exc:
                 logger.warning(
                     "sdk_agent_runtime_failed_falling_back",
@@ -1042,15 +1044,18 @@ class BaseAgent:
             }
             return self._to_process_task_result(ctx, task, run_id)
 
-        ctx = await execute_pipeline(
-            ctx,
-            [
-                match_product_by_image,
-                retrieve_knowledge,
-                process_with_skills,
-                validate_reply,
-            ],
-        )
+        # Bind the verified agent identity for tool calls (self-edit tools must
+        # never guess which agent they are editing), then release the scope.
+        with agent_scope(self.id, self.role):
+            ctx = await execute_pipeline(
+                ctx,
+                [
+                    match_product_by_image,
+                    retrieve_knowledge,
+                    process_with_skills,
+                    validate_reply,
+                ],
+            )
 
         # Hermes Autonomous Learning Hook: background review of interaction trajectory
         try:

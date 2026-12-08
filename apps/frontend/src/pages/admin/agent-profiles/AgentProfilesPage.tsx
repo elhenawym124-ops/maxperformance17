@@ -104,6 +104,7 @@ export default function AgentProfilesPage() {
     filteredAgents,
     loadAgents,
     loadProfileData,
+    refreshProfileData,
     toggleStatus,
     saveProfile,
     discardChanges,
@@ -316,10 +317,16 @@ export default function AgentProfilesPage() {
                       agentId={selectedAgent.id}
                       agentName={selectedAgent.name}
                       agentRole={selectedAgent.role}
+                      onRefresh={() => refreshProfileData(selectedAgent.id)}
                     />
                   )}
 
-                  {tab === "history" && <AgentHistoryTab agentId={selectedAgent.id} />}
+                  {tab === "history" && (
+                    <AgentHistoryTab
+                      agentId={selectedAgent.id}
+                      onOpenChat={() => setTab("chat")}
+                    />
+                  )}
 
                   {tab === "settings" && (
                     <AgentSettingsTab

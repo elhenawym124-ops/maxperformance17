@@ -176,6 +176,98 @@ async function recordAgentEvent({
 }
 
 /**
+ * Human labels for the arguments the self-edit tools store on approvals.
+ * The change log must answer "what exactly changed" — not just "an approval".
+ */
+const DETAIL_FIELD_LABELS = {
+  action: 'الإجراء',
+  name: 'الاسم',
+  title: 'المسمى',
+  description: 'الوصف',
+  skill_id: 'معرّف المهارة',
+  skill_name: 'المهارة',
+  rule_title: 'عنوان القاعدة',
+  rule_category: 'تصنيف القاعدة',
+  role: 'الدور',
+  agent_role: 'دور الوكيل',
+  old_name: 'الاسم قبل',
+  new_name: 'الاسم بعد',
+  playbook_id: 'الكتيب',
+  total_rules: 'عدد قواعد الكتيب',
+};
+
+const DETAIL_ACTION_LABELS = {
+  create: 'إنشاء',
+  update: 'تعديل',
+  delete: 'حذف',
+  revert: 'استرجاع',
+};
+
+const clipDetail = (value, max = 800) => {
+  const text = typeof value === 'string' ? value : JSON.stringify(value ?? null);
+  if (text == null) return '';
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+};
+
+/**
+ * Turn a raw activity_logs metadata blob into a stable, renderable detail
+ * object: short key/value fields, the learned rule text, and failure reason.
+ * Unknown metadata shapes degrade to an empty object, never throw.
+ */
+function buildChangeDetails(meta = {}) {
+  if (!meta || typeof meta !== 'object') return null;
+  // Approval rows nest values under `args`; the pipeline's pending-approval
+  // audit writes them under `arguments`. Read both so old rows are readable.
+  const rawArgs =
+    meta.args && typeof meta.args === 'object'
+      ? meta.args
+      : meta.arguments && typeof meta.arguments === 'object'
+        ? meta.arguments
+        : {};
+  const result = meta.result && typeof meta.result === 'object' ? meta.result : {};
+  const merged = { ...rawArgs, ...result };
+
+  const fields = [];
+  for (const [key, label] of Object.entries(DETAIL_FIELD_LABELS)) {
+    // Some loggers write the values at the top level of metadata (skill / rule
+    // events), others nest them under `args` (approval events). Read both.
+    const value =
+      merged[key] ??
+      meta[key] ??
+      (key === 'rule_category' ? meta.category : undefined);
+    if (value === undefined || value === null || value === '') continue;
+    const rendered =
+      key === 'action' && DETAIL_ACTION_LABELS[value] ? DETAIL_ACTION_LABELS[value] : clipDetail(value, 220);
+    fields.push({ key, label, value: rendered });
+  }
+
+  const ruleTitle = clipDetail(meta.rule_title ?? merged.rule_title ?? '', 300);
+  const ruleInstructions = clipDetail(
+    meta.instructions ?? merged.rule_instructions ?? merged.instructions ?? '',
+    4000,
+  );
+
+  const details = {
+    tool: meta.tool || meta.action_type || null,
+    draftId: meta.draftId || meta.draft_id || null,
+    agentId: meta.agentId || meta.agent_id || null,
+    agentRole: meta.agent_role || meta.role || null,
+    fields,
+    ruleTitle: ruleTitle || null,
+    ruleInstructions: ruleInstructions || null,
+    playbookId: meta.playbook_id || merged.skill_id || null,
+    error: meta.error ? clipDetail(meta.error, 1200) : null,
+    decidedBy: meta.decidedBy || null,
+    reason: meta.reason ? clipDetail(meta.reason, 300) : null,
+  };
+
+  const hasContent =
+    fields.length > 0 ||
+    Boolean(details.ruleTitle || details.ruleInstructions || details.error || details.draftId);
+  return hasContent ? details : null;
+}
+
+/**
  * Read the agent's history, newest first. `activity_logs.userId` is resolved
  * through the User relation so the UI can name the actor without extra calls.
  */
@@ -227,6 +319,7 @@ async function listAgentChangelog({ prisma, companyId, agentId, take = 50 }) {
       },
       source: meta.source || null,
       changes: Array.isArray(meta.changes) ? meta.changes : [],
+      details: buildChangeDetails(meta),
     };
   });
 }
@@ -238,4 +331,5 @@ module.exports = {
   recordAgentConfigChange,
   recordAgentEvent,
   listAgentChangelog,
+  buildChangeDetails,
 };

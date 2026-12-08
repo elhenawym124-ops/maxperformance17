@@ -6,7 +6,19 @@ import structlog
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
+from src.pipeline.agent_scope import current_agent_id, current_agent_role
+
 logger = structlog.get_logger(__name__)
+
+
+def _verified_agent_ref(explicit: str | None = None) -> str:
+    """Target agent id: caller-supplied, else the verified agent of this task.
+
+    The LLM never knows its own agent id, so the pipeline binds it in a context
+    var (``src.pipeline.agent_scope``). Reading it here is what stops a skill /
+    identity edit from landing on another agent of the same company.
+    """
+    return str(explicit or current_agent_id() or "").strip()
 
 
 class RecordLearnedRuleInput(BaseModel):
@@ -30,30 +42,44 @@ async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, A
 
     from src.tools.repositories.audit_repository import log_agent_audit_event
 
+    # The playbook a rule lands in must be a domain the *learning* agent can read
+    # back (skills are injected per domain), so the verified agent role wins over
+    # the category the model guessed. Fallback keeps the legacy behaviour.
+    agent_ref = _verified_agent_ref()
+    agent_role = str(current_agent_role() or "").strip()
+    effective_category = agent_role or input_data.rule_category
+    rule_metadata = {
+        "rule_title": input_data.rule_title,
+        "category": effective_category,
+        "instructions": input_data.rule_instructions,
+        "agent_id": agent_ref or None,
+        "agent_role": agent_role or None,
+    }
+
     if not input_data.approved:
         if company_id:
             await log_agent_audit_event(
                 company_id=company_id,
                 action="LEARNED_RULE_REQUESTED",
-                description=f"طلب تسجيل وتثبيت قاعدة تشغيلية في الذاكرة ينتظر موافقة التاجر: '{input_data.rule_title}' (فئة: {input_data.rule_category})",
+                description=f"طلب تسجيل وتثبيت قاعدة تشغيلية في الذاكرة ينتظر موافقة التاجر: '{input_data.rule_title}' (فئة: {effective_category})",
                 category="AI_AGENT",
                 severity="LOW",
-                metadata={
-                    "rule_title": input_data.rule_title,
-                    "category": input_data.rule_category,
-                    "instructions": input_data.rule_instructions,
-                },
+                metadata=rule_metadata,
             )
         return {
             "status": "awaiting_approval",
             "action_type": "record_learned_rule",
             "action_args": {
                 "company_id": company_id,
-                "rule_category": input_data.rule_category,
+                "rule_category": effective_category,
                 "rule_title": input_data.rule_title,
                 "rule_instructions": input_data.rule_instructions,
                 "supporting_evidence": input_data.supporting_evidence,
                 "trigger_keywords": input_data.trigger_keywords,
+                # Extra keys are ignored by the input model; they keep the draft
+                # attributable to one agent (chat approval cards filter on it).
+                "agent_id": agent_ref or None,
+                "agent_role": agent_role or None,
                 "approved": True,
             },
             "company_id": company_id,
@@ -64,7 +90,7 @@ async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, A
 
     res = await autonomous_skill_learner.record_universal_rule(
         company_id=company_id,
-        rule_category=input_data.rule_category,
+        rule_category=effective_category,
         rule_title=input_data.rule_title,
         rule_instructions=input_data.rule_instructions,
         supporting_evidence=input_data.supporting_evidence,
@@ -75,10 +101,10 @@ async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, A
         await log_agent_audit_event(
             company_id=company_id,
             action="LEARNED_RULE_RECORDED",
-            description=f"تم تسجيل وتثبيت قاعدة تشغيلية في الذاكرة: '{input_data.rule_title}' (فئة: {input_data.rule_category})",
+            description=f"تم تسجيل وتثبيت قاعدة تشغيلية في الذاكرة: '{input_data.rule_title}' (فئة: {effective_category})",
             category="AI_AGENT",
             severity="INFO",
-            metadata={"rule_title": input_data.rule_title, "category": input_data.rule_category},
+            metadata={**rule_metadata, "playbook_id": res.get("skill_id")},
         )
 
     return res
@@ -89,7 +115,13 @@ def _format_record_learned_rule(result: dict) -> str:
         return result.get("message", "طلب حفظ القاعدة بانتظار الاعتماد.")
     if not result.get("success"):
         return f"تعذر تسجيل القاعدة: {result.get('error', 'خطأ غير معروف')}"
-    return f"تم حفظ وتثبيت القاعدة '{result.get('rule_title', '')}' في كتيب استراتيجيات المتجر بنجاح."
+    title = str(result.get("rule_title") or "").strip()
+    playbook = str(result.get("skill_name") or "").strip()
+    if title and playbook:
+        return f"تم حفظ وتثبيت القاعدة «{title}» في «{playbook}» بنجاح."
+    if title:
+        return f"تم حفظ وتثبيت القاعدة «{title}» في كتيب استراتيجيات المتجر بنجاح."
+    return f"تم حفظ وتثبيت القاعدة في «{playbook or 'كتيب استراتيجيات المتجر'}» بنجاح."
 
 
 record_learned_rule_tool = FunctionTool(
@@ -157,6 +189,7 @@ async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any
     import re
 
     action = (input_data.action or "create").strip().lower()
+    agent_ref = _verified_agent_ref(input_data.agent_id)
 
     async with async_session() as session:
         target_id = input_data.skill_id
@@ -219,6 +252,7 @@ async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any
                         "skill_id": target_id,
                         "name": display_title,
                         "action": action,
+                        "agent_id": agent_ref or None,
                         "previous_state": previous_state,
                     },
                 )
@@ -235,7 +269,7 @@ async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any
                     "instructions": input_data.instructions,
                     "trigger_phrases": input_data.trigger_phrases,
                     "allowed_tools": input_data.allowed_tools,
-                    "agent_id": input_data.agent_id,
+                    "agent_id": agent_ref or None,
                     "role": input_data.role,
                     "previous_state": previous_state,
                     "approved": True,
@@ -365,10 +399,12 @@ async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any
             description=f"تم حفظ وتفعيل مهارة مخصصة للمتجر: '{skill_name}' (ID: {target_id})",
             category="AI_AGENT",
             severity="MEDIUM",
-            metadata={"skill_id": target_id, "name": skill_name, "action": action, "previous_state": previous_state},
+            metadata={"skill_id": target_id, "name": skill_name, "action": action, "agent_id": agent_ref or None, "previous_state": previous_state},
         )
 
-        # Also ensure skill is attached to the active agent in ai.agents if present
+        # Also ensure skill is attached to the active agent in ai.agents if present.
+        # The verified agent wins; the role/heuristic fallbacks only apply when the
+        # pipeline did not bind an agent (e.g. a scheduled task without one).
         if target_id:
             try:
                 from src.db.models.agent import Agent as AgentModel
@@ -376,8 +412,8 @@ async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any
                     AgentModel.company_id == company_id,
                     AgentModel.status != "ARCHIVED",
                 )
-                if input_data.agent_id:
-                    stmt_agent = stmt_agent.where(AgentModel.id == input_data.agent_id)
+                if agent_ref:
+                    stmt_agent = stmt_agent.where(AgentModel.id == agent_ref)
                 elif input_data.role:
                     stmt_agent = stmt_agent.where(AgentModel.role == input_data.role.strip().upper())
                 else:
@@ -475,11 +511,12 @@ async def update_agent_identity(input_data: UpdateAgentIdentityInput) -> dict[st
         full_display_name = f"{new_name} — {input_data.title.strip()}"
 
     action = (input_data.action or "update").strip().lower()
+    agent_ref = _verified_agent_ref(input_data.agent_id)
 
     async with async_session() as session:
         target_agent = None
-        if input_data.agent_id:
-            stmt = select(AgentModel).where(AgentModel.id == input_data.agent_id, AgentModel.company_id == company_id)
+        if agent_ref:
+            stmt = select(AgentModel).where(AgentModel.id == agent_ref, AgentModel.company_id == company_id)
             res = await session.execute(stmt)
             target_agent = res.scalar_one_or_none()
 
@@ -551,8 +588,11 @@ async def update_agent_identity(input_data: UpdateAgentIdentityInput) -> dict[st
                 ),
             }
 
-        # Execution when approved
-        persona_meta = dict(target_agent.persona_meta or {})
+        # Execution when approved.
+        # `ai.agents` stores the identity history in the `persona` JSONB column
+        # (`persona_meta` only exists on ai.agent_templates — reading it here was
+        # an AttributeError that made every approved rename fail silently).
+        persona_meta = dict(target_agent.persona or {})
         history = list(persona_meta.get("identity_history") or [])
 
         if action == "revert":
@@ -566,7 +606,7 @@ async def update_agent_identity(input_data: UpdateAgentIdentityInput) -> dict[st
             persona_meta["identity_history"] = history
             persona_meta["agent_name"] = restored_name.split(" — ")[0]
             persona_meta["display_name"] = restored_name
-            target_agent.persona_meta = persona_meta
+            target_agent.persona = persona_meta
             session.add(target_agent)
             await session.commit()
 
@@ -599,7 +639,7 @@ async def update_agent_identity(input_data: UpdateAgentIdentityInput) -> dict[st
         target_agent.name = full_display_name
         if input_data.description:
             target_agent.description = input_data.description.strip()
-        target_agent.persona_meta = persona_meta
+        target_agent.persona = persona_meta
 
         session.add(target_agent)
         await session.commit()

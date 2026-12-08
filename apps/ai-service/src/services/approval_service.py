@@ -16,6 +16,113 @@ logger = structlog.get_logger(__name__)
 # Default approval expiry: 24 hours
 DEFAULT_APPROVAL_TTL_HOURS = 24
 
+# Arabic labels for self-edit approvals — the agent-profile change log shows
+# exactly what ran, so an approval without a follow-up execution trace is a bug.
+_ACTION_LABELS = {
+    "record_learned_rule": "تثبيت قاعدة تشغيلية",
+    "manage_agent_skill": "تعديل مهارة الوكيل",
+    "update_agent_identity": "تعديل هوية الوكيل",
+    "unlock_advanced_tools": "فتح أدوات متقدمة",
+}
+
+# Only these argument keys are worth keeping in the audit row (never whole blobs).
+_AUDIT_ARG_KEYS = (
+    "action",
+    "skill_id",
+    "name",
+    "title",
+    "old_name",
+    "new_name",
+    "rule_title",
+    "rule_category",
+    "role",
+    "agent_role",
+)
+
+_AUDIT_RESULT_KEYS = (
+    "success",
+    "skill_id",
+    "skill_name",
+    "rule_title",
+    "total_rules",
+    "name",
+    "agent_id",
+)
+
+
+def _approval_agent_id(approval: Any) -> str | None:
+    args = getattr(approval, "action_args", None) or {}
+    meta = getattr(approval, "approval_metadata", None) or {}
+    value = args.get("agent_id") or meta.get("agentId") or meta.get("agent_id")
+    return str(value) if value else None
+
+
+def _execution_audit_metadata(
+    approval: Any,
+    *,
+    result: Any = None,
+    error: str | None = None,
+) -> dict[str, Any]:
+    args = getattr(approval, "action_args", None) or {}
+    metadata: dict[str, Any] = {
+        "draft_id": getattr(approval, "draft_id", None),
+        "action_type": getattr(approval, "action_type", None),
+        "agent_id": _approval_agent_id(approval),
+        "args": {key: str(args.get(key))[:400] for key in _AUDIT_ARG_KEYS if args.get(key) not in (None, "")},
+    }
+    if isinstance(result, dict):
+        metadata["result"] = {
+            key: result.get(key)
+            for key in _AUDIT_RESULT_KEYS
+            if result.get(key) is not None
+        }
+    if error:
+        metadata["error"] = str(error)[:600]
+    return metadata
+
+
+async def _log_approval_execution(
+    approval: Any,
+    *,
+    company_id: str,
+    executed: bool,
+    result: Any = None,
+    error: str | None = None,
+) -> None:
+    """Append the execution outcome to activity_logs (best-effort).
+
+    Only self-edit actions are traced here: the agent-profile change log is the
+    place where "approved but nothing changed" must be provable, and every other
+    approval already has its own domain log (orders, shipping, …).
+    """
+    try:
+        from src.tools.repositories.audit_repository import log_agent_audit_event
+
+        action_type = str(getattr(approval, "action_type", "") or "")
+        canonical = canonical_tool_name(action_type)
+        if canonical not in _ACTION_LABELS:
+            return
+        label = _ACTION_LABELS[canonical]
+        description = (
+            f"تم تنفيذ الإجراء المعتمد «{label}» بنجاح"
+            if executed
+            else f"فشل تنفيذ الإجراء المعتمد «{label}»"
+        )
+        if error:
+            description = f"{description}: {error[:300]}"
+        await log_agent_audit_event(
+            company_id=company_id,
+            action="AGENT_APPROVAL_EXECUTED" if executed else "AGENT_APPROVAL_EXECUTION_FAILED",
+            description=description,
+            category="AI_AGENT",
+            severity="INFO" if executed else "HIGH",
+            metadata=_execution_audit_metadata(approval, result=result, error=error),
+            is_success=executed,
+        )
+    except Exception as exc:  # never block execution because of the audit log
+        logger.warning("approval_execution_audit_failed", error=str(exc)[:200])
+
+
 
 class ApprovalService:
     """Service layer for the approval lifecycle.
@@ -240,6 +347,15 @@ class ApprovalService:
             await self._repo.update_status(approval.draft_id, status="completed")
             logger.info("approval executed successfully", draft_id=approval.draft_id)
 
+            # Execution trace: the agent-profile change log reads activity_logs,
+            # so an approval without this row looks like it never ran.
+            await _log_approval_execution(
+                approval,
+                company_id=approval.company_id,
+                executed=True,
+                result=result,
+            )
+
             # Dispatch notification
             await self._notify("approval.executed", {
                 "draft_id": approval.draft_id,
@@ -255,6 +371,13 @@ class ApprovalService:
         except Exception as e:
             await self._repo.update_status(approval.draft_id, status="failed")
             logger.error("approval execution failed", draft_id=approval.draft_id, error=str(e))
+
+            await _log_approval_execution(
+                approval,
+                company_id=approval.company_id,
+                executed=False,
+                error=str(e),
+            )
 
             await self._notify("approval.execution_failed", {
                 "draft_id": approval.draft_id,

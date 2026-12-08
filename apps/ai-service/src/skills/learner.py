@@ -529,6 +529,7 @@ class AutonomousSkillLearner:
                 "success": True,
                 "skill_id": skill_id,
                 "skill_name": skill_name,
+                "rule_title": str(rule_metadata.get("title") or ""),
                 "rule_added": new_rule_line,
                 "total_rules": (skill.skill_metadata or {}).get("rules_count", 1),
                 "enabled": skill.enabled,

@@ -1327,10 +1327,23 @@ async def get_manager_context(
     # Build full skill metadata — DB-first (ai.skills table), file fallback
     from src.db.models.skill import Skill as SkillModel
     from src.skills.integration import _get_skill_meta
+    from src.skills.seed import GLOBAL_SKILL_COMPANY_ID
 
     skills = []
     try:
-        skill_rows = (await session.execute(select(SkillModel).where(SkillModel.enabled).order_by(SkillModel.name))).scalars().all()
+        # Tenant isolation: only global seeded skills and this company's own
+        # learned playbooks. Without this filter every tenant's playbook (and
+        # its learned rules) leaked into every merchant's skills catalog.
+        skill_rows = (
+            await session.execute(
+                select(SkillModel)
+                .where(
+                    SkillModel.enabled,
+                    SkillModel.company_id.in_([GLOBAL_SKILL_COMPANY_ID, company_id]),
+                )
+                .order_by(SkillModel.name)
+            )
+        ).scalars().all()
         for row in skill_rows:
             meta = _get_skill_meta(row.id)
             if meta:

@@ -241,6 +241,22 @@ export function useAgentProfileLoaders({
     loadProfileData(selectedId);
   }, [selectedId, loadProfileData]);
 
+  /* ── Silent refresh: re-read server state without clearing the screen ──
+     Used after an approved agent self-edit so the header/skills update while
+     the manager stays in the chat tab (no flash, no lost conversation). */
+  const refreshProfileData = useCallback(
+    async (id: string) => {
+      if (!id) return;
+      try {
+        const data = await sandboxApi.getAgentProfile(id);
+        setProfile((prev) => (prev && prev.agent?.id === id ? { ...prev, ...data } : data));
+      } catch {
+        // Keep the current profile; the operator can hit refresh.
+      }
+    },
+    [setProfile],
+  );
+
   return {
     agents,
     setAgents,
@@ -252,5 +268,6 @@ export function useAgentProfileLoaders({
     templatesLoading,
     loadAgents,
     loadProfileData,
+    refreshProfileData,
   };
 }

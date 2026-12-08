@@ -282,6 +282,7 @@ export function useAgentProfilesState() {
     filteredAgents,
     loadAgents: loaders.loadAgents,
     loadProfileData: loaders.loadProfileData,
+    refreshProfileData: loaders.refreshProfileData,
     toggleStatus: mutations.toggleStatus,
     saveProfile: mutations.saveProfile,
     discardChanges: mutations.discardChanges,

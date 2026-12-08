@@ -41,6 +41,8 @@ interface AgentChatTabProps {
   agentId: string;
   agentName: string;
   agentRole?: string;
+  /** Reload the profile so an approved self-edit shows up without a page refresh. */
+  onRefresh?: () => void;
 }
 
 type ChatRole = "user" | "agent" | "note" | "error";
@@ -96,7 +98,12 @@ function pickToolCall(toolCalls: unknown): { tool: string; args: Record<string, 
       const record = asRecord(call);
       const fn = asRecord(record.function);
       const tool = String(fn.name || record.name || record.tool || "");
-      const args = parseArgs(fn.arguments ?? record.arguments ?? record.args);
+      // The pipeline returns the approval payload under `action_args`; older
+      // shapes used `arguments`/`args`. Reading all three keeps the card's
+      // summary (name/instructions) from silently rendering empty.
+      const args = parseArgs(
+        fn.arguments ?? record.arguments ?? record.args ?? record.action_args,
+      );
       return { tool: tool.toLowerCase(), args };
     })
     .filter((call) => call.tool);
@@ -123,7 +130,7 @@ function describeApproval(tool: string, args: Record<string, unknown>): string {
   return getAgentToolLabel(tool) || tool;
 }
 
-export default function AgentChatTab({ agentId, agentName }: AgentChatTabProps) {
+export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentChatTabProps) {
   const { t } = useTranslation();
   const [sessions, setSessions] = useState<AgentChatSessionSummary[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -286,6 +293,9 @@ export default function AgentChatTab({ agentId, agentName }: AgentChatTabProps) 
         ),
       );
       setPending((prev) => prev.filter((item) => item.id !== approval.id));
+      // An approved self-edit just rewrote the agent (name/skills/rules): pull
+      // the profile again so the header and tabs stop showing stale values.
+      if (approved) onRefresh?.();
     } catch (error) {
       append(
         "error",

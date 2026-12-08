@@ -27,14 +27,15 @@ class AuditRepository(BaseRepository):
         severity: str = "INFO",
         metadata: dict[str, Any] | None = None,
         user_id: str | None = None,
+        is_success: bool = True,
     ) -> None:
         import json
         import uuid
         log_id = f"log_{uuid.uuid4().hex[:16]}"
-        meta_str = json.dumps(metadata or {}, ensure_ascii=False)
+        meta_str = json.dumps(metadata or {}, ensure_ascii=False, default=str)
         await self._session.execute(text("""
             INSERT INTO activity_logs (id, "companyId", action, category, description, severity, "isSuccess", "createdAt", "updatedAt", metadata, "userId")
-            VALUES (:id, :cid, :act, :cat, :desc, :sev, true, NOW(), NOW(), :meta, :uid)
+            VALUES (:id, :cid, :act, :cat, :desc, :sev, :ok, NOW(), NOW(), :meta, :uid)
         """), {
             "id": log_id,
             "cid": company_id,
@@ -42,6 +43,7 @@ class AuditRepository(BaseRepository):
             "cat": category,
             "desc": description,
             "sev": severity,
+            "ok": bool(is_success),
             "meta": meta_str,
             "uid": user_id,
         })
@@ -55,6 +57,7 @@ async def log_agent_audit_event(
     category: str = "AI_AGENT",
     severity: str = "INFO",
     metadata: dict[str, Any] | None = None,
+    is_success: bool = True,
 ) -> None:
     if not company_id:
         return
@@ -69,6 +72,7 @@ async def log_agent_audit_event(
                 category=category,
                 severity=severity,
                 metadata=metadata,
+                is_success=is_success,
             )
     except Exception as exc:
         import structlog
