@@ -213,7 +213,9 @@ export default function DeveloperDocsPage() {
                   <span dir="ltr" className="inline-block">
                     {Math.round((spec?.errorJsonBytes ?? 65536) / 1024)} KB
                   </span>
-                  .
+                  . عند التغليف بصيغة <code dir="ltr">.zip</code> ضع{" "}
+                  <code dir="ltr">theme.json</code> ومجلد الصور مثل{" "}
+                  <code dir="ltr">assets/</code> في جذر الحزمة لتُربط الروابط تلقائياً.
                 </p>
               </div>
             </div>

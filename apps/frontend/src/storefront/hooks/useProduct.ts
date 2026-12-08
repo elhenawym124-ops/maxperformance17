@@ -1,5 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { resolvePreviewSource, resolvePreviewThemeId } from '../preview/previewContext';
+import {
+  isDevSandboxPreviewHost,
+  resolvePreviewSource,
+  resolvePreviewThemeId,
+} from '../preview/previewContext';
 import {
   findThemePreviewProduct,
   resolveActiveThemePreviewDatasetAsync,
@@ -279,7 +283,7 @@ const executeFetchStorefrontProduct = async (
     }
   }
 
-  if (effectivePreviewThemeId) {
+  if (effectivePreviewThemeId && !isDevSandboxPreviewHost()) {
     const { getMarketplacePreviewProduct } = await import(
       '../preview/marketplaceSampleData'
     );

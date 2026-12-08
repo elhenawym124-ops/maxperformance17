@@ -6,6 +6,13 @@
 
 [data-storefront-theme="tpl-053-haven-housewares"] {
   --store-font-family: "Poppins", "Cairo", sans-serif;
+}
+
+:is(
+  [data-storefront-theme="tpl-053-haven-housewares"],
+  [data-header-variant="sense"],
+  [data-footer-variant="sense"]
+) {
   --sense-ink: #2e2a39;
   --sense-ink-soft: rgba(46, 42, 57, 0.75);
   --sense-cream: #fdfbf7;
@@ -29,7 +36,11 @@
   background: transparent;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-container {
+:is(
+  [data-storefront-theme="tpl-053-haven-housewares"],
+  [data-header-variant="sense"] .sense-header,
+  [data-footer-variant="sense"] .sense-footer
+) .sense-container {
   width: 100%;
   max-width: 1600px;
   margin-inline: auto;
@@ -38,7 +49,7 @@
 
 /* Announcement ------------------------------------------------------------ */
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-announcement {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-announcement {
   position: relative;
   z-index: 60;
   display: flex;
@@ -57,40 +68,40 @@
 
 /* Header ------------------------------------------------------------------ */
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-header {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-header {
   position: relative;
   z-index: 50;
   background: transparent;
   color: var(--sense-ink);
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-header__inner {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-header__inner {
   padding-top: 20px;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-header__top {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-header__top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   min-height: 44px;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-header__start,
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-header__end {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-header__start,
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-header__end {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-header__start {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-header__start {
   justify-self: start;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-header__end {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-header__end {
   justify-self: end;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-icon-button {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-icon-button {
   position: relative;
   display: inline-flex;
   width: 44px;
@@ -105,15 +116,15 @@
   transition: background-color 180ms ease, opacity 180ms ease;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-icon-button:hover {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-icon-button:hover {
   background: rgba(46, 42, 57, 0.06);
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-menu-toggle {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-menu-toggle {
   display: none;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-cart-count {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-cart-count {
   position: absolute;
   top: 5px;
   inset-inline-end: 4px;
@@ -131,7 +142,7 @@
   padding-inline: 4px;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-logo {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-logo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -146,14 +157,14 @@
   white-space: nowrap;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-logo__image {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-logo__image {
   display: block;
   max-height: 34px;
   width: auto;
   object-fit: contain;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-nav {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -161,7 +172,7 @@
   margin-top: 10px;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-nav__link {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-nav__link {
   position: relative;
   display: inline-flex;
   min-height: 42px;
@@ -175,7 +186,7 @@
   transition: color 180ms ease;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-nav__link::after {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-nav__link::after {
   content: "";
   position: absolute;
   inset-inline: 12px;
@@ -187,11 +198,11 @@
   transition: transform 180ms ease;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-nav__link:hover {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-nav__link:hover {
   color: var(--sense-ink);
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-nav__link:hover::after {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-nav__link:hover::after {
   transform: scaleX(1);
 }
 
@@ -743,25 +754,25 @@
 
 /* Footer ------------------------------------------------------------------ */
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer {
   background: var(--sense-gradient);
   color: var(--sense-ink);
   padding: 16px 0 48px;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__grid {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 40px;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__brand {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__brand {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__logo {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__logo {
   color: var(--sense-ink);
   font-family: var(--font-heading, var(--store-font-family, sans-serif));
   font-size: 1.35rem;
@@ -770,7 +781,7 @@
   text-transform: uppercase;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__description {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__description {
   max-width: 240px;
   margin: 0;
   color: var(--sense-ink-soft);
@@ -778,7 +789,7 @@
   line-height: 1.8;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__column h3 {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__column h3 {
   margin: 0 0 20px;
   color: var(--sense-ink);
   font-family: var(--font-heading, var(--store-font-family, sans-serif));
@@ -787,7 +798,7 @@
   line-height: 1.3;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__column ul {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__column ul {
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -796,22 +807,22 @@
   list-style: none;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__column li,
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__column a,
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__column span {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__column li,
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__column a,
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__column span {
   color: var(--sense-ink-soft);
   font-size: 0.875rem;
   line-height: 1.9;
   text-decoration: none;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__column a:hover {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__column a:hover {
   color: var(--sense-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__social {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__social {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -819,7 +830,7 @@
   margin-top: 36px;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__social-link {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__social-link {
   display: inline-flex;
   width: 42px;
   height: 42px;
@@ -830,11 +841,11 @@
   transition: background-color 180ms ease;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__social-link:hover {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__social-link:hover {
   background: rgba(46, 42, 57, 0.07);
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__bottom {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__bottom {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -845,7 +856,7 @@
   text-align: center;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__bottom p {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__bottom p {
   margin: 0;
   color: rgba(46, 42, 57, 0.62);
   font-size: 0.75rem;
@@ -853,7 +864,7 @@
   letter-spacing: 0.04em;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__legal {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__legal {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -861,19 +872,19 @@
   gap: 16px;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__legal a {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__legal a {
   color: rgba(46, 42, 57, 0.62);
   font-size: 0.75rem;
   text-decoration: none;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__legal a:hover {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__legal a:hover {
   color: var(--sense-ink);
 }
 
 /* Mobile menu ------------------------------------------------------------- */
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-mobile-menu {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-mobile-menu {
   position: fixed;
   inset: 0;
   z-index: 120;
@@ -885,19 +896,19 @@
   overflow-y: auto;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-mobile-menu__bar {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-mobile-menu__bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-mobile-menu__nav {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-mobile-menu__nav {
   display: flex;
   flex-direction: column;
   margin-top: 32px;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-mobile-menu__link {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-mobile-menu__link {
   border-bottom: 1px solid rgba(46, 42, 57, 0.12);
   padding: 18px 0;
   color: var(--sense-ink);
@@ -907,7 +918,7 @@
   text-decoration: none;
 }
 
-[data-storefront-theme="tpl-053-haven-housewares"] .sense-mobile-menu__search {
+:is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-mobile-menu__search {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -1139,7 +1150,11 @@
 /* Responsive -------------------------------------------------------------- */
 
 @media (max-width: 1100px) {
-  [data-storefront-theme="tpl-053-haven-housewares"] .sense-container {
+  :is(
+    [data-storefront-theme="tpl-053-haven-housewares"],
+    [data-header-variant="sense"] .sense-header,
+    [data-footer-variant="sense"] .sense-footer
+  ) .sense-container {
     padding-inline: 32px;
   }
 
@@ -1153,23 +1168,27 @@
 }
 
 @media (max-width: 900px) {
-  [data-storefront-theme="tpl-053-haven-housewares"] .sense-container {
+  :is(
+    [data-storefront-theme="tpl-053-haven-housewares"],
+    [data-header-variant="sense"] .sense-header,
+    [data-footer-variant="sense"] .sense-footer
+  ) .sense-container {
     padding-inline: 24px;
   }
 
-  [data-storefront-theme="tpl-053-haven-housewares"] .sense-nav {
+  :is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-nav {
     display: none;
   }
 
-  [data-storefront-theme="tpl-053-haven-housewares"] .sense-menu-toggle {
+  :is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-menu-toggle {
     display: inline-flex;
   }
 
-  [data-storefront-theme="tpl-053-haven-housewares"] .sense-header__inner {
+  :is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-header__inner {
     padding-top: 10px;
   }
 
-  [data-storefront-theme="tpl-053-haven-housewares"] .sense-logo {
+  :is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-logo {
     font-size: 20px;
   }
 
@@ -1261,12 +1280,12 @@
     padding: 48px 24px 40px;
   }
 
-  [data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__grid {
+  :is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 30px;
   }
 
-  [data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__brand {
+  :is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__brand {
     grid-column: span 2;
   }
 
@@ -1303,11 +1322,15 @@
 }
 
 @media (max-width: 560px) {
-  [data-storefront-theme="tpl-053-haven-housewares"] .sense-container {
+  :is(
+    [data-storefront-theme="tpl-053-haven-housewares"],
+    [data-header-variant="sense"] .sense-header,
+    [data-footer-variant="sense"] .sense-footer
+  ) .sense-container {
     padding-inline: 18px;
   }
 
-  [data-storefront-theme="tpl-053-haven-housewares"] .sense-announcement {
+  :is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-announcement {
     font-size: 12px;
     padding-inline: 12px;
   }
@@ -1353,12 +1376,12 @@
     height: 52px;
   }
 
-  [data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__grid {
+  :is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__grid {
     grid-template-columns: 1fr;
     gap: 26px;
   }
 
-  [data-storefront-theme="tpl-053-haven-housewares"] .sense-footer__brand {
+  :is([data-storefront-theme="tpl-053-haven-housewares"], [data-footer-variant="sense"]) .sense-footer__brand {
     grid-column: auto;
   }
 
@@ -1366,7 +1389,7 @@
     max-width: 100%;
   }
 
-  [data-storefront-theme="tpl-053-haven-housewares"] .sense-mobile-menu {
+  :is([data-storefront-theme="tpl-053-haven-housewares"], [data-header-variant="sense"]) .sense-mobile-menu {
     padding: 18px;
   }
 }

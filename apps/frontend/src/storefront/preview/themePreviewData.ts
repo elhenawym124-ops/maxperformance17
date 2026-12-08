@@ -1,4 +1,5 @@
 import {
+  isDevSandboxPreviewHost,
   isMarketplaceThemePreview,
   resolvePreviewSource,
   resolvePreviewThemeId,
@@ -848,7 +849,9 @@ export const getThemePreviewDatasetAsync = async (
 
 export const resolveActiveThemePreviewDataset = (
   search?: string,
+  hostname?: string,
 ): ThemePreviewDataset | null => {
+  if (isDevSandboxPreviewHost(hostname)) return null;
   const themeId = resolvePreviewThemeId(search);
   if (!themeId) return null;
   const locale = getStorefrontLocale(search, 'ar');
@@ -857,7 +860,9 @@ export const resolveActiveThemePreviewDataset = (
 
 export const resolveActiveThemePreviewDatasetAsync = async (
   search?: string,
+  hostname?: string,
 ): Promise<ThemePreviewDataset | null> => {
+  if (isDevSandboxPreviewHost(hostname)) return null;
   const themeId = resolvePreviewThemeId(search);
   if (!themeId) return null;
   const locale = getStorefrontLocale(search, 'ar');
@@ -985,8 +990,13 @@ export const applyThemePreviewSettingsPatch = <
   settings: T,
   previewThemeId: string,
   previewSource: string = resolvePreviewSource(),
+  hostname?: string,
 ): T => {
-  if (!previewThemeId || previewSource !== 'marketplace') {
+  if (
+    !previewThemeId ||
+    previewSource !== 'marketplace' ||
+    isDevSandboxPreviewHost(hostname)
+  ) {
     return settings;
   }
 

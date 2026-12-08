@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  applyThemePreviewSettingsPatch,
   filterThemePreviewProducts,
   getThemePreviewDataset,
   getThemePreviewProductRecommendations,
   resolveActiveThemePreviewDataset,
+  resolveActiveThemePreviewDatasetAsync,
   resolveThemeCatalogPreviewKey,
   type ThemePreviewDataset,
 } from '../themePreviewData';
@@ -133,5 +135,38 @@ describe('themePreviewData', () => {
       'desk-mat',
       'monitor-arm',
     ]);
+  });
+
+  it('preserves dev sandbox store catalog and branding during marketplace theme preview', async () => {
+    const query = '?previewTheme=tpl-002-marketplace-multi-women-fashion&previewSource=marketplace';
+
+    expect(resolveActiveThemePreviewDataset(query, 'swan.maxp.online')).not.toBeNull();
+    expect(resolveActiveThemePreviewDataset(query, 'dev-qa-8d7598.maxp.online')).toBeNull();
+    expect(
+      await resolveActiveThemePreviewDatasetAsync(query, 'dev-qa-8d7598.maxp.online'),
+    ).toBeNull();
+
+    const baseSettings = {
+      company: { name: 'Sofy Dev Store', logo: '/sofy-logo.png' },
+      storefront: { settings: { storeName: 'متجر سوفي التجريبي' } },
+      storefrontSettings: { heroTitle: 'عنوان متجر سوفي' },
+    };
+
+    const devPatched = applyThemePreviewSettingsPatch(
+      baseSettings,
+      'tpl-002-marketplace-multi-women-fashion',
+      'marketplace',
+      'dev-qa-8d7598.maxp.online',
+    );
+    expect(devPatched).toBe(baseSettings);
+
+    const showcasePatched = applyThemePreviewSettingsPatch(
+      baseSettings,
+      'tpl-002-marketplace-multi-women-fashion',
+      'marketplace',
+      'swan.maxp.online',
+    );
+    expect(showcasePatched).not.toBe(baseSettings);
+    expect(showcasePatched.storefront?.settings?.storeName).not.toBe('متجر سوفي التجريبي');
   });
 });

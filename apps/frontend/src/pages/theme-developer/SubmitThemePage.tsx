@@ -265,7 +265,7 @@ export default function SubmitThemePage() {
     }
   };
 
-  const uploadGalleryFiles = async (files: FileList | null) => {
+  const uploadGalleryFiles = async (files: FileList | File[] | null) => {
     if (!files || files.length === 0) return;
     const remaining = MAX_GALLERY - galleryImages.length;
     if (remaining <= 0) {
@@ -468,7 +468,11 @@ export default function SubmitThemePage() {
                 className="hidden"
                 id="theme-file"
                 disabled={!canSubmitThemes || uploadingAssets}
-                onChange={(e) => onFile(e.target.files?.[0])}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.currentTarget.value = "";
+                  void onFile(file);
+                }}
               />
               <label
                 htmlFor="theme-file"
@@ -480,7 +484,9 @@ export default function SubmitThemePage() {
                 <span>{fileName || "اختر ملف .json أو حزمة .zip من جهازك"}</span>
               </label>
               <div className="mt-1 text-[11px] text-muted-foreground">
-                عند رفع ملف .zip يحتوي على صور (PNG / JPG / WebP)، يتم تحويلها وربط روابطها داخل JSON القالب تلقائياً (حتى 10 صور).
+                عند رفع ملف .zip، ضع <code dir="ltr">theme.json</code> ومجلد الصور (مثل{" "}
+                <code dir="ltr">assets/</code>) داخل الأرشيف؛ تُرفع حتى 10 صور بصيغة WebP وتُستبدل
+                روابطها داخل JSON تلقائياً إذا طابقت اسم الصورة أو مسارها.
               </div>
             </div>
 
@@ -584,7 +590,9 @@ export default function SubmitThemePage() {
               <div>
                 <h2 className="text-sm font-semibold">2. صورة الغلاف ومعرض الشاشات (Screenshots)</h2>
                 <p className="text-xs text-muted-foreground">
-                  تظهر للتاجر في سوق القوالب وصفحة التفاصيل (تُحفظ بصيغة WebP تلقائياً).
+                  تظهر للتاجر في بطاقة سوق القوالب وصفحة التفاصيل فقط (تُحفظ بصيغة WebP تلقائياً) —
+                  لتغيير الصور داخل أقسام القالب نفسها استخدم روابطها داخل{" "}
+                  <code dir="ltr">theme.json</code> أو أرفقها في حزمة <code dir="ltr">.zip</code>.
                 </p>
               </div>
               {uploadingAssets && (
@@ -619,7 +627,11 @@ export default function SubmitThemePage() {
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       className="hidden"
-                      onChange={(e) => uploadCover(e.target.files?.[0])}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.currentTarget.value = "";
+                        void uploadCover(file);
+                      }}
                     />
                   </label>
                 )}
@@ -635,7 +647,11 @@ export default function SubmitThemePage() {
                       multiple
                       accept="image/png,image/jpeg,image/webp"
                       className="hidden"
-                      onChange={(e) => uploadGalleryFiles(e.target.files)}
+                      onChange={(e) => {
+                        const files = e.target.files ? Array.from(e.target.files) : null;
+                        e.currentTarget.value = "";
+                        void uploadGalleryFiles(files);
+                      }}
                     />
                   </label>
                 </div>
@@ -945,6 +961,9 @@ export default function SubmitThemePage() {
             >
               إلغاء
             </button>
+            <span className="text-xs text-muted-foreground">
+              يُحفظ القالب كمسودة للمعاينة الآمنة أولاً قبل إرساله للمراجعة والنشر.
+            </span>
           </div>
         </div>
       </div>

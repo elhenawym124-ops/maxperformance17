@@ -199,4 +199,27 @@ describe('StorefrontFooter Modular Suite', () => {
     expect(screen.getByText(/حقوق مخصصة 2026/i)).toBeDefined();
     expect(screen.queryByTestId('storefront-payment-badges')).toBeNull();
   });
+
+  it('renders SenseHavenFooter when custom theme sets footer variant to sense', () => {
+    mockTheme = {
+      id: 'maxrio-atelier-pro',
+      name: 'Maxrio Atelier Pro',
+      direction: 'rtl',
+      header: { brandName: 'MAXRIO', variant: 'sense' },
+      footer: {
+        variant: 'sense',
+        description: 'وصف فوتر سينس لقالب مخصص',
+        copyrightText: '© 2026 MAXRIO',
+      },
+    };
+
+    render(
+      <MemoryRouter>
+        <StorefrontFooter />
+      </MemoryRouter>,
+    );
+
+    expect(document.querySelector('footer.sense-footer')).not.toBeNull();
+    expect(screen.getByText(/وصف فوتر سينس لقالب مخصص/i)).toBeDefined();
+  });
 });

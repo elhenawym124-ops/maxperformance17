@@ -295,5 +295,14 @@ export const resolvePreviewPresetId = (search?: string): string => {
   return '';
 };
 
+const DEV_SANDBOX_HOST_RE = /^dev-[a-z0-9-]+\./i;
+
+export const isDevSandboxPreviewHost = (hostname?: string): boolean => {
+  const resolved =
+    hostname ??
+    (typeof window !== 'undefined' ? window.location.hostname : '');
+  return DEV_SANDBOX_HOST_RE.test(String(resolved || '').trim());
+};
+
 export const isMarketplaceThemePreview = (search?: string): boolean =>
   resolvePreviewSource(search) === 'marketplace' && Boolean(resolvePreviewThemeId(search));

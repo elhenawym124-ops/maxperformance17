@@ -98,6 +98,8 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
       dir={currentDirection}
       data-storefront-locale={currentLocale}
       data-storefront-theme={theme?.id}
+      data-header-variant={theme?.header?.variant || undefined}
+      data-footer-variant={theme?.footer?.variant || undefined}
     >
       {previewThemeId ? (
         <React.Suspense fallback={null}>

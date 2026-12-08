@@ -14,6 +14,7 @@ const {
   mockCreateDeveloperPreviewToken,
   mockDeleteDeveloperDraft,
   mockGetDeveloperSpec,
+  mockUploadDeveloperImage,
 } = vi.hoisted(() => ({
   mockGetDeveloperProfile: vi.fn(),
   mockListDeveloperReleases: vi.fn(),
@@ -23,6 +24,7 @@ const {
   mockCreateDeveloperPreviewToken: vi.fn(),
   mockDeleteDeveloperDraft: vi.fn(),
   mockGetDeveloperSpec: vi.fn(),
+  mockUploadDeveloperImage: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
@@ -56,12 +58,14 @@ vi.mock("../../../services/themeMarketplaceService", () => ({
     createDeveloperPreviewToken: (...args: unknown[]) => mockCreateDeveloperPreviewToken(...args),
     deleteDeveloperDraft: (...args: unknown[]) => mockDeleteDeveloperDraft(...args),
     getDeveloperSpec: (...args: unknown[]) => mockGetDeveloperSpec(...args),
+    uploadDeveloperImage: (...args: unknown[]) => mockUploadDeveloperImage(...args),
   },
 }));
 
 import ThemeDeveloperDashboard from "../ThemeDeveloperDashboard";
 import ThemeDeveloperSettings from "../ThemeDeveloperSettings";
 import DeveloperDocsPage from "../DeveloperDocsPage";
+import SubmitThemePage from "../SubmitThemePage";
 
 describe("Theme Developer Portal UX & Responsive Fixes", () => {
   beforeEach(() => {
@@ -178,5 +182,44 @@ describe("Theme Developer Portal UX & Responsive Fixes", () => {
     expect(screen.queryByText(/\(`themeValidator`\)/)).not.toBeInTheDocument();
     expect(screen.queryByText(/\(`tokens`\)/)).not.toBeInTheDocument();
     expect(screen.queryByText(/\(`community-starter-theme\.json`\)/)).not.toBeInTheDocument();
+  });
+
+  it("clarifies ZIP/screenshot image behavior and resets file inputs so same filenames can be re-selected", async () => {
+    mockUploadDeveloperImage
+      .mockResolvedValueOnce({ url: "https://cdn.example.com/cover-1.webp" })
+      .mockResolvedValueOnce({ url: "https://cdn.example.com/cover-2.webp" });
+
+    render(
+      <MemoryRouter initialEntries={["/developer/submit"]}>
+        <SubmitThemePage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByText(/تظهر للتاجر في بطاقة سوق القوالب وصفحة التفاصيل فقط/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/يُحفظ القالب كمسودة للمعاينة الآمنة أولاً قبل إرساله للمراجعة والنشر/),
+    ).toBeInTheDocument();
+
+    const fileInputs = Array.from(
+      document.querySelectorAll('input[type="file"]'),
+    ) as HTMLInputElement[];
+    const galleryInput = fileInputs[2];
+    expect(galleryInput).toBeDefined();
+
+    const screenshotFile = new File(["shot-bytes"], "screenshot.png", { type: "image/png" });
+    fireEvent.change(galleryInput, { target: { files: [screenshotFile] } });
+
+    await waitFor(() => {
+      expect(mockUploadDeveloperImage).toHaveBeenCalledTimes(1);
+    });
+    expect(galleryInput.value).toBe("");
+
+    fireEvent.change(galleryInput, { target: { files: [screenshotFile] } });
+
+    await waitFor(() => {
+      expect(mockUploadDeveloperImage).toHaveBeenCalledTimes(2);
+    });
   });
 });

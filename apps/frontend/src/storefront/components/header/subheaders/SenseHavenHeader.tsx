@@ -77,7 +77,11 @@ export const SenseHavenHeader: React.FC<{ controller: StorefrontHeaderController
               aria-label={displayStoreName}
             >
               {displayLogoUrl ? (
-                <img src={displayLogoUrl} alt={displayStoreName} className="sense-logo__image" />
+                <img
+                  src={displayLogoUrl}
+                  alt={displayStoreName}
+                  className="sense-logo__image max-h-[34px] w-auto object-contain"
+                />
               ) : (
                 displayStoreName
               )}
