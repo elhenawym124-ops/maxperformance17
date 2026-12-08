@@ -188,7 +188,7 @@ async function listAgentChangelog({ prisma, companyId, agentId, take = 50 }) {
     rows = await prisma.$queryRaw`
       SELECT l.id, l."userId", l.action, l.description, l."targetType", l."targetId",
              l.metadata, l.severity, l."isSuccess", l."createdAt",
-             u."name" AS "userName", u."email" AS "userEmail"
+             u."firstName" AS "userFirstName", u."lastName" AS "userLastName", u."email" AS "userEmail"
       FROM activity_logs l
       LEFT JOIN users u ON u.id = l."userId"
       WHERE l."companyId" = ${companyId}
@@ -221,7 +221,8 @@ async function listAgentChangelog({ prisma, companyId, agentId, take = 50 }) {
       createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
       actor: {
         id: row.userId || null,
-        name: row.userName || null,
+        name:
+          [row.userFirstName, row.userLastName].filter(Boolean).join(' ').trim() || null,
         email: row.userEmail || null,
       },
       source: meta.source || null,
