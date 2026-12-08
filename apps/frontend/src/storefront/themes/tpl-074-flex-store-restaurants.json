@@ -1,0 +1,489 @@
+{
+  "id": "tpl-074-flex-store-restaurants",
+  "name": "فليكس — مطاعم وكافيهات",
+  "description": "قالب مطاعم وكافيهات بمنطق السفرة المرنة وتخطيط شبكة بنتو: شريط عرض، هيرو صورة كبيرة، تنقّل سريع لأقسام المنيو، موزايك بنتو غير متساوي للعروض والوجبات، شبكة أطباق بأسعار محدثة، موزايك استخدامات، تقييمات مختصرة وشريط توصيل واضح. فحمي دافئ وبرتقالي كركم على كريمي — مسافات ضيقة وزوايا كبيرة، مبني لمطعم أو كافيه بيبيع توصيل وحجز في نفس الوقت.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "18 24% 15%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "36 40% 91%",
+      "secondaryForeground": "18 26% 13%",
+      "accent": "24 90% 52%",
+      "accentForeground": "0 0% 100%",
+      "background": "36 44% 97%",
+      "foreground": "18 18% 11%",
+      "muted": "36 26% 92%",
+      "mutedForeground": "18 10% 38%",
+      "border": "32 22% 84%",
+      "card": "0 0% 100%",
+      "cardForeground": "18 18% 11%",
+      "ring": "24 90% 52%"
+    },
+    "typography": {
+      "headingFont": "Almarai, Cairo, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.75rem",
+      "buttonRadius": "0.75rem"
+    },
+    "productCard": {
+      "borderRadius": "0.75rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | فليكس",
+    "description": "فليكس — مطعم وكافيه بسفرة مرنة ومنيو كامل بأسعاره، توصيل خلال ٣٥ دقيقة داخل المدينة وحجز طاولة أونلاين مع دفع كاش أو كارت."
+  },
+  "preview": {
+    "colors": [
+      "18 24% 15%",
+      "24 90% 52%",
+      "36 44% 97%"
+    ],
+    "imageUrl": "/assets/themes/tpl-074-flex-store-restaurants/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "فليكس",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "توصيل ٣٥ دقيقة · حجز طاولة أونلاين · دفع كاش أو كارت",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "المنيو",
+        "to": "/shop"
+      },
+      {
+        "label": "وجبات فردية",
+        "to": "/shop?category=meals"
+      },
+      {
+        "label": "عزومات ومشاركة",
+        "to": "/shop?category=sharing"
+      },
+      {
+        "label": "حلويات ومشروبات",
+        "to": "/shop?category=drinks"
+      },
+      {
+        "label": "حجز طاولة",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "فليكس — مطعم وكافيه بسفرة مرنة وتوصيل سريع وحجز طاولة أونلاين.",
+    "copyrightText": "© 2026 فليكس",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "القائمة",
+        "links": [
+          {
+            "label": "المنيو",
+            "to": "/shop"
+          },
+          {
+            "label": "وجبات فردية",
+            "to": "/shop?category=meals"
+          },
+          {
+            "label": "عزومات ومشاركة",
+            "to": "/shop?category=sharing"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "التوصيل",
+            "to": "/contact"
+          },
+          {
+            "label": "حجز طاولة",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "توصيل ٣٥ دقيقة",
+            "message": "أوردر قبل ١٠ مساءً يوصلك في نفس اليوم داخل المدينة",
+            "saleLabel": "خصم ١٥٪",
+            "shippingLabel": "حجز طاولة أونلاين",
+            "returnLabel": "دفع كاش أو كارت",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "dawn-image-banner",
+          "settings": {
+            "eyebrow": "مطعم وكافيه",
+            "title": "أكل البيت… وتلاتة يطلبوا مع بعض",
+            "subtitle": "منيو مكتوب بسعره، توصيل ٣٥ دقيقة داخل المدينة، وطاولات بتتحجز أونلاين — من غير مكالمات.",
+            "ctaText": "شوف المنيو",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "احجز طاولة",
+            "secondaryCtaLink": "/contact",
+            "backgroundImage": "/assets/themes/tpl-074-flex-store-restaurants/hero.jpg",
+            "panelImage": "/assets/themes/tpl-074-flex-store-restaurants/hero.jpg",
+            "panelEyebrow": "مطعم وكافيه",
+            "panelTitle": "أكل البيت… وتلاتة يطلبوا مع بعض",
+            "panelSubtitle": "منيو مكتوب بسعره، توصيل ٣٥ دقيقة داخل المدينة، وطاولات بتتحجز أونلاين — من غير مكالمات.",
+            "highlights": [
+              {
+                "label": "التوصيل",
+                "value": "٣٥ دقيقة"
+              },
+              {
+                "label": "الحجز",
+                "value": "أونلاين"
+              },
+              {
+                "label": "الدفع",
+                "value": "كاش أو كارت"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
+          "settings": {
+            "title": "أقسام المنيو",
+            "subtitle": "فطار · غدا · عزومات · حلويات · مشروبات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "woodmart-organic-mosaic",
+          "settings": {
+            "badge": "عروض النهاردة",
+            "title": "عروض السفرة النهاردة",
+            "subtitle": "كل بطاقة عرض جاهز بسعره — تختار وتضيف للسلة في نفس الصفحة",
+            "cards": [
+              {
+                "label": "الغدا",
+                "title": "وجبة الفرد",
+                "subtitle": "طبق رئيسي + سلطة + خبز طازة",
+                "link": "/shop?category=meals",
+                "ctaText": "اطلب دلوقتي",
+                "stat": "١٤٥ ج.م",
+                "image": "/assets/themes/tpl-074-flex-store-restaurants/aisle-1.jpg",
+                "tone": "dark"
+              },
+              {
+                "label": "العزومة",
+                "title": "سفرة ٤ أفراد",
+                "subtitle": "٤ أطباق + مقبلتين + سلطة طازة",
+                "link": "/shop?category=sharing",
+                "ctaText": "اطلب دلوقتي",
+                "stat": "٨٩٠ ج.م",
+                "image": "/assets/themes/tpl-074-flex-store-restaurants/hero.jpg",
+                "tone": "light"
+              },
+              {
+                "label": "الباستا",
+                "title": "مكرونة بالريحان",
+                "subtitle": "باستا طازة بالطماطم والجبنة والريحان",
+                "link": "/shop?category=meals",
+                "ctaText": "اطلب دلوقتي",
+                "stat": "١٣٥ ج.م",
+                "image": "/assets/themes/tpl-074-flex-store-restaurants/aisle-2.jpg",
+                "tone": "dark"
+              },
+              {
+                "label": "المشويات",
+                "title": "برجر بالجبنة",
+                "subtitle": "برجر لحم مشوي مع جبنة وخضار طازة",
+                "link": "/shop?category=meals",
+                "ctaText": "اطلب دلوقتي",
+                "stat": "١٦٠ ج.م",
+                "image": "/assets/themes/tpl-074-flex-store-restaurants/mosaic-4.jpg",
+                "tone": "light"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "grocery-stepper-grid",
+          "settings": {
+            "eyebrow": "الأكثر طلبًا",
+            "title": "أطباق بتطلبها كل أسبوع",
+            "subtitle": "كل طبق بوزنه ومكوناته الأساسية مكتوبة — والسعر محدّث.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "masonry",
+          "settings": {
+            "title": "على السفرة",
+            "subtitle": "ثلاثة استخدامات من نفس المنيو",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-074-flex-store-restaurants/aisle-1.jpg",
+                "title": "طبق فردي",
+                "subtitle": "وجبة كاملة لشخص — توصيل ٣٥ دقيقة",
+                "priceLabel": "١٤٥ ج.م",
+                "link": "/shop?category=meals"
+              },
+              {
+                "image": "/assets/themes/tpl-074-flex-store-restaurants/hero.jpg",
+                "title": "سفرة عزومة",
+                "subtitle": "٤ أطباق رئيسية + مقبلات لـ٤ أفراد",
+                "priceLabel": "٨٩٠ ج.م",
+                "link": "/shop?category=sharing"
+              },
+              {
+                "image": "/assets/themes/tpl-074-flex-store-restaurants/aisle-2.jpg",
+                "title": "باستا طازة",
+                "subtitle": "مكرونة بالريحان والطماطم الكرزية",
+                "priceLabel": "١٣٥ ج.م",
+                "link": "/shop?category=meals"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "compact",
+          "settings": {
+            "title": "الناس بتقول إيه",
+            "intro": "تقييمات من أوردرات حقيقية بعد التوصيل.",
+            "reviews": [
+              {
+                "author": "مصطفى ع.",
+                "text": "الأوردر وصل في ٣٠ دقيقة والأكل سخن — الأسعار مطابقة للمنيو.",
+                "rating": 5
+              },
+              {
+                "author": "نورهان س.",
+                "text": "حجزت طاولة لعزومة العيلة أونلاين والتأكيد وصل في دقيقة.",
+                "rating": 5
+              },
+              {
+                "author": "كريم ح.",
+                "text": "سفرة الأربعة كفت ووفرت — والمقبلات كانت أحلى حاجة.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "delivery-clarity",
+          "settings": {
+            "title": "ليه فليكس",
+            "subtitle": "توصيل وحجز واضحين من أول الطلب",
+            "items": [
+              {
+                "title": "توصيل ٣٥ دقيقة",
+                "description": "داخل المدينة — والوقت المتوقع ظاهر قبل الدفع"
+              },
+              {
+                "title": "حجز طاولة أونلاين",
+                "description": "تختار الوقت وعدد الأفراد ويوصلك تأكيد فوري"
+              },
+              {
+                "title": "مكونات مكتوبة",
+                "description": "كل طبق بوزنه ومكوناته الأساسية على الصفحة"
+              },
+              {
+                "title": "دفع مرن",
+                "description": "كاش عند الاستلام أو كارت أونلاين"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "minimal",
+          "settings": {
+            "title": "عروض فليكس في بريدك",
+            "subtitle": "رسالة واحدة كل أسبوع: طبق جديد وعرض سفرة العائلة.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "المنيو كامل",
+            "subtitle": "أطباق فردية · عزومات · حلويات · مشروبات",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "menu-quick-order"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "marketplace-bazaar",
+          "settings": {
+            "descriptionTitle": "المكونات والتفاصيل"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "compact"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "market-basket",
+          "settings": {
+            "title": "سلة الطلب",
+            "subtitle": "راجع الأطباق — وقت التوصيل وطريقة الدفع بيتحددوا قبل تأكيد الطلب.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تصفح المنيو"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "market-summary"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المنيو",
+            "subtitle": "فطار · غدا · عزومات · حلويات · مشروبات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن المنيو أو حجز طاولة أو طلبات العزومات والمناسبات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "العنوان والمواعيد",
+            "subtitle": "السبت للخميس ١ ظهرًا لـ١ بعد منتصف الليل — الجمعة من ٢ العصر. الحجز أونلاين أو على الواتساب."
+          }
+        }
+      ]
+    }
+  }
+}

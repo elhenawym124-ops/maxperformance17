@@ -1,3 +1,5 @@
+import themesManifestRaw from '../themes/themes-manifest.json';
+
 const getPreviewSearchParams = (search?: string): URLSearchParams => {
   if (typeof window === 'undefined' && !search) {
     return new URLSearchParams();
@@ -93,10 +95,23 @@ const THEME_ID_ALIASES: Record<string, string> = {
   allura: 'allure',
 };
 
+// Exact theme ids that exist in the catalogue (generated manifest). A full id
+// like `tpl-074-flex-store-restaurants` must win over the legacy bare-prefix
+// alias `tpl-074` — otherwise any second theme sharing a number previews the
+// first one silently.
+const KNOWN_THEME_IDS: Record<string, true> = (() => {
+  const ids: Record<string, true> = {};
+  (Array.isArray(themesManifestRaw) ? themesManifestRaw : []).forEach((item: { id?: string }) => {
+    if (item && typeof item.id === 'string' && item.id) ids[item.id.toLowerCase()] = true;
+  });
+  return ids;
+})();
+
 export const resolveCanonicalPreviewThemeId = (candidate: string): string => {
   const normalized = candidate.trim().toLowerCase();
   if (!normalized) return '';
   if (THEME_ID_ALIASES[normalized]) return THEME_ID_ALIASES[normalized];
+  if (KNOWN_THEME_IDS[normalized]) return normalized;
   if (TPL_PREFIX_TO_CANONICAL_ID[normalized]) return TPL_PREFIX_TO_CANONICAL_ID[normalized];
   const tplMatch = normalized.match(/^(tpl-\d{3})(?:-.*)?$/i);
   if (tplMatch && TPL_PREFIX_TO_CANONICAL_ID[tplMatch[1].toLowerCase()]) {

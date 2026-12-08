@@ -1783,6 +1783,16 @@
       "minFontSize": 8.5,
       "firstProductScreen": 5.77,
       "updatedAt": "2026-12-08"
+    },
+    "tpl-074-flex-store-restaurants": {
+      "cls": 0.005,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.37,
+      "updatedAt": "2026-12-08"
     }
   },
   "updatedAt": "2026-12-08"

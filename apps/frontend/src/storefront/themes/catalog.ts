@@ -1228,6 +1228,12 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "multi-category",
     "ماركت متعدد الأقسام",
   ),
+  "tpl-074-flex-store-restaurants": createThemeCategoryMeta(
+    "food",
+    "مطاعم وأغذية",
+    "restaurants",
+    "مطاعم وكافيهات",
+  ),
 };
 
 export const getStorefrontThemeCategoryMeta = (
@@ -1583,6 +1589,8 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "ماركت شامل بمنطق المتاجر الخليجية: شريط خدمة، هيرو صورة كامل، أقسام بصور، شبكة أصناف، شريط توصيل، صور عملاء وموزايك إطلالات. أخضر غامق وذهبي على رملي — كثافة متوسطة، زوايا دائرية، مبني لسوق بيخدم الحي كله.",
   "tpl-120-plaza-market":
     "ماركت بمنطق المول: هيرو سريع، مخطّط احتياجات يختار منه العميل، موزايك بوكسات، أقسام بصور، شبكة أصناف، عروض يومية وتقييمات مختصرة. نيلي غامق وروز على أبيض مائل — كثافة متوسطة، زوايا كبيرة، مبني لمول صغير بيبيع كل حاجة لأسرة كاملة.",
+  "tpl-074-flex-store-restaurants":
+    "قالب مطاعم وكافيهات بمنطق السفرة المرنة وتخطيط شبكة بنتو: شريط عرض، هيرو صورة كبيرة، تنقّل سريع لأقسام المنيو، موزايك بنتو غير متساوي للعروض والوجبات، شبكة أطباق بأسعار محدثة، موزايك استخدامات، تقييمات مختصرة وشريط توصيل واضح. فحمي دافئ وبرتقالي كركم على كريمي — مسافات ضيقة وزوايا كبيرة، مبني لمطعم أو كافيه بيبيع توصيل وحجز في نفس الوقت.",
 };
 
 export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
@@ -1875,6 +1883,8 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
     "/assets/themes/tpl-119-waha-market/preview.png",
   "tpl-120-plaza-market":
     "/assets/themes/tpl-120-plaza-market/preview.png",
+  "tpl-074-flex-store-restaurants":
+    "/assets/themes/tpl-074-flex-store-restaurants/preview.png",
 };
 
 const RASTER_THEME_PREVIEW_PATTERN =
