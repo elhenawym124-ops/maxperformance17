@@ -126,10 +126,17 @@ const InstagramInbox: React.FC = () => {
     conversations,
   });
 
-  // Vertical-aware profile (education demo-day leads, medical appointments, ...)
+  // Vertical-aware profile (education demo-day leads, medical appointments, ...).
+  // Only fetch when the profile column is actually visible and the vertical has
+  // records to show — commerce/cafe keep using the orders feed.
   const verticalCapabilities = useInboxVerticalCapabilities();
+  const shouldLoadVerticalContext =
+    !isMobile &&
+    showProfilePanel &&
+    verticalCapabilities.vertical !== "commerce" &&
+    verticalCapabilities.vertical !== "cafe";
   const { context: verticalContext } = useConversationVerticalContext(
-    selectedConversation?.id
+    shouldLoadVerticalContext ? selectedConversation?.id : null
   );
 
   const [showFilters, setShowFilters] = useState(false);

@@ -31,6 +31,7 @@ export interface CustomerProfileVerticalContext {
     valueLabel?: string;
     primaryCount?: number;
     secondaryValue?: number;
+    demoDayCount?: number;
     totalCount?: number;
     totalValue?: number;
     items?: CustomerProfileVerticalRecord[];

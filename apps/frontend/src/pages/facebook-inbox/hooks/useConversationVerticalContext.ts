@@ -27,6 +27,7 @@ export interface VerticalContextData {
     valueLabel?: string;
     primaryCount?: number;
     secondaryValue?: number;
+    demoDayCount?: number;
     totalCount?: number;
     totalValue?: number;
     items?: VerticalContextRecord[];

@@ -130,14 +130,28 @@ export const CustomerProfileHeader: React.FC<CustomerProfileHeaderProps> = ({
     : ltv;
   const countLabel = verticalCapabilities?.kpiLabels.countLabel || "الطلبات";
   const valueLabel = verticalCapabilities?.kpiLabels.valueLabel || "القيمة";
+  const demoDayCount =
+    Number(verticalContext?.summary?.demoDayCount) || 0;
+  const showDemoDayKpi = verticalCapabilities?.vertical === "education";
 
   const statsSummary = (
     <div
       className={[
-        "grid grid-cols-2 gap-1.5",
+        showDemoDayKpi ? "grid grid-cols-3" : "grid grid-cols-2",
+        "gap-1.5",
         compactHeader ? "w-full" : "shrink-0",
       ].join(" ")}
     >
+      {showDemoDayKpi && (
+        <div className="min-w-[48px] rounded-lg border border-border/50 bg-muted/20 px-2 py-1.5 text-center">
+          <p className="text-[10px] font-medium text-muted-foreground leading-4">
+            ديمو داي
+          </p>
+          <p className="text-sm font-bold font-mono tabular-nums text-foreground leading-5">
+            {demoDayCount}
+          </p>
+        </div>
+      )}
       <div className="min-w-[54px] rounded-lg border border-border/50 bg-muted/20 px-2.5 py-1.5 text-center">
         <p className="text-[10px] font-medium text-muted-foreground leading-4">
           {countLabel}

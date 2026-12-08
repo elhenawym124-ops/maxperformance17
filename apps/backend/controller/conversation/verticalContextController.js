@@ -233,10 +233,11 @@ async function fetchAgencySummary(prisma, companyId, customer) {
 }
 
 async function fetchEducationSummary(prisma, companyId, customer, phoneVariants, conversationId) {
-  const empty = { countLabel: 'المواعيد والاشتراكات', valueLabel: 'إجمالي المدفوع', primaryCount: 0, secondaryValue: 0, items: [] };
+  const empty = { countLabel: 'المواعيد والاشتراكات', valueLabel: 'إجمالي المدفوع', primaryCount: 0, secondaryValue: 0, demoDayCount: 0, items: [] };
   const items = [];
   let primaryCount = 0;
   let secondaryValue = 0;
+  let demoDayCount = 0;
 
   // 0. Demo-day registrations. The inbox lead form (and the front-desk agent) write
   //    an `education_demo_attendees` row, not an Appointment, so they must be counted
@@ -273,7 +274,7 @@ async function fetchEducationSummary(prisma, companyId, customer, phoneVariants,
         const day = demoDayById.get(a.demoDayId);
         return String(day?.status || '').toUpperCase() !== 'CANCELLED';
       });
-      primaryCount += activeAttendees.length;
+      demoDayCount = activeAttendees.length;
 
       for (const a of attendees.slice(0, 5)) {
         const day = demoDayById.get(a.demoDayId);
@@ -373,7 +374,7 @@ async function fetchEducationSummary(prisma, companyId, customer, phoneVariants,
       return Number.isFinite(ms) ? ms : 0;
     };
     const sortedItems = items.sort((a, b) => timestamp(b.date) - timestamp(a.date));
-    return { ...empty, primaryCount, secondaryValue, items: sortedItems.slice(0, 5) };
+    return { ...empty, primaryCount, secondaryValue, demoDayCount, items: sortedItems.slice(0, 5) };
   }
 
   return fetchAgencySummary(prisma, companyId, customer);
