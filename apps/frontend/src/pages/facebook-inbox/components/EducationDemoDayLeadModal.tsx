@@ -44,8 +44,8 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
   useEffect(() => {
     if (!isOpen) return;
 
-    setStudentName(conversation?.customerName || "");
     setGuardianName(conversation?.customerName || "");
+    setStudentName("");
     setPhone(conversation?.customerPhone || "");
     setAgeGroup("10-13");
     setNotes("");
@@ -80,8 +80,8 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!studentName.trim() || !phone.trim()) {
-      toast.error("يرجى إدخال اسم الطالب ورقم الهاتف للتواصل");
+    if (!guardianName.trim() || !studentName.trim() || !phone.trim()) {
+      toast.error("يرجى إدخال اسم ولي الأمر واسم الطالب ورقم الهاتف للتواصل");
       return;
     }
 
@@ -102,7 +102,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
 
       const payload = {
         studentName: studentName.trim(),
-        guardianName: guardianName.trim() || studentName.trim(),
+        guardianName: guardianName.trim(),
         phone: phone.trim(),
         age: ageGroup,
         notes: notes.trim()
@@ -248,12 +248,27 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
             </div>
           )}
 
-          {/* Student & Phone Details */}
+          {/* Guardian, Student & Phone Details */}
           <div className="grid grid-cols-2 gap-2.5">
             <div className="space-y-1">
               <label className="text-[11px] font-semibold text-foreground flex items-center gap-1">
                 <User className="w-3 h-3 text-muted-foreground" />
-                <span>اسم الطالب / الطفل *</span>
+                <span>اسم ولي أمر الطالب *</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={guardianName}
+                onChange={(e) => setGuardianName(e.target.value)}
+                placeholder="مثال: أحمد محمود"
+                className="w-full h-8.5 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-foreground flex items-center gap-1">
+                <GraduationCap className="w-3 h-3 text-muted-foreground" />
+                <span>اسم الطالب *</span>
               </label>
               <input
                 type="text"
@@ -264,22 +279,22 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
                 className="w-full h-8.5 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               />
             </div>
+          </div>
 
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-foreground flex items-center gap-1">
-                <Phone className="w-3 h-3 text-muted-foreground" />
-                <span>رقم هاتف ولي الأمر (واتساب) *</span>
-              </label>
-              <input
-                type="tel"
-                required
-                dir="ltr"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="010XXXXXXXX"
-                className="w-full h-8.5 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary text-right"
-              />
-            </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-semibold text-foreground flex items-center gap-1">
+              <Phone className="w-3 h-3 text-muted-foreground" />
+              <span>رقم هاتف ولي الأمر (واتساب) *</span>
+            </label>
+            <input
+              type="tel"
+              required
+              dir="ltr"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="010XXXXXXXX"
+              className="w-full h-8.5 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary text-right"
+            />
           </div>
 
           {/* Age Group */}
