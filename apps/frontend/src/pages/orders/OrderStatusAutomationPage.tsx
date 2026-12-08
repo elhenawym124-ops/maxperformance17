@@ -27,6 +27,42 @@ interface ApiOrderStatus extends OrderStatusDefinition {
 
 const ALLOWED_RULE_STATUS_TYPES = new Set(["order", "shipping", "preparation"]);
 
+// Mirrors apps/backend/utils/orderStatusEnum.js VALID_ORDER_STATUS_ENUM (excluding TRASH)
+// so every option rendered in AutomationRuleForm is guaranteed accepted by POST /order-status-rules.
+const VALID_RULE_SYSTEM_STATUSES = new Set([
+  "PENDING",
+  "CONFIRMED",
+  "SCHEDULED",
+  "READY_FOR_PROCESSING",
+  "PROCESSING",
+  "SHIPPED",
+  "DELIVERED",
+  "CANCELLED",
+  "DUPLICATE_ORDER",
+  "REFUNDED",
+  "RETURNED",
+  "PARTIALLY_RETURNED",
+  "EXCHANGED",
+  "PARTIALLY_REFUNDED",
+  "WOO_TAGHEZ",
+  "DRAFT",
+  "READY_TO_SHIP",
+  "ON_HOLD",
+  "NOT_SHIPPED",
+  "OUT_FOR_DELIVERY",
+  "LOST",
+  "PENDING_PREPARATION",
+  "PREPARING",
+  "READY",
+  "QUALITY_CHECK",
+  "PACKAGED",
+  "ON_HOLD_PREP",
+  "PARTIALLY_DELIVERED",
+  "STOCK_SHORTAGE",
+  "SHORTAGE_FAILED",
+  "PENDING_CANCELLATION",
+]);
+
 const TIME_UNITS = [
   { value: "Minutes" },
   { value: "Hours" },
@@ -79,23 +115,51 @@ export default function OrderStatusAutomationPage() {
         return;
       }
 
-      const activeStatuses = rawData.filter(
-        (s) => Boolean(s?.code) && s.isActive !== false
+      const activeStatuses: ApiOrderStatus[] = rawData
+        .filter(
+          (s): s is ApiOrderStatus =>
+            Boolean(s) &&
+            typeof s.code === "string" &&
+            s.code.trim().length > 0 &&
+            s.isActive !== false
+        )
+        .map((s) => ({
+          ...s,
+          code: s.code.trim(),
+          statusType:
+            typeof s.statusType === "string" ? s.statusType.trim().toLowerCase() : "",
+        }));
+
+      const deduplicateByCode = (list: ApiOrderStatus[]): OrderStatusDefinition[] => {
+        const seenCodes = new Set<string>();
+        const deduped: OrderStatusDefinition[] = [];
+        for (const status of list) {
+          const normalizedCode = status.code.toUpperCase();
+          if (seenCodes.has(normalizedCode)) continue;
+          seenCodes.add(normalizedCode);
+          deduped.push(status);
+        }
+        return deduped;
+      };
+
+      // Order-only statuses for event-based automation (Print / Turbo), deduplicated by code
+      const orderStatuses = deduplicateByCode(
+        activeStatuses.filter((s) => s.statusType === "order")
       );
 
-      // Order-only statuses for event-based automation (Print / Turbo)
-      const orderStatuses = activeStatuses.filter((s) => s.statusType === "order");
-
       // Rule-eligible statuses: order + shipping + preparation (excluding TRASH & payment).
-      // Non-order statuses must be system statuses or have a valid mapsToSystem mapping.
+      // Mirrors backend orderStatusRuleController.validateStatusCandidate: code itself must be
+      // a valid system OrderStatus enum or map to one via mapsToSystem.
       const eligibleRuleCandidates = activeStatuses.filter((s) => {
-        const normalizedCode = s.code.trim().toUpperCase();
+        const normalizedCode = s.code.toUpperCase();
         if (normalizedCode === "TRASH") return false;
         if (!s.statusType || !ALLOWED_RULE_STATUS_TYPES.has(s.statusType)) return false;
-        if (s.statusType === "order") return true;
-        const hasValidMapping =
-          typeof s.mapsToSystem === "string" && s.mapsToSystem.trim().length > 0;
-        return s.isSystemStatus === true || hasValidMapping;
+        const normalizedMapping =
+          typeof s.mapsToSystem === "string" ? s.mapsToSystem.trim().toUpperCase() : "";
+        const isValidSystemCode = VALID_RULE_SYSTEM_STATUSES.has(normalizedCode);
+        const hasValidSystemMapping =
+          normalizedMapping.length > 0 && VALID_RULE_SYSTEM_STATUSES.has(normalizedMapping);
+        return isValidSystemCode || hasValidSystemMapping;
       });
 
       // Deduplicate by code with order statuses always taking priority over other types
@@ -104,14 +168,7 @@ export default function OrderStatusAutomationPage() {
         ...eligibleRuleCandidates.filter((s) => s.statusType !== "order"),
       ];
 
-      const seenCodes = new Set<string>();
-      const dedupedRuleStatuses: OrderStatusDefinition[] = [];
-      for (const status of prioritizedCandidates) {
-        const normalizedCode = status.code.trim().toUpperCase();
-        if (seenCodes.has(normalizedCode)) continue;
-        seenCodes.add(normalizedCode);
-        dedupedRuleStatuses.push(status);
-      }
+      const dedupedRuleStatuses = deduplicateByCode(prioritizedCandidates);
 
       if (orderStatuses.length > 0) {
         setStatuses(orderStatuses);
@@ -183,7 +240,7 @@ export default function OrderStatusAutomationPage() {
       toast.error(t("orders.automationFillAllFields") || "Please fill all fields");
       return;
     }
-    if (form.fromStatus === form.toStatus) {
+    if (form.fromStatus.trim().toUpperCase() === form.toStatus.trim().toUpperCase()) {
       toast.error(t("orders.automationSameStatus") || "From and To statuses cannot be the same");
       return;
     }
@@ -228,21 +285,23 @@ export default function OrderStatusAutomationPage() {
   };
 
   const findStatusByCode = (code: string) => {
-    if (!code) return undefined;
-    const normalized = code.trim().toUpperCase();
-    return (
-      ruleStatuses.find((s) => s.code === code || s.code.trim().toUpperCase() === normalized) ||
-      statuses.find((s) => s.code === code || s.code.trim().toUpperCase() === normalized)
-    );
+    if (typeof code !== "string" || !code.trim()) return undefined;
+    const trimmed = code.trim();
+    const normalized = trimmed.toUpperCase();
+    const matches = (s: OrderStatusDefinition) =>
+      typeof s?.code === "string" &&
+      (s.code === trimmed || s.code.trim().toUpperCase() === normalized);
+    return ruleStatuses.find(matches) || statuses.find(matches);
   };
 
   const getStatusName = (code: string) => {
-    if (!code) return "";
-    const statusKey = `orders.${code.toLowerCase()}`;
+    if (typeof code !== "string" || !code.trim()) return "";
+    const trimmed = code.trim();
+    const statusKey = `orders.${trimmed.toLowerCase()}`;
     const translated = t(statusKey);
     return translated !== statusKey
       ? translated
-      : findStatusByCode(code)?.name || code;
+      : findStatusByCode(trimmed)?.name || trimmed;
   };
 
   const getStatusColor = (code: string) => {
