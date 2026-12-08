@@ -21,7 +21,7 @@
 | Publishing status | ✅ In production |
 | Unverified-app screen | ✅ Removed |
 | 100-user OAuth cap | ✅ Not applicable to approved scopes |
-| YouTube API compliance audit | ⏳ Not submitted yet |
+| YouTube API compliance audit | ✅ Submitted 2026-12-09 (confirmation screenshot 07) |
 | Default `videos.insert` bucket | 100 uploads/day (shared by all platform users) |
 
 ---
@@ -111,6 +111,7 @@ No `search.list`, no scraping, no bulk download, no Content ID, no comments, no 
 | Screenshot: published video on YouTube | ✅ | `05-published-video.png` |
 | Screenshots: privacy + terms YouTube sections | ✅ | `01-privacy-youtube.png` / `02-terms-youtube.png` |
 | Legal entity details | ⏳ | Awaiting confirmation |
+| Audit form submitted | ✅ | Confirmation screenshot `07-audit-submitted.png` |
 
 ---
 
@@ -126,6 +127,22 @@ All screenshots are in `docs/audit-screenshots/`:
 | `04-youtube-dashboard.png` | MaxP YouTube dashboard — connected channel, 2 published videos, platform quota 100/100 |
 | `05-published-video.png` | YouTube watch page — title, Unlisted, channel, description, video |
 | `06-oauth-consent.png` | Google OAuth consent — youtube.readonly + youtube.upload scopes |
+| `07-audit-submitted.png` | Google confirmation page — "تم إرسال رسالتك الإلكترونية" |
+
+---
+
+## 8) Submission record
+
+| Item | Value |
+|---|---|
+| Submitted | 2026-12-09 |
+| Form | YouTube API Services — Audit and Quota Extension |
+| Confirmation | "تم إرسال رسالتك الإلكترونية" / thank-you page — screenshot `07-audit-submitted.png` |
+| Project | 914967900028 (`maxp-social-516522`) |
+| Requested quota | 1,000 `videos.insert` / day |
+| Signed-in account | `mkhtrlhnw@gmail.com` (Owner + OAuth Config Editor) |
+| Current default | 100 uploads/day remains in place until Google approves the extension |
+| Next | Google review; reply expected at `support@maxp.online` / the project owner |
 
 ---
 
