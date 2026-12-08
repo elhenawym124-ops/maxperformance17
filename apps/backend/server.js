@@ -1070,6 +1070,10 @@ app.use(["/api/v1/portal/push", "/api/portal/push"], require("./routes/portalPus
 // 🌐 MaxP Unified Platform API v2 (Self-authenticated Gateway with Fail-Closed RBAC & Strict Tenant Isolation)
 app.use("/api/v2", require("./v2"));
 
+// 🔀 Redirect public apex academy course/lesson URLs to company subdomain BEFORE globalSecurity
+// so unauthenticated visitors/crawlers on maxp.online get 302 instead of 401 AUTHENTICATION_REQUIRED.
+app.use(handleCourseSubdomainRedirect);
+
 // 🚀 Apply Security for sensitive Admin/Company routes
 app.use(globalSecurity);
 

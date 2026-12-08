@@ -37,8 +37,9 @@ const isApexHost = (hostname) => {
 /**
  * 🔀 Course Subdomain Redirect Middleware (قرار مختار 18-10)
  *
- * Redirects central apex course landing requests (/portal/course/:id) to the
- * dedicated company subdomain (https://<companySlug>.maxp.online/portal/course/:id)
+ * Redirects central apex course & lesson requests (/portal/course/:id and
+ * /portal/course/:id/lesson/:lessonId) to the dedicated company subdomain
+ * (https://<companySlug>.maxp.online/portal/course/:id[/lesson/:lessonId])
  * via HTTP 302 Temporary Redirect, strictly preserving all UTM and query parameters.
  *
  * - Never redirects /api/v1/* requests.
@@ -47,11 +48,14 @@ const isApexHost = (hostname) => {
 const handleCourseSubdomainRedirect = async (req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
 
-  // Match /portal/course/:id or /academy/course/:id
-  const match = req.path.match(/^\/(?:portal|academy)\/course\/([^\/\?#]+)$/i);
+  // Match /portal/course/:id, /academy/course/:id, and optional /lesson/:lessonId
+  const match = req.path.match(
+    /^\/(?:portal|academy)\/course\/([^/?#]+)(?:\/lesson\/([^/?#]+))?\/?$/i
+  );
   if (!match) return next();
 
   const courseKey = match[1];
+  const lessonId = match[2];
   const host = normalizeHostname(req.get("host"));
 
   // Only redirect if requested from apex / central domain
@@ -101,7 +105,10 @@ const handleCourseSubdomainRedirect = async (req, res, next) => {
     const questionIndex = originalUrl.indexOf("?");
     const queryString = questionIndex !== -1 ? originalUrl.slice(questionIndex) : "";
 
-    const targetUrl = `https://${targetSlug}.maxp.online/portal/course/${courseKey}${queryString}`;
+    const targetPath = lessonId
+      ? `/portal/course/${courseKey}/lesson/${lessonId}`
+      : `/portal/course/${courseKey}`;
+    const targetUrl = `https://${targetSlug}.maxp.online${targetPath}${queryString}`;
     res.set("Cache-Control", "no-cache, no-store, must-revalidate");
     res.set("Pragma", "no-cache");
     res.set("Expires", "0");

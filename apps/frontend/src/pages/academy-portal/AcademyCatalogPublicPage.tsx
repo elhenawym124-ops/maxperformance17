@@ -27,6 +27,21 @@ interface Course {
   isEnrolled?: boolean;
 }
 
+export const getLessonUrl = (
+  courseId: string,
+  lessonId: string,
+  slug?: string,
+  hostname?: string,
+): string => {
+  const host = hostname ?? (typeof window !== "undefined" ? window.location.hostname : "");
+  const isApex = host === "maxp.online" || host === "www.maxp.online";
+  if (isApex) {
+    const companySlug = slug || "max-p";
+    return `https://${companySlug}.maxp.online/portal/course/${courseId}/lesson/${lessonId}`;
+  }
+  return `/portal/course/${courseId}/lesson/${lessonId}`;
+};
+
 const AcademyCatalogPublicPage: React.FC = () => {
   const branding = useCompanyBranding();
   const [courses, setCourses] = useState<Course[]>([]);
@@ -203,14 +218,25 @@ const AcademyCatalogPublicPage: React.FC = () => {
 
                   <div className="flex items-center gap-2">
                     {firstLesson && previewLessons > 0 && (
-                      <Link
-                        to={`/portal/course/${course.id}/lesson/${firstLesson.id}`}
-                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 transition-colors"
-                        title="مشاهدة الدرس الأول مجاناً"
-                      >
-                        <PlayCircle className="w-3.5 h-3.5" />
-                        <span>معاينة</span>
-                      </Link>
+                      isApexHost ? (
+                        <a
+                          href={getLessonUrl(course.id, firstLesson.id, (course as any).companySlug)}
+                          className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 transition-colors"
+                          title="مشاهدة الدرس الأول مجاناً"
+                        >
+                          <PlayCircle className="w-3.5 h-3.5" />
+                          <span>معاينة</span>
+                        </a>
+                      ) : (
+                        <Link
+                          to={getLessonUrl(course.id, firstLesson.id, (course as any).companySlug)}
+                          className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 transition-colors"
+                          title="مشاهدة الدرس الأول مجاناً"
+                        >
+                          <PlayCircle className="w-3.5 h-3.5" />
+                          <span>معاينة</span>
+                        </Link>
+                      )
                     )}
                     {isApexHost ? (
                       <a
