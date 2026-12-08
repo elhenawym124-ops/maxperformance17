@@ -229,7 +229,7 @@ export function DemoDayAttendeesTable({
     }`;
 
   const leadSelectCls = (att: DemoDayAttendee) =>
-    `text-[11px] font-semibold px-2 py-1 rounded-lg w-full min-w-[9rem] focus:outline-none cursor-pointer transition-colors ${
+    `text-[11px] font-semibold px-2 py-1 rounded-lg w-full min-w-[8rem] focus:outline-none cursor-pointer transition-colors ${
       att.conversionStatus === "CONVERTED"
         ? "bg-success/10 text-success dark:text-success font-bold"
         : att.conversionStatus === "NOT_INTERESTED"
@@ -543,21 +543,19 @@ export function DemoDayAttendeesTable({
           </span>
         </div>
 
-        <div className="flex flex-col lg:flex-row lg:items-center gap-2">
-          {/* Search by name / phone / guardian */}
-          <div className="relative w-full lg:w-64 shrink-0">
-            <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isEn ? "Search name, phone, guardian…" : "بحث بالاسم أو الهاتف أو ولي الأمر…"}
-              aria-label={isEn ? "Search attendees" : "بحث في المسجلين"}
-              className="w-full bg-background border border-input rounded-lg ps-8 pe-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
+        <div className="relative w-full sm:w-80">
+          <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={isEn ? "Search name, phone, guardian…" : "بحث بالاسم أو الهاتف أو ولي الأمر…"}
+            aria-label={isEn ? "Search attendees" : "بحث في المسجلين"}
+            className="w-full bg-background border border-input rounded-lg ps-8 pe-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+        </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5 lg:pb-0 lg:flex-wrap">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5 lg:flex-wrap lg:overflow-visible">
             {/* Attendance Status Filter */}
             <select
               value={attendanceFilter}
@@ -647,7 +645,6 @@ export function DemoDayAttendeesTable({
                 <span>{isEn ? "Reset" : "إلغاء التصفية"}</span>
               </button>
             )}
-          </div>
         </div>
       </div>
 
@@ -796,10 +793,10 @@ export function DemoDayAttendeesTable({
                             aria-label={isEn ? `Lead status of ${att.studentName}` : `حالة العميل المحتمل ${att.studentName}`}
                             className={leadSelectCls(att)}
                           >
-                            <option value="PENDING">{isEn ? "Lead (Pending)" : "عميل محتمل (متابعة)"}</option>
-                            <option value="FOLLOW_UP">{isEn ? "Follow-Up" : "مهتم - إعادة تواصل"}</option>
-                            <option value="CONVERTED">{isEn ? "Converted (Student)" : "مشترك (تم التحويل)"}</option>
-                            <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم حالياً"}</option>
+                            <option value="PENDING">{isEn ? "Lead" : "عميل محتمل"}</option>
+                            <option value="FOLLOW_UP">{isEn ? "Follow-Up" : "مهتم"}</option>
+                            <option value="CONVERTED">{isEn ? "Converted" : "مشترك"}</option>
+                            <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم"}</option>
                           </select>
                         </td>
                         <td className="py-3 px-3.5">
@@ -916,10 +913,10 @@ export function DemoDayAttendeesTable({
                       aria-label={isEn ? `Lead status of ${att.studentName}` : `حالة العميل المحتمل ${att.studentName}`}
                       className={leadSelectCls(att)}
                     >
-                      <option value="PENDING">{isEn ? "Lead (Pending)" : "عميل محتمل (متابعة)"}</option>
-                      <option value="FOLLOW_UP">{isEn ? "Follow-Up" : "مهتم - إعادة تواصل"}</option>
-                      <option value="CONVERTED">{isEn ? "Converted (Student)" : "مشترك (تم التحويل)"}</option>
-                      <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم حالياً"}</option>
+                      <option value="PENDING">{isEn ? "Lead" : "عميل محتمل"}</option>
+                      <option value="FOLLOW_UP">{isEn ? "Follow-Up" : "مهتم"}</option>
+                      <option value="CONVERTED">{isEn ? "Converted" : "مشترك"}</option>
+                      <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم"}</option>
                     </select>
                   </div>
 
