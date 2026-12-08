@@ -253,6 +253,30 @@ export interface StorefrontThemePages {
   [key: string]: StorefrontPageConfig | undefined;
 }
 
+export interface StorefrontCustomBlockFieldOption {
+  label: string;
+  value: string;
+}
+
+export interface StorefrontCustomBlockField {
+  key: string;
+  label: string;
+  type: 'text' | 'textarea' | 'number' | 'url' | 'image' | 'color' | 'select' | 'checkbox';
+  placeholder?: string;
+  helperText?: string;
+  options?: StorefrontCustomBlockFieldOption[];
+}
+
+export interface StorefrontCustomBlockDefinition {
+  id: string;
+  label: string;
+  category?: string;
+  allowedPages?: string[];
+  fields?: StorefrontCustomBlockField[];
+  template: string;
+  css?: string;
+}
+
 export interface StorefrontTheme {
   id: string;
   name: string;
@@ -265,6 +289,8 @@ export interface StorefrontTheme {
   footer?: StorefrontFooterConfig;
   pages: StorefrontThemePages;
   seo?: StorefrontSEOConfig;
+  customCss?: string;
+  customBlocks?: StorefrontCustomBlockDefinition[];
   globalComponents?: StudioGlobalComponent[];
   preview?: {
     imageUrl?: string;

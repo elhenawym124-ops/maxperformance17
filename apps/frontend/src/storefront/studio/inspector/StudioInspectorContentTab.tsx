@@ -1,6 +1,7 @@
 import React from "react";
 import { PhotoIcon, LinkIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
-import { STOREFRONT_SECTION_MANIFEST } from "../../sections/manifest";
+import { useStorefrontTheme } from "../../engine/ThemeProvider";
+import { resolveDynamicSectionManifestEntry } from "../dynamicSectionRegistry";
 import { StudioDynamicTokenPicker } from "./StudioDynamicTokenPicker";
 import { StudioDisplayConditionsControl } from "./StudioDisplayConditionsControl";
 import { StudioManifestFieldsRenderer } from "./StudioManifestFieldsRenderer";
@@ -55,12 +56,8 @@ export const StudioInspectorContentTab: React.FC<StudioInspectorContentTabProps>
   onUpdateField,
   onOpenImagePicker,
 }) => {
-  const manifestEntry =
-    STOREFRONT_SECTION_MANIFEST[sectionType] ||
-    STOREFRONT_SECTION_MANIFEST[sectionType?.toLowerCase?.()] ||
-    Object.values(STOREFRONT_SECTION_MANIFEST).find(
-      (entry) => entry.component?.toLowerCase() === sectionType?.toLowerCase?.()
-    );
+  const { theme } = useStorefrontTheme();
+  const manifestEntry = resolveDynamicSectionManifestEntry(sectionType, settings, theme);
 
   const hasManifestFields = Boolean(manifestEntry?.fields && manifestEntry.fields.length > 0);
 

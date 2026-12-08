@@ -1,6 +1,8 @@
 import React from "react";
 import { PhotoIcon, LinkIcon } from "@heroicons/react/24/outline";
-import { STOREFRONT_SECTION_MANIFEST, type StorefrontSectionFieldDefinition } from "../../sections/manifest";
+import { type StorefrontSectionFieldDefinition } from "../../sections/manifest";
+import { useStorefrontTheme } from "../../engine/ThemeProvider";
+import { resolveDynamicSectionManifestEntry } from "../dynamicSectionRegistry";
 import { StudioDynamicTokenPicker } from "./StudioDynamicTokenPicker";
 
 export interface StudioManifestFieldsRendererProps {
@@ -34,12 +36,8 @@ export const StudioManifestFieldsRenderer: React.FC<StudioManifestFieldsRenderer
   excludeKeys = [],
   childrenUnderTitle,
 }) => {
-  const entry =
-    STOREFRONT_SECTION_MANIFEST[sectionType] ||
-    STOREFRONT_SECTION_MANIFEST[sectionType?.toLowerCase?.()] ||
-    Object.values(STOREFRONT_SECTION_MANIFEST).find(
-      (e) => e.component?.toLowerCase() === sectionType?.toLowerCase?.()
-    );
+  const { theme } = useStorefrontTheme();
+  const entry = resolveDynamicSectionManifestEntry(sectionType, settings, theme);
 
   const fields = entry?.fields || [];
   const visible = fields.filter((f) => {

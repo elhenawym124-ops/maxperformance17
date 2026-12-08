@@ -167,6 +167,7 @@ const CouponElement = React.lazy(() => import('../sections/elements/CouponElemen
 
 // Loop Section (Ticket LOOP-1)
 const StorefrontLoopSection = React.lazy(() => import('../sections/StorefrontLoopSection'));
+const DeclarativeBlockSection = React.lazy(() => import('../sections/DeclarativeBlockSection'));
 
 // Container pass-through element for tree composition
 const ContainerElement: React.FC<{ children?: React.ReactNode; className?: string; style?: React.CSSProperties }> = ({
@@ -359,6 +360,7 @@ const baseComponentRegistry: Record<
 
   // Loop Section (Ticket LOOP-1)
   loop: StorefrontLoopSection,
+  'declarative-block': DeclarativeBlockSection,
 
   // Container element (Tree composition)
   container: ContainerElement,

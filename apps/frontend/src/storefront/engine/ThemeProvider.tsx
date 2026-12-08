@@ -528,8 +528,13 @@ export const StorefrontThemeProvider: React.FC<{
     const rawCss = (theme as unknown as { customCss?: unknown })?.customCss;
     const STYLE_ID = 'maxp-theme-custom-css';
     const existingEl = document.getElementById(STYLE_ID);
+    const isProtectedPage =
+      activePageKey === 'checkout' ||
+      activePageKey === 'login' ||
+      activePageKey === 'register';
     const css = typeof rawCss === 'string' ? rawCss.trim() : '';
     const isSafeCss =
+      !isProtectedPage &&
       Boolean(css) &&
       !/<\/?script|<\/?style|javascript\s*:|vbscript\s*:|@import\b|expression\s*\(/i.test(css);
 
@@ -552,7 +557,7 @@ export const StorefrontThemeProvider: React.FC<{
       const currentEl = document.getElementById(STYLE_ID);
       if (currentEl) currentEl.remove();
     };
-  }, [(theme as unknown as { customCss?: unknown })?.customCss]);
+  }, [(theme as unknown as { customCss?: unknown })?.customCss, activePageKey]);
 
   if (!theme) {
     return <StorefrontSkeleton />;

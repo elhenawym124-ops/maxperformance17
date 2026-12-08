@@ -126,10 +126,26 @@ class ThemeReleaseService {
         }
       }
       const sanitizedManifest = sanitizeThemeManifest(payload.manifest, themeJson);
-      const sanitizedThemeJson =
+      const { sanitizeAndScopeCss } = require('./cssSanitizer');
+      let sanitizedThemeJson =
         typeof themeJson.customCss === 'string'
-          ? { ...themeJson, customCss: sanitizeCustomCss(themeJson.customCss) }
-          : themeJson;
+          ? { ...themeJson, customCss: sanitizeCustomCss(themeJson.customCss, slug) }
+          : { ...themeJson };
+      if (Array.isArray(sanitizedThemeJson.customBlocks)) {
+        sanitizedThemeJson = {
+          ...sanitizedThemeJson,
+          customBlocks: sanitizedThemeJson.customBlocks.map((block) => {
+            if (!block || typeof block !== 'object' || typeof block.css !== 'string') {
+              return block;
+            }
+            const scoped = sanitizeAndScopeCss(block.css, {
+              scopeSelector: `[data-custom-block="${slug}:${String(block.id || '').trim()}"]`,
+              maxBytes: 16 * 1024,
+            });
+            return { ...block, css: scoped.valid ? scoped.css : '' };
+          }),
+        };
+      }
 
       return prisma.themeRelease.upsert({
         where: { slug_version: { slug, version } },

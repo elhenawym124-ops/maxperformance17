@@ -167,6 +167,7 @@ export const STOREFRONT_SECTION_COMPONENT_MAP: Readonly<Record<string, string>> 
   'privacy-policy': 'privacy-policy',
   'terms-of-use': 'terms-of-use',
   'marketing-consent': 'marketing-consent',
+  'declarative-block': 'declarative-block',
 });
 
 export const STOREFRONT_CONVERSION_SECTION_IDS = new Set<string>([

@@ -1,0 +1,1301 @@
+{
+  "generatedFrom": [
+    "apps/frontend/src/storefront/sections/manifest.ts",
+    "apps/frontend/src/storefront/engine/sectionComponentMap.ts",
+    "apps/frontend/src/storefront/engine/ComponentRegistry.ts"
+  ],
+  "sectionTypes": [
+    "academy-interactive-lab",
+    "academy-story-stage",
+    "add-to-cart",
+    "affiliate-article-seo",
+    "affiliate-breadcrumbs",
+    "affiliate-disclosure",
+    "affiliate-faq",
+    "affiliate-pro-tip",
+    "affiliate-quiz",
+    "affiliate-sources",
+    "affiliate-toc",
+    "affiliate-top-picks",
+    "article-grid",
+    "automotive-bento",
+    "azimuth-home",
+    "azimuth-product",
+    "azimuth-shop",
+    "baby-shop-home",
+    "baby-shop-shop-header",
+    "back-in-stock",
+    "background-video",
+    "bazaar-home",
+    "before-after",
+    "bought-together",
+    "bulk-savings",
+    "button",
+    "car-model-matcher",
+    "cart-coupon",
+    "cart-items",
+    "cart-items-element",
+    "cart-totals",
+    "checkout-button",
+    "checkout-form",
+    "cod-badge",
+    "collection-tab",
+    "combined-listing",
+    "compare",
+    "contact-form",
+    "container",
+    "conversion-stack",
+    "cookie-consent",
+    "countdown",
+    "countdown-banner",
+    "coupon",
+    "craft-home",
+    "declarative-block",
+    "delivery-proof",
+    "dental-3d-showcase",
+    "dental-sample-kit",
+    "divider",
+    "featured-collections",
+    "featured-product",
+    "featured-products",
+    "features-bar",
+    "filters-sidebar",
+    "floril-home",
+    "floril-product",
+    "floril-shop",
+    "heading",
+    "hero-banner",
+    "hero-sidebar",
+    "hover-cards",
+    "hyper-home",
+    "icon",
+    "image",
+    "image-hotspot",
+    "info-content",
+    "journal-strip",
+    "lines-home",
+    "lines-product",
+    "look-mosaic",
+    "look-planner",
+    "look-progress",
+    "lookbook-showcase",
+    "loop",
+    "lottie",
+    "low-stock",
+    "marketing-consent",
+    "marketplace-magazine",
+    "marquee",
+    "member-registration",
+    "newsletter",
+    "noor-home",
+    "offer-bento",
+    "order-confirmation",
+    "order-summary",
+    "payment",
+    "payment-methods",
+    "pdp-checkout",
+    "pharmacy-branches",
+    "pre-order",
+    "privacy-policy",
+    "product-gallery",
+    "product-grid",
+    "product-info",
+    "product-options",
+    "product-price",
+    "product-rating",
+    "product-stock",
+    "promo-strip",
+    "purchase-fomo",
+    "quantity-offers",
+    "recently-viewed",
+    "related-products",
+    "review-circle",
+    "reviews",
+    "richtext",
+    "ruff-cart",
+    "ruff-collection-hero",
+    "ruff-home",
+    "ruff-pdp",
+    "ruff-product-grid",
+    "ruff-toolbar",
+    "scrolling-cards",
+    "services-grid",
+    "shipping-partners",
+    "shoe-fit-finder",
+    "shofy-banners",
+    "shofy-offers-banner",
+    "shofy-poster-grid",
+    "shofy-quick-links",
+    "shop-command-bar",
+    "shop-featured-collection",
+    "shop-hero",
+    "shop-product-grid",
+    "shop-promo-rail",
+    "shop-the-look",
+    "shopping-intents",
+    "size-guide",
+    "social-gallery",
+    "sold-counter",
+    "spacer",
+    "story-parallax",
+    "tech-grid",
+    "terms-of-use",
+    "text",
+    "tiktok-feed",
+    "trusted-badges",
+    "video",
+    "viewer-counter",
+    "warehouse-about",
+    "warehouse-blog-posts",
+    "warehouse-brands-strip",
+    "warehouse-category-bento",
+    "warehouse-collection-list",
+    "warehouse-featured-product",
+    "warehouse-hero-cascade",
+    "warehouse-new-tvs",
+    "warehouse-our-stores",
+    "warehouse-product-tabs",
+    "warehouse-promo-mosaic",
+    "warehouse-searched-collections",
+    "warehouse-static-trust",
+    "warehouse-top-rated",
+    "warehouse-urgency-bento",
+    "warehouse-value-props",
+    "whatsapp-cta",
+    "wishlist",
+    "woodmart-electronics-home",
+    "woodmart-electronics-product"
+  ],
+  "allowedPages": {
+    "academy-interactive-lab": [
+      "home",
+      "shop",
+      "collections",
+      "about"
+    ],
+    "academy-story-stage": [
+      "home",
+      "about",
+      "collections"
+    ],
+    "automotive-bento": [
+      "home",
+      "shop",
+      "pdp",
+      "about"
+    ],
+    "back-in-stock": [
+      "pdp"
+    ],
+    "background-video": [
+      "home",
+      "shop",
+      "pdp"
+    ],
+    "bought-together": [
+      "pdp"
+    ],
+    "bulk-savings": [
+      "pdp"
+    ],
+    "car-model-matcher": [
+      "home",
+      "shop",
+      "pdp"
+    ],
+    "cart-items": [
+      "cart",
+      "checkout"
+    ],
+    "checkout-form": [
+      "checkout"
+    ],
+    "collection-tab": [
+      "home",
+      "shop",
+      "sale",
+      "collections",
+      "about"
+    ],
+    "contact-form": [
+      "contact",
+      "about"
+    ],
+    "conversion-stack": [
+      "pdp"
+    ],
+    "countdown": [
+      "pdp"
+    ],
+    "countdown-banner": [
+      "home",
+      "sale"
+    ],
+    "declarative-block": [
+      "home",
+      "shop",
+      "pdp",
+      "cart",
+      "about",
+      "contact",
+      "faq",
+      "article",
+      "custom"
+    ],
+    "delivery-proof": [
+      "pdp"
+    ],
+    "dental-3d-showcase": [
+      "home",
+      "shop",
+      "pdp",
+      "about"
+    ],
+    "dental-sample-kit": [
+      "home",
+      "shop",
+      "pdp",
+      "about",
+      "contact"
+    ],
+    "featured-product": [
+      "home",
+      "collections"
+    ],
+    "features-bar": [
+      "home",
+      "shop",
+      "pdp",
+      "collections",
+      "contact",
+      "about"
+    ],
+    "hover-cards": [
+      "home"
+    ],
+    "journal-strip": [
+      "home",
+      "lookbook",
+      "collections",
+      "blogs",
+      "journal"
+    ],
+    "look-mosaic": [
+      "home",
+      "shop"
+    ],
+    "look-planner": [
+      "home",
+      "shop"
+    ],
+    "look-progress": [
+      "pdp"
+    ],
+    "lookbook-showcase": [
+      "home",
+      "lookbook",
+      "shop"
+    ],
+    "low-stock": [
+      "pdp"
+    ],
+    "marketplace-magazine": [
+      "home",
+      "shop"
+    ],
+    "member-registration": [
+      "registration"
+    ],
+    "offer-bento": [
+      "home",
+      "shop",
+      "sale",
+      "collections"
+    ],
+    "order-confirmation": [
+      "thank-you"
+    ],
+    "order-summary": [
+      "cart",
+      "checkout"
+    ],
+    "payment": [
+      "checkout"
+    ],
+    "pdp-checkout": [
+      "pdp"
+    ],
+    "pharmacy-branches": [
+      "home",
+      "contact",
+      "about"
+    ],
+    "pre-order": [
+      "pdp"
+    ],
+    "product-gallery": [
+      "pdp"
+    ],
+    "product-info": [
+      "pdp"
+    ],
+    "purchase-fomo": [
+      "pdp"
+    ],
+    "quantity-offers": [
+      "pdp"
+    ],
+    "recently-viewed": [
+      "home",
+      "shop",
+      "pdp",
+      "cart"
+    ],
+    "related-products": [
+      "pdp"
+    ],
+    "review-circle": [
+      "home"
+    ],
+    "reviews": [
+      "home",
+      "pdp",
+      "shop"
+    ],
+    "richtext": [
+      "home",
+      "collections",
+      "about"
+    ],
+    "scrolling-cards": [
+      "home"
+    ],
+    "services-grid": [
+      "home",
+      "collections",
+      "services",
+      "shop"
+    ],
+    "shoe-fit-finder": [
+      "home",
+      "pdp"
+    ],
+    "shofy-banners": [
+      "home"
+    ],
+    "shofy-offers-banner": [
+      "home",
+      "sale"
+    ],
+    "shofy-poster-grid": [
+      "home"
+    ],
+    "shofy-quick-links": [
+      "home"
+    ],
+    "shop-command-bar": [
+      "shop"
+    ],
+    "shop-featured-collection": [
+      "shop"
+    ],
+    "shop-hero": [
+      "shop"
+    ],
+    "shop-product-grid": [
+      "shop"
+    ],
+    "shop-promo-rail": [
+      "home",
+      "shop",
+      "collections"
+    ],
+    "shop-the-look": [
+      "home",
+      "lookbook"
+    ],
+    "shopping-intents": [
+      "home",
+      "shop"
+    ],
+    "size-guide": [
+      "pdp",
+      "size-guide"
+    ],
+    "social-gallery": [
+      "home",
+      "about",
+      "lookbook"
+    ],
+    "sold-counter": [
+      "pdp"
+    ],
+    "trusted-badges": [
+      "home",
+      "shop",
+      "pdp",
+      "cart",
+      "checkout"
+    ],
+    "viewer-counter": [
+      "pdp"
+    ],
+    "woodmart-electronics-home": [
+      "home"
+    ],
+    "woodmart-electronics-product": [
+      "pdp"
+    ]
+  },
+  "allowedVariants": {
+    "academy-interactive-lab": [
+      "standard"
+    ],
+    "academy-story-stage": [
+      "standard"
+    ],
+    "add-to-cart": [
+      "primary",
+      "outline",
+      "ghost"
+    ],
+    "automotive-bento": [
+      "standard",
+      "automotive-bento"
+    ],
+    "back-in-stock": [
+      "minimal",
+      "balanced",
+      "editorial",
+      "seamless",
+      "couture-minimal"
+    ],
+    "background-video": [
+      "standard",
+      "full-bleed",
+      "banners"
+    ],
+    "bought-together": [
+      "stacked",
+      "compact",
+      "editorial",
+      "complete-look",
+      "pairing-rail",
+      "gift-pairings"
+    ],
+    "bulk-savings": [
+      "minimal",
+      "balanced",
+      "editorial",
+      "seamless",
+      "couture-minimal"
+    ],
+    "button": [
+      "primary",
+      "outline",
+      "ghost"
+    ],
+    "car-model-matcher": [
+      "standard"
+    ],
+    "cart-items": [
+      "standard",
+      "editorial",
+      "compact",
+      "market-basket",
+      "nature-cart",
+      "playful-basket",
+      "command-cart",
+      "wardrobe-cart"
+    ],
+    "checkout-button": [
+      "primary",
+      "outline",
+      "ghost"
+    ],
+    "checkout-form": [
+      "standard",
+      "split",
+      "compact",
+      "market-checkout",
+      "nature-checkout",
+      "safe-adventure",
+      "command-checkout",
+      "soft-flow",
+      "fitting-room-checkout"
+    ],
+    "cod-badge": [
+      "soft",
+      "bold",
+      "outline"
+    ],
+    "collection-tab": [
+      "standard",
+      "split",
+      "pills"
+    ],
+    "compare": [
+      "icon",
+      "button"
+    ],
+    "contact-form": [
+      "standard"
+    ],
+    "conversion-stack": [
+      "minimal",
+      "balanced",
+      "editorial",
+      "seamless",
+      "couture-minimal"
+    ],
+    "cookie-consent": [
+      "inline",
+      "fixed"
+    ],
+    "countdown": [
+      "minimal",
+      "balanced",
+      "editorial",
+      "seamless",
+      "couture-minimal"
+    ],
+    "countdown-banner": [
+      "standard",
+      "layered",
+      "inline"
+    ],
+    "delivery-proof": [
+      "minimal",
+      "balanced",
+      "editorial",
+      "seamless",
+      "couture-minimal"
+    ],
+    "dental-3d-showcase": [
+      "standard",
+      "interactive-3d",
+      "workflow-focus"
+    ],
+    "dental-sample-kit": [
+      "standard",
+      "compact"
+    ],
+    "featured-collections": [
+      "standard-showcase",
+      "editorial-categories",
+      "gallery-columns",
+      "fast-nav-grid",
+      "tech-decision-lanes",
+      "catalog-pills",
+      "retail-category-tiles",
+      "pastel-category-lane",
+      "easyorders-circles",
+      "oceanwp-about-circles",
+      "oceanwp-specialties",
+      "fragrance-ledger",
+      "butcher-cut-map",
+      "elessi-merch-panels",
+      "elessi-bag-categories",
+      "elessi-pill-shelf",
+      "elessi-story-cards",
+      "elessi-utility-cards",
+      "elessi-organic-routes",
+      "elessi-digital-departments",
+      "elessi-bike-panels",
+      "elessi-plant-categories",
+      "occasion-ribbon",
+      "travel-postcards",
+      "legacy-circle-categories",
+      "menu-categories",
+      "playful-bubbles",
+      "marketplace-tiles",
+      "floating-bubbles",
+      "glazier-tracks",
+      "impact-image-links"
+    ],
+    "featured-product": [
+      "standard",
+      "split",
+      "spotlight",
+      "woodmart-organic-spotlight"
+    ],
+    "featured-products": [
+      "standard",
+      "minimal-card",
+      "boutique-shelf",
+      "boutique-rail",
+      "retail-air-grid",
+      "retail-direct-grid",
+      "quick-view-fashion-grid",
+      "fastly-offer-wall",
+      "spec-rack",
+      "elessi-bag-grid",
+      "elessi-bag-shop-grid",
+      "elessi-spotlight-grid",
+      "elessi-listing-grid",
+      "elessi-compact-shelf",
+      "elessi-editorial-stack",
+      "elessi-organic-market-grid",
+      "elessi-organic-shop-grid",
+      "butcher-cut-grid",
+      "butcher-atelier-grid",
+      "farmison-grid",
+      "woodmart-organic-grid",
+      "woodmart-organic-tabs",
+      "elessi-digital-launch-grid",
+      "elessi-digital-catalog-grid",
+      "elessi-bike-grid",
+      "elessi-bike-shop-grid",
+      "elessi-plant-favorites",
+      "elessi-plant-nursery-grid",
+      "perfume-cabinet",
+      "perfume-shelf",
+      "overlay-card",
+      "compact",
+      "curated-rack",
+      "fit-catalog",
+      "deal-edit",
+      "luxury-card",
+      "editorial-card",
+      "glass-card",
+      "list-card",
+      "legacy-compact-listing",
+      "carousel",
+      "marketplace-tabs",
+      "marketplace-rail",
+      "warehouse-wholesale",
+      "pharmacy-clinical-grid",
+      "pharmacy-carousel",
+      "grocery-stepper-grid",
+      "grid",
+      "playful-toybox",
+      "baby-shop-grid"
+    ],
+    "features-bar": [
+      "trust-strip",
+      "service-clarity",
+      "delivery-clarity",
+      "system-assurance",
+      "butcher-proof-board",
+      "farmison-usp",
+      "woodmart-organic-how-it-works",
+      "woodmart-organic-steps",
+      "kids-guarantee",
+      "store-advantages-pastel",
+      "vela-store-advantages",
+      "automotive-bento",
+      "marketplace-utility-strip",
+      "impact-features"
+    ],
+    "hero-banner": [
+      "centered",
+      "full-bleed",
+      "cinematic-plinth",
+      "split-panel",
+      "retail-direct-banner",
+      "fashion-billboard",
+      "easyorders-masonry",
+      "dawn-image-banner",
+      "style-ledger",
+      "graceful-banner",
+      "retail-command",
+      "soft-showcase",
+      "travel-dashboard",
+      "neon-dark",
+      "luxury-minimal",
+      "organic-bloom",
+      "speed-banner",
+      "warm-cozy",
+      "baby-shop-banner",
+      "cyber-glitch",
+      "drop-board",
+      "runway-grid",
+      "wardrobe-planner",
+      "modest-cascade",
+      "legacy-image-slider",
+      "boutique-muse",
+      "nature-breeze",
+      "scent-portrait",
+      "elessi-spotlight",
+      "elessi-bag-hero",
+      "elessi-beauty-ritual",
+      "elessi-jewel-salon",
+      "elessi-dual-merch",
+      "elessi-pet-sunroom",
+      "elessi-promo-cascade",
+      "elessi-garage-command",
+      "elessi-utility-stage",
+      "elessi-soft-departments",
+      "elessi-organic-harvest",
+      "butcher-counter",
+      "butcher-atelier",
+      "farmison-banner",
+      "woodmart-organic-slider",
+      "elessi-digital-launch",
+      "elessi-bike-hero",
+      "elessi-plant-slider",
+      "playful-split",
+      "layered-parallax-sky",
+      "grooming-hero",
+      "dental-precision-hero",
+      "skill-lab-motion",
+      "academy-3d-wave",
+      "marketplace-slider",
+      "shofy-banner",
+      "easyorders-image-banner",
+      "hyper-editorial",
+      "impact-sound-slider"
+    ],
+    "hover-cards": [
+      "standard",
+      "editorial",
+      "dark",
+      "marketplace-trio"
+    ],
+    "info-content": [
+      "standard",
+      "marketplace-simple",
+      "split-form-cards",
+      "glazier-branches",
+      "oceanwp-find-us",
+      "farmison-specs",
+      "woodmart-organic-pdp-tabs"
+    ],
+    "journal-strip": [
+      "editorial-cards",
+      "vela-customer-testimonials",
+      "farmison-recipes",
+      "woodmart-organic-blog"
+    ],
+    "look-mosaic": [
+      "bento",
+      "masonry",
+      "impact-media-grid"
+    ],
+    "look-planner": [
+      "stepper",
+      "chips"
+    ],
+    "look-progress": [
+      "ladder",
+      "compact"
+    ],
+    "lookbook-showcase": [
+      "standard",
+      "boutique-storyboard"
+    ],
+    "low-stock": [
+      "minimal",
+      "balanced",
+      "editorial",
+      "seamless",
+      "couture-minimal"
+    ],
+    "member-registration": [
+      "standard",
+      "glazier-trial-booking"
+    ],
+    "newsletter": [
+      "standard",
+      "split-panel",
+      "minimal",
+      "editorial-strip",
+      "farmison-newsletter",
+      "impact-newsletter"
+    ],
+    "offer-bento": [
+      "category-promo",
+      "daily-picks",
+      "campaign-stack",
+      "editorial-columns",
+      "combo-deals",
+      "bundle-matrix",
+      "boutique-duo",
+      "vela-fashion-mosaic",
+      "woodmart-organic-mosaic"
+    ],
+    "order-confirmation": [
+      "standard",
+      "market-aftercare",
+      "nature-aftercare",
+      "command-aftercare",
+      "boutique-aftercare",
+      "soft-thanks"
+    ],
+    "order-summary": [
+      "standard",
+      "highlighted",
+      "minimal",
+      "market-summary",
+      "nature-summary",
+      "command-summary",
+      "boutique-summary",
+      "fitting-room-summary"
+    ],
+    "payment": [
+      "standard",
+      "cards",
+      "minimal",
+      "market-payment",
+      "nature-payment",
+      "command-payment",
+      "boutique-payment"
+    ],
+    "payment-methods": [
+      "badges"
+    ],
+    "pharmacy-branches": [
+      "standard"
+    ],
+    "pre-order": [
+      "minimal",
+      "balanced",
+      "editorial",
+      "seamless",
+      "couture-minimal"
+    ],
+    "product-gallery": [
+      "standard",
+      "grid",
+      "stacked",
+      "masonry",
+      "neon-showcase",
+      "mirror-carousel",
+      "atelier-editorial-stage",
+      "boutique-portrait-stage",
+      "fashion-counter-stage",
+      "command-stage",
+      "elessi-bag-gallery",
+      "elessi-showroom",
+      "elessi-organic-gallery",
+      "elessi-digital-gallery",
+      "elessi-mosaic-stage",
+      "elessi-detail-column",
+      "elessi-bike-gallery",
+      "elessi-plant-gallery",
+      "farmison-carousel",
+      "woodmart-organic-gallery"
+    ],
+    "product-grid": [
+      "standard",
+      "minimal-card",
+      "boutique-shelf",
+      "boutique-rail",
+      "retail-air-grid",
+      "retail-direct-grid",
+      "quick-view-fashion-grid",
+      "fastly-offer-wall",
+      "spec-rack",
+      "elessi-bag-grid",
+      "elessi-bag-shop-grid",
+      "elessi-spotlight-grid",
+      "elessi-listing-grid",
+      "elessi-compact-shelf",
+      "elessi-editorial-stack",
+      "elessi-organic-market-grid",
+      "elessi-organic-shop-grid",
+      "butcher-cut-grid",
+      "butcher-atelier-grid",
+      "farmison-grid",
+      "woodmart-organic-grid",
+      "woodmart-organic-tabs",
+      "elessi-digital-launch-grid",
+      "elessi-digital-catalog-grid",
+      "elessi-bike-grid",
+      "elessi-bike-shop-grid",
+      "elessi-plant-favorites",
+      "elessi-plant-nursery-grid",
+      "perfume-cabinet",
+      "perfume-shelf",
+      "overlay-card",
+      "compact",
+      "curated-rack",
+      "fit-catalog",
+      "deal-edit",
+      "luxury-card",
+      "editorial-card",
+      "glass-card",
+      "list-card",
+      "legacy-compact-listing",
+      "carousel",
+      "marketplace-tabs",
+      "marketplace-rail",
+      "warehouse-wholesale",
+      "pharmacy-clinical-grid",
+      "pharmacy-carousel",
+      "grocery-stepper-grid",
+      "grid",
+      "playful-toybox",
+      "baby-shop-grid"
+    ],
+    "product-info": [
+      "standard",
+      "accordion",
+      "specs-grid",
+      "command-specs",
+      "bento-specs",
+      "gear-loadout",
+      "playful-story",
+      "style-ledger",
+      "atelier-buybox",
+      "boutique-ledger",
+      "utility-rail",
+      "fashion-direct-buybox",
+      "scent-brief",
+      "elessi-bag-buybox",
+      "elessi-buybox",
+      "elessi-spec-buybox",
+      "elessi-garage-buybox",
+      "elessi-digital-buybox",
+      "elessi-bike-buybox",
+      "elessi-gift-buybox",
+      "elessi-pet-buybox",
+      "elessi-watch-buybox",
+      "elessi-care-buybox",
+      "shofy-buybox",
+      "elessi-organic-buybox",
+      "elessi-plant-buybox",
+      "marketplace-bazaar",
+      "butcher-atelier",
+      "farmison-buybox",
+      "woodmart-organic-buybox"
+    ],
+    "promo-strip": [
+      "standard",
+      "benefit-ribbon",
+      "sale-signal",
+      "butcher-proof-marquee",
+      "easyorders-black-bar",
+      "hyper-countdown"
+    ],
+    "purchase-fomo": [
+      "minimal",
+      "balanced",
+      "editorial",
+      "seamless",
+      "couture-minimal"
+    ],
+    "quantity-offers": [
+      "stacked-cards",
+      "compact-buybox",
+      "single-offer-focus",
+      "look-builder",
+      "selection-rail"
+    ],
+    "related-products": [
+      "standard",
+      "graceful-related",
+      "compact",
+      "editorial",
+      "glass",
+      "list",
+      "luxury",
+      "minimal",
+      "playful",
+      "overlay",
+      "fastly-offer-wall",
+      "closet-pairings",
+      "scent-circle",
+      "command-alternatives",
+      "elessi-merch-rail",
+      "elessi-complete-set",
+      "elessi-discovery-strip",
+      "elessi-organic-related",
+      "elessi-digital-related",
+      "elessi-bike-related",
+      "elessi-plant-related",
+      "farmison-recommended",
+      "woodmart-organic-related"
+    ],
+    "review-circle": [
+      "circle",
+      "cards",
+      "standard",
+      "farmison-reviews",
+      "woodmart-organic-testimonials",
+      "oceanwp-testimonials"
+    ],
+    "reviews": [
+      "standard",
+      "editorial",
+      "compact",
+      "voice-notes",
+      "scent-notes",
+      "command-proof",
+      "elessi-proof-wall",
+      "elessi-story-grid",
+      "elessi-trust-pile",
+      "elessi-plant-reviews"
+    ],
+    "richtext": [
+      "standard",
+      "centered",
+      "split",
+      "impact-statement",
+      "impact-split"
+    ],
+    "scrolling-cards": [
+      "standard",
+      "layered",
+      "style2"
+    ],
+    "services-grid": [
+      "standard",
+      "mixed-highlight"
+    ],
+    "shipping-partners": [
+      "badges"
+    ],
+    "shofy-banners": [
+      "standard"
+    ],
+    "shofy-offers-banner": [
+      "standard"
+    ],
+    "shofy-poster-grid": [
+      "standard"
+    ],
+    "shofy-quick-links": [
+      "standard"
+    ],
+    "shop-command-bar": [
+      "default-discovery",
+      "marketplace-dense",
+      "minimal-toolbar",
+      "menu-quick-order",
+      "boutique-discovery",
+      "fit-finder",
+      "soft-sort-bar",
+      "fragrance-console",
+      "spec-console",
+      "decision-deck",
+      "graceful-bar",
+      "occasion-planner",
+      "butcher-cut-console",
+      "elessi-bag-toolbar",
+      "elessi-filter-deck",
+      "elessi-category-ribbon",
+      "elessi-spec-toolbar",
+      "elessi-bike-toolbar",
+      "elessi-gift-toolbar",
+      "elessi-organic-toolbar",
+      "elessi-digital-toolbar",
+      "elessi-plant-toolbar"
+    ],
+    "shop-product-grid": [
+      "minimal-card"
+    ],
+    "shop-promo-rail": [
+      "trust-rail",
+      "campaign-rail",
+      "stylist-rail"
+    ],
+    "shop-the-look": [
+      "standard",
+      "spotlight",
+      "full"
+    ],
+    "size-guide": [
+      "detailed",
+      "compact",
+      "quick"
+    ],
+    "social-gallery": [
+      "standard",
+      "grid",
+      "marquee",
+      "woodmart-organic-lists-instagram"
+    ],
+    "sold-counter": [
+      "minimal",
+      "balanced",
+      "editorial",
+      "seamless",
+      "couture-minimal"
+    ],
+    "story-parallax": [
+      "standard",
+      "split-editorial",
+      "farmison-editorial",
+      "woodmart-organic-stats-banner",
+      "oceanwp-banner",
+      "oceanwp-split"
+    ],
+    "trusted-badges": [
+      "minimal",
+      "balanced",
+      "editorial",
+      "seamless",
+      "couture-minimal"
+    ],
+    "viewer-counter": [
+      "minimal",
+      "balanced",
+      "editorial",
+      "seamless",
+      "couture-minimal"
+    ],
+    "warehouse-about": [
+      "standard"
+    ],
+    "warehouse-blog-posts": [
+      "standard"
+    ],
+    "warehouse-brands-strip": [
+      "standard"
+    ],
+    "warehouse-category-bento": [
+      "standard"
+    ],
+    "warehouse-collection-list": [
+      "standard"
+    ],
+    "warehouse-featured-product": [
+      "standard"
+    ],
+    "warehouse-hero-cascade": [
+      "standard"
+    ],
+    "warehouse-new-tvs": [
+      "standard"
+    ],
+    "warehouse-our-stores": [
+      "standard"
+    ],
+    "warehouse-product-tabs": [
+      "standard"
+    ],
+    "warehouse-promo-mosaic": [
+      "standard"
+    ],
+    "warehouse-searched-collections": [
+      "standard"
+    ],
+    "warehouse-static-trust": [
+      "standard"
+    ],
+    "warehouse-top-rated": [
+      "standard"
+    ],
+    "warehouse-urgency-bento": [
+      "standard"
+    ],
+    "warehouse-value-props": [
+      "standard"
+    ],
+    "whatsapp-cta": [
+      "green",
+      "primary",
+      "outline"
+    ],
+    "wishlist": [
+      "icon",
+      "button"
+    ]
+  },
+  "variantAliases": {
+    "before-after": {
+      "default": "standard"
+    },
+    "bulk-savings": {
+      "inline": "minimal"
+    },
+    "combined-listing": {
+      "default": "standard"
+    },
+    "conversion-stack": {
+      "editorial": "editorial"
+    },
+    "delivery-proof": {
+      "timeline": "minimal"
+    },
+    "featured-collections": {
+      "editorial": "editorial-categories"
+    },
+    "featured-products": {
+      "grid": "standard"
+    },
+    "features-bar": {
+      "minimal": "trust-strip"
+    },
+    "hero-banner": {
+      "split": "split-panel",
+      "fullscreen": "full-bleed",
+      "centered-overlay": "centered"
+    },
+    "image-hotspot": {
+      "default": "standard"
+    },
+    "info-content": {
+      "faq": "standard",
+      "usage": "standard"
+    },
+    "journal-strip": {
+      "carousel": "editorial-cards",
+      "grid": "editorial-cards"
+    },
+    "lookbook-showcase": {
+      "masonry": "standard"
+    },
+    "newsletter": {
+      "colored": "split-panel",
+      "dark": "standard"
+    },
+    "offer-bento": {
+      "grid": "category-promo"
+    },
+    "product-gallery": {
+      "slider": "standard",
+      "graceful": "atelier-editorial-stage",
+      "default": "standard"
+    },
+    "product-grid": {
+      "grid": "standard"
+    },
+    "product-info": {
+      "graceful": "atelier-buybox",
+      "default": "standard"
+    },
+    "promo-strip": {
+      "split": "standard",
+      "banner": "standard"
+    },
+    "quantity-offers": {
+      "tiers": "stacked-cards"
+    },
+    "related-products": {
+      "grid": "standard",
+      "minimal-card": "minimal",
+      "overlay-card": "overlay",
+      "luxury-card": "luxury",
+      "carousel": "compact",
+      "editorial-card": "editorial",
+      "list-card": "list",
+      "glass-card": "glass"
+    },
+    "reviews": {
+      "editorial": "standard"
+    },
+    "shop-featured-collection": {
+      "legacy": "product-grid"
+    },
+    "shop-hero": {
+      "legacy": "hero-banner"
+    },
+    "shop-product-grid": {
+      "legacy": "product-grid"
+    },
+    "shop-promo-rail": {
+      "side": "trust-rail"
+    },
+    "size-guide": {
+      "table": "quick"
+    },
+    "story-parallax": {
+      "editorial": "standard"
+    },
+    "trusted-badges": {
+      "row": "minimal"
+    }
+  }
+}

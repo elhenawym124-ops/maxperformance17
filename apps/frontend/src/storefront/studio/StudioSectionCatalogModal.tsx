@@ -9,6 +9,8 @@ import {
 } from "@heroicons/react/24/outline";
 import { STUDIO_SECTION_CATEGORIES } from "./StudioTypes";
 import { getStorefrontSectionLabel, STOREFRONT_SECTION_MANIFEST } from "../sections/manifest";
+import { useStorefrontTheme } from "../engine/ThemeProvider";
+import { listDynamicCatalogSections } from "./dynamicSectionRegistry";
 import {
   APP_SECTION_PRESETS,
   getAllAppPresetSections,
@@ -31,6 +33,8 @@ export const StudioSectionCatalogModal: React.FC<StudioSectionCatalogModalProps>
   const [selectedAppId, setSelectedAppId] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
+  const { theme } = useStorefrontTheme();
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -43,8 +47,18 @@ export const StudioSectionCatalogModal: React.FC<StudioSectionCatalogModalProps>
   }, [isOpen, onClose]);
 
   const availableSections = useMemo(() => {
-    return Object.entries(STOREFRONT_SECTION_MANIFEST)
-      .filter(([_, manifest]) => !(manifest as any).legacy)
+    const dynamicBlocks = listDynamicCatalogSections(theme).map((item) => ({
+      id: item.id,
+      type: item.type,
+      label: item.label,
+      note: item.note,
+      icon: item.icon,
+      is2026: false,
+      badge: "مخصص" as string | undefined,
+      initialSettings: item.initialSettings as Record<string, unknown> | undefined,
+    }));
+    const staticSections = Object.entries(STOREFRONT_SECTION_MANIFEST)
+      .filter(([type, manifest]) => !(manifest as any).legacy && type !== "declarative-block")
       .map(([type, manifest]) => {
         const entry = manifest as any;
         return {
@@ -58,7 +72,8 @@ export const StudioSectionCatalogModal: React.FC<StudioSectionCatalogModalProps>
           initialSettings: undefined as Record<string, unknown> | undefined,
         };
       });
-  }, []);
+    return [...dynamicBlocks, ...staticSections];
+  }, [theme]);
 
   const totalAppSectionsCount = useMemo(() => {
     return getAllAppPresetSections().length;

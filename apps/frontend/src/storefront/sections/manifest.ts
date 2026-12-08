@@ -4572,6 +4572,15 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { key: "name", label: "اسم الحقل", type: "text", placeholder: "marketingConsent" },
     ],
   },
+  "declarative-block": {
+    label: "بلوك مخصص من القالب",
+    component: "declarative-block",
+    note: "قسم تعريفي آمن معرف داخل theme.json (customBlocks).",
+    pages: ["home", "shop", "pdp", "cart", "about", "contact", "faq", "article", "custom"],
+    fields: [
+      { key: "blockId", label: "معرّف البلوك", type: "text", placeholder: "promo-spotlight" },
+    ],
+  },
 } as const satisfies Record<string, StorefrontSectionManifestEntry>;
 
 export type StorefrontSectionId = keyof typeof STOREFRONT_SECTION_MANIFEST;
@@ -4580,7 +4589,7 @@ export const STOREFRONT_SECTION_IDS = Object.keys(
   STOREFRONT_SECTION_MANIFEST,
 ) as StorefrontSectionId[];
 
-const STOREFRONT_SECTION_VARIANT_ALIASES = {
+export const STOREFRONT_SECTION_VARIANT_ALIASES = {
   "hero-banner": {
     split: "split-panel",
     fullscreen: "full-bleed",

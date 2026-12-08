@@ -10,6 +10,12 @@
  * Returns { valid, errors, warnings, score, summary }.
  */
 
+const {
+  sanitizeAndScopeCss,
+  DEFAULT_MAX_CSS_BYTES,
+} = require('./cssSanitizer');
+const sectionRegistry = require('./generated/section-registry.json');
+
 const REQUIRED_ROOT_KEYS = ['id', 'name', 'tokens', 'pages'];
 
 const REQUIRED_PAGES = ['home', 'shop', 'pdp', 'cart'];
@@ -27,57 +33,38 @@ const MAX_SECTIONS_PER_PAGE = 20;
 const WARN_JSON_BYTES = 16 * 1024;
 const ERROR_JSON_BYTES = 64 * 1024;
 const MAX_PRESETS = 6;
+const MAX_CUSTOM_BLOCKS = 10;
+const MAX_CUSTOM_BLOCK_TEMPLATE_BYTES = 16 * 1024;
 const MAX_GALLERY_IMAGES = 6;
 const MAX_HIGHLIGHTS = 8;
 const MAX_SHOWCASE_URLS = 4;
-const MAX_CUSTOM_CSS_BYTES = 32 * 1024;
+const MAX_CUSTOM_CSS_BYTES = DEFAULT_MAX_CSS_BYTES;
 const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
 const MIN_PAID_THEME_PRICE = 50;
 const MAX_PAID_THEME_PRICE = 50000;
 const THEME_CURRENCY = 'EGP';
 const SUPPORTED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const SAFE_PRESET_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/i;
-
-// Section types registered in the MaxP storefront section registry.
-// Keep in sync with apps/frontend/src/storefront/sections/manifest.ts.
-const SECTION_TYPES = new Set([
-  'academy-interactive-lab', 'academy-story-stage', 'add-to-cart', 'affiliate-article-seo',
-  'affiliate-breadcrumbs', 'affiliate-disclosure', 'affiliate-faq', 'affiliate-pro-tip',
-  'affiliate-quiz', 'affiliate-sources', 'affiliate-toc', 'affiliate-top-picks',
-  'article-grid', 'automotive-bento', 'back-in-stock', 'background-video',
-  'bazaar-home', 'before-after', 'bought-together', 'bulk-savings',
-  'button', 'car-model-matcher', 'cart-items', 'cart-items-element',
-  'cart-totals', 'checkout-button', 'checkout-form', 'cod-badge',
-  'collection-tab', 'combined-listing', 'compare', 'contact-form',
-  'container', 'conversion-stack', 'cookie-consent', 'countdown',
-  'countdown-banner', 'coupon', 'delivery-proof', 'dental-3d-showcase',
-  'dental-sample-kit', 'divider', 'featured-collections', 'featured-product',
-  'featured-products', 'features-bar', 'filters-sidebar', 'heading',
-  'hero-banner', 'hero-sidebar', 'hover-cards', 'hyper-home',
-  'icon', 'image', 'image-hotspot', 'info-content',
-  'journal-strip', 'look-mosaic', 'look-planner', 'look-progress',
-  'lookbook-showcase', 'loop', 'lottie', 'low-stock',
-  'marketing-consent', 'marketplace-magazine', 'marquee', 'member-registration',
-  'newsletter', 'noor-home', 'offer-bento', 'order-confirmation',
-  'order-summary', 'payment', 'payment-methods', 'pdp-checkout',
-  'pharmacy-branches', 'pre-order', 'privacy-policy', 'product-gallery',
-  'product-grid', 'product-info', 'product-options', 'product-price',
-  'product-rating', 'product-stock', 'promo-strip', 'purchase-fomo',
-  'quantity-offers', 'recently-viewed', 'related-products', 'review-circle',
-  'reviews', 'richtext', 'scrolling-cards', 'services-grid',
-  'shipping-partners', 'shoe-fit-finder', 'shofy-banners', 'shofy-offers-banner',
-  'shofy-poster-grid', 'shofy-quick-links', 'shop-command-bar', 'shop-featured-collection',
-  'shop-hero', 'shop-product-grid', 'shop-promo-rail', 'shop-the-look',
-  'shopping-intents', 'size-guide', 'social-gallery', 'sold-counter',
-  'spacer', 'story-parallax', 'tech-grid', 'terms-of-use',
-  'text', 'tiktok-feed', 'trusted-badges', 'video',
-  'viewer-counter', 'warehouse-about', 'warehouse-blog-posts', 'warehouse-brands-strip',
-  'warehouse-category-bento', 'warehouse-collection-list', 'warehouse-featured-product',
-  'warehouse-hero-cascade', 'warehouse-new-tvs', 'warehouse-our-stores',
-  'warehouse-product-tabs', 'warehouse-promo-mosaic', 'warehouse-searched-collections',
-  'warehouse-static-trust', 'warehouse-top-rated', 'warehouse-urgency-bento',
-  'warehouse-value-props', 'whatsapp-cta', 'wishlist',
+const CUSTOM_BLOCK_FIELD_TYPES = new Set([
+  'text',
+  'textarea',
+  'number',
+  'url',
+  'image',
+  'color',
+  'select',
+  'checkbox',
 ]);
+
+// Single source of truth generated from apps/frontend/src/storefront/sections/manifest.ts
+// via apps/frontend/scripts/export-section-registry.mjs.
+const SECTION_TYPES = new Set([
+  ...(Array.isArray(sectionRegistry.sectionTypes) ? sectionRegistry.sectionTypes : []),
+  'declarative-block',
+]);
+const ALLOWED_PAGES_BY_SECTION = sectionRegistry.allowedPages || {};
+const ALLOWED_VARIANTS_BY_SECTION = sectionRegistry.allowedVariants || {};
+const VARIANT_ALIASES_BY_SECTION = sectionRegistry.variantAliases || {};
 
 const BLOCKED_HOSTS = [
   'cdn.shopify.com', 'myshopify.com', 'wordpress', 'envato',
@@ -214,47 +201,92 @@ const sanitizePresetList = (rawPresets, fallbackColors = {}) => {
   return out;
 };
 
-const FORBIDDEN_CUSTOM_CSS_PATTERNS = [
-  { re: /<\/?script/i, label: '<script tag' },
-  { re: /<\/?style/i, label: '<style tag' },
-  { re: /@import\b/i, label: '@import directive' },
-  { re: /expression\s*\(/i, label: 'CSS expression()' },
-  { re: /javascript\s*:/i, label: 'javascript: URI' },
-  { re: /vbscript\s*:/i, label: 'vbscript: URI' },
-  { re: /behavior\s*:/i, label: 'IE behavior directive' },
-  { re: /-moz-binding\s*:/i, label: '-moz-binding directive' },
-];
+const validateCustomCss = (rawCss, themeId = '') =>
+  sanitizeAndScopeCss(rawCss, {
+    themeId,
+    maxBytes: MAX_CUSTOM_CSS_BYTES,
+  });
 
-const validateCustomCss = (rawCss) => {
-  if (rawCss === undefined || rawCss === null || rawCss === '') {
-    return { valid: true, errors: [], css: '' };
-  }
-  if (typeof rawCss !== 'string') {
-    return { valid: false, errors: ['Theme "customCss" must be a string.'], css: '' };
-  }
-  const trimmed = rawCss.trim();
-  const errors = [];
-  if (Buffer.byteLength(trimmed, 'utf8') > MAX_CUSTOM_CSS_BYTES) {
-    errors.push(`Theme "customCss" exceeds maximum size (${MAX_CUSTOM_CSS_BYTES / 1024}KB).`);
-  }
-  for (const { re, label } of FORBIDDEN_CUSTOM_CSS_PATTERNS) {
-    if (re.test(trimmed)) {
-      errors.push(`Security: ${label} is not allowed in "customCss".`);
-    }
-  }
-  const urlMatches = trimmed.match(/url\s*\(([^)]*)\)/gi) || [];
-  for (const match of urlMatches) {
-    const inner = match.replace(/^url\s*\(/i, '').replace(/\)$/, '').trim().replace(/^['"]|['"]$/g, '');
-    if (inner && !sanitizeThemeAssetUrl(inner)) {
-      errors.push(`Security: external or unsafe url() "${inner.slice(0, 80)}" is blocked in "customCss".`);
-    }
-  }
-  return { valid: errors.length === 0, errors, css: errors.length === 0 ? trimmed : '' };
+const sanitizeCustomCss = (rawCss, themeId = '') => {
+  const result = validateCustomCss(rawCss, themeId);
+  return result.valid ? result.css : '';
 };
 
-const sanitizeCustomCss = (rawCss) => {
-  const result = validateCustomCss(rawCss);
-  return result.valid ? result.css : '';
+const FORBIDDEN_TEMPLATE_TAG_RE = /<\/?(script|style|iframe|frame|object|embed|form|input|textarea|select|svg|math|meta|link|base)\b/i;
+
+const validateCustomBlocks = (rawBlocks, themeId = '') => {
+  const errors = [];
+  const blockMap = new Map();
+  if (rawBlocks === undefined || rawBlocks === null) {
+    return { valid: true, errors, blockMap };
+  }
+  if (!Array.isArray(rawBlocks)) {
+    return { valid: false, errors: ['Theme "customBlocks" must be an array.'], blockMap };
+  }
+  if (rawBlocks.length > MAX_CUSTOM_BLOCKS) {
+    errors.push(`Theme defines ${rawBlocks.length} customBlocks (max ${MAX_CUSTOM_BLOCKS}).`);
+  }
+
+  rawBlocks.forEach((block, idx) => {
+    if (!isRecord(block)) {
+      errors.push(`Custom block at index ${idx} must be an object.`);
+      return;
+    }
+    const blockId = isNonEmptyString(block.id) ? block.id.trim() : '';
+    if (!SAFE_PRESET_ID_RE.test(blockId)) {
+      errors.push(`Custom block at index ${idx} must define a valid slug "id".`);
+      return;
+    }
+    if (blockMap.has(blockId)) {
+      errors.push(`Duplicate custom block id "${blockId}".`);
+      return;
+    }
+    if (!isNonEmptyString(block.label)) {
+      errors.push(`Custom block "${blockId}" must define a non-empty "label".`);
+    }
+    if (!isNonEmptyString(block.template)) {
+      errors.push(`Custom block "${blockId}" must define a non-empty "template".`);
+    } else {
+      if (Buffer.byteLength(block.template, 'utf8') > MAX_CUSTOM_BLOCK_TEMPLATE_BYTES) {
+        errors.push(`Custom block "${blockId}" template exceeds ${MAX_CUSTOM_BLOCK_TEMPLATE_BYTES / 1024}KB.`);
+      }
+      if (FORBIDDEN_TEMPLATE_TAG_RE.test(block.template)) {
+        errors.push(`Security: forbidden HTML tag in custom block "${blockId}" template.`);
+      }
+    }
+    if (block.allowedPages !== undefined) {
+      if (!Array.isArray(block.allowedPages)) {
+        errors.push(`Custom block "${blockId}" field "allowedPages" must be an array.`);
+      } else if (block.allowedPages.includes('checkout')) {
+        errors.push(`Security: custom block "${blockId}" cannot target "checkout" page.`);
+      }
+    }
+    if (block.fields !== undefined) {
+      if (!Array.isArray(block.fields)) {
+        errors.push(`Custom block "${blockId}" field "fields" must be an array.`);
+      } else {
+        block.fields.forEach((f, fIdx) => {
+          if (!isRecord(f) || !isNonEmptyString(f.key) || !isNonEmptyString(f.label)) {
+            errors.push(`Custom block "${blockId}" field #${fIdx} must define "key" and "label".`);
+          } else if (!CUSTOM_BLOCK_FIELD_TYPES.has(String(f.type || '').trim())) {
+            errors.push(`Custom block "${blockId}" field "${f.key}" has unsupported type "${f.type}".`);
+          }
+        });
+      }
+    }
+    if (block.css !== undefined) {
+      const cssCheck = sanitizeAndScopeCss(block.css, {
+        scopeSelector: `[data-custom-block="${themeId || 'theme'}:${blockId}"]`,
+        maxBytes: 16 * 1024,
+      });
+      if (!cssCheck.valid) {
+        errors.push(...cssCheck.errors.map((e) => `Custom block "${blockId}": ${e}`));
+      }
+    }
+    blockMap.set(blockId, block);
+  });
+
+  return { valid: errors.length === 0, errors, blockMap };
 };
 
 const sanitizeShowcaseUrl = (rawUrl) => {
@@ -436,6 +468,11 @@ function validateThemePayload(raw) {
     }
   }
 
+  const customBlocksCheck = validateCustomBlocks(raw.customBlocks, raw.id);
+  if (!customBlocksCheck.valid) {
+    errors.push(...customBlocksCheck.errors);
+  }
+
   let totalSections = 0;
   const validateSectionNode = (section, pageKey, depth, variantKeys) => {
     if (depth > 10) {
@@ -450,13 +487,50 @@ function validateThemePayload(raw) {
     totalSections += 1;
     if (!SECTION_TYPES.has(type)) {
       errors.push(`Page "${pageKey}" uses unknown section "${type}".`);
+    } else {
+      const allowedPages = ALLOWED_PAGES_BY_SECTION[type];
+      if (Array.isArray(allowedPages) && allowedPages.length > 0 && !allowedPages.includes(pageKey)) {
+        errors.push(`Page "${pageKey}" cannot use section "${type}".`);
+      }
     }
 
     const variant = sectionVariantOf(section);
-    if (variant) {
+    if (type === 'declarative-block') {
+      if (pageKey === 'checkout') {
+        errors.push(`Security: Page "checkout" cannot use "declarative-block".`);
+      }
+      const blockId =
+        (isRecord(section) && isRecord(section.settings) && isNonEmptyString(section.settings.blockId)
+          ? section.settings.blockId.trim()
+          : variant) || '';
+      if (!blockId) {
+        errors.push(`Page "${pageKey}" "declarative-block" must specify "variant" or "settings.blockId".`);
+      } else {
+        const blockDef = customBlocksCheck.blockMap.get(blockId);
+        if (!blockDef) {
+          errors.push(`Page "${pageKey}" references undeclared custom block "${blockId}".`);
+        } else if (
+          Array.isArray(blockDef.allowedPages) &&
+          blockDef.allowedPages.length > 0 &&
+          !blockDef.allowedPages.includes(pageKey)
+        ) {
+          errors.push(`Page "${pageKey}" cannot use custom block "${blockId}".`);
+        }
+      }
+    } else if (variant) {
       if (!/^[a-z0-9-]{1,64}$/i.test(variant)) {
         errors.push(`Page "${pageKey}" section "${type}" has an invalid variant "${variant}".`);
       } else {
+        const rawLower = variant.toLowerCase();
+        const aliased = VARIANT_ALIASES_BY_SECTION[type]?.[rawLower] || rawLower;
+        const allowedVariants = ALLOWED_VARIANTS_BY_SECTION[type];
+        const isAllowedVariant =
+          !Array.isArray(allowedVariants) || allowedVariants.length === 0
+            ? aliased === 'default' || aliased === 'standard'
+            : allowedVariants.includes(aliased);
+        if (!isAllowedVariant && SECTION_TYPES.has(type)) {
+          errors.push(`Page "${pageKey}" section "${type}" uses unsupported variant "${variant}".`);
+        }
         const variantKey = `${type}:${variant}`;
         if (variantKeys.has(variantKey)) {
           warnings.push(`Page "${pageKey}" repeats section variant "${variantKey}".`);
@@ -551,7 +625,7 @@ function validateThemePayload(raw) {
 
   // 9b. Optional sandboxed customCss validation
   if (raw.customCss !== undefined) {
-    const cssValidation = validateCustomCss(raw.customCss);
+    const cssValidation = validateCustomCss(raw.customCss, raw.id);
     if (!cssValidation.valid) {
       errors.push(...cssValidation.errors);
     }
