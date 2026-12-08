@@ -61,6 +61,7 @@ const KIND_META: Record<
 > = {
   dental_case: { label: "حالة معمل", icon: Stethoscope },
   appointment: { label: "موعد", icon: Calendar },
+  demo_day: { label: "ديمو داي", icon: GraduationCap },
   service_order: { label: "طلب خدمة", icon: Wrench },
   task: { label: "مهمة", icon: ListTodo },
   enrollment: { label: "اشتراك", icon: GraduationCap },

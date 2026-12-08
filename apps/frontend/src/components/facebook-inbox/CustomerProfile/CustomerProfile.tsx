@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { User, ShoppingBag, Activity, Sparkles } from "lucide-react";
 import { useCustomerProfile } from "../../../hooks/inbox/useCustomerProfile";
 import { ConversationStatus } from "../../../types/inbox.types";
@@ -198,6 +198,26 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
   const recordsTabLabel = verticalCapabilities?.recordsTabLabel || "طلبات";
   const recordsCount = isNonCommerceVertical ? verticalRecords.length || orders.length : orders.length;
 
+  // Demo-day bookings happen outside the order/activity feeds, so surface them in
+  // the activity tab the moment the vertical context reports them.
+  const timelineActivities = useMemo(() => {
+    const demoRegistrations = extractVerticalRecords(verticalContext)
+      .filter((record) => record.recordKind === "demo_day")
+      .map((record) => {
+        const registeredAt = record["createdAt"];
+        return {
+          id: `demo-day-${record.id}`,
+          description: record.title ? `تم التسجيل في ${record.title}` : "تم تسجيل ديمو داي",
+          createdAt:
+            (typeof registeredAt === "string" ? registeredAt : record.date) ||
+            new Date().toISOString(),
+        };
+      });
+    return demoRegistrations.length > 0
+      ? [...demoRegistrations, ...activities]
+      : activities;
+  }, [verticalContext, activities]);
+
   return (
     <div className={["business-inbox-column business-inbox-column--profile h-full bg-card/80", className].filter(Boolean).join(" ")}>
       <CustomerProfileHeader
@@ -378,7 +398,7 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
             {activeTab === "timeline" && (
               <CustomerTimelineTab
                 conversation={conversation}
-                activities={activities}
+                activities={timelineActivities}
                 syncMessage={syncMessage}
                 syncingMessages={syncingMessages}
                 onSyncMessages={handleSyncMessages}

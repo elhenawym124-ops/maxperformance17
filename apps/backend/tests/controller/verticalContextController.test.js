@@ -18,6 +18,12 @@ const mockPrisma = {
   educationEnrollment: {
     findMany: jest.fn(),
   },
+  educationDemoAttendee: {
+    findMany: jest.fn(),
+  },
+  educationDemoDay: {
+    findMany: jest.fn(),
+  },
   task: {
     findMany: jest.fn(),
   },
@@ -56,6 +62,8 @@ function createRes() {
 describe('verticalContextController.getConversationVerticalContext', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockPrisma.educationDemoAttendee.findMany.mockResolvedValue([]);
+    mockPrisma.educationDemoDay.findMany.mockResolvedValue([]);
   });
 
   test('returns 403 when companyId is missing', async () => {
@@ -218,6 +226,64 @@ describe('verticalContextController.getConversationVerticalContext', () => {
     expect(res.body.data.summary.items).toHaveLength(1);
     expect(res.body.data.summary.items[0].type).toBe('appointment');
     expect(res.body.data.summary.items[0].title).toContain('الديمو داي');
+  });
+
+  test('counts demo-day registrations made from the inbox conversation', async () => {
+    mockPrisma.conversation.findFirst.mockResolvedValue({
+      id: 'conv-demo',
+      companyId: 'comp-academy',
+      channel: 'FACEBOOK',
+      customerId: 'cust-parent',
+      customer: {
+        id: 'cust-parent',
+        firstName: 'منى',
+        lastName: 'سامي',
+        phone: '01011112222',
+        phoneNormalized: '01011112222',
+        email: null,
+      },
+    });
+    mockPrisma.company.findUnique.mockResolvedValue({
+      name: 'أكاديمية كود',
+      slug: 'code-academy',
+      businessSpecialty: { slug: 'education-academy', nameAr: 'أكاديميات ومراكز التعليم', nameEn: 'Education & Academy' },
+      installedApps: [{ app: { slug: 'education-app' } }],
+    });
+    mockPrisma.educationEnrollment.findMany.mockResolvedValue([]);
+    mockPrisma.appointment.findMany.mockResolvedValue([]);
+    mockPrisma.educationDemoAttendee.findMany.mockResolvedValue([
+      {
+        id: 'attendee-1',
+        demoDayId: 'demo-1',
+        studentName: 'يوسف',
+        guardianName: 'منى سامي',
+        phone: '01011112222',
+        attendanceStatus: 'REGISTERED',
+        createdAt: '2026-12-08T20:00:00Z',
+      },
+    ]);
+    mockPrisma.educationDemoDay.findMany.mockResolvedValue([
+      { id: 'demo-1', title: 'ديمو داي البرمجة', scheduledAt: '2026-12-10T17:00:00Z', status: 'SCHEDULED' },
+    ]);
+
+    const req = { params: { id: 'conv-demo' }, user: { id: 'u1', companyId: 'comp-academy' } };
+    const res = createRes();
+
+    await getConversationVerticalContext(req, res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.vertical).toBe('education');
+    expect(res.body.data.summary.primaryCount).toBe(1);
+    expect(res.body.data.summary.items[0].type).toBe('demo_day');
+    expect(res.body.data.summary.items[0].title).toContain('ديمو داي');
+    expect(mockPrisma.educationDemoAttendee.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          companyId: 'comp-academy',
+          OR: expect.arrayContaining([{ conversationId: 'conv-demo' }]),
+        }),
+      })
+    );
   });
 
   test('Tier 1: Explicit inboxVerticalProfile settings override takes priority over specialty and apps', async () => {

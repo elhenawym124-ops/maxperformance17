@@ -232,11 +232,66 @@ async function fetchAgencySummary(prisma, companyId, customer) {
   }
 }
 
-async function fetchEducationSummary(prisma, companyId, customer, phoneVariants) {
+async function fetchEducationSummary(prisma, companyId, customer, phoneVariants, conversationId) {
   const empty = { countLabel: 'المواعيد والاشتراكات', valueLabel: 'إجمالي المدفوع', primaryCount: 0, secondaryValue: 0, items: [] };
   const items = [];
   let primaryCount = 0;
   let secondaryValue = 0;
+
+  // 0. Demo-day registrations. The inbox lead form (and the front-desk agent) write
+  //    an `education_demo_attendees` row, not an Appointment, so they must be counted
+  //    here or the panel keeps showing zeros after the customer is registered.
+  const attendeeOr = [];
+  if (conversationId) attendeeOr.push({ conversationId: String(conversationId) });
+  if (customer?.id) attendeeOr.push({ customerId: customer.id });
+  if (phoneVariants.length) attendeeOr.push({ phone: { in: phoneVariants } });
+
+  if (attendeeOr.length && prisma.educationDemoAttendee?.findMany) {
+    try {
+      const attendees = await prisma.educationDemoAttendee.findMany({
+        where: { companyId, OR: attendeeOr },
+        select: {
+          id: true, demoDayId: true, studentName: true, guardianName: true, phone: true,
+          attendanceStatus: true, createdAt: true,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      });
+
+      const demoDayIds = Array.from(new Set(attendees.map((a) => a.demoDayId).filter(Boolean)));
+      let demoDays = [];
+      if (demoDayIds.length && prisma.educationDemoDay?.findMany) {
+        demoDays = await prisma.educationDemoDay.findMany({
+          where: { id: { in: demoDayIds }, companyId },
+          select: { id: true, title: true, scheduledAt: true, status: true },
+        });
+      }
+      const demoDayById = new Map(demoDays.map((d) => [d.id, d]));
+      const skippedAttendance = new Set(['CANCELLED', 'NO_SHOW']);
+      const activeAttendees = attendees.filter((a) => {
+        if (skippedAttendance.has(String(a.attendanceStatus || '').toUpperCase())) return false;
+        const day = demoDayById.get(a.demoDayId);
+        return String(day?.status || '').toUpperCase() !== 'CANCELLED';
+      });
+      primaryCount += activeAttendees.length;
+
+      for (const a of attendees.slice(0, 5)) {
+        const day = demoDayById.get(a.demoDayId);
+        items.push({
+          id: a.id,
+          type: 'demo_day',
+          title: day?.title || 'ديمو داي',
+          status: a.attendanceStatus || 'REGISTERED',
+          date: day?.scheduledAt || a.createdAt,
+          createdAt: a.createdAt,
+          subtitle: [a.studentName, a.guardianName].filter(Boolean).join(' • ') || undefined,
+          href: '/admin/education/demo-day',
+        });
+      }
+    } catch (err) {
+      console.warn('[VERTICAL-CONTEXT] education demo attendee query failed:', err.message);
+    }
+  }
 
   // 1. Fetch educational enrollments if available
   const studentOr = [];
@@ -313,7 +368,12 @@ async function fetchEducationSummary(prisma, companyId, customer, phoneVariants)
   }
 
   if (items.length > 0) {
-    return { ...empty, primaryCount, secondaryValue, items: items.slice(0, 5) };
+    const timestamp = (value) => {
+      const ms = new Date(value || 0).getTime();
+      return Number.isFinite(ms) ? ms : 0;
+    };
+    const sortedItems = items.sort((a, b) => timestamp(b.date) - timestamp(a.date));
+    return { ...empty, primaryCount, secondaryValue, items: sortedItems.slice(0, 5) };
   }
 
   return fetchAgencySummary(prisma, companyId, customer);
@@ -423,7 +483,7 @@ const getConversationVerticalContext = async (req, res) => {
       dental: () => fetchDentalSummary(prisma, companyId, phoneVariants),
       medical: () => fetchMedicalSummary(prisma, companyId, customerId, phoneVariants),
       services: () => fetchServicesSummary(prisma, companyId, phoneVariants),
-      education: () => fetchEducationSummary(prisma, companyId, conversation.customer, phoneVariants),
+      education: () => fetchEducationSummary(prisma, companyId, conversation.customer, phoneVariants, conversation.id),
       agency: () => fetchAgencySummary(prisma, companyId, conversation.customer),
     };
     const summary = await (handlers[vertical]

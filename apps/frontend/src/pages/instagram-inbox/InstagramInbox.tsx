@@ -13,6 +13,8 @@ import MessageInput from "../../components/facebook-inbox/MessageInput/MessageIn
 import ConversationActionsBar from "../../components/facebook-inbox/ConversationActionsBar/ConversationActionsBar";
 import { NotesPanel } from "../../components/facebook-inbox/NotesPanel/NotesPanel";
 import CustomerProfile from "../../components/facebook-inbox/CustomerProfile/CustomerProfile";
+import useInboxVerticalCapabilities from "../facebook-inbox/hooks/useInboxVerticalCapabilities";
+import useConversationVerticalContext from "../facebook-inbox/hooks/useConversationVerticalContext";
 import {
   InboxTab,
   InboxConversation,
@@ -123,6 +125,12 @@ const InstagramInbox: React.FC = () => {
     updateSelectedConversation,
     conversations,
   });
+
+  // Vertical-aware profile (education demo-day leads, medical appointments, ...)
+  const verticalCapabilities = useInboxVerticalCapabilities();
+  const { context: verticalContext } = useConversationVerticalContext(
+    selectedConversation?.id
+  );
 
   const [showFilters, setShowFilters] = useState(false);
 
@@ -612,6 +620,8 @@ const InstagramInbox: React.FC = () => {
             conversation={selectedConversation}
             onTagsChange={handleTagsChange}
             updatingTags={updatingTags}
+            verticalCapabilities={verticalCapabilities}
+            verticalContext={verticalContext}
           />
         </div>
       )}

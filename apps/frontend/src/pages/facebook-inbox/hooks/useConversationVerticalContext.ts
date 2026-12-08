@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "@/services/apiClient";
 
 export interface VerticalContextRecord {
@@ -43,6 +43,26 @@ export function useConversationVerticalContext(conversationId?: string | null) {
   const refetch = useCallback(() => {
     setRefreshKey((prev) => prev + 1);
   }, []);
+
+  // Catch up on registrations/payments added from another tab, the demo-day
+  // screen, or the agent — the operator should not have to switch conversations.
+  const lastFocusRefresh = useRef(0);
+  useEffect(() => {
+    if (!conversationId) return;
+    const onFocus = () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - lastFocusRefresh.current < 15000) return;
+      lastFocusRefresh.current = now;
+      refetch();
+    };
+    document.addEventListener("visibilitychange", onFocus);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      document.removeEventListener("visibilitychange", onFocus);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [conversationId, refetch]);
 
   useEffect(() => {
     if (!conversationId) {
