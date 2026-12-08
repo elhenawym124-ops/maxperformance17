@@ -52,6 +52,7 @@ const StorefrontArticlePage = React.lazy(
 );
 const SenseHavenHome = React.lazy(() => import('../sections/SenseHavenHome'));
 const SenseHavenShop = React.lazy(() => import('../sections/SenseHavenShop'));
+const SenseHavenProduct = React.lazy(() => import('../sections/SenseHavenProduct'));
 
 export const PresentationRouteWrapper: React.FC<{ element: React.ReactElement }> = ({ element }) => {
   const { presentationSlug } = useParams<{ presentationSlug: string }>();
@@ -422,7 +423,13 @@ export const StorefrontRoutes: React.FC<StorefrontRoutesProps> = ({
     </div>
   );
 
-  const productPageElement = (
+  const productPageElement = isSenseHavenTheme ? (
+    <div key={`product:${routePageKey}`} className="w-full flex flex-col">
+      <React.Suspense fallback={null}>
+        <SenseHavenProduct />
+      </React.Suspense>
+    </div>
+  ) : (
     <div key={`product:${routePageKey}`} className="w-full flex flex-col">
       <StorefrontProductPageBreadcrumbs
         theme={theme}

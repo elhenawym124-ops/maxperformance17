@@ -372,11 +372,11 @@
       "sections": [
         {
           "type": "product-gallery",
-          "variant": "standard"
+          "variant": "stacked"
         },
         {
           "type": "product-info",
-          "variant": "elessi-spec-buybox",
+          "variant": "standard",
           "settings": {
             "addToCartText": "أضف لمطبخك",
             "buyNowText": "اطلب أدوات البيت الآن",
@@ -386,30 +386,6 @@
             "guaranteesTitle": "خامات صحية خالية من الرصاص وPFOA",
             "guaranteesSubtitle": "طبقات جرانيت وسيراميك إيطالية وكورية غير قابلة للالتصاق وتوزيع حراري متساوي ومثالي.",
             "guaranteeItems": "[{\"title\": \"غير قابل للالتصاق تماماً\", \"description\": \"طهي صحي بأقل كمية دهون وسهولة فائقة في الغسيل.\"}, {\"title\": \"توزيع حراري متساوي\", \"description\": \"قواعد سميكة تمنع شياط الطعام وتوفر في استهلاك الغاز.\"}, {\"title\": \"معاينة الطقم قبل الدفع\", \"description\": \"افحصي الأواني والأغطية والمسكات بالكامل قبل الاستلام.\"}]"
-          }
-        },
-        {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "عروض الباقات والمجموعات المنزلية",
-            "subtitle": "اختر الباقة المناسبة ووفر مع الطقم الكامل أو القطعة الإضافية.",
-            "placement": "inline-buybox",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكمل الطلب الآن"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "بيانات الشحن السريع للمنزل",
-            "subtitle": "اكتب بياناتك وسنؤكد طلبك ونجهزه للشحن فوراً — الدفع عند الاستلام بعد المعاينة.",
-            "submitButtonText": "تأكيد الطلب الآن",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": true,
-            "showOrderSummary": true
           }
         },
         {
@@ -427,7 +403,26 @@
             "limit": 4
           }
         }
-      ]
+      ],
+      "settings": {
+        "pdpCheckout": {
+          "title": "بيانات الشحن السريع للمنزل",
+          "subtitle": "اكتب بياناتك وسنؤكد طلبك ونجهزه للشحن فوراً — الدفع عند الاستلام بعد المعاينة.",
+          "submitButtonText": "تأكيد الطلب الآن",
+          "placement": "before-description",
+          "surfaceMode": "merged-buybox",
+          "showQuantity": false,
+          "showAddToCartButton": true,
+          "showOrderSummary": true
+        },
+        "quantityOffers": {
+          "title": "عروض الباقات والمجموعات المنزلية",
+          "subtitle": "اختر الباقة المناسبة ووفر مع الطقم الكامل أو القطعة الإضافية.",
+          "placement": "inline-buybox",
+          "decisionMode": "primary",
+          "continueToFormLabel": "أكمل الطلب الآن"
+        }
+      }
     },
     "cart": {
       "layoutHint": "sidebar-right",

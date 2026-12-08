@@ -281,6 +281,8 @@ export const useProductInfoController = ({
   const productPageCheckoutEnabled =
     isProductPageCheckoutEnabledForProduct(product, storefrontSettings);
 
+  const isSenseHavenPdp = theme.id === 'tpl-053-haven-housewares';
+
   const isMarketplaceAvenueTheme = Boolean(
     (theme?.id && theme.id.includes('marketplace-avenue')) ||
       variant === 'marketplace-bazaar',
@@ -311,9 +313,11 @@ export const useProductInfoController = ({
     isMarketplaceAvenueTheme && productPageCheckoutEnabled;
 
   const shouldRenderInlinePdpQuickOrder =
-    forceInlineKhemetQuickOrder ||
-    forceInlineMarketplaceQuickOrder ||
-    ((hasEmbeddedPdpCheckout || productPageCheckoutEnabled) && supportsInlineQuickOrderPlacement);
+    !isSenseHavenPdp &&
+    (forceInlineKhemetQuickOrder ||
+      forceInlineMarketplaceQuickOrder ||
+      ((hasEmbeddedPdpCheckout || productPageCheckoutEnabled) &&
+        supportsInlineQuickOrderPlacement));
 
   const quantityOffersEnabled = isStorefrontMarketplaceAppEnabled(
     storefrontSettings,
@@ -984,7 +988,7 @@ export const useProductInfoController = ({
   const showExternalAffiliateCta = Boolean(externalProductConfig.url);
 
   const shouldRenderPrimaryBuyBox = !hasEmbeddedPdpCheckout || theme.id === 'khemet-luxe-eg';
-  const shouldRenderStandaloneBuyBox = !hasEmbeddedPdpCheckout;
+  const shouldRenderStandaloneBuyBox = !hasEmbeddedPdpCheckout || isSenseHavenPdp;
 
   const addToCartButtonClassName =
     'h-14 rounded-[0.95rem] bg-primary text-primary-foreground font-black uppercase tracking-wider text-sm transition-opacity hover:opacity-95';

@@ -1367,7 +1367,11 @@ export const HOUSEWARES_CATALOG: ArchetypeCatalog = {
       description: '16 قطعة ستانلس ستيل 18/10 بتشطيب مطفي، خفيفة على الإيد ومقاومة للصدأ.',
       price: 1290,
       comparePrice: 1590,
-      images: ['/assets/themes/tpl-053-haven-housewares/product-flatware.jpg'],
+      images: [
+        '/assets/themes/tpl-053-haven-housewares/product-flatware.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-plate-detail.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-table-dark.jpg',
+      ],
       categoryId: 'table',
       tags: ['ستانلس', 'أدوات مائدة'],
     },
@@ -1381,6 +1385,7 @@ export const HOUSEWARES_CATALOG: ArchetypeCatalog = {
       images: [
         '/assets/themes/tpl-053-haven-housewares/product-glass.jpg',
         '/assets/themes/tpl-053-haven-housewares/product-glass-detail.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-table.jpg',
       ],
       categoryId: 'table',
       tags: ['كريستال', 'كوبايات'],
@@ -1391,7 +1396,11 @@ export const HOUSEWARES_CATALOG: ArchetypeCatalog = {
       name: 'صينية تقديم سيراميك',
       description: 'صينية تقديم بحواف عالية وخامة سيراميك صحية، مناسبة للمقبلات والفواكه والحلويات.',
       price: 1150,
-      images: ['/assets/themes/tpl-053-haven-housewares/product-serveware.jpg'],
+      images: [
+        '/assets/themes/tpl-053-haven-housewares/product-serveware.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-table.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-plate-detail.jpg',
+      ],
       categoryId: 'kitchen',
       tags: ['تقديم', 'سيراميك'],
     },
@@ -1402,7 +1411,11 @@ export const HOUSEWARES_CATALOG: ArchetypeCatalog = {
       description: '4 مفارش كتان طبيعي بلون بيج هادي، تتغسل في الغسالة وتدوم مع الاستخدام اليومي.',
       price: 690,
       comparePrice: 850,
-      images: ['/assets/themes/tpl-053-haven-housewares/product-textiles.jpg'],
+      images: [
+        '/assets/themes/tpl-053-haven-housewares/product-textiles.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-table.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-stoneware.jpg',
+      ],
       categoryId: 'table',
       tags: ['كتان', 'مفارش'],
     },
@@ -1416,6 +1429,7 @@ export const HOUSEWARES_CATALOG: ArchetypeCatalog = {
       images: [
         '/assets/themes/tpl-053-haven-housewares/product-stoneware.jpg',
         '/assets/themes/tpl-053-haven-housewares/product-dinnerware.png',
+        '/assets/themes/tpl-053-haven-housewares/product-table.jpg',
       ],
       categoryId: 'table',
       tags: ['أطباق', 'حجري'],
@@ -1430,6 +1444,7 @@ export const HOUSEWARES_CATALOG: ArchetypeCatalog = {
       images: [
         '/assets/themes/tpl-053-haven-housewares/hero.jpg',
         '/assets/themes/tpl-053-haven-housewares/product-plate-detail.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-table-dark.jpg',
       ],
       categoryId: 'kitchen',
       tags: ['حلل', 'جرانيت', 'أدوات مطبخ'],
@@ -1444,6 +1459,7 @@ export const HOUSEWARES_CATALOG: ArchetypeCatalog = {
       images: [
         '/assets/themes/tpl-053-haven-housewares/product-table.jpg',
         '/assets/themes/tpl-053-haven-housewares/product-table-dark.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-stoneware.jpg',
       ],
       categoryId: 'table',
       tags: ['طقم مائدة', 'ضيافة'],
@@ -1458,6 +1474,7 @@ export const HOUSEWARES_CATALOG: ArchetypeCatalog = {
       images: [
         '/assets/themes/tpl-053-haven-housewares/product-glass-detail.jpg',
         '/assets/themes/tpl-053-haven-housewares/product-glass.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-table.jpg',
       ],
       categoryId: 'kitchen',
       tags: ['زجاج', 'كارة'],
@@ -1472,6 +1489,7 @@ export const HOUSEWARES_CATALOG: ArchetypeCatalog = {
       images: [
         '/assets/themes/tpl-053-haven-housewares/product-textiles.jpg',
         '/assets/themes/tpl-053-haven-housewares/product-stoneware.jpg',
+        '/assets/themes/tpl-053-haven-housewares/product-table-dark.jpg',
       ],
       categoryId: 'storage',
       tags: ['تخزين', 'قماش'],
