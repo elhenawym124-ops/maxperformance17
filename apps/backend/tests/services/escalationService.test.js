@@ -137,3 +137,65 @@ test('missing ids are rejected before touching the database', async () => {
   assert.equal(result.ok, false);
   assert.equal(result.reason, 'invalid_params');
 });
+
+
+test('escalation stores the WhatsApp review link and ships it to the team', async () => {
+  const h = harness({
+    id: 'conv-1',
+    metadata: JSON.stringify({ remoteJid: '201234567890@s.whatsapp.net', sessionId: 'sess-9' }),
+    assignedUserId: null,
+    channel: 'WHATSAPP',
+  });
+
+  await h.run();
+
+  const meta = JSON.parse(h.prisma.state.updates[0].data.metadata);
+  assert.match(meta.reviewUrl, /\/whatsapp\/chat\?session=sess-9&jid=201234567890%40s\.whatsapp\.net$/);
+
+  const escalated = h.emitted.find((e) => e.event === 'ai:escalation');
+  assert.equal(escalated.data.reviewUrl, meta.reviewUrl);
+  assert.match(escalated.data.message, /تصعيد بشرى/);
+  assert.match(escalated.data.message, /رابط المحادثة/);
+
+  assert.equal(h.notified[0].link, meta.reviewUrl);
+  assert.match(h.notified[0].messageText, /رابط المحادثة/);
+
+  const logMeta = JSON.parse(h.prisma.state.logs[0].data.metadata);
+  assert.equal(logMeta.reviewUrl, meta.reviewUrl);
+});
+
+test('escalation falls back to the unified inbox link without a jid', async () => {
+  const h = harness({ id: 'conv-1', metadata: '{}', assignedUserId: null, channel: 'FACEBOOK' });
+
+  await h.run();
+
+  const meta = JSON.parse(h.prisma.state.updates[0].data.metadata);
+  assert.match(meta.reviewUrl, /\/unified-inbox\?conversation=conv-1$/);
+});
+
+
+test('clearEscalation drops the badge when a human answers', () => {
+  const flagged = {
+    needsHumanReview: true,
+    needsHumanReason: 'شكوى',
+    needsHumanAt: '2026-12-06T12:00:00.000Z',
+    reviewUrl: 'https://maxp.online/whatsapp/chat?session=s&jid=j',
+    remoteJid: 'j',
+  };
+
+  const result = escalation.clearEscalation(flagged, { handledBy: 'منة', now: NOW });
+
+  assert.equal(result.cleared, true);
+  assert.equal(result.meta.needsHumanReview, undefined);
+  assert.equal(result.meta.needsHumanReason, undefined);
+  assert.equal(result.meta.reviewUrl, undefined);
+  assert.equal(result.meta.humanHandledBy, 'منة');
+  assert.equal(result.meta.humanHandledAt, new Date(NOW).toISOString());
+  assert.equal(result.meta.remoteJid, 'j');
+});
+
+test('clearEscalation is a no-op on an unflagged conversation', () => {
+  const result = escalation.clearEscalation({ remoteJid: 'j' }, { handledBy: 'منة', now: NOW });
+  assert.equal(result.cleared, false);
+  assert.equal(result.meta.humanHandledAt, undefined);
+});

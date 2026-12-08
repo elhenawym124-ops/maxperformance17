@@ -122,6 +122,8 @@ async function deliver(params = {}) {
     questionId = null,
     conversationId = null,
     assignedUserId = null,
+    link = null,
+    messageText = null,
     prisma: prismaOverride = null,
     log = true,
   } = params;
@@ -146,11 +148,11 @@ async function deliver(params = {}) {
 
     const section = sectionSettings(settings, kind);
     const questionCode = questionId ? buildQuestionCode(questionId) : '';
-    const link = questionId
+    const resolvedLink = link || (questionId
       ? buildLink('/admin/ai-knowledge-questions')
       : conversationId
         ? buildLink(`/unified-inbox?conversation=${encodeURIComponent(conversationId)}`)
-        : buildLink('/unified-inbox');
+        : buildLink('/unified-inbox'));
 
     const targets = await resolveAlertTargets({
       companyId,
@@ -183,11 +185,11 @@ async function deliver(params = {}) {
       questionCode: questionCode || null,
       title,
       body,
-      link,
+      link: resolvedLink,
       timestamp: new Date().toISOString(),
     };
 
-    const messageText = buildOutboundText({ kind, title, body, link, questionCode });
+    const outboundText = messageText || buildOutboundText({ kind, title, body, link: resolvedLink, questionCode });
     const results = {};
 
     if (settings.channels?.inApp) {
@@ -198,7 +200,7 @@ async function deliver(params = {}) {
       results.whatsapp = await dispatchWhatsAppAlert({
         companyId,
         title: payload.title,
-        content: messageText,
+        content: outboundText,
         recipients: whatsAppRecipients,
         prisma,
       });
@@ -208,7 +210,7 @@ async function deliver(params = {}) {
       results.telegram = await dispatchTelegramAlert({
         companyId,
         chatIds: targets.telegramChatIds,
-        messageText,
+        messageText: outboundText,
         prisma,
       });
     }
@@ -248,7 +250,7 @@ async function notifyKnowledgeQuestion({ companyId, questionId, question, conver
   });
 }
 
-async function notifyEscalation({ companyId, conversationId, reason, assignedUserId }) {
+async function notifyEscalation({ companyId, conversationId, reason, assignedUserId, link = null, messageText = null }) {
   return deliver({
     companyId,
     kind: 'escalation',
@@ -256,6 +258,8 @@ async function notifyEscalation({ companyId, conversationId, reason, assignedUse
     body: 'الوكيل طلب تدخل بشري — المحادثة متوقفة عليه.',
     conversationId,
     assignedUserId,
+    link,
+    messageText,
   });
 }
 

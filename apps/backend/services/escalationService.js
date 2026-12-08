@@ -59,7 +59,28 @@ function buildMetadata(meta, { reason, source, nowIso, isBump, pauseHours, nowMs
   return next;
 }
 
-function emitEscalation({ emit, companyId, source, conversationId, reason, channel, customerMessage, nowIso }) {
+function buildReviewUrl({ conversationId, meta }) {
+  const base = String(process.env.FRONTEND_URL || 'https://maxp.online').replace(/\/+$/, '');
+  const remoteJid = meta?.remoteJid || meta?.jid || '';
+  const sessionId = meta?.sessionId || meta?.whatsappSessionId || '';
+  if (remoteJid && sessionId) {
+    return `${base}/whatsapp/chat?session=${encodeURIComponent(sessionId)}&jid=${encodeURIComponent(remoteJid)}`;
+  }
+  return `${base}/unified-inbox?conversation=${encodeURIComponent(conversationId)}`;
+}
+
+/** Official escalation template — always carries the review link. */
+function buildEscalationMessage({ customerName, reason, channel, flaggedAt, reviewUrl }) {
+  const lines = ['🔔 تصعيد بشرى — محادثة تحتاج مراجعة'];
+  if (customerName) lines.push(`العميل: ${String(customerName).slice(0, 120)}`);
+  lines.push(`السبب: ${String(reason || 'طلب متابعة').slice(0, 200)}`);
+  if (channel) lines.push(`القناة: ${channel}`);
+  if (flaggedAt) lines.push(`وقت التصعيد: ${flaggedAt}`);
+  if (reviewUrl) lines.push(`رابط المحادثة: ${reviewUrl}`);
+  return lines.join('\n');
+}
+
+function emitEscalation({ emit, companyId, source, conversationId, reason, channel, customerMessage, nowIso, reviewUrl, messageText }) {
   if (typeof emit !== 'function') return;
   try {
     emit(companyId, 'ai:escalation', {
@@ -70,16 +91,17 @@ function emitEscalation({ emit, companyId, source, conversationId, reason, chann
       channel: channel || null,
       customerMessage: customerMessage ? String(customerMessage).slice(0, 200) : null,
       timestamp: nowIso,
-      message: source === 'silent'
+      reviewUrl: reviewUrl || null,
+      message: messageText || (source === 'silent'
         ? '⚠️ الذكاء الاصطناعي لم يتمكن من الرد — المحادثة تحتاج تدخل بشري'
-        : '🔔 الوكيل طلب متابعة بشرية للمحادثة دي',
+        : '🔔 الوكيل طلب متابعة بشرية للمحادثة دي'),
     });
   } catch (_) {
     // realtime is best-effort; persistence already happened
   }
 }
 
-async function logEscalation({ prisma, companyId, conversationId, source, reason, channel, customerMessage, nowIso, userId }) {
+async function logEscalation({ prisma, companyId, conversationId, source, reason, channel, customerMessage, nowIso, userId, reviewUrl }) {
   try {
     await prisma.activityLog.create({
       data: {
@@ -96,6 +118,7 @@ async function logEscalation({ prisma, companyId, conversationId, source, reason
           source,
           channel: channel || null,
           customerMessage: customerMessage ? String(customerMessage).slice(0, 500) : null,
+          reviewUrl: reviewUrl || null,
           timestamp: nowIso,
         }),
       },
@@ -108,6 +131,23 @@ async function logEscalation({ prisma, companyId, conversationId, source, reason
 /**
  * @returns {Promise<{ok:boolean, flagged:boolean, notified:boolean, duplicate:boolean, reason:string, conversationId?:string}>}
  */
+/**
+ * A teammate answered → drop the escalation flag so the inbox badge disappears.
+ * Returns the mutated metadata plus a small summary for the realtime event.
+ */
+function clearEscalation(meta, { handledBy = null, now = Date.now() } = {}) {
+  const next = { ...(meta || {}) };
+  const wasFlagged = next.needsHumanReview === true;
+  if (!wasFlagged) return { meta: next, cleared: false, handledBy: null, handledAt: null };
+  delete next.needsHumanReview;
+  delete next.needsHumanReason;
+  delete next.needsHumanSource;
+  delete next.needsHumanAt;
+  delete next.reviewUrl;
+  next.humanHandledAt = new Date(now).toISOString();
+  next.humanHandledBy = handledBy || null;
+  return { meta: next, cleared: true, handledBy: next.humanHandledBy, handledAt: next.humanHandledAt };
+}
 async function escalate({
   companyId,
   conversationId,
@@ -162,6 +202,15 @@ async function escalate({
     pauseHours,
     nowMs: now,
   });
+  const reviewUrl = buildReviewUrl({ conversationId, meta: nextMeta });
+  nextMeta.reviewUrl = reviewUrl;
+  const messageText = buildEscalationMessage({
+    customerName: nextMeta.customerName || meta.customerName || '',
+    reason: cleanReason,
+    channel: effectiveChannel,
+    flaggedAt: nextMeta.needsHumanAt,
+    reviewUrl,
+  });
 
   await prisma.conversation.update({
     where: { id: conversationId },
@@ -182,6 +231,8 @@ async function escalate({
     channel: effectiveChannel,
     customerMessage,
     nowIso,
+    reviewUrl,
+    messageText,
   });
 
   await logEscalation({
@@ -194,6 +245,7 @@ async function escalate({
     customerMessage,
     nowIso,
     userId,
+    reviewUrl,
   });
 
   let notified = false;
@@ -204,13 +256,15 @@ async function escalate({
       conversationId,
       reason: cleanReason,
       assignedUserId: assignedUserId || conversation.assignedUserId || null,
+      link: reviewUrl,
+      messageText,
     });
     notified = Boolean(result && result.ok);
   } catch (_) {
     // notification failure must not lose the flag
   }
 
-  return { ok: true, flagged: true, notified, duplicate: false, source: safeSource, conversationId };
+  return { ok: true, flagged: true, notified, duplicate: false, source: safeSource, conversationId, reviewUrl };
 }
 
 module.exports = {
@@ -221,5 +275,8 @@ module.exports = {
   isDuplicate,
   computePauseUntil,
   buildMetadata,
+  clearEscalation,
+  buildReviewUrl,
+  buildEscalationMessage,
   escalate,
 };

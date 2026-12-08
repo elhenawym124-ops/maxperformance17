@@ -883,6 +883,18 @@ export function useWhatsAppChatSocket({
       );
     };
 
+    // Escalation badge lifecycle: appears on ai:escalation, disappears when a
+    // teammate replies (conversation:escalation_cleared).
+    const refreshConversationFlags = () => {
+      if (loadContactsTimeoutRef.current) clearTimeout(loadContactsTimeoutRef.current);
+      loadContactsTimeoutRef.current = setTimeout(() => {
+        queryClient.invalidateQueries({
+          queryKey: ['whatsapp', 'conversations'],
+          refetchType: 'active',
+        });
+      }, 400);
+    };
+
     socket.on('whatsapp:message:new', handleNewMessage);
     socket.on('whatsapp:message:reaction', handleMessageReaction);
     socket.on('whatsapp:message:status', handleMessageStatus);
@@ -894,6 +906,8 @@ export function useWhatsAppChatSocket({
     socket.on('user_typing', handleUserTyping);
     socket.on('user_stopped_typing', handleUserStoppedTyping);
     socket.on('whatsapp:conversation:read', handleConversationRead);
+    socket.on('ai:escalation', refreshConversationFlags);
+    socket.on('conversation:escalation_cleared', refreshConversationFlags);
 
     return () => {
       socket.off('whatsapp:message:new', handleNewMessage);
@@ -907,6 +921,8 @@ export function useWhatsAppChatSocket({
       socket.off('user_typing', handleUserTyping);
       socket.off('user_stopped_typing', handleUserStoppedTyping);
       socket.off('whatsapp:conversation:read', handleConversationRead);
+      socket.off('ai:escalation', refreshConversationFlags);
+      socket.off('conversation:escalation_cleared', refreshConversationFlags);
 
       if (loadContactsTimeoutRef.current) {
         clearTimeout(loadContactsTimeoutRef.current);

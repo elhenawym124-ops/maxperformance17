@@ -296,6 +296,13 @@ const postMessageConverstation = async (req, res) => {
         convMeta.lastHumanSenderId = senderId;
         convMeta.lastHumanSenderName = senderName;
 
+        // A human answered → the escalation badge has done its job.
+        const cleared = require('../../services/escalationService').clearEscalation(convMeta, {
+          handledBy: senderName || senderId || null,
+        });
+        convMeta = cleared.meta;
+        const wasFlagged = cleared.cleared;
+
         await getSharedPrismaClient().conversation.update({
           where: { id },
           data: {
@@ -315,6 +322,14 @@ const postMessageConverstation = async (req, res) => {
             aiEnabled: false,
             aiPausedUntil: convMeta.aiPausedUntil
           });
+          if (wasFlagged) {
+            io.to(`company_${conversation.companyId}`).emit('conversation:escalation_cleared', {
+              conversationId: id,
+              channel: conversation.channel,
+              handledBy: convMeta.humanHandledBy,
+              handledAt: convMeta.humanHandledAt,
+            });
+          }
         }
       } catch (pauseErr) {
         console.warn('⚠️ [HANDOVER] Error auto-pausing AI on staff reply:', pauseErr.message);
