@@ -8,6 +8,28 @@ from src.tools.backend_client import BackendAPIError, get_backend_client
 
 logger = structlog.get_logger(__name__)
 
+# Monday = 0 (datetime.weekday) — the model must never re-derive these labels.
+ARABIC_WEEKDAYS = {
+    0: "الاثنين",
+    1: "الثلاثاء",
+    2: "الأربعاء",
+    3: "الخميس",
+    4: "الجمعة",
+    5: "السبت",
+    6: "الأحد",
+}
+
+
+def _relative_day_ar(delta_days: int) -> str:
+    """Arabic relative-day label computed server-side (never by the LLM)."""
+    if delta_days <= 0:
+        return "النهاردة"
+    if delta_days == 1:
+        return "بكرة"
+    if delta_days == 2:
+        return "بعد بكرة"
+    return f"بعد {delta_days} أيام"
+
 
 async def book_demo_day(
     company_id: str,
@@ -77,11 +99,21 @@ async def get_center_info(company_id: str) -> dict[str, Any]:
     # 2026-11-13: real demo days (replaces hardcoded schedule in agent souls).
     # Fail-soft: demo endpoint may be unavailable — the agent falls back to soul facts.
     upcoming_demo_days: list[dict[str, Any]] = []
+    now_cairo_label: dict[str, Any] = {}
     try:
         from datetime import datetime, timezone
+        from zoneinfo import ZoneInfo
 
         demo_days = await client.get_education_demo_days(company_id)
         now_utc = datetime.now(timezone.utc)
+        now_cairo = now_utc.astimezone(ZoneInfo("Africa/Cairo"))
+        # Relative-day math is done here, not by the model: an LLM asked to turn
+        # "2026-12-09" into "بكرة الأربع" answered "بكرة الثلاثاء" (2026-12-08 report).
+        now_cairo_label = {
+            "weekday": ARABIC_WEEKDAYS[now_cairo.weekday()],
+            "date": now_cairo.strftime("%Y-%m-%d"),
+            "time": now_cairo.strftime("%I:%M %p"),
+        }
         for d in demo_days:
             scheduled = d.get("scheduledAt")
             if not scheduled or d.get("status") in ("CANCELLED", "COMPLETED"):
@@ -93,13 +125,15 @@ async def get_center_info(company_id: str) -> dict[str, Any]:
             if scheduled_dt >= now_utc:
                 # 2026-11-14 TZ fix: present the slot in Egypt local time — the raw UTC ISO
                 # made the agent say the wrong hour ("2 الظهر" for 16:00 Cairo).
-                from zoneinfo import ZoneInfo
                 cairo_dt = scheduled_dt.astimezone(ZoneInfo("Africa/Cairo"))
+                day_delta = (cairo_dt.date() - now_cairo.date()).days
                 upcoming_demo_days.append({
                     "id": d.get("id"),
                     "title": d.get("title", ""),
                     "scheduledAt": scheduled_dt.astimezone(timezone.utc).isoformat(),
                     "scheduledAtCairo": cairo_dt.strftime("%Y-%m-%d %I:%M %p (توقيت مصر)"),
+                    "weekdayCairo": ARABIC_WEEKDAYS[cairo_dt.weekday()],
+                    "relativeDayCairo": _relative_day_ar(day_delta),
                     "durationMinutes": d.get("durationMinutes", 60),
                     "locationType": d.get("locationType", "ONLINE"),
                     # Venue must come from the event itself: a branch named in the
@@ -130,7 +164,13 @@ async def get_center_info(company_id: str) -> dict[str, Any]:
             "packages": pkg_list,
         })
 
-    return {"subjects": subject_list, "total_subjects": len(subjects), "upcoming_demo_days": upcoming_demo_days}
+    return {
+        "subjects": subject_list,
+        "total_subjects": len(subjects),
+        "upcoming_demo_days": upcoming_demo_days,
+        # Authoritative "today" in Egypt — the platform prompt clock is UTC.
+        "now_cairo": now_cairo_label,
+    }
 
 
 async def enroll_student(
