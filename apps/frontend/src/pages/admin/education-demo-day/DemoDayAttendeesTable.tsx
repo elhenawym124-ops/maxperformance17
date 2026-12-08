@@ -9,6 +9,7 @@ import {
   Info,
   Globe,
   Phone,
+  PhoneCall,
   Building2,
   User,
   Filter,
@@ -16,7 +17,20 @@ import {
   X,
   Share2,
   Sparkles,
+  ChevronDown,
+  PhoneOff,
+  Ban,
+  Clock,
+  Search,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { DemoDayAttendee } from "./types";
 
@@ -110,28 +124,58 @@ export function DemoDayAttendeesTable({
   const [selectedDetailAttendee, setSelectedDetailAttendee] = useState<DemoDayAttendee | null>(null);
 
   // Filters
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [channelFilter, setChannelFilter] = useState<string>("ALL");
   const [regTypeFilter, setRegTypeFilter] = useState<string>("ALL");
+  const [attendanceFilter, setAttendanceFilter] = useState<string>("ALL");
+  const [leadStatusFilter, setLeadStatusFilter] = useState<string>("ALL");
+  const [branchFilter, setBranchFilter] = useState<string>("ALL");
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" ||
+    channelFilter !== "ALL" ||
+    regTypeFilter !== "ALL" ||
+    attendanceFilter !== "ALL" ||
+    leadStatusFilter !== "ALL" ||
+    branchFilter !== "ALL";
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setChannelFilter("ALL");
+    setRegTypeFilter("ALL");
+    setAttendanceFilter("ALL");
+    setLeadStatusFilter("ALL");
+    setBranchFilter("ALL");
+  };
 
   const filteredAttendees = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const qDigits = q.replace(/[^\d]/g, "");
+
     return attendees.filter((att) => {
       const attr = resolveAttendeeAttribution(att);
       const reg = resolveRegisteredBy(att);
 
-      if (channelFilter !== "ALL" && attr.channel !== channelFilter) {
-        return false;
-      }
+      if (channelFilter !== "ALL" && attr.channel !== channelFilter) return false;
+      if (regTypeFilter !== "ALL" && reg.type !== regTypeFilter) return false;
+      if (attendanceFilter !== "ALL" && att.attendanceStatus !== attendanceFilter) return false;
+      if (leadStatusFilter !== "ALL" && att.conversionStatus !== leadStatusFilter) return false;
+      if (branchFilter !== "ALL" && (att.branchId || att.branch?.id) !== branchFilter) return false;
 
-      if (regTypeFilter !== "ALL") {
-        if (regTypeFilter === "SELF" && reg.type !== "SELF") return false;
-        if (regTypeFilter === "EMPLOYEE" && reg.type !== "EMPLOYEE") return false;
-        if (regTypeFilter === "IMPORT" && reg.type !== "IMPORT") return false;
-        if (regTypeFilter === "API" && reg.type !== "API") return false;
+      if (q) {
+        const haystack = [att.studentName, att.guardianName, att.email, att.studentCode]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        const phoneMatch =
+          qDigits.length >= 3 &&
+          [att.phone, att.phone2].some((p) => p && p.replace(/[^\d]/g, "").includes(qDigits));
+        if (!haystack.includes(q) && !phoneMatch) return false;
       }
 
       return true;
     });
-  }, [attendees, channelFilter, regTypeFilter]);
+  }, [attendees, searchQuery, channelFilter, regTypeFilter, attendanceFilter, leadStatusFilter, branchFilter]);
 
   if (!attendees.length) {
     return (
@@ -161,7 +205,9 @@ export function DemoDayAttendeesTable({
     `text-[11px] font-semibold px-2 py-1 rounded-lg w-full focus:outline-none cursor-pointer transition-colors ${
       att.attendanceStatus === "ATTENDED"
         ? "bg-success/10 text-success dark:text-success"
-        : att.attendanceStatus === "ABSENT"
+        : att.attendanceStatus === "CONFIRMED"
+        ? "bg-primary/10 text-primary dark:text-primary"
+        : att.attendanceStatus === "ABSENT" || att.attendanceStatus === "CANCELLED"
         ? "bg-destructive/10 text-destructive dark:text-destructive"
         : "bg-muted text-muted-foreground"
     }`;
@@ -284,6 +330,156 @@ export function DemoDayAttendeesTable({
     </button>
   );
 
+  // «مصدر الحجز» → محادثة العميل على قناتها، أو ملف العميل لو مفيش محادثة بعد
+  const conversationHref = (att: DemoDayAttendee) => {
+    if (att.conversationId) {
+      const channel = String(att.conversationChannel || att.sourceChannel || "").toUpperCase();
+      if (channel === "WHATSAPP") return `/whatsapp-chat/${att.conversationId}`;
+      if (channel === "INSTAGRAM") return `/instagram-inbox?conversation=${att.conversationId}`;
+      if (channel === "TIKTOK") return `/tiktok-inbox?conversation=${att.conversationId}`;
+      return `/facebook-inbox?conversation=${att.conversationId}`;
+    }
+    return att.customerId ? `/customers/${att.customerId}` : null;
+  };
+
+  const conversationLabel = (att: DemoDayAttendee) =>
+    att.conversationId
+      ? isEn ? "Open conversation" : "فتح المحادثة"
+      : isEn ? "Open customer file" : "فتح ملف العميل";
+
+  const callBtn = (att: DemoDayAttendee, size: string) => {
+    const dial = String(att.phone || "").replace(/[^\d+]/g, "");
+    if (!dial) return null;
+    return (
+      <a
+        href={`tel:${dial}`}
+        title={isEn ? `Call ${att.studentName}` : `مكالمة ${att.studentName}`}
+        aria-label={isEn ? `Call ${att.phone}` : `اتصال على ${att.phone}`}
+        className={`inline-flex items-center justify-center gap-1 rounded-lg text-primary dark:text-primary hover:bg-primary/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${size}`}
+      >
+        <PhoneCall className="w-3.5 h-3.5" />
+        {size.includes("w-full") && <span>{isEn ? "Call" : "اتصال"}</span>}
+      </a>
+    );
+  };
+
+  // المتابعة السريعة: نتيجة المكالمة (تأكيد / إلغاء / حضور) وحالة العميل
+  const followUpMenu = (att: DemoDayAttendee, full = false) => {
+    const setStatus = (update: { attendanceStatus?: string; conversionStatus?: string }) => {
+      void onUpdateStatus(att.id, update);
+    };
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            title={isEn ? "Follow-up actions" : "إجراءات المتابعة"}
+            className={`inline-flex items-center justify-center gap-1 rounded-lg text-[11px] font-semibold bg-muted text-foreground border border-border/70 hover:bg-muted/70 active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              full ? "w-full py-1.5" : "px-2 py-1"
+            }`}
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>{isEn ? "Follow up" : "متابعة"}</span>
+            <ChevronDown className="w-3 h-3" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuLabel>{isEn ? "Booking status" : "حالة الحجز"}</DropdownMenuLabel>
+          <DropdownMenuItem onClick={() => setStatus({ attendanceStatus: "CONFIRMED" })}>
+            <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
+            <span>{isEn ? "Confirm booking" : "تأكيد الحجز (تمت المكالمة)"}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setStatus({ attendanceStatus: "ATTENDED" })}>
+            <UserCheck className="w-3.5 h-3.5 text-success" />
+            <span>{isEn ? "Mark attended" : "حضر الديمو"}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setStatus({ attendanceStatus: "ABSENT" })}>
+            <PhoneOff className="w-3.5 h-3.5 text-muted-foreground" />
+            <span>{isEn ? "Mark absent" : "لم يحضر"}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onClick={() => setStatus({ attendanceStatus: "CANCELLED" })}>
+            <Ban className="w-3.5 h-3.5" />
+            <span>{isEn ? "Cancel booking" : "إلغاء الحجز"}</span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>{isEn ? "Lead status" : "حالة العميل المحتمل"}</DropdownMenuLabel>
+          <DropdownMenuItem onClick={() => setStatus({ conversionStatus: "FOLLOW_UP" })}>
+            <Clock className="w-3.5 h-3.5 text-warning" />
+            <span>{isEn ? "Follow up later" : "متابعة لاحقة"}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setStatus({ conversionStatus: "NOT_INTERESTED" })}>
+            <X className="w-3.5 h-3.5 text-muted-foreground" />
+            <span>{isEn ? "Not interested" : "غير مهتم"}</span>
+          </DropdownMenuItem>
+          {conversationHref(att) && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => {
+                  const href = conversationHref(att);
+                  if (!href) return;
+                  if (att.conversationId) window.open(href, "_blank", "noopener,noreferrer");
+                  else window.location.href = href;
+                }}
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-primary" />
+                <span>{conversationLabel(att)}</span>
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
+
+  // بطاقة «مصدر الحجز» المشتركة بين الجدول والموبايل
+  const bookingSourceContent = (att: DemoDayAttendee, attr: ReturnType<typeof resolveAttendeeAttribution>) => {
+    const href = conversationHref(att);
+    const body = (
+      <>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {renderChannelBadge(attr.channel)}
+          {attr.sourceRaw && attr.sourceRaw !== attr.channel && (
+            <span
+              className="font-mono text-[9px] text-muted-foreground bg-muted px-1 py-0.5 rounded truncate max-w-[90px]"
+              title={attr.sourceRaw}
+            >
+              {attr.sourceRaw}
+            </span>
+          )}
+        </div>
+        <div className="text-[11px] font-medium text-foreground truncate max-w-[170px]" title={attr.campaign}>
+          {attr.campaign}
+        </div>
+        {attr.adId && (
+          <div className="font-mono text-[9px] text-muted-foreground flex items-center gap-1">
+            <span>{isEn ? "Ad ID:" : "إعلان:"}</span>
+            <span className="font-semibold text-primary">{attr.adId}</span>
+          </div>
+        )}
+      </>
+    );
+
+    if (!href) return <div className="space-y-1">{body}</div>;
+
+    return (
+      <a
+        href={href}
+        target={att.conversationId ? "_blank" : undefined}
+        rel={att.conversationId ? "noopener noreferrer" : undefined}
+        title={conversationLabel(att)}
+        className="group block space-y-1 -m-1 p-1 rounded-lg hover:bg-primary/5 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors"
+      >
+        {body}
+        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary group-hover:underline">
+          <MessageSquare className="w-2.5 h-2.5" />
+          <span>{conversationLabel(att)}</span>
+          <ExternalLink className="w-2.5 h-2.5" />
+        </span>
+      </a>
+    );
+  };
+
   const convertBtn = (att: DemoDayAttendee, withLabel: boolean) =>
     !withLabel ? (
       <button
@@ -317,66 +513,125 @@ export function DemoDayAttendeesTable({
 
   return (
     <>
-      {/* Filtering Bar for Source Channel and Registrar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-card border border-border/80 shadow-2xs">
-        <div className="flex items-center gap-2 flex-wrap">
+      {/* Customer Filters — search + attendance / lead / branch / channel / registrar */}
+      <div className="p-3 rounded-xl bg-card border border-border/80 shadow-2xs space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
             <Filter className="w-3 h-3 text-primary" />
-            <span>{isEn ? "Filters:" : "تصفية المسجلين:"}</span>
+            <span>{isEn ? "Filter customers:" : "تصفية العملاء:"}</span>
           </span>
-
-          {/* Channel Filter */}
-          <select
-            value={channelFilter}
-            onChange={(e) => setChannelFilter(e.target.value)}
-            aria-label={isEn ? "Filter by channel" : "تصفية حسب القناة"}
-            className="text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-          >
-            <option value="ALL">{isEn ? "All Channels" : "كل القنوات"}</option>
-            <option value="WHATSAPP">💬 {isEn ? "WhatsApp" : "واتساب"}</option>
-            <option value="FACEBOOK">⚡ {isEn ? "Facebook" : "فيسبوك"}</option>
-            <option value="INSTAGRAM">📸 {isEn ? "Instagram" : "إنستجرام"}</option>
-            <option value="MESSENGER">💬 {isEn ? "Messenger" : "ماسنجر"}</option>
-            <option value="WEBSITE">🌐 {isEn ? "Website" : "الموقع العام"}</option>
-            <option value="PHONE">📞 {isEn ? "Phone" : "هاتف"}</option>
-            <option value="WALK_IN">🏢 {isEn ? "Walk-In" : "حضور مباشر"}</option>
-            <option value="REFERRAL">🤝 {isEn ? "Referral" : "ترشيح وتوصية"}</option>
-            <option value="OTHER">🔗 {isEn ? "Other" : "أخرى / مباشر"}</option>
-          </select>
-
-          {/* Registrar Filter */}
-          <select
-            value={regTypeFilter}
-            onChange={(e) => setRegTypeFilter(e.target.value)}
-            aria-label={isEn ? "Filter by registrant" : "تصفية حسب من سجّل"}
-            className="text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-          >
-            <option value="ALL">{isEn ? "All Registrars" : "الكل (ذاتي وموظفين)"}</option>
-            <option value="SELF">👤 {isEn ? "Self (Client)" : "العميل نفسه (تسجيل ذاتي)"}</option>
-            <option value="EMPLOYEE">👔 {isEn ? "Employee" : "موظف (من المنصة)"}</option>
-            <option value="IMPORT">📥 {isEn ? "Import" : "استيراد ملف"}</option>
-            <option value="API">🔌 {isEn ? "API Integration" : "تكامل خارجي (API)"}</option>
-          </select>
-
-          {(channelFilter !== "ALL" || regTypeFilter !== "ALL") && (
-            <button
-              type="button"
-              onClick={() => {
-                setChannelFilter("ALL");
-                setRegTypeFilter("ALL");
-              }}
-              className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground px-2 py-0.5 rounded hover:bg-muted transition-colors"
-            >
-              <X className="w-3 h-3" />
-              <span>{isEn ? "Reset" : "إلغاء التصفية"}</span>
-            </button>
-          )}
+          <span className="text-[11px] text-muted-foreground tabular-nums font-medium">
+            {isEn ? "Showing" : "عرض"}{" "}
+            <span className="font-bold text-foreground">{filteredAttendees.length}</span>{" "}
+            {isEn ? `of ${attendees.length}` : `من إجمالي ${attendees.length}`}
+          </span>
         </div>
 
-        <div className="text-[11px] text-muted-foreground tabular-nums font-medium self-end sm:self-center">
-          {isEn ? "Showing" : "عرض"}{" "}
-          <span className="font-bold text-foreground">{filteredAttendees.length}</span>{" "}
-          {isEn ? `of ${attendees.length}` : `من إجمالي ${attendees.length}`}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          {/* Search by name / phone / guardian */}
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={isEn ? "Search name, phone, guardian…" : "بحث بالاسم أو الهاتف أو ولي الأمر…"}
+              aria-label={isEn ? "Search attendees" : "بحث في المسجلين"}
+              className="w-full bg-background border border-input rounded-lg ps-8 pe-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5 sm:pb-0 sm:flex-wrap">
+            {/* Attendance Status Filter */}
+            <select
+              value={attendanceFilter}
+              onChange={(e) => setAttendanceFilter(e.target.value)}
+              aria-label={isEn ? "Filter by attendance status" : "تصفية حسب حالة الحضور"}
+              className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+            >
+              <option value="ALL">{isEn ? "All Attendance" : "كل حالات الحضور"}</option>
+              <option value="REGISTERED">{isEn ? "Registered" : "مسجل"}</option>
+              <option value="CONFIRMED">{isEn ? "Confirmed" : "مؤكد"}</option>
+              <option value="ATTENDED">{isEn ? "Attended" : "حضر الديمو"}</option>
+              <option value="ABSENT">{isEn ? "Absent" : "غائب"}</option>
+              <option value="CANCELLED">{isEn ? "Cancelled" : "ملغي"}</option>
+            </select>
+
+            {/* Lead Status Filter */}
+            <select
+              value={leadStatusFilter}
+              onChange={(e) => setLeadStatusFilter(e.target.value)}
+              aria-label={isEn ? "Filter by lead status" : "تصفية حسب حالة العميل المحتمل"}
+              className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+            >
+              <option value="ALL">{isEn ? "All Lead Statuses" : "كل حالات العميل"}</option>
+              <option value="PENDING">{isEn ? "Lead (Pending)" : "عميل محتمل (متابعة)"}</option>
+              <option value="FOLLOW_UP">{isEn ? "Follow-Up" : "مهتم - إعادة تواصل"}</option>
+              <option value="CONVERTED">{isEn ? "Converted" : "مشترك (تم التحويل)"}</option>
+              <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم"}</option>
+            </select>
+
+            {/* Branch Filter */}
+            {branches.length > 0 && (
+              <select
+                value={branchFilter}
+                onChange={(e) => setBranchFilter(e.target.value)}
+                aria-label={isEn ? "Filter by branch" : "تصفية حسب الفرع"}
+                className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+              >
+                <option value="ALL">{isEn ? "All Branches" : "كل الفروع"}</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {/* Channel Filter */}
+            <select
+              value={channelFilter}
+              onChange={(e) => setChannelFilter(e.target.value)}
+              aria-label={isEn ? "Filter by channel" : "تصفية حسب القناة"}
+              className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+            >
+              <option value="ALL">{isEn ? "All Channels" : "كل القنوات"}</option>
+              <option value="WHATSAPP">💬 {isEn ? "WhatsApp" : "واتساب"}</option>
+              <option value="FACEBOOK">⚡ {isEn ? "Facebook" : "فيسبوك"}</option>
+              <option value="INSTAGRAM">📸 {isEn ? "Instagram" : "إنستجرام"}</option>
+              <option value="MESSENGER">💬 {isEn ? "Messenger" : "ماسنجر"}</option>
+              <option value="WEBSITE">🌐 {isEn ? "Website" : "الموقع العام"}</option>
+              <option value="PHONE">📞 {isEn ? "Phone" : "هاتف"}</option>
+              <option value="WALK_IN">🏢 {isEn ? "Walk-In" : "حضور مباشر"}</option>
+              <option value="REFERRAL">🤝 {isEn ? "Referral" : "ترشيح وتوصية"}</option>
+              <option value="OTHER">🔗 {isEn ? "Other" : "أخرى / مباشر"}</option>
+            </select>
+
+            {/* Registrar Filter */}
+            <select
+              value={regTypeFilter}
+              onChange={(e) => setRegTypeFilter(e.target.value)}
+              aria-label={isEn ? "Filter by registrant" : "تصفية حسب من سجّل"}
+              className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+            >
+              <option value="ALL">{isEn ? "All Registrars" : "الكل (ذاتي وموظفين)"}</option>
+              <option value="SELF">👤 {isEn ? "Self (Client)" : "العميل نفسه (تسجيل ذاتي)"}</option>
+              <option value="EMPLOYEE">👔 {isEn ? "Employee" : "موظف (من المنصة)"}</option>
+              <option value="IMPORT">📥 {isEn ? "Import" : "استيراد ملف"}</option>
+              <option value="API">🔌 {isEn ? "API Integration" : "تكامل خارجي (API)"}</option>
+            </select>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="shrink-0 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground px-2 py-1 rounded-lg hover:bg-muted transition-colors"
+              >
+                <X className="w-3 h-3" />
+                <span>{isEn ? "Reset" : "إلغاء التصفية"}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -385,6 +640,16 @@ export function DemoDayAttendeesTable({
           <p className="text-xs text-muted-foreground font-medium">
             {isEn ? "No attendees match the chosen filters." : "لا يوجد مسجلين يطابقون شروط التصفية المختارة."}
           </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+            >
+              <X className="w-3 h-3" />
+              <span>{isEn ? "Clear filters" : "مسح كل الفلاتر"}</span>
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -477,27 +742,9 @@ export function DemoDayAttendeesTable({
                           </select>
                         </td>
 
-                        {/* Column 5: Booking Source (Channel + Campaign + Ad ID) */}
+                        {/* Column 5: Booking Source (Channel + Campaign + Ad ID) → clickable to the customer conversation */}
                         <td className="py-3 px-3.5">
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {renderChannelBadge(attr.channel)}
-                              {attr.sourceRaw && attr.sourceRaw !== attr.channel && (
-                                <span className="font-mono text-[9px] text-muted-foreground bg-muted px-1 py-0.5 rounded truncate max-w-[90px]" title={attr.sourceRaw}>
-                                  {attr.sourceRaw}
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-[11px] font-medium text-foreground truncate max-w-[170px]" title={attr.campaign}>
-                              {attr.campaign}
-                            </div>
-                            {attr.adId && (
-                              <div className="font-mono text-[9px] text-muted-foreground flex items-center gap-1">
-                                <span>{isEn ? "Ad ID:" : "إعلان:"}</span>
-                                <span className="font-semibold text-primary">{attr.adId}</span>
-                              </div>
-                            )}
-                          </div>
+                          {bookingSourceContent(att, attr)}
                         </td>
 
                         {/* Column 6: Registered By (Self vs Employee) */}
@@ -520,6 +767,7 @@ export function DemoDayAttendeesTable({
                             className={attendanceSelectCls(att)}
                           >
                             <option value="REGISTERED">{isEn ? "Registered" : "مسجل"}</option>
+                            <option value="CONFIRMED">{isEn ? "Confirmed" : "مؤكد"}</option>
                             <option value="ATTENDED">{isEn ? "Attended" : "حضر الديمو"}</option>
                             <option value="ABSENT">{isEn ? "Absent" : "غائب"}</option>
                             <option value="CANCELLED">{isEn ? "Cancelled" : "ملغي"}</option>
@@ -538,8 +786,10 @@ export function DemoDayAttendeesTable({
                             <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم حالياً"}</option>
                           </select>
                         </td>
-                        <td className="py-3 px-3.5 text-center">
-                          <div className="flex items-center justify-center gap-1.5">
+                        <td className="py-3 px-3.5">
+                          <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                            {callBtn(att, "p-1.5")}
+                            {followUpMenu(att)}
                             {convertBtn(att, isConverted)}
                             {deleteBtn(att, "")}
                           </div>
@@ -585,6 +835,7 @@ export function DemoDayAttendeesTable({
                       )}
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
+                      {callBtn(att, "p-1.5")}
                       {whatsappBtn(att, "")}
                       {deleteBtn(att, "")}
                     </div>
@@ -601,6 +852,18 @@ export function DemoDayAttendeesTable({
                         <span className="font-mono text-[9px] text-primary bg-primary/10 px-1 py-0.2 rounded font-bold">
                           #{attr.adId}
                         </span>
+                      )}
+                      {conversationHref(att) && (
+                        <a
+                          href={conversationHref(att) as string}
+                          target={att.conversationId ? "_blank" : undefined}
+                          rel={att.conversationId ? "noopener noreferrer" : undefined}
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary hover:underline"
+                        >
+                          <MessageSquare className="w-2.5 h-2.5" />
+                          <span>{conversationLabel(att)}</span>
+                          <ExternalLink className="w-2.5 h-2.5" />
+                        </a>
                       )}
                     </div>
                     <div className="shrink-0">
@@ -626,6 +889,7 @@ export function DemoDayAttendeesTable({
                       className={attendanceSelectCls(att)}
                     >
                       <option value="REGISTERED">{isEn ? "Registered" : "مسجل"}</option>
+                      <option value="CONFIRMED">{isEn ? "Confirmed" : "مؤكد"}</option>
                       <option value="ATTENDED">{isEn ? "Attended" : "حضر الديمو"}</option>
                       <option value="ABSENT">{isEn ? "Absent" : "غائب"}</option>
                       <option value="CANCELLED">{isEn ? "Cancelled" : "ملغي"}</option>
@@ -641,6 +905,11 @@ export function DemoDayAttendeesTable({
                       <option value="CONVERTED">{isEn ? "Converted (Student)" : "مشترك (تم التحويل)"}</option>
                       <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم حالياً"}</option>
                     </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {callBtn(att, "min-h-[36px] w-full bg-primary/5 border border-border/70")}
+                    {followUpMenu(att, true)}
                   </div>
 
                   {!isConverted && (

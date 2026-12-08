@@ -260,13 +260,22 @@ const getDemoDayById = async (req, res) => {
         COALESCE(b.name, d_b.name) AS "branchName",
         COALESCE(b.city, d_b.city) AS "branchCity",
         COALESCE(b.address, d_b.address) AS "branchAddress",
-        stu.code AS "studentCode"
+        stu.code AS "studentCode",
+        conv.id AS "conversationId",
+        conv.channel AS "conversationChannel"
       FROM "education_demo_attendees" a
       LEFT JOIN "customers" c ON c.id = a."customerId"
       LEFT JOIN "education_demo_days" d ON d.id = a."demoDayId"
       LEFT JOIN "branches" b ON b.id = a."branchId"
       LEFT JOIN "branches" d_b ON d_b.id = d."branchId"
       LEFT JOIN "education_students" stu ON stu.id = a."convertedStudentId"
+      LEFT JOIN LATERAL (
+        SELECT cv.id, cv.channel
+        FROM "conversations" cv
+        WHERE cv."customerId" = a."customerId" AND cv."companyId" = a."companyId"
+        ORDER BY cv."updatedAt" DESC
+        LIMIT 1
+      ) conv ON TRUE
       WHERE a."demoDayId" = $1 AND a."companyId" = $2
       ORDER BY a."createdAt" DESC
     `, id, companyId);

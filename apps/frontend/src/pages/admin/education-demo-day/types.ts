@@ -45,7 +45,7 @@ export interface DemoDayAttendee {
   branchName?: string | null;
   branch?: { id: string; name: string } | null;
   studentCode?: string | null;
-  attendanceStatus: "REGISTERED" | "ATTENDED" | "ABSENT" | "CANCELLED";
+  attendanceStatus: "REGISTERED" | "CONFIRMED" | "ATTENDED" | "ABSENT" | "CANCELLED";
   conversionStatus: "PENDING" | "CONVERTED" | "NOT_INTERESTED" | "FOLLOW_UP";
   convertedStudentId?: string | null;
   notes?: string | null;
@@ -62,6 +62,9 @@ export interface DemoDayAttendee {
   leadStage?: string | null;
   leadPriority?: string | null;
   leadSource?: string | null;
+  /// آخر محادثة للعميل (لينك «مصدر الحجز» → المحادثة)
+  conversationId?: string | null;
+  conversationChannel?: string | null;
 }
 
 export interface DemoDayStats {
