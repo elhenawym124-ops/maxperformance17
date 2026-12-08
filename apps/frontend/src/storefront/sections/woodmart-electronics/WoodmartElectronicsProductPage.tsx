@@ -291,7 +291,11 @@ const WoodmartElectronicsProductPage: React.FC = () => {
   ];
 
   return (
-    <div className="wmp-page" dir={theme.direction || 'rtl'}>
+    <div
+      className="wmp-page"
+      data-testid="woodmart-electronics-product"
+      dir={theme.direction || 'rtl'}
+    >
       <div className="wmp-wrap">
         <nav className="wmp-breadcrumb" aria-label="مسار التنقل">
           <Link to={scoped('/')}>الرئيسية</Link>
