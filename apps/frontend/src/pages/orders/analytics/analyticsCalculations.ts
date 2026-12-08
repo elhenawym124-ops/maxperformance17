@@ -41,6 +41,8 @@ export interface DerivedFinancials {
   cancellationRate: number;
   returnRate: number;
   netRevenue: number;
+  netRevenueExShipping: number;
+  shippingFees: number;
   pendingRevenue: number;
   lostRevenue: number;
   netRealizationPct: number;
@@ -297,6 +299,14 @@ export function deriveFinancialsAndPayments(
     totalOrders > 0 && totalRevenue > 0
       ? Math.round(totalRevenue * (inTransitOrders / safeTotal))
       : 0;
+  const shippingFees =
+    typeof stats?.metrics?.deliveredShippingCost === "number"
+      ? stats.metrics.deliveredShippingCost
+      : 0;
+  const netRevenueExShipping =
+    typeof stats?.metrics?.netRealizedRevenueExShipping === "number"
+      ? stats.metrics.netRealizedRevenueExShipping
+      : Math.max(0, netRevenue - shippingFees);
   const lostRevenue =
     totalOrders > 0 && totalRevenue > 0
       ? Math.round(totalRevenue * ((returnedOrders + cancelledOrders) / safeTotal))
@@ -333,6 +343,8 @@ export function deriveFinancialsAndPayments(
     cancellationRate,
     returnRate,
     netRevenue,
+    netRevenueExShipping,
+    shippingFees,
     pendingRevenue,
     lostRevenue,
     netRealizationPct,

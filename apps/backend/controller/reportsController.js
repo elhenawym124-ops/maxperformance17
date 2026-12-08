@@ -930,6 +930,7 @@ const getDetailedOrderReport = async (req, res) => {
         let returnedOrders = 0;
         let shippedOrders = 0;
         let deliveredRevenue = 0;
+        let deliveredShipping = 0;
         let returnedRevenue = 0;
         let cancelledRevenue = 0;
 
@@ -1017,6 +1018,7 @@ const getDetailedOrderReport = async (req, res) => {
             if (isDelivered) {
                 deliveredOrders += 1;
                 deliveredRevenue += total;
+                deliveredShipping += shipping;
                 if (isCOD) {
                     codDeliveredCount += 1;
                     codDeliveredRevenue += total;
@@ -1369,7 +1371,9 @@ const getDetailedOrderReport = async (req, res) => {
                     prepaidDeliveredCount,
                     prepaidDeliveredRevenue,
                     prepaidDeliveryRate,
-                    totalShippingFees
+                    totalShippingFees,
+                    deliveredShippingCost: Math.round(deliveredShipping),
+                    netRealizedRevenueExShipping: Math.round(deliveredRevenue - deliveredShipping)
                 },
                 actionCenter: {
                     delayedShipmentsCount,

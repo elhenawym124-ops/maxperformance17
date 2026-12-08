@@ -300,6 +300,8 @@ export const useOrdersAnalyticsData = () => {
     cancellationRate: financials.cancellationRate,
     returnRate: financials.returnRate,
     netRevenue: financials.netRevenue,
+    netRevenueExShipping: financials.netRevenueExShipping,
+    shippingFees: financials.shippingFees,
     pendingRevenue: financials.pendingRevenue,
     lostRevenue: financials.lostRevenue,
     netRealizationPct: financials.netRealizationPct,

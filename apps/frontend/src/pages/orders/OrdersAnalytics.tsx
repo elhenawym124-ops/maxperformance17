@@ -49,6 +49,8 @@ export const OrdersAnalytics: React.FC = () => {
     avgCancelledPerDay,
     avgReturnedPerDay,
     netRevenue,
+    netRevenueExShipping,
+    shippingFees,
     pendingRevenue,
     lostRevenue,
     netRealizationPct,
@@ -158,6 +160,8 @@ export const OrdersAnalytics: React.FC = () => {
           avgCancelledPiecesPerDay={avgCancelledPiecesPerDay}
           avgReturnedPiecesPerDay={avgReturnedPiecesPerDay}
           netRevenue={netRevenue}
+          netRevenueExShipping={netRevenueExShipping}
+          shippingFees={shippingFees}
           pendingRevenue={pendingRevenue}
           lostRevenue={lostRevenue}
           netRealizationPct={netRealizationPct}

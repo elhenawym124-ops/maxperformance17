@@ -22,6 +22,8 @@ interface OrdersDailyAveragesStripProps {
   avgCancelledPiecesPerDay?: number;
   avgReturnedPiecesPerDay?: number;
   netRevenue: number;
+  netRevenueExShipping?: number;
+  shippingFees?: number;
   pendingRevenue: number;
   lostRevenue: number;
   netRealizationPct: number;
@@ -47,6 +49,8 @@ export const OrdersDailyAveragesStrip: React.FC<OrdersDailyAveragesStripProps> =
   avgCancelledPiecesPerDay = 0,
   avgReturnedPiecesPerDay = 0,
   netRevenue,
+  netRevenueExShipping,
+  shippingFees,
   pendingRevenue,
   lostRevenue,
   netRealizationPct,
@@ -203,6 +207,23 @@ export const OrdersDailyAveragesStrip: React.FC<OrdersDailyAveragesStripProps> =
                 </span>
               </div>
             </div>
+
+            {!loading && typeof netRevenueExShipping === "number" && (
+              <div className="grid grid-cols-2 gap-2 mt-1.5 pt-1.5 border-t /60/60border-border dark:border-white/[0.06] text-xs">
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[10px] text-muted-foreground font-medium truncate">مصاريف الشحن (محصّلة)</span>
+                  <span className="font-bold tabular-nums text-muted-foreground text-xs truncate">
+                    {formatPrice(shippingFees || 0)}
+                  </span>
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[10px] text-muted-foreground font-medium truncate">صافي بعد خصم الشحن</span>
+                  <span className="font-bold tabular-nums text-success dark:text-success text-xs truncate">
+                    {formatPrice(netRevenueExShipping)}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

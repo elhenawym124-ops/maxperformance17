@@ -22,6 +22,8 @@ export interface OrderMetrics {
   prepaidDeliveredRevenue?: number;
   prepaidDeliveryRate?: number;
   totalShippingFees?: number;
+  deliveredShippingCost?: number;
+  netRealizedRevenueExShipping?: number;
 }
 
 export interface GovernorateDetail {
