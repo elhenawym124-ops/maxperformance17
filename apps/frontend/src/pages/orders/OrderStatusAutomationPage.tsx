@@ -189,7 +189,7 @@ export default function OrderStatusAutomationPage() {
       setRules(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Failed to fetch rules", err);
-      toast.error(t("orders.automationLoadError") || "Failed to load rules");
+      toast.error(t("orders.automationLoadError") || "حدث خطأ أثناء تحميل القواعد");
     } finally {
       setLoading(false);
     }
@@ -228,20 +228,20 @@ export default function OrderStatusAutomationPage() {
       await apiClient.put("/settings/company", {
         settings: { [key]: value },
       });
-      toast.success(t("common.savedSuccessfully") || "Saved successfully");
+      toast.success(t("common.savedSuccessfully") || "تم الحفظ بنجاح");
     } catch (err) {
       console.error("Failed to update setting", err);
-      toast.error(t("common.error") || "An error occurred");
+      toast.error(t("common.error") || "حدث خطأ غير متوقع");
     }
   };
 
   const handleCreate = async () => {
     if (!form.fromStatus || !form.toStatus || !form.waitTime) {
-      toast.error(t("orders.automationFillAllFields") || "Please fill all fields");
+      toast.error(t("orders.automationFillAllFields") || "يرجى تعبئة جميع الحقول");
       return;
     }
     if (form.fromStatus.trim().toUpperCase() === form.toStatus.trim().toUpperCase()) {
-      toast.error(t("orders.automationSameStatus") || "From and To statuses cannot be the same");
+      toast.error(t("orders.automationSameStatus") || "الحالة القديمة يجب أن تكون مختلفة عن الجديدة");
       return;
     }
 
@@ -258,12 +258,12 @@ export default function OrderStatusAutomationPage() {
       if (newRule && newRule.id) {
         setRules((prev) => [newRule, ...prev]);
         setForm({ fromStatus: "", toStatus: "", waitTime: "30", timeUnit: "Minutes" });
-        toast.success(t("orders.automationCreateSuccess") || "Rule created successfully");
+        toast.success(t("orders.automationCreateSuccess") || "تم إنشاء القاعدة بنجاح");
       }
     } catch (err: any) {
       console.error("Failed to create rule", err);
       toast.error(
-        err?.response?.data?.message || err?.message || t("orders.automationCreateError") || "Error creating rule"
+        err?.response?.data?.message || err?.message || t("orders.automationCreateError") || "حدث خطأ أثناء إنشاء القاعدة"
       );
     } finally {
       setSaving(false);
@@ -275,10 +275,10 @@ export default function OrderStatusAutomationPage() {
     try {
       await apiClient.delete(`/order-status-rules/${id}`);
       setRules((prev) => prev.filter((r) => r.id !== id));
-      toast.success(t("orders.automationDeleteSuccess") || "Rule deleted successfully");
+      toast.success(t("orders.automationDeleteSuccess") || "تم حذف القاعدة بنجاح");
     } catch (err) {
       console.error("Failed to delete rule", err);
-      toast.error(t("orders.automationDeleteError") || "Failed to delete rule");
+      toast.error(t("orders.automationDeleteError") || "حدث خطأ أثناء حذف القاعدة");
     } finally {
       setDeletingId(null);
     }
