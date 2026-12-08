@@ -1204,6 +1204,30 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "marketplace-departments",
     "ماركت بليس أقسام متعددة · عربي",
   ),
+  "tpl-117-bazaar-editorial": createThemeCategoryMeta(
+    "general",
+    "عام",
+    "multi-category",
+    "ماركت متعدد الأقسام",
+  ),
+  "tpl-118-marsa-department": createThemeCategoryMeta(
+    "general",
+    "عام",
+    "multi-category",
+    "ماركت متعدد الأقسام",
+  ),
+  "tpl-119-waha-market": createThemeCategoryMeta(
+    "general",
+    "عام",
+    "multi-category",
+    "ماركت متعدد الأقسام",
+  ),
+  "tpl-120-plaza-market": createThemeCategoryMeta(
+    "general",
+    "عام",
+    "multi-category",
+    "ماركت متعدد الأقسام",
+  ),
 };
 
 export const getStorefrontThemeCategoryMeta = (
@@ -1551,6 +1575,14 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "قالب أزياء فاخرة بروح مصرية معاصرة: ألوان دافئة مستوحاة من النيل والذهب، تشكيلات واضحة، ومسار شراء يبث الثقة والأناقة للجمهور المصري.",
   "butcher-shop-eg":
     "ثيم جزارة مصري يبيع اللحوم الطازجة بوضوح: ألوان حمراء دافئة، صور لحم طازج، وقطع مختارة جاهزة للطلب السريع.",
+  "tpl-117-bazaar-editorial":
+    "ماركت متعدد الأقسام بمنطق تحريري: شريط خدمة، هيرو صورة كبيرة، أقسام بصور، شبكة أصناف، حكاية الشراء، تقييمات مطوّلة ودليل توفير. عاجي دافئ وزيتوني مع طيني — كثافة منخفضة، خطوط عريضة وزوايا شبه دائرية، مبني لسوق حي بيبيع لكل البيت.",
+  "tpl-118-marsa-department":
+    "متجر أقسام خفيف بمنطق Astra: شريط عرض، هيرو نص وصورة، شبكة أقسام سريعة، بوكسات عروض، شبكة أصناف بيضاء، شريط خدمة وصور عملاء. أبيض وكحلي مع كهرماني — كثافة متوسطة، حواف ناعمة، مبني لمتجر بيبيع بالكمية والسرعة.",
+  "tpl-119-waha-market":
+    "ماركت شامل بمنطق المتاجر الخليجية: شريط خدمة، هيرو صورة كامل، أقسام بصور، شبكة أصناف، شريط توصيل، صور عملاء وموزايك إطلالات. أخضر غامق وذهبي على رملي — كثافة متوسطة، زوايا دائرية، مبني لسوق بيخدم الحي كله.",
+  "tpl-120-plaza-market":
+    "ماركت بمنطق المول: هيرو سريع، مخطّط احتياجات يختار منه العميل، موزايك بوكسات، أقسام بصور، شبكة أصناف، عروض يومية وتقييمات مختصرة. نيلي غامق وروز على أبيض مائل — كثافة متوسطة، زوايا كبيرة، مبني لمول صغير بيبيع كل حاجة لأسرة كاملة.",
 };
 
 export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
@@ -1835,6 +1867,14 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
     "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&q=80&w=1600",
   "redline-auto":
     "/assets/themes/redline-auto/redline-auto--80_2437ebe3-f884-4c9b-911f-7e65d195688f.png",
+  "tpl-117-bazaar-editorial":
+    "/assets/themes/tpl-117-bazaar-editorial/preview.png",
+  "tpl-118-marsa-department":
+    "/assets/themes/tpl-118-marsa-department/preview.png",
+  "tpl-119-waha-market":
+    "/assets/themes/tpl-119-waha-market/preview.png",
+  "tpl-120-plaza-market":
+    "/assets/themes/tpl-120-plaza-market/preview.png",
 };
 
 const RASTER_THEME_PREVIEW_PATTERN =

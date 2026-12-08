@@ -1,0 +1,500 @@
+{
+  "id": "tpl-118-marsa-department",
+  "name": "مرسى — متجر أقسام",
+  "description": "متجر أقسام خفيف بمنطق Astra: شريط عرض، هيرو نص وصورة، شبكة أقسام سريعة، بوكسات عروض، شبكة أصناف بيضاء، شريط خدمة وصور عملاء. أبيض وكحلي مع كهرماني — كثافة متوسطة، حواف ناعمة، مبني لمتجر بيبيع بالكمية والسرعة.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "220 45% 22%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "210 30% 94%",
+      "secondaryForeground": "220 30% 18%",
+      "accent": "38 92% 48%",
+      "accentForeground": "30 60% 12%",
+      "background": "0 0% 100%",
+      "foreground": "220 20% 16%",
+      "muted": "210 24% 96%",
+      "mutedForeground": "220 10% 40%",
+      "border": "214 20% 88%",
+      "card": "0 0% 100%",
+      "cardForeground": "220 20% 16%",
+      "ring": "38 92% 48%"
+    },
+    "typography": {
+      "headingFont": "Tajawal, Cairo, sans-serif",
+      "bodyFont": "Tajawal, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.75rem",
+      "buttonRadius": "0.75rem"
+    },
+    "productCard": {
+      "borderRadius": "0.75rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | مرسى",
+    "description": "متجر أقسام خفيف بمنطق Astra: شريط عرض، هيرو نص وصورة، شبكة أقسام سريعة، بوكسات عروض، شبكة أصناف بيضاء، شريط خدمة وصور عملاء. أبيض وكحلي مع كهرماني — كثافة متوسطة، حواف ناعمة، مبني لمتجر بيبيع بالكمية والسرعة."
+  },
+  "preview": {
+    "colors": [
+      "220 45% 22%",
+      "38 92% 48%",
+      "0 0% 100%"
+    ],
+    "imageUrl": "/assets/themes/tpl-118-marsa-department/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "مرسى",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "أوردر قبل ١ ظهرًا يوصلك نفس اليوم · دفع عند الاستلام · استبدال ١٤ يوم",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "المتجر",
+        "to": "/shop"
+      },
+      {
+        "label": "خضار وفاكهة",
+        "to": "/shop?category=produce"
+      },
+      {
+        "label": "بقالة",
+        "to": "/shop?category=grocery"
+      },
+      {
+        "label": "بوكسات التوفير",
+        "to": "/collections"
+      },
+      {
+        "label": "كلمنا",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "مرسى — متجر أقسام خفيف بمنطق Astra.",
+    "copyrightText": "© 2026 مرسى",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "المتجر",
+            "to": "/shop"
+          },
+          {
+            "label": "خضار وفاكهة",
+            "to": "/shop?category=produce"
+          },
+          {
+            "label": "بقالة",
+            "to": "/shop?category=grocery"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "sale-signal",
+          "settings": {
+            "badge": "عرض الصندوق",
+            "message": "٥ كيلو خضار مختلط بــ٢٥٠ ج.م بدل ٣٢٠ — لحد آخر الأسبوع",
+            "saleLabel": "خصم ٢٢٪",
+            "shippingLabel": "توصيل نفس اليوم",
+            "returnLabel": "استبدال فوري",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "split-panel",
+          "settings": {
+            "eyebrow": "متجر الأقسام",
+            "title": "كل أقسام البيت… في زيارة واحدة",
+            "subtitle": "بقالة ومنزل وأجهزة وأدوات — أسعار مكتوبة، وتوصيل في نفس اليوم لكل الأقسام.",
+            "ctaText": "ابدأ من الأقسام",
+            "ctaLink": "/collections",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-118-marsa-department/hero.jpg",
+            "panelImage": "/assets/themes/tpl-118-marsa-department/hero.jpg",
+            "panelEyebrow": "متجر الأقسام",
+            "panelTitle": "كل أقسام البيت… في زيارة واحدة",
+            "panelSubtitle": "بقالة ومنزل وأجهزة وأدوات — أسعار مكتوبة، وتوصيل في نفس اليوم لكل الأقسام.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
+          "settings": {
+            "title": "الأقسام",
+            "subtitle": "خضار · بقالة · منزل · جمال · أدوات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "category-promo",
+          "settings": {
+            "badge": "بوكسات الأسبوع",
+            "title": "سعر ثابت لبوكس جاهز",
+            "subtitle": "الكمية والوزن مكتوبين — من غير مفاجآت في الفاتورة",
+            "cards": [
+              {
+                "label": "النهاردة",
+                "title": "بوكس الخضار",
+                "subtitle": "٥ كيلو مختلط — تختار النوع",
+                "link": "/shop?category=produce",
+                "ctaText": "اعرف أكتر",
+                "stat": "٢٥٠ ج.م"
+              },
+              {
+                "label": "النهاردة",
+                "title": "بوكس البقالة",
+                "subtitle": "١٢ صنف أساسي لشهر",
+                "link": "/shop?category=grocery",
+                "ctaText": "اعرف أكتر",
+                "stat": "٦٩٠ ج.م"
+              },
+              {
+                "label": "النهاردة",
+                "title": "بوكس البيت",
+                "subtitle": "منظفات ومستلزمات أسبوعين",
+                "link": "/shop?category=home",
+                "ctaText": "اعرف أكتر",
+                "stat": "٤٤٠ ج.م"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "minimal-card",
+          "settings": {
+            "eyebrow": "وصل النهاردة",
+            "title": "أصناف واصلة الصبح",
+            "subtitle": "الكمية محدودة والطلب بيتقفل لما تخلص.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "service-clarity",
+          "settings": {
+            "title": "ليه مرسى",
+            "subtitle": "خدمة واضحة من أول الأوردر",
+            "items": [
+              {
+                "title": "مواعيد توصيل مكتوبة",
+                "description": "تختار الفترة اللي تناسبك وقت الطلب"
+              },
+              {
+                "title": "فاتورة قبل الدفع",
+                "description": "السعر النهائي ظاهر قبل التأكيد"
+              },
+              {
+                "title": "استبدال فوري",
+                "description": "صنف مش مطابق بيتبدل مع المندوب"
+              },
+              {
+                "title": "دعم بالعربي",
+                "description": "واتساب واتصال من ٩ لـ١٠"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "من عملاء مرسى",
+            "subtitle": "صور من أوردرات حقيقية — بإذن أصحابها",
+            "handle": "@marsa.market",
+            "images": [
+              "/assets/themes/tpl-118-marsa-department/aisle-1.jpg",
+              "/assets/themes/tpl-118-marsa-department/aisle-2.jpg",
+              "/assets/themes/tpl-118-marsa-department/hero.jpg"
+            ]
+          }
+        },
+        {
+          "type": "collection-tab",
+          "variant": "pills",
+          "settings": {
+            "badge": "بوكسات التوفير",
+            "title": "بوكس واحد… أسبوع كامل",
+            "subtitle": "كل بوكس بسعر ثابت ومكتوب فيه إيه بالظبط",
+            "columns": 3,
+            "ctaText": "شوف القسم",
+            "ctaLink": "/collections",
+            "tabs": [
+              {
+                "label": "البداية",
+                "title": "بوكس الخضار",
+                "subtitle": "٥ كيلو مختلط — تختار النوع",
+                "image": "/assets/themes/tpl-118-marsa-department/aisle-1.jpg",
+                "link": "/collections"
+              },
+              {
+                "label": "البقالة",
+                "title": "بوكس البقالة",
+                "subtitle": "١٢ صنف أساسي لشهر",
+                "image": "/assets/themes/tpl-118-marsa-department/hero.jpg",
+                "link": "/collections"
+              },
+              {
+                "label": "التنضيف",
+                "title": "بوكس البيت",
+                "subtitle": "منظفات ومستلزمات أسبوعين",
+                "image": "/assets/themes/tpl-118-marsa-department/aisle-2.jpg",
+                "link": "/collections"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "split-panel",
+          "settings": {
+            "title": "عروض مرسى في بريدك",
+            "subtitle": "رسالة كل أسبوع: بوكسات التوفير ووصول جديد.",
+            "buttonText": "اشترك في العروض",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "رف المتجر",
+            "subtitle": "خضار · بقالة · منزل — بالكمية والسعر",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "marketplace-dense"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "market-basket",
+          "settings": {
+            "title": "سلة مرسى",
+            "subtitle": "راجع الأصناف — موعد التوصيل بيتحدد قبل التأكيد.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "market-summary"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "الأقسام",
+            "subtitle": "خضار · بقالة · منزل · جمال · أدوات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "collection-tab",
+          "variant": "pills",
+          "settings": {
+            "badge": "بوكسات التوفير",
+            "title": "بوكس واحد… أسبوع كامل",
+            "subtitle": "كل بوكس بسعر ثابت ومكتوب فيه إيه بالظبط",
+            "columns": 3,
+            "ctaText": "شوف القسم",
+            "ctaLink": "/collections",
+            "tabs": [
+              {
+                "label": "البداية",
+                "title": "بوكس الخضار",
+                "subtitle": "٥ كيلو مختلط — تختار النوع",
+                "image": "/assets/themes/tpl-118-marsa-department/aisle-1.jpg",
+                "link": "/collections"
+              },
+              {
+                "label": "البقالة",
+                "title": "بوكس البقالة",
+                "subtitle": "١٢ صنف أساسي لشهر",
+                "image": "/assets/themes/tpl-118-marsa-department/hero.jpg",
+                "link": "/collections"
+              },
+              {
+                "label": "التنضيف",
+                "title": "بوكس البيت",
+                "subtitle": "منظفات ومستلزمات أسبوعين",
+                "image": "/assets/themes/tpl-118-marsa-department/aisle-2.jpg",
+                "link": "/collections"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

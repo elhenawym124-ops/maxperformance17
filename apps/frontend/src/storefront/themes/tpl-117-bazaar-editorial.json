@@ -1,0 +1,449 @@
+{
+  "id": "tpl-117-bazaar-editorial",
+  "name": "بازار — ماركت تحريري",
+  "description": "ماركت متعدد الأقسام بمنطق تحريري: شريط خدمة، هيرو صورة كبيرة، أقسام بصور، شبكة أصناف، حكاية الشراء، تقييمات مطوّلة ودليل توفير. عاجي دافئ وزيتوني مع طيني — كثافة منخفضة، خطوط عريضة وزوايا شبه دائرية، مبني لسوق حي بيبيع لكل البيت.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "30 14% 18%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "38 34% 90%",
+      "secondaryForeground": "30 20% 16%",
+      "accent": "16 62% 46%",
+      "accentForeground": "0 0% 100%",
+      "background": "38 44% 97%",
+      "foreground": "30 16% 18%",
+      "muted": "36 26% 92%",
+      "mutedForeground": "30 8% 40%",
+      "border": "34 18% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "30 16% 18%",
+      "ring": "16 62% 46%"
+    },
+    "typography": {
+      "headingFont": "Almarai, Cormorant Garamond, serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.5rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "0.5rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | بازار",
+    "description": "ماركت متعدد الأقسام بمنطق تحريري: شريط خدمة، هيرو صورة كبيرة، أقسام بصور، شبكة أصناف، حكاية الشراء، تقييمات مطوّلة ودليل توفير. عاجي دافئ وزيتوني مع طيني — كثافة منخفضة، خطوط عريضة وزوايا شبه دائرية، مبني لسوق حي بيبيع لكل البيت."
+  },
+  "preview": {
+    "colors": [
+      "30 14% 18%",
+      "16 62% 46%",
+      "38 44% 97%"
+    ],
+    "imageUrl": "/assets/themes/tpl-117-bazaar-editorial/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "بازار",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "توصيل مجاني فوق ٧٥٠ ج.م · الدفع عند الاستلام · استبدال ١٤ يوم",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "الأقسام",
+        "to": "/collections"
+      },
+      {
+        "label": "بقالة",
+        "to": "/shop?category=grocery"
+      },
+      {
+        "label": "منزل وأجهزة",
+        "to": "/shop?category=home"
+      },
+      {
+        "label": "عروض الأسبوع",
+        "to": "/shop?sort=deals"
+      },
+      {
+        "label": "كلمنا",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "بازار — ماركت متعدد الأقسام بمنطق تحريري.",
+    "copyrightText": "© 2026 بازار",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "الأقسام",
+            "to": "/collections"
+          },
+          {
+            "label": "بقالة",
+            "to": "/shop?category=grocery"
+          },
+          {
+            "label": "منزل وأجهزة",
+            "to": "/shop?category=home"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "شحن مجاني",
+            "message": "أوردر فوق ٧٥٠ ج.م بتوصيل مجاني لكل الأقسام",
+            "saleLabel": "وفّر ٢٠٪",
+            "shippingLabel": "توصيل ٢٤-٤٨ ساعة",
+            "returnLabel": "استبدال ١٤ يوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "dawn-image-banner",
+          "settings": {
+            "eyebrow": "سوق الحي",
+            "title": "كل احتياجات البيت… في سوق واحد",
+            "subtitle": "بقالة ومنزل وأجهزة وأدوات — أسعار مكتوبة، توصيل في نفس اليوم، ودفع عند الاستلام.",
+            "ctaText": "تسوّق الأقسام",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-117-bazaar-editorial/hero.jpg",
+            "panelImage": "/assets/themes/tpl-117-bazaar-editorial/hero.jpg",
+            "panelEyebrow": "سوق الحي",
+            "panelTitle": "كل احتياجات البيت… في سوق واحد",
+            "panelSubtitle": "بقالة ومنزل وأجهزة وأدوات — أسعار مكتوبة، توصيل في نفس اليوم، ودفع عند الاستلام.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "editorial-categories",
+          "settings": {
+            "title": "أقسام السوق",
+            "subtitle": "بقالة · منزل · أجهزة · جمال · أدوات · أطفال",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "standard",
+          "settings": {
+            "eyebrow": "الأكثر طلبًا",
+            "title": "اللي البيت بيحتاجه كل أسبوع",
+            "subtitle": "أسعار محدّثة وكميات مكتوبة — واسأل عن أي صنف قبل الطلب.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "story-parallax",
+          "variant": "split-editorial",
+          "settings": {
+            "eyebrow": "حكاية بازار",
+            "title": "بنختار الصنف قبل ما نبيعه",
+            "subtitle": "فريق الشراء بيرفض أي صنف مش مطابق للمواصفة، والباقي بيتباع بسعره الحقيقي — من غير مبالغة في الوصف ولا أسعار متغيرة كل يوم.",
+            "ctaText": "اعرف معاييرنا",
+            "ctaLink": "/contact",
+            "image": "/assets/themes/tpl-117-bazaar-editorial/aisle-1.jpg"
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "editorial",
+          "settings": {
+            "title": "الناس بتقول إيه",
+            "intro": "تقييمات من أوردرات حقيقية بعد التسليم.",
+            "reviews": [
+              {
+                "author": "منى ع.",
+                "text": "طلبت بقالة الشهر السبت ووصلت الأحد الصبح — والأسعار مطابقة للفاتورة.",
+                "rating": 5
+              },
+              {
+                "author": "أحمد ط.",
+                "text": "الخضار طازة فعلًا، واللي مش عاجبه بيترجع من غير مشاكل.",
+                "rating": 5
+              },
+              {
+                "author": "هدى س.",
+                "text": "أول مرة أشتري جهاز من ماركت أونلاين — الضمان وصل معاه.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "trust-strip",
+          "settings": {
+            "title": "ليه بازار",
+            "subtitle": "أربع أسباب بتخلي الطلب من عندنا أسرع",
+            "items": [
+              {
+                "title": "أسعار ثابتة أسبوع",
+                "description": "السعر اللي شفته هو اللي هتدفعه — بيتحدّث كل يوم سبت بس"
+              },
+              {
+                "title": "توصيل ٢٤-٤٨ ساعة",
+                "description": "داخل المدينة في نفس اليوم لو الأوردر قبل ١ ظهرًا"
+              },
+              {
+                "title": "دفع عند الاستلام",
+                "description": "كاش أو محفظة — والفاتورة مع المندوب"
+              },
+              {
+                "title": "استبدال ١٤ يوم",
+                "description": "صنف مكسور أو مش مطابق — بنستبدله من غير جدال"
+              }
+            ]
+          }
+        },
+        {
+          "type": "journal-strip",
+          "variant": "editorial-cards",
+          "settings": {
+            "badge": "دليل السوق",
+            "title": "نصايح توفير وتخزين",
+            "subtitle": "حاجات صغيرة بتفرق في فاتورة الشهر",
+            "items": [
+              {
+                "tag": "توفير",
+                "title": "إزاي تشتري بقالة شهر كامل بأقل سعر؟",
+                "excerpt": "٣ قواعد للشراء بالكمية — وإمتى الكمية الكبيرة بتخسر.",
+                "image": "/assets/themes/tpl-117-bazaar-editorial/aisle-1.jpg",
+                "link": "/shop?category=grocery"
+              },
+              {
+                "tag": "تخزين",
+                "title": "خضار يفضل طازة أسبوع — الطريقة الصح",
+                "excerpt": "تنشيف وترتيب الرف بيضاعف عمر الخضار.",
+                "image": "/assets/themes/tpl-117-bazaar-editorial/aisle-2.jpg",
+                "link": "/shop?category=produce"
+              },
+              {
+                "tag": "أجهزة",
+                "title": "قبل ما تشتري جهاز: ٤ أرقام تقرأها",
+                "excerpt": "القدرة والاستهلاك والضمان وقطع الغيار.",
+                "image": "/assets/themes/tpl-117-bazaar-editorial/hero.jpg",
+                "link": "/shop?category=home"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "minimal",
+          "settings": {
+            "title": "عروض الأسبوع في بريدك",
+            "subtitle": "رسالة واحدة كل أسبوع: عروض الأقسام ووصول جديد.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "أقسام السوق",
+            "subtitle": "بقالة · منزل · أجهزة · أدوات — كل قسم برفّه",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "market-basket",
+          "settings": {
+            "title": "سلة السوق",
+            "subtitle": "راجع الأصناف — التوصيل والدفع بيتأكدوا قبل التأكيد.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "market-summary"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام السوق",
+            "subtitle": "بقالة · منزل · أجهزة · جمال · أدوات · أطفال",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,428 @@
+{
+  "id": "tpl-119-waha-market",
+  "name": "واحة — ماركت شامل",
+  "description": "ماركت شامل بمنطق المتاجر الخليجية: شريط خدمة، هيرو صورة كامل، أقسام بصور، شبكة أصناف، شريط توصيل، صور عملاء وموزايك إطلالات. أخضر غامق وذهبي على رملي — كثافة متوسطة، زوايا دائرية، مبني لسوق بيخدم الحي كله.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "158 42% 20%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "42 42% 92%",
+      "secondaryForeground": "158 30% 14%",
+      "accent": "38 72% 46%",
+      "accentForeground": "30 50% 12%",
+      "background": "40 32% 98%",
+      "foreground": "158 20% 14%",
+      "muted": "42 26% 94%",
+      "mutedForeground": "158 8% 38%",
+      "border": "42 20% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "158 20% 14%",
+      "ring": "38 72% 46%"
+    },
+    "typography": {
+      "headingFont": "IBM Plex Sans Arabic, Cairo, sans-serif",
+      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "1rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "1rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | واحة",
+    "description": "ماركت شامل بمنطق المتاجر الخليجية: شريط خدمة، هيرو صورة كامل، أقسام بصور، شبكة أصناف، شريط توصيل، صور عملاء وموزايك إطلالات. أخضر غامق وذهبي على رملي — كثافة متوسطة، زوايا دائرية، مبني لسوق بيخدم الحي كله."
+  },
+  "preview": {
+    "colors": [
+      "158 42% 20%",
+      "38 72% 46%",
+      "40 32% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-119-waha-market/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "واحة",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "توصيل ٢٤ ساعة داخل المدينة · الدفع عند الاستلام · ضمان استبدال ١٤ يوم",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "المتجر",
+        "to": "/shop"
+      },
+      {
+        "label": "بقالة",
+        "to": "/shop?category=grocery"
+      },
+      {
+        "label": "منزل",
+        "to": "/shop?category=home"
+      },
+      {
+        "label": "أجهزة",
+        "to": "/shop?category=electronics"
+      },
+      {
+        "label": "العروض",
+        "to": "/shop?sort=deals"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "واحة — ماركت شامل بمنطق المتاجر الخليجية.",
+    "copyrightText": "© 2026 واحة",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "المتجر",
+            "to": "/shop"
+          },
+          {
+            "label": "بقالة",
+            "to": "/shop?category=grocery"
+          },
+          {
+            "label": "منزل",
+            "to": "/shop?category=home"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "توصيل ٢٤ ساعة",
+            "message": "أوردر النهاردة يوصلك بكرة داخل المدينة",
+            "saleLabel": "خصم ١٥٪",
+            "shippingLabel": "توصيل ٢٤ ساعة",
+            "returnLabel": "استبدال ١٤ يوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "واحة",
+            "title": "سوق واحد… لكل احتياجات البيت والشغل",
+            "subtitle": "أكثر من ٨٠٠٠ صنف في ٦ أقسام — أسعار واضحة وتوصيل ٢٤ ساعة داخل المدينة.",
+            "ctaText": "شوف العروض",
+            "ctaLink": "/shop?sort=deals",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-119-waha-market/hero.jpg",
+            "panelImage": "/assets/themes/tpl-119-waha-market/hero.jpg",
+            "panelEyebrow": "واحة",
+            "panelTitle": "سوق واحد… لكل احتياجات البيت والشغل",
+            "panelSubtitle": "أكثر من ٨٠٠٠ صنف في ٦ أقسام — أسعار واضحة وتوصيل ٢٤ ساعة داخل المدينة.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام واحة",
+            "subtitle": "بقالة · منزل · أجهزة · جمال · أدوات · أطفال",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "standard",
+          "settings": {
+            "eyebrow": "الأكثر مبيعًا",
+            "title": "أصناف بيطلبها الحيّ كل يوم",
+            "subtitle": "أسعار محدثة وكميات متاحة — والتوصيل ٢٤ ساعة.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "delivery-clarity",
+          "settings": {
+            "title": "ليه واحة",
+            "subtitle": "توصيل وأسعار وضمان — مكتوبين قبل الطلب",
+            "items": [
+              {
+                "title": "توصيل ٢٤ ساعة",
+                "description": "داخل المدينة — وخارجها ٤٨-٧٢ ساعة"
+              },
+              {
+                "title": "سعر نهائي قبل الدفع",
+                "description": "الشحن والخصم ظاهرين في السلة"
+              },
+              {
+                "title": "ضمان استبدال ١٤ يوم",
+                "description": "صنف مش مطابق بيترجع بنفس اليوم"
+              },
+              {
+                "title": "دفع عند الاستلام",
+                "description": "كاش أو شبكة أو محفظة إلكترونية"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "من عملاء واحة",
+            "subtitle": "صور من أوردرات حقيقية — بإذن أصحابها",
+            "handle": "@waha.market",
+            "images": [
+              "/assets/themes/tpl-119-waha-market/hero.jpg",
+              "/assets/themes/tpl-119-waha-market/aisle-1.jpg",
+              "/assets/themes/tpl-119-waha-market/aisle-2.jpg"
+            ]
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "masonry",
+          "settings": {
+            "title": "على أرض الواقع",
+            "subtitle": "ثلاث استخدامات لسلة واحدة",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-119-waha-market/aisle-1.jpg",
+                "title": "بقالة الشهر",
+                "subtitle": "١٢ صنف أساسي",
+                "priceLabel": "من ٦٩٠ ج.م",
+                "link": "/shop?category=grocery"
+              },
+              {
+                "image": "/assets/themes/tpl-119-waha-market/aisle-2.jpg",
+                "title": "رف المنزل",
+                "subtitle": "أجهزة ومستلزمات",
+                "priceLabel": "من ٤٤٠ ج.م",
+                "link": "/shop?category=home"
+              },
+              {
+                "image": "/assets/themes/tpl-119-waha-market/hero.jpg",
+                "title": "سلة الأسبوع",
+                "subtitle": "خضار وفاكهة طازة",
+                "priceLabel": "من ٢٥٠ ج.م",
+                "link": "/shop?category=produce"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "standard",
+          "settings": {
+            "title": "وصل حديثًا كل أسبوع",
+            "subtitle": "رسالة واحدة: أصناف جديدة وعروض الأقسام.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "أقسام واحة",
+            "subtitle": "٦ أقسام · أسعار · توصيل ٢٤ ساعة",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "marketplace-dense"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "market-basket",
+          "settings": {
+            "title": "سلة واحة",
+            "subtitle": "راجع الأصناف — الشحن والموعد ظاهرين قبل الدفع.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "market-summary"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام واحة",
+            "subtitle": "بقالة · منزل · أجهزة · جمال · أدوات · أطفال",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

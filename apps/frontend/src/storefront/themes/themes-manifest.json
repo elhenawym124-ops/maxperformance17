@@ -5699,8 +5699,8 @@
       "shopSections": 3,
       "checkoutSections": 3,
       "pdpSections": 1,
-      "cartSections": 2,
-      "totalSections": 10
+      "cartSections": 1,
+      "totalSections": 9
     }
   },
   {
@@ -6104,6 +6104,130 @@
       "pdpSections": 7,
       "cartSections": 2,
       "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-117-bazaar-editorial",
+    "name": "بازار — ماركت تحريري",
+    "description": "ماركت متعدد الأقسام بمنطق تحريري: شريط خدمة، هيرو صورة كبيرة، أقسام بصور، شبكة أصناف، حكاية الشراء، تقييمات مطوّلة ودليل توفير. عاجي دافئ وزيتوني مع طيني — كثافة منخفضة، خطوط عريضة وزوايا شبه دائرية، مبني لسوق حي بيبيع لكل البيت.",
+    "category": "general",
+    "categoryMeta": {
+      "primary": {
+        "id": "general",
+        "label": "عام"
+      },
+      "secondary": {
+        "id": "multi-category",
+        "label": "ماركت متعدد الأقسام"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "30 14% 18%",
+      "38 34% 90%",
+      "16 62% 46%"
+    ],
+    "previewImage": "/assets/themes/tpl-117-bazaar-editorial/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-118-marsa-department",
+    "name": "مرسى — متجر أقسام",
+    "description": "متجر أقسام خفيف بمنطق Astra: شريط عرض، هيرو نص وصورة، شبكة أقسام سريعة، بوكسات عروض، شبكة أصناف بيضاء، شريط خدمة وصور عملاء. أبيض وكحلي مع كهرماني — كثافة متوسطة، حواف ناعمة، مبني لمتجر بيبيع بالكمية والسرعة.",
+    "category": "general",
+    "categoryMeta": {
+      "primary": {
+        "id": "general",
+        "label": "عام"
+      },
+      "secondary": {
+        "id": "multi-category",
+        "label": "ماركت متعدد الأقسام"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "220 45% 22%",
+      "210 30% 94%",
+      "38 92% 48%"
+    ],
+    "previewImage": "/assets/themes/tpl-118-marsa-department/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-119-waha-market",
+    "name": "واحة — ماركت شامل",
+    "description": "ماركت شامل بمنطق المتاجر الخليجية: شريط خدمة، هيرو صورة كامل، أقسام بصور، شبكة أصناف، شريط توصيل، صور عملاء وموزايك إطلالات. أخضر غامق وذهبي على رملي — كثافة متوسطة، زوايا دائرية، مبني لسوق بيخدم الحي كله.",
+    "category": "general",
+    "categoryMeta": {
+      "primary": {
+        "id": "general",
+        "label": "عام"
+      },
+      "secondary": {
+        "id": "multi-category",
+        "label": "ماركت متعدد الأقسام"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "158 42% 20%",
+      "42 42% 92%",
+      "38 72% 46%"
+    ],
+    "previewImage": "/assets/themes/tpl-119-waha-market/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-120-plaza-market",
+    "name": "بلازا — مول صغير",
+    "description": "ماركت بمنطق المول: هيرو سريع، مخطّط احتياجات يختار منه العميل، موزايك بوكسات، أقسام بصور، شبكة أصناف، عروض يومية وتقييمات مختصرة. نيلي غامق وروز على أبيض مائل — كثافة متوسطة، زوايا كبيرة، مبني لمول صغير بيبيع كل حاجة لأسرة كاملة.",
+    "category": "general",
+    "categoryMeta": {
+      "primary": {
+        "id": "general",
+        "label": "عام"
+      },
+      "secondary": {
+        "id": "multi-category",
+        "label": "ماركت متعدد الأقسام"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "250 30% 20%",
+      "268 40% 94%",
+      "330 68% 50%"
+    ],
+    "previewImage": "/assets/themes/tpl-120-plaza-market/preview.png",
+    "pageStats": {
+      "homeSections": 10,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 24
     }
   },
   {

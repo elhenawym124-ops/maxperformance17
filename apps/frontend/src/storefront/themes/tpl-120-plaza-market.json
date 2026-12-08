@@ -1,0 +1,565 @@
+{
+  "id": "tpl-120-plaza-market",
+  "name": "بلازا — مول صغير",
+  "description": "ماركت بمنطق المول: هيرو سريع، مخطّط احتياجات يختار منه العميل، موزايك بوكسات، أقسام بصور، شبكة أصناف، عروض يومية وتقييمات مختصرة. نيلي غامق وروز على أبيض مائل — كثافة متوسطة، زوايا كبيرة، مبني لمول صغير بيبيع كل حاجة لأسرة كاملة.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "250 30% 20%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "268 40% 94%",
+      "secondaryForeground": "250 24% 16%",
+      "accent": "330 68% 50%",
+      "accentForeground": "0 0% 100%",
+      "background": "260 40% 99%",
+      "foreground": "250 20% 15%",
+      "muted": "260 26% 95%",
+      "mutedForeground": "250 8% 40%",
+      "border": "260 16% 88%",
+      "card": "0 0% 100%",
+      "cardForeground": "250 20% 15%",
+      "ring": "330 68% 50%"
+    },
+    "typography": {
+      "headingFont": "Alexandria, Cairo, sans-serif",
+      "bodyFont": "Alexandria, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "1.25rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "1.25rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | بلازا",
+    "description": "ماركت بمنطق المول: هيرو سريع، مخطّط احتياجات يختار منه العميل، موزايك بوكسات، أقسام بصور، شبكة أصناف، عروض يومية وتقييمات مختصرة. نيلي غامق وروز على أبيض مائل — كثافة متوسطة، زوايا كبيرة، مبني لمول صغير بيبيع كل حاجة لأسرة كاملة."
+  },
+  "preview": {
+    "colors": [
+      "250 30% 20%",
+      "330 68% 50%",
+      "260 40% 99%"
+    ],
+    "imageUrl": "/assets/themes/tpl-120-plaza-market/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "بلازا",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "١٤ قسم · توصيل نفس اليوم · دفع عند الاستلام · استبدال ١٤ يوم",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "الأقسام",
+        "to": "/collections"
+      },
+      {
+        "label": "بقالة",
+        "to": "/shop?category=grocery"
+      },
+      {
+        "label": "منزل",
+        "to": "/shop?category=home"
+      },
+      {
+        "label": "أجهزة",
+        "to": "/shop?category=electronics"
+      },
+      {
+        "label": "عروض اليوم",
+        "to": "/shop?sort=deals"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "بلازا — ماركت بمنطق المول.",
+    "copyrightText": "© 2026 بلازا",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "الأقسام",
+            "to": "/collections"
+          },
+          {
+            "label": "بقالة",
+            "to": "/shop?category=grocery"
+          },
+          {
+            "label": "منزل",
+            "to": "/shop?category=home"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "speed-banner",
+          "settings": {
+            "eyebrow": "بلازا",
+            "title": "مول صغير… في جيبك",
+            "subtitle": "١٤ قسم وأكثر من ٢٠٠٠٠ صنف — كل قسم برفّه وعروضه، وتوصيل في نفس اليوم.",
+            "ctaText": "ابدأ من الأقسام",
+            "ctaLink": "/collections",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-120-plaza-market/hero.jpg",
+            "panelImage": "/assets/themes/tpl-120-plaza-market/hero.jpg",
+            "panelEyebrow": "بلازا",
+            "panelTitle": "مول صغير… في جيبك",
+            "panelSubtitle": "١٤ قسم وأكثر من ٢٠٠٠٠ صنف — كل قسم برفّه وعروضه، وتوصيل في نفس اليوم.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "look-planner",
+          "variant": "stepper",
+          "settings": {
+            "title": "محتاج تجهّز إيه؟",
+            "subtitle": "اختار المناسبة وعدد الأفراد — ونطلع لك قائمة الأقسام",
+            "ctaText": "شوف الرف",
+            "ctaLink": "/collections",
+            "occasions": [
+              {
+                "label": "بقالة أسبوعية"
+              },
+              {
+                "label": "تنضيف البيت"
+              },
+              {
+                "label": "مدرسة وأطفال"
+              },
+              {
+                "label": "عزومة"
+              }
+            ],
+            "moods": [
+              {
+                "label": "فرد"
+              },
+              {
+                "label": "عيلة"
+              },
+              {
+                "label": "شغل"
+              }
+            ],
+            "looks": [
+              {
+                "title": "بقالة فرد",
+                "image": "/assets/themes/tpl-120-plaza-market/aisle-1.jpg",
+                "occasions": [
+                  "بقالة أسبوعية"
+                ],
+                "moods": [
+                  "فرد"
+                ],
+                "price": "من ٣٥٠ ج.م",
+                "link": "/shop?category=grocery"
+              },
+              {
+                "title": "تنضيف عيلة",
+                "image": "/assets/themes/tpl-120-plaza-market/aisle-2.jpg",
+                "occasions": [
+                  "تنضيف البيت"
+                ],
+                "moods": [
+                  "عيلة"
+                ],
+                "price": "من ٤٤٠ ج.م",
+                "link": "/shop?category=home"
+              },
+              {
+                "title": "عزومة شغل",
+                "image": "/assets/themes/tpl-120-plaza-market/hero.jpg",
+                "occasions": [
+                  "عزومة"
+                ],
+                "moods": [
+                  "شغل"
+                ],
+                "price": "من ٨٩٠ ج.م",
+                "link": "/collections"
+              }
+            ]
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "bento",
+          "settings": {
+            "title": "بوكسات بلازا",
+            "subtitle": "كل بوكس بسعر واحد — والكمية مكتوبة",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-120-plaza-market/hero.jpg",
+                "title": "بوكس العزومة",
+                "subtitle": "مقبلات وحلويات لعزومة ٦ أفراد",
+                "priceLabel": "٨٩٠ ج.م",
+                "link": "/collections"
+              },
+              {
+                "image": "/assets/themes/tpl-120-plaza-market/aisle-1.jpg",
+                "title": "بوكس البقالة",
+                "subtitle": "١٢ صنف أساسي لشهر",
+                "priceLabel": "٦٩٠ ج.م",
+                "link": "/shop?category=grocery"
+              },
+              {
+                "image": "/assets/themes/tpl-120-plaza-market/aisle-2.jpg",
+                "title": "بوكس التنضيف",
+                "subtitle": "منظفات ومستلزمات أسبوعين",
+                "priceLabel": "٤٤٠ ج.م",
+                "link": "/collections"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "editorial-categories",
+          "settings": {
+            "title": "أقسام بلازا",
+            "subtitle": "بقالة · منزل · أجهزة · أدوات · جمال · أطفال",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "standard",
+          "settings": {
+            "eyebrow": "رفوف النهاردة",
+            "title": "أصناف مختارة من كل قسم",
+            "subtitle": "٦ أقسام في شاشة واحدة — والكميات محدثة من المخزن.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "daily-picks",
+          "settings": {
+            "badge": "عروض اليوم",
+            "title": "سعر واحد… بوكس جاهز",
+            "subtitle": "البوكس فيه إيه مكتوب — والسعر ثابت طول اليوم",
+            "cards": [
+              {
+                "label": "النهاردة",
+                "title": "بوكس الخضار",
+                "subtitle": "٥ كيلو مختلط — تختار النوع",
+                "link": "/shop?category=produce",
+                "ctaText": "اعرف أكتر",
+                "stat": "٢٥٠ ج.م"
+              },
+              {
+                "label": "النهاردة",
+                "title": "بوكس البقالة",
+                "subtitle": "١٢ صنف أساسي لشهر",
+                "link": "/shop?category=grocery",
+                "ctaText": "اعرف أكتر",
+                "stat": "٦٩٠ ج.م"
+              },
+              {
+                "label": "النهاردة",
+                "title": "بوكس التنضيف",
+                "subtitle": "منظفات ومستلزمات أسبوعين",
+                "link": "/shop?category=home",
+                "ctaText": "اعرف أكتر",
+                "stat": "٤٤٠ ج.م"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "compact",
+          "settings": {
+            "title": "الناس بتقول إيه",
+            "intro": "تقييمات من أوردرات حقيقية بعد التسليم.",
+            "reviews": [
+              {
+                "author": "إيهاب ع.",
+                "text": "البوكس وفّر عليّا لفة ٣ محلات — والسعر كان أوضح من السوبر ماركت.",
+                "rating": 5
+              },
+              {
+                "author": "مي ط.",
+                "text": "المخزون على الموقع مطابق للواقع، مفيش صنف اتلغى بعد الطلب.",
+                "rating": 4
+              },
+              {
+                "author": "حسن ش.",
+                "text": "التوصيل جاء في الفترة اللي اخترتها بالظبط.",
+                "rating": 5
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "system-assurance",
+          "settings": {
+            "title": "ليه بلازا",
+            "subtitle": "نظام متجر واحد لكل الأقسام",
+            "items": [
+              {
+                "title": "مخزون موحّد",
+                "description": "الكمية اللي بتشوفها هي المتاحة فعلًا"
+              },
+              {
+                "title": "توصيل مجدول",
+                "description": "تختار اليوم والفترة قبل الدفع"
+              },
+              {
+                "title": "فاتورة مفصّلة",
+                "description": "كل قسم بسعره — والشحن سطر مستقل"
+              },
+              {
+                "title": "استبدال ١٤ يوم",
+                "description": "من أي قسم — بنفس رقم الأوردر"
+              }
+            ]
+          }
+        },
+        {
+          "type": "journal-strip",
+          "variant": "editorial-cards",
+          "settings": {
+            "badge": "دليل بلازا",
+            "title": "إزاي تستخدم المول من غير ما تلف",
+            "subtitle": "أقسام، عروض، وتوفير في فاتورة واحدة",
+            "items": [
+              {
+                "tag": "توفير",
+                "title": "بوكس ولا شراء بالصنف؟",
+                "excerpt": "مقارنة سريعة بين البوكس والشراء المفرد.",
+                "image": "/assets/themes/tpl-120-plaza-market/aisle-1.jpg",
+                "link": "/collections"
+              },
+              {
+                "tag": "أقسام",
+                "title": "٦ أقسام تبدأ منها كل شهر",
+                "excerpt": "أول ٢٠ دقيقة في المتجر بتوفر عليك أسبوع.",
+                "image": "/assets/themes/tpl-120-plaza-market/hero.jpg",
+                "link": "/shop"
+              },
+              {
+                "tag": "توصيل",
+                "title": "إمتى تطلب عشان يوصلك النهاردة؟",
+                "excerpt": "آخر ميعاد للطلب ومواعيد الفترات.",
+                "image": "/assets/themes/tpl-120-plaza-market/aisle-2.jpg",
+                "link": "/contact"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "editorial-strip",
+          "settings": {
+            "title": "أقسام جديدة أول بأول",
+            "subtitle": "رسالة واحدة كل أسبوع: وصول جديد وعروض قسم.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "أقسام ورفوف",
+            "subtitle": "بقالة · منزل · أجهزة · أدوات — حسب القسم",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "market-basket",
+          "settings": {
+            "title": "سلة بلازا",
+            "subtitle": "راجع الأصناف — كل قسم بسطره والشحن مستقل.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "market-summary"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام بلازا",
+            "subtitle": "بقالة · منزل · أجهزة · أدوات · جمال · أطفال",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1743,7 +1743,47 @@
       "minFontSize": 8.5,
       "firstProductScreen": 5.73,
       "updatedAt": "2026-12-07"
+    },
+    "tpl-117-bazaar-editorial": {
+      "cls": 0.082,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 2,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.64,
+      "updatedAt": "2026-12-08"
+    },
+    "tpl-118-marsa-department": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 2,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.75,
+      "updatedAt": "2026-12-08"
+    },
+    "tpl-119-waha-market": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 3,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.64,
+      "updatedAt": "2026-12-08"
+    },
+    "tpl-120-plaza-market": {
+      "cls": 0.009,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 3,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.77,
+      "updatedAt": "2026-12-08"
     }
   },
-  "updatedAt": "2026-12-07"
+  "updatedAt": "2026-12-08"
 }
