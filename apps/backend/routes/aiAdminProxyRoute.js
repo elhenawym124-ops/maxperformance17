@@ -115,6 +115,12 @@ async function logAgentMutation(req) {
     const verb =
       req.method === "DELETE" ? "حذف" : req.method === "POST" ? "إضافة" : "تعديل";
 
+    const SEGMENT_NOUNS = { guardrails: "قاعدة", skills: "مهارة", tools: "أداة" };
+    const noun = SEGMENT_NOUNS[segment];
+    const description = noun
+      ? `${verb} ${noun} ${verb === "حذف" ? "من" : "لل"} الوكيل`
+      : `${verb} في ${label}`;
+
     const agentChangeLogService = require("../services/agentChangeLogService");
     const { getSharedPrismaClient } = require("../services/sharedDatabase");
     await agentChangeLogService.recordAgentEvent({
@@ -123,7 +129,7 @@ async function logAgentMutation(req) {
       agentId,
       userId: req.user?.id,
       action: "AGENT_CONFIG_UPDATED",
-      description: `${verb} في ${label}`,
+      description,
       source: "agent-profile",
       metadata: { path: targetPath, method: req.method },
     });
