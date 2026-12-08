@@ -1643,6 +1643,7 @@ export const getSidebarConfig = (
                     icon: Target,
                     label: isEn ? 'Tracking & Landing Pages' : 'التتبع وصفحات الهبوط',
                     children: [
+                        { to: '/advertising/snapchat-pixel', label: isEn ? 'Snapchat Pixel' : 'بيكسل سناب شات' },
                         { to: '/advertising/google-tag-manager', label: isEn ? 'Google Tag Manager' : t('sidebar.googleTagManager') },
                         { to: '/advertising/google-analytics', label: isEn ? 'Google Analytics & Ads' : t('sidebar.googleAnalytics') },
                         { to: '/advertising/product-landing-pages', label: isEn ? 'Product Landing Pages' : (t('sidebar.productLandingPages') || 'صفحات هبوط المنتجات') },

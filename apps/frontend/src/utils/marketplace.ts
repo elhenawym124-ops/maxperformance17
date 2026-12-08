@@ -152,7 +152,6 @@ export const APP_ROUTE_MAP: Record<string, string> = {
   "orders-analytics": "/analytics/orders",
   "analytics-basic": "/analytics/orders",
   "pixel-tracker-pro": "/settings/pixels",
-  "snapchat-pixel-pro": "/settings/pixels",
   "tiktok-pixel-pro": "/settings/pixels",
   "google-ads-pro": "/settings/pixels",
   "marketing-hub": "/marketing",

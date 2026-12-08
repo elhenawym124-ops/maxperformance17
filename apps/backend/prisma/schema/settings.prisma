@@ -646,6 +646,16 @@ model StorefrontSettings {
   tiktokTrackPurchase               Boolean               @default(true)
   tiktokTrackSearch                 Boolean               @default(true)
   tiktokTrackAddToWishlist          Boolean               @default(false)
+  // Snapchat Pixel Settings
+  snapPixelEnabled                  Boolean               @default(false)
+  snapPixelId                       String?
+  snapTrackPageView                 Boolean               @default(true)
+  snapTrackViewContent              Boolean               @default(true)
+  snapTrackAddToCart                Boolean               @default(true)
+  snapTrackInitiateCheckout         Boolean               @default(true)
+  snapTrackPurchase                 Boolean               @default(true)
+  snapTrackSearch                   Boolean               @default(true)
+  snapTrackAddWishlist              Boolean               @default(false)
   codDepositEnabled                Boolean               @default(false)
   codDepositType                   String                @default("PERCENTAGE")
   codDepositValue                  Decimal               @default(30.00) @db.Decimal(5, 2)

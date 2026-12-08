@@ -82,6 +82,15 @@ export interface StorefrontSettings {
   tiktokTrackPurchase?: boolean;
   tiktokTrackSearch?: boolean;
   tiktokTrackAddToWishlist?: boolean;
+  snapPixelEnabled?: boolean;
+  snapPixelId?: string;
+  snapTrackPageView?: boolean;
+  snapTrackViewContent?: boolean;
+  snapTrackAddToCart?: boolean;
+  snapTrackInitiateCheckout?: boolean;
+  snapTrackPurchase?: boolean;
+  snapTrackSearch?: boolean;
+  snapTrackAddWishlist?: boolean;
   productPageShowCheckoutForm?: boolean;
   galleryLayout?: string;
   mainImageAspectRatio?: string;
@@ -240,6 +249,15 @@ const buildDefaultSettings = (companyId = ""): StorefrontSettings => ({
   tiktokTrackPurchase: true,
   tiktokTrackSearch: true,
   tiktokTrackAddToWishlist: false,
+  snapPixelEnabled: false,
+  snapPixelId: "",
+  snapTrackPageView: true,
+  snapTrackViewContent: true,
+  snapTrackAddToCart: true,
+  snapTrackInitiateCheckout: true,
+  snapTrackPurchase: true,
+  snapTrackSearch: true,
+  snapTrackAddWishlist: false,
   productPageShowCheckoutForm: true,
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),

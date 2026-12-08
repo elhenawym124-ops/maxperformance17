@@ -6,6 +6,7 @@ import { useStorefrontSettings } from '../hooks/useStorefrontSettings';
 import type { StorefrontThemeInput } from '../engine/runtimeThemeResolver';
 import { useFacebookPixel } from '../../hooks/useFacebookPixel';
 import { useTikTokPixel } from '../../hooks/useTikTokPixel';
+import { useSnapchatPixel } from '../../hooks/useSnapchatPixel';
 import { useGoogleAnalytics } from '../../hooks/useGoogleAnalytics';
 import { useClarityAnalytics } from '../../hooks/useClarityAnalytics';
 import { useStorefrontVisitTracking } from '../hooks/useStorefrontVisitTracking';
@@ -80,6 +81,7 @@ export const useStorefrontShellController = (_props: StorefrontShellProps) => {
 
   useFacebookPixel(settings?.storefrontSettings ?? null);
   useTikTokPixel(settings?.company?.id);
+  useSnapchatPixel(settings?.company?.id);
   useGoogleAnalytics(settings?.storefrontSettings ?? null);
   useClarityAnalytics(settings?.storefrontSettings ?? null);
   useStorefrontVisitTracking(settings);

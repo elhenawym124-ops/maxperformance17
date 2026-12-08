@@ -2329,6 +2329,8 @@ app.use("/api/v1/tiktok/auth", require("./routes/tiktokAuthRoutes"));
 app.use("/api/v1/tiktok/display", require("./routes/tiktokDisplayRoutes"));
 app.use("/api/v1/tiktok/events", require("./routes/tiktokEventsRoutes"));
 app.use("/api/v1/tiktok/messaging", require("./routes/tiktokMessagingRoutes"));
+// Snapchat Conversions API v2 (Pixel events)
+app.use("/api/v1/snapchat/events", require("./routes/snapchatEventsRoutes"));
 
 // YouTube integrations (publish / auth)
 app.use("/api/v1/youtube/auth", require("./routes/youtubeAuthRoutes"));

@@ -72,6 +72,15 @@ const PUBLIC_STOREFRONT_SETTINGS_FIELDS = [
   'tiktokTrackPurchase',
   'tiktokTrackSearch',
   'tiktokTrackAddToWishlist',
+  'snapPixelEnabled',
+  'snapPixelId',
+  'snapTrackPageView',
+  'snapTrackViewContent',
+  'snapTrackAddToCart',
+  'snapTrackInitiateCheckout',
+  'snapTrackPurchase',
+  'snapTrackSearch',
+  'snapTrackAddWishlist',
   'productPageShowCheckoutForm',
   'enabledPaymentMethods',
   'walletPaymentSettings',
@@ -136,6 +145,15 @@ const DEFAULT_PUBLIC_STOREFRONT_SETTINGS = {
   tiktokTrackPurchase: true,
   tiktokTrackSearch: true,
   tiktokTrackAddToWishlist: false,
+  snapPixelEnabled: false,
+  snapPixelId: '',
+  snapTrackPageView: true,
+  snapTrackViewContent: true,
+  snapTrackAddToCart: true,
+  snapTrackInitiateCheckout: true,
+  snapTrackPurchase: true,
+  snapTrackSearch: true,
+  snapTrackAddWishlist: false,
   productPageShowCheckoutForm: true,
 };
 
@@ -369,6 +387,12 @@ const buildPublicStorefrontSettings = ({
     tiktokPixelId:
       storefrontSettings?.tiktokPixelId ??
       DEFAULT_PUBLIC_STOREFRONT_SETTINGS.tiktokPixelId,
+    snapPixelEnabled:
+      storefrontSettings?.snapPixelEnabled ??
+      DEFAULT_PUBLIC_STOREFRONT_SETTINGS.snapPixelEnabled,
+    snapPixelId:
+      storefrontSettings?.snapPixelId ??
+      DEFAULT_PUBLIC_STOREFRONT_SETTINGS.snapPixelId,
     companyId: company.id,
     storeName:
       (typeof designTokens.storeName === 'string' && designTokens.storeName.trim()) ||

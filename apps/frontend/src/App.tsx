@@ -741,6 +741,9 @@ const FacebookPixelSettings = React.lazy(
 const TikTokPixelSettings = React.lazy(
   () => import("./pages/advertising/TikTokPixelSettings"),
 );
+const SnapPixelSettings = React.lazy(
+  () => import("./pages/advertising/SnapPixelSettings"),
+);
 const GoogleTagManagerSettings = React.lazy(
   () => import("./pages/advertising/GoogleTagManagerSettings"),
 );
@@ -4850,6 +4853,14 @@ const AppContent = () => {
                   }
                 />
                 <Route
+                  path="/advertising/snapchat-pixel"
+                  element={
+                    <Layout>
+                      <SnapPixelSettings />
+                    </Layout>
+                  }
+                />
+                <Route
                   path="/advertising/google-tag-manager"
                   element={
                     <Layout>
@@ -7443,6 +7454,14 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <TikTokPixelSettings />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/advertising/snapchat-pixel"
+                  element={
+                    <Layout>
+                      <SnapPixelSettings />
                     </Layout>
                   }
                 />

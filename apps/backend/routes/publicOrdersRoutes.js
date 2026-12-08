@@ -2868,6 +2868,35 @@ router.post('/', async (req, res) => {
       console.error('❌ [TikTok Events] Error tracking Purchase event:', tiktokTrackErr);
     }
 
+    // Snapchat Conversions API v2 (best-effort, never throws, deduplicated by event_id)
+    try {
+      const snapchatEventsManager = require('../services/snapchat/snapchatEventsManager');
+      const snapEventId = resolvedEventId;
+      await snapchatEventsManager.trackPurchaseForCompany(
+        company.id,
+        {
+          email: guestEmail,
+          phone: guestPhone,
+          ip: req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress,
+          userAgent: req.headers['user-agent'],
+          pageUrl: req.headers['referer'] || `${req.protocol}://${req.get('host')}${req.originalUrl}`,
+        },
+        {
+          orderNumber: order.orderNumber,
+          currency: company.currency || 'EGP',
+          items: cartItems.map(item => ({
+            productId: item.productId,
+            quantity: item.quantity,
+            price: item.price,
+          })),
+          total: finalTotal,
+        },
+        snapEventId,
+      );
+    } catch (snapTrackErr) {
+      console.error('❌ [Snapchat Events] Error tracking Purchase event:', snapTrackErr);
+    }
+
     }
 
     // Emit socket event for real-time updates
