@@ -89,6 +89,15 @@ const extractMessageMediaUrl = (msg) => {
 const processedMessages = new Map();
 const inFlightMessages = new Set();
 
+/**
+ * 📡 Messenger Handover Protocol — standby channel.
+ * When another app (or Meta's own automation/Business AI) owns a thread, Meta
+ * delivers that thread's events on `entry.standby` instead of `entry.messaging`.
+ * Reading only `messaging` silently dropped whole conversations. Both arrays are
+ * the same event shape, so we merge them into one stream.
+ */
+const { collectEntryEvents } = require('../utils/messengerEntryEvents');
+
 const isWebhookEventDuplicate = async (channel, externalMessageId, appKey = 'primary') => {
   if (!externalMessageId) return false;
   if (processedMessages.has(externalMessageId) || inFlightMessages.has(externalMessageId)) {
@@ -437,7 +446,7 @@ const postWebhook = async (req, res) => {
 
     // Check if webhook contains actual messages
     const hasActualMessages = body?.entry?.some(entry =>
-      entry.messaging?.some(msg => msg.message?.text || msg.message?.attachments)
+      collectEntryEvents(entry).some(msg => msg?.message?.text || msg?.message?.attachments)
     );
 
     // Check if webhook contains feed/comments events
@@ -447,12 +456,12 @@ const postWebhook = async (req, res) => {
 
     // 🔍 Check for referral BEFORE skipping
     const hasReferralAnywhere = body?.entry?.some(entry =>
-      entry.messaging?.some(msg => msg.referral)
+      collectEntryEvents(entry).some(msg => msg?.referral)
     );
 
     // 🆕 Check for read receipts (message_reads)
     const hasReadReceipts = body?.entry?.some(entry =>
-      entry.messaging?.some(msg => msg.read?.watermark)
+      collectEntryEvents(entry).some(msg => msg?.read?.watermark)
     );
 
     if (hasReferralAnywhere) {
@@ -467,7 +476,7 @@ const postWebhook = async (req, res) => {
     if (body?.object === 'page') {
       // 🔍 Check if webhook contains referral data before processing
       const hasReferralInBody = body?.entry?.some(entry =>
-        entry.messaging?.some(msg => msg.referral)
+        collectEntryEvents(entry).some(msg => msg?.referral)
       );
 
       if (hasReferralInBody) {
@@ -483,9 +492,10 @@ const postWebhook = async (req, res) => {
           // ⚡ Using cache to avoid repeated database queries
           const pageExists = await getCachedFacebookPage(entry.id);
 
-          const eventAppId = entry?.messaging?.[0]?.message?.app_id || entry?.changes?.[0]?.value?.app_id || signatureCheck.appId || 'default';
+          const entryEvents = collectEntryEvents(entry);
+          const eventAppId = entryEvents[0]?.message?.app_id || entry?.changes?.[0]?.value?.app_id || signatureCheck.appId || 'default';
           const eventAppKey = signatureCheck.matchedApp || pageExists?.fbAppKey || pageExists?.facebookAppKey || 'primary';
-          console.log(`📥 [WEBHOOK-EVENT] entryId=${entryId} | app_id=${eventAppId} | appKey=${eventAppKey}`);
+          console.log(`📥 [WEBHOOK-EVENT] entryId=${entryId} | app_id=${eventAppId} | appKey=${eventAppKey}${(entry?.standby?.length ? ' | standby=' + entry.standby.length : '')}`);
 
           // 🔒 CRITICAL FIX: Check both existence AND connection status
           if (!pageExists) {
@@ -506,13 +516,13 @@ const postWebhook = async (req, res) => {
           }
 
           // Process messaging events (existing code)
-          if (entry.messaging && entry.messaging.length > 0) {
+          if (entryEvents.length > 0) {
             try {
               // ⚡ Group messages by senderId for FIFO sequence integrity per customer
               // This guarantees message 1 completes before message 2 starts for the same user,
               // preventing duplicate conversation creation and flipped timestamp ordering.
               const messagesBySender = new Map();
-              for (const webhookEvent of entry.messaging) {
+              for (const webhookEvent of entryEvents) {
                 const senderKey = webhookEvent.sender?.id || 'unknown';
                 if (!messagesBySender.has(senderKey)) {
                   messagesBySender.set(senderKey, []);
@@ -1256,6 +1266,10 @@ async function handlePageReply(webhookEvent, pageId = null) {
             recipientId: recipientId,
             isFacebookReply: true, // Mark as Facebook page reply
             facebookMessageId: messageId, // Store the Facebook message ID
+            // 🩺 Which app actually sent this page message. Ours live in
+            // facebookAppConfig; anything else = Business Suite / Meta automation.
+            appId: webhookEvent.message?.app_id ? String(webhookEvent.message.app_id) : null,
+            viaStandby: webhookEvent._viaStandby === true,
             replyToFacebookMessageId: replyToMid,
             hasAttachments: hasAttachments,
             timestamp: new Date(webhookEvent.timestamp),
@@ -1318,52 +1332,89 @@ async function handlePageReply(webhookEvent, pageId = null) {
     if (isAiReply || isSystemMessage || isOurAppEcho) {
       console.log(`🤖 [HUMAN-HANDOVER] Skipped handover pause for msg ${messageId}: sent by AI/System (isAi=${isAiReply}, isSystem=${isSystemMessage}, isOurApp=${isOurAppEcho})`);
     } else {
-      try {
-        let convMetadata = {};
+      // 🩺 Blind-thread guard: an echo sent from outside our app on a thread where
+      // we never stored ANY customer message means the customer's inbound webhook
+      // was never delivered to us (Meta kept the thread on its side). Pausing the AI
+      // there just guarantees a second silent failure once the inbound finally lands.
+      const storedInboundCount = await safeQuery(async () => {
+        const prisma = getPrisma();
+        return await prisma.message.count({
+          where: { conversationId: conversation.id, isFromCustomer: true }
+        });
+      }, 2).catch(() => null);
+      const isBlindThread = storedInboundCount === 0 && !senderUserId;
+
+      if (isBlindThread) {
         try {
-          if (conversation.metadata) {
-            convMetadata = JSON.parse(conversation.metadata);
+          let blindMetadata = {};
+          try {
+            blindMetadata = JSON.parse(conversation.metadata || '{}');
+          } catch (parseError) {
+            blindMetadata = {};
           }
-        } catch (parseError) {
-          convMetadata = {};
-        }
+          blindMetadata.externalOnlyThread = true;
+          blindMetadata.lastExternalReplyAt = new Date().toISOString();
+          blindMetadata.externalReplyAppId = webhookAppId || null;
 
-        if (senderUserId) {
-          delete convMetadata.lastSenderId;
-          delete convMetadata.lastSenderName;
-        }
-
-        // Auto-pause AI agent for 2 hours on real staff handover
-        const pauseDurationHours = 2;
-        convMetadata.aiPausedUntil = new Date(Date.now() + pauseDurationHours * 60 * 60 * 1000).toISOString();
-        convMetadata.lastHumanReplyAt = new Date().toISOString();
-        convMetadata.lastHumanSenderName = senderUserName || 'موظف الصفحة';
-
-        await safeQuery(async () => {
-          const prisma = getPrisma();
-          return await prisma.conversation.update({
-            where: { id: conversation.id },
-            data: {
-              aiEnabled: false,
-              metadata: JSON.stringify(convMetadata)
-            }
-          });
-        }, 3);
-        console.log(`🛡️ [HUMAN-HANDOVER] AI agent paused for ${pauseDurationHours}h on conversation ${conversation.id} due to staff reply`);
-
-        if (facebookPage?.companyId) {
-          const io = socketService.getIO();
-          if (io) {
-            io.to(`company_${facebookPage.companyId}`).emit('conversation:ai_status_changed', {
-              conversationId: conversation.id,
-              channel: 'FACEBOOK',
-              aiEnabled: false,
-              aiPausedUntil: convMetadata.aiPausedUntil
+          await safeQuery(async () => {
+            const prisma = getPrisma();
+            return await prisma.conversation.update({
+              where: { id: conversation.id },
+              data: { metadata: JSON.stringify(blindMetadata) }
             });
-          }
+          }, 2);
+        } catch (e) {
+          // best-effort flag only
         }
-      } catch (e) {
-        console.warn(`⚠️ [HUMAN-HANDOVER] Failed to update conversation pause metadata:`, e.message);
+        console.warn(`🩺 [BLIND-THREAD] External reply on conversation ${conversation.id} with 0 stored customer messages — AI pause skipped (app_id=${webhookAppId || 'unknown'})`);
+      } else {
+        try {
+          let convMetadata = {};
+          try {
+            if (conversation.metadata) {
+              convMetadata = JSON.parse(conversation.metadata);
+            }
+          } catch (parseError) {
+            convMetadata = {};
+          }
+
+          if (senderUserId) {
+            delete convMetadata.lastSenderId;
+            delete convMetadata.lastSenderName;
+          }
+
+          // Auto-pause AI agent for 2 hours on real staff handover
+          const pauseDurationHours = 2;
+          convMetadata.aiPausedUntil = new Date(Date.now() + pauseDurationHours * 60 * 60 * 1000).toISOString();
+          convMetadata.lastHumanReplyAt = new Date().toISOString();
+          convMetadata.lastHumanSenderName = senderUserName || 'موظف الصفحة';
+
+          await safeQuery(async () => {
+            const prisma = getPrisma();
+            return await prisma.conversation.update({
+              where: { id: conversation.id },
+              data: {
+                aiEnabled: false,
+                metadata: JSON.stringify(convMetadata)
+              }
+            });
+          }, 3);
+          console.log(`🛡️ [HUMAN-HANDOVER] AI agent paused for ${pauseDurationHours}h on conversation ${conversation.id} due to staff reply`);
+
+          if (facebookPage?.companyId) {
+            const io = socketService.getIO();
+            if (io) {
+              io.to(`company_${facebookPage.companyId}`).emit('conversation:ai_status_changed', {
+                conversationId: conversation.id,
+                channel: 'FACEBOOK',
+                aiEnabled: false,
+                aiPausedUntil: convMetadata.aiPausedUntil
+              });
+            }
+          }
+        } catch (e) {
+          console.warn(`⚠️ [HUMAN-HANDOVER] Failed to update conversation pause metadata:`, e.message);
+        }
       }
     }
 
@@ -1758,4 +1809,5 @@ module.exports = {
   handlePageReply,
   invalidateFacebookPageCache,
   mapLeadgenFieldData,
+  collectEntryEvents,
 };

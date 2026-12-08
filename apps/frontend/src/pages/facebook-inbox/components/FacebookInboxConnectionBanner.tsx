@@ -9,6 +9,8 @@ interface InboxHealth {
   lastInboundAt: string | null;
   hoursSinceLastInbound: number | null;
   pages?: Array<{ pageId: string; pageName?: string | null; ok: boolean; reason?: string | null }>;
+  hasBlindThreads?: boolean;
+  blindThreads24h?: number;
 }
 
 const HEALTH_POLL_MS = 5 * 60 * 1000;
@@ -61,8 +63,10 @@ const FacebookInboxConnectionBanner: React.FC = () => {
     };
   }, []);
 
-  if (dismissed || !health?.needsReconnect) return null;
+  if (dismissed || (!health?.needsReconnect && !health?.hasBlindThreads)) return null;
 
+  const isBlindThreadState = !health?.needsReconnect && Boolean(health?.hasBlindThreads);
+  const blindCount = health?.blindThreads24h || 0;
   const lastInbound = formatLastInbound(health);
   const pageNames = (health.pages || [])
     .filter((page) => !page.ok)
@@ -78,17 +82,35 @@ const FacebookInboxConnectionBanner: React.FC = () => {
     >
       <AlertTriangle className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
       <p className="min-w-0 flex-1 text-start leading-5">
-        <span className="font-semibold">
-          {t('facebookInbox.connectionLostTitle', 'الرسايل الجديدة مش بتوصل من فيسبوك')}
-        </span>
-        <span className="text-muted-foreground">
-          {' — '}
-          {t('facebookInbox.connectionLostBody', 'اتصال الصفحة محتاج إعادة ربط.')}
-          {lastInbound
-            ? ` ${t('facebookInbox.lastInbound', 'آخر رسالة مستلمة')}: ${lastInbound}.`
-            : ''}
-          {pageNames ? ` (${pageNames})` : ''}
-        </span>
+        {isBlindThreadState ? (
+          <>
+            <span className="font-semibold">
+              {t('facebookInbox.blindThreadsTitle', 'فيسبوك بيرد على عملاء من غير ما الرسايل توصلنا')}
+            </span>
+            <span className="text-muted-foreground">
+              {' — '}
+              {t(
+                'facebookInbox.blindThreadsBody',
+                '{{count}} محادثة اترد عليها من فيسبوك من غير ما تتحفظ رسالة العميل عندنا. راجع أتمتة Meta Business Suite (الردود التلقائية / AI) وخلّي التطبيق هو مستقبل المحادثات.',
+                { count: blindCount }
+              )}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="font-semibold">
+              {t('facebookInbox.connectionLostTitle', 'الرسايل الجديدة مش بتوصل من فيسبوك')}
+            </span>
+            <span className="text-muted-foreground">
+              {' — '}
+              {t('facebookInbox.connectionLostBody', 'اتصال الصفحة محتاج إعادة ربط.')}
+              {lastInbound
+                ? ` ${t('facebookInbox.lastInbound', 'آخر رسالة مستلمة')}: ${lastInbound}.`
+                : ''}
+              {pageNames ? ` (${pageNames})` : ''}
+            </span>
+          </>
+        )}
       </p>
       <button
         type="button"
@@ -96,7 +118,9 @@ const FacebookInboxConnectionBanner: React.FC = () => {
         className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-warning/50 px-2 py-1 font-medium text-foreground transition-colors hover:bg-warning/20 active:scale-[0.97]"
       >
         <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-        {t('facebookInbox.reconnectCta', 'إعادة ربط فيسبوك')}
+        {isBlindThreadState
+          ? t('facebookInbox.blindThreadsCta', 'إعدادات فيسبوك')
+          : t('facebookInbox.reconnectCta', 'إعادة ربط فيسبوك')}
       </button>
       <button
         type="button"

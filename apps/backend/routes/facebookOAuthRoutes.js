@@ -71,7 +71,7 @@ const FACEBOOK_GRAPH_API_VERSION = getMetaGraphApiVersion();
 const FACEBOOK_GRAPH_API_BASE_URL = getMetaGraphApiBaseUrl();
 const FACEBOOK_OAUTH_BASE_URL = getMetaOAuthBaseUrl();
 const FACEBOOK_PAGE_WEBHOOK_FIELDS =
-  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,feed";
+  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,messaging_handovers,feed";
 
 // Dynamic Facebook Redirect URI based on environment
 const getFacebookRedirectUri = (type = "page") =>
@@ -925,7 +925,12 @@ router.post(
 );
 
 const CORE_FACEBOOK_PAGE_WEBHOOK_FIELDS =
-  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes";
+  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,messaging_handovers";
+
+// Field set proven in production before `messaging_handovers` was added.
+// Used only when Meta rejects the newer field so a page is never left unsubscribed.
+const LEGACY_PAGE_WEBHOOK_FIELDS =
+  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,feed";
 
 // 🎯 Function to subscribe page to app webhooks with resilient fallback
 const subscribePageToApp = async (pageId, pageAccessToken) => {
@@ -969,11 +974,33 @@ const subscribePageToApp = async (pageId, pageAccessToken) => {
       console.log(`✅ Subscribed page ${pageId} to core webhooks successfully`);
       return { success: true, data: fallbackResponse.data, isCoreFallback: true };
     } catch (coreError) {
-      console.error(
-        `❌ Failed core webhook subscription for page ${pageId}:`,
+      // Last resort: field set proven to work before `messaging_handovers` was
+      // added. A rejected unknown field must never leave a page unsubscribed.
+      console.warn(
+        `⚠️ Core webhook subscription failed for page ${pageId}, retrying with legacy fields:`,
         coreError.response?.data?.error?.message || coreError.message,
       );
-      return { success: false, error: coreError.response?.data || coreError.message };
+      try {
+        const legacyResponse = await axios.post(
+          `${FACEBOOK_GRAPH_API_BASE_URL}/${pageId}/subscribed_apps`,
+          {},
+          {
+            params: {
+              access_token: pageAccessToken,
+              subscribed_fields: LEGACY_PAGE_WEBHOOK_FIELDS,
+            },
+            timeout: 10000,
+          },
+        );
+        console.log(`✅ Subscribed page ${pageId} to legacy webhook fields`);
+        return { success: true, data: legacyResponse.data, isLegacyFallback: true };
+      } catch (legacyError) {
+        console.error(
+          `❌ Failed legacy webhook subscription for page ${pageId}:`,
+          legacyError.response?.data?.error?.message || legacyError.message,
+        );
+        return { success: false, error: legacyError.response?.data || legacyError.message };
+      }
     }
   }
 };
@@ -1002,7 +1029,45 @@ const checkPageSubscription = async (pageId, pageAccessToken) => {
 
 const ensurePageWebhookSubscription = async (pageId, pageAccessToken) => {
   // Always subscribe to ensure the current app and fields are active and registered
-  return subscribePageToApp(pageId, pageAccessToken);
+  const result = await subscribePageToApp(pageId, pageAccessToken);
+  // 🔗 Handover protocol: also make our app the page's thread owner, otherwise a
+  // thread Meta already routed elsewhere (Business Suite automation / another app)
+  // keeps delivering on the `standby` channel instead of to us.
+  await claimPageThreadOwner(pageId, pageAccessToken).catch(() => null);
+  return result;
+};
+
+/**
+ * 🎯 POST /{page-id}/thread_owner — set our app as the page's default thread owner.
+ * Best-effort: needs pages_manage_metadata; never blocks the connect flow.
+ */
+const claimPageThreadOwner = async (pageId, pageAccessToken, appIdOverride) => {
+  const appId = appIdOverride || getFacebookOAuthConfig().appId;
+  if (!pageId || !pageAccessToken || !appId) {
+    return { success: false, reason: "missing_arguments" };
+  }
+  try {
+    const response = await axios.post(
+      `${FACEBOOK_GRAPH_API_BASE_URL}/${pageId}/thread_owner`,
+      {},
+      {
+        params: { access_token: pageAccessToken, thread_owner_app_id: appId },
+        timeout: 10000,
+      },
+    );
+    console.log(`🔗 [THREAD-OWNER] Page ${pageId} thread owner set to app ${appId}`);
+    return { success: true, appId, data: response.data };
+  } catch (error) {
+    console.warn(
+      `⚠️ [THREAD-OWNER] Could not set thread owner for page ${pageId}:`,
+      error.response?.data?.error?.message || error.message,
+    );
+    return {
+      success: false,
+      appId,
+      error: error.response?.data?.error?.message || error.message,
+    };
+  }
 };
 
 // 🔄 تحويل التوكِن القصير (~ساعة) إلى توكِن طويل العمر (~60 يوم) —
@@ -2678,7 +2743,9 @@ router.get("/inbox-health", verifyToken.authenticateToken, async (req, res) => {
 
     const prisma = getSharedPrismaClient();
 
-    const [aggregate, recentConversations] = await Promise.all([
+    const blindThreadsSince = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+    const [aggregate, recentConversations, blindThreads24h] = await Promise.all([
       prisma.conversation.aggregate({
         where: {
           companyId,
@@ -2693,9 +2760,27 @@ router.get("/inbox-health", verifyToken.authenticateToken, async (req, res) => {
         take: 5,
         select: { metadata: true },
       }),
+      // 🩺 Threads that received page activity but NEVER a stored customer message:
+      // Meta is answering them on its side (Business Suite / AI automation) and its
+      // `messages` webhooks are not reaching us. This is the early-warning signal.
+      prisma.conversation.count({
+        where: {
+          companyId,
+          channel: "FACEBOOK",
+          lastMessageAt: { gte: blindThreadsSince },
+          lastMessageIsFromCustomer: false,
+          messages: { none: { isFromCustomer: true } },
+        },
+      }).catch(() => 0),
     ]);
 
     const lastInboundAt = aggregate?._max?.lastMessageAt || null;
+
+    if (blindThreads24h > 0) {
+      console.warn(
+        `🩺 [FB-BLIND-THREADS] company=${companyId} conversations_without_any_customer_message_24h=${blindThreads24h} — check Meta Business Suite automations / thread owner`,
+      );
+    }
 
     const pageIds = [];
     for (const conversation of recentConversations) {
@@ -2771,6 +2856,10 @@ router.get("/inbox-health", verifyToken.authenticateToken, async (req, res) => {
         hoursSinceLastInbound: lastInboundAt
           ? Math.round(((Date.now() - new Date(lastInboundAt).getTime()) / 3600000) * 10) / 10
           : null,
+        blindThreads24h,
+        // Threads answered from Facebook's side while we never got the customer's
+        // message. The inbox banner can surface this as "فيسبوك شغّال عليهم لوحده".
+        hasBlindThreads: blindThreads24h > 0,
         checkedAt: new Date().toISOString(),
       },
     };

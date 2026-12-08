@@ -362,8 +362,9 @@ const connectFacebookPage = async (req, res) => {
                     if (!isSubscribed) {
                         ////console.log('🔧 [FACEBOOK-CONNECT] Attempting to subscribe page to webhook...');
 
-                        const FULL_PAGE_WEBHOOK_FIELDS = 'messages,messaging_postbacks,messaging_referrals,message_attachments,message_deliveries,message_reads,feed,leadgen';
-                        const CORE_PAGE_WEBHOOK_FIELDS = 'messages,messaging_postbacks,messaging_referrals,message_attachments,message_deliveries,message_reads';
+                        const FULL_PAGE_WEBHOOK_FIELDS = 'messages,messaging_postbacks,messaging_referrals,message_attachments,message_deliveries,message_reads,message_echoes,messaging_handovers,feed,leadgen';
+                        // Proven field set — fallback if Meta rejects the newer field.
+                        const CORE_PAGE_WEBHOOK_FIELDS = 'messages,messaging_postbacks,messaging_referrals,message_attachments,message_deliveries,message_reads,message_echoes';
 
                         try {
                             const subscribeResponse = await axios.post(`https://graph.facebook.com/${getMetaGraphApiVersion()}/${pageId}/subscribed_apps`, {
