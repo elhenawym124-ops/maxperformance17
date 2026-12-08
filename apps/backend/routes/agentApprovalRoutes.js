@@ -83,14 +83,16 @@ function mapApprovalRow(row) {
 
 function buildApprovalNote({ approved, result, draftId }) {
   const tool = result?.action_type || extractToolFromDraftId(draftId);
+  // Merchants read these notes inside the chat: never show a tool id.
+  const toolLabel = APPROVAL_ACTION_LABELS[tool] || tool;
   if (!approved) {
-    return `[بوابة الموافقات] تم رفض الإجراء «${tool}» ولم يُنفَّذ.`;
+    return `[بوابة الموافقات] تم رفض الإجراء «${toolLabel}» ولم يُنفَّذ.`;
   }
   if (result?.status === 'ok') {
     const summary = result?.result_summary ? ` — ${result.result_summary}` : '';
-    return `[بوابة الموافقات] تم اعتماد وتنفيذ الإجراء «${tool}» بنجاح${summary}. الإجراء اتنفذ فعليًا في النظام.`;
+    return `[بوابة الموافقات] تم اعتماد وتنفيذ الإجراء «${toolLabel}» بنجاح${summary}. الإجراء اتنفذ فعليًا في النظام.`;
   }
-  return `[بوابة الموافقات] تم اعتماد «${tool}» لكن التنفيذ فشل (${result?.reply || 'خطأ غير متوقع'}) — يُرجى إعادة المحاولة أو مراجعة السبب.`;
+  return `[بوابة الموافقات] تم اعتماد «${toolLabel}» لكن التنفيذ فشل (${result?.reply || 'خطأ غير متوقع'}) — يُرجى إعادة المحاولة أو مراجعة السبب.`;
 }
 
 async function mirrorApprovalOutcome(companyId, threadId, note) {
@@ -313,7 +315,9 @@ const APPROVAL_ACTION_LABELS = {
   product_configure_conversion: 'إعداد أداة تحويل لمنتج',
   product_create: 'إنشاء منتج جديد',
   inventory_adjust: 'تعديل مخزون',
-  record_learned_rule: 'تسجيل قاعدة تعلّم في الذاكرة',
+  record_learned_rule: 'تثبيت قاعدة تشغيلية',
+  manage_agent_skill: 'تعديل مهارة الوكيل',
+  update_agent_identity: 'تعديل هوية الوكيل',
   unlock_advanced_tools: 'فتح أدوات متقدمة',
 };
 

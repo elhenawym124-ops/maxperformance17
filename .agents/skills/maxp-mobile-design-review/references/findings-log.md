@@ -907,6 +907,13 @@
 - **الدليل:** `.tmp-review/fix-1367.png` · `fix-1367-chat.png` · `live4-1367.png`
 - **الحالة:** ✅ متصلح ومتحقق لايف 2026-12-08 (19163b934 + 7d15c7ef1)
 
+### MOB-093 ✅ محادثة الوكيل: اعتماد أي تعديل بيرجع إيرور + لا سجل ولا حفظ + الوكيل مش عارف إنه بيكلم المدير
+- **الجزء:** `agent-profiles/AgentChatTab.tsx` · `backend/controller/aiSandboxController.js` (`sendAgentChatMessage`, `listAgentChatSessions`) · `backend/routes/aiSandboxRoutes.js` · `backend/routes/agentApprovalRoutes.js`
+- **العيب:** (1) `POST /agent-approvals/:id/approve` كان بيرجع 409 «خدمة الذكاء الاصطناعي متوقفة» لأي شركة مش مسجلة في `AI_SERVICE_ENABLED_COMPANIES` — رغم إن الخدمة شغالة وبيرد على الشات؛ (2) الشات كان state في React: الريفريش بيمسح المحادثة ومفيش سجل ولا رجوع لمحادثة قديمة؛ (3) الوكيل مكانش بيفرّق بين رسالة المدير ورسالة عميل.
+- **الإصلاح المنفذ:** (1) قائمة الشركات بقت مجرد rollout switch — بقى فيه `healthCheck()` حقيقي قبل الرفض، والاعتماد بقى يشتغل (اتجرب لايف: «تم اعتماد وتنفيذ الإجراء» وملاحظة عربية بدل الـtool id)؛ (2) كل جلسة بتتحفظ في `agent_studio_sessions` بدومين `agent-profile:<agentId>` — عمود سجل جانبي (210px) + محدد على الموبايل + `localStorage` بيرجّعك لنفس المحادثة بعد الريفريش (اتأكد لايف: session=1 · 2 رسائل · المحادثة باقية بعد reload)؛ (3) الـbackend بيبعت للوكيل سياق داخلي باسم المدير ودوره وشركته قبل الرسالة، والـtranscript بيفضل نضيف.
+- **الدليل:** `.tmp-review/chat5-tab.png` · `approval-after.png`
+- **الحالة:** ✅ متصلح ومتحقق لايف 2026-12-08 (2fad14590 + 6f6a…/repair)
+
 ---
 
-*العدد الكلي: 86 بند. محتاجة قرار من مختار: MOB-055 · MOB-057 · MOB-059 · MOB-060 · MOB-061 · MOB-064.
+*العدد الكلي: 87 بند. محتاجة قرار من مختار: MOB-055 · MOB-057 · MOB-059 · MOB-060 · MOB-061 · MOB-064.
