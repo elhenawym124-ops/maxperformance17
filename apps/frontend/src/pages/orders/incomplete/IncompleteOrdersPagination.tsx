@@ -35,7 +35,7 @@ export const IncompleteOrdersPagination: React.FC<IncompleteOrdersPaginationProp
           dir="ltr"
           className="inline-block font-semibold font-mono tabular-nums text-foreground"
         >
-          {totalOrders.toLocaleString()}
+          {totalOrders.toLocaleString("en-US")}
         </span>{" "}
         <span>{t("orders.orders2")}</span>{" "}
         <span className="text-border mx-1">·</span>
@@ -44,18 +44,18 @@ export const IncompleteOrdersPagination: React.FC<IncompleteOrdersPaginationProp
           dir="ltr"
           className="inline-block font-semibold font-mono tabular-nums text-foreground"
         >
-          {startItem.toLocaleString()}
+          {startItem.toLocaleString("en-US")}
         </span>{" "}
         <span>{t("orders.to")}</span>{" "}
         <span
           dir="ltr"
           className="inline-block font-semibold font-mono tabular-nums text-foreground"
         >
-          {endItem.toLocaleString()}
+          {endItem.toLocaleString("en-US")}
         </span>
       </div>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           onClick={() => onPageChange(Math.max(page - 1, 1))}

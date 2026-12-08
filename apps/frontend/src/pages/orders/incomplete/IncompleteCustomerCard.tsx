@@ -47,7 +47,7 @@ export const IncompleteCustomerCard: React.FC<IncompleteCustomerCardProps> = ({
           <button
             type="button"
             onClick={onEdit}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 px-2 py-1 text-xs font-medium leading-none text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-border/70 px-2 py-1 text-xs font-medium leading-none text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             title={String(
               t("orders.incompleteEditCustomer", { defaultValue: "تعديل بيانات العميل" })
             )}
@@ -122,7 +122,7 @@ export const IncompleteCustomerCard: React.FC<IncompleteCustomerCardProps> = ({
               <button
                 type="button"
                 onClick={onEditShipping}
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium leading-none text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium leading-none text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 title={String(
                   t("orders.incompleteEditShipping", { defaultValue: "تعديل عنوان الشحن" })
                 )}

@@ -42,7 +42,9 @@ export const IncompleteOrderCustomerCell: React.FC<IncompleteOrderCustomerCellPr
             {governorate && (
               <>
                 <span className="text-border">·</span>
-                <span className="truncate max-w-[100px]">{governorate}</span>
+                <span className="truncate max-w-[100px]" title={governorate}>
+                  {governorate}
+                </span>
               </>
             )}
           </div>

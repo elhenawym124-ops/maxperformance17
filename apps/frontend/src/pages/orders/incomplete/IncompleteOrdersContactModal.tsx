@@ -46,7 +46,7 @@ export const IncompleteOrdersContactModal: React.FC<IncompleteOrdersContactModal
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-card rounded-xl shadow-xl border border-border/80 p-5 space-y-4 text-foreground"
+        className="w-full max-w-md bg-card rounded-xl shadow-xl border border-border/80 p-5 space-y-4 text-foreground max-h-[90dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-1 border-b border-border/50">

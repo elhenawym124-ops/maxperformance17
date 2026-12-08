@@ -63,7 +63,7 @@ export const IncompleteOrdersStatsBar: React.FC<IncompleteOrdersStatsBarProps> =
 
   return (
     <div className="rounded-xl border border-border/70 bg-card shadow-2xs overflow-hidden">
-      <div className="grid grid-cols-2 divide-y divide-border/50 sm:grid-cols-4 sm:divide-y-0 sm:divide-x rtl:divide-x-reverse">
+      <div className="grid grid-cols-2 divide-y divide-border/50 sm:grid-cols-4 sm:divide-y-0 sm:divide-x">
         {statCards.map((card, idx) => {
           const Icon = card.icon;
           return (
@@ -78,7 +78,7 @@ export const IncompleteOrdersStatsBar: React.FC<IncompleteOrdersStatsBarProps> =
               <div className="text-lg sm:text-xl font-bold leading-tight text-foreground tabular-nums">
                 {typeof card.value === "number" ? (
                   <span dir="ltr" className="inline-block font-mono tabular-nums">
-                    {card.value.toLocaleString()}
+                    {card.value.toLocaleString("en-US")}
                   </span>
                 ) : (
                   card.value

@@ -154,7 +154,10 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
                         </div>
                         {item.sku && (
                           <p className="text-xs leading-snug text-muted-foreground">
-                            <span dir="ltr" className="inline-block font-mono tabular-nums">
+                            <span
+                              dir="ltr"
+                              className="inline-block max-w-full break-all font-mono tabular-nums"
+                            >
                               {item.sku}
                             </span>
                           </p>
