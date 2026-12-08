@@ -25,7 +25,7 @@ const DataDeletionPage: React.FC = () => {
               </div>
               <div>
                 <span className="text-[11px] font-bold text-primary font-mono uppercase tracking-wider block">
-                  Meta Platform Compliance
+                  Platform Data Compliance
                 </span>
                 <h1 className="text-xl sm:text-2xl font-black text-foreground">
                   تعليمات وسياسة حذف بيانات المستخدم (User Data Deletion)
@@ -39,7 +39,9 @@ const DataDeletionPage: React.FC = () => {
           </div>
 
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            وفقاً لبنود حماية البيانات وشروط منصة ميتا (Meta Platform Terms)، تلتزم منصة <strong>MaxP</strong> باحترام خصوصيتك وتوفير آليات واضحة تتيح لك التحكم الكامل في بياناتك الشخصية والحسابات المرتبطة عبر فيسبوك وإنستجرام.
+            وفقاً لبنود حماية البيانات وشروط منصة ميتا (Meta Platform Terms) وسياسات Google/YouTube API Services،
+            تلتزم منصة <strong>MaxP</strong> باحترام خصوصيتك وتوفير آليات واضحة تتيح لك التحكم الكامل في بياناتك
+            الشخصية والحسابات المرتبطة عبر فيسبوك وإنستجرام ويوتيوب.
           </p>
         </div>
 
