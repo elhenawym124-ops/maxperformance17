@@ -184,7 +184,7 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 - `POST /agents/command` ([agent_command.py](../../../apps/ai-service/src/api/agent_command.py)) — التاجر يأمر الأيجنت ينفّذ إجراء على `conversation_id` واحد («سجّل الأوردر»): يمر عبر `run_orchestration(is_merchant=True, conversation_id=…)` مع اختيار أقرب أيجنت قادر (ORDER → ORDER_CONFIRMATION → SALES → …) وأدوات الكتابة ترجع `awaiting_approval` → `ApprovalService.request_approval` (draft).
 - **مفتاح موحّد للتقييم:** كل الشاشات تكتب على `conversation.id` عبر `resolveCanonicalThreadId` في [aiServiceAgentProxy.js](../../../apps/backend/routes/aiServiceAgentProxy.js)، والقراءة تدمج المفتاح القديم (jid/orderId) + الجديد (`reviewKeysFor` / `mergeReviewLists`) — بلا migration.
 - **الترانزكريبت:** `buildReviewTranscript` — واتساب session أولًا، وإلا `loadConversationTranscript` من جدول `messages` (يمنع تقييم «آخر 12 رسالة» في الانبوكسات غير الواتسابية).
-- **واجهة واحدة:** `AgentCoachPanel` ([agent-eval](../../../apps/frontend/src/components/agent-eval/AgentCoachPanel.tsx)) = تقييم + كوتش + حفظ قاعدة + أمر تنفيذ؛ مثبّت في `/whatsapp` و`/unified-inbox` ودرج فيسبوك وسايدبار واتساب إنبوكس.
+- **واجهة واحدة:** `AgentCoachPanel` ([agent-eval](../../../apps/frontend/src/components/agent-eval/AgentCoachPanel.tsx)) = تقييم + كوتش + حفظ قاعدة + تنفيذ أمر (`POST /agents/command`)؛ مثبّت في 9 شاشات: `/whatsapp` · `/whatsapp-chat/:id` · `/unified-inbox` · `/facebook-inbox` · `/instagram-inbox` · `/tiktok-inbox` · `/messenger-chat` · `/telegram/pro` · درج المحادثة في مساحة الأوردر.
 
 ---
 
