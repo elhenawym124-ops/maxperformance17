@@ -69,7 +69,11 @@ export const AgentActivityStrip: React.FC<{ agentId: string }> = ({ agentId }) =
 
       {anything ? (
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/40 sm:grid-cols-4">
-          <Tile label="محادثات العملاء" value={conversations.threads} hint="من القنوات" />
+          <Tile
+            label="محادثات العملاء"
+            value={conversations.available === false ? "—" : conversations.threads}
+            hint={conversations.available === false ? "غير متاح الآن" : "من القنوات"}
+          />
           <Tile
             label="تجارب الوكيل"
             value={sandbox.sessions}

@@ -2191,8 +2191,9 @@ async function getAgentActivity(req, res) {
       return {
         threads: Number(stats?.threads || 0),
         lastAt: stats?.last_active_at || null,
+        available: true,
       };
-    }, { threads: 0, lastAt: null });
+    }, { threads: 0, lastAt: null, available: false });
 
     // A single "did this agent do anything lately" timestamp for the overview header row.
     const lastActiveAt = [sandbox.lastAt, automation.lastRunAt, tasks.lastAt, conversations.lastAt]

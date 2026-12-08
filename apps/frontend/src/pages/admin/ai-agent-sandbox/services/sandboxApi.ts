@@ -122,7 +122,7 @@ export interface AgentActivity {
     lastStatus: string | null;
   };
   tasks: { total: number; open: number; failed: number; lastAt: string | null };
-  conversations: { threads: number; lastAt: string | null };
+  conversations: { threads: number; lastAt: string | null; available?: boolean };
 }
 
 export interface AgentProfileResponse {
