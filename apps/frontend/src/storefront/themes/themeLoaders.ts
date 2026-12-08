@@ -192,6 +192,7 @@ export const DYNAMIC_THEME_REGISTRY: Record<string, ThemeLoaderFn> = {
   "tpl-072-original-pharmacy": () => import("./tpl-072-original-pharmacy.json"),
   "tpl-072-sehaty-pharmacy": () => import("./tpl-072-sehaty-pharmacy.json"),
   "tpl-073-bulk-warehouse-restaurants": () => import("./tpl-073-bulk-warehouse-restaurants.json"),
+  "tpl-074-flex-store-restaurants": () => import("./tpl-074-flex-store-restaurants.json"),
   "tpl-074-sabah-cafe": () => import("./tpl-074-sabah-cafe.json"),
   "tpl-075-layali-dining": () => import("./tpl-075-layali-dining.json"),
   "tpl-076-wasla-cloud-kitchen": () => import("./tpl-076-wasla-cloud-kitchen.json"),
