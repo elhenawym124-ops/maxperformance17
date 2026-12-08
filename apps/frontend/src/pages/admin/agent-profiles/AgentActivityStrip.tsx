@@ -54,8 +54,9 @@ export const AgentActivityStrip: React.FC<{ agentId: string }> = ({ agentId }) =
 
   if (!activity) return null;
 
-  const { sandbox, automation, tasks, lastActiveAt } = activity;
-  const anything = sandbox.sessions > 0 || automation.total > 0 || tasks.total > 0;
+  const { sandbox, automation, tasks, conversations, lastActiveAt } = activity;
+  const anything =
+    conversations.threads > 0 || sandbox.sessions > 0 || automation.total > 0 || tasks.total > 0;
 
   return (
     <div className="mb-5 max-w-3xl">
@@ -67,7 +68,8 @@ export const AgentActivityStrip: React.FC<{ agentId: string }> = ({ agentId }) =
       </div>
 
       {anything ? (
-        <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/40">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/40 sm:grid-cols-4">
+          <Tile label="محادثات العملاء" value={conversations.threads} hint="من القنوات" />
           <Tile
             label="تجارب الوكيل"
             value={sandbox.sessions}
@@ -96,7 +98,7 @@ export const AgentActivityStrip: React.FC<{ agentId: string }> = ({ agentId }) =
         </div>
       ) : (
         <p className="rounded-xl border border-border/60 bg-card px-3 py-2.5 text-xs text-muted-foreground">
-          الوكيل لسه متجربش ومفيش تشغيل تلقائي ولا مهام.
+          الوكيل لسه مفيش له نشاط مسجّل.
         </p>
       )}
     </div>

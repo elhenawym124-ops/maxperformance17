@@ -243,6 +243,21 @@ async def chat(
             attachments=body.attachments or [],
         )
 
+        # Attribute the thread to the agent that answered, so per-agent volume is
+        # measured instead of inferred. Best-effort: a failed stamp never costs a reply.
+        resolved_agent_id = outcome.get("agent_id") if isinstance(outcome, dict) else None
+        if resolved_agent_id and thread is not None:
+            try:
+                meta = dict(thread.metadata_ or {})
+                if meta.get("agent_id") != resolved_agent_id:
+                    meta["agent_id"] = resolved_agent_id
+                    thread.metadata_ = meta
+                    await session.commit()
+            except Exception:
+                logger.warning("thread_agent_stamp_failed", exc_info=True)
+                with suppress(Exception):
+                    await session.rollback()
+
         # Paused agent → return a friendly notice instead of an empty reply.
         if outcome.get("paused"):
             reason = outcome.get("reply_hint")

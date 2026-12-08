@@ -2184,8 +2184,18 @@ async function getAgentActivity(req, res) {
       return { total, open, failed, lastAt: latest?.createdAt || null };
     }, { total: 0, open: 0, failed: 0, lastAt: null });
 
+    // Threads the agent actually answered. The ai-service stamps each thread with
+    // the agent that replied, so this is measured attribution, not a guess.
+    const conversations = await safe(async () => {
+      const stats = await aiServiceAdminClient.getAgentThreadStats(companyId, agentId);
+      return {
+        threads: Number(stats?.threads || 0),
+        lastAt: stats?.last_active_at || null,
+      };
+    }, { threads: 0, lastAt: null });
+
     // A single "did this agent do anything lately" timestamp for the overview header row.
-    const lastActiveAt = [sandbox.lastAt, automation.lastRunAt, tasks.lastAt]
+    const lastActiveAt = [sandbox.lastAt, automation.lastRunAt, tasks.lastAt, conversations.lastAt]
       .filter(Boolean)
       .map((value) => new Date(value))
       .reduce((latest, value) => (!latest || value > latest ? value : latest), null);
@@ -2197,6 +2207,7 @@ async function getAgentActivity(req, res) {
         sandbox,
         automation,
         tasks,
+        conversations,
       },
     });
   } catch (error) {

@@ -541,6 +541,9 @@ async def run_orchestration(
         return {
             "reply": final_ctx.final_reply or (None if final_ctx.escalation_requested else final_ctx.llm_response),
             "thread_id": thread_id,
+            # Who actually answered — the caller stamps this on the thread so
+            # per-agent volume can be attributed instead of guessed.
+            "agent_id": _channel_agent_id,
             "tool_results": final_ctx.executed_tools,
             "response_attachments": list(final_ctx.response_attachments or []),
             "reasoning_content": getattr(final_ctx, "reasoning_content", None),

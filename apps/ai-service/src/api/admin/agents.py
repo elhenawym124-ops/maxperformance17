@@ -2170,6 +2170,29 @@ async def delete_agent_template(
     return {"success": True, "deleted": slug}
 
 
+@router.get("/agents/{agent_id}/threads/stats")
+async def get_agent_thread_stats(
+    agent_id: str,
+    session: SessionDep,
+    company_id: str = Query(..., min_length=1),
+) -> dict[str, Any]:
+    """Threads this agent actually answered, from the thread's own attribution."""
+    stmt = select(
+        func.count(Thread.id),
+        func.max(Thread.updated_at),
+    ).where(
+        Thread.company_id == company_id,
+        Thread.metadata_["agent_id"].astext == agent_id,
+    )
+    total, last_active = (await session.execute(stmt)).one()
+    return {
+        "success": True,
+        "agent_id": agent_id,
+        "threads": int(total or 0),
+        "last_active_at": last_active.isoformat() if last_active else None,
+    }
+
+
 @router.patch("/agent-templates/bulk-status")
 async def bulk_update_agent_template_status(
     body: dict[str, Any],

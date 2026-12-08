@@ -274,6 +274,12 @@ async function getAgent(companyId, agentId) {
   return request('GET', `/admin/agents/${encodeURIComponent(agentId)}${qs}`);
 }
 
+/** How many customer threads this agent answered (threads carry their own attribution). */
+async function getAgentThreadStats(companyId, agentId) {
+  const qs = companyId ? `?company_id=${encodeURIComponent(companyId)}` : '';
+  return request('GET', `/admin/agents/${encodeURIComponent(agentId)}/threads/stats${qs}`);
+}
+
 async function updateAgentStatus(agentId, status) {
   return request('PATCH', `/admin/agents/${encodeURIComponent(agentId)}/status`, { status });
 }
@@ -588,6 +594,7 @@ module.exports = {
   testProviderKey,
   spawnAgent,
   getAgent,
+  getAgentThreadStats,
   updateAgentStatus,
   getManagerContext,
   getTeamMap,
