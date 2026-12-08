@@ -1,5 +1,19 @@
 'use strict';
 
+const realTenantContext = require('../../services/tenantContext');
+
+/** Mimics Prisma's lazy PrismaPromise: executes inside the AsyncLocalStorage active when `.then()` runs. */
+function lazyPrismaPromise(fn) {
+  return {
+    then(onFulfilled, onRejected) {
+      return Promise.resolve().then(fn).then(onFulfilled, onRejected);
+    },
+    catch(onRejected) {
+      return Promise.resolve().then(fn).catch(onRejected);
+    },
+  };
+}
+
 function buildInMemoryPrisma() {
   let seq = 1;
   const companies = new Map();
@@ -93,26 +107,46 @@ function buildInMemoryPrisma() {
       }),
     },
     developerSandboxStore: {
-      count: jest.fn(async ({ where }) =>
-        [...sandboxes.values()].filter(
-          (s) => s.ownerUserId === where.ownerUserId && s.status === where.status,
-        ).length,
+      count: jest.fn(({ where }) =>
+        lazyPrismaPromise(() => {
+          const activeCid = !realTenantContext.isBypassed() ? realTenantContext.getCompanyId() : null;
+          return [...sandboxes.values()].filter(
+            (s) =>
+              s.ownerUserId === where.ownerUserId &&
+              s.status === where.status &&
+              (!activeCid || s.companyId === activeCid),
+          ).length;
+        }),
       ),
-      findMany: jest.fn(async ({ where }) =>
-        [...sandboxes.values()].filter(
-          (s) => s.ownerUserId === where.ownerUserId && s.status === where.status,
+      findMany: jest.fn(({ where }) =>
+        lazyPrismaPromise(() => {
+          const activeCid = !realTenantContext.isBypassed() ? realTenantContext.getCompanyId() : null;
+          return [...sandboxes.values()].filter(
+            (s) =>
+              s.ownerUserId === where.ownerUserId &&
+              s.status === where.status &&
+              (!activeCid || s.companyId === activeCid),
+          );
+        }),
+      ),
+      findFirst: jest.fn(({ where }) =>
+        lazyPrismaPromise(() => {
+          const activeCid = !realTenantContext.isBypassed() ? realTenantContext.getCompanyId() : null;
+          return (
+            [...sandboxes.values()].find(
+              (s) =>
+                (!where.id || s.id === where.id) &&
+                (!where.ownerUserId || s.ownerUserId === where.ownerUserId) &&
+                (!where.status || s.status === where.status) &&
+                (!activeCid || s.companyId === activeCid),
+            ) || null
+          );
+        }),
+      ),
+      findUnique: jest.fn(({ where }) =>
+        lazyPrismaPromise(
+          () => [...sandboxes.values()].find((s) => s.companyId === where.companyId) || null,
         ),
-      ),
-      findFirst: jest.fn(async ({ where }) =>
-        [...sandboxes.values()].find(
-          (s) =>
-            (!where.id || s.id === where.id) &&
-            (!where.ownerUserId || s.ownerUserId === where.ownerUserId) &&
-            (!where.status || s.status === where.status),
-        ) || null,
-      ),
-      findUnique: jest.fn(async ({ where }) =>
-        [...sandboxes.values()].find((s) => s.companyId === where.companyId) || null,
       ),
       create: jest.fn(async ({ data }) => {
         const row = { id: `sbx-${seq++}`, ...data, createdAt: new Date(), updatedAt: new Date() };
@@ -243,11 +277,6 @@ jest.mock('../../services/sharedDatabase', () => ({
   getSharedPrismaClientAsync: jest.fn(async () => mockPrisma),
 }));
 
-jest.mock('../../services/tenantContext', () => ({
-  run: jest.fn(async (_companyId, fn) => fn()),
-  bypass: jest.fn(async (fn) => fn()),
-}));
-
 jest.mock('../../utils/initializeCompanyDefaults', () => ({
   initializeSaasTheme: jest.fn(async () => ({ success: true })),
   initializeDefaultStorePages: jest.fn(async () => ({ success: true })),
@@ -260,28 +289,38 @@ const oauthAppService = require('../../services/oauthAppService');
 const oauthBillingService = require('../../services/oauthBillingService');
 
 describe('Track 3: Dev Sandbox Stores & OAuth App Billing', () => {
-  test('creates, seeds, enforces max limit, checks sandbox status, and archives a Dev Sandbox Store', async () => {
-    const s1 = await devSandboxService.createSandboxStore({
-      ownerUserId: 'dev-user-1',
-      storeName: 'متجر تجارب 1',
-      preset: 'starter-retail',
+  test('creates, seeds, lists, reseeds, enforces max limit, checks sandbox status, and archives across active tenantContext', async () => {
+    await realTenantContext.run('main-merchant-co', async () => {
+      const s1 = await devSandboxService.createSandboxStore({
+        ownerUserId: 'dev-user-1',
+        storeName: 'متجر تجارب 1',
+        preset: 'starter-retail',
+      });
+      expect(s1.status).toBe('ACTIVE');
+      expect(s1.seededProducts).toBe(3);
+      expect(s1.seededOrders).toBe(1);
+      expect(s1.storefrontUrl).toContain('.maxp.online/shop');
+
+      const listed = await devSandboxService.listSandboxStores('dev-user-1');
+      expect(listed).toHaveLength(1);
+      expect(listed[0].id).toBe(s1.id);
+
+      const reseeded = await devSandboxService.reseedSandboxStore('dev-user-1', s1.id);
+      expect(reseeded.id).toBe(s1.id);
+
+      expect(await devSandboxService.isSandboxCompanyId(s1.companyId)).toBe(true);
+
+      await devSandboxService.createSandboxStore({ ownerUserId: 'dev-user-1', storeName: 'Sandbox 2' });
+      await devSandboxService.createSandboxStore({ ownerUserId: 'dev-user-1', storeName: 'Sandbox 3' });
+
+      await expect(
+        devSandboxService.createSandboxStore({ ownerUserId: 'dev-user-1', storeName: 'Sandbox 4' }),
+      ).rejects.toMatchObject({ statusCode: 400, code: 'SANDBOX_LIMIT_REACHED' });
+
+      const archived = await devSandboxService.archiveSandboxStore('dev-user-1', s1.id);
+      expect(archived).toBe(true);
+      expect(await devSandboxService.isSandboxCompanyId(s1.companyId)).toBe(false);
     });
-    expect(s1.status).toBe('ACTIVE');
-    expect(s1.seededProducts).toBe(3);
-    expect(s1.seededOrders).toBe(1);
-    expect(s1.storefrontUrl).toContain('.maxp.online/shop');
-    expect(await devSandboxService.isSandboxCompanyId(s1.companyId)).toBe(true);
-
-    await devSandboxService.createSandboxStore({ ownerUserId: 'dev-user-1', storeName: 'Sandbox 2' });
-    await devSandboxService.createSandboxStore({ ownerUserId: 'dev-user-1', storeName: 'Sandbox 3' });
-
-    await expect(
-      devSandboxService.createSandboxStore({ ownerUserId: 'dev-user-1', storeName: 'Sandbox 4' }),
-    ).rejects.toMatchObject({ statusCode: 400, code: 'SANDBOX_LIMIT_REACHED' });
-
-    const archived = await devSandboxService.archiveSandboxStore('dev-user-1', s1.id);
-    expect(archived).toBe(true);
-    expect(await devSandboxService.isSandboxCompanyId(s1.companyId)).toBe(false);
   });
 
   test('enforces wallet billing (85/15 split) for external installs while waiving fees on sandbox stores', async () => {

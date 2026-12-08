@@ -198,8 +198,8 @@ async function chargeMerchantOnInstall(prisma, { app, installationId, merchantCo
     ? new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
     : null;
 
-  return tenantContext.run(String(merchantCompanyId), () =>
-    prisma.$transaction(async (tx) => {
+  return await tenantContext.run(String(merchantCompanyId), async () =>
+    await prisma.$transaction(async (tx) => {
     const wallet = await tx.companyWallet.findUnique({
       where: { companyId: String(merchantCompanyId) },
     });

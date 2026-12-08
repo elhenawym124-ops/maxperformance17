@@ -302,7 +302,8 @@ function createStablePrismaClient() {
       'AiKey',
       'AiModelConfig',
       'TaskApiCredential',
-      'ExternalApiAuditLog'
+      'ExternalApiAuditLog',
+      'DeveloperSandboxStore'
     ]);
 
     // Dynamic set of all models in the schema that contain a scalar companyId field

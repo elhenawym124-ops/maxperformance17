@@ -935,8 +935,8 @@ const revokeOAuthInstallation = async (req, res) => {
   try {
     const prisma = await getSharedPrismaClientAsync();
     const installationId = String(req.params.installationId || '').trim();
-    const result = await tenantContext.bypass(() =>
-      prisma.developerOAuthInstallation.updateMany({
+    const result = await tenantContext.bypass(async () =>
+      await prisma.developerOAuthInstallation.updateMany({
         where: { id: installationId, revokedAt: null },
         data: { revokedAt: new Date() },
       }),
@@ -1279,8 +1279,8 @@ const buildCsv = (headers, rows) => {
 const retryWebhookDelivery = async (req, res) => {
   try {
     const logId = String(req.params.logId || '').trim();
-    const result = await tenantContext.bypass(() =>
-      orderWebhookService.retryWebhookDeliveryByLogId(logId),
+    const result = await tenantContext.bypass(async () =>
+      await orderWebhookService.retryWebhookDeliveryByLogId(logId),
     );
     return res.status(200).json({
       success: Boolean(result.isSuccess),
@@ -1379,8 +1379,8 @@ const deleteMetafield = async (req, res) => {
     const id = String(req.params.id || '').trim();
     if (!id) return res.status(400).json({ success: false, message: 'معرف الحقل مطلوب' });
 
-    const del = await tenantContext.bypass(() =>
-      prisma.resourceMetafield.deleteMany({ where: { id } }),
+    const del = await tenantContext.bypass(async () =>
+      await prisma.resourceMetafield.deleteMany({ where: { id } }),
     );
     if (!del || del.count === 0) {
       return res.status(404).json({ success: false, message: 'الحقل المخصص غير موجود' });

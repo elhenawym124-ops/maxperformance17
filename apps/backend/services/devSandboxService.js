@@ -237,8 +237,8 @@ async function listSandboxStores(ownerUserId) {
   if (!ownerUserId) return [];
   const prisma = await getPrisma();
   await ensureSandboxTables(prisma);
-  const rows = await tenantContext.bypass(() =>
-    prisma.developerSandboxStore.findMany({
+  const rows = await tenantContext.bypass(async () =>
+    await prisma.developerSandboxStore.findMany({
       where: { ownerUserId: String(ownerUserId), status: 'ACTIVE' },
       orderBy: { createdAt: 'desc' },
     }),
@@ -265,8 +265,8 @@ async function createSandboxStore({
   const prisma = await getPrisma();
   await ensureSandboxTables(prisma);
 
-  const activeCount = await tenantContext.bypass(() =>
-    prisma.developerSandboxStore.count({
+  const activeCount = await tenantContext.bypass(async () =>
+    await prisma.developerSandboxStore.count({
       where: { ownerUserId: String(ownerUserId), status: 'ACTIVE' },
     }),
   );
@@ -286,8 +286,8 @@ async function createSandboxStore({
   const trialStartedAt = new Date();
   const trialEndsAt = new Date(Date.now() + SANDBOX_TRIAL_DAYS * 24 * 60 * 60 * 1000);
 
-  const created = await tenantContext.bypass(() =>
-    prisma.$transaction(async (tx) => {
+  const created = await tenantContext.bypass(async () =>
+    await prisma.$transaction(async (tx) => {
       const company = await tx.company.create({
         data: {
           name: cleanName,
@@ -363,8 +363,8 @@ async function createSandboxStore({
   }
 
   const seeded = await seedSandboxCatalog(prisma, created.companyId, cleanPreset);
-  const updated = await tenantContext.bypass(() =>
-    prisma.developerSandboxStore.update({
+  const updated = await tenantContext.bypass(async () =>
+    await prisma.developerSandboxStore.update({
       where: { id: created.id },
       data: {
         seededProducts: seeded.seededProducts,
@@ -379,8 +379,8 @@ async function createSandboxStore({
 async function reseedSandboxStore(ownerUserId, sandboxId) {
   const prisma = await getPrisma();
   await ensureSandboxTables(prisma);
-  const existing = await tenantContext.bypass(() =>
-    prisma.developerSandboxStore.findFirst({
+  const existing = await tenantContext.bypass(async () =>
+    await prisma.developerSandboxStore.findFirst({
       where: { id: String(sandboxId), ownerUserId: String(ownerUserId), status: 'ACTIVE' },
     }),
   );
@@ -393,8 +393,8 @@ async function reseedSandboxStore(ownerUserId, sandboxId) {
     existing.companyId,
     existing.preset === 'empty' ? 'starter-retail' : existing.preset,
   );
-  const updated = await tenantContext.bypass(() =>
-    prisma.developerSandboxStore.update({
+  const updated = await tenantContext.bypass(async () =>
+    await prisma.developerSandboxStore.update({
       where: { id: existing.id },
       data: {
         seededProducts: existing.seededProducts + seeded.seededProducts,
@@ -408,15 +408,15 @@ async function reseedSandboxStore(ownerUserId, sandboxId) {
 async function archiveSandboxStore(ownerUserId, sandboxId) {
   const prisma = await getPrisma();
   await ensureSandboxTables(prisma);
-  const existing = await tenantContext.bypass(() =>
-    prisma.developerSandboxStore.findFirst({
+  const existing = await tenantContext.bypass(async () =>
+    await prisma.developerSandboxStore.findFirst({
       where: { id: String(sandboxId), ownerUserId: String(ownerUserId), status: 'ACTIVE' },
     }),
   );
   if (!existing) return false;
 
-  await tenantContext.bypass(() =>
-    prisma.$transaction(async (tx) => {
+  await tenantContext.bypass(async () =>
+    await prisma.$transaction(async (tx) => {
       await tx.developerSandboxStore.update({
         where: { id: existing.id },
         data: { status: 'ARCHIVED' },
@@ -443,8 +443,8 @@ async function isSandboxCompanyId(companyId) {
   const prisma = await getPrisma();
   await ensureSandboxTables(prisma);
   if (typeof prisma?.developerSandboxStore?.findUnique !== 'function') return false;
-  const row = await tenantContext.bypass(() =>
-    prisma.developerSandboxStore.findUnique({
+  const row = await tenantContext.bypass(async () =>
+    await prisma.developerSandboxStore.findUnique({
       where: { companyId: String(companyId) },
       select: { status: true },
     }),
