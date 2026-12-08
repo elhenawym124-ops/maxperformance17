@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertCircle, Plus, Menu, Store } from "lucide-react";
+import { AlertCircle, Menu, Store } from "lucide-react";
 import "../../../styles/polaris-track.css";
 import { apiClient } from "../../../services/apiClient";
 import AgentProfileHeader from "./AgentProfileHeader";
@@ -175,52 +175,55 @@ export default function AgentProfilesPage() {
 
       {/* ── Main Panel ── */}
       <main className="flex-1 flex flex-col overflow-hidden min-h-0 min-w-0">
-        <div className="px-3 sm:px-5 pt-3 pb-2.5 flex items-center justify-between gap-3 border-b border-border/70 bg-card">
-          <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
-              {t("agentProfiles.page.title", "فريق الايجنت")}
-            </h1>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => navigate("/marketplace/agents")}
-            className="gap-1.5 h-8 text-xs shrink-0"
-          >
-            <Store className="size-3.5 text-primary stroke-[1.5]" />
-            <span>سوق الوكلاء</span>
-          </Button>
-        </div>
+        {/* Page chrome only exists when no agent is open — an agent header already
+            carries identity, so repeating "فريق الايجنت" above it wastes a band. */}
+        {!(selectedAgent && profile) && (
+          <>
+            <div className="hidden lg:flex items-center justify-between gap-3 px-5 py-3 border-b border-border/70 bg-card">
+              <h1 className="text-lg font-bold tracking-tight text-foreground">
+                {t("agentProfiles.page.title", "فريق الايجنت")}
+              </h1>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => navigate("/marketplace/agents")}
+                className="gap-1.5 h-8 text-xs shrink-0"
+              >
+                <Store className="size-3.5 text-primary stroke-[1.5]" />
+                <span>سوق الوكلاء</span>
+              </Button>
+            </div>
 
-        {/* Mobile Fallback Bar (Only when no agent profile is loaded) */}
-        {isMobile && !(selectedAgent && profile) && (
-          <div className="flex items-center justify-between gap-2 p-2.5 border-b border-border/50 lg:hidden bg-card/60">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setMobileDrawerOpen(true)}
-              className="gap-2 text-xs h-8"
-            >
-              <Menu className="size-4" />
-              <span>{t("agentProfiles.page.title", "فريق الايجنت")}</span>
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => setCreateOpen(true)}
-              className="gap-1.5 text-xs h-8"
-            >
-              <Plus className="size-4" />
-              <span>{t("agentProfiles.sidebar.addTitle", "إضافة")}</span>
-            </Button>
-          </div>
+            {isMobile && (
+              <div className="flex items-center justify-between gap-2 p-2.5 border-b border-border/50 lg:hidden bg-card">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setMobileDrawerOpen(true)}
+                  className="gap-2 text-xs h-8"
+                >
+                  <Menu className="size-4" />
+                  <span>{t("agentProfiles.page.title", "فريق الايجنت")}</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate("/marketplace/agents")}
+                  className="gap-1.5 text-xs h-8 px-2"
+                  aria-label="سوق الوكلاء"
+                >
+                  <Store className="size-3.5 text-primary stroke-[1.5]" />
+                </Button>
+              </div>
+            )}
+          </>
         )}
 
         {selectedAgent && profile ? (
           <>
             {/* Header */}
             <AgentProfileHeader
-              agentId={selectedAgent.id}
               agentRole={selectedAgent.role}
               agentCategory={selectedAgent.category || profile.agent.category}
               agentStatus={profile.agent.status}
@@ -230,7 +233,6 @@ export default function AgentProfilesPage() {
               editing={editing}
               setEditing={setEditing}
               draftName={draftName}
-              setDraftName={setDraftName}
               hasUnsavedChanges={hasUnsavedChanges}
               statusSaving={statusSaving}
               profileSaving={profileSaving}
@@ -241,7 +243,7 @@ export default function AgentProfilesPage() {
               onDelete={() => setActionConfirm("delete")}
               onRefresh={loadAgents}
               refreshLoading={agentsLoading}
-              onOpenDrawer={() => setMobileDrawerOpen(true)}
+              onOpenDrawer={isMobile ? () => setMobileDrawerOpen(true) : undefined}
               onCreateAgent={() => setCreateOpen(true)}
             />
 
@@ -263,7 +265,7 @@ export default function AgentProfilesPage() {
             />
 
             {/* Tab Content */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-6 pb-24 sm:pb-8 min-h-0 min-w-0">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 lg:p-5 pb-24 sm:pb-6 min-h-0 min-w-0">
               {profileError && (
                 <div
                   role="alert"

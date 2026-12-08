@@ -59,12 +59,14 @@ export const AgentActivityStrip: React.FC<{ agentId: string }> = ({ agentId }) =
     conversations.threads > 0 || sandbox.sessions > 0 || automation.total > 0 || tasks.total > 0;
 
   return (
-    <div className="mb-5 max-w-3xl">
+    <div className="mb-5">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 className="text-sm font-bold text-foreground">التشغيل</h3>
-        <span className="text-[11px] text-muted-foreground">
-          {lastActiveAt ? `آخر نشاط ${relativeAr(lastActiveAt)}` : "لسه مفيش نشاط"}
-        </span>
+        {lastActiveAt && (
+          <span className="text-[11px] text-muted-foreground">
+            آخر نشاط {relativeAr(lastActiveAt)}
+          </span>
+        )}
       </div>
 
       {anything ? (
@@ -101,7 +103,7 @@ export const AgentActivityStrip: React.FC<{ agentId: string }> = ({ agentId }) =
           />
         </div>
       ) : (
-        <p className="rounded-xl border border-border/60 bg-card px-3 py-2.5 text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           الوكيل لسه مفيش له نشاط مسجّل.
         </p>
       )}

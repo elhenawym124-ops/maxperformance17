@@ -190,64 +190,75 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
     },
   ];
 
+  const renderRow = (row: (typeof rows)[number]) => (
+    <div
+      key={row.key}
+      className="flex min-h-[48px] items-center gap-3 px-4 py-2.5 md:min-h-[52px] md:py-3"
+    >
+      <span className="text-primary shrink-0">{row.icon}</span>
+      <span className="hidden md:block text-xs font-semibold text-foreground w-20 shrink-0">
+        {row.label}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="mb-0.5 block text-[10.5px] font-semibold text-muted-foreground md:hidden">
+          {row.label}
+        </span>
+        <span
+          className={cn(
+            "block text-xs text-muted-foreground",
+            row.multiline ? "line-clamp-2" : "max-md:line-clamp-2 md:truncate",
+          )}
+          title={row.multiline && typeof row.value === "string" ? row.value : undefined}
+        >
+          {row.value}
+        </span>
+      </span>
+      {row.tab === "channels" ? (
+        <button
+          type="button"
+          onClick={() => navigate("/admin/ai-hub?tab=routing")}
+          className="text-xs font-semibold text-primary hover:underline shrink-0"
+        >
+          {t("agentProfiles.overview.manage", "إدارة")}
+        </button>
+      ) : row.edit ? (
+        <button
+          type="button"
+          onClick={() => (onEdit ? onEdit() : onNavigate(row.tab as AgentProfilesTab))}
+          className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
+        >
+          <PenLine className="size-3" />
+          {t("agentProfiles.overview.edit", "تعديل")}
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => onNavigate(row.tab as AgentProfilesTab)}
+          className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
+        >
+          {t("agentProfiles.overview.open", "فتح")}
+          <ChevronLeft className="size-3" />
+        </button>
+      )}
+    </div>
+  );
+
   return (
-    <div className="max-w-3xl">
+    <div>
       <AgentActivityStrip agentId={profile.agent.id} />
 
       <h3 className="text-sm font-bold text-foreground mb-2">
         {t("agentProfiles.overview.anatomyTitle", "بنية الإيجنت")}
       </h3>
+      {/* Wide screens split the facts into two columns instead of stretching one
+          row across the whole surface (label right, action far left, dead middle). */}
       <div className="rounded-xl border border-border/60 bg-card shadow-sm overflow-hidden">
-        {rows.map((row, idx) => (
-          <div
-            key={row.key}
-            className={cn(
-              "flex items-center gap-3 px-4 py-3 min-h-[52px]",
-              idx > 0 && "border-t border-border/40",
-            )}
-          >
-            <span className="text-primary shrink-0">{row.icon}</span>
-            <span className="text-xs font-semibold text-foreground w-20 shrink-0">
-              {row.label}
-            </span>
-            <span
-              className={cn(
-                "min-w-0 flex-1 text-xs text-muted-foreground",
-                row.multiline ? "line-clamp-2" : "truncate",
-              )}
-              title={row.multiline && typeof row.value === "string" ? row.value : undefined}
-            >
-              {row.value}
-            </span>
-            {row.tab === "channels" ? (
-              <button
-                type="button"
-                onClick={() => navigate("/admin/ai-hub?tab=routing")}
-                className="text-xs font-semibold text-primary hover:underline shrink-0"
-              >
-                {t("agentProfiles.overview.manage", "إدارة")}
-              </button>
-            ) : row.edit ? (
-              <button
-                type="button"
-                onClick={() => (onEdit ? onEdit() : onNavigate(row.tab as AgentProfilesTab))}
-                className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
-              >
-                <PenLine className="size-3" />
-                {t("agentProfiles.overview.edit", "تعديل")}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onNavigate(row.tab as AgentProfilesTab)}
-                className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
-              >
-                {t("agentProfiles.overview.open", "فتح")}
-                <ChevronLeft className="size-3" />
-              </button>
-            )}
+        <div className="2xl:grid 2xl:grid-cols-2">
+          <div className="divide-y divide-border/40">{rows.slice(0, 4).map((row) => renderRow(row))}</div>
+          <div className="divide-y divide-border/40 max-2xl:border-t max-2xl:border-border/40 2xl:border-s 2xl:border-border/40">
+            {rows.slice(4).map((row) => renderRow(row))}
           </div>
-        ))}
+        </div>
       </div>
 
       <h3 className="text-sm font-bold text-foreground mt-5 mb-2">

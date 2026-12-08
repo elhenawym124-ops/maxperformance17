@@ -144,14 +144,14 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
 
       {/* ── >= xl: full tab strip. Labels only until 2xl so eight tabs still fit a laptop ── */}
       <div className="relative hidden shrink-0 border-b border-border/70 bg-card xl:block">
-        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto px-3 2xl:px-6">
+        <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto px-3 2xl:px-5">
           {tabs.map(({ key, label, count, icon }) => (
             <button
               key={key}
               ref={activeTab === key ? activeRef : undefined}
               onClick={() => onSelectTab(key)}
               className={cn(
-                "flex min-h-[44px] items-center gap-1 whitespace-nowrap border-b-2 px-2.5 py-3 text-xs font-medium transition-colors active:scale-98 2xl:gap-2 2xl:px-4 2xl:text-sm",
+                "flex min-h-[40px] items-center gap-1 whitespace-nowrap border-b-2 px-2 py-2 text-[11.5px] font-medium transition-colors active:scale-[0.98] 2xl:gap-2 2xl:px-4 2xl:text-[13px]",
                 activeTab === key
                   ? "border-primary font-semibold text-primary"
                   : "border-transparent text-muted-foreground hover:text-foreground",
@@ -162,7 +162,7 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
               {typeof count === "number" && (
                 <span
                   className={cn(
-                    "rounded-full px-1.5 py-0.5 text-[11px] font-mono font-medium tabular-nums",
+                    "rounded-full px-1.5 py-0.5 text-[10.5px] font-mono font-medium tabular-nums",
                     activeTab === key
                       ? "bg-primary/15 font-bold text-primary"
                       : "bg-muted text-muted-foreground",
@@ -174,13 +174,8 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
             </button>
           ))}
         </div>
-        <div
-          className="pointer-events-none absolute inset-y-0 end-0 w-10"
-          style={{
-            backgroundImage:
-              "linear-gradient(to left, var(--color-card, #fff) 20%, transparent)",
-          }}
-        />
+        {/* Fade only where the strip can actually scroll past the edge. */}
+        <div className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-r from-card to-transparent" />
       </div>
     </>
   );
