@@ -91,7 +91,7 @@ export const downloadInvoiceFile = async (
     format: InvoiceExportFormat
 ) => {
     const month = statement.month;
-    const response = await apiClient.get(
+    const response = await apiClient.get<Blob>(
         `/agency/invoices/${statement.clientId}/export/${format}?month=${month}`,
         { responseType: "blob" } as any
     );
@@ -100,7 +100,7 @@ export const downloadInvoiceFile = async (
 
 /** تنزيل كل فواتير الشهر PDF أو Excel. */
 export const downloadInvoicesFile = async (format: InvoiceExportFormat, month: string) => {
-    const response = await apiClient.get(`/agency/invoices/export/${format}?month=${month}`, {
+    const response = await apiClient.get<Blob>(`/agency/invoices/export/${format}?month=${month}`, {
         responseType: "blob",
     } as any);
     triggerDownload(new Blob([response.data]), `agency-invoices-${month}.${format}`);
