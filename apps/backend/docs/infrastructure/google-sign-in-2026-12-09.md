@@ -41,6 +41,13 @@ frame-src 'self' https://accounts.google.com https://*.maxp.online ...;
 اتظبط في `nginx_configs/maxp.online.conf` (وفي `/etc/nginx/sites-available/maxp.online.conf`
 على السيرفر). من غيرها Google بتتمنع حتى لو الـ client صحيح.
 
+## Public route allowlist (إلزامي)
+
+globalSecurity بيرفض أي مسار API مش مسجّل في PUBLIC_ROUTES بـ 401 قبل ما يوصل
+للراوتر (المتصفح مش بيبعت Authorization في التنقلات). المسارات الأربعة مسجّلة في
+pps/backend/middleware/globalSecurity.js ومعاها اختبار
+	ests/auth/globalSecurity.googleSignin.test.js — أي مسار جوجل جديد لازم يتضاف هناك.
+
 ## المسارات
 
 | Method | Path | الوظيفة |
