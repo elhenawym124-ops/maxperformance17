@@ -965,6 +965,18 @@ class BackendClient:
     async def create_customer(self, company_id: str, data: dict[str, Any]) -> dict[str, Any]:
         return await self._request("POST", "/api/v1/customers", json_body={**data, "companyId": company_id})
 
+    async def upsert_customer_by_phone(self, company_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        """Attach a phone (plus optional lead-draft slots) to the conversation customer.
+
+        Service-token endpoint: the agent has no tenant JWT, and the backend owns
+        the one-customer-per-number dedupe.
+        """
+        return await self._request(
+            "POST",
+            "/api/v1/internal/customers/upsert-by-phone",
+            json_body={**data, "companyId": company_id},
+        )
+
     async def flag_conversation_for_human(self, company_id: str, conversation_id: str, reason: str = "agent_requested") -> dict[str, Any]:
         """Flag a conversation as needing human follow-up (agent-initiated handoff)."""
         return await self._request(

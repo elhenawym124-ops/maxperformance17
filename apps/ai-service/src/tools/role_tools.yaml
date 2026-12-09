@@ -405,6 +405,7 @@ roles:
 
   EDUCATION_CENTER:
     - education_info
+    - customer_upsert_by_phone
     - education_enroll
     - education_schedule_session
     - education_sessions

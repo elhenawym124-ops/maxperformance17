@@ -76,6 +76,10 @@ DEFAULT_PATTERNS: dict[str, Any] = {
         "اتشحن الطلب", "تم شحن الطلب", "اتنقل للشحن", "راح للشحن", "خرج للشحن",
         "اترد للعميل", "اترجع المبلغ", "تم استرجاع المبلغ", "تم استرداد المبلغ",
         "تم تسجيلك", "سجلتك في", "سجلتك ف", "سجلت حضرتك", "سجلنا حضرتك", "سجلتلك في", "سجلتلك ف",
+        # Phone-first capture (CodeTreps live case, 2026-12-08): the agent told
+        # the parent "رقم حضرتك اتسجل" while customers.phone stayed empty.
+        "الرقم اتسجل", "رقمك اتسجل", "رقم حضرتك اتسجل", "تم تسجيل الرقم", "تم حفظ الرقم",
+        "سجلت رقمك", "سجلت الرقم", "حفظت رقمك", "الرقم متسجل عندنا", "الرقم اتسجل عندنا",
         "تم حجز موعدك", "تم تسجيل موعدك", "حجزتلك في", "حجزتلك ف", "حجزت لك في", "حجزت لحضرتك",
         "booking confirmed", "appointment confirmed", "appointment scheduled", "booked successfully",
         "order confirmed", "order has been confirmed", "order is confirmed",

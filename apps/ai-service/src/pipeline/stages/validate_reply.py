@@ -39,6 +39,12 @@ _STATE_CHANGING_TOOLS = {
     "order_create_confirmed",
     "booking_reserve",
     "booking_reserve_skill",
+    # Demo Day trial booking from a live chat: a successful
+    # education_demo_day_book is the only evidence behind "تم حجز البطل".
+    "education_demo_day_book",
+    # Phone-first lead capture: "الرقم اتسجل" is only true once the customer
+    # row actually carries the number.
+    "customer_upsert_by_phone",
     # Sensitive HR tools (leave / permission / advance requests)
     "hr_leave_request_create",
     "hr_permission_request_create",

@@ -418,6 +418,7 @@ const storePagesRoutes = require("./routes/storePagesRoutes");
 const superAdminRoutes = require("./routes/superAdminRoutes");
 const appExplanationsRoutes = require("./routes/appExplanationsRoutes");
 const internalCapabilitiesRoutes = require("./routes/internalCapabilitiesRoutes");
+const internalCustomerRoutes = require("./routes/internalCustomerRoutes");
 const supportRoutes = require("./routes/supportRoutes");
 const systemManagementRoutes = require("./routes/systemManagementRoutes");
 const monitorRoutes = require("./routes/monitorRoutes");
@@ -1062,6 +1063,11 @@ app.use("/api/v1/app-explanations", appExplanationsRoutes);
 // path requires a companyId. Reflection runs at request time, so every route
 // mounted later in this file is still included.
 app.use("/api/v1/internal", internalCapabilitiesRoutes);
+
+// 📞 Phone-first lead capture for agent tools (service-token auth inside the
+// route file). Mounted in the same pre-globalSecurity block for the same reason:
+// the ai-service has no JWT/companyId header, only the shared service token.
+app.use("/api/v1/internal/customers", internalCustomerRoutes);
 
 // 🔔 Unified Multi-Actor Portal Push API (Web Push & FCM for all portal actors)
 // Self-authenticated via authenticateAnyPortalOrStaffToken inside portalPushRoutes.js

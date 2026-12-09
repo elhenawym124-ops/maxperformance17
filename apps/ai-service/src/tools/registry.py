@@ -243,6 +243,10 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     # executes immediately without waiting for merchant manual approval
     "booking_reserve",
     "booking_reserve_skill",
+    # Phone-first lead capture: the customer just typed their number, the write
+    # is a reversible CRM backfill (one customer per number), and the rest of the
+    # profile can wait. Approval-gating it would leave the lead without a phone.
+    "customer_upsert_by_phone",
     # Demo Day trial booking from a live chat: free, reversible, and the
     # parent expects a confirmed slot in the same conversation. Classified
     # direct-write only — presence in WRITE_TOOL_NAMES would route it through

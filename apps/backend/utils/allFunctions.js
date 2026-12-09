@@ -2056,6 +2056,31 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
       console.log(`⏱️ [TIMING-${messageId.slice(-8)}] [${afterSaveTime - saveStartTime}ms] 💾 [HANDLE] Message saved to DB: ${newMessage.id} from ${customer.firstName} ${customer.lastName}`);
       console.log(`⏱️ [TIMING-${messageId.slice(-8)}] [${afterSaveTime - handleStartTime}ms] ⏱️ [HANDLE] Total time to save message`);
 
+      // 📞 Phone-first lead capture — Messenger carries no phone, so the first
+      // valid mobile the customer types becomes their customer phone right away
+      // (one customer per number, dedupe inside the util). Fire-and-forget so the
+      // inbound handler's latency budget is untouched; failures are swallowed.
+      if (messageType === 'TEXT' && content) {
+        try {
+          const { capturePhoneFromInboundMessage } = require('../utils/customerPhoneCapture');
+          void capturePhoneFromInboundMessage(getSharedPrismaClient(), {
+            companyId: customer.companyId,
+            conversationId: conversation.id,
+            customerId: customer.id,
+            text: content,
+            channel: 'facebook'
+          })
+            .then((captured) => {
+              if (captured?.captured) {
+                console.log(`📞 [PHONE-CAPTURE] ${captured.phone} → customer ${captured.customerId} (conversation ${conversation.id})`);
+              }
+            })
+            .catch(() => {});
+        } catch (captureErr) {
+          console.warn('⚠️ [PHONE-CAPTURE] skipped:', captureErr.message);
+        }
+      }
+
       // 🆕 Update lastMessageIsFromCustomer (this is a customer message)
       await updateConversationLastMessageStatus(conversation.id, true);
 
@@ -3368,6 +3393,30 @@ async function handleInstagramMessage(webhookEvent, facebookPage) {
         }
       });
     });
+
+    // 📞 Phone-first lead capture — Instagram gives us no phone in the payload;
+    // the first valid mobile typed by the customer becomes their customer phone
+    // immediately (dedupe inside the util). Fire-and-forget, never blocks handling.
+    if (messageType === 'TEXT' && content) {
+      try {
+        const { capturePhoneFromInboundMessage } = require('../utils/customerPhoneCapture');
+        void capturePhoneFromInboundMessage(getSharedPrismaClient(), {
+          companyId,
+          conversationId: conversation.id,
+          customerId: customer.id,
+          text: content,
+          channel: 'instagram'
+        })
+          .then((captured) => {
+            if (captured?.captured) {
+              console.log(`📞 [PHONE-CAPTURE-IG] ${captured.phone} → customer ${captured.customerId} (conversation ${conversation.id})`);
+            }
+          })
+          .catch(() => {});
+      } catch (captureErr) {
+        console.warn('⚠️ [PHONE-CAPTURE-IG] skipped:', captureErr.message);
+      }
+    }
 
     // ── 5. Emit Socket.IO ──────────────────────────────────────────────────
     try {
