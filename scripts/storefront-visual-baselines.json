@@ -1802,7 +1802,257 @@
       "minFontSize": 8.5,
       "firstProductScreen": null,
       "updatedAt": "2026-12-08"
+    },
+    "tpl-080-furn-al-hara": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.65,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-081-rafiq-sunroom": {
+      "cls": 0.11,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 4.5,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-082-miao-playhouse": {
+      "cls": 0.004,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.69,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-083-anees-supply": {
+      "cls": 0.002,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.67,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-084-kufuf-care": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.11,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-089-nafas-athletic": {
+      "cls": 0.037,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 4,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-090-hadid-gym": {
+      "cls": 0.006,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 8.5,
+      "firstProductScreen": 6.13,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-091-midan-sports": {
+      "cls": 0.012,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.64,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-092-khatwa-daily": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.44,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-093-waraq-books": {
+      "cls": 0.006,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 2,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.3,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-094-nile-library": {
+      "cls": 0.038,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 2,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.61,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-095-qalam-stationery": {
+      "cls": 0.007,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 2,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.63,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-096-raff-home-library": {
+      "cls": 0.138,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 2,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.5,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-097-hadiya-boxes": {
+      "cls": 0.002,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.37,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-098-sanaa-crafts": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 8.5,
+      "firstProductScreen": 6.28,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-099-zeina-gifts": {
+      "cls": 0.001,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.37,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-100-box-gifting": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.98,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-101-shatla-plants": {
+      "cls": 0.001,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.78,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-102-khadra-nursery": {
+      "cls": 0.004,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.3,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-103-waha-plants": {
+      "cls": 0.027,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.69,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-104-aseesa-decor": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.94,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-105-nazra-optical": {
+      "cls": 0.003,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.64,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-106-adasa-eyewear": {
+      "cls": 0.012,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 8.5,
+      "firstProductScreen": 6.49,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-107-bareq-sunglasses": {
+      "cls": 0.001,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.76,
+      "updatedAt": "2026-12-09"
+    },
+    "tpl-108-atar-daily": {
+      "cls": 0.004,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.69,
+      "updatedAt": "2026-12-09"
     }
   },
-  "updatedAt": "2026-12-08"
+  "updatedAt": "2026-12-09"
 }

@@ -1,0 +1,446 @@
+{
+  "id": "tpl-094-nile-library",
+  "name": "مكتبة النيل",
+  "description": "قالب مكتبة عريقة بمنطق «المكتبة اللي بتلاقي فيها اللي بتدور عليه»: شريط عرض، هيرو نصين، أقسام سريعة، باقات مدارس، شبكة منتجات، شريط خدمة وصور عملاء ومجلة. نبيتي وذهبي على كريمي — مبني لمكتبة بتخدم الطلبة والقرّاء مع بعض.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "350 40% 24%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "40 44% 90%",
+      "secondaryForeground": "350 34% 18%",
+      "accent": "40 62% 50%",
+      "accentForeground": "350 36% 14%",
+      "background": "40 44% 98%",
+      "foreground": "350 34% 12%",
+      "muted": "40 32% 94%",
+      "mutedForeground": "350 12% 38%",
+      "border": "40 22% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "350 34% 12%",
+      "ring": "40 62% 50%"
+    },
+    "typography": {
+      "headingFont": "El Messiri, Almarai, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.5rem",
+      "buttonRadius": "0.375rem"
+    },
+    "productCard": {
+      "borderRadius": "0.5rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | النيل",
+    "description": "قالب مكتبة عريقة بمنطق «المكتبة اللي بتلاقي فيها اللي بتدور عليه»: شريط عرض، هيرو نصين، أقسام سريعة، باقات مدارس، شبكة منتجات، شريط خدمة وصور عملاء ومجلة. نبيتي وذهبي على كريمي — مبني لمكتبة بتخدم الطلبة والقرّاء مع بعض."
+  },
+  "preview": {
+    "colors": [
+      "350 40% 24%",
+      "40 62% 50%",
+      "40 44% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-094-nile-library/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "النيل",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "شحن مجاني فوق ٧٥٠ ج.م · تغليف كتب مجاني · خصم ١٠٪ على بوكسات المدارس",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "كتب",
+        "to": "/shop?category=books"
+      },
+      {
+        "label": "دفاتر",
+        "to": "/shop?category=notebooks"
+      },
+      {
+        "label": "أقلام",
+        "to": "/shop?category=pens"
+      },
+      {
+        "label": "مستلزمات مكتب",
+        "to": "/shop?category=desk"
+      },
+      {
+        "label": "كلمنا",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "النيل — قالب مكتبة عريقة بمنطق «المكتبة اللي بتلاقي فيها اللي بتدور عليه».",
+    "copyrightText": "© 2026 النيل",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "كتب",
+            "to": "/shop?category=books"
+          },
+          {
+            "label": "دفاتر",
+            "to": "/shop?category=notebooks"
+          },
+          {
+            "label": "أقلام",
+            "to": "/shop?category=pens"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "sale-signal",
+          "settings": {
+            "badge": "تغليف هدية مجاني",
+            "message": "على كل كتاب — وخصم ١٠٪ على بوكسات المدارس",
+            "saleLabel": "عروض البوكسات",
+            "shippingLabel": "شحن مجاني",
+            "returnLabel": "استبدال ١٤ يوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "split-panel",
+          "settings": {
+            "eyebrow": "موسم المدارس",
+            "title": "قايمة المدارس… جاهزة من أول يوم",
+            "subtitle": "بوكسات مستلزمات كاملة، وكتب خارجية بخصم، وتغليف هدية مجاني على كل طلب.",
+            "ctaText": "شوف بوكسات المدارس",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-094-nile-library/hero.jpg",
+            "panelImage": "/assets/themes/tpl-094-nile-library/hero.jpg",
+            "panelEyebrow": "موسم المدارس",
+            "panelTitle": "قايمة المدارس… جاهزة من أول يوم",
+            "panelSubtitle": "بوكسات مستلزمات كاملة، وكتب خارجية بخصم، وتغليف هدية مجاني على كل طلب.",
+            "panelMetricValue": "٤.٩/٥",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
+          "settings": {
+            "title": "أقسام المكتبة",
+            "subtitle": "كتب · دفاتر · أقلام · مستلزمات مكتب",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "category-promo",
+          "settings": {
+            "badge": "بوكسات المدارس",
+            "title": "بوكس واحد… وقايمة المدرسة خلصت",
+            "subtitle": "ابعتلنا قايمة المدرسة وإحنا نجهز الباقي.",
+            "cards": [
+              {
+                "label": "بوكس ابتدائي",
+                "title": "كل المستلزمات",
+                "subtitle": "قايمة المدرسة كاملة",
+                "link": "/shop?category=school",
+                "ctaText": "اعرف أكتر",
+                "stat": "١٢ صنف"
+              },
+              {
+                "label": "بوكس إعدادي",
+                "title": "دفاتر وأقلام",
+                "subtitle": "حسب قايمة المدرسة",
+                "link": "/shop?category=school",
+                "ctaText": "اعرف أكتر",
+                "stat": "١٦ صنف"
+              },
+              {
+                "label": "بوكس مكتب",
+                "title": "أدوات تنظيم",
+                "subtitle": "للمكتب البيتي",
+                "link": "/shop?category=desk",
+                "ctaText": "اعرف أكتر",
+                "stat": "٩ أصناف"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "standard",
+          "settings": {
+            "eyebrow": "مختار من المكتبة",
+            "title": "اللي بيطلبه القرّاء والطلبة",
+            "subtitle": "طبعات أصلية ودفاتر ورق ٨٠ جرام وأقلام مضمونة — والأسعار على كل صنف.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "service-clarity",
+          "settings": {
+            "title": "ليه المكتبة دي",
+            "subtitle": "أربع حاجات بتفرق للقارئ والطالب",
+            "items": [
+              {
+                "title": "طبعات أصلية",
+                "description": "مفيش نسخ مصورة — كل كتاب بترخيصه"
+              },
+              {
+                "title": "تغليف مجاني",
+                "description": "أي كتاب بيتغلف هدية بطلب منك، من غير رسوم"
+              },
+              {
+                "title": "بوكس المدارس",
+                "description": "قايمة كاملة بالمستلزمات — توصلك قبل بداية الدراسة"
+              },
+              {
+                "title": "استبدال ١٤ يوم",
+                "description": "كتاب مش مناسب؟ بترجعه في حالته"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "طلبة ومكتبات",
+            "subtitle": "صور بوكسات اتسلمت فعلًا",
+            "handle": "@nile.library",
+            "images": [
+              "/assets/themes/tpl-094-nile-library/hero.jpg",
+              "/assets/themes/tpl-094-nile-library/aisle-1.jpg",
+              "/assets/themes/tpl-094-nile-library/aisle-2.jpg"
+            ]
+          }
+        },
+        {
+          "type": "journal-strip",
+          "variant": "editorial-cards",
+          "settings": {
+            "badge": "من المجلة",
+            "title": "اقرأ كمان",
+            "subtitle": "مقالات قصيرة بتفيدك قبل الشراء.",
+            "items": [
+              {
+                "tag": "دليل",
+                "title": "قايمة المدارس ٢٠٢٦",
+                "excerpt": "إيه اللي اتغير واللي زاد.",
+                "image": "/assets/themes/tpl-094-nile-library/aisle-1.jpg",
+                "link": "/shop?category=school"
+              },
+              {
+                "tag": "قراءة",
+                "title": "٥ كتب تبدأ بيها",
+                "excerpt": "اختيارات قصيرة وسهلة.",
+                "image": "/assets/themes/tpl-094-nile-library/aisle-2.jpg",
+                "link": "/shop?category=books"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "المكتبة والقرطاسية",
+            "subtitle": "كتب · دفاتر · أقلام — طبعات أصلية وأسعار مكتوبة",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة المكتبة",
+            "subtitle": "راجع الأصناف — التغليف الهدية بيتحدد بعد التأكيد.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المكتبة",
+            "subtitle": "كتب · دفاتر · أقلام · مستلزمات مكتب",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن أي صنف أو موعد توصيل أو طلب خاص — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان المكتبة",
+            "subtitle": "السبت للخميس من ١٠ صباحًا لـ١٠ مساءً — الجمعة من ٢ العصر."
+          }
+        }
+      ]
+    }
+  }
+}

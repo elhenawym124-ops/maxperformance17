@@ -4954,9 +4954,9 @@
       "homeSections": 7,
       "shopSections": 5,
       "checkoutSections": 0,
-      "pdpSections": 6,
+      "pdpSections": 4,
       "cartSections": 2,
-      "totalSections": 20
+      "totalSections": 18
     }
   },
   {
@@ -5797,6 +5797,161 @@
     }
   },
   {
+    "id": "tpl-080-furn-al-hara",
+    "name": "حلو — فرن الحارة",
+    "description": "قالب فرن مصري بمنطق «مخبوز النهاردة»: هيرو دافئ، مخطّط مناسبات، موزايك أقسام، شبكة منتجات، باقات مناسبات، تقييمات ونشرة أسعار. بني كراميل وطيني على كريمي — زوايا دائرية وخط عريض، مبني لفرن بيبيع بالقطعة وبالكيلو وبيتعامل مع المناسبات.",
+    "category": "food",
+    "categoryMeta": {
+      "primary": {
+        "id": "food",
+        "label": "مطاعم وأغذية"
+      },
+      "secondary": {
+        "id": "bakery",
+        "label": "حلويات ومخبوزات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "24 42% 26%",
+      "36 46% 92%",
+      "14 66% 48%"
+    ],
+    "previewImage": "/assets/themes/tpl-080-furn-al-hara/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-081-rafiq-sunroom",
+    "name": "رفيق — مستلزمات الحيوانات",
+    "description": "قالب مستلزمات حيوانات مشمس: هيرو غرفة معيشة دافئة، أقسام كلاب وقطط، شبكة منتجات بكروت واسعة، موزايك استخدامات، تقييمات وشريط رعاية. أخضر مزرق وعنبر على رمل فاتح — زوايا كبيرة وخط ودود، مبني لبيت فيه كلب أو قطة وبيطلب كل شهر.",
+    "category": "pets",
+    "categoryMeta": {
+      "primary": {
+        "id": "pets",
+        "label": "حيوانات أليفة"
+      },
+      "secondary": {
+        "id": "pet-store",
+        "label": "متجر حيوانات أليفة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "186 34% 24%",
+      "40 56% 92%",
+      "26 86% 56%"
+    ],
+    "previewImage": "/assets/themes/tpl-081-rafiq-sunroom/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-082-miao-playhouse",
+    "name": "مياو — عالم القطط والكلاب",
+    "description": "قالب حيوانات أليفة مرِح بمنطق «بيت فيه حيوان»: هيرو نصين، أقسام سريعة، باقات شهرية، شبكة منتجات، شريط ثقة وصور عملاء. أخضر نعناعي وكورال على أبيض — زوايا شديدة الاستدارة، مبني لمتجر بيبيع أكل وعناية بالاشتراك الشهري.",
+    "category": "pets",
+    "categoryMeta": {
+      "primary": {
+        "id": "pets",
+        "label": "حيوانات أليفة"
+      },
+      "secondary": {
+        "id": "pet-store",
+        "label": "متجر حيوانات أليفة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "162 30% 26%",
+      "12 78% 92%",
+      "12 84% 60%"
+    ],
+    "previewImage": "/assets/themes/tpl-082-miao-playhouse/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-083-anees-supply",
+    "name": "أنيس — بيت الحيوانات",
+    "description": "قالب سلة بمنطق السوق الخليجي: شريط شروط، هيرو صورة كامل، أقسام موسّعة، شبكة منتجات بعرض واسع، شريط خدمة وصور عملاء وتبويب أقسام. بنفسجي غامق وذهبي على كريمي — مبني لمتجر مستلزمات بيبيع لكل أنواع الحيوانات.",
+    "category": "pets",
+    "categoryMeta": {
+      "primary": {
+        "id": "pets",
+        "label": "حيوانات أليفة"
+      },
+      "secondary": {
+        "id": "pet-store",
+        "label": "متجر حيوانات أليفة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "280 28% 26%",
+      "40 40% 90%",
+      "40 62% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-083-anees-supply/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-084-kufuf-care",
+    "name": "كفوف — رعاية يومية",
+    "description": "قالب رعاية يومية بمنطق «الروتين أهم من المنتج»: هيرو صورة كامل، مخطّط عادات، قصة العلامة، أقسام حسب نوع الحيوان، شبكة منتجات، باقات وتقييمات صوتية. زيتوني وتراكوتا على كريمي — مبني لبيت بيهتم بالتفاصيل الصغيرة.",
+    "category": "pets",
+    "categoryMeta": {
+      "primary": {
+        "id": "pets",
+        "label": "حيوانات أليفة"
+      },
+      "secondary": {
+        "id": "pet-store",
+        "label": "متجر حيوانات أليفة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "96 18% 24%",
+      "44 34% 90%",
+      "24 68% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-084-kufuf-care/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
     "id": "tpl-085-nileline-parts",
     "name": "نايل لاين — قطع غيار",
     "description": "قالب قطع غيار بمنطق الكتالوج التقني: هيرو صورة هادي، أقسام حسب الماركة، شبكة منتجات بمواصفات وأرقام OEM، موزايك استخدامات، تقييمات من ورش ونشرة أسعار. كحلي صلب وفولاذي على أبيض بارد — مبني لمتجر قطع بيبيع بالرقم والمواصفة.",
@@ -5911,6 +6066,626 @@
       "45 92% 50%"
     ],
     "previewImage": "/assets/themes/tpl-088-warsha-auto/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-089-nafas-athletic",
+    "name": "نَفَس — رياضة ولياقة",
+    "description": "قالب رياضي عالي التباين: هيرو حركة، أقسام تحريرية، شبكة منتجات واسعة، موزايك تدريب، تقييمات وشريط خدمة. أسود وليموني — تباعد ضيق وخط عريض، مبني لمتجر ملابس ومعدات رياضية بيبيع بالدفعة والموضة.",
+    "category": "sports",
+    "categoryMeta": {
+      "primary": {
+        "id": "sports",
+        "label": "رياضة ولياقة"
+      },
+      "secondary": {
+        "id": "fitness-gear",
+        "label": "معدات وأجهزة لياقة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "0 0% 10%",
+      "72 88% 52%",
+      "72 88% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-089-nafas-athletic/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-090-hadid-gym",
+    "name": "حديد — جيم وتجهيزات",
+    "description": "قالب جيم داكن بمنطق «تجهيز مش مظهر»: شريط عرض، هيرو نيون، أقسام أجهزة، باقات تجهيز، شبكة منتجات بمواصفات، شريط ثقة وصور جيمات. جرافيت وأزرق كهربي — تباين عالي، مبني لمعرض أجهزة بيبيع للجيمات وللبيت.",
+    "category": "sports",
+    "categoryMeta": {
+      "primary": {
+        "id": "sports",
+        "label": "رياضة ولياقة"
+      },
+      "secondary": {
+        "id": "fitness-gear",
+        "label": "معدات وأجهزة لياقة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "220 16% 14%",
+      "210 18% 90%",
+      "198 92% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-090-hadid-gym/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-091-midan-sports",
+    "name": "ميدان — أجهزة رياضية",
+    "description": "قالب سلة رياضي بمنطق المعرض: شريط شروط، هيرو صورة كامل، أقسام موسّعة، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام. كحلي وذهبي على كريمي — مبني لمعرض أجهزة بيبيع للجيمات والأندية بالفاتورة والضمان.",
+    "category": "sports",
+    "categoryMeta": {
+      "primary": {
+        "id": "sports",
+        "label": "رياضة ولياقة"
+      },
+      "secondary": {
+        "id": "fitness-gear",
+        "label": "معدات وأجهزة لياقة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "214 42% 22%",
+      "42 46% 90%",
+      "42 68% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-091-midan-sports/preview.png",
+    "pageStats": {
+      "homeSections": 7,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 21
+    }
+  },
+  {
+    "id": "tpl-092-khatwa-daily",
+    "name": "خطوة — لياقة يومية",
+    "description": "قالب لياقة يومية بمنطق «ابدأ صغير»: هيرو سينمائي، مخطّط مستويات، موزايك تمارين، أقسام سريعة، شبكة منتجات، باقات أسبوعية وتقييمات. رملي وبرتقالي محروق — مبني لمتجر بيبيع للبيت مش للجيم، وبيركز على الاستمرار.",
+    "category": "sports",
+    "categoryMeta": {
+      "primary": {
+        "id": "sports",
+        "label": "رياضة ولياقة"
+      },
+      "secondary": {
+        "id": "fitness-gear",
+        "label": "معدات وأجهزة لياقة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "28 30% 22%",
+      "36 40% 92%",
+      "16 74% 50%"
+    ],
+    "previewImage": "/assets/themes/tpl-092-khatwa-daily/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-093-waraq-books",
+    "name": "ورق — كتب وأدوات مكتبية",
+    "description": "قالب مكتبة هادي بمنطق «الكتاب الأول»: هيرو مركزي، أقسام تحريرية، شبكة منتجات، قصة اختيار الكتب، تقييمات تحريرية وشريط شروط. حبر كحلي وطيني على ورقي — كثافة منخفضة وخط مريح للقراءة، مبني لمكتبة بتبيع بالاختيار مش بالكمية.",
+    "category": "books",
+    "categoryMeta": {
+      "primary": {
+        "id": "books",
+        "label": "كتب وقرطاسية"
+      },
+      "secondary": {
+        "id": "stationery",
+        "label": "كتب وأدوات مكتبية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "214 30% 22%",
+      "40 36% 90%",
+      "18 60% 46%"
+    ],
+    "previewImage": "/assets/themes/tpl-093-waraq-books/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-094-nile-library",
+    "name": "مكتبة النيل",
+    "description": "قالب مكتبة عريقة بمنطق «المكتبة اللي بتلاقي فيها اللي بتدور عليه»: شريط عرض، هيرو نصين، أقسام سريعة، باقات مدارس، شبكة منتجات، شريط خدمة وصور عملاء ومجلة. نبيتي وذهبي على كريمي — مبني لمكتبة بتخدم الطلبة والقرّاء مع بعض.",
+    "category": "books",
+    "categoryMeta": {
+      "primary": {
+        "id": "books",
+        "label": "كتب وقرطاسية"
+      },
+      "secondary": {
+        "id": "stationery",
+        "label": "كتب وأدوات مكتبية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "350 40% 24%",
+      "40 44% 90%",
+      "40 62% 50%"
+    ],
+    "previewImage": "/assets/themes/tpl-094-nile-library/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-095-qalam-stationery",
+    "name": "قلم — مكتبة عصرية",
+    "description": "قالب سلة قرطاسية بمنطق «المكتبة السريعة»: شريط شروط، هيرو صورة كامل، أقسام سريعة، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام ونشرة. أخضر غامق وذهبي — مبني لمكتبة بتخدم طلبة ومكاتب وتوصيل سريع.",
+    "category": "books",
+    "categoryMeta": {
+      "primary": {
+        "id": "books",
+        "label": "كتب وقرطاسية"
+      },
+      "secondary": {
+        "id": "stationery",
+        "label": "كتب وأدوات مكتبية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "158 34% 22%",
+      "42 44% 88%",
+      "42 60% 48%"
+    ],
+    "previewImage": "/assets/themes/tpl-095-qalam-stationery/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-096-raff-home-library",
+    "name": "رفّ — مكتبة البيت",
+    "description": "قالب رف البيت بمنطق «اقرأ اللي عندك»: هيرو تحريري، مخطّط قراءة، قصة الاختيار، أقسام، شبكة منتجات، باقات قراءة وتقييمات. رمادي دافي وعنبري — مبني لمكتبة صغيرة بتبيع بالاختيار والهدايا مش بالكميات.",
+    "category": "books",
+    "categoryMeta": {
+      "primary": {
+        "id": "books",
+        "label": "كتب وقرطاسية"
+      },
+      "secondary": {
+        "id": "stationery",
+        "label": "كتب وأدوات مكتبية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "40 12% 26%",
+      "40 28% 90%",
+      "28 66% 50%"
+    ],
+    "previewImage": "/assets/themes/tpl-096-raff-home-library/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-097-hadiya-boxes",
+    "name": "هديّة — بوكسات وحرف",
+    "description": "قالب هدايا دافئ بمنطق «الهدية تجربة»: هيرو ناعم، أقسام تحريرية، شبكة منتجات، موزايك تغليف، تقييمات وشريط شروط. بني دافئ ووردي على كريمي — مبني لمتجر بوكسات وحرف يدوية بيبيع للمناسبات.",
+    "category": "gifts",
+    "categoryMeta": {
+      "primary": {
+        "id": "gifts",
+        "label": "هدايا ومناسبات"
+      },
+      "secondary": {
+        "id": "crafts",
+        "label": "هدايا وحرف يدوية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "18 34% 24%",
+      "28 48% 90%",
+      "350 52% 46%"
+    ],
+    "previewImage": "/assets/themes/tpl-097-hadiya-boxes/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-098-sanaa-crafts",
+    "name": "صنعة — حرف يدوية",
+    "description": "قالب حرف يدوية بمنطق الورشة: شريط عرض، هيرو ناعم، أقسام سريعة، باقات ورش، شبكة منتجات، شريط خدمة وصور عملاء. زيتوني وطيني على كريمي — مبني لمتجر بيبيع شغل إيد وبيحكي قصة الصنّاع.",
+    "category": "gifts",
+    "categoryMeta": {
+      "primary": {
+        "id": "gifts",
+        "label": "هدايا ومناسبات"
+      },
+      "secondary": {
+        "id": "crafts",
+        "label": "هدايا وحرف يدوية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "78 20% 24%",
+      "34 40% 90%",
+      "14 66% 50%"
+    ],
+    "previewImage": "/assets/themes/tpl-098-sanaa-crafts/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-099-zeina-gifts",
+    "name": "زينة — هدايا ومناسبات",
+    "description": "قالب سلة هدايا بمنطق المناسبة: شريط شروط، هيرو ناعم، أقسام تحريرية، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام. بنفسجي ملكي وذهبي — مبني لمتجر هدايا بيبيع بوكسات جاهزة وتغليف مخصص للمناسبات.",
+    "category": "gifts",
+    "categoryMeta": {
+      "primary": {
+        "id": "gifts",
+        "label": "هدايا ومناسبات"
+      },
+      "secondary": {
+        "id": "crafts",
+        "label": "هدايا وحرف يدوية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "276 36% 24%",
+      "40 46% 88%",
+      "40 66% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-099-zeina-gifts/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-100-box-gifting",
+    "name": "بوكس — هدايا جاهزة",
+    "description": "قالب بوكس جاهز بمنطق «اختار وابعت»: هيرو دروب، مخطّط مناسبات، موزايك بوكسات، أقسام سريعة، شبكة منتجات، باقات وتقييمات. كريمي وطيني — مبني لمتجر بيبيع بوكسات جاهزة بأسعار ثابتة ومحتوى مكتوب.",
+    "category": "gifts",
+    "categoryMeta": {
+      "primary": {
+        "id": "gifts",
+        "label": "هدايا ومناسبات"
+      },
+      "secondary": {
+        "id": "crafts",
+        "label": "هدايا وحرف يدوية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "26 28% 22%",
+      "36 40% 90%",
+      "14 62% 48%"
+    ],
+    "previewImage": "/assets/themes/tpl-100-box-gifting/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-101-shatla-plants",
+    "name": "شتلة — نباتات البيت",
+    "description": "قالب نباتات هادي بمنطق «نبات يعيش معاك»: هيرو صورة، أقسام تحريرية، شبكة منتجات، قصة العناية، تقييمات وشريط شروط. أخضر ورقي على كريمي — كثافة منخفضة، مبني لمتجر بيبيع نباتات داخلية بضمان استبدال.",
+    "category": "plants-garden",
+    "categoryMeta": {
+      "primary": {
+        "id": "plants-garden",
+        "label": "نباتات وزراعة"
+      },
+      "secondary": {
+        "id": "plants",
+        "label": "نباتات وزراعة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "150 30% 22%",
+      "44 40% 90%",
+      "96 36% 42%"
+    ],
+    "previewImage": "/assets/themes/tpl-101-shatla-plants/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-102-khadra-nursery",
+    "name": "خضرا — مشتل وزراعة",
+    "description": "قالب مشتل بمنطق «من الأرض للبيت»: شريط عرض، هيرو طبيعي، أقسام سريعة، باقات تجهيز، شبكة منتجات، شريط خدمة وصور عملاء. أخضر زيتوني وطيني — مبني لمشتل بيبيع نباتات ومستلزمات زراعة للمبتدئين.",
+    "category": "plants-garden",
+    "categoryMeta": {
+      "primary": {
+        "id": "plants-garden",
+        "label": "نباتات وزراعة"
+      },
+      "secondary": {
+        "id": "plants",
+        "label": "نباتات وزراعة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "84 22% 24%",
+      "40 36% 90%",
+      "24 62% 48%"
+    ],
+    "previewImage": "/assets/themes/tpl-102-khadra-nursery/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-103-waha-plants",
+    "name": "واحة — نباتات",
+    "description": "قالب سلة نباتات بمنطق المشتل الكبير: شريط شروط، هيرو صورة كامل، أقسام موسّعة، شبكة منتجات، شريط خدمة وصور عملاء. أخضر غامق وذهبي — مبني لمشتل بيبيع بالجملة والتجزئة مع توصيل آمن.",
+    "category": "plants-garden",
+    "categoryMeta": {
+      "primary": {
+        "id": "plants-garden",
+        "label": "نباتات وزراعة"
+      },
+      "secondary": {
+        "id": "plants",
+        "label": "نباتات وزراعة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "160 34% 20%",
+      "42 40% 88%",
+      "42 62% 50%"
+    ],
+    "previewImage": "/assets/themes/tpl-103-waha-plants/preview.png",
+    "pageStats": {
+      "homeSections": 7,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 21
+    }
+  },
+  {
+    "id": "tpl-104-aseesa-decor",
+    "name": "أصيص — نباتات وديكور",
+    "description": "قالب ركن أخضر بمنطق الديكور: هيرو طبيعي، مخطّط مساحات، موزايك أركان، أقسام، شبكة منتجات، باقات وتقييمات. أبيض دافي وأخضر غامق — مبني لمتجر نباتات وديكور بيبيع بالركن مش بالنبتة.",
+    "category": "plants-garden",
+    "categoryMeta": {
+      "primary": {
+        "id": "plants-garden",
+        "label": "نباتات وزراعة"
+      },
+      "secondary": {
+        "id": "plants",
+        "label": "نباتات وزراعة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "150 16% 22%",
+      "40 30% 90%",
+      "18 58% 48%"
+    ],
+    "previewImage": "/assets/themes/tpl-104-aseesa-decor/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-105-nazra-optical",
+    "name": "نظرة — إطارات طبية",
+    "description": "قالب نظارات بمنطق «الإطار الأول»: هيرو صورة كامل، أقسام تحريرية، شبكة منتجات بصور كبيرة، قصة القياس، تقييمات وشريط ضمان. أسود وبيج دافي — كثافة منخفضة، مبني لمتجر نظارات طبية بيهتم بالقياس والعدسة.",
+    "category": "fashion",
+    "categoryMeta": {
+      "primary": {
+        "id": "fashion",
+        "label": "أزياء"
+      },
+      "secondary": {
+        "id": "eyewear",
+        "label": "نظارات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "0 0% 8%",
+      "40 24% 90%",
+      "18 44% 44%"
+    ],
+    "previewImage": "/assets/themes/tpl-105-nazra-optical/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-106-adasa-eyewear",
+    "name": "عدسة — نظارات وعدسات",
+    "description": "قالب نظارات عملي بمنطق الفرع: شريط عرض، هيرو نصين، أقسام سريعة، باقات عدسات، شبكة منتجات، شريط خدمة وصور عملاء. أزرق رمادي وأبيض — مبني لفرع بيبيع نظارات طبية وشمسية وبيقدم خدمة قياس.",
+    "category": "fashion",
+    "categoryMeta": {
+      "primary": {
+        "id": "fashion",
+        "label": "أزياء"
+      },
+      "secondary": {
+        "id": "eyewear",
+        "label": "نظارات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "212 24% 22%",
+      "40 28% 90%",
+      "204 58% 46%"
+    ],
+    "previewImage": "/assets/themes/tpl-106-adasa-eyewear/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-107-bareq-sunglasses",
+    "name": "بريق — نظارات شمسية",
+    "description": "قالب سلة نظارات شمسية: شريط شروط، هيرو سينمائي، أقسام موسّعة، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام. بني سلحفاة وذهبي — مبني لمتجر شمسيات بيبيع بالموضة وعدسات مستقطبة.",
+    "category": "fashion",
+    "categoryMeta": {
+      "primary": {
+        "id": "fashion",
+        "label": "أزياء"
+      },
+      "secondary": {
+        "id": "eyewear",
+        "label": "نظارات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "30 28% 20%",
+      "40 34% 88%",
+      "40 58% 50%"
+    ],
+    "previewImage": "/assets/themes/tpl-107-bareq-sunglasses/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-108-atar-daily",
+    "name": "إطار — ستايل يومي",
+    "description": "قالب ستايل يومي بمنطق «إطار لكل لبس»: هيرو ناعم، مخطّط وجوه، موزايك إطارات، أقسام، شبكة منتجات، باقات وتقييمات. أبيض دافي وأخضر مزرق — مبني لمتجر بيبيع إطارات خفيفة للاستخدام اليومي.",
+    "category": "fashion",
+    "categoryMeta": {
+      "primary": {
+        "id": "fashion",
+        "label": "أزياء"
+      },
+      "secondary": {
+        "id": "eyewear",
+        "label": "نظارات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "36 14% 22%",
+      "40 26% 90%",
+      "164 34% 36%"
+    ],
+    "previewImage": "/assets/themes/tpl-108-atar-daily/preview.png",
     "pageStats": {
       "homeSections": 9,
       "shopSections": 5,

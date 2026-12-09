@@ -1,0 +1,534 @@
+{
+  "id": "tpl-092-khatwa-daily",
+  "name": "خطوة — لياقة يومية",
+  "description": "قالب لياقة يومية بمنطق «ابدأ صغير»: هيرو سينمائي، مخطّط مستويات، موزايك تمارين، أقسام سريعة، شبكة منتجات، باقات أسبوعية وتقييمات. رملي وبرتقالي محروق — مبني لمتجر بيبيع للبيت مش للجيم، وبيركز على الاستمرار.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "28 30% 22%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "36 40% 92%",
+      "secondaryForeground": "28 24% 16%",
+      "accent": "16 74% 50%",
+      "accentForeground": "0 0% 100%",
+      "background": "38 34% 98%",
+      "foreground": "28 24% 12%",
+      "muted": "36 26% 94%",
+      "mutedForeground": "28 10% 40%",
+      "border": "34 20% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "28 24% 12%",
+      "ring": "16 74% 50%"
+    },
+    "typography": {
+      "headingFont": "Tajawal, Cairo, sans-serif",
+      "bodyFont": "Tajawal, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "1rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "1rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | خطوة",
+    "description": "قالب لياقة يومية بمنطق «ابدأ صغير»: هيرو سينمائي، مخطّط مستويات، موزايك تمارين، أقسام سريعة، شبكة منتجات، باقات أسبوعية وتقييمات. رملي وبرتقالي محروق — مبني لمتجر بيبيع للبيت مش للجيم، وبيركز على الاستمرار."
+  },
+  "preview": {
+    "colors": [
+      "28 30% 22%",
+      "16 74% 50%",
+      "38 34% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-092-khatwa-daily/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "خطوة",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "شحن مجاني فوق ٢٥٠٠ ج.م · تركيب مجاني للأجهزة داخل القاهرة · ضمان سنة",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "أجهزة جيم",
+        "to": "/shop?category=machines"
+      },
+      {
+        "label": "أوزان",
+        "to": "/shop?category=weights"
+      },
+      {
+        "label": "مكملات",
+        "to": "/shop?category=supplements"
+      },
+      {
+        "label": "ملابس رياضية",
+        "to": "/shop?category=wear"
+      },
+      {
+        "label": "كلمنا",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "خطوة — قالب لياقة يومية بمنطق «ابدأ صغير».",
+    "copyrightText": "© 2026 خطوة",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "أجهزة جيم",
+            "to": "/shop?category=machines"
+          },
+          {
+            "label": "أوزان",
+            "to": "/shop?category=weights"
+          },
+          {
+            "label": "مكملات",
+            "to": "/shop?category=supplements"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "cinematic-plinth",
+          "settings": {
+            "eyebrow": "ابدأ من مستواك",
+            "title": "لياقة يومية… من غير جيم",
+            "subtitle": "دمبلز وأحزمة ومعدات صغيرة بتدخل البيت — وخطط أسبوعية مكتوبة مع كل باقة.",
+            "ctaText": "اختار مستواك",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-092-khatwa-daily/hero.jpg",
+            "panelImage": "/assets/themes/tpl-092-khatwa-daily/hero.jpg",
+            "panelEyebrow": "ابدأ من مستواك",
+            "panelTitle": "لياقة يومية… من غير جيم",
+            "panelSubtitle": "دمبلز وأحزمة ومعدات صغيرة بتدخل البيت — وخطط أسبوعية مكتوبة مع كل باقة.",
+            "panelMetricValue": "٤.٩/٥",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "look-planner",
+          "variant": "stepper",
+          "settings": {
+            "title": "خطط مشترياتك",
+            "subtitle": "اختار المناسبة والميزانية وإحنا نجهز الرف.",
+            "ctaText": "شوف الرف",
+            "ctaLink": "/collections",
+            "occasions": [
+              {
+                "label": "مبتدئ"
+              },
+              {
+                "label": "متوسط"
+              },
+              {
+                "label": "متقدم"
+              },
+              {
+                "label": "تأهيل"
+              }
+            ],
+            "moods": [
+              {
+                "label": "بيت"
+              },
+              {
+                "label": "سفر"
+              },
+              {
+                "label": "شغل"
+              }
+            ],
+            "looks": [
+              {
+                "title": "بيت مبتدئ",
+                "image": "/assets/themes/tpl-092-khatwa-daily/hero.jpg",
+                "occasions": [
+                  "مبتدئ"
+                ],
+                "moods": [
+                  "بيت"
+                ],
+                "price": "من ٤٥٠ ج.م",
+                "link": "/shop?category=weights"
+              },
+              {
+                "title": "متوسط سفر",
+                "image": "/assets/themes/tpl-092-khatwa-daily/aisle-2.jpg",
+                "occasions": [
+                  "متوسط"
+                ],
+                "moods": [
+                  "سفر"
+                ],
+                "price": "من ٨٩٠ ج.م",
+                "link": "/shop?category=machines"
+              },
+              {
+                "title": "تأهيل شغل",
+                "image": "/assets/themes/tpl-092-khatwa-daily/aisle-1.jpg",
+                "occasions": [
+                  "تأهيل"
+                ],
+                "moods": [
+                  "شغل"
+                ],
+                "price": "من ٦٥٠ ج.م",
+                "link": "/shop?category=care"
+              }
+            ]
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "bento",
+          "settings": {
+            "title": "٣٠ دقيقة… تكفي",
+            "subtitle": "ثلاث تمارين لكل مستوى بالصور",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-092-khatwa-daily/hero.jpg",
+                "title": "مستوى أول",
+                "subtitle": "دمبلز ٢-٦ كجم",
+                "priceLabel": "من ٤٥٠ ج.م",
+                "link": "/shop?category=weights"
+              },
+              {
+                "image": "/assets/themes/tpl-092-khatwa-daily/aisle-1.jpg",
+                "title": "مستوى تاني",
+                "subtitle": "بار وأقراص",
+                "priceLabel": "من ١٬٢٠٠ ج.م",
+                "link": "/shop?category=weights"
+              },
+              {
+                "image": "/assets/themes/tpl-092-khatwa-daily/aisle-2.jpg",
+                "title": "بيت صغير",
+                "subtitle": "معدات قابلة للطي",
+                "priceLabel": "من ٨٩٠ ج.م",
+                "link": "/shop?category=machines"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
+          "settings": {
+            "title": "أقسام التجهيز",
+            "subtitle": "أجهزة · أوزان · مكملات · ملابس",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "standard",
+          "settings": {
+            "eyebrow": "الأكثر طلبًا",
+            "title": "اللي بيجهّز بيت أو جيم",
+            "subtitle": "أجهزة بمواصفات مكتوبة وأوزان معتمدة — والتركيب علينا داخل القاهرة.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "daily-picks",
+          "settings": {
+            "badge": "برامج أسبوعية",
+            "title": "برنامج واحد… وهدف واضح",
+            "subtitle": "كل برنامج مكتوب فيه التمرين والراحة والتغذية.",
+            "cards": [
+              {
+                "label": "أسبوع تجربة",
+                "title": "٣ تمارين + دمبلز",
+                "subtitle": "٧ أيام بخطة مكتوبة",
+                "link": "/shop?category=weights",
+                "ctaText": "اعرف أكتر",
+                "stat": "٧ أيام"
+              },
+              {
+                "label": "شهر التزام",
+                "title": "خطة ٤ أسابيع",
+                "subtitle": "مع متابعة على واتساب",
+                "link": "/shop?category=plans",
+                "ctaText": "اعرف أكتر",
+                "stat": "٤ أسابيع"
+              },
+              {
+                "label": "ركن البيت",
+                "title": "معدات قابلة للطي",
+                "subtitle": "بيتاخد مساحة متر",
+                "link": "/shop?category=machines",
+                "ctaText": "اعرف أكتر",
+                "stat": "متر مربع"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "compact",
+          "settings": {
+            "title": "تقييمات من جيمات حقيقية",
+            "intro": "تقييمات موثقة من أوردرات اتوصلت — مفيش تقييم من غير أوردر.",
+            "reviews": [
+              {
+                "author": "كريم ع.",
+                "text": "المشاية وصلت واتركبت نفس اليوم — الموتور هادي جدًا.",
+                "rating": 5
+              },
+              {
+                "author": "مصطفى ح.",
+                "text": "الأوزان معتمدة والطلاء مش بيتقشر بعد ٣ شهور استخدام.",
+                "rating": 5
+              },
+              {
+                "author": "ياسمين ر.",
+                "text": "الدمبلز مناسبة للبيت والتغليف كان ممتاز.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "system-assurance",
+          "settings": {
+            "title": "ليه بتشتري مننا",
+            "subtitle": "أربع حاجات بتفرق بعد الشراء",
+            "items": [
+              {
+                "title": "ضمان سنة",
+                "description": "على الأجهزة والمواتير — صيانة أو استبدال"
+              },
+              {
+                "title": "تركيب مجاني",
+                "description": "داخل القاهرة والجيزة — وفني معاه عدة كاملة"
+              },
+              {
+                "title": "مواصفات مكتوبة",
+                "description": "كل رقم على صفحة الصنف: الحمل، الوزن، الأبعاد"
+              },
+              {
+                "title": "دفع عند الاستلام",
+                "description": "كاش أو محفظة — والفاتورة مع المندوب"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "editorial-strip",
+          "settings": {
+            "title": "عروض التجهيز في بريدك",
+            "subtitle": "رسالة كل أسبوعين: أجهزة جديدة وعروض تركيب.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "تجهيز الجيم",
+            "subtitle": "أجهزة · أوزان · مكملات — مواصفات وأسعار مكتوبة",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "spec-console"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة التجهيز",
+            "subtitle": "راجع الأصناف — التركيب بيتحدد بعد تأكيد الأوردر.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام التجهيز",
+            "subtitle": "أجهزة · أوزان · مكملات · ملابس",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن أي صنف أو موعد توصيل أو طلب خاص — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان المعرض",
+            "subtitle": "المعرض مفتوح السبت للخميس من ١٠ لـ٩ — والتركيب بعد الأوردر بيومين."
+          }
+        }
+      ]
+    }
+  }
+}

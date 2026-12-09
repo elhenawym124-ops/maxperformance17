@@ -1,0 +1,431 @@
+{
+  "id": "tpl-082-miao-playhouse",
+  "name": "مياو — عالم القطط والكلاب",
+  "description": "قالب حيوانات أليفة مرِح بمنطق «بيت فيه حيوان»: هيرو نصين، أقسام سريعة، باقات شهرية، شبكة منتجات، شريط ثقة وصور عملاء. أخضر نعناعي وكورال على أبيض — زوايا شديدة الاستدارة، مبني لمتجر بيبيع أكل وعناية بالاشتراك الشهري.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "162 30% 26%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "12 78% 92%",
+      "secondaryForeground": "162 26% 18%",
+      "accent": "12 84% 60%",
+      "accentForeground": "0 0% 100%",
+      "background": "150 22% 98%",
+      "foreground": "162 24% 14%",
+      "muted": "12 40% 94%",
+      "mutedForeground": "162 10% 40%",
+      "border": "12 26% 88%",
+      "card": "0 0% 100%",
+      "cardForeground": "162 24% 14%",
+      "ring": "12 84% 60%"
+    },
+    "typography": {
+      "headingFont": "Baloo Bhaijaan 2, Cairo, sans-serif",
+      "bodyFont": "Cairo, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "1.75rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "1.75rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | مياو",
+    "description": "قالب حيوانات أليفة مرِح بمنطق «بيت فيه حيوان»: هيرو نصين، أقسام سريعة، باقات شهرية، شبكة منتجات، شريط ثقة وصور عملاء. أخضر نعناعي وكورال على أبيض — زوايا شديدة الاستدارة، مبني لمتجر بيبيع أكل وعناية بالاشتراك الشهري."
+  },
+  "preview": {
+    "colors": [
+      "162 30% 26%",
+      "12 84% 60%",
+      "150 22% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-082-miao-playhouse/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "مياو",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "توصيل ٢٤ ساعة · استبدال ١٤ يوم · استشارة بيطرية مجانية على واتساب",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "الكلاب",
+        "to": "/shop?category=dog"
+      },
+      {
+        "label": "القطط",
+        "to": "/shop?category=cat"
+      },
+      {
+        "label": "أكل ومكافآت",
+        "to": "/shop?category=food"
+      },
+      {
+        "label": "ألعاب",
+        "to": "/shop?category=toys"
+      },
+      {
+        "label": "استشارة",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "مياو — قالب حيوانات أليفة مرِح بمنطق «بيت فيه حيوان».",
+    "copyrightText": "© 2026 مياو",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "الكلاب",
+            "to": "/shop?category=dog"
+          },
+          {
+            "label": "القطط",
+            "to": "/shop?category=cat"
+          },
+          {
+            "label": "أكل ومكافآت",
+            "to": "/shop?category=food"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "sale-signal",
+          "settings": {
+            "badge": "توصيل ٢٤ ساعة",
+            "message": "أوردر النهاردة يوصلك بكرة — استشارة مجانية مع كل طلب أكل",
+            "saleLabel": "عروض الأكياس الكبيرة",
+            "shippingLabel": "شحن سريع",
+            "returnLabel": "استبدال ١٤ يوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "playful-split",
+          "settings": {
+            "eyebrow": "شهرية أو مرة واحدة",
+            "title": "أكل ومستلزمات… توصل قبل ما تخلص",
+            "subtitle": "باقات شهرية بأسعار ثابتة، وتوصيل ٢٤ ساعة، واستبدال لو النوع مش عاجب.",
+            "ctaText": "اعرف الباقات",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-082-miao-playhouse/hero.jpg",
+            "panelImage": "/assets/themes/tpl-082-miao-playhouse/hero.jpg",
+            "panelEyebrow": "شهرية أو مرة واحدة",
+            "panelTitle": "أكل ومستلزمات… توصل قبل ما تخلص",
+            "panelSubtitle": "باقات شهرية بأسعار ثابتة، وتوصيل ٢٤ ساعة، واستبدال لو النوع مش عاجب.",
+            "panelMetricValue": "٤.٩/٥",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
+          "settings": {
+            "title": "أقسام المتجر",
+            "subtitle": "كلاب · قطط · طعام · ألعاب · عناية",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "category-promo",
+          "settings": {
+            "badge": "باقات الاشتراك",
+            "title": "باقة شهرية… وأكل مرتاح البال",
+            "subtitle": "سعر ثابت كل شهر، وتقدر توقف أو تغيّر النوع في أي وقت.",
+            "cards": [
+              {
+                "label": "باقة الكلب",
+                "title": "أكل + مكافآت",
+                "subtitle": "شهر كامل — ٦ كيلو أكل و٢ مكافأة",
+                "link": "/shop?category=dog",
+                "ctaText": "اعرف أكتر",
+                "stat": "شهر"
+              },
+              {
+                "label": "باقة القطة",
+                "title": "أكل رطب وجاف",
+                "subtitle": "شهر كامل — ٢٤ كيس و٣ كيلو جاف",
+                "link": "/shop?category=cat",
+                "ctaText": "اعرف أكتر",
+                "stat": "شهر"
+              },
+              {
+                "label": "باقة العناية",
+                "title": "شامبو وفرشاة",
+                "subtitle": "كل ٦ أسابيع — حسب نوع الفراء",
+                "link": "/shop?category=care",
+                "ctaText": "اعرف أكتر",
+                "stat": "٦ أسابيع"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "retail-air-grid",
+          "settings": {
+            "eyebrow": "الأكثر مبيعًا",
+            "title": "اللي البيوت بتطلبه كل شهر",
+            "subtitle": "أكل موثوق وألعاب آمنة وأدوات عناية — كل صنف مكتوب عليه النوع والعمر والجرعة.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "service-clarity",
+          "settings": {
+            "title": "ليه أصحاب الحيوانات بيطلبوا مننا",
+            "subtitle": "أربع حاجات بتفرق في الراحة اليومية",
+            "items": [
+              {
+                "title": "استشارة مجانية",
+                "description": "اسأل عن النوع والجرعة قبل الشراء — دكتور بيطري بيرد على واتساب"
+              },
+              {
+                "title": "مكونات واضحة",
+                "description": "كل أكلة مكتوب عليها النسب والسعرات ومناسبة لأي عمر"
+              },
+              {
+                "title": "توصيل ٢٤ ساعة",
+                "description": "أوردر النهاردة يوصلك بكرة — وتغليف محكم للأكل"
+              },
+              {
+                "title": "استبدال مرن",
+                "description": "المقاس أو النوع مش مناسب؟ بتبدله في ١٤ يوم"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "من بيوت العملاء",
+            "subtitle": "صور حقيقية لحيوانات بتستخدم منتجاتنا",
+            "handle": "@miao.pets",
+            "images": [
+              "/assets/themes/tpl-082-miao-playhouse/hero.jpg",
+              "/assets/themes/tpl-082-miao-playhouse/aisle-1.jpg",
+              "/assets/themes/tpl-082-miao-playhouse/aisle-2.jpg"
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "split-panel",
+          "settings": {
+            "title": "نصايح شهرية لأصحاب الحيوانات",
+            "subtitle": "رسالة واحدة كل شهر: مواسم التطعيم، عروض الأكل، ونصيحة رعاية.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "كل مستلزمات الحيوانات",
+            "subtitle": "أكل · ألعاب · عناية · أدوات — لكل الأعمار",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة المستلزمات",
+            "subtitle": "راجع الكميات — الاستشارة متاحة بعد الأوردر.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المتجر",
+            "subtitle": "كلاب · قطط · طعام · ألعاب · عناية",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن أي صنف أو موعد توصيل أو طلب خاص — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الفرع",
+            "subtitle": "السبت للخميس من ١٠ صباحًا لـ١٠ مساءً — الجمعة من ٢ العصر."
+          }
+        }
+      ]
+    }
+  }
+}

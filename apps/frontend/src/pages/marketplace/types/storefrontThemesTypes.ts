@@ -36,6 +36,11 @@ export const MARKETPLACE_CATEGORY_ORDER = [
   "education",
   "services",
   "beauty",
+  "pets",
+  "sports",
+  "books",
+  "gifts",
+  "plants-garden",
 ];
 
 export const MARKETPLACE_SUBCATEGORY_ORDER: Record<string, string[]> = {
@@ -59,9 +64,8 @@ export const MARKETPLACE_SUBCATEGORY_ORDER: Record<string, string[]> = {
     "heritage-fashion",
     "accessories",
     "modest-fashion",
-    "bags",
-  ],
-  food: ["meat-shop", "produce", "grocery", "restaurants"],
+    "bags", "eyewear",],
+  food: ["meat-shop", "produce", "grocery", "restaurants", "bakery",],
   electronics: ["mobile-store", "tech-store", "gaming-store"],
   home: ["furniture-decor", "housewares"],
   automotive: ["car-accessories"],
@@ -72,6 +76,11 @@ export const MARKETPLACE_SUBCATEGORY_ORDER: Record<string, string[]> = {
   "education": ["kids-academy"],
   services: ["travel-services"],
   beauty: ["perfume", "makeup", "skincare"],
+  "pets": ["pet-store",],
+  "sports": ["fitness-gear",],
+  "books": ["stationery",],
+  "gifts": ["crafts",],
+  "plants-garden": ["plants",],
 };
 
 export const STOREFRONT_READY_MARKETPLACE_PREVIEWS = new Set([

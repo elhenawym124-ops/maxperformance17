@@ -1234,6 +1234,156 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "restaurants",
     "مطاعم وكافيهات",
   ),
+  "tpl-080-furn-al-hara": createThemeCategoryMeta(
+    "food",
+    "مطاعم وأغذية",
+    "bakery",
+    "حلويات ومخبوزات",
+  ),
+  "tpl-081-rafiq-sunroom": createThemeCategoryMeta(
+    "pets",
+    "حيوانات أليفة",
+    "pet-store",
+    "متجر حيوانات أليفة",
+  ),
+  "tpl-082-miao-playhouse": createThemeCategoryMeta(
+    "pets",
+    "حيوانات أليفة",
+    "pet-store",
+    "متجر حيوانات أليفة",
+  ),
+  "tpl-083-anees-supply": createThemeCategoryMeta(
+    "pets",
+    "حيوانات أليفة",
+    "pet-store",
+    "متجر حيوانات أليفة",
+  ),
+  "tpl-084-kufuf-care": createThemeCategoryMeta(
+    "pets",
+    "حيوانات أليفة",
+    "pet-store",
+    "متجر حيوانات أليفة",
+  ),
+  "tpl-089-nafas-athletic": createThemeCategoryMeta(
+    "sports",
+    "رياضة ولياقة",
+    "fitness-gear",
+    "معدات وأجهزة لياقة",
+  ),
+  "tpl-090-hadid-gym": createThemeCategoryMeta(
+    "sports",
+    "رياضة ولياقة",
+    "fitness-gear",
+    "معدات وأجهزة لياقة",
+  ),
+  "tpl-091-midan-sports": createThemeCategoryMeta(
+    "sports",
+    "رياضة ولياقة",
+    "fitness-gear",
+    "معدات وأجهزة لياقة",
+  ),
+  "tpl-092-khatwa-daily": createThemeCategoryMeta(
+    "sports",
+    "رياضة ولياقة",
+    "fitness-gear",
+    "معدات وأجهزة لياقة",
+  ),
+  "tpl-093-waraq-books": createThemeCategoryMeta(
+    "books",
+    "كتب وقرطاسية",
+    "stationery",
+    "كتب وأدوات مكتبية",
+  ),
+  "tpl-094-nile-library": createThemeCategoryMeta(
+    "books",
+    "كتب وقرطاسية",
+    "stationery",
+    "كتب وأدوات مكتبية",
+  ),
+  "tpl-095-qalam-stationery": createThemeCategoryMeta(
+    "books",
+    "كتب وقرطاسية",
+    "stationery",
+    "كتب وأدوات مكتبية",
+  ),
+  "tpl-096-raff-home-library": createThemeCategoryMeta(
+    "books",
+    "كتب وقرطاسية",
+    "stationery",
+    "كتب وأدوات مكتبية",
+  ),
+  "tpl-097-hadiya-boxes": createThemeCategoryMeta(
+    "gifts",
+    "هدايا ومناسبات",
+    "crafts",
+    "هدايا وحرف يدوية",
+  ),
+  "tpl-098-sanaa-crafts": createThemeCategoryMeta(
+    "gifts",
+    "هدايا ومناسبات",
+    "crafts",
+    "هدايا وحرف يدوية",
+  ),
+  "tpl-099-zeina-gifts": createThemeCategoryMeta(
+    "gifts",
+    "هدايا ومناسبات",
+    "crafts",
+    "هدايا وحرف يدوية",
+  ),
+  "tpl-100-box-gifting": createThemeCategoryMeta(
+    "gifts",
+    "هدايا ومناسبات",
+    "crafts",
+    "هدايا وحرف يدوية",
+  ),
+  "tpl-101-shatla-plants": createThemeCategoryMeta(
+    "plants-garden",
+    "نباتات وزراعة",
+    "plants",
+    "نباتات وزراعة",
+  ),
+  "tpl-102-khadra-nursery": createThemeCategoryMeta(
+    "plants-garden",
+    "نباتات وزراعة",
+    "plants",
+    "نباتات وزراعة",
+  ),
+  "tpl-103-waha-plants": createThemeCategoryMeta(
+    "plants-garden",
+    "نباتات وزراعة",
+    "plants",
+    "نباتات وزراعة",
+  ),
+  "tpl-104-aseesa-decor": createThemeCategoryMeta(
+    "plants-garden",
+    "نباتات وزراعة",
+    "plants",
+    "نباتات وزراعة",
+  ),
+  "tpl-105-nazra-optical": createThemeCategoryMeta(
+    "fashion",
+    "أزياء",
+    "eyewear",
+    "نظارات",
+  ),
+  "tpl-106-adasa-eyewear": createThemeCategoryMeta(
+    "fashion",
+    "أزياء",
+    "eyewear",
+    "نظارات",
+  ),
+  "tpl-107-bareq-sunglasses": createThemeCategoryMeta(
+    "fashion",
+    "أزياء",
+    "eyewear",
+    "نظارات",
+  ),
+  "tpl-108-atar-daily": createThemeCategoryMeta(
+    "fashion",
+    "أزياء",
+    "eyewear",
+    "نظارات",
+  ),
 };
 
 export const getStorefrontThemeCategoryMeta = (
@@ -1591,6 +1741,56 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "ماركت بمنطق المول: هيرو سريع، مخطّط احتياجات يختار منه العميل، موزايك بوكسات، أقسام بصور، شبكة أصناف، عروض يومية وتقييمات مختصرة. نيلي غامق وروز على أبيض مائل — كثافة متوسطة، زوايا كبيرة، مبني لمول صغير بيبيع كل حاجة لأسرة كاملة.",
   "tpl-074-flex-store-restaurants":
     "قالب مطاعم وكافيهات بمنطق السفرة المرنة وتخطيط شبكة بنتو: شريط عرض، هيرو صورة كبيرة، تنقّل سريع لأقسام المنيو، موزايك بنتو غير متساوي للعروض والوجبات، شبكة أطباق بأسعار محدثة، موزايك استخدامات، تقييمات مختصرة وشريط توصيل واضح. فحمي دافئ وبرتقالي كركم على كريمي — مسافات ضيقة وزوايا كبيرة، مبني لمطعم أو كافيه بيبيع توصيل وحجز في نفس الوقت.",
+  "tpl-080-furn-al-hara":
+    "قالب فرن مصري بمنطق «مخبوز النهاردة»: هيرو دافئ، مخطّط مناسبات، موزايك أقسام، شبكة منتجات، باقات مناسبات، تقييمات ونشرة أسعار. بني كراميل وطيني على كريمي — زوايا دائرية وخط عريض، مبني لفرن بيبيع بالقطعة وبالكيلو وبيتعامل مع المناسبات.",
+  "tpl-081-rafiq-sunroom":
+    "قالب مستلزمات حيوانات مشمس: هيرو غرفة معيشة دافئة، أقسام كلاب وقطط، شبكة منتجات بكروت واسعة، موزايك استخدامات، تقييمات وشريط رعاية. أخضر مزرق وعنبر على رمل فاتح — زوايا كبيرة وخط ودود، مبني لبيت فيه كلب أو قطة وبيطلب كل شهر.",
+  "tpl-082-miao-playhouse":
+    "قالب حيوانات أليفة مرِح بمنطق «بيت فيه حيوان»: هيرو نصين، أقسام سريعة، باقات شهرية، شبكة منتجات، شريط ثقة وصور عملاء. أخضر نعناعي وكورال على أبيض — زوايا شديدة الاستدارة، مبني لمتجر بيبيع أكل وعناية بالاشتراك الشهري.",
+  "tpl-083-anees-supply":
+    "قالب سلة بمنطق السوق الخليجي: شريط شروط، هيرو صورة كامل، أقسام موسّعة، شبكة منتجات بعرض واسع، شريط خدمة وصور عملاء وتبويب أقسام. بنفسجي غامق وذهبي على كريمي — مبني لمتجر مستلزمات بيبيع لكل أنواع الحيوانات.",
+  "tpl-084-kufuf-care":
+    "قالب رعاية يومية بمنطق «الروتين أهم من المنتج»: هيرو صورة كامل، مخطّط عادات، قصة العلامة، أقسام حسب نوع الحيوان، شبكة منتجات، باقات وتقييمات صوتية. زيتوني وتراكوتا على كريمي — مبني لبيت بيهتم بالتفاصيل الصغيرة.",
+  "tpl-089-nafas-athletic":
+    "قالب رياضي عالي التباين: هيرو حركة، أقسام تحريرية، شبكة منتجات واسعة، موزايك تدريب، تقييمات وشريط خدمة. أسود وليموني — تباعد ضيق وخط عريض، مبني لمتجر ملابس ومعدات رياضية بيبيع بالدفعة والموضة.",
+  "tpl-090-hadid-gym":
+    "قالب جيم داكن بمنطق «تجهيز مش مظهر»: شريط عرض، هيرو نيون، أقسام أجهزة، باقات تجهيز، شبكة منتجات بمواصفات، شريط ثقة وصور جيمات. جرافيت وأزرق كهربي — تباين عالي، مبني لمعرض أجهزة بيبيع للجيمات وللبيت.",
+  "tpl-091-midan-sports":
+    "قالب سلة رياضي بمنطق المعرض: شريط شروط، هيرو صورة كامل، أقسام موسّعة، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام. كحلي وذهبي على كريمي — مبني لمعرض أجهزة بيبيع للجيمات والأندية بالفاتورة والضمان.",
+  "tpl-092-khatwa-daily":
+    "قالب لياقة يومية بمنطق «ابدأ صغير»: هيرو سينمائي، مخطّط مستويات، موزايك تمارين، أقسام سريعة، شبكة منتجات، باقات أسبوعية وتقييمات. رملي وبرتقالي محروق — مبني لمتجر بيبيع للبيت مش للجيم، وبيركز على الاستمرار.",
+  "tpl-093-waraq-books":
+    "قالب مكتبة هادي بمنطق «الكتاب الأول»: هيرو مركزي، أقسام تحريرية، شبكة منتجات، قصة اختيار الكتب، تقييمات تحريرية وشريط شروط. حبر كحلي وطيني على ورقي — كثافة منخفضة وخط مريح للقراءة، مبني لمكتبة بتبيع بالاختيار مش بالكمية.",
+  "tpl-094-nile-library":
+    "قالب مكتبة عريقة بمنطق «المكتبة اللي بتلاقي فيها اللي بتدور عليه»: شريط عرض، هيرو نصين، أقسام سريعة، باقات مدارس، شبكة منتجات، شريط خدمة وصور عملاء ومجلة. نبيتي وذهبي على كريمي — مبني لمكتبة بتخدم الطلبة والقرّاء مع بعض.",
+  "tpl-095-qalam-stationery":
+    "قالب سلة قرطاسية بمنطق «المكتبة السريعة»: شريط شروط، هيرو صورة كامل، أقسام سريعة، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام ونشرة. أخضر غامق وذهبي — مبني لمكتبة بتخدم طلبة ومكاتب وتوصيل سريع.",
+  "tpl-096-raff-home-library":
+    "قالب رف البيت بمنطق «اقرأ اللي عندك»: هيرو تحريري، مخطّط قراءة، قصة الاختيار، أقسام، شبكة منتجات، باقات قراءة وتقييمات. رمادي دافي وعنبري — مبني لمكتبة صغيرة بتبيع بالاختيار والهدايا مش بالكميات.",
+  "tpl-097-hadiya-boxes":
+    "قالب هدايا دافئ بمنطق «الهدية تجربة»: هيرو ناعم، أقسام تحريرية، شبكة منتجات، موزايك تغليف، تقييمات وشريط شروط. بني دافئ ووردي على كريمي — مبني لمتجر بوكسات وحرف يدوية بيبيع للمناسبات.",
+  "tpl-098-sanaa-crafts":
+    "قالب حرف يدوية بمنطق الورشة: شريط عرض، هيرو ناعم، أقسام سريعة، باقات ورش، شبكة منتجات، شريط خدمة وصور عملاء. زيتوني وطيني على كريمي — مبني لمتجر بيبيع شغل إيد وبيحكي قصة الصنّاع.",
+  "tpl-099-zeina-gifts":
+    "قالب سلة هدايا بمنطق المناسبة: شريط شروط، هيرو ناعم، أقسام تحريرية، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام. بنفسجي ملكي وذهبي — مبني لمتجر هدايا بيبيع بوكسات جاهزة وتغليف مخصص للمناسبات.",
+  "tpl-100-box-gifting":
+    "قالب بوكس جاهز بمنطق «اختار وابعت»: هيرو دروب، مخطّط مناسبات، موزايك بوكسات، أقسام سريعة، شبكة منتجات، باقات وتقييمات. كريمي وطيني — مبني لمتجر بيبيع بوكسات جاهزة بأسعار ثابتة ومحتوى مكتوب.",
+  "tpl-101-shatla-plants":
+    "قالب نباتات هادي بمنطق «نبات يعيش معاك»: هيرو صورة، أقسام تحريرية، شبكة منتجات، قصة العناية، تقييمات وشريط شروط. أخضر ورقي على كريمي — كثافة منخفضة، مبني لمتجر بيبيع نباتات داخلية بضمان استبدال.",
+  "tpl-102-khadra-nursery":
+    "قالب مشتل بمنطق «من الأرض للبيت»: شريط عرض، هيرو طبيعي، أقسام سريعة، باقات تجهيز، شبكة منتجات، شريط خدمة وصور عملاء. أخضر زيتوني وطيني — مبني لمشتل بيبيع نباتات ومستلزمات زراعة للمبتدئين.",
+  "tpl-103-waha-plants":
+    "قالب سلة نباتات بمنطق المشتل الكبير: شريط شروط، هيرو صورة كامل، أقسام موسّعة، شبكة منتجات، شريط خدمة وصور عملاء. أخضر غامق وذهبي — مبني لمشتل بيبيع بالجملة والتجزئة مع توصيل آمن.",
+  "tpl-104-aseesa-decor":
+    "قالب ركن أخضر بمنطق الديكور: هيرو طبيعي، مخطّط مساحات، موزايك أركان، أقسام، شبكة منتجات، باقات وتقييمات. أبيض دافي وأخضر غامق — مبني لمتجر نباتات وديكور بيبيع بالركن مش بالنبتة.",
+  "tpl-105-nazra-optical":
+    "قالب نظارات بمنطق «الإطار الأول»: هيرو صورة كامل، أقسام تحريرية، شبكة منتجات بصور كبيرة، قصة القياس، تقييمات وشريط ضمان. أسود وبيج دافي — كثافة منخفضة، مبني لمتجر نظارات طبية بيهتم بالقياس والعدسة.",
+  "tpl-106-adasa-eyewear":
+    "قالب نظارات عملي بمنطق الفرع: شريط عرض، هيرو نصين، أقسام سريعة، باقات عدسات، شبكة منتجات، شريط خدمة وصور عملاء. أزرق رمادي وأبيض — مبني لفرع بيبيع نظارات طبية وشمسية وبيقدم خدمة قياس.",
+  "tpl-107-bareq-sunglasses":
+    "قالب سلة نظارات شمسية: شريط شروط، هيرو سينمائي، أقسام موسّعة، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام. بني سلحفاة وذهبي — مبني لمتجر شمسيات بيبيع بالموضة وعدسات مستقطبة.",
+  "tpl-108-atar-daily":
+    "قالب ستايل يومي بمنطق «إطار لكل لبس»: هيرو ناعم، مخطّط وجوه، موزايك إطارات، أقسام، شبكة منتجات، باقات وتقييمات. أبيض دافي وأخضر مزرق — مبني لمتجر بيبيع إطارات خفيفة للاستخدام اليومي.",
 };
 
 export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
@@ -1885,6 +2085,56 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
     "/assets/themes/tpl-120-plaza-market/preview.png",
   "tpl-074-flex-store-restaurants":
     "/assets/themes/tpl-074-flex-store-restaurants/preview.png",
+  "tpl-080-furn-al-hara":
+    "/assets/themes/tpl-080-furn-al-hara/preview.png",
+  "tpl-081-rafiq-sunroom":
+    "/assets/themes/tpl-081-rafiq-sunroom/preview.png",
+  "tpl-082-miao-playhouse":
+    "/assets/themes/tpl-082-miao-playhouse/preview.png",
+  "tpl-083-anees-supply":
+    "/assets/themes/tpl-083-anees-supply/preview.png",
+  "tpl-084-kufuf-care":
+    "/assets/themes/tpl-084-kufuf-care/preview.png",
+  "tpl-089-nafas-athletic":
+    "/assets/themes/tpl-089-nafas-athletic/preview.png",
+  "tpl-090-hadid-gym":
+    "/assets/themes/tpl-090-hadid-gym/preview.png",
+  "tpl-091-midan-sports":
+    "/assets/themes/tpl-091-midan-sports/preview.png",
+  "tpl-092-khatwa-daily":
+    "/assets/themes/tpl-092-khatwa-daily/preview.png",
+  "tpl-093-waraq-books":
+    "/assets/themes/tpl-093-waraq-books/preview.png",
+  "tpl-094-nile-library":
+    "/assets/themes/tpl-094-nile-library/preview.png",
+  "tpl-095-qalam-stationery":
+    "/assets/themes/tpl-095-qalam-stationery/preview.png",
+  "tpl-096-raff-home-library":
+    "/assets/themes/tpl-096-raff-home-library/preview.png",
+  "tpl-097-hadiya-boxes":
+    "/assets/themes/tpl-097-hadiya-boxes/preview.png",
+  "tpl-098-sanaa-crafts":
+    "/assets/themes/tpl-098-sanaa-crafts/preview.png",
+  "tpl-099-zeina-gifts":
+    "/assets/themes/tpl-099-zeina-gifts/preview.png",
+  "tpl-100-box-gifting":
+    "/assets/themes/tpl-100-box-gifting/preview.png",
+  "tpl-101-shatla-plants":
+    "/assets/themes/tpl-101-shatla-plants/preview.png",
+  "tpl-102-khadra-nursery":
+    "/assets/themes/tpl-102-khadra-nursery/preview.png",
+  "tpl-103-waha-plants":
+    "/assets/themes/tpl-103-waha-plants/preview.png",
+  "tpl-104-aseesa-decor":
+    "/assets/themes/tpl-104-aseesa-decor/preview.png",
+  "tpl-105-nazra-optical":
+    "/assets/themes/tpl-105-nazra-optical/preview.png",
+  "tpl-106-adasa-eyewear":
+    "/assets/themes/tpl-106-adasa-eyewear/preview.png",
+  "tpl-107-bareq-sunglasses":
+    "/assets/themes/tpl-107-bareq-sunglasses/preview.png",
+  "tpl-108-atar-daily":
+    "/assets/themes/tpl-108-atar-daily/preview.png",
 };
 
 const RASTER_THEME_PREVIEW_PATTERN =

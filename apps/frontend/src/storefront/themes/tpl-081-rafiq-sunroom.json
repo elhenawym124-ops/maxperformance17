@@ -1,0 +1,439 @@
+{
+  "id": "tpl-081-rafiq-sunroom",
+  "name": "رفيق — مستلزمات الحيوانات",
+  "description": "قالب مستلزمات حيوانات مشمس: هيرو غرفة معيشة دافئة، أقسام كلاب وقطط، شبكة منتجات بكروت واسعة، موزايك استخدامات، تقييمات وشريط رعاية. أخضر مزرق وعنبر على رمل فاتح — زوايا كبيرة وخط ودود، مبني لبيت فيه كلب أو قطة وبيطلب كل شهر.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "186 34% 24%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "40 56% 92%",
+      "secondaryForeground": "186 28% 18%",
+      "accent": "26 86% 56%",
+      "accentForeground": "30 30% 12%",
+      "background": "42 52% 98%",
+      "foreground": "186 26% 14%",
+      "muted": "40 36% 94%",
+      "mutedForeground": "186 12% 38%",
+      "border": "38 24% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "186 26% 14%",
+      "ring": "26 86% 56%"
+    },
+    "typography": {
+      "headingFont": "Baloo Bhaijaan 2, Almarai, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "1.5rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "1.5rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | رفيق",
+    "description": "قالب مستلزمات حيوانات مشمس: هيرو غرفة معيشة دافئة، أقسام كلاب وقطط، شبكة منتجات بكروت واسعة، موزايك استخدامات، تقييمات وشريط رعاية. أخضر مزرق وعنبر على رمل فاتح — زوايا كبيرة وخط ودود، مبني لبيت فيه كلب أو قطة وبيطلب كل شهر."
+  },
+  "preview": {
+    "colors": [
+      "186 34% 24%",
+      "26 86% 56%",
+      "42 52% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-081-rafiq-sunroom/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "رفيق",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "توصيل ٢٤ ساعة · استبدال ١٤ يوم · استشارة بيطرية مجانية على واتساب",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "الكلاب",
+        "to": "/shop?category=dog"
+      },
+      {
+        "label": "القطط",
+        "to": "/shop?category=cat"
+      },
+      {
+        "label": "أكل ومكافآت",
+        "to": "/shop?category=food"
+      },
+      {
+        "label": "ألعاب",
+        "to": "/shop?category=toys"
+      },
+      {
+        "label": "استشارة",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "رفيق — قالب مستلزمات حيوانات مشمس.",
+    "copyrightText": "© 2026 رفيق",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "الكلاب",
+            "to": "/shop?category=dog"
+          },
+          {
+            "label": "القطط",
+            "to": "/shop?category=cat"
+          },
+          {
+            "label": "أكل ومكافآت",
+            "to": "/shop?category=food"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "توصيل ٢٤ ساعة",
+            "message": "أوردر النهاردة يوصلك بكرة — استشارة مجانية مع كل طلب أكل",
+            "saleLabel": "عروض الأكياس الكبيرة",
+            "shippingLabel": "شحن سريع",
+            "returnLabel": "استبدال ١٤ يوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "elessi-pet-sunroom",
+          "settings": {
+            "eyebrow": "رعاية يومية",
+            "title": "كل اللي بيحتاجه… في مكان واحد",
+            "subtitle": "أكل موثوق وألعاب آمنة وأدوات عناية — واستشارة بيطرية مجانية مع كل طلب.",
+            "ctaText": "تسوّق المستلزمات",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-081-rafiq-sunroom/hero.jpg",
+            "panelImage": "/assets/themes/tpl-081-rafiq-sunroom/hero.jpg",
+            "panelEyebrow": "رعاية يومية",
+            "panelTitle": "كل اللي بيحتاجه… في مكان واحد",
+            "panelSubtitle": "أكل موثوق وألعاب آمنة وأدوات عناية — واستشارة بيطرية مجانية مع كل طلب.",
+            "panelMetricValue": "٤.٩/٥",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "editorial-categories",
+          "settings": {
+            "title": "أقسام المتجر",
+            "subtitle": "كلاب · قطط · طعام · ألعاب · عناية",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "minimal-card",
+          "settings": {
+            "eyebrow": "الأكثر مبيعًا",
+            "title": "اللي البيوت بتطلبه كل شهر",
+            "subtitle": "أكل موثوق وألعاب آمنة وأدوات عناية — كل صنف مكتوب عليه النوع والعمر والجرعة.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "masonry",
+          "settings": {
+            "title": "حياة يومية أهدى",
+            "subtitle": "ثلاث عادات بسيطة بتفرق مع حيوانك",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-081-rafiq-sunroom/hero.jpg",
+                "title": "ركن الكلب",
+                "subtitle": "أكل · ألعاب · عناية",
+                "priceLabel": "من ٢٥٠ ج.م",
+                "link": "/shop?category=dog"
+              },
+              {
+                "image": "/assets/themes/tpl-081-rafiq-sunroom/aisle-1.jpg",
+                "title": "ركن القطة",
+                "subtitle": "أكل رطب وجاف وألعاب",
+                "priceLabel": "من ١٨٠ ج.م",
+                "link": "/shop?category=cat"
+              },
+              {
+                "image": "/assets/themes/tpl-081-rafiq-sunroom/aisle-2.jpg",
+                "title": "عناية وشامبو",
+                "subtitle": "لكل أنواع الفراء",
+                "priceLabel": "من ١٤٠ ج.م",
+                "link": "/shop?category=care"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "compact",
+          "settings": {
+            "title": "أصحاب الحيوانات بيقولوا إيه",
+            "intro": "تقييمات من أوردرات حقيقية بعد التوصيل.",
+            "reviews": [
+              {
+                "author": "نورا ح.",
+                "text": "أكل الكلب خلص والطلبية وصلت تاني يوم — التغليف متين والمقاس مظبوط.",
+                "rating": 5
+              },
+              {
+                "author": "أحمد ف.",
+                "text": "شريت لعبة القط وطلعت آمنة جدًا، والنصيحة على واتساب كانت مفيدة.",
+                "rating": 5
+              },
+              {
+                "author": "مي س.",
+                "text": "الاستشارة وفّرت عليا زيارة عيادة — دكتور بيرد فعلًا.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "delivery-clarity",
+          "settings": {
+            "title": "ليه أصحاب الحيوانات بيطلبوا مننا",
+            "subtitle": "أربع حاجات بتفرق في الراحة اليومية",
+            "items": [
+              {
+                "title": "استشارة مجانية",
+                "description": "اسأل عن النوع والجرعة قبل الشراء — دكتور بيطري بيرد على واتساب"
+              },
+              {
+                "title": "مكونات واضحة",
+                "description": "كل أكلة مكتوب عليها النسب والسعرات ومناسبة لأي عمر"
+              },
+              {
+                "title": "توصيل ٢٤ ساعة",
+                "description": "أوردر النهاردة يوصلك بكرة — وتغليف محكم للأكل"
+              },
+              {
+                "title": "استبدال مرن",
+                "description": "المقاس أو النوع مش مناسب؟ بتبدله في ١٤ يوم"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "minimal",
+          "settings": {
+            "title": "نصايح شهرية لأصحاب الحيوانات",
+            "subtitle": "رسالة واحدة كل شهر: مواسم التطعيم، عروض الأكل، ونصيحة رعاية.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "كل مستلزمات الحيوانات",
+            "subtitle": "أكل · ألعاب · عناية · أدوات — لكل الأعمار",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة المستلزمات",
+            "subtitle": "راجع الكميات — الاستشارة متاحة بعد الأوردر.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المتجر",
+            "subtitle": "كلاب · قطط · طعام · ألعاب · عناية",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن أي صنف أو موعد توصيل أو طلب خاص — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الفرع",
+            "subtitle": "السبت للخميس من ١٠ صباحًا لـ١٠ مساءً — الجمعة من ٢ العصر."
+          }
+        }
+      ]
+    }
+  }
+}

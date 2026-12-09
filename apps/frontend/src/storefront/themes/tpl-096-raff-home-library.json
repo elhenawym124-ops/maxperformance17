@@ -1,0 +1,513 @@
+{
+  "id": "tpl-096-raff-home-library",
+  "name": "رفّ — مكتبة البيت",
+  "description": "قالب رف البيت بمنطق «اقرأ اللي عندك»: هيرو تحريري، مخطّط قراءة، قصة الاختيار، أقسام، شبكة منتجات، باقات قراءة وتقييمات. رمادي دافي وعنبري — مبني لمكتبة صغيرة بتبيع بالاختيار والهدايا مش بالكميات.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "40 12% 26%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "40 28% 90%",
+      "secondaryForeground": "40 10% 18%",
+      "accent": "28 66% 50%",
+      "accentForeground": "0 0% 100%",
+      "background": "40 26% 98%",
+      "foreground": "40 12% 14%",
+      "muted": "40 20% 93%",
+      "mutedForeground": "40 8% 40%",
+      "border": "40 14% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "40 12% 14%",
+      "ring": "28 66% 50%"
+    },
+    "typography": {
+      "headingFont": "Alexandria, Almarai, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "1rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "1rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | رفّ",
+    "description": "قالب رف البيت بمنطق «اقرأ اللي عندك»: هيرو تحريري، مخطّط قراءة، قصة الاختيار، أقسام، شبكة منتجات، باقات قراءة وتقييمات. رمادي دافي وعنبري — مبني لمكتبة صغيرة بتبيع بالاختيار والهدايا مش بالكميات."
+  },
+  "preview": {
+    "colors": [
+      "40 12% 26%",
+      "28 66% 50%",
+      "40 26% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-096-raff-home-library/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "رفّ",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "شحن مجاني فوق ٧٥٠ ج.م · تغليف كتب مجاني · خصم ١٠٪ على بوكسات المدارس",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "كتب",
+        "to": "/shop?category=books"
+      },
+      {
+        "label": "دفاتر",
+        "to": "/shop?category=notebooks"
+      },
+      {
+        "label": "أقلام",
+        "to": "/shop?category=pens"
+      },
+      {
+        "label": "مستلزمات مكتب",
+        "to": "/shop?category=desk"
+      },
+      {
+        "label": "كلمنا",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "رفّ — قالب رف البيت بمنطق «اقرأ اللي عندك».",
+    "copyrightText": "© 2026 رفّ",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "كتب",
+            "to": "/shop?category=books"
+          },
+          {
+            "label": "دفاتر",
+            "to": "/shop?category=notebooks"
+          },
+          {
+            "label": "أقلام",
+            "to": "/shop?category=pens"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "style-ledger",
+          "settings": {
+            "eyebrow": "رف مختار",
+            "title": "كل كتاب على الرف… اتقرأ الأول",
+            "subtitle": "اختيارات قصيرة وقوية، ودفاتر وأقلام بتفرق في الاستخدام اليومي.",
+            "ctaText": "شوف الرف",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-096-raff-home-library/hero.jpg",
+            "panelImage": "/assets/themes/tpl-096-raff-home-library/hero.jpg",
+            "panelEyebrow": "رف مختار",
+            "panelTitle": "كل كتاب على الرف… اتقرأ الأول",
+            "panelSubtitle": "اختيارات قصيرة وقوية، ودفاتر وأقلام بتفرق في الاستخدام اليومي.",
+            "panelMetricValue": "٤.٩/٥",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "look-planner",
+          "variant": "chips",
+          "settings": {
+            "title": "خطط مشترياتك",
+            "subtitle": "اختار المناسبة والميزانية وإحنا نجهز الرف.",
+            "ctaText": "شوف الرف",
+            "ctaLink": "/collections",
+            "occasions": [
+              {
+                "label": "قراءة"
+              },
+              {
+                "label": "هدية"
+              },
+              {
+                "label": "دراسة"
+              },
+              {
+                "label": "تدوين"
+              }
+            ],
+            "moods": [
+              {
+                "label": "بيت"
+              },
+              {
+                "label": "سفر"
+              },
+              {
+                "label": "مكتب"
+              }
+            ],
+            "looks": [
+              {
+                "title": "قراءة البيت",
+                "image": "/assets/themes/tpl-096-raff-home-library/hero.jpg",
+                "occasions": [
+                  "قراءة"
+                ],
+                "moods": [
+                  "بيت"
+                ],
+                "price": "من ٣٢٠ ج.م",
+                "link": "/shop?category=books"
+              },
+              {
+                "title": "هدية سفر",
+                "image": "/assets/themes/tpl-096-raff-home-library/aisle-1.jpg",
+                "occasions": [
+                  "هدية"
+                ],
+                "moods": [
+                  "سفر"
+                ],
+                "price": "من ٤٥٠ ج.م",
+                "link": "/shop?category=gifts"
+              },
+              {
+                "title": "تدوين مكتب",
+                "image": "/assets/themes/tpl-096-raff-home-library/aisle-2.jpg",
+                "occasions": [
+                  "تدوين"
+                ],
+                "moods": [
+                  "مكتب"
+                ],
+                "price": "من ١٨٠ ج.م",
+                "link": "/shop?category=notebooks"
+              }
+            ]
+          }
+        },
+        {
+          "type": "story-parallax",
+          "variant": "split-editorial",
+          "settings": {
+            "eyebrow": "عن المكتبة",
+            "title": "بنقرأ الكتاب قبل ما نعرضه",
+            "subtitle": "كل كتاب بنقرأه أو بنراجعه قبل ما يدخل الرف — واللي مش يستاهل وقته بيتشال.",
+            "ctaText": "اعرف معاييرنا",
+            "ctaLink": "/contact",
+            "image": "/assets/themes/tpl-096-raff-home-library/aisle-1.jpg"
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "editorial-categories",
+          "settings": {
+            "title": "أقسام المكتبة",
+            "subtitle": "كتب · دفاتر · أقلام · مستلزمات مكتب",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "minimal-card",
+          "settings": {
+            "eyebrow": "مختار من المكتبة",
+            "title": "اللي بيطلبه القرّاء والطلبة",
+            "subtitle": "طبعات أصلية ودفاتر ورق ٨٠ جرام وأقلام مضمونة — والأسعار على كل صنف.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "daily-picks",
+          "settings": {
+            "badge": "باقات القراءة",
+            "title": "باقة… وقراءة شهر",
+            "subtitle": "كل باقة فيها كتاب ودفتر وقلم بنفس الهوية.",
+            "cards": [
+              {
+                "label": "باقة ٣ كتب",
+                "title": "اختيار المحرر",
+                "subtitle": "٣ كتب بخصم ١٥٪",
+                "link": "/shop?category=books",
+                "ctaText": "اعرف أكتر",
+                "stat": "٣ كتب"
+              },
+              {
+                "label": "باقة القراءة",
+                "title": "كتاب + دفتر",
+                "subtitle": "لتدوين الاقتباسات",
+                "link": "/shop?category=bundles",
+                "ctaText": "اعرف أكتر",
+                "stat": "صنفين"
+              },
+              {
+                "label": "باقة الهدية",
+                "title": "كتاب مغلف",
+                "subtitle": "بتغليف وبطاقة",
+                "link": "/shop?category=gifts",
+                "ctaText": "اعرف أكتر",
+                "stat": "هدية"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "voice-notes",
+          "settings": {
+            "title": "القرّاء بيقولوا إيه",
+            "intro": "تقييمات من أوردرات حقيقية — مفيش تقييم من غير شراء.",
+            "reviews": [
+              {
+                "author": "محمود ط.",
+                "text": "الكتاب أصلي والورق ممتاز، والتغليف كان هدية بجد.",
+                "rating": 5
+              },
+              {
+                "author": "دعاء ص.",
+                "text": "بوكس المدرسة وفّر عليا مشوار كامل — كل حاجة موجودة.",
+                "rating": 5
+              },
+              {
+                "author": "عمر ن.",
+                "text": "الأقلام أصلية والدفاتر ورقها سميك ومش بيسرّب.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "system-assurance",
+          "settings": {
+            "title": "ليه المكتبة دي",
+            "subtitle": "أربع حاجات بتفرق للقارئ والطالب",
+            "items": [
+              {
+                "title": "طبعات أصلية",
+                "description": "مفيش نسخ مصورة — كل كتاب بترخيصه"
+              },
+              {
+                "title": "تغليف مجاني",
+                "description": "أي كتاب بيتغلف هدية بطلب منك، من غير رسوم"
+              },
+              {
+                "title": "بوكس المدارس",
+                "description": "قايمة كاملة بالمستلزمات — توصلك قبل بداية الدراسة"
+              },
+              {
+                "title": "استبدال ١٤ يوم",
+                "description": "كتاب مش مناسب؟ بترجعه في حالته"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "editorial-strip",
+          "settings": {
+            "title": "قراءة الشهر في بريدك",
+            "subtitle": "اختيارات المحرر + عروض بوكسات المدارس، رسالة واحدة كل شهر.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "المكتبة والقرطاسية",
+            "subtitle": "كتب · دفاتر · أقلام — طبعات أصلية وأسعار مكتوبة",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة المكتبة",
+            "subtitle": "راجع الأصناف — التغليف الهدية بيتحدد بعد التأكيد.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المكتبة",
+            "subtitle": "كتب · دفاتر · أقلام · مستلزمات مكتب",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن أي صنف أو موعد توصيل أو طلب خاص — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان المكتبة",
+            "subtitle": "السبت للخميس من ١٠ صباحًا لـ١٠ مساءً — الجمعة من ٢ العصر."
+          }
+        }
+      ]
+    }
+  }
+}

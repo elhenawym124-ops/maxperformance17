@@ -1,0 +1,400 @@
+{
+  "id": "tpl-095-qalam-stationery",
+  "name": "قلم — مكتبة عصرية",
+  "description": "قالب سلة قرطاسية بمنطق «المكتبة السريعة»: شريط شروط، هيرو صورة كامل، أقسام سريعة، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام ونشرة. أخضر غامق وذهبي — مبني لمكتبة بتخدم طلبة ومكاتب وتوصيل سريع.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "158 34% 22%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "42 44% 88%",
+      "secondaryForeground": "158 28% 16%",
+      "accent": "42 60% 48%",
+      "accentForeground": "158 32% 12%",
+      "background": "42 40% 98%",
+      "foreground": "158 30% 12%",
+      "muted": "42 30% 94%",
+      "mutedForeground": "158 10% 38%",
+      "border": "42 20% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "158 30% 12%",
+      "ring": "42 60% 48%"
+    },
+    "typography": {
+      "headingFont": "Reem Kufi, Almarai, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.5rem",
+      "buttonRadius": "0.375rem"
+    },
+    "productCard": {
+      "borderRadius": "0.5rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | قلم",
+    "description": "قالب سلة قرطاسية بمنطق «المكتبة السريعة»: شريط شروط، هيرو صورة كامل، أقسام سريعة، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام ونشرة. أخضر غامق وذهبي — مبني لمكتبة بتخدم طلبة ومكاتب وتوصيل سريع."
+  },
+  "preview": {
+    "colors": [
+      "158 34% 22%",
+      "42 60% 48%",
+      "42 40% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-095-qalam-stationery/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "قلم",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "شحن مجاني فوق ٧٥٠ ج.م · تغليف كتب مجاني · خصم ١٠٪ على بوكسات المدارس",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "كتب",
+        "to": "/shop?category=books"
+      },
+      {
+        "label": "دفاتر",
+        "to": "/shop?category=notebooks"
+      },
+      {
+        "label": "أقلام",
+        "to": "/shop?category=pens"
+      },
+      {
+        "label": "مستلزمات مكتب",
+        "to": "/shop?category=desk"
+      },
+      {
+        "label": "كلمنا",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "قلم — قالب سلة قرطاسية بمنطق «المكتبة السريعة».",
+    "copyrightText": "© 2026 قلم",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "كتب",
+            "to": "/shop?category=books"
+          },
+          {
+            "label": "دفاتر",
+            "to": "/shop?category=notebooks"
+          },
+          {
+            "label": "أقلام",
+            "to": "/shop?category=pens"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "تغليف هدية مجاني",
+            "message": "على كل كتاب — وخصم ١٠٪ على بوكسات المدارس",
+            "saleLabel": "عروض البوكسات",
+            "shippingLabel": "شحن مجاني",
+            "returnLabel": "استبدال ١٤ يوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "تجهيز سريع",
+            "title": "من القلم… لبوكس المكتب كامل",
+            "subtitle": "أدوات أصلية وأسعار مكتوبة — وتوصيل ٢٤ ساعة للطلبات المستعجلة.",
+            "ctaText": "اطلب دلوقتي",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-095-qalam-stationery/hero.jpg",
+            "panelImage": "/assets/themes/tpl-095-qalam-stationery/hero.jpg",
+            "panelEyebrow": "تجهيز سريع",
+            "panelTitle": "من القلم… لبوكس المكتب كامل",
+            "panelSubtitle": "أدوات أصلية وأسعار مكتوبة — وتوصيل ٢٤ ساعة للطلبات المستعجلة.",
+            "panelMetricValue": "٤.٩/٥",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
+          "settings": {
+            "title": "أقسام المكتبة",
+            "subtitle": "كتب · دفاتر · أقلام · مستلزمات مكتب",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "standard",
+          "settings": {
+            "eyebrow": "مختار من المكتبة",
+            "title": "اللي بيطلبه القرّاء والطلبة",
+            "subtitle": "طبعات أصلية ودفاتر ورق ٨٠ جرام وأقلام مضمونة — والأسعار على كل صنف.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "delivery-clarity",
+          "settings": {
+            "title": "ليه المكتبة دي",
+            "subtitle": "أربع حاجات بتفرق للقارئ والطالب",
+            "items": [
+              {
+                "title": "طبعات أصلية",
+                "description": "مفيش نسخ مصورة — كل كتاب بترخيصه"
+              },
+              {
+                "title": "تغليف مجاني",
+                "description": "أي كتاب بيتغلف هدية بطلب منك، من غير رسوم"
+              },
+              {
+                "title": "بوكس المدارس",
+                "description": "قايمة كاملة بالمستلزمات — توصلك قبل بداية الدراسة"
+              },
+              {
+                "title": "استبدال ١٤ يوم",
+                "description": "كتاب مش مناسب؟ بترجعه في حالته"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "من المكتبة",
+            "subtitle": "رفوف وأصناف جديدة",
+            "handle": "@qalam.store",
+            "images": [
+              "/assets/themes/tpl-095-qalam-stationery/hero.jpg",
+              "/assets/themes/tpl-095-qalam-stationery/aisle-2.jpg",
+              "/assets/themes/tpl-095-qalam-stationery/aisle-1.jpg"
+            ]
+          }
+        },
+        {
+          "type": "collection-tab",
+          "variant": "pills"
+        },
+        {
+          "type": "newsletter",
+          "variant": "standard",
+          "settings": {
+            "title": "قراءة الشهر في بريدك",
+            "subtitle": "اختيارات المحرر + عروض بوكسات المدارس، رسالة واحدة كل شهر.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "المكتبة والقرطاسية",
+            "subtitle": "كتب · دفاتر · أقلام — طبعات أصلية وأسعار مكتوبة",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة المكتبة",
+            "subtitle": "راجع الأصناف — التغليف الهدية بيتحدد بعد التأكيد.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المكتبة",
+            "subtitle": "كتب · دفاتر · أقلام · مستلزمات مكتب",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن أي صنف أو موعد توصيل أو طلب خاص — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان المكتبة",
+            "subtitle": "السبت للخميس من ١٠ صباحًا لـ١٠ مساءً — الجمعة من ٢ العصر."
+          }
+        }
+      ]
+    }
+  }
+}

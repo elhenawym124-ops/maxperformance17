@@ -1,0 +1,534 @@
+{
+  "id": "tpl-104-aseesa-decor",
+  "name": "أصيص — نباتات وديكور",
+  "description": "قالب ركن أخضر بمنطق الديكور: هيرو طبيعي، مخطّط مساحات، موزايك أركان، أقسام، شبكة منتجات، باقات وتقييمات. أبيض دافي وأخضر غامق — مبني لمتجر نباتات وديكور بيبيع بالركن مش بالنبتة.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "150 16% 22%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "40 30% 90%",
+      "secondaryForeground": "150 12% 16%",
+      "accent": "18 58% 48%",
+      "accentForeground": "0 0% 100%",
+      "background": "40 28% 98%",
+      "foreground": "150 14% 12%",
+      "muted": "40 22% 93%",
+      "mutedForeground": "150 6% 40%",
+      "border": "40 14% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "150 14% 12%",
+      "ring": "18 58% 48%"
+    },
+    "typography": {
+      "headingFont": "Alexandria, Almarai, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "1.25rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "1.25rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | أصيص",
+    "description": "قالب ركن أخضر بمنطق الديكور: هيرو طبيعي، مخطّط مساحات، موزايك أركان، أقسام، شبكة منتجات، باقات وتقييمات. أبيض دافي وأخضر غامق — مبني لمتجر نباتات وديكور بيبيع بالركن مش بالنبتة."
+  },
+  "preview": {
+    "colors": [
+      "150 16% 22%",
+      "18 58% 48%",
+      "40 28% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-104-aseesa-decor/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "أصيص",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "توصيل النباتات في صناديق حماية · استبدال ٧ أيام لو النبات تعبان · دليل رعاية مع كل نبات",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "نباتات داخلية",
+        "to": "/shop?category=indoor"
+      },
+      {
+        "label": "نباتات خارجية",
+        "to": "/shop?category=outdoor"
+      },
+      {
+        "label": "أُصص",
+        "to": "/shop?category=pots"
+      },
+      {
+        "label": "مستلزمات",
+        "to": "/shop?category=care"
+      },
+      {
+        "label": "كلمنا",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "أصيص — قالب ركن أخضر بمنطق الديكور.",
+    "copyrightText": "© 2026 أصيص",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "نباتات داخلية",
+            "to": "/shop?category=indoor"
+          },
+          {
+            "label": "نباتات خارجية",
+            "to": "/shop?category=outdoor"
+          },
+          {
+            "label": "أُصص",
+            "to": "/shop?category=pots"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "nature-breeze",
+          "settings": {
+            "eyebrow": "ركن أخضر",
+            "title": "نبات واحد… بيغيّر الأوضة",
+            "subtitle": "نباتات وأُصص بتكمّل ديكور البيت — وبنقولك النبتة المناسبة لكل ركن وإضاءة.",
+            "ctaText": "جهّز ركنك",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-104-aseesa-decor/hero.jpg",
+            "panelImage": "/assets/themes/tpl-104-aseesa-decor/hero.jpg",
+            "panelEyebrow": "ركن أخضر",
+            "panelTitle": "نبات واحد… بيغيّر الأوضة",
+            "panelSubtitle": "نباتات وأُصص بتكمّل ديكور البيت — وبنقولك النبتة المناسبة لكل ركن وإضاءة.",
+            "panelMetricValue": "٤.٩/٥",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "look-planner",
+          "variant": "chips",
+          "settings": {
+            "title": "خطط مشترياتك",
+            "subtitle": "اختار المناسبة والميزانية وإحنا نجهز الرف.",
+            "ctaText": "شوف الرف",
+            "ctaLink": "/collections",
+            "occasions": [
+              {
+                "label": "صالون"
+              },
+              {
+                "label": "مكتب"
+              },
+              {
+                "label": "بلكونة"
+              },
+              {
+                "label": "مدخل"
+              }
+            ],
+            "moods": [
+              {
+                "label": "ظل"
+              },
+              {
+                "label": "شمس"
+              },
+              {
+                "label": "إضاءة ضعيفة"
+              }
+            ],
+            "looks": [
+              {
+                "title": "صالون ظل",
+                "image": "/assets/themes/tpl-104-aseesa-decor/hero.jpg",
+                "occasions": [
+                  "صالون"
+                ],
+                "moods": [
+                  "ظل"
+                ],
+                "price": "من ٧٥٠ ج.م",
+                "link": "/shop?category=indoor"
+              },
+              {
+                "title": "مكتب إضاءة ضعيفة",
+                "image": "/assets/themes/tpl-104-aseesa-decor/aisle-1.jpg",
+                "occasions": [
+                  "مكتب"
+                ],
+                "moods": [
+                  "إضاءة ضعيفة"
+                ],
+                "price": "من ٢٥٠ ج.م",
+                "link": "/shop?category=desk"
+              },
+              {
+                "title": "بلكونة شمس",
+                "image": "/assets/themes/tpl-104-aseesa-decor/aisle-2.jpg",
+                "occasions": [
+                  "بلكونة"
+                ],
+                "moods": [
+                  "شمس"
+                ],
+                "price": "من ٣٥٠ ج.م",
+                "link": "/shop?category=outdoor"
+              }
+            ]
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "masonry",
+          "settings": {
+            "title": "ثلاث أركان… بأقل مجهود",
+            "subtitle": "كل ركن بنبتة وإضاءة مناسبة",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-104-aseesa-decor/hero.jpg",
+                "title": "ركن الصالون",
+                "subtitle": "نبات ظل + أصيص فخار",
+                "priceLabel": "من ٧٥٠ ج.م",
+                "link": "/shop?category=indoor"
+              },
+              {
+                "image": "/assets/themes/tpl-104-aseesa-decor/aisle-1.jpg",
+                "title": "ركن المكتب",
+                "subtitle": "نبات صغير",
+                "priceLabel": "من ٢٥٠ ج.م",
+                "link": "/shop?category=desk"
+              },
+              {
+                "image": "/assets/themes/tpl-104-aseesa-decor/aisle-2.jpg",
+                "title": "البلكونة",
+                "subtitle": "نبات شمس",
+                "priceLabel": "من ٣٥٠ ج.م",
+                "link": "/shop?category=outdoor"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "editorial-categories",
+          "settings": {
+            "title": "أقسام المشتل",
+            "subtitle": "داخلية · خارجية · أُصص · مستلزمات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "minimal-card",
+          "settings": {
+            "eyebrow": "مختار من المشتل",
+            "title": "نباتات بتعيش معاك",
+            "subtitle": "نباتات مروية ومجهزة للسفر — وكل نبات معاه كارت رعاية بالعربي.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "daily-picks",
+          "settings": {
+            "badge": "أركان جاهزة",
+            "title": "ركن… بديكور متكامل",
+            "subtitle": "السعر شامل الأصيص والتربة وكارت الرعاية.",
+            "cards": [
+              {
+                "label": "ركن صغير",
+                "title": "نبتة + أصيص",
+                "subtitle": "للمكتب أو الدولاب",
+                "link": "/shop?category=desk",
+                "ctaText": "اعرف أكتر",
+                "stat": "نبتة"
+              },
+              {
+                "label": "ركن متوسط",
+                "title": "٣ نباتات",
+                "subtitle": "للصالون",
+                "link": "/shop?category=indoor",
+                "ctaText": "اعرف أكتر",
+                "stat": "٣ نباتات"
+              },
+              {
+                "label": "ركن كامل",
+                "title": "٥ نباتات",
+                "subtitle": "للبلكونة أو التراس",
+                "link": "/shop?category=outdoor",
+                "ctaText": "اعرف أكتر",
+                "stat": "٥ نباتات"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "editorial",
+          "settings": {
+            "title": "عملاء المشتل بيقولوا إيه",
+            "intro": "تقييمات من أوردرات حقيقية بعد التوصيل.",
+            "reviews": [
+              {
+                "author": "سلمى ع.",
+                "text": "المونستيرا وصلت كبيرة وسليمة والتغليف كان محترم جدًا.",
+                "rating": 5
+              },
+              {
+                "author": "خالد م.",
+                "text": "كارت الرعاية ساعدني أظبط الري — النبات بقى أحسن.",
+                "rating": 5
+              },
+              {
+                "author": "نهى ف.",
+                "text": "أصص الفخار جميلة والأسعار مناسبة.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "system-assurance",
+          "settings": {
+            "title": "ليه تشتري مننا",
+            "subtitle": "أربع حاجات بتفرق بعد الشراء",
+            "items": [
+              {
+                "title": "تغليف حماية",
+                "description": "صندوق مقوى وإسفنج حول الأصيص — النبات بيوصل سليم"
+              },
+              {
+                "title": "كارت رعاية",
+                "description": "الري والإضاءة والتسميد — مكتوب بالعربي"
+              },
+              {
+                "title": "استبدال ٧ أيام",
+                "description": "نبات تعبان في أول أسبوع؟ بنستبدله"
+              },
+              {
+                "title": "استشارة زراعية",
+                "description": "صوّر النبات وابعتلنا — بنقولك المشكلة والعلاج"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "editorial-strip",
+          "settings": {
+            "title": "دليل الرعاية الشهري",
+            "subtitle": "نصيحة رعاية واحدة كل شهر + النباتات الجديدة.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "المشتل",
+            "subtitle": "نباتات داخلية وخارجية وأُصص — مع دليل رعاية",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة المشتل",
+            "subtitle": "راجع النباتات — التغليف بيتحدد بعد التأكيد.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المشتل",
+            "subtitle": "داخلية · خارجية · أُصص · مستلزمات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن أي صنف أو موعد توصيل أو طلب خاص — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان المشتل",
+            "subtitle": "المشتل مفتوح كل يوم من ٩ صباحًا لـ٧ مساءً — الجمعة من ٢ العصر."
+          }
+        }
+      ]
+    }
+  }
+}

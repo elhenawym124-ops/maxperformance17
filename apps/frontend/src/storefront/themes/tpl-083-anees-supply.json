@@ -1,0 +1,400 @@
+{
+  "id": "tpl-083-anees-supply",
+  "name": "أنيس — بيت الحيوانات",
+  "description": "قالب سلة بمنطق السوق الخليجي: شريط شروط، هيرو صورة كامل، أقسام موسّعة، شبكة منتجات بعرض واسع، شريط خدمة وصور عملاء وتبويب أقسام. بنفسجي غامق وذهبي على كريمي — مبني لمتجر مستلزمات بيبيع لكل أنواع الحيوانات.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "280 28% 26%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "40 40% 90%",
+      "secondaryForeground": "280 24% 18%",
+      "accent": "40 62% 52%",
+      "accentForeground": "280 30% 14%",
+      "background": "40 30% 98%",
+      "foreground": "280 26% 14%",
+      "muted": "40 24% 93%",
+      "mutedForeground": "280 10% 40%",
+      "border": "40 18% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "280 26% 14%",
+      "ring": "40 62% 52%"
+    },
+    "typography": {
+      "headingFont": "El Messiri, Almarai, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.75rem",
+      "buttonRadius": "0.5rem"
+    },
+    "productCard": {
+      "borderRadius": "0.75rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | أنيس",
+    "description": "قالب سلة بمنطق السوق الخليجي: شريط شروط، هيرو صورة كامل، أقسام موسّعة، شبكة منتجات بعرض واسع، شريط خدمة وصور عملاء وتبويب أقسام. بنفسجي غامق وذهبي على كريمي — مبني لمتجر مستلزمات بيبيع لكل أنواع الحيوانات."
+  },
+  "preview": {
+    "colors": [
+      "280 28% 26%",
+      "40 62% 52%",
+      "40 30% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-083-anees-supply/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "أنيس",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "توصيل ٢٤ ساعة · استبدال ١٤ يوم · استشارة بيطرية مجانية على واتساب",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "الكلاب",
+        "to": "/shop?category=dog"
+      },
+      {
+        "label": "القطط",
+        "to": "/shop?category=cat"
+      },
+      {
+        "label": "أكل ومكافآت",
+        "to": "/shop?category=food"
+      },
+      {
+        "label": "ألعاب",
+        "to": "/shop?category=toys"
+      },
+      {
+        "label": "استشارة",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "أنيس — قالب سلة بمنطق السوق الخليجي.",
+    "copyrightText": "© 2026 أنيس",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "الكلاب",
+            "to": "/shop?category=dog"
+          },
+          {
+            "label": "القطط",
+            "to": "/shop?category=cat"
+          },
+          {
+            "label": "أكل ومكافآت",
+            "to": "/shop?category=food"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "توصيل ٢٤ ساعة",
+            "message": "أوردر النهاردة يوصلك بكرة — استشارة مجانية مع كل طلب أكل",
+            "saleLabel": "عروض الأكياس الكبيرة",
+            "shippingLabel": "شحن سريع",
+            "returnLabel": "استبدال ١٤ يوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "مستلزمات معتمدة",
+            "title": "كل احتياجات حيوانك… بشروط مكتوبة",
+            "subtitle": "أكل وعناية وألعاب من ماركات معتمدة — توصيل ٢٤ ساعة واستبدال ١٤ يوم.",
+            "ctaText": "تسوّق دلوقتي",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-083-anees-supply/hero.jpg",
+            "panelImage": "/assets/themes/tpl-083-anees-supply/hero.jpg",
+            "panelEyebrow": "مستلزمات معتمدة",
+            "panelTitle": "كل احتياجات حيوانك… بشروط مكتوبة",
+            "panelSubtitle": "أكل وعناية وألعاب من ماركات معتمدة — توصيل ٢٤ ساعة واستبدال ١٤ يوم.",
+            "panelMetricValue": "٤.٩/٥",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المتجر",
+            "subtitle": "كلاب · قطط · طعام · ألعاب · عناية",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "standard",
+          "settings": {
+            "eyebrow": "الأكثر مبيعًا",
+            "title": "اللي البيوت بتطلبه كل شهر",
+            "subtitle": "أكل موثوق وألعاب آمنة وأدوات عناية — كل صنف مكتوب عليه النوع والعمر والجرعة.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "trust-strip",
+          "settings": {
+            "title": "ليه أصحاب الحيوانات بيطلبوا مننا",
+            "subtitle": "أربع حاجات بتفرق في الراحة اليومية",
+            "items": [
+              {
+                "title": "استشارة مجانية",
+                "description": "اسأل عن النوع والجرعة قبل الشراء — دكتور بيطري بيرد على واتساب"
+              },
+              {
+                "title": "مكونات واضحة",
+                "description": "كل أكلة مكتوب عليها النسب والسعرات ومناسبة لأي عمر"
+              },
+              {
+                "title": "توصيل ٢٤ ساعة",
+                "description": "أوردر النهاردة يوصلك بكرة — وتغليف محكم للأكل"
+              },
+              {
+                "title": "استبدال مرن",
+                "description": "المقاس أو النوع مش مناسب؟ بتبدله في ١٤ يوم"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "صور من المتجر",
+            "subtitle": "رفوف المتجر ومنتجات جديدة",
+            "handle": "@anees.store",
+            "images": [
+              "/assets/themes/tpl-083-anees-supply/hero.jpg",
+              "/assets/themes/tpl-083-anees-supply/aisle-2.jpg",
+              "/assets/themes/tpl-083-anees-supply/aisle-1.jpg"
+            ]
+          }
+        },
+        {
+          "type": "collection-tab",
+          "variant": "pills"
+        },
+        {
+          "type": "newsletter",
+          "variant": "standard",
+          "settings": {
+            "title": "نصايح شهرية لأصحاب الحيوانات",
+            "subtitle": "رسالة واحدة كل شهر: مواسم التطعيم، عروض الأكل، ونصيحة رعاية.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "كل مستلزمات الحيوانات",
+            "subtitle": "أكل · ألعاب · عناية · أدوات — لكل الأعمار",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة المستلزمات",
+            "subtitle": "راجع الكميات — الاستشارة متاحة بعد الأوردر.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المتجر",
+            "subtitle": "كلاب · قطط · طعام · ألعاب · عناية",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن أي صنف أو موعد توصيل أو طلب خاص — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الفرع",
+            "subtitle": "السبت للخميس من ١٠ صباحًا لـ١٠ مساءً — الجمعة من ٢ العصر."
+          }
+        }
+      ]
+    }
+  }
+}

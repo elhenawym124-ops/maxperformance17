@@ -1,0 +1,422 @@
+{
+  "id": "tpl-105-nazra-optical",
+  "name": "نظرة — إطارات طبية",
+  "description": "قالب نظارات بمنطق «الإطار الأول»: هيرو صورة كامل، أقسام تحريرية، شبكة منتجات بصور كبيرة، قصة القياس، تقييمات وشريط ضمان. أسود وبيج دافي — كثافة منخفضة، مبني لمتجر نظارات طبية بيهتم بالقياس والعدسة.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "0 0% 8%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "40 24% 90%",
+      "secondaryForeground": "0 0% 6%",
+      "accent": "18 44% 44%",
+      "accentForeground": "0 0% 100%",
+      "background": "40 20% 98%",
+      "foreground": "0 0% 6%",
+      "muted": "40 16% 94%",
+      "mutedForeground": "0 0% 42%",
+      "border": "40 12% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "0 0% 6%",
+      "ring": "18 44% 44%"
+    },
+    "typography": {
+      "headingFont": "Cairo, Almarai, sans-serif",
+      "bodyFont": "Cairo, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.25rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "0.25rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | نظرة",
+    "description": "قالب نظارات بمنطق «الإطار الأول»: هيرو صورة كامل، أقسام تحريرية، شبكة منتجات بصور كبيرة، قصة القياس، تقييمات وشريط ضمان. أسود وبيج دافي — كثافة منخفضة، مبني لمتجر نظارات طبية بيهتم بالقياس والعدسة."
+  },
+  "preview": {
+    "colors": [
+      "0 0% 8%",
+      "18 44% 44%",
+      "40 20% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-105-nazra-optical/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "نظرة",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "قياس النظر مجانًا في الفرع · عدسات أصلية بضمان · شحن مجاني فوق ١٢٠٠ ج.م",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "نظارات طبية",
+        "to": "/shop?category=optical"
+      },
+      {
+        "label": "شمسية",
+        "to": "/shop?category=sun"
+      },
+      {
+        "label": "عدسات",
+        "to": "/shop?category=lenses"
+      },
+      {
+        "label": "حجز قياس",
+        "to": "/contact"
+      },
+      {
+        "label": "كلمنا",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "نظرة — قالب نظارات بمنطق «الإطار الأول».",
+    "copyrightText": "© 2026 نظرة",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "نظارات طبية",
+            "to": "/shop?category=optical"
+          },
+          {
+            "label": "شمسية",
+            "to": "/shop?category=sun"
+          },
+          {
+            "label": "عدسات",
+            "to": "/shop?category=lenses"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "قياس مجاني",
+            "message": "احجز قياس في الفرع أو أونلاين — بدون رسوم",
+            "saleLabel": "عروض العدسات",
+            "shippingLabel": "شحن مجاني",
+            "returnLabel": "استبدال ١٤ يوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "قياس مجاني",
+            "title": "إطار على وشك… وعدسة بتريح عينك",
+            "subtitle": "إطارات خفيفة وعدسات أصلية بضمان سنة — والقياس مجاني في الفرع أو أونلاين.",
+            "ctaText": "احجز قياس",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-105-nazra-optical/hero.jpg",
+            "panelImage": "/assets/themes/tpl-105-nazra-optical/hero.jpg",
+            "panelEyebrow": "قياس مجاني",
+            "panelTitle": "إطار على وشك… وعدسة بتريح عينك",
+            "panelSubtitle": "إطارات خفيفة وعدسات أصلية بضمان سنة — والقياس مجاني في الفرع أو أونلاين.",
+            "panelMetricValue": "٤.٩/٥",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "editorial-categories",
+          "settings": {
+            "title": "أقسام المتجر",
+            "subtitle": "طبية · شمسية · عدسات · إكسسوارات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "minimal-card",
+          "settings": {
+            "eyebrow": "الأكثر مبيعًا",
+            "title": "إطارات بتناسب وشكلك",
+            "subtitle": "إطارات خفيفة وعدسات أصلية — والقياس مجاني في الفرع أو أونلاين بالكاميرا.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "story-parallax",
+          "variant": "split-editorial",
+          "settings": {
+            "eyebrow": "عن المتجر",
+            "title": "بنقيس قبل ما نبيع",
+            "subtitle": "كل إطار بنظبطه على وش العميل — والعدسة بتتركب في معمل معتمد بضمان سنة.",
+            "ctaText": "اعرف معاييرنا",
+            "ctaLink": "/contact",
+            "image": "/assets/themes/tpl-105-nazra-optical/aisle-1.jpg"
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "compact",
+          "settings": {
+            "title": "عملاؤنا بيقولوا إيه",
+            "intro": "تقييمات من أوردرات حقيقية بعد الاستلام.",
+            "reviews": [
+              {
+                "author": "أمير ف.",
+                "text": "قاست ليا في الفرع والنظارة جاهزة في نفس اليوم.",
+                "rating": 5
+              },
+              {
+                "author": "ليلى ح.",
+                "text": "الإطار خفيف جدًا والعدسة مريحة في الشغل.",
+                "rating": 5
+              },
+              {
+                "author": "طارق س.",
+                "text": "الشمسية وصلت بتغليف محترم والسعر أقل من السوق.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "delivery-clarity",
+          "settings": {
+            "title": "ليه تشتري مننا",
+            "subtitle": "أربع حاجات بتفرق للعين",
+            "items": [
+              {
+                "title": "قياس مجاني",
+                "description": "في الفرع أو أونلاين — والنتيجة على واتساب"
+              },
+              {
+                "title": "عدسات أصلية",
+                "description": "من معامل معتمدة وضمان سنة على الطبقة"
+              },
+              {
+                "title": "تركيب في ٢٤ ساعة",
+                "description": "معمل معتمد — والاستلام في نفس اليوم للعدسات البسيطة"
+              },
+              {
+                "title": "استبدال الإطار",
+                "description": "مش مناسب؟ بتبدله في ١٤ يوم"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "minimal",
+          "settings": {
+            "title": "إطارات الموسم",
+            "subtitle": "إطارات جديدة وعروض العدسات — رسالة واحدة كل شهر.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "النظارات والعدسات",
+            "subtitle": "طبية · شمسية · عدسات — قياس مجاني وضمان سنة",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المقاس والمواصفات",
+            "shippingTitle": "تركيب العدسة",
+            "shippingText": "معمل معتمد — العدسات البسيطة بتتسلم في نفس اليوم.",
+            "guaranteesTitle": "ضمان سنة",
+            "guaranteesSubtitle": "على الطبقة والعدسة — واستبدال الإطار ١٤ يوم."
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة النظارات",
+            "subtitle": "راجع الإطارات — القياس والتركيب بيتحدد بعد التأكيد.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المتجر",
+            "subtitle": "طبية · شمسية · عدسات · إكسسوارات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن أي صنف أو موعد توصيل أو طلب خاص — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الفرع",
+            "subtitle": "الفرع مفتوح السبت للخميس من ١٠ لـ١٠ — الجمعة من ٢ العصر."
+          }
+        }
+      ]
+    }
+  }
+}

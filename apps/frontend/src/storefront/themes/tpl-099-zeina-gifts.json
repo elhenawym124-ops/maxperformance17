@@ -1,0 +1,400 @@
+{
+  "id": "tpl-099-zeina-gifts",
+  "name": "زينة — هدايا ومناسبات",
+  "description": "قالب سلة هدايا بمنطق المناسبة: شريط شروط، هيرو ناعم، أقسام تحريرية، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام. بنفسجي ملكي وذهبي — مبني لمتجر هدايا بيبيع بوكسات جاهزة وتغليف مخصص للمناسبات.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "276 36% 24%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "40 46% 88%",
+      "secondaryForeground": "276 30% 16%",
+      "accent": "40 66% 52%",
+      "accentForeground": "276 34% 12%",
+      "background": "40 40% 98%",
+      "foreground": "276 32% 12%",
+      "muted": "40 30% 94%",
+      "mutedForeground": "276 10% 38%",
+      "border": "40 20% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "276 32% 12%",
+      "ring": "40 66% 52%"
+    },
+    "typography": {
+      "headingFont": "El Messiri, Almarai, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.5rem",
+      "buttonRadius": "0.375rem"
+    },
+    "productCard": {
+      "borderRadius": "0.5rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | زينة",
+    "description": "قالب سلة هدايا بمنطق المناسبة: شريط شروط، هيرو ناعم، أقسام تحريرية، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام. بنفسجي ملكي وذهبي — مبني لمتجر هدايا بيبيع بوكسات جاهزة وتغليف مخصص للمناسبات."
+  },
+  "preview": {
+    "colors": [
+      "276 36% 24%",
+      "40 66% 52%",
+      "40 40% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-099-zeina-gifts/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "زينة",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "تغليف هدية مع كل طلب · بطاقة إهداء بخط اليد · توصيل قبل المناسبة بيوم",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "بوكسات هدايا",
+        "to": "/shop?category=boxes"
+      },
+      {
+        "label": "حرف يدوية",
+        "to": "/shop?category=crafts"
+      },
+      {
+        "label": "هدايا المناسبات",
+        "to": "/shop?category=occasion"
+      },
+      {
+        "label": "تغليف مخصص",
+        "to": "/contact"
+      },
+      {
+        "label": "كلمنا",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "زينة — قالب سلة هدايا بمنطق المناسبة.",
+    "copyrightText": "© 2026 زينة",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "بوكسات هدايا",
+            "to": "/shop?category=boxes"
+          },
+          {
+            "label": "حرف يدوية",
+            "to": "/shop?category=crafts"
+          },
+          {
+            "label": "هدايا المناسبات",
+            "to": "/shop?category=occasion"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "تغليف هدية كامل",
+            "message": "علبة + بطاقة + شريط مع كل طلب — هدية جاهزة للتسليم",
+            "saleLabel": "عروض البوكسات",
+            "shippingLabel": "توصيل قبل الموعد",
+            "returnLabel": "استبدال ١٤ يوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "graceful-banner",
+          "settings": {
+            "eyebrow": "موسم الأفراح",
+            "title": "هدية المناسبة… بتفصيل على مزاجك",
+            "subtitle": "بوكسات أفراح وسبوع وتخرج — تغليف مخصص وبطاقة إهداء، وتوصيل قبل الموعد.",
+            "ctaText": "اطلب بوكسك",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-099-zeina-gifts/hero.jpg",
+            "panelImage": "/assets/themes/tpl-099-zeina-gifts/hero.jpg",
+            "panelEyebrow": "موسم الأفراح",
+            "panelTitle": "هدية المناسبة… بتفصيل على مزاجك",
+            "panelSubtitle": "بوكسات أفراح وسبوع وتخرج — تغليف مخصص وبطاقة إهداء، وتوصيل قبل الموعد.",
+            "panelMetricValue": "٤.٩/٥",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "editorial-categories",
+          "settings": {
+            "title": "أقسام الهدايا",
+            "subtitle": "بوكسات · حرف يدوية · مناسبات · تغليف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "standard",
+          "settings": {
+            "eyebrow": "الأكثر إهداءً",
+            "title": "اللي بيتطلب قبل المناسبات",
+            "subtitle": "بوكسات جاهزة وحرف من صنّاع مصريين — وكل هدية بتتغلف وتتكتب عليها بطاقة.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "service-clarity",
+          "settings": {
+            "title": "ليه هدايانا",
+            "subtitle": "أربع حاجات بتخلي الهدية تفرق",
+            "items": [
+              {
+                "title": "تغليف كامل",
+                "description": "علبة وبطاقة وشريط — جاهزة للتسليم"
+              },
+              {
+                "title": "بطاقة بخط اليد",
+                "description": "اكتب رسالتك وإحنا بنكتبها بخط اليد"
+              },
+              {
+                "title": "سبق الموعد",
+                "description": "بنشحن قبل المناسبة بيوم — ومفيش مفاجآت"
+              },
+              {
+                "title": "صنعة مصرية",
+                "description": "شغل صنّاع معروفين بأسمائهم على كل قطعة"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "ناس بتهدي",
+            "subtitle": "صور بوكسات قبل التسليم",
+            "handle": "@zeina.gifts",
+            "images": [
+              "/assets/themes/tpl-099-zeina-gifts/hero.jpg",
+              "/assets/themes/tpl-099-zeina-gifts/aisle-2.jpg",
+              "/assets/themes/tpl-099-zeina-gifts/aisle-1.jpg"
+            ]
+          }
+        },
+        {
+          "type": "collection-tab",
+          "variant": "pills"
+        },
+        {
+          "type": "newsletter",
+          "variant": "standard",
+          "settings": {
+            "title": "أفكار هدايا كل مناسبة",
+            "subtitle": "بوكسات جديدة ومواعيد المناسبات، رسالة واحدة كل أسبوعين.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "الهدايا والحرف",
+            "subtitle": "بوكسات · حرف يدوية · تغليف مخصص — جاهزة للمناسبة",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة الهدايا",
+            "subtitle": "راجع الأصناف — اكتب رسالة الإهداء بعد التأكيد.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام الهدايا",
+            "subtitle": "بوكسات · حرف يدوية · مناسبات · تغليف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن أي صنف أو موعد توصيل أو طلب خاص — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الورشة بتستقبل الزيارات بالحجز — السبت للخميس من ١١ لـ٧."
+          }
+        }
+      ]
+    }
+  }
+}

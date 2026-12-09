@@ -1,0 +1,446 @@
+{
+  "id": "tpl-102-khadra-nursery",
+  "name": "خضرا — مشتل وزراعة",
+  "description": "قالب مشتل بمنطق «من الأرض للبيت»: شريط عرض، هيرو طبيعي، أقسام سريعة، باقات تجهيز، شبكة منتجات، شريط خدمة وصور عملاء. أخضر زيتوني وطيني — مبني لمشتل بيبيع نباتات ومستلزمات زراعة للمبتدئين.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "84 22% 24%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "40 36% 90%",
+      "secondaryForeground": "84 18% 18%",
+      "accent": "24 62% 48%",
+      "accentForeground": "0 0% 100%",
+      "background": "40 32% 98%",
+      "foreground": "84 20% 14%",
+      "muted": "40 24% 94%",
+      "mutedForeground": "84 8% 40%",
+      "border": "40 16% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "84 20% 14%",
+      "ring": "24 62% 48%"
+    },
+    "typography": {
+      "headingFont": "Almarai, El Messiri, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.75rem",
+      "buttonRadius": "0.5rem"
+    },
+    "productCard": {
+      "borderRadius": "0.75rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | خضرا",
+    "description": "قالب مشتل بمنطق «من الأرض للبيت»: شريط عرض، هيرو طبيعي، أقسام سريعة، باقات تجهيز، شبكة منتجات، شريط خدمة وصور عملاء. أخضر زيتوني وطيني — مبني لمشتل بيبيع نباتات ومستلزمات زراعة للمبتدئين."
+  },
+  "preview": {
+    "colors": [
+      "84 22% 24%",
+      "24 62% 48%",
+      "40 32% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-102-khadra-nursery/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "خضرا",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "توصيل النباتات في صناديق حماية · استبدال ٧ أيام لو النبات تعبان · دليل رعاية مع كل نبات",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "نباتات داخلية",
+        "to": "/shop?category=indoor"
+      },
+      {
+        "label": "نباتات خارجية",
+        "to": "/shop?category=outdoor"
+      },
+      {
+        "label": "أُصص",
+        "to": "/shop?category=pots"
+      },
+      {
+        "label": "مستلزمات",
+        "to": "/shop?category=care"
+      },
+      {
+        "label": "كلمنا",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "خضرا — قالب مشتل بمنطق «من الأرض للبيت».",
+    "copyrightText": "© 2026 خضرا",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "نباتات داخلية",
+            "to": "/shop?category=indoor"
+          },
+          {
+            "label": "نباتات خارجية",
+            "to": "/shop?category=outdoor"
+          },
+          {
+            "label": "أُصص",
+            "to": "/shop?category=pots"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "sale-signal",
+          "settings": {
+            "badge": "تغليف حماية",
+            "message": "كل نبات في صندوق مقوى — توصيل سليم أو استبدال",
+            "saleLabel": "عروض النباتات",
+            "shippingLabel": "شحن آمن",
+            "returnLabel": "استبدال ٧ أيام",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "organic-bloom",
+          "settings": {
+            "eyebrow": "موسم الزرع",
+            "title": "ابدأ من نبتة… كمّل بالباقي",
+            "subtitle": "باقات زراعة كاملة: نبات + أصيص + تربة + كارت رعاية بالعربي.",
+            "ctaText": "شوف الباقات",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-102-khadra-nursery/hero.jpg",
+            "panelImage": "/assets/themes/tpl-102-khadra-nursery/hero.jpg",
+            "panelEyebrow": "موسم الزرع",
+            "panelTitle": "ابدأ من نبتة… كمّل بالباقي",
+            "panelSubtitle": "باقات زراعة كاملة: نبات + أصيص + تربة + كارت رعاية بالعربي.",
+            "panelMetricValue": "٤.٩/٥",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
+          "settings": {
+            "title": "أقسام المشتل",
+            "subtitle": "داخلية · خارجية · أُصص · مستلزمات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "category-promo",
+          "settings": {
+            "badge": "باقات الزراعة",
+            "title": "باقة واحدة… وتبدأ صح",
+            "subtitle": "كل باقة فيها كارت رعاية مكتوب فيه الري والإضاءة.",
+            "cards": [
+              {
+                "label": "باقة المبتدئ",
+                "title": "نبات + أصيص",
+                "subtitle": "أسهل ٣ نباتات",
+                "link": "/shop?category=indoor",
+                "ctaText": "اعرف أكتر",
+                "stat": "٣ نباتات"
+              },
+              {
+                "label": "باقة البلكونة",
+                "title": "نباتات شمس",
+                "subtitle": "بتتحمل الشمس",
+                "link": "/shop?category=outdoor",
+                "ctaText": "اعرف أكتر",
+                "stat": "٤ نباتات"
+              },
+              {
+                "label": "باقة المكتب",
+                "title": "نبات ظل",
+                "subtitle": "بيتحمل الإضاءة الضعيفة",
+                "link": "/shop?category=desk",
+                "ctaText": "اعرف أكتر",
+                "stat": "٣ نباتات"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "standard",
+          "settings": {
+            "eyebrow": "مختار من المشتل",
+            "title": "نباتات بتعيش معاك",
+            "subtitle": "نباتات مروية ومجهزة للسفر — وكل نبات معاه كارت رعاية بالعربي.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "service-clarity",
+          "settings": {
+            "title": "ليه تشتري مننا",
+            "subtitle": "أربع حاجات بتفرق بعد الشراء",
+            "items": [
+              {
+                "title": "تغليف حماية",
+                "description": "صندوق مقوى وإسفنج حول الأصيص — النبات بيوصل سليم"
+              },
+              {
+                "title": "كارت رعاية",
+                "description": "الري والإضاءة والتسميد — مكتوب بالعربي"
+              },
+              {
+                "title": "استبدال ٧ أيام",
+                "description": "نبات تعبان في أول أسبوع؟ بنستبدله"
+              },
+              {
+                "title": "استشارة زراعية",
+                "description": "صوّر النبات وابعتلنا — بنقولك المشكلة والعلاج"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "بيوت خضرا",
+            "subtitle": "صور نباتات عند العملاء",
+            "handle": "@khadra.nursery",
+            "images": [
+              "/assets/themes/tpl-102-khadra-nursery/hero.jpg",
+              "/assets/themes/tpl-102-khadra-nursery/aisle-1.jpg",
+              "/assets/themes/tpl-102-khadra-nursery/aisle-2.jpg"
+            ]
+          }
+        },
+        {
+          "type": "journal-strip",
+          "variant": "editorial-cards",
+          "settings": {
+            "badge": "من المجلة",
+            "title": "اقرأ كمان",
+            "subtitle": "مقالات قصيرة بتفيدك قبل الشراء.",
+            "items": [
+              {
+                "tag": "دليل",
+                "title": "إزاي تسقي صح؟",
+                "excerpt": "٣ أخطاء بتقتل النبات.",
+                "image": "/assets/themes/tpl-102-khadra-nursery/aisle-1.jpg",
+                "link": "/shop?category=care"
+              },
+              {
+                "tag": "دليل",
+                "title": "أصيص مناسب",
+                "excerpt": "الفرق بين الفخار والبلاستيك.",
+                "image": "/assets/themes/tpl-102-khadra-nursery/aisle-2.jpg",
+                "link": "/shop?category=pots"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "المشتل",
+            "subtitle": "نباتات داخلية وخارجية وأُصص — مع دليل رعاية",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة المشتل",
+            "subtitle": "راجع النباتات — التغليف بيتحدد بعد التأكيد.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المشتل",
+            "subtitle": "داخلية · خارجية · أُصص · مستلزمات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن أي صنف أو موعد توصيل أو طلب خاص — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان المشتل",
+            "subtitle": "المشتل مفتوح كل يوم من ٩ صباحًا لـ٧ مساءً — الجمعة من ٢ العصر."
+          }
+        }
+      ]
+    }
+  }
+}
