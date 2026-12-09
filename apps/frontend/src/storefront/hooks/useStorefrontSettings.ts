@@ -134,17 +134,10 @@ const applyPreviewTheme = (
   );
 };
 
-export const buildPreviewStorefrontSettingsFallback = async (
+const buildPreviewSettingsFallbackInternal = async (
   previewThemeId: string,
   previewSource: string,
 ): Promise<StorefrontSettings | null> => {
-  if (
-    import.meta.env.PROD &&
-    previewThemeId !== 'tpl-025-cinematic-fragrance-perfume'
-  ) {
-    return null;
-  }
-
   if (!previewThemeId || previewSource !== 'marketplace') {
     return null;
   }
@@ -197,6 +190,16 @@ export const buildPreviewStorefrontSettingsFallback = async (
 
   return applyPreviewTheme(fallbackSettings, previewThemeId, previewSource);
 };
+
+export const buildPreviewStorefrontSettingsFallback = import.meta.env.PROD
+  ? async (
+      previewThemeId: string,
+      previewSource: string,
+    ): Promise<StorefrontSettings | null> =>
+      previewThemeId === 'tpl-025-cinematic-fragrance-perfume'
+        ? buildPreviewSettingsFallbackInternal(previewThemeId, previewSource)
+        : null
+  : buildPreviewSettingsFallbackInternal;
 
 export const getStorefrontSettingsQueryKey = (
   storefrontScope = getStorefrontScope(),
