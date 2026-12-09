@@ -382,6 +382,12 @@ const PUBLIC_ROUTES = [
   'GET /api/v1/tiktok/auth/callback',
   'POST /api/v1/oauth/token',
 
+  // Google Sign-In (OAuth redirect flow): browser navigations بدون توكن
+  'GET /api/v1/auth/google/start',
+  'POST /api/v1/auth/google',
+  'POST /api/v1/auth/google/register',
+  'GET /api/v1/google-ads/oauth/callback',
+
   // Theme Developer Portal public auth routes
   'POST /api/v1/theme-developer/auth/register',
   'POST /api/v1/theme-developer/auth/login',
