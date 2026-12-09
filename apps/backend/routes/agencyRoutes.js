@@ -78,6 +78,11 @@ router.post('/approvals', agencyAuth, agencyController.createApproval);
 router.put('/approvals/:approvalId', agencyAuth, agencyController.updateApproval);
 router.delete('/approvals/:approvalId', agencyAuth, agencyController.deleteApproval);
 
+// الأرشيف — حذف على خطوتين: أرشفة، وبعدها استرجاع أو حذف نهائي (تلقائي بعد 30 يوم)
+router.get('/archive', agencyAuth, agencyController.getArchive);
+router.post('/archive/:entryId/restore', agencyAuth, agencyController.restoreArchived);
+router.delete('/archive/:entryId', agencyAuth, agencyController.purgeArchived);
+
 // Interactive Growth Proposals & Pitch Decks
 router.get('/proposals', agencyAuth, agencyProposalController.getProposals);
 router.post('/proposals', agencyAuth, agencyProposalController.createProposal);

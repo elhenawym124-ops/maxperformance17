@@ -1408,6 +1408,114 @@ const deleteApproval = async (req, res) => {
     }
 };
 
+// 6.5 الأرشيف — كل حذف بيتحوّل لأرشفة، ومن هنا استرجاع أو حذف نهائي.
+const getArchive = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+
+        const agencyData = parseAgencyData(company?.settings);
+        // التقليم التلقائي: أي سجل عدّى 30 يوم في الأرشيف بيتحذف نهائيًا.
+        if (purgeArchiveIfNeeded(agencyData) > 0) {
+            await saveAgencyData(prisma, companyId, agencyData);
+        }
+
+        const items = agencyArchive.listArchive(agencyData);
+        res.json({
+            success: true,
+            data: { items, total: items.length, retentionDays: agencyArchive.RETENTION_DAYS },
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] getArchive error:', error);
+        res.status(500).json({ success: false, message: 'فشل تحميل الأرشيف' });
+    }
+};
+
+const restoreArchived = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const { entryId } = req.params;
+
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+
+        const agencyData = parseAgencyData(company?.settings);
+        purgeArchiveIfNeeded(agencyData);
+
+        const result = agencyArchive.restoreEntry(agencyData, entryId);
+        if (!result.ok) {
+            const messages = {
+                NOT_FOUND: 'السجل مش موجود في الأرشيف — ممكن اتحذف نهائيًا',
+                ALREADY_EXISTS: 'السجل موجود بالفعل، مفيش حاجة تتسترجع',
+                PARENT_MISSING: 'العميل الأصلي مش موجود — استرجع العميل الأول',
+                UNKNOWN_TYPE: 'نوع السجل غير معروف',
+            };
+            const status = result.code === 'ALREADY_EXISTS' ? 409 : 404;
+            return res.status(status).json({
+                success: false,
+                code: result.code,
+                message: messages[result.code] || 'تعذر الاسترجاع',
+            });
+        }
+
+        // سجل أداء رجع => إجماليات الشهر تتحسب تاني من الأيام.
+        if (result.entry.type === 'dailyLog' && result.client) {
+            const date = String(result.entry.data?.date || '');
+            if (/^\d{4}-\d{2}/.test(date)) {
+                recalcMonthlyFromDaily(result.client, date.slice(0, 7));
+            }
+        }
+
+        await saveAgencyData(prisma, companyId, agencyData);
+
+        res.json({
+            success: true,
+            message: `تم استرجاع ${result.entry.typeLabel || 'السجل'}`,
+            data: { type: result.entry.type, name: result.entry.name || null },
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] restoreArchived error:', error);
+        res.status(500).json({ success: false, message: 'فشل استرجاع السجل' });
+    }
+};
+
+const purgeArchived = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const { entryId } = req.params;
+
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+
+        const agencyData = parseAgencyData(company?.settings);
+        const entry = agencyArchive.purgeEntry(agencyData, entryId);
+        if (!entry) {
+            return res.status(404).json({ success: false, message: 'السجل مش موجود في الأرشيف' });
+        }
+
+        await saveAgencyData(prisma, companyId, agencyData);
+
+        res.json({
+            success: true,
+            message: `تم الحذف النهائي — ${entry.typeLabel || 'السجل'}${entry.name ? `: ${entry.name}` : ''}`,
+            data: { type: entry.type, name: entry.name || null },
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] purgeArchived error:', error);
+        res.status(500).json({ success: false, message: 'فشل الحذف النهائي' });
+    }
+};
+
 // 7. Meta Ads spend sync (real Meta Marketing API) + CSV fallback
 // ═══════════════════════════════════════════════════
 // المصدر الوحيد للتوكن: Company.facebookAdsAccessToken / facebookUserAccessToken
@@ -2216,6 +2324,9 @@ module.exports = {
     createApproval,
     updateApproval,
     deleteApproval,
+    getArchive,
+    restoreArchived,
+    purgeArchived,
     getPublicApproval,
     respondPublicApproval,
     syncClientMetaSpend,
@@ -2227,4 +2338,7 @@ module.exports = {
     getFinanceCollections,
     confirmCollection,
     voidCollection,
+    getArchive,
+    restoreArchived,
+    purgeArchived,
 };

@@ -362,16 +362,21 @@ export const useAgencyDashboardController = () => {
 
   const handleDeleteClient = useCallback(
     async (id: string, name: string) => {
-      if (!window.confirm(`هل أنت متأكد من حذف العميل "${name}"؟`)) return;
+      if (
+        !window.confirm(
+          `أرشفة العميل "${name}"؟\nهيتنقل للأرشيف ويتحذف نهائيًا تلقائيًا بعد 30 يوم، وتقدر ترجّعه في أي وقت من تاب الأرشيف.`,
+        )
+      )
+        return;
       try {
         const res = await apiClient.delete(`/agency/clients/${id}`);
         if (res.data?.success) {
-          toast.success("تم حذف العميل");
+          toast.success(res.data?.message || "تمت أرشفة العميل");
           fetchData();
           if (activeTab === "invoices") fetchInvoices(selectedMonth);
         }
       } catch (err: any) {
-        toast.error(err.response?.data?.message || "فشل في حذف العميل");
+        toast.error(err.response?.data?.message || "فشل أرشفة العميل");
       }
     },
     [fetchData, activeTab, fetchInvoices, selectedMonth],
@@ -643,15 +648,16 @@ export const useAgencyDashboardController = () => {
 
   const handleDeleteApproval = useCallback(
     async (id: string) => {
-      if (!window.confirm("هل أنت متأكد من حذف هذا العنصر؟")) return;
+      if (!window.confirm("أرشفة طلب الموافقة؟\nهيتحذف نهائيًا تلقائيًا بعد 30 يوم، وتقدر ترجّعه من تاب الأرشيف."))
+        return;
       try {
         const res = await apiClient.delete(`/agency/approvals/${id}`);
         if (res.data?.success) {
-          toast.success("تم حذف طلب الموافقة");
+          toast.success(res.data?.message || "تمت أرشفة طلب الموافقة");
           fetchData();
         }
       } catch (err: any) {
-        toast.error(err.response?.data?.message || "فشل في الحذف");
+        toast.error(err.response?.data?.message || "فشل في الأرشفة");
       }
     },
     [fetchData],

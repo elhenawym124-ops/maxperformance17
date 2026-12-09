@@ -85,15 +85,20 @@ export const AgencyProposalsTab: React.FC<AgencyProposalsTabProps> = () => {
   };
 
   const handleDeleteProposal = async (id: string, name: string) => {
-    if (!window.confirm(`هل أنت متأكد من حذف خطة "${name}"؟`)) return;
+    if (
+      !window.confirm(
+        `أرشفة خطة "${name}"؟\nهتتنقل للأرشيف وتتحذف نهائيًا تلقائيًا بعد 30 يوم، وتقدر ترجّعها من تاب الأرشيف.`,
+      )
+    )
+      return;
     try {
-      const res = await apiClient.delete<{ success: boolean }>(`/agency/proposals/${id}`);
+      const res = await apiClient.delete<{ success: boolean; message?: string }>(`/agency/proposals/${id}`);
       if (res.data?.success) {
-        toast.success("تم حذف الخطة بنجاح.");
+        toast.success(res.data.message || "تمت أرشفة الخطة");
         setProposals((prev) => prev.filter((p) => p.id !== id));
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || "فشل حذف الخطة.");
+      toast.error(err?.response?.data?.message || "فشل أرشفة الخطة.");
     }
   };
 

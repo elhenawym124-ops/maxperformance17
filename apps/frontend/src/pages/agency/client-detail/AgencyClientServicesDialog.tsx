@@ -109,6 +109,12 @@ export const AgencyClientServicesDialog: React.FC<Props> = ({
   };
 
   const removeFromCatalog = async (service: AgencyService) => {
+    if (
+      !window.confirm(
+        `أرشفة "${service.name}" من كتالوج الخدمات؟\nهتتشال من كل العملاء المشتركين فيها وتتحذف نهائيًا بعد 30 يوم.`,
+      )
+    )
+      return;
     try {
       const res = await apiClient.delete(`/agency/services/${service.id}`);
       if (res.data?.success) {
@@ -118,10 +124,10 @@ export const AgencyClientServicesDialog: React.FC<Props> = ({
           delete next[service.id];
           return next;
         });
-        toast.success("تم حذف الخدمة من الكتالوج");
+        toast.success(res.data?.message || "تمت أرشفة الخدمة");
       }
     } catch (err: any) {
-      toast.error(err.response?.data?.message || "فشل حذف الخدمة");
+      toast.error(err.response?.data?.message || "فشل أرشفة الخدمة");
     }
   };
 

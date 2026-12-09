@@ -357,7 +357,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
                   <span className="tabular-nums text-foreground/85">
                     {formatNumber(day.adSpend)} / {formatNumber(day.salesRevenue)} · {formatNumber(day.ordersCount)} أوردر
                   </span>
-                  <ConfirmDelete label={`حذف يوم ${day.date}`} onConfirm={() => d.deleteDailyLog(day.date)} />
+                  <ConfirmDelete label={`أرشفة يوم ${day.date}`} onConfirm={() => d.deleteDailyLog(day.date)} />
                 </div>
               ))}
             </div>
@@ -383,7 +383,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
                 <div key={extra.id} className="flex items-center justify-between gap-2 px-3 py-2 text-[12px]">
                   <span className="min-w-0 truncate text-foreground/90">{extra.title}</span>
                   <span className="shrink-0 tabular-nums">{formatNumber(extra.amount)}</span>
-                  <ConfirmDelete label={`حذف ${extra.title}`} onConfirm={() => d.deleteExtraService(extra.id)} />
+                  <ConfirmDelete label={`أرشفة ${extra.title}`} onConfirm={() => d.deleteExtraService(extra.id)} />
                 </div>
               ))}
             </div>

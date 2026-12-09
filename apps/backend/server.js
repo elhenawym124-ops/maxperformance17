@@ -1931,6 +1931,14 @@ try {
   console.error("❌ [ACTIVITY-RETENTION] Failed to start activity log retention cron:", error.message);
 }
 
+// 🗑️ Agency archive purge — الحذف النهائي لسجلات الوكالة المؤرشفة بعد 30 يوم
+try {
+  const { startAgencyArchivePurgeCron } = require("./cron/agencyArchivePurgeCron");
+  startAgencyArchivePurgeCron();
+} catch (error) {
+  console.error("❌ [AGENCY-ARCHIVE-CRON] Failed to start agency archive purge cron:", error.message);
+}
+
 // Product Embedding Cron — daily backfill via Python ai-service
 try {
   const productEmbeddingCron = require("./cron/productEmbeddingCron");

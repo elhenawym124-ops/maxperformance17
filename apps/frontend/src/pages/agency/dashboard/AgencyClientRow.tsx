@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import {
+  Archive,
   ChevronDown,
   Edit2,
   FileSpreadsheet,
@@ -10,7 +11,6 @@ import {
   Plus,
   Printer,
   RefreshCw,
-  Trash2,
   Upload,
 } from "lucide-react";
 import { Button } from "../../../components/ui/button";
@@ -283,8 +283,8 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
               className="text-destructive"
               onClick={() => onDeleteClient(client.id, client.name)}
             >
-              <Trash2 className="me-2 size-3.5" />
-              حذف العميل
+              <Archive className="me-2 size-3.5" />
+              أرشفة العميل
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

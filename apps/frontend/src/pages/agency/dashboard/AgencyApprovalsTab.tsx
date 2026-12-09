@@ -175,7 +175,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                     variant="ghost"
                     className="size-9 rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10"
                     onClick={() => onDeleteApproval(item.id)}
-                    title="حذف طلب الموافقة"
+                    title="أرشفة طلب الموافقة"
                   >
                     <Trash2 className="size-3.5" />
                   </Button>

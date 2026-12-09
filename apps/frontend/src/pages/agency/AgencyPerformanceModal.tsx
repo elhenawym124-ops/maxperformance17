@@ -214,19 +214,19 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
 
   const handleDeleteDaily = async (dateToDelete: string) => {
     if (!client) return;
-    if (!window.confirm(`هل أنت متأكد من حذف تسجيل أداء يوم ${dateToDelete}؟`)) return;
+    if (!window.confirm(`أرشفة تسجيل أداء يوم ${dateToDelete}؟\nهيتحذف نهائيًا تلقائيًا بعد 30 يوم.`)) return;
 
     try {
       const res = await apiClient.delete(`/agency/clients/${client.id}/daily-logs/${dateToDelete}`);
       if (res.data?.success) {
-        toast.success("تم حذف سجل أداء اليوم وتحديث إجمالي الشهر");
+        toast.success(res.data?.message || "تمت أرشفة سجل أداء اليوم وتحديث إجمالي الشهر");
         onSuccess();
         if (perfForm.date === dateToDelete) {
           handleDateChange(dateToDelete);
         }
       }
     } catch (err: any) {
-      toast.error(err.response?.data?.message || "فشل حذف سجل اليوم");
+      toast.error(err.response?.data?.message || "فشل أرشفة سجل اليوم");
     }
   };
 

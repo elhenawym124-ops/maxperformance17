@@ -130,11 +130,11 @@ export function useAgencyClientDetail(clientId: string | undefined) {
       try {
         const res = await apiClient.delete(`/agency/clients/${client.id}/daily-logs/${date}`);
         if (res.data?.success) {
-          toast.success("تم حذف سجل اليوم");
+          toast.success(res.data?.message || "تمت أرشفة سجل اليوم");
           await refresh();
         }
       } catch (err: any) {
-        toast.error(err.response?.data?.message || "فشل حذف سجل اليوم");
+        toast.error(err.response?.data?.message || "فشل أرشفة سجل اليوم");
       }
     },
     [client, refresh],
@@ -148,11 +148,11 @@ export function useAgencyClientDetail(clientId: string | undefined) {
           `/agency/clients/${client.id}/extra-services/${serviceId}`,
         );
         if (res.data?.success) {
-          toast.success("تم حذف البند الإضافي");
+          toast.success(res.data?.message || "تمت أرشفة البند الإضافي");
           await refresh();
         }
       } catch (err: any) {
-        toast.error(err.response?.data?.message || "فشل حذف البند");
+        toast.error(err.response?.data?.message || "فشل أرشفة البند");
       }
     },
     [client, refresh],

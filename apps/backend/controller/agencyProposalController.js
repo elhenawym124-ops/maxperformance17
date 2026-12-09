@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
+const agencyArchive = require('../services/agencyArchiveService');
 
 function parseAgencyData(settingsRaw) {
     if (!settingsRaw) return { clients: [], approvals: [], proposals: [], settings: {} };
@@ -11,6 +12,8 @@ function parseAgencyData(settingsRaw) {
     }
     const agencyData = parsed.agencyData || {};
     return {
+        // أي مفتاح تاني (services / archive / visualIdentity ...) لازم يمر زي ما هو
+        ...agencyData,
         clients: Array.isArray(agencyData.clients) ? agencyData.clients : [],
         approvals: Array.isArray(agencyData.approvals) ? agencyData.approvals : [],
         proposals: Array.isArray(agencyData.proposals) ? agencyData.proposals : [],
@@ -1658,10 +1661,21 @@ module.exports = {
             });
             const agencyData = parseAgencyData(company?.settings);
 
-            agencyData.proposals = (agencyData.proposals || []).filter(p => p.id !== proposalId);
+            // حذف على خطوتين: أرشفة (استرجاع/حذف نهائي من شاشة الأرشيف).
+            const archived = agencyArchive.archiveTopLevel(agencyData, 'proposal', proposalId, {
+                userId: req.user?.id || req.user?.userId || null,
+                userName: [req.user?.firstName, req.user?.lastName].filter(Boolean).join(' ') || null,
+            });
+            if (!archived) {
+                return res.status(404).json({ success: false, message: 'الخطة غير موجودة' });
+            }
             await saveAgencyData(prisma, companyId, agencyData);
 
-            return res.json({ success: true, message: 'تم حذف الخطة بنجاح' });
+            return res.json({
+                success: true,
+                message: `تمت أرشفة الخطة — هتتحذف نهائيًا بعد ${agencyArchive.RETENTION_DAYS} يوم`,
+                data: { archiveId: archived.entry.id },
+            });
         } catch (error) {
             console.error('Error deleting proposal:', error);
             return res.status(500).json({ success: false, message: 'فشل حذف الخطة', error: error.message });
