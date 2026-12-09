@@ -10,11 +10,9 @@
 
 const cron = require('node-cron');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
-const agencyArchive = require('../services/agencyArchiveService');
+const archiveFinanceGuard = require('../services/agencyArchiveFinanceGuard');
 
 const AGENCY_APP_SLUG = 'marketing-agency-pro';
-const SOURCE_COLLECTION = 'AGENCY_CLIENT_PAYMENT';
-const SOURCE_REVERSAL = 'AGENCY_PAYMENT_REVERSAL';
 let running = false;
 
 function parseSettings(raw) {
@@ -25,48 +23,6 @@ function parseSettings(raw) {
   } catch (_) {
     return null;
   }
-}
-
-/**
- * الدفعات اللي ليها فلوس فعلاً في الخزينة (تحصيل مطروح منه العكس ≠ 0).
- * ممنوع الحذف النهائي لسجلاتها، وإلا الفلوس تفضل في الخزينة بلا مصدر.
- */
-async function collectProtectedPaymentIds(prisma, companyId, entries) {
-  const paymentIds = new Set();
-  for (const entry of Array.isArray(entries) ? entries : []) {
-    for (const id of agencyArchive.entryPaymentIds(entry)) paymentIds.add(id);
-  }
-  if (paymentIds.size === 0) return new Set();
-
-  let postings = [];
-  try {
-    postings = await prisma.financialPosting.findMany({
-      where: {
-        companyId,
-        sourceType: { in: [SOURCE_COLLECTION, SOURCE_REVERSAL] },
-        status: 'POSTED',
-        sourceId: { in: [...paymentIds] },
-      },
-      select: { sourceType: true, sourceId: true, amount: true },
-    });
-  } catch (error) {
-    // لو الجدول مش موجود أو الاستعلام فشل: نمنع الحذف (الأمان أولى من التنظيف)
-    console.warn(`⚠️ [AGENCY-ARCHIVE-CRON] finance check failed for ${companyId} — skip purge:`, error.message);
-    return new Set(paymentIds);
-  }
-
-  const net = new Map();
-  for (const posting of postings) {
-    const amount = Number(posting.amount) || 0;
-    const signed = posting.sourceType === SOURCE_COLLECTION ? amount : -amount;
-    net.set(posting.sourceId, (net.get(posting.sourceId) || 0) + signed);
-  }
-
-  const protectedIds = new Set();
-  for (const [id, value] of net) {
-    if (Math.round(value * 100) !== 0) protectedIds.add(id);
-  }
-  return protectedIds;
 }
 
 /** بيمر على كل الشركات اللي مفعّلة عندها أداة الوكالة وبيقلّم أرشيفها. */
@@ -98,12 +54,15 @@ async function purgeAgencyArchives() {
         if (!Array.isArray(archive) || archive.length === 0) continue;
 
         // حارس مالي: أي سجل فيه دفعة لسه فلوسها في الخزينة ما بيتحذفش نهائي
-        const protectedIds = await collectProtectedPaymentIds(prisma, company.id, archive);
-        const removed = agencyArchive.purgeExpired(settings.agencyData, Date.now(), protectedIds);
+        const { removed, protectedCount } = await archiveFinanceGuard.purgeExpiredSafely(
+          prisma,
+          company.id,
+          settings.agencyData,
+        );
         if (!removed) {
-          if (protectedIds.size > 0) {
+          if (protectedCount > 0) {
             console.log(
-              `🔒 [AGENCY-ARCHIVE-CRON] company ${company.id}: kept ${protectedIds.size} payment(s) with money still in treasury`,
+              `🔒 [AGENCY-ARCHIVE-CRON] company ${company.id}: kept ${protectedCount} payment(s) with money still in treasury`,
             );
           }
           continue;
@@ -116,9 +75,9 @@ async function purgeAgencyArchives() {
 
         purgedCompanies += 1;
         purgedItems += removed;
-        if (protectedIds.size > 0) {
+        if (protectedCount > 0) {
           console.log(
-            `🔒 [AGENCY-ARCHIVE-CRON] company ${company.id}: kept ${protectedIds.size} payment(s) with money still in treasury`,
+            `🔒 [AGENCY-ARCHIVE-CRON] company ${company.id}: kept ${protectedCount} payment(s) with money still in treasury`,
           );
         }
       } catch (error) {
@@ -148,4 +107,4 @@ function startAgencyArchivePurgeCron() {
   console.log('✅ [AGENCY-ARCHIVE-CRON] Agency archive purge cron started');
 }
 
-module.exports = { startAgencyArchivePurgeCron, purgeAgencyArchives, collectProtectedPaymentIds };
+module.exports = { startAgencyArchivePurgeCron, purgeAgencyArchives };

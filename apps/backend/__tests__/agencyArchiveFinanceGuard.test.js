@@ -4,7 +4,7 @@
  */
 
 const agencyArchive = require('../services/agencyArchiveService');
-const { collectProtectedPaymentIds } = require('../cron/agencyArchivePurgeCron');
+const { collectProtectedPaymentIds, purgeExpiredSafely } = require('../services/agencyArchiveFinanceGuard');
 
 const DAY = 86400000;
 const OLD = new Date(Date.now() - 40 * DAY).toISOString();
@@ -74,7 +74,7 @@ describe('agencyArchiveService · purgeExpired finance guard', () => {
   });
 });
 
-describe('agencyArchivePurgeCron · collectProtectedPaymentIds', () => {
+describe('agencyArchiveFinanceGuard · collectProtectedPaymentIds', () => {
   const fakePrisma = (postings) => ({
     financialPosting: {
       findMany: async ({ where }) => {
@@ -134,5 +134,60 @@ describe('agencyArchivePurgeCron · collectProtectedPaymentIds', () => {
     ]);
     expect(protectedIds.size).toBe(0);
     expect(called).toBe(false);
+  });
+});
+
+describe('agencyArchiveFinanceGuard · purgeExpiredSafely (الواجهة الموحّدة)', () => {
+  const prismaWith = (postings) => ({
+    financialPosting: {
+      findMany: async ({ where }) => {
+        const ids = new Set(where.sourceId.in);
+        return postings.filter((p) => ids.has(p.sourceId));
+      },
+    },
+  });
+
+  test('keeps protected entries and reports how many were protected', async () => {
+    const prisma = prismaWith([{ sourceType: 'AGENCY_CLIENT_PAYMENT', sourceId: 'pay_1', amount: 400 }]);
+    const data = agencyDataWith(archiveEntry());
+    const result = await purgeExpiredSafely(prisma, 'c1', data);
+    expect(result).toEqual({ removed: 0, protectedCount: 1 });
+    expect(data.archive).toHaveLength(1);
+  });
+
+  test('purges unprotected expired entries in the same run', async () => {
+    const prisma = prismaWith([{ sourceType: 'AGENCY_CLIENT_PAYMENT', sourceId: 'pay_1', amount: 400 }]);
+    const data = agencyDataWith(
+      archiveEntry(),
+      archiveEntry({ id: 'arc_2', data: { id: 'cli_2', payments: [{ id: 'pay_2' }] } }),
+    );
+    const result = await purgeExpiredSafely(prisma, 'c1', data);
+    expect(result.removed).toBe(1);
+    expect(result.protectedCount).toBe(1);
+    expect(data.archive).toHaveLength(1);
+    expect(data.archive[0].data.payments[0].id).toBe('pay_1');
+  });
+
+  test('empty archive short-circuits with no DB query', async () => {
+    let called = false;
+    const prisma = { financialPosting: { findMany: async () => { called = true; return []; } } };
+    const data = { clients: [], archive: [] };
+    expect(await purgeExpiredSafely(prisma, 'c1', data)).toEqual({ removed: 0, protectedCount: 0 });
+    expect(called).toBe(false);
+  });
+
+  test('DB failure keeps everything (fail-safe, no data loss)', async () => {
+    const prisma = {
+      financialPosting: {
+        findMany: async () => {
+          throw new Error('timeout');
+        },
+      },
+    };
+    const data = agencyDataWith(archiveEntry());
+    const result = await purgeExpiredSafely(prisma, 'c1', data);
+    expect(result.removed).toBe(0);
+    expect(result.protectedCount).toBe(1);
+    expect(data.archive).toHaveLength(1);
   });
 });

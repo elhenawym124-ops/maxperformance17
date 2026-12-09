@@ -227,7 +227,7 @@ npm run test:accounting                 # L6 — انحدار (نفس أوامر
 | **P2** مفيش قيد GL للتحصيل | فحص `journal_entries` بعد الترحيل = 0 حالياً | `postCollection` + idempotency على `(AGENCY_CLIENT_PAYMENT, paymentId)` |
 | **P3** بند `EXTERNAL_EXPENSE` بيتسجل إيراد فقط | فحص `company_expenses` = 0 | Migration للأعمدة + `adSpendModel` لكل عميل |
 | **P4** الدفعات القديمة قبل التفعيل | — | سكربت `--dry-run` + idempotent |
-| **O.1** الحذف النهائي بعد 30 يوم بيشيل سجل الدفعة والفلوس تفضل في الخزينة | N.05 | ✅ **مؤمَّن جزئياً:** التنظيف التلقائي (`agencyArchivePurgeCron`) بقى يحمي أي دفعة `net ≠ 0` + fail-safe عند فشل الاستعلام (17 اختبار). ⏳ المتبقي: الـ lazy purge والحذف اليدوي جوه `agencyController` (مستني الملف يخلص تعديل من وكيل تاني) — نفس الحارس سطرين. |
+| **O.1** الحذف النهائي بعد 30 يوم بيشيل سجل الدفعة والفلوس تفضل في الخزينة | N.05 | ✅ **مؤمَّن جزئياً:** `services/agencyArchiveFinanceGuard.js` (واجهة موحّدة `purgeExpiredSafely`) بتحمي أي دفعة `net ≠ 0` + fail-safe عند فشل الاستعلام. مطبّقة في التنظيف التلقائي (`agencyArchivePurgeCron`) — 21 اختبار. ⏳ المتبقي: الـ lazy purge والحذف اليدوي جوه `agencyController` (سطرين لكل مسار) — مستني الملف يخلص تعديل من وكيل تاني. |
 
 **قاعدة:** الفجوة المتعرف عليها بتتحول لاختبار معلّم `test.failing`/`todo` — مش بتتساب ملاحظة في الكود.
 
