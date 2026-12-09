@@ -38,7 +38,7 @@ export const LayaliFooter: React.FC<{ controller: StorefrontFooterController }> 
 
   const phone = themeFooter?.phoneText || LAYALI_FOOTER.phone;
   const email = themeFooter?.emailText || LAYALI_FOOTER.email;
-  const brand = (displayStoreName || 'LAYALI').toUpperCase();
+  const brand = displayStoreName || 'Luxe';
 
   return (
     <footer className="layali-footer" dir="rtl">
@@ -65,7 +65,7 @@ export const LayaliFooter: React.FC<{ controller: StorefrontFooterController }> 
         </Link>
 
         <div className="layali-footer__about">
-          <h3>عن {displayStoreName || 'لوكس'}</h3>
+          <h3>عن لوكس</h3>
           <p>{footerDescriptionText || LAYALI_FOOTER.about}</p>
         </div>
 

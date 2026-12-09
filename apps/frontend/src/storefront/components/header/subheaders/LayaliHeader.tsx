@@ -104,15 +104,16 @@ export const LayaliHeader: React.FC<LayaliHeaderProps> = ({ controller }) => {
 
   const [activeAnnouncement, setActiveAnnouncement] = useState(0);
   const [announcementOpen, setAnnouncementOpen] = useState(true);
+  const [announcementPaused, setAnnouncementPaused] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    if (announcementSlides.length < 2) return undefined;
+    if (announcementSlides.length < 2 || announcementPaused) return undefined;
     const timer = window.setInterval(() => {
       setActiveAnnouncement((current) => (current + 1) % announcementSlides.length);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [announcementSlides.length]);
+  }, [announcementSlides.length, announcementPaused]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 100);
@@ -144,77 +145,85 @@ export const LayaliHeader: React.FC<LayaliHeaderProps> = ({ controller }) => {
           <span className="layali-announce__text">
             {announcementSlides[activeAnnouncement]}
           </span>
+          <button
+            type="button"
+            className="layali-announce__pause"
+            aria-label={announcementPaused ? 'تشغيل الشريط' : 'إيقاف الشريط'}
+            onClick={() => setAnnouncementPaused((value) => !value)}
+          >
+            {announcementPaused ? (
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
+              </svg>
+            )}
+          </button>
         </div>
       ) : null}
 
       <header className={`layali-header${scrolled ? ' is-scrolled' : ''}`}>
         <div className="layali-header__inner">
-          <nav className="layali-nav" aria-label="التنقل الرئيسي">
-            {navLinks.slice(0, 4).map((link) => (
-              <Link key={`${link.label}-${link.to}`} to={link.to}>
-                {link.label}
-              </Link>
-            ))}
-          </nav>
+          <div className="layali-header__left">
+            {showCart ? (
+              <button
+                type="button"
+                className="layali-icon-btn layali-icon-btn--cart"
+                aria-label={`السلة (${totalItems})`}
+                onClick={() => setIsOpen(true)}
+              >
+                <CartIcon />
+                <span className="layali-cart-badge">{totalItems}</span>
+              </button>
+            ) : null}
 
-          <button
-            type="button"
-            className="layali-icon-btn layali-icon-btn--menu"
-            aria-label="القائمة"
-            aria-expanded={mobileMenuOpen}
-            onClick={() => setMobileMenuOpen((open) => !open)}
-          >
-            <MenuIcon />
-          </button>
+            <button
+              type="button"
+              className="layali-icon-btn layali-icon-btn--account"
+              aria-label="الحساب"
+            >
+              <AccountIcon />
+            </button>
+
+            <Link className="layali-icon-btn layali-icon-btn--wishlist" aria-label="المفضلة" to={wishlistPath}>
+              <HeartIcon />
+              {wishlistCount > 0 ? (
+                <span className="layali-cart-badge">{wishlistCount}</span>
+              ) : null}
+            </Link>
+
+            {showSearch ? (
+              <button
+                type="button"
+                className="layali-icon-btn layali-icon-btn--search"
+                aria-label="ابحث"
+                onClick={() => {
+                  setSearchOpen(!searchOpen);
+                  setMobileMenuOpen(false);
+                }}
+              >
+                <SearchIcon />
+              </button>
+            ) : null}
+          </div>
 
           <Link className="layali-logo" to={homePath}>
-            {displayStoreName || 'LAYALI'}
+            {displayStoreName || 'Luxe'}
           </Link>
 
-          {showSearch ? (
+          <div className="layali-header__right">
             <button
               type="button"
-              className="layali-icon-btn layali-icon-btn--search"
-              aria-label="ابحث"
-              onClick={() => {
-                setSearchOpen(!searchOpen);
-                setMobileMenuOpen(false);
-              }}
+              className="layali-icon-btn layali-icon-btn--menu"
+              aria-label="القائمة"
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((open) => !open)}
             >
-              <SearchIcon />
+              <MenuIcon />
             </button>
-          ) : (
-            <span />
-          )}
-
-          <Link className="layali-icon-btn layali-icon-btn--wishlist" aria-label="المفضلة" to={wishlistPath}>
-            <HeartIcon />
-            {wishlistCount > 0 ? (
-              <span className="layali-cart-badge">{wishlistCount}</span>
-            ) : null}
-          </Link>
-
-          <button
-            type="button"
-            className="layali-icon-btn layali-icon-btn--account"
-            aria-label="الحساب"
-          >
-            <AccountIcon />
-          </button>
-
-          {showCart ? (
-            <button
-              type="button"
-              className="layali-icon-btn layali-icon-btn--cart"
-              aria-label={`السلة (${totalItems})`}
-              onClick={() => setIsOpen(true)}
-            >
-              <CartIcon />
-              <span className="layali-cart-badge">{totalItems}</span>
-            </button>
-          ) : (
-            <span />
-          )}
+          </div>
         </div>
 
         {searchOpen ? (

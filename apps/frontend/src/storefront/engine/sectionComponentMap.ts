@@ -145,6 +145,7 @@ export const STOREFRONT_SECTION_COMPONENT_MAP: Readonly<Record<string, string>> 
   'floril-shop': 'floril-shop',
   'floril-product': 'floril-product',
   'layali-home': 'layali-home',
+  'layali-product': 'layali-product',
   'affiliate-toc': 'affiliate-toc',
   'affiliate-pro-tip': 'affiliate-pro-tip',
   'affiliate-sources': 'affiliate-sources',

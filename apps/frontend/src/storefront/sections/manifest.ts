@@ -4153,6 +4153,11 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "layali-home",
     note: "نسخة مطابقة لصفحة لوكس الرئيسية: هيدر رقيق، سلايدر بانرات كامل، تبويبات منتجات، نص إبداعي بصور مدمجة، بانرات صورة وفيديو، سلايدر خصومات، شريط داكن، سلايدر إنستجرام، سلايدر قبل/بعد، فيديو شوب، ومجموعة صور.",
   },
+  "layali-product": {
+    label: "Layali Product Page (Luxe Beauty Clone)",
+    component: "layali-product",
+    note: "صفحة منتج مطابقة للمرجع: صورة كبيرة على خلفية فاتحة، تفاصيل مركزية، SKU ووزن، اختيار اللون، عداد الكمية، زر أحمر، وصف قابل للتوسيع، مشاركة، ومنتجات مشابهة.",
+  },
   "affiliate-toc": {
     label: "Table of Contents",
     component: "affiliate-toc",
