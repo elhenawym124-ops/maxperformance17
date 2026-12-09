@@ -18,6 +18,7 @@ on:
           - approve-developer
           - suspend-developer
           - preview-check
+          - rename-theme
           - server-status
           - restart-backend
       companyId:
@@ -36,6 +37,10 @@ on:
         description: "Release version for preview check"
         required: false
         default: "1.0.2"
+      themeName:
+        description: "Catalog display name for rename check"
+        required: false
+        default: "Community Qassab Noir"
 
 permissions:
   contents: read
@@ -57,7 +62,7 @@ jobs:
           script: |
             set -e
             cd /var/www/backend2
-            ACTION='${{ inputs.action }}' COMPANY_ID='${{ inputs.companyId }}' THEME_ID='${{ inputs.themeId }}' DEVELOPER_USER_ID='${{ inputs.developerUserId }}' THEME_VERSION='${{ inputs.version }}' node -e "
+            ACTION='${{ inputs.action }}' COMPANY_ID='${{ inputs.companyId }}' THEME_ID='${{ inputs.themeId }}' DEVELOPER_USER_ID='${{ inputs.developerUserId }}' THEME_VERSION='${{ inputs.version }}' THEME_NAME='${{ inputs.themeName }}' node -e "
               const action = process.env.ACTION;
               const companyId = process.env.COMPANY_ID;
               const themeId = process.env.THEME_ID;
@@ -82,6 +87,15 @@ jobs:
                   const { storefrontThemeCatalogService } = require('./services/storefrontThemeCatalogService');
                   const history = await storefrontThemeCatalogService.getCompanyPurchaseHistory({ companyId, limit: 20 });
                   console.log(JSON.stringify({ count: history.length, history }));
+                } else if (action === 'rename-theme') {
+                  const { getSharedPrismaClientAsync } = require('./services/sharedDatabase');
+                  const prisma = await getSharedPrismaClientAsync();
+                  const updated = await prisma.marketplaceApp.update({
+                    where: { slug: themeId },
+                    data: { name: process.env.THEME_NAME },
+                    select: { slug: true, name: true, pricingModel: true, isActive: true, isPublic: true },
+                  });
+                  console.log(JSON.stringify(updated));
                 } else if (action === 'preview-check') {
                   const { themeReleaseService } = require('./services/themeMarketplace/themeReleaseService');
                   const releases = await themeReleaseService.list({ slug: themeId, limit: 50 });

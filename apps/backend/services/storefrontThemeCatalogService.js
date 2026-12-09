@@ -1479,9 +1479,13 @@ class StorefrontThemeCatalogService {
       payload.description,
       existing?.description || manifest.description,
     );
+    const nextName = normalizeText(
+      payload.name,
+      existing?.name || manifest.name,
+    );
     const nextData = {
       category: THEME_CATEGORY,
-      name: manifest.name,
+      name: nextName,
       description: nextDescription,
       pricingModel: nextStoredPricingModel,
       monthlyPrice: nextMonthlyPrice,
