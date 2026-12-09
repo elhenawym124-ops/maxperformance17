@@ -55,6 +55,7 @@ const BabyShopShopHeader = React.lazy(() => import('../sections/babyshop/BabySho
 const NoorHome = React.lazy(() => import('../sections/noor/NoorHome'));
 const LinesHome = React.lazy(() => import('../sections/lines/LinesHome'));
 const ZidElegantHome = React.lazy(() => import('../sections/zid-elegant/ZidElegantHome'));
+const ZidElegantProduct = React.lazy(() => import('../sections/zid-elegant/ZidElegantProduct'));
 const LinesProductPage = React.lazy(() => import('../sections/lines/LinesProductPage'));
 const MotionHome = React.lazy(() => import('../sections/motion/MotionHome'));
 const MotionProductPage = React.lazy(() => import('../sections/motion/MotionProduct'));
@@ -320,6 +321,7 @@ const baseComponentRegistry: Record<
   'noor-home': NoorHome,
   'lines-home': LinesHome,
   'zid-elegant-home': ZidElegantHome,
+  'zid-elegant-product': ZidElegantProduct,
   'craft-home': CraftHome,
   'lines-product': LinesProductPage,
   'motion-home': MotionHome,

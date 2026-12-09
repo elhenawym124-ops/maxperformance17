@@ -45,10 +45,12 @@ const ensureFonts = () => {
 const isReferenceHost = (host: string) =>
   host === 'cmn8fd.dev.zid.store' || host.endsWith('.zid.store');
 
+const ZID_DEMO_PRODUCT_ROUTE = '/product/workbook-14-air-laptop';
+
 const mapReferencePath = (pathname: string): string => {
   if (!pathname || pathname === '/') return '/';
   if (pathname === '/cart') return '/cart';
-  if (pathname.startsWith('/products/')) return '/shop';
+  if (pathname.startsWith('/products/')) return ZID_DEMO_PRODUCT_ROUTE;
   if (pathname.startsWith('/products')) return '/shop';
   if (pathname.startsWith('/categories/')) return '/collections';
   if (pathname.startsWith('/categories')) return '/collections';

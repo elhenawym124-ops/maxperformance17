@@ -135,6 +135,7 @@ export const STOREFRONT_SECTION_COMPONENT_MAP: Readonly<Record<string, string>> 
   'noor-home': 'noor-home',
   'lines-home': 'lines-home',
   'zid-elegant-home': 'zid-elegant-home',
+  'zid-elegant-product': 'zid-elegant-product',
   'craft-home': 'craft-home',
   'lines-product': 'lines-product',
   'motion-home': 'motion-home',

@@ -185,85 +185,9 @@
     "pdp": {
       "layoutHint": "product-detail",
       "pageGoal": "trust",
-      "compositionPolicy": {
-        "pageGoal": "trust",
-        "preserveManualOrder": true,
-        "enforceTrustSignals": true
-      },
       "sections": [
         {
-          "type": "product-gallery",
-          "variant": "elessi-showroom"
-        },
-        {
-          "type": "product-info",
-          "variant": "elessi-spec-buybox",
-          "settings": {
-            "addToCartText": "أضف لبيتك",
-            "buyNowText": "اطلب القطعة الآن",
-            "descriptionTitle": "نوع الخشب والأبعاد والتشطيب",
-            "shippingTitle": "الشحن المريح وتوصيل الأثاث للباب",
-            "shippingText": "شحن مخصص بسيارات أثاث مغلقة لحماية الخشب من الخدوش، مع مساعدة المندوب في رفع القطعة ومعاينتها.",
-            "guaranteesTitle": "خشب زان طبيعي وضمان 3 سنوات",
-            "guaranteesSubtitle": "تصنيع احترافي بأخشاب طبيعية معالجة ضد الرطوبة وسوس الخشب ودهانات متينة لا تبهت.",
-            "guaranteeItems": "[{\"title\": \"خشب زان طبيعي 100%\", \"description\": \"هياكل متينة تتحمل الاستخدام الثقيل دون ارتخاء.\"}, {\"title\": \"أقمشة تنجيد مستوردة\", \"description\": \"أقمشة سهلة التنظيف ومقاومة للبقع والتمزق.\"}, {\"title\": \"فحص الخشب قبل الدفع\", \"description\": \"عاين جودة التشطيب واللون والأبعاد أمام المندوب.\"}]"
-          }
-        },
-        {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "عروض الأطقم والقطع المتناسقة",
-            "subtitle": "اطلب أكثر من قطعة للديكور ووفر في مصاريف الشحن واستفد من خصم الطقم.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكمل بيانات التوصيل",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "تأكيد حجز الأثاث والديكور",
-            "subtitle": "اكتب بياناتك وسيتواصل معك منسق التوصيل لتأكيد الموعد — الدفع عند الاستلام.",
-            "emptyStateText": "اختار العرض أولاً.",
-            "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد طلب الأثاث الآن",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
-              }
-            }
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "elessi-story-grid",
-          "settings": {
-            "title": "صور قطع الأثاث من بيوت عملائنا",
-            "listTitle": "كل التقييمات",
-            "writeReviewText": "شارك رأيك",
-            "emptyText": "لسه ما فيش تقييمات على المنتج ده. كن أول من يشارك رأيه.",
-            "verifiedLabel": "شراء موثق",
-            "reviewsLabel": "تقييمات",
-            "reviewLimit": 4,
-            "showMediaFeed": true
-          }
-        },
-        {
-          "type": "related-products",
-          "variant": "elessi-complete-set",
-          "settings": {
-            "title": "قطع ديكور وأثاث تكمل منزلك",
-            "subtitle": "طاولات ووحدات إضاءة ورفوف أنيقة تناسب ذوق بيتك.",
-            "limit": 4
-          }
+          "type": "zid-elegant-product"
         }
       ]
     },

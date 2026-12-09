@@ -4092,6 +4092,11 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "zid-elegant-home",
     note: "قسم رئيسي واحد لقالب Zid Elegant / مسافة 2: هيرو فيديو، شريط ماركة، منتجات فيديو، تبويبات، شبكات تصنيفات، عدّاد عرض، شبكات منتجات، مقالات، أسئلة شائعة، آراء، فيديوهات، إطلالة وفروع.",
   },
+  "zid-elegant-product": {
+    label: "Zid Elegant Product (Masafa 2 Clone)",
+    component: "zid-elegant-product",
+    note: "صفحة منتج Zid Elegant / مسافة 2: بريدكرامب، جاليري بصور مصغرة، عنوان وسعر وخصم، نقاط مكافآت، مقاسات، كمية، أزرار شراء، شحن واسترجاع، ومنتجات مشابهة.",
+  },
   "craft-home": {
     label: "Craft Home (Editorial Storefront)",
     component: "craft-home",

@@ -431,12 +431,14 @@ export const StorefrontRoutes: React.FC<StorefrontRoutesProps> = ({
     </div>
   ) : (
     <div key={`product:${routePageKey}`} className="w-full flex flex-col">
-      <StorefrontProductPageBreadcrumbs
-        theme={theme}
-        previewProduct={previewProduct}
-        pathname={location.pathname}
-        search={location.search}
-      />
+      {theme?.header?.variant !== 'zid-elegant' ? (
+        <StorefrontProductPageBreadcrumbs
+          theme={theme}
+          previewProduct={previewProduct}
+          pathname={location.pathname}
+          search={location.search}
+        />
+      ) : null}
       {theme.id === 'zen-organic' && (
         <div className="w-full bg-[#fdfdfc] py-14 md:py-20 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-[#f1f3ee]/80 via-[#fdfdfc] to-[#fdfdfc] relative overflow-hidden border-b border-[#e9ebe5] mb-8">
           <div

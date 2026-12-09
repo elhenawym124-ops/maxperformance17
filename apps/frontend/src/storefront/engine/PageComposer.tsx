@@ -156,6 +156,11 @@ export const getSectionSkeletonClassName = (
     return 'min-h-[1060rem] md:min-h-[792rem]';
   }
 
+  if (key.includes('zid-elegant-product')) {
+    // Zid Elegant / Masafa 2 product page: ~4,904px mobile / ~3,288px desktop.
+    return 'min-h-[307rem] md:min-h-[206rem]';
+  }
+
   if (key.includes('motion-home')) {
     // Motion single-section home is ~8,100px desktop / ~8,700px mobile.
     return 'min-h-[546rem] md:min-h-[508rem]';
