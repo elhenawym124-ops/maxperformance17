@@ -190,56 +190,52 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
     },
   ];
 
-  const renderRow = (row: (typeof rows)[number]) => (
-    <div
-      key={row.key}
-      className="flex min-h-[48px] items-center gap-3 px-4 py-2.5 md:min-h-[52px] md:py-3"
-    >
-      <span className="text-primary shrink-0">{row.icon}</span>
-      <span className="hidden xl:block text-xs font-semibold text-foreground w-20 shrink-0">
-        {row.label}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="mb-0.5 block text-[10.5px] font-semibold text-muted-foreground xl:hidden">
+  /* One cell for every viewport: label on top, value under it, action inline.
+     The grid supplies the columns, so the same 12px type never has to stretch
+     across half a metre of white with the action parked at the far edge. */
+  const renderCell = (row: (typeof rows)[number]) => (
+    <div key={row.key} className="bg-card px-4 py-3">
+      <div className="flex items-center gap-1.5">
+        <span className="text-primary shrink-0">{row.icon}</span>
+        <span className="text-[10.5px] font-semibold text-muted-foreground">
           {row.label}
         </span>
+      </div>
+      <div className="mt-1 flex items-center gap-2">
         <span
-          className={cn(
-            "block text-xs text-muted-foreground",
-            row.multiline ? "line-clamp-2" : "max-xl:line-clamp-2 xl:truncate",
-          )}
-          title={row.multiline && typeof row.value === "string" ? row.value : undefined}
+          className="min-w-0 text-xs text-muted-foreground line-clamp-2"
+          title={typeof row.value === "string" ? row.value : undefined}
         >
           {row.value}
         </span>
-      </span>
-      {row.tab === "channels" ? (
-        <button
-          type="button"
-          onClick={() => navigate("/admin/ai-hub?tab=routing")}
-          className="text-xs font-semibold text-primary hover:underline shrink-0"
-        >
-          {t("agentProfiles.overview.manage", "إدارة")}
-        </button>
-      ) : row.edit ? (
-        <button
-          type="button"
-          onClick={() => (onEdit ? onEdit() : onNavigate(row.tab as AgentProfilesTab))}
-          className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
-        >
-          <PenLine className="size-3" />
-          {t("agentProfiles.overview.edit", "تعديل")}
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => onNavigate(row.tab as AgentProfilesTab)}
-          className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
-        >
-          {t("agentProfiles.overview.open", "فتح")}
-          <ChevronLeft className="size-3" />
-        </button>
-      )}
+        {row.tab === "channels" ? (
+          <button
+            type="button"
+            onClick={() => navigate("/admin/ai-hub?tab=routing")}
+            className="text-xs font-semibold text-primary hover:underline shrink-0"
+          >
+            {t("agentProfiles.overview.manage", "إدارة")}
+          </button>
+        ) : row.edit ? (
+          <button
+            type="button"
+            onClick={() => (onEdit ? onEdit() : onNavigate(row.tab as AgentProfilesTab))}
+            className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
+          >
+            <PenLine className="size-3" />
+            {t("agentProfiles.overview.edit", "تعديل")}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onNavigate(row.tab as AgentProfilesTab)}
+            className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
+          >
+            {t("agentProfiles.overview.open", "فتح")}
+            <ChevronLeft className="size-3" />
+          </button>
+        )}
+      </div>
     </div>
   );
 
@@ -267,35 +263,30 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
   );
 
   return (
+    /* A spec grid, not a stretched table: one column on phones, two on laptops,
+       three on wide monitors — so every fact uses the width it is given and the
+       page reads dense at 390 as well as at 1920. */
     <div>
       <AgentActivityStrip agentId={profile.agent.id} />
 
       <h3 className="px-3 sm:px-0 text-sm font-bold text-foreground mb-2">
         {t("agentProfiles.overview.anatomyTitle", "بنية الإيجنت")}
       </h3>
-      {/* Wide screens split the facts into two columns instead of stretching one
-          row across the whole surface (label right, action far left, dead middle).
-          The shorter column carries readiness so both columns end together. */}
       <div className="rounded-xl border border-border/60 bg-card shadow-sm overflow-hidden">
-        <div className="2xl:grid 2xl:grid-cols-2">
-          <div className="divide-y divide-border/40">{rows.slice(0, 4).map((row) => renderRow(row))}</div>
-          <div className="divide-y divide-border/40 max-2xl:border-t max-2xl:border-border/40 2xl:border-s 2xl:border-border/40">
-            {rows.slice(4).map((row) => renderRow(row))}
-            <div className="hidden 2xl:block px-4 py-3">
-              <p className="mb-2 text-[11px] font-semibold text-muted-foreground">
-                {t("agentProfiles.overview.readinessTitle", "الجاهزية")}
-              </p>
-              <div className="flex flex-wrap gap-2">{readinessChips}</div>
-            </div>
-          </div>
+        <div className="grid gap-px bg-border/40 xl:grid-cols-2 2xl:grid-cols-3">
+          {rows.map((row) => renderCell(row))}
+          {/* Fillers keep the last row's empty cells on the card surface, not on
+              the divider colour. 7 facts: 1 spare cell in two columns, 2 in three. */}
+          <div className="hidden xl:block bg-card 2xl:hidden" />
+          <div className="hidden 2xl:block bg-card" />
+          <div className="hidden 2xl:block bg-card" />
         </div>
-      </div>
-
-      <div className="2xl:hidden">
-        <h3 className="px-3 sm:px-0 text-sm font-bold text-foreground mt-5 mb-2">
-          {t("agentProfiles.overview.readinessTitle", "الجاهزية")}
-        </h3>
-        <div className="flex flex-wrap gap-2 px-3 sm:px-0">{readinessChips}</div>
+        <div className="border-t border-border/40 px-4 py-2.5">
+          <p className="mb-1.5 text-[10.5px] font-semibold text-muted-foreground">
+            {t("agentProfiles.overview.readinessTitle", "الجاهزية")}
+          </p>
+          <div className="flex flex-wrap gap-1.5">{readinessChips}</div>
+        </div>
       </div>
     </div>
   );

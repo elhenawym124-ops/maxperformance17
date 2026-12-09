@@ -59,7 +59,7 @@ export const AgentActivityStrip: React.FC<{ agentId: string }> = ({ agentId }) =
     conversations.threads > 0 || sandbox.sessions > 0 || automation.total > 0 || tasks.total > 0;
 
   return (
-    <div className="mb-5">
+    <div className="mb-4">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-3 sm:px-0">
         <h3 className="text-sm font-bold text-foreground">التشغيل</h3>
         {lastActiveAt && (
