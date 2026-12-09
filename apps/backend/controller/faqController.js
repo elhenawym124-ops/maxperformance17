@@ -1,7 +1,246 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const episodicMemoryService = { generateEmbeddingAsync: async () => null };
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
+const { PLATFORM_FAQ_CONTENT } = require('../prisma/seeds/platformFaqContent');
 const getPrisma = () => getSharedPrismaClient();
+
+const PLATFORM_COMPANY_CACHE_TTL_MS = 60000;
+let cachedPlatformCompany = {
+  companyId: null,
+  expiresAt: 0,
+};
+
+const _resetPlatformCompanyCache = () => {
+  cachedPlatformCompany = {
+    companyId: null,
+    expiresAt: 0,
+  };
+};
+
+const hasExplicitCompanyIdQuery = (req) => {
+  const query = req?.query;
+  if (!query || !Object.prototype.hasOwnProperty.call(query, 'companyId')) {
+    return false;
+  }
+  const raw = query.companyId;
+  if (raw === undefined || raw === null) return false;
+  if (Array.isArray(raw)) return raw.length > 0;
+  return true;
+};
+
+const resolvePlatformCompanyId = async (prisma) => {
+  const now = Date.now();
+  if (cachedPlatformCompany.expiresAt > now && cachedPlatformCompany.companyId) {
+    return cachedPlatformCompany.companyId;
+  }
+
+  const canQueryCompany = typeof prisma?.company?.findFirst === 'function';
+  const canQueryUser = typeof prisma?.user?.findFirst === 'function';
+
+  // 1. Check environment variables
+  const envCompanyId = (
+    process.env.PLATFORM_COMPANY_ID ||
+    process.env.OPERATOR_COMPANY_ID ||
+    process.env.WHATSAPP_PLATFORM_SENDER_COMPANY_ID ||
+    ''
+  ).trim();
+
+  const envCompanySlug = (
+    process.env.PLATFORM_COMPANY_SLUG ||
+    process.env.OPERATOR_COMPANY_SLUG ||
+    process.env.WHATSAPP_PLATFORM_SENDER_COMPANY_SLUG ||
+    ''
+  ).trim();
+
+  if (envCompanyId && canQueryCompany) {
+    try {
+      const company = await prisma.company.findFirst({
+        where: {
+          OR: [{ id: envCompanyId }, { slug: envCompanyId }],
+          isActive: true,
+        },
+        select: { id: true },
+      });
+      if (company?.id) {
+        cachedPlatformCompany = { companyId: company.id, expiresAt: now + PLATFORM_COMPANY_CACHE_TTL_MS };
+        return company.id;
+      }
+    } catch (err) {
+      console.warn('[FAQ] Error checking env company ID:', err.message);
+    }
+  }
+
+  if (envCompanySlug && canQueryCompany) {
+    try {
+      const company = await prisma.company.findFirst({
+        where: {
+          slug: envCompanySlug,
+          isActive: true,
+        },
+        select: { id: true },
+      });
+      if (company?.id) {
+        cachedPlatformCompany = { companyId: company.id, expiresAt: now + PLATFORM_COMPANY_CACHE_TTL_MS };
+        return company.id;
+      }
+    } catch (err) {
+      console.warn('[FAQ] Error checking env company slug:', err.message);
+    }
+  }
+
+  // 2. Check database for operator / platform company marker
+  // A. Company with isPlatform or isOperator in settings JSON
+  if (canQueryCompany) {
+    try {
+      const platformBySettings = await prisma.company.findFirst({
+        where: {
+          isActive: true,
+          OR: [
+            { settings: { contains: '"isPlatform":true' } },
+            { settings: { contains: '"isPlatform": true' } },
+            { settings: { contains: '"isOperator":true' } },
+            { settings: { contains: '"isOperator": true' } },
+            { settings: { contains: '"platform":true' } },
+            { settings: { contains: '"platform": true' } },
+            { settings: { contains: '"operator":true' } },
+            { settings: { contains: '"operator": true' } },
+          ],
+        },
+        select: { id: true },
+      });
+      if (platformBySettings?.id) {
+        cachedPlatformCompany = { companyId: platformBySettings.id, expiresAt: now + PLATFORM_COMPANY_CACHE_TTL_MS };
+        return platformBySettings.id;
+      }
+    } catch (err) {
+      console.warn('[FAQ] Error checking settings marker:', err.message);
+    }
+  }
+
+  // B. Company with customDomain matching the main platform domain
+  if (canQueryCompany) {
+    try {
+      const mainDomain = (process.env.MAIN_DOMAIN || 'maxp.online').toLowerCase().trim();
+      if (mainDomain) {
+        const platformByDomain = await prisma.company.findFirst({
+          where: {
+            isActive: true,
+            OR: [
+              { customDomain: mainDomain },
+              { customDomain: `www.${mainDomain}` },
+            ],
+          },
+          select: { id: true },
+        });
+        if (platformByDomain?.id) {
+          cachedPlatformCompany = { companyId: platformByDomain.id, expiresAt: now + PLATFORM_COMPANY_CACHE_TTL_MS };
+          return platformByDomain.id;
+        }
+      }
+    } catch (err) {
+      console.warn('[FAQ] Error checking domain marker:', err.message);
+    }
+  }
+
+  // C. Active company explicitly assigned to a SUPER_ADMIN user
+  if (canQueryUser) {
+    try {
+      const superAdminUser = await prisma.user.findFirst({
+        where: {
+          role: 'SUPER_ADMIN',
+          isActive: true,
+          companyId: { not: null },
+        },
+        select: {
+          companyId: true,
+          company: { select: { id: true, isActive: true } },
+        },
+      });
+      if (superAdminUser?.company?.isActive && superAdminUser?.company?.id) {
+        cachedPlatformCompany = { companyId: superAdminUser.company.id, expiresAt: now + PLATFORM_COMPANY_CACHE_TTL_MS };
+        return superAdminUser.company.id;
+      }
+    } catch (err) {
+      console.warn('[FAQ] Error checking super admin company:', err.message);
+    }
+  }
+
+  return null;
+};
+
+const parseFaqTags = (tags) => {
+  if (!tags) return [];
+  if (Array.isArray(tags)) return [...tags];
+  if (typeof tags === 'string') {
+    if (tags.startsWith('[') || tags.startsWith('{')) {
+      try {
+        return JSON.parse(tags);
+      } catch {
+        return [tags];
+      }
+    }
+    return [tags];
+  }
+  return [];
+};
+
+const normalizeFaq = (faq) => ({
+  id: faq.id,
+  question: faq.question,
+  answer: faq.answer,
+  category: faq.category,
+  tags: parseFaqTags(faq.tags),
+  order: faq.order,
+  helpful: faq.helpful,
+  notHelpful: faq.notHelpful,
+  isActive: faq.isActive,
+  version: faq.version || 1,
+  createdAt: faq.createdAt,
+  updatedAt: faq.updatedAt,
+});
+
+const groupFaqsByCategory = (normalizedFaqs) =>
+  normalizedFaqs.reduce((acc, faq) => {
+    const categoryKey = faq.category || 'general';
+    if (!acc[categoryKey]) {
+      acc[categoryKey] = [];
+    }
+    acc[categoryKey].push(faq);
+    return acc;
+  }, {});
+
+const filterFallbackFaqs = (items, { category, search } = {}) => {
+  const normalizedCategory = typeof category === 'string' ? category.trim() : '';
+  const normalizedSearch = typeof search === 'string' ? search.trim().toLowerCase() : '';
+
+  return items.filter((item) => {
+    if (normalizedCategory && normalizedCategory !== 'all' && item.category !== normalizedCategory) {
+      return false;
+    }
+    if (normalizedSearch) {
+      const q = String(item.question || '').toLowerCase();
+      const a = String(item.answer || '').toLowerCase();
+      if (!q.includes(normalizedSearch) && !a.includes(normalizedSearch)) {
+        return false;
+      }
+    }
+    return true;
+  });
+};
+
+const buildCategoriesPayload = (faqs) => {
+  const categoryCount = faqs.reduce((acc, faq) => {
+    acc[faq.category] = (acc[faq.category] || 0) + 1;
+    return acc;
+  }, {});
+
+  return Object.entries(categoryCount)
+    .map(([category, count]) => ({
+      category,
+      count,
+    }))
+    .sort((a, b) => a.category.localeCompare(b.category));
+};
 
 async function refreshFaqKnowledgeForCompany(companyId) {
   try {
@@ -41,13 +280,45 @@ const refreshFaqVectorKnowledge = async (faq) => {
   }
 };
 
-// Get all FAQs (scoped strictly to verified req.user.companyId)
+// Get all FAQs (authenticated: strictly scoped to req.user.companyId; anonymous: platform scope or fallback)
 const getFAQs = async (req, res) => {
   try {
     const { category, search, includeInactive } = req.query || {};
     const companyId = typeof req.user?.companyId === 'string' ? req.user.companyId.trim() : '';
 
-    if (!companyId) {
+    if (companyId) {
+      const where = { companyId };
+      // Only filter active if includeInactive is not explicitly requested by authenticated user
+      if (includeInactive !== 'true') {
+        where.isActive = true;
+      }
+      if (category && category !== 'all') where.category = category;
+      if (search) {
+        where.OR = [
+          { question: { contains: search } },
+          { answer: { contains: search } }
+        ];
+      }
+
+      const faqs = await getPrisma().faq.findMany({
+        where,
+        orderBy: [{ order: 'asc' }, { createdAt: 'desc' }]
+      });
+
+      const normalizedFaqs = faqs.map(normalizeFaq);
+      const groupedFaqs = groupFaqsByCategory(normalizedFaqs);
+
+      return res.json({
+        success: true,
+        data: normalizedFaqs,
+        items: normalizedFaqs,
+        faqs: groupedFaqs,
+        total: normalizedFaqs.length
+      });
+    }
+
+    // Anonymous visitor: block explicit ?companyId= tenant probing completely
+    if (hasExplicitCompanyIdQuery(req)) {
       return res.json({
         success: true,
         data: [],
@@ -57,49 +328,34 @@ const getFAQs = async (req, res) => {
       });
     }
 
-    const where = { companyId };
-    // Only filter active if includeInactive is not explicitly requested by authenticated user
-    if (includeInactive !== 'true') {
-      where.isActive = true;
-    }
-    if (category && category !== 'all') where.category = category;
-    if (search) {
-      where.OR = [
-        { question: { contains: search } },
-        { answer: { contains: search } }
-      ];
-    }
+    const prisma = getPrisma();
+    const platformCompanyId = await resolvePlatformCompanyId(prisma);
+    let sourceFaqs = [];
 
-    const faqs = await getPrisma().faq.findMany({
-      where,
-      orderBy: [{ order: 'asc' }, { createdAt: 'desc' }]
-    });
-
-    const normalizedFaqs = faqs.map(faq => ({
-      id: faq.id,
-      question: faq.question,
-      answer: faq.answer,
-      category: faq.category,
-      tags: faq.tags ? (typeof faq.tags === 'string' ? (faq.tags.startsWith('[') || faq.tags.startsWith('{') ? JSON.parse(faq.tags) : [faq.tags]) : faq.tags) : [],
-      order: faq.order,
-      helpful: faq.helpful,
-      notHelpful: faq.notHelpful,
-      isActive: faq.isActive,
-      version: faq.version || 1,
-      createdAt: faq.createdAt,
-      updatedAt: faq.updatedAt
-    }));
-
-    const groupedFaqs = normalizedFaqs.reduce((acc, faq) => {
-      const categoryKey = faq.category || 'general';
-      if (!acc[categoryKey]) {
-        acc[categoryKey] = [];
+    if (platformCompanyId) {
+      const where = { companyId: platformCompanyId, isActive: true };
+      if (category && category !== 'all') where.category = category;
+      if (search) {
+        where.OR = [
+          { question: { contains: search } },
+          { answer: { contains: search } }
+        ];
       }
-      acc[categoryKey].push(faq);
-      return acc;
-    }, {});
 
-    res.json({
+      sourceFaqs = await prisma.faq.findMany({
+        where,
+        orderBy: [{ order: 'asc' }, { createdAt: 'desc' }]
+      });
+    }
+
+    if (!sourceFaqs.length) {
+      sourceFaqs = filterFallbackFaqs(PLATFORM_FAQ_CONTENT, { category, search });
+    }
+
+    const normalizedFaqs = sourceFaqs.map(normalizeFaq);
+    const groupedFaqs = groupFaqsByCategory(normalizedFaqs);
+
+    return res.json({
       success: true,
       data: normalizedFaqs,
       items: normalizedFaqs,
@@ -116,37 +372,53 @@ const getFAQs = async (req, res) => {
   }
 };
 
-// Get FAQ categories (scoped strictly to verified req.user.companyId)
+// Get FAQ categories (authenticated: strictly scoped to req.user.companyId; anonymous: platform scope or fallback)
 const getFAQCategories = async (req, res) => {
   try {
     const companyId = typeof req.user?.companyId === 'string' ? req.user.companyId.trim() : '';
 
-    if (!companyId) {
+    if (companyId) {
+      const where = { isActive: true, companyId };
+
+      const faqs = await getPrisma().faq.findMany({
+        where,
+        select: { category: true }
+      });
+
+      const categories = buildCategoriesPayload(faqs);
+
+      return res.json({
+        success: true,
+        categories
+      });
+    }
+
+    // Anonymous visitor: block explicit ?companyId= tenant probing completely
+    if (hasExplicitCompanyIdQuery(req)) {
       return res.json({
         success: true,
         categories: []
       });
     }
 
-    const where = { isActive: true, companyId };
+    const prisma = getPrisma();
+    const platformCompanyId = await resolvePlatformCompanyId(prisma);
+    let sourceFaqs = [];
 
-    const faqs = await getPrisma().faq.findMany({
-      where,
-      select: { category: true }
-    });
+    if (platformCompanyId) {
+      sourceFaqs = await prisma.faq.findMany({
+        where: { isActive: true, companyId: platformCompanyId },
+        select: { category: true }
+      });
+    }
 
-    // Group and count by category
-    const categoryCount = faqs.reduce((acc, faq) => {
-      acc[faq.category] = (acc[faq.category] || 0) + 1;
-      return acc;
-    }, {});
+    if (!sourceFaqs.length) {
+      sourceFaqs = PLATFORM_FAQ_CONTENT;
+    }
 
-    const categories = Object.entries(categoryCount).map(([category, count]) => ({
-      category,
-      count
-    })).sort((a, b) => a.category.localeCompare(b.category));
+    const categories = buildCategoriesPayload(sourceFaqs);
 
-    res.json({
+    return res.json({
       success: true,
       categories
     });
@@ -508,5 +780,7 @@ module.exports = {
   batchCreateFAQs,
   updateFAQ,
   deleteFAQ,
-  getAllFAQsForAdmin
+  getAllFAQsForAdmin,
+  resolvePlatformCompanyId,
+  _resetPlatformCompanyCache,
 };
