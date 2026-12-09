@@ -10,9 +10,24 @@ import {
 } from "../dashboard/types";
 import { calculateClientStatement } from "../dashboard/invoiceCalculations";
 import type { PaymentForm } from "./AgencyPaymentDialog";
+import type { ExpenseForm } from "./ClientExpenseDialog";
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 export const AGENCY_CURRENCY = "ج.م";
+
+const todayForMonth = (month: string) => {
+  const today = new Date().toISOString().slice(0, 10);
+  return today.startsWith(month) ? today : `${month}-01`;
+};
+
+const blankExpenseForm = (month: string): ExpenseForm => ({
+  month,
+  date: todayForMonth(month),
+  category: "FREELANCER",
+  title: "",
+  amount: 0,
+  notes: "",
+});
 
 export interface ExtraForm {
   month: string;
@@ -44,6 +59,9 @@ export function useAgencyClientDetail(clientId: string | undefined) {
   const [savingExtra, setSavingExtra] = React.useState(false);
   const [paymentOpen, setPaymentOpen] = React.useState(false);
   const [savingPayment, setSavingPayment] = React.useState(false);
+  const [expenseOpen, setExpenseOpen] = React.useState(false);
+  const [savingExpense, setSavingExpense] = React.useState(false);
+  const [expenseForm, setExpenseForm] = React.useState<ExpenseForm>(blankExpenseForm(currentMonth()));
   const [paymentForm, setPaymentForm] = React.useState<PaymentForm>({
     month: currentMonth(),
     amount: 0,
@@ -294,6 +312,55 @@ export function useAgencyClientDetail(clientId: string | undefined) {
     [client, refresh],
   );
 
+  const openExpenseDialog = React.useCallback(() => {
+    setExpenseForm(blankExpenseForm(selectedMonth));
+    setExpenseOpen(true);
+  }, [selectedMonth]);
+
+  const saveExpense = React.useCallback(async () => {
+    if (!client) return;
+    if (!expenseForm.title.trim()) {
+      toast.error("اسم المصروف مطلوب");
+      return;
+    }
+    if (Number(expenseForm.amount) <= 0) {
+      toast.error("المبلغ يجب أن يكون أكبر من صفر");
+      return;
+    }
+    try {
+      setSavingExpense(true);
+      const res = await apiClient.post(`/agency/clients/${client.id}/expenses`, {
+        ...expenseForm,
+        amount: Number(expenseForm.amount),
+      });
+      if (res.data?.success) {
+        toast.success("تم تسجيل المصروف");
+        setExpenseOpen(false);
+        await refresh();
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "فشل تسجيل المصروف");
+    } finally {
+      setSavingExpense(false);
+    }
+  }, [client, expenseForm, refresh]);
+
+  const deleteExpense = React.useCallback(
+    async (expenseId: string) => {
+      if (!client) return;
+      try {
+        const res = await apiClient.delete(`/agency/clients/${client.id}/expenses/${expenseId}`);
+        if (res.data?.success) {
+          toast.success("تم حذف المصروف");
+          await refresh();
+        }
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || "فشل حذف المصروف");
+      }
+    },
+    [client, refresh],
+  );
+
   return {
     loading,
     client,
@@ -324,6 +391,14 @@ export function useAgencyClientDetail(clientId: string | undefined) {
     openPaymentDialog,
     savePayment,
     deletePayment,
+    expenseOpen,
+    setExpenseOpen,
+    expenseForm,
+    setExpenseForm,
+    savingExpense,
+    openExpenseDialog,
+    saveExpense,
+    deleteExpense,
     refresh,
   };
 }

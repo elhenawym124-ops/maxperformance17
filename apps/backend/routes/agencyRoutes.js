@@ -4,6 +4,7 @@ const multer = require('multer');
 const agencyController = require('../controller/agencyController');
 const agencyProposalController = require('../controller/agencyProposalController');
 const agencyActivityController = require('../controller/agencyActivityController');
+const agencyClientExpensesController = require('../controller/agencyClientExpensesController');
 const agencyActivityRecorder = require('../middleware/agencyActivityRecorder');
 const verifyToken = require('../utils/verifyToken');
 const { checkAppAccess } = require('../middleware/checkAppAccess');
@@ -67,6 +68,10 @@ router.post('/clients/:clientId/extra-services', agencyAuth, agencyController.ad
 router.delete('/clients/:clientId/extra-services/:serviceId', agencyAuth, agencyController.deleteExtraService);
 router.post('/clients/:clientId/payments', agencyAuth, agencyController.addClientPayment);
 router.delete('/clients/:clientId/payments/:paymentId', agencyAuth, agencyController.deleteClientPayment);
+
+// مصروفات العميل المباشرة — جانب التكلفة في تقرير أرباح كل عميل
+router.post('/clients/:clientId/expenses', agencyAuth, agencyClientExpensesController.addClientExpense);
+router.delete('/clients/:clientId/expenses/:expenseId', agencyAuth, agencyClientExpensesController.deleteClientExpense);
 router.get('/services', agencyAuth, agencyController.getAgencyServices);
 router.post('/services', agencyAuth, agencyController.createAgencyService);
 router.delete('/services/:serviceId', agencyAuth, agencyController.deleteAgencyService);
