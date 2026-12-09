@@ -91,6 +91,25 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (credentials: LoginCredentials | User, token?: string) => Promise<User | null>;
+  loginWithGoogle: (idToken: string) => Promise<
+    | { mode: 'login'; user: User }
+    | {
+        mode: 'signup_required';
+        profile: {
+          email: string;
+          firstName: string;
+          lastName: string;
+          picture?: string | null;
+        };
+      }
+  >;
+  registerWithGoogle: (data: {
+    idToken: string;
+    companyName: string;
+    phone: string;
+    businessSpecialtySlug?: string;
+    timezone?: string;
+  }) => Promise<User>;
   register: (data: RegisterData) => Promise<User | null>;
   logout: () => void;
   switchCompany: (companyId: string) => Promise<boolean>; // التبديل بين الشركات
@@ -530,6 +549,129 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       );
   }, []);
 
+  // يطبّق جلسة ناجحة أياً كان مصدرها (باسورد / جوجل / تسجيل بجوجل):
+  // تخزين التوكن + مزامنة المستخدم من /auth/me + تحديث الـ state.
+  const applyLoginPayload = async (payload: {
+    token: string;
+    refreshToken?: string;
+    user: User;
+  }): Promise<User> => {
+    bumpAuthStateVersion();
+    tokenManager.setAccessToken(payload.token);
+    if (payload.refreshToken) {
+      tokenManager.setRefreshToken(payload.refreshToken);
+    }
+
+    let userData = payload.user;
+
+    // Hydrate from /auth/me to ensure context-aware fields & activeApps are 100% fresh and matching checkAuth
+    try {
+      const authToken = tokenManager.getAccessToken();
+      const meResponse = await fetch(`${getApiUrl()}/auth/me`, {
+        method: 'GET',
+        headers: authToken
+          ? {
+              Authorization: `Bearer ${authToken}`,
+              'Content-Type': 'application/json',
+            }
+          : {
+              'Content-Type': 'application/json',
+            },
+        credentials: 'include',
+      });
+
+      if (meResponse.ok) {
+        const meResult = await meResponse.json();
+        const meUser = meResult?.data?.user || meResult?.data;
+        if (meResult?.success && meUser) {
+          userData = { ...userData, ...meUser };
+        }
+      }
+    } catch (meError) {
+      console.warn('⚠️ [AuthProvider] Failed to hydrate login user from /auth/me:', meError);
+    }
+
+    try {
+      queryClient.clear();
+    } catch (qcError) {
+      console.warn('⚠️ [AuthProvider] Failed to clear queryClient cache:', qcError);
+    }
+
+    setUser(userData);
+    localStorage.setItem('user', JSON.stringify(userData));
+    if (!userData?.isDentalTechnician && userData?.dentalRole !== 'TECHNICIAN') {
+      localStorage.removeItem('dentalRole');
+      sessionStorage.removeItem('dentalRole');
+    }
+    setIsLoading(false);
+
+    return userData;
+  };
+
+  const loginWithGoogle = async (idToken: string) => {
+    let response: Response;
+    try {
+      response = await fetch(`${getApiUrl()}/auth/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ idToken }),
+      });
+    } catch {
+      throw new Error('فشل الاتصال بالخادم. يرجى التحقق من الاتصال بالإنترنت والمحاولة مرة أخرى.');
+    }
+
+    const result = await response.json().catch(() => null);
+    if (!result) {
+      throw new Error('فشل تسجيل الدخول بجوجل، جرّب تاني');
+    }
+    if (result.mode === 'signup_required') {
+      return { mode: 'signup_required' as const, profile: result.profile };
+    }
+    if (!response.ok || !result.success) {
+      throw new Error(
+        repairMojibakeText(result.message || result.error, 'فشل تسجيل الدخول بجوجل'),
+      );
+    }
+
+    const userData = await applyLoginPayload(result.data);
+    return { mode: 'login' as const, user: userData };
+  };
+
+  const registerWithGoogle = async (data: {
+    idToken: string;
+    companyName: string;
+    phone: string;
+    businessSpecialtySlug?: string;
+    timezone?: string;
+  }): Promise<User> => {
+    let response: Response;
+    try {
+      response = await fetch(`${getApiUrl()}/auth/google/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
+    } catch {
+      throw new Error('فشل الاتصال بالخادم. يرجى التحقق من الاتصال بالإنترنت والمحاولة مرة أخرى.');
+    }
+
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.success) {
+      throw new Error(
+        repairMojibakeText(result?.message, 'فشل إنشاء الحساب بجوجل'),
+      );
+    }
+
+    // 🧹 Purge any lingering technician/session role artifacts before establishing new account
+    localStorage.removeItem('dentalRole');
+    sessionStorage.removeItem('dentalRole');
+    localStorage.removeItem('maxp-default-page');
+
+    return applyLoginPayload(result.data);
+  };
+
   const login = async (credentials: LoginCredentials | User, token?: string) => {
     debugLog('🔍 [AuthProvider] Starting login...');
     try {
@@ -583,68 +725,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       debugLog('🔍 [AuthProvider] Login response received');
 
       if (data.success) {
-        // Store tokens
-        debugLog('✅ [AuthProvider] Login successful, storing token');
-        bumpAuthStateVersion();
-        tokenManager.setAccessToken(data.data.token);
-        if (data.data.refreshToken) {
-          tokenManager.setRefreshToken(data.data.refreshToken);
-        }
-
-        // Set user data
-        debugLog('✅ [AuthProvider] Setting user data');
-        let userData = data.data.user;
-
-        // Hydrate from /auth/me to ensure context-aware fields & activeApps are 100% fresh and matching checkAuth
-        try {
-          const authToken = tokenManager.getAccessToken();
-          const meResponse = await fetch(`${getApiUrl()}/auth/me`, {
-            method: 'GET',
-            headers: authToken
-              ? {
-                  Authorization: `Bearer ${authToken}`,
-                  'Content-Type': 'application/json',
-                }
-              : {
-                  'Content-Type': 'application/json',
-                },
-            credentials: 'include',
-          });
-
-          if (meResponse.ok) {
-            const meResult = await meResponse.json();
-            const meUser = meResult?.data?.user || meResult?.data;
-            if (meResult?.success && meUser) {
-              userData = { ...userData, ...meUser };
-            }
-          }
-        } catch (meError) {
-          console.warn('⚠️ [AuthProvider] Failed to hydrate login user from /auth/me:', meError);
-        }
-
-        try {
-          queryClient.clear();
-        } catch (qcError) {
-          console.warn('⚠️ [AuthProvider] Failed to clear queryClient cache:', qcError);
-        }
-
-        setUser(userData);
-
-        // Store user data in localStorage for Socket.IO connection
-        localStorage.setItem('user', JSON.stringify(userData));
-        if (!userData?.isDentalTechnician && userData?.dentalRole !== 'TECHNICIAN') {
-          localStorage.removeItem('dentalRole');
-          sessionStorage.removeItem('dentalRole');
-        }
-        setIsLoading(false);
-
-        // 🔌 Reconnect socket with new authentication token
-        // socketService.disconnect();
-        // socketService.connect();
-        debugLog('🔌 [AUTH] Socket reconnected with new token');
-
-        // Return user data for immediate use
-        return userData;
+        return applyLoginPayload(data.data);
       } else {
         throw new Error(
           repairMojibakeText(data.message, 'فشل في تسجيل الدخول'),
@@ -1018,6 +1099,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     isLoading,
     isAuthenticated,
     login,
+    loginWithGoogle,
+    registerWithGoogle,
     register,
     logout,
     switchCompany,

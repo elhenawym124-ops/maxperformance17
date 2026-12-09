@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const authController = require('../controller/authController');
+const googleAuthController = require('../controller/googleAuthController');
 const verifyToken = require("../utils/verifyToken");
 const { userValidationRules, validate } = require('../middleware/inputValidation');
 
@@ -59,6 +60,9 @@ router.post(
 );
 router.post('/signup-coupon/validate', authController.validateSignupCoupon);
 router.post('/login', authRateLimiter, authController.login);
+// 🔵 Google Sign-In: دخول حساب موجود أو تأسيس حساب تاجر جديد بنفس الـ ID token
+router.post('/google', authRateLimiter, googleAuthController.googleLogin);
+router.post('/google/register', authRateLimiter, googleAuthController.googleRegister);
 router.get('/me', verifyToken.authenticateToken, authController.me);
 router.put('/me', verifyToken.authenticateToken, authController.updateMe);
 router.post('/refresh', authController.refresh);

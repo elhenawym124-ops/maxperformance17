@@ -10,6 +10,7 @@ import { isCapacitorNative } from "../../config/environment";
 import { resolvePostAuthDestination } from "../../utils/postAuthRouting";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { AppInstallActions } from "../../components/common/AppInstallActions";
+import GoogleAuthButton from "../../components/auth/GoogleAuthButton";
 
 interface LoginFormData {
   email: string;
@@ -29,7 +30,7 @@ const ModernLogin: React.FC = () => {
     rememberMe: false,
   });
 
-  const { login, isAuthenticated, isLoading: isAuthLoading, user } = useAuth();
+  const { login, loginWithGoogle, isAuthenticated, isLoading: isAuthLoading, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
@@ -100,6 +101,38 @@ const ModernLogin: React.FC = () => {
         err.message ||
           "فشل في تسجيل الدخول. يرجى التحقق من البيانات والمحاولة مرة أخرى",
       );
+      setSuccess("");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleCredential = async (credential: string) => {
+    try {
+      setIsLoading(true);
+      setError("");
+      setSuccess("جاري التحقق من حساب جوجل…");
+
+      const result = await loginWithGoogle(credential);
+
+      if (result.mode === "signup_required") {
+        navigate("/auth/google-signup", {
+          state: { idToken: credential, profile: result.profile },
+        });
+        return;
+      }
+
+      hasNavigatedRef.current = true;
+      const redirectPath = resolvePostAuthDestination(result.user, fromPath);
+
+      setSuccess("تم تسجيل الدخول بنجاح، يتم تحويلك الآن…");
+      trackPlatformSiteLogin({
+        destination: redirectPath,
+        role: result.user?.role || "UNKNOWN",
+      });
+      setTimeout(() => navigate(redirectPath, { replace: true }), 500);
+    } catch (err: any) {
+      setError(err?.message || "فشل تسجيل الدخول بجوجل، جرّب تاني");
       setSuccess("");
     } finally {
       setIsLoading(false);
@@ -230,6 +263,8 @@ const ModernLogin: React.FC = () => {
           )}
         </button>
       </form>
+
+      <GoogleAuthButton onCredential={handleGoogleCredential} />
 
       <AppInstallActions />
     </AuthSurface>
