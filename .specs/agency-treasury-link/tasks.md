@@ -55,12 +55,15 @@
 | نوع التحقق | النتيجة |
 |---|---|
 | Jest — `__tests__/agencyFinanceBridge.test.js` | ✅ 21/21 |
+| Jest — حارس الأرشيف المالي `__tests__/agencyArchiveFinanceGuard.test.js` | ✅ 17/17 |
 | Jest انحدار — `accountingAutoPosting` + `supplierPaymentService` | ✅ 20/20 |
 | تكامل على Postgres حقيقي (SUGGEST → confirm → reverse → isolation) | ✅ الأرصدة `1000 → 1000 → 1250 → 1000` |
+| تكامل حارس الحذف على Postgres حقيقي | ✅ محمي بعد التحصيل، بيتحرر بعد العكس |
 | توازي حقيقي — 10 دفعات متزامنة | ✅ رصيد `1000` + 10 حركات + 10 سجلات (صفر Lost Update) |
 | HTTP E2E على تينانت `sofy@gmail.com` (51 فحص) | ✅ كلها ناجحة |
 | تعايش مع الأرشيف: عميل مؤرشف وفلوسه في الخزينة | ✅ الدفعة فضلت ظاهرة `archived=true` والتدقيق سليم |
 | المتصفح — Playwright (ديسكتوب 1440 + موبايل 390) | ✅ 11/11، صفر console errors، تحويل فعلي من "بانتظار الترحيل" إلى "في الخزينة" |
+| `prepush-gate --selftest` | ✅ 3/3 (يكشف ولا يطلع false positives) |
 | `node --check` + `check_requires` + oxlint | ✅ نظيف |
 
 ---

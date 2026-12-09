@@ -171,11 +171,50 @@ function purgeEntry(agencyData, entryId) {
     return entry;
 }
 
-/** حذف نهائي لكل اللي عدّى الـ 30 يوم. بيرجع عدد المحذوف. */
-function purgeExpired(agencyData, now = Date.now()) {
+/** معرفات الدفعات الجوّه سجل أرشيف (عميل كامل أو دفعة لوحدها). */
+function entryPaymentIds(entry) {
+    if (!entry || typeof entry !== 'object') return [];
+    const ids = [];
+    if (entry.type === 'payment' && entry.data && entry.data.id) {
+        ids.push(String(entry.data.id));
+    }
+    if (entry.type === 'client' && entry.data && Array.isArray(entry.data.payments)) {
+        for (const payment of entry.data.payments) {
+            if (payment && payment.id) ids.push(String(payment.id));
+        }
+    }
+    return ids;
+}
+
+/**
+ * سجل محمي من الحذف النهائي: فيه دفعة لسه ليها فلوس في الخزينة (net != 0).
+ * الحماية دي بتمنع "فلوس بلا مصدر" بعد ما الـ 30 يوم يخلصوا.
+ */
+function isProtectedEntry(entry, protectedPaymentIds) {
+    if (!protectedPaymentIds || typeof protectedPaymentIds.has !== 'function') return false;
+    return entryPaymentIds(entry).some((id) => protectedPaymentIds.has(id));
+}
+
+/**
+ * حذف نهائي لكل اللي عدّى الـ 30 يوم. بيرجع عدد المحذوف.
+ * @param {Set<string>|null} protectedPaymentIds دفعات ممنوع حذفها (فلوسها لسه في الخزينة)
+ */
+function purgeExpired(agencyData, now = Date.now(), protectedPaymentIds = null) {
     const archive = archiveArray(agencyData);
-    const alive = archive.filter((entry) => !isExpired(entry, now));
-    const removed = archive.length - alive.length;
+    const alive = [];
+    let removed = 0;
+    for (const entry of archive) {
+        if (!isExpired(entry, now)) {
+            alive.push(entry);
+            continue;
+        }
+        // فلوس اتحصّلت ولسه في الخزينة → السجل يفضل (والفلوس ليها مصدر)
+        if (isProtectedEntry(entry, protectedPaymentIds)) {
+            alive.push(entry);
+            continue;
+        }
+        removed += 1;
+    }
     if (removed > 0) agencyData.archive = alive;
     return removed;
 }
@@ -292,6 +331,8 @@ module.exports = {
     archiveNestedAt,
     purgeEntry,
     purgeExpired,
+    entryPaymentIds,
+    isProtectedEntry,
     restoreEntry,
     listArchive,
     detachServiceSubscriptions,
