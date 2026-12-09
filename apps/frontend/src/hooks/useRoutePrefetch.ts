@@ -5,16 +5,27 @@ import { useAuth } from "./useAuthSimple";
 
 const prefetched = new Set<string>();
 
+// Routes whose chunks are heavy enough that a hover should warm them even
+// though they are not part of App's core prefetch registry.
+const LOCAL_ROUTE_PREFETCH: Record<string, () => Promise<unknown>> = {
+  "/agency": () => import("../pages/agency/AgencyDashboard"),
+};
+
 export function useRoutePrefetch(): (path: string) => void {
   const { user } = useAuth();
   const companyId = user?.companyId || user?.company?.id || "unknown";
 
   return useCallback((_path: string) => {
     if (typeof window !== "undefined") {
-      const normalizedPath = _path.replace(/\/+$/, "") || "/";
+      // Sidebar links carry ?tab=… — the chunk registry is keyed by pathname only.
+      const pathname = _path.split(/[?#]/, 1)[0];
+      const normalizedPath = pathname.replace(/\/+$/, "") || "/";
+      const registry = (window as unknown as Record<string, Record<string, () => Promise<unknown>>>)
+        .__MAXP_ROUTE_PREFETCH__;
       const prefetch =
-        (window as unknown as Record<string, Record<string, () => Promise<unknown>>>).__MAXP_ROUTE_PREFETCH__?.[_path] ||
-        (window as unknown as Record<string, Record<string, () => Promise<unknown>>>).__MAXP_ROUTE_PREFETCH__?.[normalizedPath];
+        registry?.[_path] ||
+        registry?.[normalizedPath] ||
+        LOCAL_ROUTE_PREFETCH[normalizedPath];
 
       if (prefetch && !prefetched.has(normalizedPath)) {
         prefetched.add(normalizedPath);
