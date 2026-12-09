@@ -1,5 +1,5 @@
 /**
- * 🤖 AI follow-up scheduling — regression tests for aiFollowUpService.
+ * ðŸ¤– AI follow-up scheduling â€” regression tests for aiFollowUpService.
  * Contract: POST /api/v1/whatsapp/followups (apps/ai-service consumer).
  */
 
@@ -49,7 +49,7 @@ function primeSession({
 const baseArgs = {
   companyId: 'comp-1',
   phone: '+20 101 234 5678',
-  message: 'مرحباً، هل تحتاج مساعدة في طلبك؟',
+  message: 'Ù…Ø±Ø­Ø¨Ø§Ù‹ØŒ Ù‡Ù„ ØªØ­ØªØ§Ø¬ Ù…Ø³Ø§Ø¹Ø¯Ø© ÙÙŠ Ø·Ù„Ø¨ÙƒØŸ',
   delayMinutes: 15,
 };
 
@@ -227,7 +227,7 @@ describe('AiFollowUpService.cancelPendingForPhone', () => {
           companyId: 'comp-1',
           recipientPhone: '201012345678',
           eventType: 'AI_FOLLOWUP',
-          status: 'PENDING',
+          status: { in: ['PENDING', 'PENDING_APPROVAL'] },
         }),
         data: expect.objectContaining({ status: 'CANCELLED' }),
       })

@@ -52,3 +52,23 @@ def test_status_labels_explain_hold_states():
     assert _status_label("processing") == "قيد التجهيز"
     assert _status_label("CANCELLED") == "ملغي"
     assert _status_label(None) == ""
+
+
+def test_awaiting_approval_status_does_not_legitimise_the_promise():
+    text = "تمام يا فندم. هبعتلك أول ما المخزون يوصل."
+    result = _enforce_honesty_gate(
+        text,
+        [{"tool": "schedule_followup", "status": "awaiting_approval"}],
+        channel="whatsapp",
+    )
+    assert "هبعتلك" not in result
+
+
+def test_successful_schedule_still_legitimises_the_promise():
+    text = "تمام يا فندم. هبعتلك أول ما المخزون يوصل."
+    result = _enforce_honesty_gate(
+        text,
+        [{"tool": "schedule_followup", "status": "success"}],
+        channel="whatsapp",
+    )
+    assert "هبعتلك" in result

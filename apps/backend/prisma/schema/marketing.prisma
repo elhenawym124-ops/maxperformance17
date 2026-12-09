@@ -1123,6 +1123,33 @@ model WhatsAppNotificationQueue {
   @@map("whatsapp_notification_queue")
 }
 
+/// Per-agent AI follow-up policy (scopeKey = agentId || agentSlug || 'default').
+/// Enforced by services/whatsapp/aiFollowUpService.js; edited from the agent profile
+/// automation tab. Missing row => platform defaults (3/day, 24h, auto).
+model AgentFollowUpPolicy {
+  id                String   @id @default(cuid())
+  companyId         String
+  scopeKey          String
+  agentId           String?
+  agentSlug         String?
+  enabled           Boolean  @default(true)
+  dailyCap          Int      @default(3)
+  maxDelayMinutes   Int      @default(1440)
+  businessHourStart Int?
+  businessHourEnd   Int?
+  timezone          String?
+  /// auto | approve | suggest
+  approvalMode      String   @default("auto")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  company           Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, scopeKey])
+  @@index([companyId, agentId])
+  @@index([companyId, agentSlug])
+  @@map("agent_followup_policies")
+}
+
 /// UNUSED - Planned feature for WhatsApp notification settings
 model WhatsAppNotificationSettings {
   id                            String   @id @default(cuid())

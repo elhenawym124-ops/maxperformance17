@@ -31,7 +31,7 @@ router.get('/followups', async (req, res) => {
       return res.status(403).json({ success: false, error: 'No company context' });
     }
     const status = String(req.query.status || 'ALL').toUpperCase();
-    const allowed = new Set(['ALL', 'PENDING', 'SENT', 'CANCELLED', 'FAILED']);
+    const allowed = new Set(['ALL', 'PENDING', 'PENDING_APPROVAL', 'SENT', 'CANCELLED', 'FAILED']);
     if (!allowed.has(status)) {
       return res.status(400).json({ success: false, error: 'status غير صالح' });
     }
@@ -67,6 +67,99 @@ router.post('/followups/:id/cancel', async (req, res) => {
   } catch (error) {
     console.error('❌ [AGENT-FOLLOWUPS] cancel failed:', error.message);
     return res.status(500).json({ success: false, error: 'تعذر إلغاء المتابعة' });
+  }
+});
+
+// ── Per-agent follow-up policy ───────────────────────────────────────────────
+router.get('/followups/policy', async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'No company context' });
+    }
+    const AiFollowUpService = require('../services/whatsapp/aiFollowUpService');
+    const policy = await AiFollowUpService.getPolicy({
+      companyId,
+      agentId: req.query.agentId ? String(req.query.agentId) : null,
+      agentSlug: req.query.agentSlug ? String(req.query.agentSlug) : null,
+    });
+    return res.json({
+      success: true,
+      data: {
+        policy,
+        defaults: { ...AiFollowUpService.POLICY_DEFAULTS, isDefault: true, agentId: null, agentSlug: null },
+        limits: AiFollowUpService.POLICY_LIMITS,
+      },
+    });
+  } catch (error) {
+    console.error('❌ [AGENT-FOLLOWUPS] policy read failed:', error.message);
+    return res.status(500).json({ success: false, error: 'تعذر تحميل إعدادات المتابعات' });
+  }
+});
+
+router.put('/followups/policy', async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'No company context' });
+    }
+    const body = req.body || {};
+    const AiFollowUpService = require('../services/whatsapp/aiFollowUpService');
+    // Partial updates: forward ONLY provided keys so a toggle-only PUT is valid.
+    const patch = {};
+    for (const key of ['enabled', 'dailyCap', 'maxDelayMinutes', 'businessHourStart', 'businessHourEnd', 'timezone', 'approvalMode']) {
+      if (key in body) patch[key] = body[key];
+    }
+    const result = await AiFollowUpService.upsertPolicy({
+      companyId,
+      agentId: body.agentId ? String(body.agentId) : null,
+      agentSlug: body.agentSlug ? String(body.agentSlug) : null,
+      patch,
+    });
+    if (result.success) return res.json({ success: true, data: { policy: result.policy } });
+    const code = result.errorCode === 'INVALID_POLICY' ? 400 : 500;
+    return res.status(code).json({ success: false, code: result.errorCode, error: result.error });
+  } catch (error) {
+    console.error('❌ [AGENT-FOLLOWUPS] policy write failed:', error.message);
+    return res.status(500).json({ success: false, error: 'تعذر حفظ إعدادات المتابعات' });
+  }
+});
+
+router.post('/followups/:id/approve', async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'No company context' });
+    }
+    const AiFollowUpService = require('../services/whatsapp/aiFollowUpService');
+    const result = await AiFollowUpService.approveById({ companyId, id: req.params.id });
+    if (result.success) {
+      return res.json({ success: true, data: { id: result.id, status: result.status, scheduledAt: result.scheduledAt } });
+    }
+    const code = result.errorCode === 'NOT_FOUND' ? 404 : 409;
+    return res.status(code).json({ success: false, code: result.errorCode, error: result.error });
+  } catch (error) {
+    console.error('❌ [AGENT-FOLLOWUPS] approve failed:', error.message);
+    return res.status(500).json({ success: false, error: 'تعذر اعتماد المتابعة' });
+  }
+});
+
+router.post('/followups/:id/reject', async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'No company context' });
+    }
+    const AiFollowUpService = require('../services/whatsapp/aiFollowUpService');
+    const result = await AiFollowUpService.rejectById({ companyId, id: req.params.id });
+    if (result.success) {
+      return res.json({ success: true, data: { id: result.id, status: result.status } });
+    }
+    const code = result.errorCode === 'NOT_FOUND' ? 404 : 409;
+    return res.status(code).json({ success: false, code: result.errorCode, error: result.error });
+  } catch (error) {
+    console.error('❌ [AGENT-FOLLOWUPS] reject failed:', error.message);
+    return res.status(500).json({ success: false, error: 'تعذر رفض المتابعة' });
   }
 });
 

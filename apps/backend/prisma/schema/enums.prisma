@@ -1124,6 +1124,8 @@ enum WhatsAppNotificationQueueStatus {
   SENT
   FAILED
   CANCELLED
+  /// AI follow-up proposed by an agent but waiting for the merchant (approve/suggest mode)
+  PENDING_APPROVAL
 
   @@map("whatsapp_notification_queue_status")
 }

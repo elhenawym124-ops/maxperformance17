@@ -243,3 +243,32 @@ async def test_missing_attribution_is_not_sent(monkeypatch):
     assert "agentId" not in captured["payload"]
     assert "agentSlug" not in captured["payload"]
     assert "conversationId" not in captured["payload"]
+
+
+@pytest.mark.asyncio
+async def test_pending_approval_is_not_a_promise(monkeypatch):
+    async def fake_schedule(self, company_id, payload):
+        return {
+            "success": True,
+            "followupId": "fu_9",
+            "scheduledAt": "2026-12-09T10:00:00Z",
+            "pendingApproval": True,
+            "approvalMode": "approve",
+        }
+
+    monkeypatch.setattr(BACKEND_METHOD, fake_schedule)
+
+    result = await schedule_followup(_input())
+
+    assert result["status"] == "awaiting_approval"
+    assert "موافقة" in result["message"]
+    text = _format_schedule_followup(result)
+    assert "موافقة" in text
+    assert "اتجدولت" not in text
+
+
+def test_disabled_agent_error_is_explained_to_the_model():
+    from src.tools.definitions.followup import _arabic_error
+
+    msg = _arabic_error("AGENT_FOLLOWUP_DISABLED")
+    assert "متوقفة" in msg or "مش هقدر" in msg

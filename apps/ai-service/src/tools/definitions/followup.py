@@ -34,6 +34,10 @@ _ERROR_MESSAGES_AR: dict[str, str] = {
     ),
     "INVALID_MESSAGE": "نص رسالة المتابعة غير صالح.",
     "INVALID_COMPANY": "معرف الشركة غير صالح.",
+    "AGENT_FOLLOWUP_DISABLED": (
+        "المتابعات المجدولة متوقفة لهذا الوكيل من إعدادات المتجر — "
+        "مش هقدر أجدول متابعة، اطلب من العميل يرجع لنا في أي وقت."
+    ),
 }
 _DEFAULT_ERROR_AR = "تعذر جدولة المتابعة."
 
@@ -188,6 +192,21 @@ async def schedule_followup(
         logger.warning("schedule_followup_unexpected_response", result=str(result)[:300])
         return {"status": "error", "message": _DEFAULT_ERROR_AR}
 
+    # approve/suggest policy modes: the row exists but nothing will be sent until the
+    # merchant approves, so this is NOT a kept promise (the honesty gate must strip it).
+    if result.get("pendingApproval"):
+        return {
+            "status": "awaiting_approval",
+            "followupId": followup_id,
+            "scheduledAt": str(result.get("scheduledAt") or ""),
+            "delayMinutes": delay,
+            "approvalMode": str(result.get("approvalMode") or ""),
+            "message": (
+                "المتابعة اتعرضت على المسؤول للموافقة — متقولش للعميل إنها اتجدولت، "
+                "واطلب منه يرجع لنا في أي وقت."
+            ),
+        }
+
     return {
         "status": "success",
         "followupId": followup_id,
@@ -198,6 +217,11 @@ async def schedule_followup(
 
 
 def _format_schedule_followup(result: dict[str, Any]) -> str:
+    if result.get("status") == "awaiting_approval":
+        return (
+            "المتابعة جاهزة ومستنية موافقة المسؤول — مفيش رسالة هتتبعت للعميل قبل الموافقة. "
+            "قول للعميل الحقيقة وما توعدوش بإرسال، واطلب منه يرجع لنا في أي وقت."
+        )
     if result.get("status") != "success":
         return f"تعذر جدولة المتابعة: {result.get('message') or _DEFAULT_ERROR_AR}"
     return (
@@ -213,9 +237,11 @@ schedule_followup_tool = FunctionTool(
         "Schedule ONE WhatsApp follow-up message to the current customer after a delay of "
         "5..1440 minutes. Use ONLY when the customer explicitly asks to be contacted later, "
         "agrees on a specific time, or an open conversation genuinely needs a follow-up. "
-        "Never use for marketing broadcasts or bulk messages. On errorCode "
-        "(CAP_EXCEEDED / TEMPLATE_REQUIRED / NO_SESSION / INVALID_DELAY / PAST_DUE / NOT_WHATSAPP) "
-        "tell the customer the truth and do NOT promise a follow-up."
+        "Never use for marketing broadcasts or bulk messages. The per-agent policy may cap the "
+        "delay or route the request for merchant approval (result status 'awaiting_approval' = "
+        "not scheduled yet). On errorCode (CAP_EXCEEDED / TEMPLATE_REQUIRED / NO_SESSION / "
+        "INVALID_DELAY / INVALID_PHONE / INVALID_MESSAGE / AGENT_FOLLOWUP_DISABLED / "
+        "INVALID_COMPANY) tell the customer the truth and do NOT promise a follow-up."
     ),
     func=schedule_followup,
     input_model=ScheduleFollowupInput,

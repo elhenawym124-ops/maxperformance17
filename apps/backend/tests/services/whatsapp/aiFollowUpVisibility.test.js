@@ -1,5 +1,5 @@
 /**
- * Agent follow-up visibility (Phase 0/1) — attribution, list + counts, merchant cancel.
+ * Agent follow-up visibility (Phase 0/1) â€” attribution, list + counts, merchant cancel.
  * Read side of WhatsAppNotificationQueue rows with eventType=AI_FOLLOWUP.
  */
 
@@ -47,7 +47,7 @@ describe('attribution persistence', () => {
     const result = await AiFollowUpService.scheduleFollowUp({
       companyId: 'comp-1',
       phone: '201012345678',
-      message: 'هتابع معاك بعد ساعة',
+      message: 'Ù‡ØªØ§Ø¨Ø¹ Ù…Ø¹Ø§Ùƒ Ø¨Ø¹Ø¯ Ø³Ø§Ø¹Ø©',
       delayMinutes: 60,
       reason: 'customer asked',
       agentId: 'agent-123',
@@ -103,7 +103,7 @@ describe('listFollowUps', () => {
     expect(where.companyId).toBe('comp-1');
     expect(where.eventType).toBe('AI_FOLLOWUP');
     expect(where.OR).toEqual([{ agentId: 'agent-123' }, { agentSlug: 'whatsapp-support-agent' }]);
-    expect(res.counts).toEqual({ pending: 3, sent: 2, cancelled: 1, failed: 1, total: 7 });
+    expect(res.counts).toEqual({ pending: 3, pendingApproval: 0, sent: 2, cancelled: 1, failed: 1, total: 7 });
     expect(res.total).toBe(7);
     expect(res.items).toHaveLength(1);
   });
@@ -139,7 +139,7 @@ describe('cancelById', () => {
     const res = await AiFollowUpService.cancelById({ companyId: 'comp-1', id: 'fu-1' });
     expect(res).toEqual({ success: true, id: 'fu-1', status: 'CANCELLED' });
     const args = mockPrisma.whatsAppNotificationQueue.updateMany.mock.calls[0][0];
-    expect(args.where).toMatchObject({ id: 'fu-1', companyId: 'comp-1', eventType: 'AI_FOLLOWUP', status: 'PENDING' });
+    expect(args.where).toMatchObject({ id: 'fu-1', companyId: 'comp-1', eventType: 'AI_FOLLOWUP', status: { in: ['PENDING', 'PENDING_APPROVAL'] } });
     expect(args.data.lastError).toBe('CANCELLED_BY_MERCHANT');
   });
 
