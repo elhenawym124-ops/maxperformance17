@@ -832,10 +832,10 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "أطفال — حكاية",
   ),
   "tpl-025-cinematic-fragrance-perfume": createThemeCategoryMeta(
-    "beauty",
-    "عطور وتجميل",
-    "perfume",
-    "عطور",
+    "sports",
+    "ملابس رياضية",
+    "fitness-gear",
+    "أدوات اللياقة",
   ),
   "tpl-026-paper-fragrance-perfume": createThemeCategoryMeta(
     "beauty",
@@ -1562,7 +1562,7 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
   "menswear-bespoke":
     "قالب أزياء رجالي أصلي: هيرو داكن، مخطّط إطلالات (planner) يمشي خطوة خطوة، ستوري بارالاكس، ريل مناسبات، بنتو عروض مزدوج، وآراء بصوت العميل. هوية بصرية خاصة مش مبنية على قالب منافس.",
   "tpl-025-cinematic-fragrance-perfume":
-    "قالب عطور سينمائي غامق: خلفية فحمية سوداء وذهبي شامبانيا، هيرو مسرح بارز بقطعة واحدة، ريال فئات بعمود معرض، قصة عطر تحريرية توضّح النوتات، وآراء مكتوبة بأسلوب مجلة. زوايا حادة (2px) وطباعة سيريف كبيرة تخلّي الزجاجة هي البطل.",
+    "قالب أكتيف وير مستوحى من Streamline: هيدر شفاف، هيرو فيديو سينمائي، عداد عروض، صفوف منتجات أفقية، لوك بوك، قصة متداخلة الصور، كليرنس داكن، شريط متحرك، جورنال تحريري، وصفحة منتج كاملة.",
   "tpl-026-paper-fragrance-perfume":
     "قالب عطور تحريري فاتح: ورق عاجي وحبر غامق ولمسة طيني، هيرو هادئ بمحاذاة يسار، فئات تحريرية بأعمدة، بانر عرض مزدوج، دفتر عطور، وشريط خدمة واضح. إيقاع المجلة الورقية بدل اللمعان المعدني.",
   "tpl-027-attar-market-perfume":
@@ -1965,7 +1965,7 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
   "menswear-bespoke":
     "/assets/themes/menswear-bespoke/preview.png",
   "tpl-025-cinematic-fragrance-perfume":
-    "/assets/themes/tpl-025-cinematic-fragrance-perfume/preview.png?v=20261111b",
+    "/assets/themes/tpl-025-cinematic-fragrance-perfume/preview.png?v=20261209",
   "tpl-026-paper-fragrance-perfume":
     "/assets/themes/tpl-026-paper-fragrance-perfume/preview.png?v=20261111b",
   "tpl-027-attar-market-perfume":

@@ -25,6 +25,9 @@ import { GroceryHeader } from "./subheaders/GroceryHeader";
 import { LinesHeader } from "./subheaders/LinesHeader";
 import { LinesBeautyHeader } from "./subheaders/LinesBeautyHeader";
 import { MotionHeader } from "./subheaders/MotionHeader";
+const StreamlineHeader = React.lazy(() =>
+  import("./subheaders/StreamlineHeader").then((module) => ({ default: module.StreamlineHeader })),
+);
 import { AzimuthHeader } from "./AzimuthHeader";
 import { RuffHeader } from "./RuffHeader";
 import { OceanwpHeader } from "./OceanwpHeader";
@@ -94,6 +97,15 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
   // Motion / Shopify Motion activewear header
   if (controller.theme?.header?.variant === "motion") {
     return <MotionHeader controller={controller} />;
+  }
+
+  // Streamline / Archetype activewear header
+  if (controller.theme?.header?.variant === "streamline") {
+    return (
+      <React.Suspense fallback={null}>
+        <StreamlineHeader controller={controller} />
+      </React.Suspense>
+    );
   }
 
   // Rafiq / Crush-Ruff pets header

@@ -1,209 +1,179 @@
 {
   "id": "tpl-025-cinematic-fragrance-perfume",
-  "name": "Noir Atelier — عطور",
-  "description": "قالب عطور سينمائي غامق: خلفية فحمية سوداء وذهبي شامبانيا، هيرو مسرح بارز بقطعة واحدة، ريال فئات بعمود معرض، قصة عطر تحريرية توضّح النوتات، وآراء مكتوبة بأسلوب مجلة. زوايا حادة (2px) وطباعة سيريف كبيرة تخلّي الزجاجة هي البطل.",
-  "direction": "rtl",
+  "name": "Noir Atelier — Activewear",
+  "description": "A 1:1 Streamline reference clone: black announcement bar, transparent editorial header, cinematic video hero, Black Friday countdown, horizontal product rails, shop-the-look, offer slideshow, overlapping story images, dark clearance rail, summer marquee, editorial journal, category skrims, and the full Streamline product page.",
+  "direction": "ltr",
   "tokens": {
     "colors": {
-      "primary": "38 45% 62%",
-      "primaryForeground": "240 10% 6%",
-      "secondary": "240 6% 14%",
-      "secondaryForeground": "38 30% 90%",
-      "accent": "38 60% 48%",
-      "accentForeground": "0 0% 10%",
-      "background": "240 8% 5%",
-      "foreground": "40 18% 94%",
-      "muted": "240 6% 12%",
-      "mutedForeground": "40 8% 66%",
-      "border": "240 5% 18%",
-      "card": "240 7% 8%",
-      "cardForeground": "40 18% 94%",
-      "ring": "38 45% 62%"
+      "primary": "180 4% 12%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "100 11% 87%",
+      "secondaryForeground": "180 8% 12%",
+      "accent": "75 100% 64%",
+      "accentForeground": "180 12% 12%",
+      "background": "0 0% 99%",
+      "foreground": "180 4% 19%",
+      "muted": "0 0% 95%",
+      "mutedForeground": "180 3% 42%",
+      "border": "0 0% 90%",
+      "card": "0 0% 100%",
+      "cardForeground": "180 4% 19%",
+      "ring": "180 4% 12%"
     },
     "typography": {
-      "headingFont": "Cairo, Cormorant Garamond, serif",
-      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
-      "baseSize": "16px",
-      "direction": "rtl"
+      "headingFont": "Red Hat Text, sans-serif",
+      "bodyFont": "Liter, sans-serif",
+      "baseSize": "15px",
+      "direction": "ltr"
     },
     "shape": {
-      "borderRadius": "0.125rem",
-      "buttonRadius": "0.0625rem"
+      "borderRadius": "2.1875rem",
+      "buttonRadius": "2.1875rem"
     },
     "productCard": {
-      "borderRadius": "0.125rem",
-      "boxShadow": "0 10px 40px hsl(0 0% 0% / .55)",
-      "hoverShadow": "0 24px 56px -26px hsl(38 45% 62% / .35)"
+      "borderRadius": "0rem",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "0rem",
+      "buttonRadius": "2.1875rem",
+      "surfaceOpacity": "1"
     },
     "layout": {
-      "contentAlign": "center"
+      "contentAlign": "start"
     }
   },
   "seo": {
     "titleTemplate": "%s | NOIR ATELIER",
-    "description": "قالب عطور سينمائي غامق: خلفية فحمية سوداء وذهبي شامبانيا، هيرو مسرح بارز بقطعة واحدة، ريال فئات بعمود معرض، قصة عطر تحريرية توضّح النوتات، وآراء مكتوبة بأسلوب مجلة. زوايا حادة (2px) وطباعة سيريف كبيرة تخلّي الزجاجة هي البطل."
+    "description": "Noir Atelier — performance layers, sculpted leggings and everyday activewear built to keep moving."
   },
   "preview": {
     "colors": [
-      "38 45% 62%",
-      "38 60% 48%",
-      "240 8% 5%"
+      "0 0% 99%",
+      "180 4% 12%",
+      "75 100% 64%"
     ],
-    "imageUrl": "/assets/themes/tpl-025-cinematic-fragrance-perfume/preview.png?v=20261111b"
+    "imageUrl": "/assets/themes/tpl-025-cinematic-fragrance-perfume/preview.png?v=20261209"
   },
   "header": {
-    "variant": "vela-fashion",
+    "variant": "streamline",
     "brandName": "NOIR ATELIER",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "عيّنة 2 مل مع كل زجاجة 50 مل · شحن مجاني فوق 2000 جنيه",
-    "announcementLinkText": "اطلب عيّنة",
-    "announcementLinkTo": "/collections",
+    "announcementText": "FREE SHIPPING AND RETURNS",
     "navigation": [
       {
-        "label": "التشكيلة",
-        "to": "/collections"
+        "label": "Shop",
+        "to": "/shop"
       },
       {
-        "label": "شرقي",
-        "to": "/shop?category=oriental"
+        "label": "Lookbook",
+        "to": "/shop"
       },
       {
-        "label": "خشبي",
-        "to": "/shop?category=woody"
+        "label": "About",
+        "to": "/shop"
       },
       {
-        "label": "يونيسكس",
-        "to": "/shop?category=unisex"
-      },
-      {
-        "label": "الهدايا",
-        "to": "/collections"
+        "label": "Theme Features",
+        "to": "/shop"
       }
     ],
     "dropdowns": [
       {
-        "label": "عطور رجالية فاخرة",
-        "to": "/shop?category=mens-perfumes",
+        "label": "Shop",
+        "to": "/shop",
         "items": [
           {
-            "label": "عطور نيش خشبية وحارة",
-            "to": "/shop?category=woody-perfumes"
+            "label": "Leggings",
+            "to": "/shop?category=leggings"
           },
           {
-            "label": "عطور صيفية منعشة",
-            "to": "/shop?category=fresh-perfumes"
+            "label": "Tops",
+            "to": "/shop?category=tops"
           },
           {
-            "label": "عطور ثبات 24 ساعة",
-            "to": "/shop?category=intense-perfumes"
+            "label": "Bras",
+            "to": "/shop?category=bras"
+          },
+          {
+            "label": "Outerwear",
+            "to": "/shop?category=outerwear"
+          },
+          {
+            "label": "All",
+            "to": "/shop"
           }
         ]
       },
       {
-        "label": "عطور نسائية راقية",
-        "to": "/shop?category=womens-perfumes",
+        "label": "Lookbook",
+        "to": "/shop",
         "items": [
           {
-            "label": "عطور زهرية وبودرية",
-            "to": "/shop?category=floral-perfumes"
+            "label": "Spring 2021",
+            "to": "/shop"
           },
           {
-            "label": "عطور فانيليا ومسك",
-            "to": "/shop?category=sweet-perfumes"
-          },
-          {
-            "label": "عطور مسائية فخمة",
-            "to": "/shop?category=luxury-perfumes"
+            "label": "Fall 2021",
+            "to": "/shop"
           }
         ]
       },
       {
-        "label": "دهن عود وبخور ملكي",
-        "to": "/shop?category=oud-incense",
+        "label": "About",
+        "to": "/shop",
         "items": [
           {
-            "label": "دهن عود كمبودي ومعتق",
-            "to": "/shop?category=oud-oil"
+            "label": "Our story",
+            "to": "/shop"
           },
           {
-            "label": "بخور دوسري ومبثوث",
-            "to": "/shop?category=incense-bukhoor"
-          },
-          {
-            "label": "مباخر ذكية وفاخرة",
-            "to": "/shop?category=burners"
-          }
-        ]
-      },
-      {
-        "label": "باقات وهدايا العطور",
-        "to": "/collections",
-        "items": [
-          {
-            "label": "بوكس التستر والاستكشاف",
-            "to": "/collections/discovery-set"
-          },
-          {
-            "label": "باقات العرائس والهدايا",
-            "to": "/collections/gift-sets"
+            "label": "Training ideas",
+            "to": "/shop"
           }
         ]
       }
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "NOIR ATELIER — تركيبات عطرية مركّزة، تعبئة يدوية في القاهرة، ودفعات محدودة كل موسم.",
-    "copyrightText": "© 2026 NOIR ATELIER",
+    "variant": "streamline",
+    "description": "Noir Atelier — performance layers and everyday essentials built to keep moving.",
+    "copyrightText": "© 2026 Noir Atelier",
     "socialLinks": {
       "instagram": "https://instagram.com",
-      "tiktok": "https://tiktok.com"
+      "twitter": "https://x.com"
     },
     "navigation": [
       {
-        "title": "المتجر",
+        "title": "Shop",
         "links": [
           {
-            "label": "شرقي",
-            "to": "/shop?category=oriental"
+            "label": "Leggings",
+            "to": "/shop?category=leggings"
           },
           {
-            "label": "خشبي",
-            "to": "/shop?category=woody"
+            "label": "Tops",
+            "to": "/shop?category=tops"
           },
           {
-            "label": "الهدايا",
-            "to": "/collections"
-          }
-        ]
-      },
-      {
-        "title": "المساعدة",
-        "links": [
-          {
-            "label": "الشحن",
-            "to": "/shipping"
+            "label": "Bras",
+            "to": "/shop?category=bras"
           },
           {
-            "label": "الاستبدال",
-            "to": "/returns"
-          },
-          {
-            "label": "كلمنا",
-            "to": "/contact"
+            "label": "All",
+            "to": "/shop"
           }
         ]
       }
     ],
     "legalLinks": [
       {
-        "label": "الخصوصية",
+        "label": "Privacy Policy",
         "to": "/privacy"
       },
       {
-        "label": "الشروط",
+        "label": "Terms of Service",
         "to": "/terms"
       }
     ]
@@ -213,196 +183,32 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "hero-banner",
-          "variant": "scent-portrait",
-          "settings": {
-            "eyebrow": "Eau de Parfum · 30٪ تركيز",
-            "title": "ظلّ يفضل معاك لآخر اليوم",
-            "subtitle": "عنبر أسود، عود كمبودي، ومسك أبيض — تركيبة واحدة بثلاث مراحل على الجلد.",
-            "ctaText": "اكتشف التشكيلة",
-            "ctaLink": "/collections",
-            "secondaryCtaText": "تصفّح الزجاجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "https://images.unsplash.com/photo-1615634260167-c8cdede054de?auto=format&fit=crop&q=80&w=2000",
-            "panelImage": "https://images.unsplash.com/photo-1615634260167-c8cdede054de?auto=format&fit=crop&q=80&w=2000"
-          }
-        },
-        {
-          "type": "look-planner",
-          "variant": "chips",
-          "settings": {
-            "title": "اختار بصمتك الليلية",
-            "subtitle": "3 خطوات: الأجواء ← العائلة العطرية ← الحجم"
-          }
-        },
-        {
-          "type": "story-parallax",
-          "variant": "standard",
-          "settings": {
-            "eyebrow": "من المعمل",
-            "title": "بنقيس كل تركيبة 6 أسابيع",
-            "subtitle": "من أول مزيج لحد التعبئة، كل دفعة بتتساب تتخمّر قبل ما تنزل.",
-            "image": "https://images.unsplash.com/photo-1615634260167-c8cdede054de?auto=format&fit=crop&q=80&w=2000"
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "occasion-ribbon",
-          "settings": {
-            "title": "اختار عائلة العطر",
-            "subtitle": "شرقي · خشبي · حمضي · يونيسكس"
-          }
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "الأكثر طلبًا في الأتيليه"
-          },
-          "variant": "luxury-card"
-        },
-        {
-          "type": "reviews",
-          "variant": "voice-notes",
-          "settings": {
-            "title": "تجارب عملاء NOIR ATELIER"
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "system-assurance"
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "editorial-strip",
-          "settings": {
-            "title": "اعرف الدفعة الجديدة الأول",
-            "subtitle": "رسالة واحدة كل موسم — إصدار مرقّم ومفيش إزعاج."
-          }
+          "type": "streamline-home"
         }
       ]
     },
     "shop": {
       "pageGoal": "discovery",
-      "layoutHint": "sidebar-right",
       "sections": [
         {
-          "type": "shop-hero",
-          "settings": {
-            "title": "بوتيك العطور الفاخرة والزيوت الفرنسية",
-            "subtitle": "ثبات وفوحان يدوم 48 ساعة · تيستر مجاني مع كل أوردر للتجربة قبل فتح العبوة",
-            "ctaText": "الأحدث",
-            "ctaLink": "/shop?sort=new"
-          }
-        },
+          "type": "streamline-shop"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
         {
-          "type": "shop-command-bar",
-          "variant": "boutique-discovery"
-        },
-        {
-          "type": "filters-sidebar"
-        },
-        {
-          "type": "shop-product-grid"
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "campaign-rail"
+          "type": "streamline-shop"
         }
       ]
     },
     "pdp": {
-      "layoutHint": "product-detail",
       "pageGoal": "trust",
-      "compositionPolicy": {
-        "pageGoal": "trust",
-        "preserveManualOrder": true,
-        "enforceTrustSignals": true
-      },
+      "layoutHint": "product-detail",
       "sections": [
         {
-          "type": "product-gallery",
-          "variant": "elessi-showroom"
-        },
-        {
-          "type": "product-info",
-          "variant": "atelier-buybox",
-          "settings": {
-            "addToCartText": "أضف لمجموعتك العطرية",
-            "buyNowText": "اطلب العطر الآن",
-            "descriptionTitle": "الهرم العطري والنوتات الافتتاحية والأساسية",
-            "shippingTitle": "الشحن السريع وتجربة التيستر المجاني",
-            "shippingText": "يصلك العطر مع عينة (تيستر) مجانية خارجية، جرب التيستر أولاً وإن لم يعجبك الثبات أرجع الأوردر مع المندوب مجاناً.",
-            "guaranteesTitle": "زيوت عطرية فرنسية نقية 100%",
-            "guaranteesSubtitle": "مستخلصة بأعلى تركيز Eau de Parfum بدون كحول نفاذ أو مغير للرائحة.",
-            "guaranteeItems": "[{\"title\": \"ثبات وفوحان مضمون 48 ساعة\", \"description\": \"نوتات واضحة وعميقة تدوم على الملابس حتى بعد الغسيل.\"}, {\"title\": \"تيستر خارجي للتجربة\", \"description\": \"جرب العطر من التيستر أولاً دون الحاجة لفتح العلبة الأصلية.\"}, {\"title\": \"أصلي وخالي من المواد الضارة\", \"description\": \"زيوت نقية آمنة على الجلد ولا تترك أي بقع على الأقمشة.\"}]"
-          }
-        },
-        {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "عروض الباقات العطرية الفاخرة",
-            "subtitle": "اختر زجاجتك المفضلة أو باقة العطرين بوفر يصل إلى 30% مع شحن مجاني.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكمل بيانات التوصيل",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "حجز وتأكيد طلب العطر",
-            "subtitle": "اكتب بياناتك وسنؤكد الشحن فوراً — الدفع عند الاستلام بعد فحص التيستر.",
-            "emptyStateText": "اختار العرض أولاً.",
-            "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد طلب العطر الآن",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
-              }
-            }
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "elessi-story-grid",
-          "settings": {
-            "title": "آراء وتقييمات عشاق العطور",
-            "listTitle": "كل التقييمات",
-            "writeReviewText": "شارك رأيك",
-            "emptyText": "لسه ما فيش تقييمات على المنتج ده. كن أول من يشارك رأيه.",
-            "verifiedLabel": "شراء موثق",
-            "reviewsLabel": "تقييمات",
-            "reviewLimit": 4,
-            "showMediaFeed": true
-          }
-        },
-        {
-          "type": "related-products",
-          "variant": "elessi-complete-set",
-          "settings": {
-            "title": "عطور فاخرة بروائح استثنائية",
-            "subtitle": "نوتات عطرية شرقية وفرنسية مميزة تكمل حضورك وجاذبيتك.",
-            "limit": 4
-          }
+          "type": "streamline-product"
         }
       ]
     },
@@ -413,31 +219,15 @@
           "type": "cart-items",
           "variant": "standard",
           "settings": {
-            "title": "حقيبة مختاراتك",
-            "subtitle": "راجع الزجاجات والعينات قبل تأكيد الأوردر.",
-            "emptyText": "حقيبتك فاضية لحد دلوقتي.",
-            "continueLabel": "ارجع للتشكيلة"
+            "title": "Your bag",
+            "subtitle": "Review the pieces before checkout.",
+            "emptyText": "Your bag is empty.",
+            "continueLabel": "Continue shopping"
           }
         },
         {
           "type": "order-summary",
-          "variant": "boutique-summary"
-        }
-      ]
-    },
-    "collections": {
-      "pageGoal": "discovery",
-      "sections": [
-        {
-          "type": "collection-tab",
-          "variant": "split"
-        },
-        {
-          "type": "product-grid"
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "campaign-rail"
+          "variant": "minimal"
         }
       ]
     },
@@ -447,13 +237,9 @@
         {
           "type": "contact-form",
           "settings": {
-            "title": "تواصل مع الأتيليه",
-            "subtitle": "استشارة عطر مجانية على واتساب، ومنافذ البيع في القاهرة والإسكندرية."
+            "title": "Get in touch",
+            "subtitle": "Sizing, shipping and gear questions — we reply the same working day."
           }
-        },
-        {
-          "type": "whatsapp-cta",
-          "variant": "green"
         }
       ]
     }

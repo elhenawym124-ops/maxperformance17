@@ -1615,7 +1615,57 @@ const CLOSET_OS_VOLUME_DISCOUNTS = [
   },
 ] as const;
 
+const STREAMLINE_PREVIEW_MEDIA =
+  "/assets/themes/tpl-025-cinematic-fragrance-perfume/media/products";
+
+const streamlinePreviewProduct = (
+  slug: string,
+  name: string,
+  price: number,
+  categoryId: string,
+  categoryName: string,
+  image: string,
+  hoverImage: string,
+  comparePrice?: number,
+  stock = 8,
+): Product => ({
+  id: slug,
+  slug,
+  name,
+  description:
+    "Sculpted performance fit with four-way stretch, a smooth waistband and a second-skin feel from studio to street.",
+  price,
+  comparePrice,
+  stock,
+  images: [`${STREAMLINE_PREVIEW_MEDIA}/${image}`, `${STREAMLINE_PREVIEW_MEDIA}/${hoverImage}`],
+  categoryId,
+  category: { id: categoryId, name: categoryName },
+  productVariants: [],
+  variants: [],
+});
+
 const previewProductsByTheme: Record<string, Product[]> = {
+  "tpl-025-cinematic-fragrance-perfume": [
+    streamlinePreviewProduct("bolt-legging-grey", "Bolt Legging Grey", 115, "leggings", "Leggings", "bolt-legging-grey.jpg", "bolt-legging-grey-2.jpg"),
+    streamlinePreviewProduct("bolt-legging", "Bolt Legging", 75, "leggings", "Leggings", "bolt-legging.jpg", "bolt-legging-2.jpg"),
+    streamlinePreviewProduct("velvet-legging", "Velvet Legging", 88, "leggings", "Leggings", "velvet-legging.jpg", "velvet-legging-2.jpg"),
+    streamlinePreviewProduct("calatrava-legging-blush", "Calatrava Legging Blush", 140, "leggings", "Leggings", "calatrava-legging-blush.jpg", "calatrava-legging-blush-2.jpg"),
+    streamlinePreviewProduct("taronga-legging", "Taronga Legging", 115, "leggings", "Leggings", "taronga-legging.jpg", "taronga-legging-2.jpg"),
+    streamlinePreviewProduct("calatrava-legging-grey", "Calatrava Legging Grey", 140, "leggings", "Leggings", "calatrava-legging-grey.jpg", "calatrava-legging-grey-2.jpg"),
+    streamlinePreviewProduct("highline-legging", "Highline Legging", 115, "leggings", "Leggings", "highline-legging.jpg", "highline-legging-2.jpg"),
+    streamlinePreviewProduct("color-block-legging", "Color Block Legging", 165, "leggings", "Leggings", "color-block-legging.jpg", "color-block-legging-2.jpg"),
+    streamlinePreviewProduct("stadium-tee", "Stadium Tee", 125, "tops", "Tops", "stadium-tee.jpg", "stadium-tee-2.jpg"),
+    streamlinePreviewProduct("turanga-jacket", "Turanga Jacket", 165, "outerwear", "Outerwear", "turanga-jacket.jpg", "turanga-jacket-2.jpg"),
+    streamlinePreviewProduct("redfern-tank", "Redfern Tank", 75, "tops", "Tops", "redfern-tank.jpg", "redfern-tank-2.jpg"),
+    streamlinePreviewProduct("ripstop-vest", "Ripstop Vest", 125, "outerwear", "Outerwear", "ripstop-vest.jpg", "ripstop-vest-2.jpg", 145),
+    streamlinePreviewProduct("elora-tank", "Elora Tank", 45, "tops", "Tops", "elora-tank.jpg", "elora-tank-2.jpg"),
+    streamlinePreviewProduct("longsleeve-ruffle", "Longsleeve Ruffle", 130, "tops", "Tops", "longsleeve-ruffle.jpg", "longsleeve-ruffle-2.jpg"),
+    streamlinePreviewProduct("mccarren-bra", "McCarren Bra", 75, "bras", "Bras", "mccarren-bra.jpg", "mccarren-bra-2.jpg"),
+    streamlinePreviewProduct("mccarren-track-bra", "McCarren Track Bra", 75, "bras", "Bras", "mccarren-track-bra.jpg", "mccarren-track-bra-2.jpg"),
+    streamlinePreviewProduct("calatrava-bra-grey", "Calatrava Bra Grey", 75, "bras", "Bras", "calatrava-bra-grey.jpg", "calatrava-bra-grey-2.jpg"),
+    streamlinePreviewProduct("calatrava-bra-blush", "Calatrava Bra Blush", 75, "bras", "Bras", "calatrava-bra-blush.jpg", "calatrava-bra-blush-2.jpg"),
+    streamlinePreviewProduct("calatrava-bra-black", "Calatrava Bra Black", 75, "bras", "Bras", "calatrava-bra-black.jpg", "calatrava-bra-black-2.jpg"),
+  ],
   "fitting-room-studio": [
     {
       id: "fr-fitting-dress",

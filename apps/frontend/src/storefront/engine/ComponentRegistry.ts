@@ -60,6 +60,9 @@ const ZidElegantProduct = React.lazy(() => import('../sections/zid-elegant/ZidEl
 const LinesProductPage = React.lazy(() => import('../sections/lines/LinesProductPage'));
 const LinesBeautyProductPage = React.lazy(() => import('../sections/lines-beauty/LinesBeautyProductPage'));
 const MotionHome = React.lazy(() => import('../sections/motion/MotionHome'));
+const StreamlineHome = React.lazy(() => import('../sections/streamline/StreamlineHome'));
+const StreamlineProductPage = React.lazy(() => import('../sections/streamline/StreamlineProduct'));
+const StreamlineShopPage = React.lazy(() => import('../sections/streamline/StreamlineShop'));
 const MotionProductPage = React.lazy(() => import('../sections/motion/MotionProduct'));
 const MotionShopPage = React.lazy(() => import('../sections/motion/MotionShop'));
 const CraftHome = React.lazy(() => import('../sections/craft/CraftHome'));
@@ -340,6 +343,9 @@ const baseComponentRegistry: Record<
   'motion-home': MotionHome,
   'motion-product': MotionProductPage,
   'motion-shop': MotionShopPage,
+  'streamline-home': StreamlineHome,
+  'streamline-product': StreamlineProductPage,
+  'streamline-shop': StreamlineShopPage,
   'floril-home': FlorilHome,
   'floril-shop': FlorilShop,
   'floril-product': FlorilProduct,

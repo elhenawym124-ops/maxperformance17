@@ -134,12 +134,17 @@ const applyPreviewTheme = (
   );
 };
 
-export const buildPreviewStorefrontSettingsFallback = import.meta.env.PROD
-  ? async (): Promise<StorefrontSettings | null> => null
-  : async (
-      previewThemeId: string,
-      previewSource: string,
-    ): Promise<StorefrontSettings | null> => {
+export const buildPreviewStorefrontSettingsFallback = async (
+  previewThemeId: string,
+  previewSource: string,
+): Promise<StorefrontSettings | null> => {
+  if (
+    import.meta.env.PROD &&
+    previewThemeId !== 'tpl-025-cinematic-fragrance-perfume'
+  ) {
+    return null;
+  }
+
   if (!previewThemeId || previewSource !== 'marketplace') {
     return null;
   }

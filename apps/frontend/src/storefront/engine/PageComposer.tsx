@@ -182,6 +182,18 @@ export const getSectionSkeletonClassName = (
     return 'min-h-[225rem] md:min-h-[201rem]';
   }
 
+  if (key.includes('streamline-home')) {
+    return 'min-h-[475rem] md:min-h-[604rem]';
+  }
+
+  if (key.includes('streamline-product')) {
+    return 'min-h-[340rem] md:min-h-[312rem]';
+  }
+
+  if (key.includes('streamline-shop')) {
+    return 'min-h-[380rem] md:min-h-[300rem]';
+  }
+
   if (key.includes('layali-home')) {
     // Luxe beauty single-section home is ~6,600px tall on mobile and ~7,000px on desktop.
     return 'min-h-[420rem] md:min-h-[420rem]';

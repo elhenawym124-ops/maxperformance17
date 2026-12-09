@@ -19,6 +19,9 @@ import { LinesFooter } from './storefrontFooter/LinesFooter';
 import { LinesBeautyFooter } from './storefrontFooter/LinesBeautyFooter';
 import { AzimuthFooter } from './storefrontFooter/AzimuthFooter';
 import { MotionFooter } from './storefrontFooter/MotionFooter';
+const StreamlineFooter = React.lazy(() =>
+  import('./storefrontFooter/StreamlineFooter').then((module) => ({ default: module.StreamlineFooter })),
+);
 import { RuffFooter } from './storefrontFooter/RuffFooter';
 import { OceanwpFooter } from './OceanwpFooter';
 import { FlorilFooter } from './storefrontFooter/FlorilFooter';
@@ -101,6 +104,14 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
 
   if (theme.footer?.variant === 'motion') {
     return <MotionFooter controller={controller} />;
+  }
+
+  if (theme.footer?.variant === 'streamline') {
+    return (
+      <React.Suspense fallback={null}>
+        <StreamlineFooter controller={controller} />
+      </React.Suspense>
+    );
   }
 
   if (theme.footer?.variant === 'ruff') {

@@ -4062,33 +4062,33 @@
   },
   {
     "id": "tpl-025-cinematic-fragrance-perfume",
-    "name": "Noir Atelier — عطور",
-    "description": "قالب عطور سينمائي غامق: خلفية فحمية سوداء وذهبي شامبانيا، هيرو مسرح بارز بقطعة واحدة، ريال فئات بعمود معرض، قصة عطر تحريرية توضّح النوتات، وآراء مكتوبة بأسلوب مجلة. زوايا حادة (2px) وطباعة سيريف كبيرة تخلّي الزجاجة هي البطل.",
-    "category": "beauty",
+    "name": "Noir Atelier — Activewear",
+    "description": "قالب أكتيف وير مستوحى من Streamline: هيدر شفاف، هيرو فيديو سينمائي، عداد عروض، صفوف منتجات أفقية، لوك بوك، قصة متداخلة الصور، كليرنس داكن، شريط متحرك، جورنال تحريري، وصفحة منتج كاملة.",
+    "category": "sports",
     "categoryMeta": {
       "primary": {
-        "id": "beauty",
-        "label": "عطور وتجميل"
+        "id": "sports",
+        "label": "ملابس رياضية"
       },
       "secondary": {
-        "id": "perfume",
-        "label": "عطور"
+        "id": "fitness-gear",
+        "label": "أدوات اللياقة"
       }
     },
-    "direction": "rtl",
+    "direction": "ltr",
     "previewColors": [
-      "38 45% 62%",
-      "240 6% 14%",
-      "38 60% 48%"
+      "180 4% 12%",
+      "100 11% 87%",
+      "75 100% 64%"
     ],
-    "previewImage": "/assets/themes/tpl-025-cinematic-fragrance-perfume/preview.png?v=20261111b",
+    "previewImage": "/assets/themes/tpl-025-cinematic-fragrance-perfume/preview.png?v=20261209",
     "pageStats": {
-      "homeSections": 9,
-      "shopSections": 5,
+      "homeSections": 1,
+      "shopSections": 1,
       "checkoutSections": 0,
-      "pdpSections": 6,
+      "pdpSections": 1,
       "cartSections": 2,
-      "totalSections": 22
+      "totalSections": 5
     }
   },
   {
