@@ -359,7 +359,7 @@ export const AgencySettingsTab: React.FC<AgencySettingsTabProps> = ({
               <div className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-background px-3 py-2">
                 <span className="text-muted-foreground">وضع الترحيل</span>
                 <span className="font-bold text-foreground">
-                  {FINANCE_MODE_LABELS[financeMode] || FINANCE_MODE_LABELS.OFF}
+                  {FINANCE_MODE_LABELS[financeMode] || FINANCE_MODE_LABELS["OFF"]}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-background px-3 py-2">
