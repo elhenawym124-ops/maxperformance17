@@ -75,7 +75,7 @@ export const IncompleteOrdersStatsBar: React.FC<IncompleteOrdersStatsBarProps> =
                 </div>
                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${card.dotBg}`} />
               </div>
-              <div className="text-lg sm:text-xl font-bold leading-tight text-foreground tabular-nums">
+              <div className="text-base font-bold leading-tight text-foreground tabular-nums">
                 {typeof card.value === "number" ? (
                   <span dir="ltr" className="inline-block font-mono tabular-nums">
                     {card.value.toLocaleString("en-US")}
