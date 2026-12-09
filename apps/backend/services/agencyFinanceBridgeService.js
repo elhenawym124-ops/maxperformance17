@@ -206,7 +206,7 @@ async function recordCollection(prisma, { companyId, client, payment, userId = n
           amount,
           type: 'COLLECTION',
           runningBalance: newBalance,
-          referenceType: 'AGENCY_PAYMENT',
+          referenceType: SOURCE_TYPES.AGENCY_CLIENT_PAYMENT,
           referenceId: sourceId,
           description: `تحصيل من عميل الوكالة: ${client?.name || ''} — ${payment.month || ''}${
             payment.method ? ` (${payment.method})` : ''
