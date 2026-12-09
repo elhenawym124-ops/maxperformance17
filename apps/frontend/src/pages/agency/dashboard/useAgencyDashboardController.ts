@@ -18,7 +18,9 @@ import {
   AgencyCollectionsResponse,
   AgencyFinancePolicy,
   AgencyFinancePolicyResponse,
+  AgencySettings,
   ClientInvoiceStatement,
+  DEFAULT_AGENCY_SETTINGS,
   EXTRA_SERVICE_PRESETS,
   HybridType,
   InvoicesResponse,
@@ -32,7 +34,9 @@ export const useAgencyDashboardController = () => {
   const activeTab = paramTab || searchParams.get("tab") || "overview";
 
   const [loading, setLoading] = useState(true);
-  const [currency] = useState("ج.م");
+  const [settings, setSettings] = useState<AgencySettings>(DEFAULT_AGENCY_SETTINGS);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const currency = settings.billing.currency || DEFAULT_AGENCY_SETTINGS.billing.currency;
   const currentMonthString = useMemo(() => new Date().toISOString().slice(0, 7), []);
   const [selectedMonth, setSelectedMonth] = useState(currentMonthString);
 
@@ -143,11 +147,16 @@ export const useAgencyDashboardController = () => {
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const [ovRes, clRes, apRes] = await Promise.all([
+      const [ovRes, clRes, apRes, stRes] = await Promise.all([
         apiClient.get("/agency/overview", { _skipErrorToast: true } as any),
         apiClient.get("/agency/clients", { _skipErrorToast: true } as any),
         apiClient.get("/agency/approvals", { _skipErrorToast: true } as any),
+        apiClient.get("/agency/settings", { _skipErrorToast: true } as any),
       ]);
+
+      if (stRes.data?.success && stRes.data.data?.settings) {
+        setSettings({ ...DEFAULT_AGENCY_SETTINGS, ...stRes.data.data.settings });
+      }
 
       if (ovRes.data?.success) {
         setAppInactiveNotice(null);
@@ -237,6 +246,9 @@ export const useAgencyDashboardController = () => {
   useEffect(() => {
     if (activeTab === "invoices") {
       fetchInvoices(selectedMonth);
+      fetchFinance();
+    }
+    if (activeTab === "settings") {
       fetchFinance();
     }
   }, [activeTab, selectedMonth, fetchInvoices, fetchFinance]);
@@ -487,6 +499,22 @@ export const useAgencyDashboardController = () => {
     },
     [selectedMonth, fetchInvoices, fetchData],
   );
+
+  const handleSaveSettings = useCallback(async (next: AgencySettings) => {
+    setSettingsSaving(true);
+    try {
+      const res = await apiClient.put("/agency/settings", next);
+      if (res.data?.success) {
+        const saved = res.data.data?.settings;
+        if (saved) setSettings({ ...DEFAULT_AGENCY_SETTINGS, ...saved });
+        toast.success("تم حفظ إعدادات الوكالة");
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "فشل حفظ إعدادات الوكالة");
+    } finally {
+      setSettingsSaving(false);
+    }
+  }, []);
 
   const handleSaveFinancePolicy = useCallback(
     async (patch: Partial<AgencyFinancePolicy>) => {
@@ -771,6 +799,9 @@ export const useAgencyDashboardController = () => {
     activeTab,
     loading,
     currency,
+    settings,
+    settingsSaving,
+    handleSaveSettings,
     selectedMonth,
     setSelectedMonth,
     overview,

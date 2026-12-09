@@ -5,6 +5,7 @@ import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import AgencyDashboard from "../agency/AgencyDashboard";
+import { apiClient } from "../../services/apiClient";
 
 const mockClients = [
   {
@@ -173,6 +174,38 @@ vi.mock("../../services/apiClient", () => ({
           },
         });
       }
+      if (url.includes("/agency/settings")) {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: {
+              settings: {
+                profile: {
+                  agencyName: "وكالة الاختبار",
+                  legalName: "",
+                  phone: "",
+                  email: "",
+                  website: "",
+                  address: "",
+                  taxId: "",
+                  commercialRegister: "",
+                },
+                billing: {
+                  currency: "ج.م",
+                  invoicePrefix: "INV",
+                  paymentTermsDays: 7,
+                  invoiceFooter: "",
+                },
+                operations: {
+                  approvalLinkExpiryDays: 0,
+                  budgetWarningPercent: 85,
+                  budgetCriticalPercent: 100,
+                },
+              },
+            },
+          },
+        });
+      }
       return Promise.resolve({ data: { success: true } });
     }),
     post: vi.fn(() => Promise.resolve({ data: { success: true } })),
@@ -221,6 +254,37 @@ describe("AgencyDashboard", () => {
 
     // Pacing tracker
     expect(screen.getByText(/معدل استهلاك الميزانيات الإعلانية/)).toBeTruthy();
+  });
+
+  it("opens agency settings and saves profile changes", async () => {
+    render(
+      <MemoryRouter>
+        <AgencyDashboard />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "الإعدادات" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "إعدادات الوكالة" })).toBeTruthy();
+      expect(screen.getByText("ملف الوكالة")).toBeTruthy();
+      expect(screen.getByText("الفوترة والتحصيل")).toBeTruthy();
+    });
+
+    const nameInput = screen.getByLabelText("اسم الوكالة على الفواتير") as HTMLInputElement;
+    expect(nameInput.value).toBe("وكالة الاختبار");
+
+    fireEvent.change(nameInput, { target: { value: "وكالة النمو" } });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ الإعدادات" }));
+
+    await waitFor(() => {
+      expect(vi.mocked(apiClient.put)).toHaveBeenCalledWith(
+        "/agency/settings",
+        expect.objectContaining({
+          profile: expect.objectContaining({ agencyName: "وكالة النمو" }),
+        }),
+      );
+    });
   });
 
   it("switches to clients tab and filters clients", async () => {

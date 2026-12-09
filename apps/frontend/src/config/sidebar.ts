@@ -1581,6 +1581,7 @@ export const getSidebarConfig = (
                 { to: '/agency?tab=archive', icon: Archive, label: isEn ? 'Archive' : t('sidebar.agencyArchive', { defaultValue: 'الأرشيف' }) },
                 { to: '/agency?tab=suite', icon: Briefcase, label: isEn ? 'Integrated Suite' : t('sidebar.agencySuite', { defaultValue: 'الأدوات المتكاملة' }) },
                 { to: '/agency?tab=visual-identity', icon: Palette, label: isEn ? 'Visual Identity' : t('sidebar.agencyVisualIdentity', { defaultValue: 'الهوية البصرية' }) },
+                { to: '/agency?tab=settings', icon: Settings2, label: isEn ? 'Agency Settings' : 'إعدادات الوكالة' },
             ],
             hidden: user?.role === 'AFFILIATE' || !isAppActive('marketing-agency-pro'),
         },

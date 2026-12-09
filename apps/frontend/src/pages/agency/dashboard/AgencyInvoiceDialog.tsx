@@ -119,6 +119,8 @@ export const AgencyInvoiceDialog: React.FC<AgencyInvoiceDialogProps> = ({
               id={PRINT_AREA_ID}
               statement={selectedInvoice}
               agencyName={invoicesData?.agencyName}
+              agency={invoicesData?.agency}
+              billing={invoicesData?.billing}
               currency={currency}
             />
           </div>

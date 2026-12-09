@@ -1,13 +1,21 @@
 import React from "react";
 import { BarChart3, Receipt } from "lucide-react";
 import { Badge } from "../../../components/ui/badge";
-import { ClientInvoiceStatement, EXTRA_SERVICE_CATEGORY_LABELS, PRICING_MODEL_LABELS } from "./types";
+import {
+    AgencyBillingSettings,
+    AgencyInvoiceBrand,
+    ClientInvoiceStatement,
+    EXTRA_SERVICE_CATEGORY_LABELS,
+    PRICING_MODEL_LABELS,
+} from "./types";
 import { formatNumber } from "./money";
 
 interface AgencyInvoiceSheetProps {
     id: string;
     statement: ClientInvoiceStatement;
     agencyName?: string | null;
+    agency?: AgencyInvoiceBrand | null;
+    billing?: AgencyBillingSettings | null;
     currency: string;
     className?: string;
 }
@@ -20,6 +28,8 @@ export const AgencyInvoiceSheet: React.FC<AgencyInvoiceSheetProps> = ({
     id,
     statement,
     agencyName,
+    agency,
+    billing,
     currency,
     className = "",
 }) => {
@@ -29,7 +39,10 @@ export const AgencyInvoiceSheet: React.FC<AgencyInvoiceSheetProps> = ({
     const subscribedServices = (statement.subscribedServices || []).filter(
         (service) => service && service.status !== "paused" && service.billing !== "ONE_TIME"
     );
-    const invoiceNumber = `#INV-${statement.month.replace("-", "")}-${statement.clientId
+    const invoicePrefix = (billing?.invoicePrefix || "INV").toUpperCase();
+    const paymentTermsDays = billing?.paymentTermsDays ?? 7;
+    const invoiceFooter = billing?.invoiceFooter || "";
+    const invoiceNumber = `#${invoicePrefix}-${statement.month.replace("-", "")}-${statement.clientId
         .slice(-4)
         .toUpperCase()}`;
 
@@ -43,16 +56,48 @@ export const AgencyInvoiceSheet: React.FC<AgencyInvoiceSheetProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-primary/20 pb-5">
                 <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                        <div className="size-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-black text-base shadow-xs">
-                            M
+                        {agency?.logo ? (
+                            <img
+                                src={agency.logo}
+                                alt={agencyName || "شعار الوكالة"}
+                                className="size-9 shrink-0 rounded-xl border border-border/70 object-cover"
+                            />
+                        ) : (
+                            <div className="size-9 shrink-0 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-black text-base shadow-xs">
+                                M
+                            </div>
+                        )}
+                        <div>
+                            <h2 className="text-lg sm:text-xl font-black tracking-tight text-foreground">
+                                {agency?.name || agencyName || "وكالة التسويق الرقمي وإدارة الحملات"}
+                            </h2>
+                            {agency?.legalName && (
+                                <p className="text-[11px] font-semibold text-muted-foreground">
+                                    {agency.legalName}
+                                </p>
+                            )}
                         </div>
-                        <h2 className="text-lg sm:text-xl font-black tracking-tight text-foreground">
-                            {agencyName || "وكالة التسويق الرقمي وإدارة الحملات"}
-                        </h2>
                     </div>
-                    <p className="text-xs text-muted-foreground font-medium">
-                        منظومة إدارة أداء وحسابات الإعلانات والتسويق الرقمي
-                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+                        {agency?.phone && (
+                            <span dir="ltr" className="font-mono tabular-nums">
+                                {agency.phone}
+                            </span>
+                        )}
+                        {agency?.email && <span dir="ltr">{agency.email}</span>}
+                        {agency?.website && <span dir="ltr">{agency.website}</span>}
+                        {agency?.address && <span>{agency.address}</span>}
+                        {agency?.taxId && (
+                            <span className="font-mono tabular-nums" dir="ltr">
+                                TAX: {agency.taxId}
+                            </span>
+                        )}
+                        {agency?.commercialRegister && (
+                            <span className="font-mono tabular-nums" dir="ltr">
+                                CR: {agency.commercialRegister}
+                            </span>
+                        )}
+                    </div>
                 </div>
 
                 <div className="text-left sm:text-left space-y-1" dir="ltr">
@@ -275,8 +320,9 @@ export const AgencyInvoiceSheet: React.FC<AgencyInvoiceSheetProps> = ({
                     <p className="font-bold text-foreground">شروط ومعلومات السداد:</p>
                     <p>
                         كافة الأتعاب والعمولات مبنية على أرقام الأداء والبنود المعتمدة لشهر{" "}
-                        {statement.month}. في حال وجود أي استفسار يرجى مراجعة إدارة الوكالة مباشرة.
+                        {statement.month}. السداد خلال {paymentTermsDays} يوم من تاريخ الإصدار.
                     </p>
+                    {invoiceFooter && <p className="whitespace-pre-line">{invoiceFooter}</p>}
                 </div>
 
                 <div className="w-full sm:w-72 space-y-2 p-3.5 bg-muted/20 rounded-xl border border-border/60 text-xs font-mono tabular-nums">

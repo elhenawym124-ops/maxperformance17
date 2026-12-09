@@ -49,7 +49,7 @@ function parseAgencyData(settingsRaw) {
     } catch (e) {
         parsed = {};
     }
-    const agencyData = parsed.agencyData || {};
+    const agencyData = parsed.agencyData && typeof parsed.agencyData === 'object' ? parsed.agencyData : {};
     return {
         // أي مفتاح تاني (proposals / visualIdentity / archive ...) لازم يمر زي ما هو،
         // وإلا أي حفظ من هنا بيمسحه من settings.
@@ -125,6 +125,168 @@ function recalcMonthlyFromDaily(client, month, options = {}) {
     return totals;
 }
 
+// ==========================================================================
+// Agency settings — هوية الوكالة، الفوترة، التشغيل (JSON داخل agencyData.settings)
+// ==========================================================================
+
+const AGENCY_SETTINGS_DEFAULTS = {
+    profile: {
+        agencyName: '',
+        legalName: '',
+        phone: '',
+        email: '',
+        website: '',
+        address: '',
+        taxId: '',
+        commercialRegister: '',
+    },
+    billing: {
+        currency: 'ج.م',
+        invoicePrefix: 'INV',
+        paymentTermsDays: 7,
+        invoiceFooter: '',
+    },
+    operations: {
+        approvalLinkExpiryDays: 0,
+        budgetWarningPercent: 85,
+        budgetCriticalPercent: 100,
+    },
+};
+
+const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object || {}, key);
+
+function cleanAgencyText(value, maxLength) {
+    if (value === null || value === undefined) return '';
+    return String(value).trim().slice(0, maxLength);
+}
+
+function clampAgencyInt(value, fallback, min, max) {
+    const parsed = Number.parseInt(value, 10);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.min(max, Math.max(min, parsed));
+}
+
+/** دمج الإعدادات المحفوظة مع الافتراضيات — أي JSON قديم أو تالف ما بيكسرش الشاشة. */
+function normalizeAgencySettings(rawSettings) {
+    const raw = rawSettings && typeof rawSettings === 'object' ? rawSettings : {};
+    const profile = raw.profile && typeof raw.profile === 'object' ? raw.profile : {};
+    const billing = raw.billing && typeof raw.billing === 'object' ? raw.billing : {};
+    const operations = raw.operations && typeof raw.operations === 'object' ? raw.operations : {};
+
+    const warning = clampAgencyInt(operations.budgetWarningPercent, AGENCY_SETTINGS_DEFAULTS.operations.budgetWarningPercent, 1, 100);
+    const critical = clampAgencyInt(operations.budgetCriticalPercent, AGENCY_SETTINGS_DEFAULTS.operations.budgetCriticalPercent, warning, 300);
+
+    return {
+        profile: {
+            agencyName: cleanAgencyText(profile.agencyName, 160),
+            legalName: cleanAgencyText(profile.legalName, 160),
+            phone: cleanAgencyText(profile.phone, 40),
+            email: cleanAgencyText(profile.email, 160),
+            website: cleanAgencyText(profile.website, 200),
+            address: cleanAgencyText(profile.address, 300),
+            taxId: cleanAgencyText(profile.taxId, 80),
+            commercialRegister: cleanAgencyText(profile.commercialRegister, 80),
+        },
+        billing: {
+            currency: cleanAgencyText(billing.currency, 8) || AGENCY_SETTINGS_DEFAULTS.billing.currency,
+            invoicePrefix:
+                cleanAgencyText(billing.invoicePrefix, 8).replace(/[^a-zA-Z0-9]/g, '').toUpperCase() ||
+                AGENCY_SETTINGS_DEFAULTS.billing.invoicePrefix,
+            paymentTermsDays: clampAgencyInt(
+                billing.paymentTermsDays,
+                AGENCY_SETTINGS_DEFAULTS.billing.paymentTermsDays,
+                0,
+                365,
+            ),
+            invoiceFooter: cleanAgencyText(billing.invoiceFooter, 500),
+        },
+        operations: {
+            approvalLinkExpiryDays: clampAgencyInt(
+                operations.approvalLinkExpiryDays,
+                AGENCY_SETTINGS_DEFAULTS.operations.approvalLinkExpiryDays,
+                0,
+                365,
+            ),
+            budgetWarningPercent: warning,
+            budgetCriticalPercent: critical,
+        },
+        updatedAt: raw.updatedAt ? String(raw.updatedAt) : null,
+        updatedBy: raw.updatedBy ? String(raw.updatedBy) : null,
+    };
+}
+
+function getAgencySettings(agencyData) {
+    return normalizeAgencySettings(agencyData?.settings);
+}
+
+/** الحقول المسموح للواجهة بتعديلها فقط — مفيش تمرير مباشر لـ req.body. */
+function sanitizeAgencySettingsInput(input, previousSettings) {
+    const prev = normalizeAgencySettings(previousSettings);
+    const src = input && typeof input === 'object' ? input : {};
+    const profile = src.profile && typeof src.profile === 'object' ? src.profile : {};
+    const billing = src.billing && typeof src.billing === 'object' ? src.billing : {};
+    const operations = src.operations && typeof src.operations === 'object' ? src.operations : {};
+
+    const pickText = (source, key, fallback, maxLength) =>
+        hasOwn(source, key) ? cleanAgencyText(source[key], maxLength) : fallback;
+
+    const warning = hasOwn(operations, 'budgetWarningPercent')
+        ? clampAgencyInt(operations.budgetWarningPercent, prev.operations.budgetWarningPercent, 1, 100)
+        : prev.operations.budgetWarningPercent;
+
+    const critical = hasOwn(operations, 'budgetCriticalPercent')
+        ? clampAgencyInt(operations.budgetCriticalPercent, prev.operations.budgetCriticalPercent, warning, 300)
+        : Math.max(prev.operations.budgetCriticalPercent, warning);
+
+    const prefix = hasOwn(billing, 'invoicePrefix')
+        ? cleanAgencyText(billing.invoicePrefix, 8).replace(/[^a-zA-Z0-9]/g, '').toUpperCase()
+        : prev.billing.invoicePrefix;
+
+    return {
+        profile: {
+            agencyName: pickText(profile, 'agencyName', prev.profile.agencyName, 160),
+            legalName: pickText(profile, 'legalName', prev.profile.legalName, 160),
+            phone: pickText(profile, 'phone', prev.profile.phone, 40),
+            email: pickText(profile, 'email', prev.profile.email, 160),
+            website: pickText(profile, 'website', prev.profile.website, 200),
+            address: pickText(profile, 'address', prev.profile.address, 300),
+            taxId: pickText(profile, 'taxId', prev.profile.taxId, 80),
+            commercialRegister: pickText(profile, 'commercialRegister', prev.profile.commercialRegister, 80),
+        },
+        billing: {
+            currency: hasOwn(billing, 'currency')
+                ? cleanAgencyText(billing.currency, 8) || prev.billing.currency
+                : prev.billing.currency,
+            invoicePrefix: prefix || AGENCY_SETTINGS_DEFAULTS.billing.invoicePrefix,
+            paymentTermsDays: hasOwn(billing, 'paymentTermsDays')
+                ? clampAgencyInt(billing.paymentTermsDays, prev.billing.paymentTermsDays, 0, 365)
+                : prev.billing.paymentTermsDays,
+            invoiceFooter: pickText(billing, 'invoiceFooter', prev.billing.invoiceFooter, 500),
+        },
+        operations: {
+            approvalLinkExpiryDays: hasOwn(operations, 'approvalLinkExpiryDays')
+                ? clampAgencyInt(
+                      operations.approvalLinkExpiryDays,
+                      prev.operations.approvalLinkExpiryDays,
+                      0,
+                      365,
+                  )
+                : prev.operations.approvalLinkExpiryDays,
+            budgetWarningPercent: warning,
+            budgetCriticalPercent: critical,
+        },
+    };
+}
+
+/** رابط الاعتماد بينتهي بعد عدد أيام محدد (0 = بدون انتهاء). */
+function isApprovalLinkExpired(approval, expiryDays) {
+    const days = Number(expiryDays) || 0;
+    if (days <= 0) return false;
+    const createdAt = new Date(approval?.createdAt || approval?.updatedAt || 0).getTime();
+    if (!Number.isFinite(createdAt) || createdAt <= 0) return false;
+    return Date.now() - createdAt > days * 86400000;
+}
+
 async function saveAgencyData(prisma, companyId, agencyData) {
     const company = await prisma.company.findUnique({
         where: { id: companyId },
@@ -154,8 +316,9 @@ function monthlyServicesTotal(client) {
         .reduce((sum, s) => sum + (Number(s.price) || 0), 0);
 }
 
-function calculateClientFee(client, perf = {}) {
+function calculateClientFee(client, perf = {}, currency = AGENCY_SETTINGS_DEFAULTS.billing.currency) {
     const pricingModel = client.pricingModel || 'RETAINER';
+    const currencyLabel = currency || AGENCY_SETTINGS_DEFAULTS.billing.currency;
     const spend = Number(perf.adSpend !== undefined ? perf.adSpend : (client.currentSpend || 0));
     const sales = Number(perf.salesRevenue !== undefined ? perf.salesRevenue : (client.monthlySales || 0));
     const orders = Number(perf.ordersCount !== undefined ? perf.ordersCount : (client.monthlyOrders || 0));
@@ -172,19 +335,19 @@ function calculateClientFee(client, perf = {}) {
     switch (pricingModel) {
         case 'PERCENT_SPEND':
             fee = Math.round(spend * (rate / 100));
-            calculationExplanation = `${rate}% من إجمالي الإنفاق الإعلاني (${spend.toLocaleString()} ج.م)`;
+            calculationExplanation = `${rate}% من إجمالي الإنفاق الإعلاني (${spend.toLocaleString()} ${currencyLabel})`;
             break;
         case 'PERCENT_SALES':
             fee = Math.round(sales * (rate / 100));
-            calculationExplanation = `${rate}% من إجمالي المبيعات (${sales.toLocaleString()} ج.م)`;
+            calculationExplanation = `${rate}% من إجمالي المبيعات (${sales.toLocaleString()} ${currencyLabel})`;
             break;
         case 'FIXED_ORDER':
             fee = Math.round(orders * feePerOrder);
-            calculationExplanation = `${feePerOrder} ج.م لكل طلب × ${orders} طلب`;
+            calculationExplanation = `${feePerOrder} ${currencyLabel} لكل طلب × ${orders} طلب`;
             break;
         case 'FIXED_ITEM':
             fee = Math.round(units * feePerItem);
-            calculationExplanation = `${feePerItem} ج.م لكل قطعة مباعة × ${units} قطعة`;
+            calculationExplanation = `${feePerItem} ${currencyLabel} لكل قطعة مباعة × ${units} قطعة`;
             break;
         case 'HYBRID': {
             const hybridType = client.hybridType || 'PERCENT_SPEND';
@@ -192,22 +355,22 @@ function calculateClientFee(client, perf = {}) {
             let commExp = '';
             if (hybridType === 'PERCENT_SPEND') {
                 commission = Math.round(spend * (rate / 100));
-                commExp = `+ عمولة ${rate}% من الإنفاق (${commission.toLocaleString()} ج.م)`;
+                commExp = `+ عمولة ${rate}% من الإنفاق (${commission.toLocaleString()} ${currencyLabel})`;
             } else if (hybridType === 'PERCENT_SALES') {
                 commission = Math.round(sales * (rate / 100));
-                commExp = `+ عمولة ${rate}% من المبيعات (${commission.toLocaleString()} ج.م)`;
+                commExp = `+ عمولة ${rate}% من المبيعات (${commission.toLocaleString()} ${currencyLabel})`;
             } else if (hybridType === 'FIXED_ORDER') {
                 commission = Math.round(orders * feePerOrder);
-                commExp = `+ عمولة ${feePerOrder} ج.م لكل طلب × ${orders} (${commission.toLocaleString()} ج.م)`;
+                commExp = `+ عمولة ${feePerOrder} ${currencyLabel} لكل طلب × ${orders} (${commission.toLocaleString()} ${currencyLabel})`;
             }
             fee = baseRetainer + commission;
-            calculationExplanation = `اشتراك ثابت (${baseRetainer.toLocaleString()} ج.م) ${commExp}`;
+            calculationExplanation = `اشتراك ثابت (${baseRetainer.toLocaleString()} ${currencyLabel}) ${commExp}`;
             break;
         }
         case 'RETAINER':
         default:
             fee = baseRetainer;
-            calculationExplanation = `اشتراك شهري ثابت (${baseRetainer.toLocaleString()} ج.م)`;
+            calculationExplanation = `اشتراك شهري ثابت (${baseRetainer.toLocaleString()} ${currencyLabel})`;
             break;
     }
 
@@ -239,6 +402,7 @@ const getAgencyOverview = async (req, res) => {
         });
 
         const agencyData = parseAgencyData(company?.settings);
+        const settings = getAgencySettings(agencyData);
         const clients = agencyData.clients;
         const approvals = agencyData.approvals;
 
@@ -265,7 +429,7 @@ const getAgencyOverview = async (req, res) => {
                 isPaid: false,
             };
 
-            const feeInfo = calculateClientFee(client, currentLog);
+            const feeInfo = calculateClientFee(client, currentLog, settings.billing.currency);
             const extraServices = Array.isArray(client.extraServices) ? client.extraServices : [];
             const monthExtras = extraServices.filter((s) => !s.month || s.month === currentMonth);
             const extraSum = monthExtras.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
@@ -323,6 +487,9 @@ const getAgencyOverview = async (req, res) => {
                     currentMonth,
                     totalTeamMembers: company?._count?.users || 1,
                     connectedPagesCount: company?._count?.facebookPages || 0,
+                    currency: settings.billing.currency,
+                    budgetWarningPercent: settings.operations.budgetWarningPercent,
+                    budgetCriticalPercent: settings.operations.budgetCriticalPercent,
                 },
                 suiteStatus,
             },
@@ -1178,7 +1345,12 @@ const updateClientServices = async (req, res) => {
 
 // 5. Invoices & Billing Statements
 /** كشف حساب عميل واحد — المصدر الوحيد لأرقام الفواتير (الشاشة/التصدير/الرابط العام). */
-function buildClientStatement(client, month, treasuryStatusMap) {
+function buildClientStatement(
+    client,
+    month,
+    treasuryStatusMap,
+    currency = AGENCY_SETTINGS_DEFAULTS.billing.currency,
+) {
             const logs = Array.isArray(client.monthlyLogs) ? client.monthlyLogs : [];
             const monthLog = logs.find((l) => l.month === month) || {
                 month,
@@ -1189,7 +1361,7 @@ function buildClientStatement(client, month, treasuryStatusMap) {
                 isPaid: false,
             };
 
-            const feeInfo = calculateClientFee(client, monthLog);
+            const feeInfo = calculateClientFee(client, monthLog, currency);
             const extraServices = Array.isArray(client.extraServices) ? client.extraServices : [];
             const monthExtras = extraServices.filter((s) => !s.month || s.month === month);
             const extraServicesSum = monthExtras.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
@@ -1298,15 +1470,18 @@ async function buildInvoicesPayload(companyId, month) {
     const prisma = getSharedPrismaClient();
     const company = await prisma.company.findUnique({
         where: { id: companyId },
-        select: { name: true, phone: true, settings: true },
+        select: { name: true, phone: true, logo: true, settings: true },
     });
 
     const agencyData = parseAgencyData(company?.settings);
+    const settings = getAgencySettings(agencyData);
     const clients = agencyData.clients;
 
     // حالة الترحيل للخزينة لكل دفعة (استعلام واحد — مش N+1)
     const treasuryStatusMap = await agencyFinanceBridge.getPaymentStatusMap(prisma, companyId);
-    const statements = clients.map((client) => buildClientStatement(client, month, treasuryStatusMap));
+    const statements = clients.map((client) =>
+        buildClientStatement(client, month, treasuryStatusMap, settings.billing.currency),
+    );
 
     let totalInvoiced = 0;
     let totalPaid = 0;
@@ -1317,10 +1492,26 @@ async function buildInvoicesPayload(companyId, month) {
         totalUnpaid += statement.isPaid && !statement.paidAmount ? 0 : statement.remainingAmount;
     }
 
+    const profile = settings.profile;
+    const agency = {
+        name: profile.agencyName || company?.name || 'وكالتنا للتسويق',
+        legalName: profile.legalName || '',
+        phone: profile.phone || company?.phone || '',
+        email: profile.email || '',
+        website: profile.website || '',
+        address: profile.address || '',
+        taxId: profile.taxId || '',
+        commercialRegister: profile.commercialRegister || '',
+        logo: company?.logo || null,
+    };
+
     return {
         month,
-        agencyName: company?.name || 'وكالتنا للتسويق',
-        agencyPhone: company?.phone || null,
+        agencyName: agency.name,
+        agency,
+        agencyPhone: agency.phone || null,
+        billing: settings.billing,
+        currency: settings.billing.currency,
         summary: {
             totalClientsCount: clients.length,
             totalInvoiced,
@@ -1474,6 +1665,9 @@ async function buildPublicInvoice(token) {
         month: payload.month,
         agencyName: payload.agencyName,
         agencyPhone: payload.agencyPhone,
+        agency: payload.agency,
+        billing: payload.billing,
+        currency: payload.currency,
         statement,
     };
 }
@@ -2250,14 +2444,20 @@ const getPublicApproval = async (req, res) => {
 
         let foundItem = null;
         let agencyInfo = null;
+        let expired = false;
 
         for (const comp of companies) {
             const agencyData = parseAgencyData(comp.settings);
+            const settings = getAgencySettings(agencyData);
             const match = agencyData.approvals.find((a) => a.shareToken === token);
             if (match) {
+                if (isApprovalLinkExpired(match, settings.operations.approvalLinkExpiryDays)) {
+                    expired = true;
+                    break;
+                }
                 foundItem = match;
                 agencyInfo = {
-                    agencyName: comp.name,
+                    agencyName: settings.profile.agencyName || comp.name,
                     agencyLogo: comp.logo,
                 };
                 break;
@@ -2265,6 +2465,13 @@ const getPublicApproval = async (req, res) => {
         }
 
         if (!foundItem) {
+            if (expired) {
+                return res.status(410).json({
+                    success: false,
+                    code: 'APPROVAL_LINK_EXPIRED',
+                    message: 'رابط الاعتماد منتهي الصلاحية',
+                });
+            }
             return res.status(404).json({ success: false, message: 'رابط الاعتماد غير صالح أو منتهي الصلاحية' });
         }
 
@@ -2304,11 +2511,17 @@ const respondPublicApproval = async (req, res) => {
         let targetCompanyId = null;
         let targetApprovalIndex = -1;
         let agencyData = null;
+        let expired = false;
 
         for (const comp of companies) {
             const data = parseAgencyData(comp.settings);
+            const settings = getAgencySettings(data);
             const idx = data.approvals.findIndex((a) => a.shareToken === token);
             if (idx !== -1) {
+                if (isApprovalLinkExpired(data.approvals[idx], settings.operations.approvalLinkExpiryDays)) {
+                    expired = true;
+                    break;
+                }
                 targetCompanyId = comp.id;
                 targetApprovalIndex = idx;
                 agencyData = data;
@@ -2317,6 +2530,13 @@ const respondPublicApproval = async (req, res) => {
         }
 
         if (!targetCompanyId || targetApprovalIndex === -1) {
+            if (expired) {
+                return res.status(410).json({
+                    success: false,
+                    code: 'APPROVAL_LINK_EXPIRED',
+                    message: 'رابط الاعتماد منتهي الصلاحية',
+                });
+            }
             return res.status(404).json({ success: false, message: 'رابط الاعتماد غير موجود' });
         }
 
@@ -2386,6 +2606,77 @@ const updateVisualIdentity = async (req, res) => {
     } catch (error) {
         console.error('❌ [AGENCY] updateVisualIdentity error:', error);
         return res.status(500).json({ success: false, message: 'فشل حفظ الهوية البصرية' });
+    }
+};
+
+// ==========================================================================
+// Agency settings — إعدادات الوكالة (ملف / فوترة / تشغيل)
+// ==========================================================================
+
+const getAgencySettingsHandler = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+
+        const agencyData = parseAgencyData(company?.settings);
+        return res.json({
+            success: true,
+            data: { settings: getAgencySettings(agencyData) },
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] getAgencySettings error:', error);
+        return res.status(500).json({ success: false, message: 'فشل جلب إعدادات الوكالة' });
+    }
+};
+
+const updateAgencySettings = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const prisma = getSharedPrismaClient();
+
+        const settings = await agencyFinanceBridge.withAgencyLock(prisma, companyId, async (tx) => {
+            const company = await tx.company.findUnique({
+                where: { id: companyId },
+                select: { settings: true },
+            });
+
+            if (!company) throw httpError(404, 'الشركة غير موجودة', 'COMPANY_NOT_FOUND');
+
+            const agencyData = parseAgencyData(company?.settings);
+            const next = sanitizeAgencySettingsInput(req.body || {}, agencyData.settings);
+            const currentSettings =
+                agencyData.settings && typeof agencyData.settings === 'object' ? agencyData.settings : {};
+
+            agencyData.settings = {
+                ...currentSettings,
+                ...next,
+                updatedAt: new Date().toISOString(),
+                updatedBy: req.user.id || null,
+            };
+
+            await tx.company.update({
+                where: { id: companyId },
+                data: { settings: buildSettingsWithAgencyData(company?.settings, agencyData) },
+            });
+
+            return getAgencySettings(agencyData);
+        });
+
+        return res.json({
+            success: true,
+            message: 'تم حفظ إعدادات الوكالة',
+            data: { settings },
+        });
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({ success: false, message: error.message, code: error.code });
+        }
+        console.error('❌ [AGENCY] updateAgencySettings error:', error);
+        return res.status(500).json({ success: false, message: 'فشل حفظ إعدادات الوكالة' });
     }
 };
 
@@ -2697,6 +2988,8 @@ module.exports = {
     importClientCsv,
     getVisualIdentity,
     updateVisualIdentity,
+    getAgencySettings: getAgencySettingsHandler,
+    updateAgencySettings,
     getFinancePolicy,
     updateFinancePolicy,
     getFinanceCollections,

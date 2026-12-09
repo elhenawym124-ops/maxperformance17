@@ -107,6 +107,10 @@ router.delete('/proposals/:proposalId', agencyAuth, agencyProposalController.del
 router.get('/visual-identity', agencyAuth, agencyController.getVisualIdentity);
 router.put('/visual-identity', agencyAuth, agencyController.updateVisualIdentity);
 
+// Agency Settings — ملف الوكالة / الفوترة / التشغيل
+router.get('/settings', agencyAuth, agencyController.getAgencySettings);
+router.put('/settings', agencyAuth, requirePermission('settings.manage'), agencyController.updateAgencySettings);
+
 // Finance bridge — ربط الوكالة بالخزينة
 // القراءة متاحة لأي مستخدم عنده أداة الوكالة (عشان شاشة الفواتير ماتكسرش)،
 // وأي حركة فلوس فعلية محتاجة صلاحية خزينة صريحة.

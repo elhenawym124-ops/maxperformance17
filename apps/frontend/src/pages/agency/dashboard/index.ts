@@ -16,3 +16,4 @@ export * from "./AgencyInvoiceDialog";
 export * from "./AgencyInvoiceSheet";
 export * from "./invoiceExport";
 export * from "./AgencyFinancePolicyDialog";
+export * from "./AgencySettingsTab";

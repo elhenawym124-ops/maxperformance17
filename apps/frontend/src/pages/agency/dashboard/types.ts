@@ -170,6 +170,76 @@ export interface AgencyTreasuryAccount {
   isDefault?: boolean;
 }
 
+export interface AgencyProfileSettings {
+  agencyName: string;
+  legalName: string;
+  phone: string;
+  email: string;
+  website: string;
+  address: string;
+  taxId: string;
+  commercialRegister: string;
+}
+
+export interface AgencyBillingSettings {
+  currency: string;
+  invoicePrefix: string;
+  paymentTermsDays: number;
+  invoiceFooter: string;
+}
+
+export interface AgencyOperationsSettings {
+  approvalLinkExpiryDays: number;
+  budgetWarningPercent: number;
+  budgetCriticalPercent: number;
+}
+
+export interface AgencySettings {
+  profile: AgencyProfileSettings;
+  billing: AgencyBillingSettings;
+  operations: AgencyOperationsSettings;
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+}
+
+export const DEFAULT_AGENCY_SETTINGS: AgencySettings = {
+  profile: {
+    agencyName: "",
+    legalName: "",
+    phone: "",
+    email: "",
+    website: "",
+    address: "",
+    taxId: "",
+    commercialRegister: "",
+  },
+  billing: {
+    currency: "ج.م",
+    invoicePrefix: "INV",
+    paymentTermsDays: 7,
+    invoiceFooter: "",
+  },
+  operations: {
+    approvalLinkExpiryDays: 0,
+    budgetWarningPercent: 85,
+    budgetCriticalPercent: 100,
+  },
+  updatedAt: null,
+  updatedBy: null,
+};
+
+export interface AgencyInvoiceBrand {
+  name: string;
+  legalName: string;
+  phone: string;
+  email: string;
+  website: string;
+  address: string;
+  taxId: string;
+  commercialRegister: string;
+  logo?: string | null;
+}
+
 export interface AgencyFinancePolicyResponse {
   policy: AgencyFinancePolicy;
   treasuryAppActive: boolean;
@@ -249,6 +319,9 @@ export interface ClientInvoiceStatement {
 export interface InvoicesResponse {
   month: string;
   agencyName: string;
+  agency?: AgencyInvoiceBrand;
+  billing?: AgencyBillingSettings;
+  currency?: string;
   summary: {
     totalClientsCount: number;
     totalInvoiced: number;

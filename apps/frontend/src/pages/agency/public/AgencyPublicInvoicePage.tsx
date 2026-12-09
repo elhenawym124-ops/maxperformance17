@@ -6,15 +6,21 @@ import { config } from "../../../config";
 import { Button } from "../../../components/ui/button";
 import { AgencyInvoiceSheet } from "../dashboard/AgencyInvoiceSheet";
 import { printElement } from "../dashboard/invoiceExport";
-import type { ClientInvoiceStatement } from "../dashboard/types";
+import type {
+  AgencyBillingSettings,
+  AgencyInvoiceBrand,
+  ClientInvoiceStatement,
+} from "../dashboard/types";
 
 const PRINT_AREA_ID = "agency-public-invoice-print-area";
-const CURRENCY = "ج.م";
 
 interface PublicInvoiceResponse {
   month: string;
   agencyName: string;
   agencyPhone?: string | null;
+  agency?: AgencyInvoiceBrand | null;
+  billing?: AgencyBillingSettings | null;
+  currency?: string;
   statement: ClientInvoiceStatement;
 }
 
@@ -121,7 +127,9 @@ export const AgencyPublicInvoicePage: React.FC = () => {
             id={PRINT_AREA_ID}
             statement={data.statement}
             agencyName={data.agencyName}
-            currency={CURRENCY}
+            agency={data.agency}
+            billing={data.billing}
+            currency={data.currency || "ج.م"}
           />
         </div>
 

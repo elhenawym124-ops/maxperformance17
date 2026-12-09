@@ -37,6 +37,8 @@ interface AgencyOverviewTabProps {
   };
   clients: AgencyClient[];
   currency: string;
+  budgetWarningPercent?: number;
+  budgetCriticalPercent?: number;
   onNavigateToClients: () => void;
   onOpenNewClient: () => void;
 }
@@ -45,9 +47,22 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
   overview,
   clients,
   currency,
+  budgetWarningPercent = 85,
+  budgetCriticalPercent = 100,
   onNavigateToClients,
   onOpenNewClient,
 }) => {
+  const totalPacingPct =
+    overview.totalBudget > 0
+      ? Math.round((overview.totalSpend / overview.totalBudget) * 100)
+      : 0;
+  const totalPacingTone =
+    totalPacingPct >= budgetCriticalPercent
+      ? "bg-destructive/10 text-destructive border-destructive/30"
+      : totalPacingPct >= budgetWarningPercent
+        ? "bg-warning/10 text-warning border-warning/30"
+        : "bg-info/10 text-info border-info/30";
+
   return (
     <div className="space-y-5 sm:space-y-6">
       {/* KPI Stats Grid */}
@@ -106,17 +121,9 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
                 </span>
                 <Badge
                   variant="outline"
-                  className={`text-[12px] font-black px-1.5 py-0 font-mono tabular-nums ${
-                    overview.totalBudget > 0 &&
-                    overview.totalSpend / overview.totalBudget > 1
-                      ? "bg-destructive/10 text-destructive border-destructive/30"
-                      : "bg-info/10 text-info border-info/30"
-                  }`}
+                  className={`text-[12px] font-black px-1.5 py-0 font-mono tabular-nums ${totalPacingTone}`}
                 >
-                  {overview.totalBudget > 0
-                    ? Math.round((overview.totalSpend / overview.totalBudget) * 100)
-                    : 0}
-                  %
+                  {totalPacingPct}%
                 </Badge>
               </div>
             </div>
@@ -192,7 +199,9 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
                 const budget = Number(c.monthlyBudget) || 0;
                 const spend = Number(c.currentSpend) || 0;
                 const pct = budget > 0 ? Math.round((spend / budget) * 100) : 0;
+                const isCritical = pct >= budgetCriticalPercent;
                 const isOver = pct > 100;
+                const isNear = pct >= budgetWarningPercent && !isCritical;
 
                 return (
                   <div
@@ -221,7 +230,11 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
                         </span>
                         <Badge
                           className={`text-[12px] font-black ${
-                            isOver ? "bg-destructive text-white" : "bg-success text-white"
+                            isCritical
+                              ? "bg-destructive text-white"
+                              : isNear
+                                ? "bg-warning text-warning-foreground"
+                                : "bg-success text-white"
                           }`}
                         >
                           {pct}%
@@ -231,7 +244,11 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
                     <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all ${
-                          isOver ? "bg-destructive" : pct > 85 ? "bg-warning" : "bg-success"
+                          isOver || isCritical
+                            ? "bg-destructive"
+                            : isNear
+                              ? "bg-warning"
+                              : "bg-success"
                         }`}
                         style={{ width: `${Math.min(pct, 100)}%` }}
                       />

@@ -18,6 +18,8 @@ interface AgencyClientsTabProps {
   onPageChange: (page: number) => void;
   currency: string;
   selectedMonth: string;
+  budgetWarningPercent?: number;
+  budgetCriticalPercent?: number;
   feeByClient: Record<string, number>;
   onOpenPerfModal: (client: AgencyClient) => void;
   onOpenExtraModal: (client: AgencyClient) => void;
@@ -39,6 +41,8 @@ export const AgencyClientsTab: React.FC<AgencyClientsTabProps> = ({
   onPageChange,
   currency,
   selectedMonth,
+  budgetWarningPercent = 85,
+  budgetCriticalPercent = 100,
   feeByClient,
   onOpenPerfModal,
   onOpenExtraModal,
@@ -115,6 +119,8 @@ export const AgencyClientsTab: React.FC<AgencyClientsTabProps> = ({
                   client={client}
                   currency={currency}
                   fee={feeByClient[client.id] || 0}
+                  budgetWarningPercent={budgetWarningPercent}
+                  budgetCriticalPercent={budgetCriticalPercent}
                   expanded={expandedId === client.id}
                   onToggleExpand={toggleExpand}
                   onOpenPerfModal={onOpenPerfModal}

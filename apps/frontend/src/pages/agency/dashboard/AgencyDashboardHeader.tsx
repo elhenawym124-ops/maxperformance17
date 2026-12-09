@@ -11,6 +11,7 @@ import {
   Plus,
   Receipt,
   RefreshCw,
+  Settings2,
   Users,
 } from "lucide-react";
 import { Badge } from "../../../components/ui/badge";
@@ -39,7 +40,8 @@ type TabKey =
   | "activity"
   | "archive"
   | "suite"
-  | "visual-identity";
+  | "visual-identity"
+  | "settings";
 
 const TABS: Array<{
   key: TabKey;
@@ -58,6 +60,7 @@ const TABS: Array<{
   { key: "archive", label: "الأرشيف", icon: Archive },
   { key: "suite", label: "الأدوات المتكاملة", icon: Briefcase },
   { key: "visual-identity", label: "الهوية البصرية", icon: Palette, warning: true },
+  { key: "settings", label: "الإعدادات", icon: Settings2 },
 ];
 
 export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({

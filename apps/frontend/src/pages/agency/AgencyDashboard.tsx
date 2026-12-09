@@ -34,6 +34,9 @@ const AgencyActivityTab = React.lazy(() =>
 const AgencyArchiveTab = React.lazy(() =>
   import("./archive/AgencyArchiveTab").then((m) => ({ default: m.AgencyArchiveTab })),
 );
+const AgencySettingsTab = React.lazy(() =>
+  import("./dashboard/AgencySettingsTab").then((m) => ({ default: m.AgencySettingsTab })),
+);
 const AgencyExtraServiceDialog = React.lazy(() =>
   import("./dashboard/AgencyExtraServiceDialog").then((m) => ({ default: m.AgencyExtraServiceDialog })),
 );
@@ -77,6 +80,8 @@ export default function AgencyDashboard() {
           overview={c.overview}
           clients={c.clients}
           currency={c.currency}
+          budgetWarningPercent={c.settings.operations.budgetWarningPercent}
+          budgetCriticalPercent={c.settings.operations.budgetCriticalPercent}
           onNavigateToClients={() => c.handleTabChange("clients")}
           onOpenNewClient={c.handleOpenNewClient}
         />
@@ -107,6 +112,8 @@ export default function AgencyDashboard() {
           onOpenEditClient={c.handleOpenEditClient}
           onDeleteClient={c.handleDeleteClient}
           onMetaSynced={c.fetchData}
+          budgetWarningPercent={c.settings.operations.budgetWarningPercent}
+          budgetCriticalPercent={c.settings.operations.budgetCriticalPercent}
           onNavigateToMetaAds={(adAccountId) =>
             c.navigate(
               `/advertising/facebook-ads?adAccountId=${encodeURIComponent(adAccountId)}`,
@@ -173,6 +180,18 @@ export default function AgencyDashboard() {
       {c.activeTab === "visual-identity" && (
         <React.Suspense fallback={<LazyFallback />}>
           <AgencyVisualIdentityTab />
+        </React.Suspense>
+      )}
+
+      {c.activeTab === "settings" && (
+        <React.Suspense fallback={<LazyFallback />}>
+          <AgencySettingsTab
+            settings={c.settings}
+            saving={c.settingsSaving}
+            onSave={c.handleSaveSettings}
+            financePolicyState={c.financePolicyState}
+            onOpenFinancePolicy={() => c.setFinancePolicyOpen(true)}
+          />
         </React.Suspense>
       )}
 

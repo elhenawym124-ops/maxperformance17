@@ -29,6 +29,8 @@ interface AgencyClientRowProps {
   client: AgencyClient;
   currency: string;
   fee: number;
+  budgetWarningPercent?: number;
+  budgetCriticalPercent?: number;
   onOpenPerfModal: (client: AgencyClient) => void;
   onOpenExtraModal: (client: AgencyClient) => void;
   onOpenFormalInvoiceFromClient: (client: AgencyClient) => void;
@@ -78,6 +80,8 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
   client,
   currency,
   fee,
+  budgetWarningPercent = 85,
+  budgetCriticalPercent = 100,
   onOpenPerfModal,
   onOpenExtraModal,
   onOpenFormalInvoiceFromClient,
@@ -97,7 +101,8 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
   const spend = Number(client.currentSpend) || 0;
   const pacingPct = budget > 0 ? Math.round((spend / budget) * 100) : 0;
   const overBudget = budget > 0 && spend > budget;
-  const nearBudget = budget > 0 && !overBudget && pacingPct >= 90;
+  const criticalBudget = budget > 0 && pacingPct >= budgetCriticalPercent;
+  const nearBudget = budget > 0 && !criticalBudget && pacingPct >= budgetWarningPercent;
 
   const status = STATUS_META[client.status] || {
     label: client.status || "—",
@@ -107,7 +112,7 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
   const model = PRICING_MODEL_LABELS[client.pricingModel]?.label || "—";
   const source = SOURCE_LABEL[String(client.dataSource || "MANUAL").toUpperCase()] || "إدخال يدوي";
 
-  const barTone = overBudget
+  const barTone = overBudget || criticalBudget
     ? "bg-destructive"
     : nearBudget
       ? "bg-warning"
@@ -177,7 +182,11 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
               <span
                 dir="ltr"
                 className={`tabular-nums font-semibold ${
-                  overBudget ? "text-destructive" : nearBudget ? "text-warning" : "text-muted-foreground"
+                  overBudget || criticalBudget
+                    ? "text-destructive"
+                    : nearBudget
+                      ? "text-warning"
+                      : "text-muted-foreground"
                 }`}
               >
                 {pacingPct}%
