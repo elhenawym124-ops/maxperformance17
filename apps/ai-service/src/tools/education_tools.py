@@ -232,6 +232,43 @@ async def create_demo_day(
         if str(value or "").strip():
             payload[key] = str(value).strip()
 
+    # Idempotency guard: the approval card can be approved twice, the merchant
+    # can repeat "اعمليها" after a proxy timeout, and the model can retry — all
+    # of which used to create a second identical event. Same title + same start
+    # (±1 min) on a non-cancelled event means "already there", not "create".
+    # Best-effort (not transactional): the approval gate stays the single writer.
+    existing_id = ""
+    existing_start = None
+    wanted_branch = str(branch_id or "").strip()
+    try:
+        for row in await client.get_education_demo_days(company_id):
+            if str(row.get("status") or "").upper() == "CANCELLED":
+                continue
+            if str(row.get("title") or "").strip() != clean_title:
+                continue
+            # Same title at the same hour in another branch is a second session,
+            # not a duplicate — only the exact same venue counts as "already there".
+            if wanted_branch and str(row.get("branchId") or "").strip() != wanted_branch:
+                continue
+            row_start = parse_datetime(row.get("scheduledAt"))
+            if row_start and abs((row_start - start_utc).total_seconds()) <= 60:
+                existing_id = str(row.get("id") or "")
+                existing_start = row_start
+                break
+    except Exception as exc:  # a failed read must never block a legitimate create
+        logger.debug("demo_day_duplicate_check_failed", company_id=company_id, error=str(exc))
+
+    if existing_id:
+        labels = local_labels(existing_start, tz_name)
+        return {
+            "success": True,
+            "already_exists": True,
+            "demo_day_id": existing_id,
+            "title": clean_title,
+            "scheduledAtCairo": labels.get("localLabel", ""),
+            "message": "نفس الفعالية موجودة بالفعل بنفس العنوان والموعد — مفيش إنشاء جديد",
+        }
+
     try:
         result = await client.create_education_demo_day(company_id, payload)
     except BackendAPIError as exc:

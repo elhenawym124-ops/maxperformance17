@@ -26,6 +26,7 @@ def _client(tz: str = "Africa/Cairo") -> AsyncMock:
     client = AsyncMock()
     client.get_company_timezone.return_value = tz
     client.get_education_branches.return_value = [{"id": "br_1", "name": "فرع فؤاد"}]
+    client.get_education_demo_days.return_value = []
     return client
 
 
@@ -93,6 +94,74 @@ async def test_create_demo_day_keeps_the_online_link_only_for_online_events():
     assert payload["locationType"] == "ONLINE"
     assert payload["meetingLink"] == "https://meet.example.com/x"
     assert payload["scheduledAt"] == "2026-12-12T17:30:00+00:00"
+
+
+@pytest.mark.asyncio
+async def test_create_demo_day_is_idempotent_for_the_same_title_and_start():
+    """A re-approved draft or a merchant repeating "اعمليها" must not duplicate."""
+    client = _client()
+    client.get_education_demo_days.return_value = [
+        {
+            "id": "dd_existing",
+            "title": "ديمو داي تجريبي",
+            "status": "SCHEDULED",
+            "scheduledAt": "2026-12-10T15:00:00.000Z",
+        }
+    ]
+    with patch("src.tools.education_tools.get_backend_client", return_value=client):
+        result = await create_demo_day("cmp_1", "ديمو داي تجريبي", "2026-12-10T17:00")
+
+    assert result["already_exists"] is True
+    assert result["demo_day_id"] == "dd_existing"
+    assert "موجودة بالفعل" in result["message"]
+    client.create_education_demo_day.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_create_demo_day_ignores_cancelled_or_moved_duplicates():
+    client = _client()
+    client.get_education_demo_days.return_value = [
+        {
+            "id": "dd_cancelled",
+            "title": "ديمو داي تجريبي",
+            "status": "CANCELLED",
+            "scheduledAt": "2026-12-10T15:00:00.000Z",
+        },
+        {
+            "id": "dd_other_hour",
+            "title": "ديمو داي تجريبي",
+            "status": "SCHEDULED",
+            "scheduledAt": "2026-12-10T18:00:00.000Z",
+        },
+        {
+            "id": "dd_other_branch",
+            "title": "ديمو داي تجريبي",
+            "status": "SCHEDULED",
+            "scheduledAt": "2026-12-10T15:00:00.000Z",
+            "branchId": "br_2",
+        },
+    ]
+    client.create_education_demo_day.return_value = {"success": True, "data": {"id": "dd_new"}}
+    with patch("src.tools.education_tools.get_backend_client", return_value=client):
+        result = await create_demo_day(
+            "cmp_1", "ديمو داي تجريبي", "2026-12-10T17:00", branch_id="br_1", location_type="OFFLINE"
+        )
+
+    assert result.get("already_exists") is None
+    assert result["demo_day_id"] == "dd_new"
+    client.create_education_demo_day.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_create_demo_day_still_creates_when_the_duplicate_lookup_fails():
+    client = _client()
+    client.get_education_demo_days.side_effect = BackendAPIError("boom", status_code=500)
+    client.create_education_demo_day.return_value = {"success": True, "data": {"id": "dd_new"}}
+    with patch("src.tools.education_tools.get_backend_client", return_value=client):
+        result = await create_demo_day("cmp_1", "ديمو داي", "2026-12-10T17:00")
+
+    assert result["success"] is True
+    assert result["demo_day_id"] == "dd_new"
 
 
 @pytest.mark.asyncio

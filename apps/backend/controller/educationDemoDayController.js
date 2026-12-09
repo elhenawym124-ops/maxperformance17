@@ -71,13 +71,26 @@ const sendDemoNotificationSafely = async (payload, timeoutMs = 2500) => {
   }
 };
 
-// The ai-service identity (AI_SERVICE) has no users row: forwarding req.user.id
-// to activity_logs violates the FK and the audit row is dropped silently — the
-// merchant then sees a demo day that changed with no one to blame. The agent's
-// actions are recorded as an AI_AGENT actor instead (no userId, FK-safe).
+// Service identities have no users row: forwarding their id to activity_logs
+// violates the userId FK and the audit row is dropped silently — the merchant
+// then sees a demo day that changed with no one to blame. Both the raw service
+// token (role AI_SERVICE) and the synthetic attendees identity ('ai-agent')
+// are recorded as an AI_AGENT actor instead (no userId, FK-safe).
+const SERVICE_ACTOR_IDS = new Set(['ai-agent', 'ai-service', 'manager-service']);
+const isServiceActor = (req) =>
+  String(req?.user?.role || '').toUpperCase() === 'AI_SERVICE' ||
+  req?.user?.service === true ||
+  SERVICE_ACTOR_IDS.has(String(req?.user?.id || '').toLowerCase());
 const auditActor = (req) =>
-  String(req?.user?.role || '').toUpperCase() === 'AI_SERVICE'
-    ? { userName: req.user.name || 'نور — وكيل التسجيل', userRole: 'AI_AGENT', actorType: 'AI_AGENT' }
+  isServiceActor(req)
+    ? {
+        userName:
+          req.user?.name ||
+          [req.user?.firstName, req.user?.lastName].filter(Boolean).join(' ') ||
+          'وكيل آلي',
+        userRole: 'AI_AGENT',
+        actorType: 'AI_AGENT',
+      }
     : { req };
 
 // 0. Public list of upcoming bookable demo days (used by storefront booking form)
@@ -702,15 +715,28 @@ const deleteDemoDay = async (req, res) => {
     const prisma = getSharedPrismaClient();
     await ensureTablesExist(prisma);
 
+    // Ownership + existence are checked before anything is deleted: the old
+    // path answered "تم الحذف" and wrote a DELETE_DEMO_DAY audit row even when
+    // the id belonged to nothing (observed in production, entityId garbage).
+    const existingRows = await prisma.$queryRawUnsafe(
+      `SELECT "id", "title" FROM "education_demo_days" WHERE "id" = $1 AND "companyId" = $2`,
+      id,
+      companyId
+    );
+    if (!existingRows.length) {
+      return res.status(404).json({ success: false, error: 'الفعالية غير موجودة' });
+    }
+
     await prisma.$executeRawUnsafe(`DELETE FROM "education_demo_attendees" WHERE "demoDayId" = $1 AND "companyId" = $2`, id, companyId);
     await prisma.$executeRawUnsafe(`DELETE FROM "education_demo_days" WHERE "id" = $1 AND "companyId" = $2`, id, companyId);
 
     await logEducationEvent({
       companyId,
-      req,
+      ...auditActor(req),
       action: 'DELETE_DEMO_DAY',
       entityType: 'DEMO_DAY',
-      entityId: id
+      entityId: id,
+      entityName: existingRows[0]?.title || null
     });
 
     res.json({ success: true, message: 'تم حذف الفعالية بنجاح' });
@@ -961,11 +987,11 @@ const registerAttendee = async (req, res) => {
 
     await logEducationEvent({
       companyId,
-      req,
+      ...auditActor(req),
       action: 'REGISTER_DEMO_ATTENDEE',
       entityType: 'DEMO_DAY',
       entityId: attendeeId,
-      targetName: studentName
+      entityName: studentName
     });
 
     res.status(201).json({

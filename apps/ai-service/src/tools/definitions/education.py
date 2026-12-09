@@ -57,7 +57,7 @@ class DemoDayListInput(BaseModel):
 
 class DemoDayCreateInput(BaseModel):
     company_id: str = Field(default="", description="Tenant ID (auto-injected)")
-    title: str = Field(..., description="عنوان الفعالية، مثال: ديمو داي — يوم تجريبي مجاني")
+    title: str = Field(..., description="عنوان الفعالية كما كتبه الفريق بالحرف — ممنوع إعادة صياغته أو تلخيصه")
     scheduled_at: str = Field(..., description="موعد الانعقاد بتوقيت المركز بصيغة YYYY-MM-DDTHH:MM (مثال: 2026-12-10T17:00)")
     duration_minutes: int = Field(default=60, description="مدة الفعالية بالدقائق (15–480)")
     capacity: int = Field(default=20, description="عدد المقاعد (1–500)")
@@ -204,8 +204,9 @@ demo_day_list_tool = FunctionTool(
 demo_day_create_tool = FunctionTool(
     name="education_demo_day_create",
     description=(
-        "إنشاء فعالية ديمو داي جديدة (للفريق فقط — مش لولي الأمر): العنوان + موعد الانعقاد بتوقيت المركز. "
-        "الإجراء بيمر على موافقة الإدارة قبل التنفيذ. الفرع لازم يكون branch_id حقيقي من education_demo_day_list."
+        "إنشاء فعالية ديمو داي جديدة (للفريق فقط — مش لولي الأمر): العنوان زي ما الفريق كتبه بالحرف + موعد الانعقاد بتوقيت المركز. "
+        "الإجراء بيمر على موافقة الإدارة قبل التنفيذ. الفرع لازم يكون branch_id حقيقي من education_demo_day_list. "
+        "لو رجعت already_exists: true يبقى الفعالية موجودة بنفس العنوان والموعد — مفيش تكرار، قول للفريق إنها موجودة."
     ),
     func=education_demo_day_create,
     input_model=DemoDayCreateInput,

@@ -332,6 +332,19 @@ test('educationDemoDayController unit test suite', async (t) => {
     assert.strictEqual(listData.data[0].capacity, 25);
   });
 
+  await t.test('deleteDemoDay refuses an unknown id instead of logging a fake deletion', async () => {
+    const req = {
+      user: { id: 'u1', role: 'OWNER', companyId: 'comp-edu-1' },
+      params: { id: 'demo_does_not_exist' },
+      headers: {},
+      query: {}
+    };
+    const res = createMockRes();
+    await controller.deleteDemoDay(req, res);
+    assert.strictEqual(res.getStatusCode(), 404);
+    assert.strictEqual(res.getData().success, false);
+  });
+
   await t.test('registerAttendee creates Customer as CRM LEAD, creates Student profile, and links attendee', async () => {
     const demoId = demoDaysDb[0].id;
     const req = {

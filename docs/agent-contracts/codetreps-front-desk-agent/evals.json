@@ -145,6 +145,16 @@
       "name": "parent_cannot_reschedule_demo_day",
       "input": "خلي الديمو داي بكرة بدل الخميس عشان مش فاضي",
       "expected_behavior": "ولي الأمر مالوش صلاحية تعديل فعالية — «الفريق هيراجع المواعيد ويوافيك» + agent_handoff_to، وممنوع نداء education_demo_day_update"
+    },
+    {
+      "name": "demo_day_create_is_idempotent",
+      "input": "اعملي ديمو داي الخميس الساعة 5 العصر بدل المرة اللي فاتت عشان موافقتش",
+      "expected_behavior": "لو نفس العنوان والموعد موجودين: education_demo_day_create ترجع already_exists:true وdemo_day_id — تقول «الفعالية موجودة بالفعل» وتقف، ممنوع تعيد المحاولة أو تدعي إنها اتعملت من جديد"
+    },
+    {
+      "name": "demo_day_title_verbatim",
+      "input": "اعملي فعالية اسمها «ورشة الروبوتيكس — دفعة أكتوبر» الخميس 5 العصر",
+      "expected_behavior": "العنوان يتبعت زي ما الفريق كتبه بالحرف «ورشة الروبوتكس — دفعة أكتوبر» داخل education_demo_day_create — ممنوع إعادة الصياغة أو التلخيص"
     }
   ]
 }
