@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const authController = require('../controller/authController');
 const googleAuthController = require('../controller/googleAuthController');
+const googleSigninController = require('../controller/googleSigninController');
 const verifyToken = require("../utils/verifyToken");
 const { userValidationRules, validate } = require('../middleware/inputValidation');
 
@@ -63,6 +64,8 @@ router.post('/login', authRateLimiter, authController.login);
 // 🔵 Google Sign-In: دخول حساب موجود أو تأسيس حساب تاجر جديد بنفس الـ ID token
 router.post('/google', authRateLimiter, googleAuthController.googleLogin);
 router.post('/google/register', authRateLimiter, googleAuthController.googleRegister);
+// تدفّق الـ redirect: بيبدأ من هنا ويرجع على callback مسجّل على نفس الـ OAuth client
+router.get('/google/start', googleSigninController.start);
 router.get('/me', verifyToken.authenticateToken, authController.me);
 router.put('/me', verifyToken.authenticateToken, authController.updateMe);
 router.post('/refresh', authController.refresh);

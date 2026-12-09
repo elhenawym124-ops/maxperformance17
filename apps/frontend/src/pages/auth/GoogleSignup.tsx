@@ -26,6 +26,25 @@ interface GoogleSignupState {
   };
 }
 
+const readSignupProfile = (token: string | null) => {
+  if (!token) return null;
+  try {
+    const payloadBase64 = token.split(".")[1];
+    if (!payloadBase64) return null;
+    const base64 = payloadBase64.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(base64)) as Record<string, unknown>;
+    if (!payload?.email) return null;
+    return {
+      email: String(payload.email),
+      firstName: String(payload.firstName || ""),
+      lastName: String(payload.lastName || ""),
+      picture: (payload.picture as string | null) || null,
+    };
+  } catch {
+    return null;
+  }
+};
+
 /**
  * تسجيل تاجر جديد بجوجل: البريد والاسم جايين موثّقين من جوجل،
  * فبنطلب بس اسم الشركة + الموبايل + النشاط (اختياري) قبل ما ننشئ الشركة والتجربة.
@@ -37,8 +56,11 @@ const GoogleSignup: React.FC = () => {
   const { registerWithGoogle } = useAuth();
 
   const state = (location.state || null) as GoogleSignupState | null;
-  const idToken = state?.idToken;
-  const profile = state?.profile;
+  const searchParams = new URLSearchParams(location.search);
+  const signupToken = searchParams.get("signup");
+  // تدفّق الـ redirect بيبعت signup token في الرابط؛ الـ state.idToken باقي من تدفّق الـ ID token
+  const credential = signupToken || state?.idToken || null;
+  const profile = state?.profile || (signupToken ? readSignupProfile(signupToken) : null);
 
   const [companyName, setCompanyName] = useState("");
   const [phone, setPhone] = useState("");
@@ -48,10 +70,10 @@ const GoogleSignup: React.FC = () => {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!idToken) {
+    if (!credential) {
       navigate("/auth/login", { replace: true });
     }
-  }, [idToken, navigate]);
+  }, [credential, navigate]);
 
   useEffect(() => {
     let alive = true;
@@ -72,7 +94,7 @@ const GoogleSignup: React.FC = () => {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!idToken || isLoading) return;
+    if (!credential || isLoading) return;
 
     if (!companyName.trim() || !phone.trim()) {
       setError("اسم الشركة ورقم الموبايل مطلوبين");
@@ -84,7 +106,7 @@ const GoogleSignup: React.FC = () => {
       setError("");
 
       const user = await registerWithGoogle({
-        idToken,
+        signupToken: credential,
         companyName: companyName.trim(),
         phone: phone.trim(),
         businessSpecialtySlug: specialtySlug || undefined,

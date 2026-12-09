@@ -18,6 +18,17 @@ interface LoginFormData {
   rememberMe: boolean;
 }
 
+const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
+  disabled: "تسجيل الدخول بجوجل غير مفعّل حاليًا",
+  access_denied: "تم إلغاء الدخول بجوجل",
+  user_inactive: "الحساب غير مفعل",
+  no_company: "الحساب غير مرتبط بشركة",
+  company_inactive: "حساب الشركة غير مفعل",
+};
+
+const googleErrorMessage = (code: string) =>
+  GOOGLE_ERROR_MESSAGES[code] || "تعذر إتمام الدخول بجوجل، جرّب تاني";
+
 const ModernLogin: React.FC = () => {
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
@@ -30,7 +41,7 @@ const ModernLogin: React.FC = () => {
     rememberMe: false,
   });
 
-  const { login, loginWithGoogle, isAuthenticated, isLoading: isAuthLoading, user } = useAuth();
+  const { login, isAuthenticated, isLoading: isAuthLoading, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
@@ -107,37 +118,10 @@ const ModernLogin: React.FC = () => {
     }
   };
 
-  const handleGoogleCredential = async (credential: string) => {
-    try {
-      setIsLoading(true);
-      setError("");
-      setSuccess("جاري التحقق من حساب جوجل…");
-
-      const result = await loginWithGoogle(credential);
-
-      if (result.mode === "signup_required") {
-        navigate("/auth/google-signup", {
-          state: { idToken: credential, profile: result.profile },
-        });
-        return;
-      }
-
-      hasNavigatedRef.current = true;
-      const redirectPath = resolvePostAuthDestination(result.user, fromPath);
-
-      setSuccess("تم تسجيل الدخول بنجاح، يتم تحويلك الآن…");
-      trackPlatformSiteLogin({
-        destination: redirectPath,
-        role: result.user?.role || "UNKNOWN",
-      });
-      setTimeout(() => navigate(redirectPath, { replace: true }), 500);
-    } catch (err: any) {
-      setError(err?.message || "فشل تسجيل الدخول بجوجل، جرّب تاني");
-      setSuccess("");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  useEffect(() => {
+    const code = new URLSearchParams(location.search).get("google_error");
+    if (code) setError(googleErrorMessage(code));
+  }, [location.search]);
 
   if (isAuthLoading || (isAuthenticated && user)) {
     return (
@@ -264,7 +248,7 @@ const ModernLogin: React.FC = () => {
         </button>
       </form>
 
-      <GoogleAuthButton onCredential={handleGoogleCredential} />
+      <GoogleAuthButton nextPath={fromPath || undefined} />
 
       <AppInstallActions />
     </AuthSurface>

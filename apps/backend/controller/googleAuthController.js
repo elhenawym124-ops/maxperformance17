@@ -18,6 +18,7 @@ const {
   verifyGoogleIdToken,
   GoogleIdentityError,
 } = require('../services/googleIdentity');
+const { verifySignupToken } = require('../services/googleSignin');
 const authController = require('./authController');
 
 const SYSTEM_ROLES = ['SUPER_ADMIN', 'Project Manager', 'Team Lead', 'Developer', 'Tester'];
@@ -102,12 +103,67 @@ const handleGoogleError = (res, error) => {
       message: error.message,
     });
   }
+  if (/JsonWebTokenError|TokenExpiredError|NotBeforeError/.test(String(error?.name || ''))) {
+    return res.status(401).json({
+      success: false,
+      code: 'SIGNUP_TOKEN_INVALID',
+      message: 'انتهت صلاحية طلب التسجيل — جرّب الدخول بجوجل تاني',
+    });
+  }
   console.error('[AUTH-GOOGLE] Failed:', error);
   return res.status(500).json({
     success: false,
     code: 'GOOGLE_AUTH_FAILED',
     message: 'فشل تسجيل الدخول بجوجل، جرّب تاني',
   });
+};
+
+/**
+ * يحوّل هوية جوجل لحساب منصة جاهز للدخول — بيستخدمه مسار الـ ID token
+ * ومسار الـ redirect مع نفس قواعد الأمان.
+ */
+const resolveGoogleUser = async (identity) => {
+  const prisma = getSharedPrismaClient();
+  const user = await prisma.user.findFirst({
+    where: { email: { equals: identity.email, mode: 'insensitive' } },
+    select: {
+      id: true,
+      email: true,
+      firstName: true,
+      lastName: true,
+      avatar: true,
+      role: true,
+      merchantId: true,
+      companyId: true,
+      isActive: true,
+      company: { select: { id: true, isActive: true } },
+    },
+  });
+
+  if (!user) return { user: null };
+
+  if (!user.isActive) {
+    return {
+      user: null,
+      error: { code: 'USER_INACTIVE', statusCode: 401, message: 'الحساب غير مفعل' },
+    };
+  }
+
+  if (!user.companyId && !SYSTEM_ROLES.includes(user.role)) {
+    return {
+      user: null,
+      error: { code: 'NO_COMPANY', statusCode: 403, message: 'الحساب غير مرتبط بشركة' },
+    };
+  }
+
+  if (user.company && user.company.isActive === false) {
+    return {
+      user: null,
+      error: { code: 'COMPANY_INACTIVE', statusCode: 401, message: 'حساب الشركة غير مفعل' },
+    };
+  }
+
+  return { user };
 };
 
 const googleLogin = async (req, res) => {
@@ -117,21 +173,15 @@ const googleLogin = async (req, res) => {
     await initializeSharedDatabase();
     const prisma = getSharedPrismaClient();
 
-    const user = await prisma.user.findFirst({
-      where: { email: { equals: identity.email, mode: 'insensitive' } },
-      select: {
-        id: true,
-        email: true,
-        firstName: true,
-        lastName: true,
-        avatar: true,
-        role: true,
-        merchantId: true,
-        companyId: true,
-        isActive: true,
-        company: { select: { id: true, isActive: true } },
-      },
-    });
+    const { user, error } = await resolveGoogleUser(identity);
+
+    if (error) {
+      return res.status(error.statusCode).json({
+        success: false,
+        code: error.code,
+        message: error.message,
+      });
+    }
 
     if (!user) {
       return res.json({
@@ -143,30 +193,6 @@ const googleLogin = async (req, res) => {
           lastName: identity.lastName,
           picture: identity.picture,
         },
-      });
-    }
-
-    if (!user.isActive) {
-      return res.status(401).json({
-        success: false,
-        code: 'USER_INACTIVE',
-        message: 'الحساب غير مفعل',
-      });
-    }
-
-    if (!user.companyId && !SYSTEM_ROLES.includes(user.role)) {
-      return res.status(403).json({
-        success: false,
-        code: 'NO_COMPANY',
-        message: 'الحساب غير مرتبط بشركة',
-      });
-    }
-
-    if (user.company && user.company.isActive === false) {
-      return res.status(401).json({
-        success: false,
-        code: 'COMPANY_INACTIVE',
-        message: 'حساب الشركة غير مفعل',
       });
     }
 
@@ -215,7 +241,10 @@ const googleLogin = async (req, res) => {
 
 const googleRegister = async (req, res) => {
   try {
-    const identity = await verifyGoogleIdToken(req.body?.idToken);
+    const signupToken = req.body?.signupToken;
+    const identity = signupToken
+      ? verifySignupToken(signupToken)
+      : await verifyGoogleIdToken(req.body?.idToken);
     const { companyName, phone, timezone, businessSpecialtySlug, businessSpecialtyId, promoCode } =
       req.body || {};
 
@@ -253,11 +282,12 @@ const googleRegister = async (req, res) => {
     const randomPassword = crypto.randomBytes(32).toString('hex');
 
     const registerRequest = Object.create(req);
+    const fallbackName = String(identity.email).split('@')[0];
     registerRequest.body = {
       email: identity.email,
       password: randomPassword,
-      firstName: identity.firstName,
-      lastName: identity.lastName,
+      firstName: String(identity.firstName || fallbackName).trim(),
+      lastName: String(identity.lastName || identity.firstName || fallbackName).trim(),
       companyName: String(companyName).trim(),
       phone: String(phone).trim(),
       timezone,
@@ -314,4 +344,12 @@ const googleRegister = async (req, res) => {
   }
 };
 
-module.exports = { googleLogin, googleRegister };
+module.exports = {
+  googleLogin,
+  googleRegister,
+  resolveGoogleUser,
+  issueSessionTokens,
+  setRefreshCookie,
+  logAuthActivity,
+  SYSTEM_ROLES,
+};

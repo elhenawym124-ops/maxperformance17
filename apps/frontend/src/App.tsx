@@ -53,6 +53,7 @@ const SuperAdminLayout = React.lazy(() => import("./components/layout/SuperAdmin
 const MainDashboardPage = React.lazy(() => import("./pages/dashboard/MainDashboardPage"));
 const ModernLogin = React.lazy(() => import("./pages/auth/ModernLogin"));
 const GoogleSignup = React.lazy(() => import("./pages/auth/GoogleSignup"));
+const GoogleAuthCallback = React.lazy(() => import("./pages/auth/GoogleAuthCallback"));
 
 const Register = React.lazy(() => import("./pages/auth/Register"));
 const CustomerRegister = React.lazy(
@@ -2598,6 +2599,14 @@ const AppContent = () => {
               element={
                 <AuthLayout>
                   <GoogleSignup />
+                </AuthLayout>
+              }
+            />
+            <Route
+              path="/auth/google/callback"
+              element={
+                <AuthLayout>
+                  <GoogleAuthCallback />
                 </AuthLayout>
               }
             />

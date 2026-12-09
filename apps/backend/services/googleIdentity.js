@@ -23,8 +23,8 @@ const getClientId = () => String(process.env.GOOGLE_CLIENT_ID || '').trim();
 
 const isGoogleConfigured = () => getClientId().length > 0;
 
-const getClient = () => {
-  const clientId = getClientId();
+const getClient = (audience) => {
+  const clientId = String(audience || getClientId()).trim();
   if (!clientId) {
     throw new GoogleIdentityError(
       'GOOGLE_NOT_CONFIGURED',
@@ -50,11 +50,12 @@ const splitName = (rawName, fallback) => {
 };
 
 /**
- * @param {string} idToken الـ credential الراجع من google.accounts.id
+ * @param {string} idToken الـ credential الراجع من google.accounts.id أو الـ id_token من تدفّق الـ redirect
+ * @param {string} [audienceOverride] عميل جوجل المستهدف (افتراضي: GOOGLE_CLIENT_ID)
  * @returns {Promise<{subject:string,email:string,firstName:string,lastName:string,picture:string|null}>}
  */
-const verifyGoogleIdToken = async (idToken) => {
-  const clientId = getClientId();
+const verifyGoogleIdToken = async (idToken, audienceOverride) => {
+  const clientId = String(audienceOverride || getClientId()).trim();
   if (!clientId) {
     throw new GoogleIdentityError(
       'GOOGLE_NOT_CONFIGURED',
@@ -68,7 +69,7 @@ const verifyGoogleIdToken = async (idToken) => {
 
   let payload;
   try {
-    const ticket = await getClient().verifyIdToken({ idToken, audience: clientId });
+    const ticket = await getClient(clientId).verifyIdToken({ idToken, audience: clientId });
     payload = ticket.getPayload();
   } catch (error) {
     throw new GoogleIdentityError(

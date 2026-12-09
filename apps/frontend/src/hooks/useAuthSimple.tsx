@@ -91,20 +91,9 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (credentials: LoginCredentials | User, token?: string) => Promise<User | null>;
-  loginWithGoogle: (idToken: string) => Promise<
-    | { mode: 'login'; user: User }
-    | {
-        mode: 'signup_required';
-        profile: {
-          email: string;
-          firstName: string;
-          lastName: string;
-          picture?: string | null;
-        };
-      }
-  >;
   registerWithGoogle: (data: {
-    idToken: string;
+    idToken?: string;
+    signupToken?: string;
     companyName: string;
     phone: string;
     businessSpecialtySlug?: string;
@@ -392,11 +381,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           const isPublicPortalRoute = typeof window !== 'undefined' && (
             window.location.pathname.startsWith('/portal') ||
             window.location.pathname.startsWith('/academy') ||
-            window.location.pathname.startsWith('/p/') ||
-            window.location.pathname === '/developer' ||
-            window.location.pathname.startsWith('/developer/login') ||
-            window.location.pathname.startsWith('/developer/register') ||
-            window.location.pathname.startsWith('/developer/docs')
+            window.location.pathname.startsWith('/p/')
           );
           const hasStoredCredentials = Boolean(
             tokenManager.getAccessToken() ||
@@ -608,38 +593,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return userData;
   };
 
-  const loginWithGoogle = async (idToken: string) => {
-    let response: Response;
-    try {
-      response = await fetch(`${getApiUrl()}/auth/google`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ idToken }),
-      });
-    } catch {
-      throw new Error('فشل الاتصال بالخادم. يرجى التحقق من الاتصال بالإنترنت والمحاولة مرة أخرى.');
-    }
-
-    const result = await response.json().catch(() => null);
-    if (!result) {
-      throw new Error('فشل تسجيل الدخول بجوجل، جرّب تاني');
-    }
-    if (result.mode === 'signup_required') {
-      return { mode: 'signup_required' as const, profile: result.profile };
-    }
-    if (!response.ok || !result.success) {
-      throw new Error(
-        repairMojibakeText(result.message || result.error, 'فشل تسجيل الدخول بجوجل'),
-      );
-    }
-
-    const userData = await applyLoginPayload(result.data);
-    return { mode: 'login' as const, user: userData };
-  };
-
   const registerWithGoogle = async (data: {
-    idToken: string;
+    idToken?: string;
+    signupToken?: string;
     companyName: string;
     phone: string;
     businessSpecialtySlug?: string;
@@ -1099,7 +1055,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     isLoading,
     isAuthenticated,
     login,
-    loginWithGoogle,
     registerWithGoogle,
     register,
     logout,

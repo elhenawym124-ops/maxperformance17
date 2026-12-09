@@ -9,6 +9,8 @@ jest.mock('google-auth-library', () => {
   return { OAuth2Client, __verifyIdToken: verifyIdToken };
 });
 
+jest.mock('axios');
+
 const mockPrisma = {
   user: {
     findFirst: jest.fn(),
@@ -57,6 +59,7 @@ const buildRes = () => {
     statusCode: 200,
     body: null,
     cookies: [],
+    redirectUrl: null,
   };
   res.status = jest.fn((code) => {
     res.statusCode = code;
@@ -70,7 +73,12 @@ const buildRes = () => {
     res.cookies.push({ name, value, options });
     return res;
   });
+  res.clearCookie = jest.fn(() => res);
   res.setHeader = jest.fn(() => res);
+  res.redirect = jest.fn((statusOrUrl, maybeUrl) => {
+    res.redirectUrl = maybeUrl || statusOrUrl;
+    return res;
+  });
   return res;
 };
 
@@ -298,5 +306,200 @@ describe('googleAuth routes wiring', () => {
       .send({ idToken: 'valid', companyName: 'متجر نور' });
     expect(response.status).toBe(400);
     expect(response.body.code).toBe('MISSING_PHONE');
+  });
+});
+
+describe('googleSignin redirect flow', () => {
+  const axios = require('axios');
+  const googleSignin = require('../services/googleSignin');
+  const googleSigninController = require('../controller/googleSigninController');
+  const authController = require('../controller/authController');
+
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env = {
+      ...originalEnv,
+      JWT_SECRET: 'test-jwt-secret',
+      NODE_ENV: 'test',
+      GOOGLE_ADS_CLIENT_ID: CLIENT_ID,
+      GOOGLE_ADS_CLIENT_SECRET: 'test-secret',
+      GOOGLE_ADS_REDIRECT_URI: 'https://maxp.online/api/v1/google-ads/oauth/callback',
+    };
+    axios.post.mockResolvedValue({ data: { id_token: 'id-token-from-google' } });
+    verifyIdTokenMock.mockReset();
+    verifyIdTokenMock.mockResolvedValue(okTicket(googlePayload()));
+    mockPrisma.user.update.mockImplementation(() => ({ catch: () => {} }));
+    mockPrisma.activityLog.create.mockResolvedValue({ id: 'log-1' });
+  });
+
+  afterAll(() => {
+    process.env = originalEnv;
+  });
+
+  it('توقيع/تحقق الـ state ورفض العبث وفتح-إعادة-التوجيه', () => {
+    const { state, nonce } = googleSignin.buildState({ next: '/dashboard' });
+    expect(googleSignin.verifyState(state)).toMatchObject({
+      purpose: 'google_signin',
+      next: '/dashboard',
+      nonce,
+    });
+    expect(() => googleSignin.verifyState(`${state}x`)).toThrow();
+    expect(googleSignin.verifyState(googleSignin.buildState({ next: '//evil.com' }).state).next).toBeNull();
+  });
+
+  it('start من غير إعداد → تحويل للدخول بخطأ disabled', () => {
+    delete process.env.GOOGLE_ADS_CLIENT_ID;
+    const res = buildRes();
+    googleSigninController.start({ query: {}, headers: {} }, res);
+    expect(res.redirectUrl).toContain('/auth/login?google_error=disabled');
+  });
+
+  it('start مع إعداد → تحويل لجوجل + nonce cookie', () => {
+    const res = buildRes();
+    googleSigninController.start({ query: { next: '/dashboard' }, headers: {} }, res);
+
+    const url = new URL(res.redirectUrl);
+    expect(url.host).toBe('accounts.google.com');
+    expect(url.searchParams.get('client_id')).toBe(CLIENT_ID);
+    expect(url.searchParams.get('redirect_uri')).toBe(
+      'https://maxp.online/api/v1/google-ads/oauth/callback',
+    );
+    expect(url.searchParams.get('scope')).toBe('openid email profile');
+    expect(url.searchParams.get('state')).toBeTruthy();
+    expect(res.cookies.find((cookie) => cookie.name === 'g_signin_nonce')).toBeTruthy();
+  });
+
+  it('callback بيسيب أي state مش بتاعنا (Google Ads) للراوت الأصلي', async () => {
+    const next = jest.fn();
+    const state = jwt.sign({ purpose: 'google_ads_oauth', companyId: 'c1' }, 'test-jwt-secret');
+    await googleSigninController.handleCallback(
+      { query: { state, code: 'x' }, headers: {}, cookies: {} },
+      buildRes(),
+      next,
+    );
+    expect(next).toHaveBeenCalled();
+  });
+
+  it('callback مستخدم موجود → refresh cookie + تحويل لصفحة الإتمام', async () => {
+    verifyIdTokenMock.mockResolvedValueOnce(okTicket(googlePayload()));
+    mockPrisma.user.findFirst.mockResolvedValueOnce({
+      id: 'user-1',
+      email: 'owner@example.com',
+      firstName: 'Mona',
+      lastName: 'Hassan',
+      avatar: null,
+      role: 'OWNER',
+      companyId: 'company-1',
+      isActive: true,
+      company: { id: 'company-1', isActive: true },
+    });
+
+    const { state, nonce } = googleSignin.buildState({ next: '/dashboard' });
+    const res = buildRes();
+    await googleSigninController.handleCallback(
+      { query: { state, code: 'auth-code' }, headers: {}, cookies: { g_signin_nonce: nonce } },
+      res,
+      jest.fn(),
+    );
+
+    expect(axios.post).toHaveBeenCalledWith(
+      'https://oauth2.googleapis.com/token',
+      expect.any(String),
+      expect.objectContaining({ headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }),
+    );
+    expect(res.cookies.find((cookie) => cookie.name === 'refreshToken')).toBeTruthy();
+    expect(res.redirectUrl).toContain('/auth/google/callback');
+    expect(res.redirectUrl).toContain('next=%2Fdashboard');
+  });
+
+  it('callback بريد جديد → signup token وتحويل لشاشة تسجيل التاجر', async () => {
+    verifyIdTokenMock.mockResolvedValueOnce(okTicket(googlePayload()));
+    mockPrisma.user.findFirst.mockResolvedValueOnce(null);
+
+    const { state, nonce } = googleSignin.buildState({});
+    const res = buildRes();
+    await googleSigninController.handleCallback(
+      { query: { state, code: 'auth-code' }, headers: {}, cookies: { g_signin_nonce: nonce } },
+      res,
+      jest.fn(),
+    );
+
+    expect(res.redirectUrl).toContain('/auth/google-signup?signup=');
+    const token = decodeURIComponent(res.redirectUrl.split('signup=')[1]);
+    expect(googleSignin.verifySignupToken(token)).toMatchObject({ email: 'owner@example.com' });
+  });
+
+  it('callback مستخدم موقوف → google_error=user_inactive', async () => {
+    verifyIdTokenMock.mockResolvedValueOnce(okTicket(googlePayload()));
+    mockPrisma.user.findFirst.mockResolvedValueOnce({
+      id: 'user-2',
+      email: 'owner@example.com',
+      role: 'OWNER',
+      companyId: 'company-1',
+      isActive: false,
+      company: { id: 'company-1', isActive: true },
+    });
+
+    const { state, nonce } = googleSignin.buildState({});
+    const res = buildRes();
+    await googleSigninController.handleCallback(
+      { query: { state, code: 'auth-code' }, headers: {}, cookies: { g_signin_nonce: nonce } },
+      res,
+      jest.fn(),
+    );
+
+    expect(res.redirectUrl).toContain('google_error=user_inactive');
+    expect(res.cookies.find((cookie) => cookie.name === 'refreshToken')).toBeFalsy();
+  });
+
+  it('nonce مختلف → state_mismatch من غير أي استبدال كود', async () => {
+    const { state } = googleSignin.buildState({});
+    const res = buildRes();
+    await googleSigninController.handleCallback(
+      { query: { state, code: 'auth-code' }, headers: {}, cookies: { g_signin_nonce: 'other' } },
+      res,
+      jest.fn(),
+    );
+
+    expect(res.redirectUrl).toContain('google_error=state_mismatch');
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it('googleRegister بيقبل signupToken بدل الـ ID token', async () => {
+    const signupToken = googleSignin.signSignupToken({
+      email: 'new@example.com',
+      firstName: 'Nora',
+      lastName: 'Ali',
+      picture: null,
+      subject: 'sub-new',
+    });
+    mockPrisma.user.findFirst.mockReset();
+    mockPrisma.user.findFirst.mockResolvedValueOnce(null);
+    mockPrisma.user.updateMany.mockResolvedValue({ count: 1 });
+
+    const registerSpy = jest
+      .spyOn(authController, 'register')
+      .mockImplementation(async (registerReq, sink) => {
+        sink.status(201).json({ success: true, data: { token: 't', user: { email: registerReq.body.email } } });
+      });
+
+    const res = buildRes();
+    await googleAuthController.googleRegister(
+      {
+        body: { signupToken, companyName: 'متجر نور', phone: '01012345678' },
+        headers: {},
+        cookies: {},
+      },
+      res,
+    );
+
+    expect(registerSpy).toHaveBeenCalled();
+    expect(res.body.success).toBe(true);
+    expect(res.body.mode).toBe('signup');
+    expect(mockPrisma.user.updateMany).toHaveBeenCalled();
+
+    registerSpy.mockRestore();
   });
 });
