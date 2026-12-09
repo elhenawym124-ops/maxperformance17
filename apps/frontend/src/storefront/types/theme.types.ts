@@ -142,7 +142,8 @@ export interface StorefrontHeaderConfig {
     | 'woodmart-electronics'
     | 'oceanwp'
     | 'floril'
-    | 'sense';
+    | 'sense'
+    | 'zid-elegant';
   transparentOnHome?: boolean;
   logoUrl?: string;
   brandName?: string;
@@ -211,7 +212,8 @@ export interface StorefrontFooterConfig {
     | 'woodmart-electronics'
     | 'oceanwp'
     | 'floril'
-    | 'sense';
+    | 'sense'
+    | 'zid-elegant';
   backgroundImage?: string;
   description?: string;
   copyrightText?: string;

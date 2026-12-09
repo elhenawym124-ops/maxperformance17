@@ -4087,6 +4087,11 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "lines-home",
     note: "نسخة طبق الأصل من قالب Lines / Glozin: بانرات مزدوجة، شريط متحرك، دوائر فئات، صفوف منتجات أفقية، فيديو ستوري، تقييمات، وفوتر كامل.",
   },
+  "zid-elegant-home": {
+    label: "Zid Elegant Home (Masafa 2 Clone)",
+    component: "zid-elegant-home",
+    note: "قسم رئيسي واحد لقالب Zid Elegant / مسافة 2: هيرو فيديو، شريط ماركة، منتجات فيديو، تبويبات، شبكات تصنيفات، عدّاد عرض، شبكات منتجات، مقالات، أسئلة شائعة، آراء، فيديوهات، إطلالة وفروع.",
+  },
   "craft-home": {
     label: "Craft Home (Editorial Storefront)",
     component: "craft-home",

@@ -1,47 +1,47 @@
 {
   "id": "tpl-049-oakline-furniture",
-  "name": "Oakline — أثاث وديكور",
-  "description": "قالب أثاث وديكور نظيف بمنطق الصور الكبيرة: بانر صورة واحدة، شبكة بنتو لغرف كاملة، فئات تحريرية، شبكة منتجات واسعة، وقصة خامة. أبيض دافئ وخشب البلوط — مبني لمتجر أثاث بيبيع الغرفة مش القطعة.",
+  "name": "Elegant — مسافة 2",
+  "description": "قالب أزياء وموضة فاخر مستوحى من قالب مسافة 2 على زد: هيدر عائم، هيرو فيديو كامل، شريط ماركات، منتجات فيديو، تبويبات تصنيفات، عدّاد عروض، شبكات منتجات، مقالات، أسئلة شائعة، آراء عملاء، معرض فيديو، إطلالة وفروع.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "0 0% 11%",
+      "primary": "26 39% 47%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "0 0% 90%",
-      "secondaryForeground": "0 0% 11%",
-      "accent": "0 0% 30%",
+      "secondary": "0 0% 96%",
+      "secondaryForeground": "0 0% 9%",
+      "accent": "26 39% 47%",
       "accentForeground": "0 0% 100%",
-      "background": "0 0% 94%",
-      "foreground": "0 0% 11%",
-      "muted": "0 0% 90%",
-      "mutedForeground": "0 0% 34%",
-      "border": "0 0% 82%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 9%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "0 0% 42%",
+      "border": "0 0% 90%",
       "card": "0 0% 100%",
-      "cardForeground": "0 0% 11%",
-      "ring": "0 0% 11%"
+      "cardForeground": "0 0% 9%",
+      "ring": "26 39% 47%"
     },
     "typography": {
-      "headingFont": "Tajawal, Almarai, sans-serif",
-      "bodyFont": "Almarai, sans-serif",
+      "headingFont": "Cairo, system-ui, sans-serif",
+      "bodyFont": "Cairo, system-ui, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.75rem",
-      "buttonRadius": "0.5rem"
+      "borderRadius": "0.5rem",
+      "buttonRadius": "0.125rem"
     },
     "productCard": {
-      "borderRadius": "0.75rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .07)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .26)"
+      "borderRadius": "0.5rem",
+      "boxShadow": "none",
+      "hoverShadow": "0 18px 40px -24px rgba(0,0,0,.28)"
     },
     "layout": {
       "contentAlign": "center"
     }
   },
   "seo": {
-    "titleTemplate": "%s | OAKLINE",
-    "description": "قالب أثاث وديكور نظيف بمنطق الصور الكبيرة: بانر صورة واحدة، شبكة بنتو لغرف كاملة، فئات تحريرية، شبكة منتجات واسعة، وقصة خامة. أبيض دافئ وخشب البلوط — مبني لمتجر أثاث بيبيع الغرفة مش القطعة."
+    "titleTemplate": "%s | ELEGANT",
+    "description": "قالب أزياء وموضة فاخر مستوحى من قالب مسافة 2 على زد: هيدر عائم، هيرو فيديو كامل، شريط ماركات، منتجات فيديو، تبويبات تصنيفات، عدّاد عروض، شبكات منتجات، مقالات، أسئلة شائعة، آراء عملاء، معرض فيديو، إطلالة وفروع."
   },
   "preview": {
     "colors": [
@@ -52,134 +52,70 @@
     "imageUrl": "/assets/themes/tpl-049-oakline-furniture/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
-    "brandName": "OAKLINE",
-    "transparentOnHome": true,
+    "variant": "zid-elegant",
+    "brandName": "ELEGANT",
+    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "توصيل وتركيب داخل القاهرة والجيزة · تقسيط حتى 12 شهر من غير فوائد",
-    "announcementLinkText": "اعرف أكتر",
-    "announcementLinkTo": "/collections",
+    "announcementText": "خصم خاص لفترة محدودة جداً بمناسبة شهر رمضان المبارك ✨ اغتنم الفرصة الآن 🔥",
+    "announcementLinkText": "تسوق الآن",
+    "announcementLinkTo": "/shop",
     "navigation": [
       {
-        "label": "الغرف",
+        "label": "الصفحة الرئيسية",
+        "to": "/"
+      },
+      {
+        "label": "جميع المنتجات",
+        "to": "/shop"
+      },
+      {
+        "label": "جميع التصنيفات",
         "to": "/collections"
       },
       {
-        "label": "كنب",
-        "to": "/shop?category=sofas"
+        "label": "المدونة",
+        "to": "/collections"
       },
       {
-        "label": "طاولات",
-        "to": "/shop?category=tables"
+        "label": "أطفال",
+        "to": "/collections"
       },
       {
-        "label": "إضاءة",
-        "to": "/shop?category=lighting"
+        "label": "نساء",
+        "to": "/collections"
       },
       {
-        "label": "كلمنا",
-        "to": "/contact"
-      }
-    ],
-    "dropdowns": [
-      {
-        "label": "غرف المعيشة والأنتريهات",
-        "to": "/shop?category=living-room",
-        "items": [
-          {
-            "label": "كنب مودرن وركنيات",
-            "to": "/shop?category=sofas"
-          },
-          {
-            "label": "كراسي فوتيه وشيزلونج",
-            "to": "/shop?category=armchairs"
-          },
-          {
-            "label": "ترابيزات قهوة وتلفزيون",
-            "to": "/shop?category=coffee-tables"
-          }
-        ]
+        "label": "رجال",
+        "to": "/collections"
       },
       {
-        "label": "غرف النوم والدواليب",
-        "to": "/shop?category=bedroom",
-        "items": [
-          {
-            "label": "سراير خشب زان متينة",
-            "to": "/shop?category=beds"
-          },
-          {
-            "label": "دواليب ملابس جرار ودريسنج",
-            "to": "/shop?category=wardrobes"
-          },
-          {
-            "label": "كمود وتسريحات مودرن",
-            "to": "/shop?category=dressers"
-          }
-        ]
-      },
-      {
-        "label": "سفرة وطاولات طعام",
-        "to": "/shop?category=dining-room",
-        "items": [
-          {
-            "label": "طاولات سفرة خشبية 6-8 أفراد",
-            "to": "/shop?category=dining-tables"
-          },
-          {
-            "label": "كراسي سفرة مبطنة مريحة",
-            "to": "/shop?category=dining-chairs"
-          },
-          {
-            "label": "بوفيهات ونيش مودرن",
-            "to": "/shop?category=sideboards"
-          }
-        ]
-      },
-      {
-        "label": "ديكور وإضاءة ومفروشات",
-        "to": "/shop?category=decor",
-        "items": [
-          {
-            "label": "تحف ومرايا ديكورية كبيرة",
-            "to": "/shop?category=mirrors-decor"
-          },
-          {
-            "label": "أباجورات وإضاءات ليد دافئة",
-            "to": "/shop?category=lighting"
-          },
-          {
-            "label": "سجاد وستائر عصرية",
-            "to": "/shop?category=rugs-curtains"
-          }
-        ]
+        "label": "عطور",
+        "to": "/collections"
       }
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "OAKLINE — قالب أثاث وديكور نظيف بمنطق الصور الكبيرة.",
-    "copyrightText": "© 2026 OAKLINE",
+    "variant": "zid-elegant",
+    "description": "ELEGANT STORE — وجهتك الأولى للأزياء والموضة الفاخرة.",
+    "copyrightText": "© 2026 ELEGANT STORE",
     "socialLinks": {
       "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
+      "facebook": "https://facebook.com",
+      "twitter": "https://x.com",
+      "tiktok": "https://tiktok.com"
     },
     "navigation": [
       {
         "title": "المتجر",
         "links": [
           {
-            "label": "الغرف",
+            "label": "جميع المنتجات",
+            "to": "/shop"
+          },
+          {
+            "label": "التصنيفات",
             "to": "/collections"
-          },
-          {
-            "label": "كنب",
-            "to": "/shop?category=sofas"
-          },
-          {
-            "label": "طاولات",
-            "to": "/shop?category=tables"
           }
         ]
       },
@@ -187,15 +123,11 @@
         "title": "المساعدة",
         "links": [
           {
-            "label": "المقاسات",
+            "label": "سياسة الخصوصية",
             "to": "/contact"
           },
           {
-            "label": "الاستبدال",
-            "to": "/contact"
-          },
-          {
-            "label": "كلمنا",
+            "label": "تواصل معنا",
             "to": "/contact"
           }
         ]
@@ -203,11 +135,11 @@
     ],
     "legalLinks": [
       {
-        "label": "الخصوصية",
+        "label": "سياسة الخصوصية",
         "to": "/contact"
       },
       {
-        "label": "الشروط",
+        "label": "الشروط والأحكام",
         "to": "/contact"
       }
     ]
@@ -217,187 +149,7 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "benefit-ribbon",
-          "settings": {
-            "badge": "توصيل وتركيب",
-            "message": "فريق التركيب بيجي بالعدة والبلاستيك — بيركّب ويشيل الكرتون معاه",
-            "saleLabel": "عروض الغرف",
-            "shippingLabel": "توصيل وتركيب",
-            "returnLabel": "استبدال 14 يوم",
-            "ctaText": "اعرف أكتر",
-            "ctaLink": "/collections"
-          }
-        },
-        {
-          "type": "hero-banner",
-          "variant": "dawn-image-banner",
-          "settings": {
-            "eyebrow": "مجموعة الخريف",
-            "title": "البيت يبدأ بقطعة واحدة صح",
-            "subtitle": "كنب وطاولات وإضاءة مختارة — المقاسات مكتوبة بالسنتيمتر، والخامة تلمسها قبل ما تشتري.",
-            "ctaText": "اتفرج على الغرف",
-            "ctaLink": "/collections",
-            "secondaryCtaText": "كل المنتجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-049-oakline-furniture/hero.jpg",
-            "panelImage": "/assets/themes/tpl-049-oakline-furniture/hero.jpg",
-            "highlights": [
-              {
-                "label": "توصيل",
-                "value": "كل المحافظات"
-              },
-              {
-                "label": "تركيب",
-                "value": "فريق متخصص"
-              },
-              {
-                "label": "ضمان",
-                "value": "3 سنوات"
-              }
-            ]
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "editorial-categories",
-          "settings": {
-            "title": "اختار الغرفة",
-            "subtitle": "معيشة · سفرة · نوم · أوفيس",
-            "ctaText": "شوف الكل",
-            "ctaLink": "/collections"
-          }
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "eyebrow": "مختارة لك",
-            "title": "قطع بيتباع منها فعلًا",
-            "ctaText": "شوف كل القطع",
-            "ctaLink": "/shop"
-          },
-          "variant": "elessi-editorial-stack"
-        },
-        {
-          "type": "look-mosaic",
-          "variant": "bento",
-          "settings": {
-            "title": "غرف جاهزة زي ما هي",
-            "subtitle": "من بيوت عملاء — مش استوديو",
-            "ctaText": "شوف الغرف",
-            "ctaLink": "/collections",
-            "looks": [
-              {
-                "image": "/assets/themes/tpl-049-oakline-furniture/room-1.jpg",
-                "title": "ركن المعيشة الكامل",
-                "subtitle": "أريكة ٣ مقاعد + ترابيزة + سجادة",
-                "priceLabel": "من 24,900 ج.م",
-                "link": "/collections"
-              },
-              {
-                "image": "/assets/themes/tpl-049-oakline-furniture/room-2.jpg",
-                "title": "كرسي بذراعين",
-                "subtitle": "خشب بلوط وجلد طبيعي",
-                "priceLabel": "8,400 ج.م",
-                "link": "/shop?category=chairs"
-              },
-              {
-                "image": "/assets/themes/tpl-049-oakline-furniture/hero.jpg",
-                "title": "سفرة ٦ أفراد",
-                "subtitle": "طاولة قابلة للفتح",
-                "priceLabel": "31,500 ج.م",
-                "link": "/collections"
-              }
-            ]
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "standard",
-          "settings": {
-            "title": "كلام العملاء بعد التركيب",
-            "intro": "تقييمات موثقة من طلبات حقيقية — بعد التوصيل والتركيب.",
-            "reviews": [
-              {
-                "author": "منى ع.",
-                "text": "الكنبة وصلت مركّبة والمقاس زي ما هو مكتوب بالظبط — الفرق ٢ سم بس.",
-                "rating": 5
-              },
-              {
-                "author": "أحمد س.",
-                "text": "طلبت سفرة ٦ أفراد، التركيب أخد ٤٠ دقيقة ومشيوا بالكرتون.",
-                "rating": 5
-              },
-              {
-                "author": "هالة م.",
-                "text": "الخشب تقيل ومتين مش MDF — تستاهل السعر.",
-                "rating": 4
-              }
-            ]
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "delivery-clarity",
-          "settings": {
-            "title": "ليه تشتري مننا",
-            "subtitle": "كل شرط مكتوب قبل الدفع",
-            "items": [
-              {
-                "title": "توصيل وتركيب",
-                "description": "فريق متخصص يركّب ويشيل التغليف"
-              },
-              {
-                "title": "مقاسات مكتوبة",
-                "description": "كل قطعة بمقاساتها بالسنتيمتر قبل الشراء"
-              },
-              {
-                "title": "تقسيط 12 شهر",
-                "description": "على الطلبات فوق 10,000 ج.م"
-              },
-              {
-                "title": "ضمان 3 سنوات",
-                "description": "على الهيكل والخشب"
-              }
-            ]
-          }
-        },
-        {
-          "type": "story-parallax",
-          "variant": "standard",
-          "settings": {
-            "badge": "الخامة والحرفة",
-            "title": "خشب بلوط مُعتّق، مش لامين",
-            "content": "بنختار الخشب من ورشة واحدة ونسيبه ينشف ٦ أسابيع قبل التجميع، عشان ما يتلخبطش بعد سنة.",
-            "image": "/assets/themes/tpl-049-oakline-furniture/hero.jpg",
-            "imageAlt": "خشب بلوط مُعتّق، مش لامين",
-            "ctaText": "اعرف عن الخامات",
-            "ctaLink": "/contact",
-            "overlayOpacity": 0.35,
-            "objectFit": "cover",
-            "objectPosition": "center"
-          }
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "minimal",
-          "settings": {
-            "title": "وصلت غرف جديدة",
-            "subtitle": "رسالة واحدة في الشهر — لما تنزل غرفة كاملة بسعرها، مش كل قطعة لوحدها.",
-            "buttonText": "اشترك",
-            "placeholder": "بريدك الإلكتروني"
-          }
+          "type": "zid-elegant-home"
         }
       ]
     },

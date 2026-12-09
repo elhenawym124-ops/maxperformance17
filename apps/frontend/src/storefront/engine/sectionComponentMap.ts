@@ -134,6 +134,7 @@ export const STOREFRONT_SECTION_COMPONENT_MAP: Readonly<Record<string, string>> 
   'baby-shop-shop-header': 'baby-shop-shop-header',
   'noor-home': 'noor-home',
   'lines-home': 'lines-home',
+  'zid-elegant-home': 'zid-elegant-home',
   'craft-home': 'craft-home',
   'lines-product': 'lines-product',
   'motion-home': 'motion-home',

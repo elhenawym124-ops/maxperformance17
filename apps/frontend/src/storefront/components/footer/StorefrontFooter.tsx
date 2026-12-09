@@ -23,6 +23,9 @@ import { OceanwpFooter } from './OceanwpFooter';
 import { FlorilFooter } from './storefrontFooter/FlorilFooter';
 import { LayaliFooter } from './storefrontFooter/LayaliFooter';
 import { SenseHavenFooter } from './storefrontFooter/SenseHavenFooter';
+const ZidElegantFooter = React.lazy(
+  () => import('../../sections/zid-elegant/ZidElegantFooter'),
+);
 
 const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
   const controller = useStorefrontFooterController(props);
@@ -54,6 +57,14 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
   // Soft Graceful — dedicated Texture-style dark footer
   if (theme.id === 'soft-graceful') {
     return <GracefulFooter />;
+  }
+
+  if (theme.footer?.variant === 'zid-elegant') {
+    return (
+      <React.Suspense fallback={null}>
+        <ZidElegantFooter />
+      </React.Suspense>
+    );
   }
 
   if (theme.footer?.variant === 'oceanwp') {

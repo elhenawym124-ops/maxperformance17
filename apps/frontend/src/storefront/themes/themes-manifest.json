@@ -4806,8 +4806,8 @@
   },
   {
     "id": "tpl-049-oakline-furniture",
-    "name": "Oakline — أثاث وديكور",
-    "description": "قالب أثاث وديكور على منطق Horizon: بانر صورة واحدة كبيرة، فئات تحريرية، شبكة منتجات واسعة، موزايك بنتو لغرف كاملة، وآراء بعد التركيب. أبيض دافئ وخشب البلوط — مبني لمتجر أثاث بيبيع الغرفة مش القطعة.",
+    "name": "Elegant — مسافة 2",
+    "description": "قالب أزياء وموضة فاخر مستوحى من قالب مسافة 2 على زد: هيدر عائم، هيرو فيديو كامل، شريط ماركات، منتجات فيديو، تبويبات تصنيفات، عدّاد عروض، شبكات منتجات، مقالات، أسئلة شائعة، آراء عملاء، معرض فيديو، إطلالة وفروع.",
     "category": "home",
     "categoryMeta": {
       "primary": {
@@ -4821,18 +4821,18 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "0 0% 11%",
-      "0 0% 90%",
-      "0 0% 30%"
+      "26 39% 47%",
+      "0 0% 96%",
+      "26 39% 47%"
     ],
     "previewImage": "/assets/themes/tpl-049-oakline-furniture/preview.png",
     "pageStats": {
-      "homeSections": 10,
+      "homeSections": 1,
       "shopSections": 5,
       "checkoutSections": 0,
       "pdpSections": 6,
       "cartSections": 2,
-      "totalSections": 23
+      "totalSections": 14
     }
   },
   {

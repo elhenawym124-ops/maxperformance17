@@ -28,6 +28,9 @@ import { AzimuthHeader } from "./AzimuthHeader";
 import { RuffHeader } from "./RuffHeader";
 import { OceanwpHeader } from "./OceanwpHeader";
 import { FlorilHeader } from "./subheaders/FlorilHeader";
+const ZidElegantHeader = React.lazy(
+  () => import("../../sections/zid-elegant/ZidElegantHeader"),
+);
 import {
   StorefrontHomeLink,
   resolveStorefrontDocumentLanguage,
@@ -44,6 +47,14 @@ import type { StorefrontHeaderProps } from "./storefrontHeaderTypes";
 export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
   const controller = useStorefrontHeaderController(props);
   const { isMinimal, isAcademyStageHeader, isGracefulTheme, isMensGroomingPro, isRedlineAutoHeader, isKhemetLuxe, isKhemetUnifiedHeaderPath, isButcherAtelierHeader, isFarmisonButcherHeader, isWoodMartOrganicHeader, isWoodmartElectronicsHeader, isLegacyDefaultOldHeader, isPcHub, isDigitalCommandHeader, isVelaFashionHeader, isMarketplaceBazaarHeader, isWarehouseMegaHeader, isPharmacyHeader, isGroceryHeader } = controller as any;
+
+  if (controller.theme?.header?.variant === "zid-elegant" && !isMinimal) {
+    return (
+      <React.Suspense fallback={<div className="min-h-[89px] lg:min-h-[174px]" />}>
+        <ZidElegantHeader search={props.search} />
+      </React.Suspense>
+    );
+  }
 
   if (controller.theme?.header?.variant === "oceanwp") {
     return <OceanwpHeader controller={controller} />;
