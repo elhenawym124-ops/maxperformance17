@@ -25,19 +25,21 @@ export const useUnifiedInboxMessageActions = (
   const [savingCorrection, setSavingCorrection] = useState(false);
 
   const submitCorrection = useCallback(
-    async (msgId: string) => {
+    async (msgId: string, sendReply = false) => {
       if (!correctionText.trim() || !selectedConversation) return;
       setSavingCorrection(true);
       try {
         await apiClient.post<ApiResponse>(
           `/api/v1/unified-inbox/conversations/${selectedConversation.id}/messages/${msgId}/correct`,
-          { correction: correctionText.trim() },
+          { correction: correctionText.trim(), sendReply: sendReply === true },
         );
         setEditingMessageId(null);
         setCorrectionText('');
         await reloadMessages(selectedConversation);
-      } catch (error) {
+      } catch (error: unknown) {
         console.error('Error submitting correction:', error);
+        const err = error as { response?: { data?: { error?: string } }; message?: string };
+        alert(err.response?.data?.error || err.message || 'فشل حفظ التصحيح');
       } finally {
         setSavingCorrection(false);
       }

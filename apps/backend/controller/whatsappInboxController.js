@@ -159,7 +159,7 @@ exports.sendExistingImage = async (req, res) => {
 exports.correctMessage = async (req, res) => {
   try {
     const { conversationId, messageId } = req.params;
-    const { correction } = req.body;
+    const { correction, sendReply } = req.body;
 
     if (!correction) {
       return res.status(400).json({ error: 'Correction content is required' });
@@ -171,7 +171,8 @@ exports.correctMessage = async (req, res) => {
       req.user.companyId,
       req.user.id,
       req.user.role,
-      correction
+      correction,
+      { sendReply: sendReply === true }
     );
     res.status(200).json({ success: true, ...result });
   } catch (error) {

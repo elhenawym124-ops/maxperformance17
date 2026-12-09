@@ -273,6 +273,7 @@ export function useWhatsAppChatController({ companyId, superAdminMode }: WhatsAp
         `${apiBase}/conversations/${conversationId}/messages/${messageId}/correct${superAdminMode && companyId ? `?companyId=${companyId}` : ''}`,
         {
           correction: correctionText.trim(),
+          sendReply: true,
         },
       );
       setEditingMessageId(null);

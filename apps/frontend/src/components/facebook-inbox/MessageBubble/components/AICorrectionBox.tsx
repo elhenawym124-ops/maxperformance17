@@ -49,7 +49,8 @@ export interface AICorrectionEditorProps {
   saving: boolean;
   onChangeText: (text: string) => void;
   onCancel: () => void;
-  onSubmit: () => void;
+  /** false = teach the agent only (no message sent to the customer). */
+  onSubmit: (sendReply: boolean) => void;
 }
 
 export const AICorrectionEditor: React.FC<AICorrectionEditorProps> = ({
@@ -103,12 +104,24 @@ export const AICorrectionEditor: React.FC<AICorrectionEditorProps> = ({
           </button>
           <button
             type="button"
-            onClick={onSubmit}
+            onClick={() => onSubmit(true)}
+            disabled={saving || !correctionText.trim()}
+            className="px-3 py-1.5 rounded font-medium disabled:opacity-50"
+            style={{
+              background: "var(--color-secondary)",
+              color: "var(--color-secondary-foreground)",
+            }}
+          >
+            تعليم وإرسال للعميل
+          </button>
+          <button
+            type="button"
+            onClick={() => onSubmit(false)}
             disabled={saving || !correctionText.trim()}
             className="px-3 py-1.5 rounded font-medium disabled:opacity-50"
             style={{ background: "var(--color-primary)", color: "white" }}
           >
-            {saving ? "جاري الحفظ..." : "حفظ وتصحيح"}
+            {saving ? "جاري الحفظ..." : "تعليم الوكيل فقط"}
           </button>
         </div>
       </div>
@@ -141,13 +154,13 @@ export const useAICorrection = ({
     setCorrectionText("");
   };
 
-  const submitCorrection = async () => {
+  const submitCorrection = async (sendReply = false) => {
     if (!correctionText.trim()) return;
     setSaving(true);
     try {
       await apiClient.post(
         `/api/v1/unified-inbox/conversations/${conversationId}/messages/${messageId}/correct`,
-        { correction: correctionText.trim() },
+        { correction: correctionText.trim(), sendReply: sendReply === true },
       );
       setIsEditing(false);
       setCorrectionText("");

@@ -440,7 +440,10 @@ class WhatsAppInboxService {
     };
   }
 
-  async correctMessage(conversationId, messageId, companyId, userId, userRole, correction) {
+  async correctMessage(conversationId, messageId, companyId, userId, userRole, correction, options = {}) {
+    // Teach-only by default: the AI reply already reached the customer, so pushing
+    // the correction through the channel created a duplicate message in the thread.
+    const sendReply = options.sendReply === true;
     const prisma = getSharedPrismaClient();
 
     // 1. Get the conversation & verify access/lock
@@ -541,7 +544,7 @@ class WhatsAppInboxService {
     let messageSent = false;
     const channel = (conversation.channel || 'WHATSAPP').toUpperCase();
 
-    if (channel === 'WHATSAPP') {
+    if (sendReply && channel === 'WHATSAPP') {
       const sessionId = getSessionIdFromMetadata(conversation.metadata);
       if (sessionId) {
         try {
@@ -557,7 +560,7 @@ class WhatsAppInboxService {
       } else {
         console.warn('[correctMessage] No WhatsApp session ID. Correction saved but message not sent.');
       }
-    } else if (channel === 'FACEBOOK') {
+    } else if (sendReply && channel === 'FACEBOOK') {
       try {
         let metadata = safeJsonParse(conversation.metadata, {});
         let actualPageId = metadata.pageId || null;
@@ -595,7 +598,7 @@ class WhatsAppInboxService {
       } catch (fbErr) {
         console.warn('[correctMessage] Facebook send failed (correction saved anyway):', fbErr.message);
       }
-    } else if (channel === 'INSTAGRAM') {
+    } else if (sendReply && channel === 'INSTAGRAM') {
       try {
         const igPage = await prisma.facebookPage.findFirst({
           where: { companyId, instagramAccountId: { not: null } },
@@ -617,7 +620,7 @@ class WhatsAppInboxService {
       } catch (igErr) {
         console.warn('[correctMessage] Instagram send failed (correction saved anyway):', igErr.message);
       }
-    } else if (channel === 'TELEGRAM') {
+    } else if (sendReply && channel === 'TELEGRAM') {
       try {
         let meta = safeJsonParse(conversation.metadata, {});
         if (meta.isUserbot && meta.userbotConfigId) {
@@ -635,7 +638,7 @@ class WhatsAppInboxService {
 
     // For non-WhatsApp channels, save the corrected message to the database
     // (WhatsApp messages are auto-saved via the webhook/message handler pipeline)
-    if (channel !== 'WHATSAPP') {
+    if (sendReply && channel !== 'WHATSAPP') {
       try {
         await prisma.message.create({
           data: {
@@ -660,30 +663,35 @@ class WhatsAppInboxService {
       breached: false
     };
 
-    await prisma.conversation.update({
-      where: { id: conversationId },
-      data: {
-        status: 'ACTIVE',
-        isRead: true,
-        unreadCount: 0,
-        lastMessageAt: new Date(),
-        lastMessagePreview: safePreviewText(correction, 120),
-        lastMessageIsFromCustomer: false,
-        metadata: buildConversationMetadata(conversation.metadata, {
-          inboxRouting: {
-            queueKey: 'ASSIGNED_QUEUE'
-          },
-          sla
-        })
-      }
-    });
+    // Teach-only corrections never touched the customer's thread, so the inbox
+    // preview/last-message fields must stay as they are.
+    if (sendReply) {
+      await prisma.conversation.update({
+        where: { id: conversationId },
+        data: {
+          status: 'ACTIVE',
+          isRead: true,
+          unreadCount: 0,
+          lastMessageAt: new Date(),
+          lastMessagePreview: safePreviewText(correction, 120),
+          lastMessageIsFromCustomer: false,
+          metadata: buildConversationMetadata(conversation.metadata, {
+            inboxRouting: {
+              queueKey: 'ASSIGNED_QUEUE'
+            },
+            sla
+          })
+        }
+      });
+    }
 
     await this._logActivity(companyId, userId, 'SEND_CORRECTION', conversationId, {
       sessionId: getSessionIdFromMetadata(conversation.metadata),
       contentPreview: correction.substring(0, 60),
       originalMessageId: messageId,
       guardrailCreated: !!guardrail,
-      messageSent
+      messageSent,
+      sendReply
     });
 
     socketService.emitToCompany(companyId, 'conversation:updated', { conversationId });
@@ -691,6 +699,7 @@ class WhatsAppInboxService {
     return {
       success: true,
       messageSent,
+      sendReply,
       guardrailCreated: !!guardrail,
       guardrail
     };

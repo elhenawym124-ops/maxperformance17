@@ -5587,6 +5587,7 @@ async function correctAIMessage(req, res) {
         }
 
         // 5. Delegate to the existing correctMessage service
+        //    WhatsApp keeps sending the correction (established flow).
         const whatsappInboxService = require('../services/whatsappInboxService');
         const result = await whatsappInboxService.correctMessage(
             conversation.id,
@@ -5594,7 +5595,8 @@ async function correctAIMessage(req, res) {
             companyId,
             userId,
             role,
-            correction
+            correction,
+            { sendReply: true }
         );
 
         res.status(200).json({ success: true, ...result });
