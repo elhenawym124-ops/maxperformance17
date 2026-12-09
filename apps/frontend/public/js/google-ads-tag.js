@@ -9,6 +9,9 @@
  * tenants.
  */
 (function () {
+  if (window.__maxpAdsTag) return;
+  window.__maxpAdsTag = true;
+
   var AW_ID = 'AW-18613809975';
 
   var HOSTS = {
