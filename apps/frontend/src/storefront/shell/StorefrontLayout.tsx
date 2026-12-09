@@ -80,7 +80,9 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
   const isOceanwpLanding = theme?.header?.variant === 'oceanwp';
   const isFlorilLanding = theme?.header?.variant === 'floril';
   const isLinesThemePreview =
-    previewThemeId === 'tpl-011-local-market-kids-fashion';
+    previewThemeId === 'tpl-011-local-market-kids-fashion' ||
+    previewThemeId === 'tpl-031-beauty-ritual-cod' ||
+    theme?.header?.variant === 'lines-beauty';
   const isLayaliThemePreview =
     previewThemeId === 'tpl-075-layali-dining' ||
     theme?.header?.variant === 'layali-luxe';
@@ -190,11 +192,11 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         <DeferredCartDrawerHost />
       )}
 
-      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && !isZidElegantTheme && theme.header?.variant !== 'lines' && theme.header?.variant !== 'layali-luxe' && theme.header?.variant !== 'azimuth' && theme.header?.variant !== 'motion' && theme.header?.variant !== 'ruff' && (
+      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && !isZidElegantTheme && theme.header?.variant !== 'lines' && theme.header?.variant !== 'lines-beauty' && theme.header?.variant !== 'layali-luxe' && theme.header?.variant !== 'azimuth' && theme.header?.variant !== 'motion' && theme.header?.variant !== 'ruff' && (
         <MobileBottomNav onSearchOpen={() => search.setIsOpen(true)} />
       )}
 
-      {!isSenseHavenTheme && !isOceanwpLanding && !isProductImageLandingPage && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isRuffTheme && !isZidElegantTheme && (
+      {!isSenseHavenTheme && !isOceanwpLanding && !isProductImageLandingPage && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isRuffTheme && !isZidElegantTheme && !isLinesThemePreview && (
         <FloatingContactWidget
           designTokens={{
             ...((theme as any)?.designTokens || {}),

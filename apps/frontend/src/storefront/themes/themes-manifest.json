@@ -4249,7 +4249,7 @@
   {
     "id": "tpl-031-beauty-ritual-cod",
     "name": "Ritual COD — مكياج",
-    "description": "قالب مكياج بمنطق الروتين والدفع عند الاستلام: هيرو نباتي، مخطّط روتين بخطوات، فئات دوائر، باقة منتجين، وآراء بشارات ثقة. مبني لحملات السوشيال والطلب المباشر.",
+    "description": "قالب مكياج احترافي بخطوط Elemental/Lines: هيدر عنابي بوسط، هيرو فيديو، دوائر فئات، صفوف منتجات، بانرات مزدوجة، سلايدر قبل/بعد، شريط براندات، نشرة بريدية، وصفحة منتج كاملة COD.",
     "category": "beauty",
     "categoryMeta": {
       "primary": {
@@ -4263,18 +4263,18 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "150 30% 30%",
-      "150 18% 90%",
-      "22 65% 55%"
+      "353 49% 33%",
+      "353 55% 66%",
+      "0 0% 100%"
     ],
     "previewImage": "/assets/themes/tpl-031-beauty-ritual-cod/preview.png",
     "pageStats": {
-      "homeSections": 9,
+      "homeSections": 1,
       "shopSections": 5,
       "checkoutSections": 0,
-      "pdpSections": 6,
+      "pdpSections": 1,
       "cartSections": 2,
-      "totalSections": 22
+      "totalSections": 14
     }
   },
   {

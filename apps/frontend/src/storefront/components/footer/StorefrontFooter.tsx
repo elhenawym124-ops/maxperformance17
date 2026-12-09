@@ -16,6 +16,7 @@ import { PcHubFooter } from './storefrontFooter/PcHubFooter';
 import { AcademyStageFooter } from './storefrontFooter/AcademyStageFooter';
 import { StandardStorefrontFooter } from './storefrontFooter/StandardStorefrontFooter';
 import { LinesFooter } from './storefrontFooter/LinesFooter';
+import { LinesBeautyFooter } from './storefrontFooter/LinesBeautyFooter';
 import { AzimuthFooter } from './storefrontFooter/AzimuthFooter';
 import { MotionFooter } from './storefrontFooter/MotionFooter';
 import { RuffFooter } from './storefrontFooter/RuffFooter';
@@ -80,6 +81,10 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
 
   if (theme.footer?.variant === 'lines') {
     return <LinesFooter controller={controller} />;
+  }
+
+  if (theme.footer?.variant === 'lines-beauty') {
+    return <LinesBeautyFooter controller={controller} />;
   }
 
   if (theme.footer?.variant === 'floril') {

@@ -144,6 +144,14 @@ export const getSectionSkeletonClassName = (
     return 'min-h-0 md:min-h-[32rem]';
   }
 
+  if (key.includes('lines-beauty-home')) {
+    return 'min-h-[380rem] md:min-h-[430rem] xl:min-h-[380rem]';
+  }
+
+  if (key.includes('lines-beauty-product')) {
+    return 'min-h-[166rem] md:min-h-[350rem] xl:min-h-[290rem]';
+  }
+
   if (key.includes('lines-home')) {
     // Lines/Glozin single-section home is ~4,300px tall on both mobile and desktop.
     // Reserving its real height prevents the footer from painting high in the

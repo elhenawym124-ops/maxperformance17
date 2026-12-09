@@ -4087,6 +4087,11 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "lines-home",
     note: "نسخة طبق الأصل من قالب Lines / Glozin: بانرات مزدوجة، شريط متحرك، دوائر فئات، صفوف منتجات أفقية، فيديو ستوري، تقييمات، وفوتر كامل.",
   },
+  "lines-beauty-home": {
+    label: "Lines Beauty Home (Coconut Cosmetics Clone)",
+    component: "lines-beauty-home",
+    note: "نسخة طبق الأصل من قالب Lines / Coconut Cosmetics: هيدر عنابي، هيرو فيديو، دوائر فئات، صفوف منتجات، بانرات مزدوجة، سلايدر قبل/بعد، شريط براندات، ونشرة بريدية.",
+  },
   "zid-elegant-home": {
     label: "Zid Elegant Home (Masafa 2 Clone)",
     component: "zid-elegant-home",
@@ -4169,6 +4174,11 @@ export const STOREFRONT_SECTION_MANIFEST = {
     label: "Lines Product Page (Glozin Clone)",
     component: "lines-product",
     note: "صفحة منتج مطابقة للمرجع: جاليري مربعات، تفاصيل المنتج، مقاسات، عداد خصم، مخزون، مشاهدة، شراء، ملخص تقييمات، ومنتجات مشابهة.",
+  },
+  "lines-beauty-product": {
+    label: "Lines Beauty Product Page (Coconut Cosmetics Clone)",
+    component: "lines-beauty-product",
+    note: "صفحة منتج Coconut Cosmetics: جاليري عمودي، بوكس شراء ثابت، اختيار مقاس/لون/ستايل، عداد خصم، دفع آمن، أكورديونات، تقييمات، وشريط شراء سفلي.",
   },
   "floril-home": {
     label: "Floril Home (Florist Boutique Clone)",

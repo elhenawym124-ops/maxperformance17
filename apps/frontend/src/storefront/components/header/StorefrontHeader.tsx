@@ -23,6 +23,7 @@ import { WarehouseMegaHeader } from "./subheaders/WarehouseMegaHeader";
 import { PharmacyHeader } from "./subheaders/PharmacyHeader";
 import { GroceryHeader } from "./subheaders/GroceryHeader";
 import { LinesHeader } from "./subheaders/LinesHeader";
+import { LinesBeautyHeader } from "./subheaders/LinesBeautyHeader";
 import { MotionHeader } from "./subheaders/MotionHeader";
 import { AzimuthHeader } from "./AzimuthHeader";
 import { RuffHeader } from "./RuffHeader";
@@ -78,6 +79,11 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
   // Lines / Glozin editorial kids-fashion header
   if (controller.theme?.header?.variant === "lines") {
     return <LinesHeader controller={controller} />;
+  }
+
+  // Lines / Coconut Cosmetics beauty header
+  if (controller.theme?.header?.variant === "lines-beauty") {
+    return <LinesBeautyHeader controller={controller} />;
   }
 
   // Azimuth / Workout editorial activewear header

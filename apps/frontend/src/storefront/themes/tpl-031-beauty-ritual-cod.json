@@ -1,39 +1,42 @@
 {
   "id": "tpl-031-beauty-ritual-cod",
   "name": "Ritual COD — مكياج",
-  "description": "قالب مكياج بمنطق الروتين والدفع عند الاستلام: هيرو نباتي، مخطّط روتين بخطوات، فئات دوائر، باقة منتجين، وآراء بشارات ثقة. مبني لحملات السوشيال والطلب المباشر.",
+  "description": "قالب مكياج احترافي بخطوط Elemental/Lines: هيدر عنابي بوسط، هيرو فيديو، دوائر فئات، صفوف منتجات، بانرات مزدوجة، سلايدر قبل/بعد، شريط براندات، نشرة بريدية، وصفحة منتج كاملة COD.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "150 30% 30%",
+      "primary": "353 49% 33%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "150 18% 90%",
-      "secondaryForeground": "150 32% 20%",
-      "accent": "22 65% 55%",
+      "secondary": "353 40% 94%",
+      "secondaryForeground": "353 49% 25%",
+      "accent": "353 55% 66%",
       "accentForeground": "0 0% 100%",
-      "background": "60 30% 98%",
-      "foreground": "150 20% 14%",
-      "muted": "150 12% 93%",
-      "mutedForeground": "150 8% 43%",
-      "border": "150 14% 86%",
+      "background": "0 0% 100%",
+      "foreground": "353 49% 33%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "353 12% 48%",
+      "border": "0 0% 92%",
       "card": "0 0% 100%",
-      "cardForeground": "150 20% 14%",
-      "ring": "150 30% 30%"
+      "cardForeground": "353 49% 33%",
+      "ring": "353 49% 33%"
     },
     "typography": {
-      "headingFont": "Cairo, Noto Kufi Arabic, sans-serif",
-      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
+      "headingFont": "Jost, IBM Plex Sans Arabic, sans-serif",
+      "bodyFont": "Jost, IBM Plex Sans Arabic, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "1.15rem",
+      "borderRadius": "0.625rem",
       "buttonRadius": "999px"
     },
     "productCard": {
-      "borderRadius": "1.15rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .08)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .28)"
+      "borderRadius": "0.625rem",
+      "boxShadow": "none",
+      "hoverShadow": "0 12px 28px -20px rgb(0 0 0 / 0.25)",
+      "badgeRadius": "25px",
+      "buttonRadius": "999px",
+      "surfaceOpacity": "1"
     },
     "layout": {
       "contentAlign": "center"
@@ -41,170 +44,142 @@
   },
   "seo": {
     "titleTemplate": "%s | RITUAL COD",
-    "description": "قالب مكياج بمنطق الروتين والدفع عند الاستلام: هيرو نباتي، مخطّط روتين بخطوات، فئات دوائر، باقة منتجين، وآراء بشارات ثقة. مبني لحملات السوشيال والطلب المباشر."
+    "description": "قالب مكياج احترافي بخطوط Elemental/Lines: هيدر عنابي بوسط، هيرو فيديو، دوائر فئات، صفوف منتجات، بانرات مزدوجة، سلايدر قبل/بعد، شريط براندات، نشرة بريدية، وصفحة منتج كاملة COD."
   },
   "preview": {
     "colors": [
-      "150 30% 30%",
-      "22 65% 55%",
-      "60 30% 98%"
+      "353 49% 33%",
+      "353 55% 66%",
+      "0 0% 100%"
     ],
     "imageUrl": "/assets/themes/tpl-031-beauty-ritual-cod/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "lines-beauty",
     "brandName": "RITUAL COD",
-    "transparentOnHome": true,
+    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "شحن 2-4 يوم · استبدال خلال 14 يوم",
-    "announcementLinkText": "اعرفي أكتر",
-    "announcementLinkTo": "/collections",
+    "phoneText": "+201012345678",
+    "emailText": "hello@ritualcod.com",
     "navigation": [
       {
-        "label": "الروتين",
-        "to": "/collections"
+        "label": "كريمات وزيوت",
+        "to": "/shop?category=creame-oils"
       },
       {
-        "label": "صبح",
-        "to": "/shop?category=morning"
+        "label": "ظلال العيون",
+        "to": "/shop?category=eye-shadow"
       },
       {
-        "label": "ليل",
-        "to": "/shop?category=night"
+        "label": "أحمر الشفاه",
+        "to": "/shop?category=lipstick"
       },
       {
-        "label": "باقات",
-        "to": "/shop?category=bundles"
+        "label": "إكسسوارات",
+        "to": "/shop?category=accessories"
       },
       {
-        "label": "كلمنا",
+        "label": "سياسة الشحن",
+        "to": "/pages/shipping-policy"
+      },
+      {
+        "label": "سياسة الاستبدال",
+        "to": "/pages/refund-policy"
+      },
+      {
+        "label": "كلمينا",
         "to": "/contact"
       }
     ],
-    "dropdowns": [
-      {
-        "label": "مكياج الوجه والأساس",
-        "to": "/shop?category=face-makeup",
-        "items": [
-          {
-            "label": "فاونديشن بدرجات البشرة",
-            "to": "/shop?category=foundation"
-          },
-          {
-            "label": "كونسيلر وخافي عيوب",
-            "to": "/shop?category=concealer"
-          },
-          {
-            "label": "بودرة تثبيت وهايلايتر",
-            "to": "/shop?category=powder"
-          }
-        ]
-      },
-      {
-        "label": "مكياج العيون والحواجب",
-        "to": "/shop?category=eye-makeup",
-        "items": [
-          {
-            "label": "باليتات ظلال العيون",
-            "to": "/shop?category=eyeshadow"
-          },
-          {
-            "label": "ماسكارا تكثيف وإطالة",
-            "to": "/shop?category=mascara"
-          },
-          {
-            "label": "آيلاينر وجل حواجب",
-            "to": "/shop?category=eyeliner"
-          }
-        ]
-      },
-      {
-        "label": "أحمر الشفاه والجلوس",
-        "to": "/shop?category=lips",
-        "items": [
-          {
-            "label": "روج مط غير جاف",
-            "to": "/shop?category=matte-lipstick"
-          },
-          {
-            "label": "ليب جلوس وتنت مرطب",
-            "to": "/shop?category=lip-gloss"
-          },
-          {
-            "label": "محددات شفاه تدوم طويلاً",
-            "to": "/shop?category=lip-liner"
-          }
-        ]
-      },
-      {
-        "label": "أدوات وفرش المكياج",
-        "to": "/shop?category=tools",
-        "items": [
-          {
-            "label": "أطقم فرش مكياج احترافية",
-            "to": "/shop?category=brushes"
-          },
-          {
-            "label": "بيوتي بلندر وإسفنجات دمج",
-            "to": "/shop?category=sponges"
-          }
-        ]
-      }
-    ]
+    "dropdowns": []
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "RITUAL COD — قالب مكياج بمنطق الروتين والدفع عند الاستلام.",
-    "copyrightText": "© 2026 RITUAL COD",
+    "variant": "lines-beauty",
+    "description": "أي مساعدة في اختيار المنتج أو المقاس؟ كلمينا وهنرد عليك في نفس اليوم.",
+    "descriptionText": "أي مساعدة في اختيار المنتج أو المقاس؟ كلمينا وهنرد عليك في نفس اليوم.",
+    "copyrightText": "© 2026 RITUAL COD. كل الحقوق محفوظة",
+    "phoneText": "+201012345678",
+    "emailText": "hello@ritualcod.com",
+    "infoTitle": "مساعدة العملاء",
+    "newsletterTitle": "اشتركي في نشرتنا",
+    "newsletterText": "اشتركي واحصلي على خصم 10% على أول طلب مع شحن مجاني. تابعي أحدث العروض والتخفيضات.",
+    "paymentImage": "/assets/themes/tpl-031-beauty-ritual-cod/media/payment.webp",
+    "poweredByText": "Powered by",
     "socialLinks": {
+      "facebook": "https://facebook.com",
       "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
+      "twitter": "https://x.com",
+      "linkedin": "https://linkedin.com",
+      "tiktok": "https://tiktok.com",
+      "youtube": "https://youtube.com",
+      "snapchat": "https://snapchat.com",
+      "whatsapp": "https://wa.me/201012345678"
     },
     "navigation": [
       {
-        "title": "المتجر",
+        "title": "شركتنا",
         "links": [
           {
-            "label": "الروتين",
-            "to": "/collections"
+            "label": "سياسة الشحن",
+            "to": "/pages/shipping-policy"
           },
           {
-            "label": "صبح",
-            "to": "/shop?category=morning"
+            "label": "سياسة الاستبدال",
+            "to": "/pages/refund-policy"
           },
           {
-            "label": "ليل",
-            "to": "/shop?category=night"
+            "label": "الشروط والأحكام",
+            "to": "/pages/terms-and-conditions"
+          },
+          {
+            "label": "سياسة الخصوصية",
+            "to": "/pages/privacy-policy"
           }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "تسوقي التصنيفات",
         "links": [
           {
-            "label": "الشحن",
-            "to": "/shipping"
+            "label": "كريمات وزيوت",
+            "to": "/shop?category=creame-oils"
           },
           {
-            "label": "الاستبدال",
-            "to": "/returns"
+            "label": "ظلال العيون",
+            "to": "/shop?category=eye-shadow"
           },
           {
-            "label": "كلمنا",
-            "to": "/contact"
+            "label": "أحمر الشفاه",
+            "to": "/shop?category=lipstick"
+          },
+          {
+            "label": "إكسسوارات",
+            "to": "/shop?category=accessories"
           }
         ]
       }
     ],
     "legalLinks": [
       {
-        "label": "الخصوصية",
-        "to": "/privacy"
+        "label": "سياسة الخصوصية",
+        "to": "/pages/privacy-policy"
       },
       {
-        "label": "الشروط",
-        "to": "/terms"
+        "label": "الشروط والأحكام",
+        "to": "/pages/terms-and-conditions"
+      }
+    ],
+    "contactRows": [
+      {
+        "label": "الهاتف",
+        "value": "+201012345678",
+        "href": "tel:+201012345678"
+      },
+      {
+        "label": "البريد",
+        "value": "hello@ritualcod.com",
+        "href": "mailto:hello@ritualcod.com"
       }
     ]
   },
@@ -213,76 +188,8 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "hero-banner",
-          "variant": "dawn-image-banner",
-          "settings": {
-            "eyebrow": "روتين 2026",
-            "title": "روتينك مش رفّ منتجات",
-            "subtitle": "خطوتين الصبح وتلاتة بالليل — وبنقولك إيه اللي ينفع مع إيه.",
-            "ctaText": "اعملي روتينك",
-            "ctaLink": "/collections",
-            "secondaryCtaText": "كل المنتجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-031-beauty-ritual-cod/preview.png",
-            "panelImage": "/assets/themes/tpl-031-beauty-ritual-cod/preview.png"
-          }
-        },
-        {
-          "type": "look-planner",
-          "variant": "stepper",
-          "settings": {
-            "title": "اعملي روتينك",
-            "subtitle": "3 اختيارات: المناسبة ← المقاس ← الستايل"
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "floating-bubbles",
-          "settings": {
-            "title": "خطوات الروتين",
-            "subtitle": "صبح · ليل · باقات"
-          }
-        },
-        {
-          "type": "offer-bento",
-          "variant": "boutique-duo"
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "المنتجات"
-          },
-          "variant": "luxury-card"
-        },
-        {
-          "type": "reviews",
-          "variant": "scent-notes",
-          "settings": {
-            "title": "تجارب حقيقية"
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "delivery-clarity"
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "editorial-strip",
-          "settings": {
-            "title": "روتينك على واتساب",
-            "subtitle": "بنبعتلك خطواتك حسب نوع بشرتك."
-          }
+          "type": "lines-beauty-home",
+          "settings": {}
         }
       ]
     },
@@ -293,8 +200,8 @@
         {
           "type": "shop-hero",
           "settings": {
-            "title": "مجموعة المكياج وأدوات التجميل",
-            "subtitle": "منتجات أصلية معتمدة · درجات وثبات عالي · توصيل سريع لجميع المحافظات",
+            "title": "مجموعة المكياج والعناية",
+            "subtitle": "منتجات أصلية · درجات وثبات عالي · توصيل سريع لجميع المحافظات",
             "ctaText": "الأحدث",
             "ctaLink": "/shop?sort=new"
           }
@@ -318,85 +225,9 @@
     "pdp": {
       "layoutHint": "product-detail",
       "pageGoal": "trust",
-      "compositionPolicy": {
-        "pageGoal": "trust",
-        "preserveManualOrder": true,
-        "enforceTrustSignals": true
-      },
       "sections": [
         {
-          "type": "product-gallery",
-          "variant": "elessi-showroom"
-        },
-        {
-          "type": "product-info",
-          "variant": "atelier-buybox",
-          "settings": {
-            "addToCartText": "ضيفيه للسلة",
-            "buyNowText": "اطلبي الميك اب الآن",
-            "descriptionTitle": "تفاصيل المستحضر ودرجات الألوان",
-            "shippingTitle": "التوصيل الآمن والتغليف المحمي من الكسر",
-            "shippingText": "تغليف محكم بطبقات فوم مضادة للصدمات لحماية البودرة والباليت من الكسر أثناء الشحن.",
-            "guaranteesTitle": "منتجات أصلية 100% ومطابقة للمواصفات",
-            "guaranteesSubtitle": "توريد موثوق بباركود أصلي وتواريخ صلاحية حديثة مختومة.",
-            "guaranteeItems": "[{\"title\": \"أصلي 100% بباركود مسجل\", \"description\": \"منتجات تجميل أصلية لا تسبب انسداد المسام.\"}, {\"title\": \"تغليف ضد الكسر\", \"description\": \"حماية متعددة تضمن وصول الباليت والروج سليمة تماماً.\"}, {\"title\": \"معاينة سلامة العلبة\", \"description\": \"تأكدي من سلامة التغليف الخارجي قبل الاستلام.\"}]"
-          }
-        },
-        {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "عروض باقات الميك اب والجمال",
-            "subtitle": "اختاري درجاتك المفضلة واستفيدي من خصم الباقة الكاملة.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكملي بيانات الشحن",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "بيانات استلام أوردر الجمال",
-            "subtitle": "الاسم ورقم الهاتف والعنوان — الدفع عند الاستلام بعد المعاينة.",
-            "emptyStateText": "اختاري العرض أولاً.",
-            "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد طلب الميك اب الآن",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
-              }
-            }
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "elessi-story-grid",
-          "settings": {
-            "title": "ريفيوهات وصور من تجارب البنات",
-            "listTitle": "كل التقييمات",
-            "writeReviewText": "شاركي رأيك",
-            "emptyText": "لسه ما فيش تقييمات على المنتج ده. كوني أول واحدة تشاركي رأيك.",
-            "verifiedLabel": "شراء موثق",
-            "reviewsLabel": "تقييمات",
-            "reviewLimit": 4,
-            "showMediaFeed": true
-          }
-        },
-        {
-          "type": "related-products",
-          "variant": "elessi-complete-set",
-          "settings": {
-            "title": "منتجات تجميل ومكياج مكملة",
-            "subtitle": "درجات ومستحضرات مميزة تمنحك إطلالة متألقة في كل وقت.",
-            "limit": 4
-          }
+          "type": "lines-beauty-product"
         }
       ]
     },
@@ -405,7 +236,7 @@
       "sections": [
         {
           "type": "cart-items",
-          "variant": "standard",
+          "variant": "market-basket",
           "settings": {
             "title": "سلة الطلب",
             "subtitle": "راجعي القطع قبل الدفع.",
@@ -415,7 +246,7 @@
         },
         {
           "type": "order-summary",
-          "variant": "fitting-room-summary"
+          "variant": "minimal"
         }
       ]
     },
@@ -427,10 +258,7 @@
           "variant": "pills"
         },
         {
-          "type": "product-grid",
-          "settings": {
-            "title": "كل المنتجات"
-          }
+          "type": "product-grid"
         },
         {
           "type": "shop-promo-rail",
@@ -444,7 +272,7 @@
         {
           "type": "contact-form",
           "settings": {
-            "title": "كلمنا",
+            "title": "كلمينا",
             "subtitle": "اسألي عن المقاس أو المقارنة — بنرد في نفس اليوم."
           }
         },
