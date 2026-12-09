@@ -663,9 +663,9 @@ const THEME_PREVIEW_DATASETS: Record<string, ThemePreviewDataset> = {
   'tpl-075-layali-dining': {
     themeId: 'tpl-075-layali-dining',
     version: '1.0.0',
-    companyName: 'Luxe',
-    companySlug: 'luxe',
-    storeName: 'Luxe',
+    companyName: 'Layali',
+    companySlug: 'layali',
+    storeName: 'Layali',
     currency: 'SAR',
     description: 'متجر العناية بالبشرة والمكياج — نسخة لوكس.',
     categories: [
