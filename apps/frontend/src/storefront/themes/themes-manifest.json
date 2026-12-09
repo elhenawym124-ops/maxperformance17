@@ -7068,6 +7068,37 @@
     }
   },
   {
+    "id": "tpl-121-classic",
+    "name": "مونو — قالب كلاسيكي أبيض",
+    "description": "قالب كلاسيكي أحادي اللون بمنطق «أقل تفاصيل، قرار أسرع»: شريط إعلان، هيدر كلاسيكي بشعار MONO وقوائم منسدلة، بانر صورة كامل بعنوان أبيض، نص تحريري، شبكة منتجات 4 أعمدة بشارات خصم ونفاد، كولاج «رجعت للمخزن» ببطاقة منتج وفئتين، فيديو، اقتباسين، وفوتر بنشرة بريدية ووسائل دفع. أبيض وأسود، خط Assistant، وحواف حادة — القالب العام الذي يصلح لأي متجر أزياء أو منتجات.",
+    "category": "fashion",
+    "categoryMeta": {
+      "primary": {
+        "id": "fashion",
+        "label": "أزياء"
+      },
+      "secondary": {
+        "id": "bags",
+        "label": "شنط وأحذية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "0 0% 7%",
+      "0 0% 96%",
+      "0 0% 7%"
+    ],
+    "previewImage": "/assets/themes/tpl-121-classic/preview.png",
+    "pageStats": {
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 2,
+      "pdpSections": 1,
+      "cartSections": 3,
+      "totalSections": 8
+    }
+  },
+  {
     "id": "turbo-parts",
     "name": "Turbo Parts",
     "description": "قالب قطع غيار يختصر القرار: بحث بالموديل، باقات صيانة، وضمان واضح يطمن العميل قبل الشراء.",

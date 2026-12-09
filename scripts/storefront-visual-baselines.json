@@ -1664,6 +1664,16 @@
       "firstProductScreen": 5.72,
       "updatedAt": "2026-12-07"
     },
+    "tpl-121-classic": {
+      "cls": 0.08,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 8.5,
+      "firstProductScreen": 4.2,
+      "updatedAt": "2026-12-09"
+    },
     "tpl-085-nileline-parts": {
       "cls": 0.098,
       "brokenImages": 0,

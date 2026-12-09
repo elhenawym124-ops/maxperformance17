@@ -28,6 +28,8 @@ const RUNTIME_THEME_ASSET_LOADERS: Record<string, () => Promise<string>> = {
     import('../themes/khemet-fashion-eg.json?url').then((module) => module.default),
   'redline-auto': () =>
     import('../themes/redline-auto.json?url').then((module) => module.default),
+  'tpl-121-classic': () =>
+    import('../themes/tpl-121-classic.json?url').then((module) => module.default),
 };
 
 const ALL_THEME_URL_LOADERS = import.meta.glob<string>('../themes/*.json', {

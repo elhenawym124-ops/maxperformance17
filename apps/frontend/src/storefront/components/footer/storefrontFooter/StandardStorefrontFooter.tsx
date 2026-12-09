@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { StorefrontFooterController } from './useStorefrontFooterController';
 import { renderStorefrontSocialBrandIcon } from './FooterSocialIcons';
 import { CraftFooter } from './CraftFooter';
+import { DawnFooter } from './DawnFooter';
 
 export const StandardStorefrontFooter: React.FC<{ controller: StorefrontFooterController }> = ({
   controller,
@@ -31,6 +32,10 @@ export const StandardStorefrontFooter: React.FC<{ controller: StorefrontFooterCo
 
   if (theme.id === 'craft-demo' || theme.id === 'marketplace-avenue-ar') {
     return <CraftFooter controller={controller} />;
+  }
+
+  if (theme.id === 'tpl-121-classic') {
+    return <DawnFooter controller={controller} />;
   }
 
   return (

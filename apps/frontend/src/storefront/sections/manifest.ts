@@ -4128,6 +4128,43 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "motion-shop",
     note: "صفحة متجر Motion: بريدكرامب، شبكة منتجات ٤ أعمدة، ترقيم صفحات، وشريط CTA قبل الفوتر.",
   },
+  "dawn-home": {
+    label: "Dawn Home (Shopify Dawn 1:1)",
+    component: "dawn-home",
+    note: "الصفحة الرئيسية لقالب Dawn الافتراضي: بانر صورة كامل، نص تحريري، شبكة منتجات ٤ أعمدة، كولاج «رجعت للمخزن»، فيديو، واقتباسات — أبيض وأسود وحواف حادة.",
+    fields: [
+      { key: "heroTitle", label: "عنوان البانر", type: "text", placeholder: "التصميم الصناعي يلتقي بالموضة." },
+      { key: "heroSubtitle", label: "وصف البانر", type: "text", placeholder: "منتجات جلدية غير تقليدية" },
+      { key: "heroCtaText", label: "نص زر البانر", type: "text", placeholder: "تسوق الآن" },
+      { key: "heroCtaLink", label: "رابط زر البانر", type: "text", placeholder: "/shop" },
+      { key: "heroImage", label: "صورة البانر (ديسكتوب)", type: "url", placeholder: "/assets/themes/tpl-121-classic/hero.jpg" },
+      { key: "heroImageMobile", label: "صورة البانر (موبايل)", type: "url", placeholder: "/assets/themes/tpl-121-classic/hero-secondary.jpg" },
+      { key: "richTitle", label: "عنوان النص التحريري", type: "text", placeholder: "اهتمام مبالغ فيه. مجهود ذكي." },
+      { key: "richText", label: "نص الفقرة", type: "textarea", placeholder: "حقائب عملية من خامات فاخرة..." },
+      { key: "collageTitle", label: "عنوان الكولاج", type: "text", placeholder: "رجعت للمخزن!" },
+      { key: "videoPoster", label: "صورة الفيديو", type: "url", placeholder: "/assets/themes/tpl-121-classic/video-poster.jpg" },
+      { key: "videoUrl", label: "رابط الفيديو", type: "url", placeholder: "https://www.youtube.com/watch?v=..." },
+      { key: "featuredProducts", label: "عدد منتجات الشبكة", type: "number", placeholder: "8" },
+    ],
+  },
+  "dawn-shop": {
+    label: "Dawn Shop (Shopify Dawn 1:1)",
+    component: "dawn-shop",
+    note: "صفحة تصنيفات Dawn: عنوان كبير، فلتر التوفر والسعر واللون، ترتيب، شبكة منتجات ٤ أعمدة، وترقيم صفحات.",
+  },
+  "dawn-related": {
+    label: "Dawn Related Products (Shopify Dawn 1:1)",
+    component: "dawn-related",
+    note: "شبكة منتجات مقترحة بستايل Dawn: ٤ أعمدة، صور مربعة، وعناوين وأسعار.",
+    fields: [
+      { key: "title", label: "عنوان القسم", type: "text", placeholder: "ممكن يعجبك" },
+    ],
+  },
+  "dawn-product": {
+    label: "Dawn Product (Shopify Dawn 1:1)",
+    component: "dawn-product",
+    note: "صفحة منتج Dawn: جاليري مربعات بعمودين، معلومات وأزرار لون ومقاس، كمية، إضافة للسلة وشراء الآن، أكورديونات، قسم صورة ونص، وقيم الشحن والاستبدال.",
+  },
   "lines-product": {
     label: "Lines Product Page (Glozin Clone)",
     component: "lines-product",

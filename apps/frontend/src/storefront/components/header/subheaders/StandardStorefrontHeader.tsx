@@ -5,6 +5,7 @@ import LanguageSwitcher from "../../LanguageSwitcher";
 import { StorefrontHomeLink } from "../storefrontHeaderHelpers";
 import { StorefrontSearchOverlay } from "./StorefrontSearchOverlay";
 import { CraftHeader } from "../CraftHeader";
+import { DawnHeader } from "../DawnHeader";
 import type { StorefrontHeaderController } from "../storefrontHeaderTypes";
 
 interface StandardStorefrontHeaderProps {
@@ -64,6 +65,10 @@ export const StandardStorefrontHeader: React.FC<StandardStorefrontHeaderProps> =
 
   if (theme.id === "craft-demo" || theme.id === "marketplace-avenue-ar") {
     return <CraftHeader controller={controller} />;
+  }
+
+  if (theme.id === "tpl-121-classic") {
+    return <DawnHeader controller={controller} />;
   }
 
   // Department-store chrome for the marketplace-avenue theme: quick-link strip plus the popular

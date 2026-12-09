@@ -1,0 +1,366 @@
+{
+  "id": "tpl-121-classic",
+  "name": "مونو — قالب كلاسيكي أبيض",
+  "description": "قالب كلاسيكي أحادي اللون بمنطق «أقل تفاصيل، قرار أسرع»: شريط إعلان، هيدر كلاسيكي بشعار MONO وقوائم منسدلة، بانر صورة كامل بعنوان أبيض، نص تحريري، شبكة منتجات 4 أعمدة بشارات خصم ونفاد، كولاج «رجعت للمخزن» ببطاقة منتج وفئتين، فيديو، اقتباسين، وفوتر بنشرة بريدية ووسائل دفع. أبيض وأسود، خط Assistant، وحواف حادة — القالب العام الذي يصلح لأي متجر أزياء أو منتجات.",
+  "direction": "rtl",
+  "defaultLocale": "ar",
+  "supportedLocales": [
+    "ar",
+    "en"
+  ],
+  "tokens": {
+    "colors": {
+      "primary": "0 0% 7%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "0 0% 96%",
+      "secondaryForeground": "0 0% 7%",
+      "accent": "0 0% 7%",
+      "accentForeground": "0 0% 100%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 7%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "0 0% 42%",
+      "border": "0 0% 91%",
+      "card": "0 0% 100%",
+      "cardForeground": "0 0% 7%",
+      "ring": "0 0% 7%"
+    },
+    "typography": {
+      "headingFont": "IBM Plex Sans Arabic, Assistant, sans-serif",
+      "bodyFont": "IBM Plex Sans Arabic, Assistant, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl",
+      "headingWeight": 400,
+      "bodyWeight": 400
+    },
+    "shape": {
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
+    },
+    "productCard": {
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | مونو",
+    "description": "مونو — حقائب وأحذية جلدية بتصميم صناعي: خامات فاخرة، تفاصيل مدروسة، وتجربة تسوق بسيطة بأسود وأبيض."
+  },
+  "preview": {
+    "colors": [
+      "0 0% 7%",
+      "0 0% 100%",
+      "0 0% 96%"
+    ],
+    "imageUrl": "/assets/themes/tpl-121-classic/preview.png"
+  },
+  "header": {
+    "variant": "dawn",
+    "brandName": "MONO",
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "شحن مجاني متاح على كل الطلبات!",
+    "announcementLinkText": "",
+    "announcementLinkTo": "/shop",
+    "navigation": [
+      {
+        "label": "شنط",
+        "to": "/shop?category=bags"
+      },
+      {
+        "label": "أحذية",
+        "to": "/shop?category=shoes"
+      },
+      {
+        "label": "لوك بوك",
+        "to": "/collections"
+      }
+    ],
+    "dropdowns": [
+      {
+        "label": "شنط",
+        "to": "/shop?category=bags",
+        "items": [
+          {
+            "label": "كل الشنط",
+            "to": "/shop?category=bags"
+          },
+          {
+            "label": "شنط كتف",
+            "to": "/shop?category=bags"
+          },
+          {
+            "label": "شنط كروس",
+            "to": "/shop?category=bags"
+          },
+          {
+            "label": "شنط ميني",
+            "to": "/shop?category=bags"
+          }
+        ]
+      },
+      {
+        "label": "أحذية",
+        "to": "/shop?category=shoes",
+        "items": [
+          {
+            "label": "كل الأحذية",
+            "to": "/shop?category=shoes"
+          },
+          {
+            "label": "صنادل",
+            "to": "/shop?category=shoes"
+          },
+          {
+            "label": "بوت",
+            "to": "/shop?category=shoes"
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "variant": "dawn",
+    "description": "جودة في الخامات، تصميم مدروس، وحرفية بتدوم.",
+    "copyrightText": "© 2026، MONO. كل الحقوق محفوظة.",
+    "socialLinks": {
+      "facebook": "https://facebook.com",
+      "instagram": "https://instagram.com",
+      "youtube": "https://www.youtube.com",
+      "tiktok": "https://tiktok.com",
+      "twitter": "https://twitter.com"
+    },
+    "navigation": [
+      {
+        "title": "روابط سريعة",
+        "links": [
+          {
+            "label": "شنط",
+            "to": "/shop?category=bags"
+          },
+          {
+            "label": "أحذية",
+            "to": "/shop?category=shoes"
+          },
+          {
+            "label": "لوك بوك",
+            "to": "/collections"
+          }
+        ]
+      },
+      {
+        "title": "معلومات",
+        "links": [
+          {
+            "label": "من نحن",
+            "to": "/about"
+          },
+          {
+            "label": "اتصل بنا",
+            "to": "/contact"
+          },
+          {
+            "label": "سياسة الشحن",
+            "to": "/shipping"
+          },
+          {
+            "label": "المدونة",
+            "to": "/collections"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/about"
+      },
+      {
+        "label": "الشروط",
+        "to": "/about"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "dawn-home",
+          "settings": {
+            "heroTitle": "التصميم الصناعي يلتقي بالموضة.",
+            "heroSubtitle": "منتجات جلدية غير تقليدية",
+            "heroCtaText": "تسوق الآن",
+            "heroCtaLink": "/shop",
+            "heroImage": "/assets/themes/tpl-121-classic/hero.jpg",
+            "heroImageMobile": "/assets/themes/tpl-121-classic/hero-secondary.jpg",
+            "richTitle": "اهتمام مبالغ فيه. مجهود ذكي.",
+            "richText": "حقائب عملية من خامات فاخرة تخلي حياة الناس أحلى في تفاصيل صغيرة لكن مؤثرة.",
+            "collageTitle": "رجعت للمخزن!",
+            "collageProductSlug": "mini-eddy-cappuccino",
+            "collageBagsImage": "/assets/themes/tpl-121-classic/collage-bags.jpg",
+            "collageShoesImage": "/assets/themes/tpl-121-classic/collage-shoes.jpg",
+            "collageBagsLabel": "شنط",
+            "collageShoesLabel": "أحذية",
+            "videoPoster": "/assets/themes/tpl-121-classic/video-poster.jpg",
+            "videoUrl": "https://www.youtube.com/watch?v=yXWXFzjVnt8",
+            "featuredProducts": 8,
+            "quotes": [
+              {
+                "text": "«الجلد بييجي من مدابغ صديقة للبيئة في إيطاليا وفرنسا وتركيا، وكل قطعة بتتجمّع بإيد الصنايعية.»"
+              },
+              {
+                "text": "«كتير مننا مضطر يختار بين الستايل أو الاستدامة. لكن الفترة الأخيرة مصممين كتير بقوا يخلّوا الاستدامة أولوية.»"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "dawn-shop"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "sections": [
+        {
+          "type": "dawn-product"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة التسوق",
+            "subtitle": "",
+            "emptyText": "سلتك فاضية.",
+            "continueLabel": "كمّل تسوق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "minimal"
+        },
+        {
+          "type": "dawn-related",
+          "settings": {
+            "title": "ممكن يعجبك"
+          }
+        }
+      ]
+    },
+    "checkout": {
+      "sections": [
+        {
+          "type": "checkout-form"
+        },
+        {
+          "type": "order-summary",
+          "variant": "minimal"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "dawn-shop"
+        }
+      ]
+    },
+    "about": {
+      "pageGoal": "trust",
+      "title": "من نحن",
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "من نحن",
+            "title": "مونو — بسيط، واضح، ومدروس.",
+            "subtitle": "قالب مبني على فكرة إن الأحسن مش الأكتر — قطعة صح تعيش معاك سنين.",
+            "body": "بدأنا من فكرة واحدة: منتج واحد كويس أحسن من عشرة. بنختار خامات جلد طبيعي من مدابغ مسؤولة، وبنصمّم أشكال عملية بتتحوّل مع استخدامك اليومي.\n\nالموقع نفسه مبني بمنطق بسيط: مساحة بيضا، تفاصيل قليلة، وسعر ووصف واضحين من غير مبالغة. عشان تقرر بسرعة وانت مرتاح.",
+            "contentAlign": "start"
+          }
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "title": "تواصل معنا",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مقاس، خامة، أو حالة أوردر — بنرد في نفس يوم العمل."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الخدمة",
+            "title": "مواعيد الرد",
+            "subtitle": "السبت للخميس، من ٩ الصبح لـ٦ المغرب.",
+            "body": "لو عندك سؤال عن الاستبدال أو الشحن، اكتبه في الفورم وهنرجعلك على الإيميل أو الواتساب.",
+            "contentAlign": "start"
+          }
+        }
+      ]
+    },
+    "shipping": {
+      "pageGoal": "trust",
+      "title": "سياسة الشحن",
+      "sections": [
+        {
+          "type": "info-content",
+          "variant": "marketplace-simple",
+          "settings": {
+            "badge": "الشحن",
+            "title": "سياسة الشحن والاستبدال",
+            "subtitle": "شحن مجاني على كل الطلبات داخل مصر.",
+            "body": "بيتم تجهيز الطلب في نفس يوم العمل لو اتعمل قبل ٢ الظهر، والشحن بياخد من ١ لـ٤ أيام عمل حسب المحافظة.\n\nالاستبدال مجاني خلال ١٤ يوم من الاستلام، بشرط إن المنتج في حالته الأصلية ومعاه التغليف. بنستلم من عنوانك أو من أقرب فرع.",
+            "contentAlign": "start"
+          }
+        }
+      ]
+    },
+    "lookbook": {
+      "pageGoal": "discovery",
+      "title": "لوك بوك",
+      "sections": [
+        {
+          "type": "lookbook-showcase",
+          "variant": "standard",
+          "settings": {
+            "badge": "لوك بوك",
+            "title": "لوك بوك — صيف ٢٠٢٦",
+            "subtitle": "تنسيقات جاهزة من الشارع للشغل، بقطع واحدة أو اتنين بس.",
+            "ctaText": "شوف كل الشنط",
+            "ctaLink": "/shop?category=bags",
+            "categoryCards": "bags|أزرق صناعي|شنطة فليكس + صندل لويز|يومي|/assets/themes/tpl-121-classic/hero.jpg|/shop?category=bags\nbags|يوم كامل|شنطة كتف عملية للشغل|عمل|/assets/themes/tpl-121-classic/collage-bags.jpg|/shop?category=bags\nshoes|خطوة خفيفة|صنادل وبوت بخطوط نظيفة|سفر|/assets/themes/tpl-121-classic/collage-shoes.jpg|/shop?category=shoes"
+          }
+        }
+      ]
+    },
+    "thank-you": {
+      "sections": [
+        {
+          "type": "order-confirmation"
+        }
+      ]
+    }
+  }
+}

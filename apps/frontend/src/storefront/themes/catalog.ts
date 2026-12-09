@@ -555,6 +555,12 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "tools-equipment",
     "أدوات ومعدات",
   ),
+  "tpl-121-classic": createThemeCategoryMeta(
+    "fashion",
+    "أزياء",
+    "bags",
+    "شنط وأحذية",
+  ),
   "tpl-085-nileline-parts": createThemeCategoryMeta(
     "automotive",
     "سيارات وقطع غيار",
@@ -1527,6 +1533,8 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "قالب سوق خليجي بمنطق المعرض: شريط عرض، هيرو عريض، فئات معرض، شبكة مواصفات، شريط خدمة، صور شركاء وتبويبات أقسام. أخضر غامق وذهبي على عاجي — مبني لسوق أدوات بيبيع للمحلات والمقاولين بالكمية وفاتورة ضريبية.",
   "tpl-116-original-tools":
     "قالب ورشة صناعي أصلي بمنطق «اختار على حسب الشغل»: هيرو سرعة، مخطّط شغل، موزايك استخدامات، فئات سريعة، شبكة مواصفات، عروض يومية، تقييمات وشريط نظام. جرافيت وبرتقالي أمان على رمادي فاتح — مبني لورشة بتبيع للمحترفين.",
+  "tpl-121-classic":
+    "قالب كلاسيكي أحادي اللون بمنطق «أقل تفاصيل، قرار أسرع»: شريط إعلان، هيدر كلاسيكي بشعار MONO وقوائم منسدلة، بانر صورة كامل بعنوان أبيض، نص تحريري، شبكة منتجات 4 أعمدة بشارات خصم ونفاد، كولاج «رجعت للمخزن» ببطاقة منتج وفئتين، فيديو، اقتباسين، وفوتر بنشرة بريدية ووسائل دفع. أبيض وأسود، خط Assistant، وحواف حادة — القالب العام الذي يصلح لأي متجر أزياء أو منتجات.",
   "tpl-085-nileline-parts":
     "قالب قطع غيار بمنطق الكتالوج التقني: هيرو صورة هادي، أقسام حسب الماركة، شبكة منتجات بمواصفات وأرقام OEM، موزايك استخدامات، تقييمات من ورش ونشرة أسعار. كحلي صلب وفولاذي على أبيض بارد — مبني لمتجر قطع بيبيع بالرقم والمواصفة.",
   "tpl-086-flexbay-parts":
@@ -1928,6 +1936,8 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
     "/assets/themes/tpl-115-gulf-market-tools/preview.png",
   "tpl-116-original-tools":
     "/assets/themes/tpl-116-original-tools/preview.png",
+  "tpl-121-classic":
+    "/assets/themes/tpl-121-classic/preview.png",
   "tpl-085-nileline-parts":
     "/assets/themes/tpl-085-nileline-parts/preview.png",
   "tpl-086-flexbay-parts":
