@@ -22,9 +22,19 @@ const MODES = ['OFF', 'SUGGEST', 'AUTO_CONFIRM'];
 const AD_SPEND_MODELS = ['CLIENT_DIRECT', 'AGENCY_PAID'];
 const GRACE_DAYS = 7;
 
+/** دفعة تمويل إعلانات = أمانة عند الوكالة، مش إيراد ومش سداد فاتورة. */
+const AD_FUNDING_KIND = 'AD_FUNDING';
+
+/** تصنيف الحركة: أمانة إعلانات منفصلة عن تحصيل الأتعاب. */
+const FUND_TYPES = {
+  AD_CUSTODY: 'AD_CUSTODY',
+  FEES: 'FEES',
+};
+
 const DEFAULT_POLICY = {
   mode: 'OFF',
   defaultTreasuryAccountId: null,
+  adsTreasuryAccountId: null,
   autoPostEnabledAt: null,
   includeExtras: true,
   adSpendModel: 'CLIENT_DIRECT',
@@ -56,6 +66,9 @@ function getPolicy(settingsRaw) {
     defaultTreasuryAccountId: typeof finance.defaultTreasuryAccountId === 'string' && finance.defaultTreasuryAccountId
       ? finance.defaultTreasuryAccountId
       : null,
+    adsTreasuryAccountId: typeof finance.adsTreasuryAccountId === 'string' && finance.adsTreasuryAccountId
+      ? finance.adsTreasuryAccountId
+      : null,
     autoPostEnabledAt: finance.autoPostEnabledAt ? String(finance.autoPostEnabledAt) : null,
     includeExtras: finance.includeExtras !== false,
     adSpendModel,
@@ -73,6 +86,9 @@ function sanitizePolicyInput(input = {}) {
   if (typeof input.includeExtras === 'boolean') next.includeExtras = input.includeExtras;
   if (input.defaultTreasuryAccountId === null || typeof input.defaultTreasuryAccountId === 'string') {
     next.defaultTreasuryAccountId = input.defaultTreasuryAccountId || null;
+  }
+  if (input.adsTreasuryAccountId === null || typeof input.adsTreasuryAccountId === 'string') {
+    next.adsTreasuryAccountId = input.adsTreasuryAccountId || null;
   }
   if (input.expenseCategoryId === null || typeof input.expenseCategoryId === 'string') {
     next.expenseCategoryId = input.expenseCategoryId || null;
@@ -151,6 +167,33 @@ async function resolveTreasuryAccount(tx, companyId, preferredAccountId = null) 
   });
 }
 
+/**
+ * خزينة الدفعة حسب نوعها:
+ * - AD_FUNDING => خزينة أمانات الإعلانات المحددة في السياسة فقط (مفيش fallback،
+ *   عشان فلوس الإعلانات ما تختلطش أبداً بخزينة الأتعاب).
+ * - غير كده => الخزينة الافتراضية زي الأول بالحرف.
+ */
+async function resolveFundingAccount(tx, companyId, policy, paymentKind) {
+  const isAdFunding = paymentKind === AD_FUNDING_KIND;
+  if (!isAdFunding) {
+    return {
+      account: await resolveTreasuryAccount(tx, companyId, policy?.defaultTreasuryAccountId),
+      fundType: FUND_TYPES.FEES,
+      adsAccountMissing: false,
+    };
+  }
+
+  const adsAccountId = policy?.adsTreasuryAccountId;
+  if (adsAccountId) {
+    const adsAccount = await tx.treasuryAccount.findFirst({
+      where: { id: adsAccountId, companyId, isActive: true },
+    });
+    if (adsAccount) return { account: adsAccount, fundType: FUND_TYPES.AD_CUSTODY, adsAccountMissing: false };
+  }
+
+  return { account: null, fundType: FUND_TYPES.AD_CUSTODY, adsAccountMissing: true };
+}
+
 async function findPosting(tx, companyId, sourceType, sourceId) {
   try {
     return await tx.financialPosting.findUnique({
@@ -180,8 +223,18 @@ async function recordCollection(prisma, { companyId, client, payment, userId = n
       return { posting: existing, mode: 'EXISTING', status: existing.status, guard: null, isDuplicate: true };
     }
 
-    const account = await resolveTreasuryAccount(tx, companyId, effectivePolicy.defaultTreasuryAccountId);
-    const { mode, guard, daysRemaining } = resolveMode(effectivePolicy, Boolean(account));
+    const { account, fundType, adsAccountMissing } = await resolveFundingAccount(
+      tx,
+      companyId,
+      effectivePolicy,
+      payment.kind,
+    );
+    const resolved = resolveMode(effectivePolicy, Boolean(account));
+
+    // أمانات إعلانات بدون خزينة مخصصة: ممنوع تنزل على خزينة الأتعاب.
+    // resolveMode بتخفّضها SUGGEST لوحدها (مفيش حساب)، وهنا بنسمّي السبب صراحةً.
+    const { mode, daysRemaining } = resolved;
+    const guard = adsAccountMissing && mode !== 'OFF' ? 'NO_ADS_TREASURY' : resolved.guard;
 
     if (mode === 'OFF') {
       return { posting: null, mode: 'OFF', status: 'OFF', guard: null };
@@ -208,9 +261,11 @@ async function recordCollection(prisma, { companyId, client, payment, userId = n
           runningBalance: newBalance,
           referenceType: SOURCE_TYPES.AGENCY_CLIENT_PAYMENT,
           referenceId: sourceId,
-          description: `تحصيل من عميل الوكالة: ${client?.name || ''} — ${payment.month || ''}${
-            payment.method ? ` (${payment.method})` : ''
-          }`.trim(),
+          description: (fundType === FUND_TYPES.AD_CUSTODY
+            ? `تمويل إعلانات (أمانة): ${client?.name || ''} — ${payment.month || ''}`
+            : `تحصيل من عميل الوكالة: ${client?.name || ''} — ${payment.month || ''}`)
+            .concat(payment.method ? ` (${payment.method})` : '')
+            .trim(),
           date: payment.date ? new Date(payment.date) : new Date(),
           createdById: userId || null,
         },
@@ -238,6 +293,8 @@ async function recordCollection(prisma, { companyId, client, payment, userId = n
             month: payment.month || null,
             method: payment.method || null,
             kind: payment.kind || null,
+            fundType,
+            adsAccountMissing: adsAccountMissing || null,
             configuredMode: mode,
             guardTriggered: guard || null,
             daysRemaining: daysRemaining || null,
@@ -253,7 +310,7 @@ async function recordCollection(prisma, { companyId, client, payment, userId = n
       throw err;
     }
 
-    return { posting, treasuryTx, mode, status: posting.status, guard, daysRemaining, newBalance };
+    return { posting, treasuryTx, mode, status: posting.status, guard, daysRemaining, newBalance, fundType };
   });
 }
 
@@ -340,8 +397,7 @@ async function reverseCollection(prisma, { companyId, paymentId, userId = null, 
   });
 }
 
-/** خريطة حالة الترحيل لكل دفعة: paymentId -> { status, postingId, ... }. */
-async function getPaymentStatusMap(prisma, companyId) {
+/** خريطة حالة الترحيل لكل دفعة: paymentId -> { status, postingId, ... }. */async function getPaymentStatusMap(prisma, companyId) {
   const map = new Map();
   try {
     const postings = await prisma.financialPosting.findMany({
@@ -465,6 +521,8 @@ module.exports = {
   SOURCE_TYPES,
   MODES,
   AD_SPEND_MODELS,
+  AD_FUNDING_KIND,
+  FUND_TYPES,
   GRACE_DAYS,
   DEFAULT_POLICY,
   getPolicy,
@@ -472,6 +530,7 @@ module.exports = {
   resolveMode,
   withAgencyLock,
   resolveTreasuryAccount,
+  resolveFundingAccount,
   recordCollection,
   reverseCollection,
   getPaymentStatusMap,

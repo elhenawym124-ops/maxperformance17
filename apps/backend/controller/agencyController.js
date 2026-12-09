@@ -865,6 +865,7 @@ const deleteExtraService = async (req, res) => {
 /**
  * دفعات العميل: سجل حقيقي بدل علامة isPaid الواحدة.
  * kind: INVOICE (تحصيل فاتورة) | ADVANCE (دفعة مقدمة) | EXTRA (بند إضافي)
+ *     | AD_FUNDING (تمويل إعلانات — أمانة على خزينة منفصلة، مش سداد فاتورة)
  */
 const addClientPayment = async (req, res) => {
     try {
@@ -890,7 +891,7 @@ const addClientPayment = async (req, res) => {
         }
 
         const allowedMethods = ['CASH', 'BANK', 'WALLET', 'OTHER'];
-        const allowedKinds = ['INVOICE', 'ADVANCE', 'EXTRA'];
+        const allowedKinds = ['INVOICE', 'ADVANCE', 'EXTRA', 'AD_FUNDING'];
 
         const prisma = getSharedPrismaClient();
 
@@ -1202,9 +1203,13 @@ function buildClientStatement(client, month, treasuryStatusMap) {
             const legacyPaid = Boolean(monthLog.isPaid);
 
             // الدفعات هي المصدر؛ isPaid القديم يفضل fallback للبيانات قبل الميزة
+            // دفعات تمويل الإعلانات أمانة عند الوكالة — مش سداد فاتورة، فما تدخلش في paidAmount
             const payments = Array.isArray(client.payments) ? client.payments : [];
             const monthPayments = payments.filter((p) => p && p.month === month);
-            const paidAmount = monthPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+            const feePayments = monthPayments.filter((p) => p.kind !== 'AD_FUNDING');
+            const adFundingPayments = monthPayments.filter((p) => p.kind === 'AD_FUNDING');
+            const paidAmount = feePayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+            const adsFunded = adFundingPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
             const remainingAmount = Math.max(0, totalAmount - paidAmount);
             const paymentStatus =
                 totalAmount > 0 && paidAmount >= totalAmount
@@ -1215,7 +1220,7 @@ function buildClientStatement(client, month, treasuryStatusMap) {
                             ? 'paid'
                             : 'unpaid';
             const isPaid = paymentStatus === 'paid';
-            const lastPayment = monthPayments
+            const lastPayment = feePayments
                 .slice()
                 .sort((a, b) => String(b.createdAt || b.date || '').localeCompare(String(a.createdAt || a.date || '')))[0];
 
@@ -1257,6 +1262,12 @@ function buildClientStatement(client, month, treasuryStatusMap) {
                 paidAmount,
                 remainingAmount,
                 paymentStatus,
+                adFunding: {
+                    funded: adsFunded,
+                    spent: spend,
+                    balance: Math.round((adsFunded - spend) * 100) / 100,
+                    paymentsCount: adFundingPayments.length,
+                },
                 payments: monthPayments.map((p) => {
                     const state = treasuryStatusMap.get(String(p.id)) || {};
                     return {
@@ -2448,6 +2459,22 @@ const updateFinancePolicy = async (req, res) => {
 
             const agencyData = parseAgencyData(company?.settings);
             const previous = agencyFinanceBridge.getPolicy(company?.settings);
+
+            // خزينة أمانات الإعلانات لازم تكون خزينة نشطة تبع نفس الشركة (عزل مستأجرين)
+            if (patch.adsTreasuryAccountId) {
+                const adsAccount = await tx.treasuryAccount.findFirst({
+                    where: { id: patch.adsTreasuryAccountId, companyId, isActive: true },
+                    select: { id: true },
+                });
+                if (!adsAccount) {
+                    throw httpError(
+                        400,
+                        'خزينة أمانات الإعلانات غير موجودة أو غير نشطة',
+                        'ADS_TREASURY_NOT_FOUND',
+                    );
+                }
+            }
+
             const nextFinance = {
                 ...(agencyData.settings?.finance || {}),
                 ...patch,
@@ -2538,10 +2565,28 @@ const confirmCollection = async (req, res) => {
             return res.status(409).json({ success: false, message: 'الترحيل ملغى ولا يمكن تأكيده', code: 'ALREADY_VOID' });
         }
 
+        // أمانة الإعلانات: التأكيد لازم ينزل على خزينة الأمانات الحالية — مش على الخزينة الافتراضية
+        let treasuryAccountId = posting.treasuryAccountId || undefined;
+        if (posting.metadata?.fundType === agencyFinanceBridge.FUND_TYPES.AD_CUSTODY) {
+            const company = await prisma.company.findUnique({
+                where: { id: companyId },
+                select: { settings: true },
+            });
+            const policy = agencyFinanceBridge.getPolicy(company?.settings);
+            if (!policy.adsTreasuryAccountId) {
+                return res.status(422).json({
+                    success: false,
+                    message: 'حدد خزينة أمانات الإعلانات الأول من إعدادات الربط المالي',
+                    code: 'NO_ADS_TREASURY',
+                });
+            }
+            treasuryAccountId = policy.adsTreasuryAccountId;
+        }
+
         const financialPostingService = require('../services/financialPostingService');
         const result = await financialPostingService.confirmFinancialPosting(companyId, posting.id, {
             userId: req.user.id,
-            treasuryAccountId: posting.treasuryAccountId || undefined,
+            treasuryAccountId,
             treasuryTransactionType: 'COLLECTION',
         });
 

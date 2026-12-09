@@ -44,6 +44,7 @@ const KIND_OPTIONS = [
   { value: "INVOICE", label: "تحصيل فاتورة" },
   { value: "ADVANCE", label: "دفعة مقدمة" },
   { value: "EXTRA", label: "بند إضافي" },
+  { value: "AD_FUNDING", label: "تمويل إعلانات (أمانة)" },
 ];
 
 const METHOD_OPTIONS = [
@@ -64,7 +65,8 @@ export const AgencyPaymentDialog: React.FC<Props> = ({
   totalAmount,
 }) => {
   const set = (patch: Partial<PaymentForm>) => onFormChange({ ...form, ...patch });
-  const over = Number(form.amount) > remaining && Number(form.amount) > 0;
+  const isAdFunding = form.kind === "AD_FUNDING";
+  const over = !isAdFunding && Number(form.amount) > remaining && Number(form.amount) > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -101,7 +103,7 @@ export const AgencyPaymentDialog: React.FC<Props> = ({
                 المبلغ أكبر من المتبقي — هيبقى دفعة مقدمة للشهر التالي
               </p>
             )}
-            {remaining > 0 && (
+            {remaining > 0 && !isAdFunding && (
               <button
                 type="button"
                 className="mt-1 text-[12px] font-semibold text-primary hover:underline"
@@ -109,6 +111,11 @@ export const AgencyPaymentDialog: React.FC<Props> = ({
               >
                 تحصيل المتبقي كامل ({formatNumber(remaining)})
               </button>
+            )}
+            {isAdFunding && (
+              <p className="mt-1 text-[12px] font-semibold text-muted-foreground">
+                مش سداد فاتورة — بتترحّل على خزينة أمانات الإعلانات
+              </p>
             )}
           </div>
 

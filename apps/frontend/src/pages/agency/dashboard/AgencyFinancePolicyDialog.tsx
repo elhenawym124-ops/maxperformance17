@@ -43,6 +43,7 @@ export const AgencyFinancePolicyDialog: React.FC<Props> = ({
   const policy = policyState?.policy;
   const [mode, setMode] = useState<AgencyFinanceMode>(policy?.mode || "OFF");
   const [accountId, setAccountId] = useState<string>(policy?.defaultTreasuryAccountId || "auto");
+  const [adsAccountId, setAdsAccountId] = useState<string>(policy?.adsTreasuryAccountId || "auto");
   const [adSpendModel, setAdSpendModel] = useState<"CLIENT_DIRECT" | "AGENCY_PAID">(
     policy?.adSpendModel || "CLIENT_DIRECT",
   );
@@ -51,6 +52,7 @@ export const AgencyFinancePolicyDialog: React.FC<Props> = ({
     if (!open || !policy) return;
     setMode(policy.mode);
     setAccountId(policy.defaultTreasuryAccountId || "auto");
+    setAdsAccountId(policy.adsTreasuryAccountId || "auto");
     setAdSpendModel(policy.adSpendModel);
   }, [open, policy]);
 
@@ -60,15 +62,17 @@ export const AgencyFinancePolicyDialog: React.FC<Props> = ({
     return (
       mode !== policy.mode ||
       adSpendModel !== policy.adSpendModel ||
-      (accountId === "auto" ? null : accountId) !== (policy.defaultTreasuryAccountId || null)
+      (accountId === "auto" ? null : accountId) !== (policy.defaultTreasuryAccountId || null) ||
+      (adsAccountId === "auto" ? null : adsAccountId) !== (policy.adsTreasuryAccountId || null)
     );
-  }, [policy, mode, adSpendModel, accountId]);
+  }, [policy, mode, adSpendModel, accountId, adsAccountId]);
 
   const handleSave = () => {
     onSave({
       mode,
       adSpendModel,
       defaultTreasuryAccountId: accountId === "auto" ? null : accountId,
+      adsTreasuryAccountId: adsAccountId === "auto" ? null : adsAccountId,
     });
   };
 
@@ -140,6 +144,28 @@ export const AgencyFinancePolicyDialog: React.FC<Props> = ({
                 <SelectItem value="AGENCY_PAID">الوكالة بتدفع وبتتقاضى</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          <div>
+            <Label className="text-[12px] font-bold">خزينة أمانات الإعلانات</Label>
+            <Select value={adsAccountId} onValueChange={(v) => setAdsAccountId(v || "auto")}>
+              <SelectTrigger className="mt-1 h-10 w-full rounded-lg bg-card text-[13px] font-semibold sm:h-9">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto">مفيش خزينة أمانات — القيود تفضل معلّقة</SelectItem>
+                {accounts.map((a) => (
+                  <SelectItem key={a.id} value={a.id}>
+                    {a.name} — {formatNumber(Number(a.balance))} {a.currency}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {adSpendModel === "AGENCY_PAID" && adsAccountId === "auto" && (
+              <p className="mt-1 text-[12px] font-semibold text-warning">
+                دفعات تمويل الإعلانات هتتسجل كقيد معلّق ومش هتنزل على خزينة الأتعاب
+              </p>
+            )}
           </div>
 
           {mode === "AUTO_CONFIRM" && (

@@ -154,6 +154,7 @@ export type AgencyFinanceMode = "OFF" | "SUGGEST" | "AUTO_CONFIRM";
 export interface AgencyFinancePolicy {
   mode: AgencyFinanceMode;
   defaultTreasuryAccountId: string | null;
+  adsTreasuryAccountId?: string | null;
   autoPostEnabledAt: string | null;
   includeExtras: boolean;
   adSpendModel: "CLIENT_DIRECT" | "AGENCY_PAID";

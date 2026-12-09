@@ -378,6 +378,121 @@ describe('agencyFinanceBridge · tenant isolation & listing', () => {
   });
 });
 
+describe('agencyFinanceBridge · ad custody routing', () => {
+  const ADS_ACCOUNT = {
+    id: 'acc_ads',
+    companyId: 'company_a',
+    name: 'أمانات إعلانات',
+    type: 'CUSTODY',
+    balance: 0,
+    isActive: true,
+    isDefault: false,
+    createdAt: '2026-02-01',
+  };
+  const AD_PAYMENT = { ...PAYMENT, id: 'pay_ads_1', amount: 3000, kind: 'AD_FUNDING' };
+
+  test('AD_FUNDING posts into the ads custody account, never the default treasury', async () => {
+    const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT, ADS_ACCOUNT] });
+    const res = await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: AD_PAYMENT,
+      policy: { mode: 'AUTO_CONFIRM', adsTreasuryAccountId: 'acc_ads' },
+    });
+
+    expect(res.status).toBe('POSTED');
+    expect(res.fundType).toBe(bridge.FUND_TYPES.AD_CUSTODY);
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_ads').balance).toBe(3000);
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_cash').balance).toBe(10000);
+    expect(prisma.state.treasuryTransactions[0].treasuryAccountId).toBe('acc_ads');
+    expect(prisma.state.postings[0].metadata.fundType).toBe('AD_CUSTODY');
+  });
+
+  test('fee payments keep going to the default treasury while an ads account exists', async () => {
+    const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT, ADS_ACCOUNT] });
+    const res = await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: PAYMENT,
+      policy: { mode: 'AUTO_CONFIRM', adsTreasuryAccountId: 'acc_ads' },
+    });
+
+    expect(res.fundType).toBe(bridge.FUND_TYPES.FEES);
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_cash').balance).toBe(15000);
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_ads').balance).toBe(0);
+  });
+
+  test('AD_FUNDING without an ads account never touches the fee treasury (guard NO_ADS_TREASURY)', async () => {
+    const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT] });
+    const res = await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: AD_PAYMENT,
+      policy: { mode: 'AUTO_CONFIRM' },
+    });
+
+    expect(res.status).toBe('PENDING_CONFIRM');
+    expect(res.guard).toBe('NO_ADS_TREASURY');
+    expect(prisma.state.accounts[0].balance).toBe(10000);
+    expect(prisma.state.treasuryTransactions).toHaveLength(0);
+    expect(prisma.state.postings[0].treasuryAccountId).toBeNull();
+    expect(prisma.state.postings[0].metadata.adsAccountMissing).toBe(true);
+  });
+
+  test('an ads account id from another company is ignored (tenant isolation)', async () => {
+    const foreign = { ...ADS_ACCOUNT, id: 'acc_ads_b', companyId: 'company_b' };
+    const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT, foreign] });
+    const res = await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: AD_PAYMENT,
+      policy: { mode: 'AUTO_CONFIRM', adsTreasuryAccountId: 'acc_ads_b' },
+    });
+
+    expect(res.guard).toBe('NO_ADS_TREASURY');
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_ads_b').balance).toBe(0);
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_cash').balance).toBe(10000);
+  });
+
+  test('OFF mode stays inert for ad funding too', async () => {
+    const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT, ADS_ACCOUNT] });
+    const res = await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: AD_PAYMENT,
+      policy: { mode: 'OFF', adsTreasuryAccountId: 'acc_ads' },
+    });
+
+    expect(res.status).toBe('OFF');
+    expect(prisma.state.postings).toHaveLength(0);
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_ads').balance).toBe(0);
+  });
+
+  test('reversing a posted ad funding takes the money out of the ads account only', async () => {
+    const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT, ADS_ACCOUNT] });
+    await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: AD_PAYMENT,
+      policy: { mode: 'AUTO_CONFIRM', adsTreasuryAccountId: 'acc_ads' },
+    });
+    await bridge.reverseCollection(prisma, { companyId: 'company_a', paymentId: 'pay_ads_1' });
+
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_ads').balance).toBe(0);
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_cash').balance).toBe(10000);
+  });
+
+  test('adsTreasuryAccountId is parsed and sanitized like any other policy key', () => {
+    const policy = bridge.getPolicy(
+      JSON.stringify({ agencyData: { settings: { finance: { adsTreasuryAccountId: 'acc_ads' } } } }),
+    );
+    expect(policy.adsTreasuryAccountId).toBe('acc_ads');
+    expect(bridge.getPolicy(null).adsTreasuryAccountId).toBeNull();
+    expect(bridge.sanitizePolicyInput({ adsTreasuryAccountId: null }).adsTreasuryAccountId).toBeNull();
+    expect(bridge.sanitizePolicyInput({ adsTreasuryAccountId: 42 })).toEqual({});
+  });
+});
+
 describe('agencyFinanceBridge · withAgencyLock', () => {
   test('runs the callback inside a transaction and survives a missing advisory lock', async () => {
     const prisma = createFakePrisma({ accounts: [] });
