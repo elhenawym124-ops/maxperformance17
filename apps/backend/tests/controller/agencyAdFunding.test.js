@@ -9,6 +9,7 @@
  */
 
 const store = { settings: {} };
+const ledger = { posted: [], reversed: [] };
 const prisma = {
   $transaction: async (fn) => fn(prisma),
   company: {
@@ -20,10 +21,19 @@ const prisma = {
   },
   treasuryAccount: {
     findFirst: async () => globalThis.__ADS_ACCOUNT__ || null,
+    update: async ({ where, data }) => {
+      const acc = globalThis.__ADS_ACCOUNT__ || { id: where.id, balance: 0 };
+      acc.balance = (Number(acc.balance) || 0) + Number(data?.balance?.increment || 0);
+      globalThis.__ADS_ACCOUNT__ = acc;
+      return acc;
+    },
   },
+  treasuryTransaction: { create: async ({ data }) => ({ id: 'tx_1', ...data }) },
   financialPosting: {
     findMany: async () => [],
     findFirst: async () => globalThis.__POSTING__ || null,
+    findUnique: async () => globalThis.__POSTING__ || null,
+    create: async ({ data }) => ({ id: 'fp_1', ...data }),
   },
 };
 
@@ -41,6 +51,22 @@ jest.mock('../../services/financialPostingService', () => ({
     treasuryTransaction: { runningBalance: 0 },
   })),
 }));
+jest.mock('../../services/accountingAutoPostingService', () => ({
+  postAgencyCollection: jest.fn(async (companyId, paymentId) => {
+    globalThis.__LEDGER__.posted.push({ companyId, paymentId });
+    return { success: true, posted: true };
+  }),
+  reverseDocument: jest.fn(async (companyId, sourceType, sourceId) => {
+    globalThis.__LEDGER__.reversed.push({ companyId, sourceType, sourceId });
+    return { success: true, reversed: true };
+  }),
+}));
+
+jest.mock('../../services/notificationService', () => ({
+  createNotification: jest.fn(async () => null),
+}));
+
+globalThis.__LEDGER__ = ledger;
 
 const agencyController = require('../../controller/agencyController');
 
@@ -89,8 +115,15 @@ const seed = (payments = []) => {
 
 beforeEach(() => {
   globalThis.__ADS_ACCOUNT__ = null;
+  globalThis.__POSTING__ = null;
+  ledger.posted.length = 0;
+  ledger.reversed.length = 0;
   seed();
 });
+
+const financePolicy = (finance) => {
+  store.settings.agencyData.settings = { finance };
+};
 
 describe('addClientPayment · kind AD_FUNDING', () => {
   it('بيتحفظ كنوعه (أمانة) مش كتحصيل فاتورة', async () => {
@@ -106,6 +139,57 @@ describe('addClientPayment · kind AD_FUNDING', () => {
     expect(client().payments[0].amount).toBe(5000);
   });
 
+  it('بيحفظ رابط إيصال التحويل مع الدفعة', async () => {
+    const res = makeRes();
+    await agencyController.addClientPayment(
+      mockReq({ clientId: 'cli_1' }, {
+        month,
+        amount: 500,
+        kind: 'INVOICE',
+        receiptUrl: 'https://cdn.example.com/receipts/r1.pdf',
+      }),
+      res,
+    );
+
+    expect(client().payments[0].receiptUrl).toBe('https://cdn.example.com/receipts/r1.pdf');
+  });
+
+  it('بيرفض تمويل الإعلانات لو العميل بيدفع لميتا مباشرة (موديل CLIENT_DIRECT)', async () => {
+    financePolicy({ mode: 'AUTO_CONFIRM', adSpendModel: 'CLIENT_DIRECT', adsTreasuryAccountId: 'acc_ads' });
+
+    const res = makeRes();
+    await agencyController.addClientPayment(
+      mockReq({ clientId: 'cli_1' }, { month, amount: 5000, kind: 'AD_FUNDING' }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(201);
+    expect(res.body.treasury.guard).toBe('AD_MODEL_CLIENT_DIRECT');
+    expect(ledger.posted).toHaveLength(0);
+  });
+
+  it('بيمشي دفعة الإعلانات وينزلها خزينة الأمانات + قيد اليومية في موديل AGENCY_PAID', async () => {
+    globalThis.__ADS_ACCOUNT__ = { id: 'acc_ads', companyId: 'comp1', type: 'CUSTODY', balance: 0 };
+    financePolicy({
+      mode: 'AUTO_CONFIRM',
+      adSpendModel: 'AGENCY_PAID',
+      adsTreasuryAccountId: 'acc_ads',
+      autoPostEnabledAt: new Date(Date.now() - 30 * 86400000).toISOString(),
+    });
+
+    const res = makeRes();
+    await agencyController.addClientPayment(
+      mockReq({ clientId: 'cli_1' }, { month, amount: 5000, kind: 'AD_FUNDING' }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(201);
+    expect(res.body.treasury.status).toBe('POSTED');
+    expect(res.body.treasury.fundType).toBe('AD_CUSTODY');
+    expect(ledger.posted).toHaveLength(1);
+    expect(ledger.posted[0].paymentId).toBe(client().payments[0].id);
+  });
+
   it('أي نوع غير مسموح بيرجع INVOICE زي الأول (مفيش نوع جديد بيتهرب)', async () => {
     const res = makeRes();
     await agencyController.addClientPayment(
@@ -114,6 +198,42 @@ describe('addClientPayment · kind AD_FUNDING', () => {
     );
 
     expect(client().payments[0].kind).toBe('INVOICE');
+  });
+
+  it('بيطلق تنبيه نفاد الأمانة لما الرصيد يقل عن الحد', async () => {
+    globalThis.__ADS_ACCOUNT__ = { id: 'acc_ads', companyId: 'comp1', type: 'CUSTODY', balance: 0 };
+    financePolicy({
+      mode: 'AUTO_CONFIRM',
+      adSpendModel: 'AGENCY_PAID',
+      adsTreasuryAccountId: 'acc_ads',
+      adCustodyAlertThreshold: 1000,
+      autoPostEnabledAt: new Date(Date.now() - 30 * 86400000).toISOString(),
+    });
+
+    const res = makeRes();
+    await agencyController.addClientPayment(
+      mockReq({ clientId: 'cli_1' }, { month, amount: 2000, kind: 'AD_FUNDING' }),
+      res,
+    );
+
+    const notificationService = require('../../services/notificationService');
+    expect(notificationService.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ dedupeKey: 'agency_custody_low_cli_1', metadata: expect.objectContaining({ kind: 'AGENCY_AD_CUSTODY_LOW' }) }),
+    );
+  });
+
+  it('ما بيطلقش تنبيه أمانة على دفعة أتعاب عادية', async () => {
+    financePolicy({ mode: 'AUTO_CONFIRM', adCustodyAlertThreshold: 1000 });
+    require('../../services/notificationService').createNotification.mockClear();
+
+    const res = makeRes();
+    await agencyController.addClientPayment(
+      mockReq({ clientId: 'cli_1' }, { month, amount: 500, kind: 'INVOICE' }),
+      res,
+    );
+
+    const notificationService = require('../../services/notificationService');
+    expect(notificationService.createNotification).not.toHaveBeenCalled();
   });
 });
 
@@ -205,5 +325,88 @@ describe('confirmCollection · قيد أمانة معلّق', () => {
       'fp_1',
       expect.objectContaining({ treasuryAccountId: 'acc_ads' }),
     );
+  });
+});
+
+describe('adCustody · رصيد الأمانة عبر الشهور + تنبيه النفاد', () => {
+  it('بيحسب الرصيد التراكمي ويعلّم lowBalance حسب حد السياسة', async () => {
+    seed([
+      { id: 'p_ads_nov', month: '2026-11', amount: 4000, kind: 'AD_FUNDING', date: '2026-11-02' },
+      { id: 'p_ads_dec', month, amount: 1000, kind: 'AD_FUNDING', date: '2026-12-03' },
+    ]);
+    const c = client();
+    c.monthlyLogs = [
+      { month: '2026-11', adSpend: 3000 },
+      { month: '2026-12', adSpend: 1500 },
+    ];
+    financePolicy({ adCustodyAlertThreshold: 1000 });
+
+    const res = makeRes();
+    await agencyController.getInvoices(mockReq({}, {}, { month }), res);
+
+    const statement = res.body.data.statements[0];
+    expect(statement.adCustody).toMatchObject({
+      funded: 5000,
+      spent: 4500,
+      balance: 500,
+      threshold: 1000,
+      lowBalance: true,
+    });
+    expect(res.body.data.summary.adCustody).toMatchObject({ funded: 5000, balance: 500, lowBalanceCount: 1 });
+  });
+
+  it('ما بيعلّمش تنبيه على عميل ملوش تاريخ أمانة', async () => {
+    seed([{ id: 'p_fee', month, amount: 3000, kind: 'INVOICE', date: '2026-12-02' }]);
+    financePolicy({ adCustodyAlertThreshold: 1000 });
+
+    const res = makeRes();
+    await agencyController.getInvoices(mockReq({}, {}, { month }), res);
+
+    expect(res.body.data.statements[0].adCustody.lowBalance).toBe(false);
+    expect(res.body.data.summary.adCustody.lowBalanceCount).toBe(0);
+  });
+});
+
+describe('retryCollection · إعادة محاولة ترحيل فاشل', () => {
+  it('بيرجع 404 لدفعة مش موجودة', async () => {
+    const res = makeRes();
+    await agencyController.retryCollection(mockReq({ paymentId: 'missing' }), res);
+
+    expect(res.statusCode).toBe(404);
+    expect(res.body.code).toBe('PAYMENT_NOT_FOUND');
+  });
+
+  it('بيعيد الترحيل idempotent ويسجل قيد اليومية بعد النجاح', async () => {
+    globalThis.__ADS_ACCOUNT__ = { id: 'acc_ads', companyId: 'comp1', type: 'CUSTODY', balance: 0 };
+    seed([{ id: 'p_retry', month, amount: 2000, kind: 'AD_FUNDING', date: '2026-12-05' }]);
+    financePolicy({
+      mode: 'AUTO_CONFIRM',
+      adSpendModel: 'AGENCY_PAID',
+      adsTreasuryAccountId: 'acc_ads',
+      autoPostEnabledAt: new Date(Date.now() - 30 * 86400000).toISOString(),
+    });
+
+    const res = makeRes();
+    await agencyController.retryCollection(mockReq({ paymentId: 'p_retry' }), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.status).toBe('POSTED');
+    expect(res.body.data.fundType).toBe('AD_CUSTODY');
+    expect(ledger.posted).toHaveLength(1);
+    expect(ledger.posted[0].paymentId).toBe('p_retry');
+  });
+
+  it('ما بيحركش فلوس لو موديل الدفع CLIENT_DIRECT', async () => {
+    globalThis.__ADS_ACCOUNT__ = { id: 'acc_ads', companyId: 'comp1', type: 'CUSTODY', balance: 0 };
+    seed([{ id: 'p_retry2', month, amount: 2000, kind: 'AD_FUNDING', date: '2026-12-05' }]);
+    financePolicy({ mode: 'AUTO_CONFIRM', adSpendModel: 'CLIENT_DIRECT', adsTreasuryAccountId: 'acc_ads' });
+
+    const res = makeRes();
+    await agencyController.retryCollection(mockReq({ paymentId: 'p_retry2' }), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.status).toBe('BLOCKED');
+    expect(res.body.data.guard).toBe('AD_MODEL_CLIENT_DIRECT');
+    expect(ledger.posted).toHaveLength(0);
   });
 });

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Landmark, ShieldCheck } from "lucide-react";
 import { Button } from "../../../components/ui/button";
+import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
 import {
   Dialog,
@@ -47,6 +48,9 @@ export const AgencyFinancePolicyDialog: React.FC<Props> = ({
   const [adSpendModel, setAdSpendModel] = useState<"CLIENT_DIRECT" | "AGENCY_PAID">(
     policy?.adSpendModel || "CLIENT_DIRECT",
   );
+  const [custodyThreshold, setCustodyThreshold] = useState<string>(
+    policy?.adCustodyAlertThreshold ? String(policy.adCustodyAlertThreshold) : "",
+  );
 
   useEffect(() => {
     if (!open || !policy) return;
@@ -54,6 +58,7 @@ export const AgencyFinancePolicyDialog: React.FC<Props> = ({
     setAccountId(policy.defaultTreasuryAccountId || "auto");
     setAdsAccountId(policy.adsTreasuryAccountId || "auto");
     setAdSpendModel(policy.adSpendModel);
+    setCustodyThreshold(policy.adCustodyAlertThreshold ? String(policy.adCustodyAlertThreshold) : "");
   }, [open, policy]);
 
   const accounts = policyState?.treasuryAccounts || [];
@@ -63,9 +68,10 @@ export const AgencyFinancePolicyDialog: React.FC<Props> = ({
       mode !== policy.mode ||
       adSpendModel !== policy.adSpendModel ||
       (accountId === "auto" ? null : accountId) !== (policy.defaultTreasuryAccountId || null) ||
-      (adsAccountId === "auto" ? null : adsAccountId) !== (policy.adsTreasuryAccountId || null)
+      (adsAccountId === "auto" ? null : adsAccountId) !== (policy.adsTreasuryAccountId || null) ||
+      Number(custodyThreshold || 0) !== Number(policy.adCustodyAlertThreshold || 0)
     );
-  }, [policy, mode, adSpendModel, accountId, adsAccountId]);
+  }, [policy, mode, adSpendModel, accountId, adsAccountId, custodyThreshold]);
 
   const handleSave = () => {
     onSave({
@@ -73,6 +79,7 @@ export const AgencyFinancePolicyDialog: React.FC<Props> = ({
       adSpendModel,
       defaultTreasuryAccountId: accountId === "auto" ? null : accountId,
       adsTreasuryAccountId: adsAccountId === "auto" ? null : adsAccountId,
+      adCustodyAlertThreshold: Math.max(0, Number(custodyThreshold) || 0),
     });
   };
 
@@ -166,6 +173,22 @@ export const AgencyFinancePolicyDialog: React.FC<Props> = ({
                 دفعات تمويل الإعلانات هتتسجل كقيد معلّق ومش هتنزل على خزينة الأتعاب
               </p>
             )}
+          </div>
+
+          <div>
+            <Label htmlFor="custody-threshold" className="text-[12px] font-bold">
+              تنبيه نفاد أمانة الإعلانات
+            </Label>
+            <Input
+              id="custody-threshold"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              className="mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px]"
+              value={custodyThreshold}
+              placeholder="0 = من غير تنبيه"
+              onChange={(e) => setCustodyThreshold(e.target.value)}
+            />
           </div>
 
           {mode === "AUTO_CONFIRM" && (

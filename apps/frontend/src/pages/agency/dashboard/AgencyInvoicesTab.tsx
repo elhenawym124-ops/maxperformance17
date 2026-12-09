@@ -179,6 +179,34 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
         </div>
       )}
 
+      {/* أمانة الإعلانات — رصيد منفصل عن الأتعاب */}
+      {invoicesData?.summary?.adCustody && invoicesData.summary.adCustody.funded > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-border/70 bg-card px-3 py-2 text-[12px]">
+          <span className="font-bold text-foreground">أمانة الإعلانات</span>
+          <span className="text-muted-foreground">
+            مستلم <span className="tabular-nums font-semibold text-foreground">{formatNumber(invoicesData.summary.adCustody.funded)}</span>
+          </span>
+          <span className="text-muted-foreground">
+            مصروف <span className="tabular-nums font-semibold text-foreground">{formatNumber(invoicesData.summary.adCustody.spent)}</span>
+          </span>
+          <span className="text-muted-foreground">
+            المتبقي{" "}
+            <span
+              className={`tabular-nums font-semibold ${
+                invoicesData.summary.adCustody.balance <= 0 ? "text-warning" : "text-success"
+              }`}
+            >
+              {formatNumber(invoicesData.summary.adCustody.balance)}
+            </span>
+          </span>
+          {invoicesData.summary.adCustody.lowBalanceCount > 0 && (
+            <span className="ms-auto rounded-full bg-warning/10 px-2 py-0.5 font-semibold text-warning">
+              {invoicesData.summary.adCustody.lowBalanceCount} عميل رصيده منخفض
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Detailed Client Invoice Cards / Table */}
       {invoicesData?.statements && invoicesData.statements.length > 0 ? (
         <div className="space-y-3 sm:space-y-4">

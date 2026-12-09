@@ -35,6 +35,7 @@ const DEFAULT_POLICY = {
   mode: 'OFF',
   defaultTreasuryAccountId: null,
   adsTreasuryAccountId: null,
+  adCustodyAlertThreshold: 0,
   autoPostEnabledAt: null,
   includeExtras: true,
   adSpendModel: 'CLIENT_DIRECT',
@@ -69,6 +70,9 @@ function getPolicy(settingsRaw) {
     adsTreasuryAccountId: typeof finance.adsTreasuryAccountId === 'string' && finance.adsTreasuryAccountId
       ? finance.adsTreasuryAccountId
       : null,
+    adCustodyAlertThreshold: Number.isFinite(Number(finance.adCustodyAlertThreshold))
+      ? Math.max(0, money(finance.adCustodyAlertThreshold))
+      : DEFAULT_POLICY.adCustodyAlertThreshold,
     autoPostEnabledAt: finance.autoPostEnabledAt ? String(finance.autoPostEnabledAt) : null,
     includeExtras: finance.includeExtras !== false,
     adSpendModel,
@@ -90,10 +94,49 @@ function sanitizePolicyInput(input = {}) {
   if (input.adsTreasuryAccountId === null || typeof input.adsTreasuryAccountId === 'string') {
     next.adsTreasuryAccountId = input.adsTreasuryAccountId || null;
   }
+  if (input.adCustodyAlertThreshold === null || input.adCustodyAlertThreshold === ''
+    || Number.isFinite(Number(input.adCustodyAlertThreshold))) {
+    next.adCustodyAlertThreshold = input.adCustodyAlertThreshold === null || input.adCustodyAlertThreshold === ''
+      ? 0
+      : Math.max(0, money(input.adCustodyAlertThreshold));
+  }
   if (input.expenseCategoryId === null || typeof input.expenseCategoryId === 'string') {
     next.expenseCategoryId = input.expenseCategoryId || null;
   }
   return next;
+}
+
+/**
+ * رصيد أمانة الإعلانات لعميل واحد عبر كل الشهور (مش الشهر الحالي بس).
+ * المصدر: دفعات AD_FUNDING المحفوظة في agencyData ناقص الإنفاق الفعلي في monthlyLogs.
+ * مش بنخزّن رصيد منفصل عشان ما يحصلش drift بين السجل والرقم.
+ */
+function summarizeCustody(client, threshold = 0) {
+  const payments = Array.isArray(client?.payments) ? client.payments : [];
+  const funding = payments.filter((p) => p && p.kind === AD_FUNDING_KIND);
+  const monthlyLogs = Array.isArray(client?.monthlyLogs) ? client.monthlyLogs : [];
+
+  const funded = money(funding.reduce((sum, p) => sum + (Number(p.amount) || 0), 0));
+  const spent = money(monthlyLogs.reduce((sum, log) => sum + (Number(log?.adSpend) || 0), 0));
+  const balance = money(funded - spent);
+  const limit = Math.max(0, Number(threshold) || 0);
+  // التنبيه ليه معنى بس للعملاء اللي بيحطوا فلوس إعلانات عند الوكالة فعلاً
+  const hasCustodyActivity = funded > 0;
+
+  return {
+    funded,
+    spent,
+    balance,
+    threshold: limit,
+    lowBalance: hasCustodyActivity && limit > 0 && balance <= limit,
+    paymentsCount: funding.length,
+    lastFundedAt: funding.length
+      ? funding
+        .slice()
+        .sort((a, b) => String(b.date || b.createdAt || '').localeCompare(String(a.date || a.createdAt || '')))[0]
+        ?.date || null
+      : null,
+  };
 }
 
 /**
@@ -217,6 +260,18 @@ async function recordCollection(prisma, { companyId, client, payment, userId = n
   const sourceId = String(payment.id);
   const effectivePolicy = policy || DEFAULT_POLICY;
 
+  // تمويل الإعلانات ليه معنى بس لما الوكالة هي اللي بتدفع. لو العميل بيدفع مباشرة
+  // ما ينفعش نستلم فلوس إعلانات — بنرفض الحركة من غير ما نكتب أي سجل مالي.
+  if (payment.kind === AD_FUNDING_KIND && effectivePolicy.adSpendModel !== 'AGENCY_PAID') {
+    return {
+      posting: null,
+      mode: 'OFF',
+      status: 'BLOCKED',
+      guard: 'AD_MODEL_CLIENT_DIRECT',
+      skipped: 'AD_MODEL_CLIENT_DIRECT',
+    };
+  }
+
   return prisma.$transaction(async (tx) => {
     const existing = await findPosting(tx, companyId, SOURCE_TYPES.AGENCY_CLIENT_PAYMENT, sourceId);
     if (existing) {
@@ -310,7 +365,17 @@ async function recordCollection(prisma, { companyId, client, payment, userId = n
       throw err;
     }
 
-    return { posting, treasuryTx, mode, status: posting.status, guard, daysRemaining, newBalance, fundType };
+    return {
+      posting,
+      treasuryTx,
+      mode,
+      status: posting.status,
+      guard,
+      daysRemaining,
+      newBalance,
+      fundType,
+      treasuryAccountType: account?.type || null,
+    };
   });
 }
 
@@ -502,6 +567,19 @@ async function listCollections(prisma, { companyId, settingsRaw, clientId = null
   const pendingActionable = pending.filter((i) => !i.archived);
   const pendingArchived = pending.filter((i) => i.archived);
 
+  // فصل الأتعاب عن أمانة الإعلانات — رقم واحد مخلوط بيضلّل في تقرير التحصيل
+  const splitByFund = (fundType) => {
+    const rows = bounded.filter((i) => (i.kind === AD_FUNDING_KIND) === (fundType === FUND_TYPES.AD_CUSTODY));
+    const rowsPosted = rows.filter((i) => i.status === 'POSTED');
+    const rowsPending = rows.filter((i) => i.status === 'PENDING_CONFIRM' && !i.archived);
+    return {
+      collected: money(rows.reduce((sum, i) => sum + i.amount, 0)),
+      posted: money(rowsPosted.reduce((sum, i) => sum + i.amount, 0)),
+      pending: money(rowsPending.reduce((sum, i) => sum + i.amount, 0)),
+      count: rows.length,
+    };
+  };
+
   return {
     items: bounded,
     summary: {
@@ -513,6 +591,8 @@ async function listCollections(prisma, { companyId, settingsRaw, clientId = null
       pendingCount: pendingActionable.length,
       pendingArchivedCount: pendingArchived.length,
       archivedCount: bounded.filter((i) => i.archived).length,
+      fees: splitByFund(FUND_TYPES.FEES),
+      adsCustody: splitByFund(FUND_TYPES.AD_CUSTODY),
     },
   };
 }
@@ -527,6 +607,7 @@ module.exports = {
   DEFAULT_POLICY,
   getPolicy,
   sanitizePolicyInput,
+  summarizeCustody,
   resolveMode,
   withAgencyLock,
   resolveTreasuryAccount,

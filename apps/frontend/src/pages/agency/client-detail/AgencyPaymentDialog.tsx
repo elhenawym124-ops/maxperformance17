@@ -1,4 +1,5 @@
 import React from "react";
+import { Paperclip } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import {
   Dialog,
@@ -16,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../../components/ui/select";
+import uploadService from "../../../services/uploadService";
 import { AGENCY_CURRENCY } from "./useAgencyClientDetail";
 import { formatDayMonth, formatNumber } from "../dashboard/money";
 
@@ -27,6 +29,7 @@ export interface PaymentForm {
   date: string;
   reference: string;
   note: string;
+  receiptUrl?: string;
 }
 
 interface Props {
@@ -67,6 +70,27 @@ export const AgencyPaymentDialog: React.FC<Props> = ({
   const set = (patch: Partial<PaymentForm>) => onFormChange({ ...form, ...patch });
   const isAdFunding = form.kind === "AD_FUNDING";
   const over = !isAdFunding && Number(form.amount) > remaining && Number(form.amount) > 0;
+  const receiptInput = React.useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = React.useState(false);
+  const [uploadError, setUploadError] = React.useState<string | null>(null);
+
+  const handleReceipt = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setUploadError(null);
+    try {
+      const res = await uploadService.uploadProductImage(file);
+      const url = res?.data?.fullUrl || res?.data?.url;
+      if (url) set({ receiptUrl: url });
+      else setUploadError("فشل رفع الإيصال");
+    } catch (err: any) {
+      setUploadError(err?.message || "فشل رفع الإيصال");
+    } finally {
+      setUploading(false);
+      if (receiptInput.current) receiptInput.current.value = "";
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -180,6 +204,41 @@ export const AgencyPaymentDialog: React.FC<Props> = ({
               placeholder="اختياري"
               onChange={(e) => set({ note: e.target.value })}
             />
+          </div>
+
+          <div>
+            <Label className="text-[12px] font-bold">إيصال التحويل</Label>
+            <input
+              ref={receiptInput}
+              type="file"
+              accept="image/*,.pdf"
+              className="hidden"
+              onChange={handleReceipt}
+            />
+            <div className="mt-1 flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 text-[12px] font-semibold"
+                disabled={uploading}
+                onClick={() => receiptInput.current?.click()}
+              >
+                <Paperclip className="me-1 size-3.5" />
+                {uploading ? "جاري الرفع…" : "إرفاق إيصال"}
+              </Button>
+              {form.receiptUrl && (
+                <a
+                  href={form.receiptUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="truncate text-[12px] font-semibold text-primary hover:underline"
+                >
+                  عرض الإيصال
+                </a>
+              )}
+            </div>
+            {uploadError && <p className="mt-1 text-[12px] font-semibold text-warning">{uploadError}</p>}
           </div>
 
           <p className="text-[12px] text-muted-foreground">

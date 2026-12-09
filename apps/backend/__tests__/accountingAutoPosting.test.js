@@ -831,4 +831,86 @@ describe('Accounting Auto-Posting Engine Test Suite (Wave 2)', () => {
     expect(queueA.every((q) => q.companyId === companyA)).toBe(true);
     expect(queueB).toHaveLength(0);
   });
+
+  // --------------------------------------------------------------------------
+  // Test 10: Agency Collections — fees revenue vs. ad custody liability
+  // --------------------------------------------------------------------------
+  test('10. Agency fees post as revenue, ad funding posts as a customer-advance liability', async () => {
+    const feeRes = await AccountingAutoPostingService.postAgencyCollection(companyA, 'pay_fee_1', {
+      userId: userAdmin.id,
+      paymentData: {
+        amount: 3000,
+        date: '2026-10-15T10:00:00Z',
+        clientName: 'عميل الوكالة',
+        fundType: 'FEES',
+        treasuryType: 'CASH',
+      },
+    });
+
+    expect(feeRes.success).toBe(true);
+    expect(feeRes.posted).toBe(true);
+    expect(feeRes.entry.sourceType).toBe('AGENCY_CLIENT_PAYMENT');
+
+    const feeCash = feeRes.entry.lines.find((l) => l.account?.code === '110101');
+    const feeRevenue = feeRes.entry.lines.find((l) => l.account?.type === 'REVENUE');
+    expect(Number(feeCash.debit)).toBe(3000);
+    expect(Number(feeRevenue.credit)).toBe(3000);
+
+    const custodyRes = await AccountingAutoPostingService.postAgencyCollection(companyA, 'pay_ads_1', {
+      userId: userAdmin.id,
+      paymentData: {
+        amount: 5000,
+        date: '2026-10-16T10:00:00Z',
+        clientName: 'عميل الوكالة',
+        fundType: 'AD_CUSTODY',
+        treasuryType: 'BANK',
+      },
+    });
+
+    expect(custodyRes.success).toBe(true);
+    expect(custodyRes.posted).toBe(true);
+
+    const bankLine = custodyRes.entry.lines.find((l) => l.account?.code === '110201');
+    const advanceLine = custodyRes.entry.lines.find((l) => l.account?.code === '210206');
+    expect(Number(bankLine.debit)).toBe(5000);
+    expect(Number(advanceLine.credit)).toBe(5000);
+    expect(Number(advanceLine.debit)).toBe(0);
+    expect(advanceLine.account.type).toBe('LIABILITY');
+
+    // الأمانة مش إيراد — ميزان المراجعة يفضل متوازن والإيراد = الأتعاب بس
+    const tb = await AccountingService.getTrialBalance(companyA);
+    expect(tb.totals.isBalanced).toBe(true);
+
+    const revenueLines = custodyRes.entry.lines.filter((l) => l.account?.type === 'REVENUE');
+    expect(revenueLines).toHaveLength(0);
+  });
+
+  test('10b. Re-running the same agency collection never duplicates the journal entry', async () => {
+    const payload = {
+      userId: userAdmin.id,
+      paymentData: {
+        amount: 1200,
+        date: '2026-10-17T10:00:00Z',
+        clientName: 'عميل مكرر',
+        fundType: 'FEES',
+        treasuryType: 'CASH',
+      },
+    };
+
+    const first = await AccountingAutoPostingService.postAgencyCollection(companyA, 'pay_dup_1', payload);
+    const second = await AccountingAutoPostingService.postAgencyCollection(companyA, 'pay_dup_1', payload);
+
+    expect(first.posted).toBe(true);
+    expect(second.idempotent).toBe(true);
+    expect(second.entryId).toBe(first.entry.id);
+  });
+
+  test('10c. Agency posting is gated by the accounting app + autoPostingEnabled', async () => {
+    const res = await AccountingAutoPostingService.postAgencyCollection(companyB, 'pay_b_1', {
+      paymentData: { amount: 999, fundType: 'FEES', treasuryType: 'CASH' },
+    });
+
+    expect(res.skipped).toBe(true);
+    expect(res.posted).toBeUndefined();
+  });
 });

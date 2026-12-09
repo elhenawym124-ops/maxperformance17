@@ -131,10 +131,11 @@ export interface AgencyPayment {
   month: string;
   amount: number;
   method: "CASH" | "BANK" | "WALLET" | "OTHER" | string;
-  kind: "INVOICE" | "ADVANCE" | "EXTRA" | string;
+  kind: "INVOICE" | "ADVANCE" | "EXTRA" | "AD_FUNDING" | string;
   date?: string;
   reference?: string;
   note?: string;
+  receiptUrl?: string | null;
   createdAt?: string;
   /** حالة الترحيل للخزينة — من financial_postings، مش من الـ JSON */
   treasuryStatus?: TreasuryPostingStatus;
@@ -158,6 +159,8 @@ export interface AgencyFinancePolicy {
   autoPostEnabledAt: string | null;
   includeExtras: boolean;
   adSpendModel: "CLIENT_DIRECT" | "AGENCY_PAID";
+  adsTreasuryAccountId?: string | null;
+  adCustodyAlertThreshold?: number;
   expenseCategoryId: string | null;
 }
 
@@ -276,6 +279,13 @@ export interface AgencyCollectionsResponse {
   };
   policy: AgencyFinancePolicy;
   mode: AgencyFinanceMode;
+  /** إجمالي أمانات الإعلانات على مستوى الشركة */
+  custodySummary?: {
+    funded: number;
+    spent: number;
+    balance: number;
+    lowBalanceCount: number;
+  };
 }
 
 export interface ClientInvoiceStatement {
@@ -309,11 +319,23 @@ export interface ClientInvoiceStatement {
   remainingAmount?: number;
   paymentStatus?: "paid" | "partial" | "unpaid";
   payments?: AgencyPayment[];
+  /** رصيد أمانة الإعلانات عبر كل الشهور (مش الشهر المختار) */
+  adCustody?: AdCustodySummary;
   treasury?: {
     postedAmount: number;
     postedCount: number;
     pendingCount: number;
   };
+}
+
+export interface AdCustodySummary {
+  funded: number;
+  spent: number;
+  balance: number;
+  threshold: number;
+  lowBalance: boolean;
+  paymentsCount: number;
+  lastFundedAt: string | null;
 }
 
 export interface InvoicesResponse {
@@ -327,6 +349,12 @@ export interface InvoicesResponse {
     totalInvoiced: number;
     totalPaid: number;
     totalUnpaid: number;
+    adCustody?: {
+      funded: number;
+      spent: number;
+      balance: number;
+      lowBalanceCount: number;
+    };
   };
   statements: ClientInvoiceStatement[];
 }

@@ -130,4 +130,12 @@ router.post(
     agencyController.voidCollection
 );
 
+// إعادة محاولة الترحيل لدفعة فشل ترحيلها (idempotent)
+router.post(
+    '/finance/collections/:paymentId/retry',
+    agencyAuth,
+    requirePermission('settings.manage'),
+    agencyController.retryCollection
+);
+
 module.exports = router;

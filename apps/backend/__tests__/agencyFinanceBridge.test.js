@@ -224,7 +224,7 @@ describe('agencyFinanceBridge · recordCollection', () => {
       companyId: 'company_a',
       client: CLIENT,
       payment: PAYMENT,
-      policy: { mode: 'AUTO_CONFIRM' },
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'AGENCY_PAID' },
     });
     expect(res.status).toBe('POSTED');
     expect(prisma.state.accounts[0].balance).toBe(15000);
@@ -256,7 +256,7 @@ describe('agencyFinanceBridge · recordCollection', () => {
       companyId: 'company_a',
       client: CLIENT,
       payment: PAYMENT,
-      policy: { mode: 'AUTO_CONFIRM' },
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'AGENCY_PAID' },
     });
     expect(res.status).toBe('PENDING_CONFIRM');
     expect(res.guard).toBe('NO_ACTIVE_TREASURY');
@@ -269,7 +269,7 @@ describe('agencyFinanceBridge · recordCollection', () => {
       companyId: 'company_a',
       client: CLIENT,
       payment: { ...PAYMENT, amount: 0 },
-      policy: { mode: 'AUTO_CONFIRM' },
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'AGENCY_PAID' },
     });
     expect(res.skipped).toBe('INVALID_AMOUNT');
     expect(prisma.state.postings).toHaveLength(0);
@@ -299,7 +299,7 @@ describe('agencyFinanceBridge · reverseCollection', () => {
       companyId: 'company_a',
       client: CLIENT,
       payment: PAYMENT,
-      policy: { mode: 'AUTO_CONFIRM' },
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'AGENCY_PAID' },
     });
 
     const res = await bridge.reverseCollection(prisma, { companyId: 'company_a', paymentId: 'pay_1' });
@@ -320,7 +320,7 @@ describe('agencyFinanceBridge · reverseCollection', () => {
       companyId: 'company_a',
       client: CLIENT,
       payment: PAYMENT,
-      policy: { mode: 'AUTO_CONFIRM' },
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'AGENCY_PAID' },
     });
     await bridge.reverseCollection(prisma, { companyId: 'company_a', paymentId: 'pay_1' });
     const second = await bridge.reverseCollection(prisma, { companyId: 'company_a', paymentId: 'pay_1' });
@@ -362,7 +362,7 @@ describe('agencyFinanceBridge · tenant isolation & listing', () => {
       companyId: 'company_a',
       client: CLIENT,
       payment: PAYMENT,
-      policy: { mode: 'AUTO_CONFIRM' },
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'AGENCY_PAID' },
     });
 
     const settingsRaw = JSON.stringify({
@@ -397,7 +397,7 @@ describe('agencyFinanceBridge · ad custody routing', () => {
       companyId: 'company_a',
       client: CLIENT,
       payment: AD_PAYMENT,
-      policy: { mode: 'AUTO_CONFIRM', adsTreasuryAccountId: 'acc_ads' },
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'AGENCY_PAID', adsTreasuryAccountId: 'acc_ads' },
     });
 
     expect(res.status).toBe('POSTED');
@@ -414,7 +414,7 @@ describe('agencyFinanceBridge · ad custody routing', () => {
       companyId: 'company_a',
       client: CLIENT,
       payment: PAYMENT,
-      policy: { mode: 'AUTO_CONFIRM', adsTreasuryAccountId: 'acc_ads' },
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'AGENCY_PAID', adsTreasuryAccountId: 'acc_ads' },
     });
 
     expect(res.fundType).toBe(bridge.FUND_TYPES.FEES);
@@ -428,7 +428,7 @@ describe('agencyFinanceBridge · ad custody routing', () => {
       companyId: 'company_a',
       client: CLIENT,
       payment: AD_PAYMENT,
-      policy: { mode: 'AUTO_CONFIRM' },
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'AGENCY_PAID' },
     });
 
     expect(res.status).toBe('PENDING_CONFIRM');
@@ -446,7 +446,7 @@ describe('agencyFinanceBridge · ad custody routing', () => {
       companyId: 'company_a',
       client: CLIENT,
       payment: AD_PAYMENT,
-      policy: { mode: 'AUTO_CONFIRM', adsTreasuryAccountId: 'acc_ads_b' },
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'AGENCY_PAID', adsTreasuryAccountId: 'acc_ads_b' },
     });
 
     expect(res.guard).toBe('NO_ADS_TREASURY');
@@ -460,7 +460,7 @@ describe('agencyFinanceBridge · ad custody routing', () => {
       companyId: 'company_a',
       client: CLIENT,
       payment: AD_PAYMENT,
-      policy: { mode: 'OFF', adsTreasuryAccountId: 'acc_ads' },
+      policy: { mode: 'OFF', adSpendModel: 'AGENCY_PAID', adsTreasuryAccountId: 'acc_ads' },
     });
 
     expect(res.status).toBe('OFF');
@@ -474,7 +474,7 @@ describe('agencyFinanceBridge · ad custody routing', () => {
       companyId: 'company_a',
       client: CLIENT,
       payment: AD_PAYMENT,
-      policy: { mode: 'AUTO_CONFIRM', adsTreasuryAccountId: 'acc_ads' },
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'AGENCY_PAID', adsTreasuryAccountId: 'acc_ads' },
     });
     await bridge.reverseCollection(prisma, { companyId: 'company_a', paymentId: 'pay_ads_1' });
 
@@ -490,6 +490,124 @@ describe('agencyFinanceBridge · ad custody routing', () => {
     expect(bridge.getPolicy(null).adsTreasuryAccountId).toBeNull();
     expect(bridge.sanitizePolicyInput({ adsTreasuryAccountId: null }).adsTreasuryAccountId).toBeNull();
     expect(bridge.sanitizePolicyInput({ adsTreasuryAccountId: 42 })).toEqual({});
+  });
+});
+
+describe('agencyFinanceBridge · custody guardrails & summary', () => {
+  const ADS_ACCOUNT = {
+    id: 'acc_ads',
+    companyId: 'company_a',
+    name: 'أمانات إعلانات',
+    type: 'CUSTODY',
+    balance: 0,
+    isActive: true,
+    isDefault: false,
+    createdAt: '2026-02-01',
+  };
+
+  test('AD_FUNDING is refused while the client pays Meta directly (AD_MODEL_CLIENT_DIRECT)', async () => {
+    const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT, ADS_ACCOUNT] });
+    const res = await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: { ...PAYMENT, id: 'pay_ads_blocked', kind: 'AD_FUNDING' },
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'CLIENT_DIRECT', adsTreasuryAccountId: 'acc_ads' },
+    });
+
+    expect(res.status).toBe('BLOCKED');
+    expect(res.guard).toBe('AD_MODEL_CLIENT_DIRECT');
+    expect(prisma.state.postings).toHaveLength(0);
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_ads').balance).toBe(0);
+  });
+
+  test('fee collections are unaffected by the ad-spend model', async () => {
+    const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT, ADS_ACCOUNT] });
+    const res = await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: PAYMENT,
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'CLIENT_DIRECT', adsTreasuryAccountId: 'acc_ads' },
+    });
+
+    expect(res.status).toBe('POSTED');
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_cash').balance).toBe(15000);
+  });
+
+  test('summarizeCustody nets lifetime funding against actual spend and flags a low balance', () => {
+    const client = {
+      payments: [
+        { id: 'p1', kind: 'AD_FUNDING', amount: 4000, date: '2026-11-02' },
+        { id: 'p2', kind: 'AD_FUNDING', amount: 1000, date: '2026-12-03' },
+        { id: 'p3', kind: 'INVOICE', amount: 9000, date: '2026-12-04' },
+      ],
+      monthlyLogs: [
+        { month: '2026-11', adSpend: 2500 },
+        { month: '2026-12', adSpend: 1500 },
+      ],
+    };
+
+    const summary = bridge.summarizeCustody(client, 1500);
+    expect(summary).toMatchObject({
+      funded: 5000,
+      spent: 4000,
+      balance: 1000,
+      threshold: 1500,
+      lowBalance: true,
+      paymentsCount: 2,
+      lastFundedAt: '2026-12-03',
+    });
+  });
+
+  test('summarizeCustody is safe on a client with no custody history', () => {
+    expect(bridge.summarizeCustody({ payments: [], monthlyLogs: [] }, 0)).toMatchObject({
+      funded: 0,
+      spent: 0,
+      balance: 0,
+      lowBalance: false,
+    });
+    expect(bridge.summarizeCustody(null, 500).lowBalance).toBe(false);
+  });
+
+  test('collections summary splits fees from ad custody', async () => {
+    const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT, ADS_ACCOUNT] });
+    const policy = { mode: 'AUTO_CONFIRM', adSpendModel: 'AGENCY_PAID', adsTreasuryAccountId: 'acc_ads' };
+
+    await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: PAYMENT,
+      policy,
+    });
+    await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: { ...PAYMENT, id: 'pay_ads_2', amount: 2000, kind: 'AD_FUNDING' },
+      policy,
+    });
+
+    const settingsRaw = JSON.stringify({
+      agencyData: {
+        clients: [{
+          ...CLIENT,
+          payments: [PAYMENT, { ...PAYMENT, id: 'pay_ads_2', amount: 2000, kind: 'AD_FUNDING' }],
+        }],
+      },
+    });
+
+    const res = await bridge.listCollections(prisma, { companyId: 'company_a', settingsRaw });
+    expect(res.summary.fees).toEqual({ collected: 5000, posted: 5000, pending: 0, count: 1 });
+    expect(res.summary.adsCustody).toEqual({ collected: 2000, posted: 2000, pending: 0, count: 1 });
+    expect(res.summary.collected).toBe(7000);
+  });
+
+  test('adCustodyAlertThreshold is parsed and sanitized', () => {
+    const policy = bridge.getPolicy(
+      JSON.stringify({ agencyData: { settings: { finance: { adCustodyAlertThreshold: '750.555' } } } }),
+    );
+    expect(policy.adCustodyAlertThreshold).toBe(750.56);
+    expect(bridge.getPolicy(null).adCustodyAlertThreshold).toBe(0);
+    expect(bridge.sanitizePolicyInput({ adCustodyAlertThreshold: 'abc' })).toEqual({});
+    expect(bridge.sanitizePolicyInput({ adCustodyAlertThreshold: -50 }).adCustodyAlertThreshold).toBe(0);
   });
 });
 

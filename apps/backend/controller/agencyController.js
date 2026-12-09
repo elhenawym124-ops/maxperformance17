@@ -4,6 +4,7 @@ const FacebookAdsService = require('../services/facebookAdsService');
 const agencyMetaSync = require('../services/agencyMetaSyncService');
 const agencyFinanceBridge = require('../services/agencyFinanceBridgeService');
 const agencyArchive = require('../services/agencyArchiveService');
+const agencyArchiveFinanceGuard = require('../services/agencyArchiveFinanceGuard');
 const agencyInvoiceExport = require('../services/agencyInvoiceExportService');
 
 /** إعادة بناء settings كاملة مع agencyData محدّث — لازم تحافظ على باقي المفاتيح. */
@@ -26,7 +27,6 @@ function httpError(statusCode, message, code) {
     return err;
 }
 
-
 /** توحيد معرف الحساب الإعلاني يدويًا: يقبل 123 أو act_123 ويرجّع act_123. */
 function parseClientAdAccountId(value) {
     const raw = String(value ?? '').trim().replace(/\s+/g, '');
@@ -40,6 +40,7 @@ function parseClientAdAccountId(value) {
     }
     return { value: `act_${digits}` };
 }
+
 
 function parseAgencyData(settingsRaw) {
     if (!settingsRaw) return { clients: [], approvals: [], settings: {} };
@@ -71,10 +72,14 @@ function archiveActor(req) {
     };
 }
 
-/** تقليم الأرشيف المنتهي (30 يوم) — يتنفّذ على القراءة عشان الحذف التلقائي يبان فورًا. */
-function purgeArchiveIfNeeded(agencyData) {
+/**
+ * تقليم الأرشيف المنتهي (30 يوم) — يتنفّذ على القراءة عشان الحذف التلقائي يبان فورًا.
+ * حارس مالي: أي سجل فيه دفعة لسه فلوسها في الخزينة ما بيتحذفش (المصدر يفضل موجود).
+ */
+async function purgeArchiveIfNeeded(prisma, companyId, agencyData) {
     try {
-        return agencyArchive.purgeExpired(agencyData);
+        const { removed } = await agencyArchiveFinanceGuard.purgeExpiredSafely(prisma, companyId, agencyData);
+        return removed;
     } catch (error) {
         console.error('[AGENCY] purgeExpired archive failed:', error.message);
         return 0;
@@ -512,7 +517,7 @@ const getClients = async (req, res) => {
         });
         const agencyData = parseAgencyData(company?.settings);
         // حذف تلقائي لأي سجل عدّى 30 يوم في الأرشيف
-        if (purgeArchiveIfNeeded(agencyData) > 0) {
+        if ((await purgeArchiveIfNeeded(prisma, companyId, agencyData)) > 0) {
             await saveAgencyData(prisma, companyId, agencyData);
         }
         res.json({ success: true, data: agencyData.clients });
@@ -1035,6 +1040,75 @@ const deleteExtraService = async (req, res) => {
  * kind: INVOICE (تحصيل فاتورة) | ADVANCE (دفعة مقدمة) | EXTRA (بند إضافي)
  *     | AD_FUNDING (تمويل إعلانات — أمانة على خزينة منفصلة، مش سداد فاتورة)
  */
+/**
+ * ترحيل دفعة وكالة لدفتر اليومية (قيد مزدوج) — non-blocking:
+ * فشل المحاسبة ما يوقفش تسجيل الدفعة، والـ autoPosting وراه طابور إعادة محاولة.
+ */
+async function postAgencyCollectionToLedger(companyId, payment, meta = {}) {
+    try {
+        const accountingAutoPosting = require('../services/accountingAutoPostingService');
+        await accountingAutoPosting.postAgencyCollection(companyId, payment.id, {
+            userId: meta.userId || null,
+            paymentData: {
+                amount: payment.amount,
+                date: payment.date,
+                kind: payment.kind,
+                fundType: meta.fundType || 'FEES',
+                treasuryType: meta.treasuryAccountType || null,
+                clientName: meta.clientName || null,
+                reference: payment.reference || null,
+            },
+        });
+    } catch (err) {
+        console.error('❌ [AGENCY] GL posting failed (payment already saved):', err);
+    }
+}
+
+/** عكس قيد الدفعة في دفتر اليومية — بيتنادى بعد عكس الخزينة. */
+async function reverseAgencyCollectionLedger(companyId, paymentId, userId = null, reason = '') {
+    try {
+        const accountingAutoPosting = require('../services/accountingAutoPostingService');
+        await accountingAutoPosting.reverseDocument(companyId, 'AGENCY_CLIENT_PAYMENT', String(paymentId), {
+            userId,
+            reason: reason || 'حذف دفعة وكالة',
+        });
+    } catch (err) {
+        console.error('❌ [AGENCY] GL reversal failed:', err);
+    }
+}
+
+/** تنبيه نفاد أمانة الإعلانات — non-blocking، مرة واحدة كل 24 ساعة لنفس العميل. */
+async function notifyLowCustody(companyId, clientId, clientName, userId = null) {
+    try {
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+        const agencyData = parseAgencyData(company?.settings);
+        const client = (agencyData.clients || []).find((c) => c.id === clientId);
+        if (!client) return;
+
+        const policy = agencyFinanceBridge.getPolicy(company?.settings);
+        const summary = agencyFinanceBridge.summarizeCustody(client, policy.adCustodyAlertThreshold);
+        if (!summary.lowBalance) return;
+
+        const notificationService = require('../services/notificationService');
+        await notificationService.createNotification({
+            companyId,
+            title: `أمانة إعلانات ${clientName || ''}`.trim(),
+            body: `المتبقي ${summary.balance} من أصل ${summary.funded} — اطلب تحويل جديد قبل ما الإعلانات تقف.`,
+            type: 'SYSTEM',
+            userId: userId || null,
+            dedupeKey: `agency_custody_low_${clientId}`,
+            windowMinutes: 24 * 60,
+            metadata: { kind: 'AGENCY_AD_CUSTODY_LOW', clientId, balance: summary.balance },
+        });
+    } catch (err) {
+        console.error('❌ [AGENCY] low custody notification failed:', err.message);
+    }
+}
+
 const addClientPayment = async (req, res) => {
     try {
         const companyId = req.user.companyId;
@@ -1047,6 +1121,7 @@ const addClientPayment = async (req, res) => {
             date = new Date().toISOString().slice(0, 10),
             reference = '',
             note = '',
+            receiptUrl = '',
         } = req.body || {};
 
         if (!/^\d{4}-\d{2}$/.test(String(month))) {
@@ -1088,6 +1163,7 @@ const addClientPayment = async (req, res) => {
                 date,
                 reference: String(reference || '').trim(),
                 note: String(note || '').trim(),
+                receiptUrl: String(receiptUrl || '').trim() || null,
                 createdAt: new Date().toISOString(),
             };
 
@@ -1108,7 +1184,7 @@ const addClientPayment = async (req, res) => {
 
         // 2) الترحيل للخزينة في معاملة مستقلة: أي فشل هنا ما بيرجعش الدفعة،
         //    والسجل يفضل idempotent بمفتاح payment.id (إعادة المحاولة آمنة).
-        let treasury = { status: 'OFF', mode: 'OFF', guard: null, postingId: null };
+        let treasury = { status: 'OFF', mode: 'OFF', guard: null, postingId: null, fundType: null };
         try {
             const policy = agencyFinanceBridge.getPolicy(saved.settingsRaw);
             const result = await agencyFinanceBridge.recordCollection(prisma, {
@@ -1123,10 +1199,26 @@ const addClientPayment = async (req, res) => {
                 mode: (result && result.mode) || 'OFF',
                 guard: (result && result.guard) || null,
                 postingId: (result && result.posting && result.posting.id) || null,
+                fundType: (result && result.fundType) || null,
             };
+
+            // 3) قيد اليومية (اختياري حسب بوابة تطبيق المحاسبة للتينانت)
+            if (treasury.status === 'POSTED') {
+                await postAgencyCollectionToLedger(companyId, saved.payment, {
+                    userId: req.user.id,
+                    fundType: treasury.fundType,
+                    treasuryAccountType: result.treasuryAccountType,
+                    clientName: saved.client?.name,
+                });
+            }
+
+            // 4) تنبيه نفاد الأمانة بعد استلام دفعة إعلانات
+            if (treasury.fundType === 'AD_CUSTODY') {
+                await notifyLowCustody(companyId, clientId, saved.client?.name, req.user.id);
+            }
         } catch (treasuryErr) {
             console.error('❌ [AGENCY] recordCollection failed (payment already saved):', treasuryErr);
-            treasury = { status: 'PENDING_RETRY', mode: 'ERROR', guard: 'POSTING_FAILED', postingId: null };
+            treasury = { status: 'PENDING_RETRY', mode: 'ERROR', guard: 'POSTING_FAILED', postingId: null, fundType: null };
         }
 
         return res.status(201).json({
@@ -1171,7 +1263,12 @@ const deleteClientPayment = async (req, res) => {
             });
         }
 
-        // 2) حذف السجل
+        // 2) عكس قيد اليومية (لو التينانت مفعّل المحاسبة) — غير حاجز للحذف
+        if (reversal && reversal.reversed) {
+            await reverseAgencyCollectionLedger(companyId, paymentId, req.user.id, 'حذف دفعة من شاشة الوكالة');
+        }
+
+        // 3) حذف السجل
         await agencyFinanceBridge.withAgencyLock(prisma, companyId, async (tx) => {
             const company = await tx.company.findUnique({
                 where: { id: companyId },
@@ -1351,6 +1448,7 @@ function buildClientStatement(
     month,
     treasuryStatusMap,
     currency = AGENCY_SETTINGS_DEFAULTS.billing.currency,
+    custodyThreshold = 0,
 ) {
             const logs = Array.isArray(client.monthlyLogs) ? client.monthlyLogs : [];
             const monthLog = logs.find((l) => l.month === month) || {
@@ -1441,6 +1539,8 @@ function buildClientStatement(
                     balance: Math.round((adsFunded - spend) * 100) / 100,
                     paymentsCount: adFundingPayments.length,
                 },
+                // رصيد الأمانة عبر كل الشهور (مش الشهر المختار) + تنبيه النفاد
+                adCustody: agencyFinanceBridge.summarizeCustody(client, custodyThreshold),
                 payments: monthPayments.map((p) => {
                     const state = treasuryStatusMap.get(String(p.id)) || {};
                     return {
@@ -1480,8 +1580,10 @@ async function buildInvoicesPayload(companyId, month) {
 
     // حالة الترحيل للخزينة لكل دفعة (استعلام واحد — مش N+1)
     const treasuryStatusMap = await agencyFinanceBridge.getPaymentStatusMap(prisma, companyId);
+    const policy = agencyFinanceBridge.getPolicy(company?.settings);
+    const custodyThreshold = policy.adCustodyAlertThreshold || 0;
     const statements = clients.map((client) =>
-        buildClientStatement(client, month, treasuryStatusMap, settings.billing.currency),
+        buildClientStatement(client, month, treasuryStatusMap, settings.billing.currency, custodyThreshold),
     );
 
     let totalInvoiced = 0;
@@ -1518,6 +1620,12 @@ async function buildInvoicesPayload(companyId, month) {
             totalInvoiced,
             totalPaid,
             totalUnpaid,
+            adCustody: {
+                funded: Math.round(statements.reduce((sum, s) => sum + (s.adCustody?.funded || 0), 0) * 100) / 100,
+                spent: Math.round(statements.reduce((sum, s) => sum + (s.adCustody?.spent || 0), 0) * 100) / 100,
+                balance: Math.round(statements.reduce((sum, s) => sum + (s.adCustody?.balance || 0), 0) * 100) / 100,
+                lowBalanceCount: statements.filter((s) => s.adCustody?.lowBalance).length,
+            },
         },
         statements,
     };
@@ -1940,7 +2048,7 @@ const getArchive = async (req, res) => {
 
         const agencyData = parseAgencyData(company?.settings);
         // التقليم التلقائي: أي سجل عدّى 30 يوم في الأرشيف بيتحذف نهائيًا.
-        if (purgeArchiveIfNeeded(agencyData) > 0) {
+        if ((await purgeArchiveIfNeeded(prisma, companyId, agencyData)) > 0) {
             await saveAgencyData(prisma, companyId, agencyData);
         }
 
@@ -2822,10 +2930,96 @@ const getFinanceCollections = async (req, res) => {
 
         const policy = agencyFinanceBridge.getPolicy(company?.settings);
 
-        return res.json({ success: true, data: { ...data, policy, mode: policy.mode } });
+        // رصيد أمانات الإعلانات لكل العملاء (نظرة سريعة على المشرف المالي)
+        const agencyData = parseAgencyData(company?.settings);
+        const custodySummary = (agencyData.clients || []).reduce(
+            (acc, client) => {
+                const row = agencyFinanceBridge.summarizeCustody(client, policy.adCustodyAlertThreshold);
+                acc.funded += row.funded;
+                acc.spent += row.spent;
+                acc.balance += row.balance;
+                if (row.lowBalance) acc.lowBalanceCount += 1;
+                return acc;
+            },
+            { funded: 0, spent: 0, balance: 0, lowBalanceCount: 0 },
+        );
+        custodySummary.funded = Math.round(custodySummary.funded * 100) / 100;
+        custodySummary.spent = Math.round(custodySummary.spent * 100) / 100;
+        custodySummary.balance = Math.round(custodySummary.balance * 100) / 100;
+
+        return res.json({ success: true, data: { ...data, policy, mode: policy.mode, custodySummary } });
     } catch (error) {
         console.error('❌ [AGENCY] getFinanceCollections error:', error);
         return res.status(500).json({ success: false, message: 'فشل جلب ترحيلات الخزينة' });
+    }
+};
+
+/**
+ * إعادة محاولة ترحيل دفعة فشل ترحيلها (POSTING_RETRY / NONE).
+ * idempotent: نفس الدفعة ما بتتكررش — recordCollection مفتاحه payment.id.
+ */
+const retryCollection = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const { paymentId } = req.params;
+        const prisma = getSharedPrismaClient();
+
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+        const agencyData = parseAgencyData(company?.settings);
+
+        let payment = null;
+        let clientName = null;
+        for (const client of agencyData.clients || []) {
+            const found = (Array.isArray(client.payments) ? client.payments : [])
+                .find((p) => p && String(p.id) === String(paymentId));
+            if (found) {
+                payment = found;
+                clientName = client.name || null;
+                break;
+            }
+        }
+
+        if (!payment) {
+            return res.status(404).json({ success: false, message: 'الدفعة غير موجودة', code: 'PAYMENT_NOT_FOUND' });
+        }
+
+        const policy = agencyFinanceBridge.getPolicy(company?.settings);
+        const result = await agencyFinanceBridge.recordCollection(prisma, {
+            companyId,
+            client: { id: null, name: clientName },
+            payment,
+            userId: req.user.id,
+            policy,
+        });
+
+        if (result && result.status === 'POSTED') {
+            await postAgencyCollectionToLedger(companyId, payment, {
+                userId: req.user.id,
+                fundType: result.fundType,
+                treasuryAccountType: result.treasuryAccountType,
+                clientName,
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: result && result.status === 'POSTED' ? 'تم ترحيل الدفعة للخزينة' : 'الدفعة لسه محتاجة مراجعة',
+            data: {
+                paymentId,
+                status: (result && result.status) || 'OFF',
+                mode: (result && result.mode) || 'OFF',
+                guard: (result && result.guard) || null,
+                postingId: (result && result.posting && result.posting.id) || null,
+                fundType: (result && result.fundType) || null,
+                isDuplicate: Boolean(result && result.isDuplicate),
+            },
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] retryCollection error:', error);
+        return res.status(500).json({ success: false, message: 'فشل إعادة محاولة الترحيل' });
     }
 };
 
@@ -2881,6 +3075,27 @@ const confirmCollection = async (req, res) => {
             treasuryAccountId,
             treasuryTransactionType: 'COLLECTION',
         });
+
+        // قيد اليومية المقابل — نفس بيانات الدفعة المحفوظة في agencyData
+        try {
+            const company = await prisma.company.findUnique({
+                where: { id: companyId },
+                select: { settings: true },
+            });
+            const agencyData = parseAgencyData(company?.settings);
+            const payment = (agencyData.clients || [])
+                .flatMap((c) => (Array.isArray(c.payments) ? c.payments : []))
+                .find((p) => p && String(p.id) === String(paymentId));
+            if (payment) {
+                await postAgencyCollectionToLedger(companyId, payment, {
+                    userId: req.user.id,
+                    fundType: posting.metadata?.fundType || 'FEES',
+                    treasuryAccountType: result?.posting?.treasuryAccount?.type || null,
+                });
+            }
+        } catch (glErr) {
+            console.error('❌ [AGENCY] GL posting after confirm failed:', glErr);
+        }
 
         return res.json({
             success: true,
@@ -2994,6 +3209,7 @@ module.exports = {
     getFinancePolicy,
     updateFinancePolicy,
     getFinanceCollections,
+    retryCollection,
     confirmCollection,
     voidCollection,
 };

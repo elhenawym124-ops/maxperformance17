@@ -792,6 +792,150 @@ class AccountingAutoPostingService {
   }
 
   // ==========================================================================
+  // 4.5 Agency Client Collections (fees revenue vs. ad-spend custody)
+  // ==========================================================================
+
+  /** خزينة الوكالة → حساب النقدية/البنك المناظر في دليل الحسابات. */
+  static treasuryCashFallback(treasuryType) {
+    const type = String(treasuryType || 'CASH').toUpperCase();
+    if (type === 'BANK') return { preferredKey: 'defaultBankAccountId', fallbackCode: '110201' };
+    if (type === 'WALLET') return { preferredKey: null, fallbackCode: '110202' };
+    if (type === 'CUSTODY') return { preferredKey: 'defaultBankAccountId', fallbackCode: '110201' };
+    return { preferredKey: 'defaultCashAccountId', fallbackCode: '110101' };
+  }
+
+  /**
+   * Post an agency client collection to the General Ledger.
+   *
+   * الأتعاب:        مدين النقدية / دائن إيراد خدمات الوكالة
+   * أمانة الإعلانات: مدين النقدية / دائن دفعات مقدمة من العملاء (210206) — التزام، مش إيراد
+   *
+   * @param {string} companyId
+   * @param {string} paymentId - معرف دفعة الوكالة (مفتاح الـ idempotency)
+   * @param {{userId?: string, paymentData?: object}} options
+   */
+  static async postAgencyCollection(companyId, paymentId, options = {}) {
+    try {
+      const { userId = null, paymentData = null } = options;
+      const prisma = getSharedPrismaClient();
+
+      const { canPost, reason, settings } = await this.checkGates(companyId);
+      if (!canPost) {
+        return { success: true, skipped: true, reason };
+      }
+
+      const existing = await prisma.journalEntry.findFirst({
+        where: {
+          companyId,
+          sourceType: 'AGENCY_CLIENT_PAYMENT',
+          sourceId: String(paymentId),
+          status: { not: 'VOID' },
+        },
+      });
+      if (existing) {
+        return { success: true, skipped: true, idempotent: true, entryId: existing.id };
+      }
+
+      // دفعات الوكالة محفوظة في companies.settings.agencyData — لازم بيانات الدفعة مع الطلب
+      if (!paymentData) {
+        return { success: true, skipped: true, reason: 'PAYMENT_DATA_REQUIRED' };
+      }
+
+      const amount = round2(paymentData.amount || 0);
+      if (amount <= 0) {
+        return { success: true, skipped: true, reason: 'ZERO_AMOUNT' };
+      }
+
+      const txDate = paymentData.date ? new Date(paymentData.date) : new Date();
+      const isCustody = paymentData.fundType === 'AD_CUSTODY';
+      const clientName = paymentData.clientName ? ` — ${paymentData.clientName}` : '';
+      const documentNo = paymentData.reference || `AGY-${paymentId}`;
+
+      const periodClosed = await AccountingService.isPeriodClosed(companyId, txDate);
+      if (periodClosed) {
+        await this.enqueueUnposted(companyId, {
+          sourceType: 'AGENCY_CLIENT_PAYMENT',
+          sourceId: paymentId,
+          documentNo,
+          amount,
+          date: txDate,
+          reason: 'PERIOD_CLOSED',
+          payload: { payment: paymentData },
+        });
+        return { success: true, pending: true, reason: 'PERIOD_CLOSED' };
+      }
+
+      const cashMap = this.treasuryCashFallback(paymentData.treasuryType);
+      const cashAccountId = await this.resolveAccount(
+        companyId,
+        cashMap.preferredKey ? settings[cashMap.preferredKey] : null,
+        cashMap.fallbackCode,
+        'ASSET'
+      );
+      const counterAccountId = isCustody
+        ? await this.resolveAccount(companyId, null, '210206', 'LIABILITY')
+        : await this.resolveAccount(companyId, settings.defaultSalesAccountId, '4103', 'REVENUE');
+
+      if (!cashAccountId || !counterAccountId) {
+        await this.enqueueUnposted(companyId, {
+          sourceType: 'AGENCY_CLIENT_PAYMENT',
+          sourceId: paymentId,
+          documentNo,
+          amount,
+          date: txDate,
+          reason: 'REQUIRED_ACCOUNTS_MISSING',
+          payload: { payment: paymentData },
+        });
+        return { success: false, skipped: true, reason: 'REQUIRED_ACCOUNTS_MISSING' };
+      }
+
+      const lines = [
+        {
+          accountId: cashAccountId,
+          debit: amount,
+          credit: 0,
+          narration: isCustody
+            ? `استلام أمانة إعلانات ${documentNo}${clientName}`
+            : `تحصيل أتعاب وكالة ${documentNo}${clientName}`,
+        },
+        isCustody
+          ? {
+              accountId: counterAccountId,
+              debit: 0,
+              credit: amount,
+              narration: `أمانة إعلانات مستحقة للعميل ${clientName} (التزام)`,
+            }
+          : {
+              accountId: counterAccountId,
+              debit: 0,
+              credit: amount,
+              narration: `إيراد أتعاب وكالة ${documentNo}${clientName}`,
+            },
+      ];
+
+      const entry = await AccountingService.createEntry(
+        companyId,
+        {
+          date: txDate,
+          narration: isCustody
+            ? `ترحيل تلقائي: أمانة إعلانات من عميل الوكالة${clientName}`
+            : `ترحيل تلقائي: تحصيل أتعاب وكالة${clientName}`,
+          sourceType: 'AGENCY_CLIENT_PAYMENT',
+          sourceId: String(paymentId),
+          status: 'POSTED',
+          lines,
+        },
+        userId
+      );
+
+      return { success: true, posted: true, entry };
+    } catch (err) {
+      console.error('[AccountingAutoPosting] postAgencyCollection error:', err);
+      return { success: false, error: err.message };
+    }
+  }
+
+  // ==========================================================================
   // 5. Document Reversal & Voiding (Zero Blast-Radius)
   // ==========================================================================
 
@@ -952,6 +1096,17 @@ class AccountingAutoPostingService {
       case 'SUPPLIER_PAYMENT':
         postResult = await this.postSupplierPayment(companyId, unposted.sourceId, { userId });
         break;
+      case 'AGENCY_CLIENT_PAYMENT': {
+        let paymentData = null;
+        try {
+          const parsed = typeof unposted.payload === 'string' ? JSON.parse(unposted.payload) : unposted.payload;
+          paymentData = parsed?.payment || null;
+        } catch {
+          paymentData = null;
+        }
+        postResult = await this.postAgencyCollection(companyId, unposted.sourceId, { userId, paymentData });
+        break;
+      }
       default:
         throw new Error(`نوع المستند (${unposted.sourceType}) غير مدعوم للترحيل التلقائي`);
     }
