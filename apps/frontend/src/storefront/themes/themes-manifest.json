@@ -3938,8 +3938,8 @@
   },
   {
     "id": "tpl-021-bags-motion-rail",
-    "name": "Motion Rail — شنط",
-    "description": "قالب شنط بروح الحركة: هيرو بانر عريض، شريط عروض، فئات بعمود، شبكة منتجات، حملة بنتو، وآراء قياسية. مناسب لمتجر بيغيّر الحملة كل أسبوعين.",
+    "name": "Motion — Activewear",
+    "description": "نسخة مطابقة لقالب Motion المرجعي: هيدر شفاف بشريط برتقالي، هيرو سلايدر بعرض الشاشة، منتجات مزدوجة، شريط متحرك، تبويبات WEAR/CARRY، فيديو، عداد عروض، بنتو فئات، كولاج صور، صور متلاشية، يوميات ميدانية، آراء، وفوتر بنشرة برتقالية.",
     "category": "fashion",
     "categoryMeta": {
       "primary": {
@@ -3947,24 +3947,24 @@
         "label": "أزياء"
       },
       "secondary": {
-        "id": "bags",
-        "label": "شنط وحقائب"
+        "id": "activewear",
+        "label": "ملابس رياضية"
       }
     },
-    "direction": "rtl",
+    "direction": "ltr",
     "previewColors": [
-      "25 55% 40%",
-      "25 25% 90%",
-      "200 45% 40%"
+      "223 80% 58%",
+      "60 10% 97%",
+      "14 99% 49%"
     ],
     "previewImage": "/assets/themes/tpl-021-bags-motion-rail/preview.png",
     "pageStats": {
-      "homeSections": 9,
-      "shopSections": 5,
+      "homeSections": 1,
+      "shopSections": 1,
       "checkoutSections": 0,
-      "pdpSections": 6,
+      "pdpSections": 1,
       "cartSections": 2,
-      "totalSections": 22
+      "totalSections": 5
     }
   },
   {

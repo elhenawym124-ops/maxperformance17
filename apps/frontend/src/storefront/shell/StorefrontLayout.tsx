@@ -83,6 +83,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
     previewThemeId === 'tpl-011-local-market-kids-fashion';
   const isBabyShopTheme = theme?.id === 'tpl-010-multi-department-kids-fashion';
   const isAzimuthTheme = theme?.header?.variant === 'azimuth';
+  const isMotionTheme = theme?.header?.variant === 'motion';
   const isRuffTheme = theme?.header?.variant === 'ruff';
   const isSenseHavenTheme = theme?.id === 'tpl-053-haven-housewares';
   const isWoodmartElectronicsTheme =
@@ -123,7 +124,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         />
       ) : null}
 
-      {isProductPreview && !isLinesThemePreview && !isRuffTheme ? (
+      {isProductPreview && !isLinesThemePreview && !isRuffTheme && !isMotionTheme ? (
         <React.Suspense fallback={null}>
           <StorefrontProductPreviewBanner previewProductId={previewProductId} />
         </React.Suspense>
@@ -131,13 +132,13 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
 
       {isGracefulTheme ? <GracefulScrollTop /> : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme ? (
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme ? (
         <FreeShippingBar />
       ) : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme ? <StorePromotionBar /> : null}
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme ? <StorePromotionBar /> : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && !isAzimuthTheme && !isRuffTheme && !isSenseHavenTheme && canRenderConversionHosts ? (
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && !isAzimuthTheme && !isMotionTheme && !isRuffTheme && !isSenseHavenTheme && canRenderConversionHosts ? (
         <React.Suspense fallback={null}>
           {!isElessiPackTheme && !isBabyShopTheme && !isWoodmartElectronicsTheme ? <GlobalConversionHost /> : null}
           <StickyAddToCartHost />
@@ -185,11 +186,11 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         <DeferredCartDrawerHost />
       )}
 
-      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && theme.header?.variant !== 'lines' && theme.header?.variant !== 'azimuth' && theme.header?.variant !== 'ruff' && (
+      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && theme.header?.variant !== 'lines' && theme.header?.variant !== 'azimuth' && theme.header?.variant !== 'motion' && theme.header?.variant !== 'ruff' && (
         <MobileBottomNav onSearchOpen={() => search.setIsOpen(true)} />
       )}
 
-      {!isSenseHavenTheme && !isOceanwpLanding && !isProductImageLandingPage && !isBabyShopTheme && !isAzimuthTheme && !isRuffTheme && (
+      {!isSenseHavenTheme && !isOceanwpLanding && !isProductImageLandingPage && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isRuffTheme && (
         <FloatingContactWidget
           designTokens={{
             ...((theme as any)?.designTokens || {}),
@@ -203,7 +204,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         />
       )}
 
-      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && (
+      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && !isMotionTheme && (
         <div
           className={
             isBiteRush

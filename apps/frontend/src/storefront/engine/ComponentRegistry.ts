@@ -55,6 +55,9 @@ const BabyShopShopHeader = React.lazy(() => import('../sections/babyshop/BabySho
 const NoorHome = React.lazy(() => import('../sections/noor/NoorHome'));
 const LinesHome = React.lazy(() => import('../sections/lines/LinesHome'));
 const LinesProductPage = React.lazy(() => import('../sections/lines/LinesProductPage'));
+const MotionHome = React.lazy(() => import('../sections/motion/MotionHome'));
+const MotionProductPage = React.lazy(() => import('../sections/motion/MotionProduct'));
+const MotionShopPage = React.lazy(() => import('../sections/motion/MotionShop'));
 const CraftHome = React.lazy(() => import('../sections/craft/CraftHome'));
 const FlorilHome = React.lazy(() => import('../sections/floril/FlorilHome'));
 const FlorilShop = React.lazy(() => import('../sections/floril/FlorilShop'));
@@ -316,6 +319,9 @@ const baseComponentRegistry: Record<
   'lines-home': LinesHome,
   'craft-home': CraftHome,
   'lines-product': LinesProductPage,
+  'motion-home': MotionHome,
+  'motion-product': MotionProductPage,
+  'motion-shop': MotionShopPage,
   'floril-home': FlorilHome,
   'floril-shop': FlorilShop,
   'floril-product': FlorilProduct,

@@ -4103,6 +4103,21 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { key: "newsletterText", label: "نص النشرة", type: "textarea", placeholder: "اشترك في قائمتنا ليصلك كل جديد..." },
     ],
   },
+  "motion-home": {
+    label: "Motion Home (Shopify Motion Clone)",
+    component: "motion-home",
+    note: "نسخة طبق الأصل من قالب Motion: هيدر شفاف، هيرو سلايدر، منتجات مزدوجة، شريط متحرك، تبويبات WEAR/CARRY، فيديو، عداد، بنتو فئات، كولاج، صور متلاشية، يوميات، آراء، فوتر بنشرة برتقالية.",
+  },
+  "motion-product": {
+    label: "Motion Product Page (Shopify Motion Clone)",
+    component: "motion-product",
+    note: "صفحة منتج Motion: جاليري رأسي، ألوان ومقاسات، شراء فوري، أكورديون، منتجات مشابهة، وشريط CTA قبل الفوتر.",
+  },
+  "motion-shop": {
+    label: "Motion Shop (Shopify Motion Clone)",
+    component: "motion-shop",
+    note: "صفحة متجر Motion: بريدكرامب، شبكة منتجات ٤ أعمدة، ترقيم صفحات، وشريط CTA قبل الفوتر.",
+  },
   "lines-product": {
     label: "Lines Product Page (Glozin Clone)",
     component: "lines-product",

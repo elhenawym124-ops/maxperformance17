@@ -1,196 +1,285 @@
 {
   "id": "tpl-021-bags-motion-rail",
-  "name": "Motion Rail — شنط",
-  "description": "قالب شنط بروح الحركة: هيرو بانر عريض، شريط عروض، فئات بعمود، شبكة منتجات، حملة بنتو، وآراء قياسية. مناسب لمتجر بيغيّر الحملة كل أسبوعين.",
-  "direction": "rtl",
+  "name": "Motion — Activewear",
+  "description": "نسخة مطابقة لقالب Motion المرجعي: هيدر شفاف بشريط برتقالي، هيرو سلايدر بعرض الشاشة، منتجات مزدوجة، شريط متحرك، تبويبات WEAR/CARRY، فيديو، عداد عروض، بنتو فئات، كولاج صور، صور متلاشية، يوميات ميدانية، آراء، فوتر بنشرة برتقالية.",
+  "direction": "ltr",
   "tokens": {
     "colors": {
-      "primary": "25 55% 40%",
+      "primary": "223 80% 58%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "25 25% 90%",
-      "secondaryForeground": "25 55% 20%",
-      "accent": "200 45% 40%",
+      "secondary": "60 10% 97%",
+      "secondaryForeground": "0 0% 10%",
+      "accent": "14 99% 49%",
       "accentForeground": "0 0% 100%",
-      "background": "35 40% 97%",
-      "foreground": "25 25% 14%",
-      "muted": "30 18% 93%",
-      "mutedForeground": "25 10% 44%",
-      "border": "30 18% 86%",
+      "background": "60 10% 97%",
+      "foreground": "0 0% 10%",
+      "muted": "60 7% 93%",
+      "mutedForeground": "60 4% 44%",
+      "border": "60 9% 89%",
       "card": "0 0% 100%",
-      "cardForeground": "25 25% 14%",
-      "ring": "25 55% 40%"
+      "cardForeground": "0 0% 10%",
+      "ring": "223 80% 58%"
     },
     "typography": {
-      "headingFont": "Cairo, Playfair Display, serif",
-      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
-      "baseSize": "16px",
-      "direction": "rtl"
+      "headingFont": "Instrument Sans, sans-serif",
+      "bodyFont": "Instrument Sans, sans-serif",
+      "baseSize": "13px",
+      "direction": "ltr"
     },
     "shape": {
-      "borderRadius": "0.6rem",
-      "buttonRadius": "0.6rem"
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
     },
     "productCard": {
-      "borderRadius": "0.6rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .08)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .28)"
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "0px",
+      "buttonRadius": "0px",
+      "surfaceOpacity": "1"
     },
     "layout": {
-      "contentAlign": "center"
+      "contentAlign": "start"
     }
   },
   "seo": {
-    "titleTemplate": "%s | MOTION RAIL",
-    "description": "قالب شنط بروح الحركة: هيرو بانر عريض، شريط عروض، فئات بعمود، شبكة منتجات، حملة بنتو، وآراء قياسية. مناسب لمتجر بيغيّر الحملة كل أسبوعين."
+    "titleTemplate": "%s | Motion",
+    "description": "Motion — performance layers, trail kit and everyday essentials built to keep moving."
   },
   "preview": {
     "colors": [
-      "25 55% 40%",
-      "200 45% 40%",
-      "35 40% 97%"
+      "223 80% 58%",
+      "14 99% 49%",
+      "60 10% 97%"
     ],
     "imageUrl": "/assets/themes/tpl-021-bags-motion-rail/preview.png"
   },
   "header": {
-    "variant": "fashion-retail",
-    "brandName": "MOTION RAIL",
+    "variant": "motion",
+    "brandName": "MOTION",
+    "logoUrl": "/assets/themes/tpl-021-bags-motion-rail/media/logo-black.png",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "شحن 2-4 يوم · استبدال خلال 14 يوم",
-    "announcementLinkText": "اعرفي أكتر",
-    "announcementLinkTo": "/collections",
+    "announcementText": "Free shipping and returns over $75",
     "navigation": [
       {
-        "label": "شنط",
-        "to": "/shop?category=bags"
+        "label": "New In",
+        "to": "/shop?sort=new"
       },
       {
-        "label": "كروس",
-        "to": "/shop?category=crossbody"
+        "label": "Explore",
+        "to": "/shop"
       },
       {
-        "label": "توت",
-        "to": "/shop?category=tote"
+        "label": "Discover",
+        "to": "/shop"
       },
       {
-        "label": "كلاتش",
-        "to": "/shop?category=clutch"
-      },
-      {
-        "label": "كلمنا",
-        "to": "/contact"
+        "label": "Theme Features",
+        "to": "/shop"
       }
     ],
     "dropdowns": [
       {
-        "label": "حقائب يد وكتف",
-        "to": "/shop?category=handbags",
+        "label": "New In",
+        "to": "/shop?sort=new",
         "items": [
           {
-            "label": "شنط توت واسعة للعمل",
-            "to": "/shop?category=tote-bags"
+            "label": "All new arrivals",
+            "to": "/shop?sort=new"
           },
           {
-            "label": "شنط كروس خفيفة",
-            "to": "/shop?category=crossbody-bags"
+            "label": "Merino layers",
+            "to": "/shop"
           },
           {
-            "label": "شنط سواريه ومناسبات",
-            "to": "/shop?category=evening-clutches"
+            "label": "Half-zips",
+            "to": "/shop"
+          },
+          {
+            "label": "Trail accessories",
+            "to": "/shop"
           }
         ]
       },
       {
-        "label": "حقائب ظهر ولابتوب",
-        "to": "/shop?category=backpacks",
+        "label": "Explore",
+        "to": "/shop",
         "items": [
           {
-            "label": "شنط لابتوب ضد الماء",
-            "to": "/shop?category=laptop-bags"
+            "label": "Trail",
+            "to": "/shop"
           },
           {
-            "label": "باك باك كاجوال للجامعة",
-            "to": "/shop?category=college-backpacks"
+            "label": "Hike",
+            "to": "/shop"
           },
           {
-            "label": "شنط سفر متعددة الجيوب",
-            "to": "/shop?category=travel-backpacks"
+            "label": "Wear",
+            "to": "/shop"
+          },
+          {
+            "label": "Carry",
+            "to": "/shop"
           }
         ]
       },
       {
-        "label": "محافظ وإكسسوارات جلدية",
-        "to": "/shop?category=wallets",
+        "label": "Discover",
+        "to": "/shop",
         "items": [
           {
-            "label": "محافظ جلد طبيعي حريمي",
-            "to": "/shop?category=women-wallets"
+            "label": "Field notes",
+            "to": "/shop"
           },
           {
-            "label": "حوامل كروت RFID",
-            "to": "/shop?category=card-holders"
+            "label": "Sustainability",
+            "to": "/shop"
           },
           {
-            "label": "أحزمة جلد طبيعي",
-            "to": "/shop?category=belts"
+            "label": "About Motion",
+            "to": "/shop"
+          },
+          {
+            "label": "Journal",
+            "to": "/shop"
+          }
+        ]
+      },
+      {
+        "label": "Theme Features",
+        "to": "/shop",
+        "items": [
+          {
+            "label": "Mega menu",
+            "to": "/shop"
+          },
+          {
+            "label": "Quick view",
+            "to": "/shop"
+          },
+          {
+            "label": "Sticky header",
+            "to": "/shop"
+          },
+          {
+            "label": "Product video",
+            "to": "/shop"
           }
         ]
       }
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "MOTION RAIL — قالب شنط بروح الحركة.",
-    "copyrightText": "© 2026 MOTION RAIL",
+    "variant": "motion",
+    "description": "Motion — built for the kind of days that begin with a plan and end somewhere better than expected.",
+    "copyrightText": "© 2026 Motion Theme — Apparel",
     "socialLinks": {
       "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
+      "facebook": "https://facebook.com",
+      "youtube": "https://youtube.com",
+      "tiktok": "https://tiktok.com",
+      "vimeo": "https://vimeo.com"
     },
     "navigation": [
       {
-        "title": "المتجر",
+        "title": "Shop",
         "links": [
           {
-            "label": "شنط",
-            "to": "/shop?category=bags"
+            "label": "New In",
+            "to": "/shop?sort=new"
           },
           {
-            "label": "كروس",
-            "to": "/shop?category=crossbody"
+            "label": "Trail",
+            "to": "/shop"
           },
           {
-            "label": "توت",
-            "to": "/shop?category=tote"
+            "label": "Hike",
+            "to": "/shop"
+          },
+          {
+            "label": "Gear",
+            "to": "/shop"
+          },
+          {
+            "label": "Sale",
+            "to": "/shop"
           }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "About",
         "links": [
           {
-            "label": "الشحن",
+            "label": "About Motion",
+            "to": "/shop"
+          },
+          {
+            "label": "Journal",
+            "to": "/shop"
+          },
+          {
+            "label": "Sustainability",
+            "to": "/shop"
+          },
+          {
+            "label": "Theme Features",
+            "to": "/shop"
+          }
+        ]
+      },
+      {
+        "title": "Support",
+        "links": [
+          {
+            "label": "Contact",
+            "to": "/contact"
+          },
+          {
+            "label": "Shipping & Returns",
             "to": "/shipping"
           },
           {
-            "label": "الاستبدال",
-            "to": "/returns"
+            "label": "Size Guide",
+            "to": "/shop"
           },
           {
-            "label": "كلمنا",
+            "label": "FAQ",
             "to": "/contact"
+          }
+        ]
+      },
+      {
+        "title": "Legal",
+        "links": [
+          {
+            "label": "Privacy Policy",
+            "to": "/privacy"
+          },
+          {
+            "label": "Terms of Service",
+            "to": "/terms"
+          },
+          {
+            "label": "Refund Policy",
+            "to": "/returns"
           }
         ]
       }
     ],
     "legalLinks": [
       {
-        "label": "الخصوصية",
+        "label": "Privacy Policy",
         "to": "/privacy"
       },
       {
-        "label": "الشروط",
+        "label": "Terms of Service",
         "to": "/terms"
+      },
+      {
+        "label": "Refund Policy",
+        "to": "/returns"
       }
     ]
   },
@@ -199,186 +288,32 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "hero-banner",
-          "variant": "fashion-billboard",
-          "settings": {
-            "eyebrow": "حملة الخريف",
-            "title": "شنطة واحدة… 3 استخدامات",
-            "subtitle": "كروس للنهار، توت للشغل، وكلاتش للمساء — بنقسّمها في الكتالوج بالاستخدام مش بالشكل.",
-            "ctaText": "اتفرجي على الحملة",
-            "ctaLink": "/collections",
-            "secondaryCtaText": "كل المنتجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-021-bags-motion-rail/preview.png",
-            "panelImage": "/assets/themes/tpl-021-bags-motion-rail/preview.png"
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "pastel-category-lane",
-          "settings": {
-            "title": "بالاستخدام",
-            "subtitle": "شغل · نهار · مساء"
-          }
-        },
-        {
-          "type": "promo-strip",
-          "variant": "standard"
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "المنتجات"
-          },
-          "variant": "elessi-bag-grid"
-        },
-        {
-          "type": "offer-bento",
-          "variant": "campaign-stack"
-        },
-        {
-          "type": "reviews",
-          "variant": "standard",
-          "settings": {
-            "title": "آراء العميلات"
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "service-clarity"
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "minimal",
-          "settings": {
-            "title": "حملة الخريف",
-            "subtitle": "خصومات على مجموعة الجلد."
-          }
+          "type": "motion-home"
         }
       ]
     },
     "shop": {
       "pageGoal": "discovery",
-      "layoutHint": "sidebar-right",
       "sections": [
         {
-          "type": "shop-hero",
-          "settings": {
-            "title": "تشكيلة الحقائب والإكسسوارات",
-            "subtitle": "جلود وتفاصيل متقنة · مناسبة للعمل والخروجات · توصيل سريع لجميع المحافظات",
-            "ctaText": "الأحدث",
-            "ctaLink": "/shop?sort=new"
-          }
-        },
+          "type": "motion-shop"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
         {
-          "type": "shop-command-bar",
-          "variant": "boutique-discovery"
-        },
-        {
-          "type": "filters-sidebar"
-        },
-        {
-          "type": "shop-product-grid"
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "campaign-rail"
+          "type": "motion-shop"
         }
       ]
     },
     "pdp": {
-      "layoutHint": "product-detail",
       "pageGoal": "trust",
-      "compositionPolicy": {
-        "pageGoal": "trust",
-        "preserveManualOrder": true,
-        "enforceTrustSignals": true
-      },
+      "layoutHint": "product-detail",
       "sections": [
         {
-          "type": "product-gallery",
-          "variant": "elessi-bag-gallery"
-        },
-        {
-          "type": "product-info",
-          "variant": "elessi-bag-buybox",
-          "settings": {
-            "addToCartText": "أضيفي للحقيبة",
-            "buyNowText": "اطلبي الشنطة الآن",
-            "descriptionTitle": "مواصفات الشنطة والتقسيم الداخلي",
-            "shippingTitle": "الشحن الآمن والمعاينة قبل الاستلام",
-            "shippingText": "تغليف خاص مع كيس قماشي لحماية الجلد من الخدش، مع حق فحص السوست والجيوب مع المندوب.",
-            "guaranteesTitle": "جلود مقاومة للتقشر وسوست متينة",
-            "guaranteesSubtitle": "شنط عملية بتقسيمات داخلية ذكية تسع الموبايل والمحفظة والاحتياجات اليومية.",
-            "guaranteeItems": "[{\"title\": \"جلد فاخر مضاد للتقشير\", \"description\": \"خامات مستوردة تدوم لسنوات ولا تتأثر بالحرارة أو الاحتكاك.\"}, {\"title\": \"إكسسوارات معدنية ثابتة\", \"description\": \"حلقات وسوست مطلية ضد الصدأ وتغير اللون.\"}, {\"title\": \"فحص الخامة قبل الدفع\", \"description\": \"افحصي الشنطة والجيوب الداخلية بالكامل قبل الاستلام.\"}]"
-          }
-        },
-        {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "عروض الشنط وأطقم المحافظ",
-            "subtitle": "اختاري لونك المفضل أو طقم الشنطة مع المحفظة واستفيدي من السعر الخاص.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكملي بيانات الشحن",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "بيانات توصيل الحقيبة",
-            "subtitle": "الاسم ورقم الهاتف والعنوان — الدفع عند الاستلام بعد المعاينة.",
-            "emptyStateText": "اختاري العرض أولاً.",
-            "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد طلب الحقيبة الآن",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
-              }
-            }
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "elessi-story-grid",
-          "settings": {
-            "title": "صور وتقييمات العميلات للشنطة على الطبيعة",
-            "listTitle": "كل التقييمات",
-            "writeReviewText": "شاركي رأيك",
-            "emptyText": "لسه ما فيش تقييمات على المنتج ده. كوني أول واحدة تشاركي رأيك.",
-            "verifiedLabel": "شراء موثق",
-            "reviewsLabel": "تقييمات",
-            "reviewLimit": 4,
-            "showMediaFeed": true
-          }
-        },
-        {
-          "type": "related-products",
-          "variant": "elessi-complete-set",
-          "settings": {
-            "title": "حقائب وإكسسوارات قد تعجبكِ",
-            "subtitle": "تشكيلة شنط يد وكروس وباك بستايلات عصرية ومميزة.",
-            "limit": 4
-          }
+          "type": "motion-product"
         }
       ]
     },
@@ -389,34 +324,15 @@
           "type": "cart-items",
           "variant": "standard",
           "settings": {
-            "title": "سلة الطلب",
-            "subtitle": "راجعي القطع قبل الدفع.",
-            "emptyText": "لسه ما اخترتيش حاجة.",
-            "continueLabel": "كمّلي تسوّق"
+            "title": "Your bag",
+            "subtitle": "Review the pieces before checkout.",
+            "emptyText": "Your bag is empty.",
+            "continueLabel": "Continue shopping"
           }
         },
         {
           "type": "order-summary",
-          "variant": "boutique-summary"
-        }
-      ]
-    },
-    "collections": {
-      "pageGoal": "discovery",
-      "sections": [
-        {
-          "type": "collection-tab",
-          "variant": "pills"
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "كل المنتجات"
-          }
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "trust-rail"
+          "variant": "minimal"
         }
       ]
     },
@@ -426,13 +342,9 @@
         {
           "type": "contact-form",
           "settings": {
-            "title": "كلمنا",
-            "subtitle": "اسألي عن المقاس أو المقارنة — بنرد في نفس اليوم."
+            "title": "Get in touch",
+            "subtitle": "Sizing, shipping and gear questions — we reply the same working day."
           }
-        },
-        {
-          "type": "whatsapp-cta",
-          "variant": "green"
         }
       ]
     }

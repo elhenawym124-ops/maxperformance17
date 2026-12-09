@@ -17,6 +17,7 @@ import { AcademyStageFooter } from './storefrontFooter/AcademyStageFooter';
 import { StandardStorefrontFooter } from './storefrontFooter/StandardStorefrontFooter';
 import { LinesFooter } from './storefrontFooter/LinesFooter';
 import { AzimuthFooter } from './storefrontFooter/AzimuthFooter';
+import { MotionFooter } from './storefrontFooter/MotionFooter';
 import { RuffFooter } from './storefrontFooter/RuffFooter';
 import { OceanwpFooter } from './OceanwpFooter';
 import { FlorilFooter } from './storefrontFooter/FlorilFooter';
@@ -72,6 +73,10 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
 
   if (theme.footer?.variant === 'azimuth') {
     return <AzimuthFooter controller={controller} />;
+  }
+
+  if (theme.footer?.variant === 'motion') {
+    return <MotionFooter controller={controller} />;
   }
 
   if (theme.footer?.variant === 'ruff') {

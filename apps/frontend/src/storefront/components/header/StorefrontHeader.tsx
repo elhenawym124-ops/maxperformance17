@@ -22,6 +22,7 @@ import { WarehouseMegaHeader } from "./subheaders/WarehouseMegaHeader";
 import { PharmacyHeader } from "./subheaders/PharmacyHeader";
 import { GroceryHeader } from "./subheaders/GroceryHeader";
 import { LinesHeader } from "./subheaders/LinesHeader";
+import { MotionHeader } from "./subheaders/MotionHeader";
 import { AzimuthHeader } from "./AzimuthHeader";
 import { RuffHeader } from "./RuffHeader";
 import { OceanwpHeader } from "./OceanwpHeader";
@@ -63,6 +64,11 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
   // Azimuth / Workout editorial activewear header
   if (controller.theme?.header?.variant === "azimuth") {
     return <AzimuthHeader controller={controller} />;
+  }
+
+  // Motion / Shopify Motion activewear header
+  if (controller.theme?.header?.variant === "motion") {
+    return <MotionHeader controller={controller} />;
   }
 
   // Rafiq / Crush-Ruff pets header

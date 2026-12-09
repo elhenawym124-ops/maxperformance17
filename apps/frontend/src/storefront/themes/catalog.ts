@@ -204,8 +204,8 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
   "tpl-021-bags-motion-rail": createThemeCategoryMeta(
     "fashion",
     "أزياء",
-    "bags",
-    "شنط وحقائب",
+    "activewear",
+    "ملابس رياضية",
   ),
   "tpl-022-bags-blocksy-mosaic": createThemeCategoryMeta(
     "fashion",
@@ -1410,7 +1410,7 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
   "tpl-020-shoes-sole-atelier":
     "قالب أحذية أصلي بليل داكن: هيرو مسرح بارز، مخطّط إطلالة، ريل فئات دوائر، شريط «اللوك كامل»، وآراء بصوت العملاء. هوية بصرية خاصة.",
   "tpl-021-bags-motion-rail":
-    "قالب شنط بروح الحركة: هيرو بانر عريض، شريط عروض، فئات بعمود، شبكة منتجات، حملة بنتو، وآراء قياسية. مناسب لمتجر بيغيّر الحملة كل أسبوعين.",
+    "نسخة مطابقة لقالب Motion المرجعي: هيدر شفاف بشريط برتقالي، هيرو سلايدر بعرض الشاشة، منتجات مزدوجة، شريط متحرك، تبويبات WEAR/CARRY، فيديو، عداد عروض، بنتو فئات، كولاج صور، صور متلاشية، يوميات ميدانية، آراء، وفوتر بنشرة برتقالية.",
   "tpl-022-bags-blocksy-mosaic":
     "قالب شنط موزاييك: هيرو بانل مقسوم، بنتو فئات، فئات كتالوج مربعات، قصة تحريرية، وشريط يوميات. مبني لمنطق بلوكات مرن يعرض مقاسات وألوان بسرعة.",
   "tpl-023-bags-souq-bazaar":

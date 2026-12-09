@@ -151,6 +151,19 @@ export const getSectionSkeletonClassName = (
     return 'min-h-[269rem]';
   }
 
+  if (key.includes('motion-home')) {
+    // Motion single-section home is ~8,100px desktop / ~8,700px mobile.
+    return 'min-h-[546rem] md:min-h-[508rem]';
+  }
+
+  if (key.includes('motion-product')) {
+    return 'min-h-[200rem] md:min-h-[193rem]';
+  }
+
+  if (key.includes('motion-shop')) {
+    return 'min-h-[225rem] md:min-h-[201rem]';
+  }
+
   if (key.includes('woodmart-electronics-home')) {
     // Single-section WoodMart-style home (~6,300px desktop / ~9,000px mobile).
     // Reserve its real height so the lazy chunk swap does not move the footer.
