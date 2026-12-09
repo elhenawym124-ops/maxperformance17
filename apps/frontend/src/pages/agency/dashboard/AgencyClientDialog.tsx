@@ -89,7 +89,7 @@ export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
 
   const nameMissing = !clientForm.name.trim();
   const adAccountInvalid = !isValidAdAccountIdInput(clientForm.adAccountId);
-  const option = MODEL_OPTIONS.find((o) => o.value === clientForm.pricingModel) || MODEL_OPTIONS[0];
+  const option = MODEL_OPTIONS.find((o) => o.value === clientForm.pricingModel) ?? MODEL_OPTIONS[0]!;
 
   /** معاينة الفاتورة بنفس دالة حساب الفواتير — بدون منطق موازي. */
   const preview = React.useMemo(() => {

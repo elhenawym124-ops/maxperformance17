@@ -131,7 +131,10 @@ export const AgencyClientAdAccountLinker: React.FC<
       )}
 
       {mode === "saved" && showSavedPicker ? (
-        <Select value={storedValue} onValueChange={onChange}>
+        <Select
+          value={storedValue}
+          onValueChange={(nextValue) => onChange(nextValue ?? "")}
+        >
           <SelectTrigger
             id="client-ad-account-select"
             className="h-10 w-full rounded-lg bg-card text-[13px] font-semibold sm:h-9"
