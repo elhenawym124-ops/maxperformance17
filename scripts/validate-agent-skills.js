@@ -273,6 +273,8 @@ function runPythonStdlibGuards() {
       err(
         `Python guard failed (${rel}):\n${(res.stdout || "").trim()}\n${(res.stderr || "").trim()}`,
       );
+    } else {
+      console.log(`✓ Python guard passed: ${rel}`);
     }
   }
 }
