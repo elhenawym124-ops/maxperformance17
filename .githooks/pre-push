@@ -1,8 +1,8 @@
 #!/bin/sh
 #
-# Pre-push guard: refuse to push a frontend import of a package that is not in
-# apps/frontend/package.json. Rollup fails on those ~20s into the deploy build,
-# after the commit is already on main (three red deploys on 2026-11-18).
+# Pre-push guards:
+#   1) frontend import of a package that is not in apps/frontend/package.json
+#   2) prepush-gate: required-but-untracked files, route->handler mismatch, secrets
 #
 # Installed with: git config core.hooksPath .githooks
 # Bypass (only if you really know better): git push --no-verify
@@ -19,5 +19,15 @@ if ! node scripts/check-unresolved-imports.cjs --quiet >/tmp/maxp-import-guard.l
   echo "   Fix the import (e.g. sonner instead of react-hot-toast) or npm install the package."
   echo "   Bypass: git push --no-verify"
   exit 1
+fi
+
+cd "$root" || exit 0
+gate="$root/scripts/prepush-gate.cjs"
+if [ -f "$gate" ]; then
+  if ! node "$gate" --quiet; then
+    echo ""
+    echo "   Fix the items above, or bypass with: git push --no-verify"
+    exit 1
+  fi
 fi
 exit 0

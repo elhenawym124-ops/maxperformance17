@@ -357,6 +357,24 @@ if (cmd === 'status') {
     process.exit(0);
   }
 
+  // Static pre-push gate (سريع): ملف require غير مرفوع، راوت بلا handler، سر في ملف.
+  //   تجاوز مؤقت: --skip-gate أو COORD_GATE=off
+  if (!flags['skip-gate'] && process.env.COORD_GATE !== 'off') {
+    const gatePath = path.join(root, 'scripts', 'prepush-gate.cjs');
+    if (fs.existsSync(gatePath)) {
+      const gate = spawnSync(process.execPath, [gatePath, '--quiet'], {
+        cwd: root,
+        stdio: 'inherit',
+        env: process.env,
+      });
+      if (gate.status !== 0) {
+        console.error('GUARD REFUSED: prepush-gate found blocking issues (see above).');
+        logEvent({ agent, event: 'guard-refused-gate', repo: root });
+        process.exit(7);
+      }
+    }
+  }
+
   if (!flags.push) {
     console.log(`GUARD OK: ${ahead} commit(s) ready, remote in sync.`);
     process.exit(0);
