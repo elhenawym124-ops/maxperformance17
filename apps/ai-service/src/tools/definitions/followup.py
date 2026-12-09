@@ -72,6 +72,18 @@ class ScheduleFollowupInput(BaseModel):
         default=None,
         description="Approved WhatsApp template name when the follow-up falls outside the 24h window",
     )
+    agent_id: str | None = Field(
+        default=None,
+        description="Agent ID that scheduled the follow-up (auto-injected from the agent profile)",
+    )
+    agent_slug: str | None = Field(
+        default=None,
+        description="Agent template slug (auto-injected from the agent profile)",
+    )
+    conversation_id: str | None = Field(
+        default=None,
+        description="Source conversation/thread ID (auto-injected from the conversation context)",
+    )
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -131,6 +143,12 @@ async def schedule_followup(
         payload["reason"] = data.reason
     if data.template_name:
         payload["templateName"] = data.template_name
+    if data.agent_id:
+        payload["agentId"] = data.agent_id
+    if data.agent_slug:
+        payload["agentSlug"] = data.agent_slug
+    if data.conversation_id:
+        payload["conversationId"] = data.conversation_id
 
     try:
         result = await get_backend_client().schedule_whatsapp_followup(company_id, payload)

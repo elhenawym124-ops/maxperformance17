@@ -24,8 +24,16 @@ class _CapturingInput(BaseModel):
     user_id: str | None = None
     customer_id: str | None = None
     phone: str | None = None
+    agent_id: str | None = None
+    agent_slug: str | None = None
     message: str | None = None
     delay_minutes: int | None = None
+
+
+class _FakeAgent:
+    def __init__(self, id: str = "agent-9", template_slug: str = "whatsapp-support-agent") -> None:
+        self.id = id
+        self.template_slug = template_slug
 
 
 class _StubRegistry:
@@ -164,3 +172,27 @@ async def test_customer_id_does_not_leak_into_other_tools():
     # …but customer_id / phone stay schedule_followup-only.
     assert captured["customer_id"] is None
     assert captured["phone"] is None
+
+
+@pytest.mark.asyncio
+async def test_schedule_followup_injects_agent_attribution():
+    captured = await _run(
+        _ctx(agent=_FakeAgent(id="agent-9", template_slug="whatsapp-support-agent")),
+        "schedule_followup",
+        {"message": "هنتابع مع حضرتك", "delay_minutes": 30},
+    )
+
+    assert captured["agent_id"] == "agent-9"
+    assert captured["agent_slug"] == "whatsapp-support-agent"
+
+
+@pytest.mark.asyncio
+async def test_agent_attribution_does_not_leak_into_other_tools():
+    captured = await _run(
+        _ctx(agent=_FakeAgent()),
+        "order_lookup",
+        {"order_number": "ORD-1"},
+    )
+
+    assert captured["agent_id"] is None
+    assert captured["agent_slug"] is None

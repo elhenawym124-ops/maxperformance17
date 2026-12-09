@@ -1109,10 +1109,17 @@ model WhatsAppNotificationQueue {
   status         WhatsAppNotificationQueueStatus        @default(PENDING)
   processedAt    DateTime?
   createdAt      DateTime                               @default(now())
+  /// AI customer-channel follow-up attribution (eventType=AI_FOLLOWUP only)
+  agentId        String?
+  agentSlug      String?
+  conversationId String?
+  reason         String?
+  lastError      String?
   company        Company                                @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([companyId, status])
   @@index([status, scheduledAt, priority])
+  @@index([companyId, eventType, agentId, status])
   @@map("whatsapp_notification_queue")
 }
 

@@ -206,3 +206,40 @@ async def test_successful_execution_legitimises_followup_promise(monkeypatch):
 
     promise = "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير."
     assert _enforce_honesty_gate(promise, [executed], channel="whatsapp") == promise
+
+
+@pytest.mark.asyncio
+async def test_agent_attribution_is_forwarded_to_backend(monkeypatch):
+    captured = {}
+
+    async def fake_schedule(self, company_id, payload):
+        captured["payload"] = payload
+        return {"success": True, "followupId": "fu_3", "scheduledAt": "2026-12-09T10:00:00Z"}
+
+    monkeypatch.setattr(BACKEND_METHOD, fake_schedule)
+
+    result = await schedule_followup(
+        _input(agent_id="agent-9", agent_slug="whatsapp-support-agent", conversation_id="conv-7")
+    )
+
+    assert result["status"] == "success"
+    assert captured["payload"]["agentId"] == "agent-9"
+    assert captured["payload"]["agentSlug"] == "whatsapp-support-agent"
+    assert captured["payload"]["conversationId"] == "conv-7"
+
+
+@pytest.mark.asyncio
+async def test_missing_attribution_is_not_sent(monkeypatch):
+    captured = {}
+
+    async def fake_schedule(self, company_id, payload):
+        captured["payload"] = payload
+        return {"success": True, "followupId": "fu_4", "scheduledAt": "2026-12-09T10:00:00Z"}
+
+    monkeypatch.setattr(BACKEND_METHOD, fake_schedule)
+
+    await schedule_followup(_input())
+
+    assert "agentId" not in captured["payload"]
+    assert "agentSlug" not in captured["payload"]
+    assert "conversationId" not in captured["payload"]

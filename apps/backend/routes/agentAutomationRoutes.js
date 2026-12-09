@@ -10,10 +10,65 @@ router.use(verifyToken.authenticateToken, requireDbPermission('ai.automation.man
 
 const getCompanyId = (req) => req.user?.effectiveCompanyId || req.user?.companyId;
 
+// Super admin may inspect another tenant explicitly; merchants are hard-scoped to their own.
+const resolveCompanyId = (req) => {
+  const requested = req.query?.companyId || req.headers['x-company-id'];
+  if (req.user?.role === 'SUPER_ADMIN' && requested) return String(requested);
+  return getCompanyId(req) || null;
+};
+
 const SLUGS = {
   'shipping-agent': 'shipping_followup',
   'stock-target-monitor-agent': 'order_targets',
 };
+
+// AI agent follow-ups (eventType=AI_FOLLOWUP) — read + merchant cancel.
+// NOTE: these must stay ABOVE the `/:slug` routes, otherwise Express matches "followups" as a slug.
+router.get('/followups', async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'No company context' });
+    }
+    const status = String(req.query.status || 'ALL').toUpperCase();
+    const allowed = new Set(['ALL', 'PENDING', 'SENT', 'CANCELLED', 'FAILED']);
+    if (!allowed.has(status)) {
+      return res.status(400).json({ success: false, error: 'status غير صالح' });
+    }
+    const AiFollowUpService = require('../services/whatsapp/aiFollowUpService');
+    const data = await AiFollowUpService.listFollowUps({
+      companyId,
+      agentId: req.query.agentId ? String(req.query.agentId) : null,
+      agentSlug: req.query.agentSlug ? String(req.query.agentSlug) : null,
+      status,
+      limit: req.query.limit,
+      offset: req.query.offset,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    console.error('❌ [AGENT-FOLLOWUPS] list failed:', error.message);
+    return res.status(500).json({ success: false, error: 'تعذر تحميل المتابعات' });
+  }
+});
+
+router.post('/followups/:id/cancel', async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'No company context' });
+    }
+    const AiFollowUpService = require('../services/whatsapp/aiFollowUpService');
+    const result = await AiFollowUpService.cancelById({ companyId, id: req.params.id });
+    if (result.success) {
+      return res.json({ success: true, data: { id: result.id, status: result.status } });
+    }
+    const code = result.errorCode === 'NOT_FOUND' ? 404 : 409;
+    return res.status(code).json({ success: false, code: result.errorCode, error: result.error });
+  } catch (error) {
+    console.error('❌ [AGENT-FOLLOWUPS] cancel failed:', error.message);
+    return res.status(500).json({ success: false, error: 'تعذر إلغاء المتابعة' });
+  }
+});
 
 // 1) GET /shipping/delayed — inspect delayed orders without sending alerts
 router.get('/shipping/delayed', async (req, res) => {

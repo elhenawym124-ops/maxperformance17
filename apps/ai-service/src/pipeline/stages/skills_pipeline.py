@@ -98,6 +98,16 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                     if phone:
                         arguments = {**arguments, "phone": phone}
                         break
+        # Attribution: which agent scheduled it (agent profile "follow-ups" tab).
+        agent_obj = getattr(ctx, "agent", None)
+        agent_ref = str(getattr(agent_obj, "id", "") or "").strip()
+        agent_slug_ref = str(
+            getattr(agent_obj, "template_slug", "") or getattr(agent_obj, "slug", "") or ""
+        ).strip()
+        if agent_ref and "agent_id" not in arguments:
+            arguments = {**arguments, "agent_id": agent_ref}
+        if agent_slug_ref and "agent_slug" not in arguments:
+            arguments = {**arguments, "agent_slug": agent_slug_ref}
 
     # Approval gate: write tools (approval_mode='always_require') must NEVER
     # execute directly in the chat pipeline. Return the structured awaiting

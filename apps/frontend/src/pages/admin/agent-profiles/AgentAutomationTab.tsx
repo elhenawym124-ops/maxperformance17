@@ -13,6 +13,7 @@ import {
 import { AgentItem, tryApiFetch } from "./types";
 import { ShippingFollowUpSection } from "./sections/ShippingFollowUpSection";
 import { GoalsStockSection } from "./sections/GoalsStockSection";
+import { AgentFollowUpsSection } from "./sections/AgentFollowUpsSection";
 
 interface AgentAutomationTabProps {
   agent: AgentItem | null;
@@ -283,6 +284,11 @@ export const AgentAutomationTab: React.FC<AgentAutomationTabProps> = ({ agent })
           <span>{runError}</span>
         </div>
       )}
+
+      <AgentFollowUpsSection
+        agentId={agent?.id || ""}
+        agentSlug={agent?.templateSlug || null}
+      />
 
       {/* Dynamic Section Based on Agent Template */}
       {slug === "shipping-agent" && <ShippingFollowUpSection slug={slug} />}

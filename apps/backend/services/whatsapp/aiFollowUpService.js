@@ -93,7 +93,7 @@ class AiFollowUpService {
    * @returns {{success:true, followupId:string, scheduledAt:Date}
    *   | {success:false, errorCode:string, error:string}}
    */
-  async scheduleFollowUp({ companyId, phone, message, delayMinutes, customerId, templateName, reason } = {}) {
+  async scheduleFollowUp({ companyId, phone, message, delayMinutes, customerId, templateName, reason, agentId, agentSlug, conversationId } = {}) {
     // 1. Trust-boundary validation
     if (!companyId || typeof companyId !== 'string' || !companyId.trim()) {
       return fail('INVALID_COMPANY', 'companyId is required');
@@ -184,6 +184,11 @@ class AiFollowUpService {
           scheduledAt,
           priority: 5,
           customerId: customerId || contact?.customerId || null,
+          // Attribution for the agent-profile "المتابعات" tab
+          agentId: agentId || null,
+          agentSlug: agentSlug || null,
+          conversationId: conversationId || null,
+          reason: reason || null,
         },
       });
 
@@ -201,7 +206,7 @@ class AiFollowUpService {
     if (!companyId || !normalizedPhone) return { success: false, cancelled: 0 };
     const result = await this.prisma.whatsAppNotificationQueue.updateMany({
       where: { companyId, recipientPhone: normalizedPhone, eventType: 'AI_FOLLOWUP', status: 'PENDING' },
-      data: { status: 'CANCELLED', processedAt: new Date() },
+      data: { status: 'CANCELLED', processedAt: new Date(), lastError: reason },
     });
     const cancelled = result?.count || 0;
     if (cancelled > 0) {
@@ -215,13 +220,79 @@ class AiFollowUpService {
     if (!companyId || !customerId) return { success: false, cancelled: 0 };
     const result = await this.prisma.whatsAppNotificationQueue.updateMany({
       where: { companyId, customerId, eventType: 'AI_FOLLOWUP', status: 'PENDING' },
-      data: { status: 'CANCELLED', processedAt: new Date() },
+      data: { status: 'CANCELLED', processedAt: new Date(), lastError: reason },
     });
     const cancelled = result?.count || 0;
     if (cancelled > 0) {
       console.log(`⏭️ [AI-FOLLOWUP] Cancelled ${cancelled} pending follow-up(s) for customer ${customerId} (${reason})`);
     }
     return { success: true, cancelled };
+  }
+
+  /** Agent filter shared by list + counts (rows may carry agentId, agentSlug, or both). */
+  _agentWhere(agentId, agentSlug) {
+    const clauses = [];
+    if (agentId) clauses.push({ agentId });
+    if (agentSlug) clauses.push({ agentSlug });
+    if (!clauses.length) return {};
+    if (clauses.length === 1) return clauses[0];
+    return { OR: clauses };
+  }
+
+  /**
+   * Read-side for the agent-profile "المتابعات" tab.
+   * @returns {{items: object[], counts: {pending:number,sent:number,cancelled:number,failed:number,total:number}, total:number}}
+   */
+  async listFollowUps({ companyId, agentId, agentSlug, status, limit = 50, offset = 0 } = {}) {
+    const empty = { items: [], counts: { pending: 0, sent: 0, cancelled: 0, failed: 0, total: 0 }, total: 0 };
+    if (!companyId) return empty;
+
+    const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
+    const skip = Math.max(Number(offset) || 0, 0);
+    const baseWhere = { companyId, eventType: 'AI_FOLLOWUP', ...this._agentWhere(agentId, agentSlug) };
+    const where = status && status !== 'ALL' ? { ...baseWhere, status } : baseWhere;
+
+    const [rows, total, grouped] = await Promise.all([
+      this.prisma.whatsAppNotificationQueue.findMany({
+        where,
+        orderBy: [{ scheduledAt: 'desc' }],
+        take,
+        skip,
+        select: {
+          id: true, agentId: true, agentSlug: true, conversationId: true, customerId: true,
+          recipientName: true, recipientPhone: true, content: true, status: true,
+          scheduledAt: true, createdAt: true, processedAt: true, reason: true, lastError: true,
+        },
+      }),
+      this.prisma.whatsAppNotificationQueue.count({ where }),
+      this.prisma.whatsAppNotificationQueue.groupBy({ by: ['status'], where: baseWhere, _count: { _all: true } }),
+    ]);
+
+    const counts = { pending: 0, sent: 0, cancelled: 0, failed: 0, total: 0 };
+    for (const row of grouped || []) {
+      const key = String(row.status || '').toLowerCase();
+      const n = row?._count?._all || 0;
+      if (key in counts) counts[key] = n;
+      counts.total += n;
+    }
+    return { items: rows, counts, total };
+  }
+
+  /** Merchant cancel from the UI. PENDING only. */
+  async cancelById({ companyId, id, reason = 'CANCELLED_BY_MERCHANT' } = {}) {
+    if (!companyId || !id) return { success: false, errorCode: 'NOT_FOUND', error: 'missing companyId or id' };
+    const result = await this.prisma.whatsAppNotificationQueue.updateMany({
+      where: { id, companyId, eventType: 'AI_FOLLOWUP', status: 'PENDING' },
+      data: { status: 'CANCELLED', processedAt: new Date(), lastError: reason },
+    });
+    if ((result?.count || 0) > 0) return { success: true, id, status: 'CANCELLED' };
+
+    const row = await this.prisma.whatsAppNotificationQueue.findFirst({
+      where: { id, companyId, eventType: 'AI_FOLLOWUP' },
+      select: { status: true },
+    });
+    if (!row) return { success: false, errorCode: 'NOT_FOUND', error: 'follow-up not found' };
+    return { success: false, errorCode: 'NOT_PENDING', error: `follow-up is ${row.status}` };
   }
 }
 

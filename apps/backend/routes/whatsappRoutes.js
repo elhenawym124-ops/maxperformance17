@@ -279,7 +279,7 @@ router.post('/whatsapp', requireLocalBridgeSecret, async (req, res) => {
 
 router.post('/followups', requireLocalBridgeSecret, async (req, res) => {
     try {
-        const { companyId, phone, message, delayMinutes, customerId, templateName, reason } = req.body || {};
+        const { companyId, phone, message, delayMinutes, customerId, templateName, reason, agentId, agentSlug, conversationId } = req.body || {};
         const AiFollowUpService = require('../services/whatsapp/aiFollowUpService');
 
         const result = await AiFollowUpService.scheduleFollowUp({
@@ -289,7 +289,10 @@ router.post('/followups', requireLocalBridgeSecret, async (req, res) => {
             delayMinutes,
             customerId,
             templateName,
-            reason
+            reason,
+            agentId,
+            agentSlug,
+            conversationId
         });
 
         if (result.success) {

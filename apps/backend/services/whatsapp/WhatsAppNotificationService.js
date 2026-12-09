@@ -3999,7 +3999,7 @@ async function processNotificationQueue() {
           if (!computeWindowStatus(followUpContact).isOpen) {
             await prisma.whatsAppNotificationQueue.update({
               where: { id: notification.id },
-              data: { status: 'CANCELLED', processedAt: new Date() }
+              data: { status: 'CANCELLED', processedAt: new Date(), lastError: 'TEMPLATE_REQUIRED' }
             });
             console.log(
               `⏭️ [WHATSAPP-QUEUE] AI follow-up ${notification.id} cancelled — 24h customer window closed for ${notification.recipientPhone}`
