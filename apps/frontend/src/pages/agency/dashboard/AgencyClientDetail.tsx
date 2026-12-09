@@ -1,5 +1,5 @@
 import React from "react";
-import { FileSpreadsheet, Printer, Plus, Clock } from "lucide-react";
+import { FileSpreadsheet, Link2, Printer, Plus, Clock } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { AgencyClient, ClientInvoiceStatement, PRICING_MODEL_LABELS } from "./types";
 import { formatNumber, formatSyncAge } from "./money";
@@ -75,6 +75,18 @@ export const AgencyClientDetail: React.FC<AgencyClientDetailProps> = ({
         <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
           <Clock className="size-3.5" />
           آخر سحب من ميتا: {formatSyncAge(client.lastSyncedAt)}
+        </p>
+
+        <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+          <Link2 className="size-3.5 shrink-0" />
+          <span>الحساب الإعلاني:</span>
+          {client.adAccountId ? (
+            <span dir="ltr" className="font-mono text-[11px] tabular-nums">
+              {client.adAccountId}
+            </span>
+          ) : (
+            <span>غير مربوط</span>
+          )}
         </p>
 
         <div className="flex flex-wrap items-center gap-2">

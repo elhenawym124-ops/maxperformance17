@@ -21,6 +21,8 @@ import { Textarea } from "../../../components/ui/textarea";
 import { AgencyClient, HybridType, PricingModel } from "./types";
 import { calculateClientStatement } from "./invoiceCalculations";
 import { formatNumber } from "./money";
+import { AgencyClientAdAccountLinker } from "./AgencyClientAdAccountLinker";
+import { isValidAdAccountIdInput } from "./agencyAdAccountLink";
 
 interface AgencyClientDialogProps {
   open: boolean;
@@ -86,6 +88,7 @@ export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
   }, [open]);
 
   const nameMissing = !clientForm.name.trim();
+  const adAccountInvalid = !isValidAdAccountIdInput(clientForm.adAccountId);
   const option = MODEL_OPTIONS.find((o) => o.value === clientForm.pricingModel) || MODEL_OPTIONS[0];
 
   /** معاينة الفاتورة بنفس دالة حساب الفواتير — بدون منطق موازي. */
@@ -419,6 +422,13 @@ export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
             </div>
           </div>
 
+          <AgencyClientAdAccountLinker
+            value={clientForm.adAccountId}
+            onChange={(adAccountId) =>
+              onFormChange({ ...clientForm, adAccountId })
+            }
+          />
+
           <label className="flex cursor-pointer items-start gap-2.5 text-[12px]">
             <input
               type="checkbox"
@@ -438,19 +448,6 @@ export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
               تفاصيل متقدمة
             </summary>
             <div className="mt-3 space-y-3">
-              <div>
-                <Label htmlFor="client-ad-account" className="text-[12px] font-bold">
-                  معرف الحساب الإعلاني
-                </Label>
-                <Input
-                  id="client-ad-account"
-                  className="mt-1 h-10 rounded-lg text-base sm:h-9 sm:text-[13px]"
-                  dir="ltr"
-                  placeholder="act_123456789"
-                  value={clientForm.adAccountId}
-                  onChange={(e) => onFormChange({ ...clientForm, adAccountId: e.target.value })}
-                />
-              </div>
               <div>
                 <Label htmlFor="client-notes" className="text-[12px] font-bold">
                   ملاحظات العقد
@@ -472,7 +469,7 @@ export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
           <Button
             type="button"
             onClick={onSave}
-            disabled={nameMissing}
+            disabled={nameMissing || adAccountInvalid}
             className="h-11 w-full text-[13px] font-bold sm:h-9 sm:w-auto"
           >
             {editingClient ? "حفظ التعديلات" : "حفظ العميل"}

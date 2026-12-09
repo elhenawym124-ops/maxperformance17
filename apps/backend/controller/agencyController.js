@@ -27,6 +27,20 @@ function httpError(statusCode, message, code) {
 }
 
 
+/** توحيد معرف الحساب الإعلاني يدويًا: يقبل 123 أو act_123 ويرجّع act_123. */
+function parseClientAdAccountId(value) {
+    const raw = String(value ?? '').trim().replace(/\s+/g, '');
+    if (!raw) return { value: '' };
+    const digits = raw.replace(/^act_/i, '');
+    if (!/^\d{5,}$/.test(digits)) {
+        return {
+            error: 'معرف الحساب الإعلاني غير صحيح — اكتب أرقام الحساب فقط أو act_123456789',
+            code: 'INVALID_AD_ACCOUNT_ID',
+        };
+    }
+    return { value: `act_${digits}` };
+}
+
 function parseAgencyData(settingsRaw) {
     if (!settingsRaw) return { clients: [], approvals: [], settings: {} };
     let parsed = {};
@@ -372,6 +386,15 @@ const createClient = async (req, res) => {
             return res.status(400).json({ success: false, message: 'اسم العميل / البراند مطلوب' });
         }
 
+        const adAccount = parseClientAdAccountId(adAccountId);
+        if (adAccount.error) {
+            return res.status(400).json({
+                success: false,
+                code: adAccount.code,
+                message: adAccount.error,
+            });
+        }
+
         const prisma = getSharedPrismaClient();
         const company = await prisma.company.findUnique({
             where: { id: companyId },
@@ -401,7 +424,7 @@ const createClient = async (req, res) => {
             monthlyUnits: Number(monthlyUnits) || 0,
             isOffPlatform: Boolean(isOffPlatform),
             status: status || 'ACTIVE',
-            adAccountId: (adAccountId || '').trim(),
+            adAccountId: adAccount.value,
             primaryPlatforms: Array.isArray(primaryPlatforms) ? primaryPlatforms : ['facebook', 'instagram'],
             assignedLead: (assignedLead || '').trim(),
             notes: (notes || '').trim(),
@@ -442,11 +465,22 @@ const updateClient = async (req, res) => {
         }
 
         const existing = agencyData.clients[index];
+        const adAccount = updates.adAccountId !== undefined
+            ? parseClientAdAccountId(updates.adAccountId)
+            : null;
+        if (adAccount?.error) {
+            return res.status(400).json({
+                success: false,
+                code: adAccount.code,
+                message: adAccount.error,
+            });
+        }
         const baseRetainer = updates.baseRetainer !== undefined ? Number(updates.baseRetainer) : (updates.monthlyRetainer !== undefined ? Number(updates.monthlyRetainer) : (existing.baseRetainer ?? existing.monthlyRetainer ?? 0));
 
         agencyData.clients[index] = {
             ...existing,
             ...updates,
+            ...(adAccount ? { adAccountId: adAccount.value } : {}),
             baseRetainer,
             monthlyRetainer: baseRetainer,
             monthlyBudget: updates.monthlyBudget !== undefined ? Number(updates.monthlyBudget) : existing.monthlyBudget,
