@@ -164,6 +164,11 @@ export const getSectionSkeletonClassName = (
     return 'min-h-[225rem] md:min-h-[201rem]';
   }
 
+  if (key.includes('layali-home')) {
+    // Luxe beauty single-section home is ~6,600px tall on mobile and ~7,000px on desktop.
+    return 'min-h-[420rem] md:min-h-[420rem]';
+  }
+
   if (key.includes('woodmart-electronics-home')) {
     // Single-section WoodMart-style home (~6,300px desktop / ~9,000px mobile).
     // Reserve its real height so the lazy chunk swap does not move the footer.

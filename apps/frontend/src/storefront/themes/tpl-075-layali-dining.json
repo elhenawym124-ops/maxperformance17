@@ -1,402 +1,165 @@
 {
   "id": "tpl-075-layali-dining",
-  "name": "Layali — عشاء شرقي",
-  "description": "قالب عشاء شرقي بمنطق السفرة الكبيرة: شريط مناسب، هيرو بوتيك، فئات حسب المناسبة، شبكة أطباق، شريط ثقة، صور عملاء، تابات أطباق وتقييمات. نبيتي وذهبي على عاجي دافي — مبني لمطعم بيستقبل عزومات وحجوزات أكتر من أوردرات فردية.",
+  "name": "Luxe — عناية وجمال",
+  "description": "قالب لوكس للعناية بالبشرة والمكياج: هيدر رقيق، سلايدر بانرات كامل، تبويبات منتجات، نص إبداعي بصور مدمجة، بانرات صورة وفيديو، سلايدر خصومات، شريط داكن، سلايدر إنستجرام، سلايدر قبل/بعد، فيديو شوب، ومجموعة صور. وردي دافئ وعاجي مع لمسات سوداء — نسخة مطابقة للمرجع.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "346 44% 22%",
+      "primary": "0 0% 10%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "38 44% 90%",
-      "secondaryForeground": "346 40% 18%",
-      "accent": "38 64% 46%",
-      "accentForeground": "30 40% 12%",
-      "background": "36 40% 96%",
-      "foreground": "346 24% 12%",
-      "muted": "36 26% 92%",
-      "mutedForeground": "346 10% 38%",
-      "border": "34 22% 84%",
+      "secondary": "12 43% 94%",
+      "secondaryForeground": "0 0% 10%",
+      "accent": "21 42% 65%",
+      "accentForeground": "0 0% 10%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 10%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "220 9% 40%",
+      "border": "0 0% 90%",
       "card": "0 0% 100%",
-      "cardForeground": "346 24% 12%",
-      "ring": "38 64% 46%"
+      "cardForeground": "0 0% 10%",
+      "ring": "0 0% 10%"
     },
     "typography": {
-      "headingFont": "El Messiri, Cairo, sans-serif",
-      "bodyFont": "Almarai, sans-serif",
+      "headingFont": "Readex Pro, sans-serif",
+      "bodyFont": "Readex Pro, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.75rem",
-      "buttonRadius": "0.5rem"
+      "borderRadius": "0.9375rem",
+      "buttonRadius": "0.9375rem"
     },
     "productCard": {
-      "borderRadius": "0.75rem",
-      "boxShadow": "0 6px 22px hsl(20 18% 13% / .07)",
-      "hoverShadow": "0 22px 40px -24px hsl(20 18% 13% / .26)"
+      "borderRadius": "1rem",
+      "boxShadow": "0 6px 22px hsl(20 18% 13% / .04)",
+      "hoverShadow": "0 22px 40px -24px hsl(20 18% 13% / .18)"
     },
     "layout": {
       "contentAlign": "center"
     }
   },
   "seo": {
-    "titleTemplate": "%s | LAYALI",
-    "description": "قالب عشاء شرقي بمنطق السفرة الكبيرة: شريط مناسب، هيرو بوتيك، فئات حسب المناسبة، شبكة أطباق، شريط ثقة، صور عملاء، تابات أطباق وتقييمات. نبيتي وذهبي على عاجي دافي — مبني لمطعم بيستقبل عزومات وحجوزات أكتر من أوردرات فردية."
+    "titleTemplate": "%s | LUXE",
+    "description": "قالب لوكس للعناية بالبشرة والمكياج: هيدر رقيق، سلايدر بانرات كامل، تبويبات منتجات، نص إبداعي بصور مدمجة، بانرات صورة وفيديو، سلايدر خصومات، شريط داكن، سلايدر إنستجرام، سلايدر قبل/بعد، فيديو شوب، ومجموعة صور. وردي دافئ وعاجي مع لمسات سوداء — نسخة مطابقة للمرجع."
   },
   "preview": {
     "colors": [
-      "346 44% 22%",
-      "38 64% 46%",
-      "36 40% 96%"
+      "21 42% 65%",
+      "0 0% 10%",
+      "12 43% 94%"
     ],
     "imageUrl": "/assets/themes/tpl-075-layali-dining/preview.png"
   },
   "header": {
-    "variant": "marketplace-bazaar",
+    "variant": "layali-luxe",
     "brandName": "LAYALI",
-    "transparentOnHome": true,
+    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "حجز طاولات · قوائم عشاء للعزومات · توصيل للمناسبات",
-    "announcementLinkText": "اعرف أكتر",
-    "announcementLinkTo": "/collections",
+    "announcementText": "خصم صيفي يصل إلى 50% على النظارات الشمسية!",
+    "announcementSlides": [
+      "خصم صيفي يصل إلى 50% على النظارات الشمسية!",
+      "منتجاتنا غير مُجرّبة على الحيوانات"
+    ],
     "navigation": [
       {
-        "label": "المنيو",
+        "label": "المنتجات",
         "to": "/shop"
       },
       {
-        "label": "الأطباق",
-        "to": "/shop?category=mains"
-      },
-      {
-        "label": "العزومات",
+        "label": "التصنيفات",
         "to": "/collections"
-      },
-      {
-        "label": "الحجز",
-        "to": "/contact"
-      },
-      {
-        "label": "كلمنا",
-        "to": "/contact"
-      }
-    ],
-    "dropdowns": [
-      {
-        "label": "مشويات وطواجن",
-        "to": "/shop?category=grills-casseroles",
-        "items": [
-          {
-            "label": "وجبات كباب وكفتة حاتي",
-            "to": "/shop?category=kebab-kofta"
-          },
-          {
-            "label": "شيش طاووق وفراخ مشوية على الفحم",
-            "to": "/shop?category=grilled-chicken"
-          },
-          {
-            "label": "طواجن لحمة بلدي بالبصل والبطاطس",
-            "to": "/shop?category=casseroles"
-          }
-        ]
-      },
-      {
-        "label": "صواني وعزومات عائلية",
-        "to": "/collections",
-        "items": [
-          {
-            "label": "صينية المشويات المشكلة (3-4 أفراد)",
-            "to": "/collections/mixed-grill-tray"
-          },
-          {
-            "label": "صينية الملوك والأرز البسمتي",
-            "to": "/collections/royal-tray"
-          }
-        ]
-      },
-      {
-        "label": "ساندوتشات ووجبات سريعة",
-        "to": "/shop?category=sandwiches",
-        "items": [
-          {
-            "label": "ساندوتشات كفتة وطرب",
-            "to": "/shop?category=kofta-sandwiches"
-          },
-          {
-            "label": "ساندوتشات حواوشي بلدي مخصوص",
-            "to": "/shop?category=hawawshi-sandwiches"
-          }
-        ]
-      },
-      {
-        "label": "سلطات ومقبلات ومشروبات",
-        "to": "/shop?category=sides",
-        "items": [
-          {
-            "label": "طحينة، تومية، وسلطة بلدي خضراء",
-            "to": "/shop?category=salads-sauces"
-          },
-          {
-            "label": "مخللات وأرز بسمتي أصفر",
-            "to": "/shop?category=rice-pickles"
-          },
-          {
-            "label": "مشروبات غازية وعصائر طبيعية",
-            "to": "/shop?category=beverages"
-          }
-        ]
       }
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "LAYALI — قالب عشاء شرقي بمنطق السفرة الكبيرة.",
+    "variant": "layali-luxe",
+    "description": "نؤمن إن كل بشرة تستاهل عناية تليق فيها. منتجاتنا مصنوعة بعناية من مكونات طبيعية وآمنة، عشان تحسّين بالفرق من أول استخدام. جمالك طبيعي، واحنا بس نبرزه.",
     "copyrightText": "© 2026 LAYALI",
-    "socialLinks": {
-      "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
-    },
+    "phoneText": "+249993535955",
+    "emailText": "XSpqcTl3UK@zam-partner.email",
+    "contactRows": [
+      {
+        "label": "الهاتف",
+        "value": "+249993535955",
+        "href": "tel:+249993535955"
+      },
+      {
+        "label": "البريد الإلكتروني",
+        "value": "XSpqcTl3UK@zam-partner.email",
+        "href": "mailto:XSpqcTl3UK@zam-partner.email"
+      }
+    ],
     "navigation": [
       {
-        "title": "المتجر",
+        "title": "خدمة العملاء",
         "links": [
           {
-            "label": "المنيو",
-            "to": "/shop"
+            "label": "تواصلي معنا",
+            "to": "/contact"
           },
           {
-            "label": "الأطباق",
-            "to": "/shop?category=mains"
+            "label": "سياسة الاستبدال والاسترجاع",
+            "to": "/pages/refund-policy"
           },
           {
-            "label": "العزومات",
-            "to": "/collections"
+            "label": "الأسئلة الشائعة",
+            "to": "/faq"
+          },
+          {
+            "label": "تتبّعي طلبك",
+            "to": "/track-order"
           }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "تسوّقي",
         "links": [
           {
-            "label": "الشحن",
-            "to": "/contact"
+            "label": "العناية بالبشرة",
+            "to": "/shop?category=skincare"
           },
           {
-            "label": "الاستبدال",
-            "to": "/contact"
+            "label": "المكياج",
+            "to": "/shop?category=makeup"
           },
           {
-            "label": "كلمنا",
-            "to": "/contact"
+            "label": "العناية بالشعر",
+            "to": "/shop?category=haircare"
+          },
+          {
+            "label": "العطور",
+            "to": "/shop?category=perfume"
+          },
+          {
+            "label": "الأكثر مبيعاً",
+            "to": "/shop?sort=best-selling"
           }
         ]
       }
     ],
     "legalLinks": [
       {
-        "label": "الخصوصية",
-        "to": "/contact"
+        "label": "سياسة الخصوصية",
+        "to": "/pages/privacy-policy"
       },
       {
-        "label": "الشروط",
-        "to": "/contact"
+        "label": "الشروط والأحكام",
+        "to": "/pages/terms-and-conditions"
       }
-    ]
+    ],
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    }
   },
   "pages": {
     "home": {
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "standard",
-          "settings": {
-            "badge": "موسم العزومات",
-            "message": "قوائم عشاء لـ٨ و١٢ فرد — الحجز قبل ٤٨ ساعة",
-            "saleLabel": "عروض الأسبوع",
-            "shippingLabel": "توصيل سريع",
-            "returnLabel": "استبدال فوري",
-            "ctaText": "اعرف أكتر",
-            "ctaLink": "/collections"
-          }
-        },
-        {
-          "type": "hero-banner",
-          "variant": "boutique-muse",
-          "settings": {
-            "eyebrow": "تجربة العشاء",
-            "title": "سفرة شرقية بتلمس التفاصيل",
-            "subtitle": "أطباق بيتي على نار هادية، طاولة مجهزة، وخدمة بتفهم المناسبة — للحجز والطلبات الكبيرة.",
-            "ctaText": "شوف المنيو",
-            "ctaLink": "/shop",
-            "secondaryCtaText": "كل الأقسام",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-075-layali-dining/hero.jpg",
-            "panelImage": "/assets/themes/tpl-075-layali-dining/hero.jpg",
-            "highlights": [
-              {
-                "label": "المناسبة",
-                "value": "عشاء عائلي"
-              },
-              {
-                "label": "الطاولة",
-                "value": "مجهزة"
-              },
-              {
-                "label": "الحجز",
-                "value": "مسبق"
-              }
-            ],
-            "panelEyebrow": "تجربة العشاء",
-            "panelTitle": "سفرة شرقية بتلمس التفاصيل",
-            "panelSubtitle": "أطباق بيتي على نار هادية، طاولة مجهزة، وخدمة بتفهم المناسبة — للحجز والطلبات الكبيرة.",
-            "panelMetricValue": "حجز مسبق"
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "occasion-ribbon",
-          "settings": {
-            "title": "حسب المناسبة",
-            "subtitle": "فرح · عزومة · عشاء عائلي · سهرة",
-            "ctaText": "شوف الكل",
-            "ctaLink": "/collections",
-            "collections": [
-              {
-                "title": "مشويات على الفحم",
-                "description": "كباب وكفتة وشيش طاووق طازج مشوي بتتبيلة سرية وخبز بلدي.",
-                "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=grill"
-              },
-              {
-                "title": "برجر وساندوتشات",
-                "description": "برجر لحم بقري مدخن مع صوصات خاصة وبطاطس كريسبي.",
-                "image": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=burgers"
-              },
-              {
-                "title": "وجبات وسرايا كومبو",
-                "description": "وجبات عائلية مشبعة مع أرز بسمتي وسلطات طازجة.",
-                "image": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=meals"
-              },
-              {
-                "title": "مشروبات وحلويات",
-                "description": "موهيتو مثلج، عصائر طبيعية، وافل ومولتن كيك ساخن.",
-                "image": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=beverages"
-              }
-            ],
-            "preferRuntimeCategories": false
-          }
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "eyebrow": "من المطبخ",
-            "title": "أطباق السفرة",
-            "ctaText": "شوف كل الأصناف",
-            "ctaLink": "/shop"
-          },
-          "variant": "grocery-stepper-grid"
-        },
-        {
-          "type": "features-bar",
-          "variant": "trust-strip",
-          "settings": {
-            "title": "ليه العشاء عندنا",
-            "subtitle": "كل تفصيلة مكتوبة قبل الحجز",
-            "items": [
-              {
-                "title": "طاولة مجهزة",
-                "description": "أدوات تقديم وحافظات حرارة للعزومات"
-              },
-              {
-                "title": "أطباق على نار هادية",
-                "description": "الطبيخ بياخد وقته — مفيش تسريع"
-              },
-              {
-                "title": "قوائم للأعداد",
-                "description": "قائمة ٨ و١٢ فرد بالسعر النهائي قبل الحجز"
-              },
-              {
-                "title": "حجز مؤكد",
-                "description": "بنأكد الطاولة والمنيو على واتساب قبل الميعاد"
-              }
-            ]
-          }
-        },
-        {
-          "type": "social-gallery",
-          "variant": "grid",
-          "settings": {
-            "badge": "من عملائنا",
-            "title": "سفرة عملائنا",
-            "subtitle": "صور من عزومات حقيقية — بإذن أصحابها",
-            "handle": "@layali.dining",
-            "images": [
-              "/assets/themes/tpl-075-layali-dining/aisle-1.jpg",
-              "/assets/themes/tpl-075-layali-dining/hero.jpg",
-              "/assets/themes/tpl-075-layali-dining/aisle-2.jpg"
-            ]
-          }
-        },
-        {
-          "type": "collection-tab",
-          "variant": "pills",
-          "settings": {
-            "badge": "الأطباق",
-            "title": "أطباق السفرة",
-            "subtitle": "اختار نوع الطبق",
-            "ctaText": "شوف القسم",
-            "ctaLink": "/collections",
-            "columns": 3,
-            "tabs": [
-              {
-                "label": "رئيسية",
-                "title": "أطباق رئيسية",
-                "subtitle": "لحم · فراخ · سمك",
-                "image": "/assets/themes/tpl-075-layali-dining/aisle-1.jpg",
-                "link": "/shop?category=mains"
-              },
-              {
-                "label": "مقبلات",
-                "title": "مقبلات ومازة",
-                "subtitle": "متبل · ورق عنب · سلطات",
-                "image": "/assets/themes/tpl-075-layali-dining/aisle-2.jpg",
-                "link": "/shop?category=starters"
-              },
-              {
-                "label": "حلويات",
-                "title": "حلويات شرقية",
-                "subtitle": "بسبوسة · أم علي · كنافة",
-                "image": "/assets/themes/tpl-075-layali-dining/hero.jpg",
-                "link": "/shop?category=desserts"
-              }
-            ]
-          }
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "editorial-strip",
-          "settings": {
-            "title": "قائمة الموسم في بريدك",
-            "subtitle": "رسالة واحدة كل شهر: أطباق الموسم وقوائم العزومات.",
-            "buttonText": "اشترك",
-            "placeholder": "بريدك الإلكتروني"
-          }
+          "type": "layali-home"
         }
       ]
     },
@@ -407,15 +170,14 @@
         {
           "type": "shop-hero",
           "settings": {
-            "title": "منيو المشويات والوجبات الساخنة",
-            "subtitle": "طهي وشواء مباشر على الفحم عند الطلب · نقل في بوكسات حرارية لضمان وصولها ساخنة",
+            "title": "كل منتجات العناية والمكياج",
+            "subtitle": "عناية بالبشرة، مكياج، عطور وأكثر — اختاراتك المفضلة في مكان واحد",
             "ctaText": "الأحدث",
             "ctaLink": "/shop?sort=new"
           }
         },
         {
-          "type": "shop-command-bar",
-          "variant": "menu-quick-order"
+          "type": "shop-command-bar"
         },
         {
           "type": "filters-sidebar"
@@ -441,13 +203,13 @@
           "type": "product-info",
           "variant": "marketplace-bazaar",
           "settings": {
-            "addToCartText": "أضف للوجبة / الطلب",
-            "buyNowText": "اطلب الوجبة ساخنة الآن",
-            "descriptionTitle": "مكونات الوجبة وطريقة التحضير",
-            "shippingTitle": "توصيل ساخن وسريع في حقائب حرارية",
-            "shippingText": "تحضير فوري فور استلام الطلب داخل مطابخ معقمة، ونقل في حقائب حرارية معزولة لضمان وصول الوجبة ساخنة وطازجة لباب بيتك خلال 30-45 دقيقة.",
-            "guaranteesTitle": "طازج وساخن بأعلى معايير سلامة الغذاء",
-            "guaranteesSubtitle": "مكونات طازجة يومياً، لحوم ودواجن بلدية بدون أي مواد حافظة أو مجمدات.",
+            "addToCartText": "أضف للسلة",
+            "buyNowText": "اشتري الآن",
+            "descriptionTitle": "تفاصيل المنتج",
+            "shippingTitle": "الشحن والتوصيل",
+            "shippingText": "نشحن لجميع مناطق المملكة خلال 2–5 أيام عمل، مع تغليف آمن يحفظ منتجاتك.",
+            "guaranteesTitle": "منتجات أصلية وآمنة",
+            "guaranteesSubtitle": "مكونات مختارة بعناية وغير مجرّبة على الحيوانات.",
             "guaranteeItems": "[{\"title\": \"تحضير فوري عند الطلب\", \"description\": \"طهي وشواء مباشر فور تأكيد الطلب، بدون تسخين مسبق أو إعادة تدوير.\"}, {\"title\": \"تغليف حراري محكم\", \"description\": \"عبوات محكمة مخصصة للأطعمة الساخنة تحفظ النكهة والقرمشة.\"}, {\"title\": \"ضمان وصول الوجبة ساخنة\", \"description\": \"توصيل مباشر بواسطة طياري المطعم داخل بوكسات حرارية معزولة.\"}]"
           }
         },
@@ -481,10 +243,10 @@
           "type": "cart-items",
           "variant": "editorial",
           "settings": {
-            "title": "سلة السفرة",
-            "subtitle": "راجع الأطباق والعدد — قوائم العزومات بتتأكد على واتساب.",
-            "emptyText": "السلة فاضية لسه.",
-            "continueLabel": "كمّل تسوّق"
+            "title": "سلة التسوق",
+            "subtitle": "راجعي منتجاتك وأكملي طلبك.",
+            "emptyText": "سلة التسوق فاضية.",
+            "continueLabel": "كمّلي التسوق"
           }
         },
         {

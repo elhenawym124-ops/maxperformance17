@@ -81,6 +81,9 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
   const isFlorilLanding = theme?.header?.variant === 'floril';
   const isLinesThemePreview =
     previewThemeId === 'tpl-011-local-market-kids-fashion';
+  const isLayaliThemePreview =
+    previewThemeId === 'tpl-075-layali-dining' ||
+    theme?.header?.variant === 'layali-luxe';
   const isBabyShopTheme = theme?.id === 'tpl-010-multi-department-kids-fashion';
   const isAzimuthTheme = theme?.header?.variant === 'azimuth';
   const isMotionTheme = theme?.header?.variant === 'motion';
@@ -110,7 +113,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
 
       {isIntruderNft && <IntruderNftBackground />}
 
-      {showPreviewThemeBanner && previewThemeId ? (
+      {showPreviewThemeBanner && previewThemeId && !isLayaliThemePreview ? (
         <React.Suspense fallback={null}>
           <StorefrontPreviewBanner previewThemeId={previewThemeId} />
         </React.Suspense>
@@ -124,7 +127,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         />
       ) : null}
 
-      {isProductPreview && !isLinesThemePreview && !isRuffTheme && !isMotionTheme ? (
+      {isProductPreview && !isLinesThemePreview && !isLayaliThemePreview && !isRuffTheme && !isMotionTheme ? (
         <React.Suspense fallback={null}>
           <StorefrontProductPreviewBanner previewProductId={previewProductId} />
         </React.Suspense>
@@ -132,13 +135,13 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
 
       {isGracefulTheme ? <GracefulScrollTop /> : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme ? (
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview && !isLayaliThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme ? (
         <FreeShippingBar />
       ) : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isLinesThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme ? <StorePromotionBar /> : null}
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isLinesThemePreview && !isLayaliThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme ? <StorePromotionBar /> : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && !isAzimuthTheme && !isMotionTheme && !isRuffTheme && !isSenseHavenTheme && canRenderConversionHosts ? (
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && !isLayaliThemePreview && !isAzimuthTheme && !isMotionTheme && !isRuffTheme && !isSenseHavenTheme && canRenderConversionHosts ? (
         <React.Suspense fallback={null}>
           {!isElessiPackTheme && !isBabyShopTheme && !isWoodmartElectronicsTheme ? <GlobalConversionHost /> : null}
           <StickyAddToCartHost />
@@ -186,7 +189,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         <DeferredCartDrawerHost />
       )}
 
-      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && theme.header?.variant !== 'lines' && theme.header?.variant !== 'azimuth' && theme.header?.variant !== 'motion' && theme.header?.variant !== 'ruff' && (
+      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && theme.header?.variant !== 'lines' && theme.header?.variant !== 'layali-luxe' && theme.header?.variant !== 'azimuth' && theme.header?.variant !== 'motion' && theme.header?.variant !== 'ruff' && (
         <MobileBottomNav onSearchOpen={() => search.setIsOpen(true)} />
       )}
 

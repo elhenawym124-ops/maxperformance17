@@ -4138,6 +4138,11 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "floril-product",
     note: "صفحة منتج Floril: جاليري بصور مصغرة، تفاصيل البوكيه، عمود ثقة، تابات وصف/معلومات/تقييمات، بلوكات تحريرية، وأحدث المنتجات.",
   },
+  "layali-home": {
+    label: "Layali Home (Luxe Beauty Clone)",
+    component: "layali-home",
+    note: "نسخة مطابقة لصفحة لوكس الرئيسية: هيدر رقيق، سلايدر بانرات كامل، تبويبات منتجات، نص إبداعي بصور مدمجة، بانرات صورة وفيديو، سلايدر خصومات، شريط داكن، سلايدر إنستجرام، سلايدر قبل/بعد، فيديو شوب، ومجموعة صور.",
+  },
   "affiliate-toc": {
     label: "Table of Contents",
     component: "affiliate-toc",

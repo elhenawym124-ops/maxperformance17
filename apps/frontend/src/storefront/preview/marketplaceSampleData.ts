@@ -23,6 +23,7 @@ import {
   ELEGANT_LUXE_RECOMMENDATIONS,
   ELEGANT_LUXE_REVIEWS,
 } from "./elegantLuxeMarketplaceData";
+import { LAYALI_PREVIEW_PRODUCTS } from "../sections/layali/layaliData";
 import {
   KIDS_PLAY_PRODUCTS,
   KIDS_PLAY_RECOMMENDATIONS,
@@ -4471,6 +4472,7 @@ previewProductReviewsByTheme["tpl-042-depot-grid-mobiles"] = {
   ]),
 };
 previewProductsByTheme["elegant-luxe"] = ELEGANT_LUXE_PRODUCTS;
+previewProductsByTheme["tpl-075-layali-dining"] = LAYALI_PREVIEW_PRODUCTS;
 previewRecommendationIdsByTheme["elegant-luxe"] = {
   related: { ...ELEGANT_LUXE_RECOMMENDATIONS.related },
   boughtTogether: { ...ELEGANT_LUXE_RECOMMENDATIONS.boughtTogether },

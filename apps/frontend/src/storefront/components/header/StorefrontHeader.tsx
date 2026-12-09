@@ -18,6 +18,7 @@ import { StandardStorefrontHeader } from "./subheaders/StandardStorefrontHeader"
 import { SenseHavenHeader } from "./subheaders/SenseHavenHeader";
 import { ImpactSoundHeader } from "./subheaders/ImpactSoundHeader";
 import { MarketplaceHeader } from "./subheaders/MarketplaceHeader";
+import { LayaliHeader } from "./subheaders/LayaliHeader";
 import { WarehouseMegaHeader } from "./subheaders/WarehouseMegaHeader";
 import { PharmacyHeader } from "./subheaders/PharmacyHeader";
 import { GroceryHeader } from "./subheaders/GroceryHeader";
@@ -46,6 +47,13 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
 
   if (controller.theme?.header?.variant === "oceanwp") {
     return <OceanwpHeader controller={controller} />;
+  }
+
+  if (
+    controller.theme?.id === "tpl-075-layali-dining" ||
+    controller.theme?.header?.variant === "layali-luxe"
+  ) {
+    return <LayaliHeader controller={controller} />;
   }
 
   if (controller.theme?.header?.variant === "floril") {

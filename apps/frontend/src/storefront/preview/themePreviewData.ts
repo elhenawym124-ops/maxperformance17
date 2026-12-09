@@ -660,6 +660,137 @@ const THEME_PREVIEW_DATASETS: Record<string, ThemePreviewDataset> = {
   'tpl-002-marketplace-multi-women-fashion': WOODMART_FASHION_DATASET,
   'tpl-003-local-market-women-fashion': BELLA_FASHION_DATASET,
   'tpl-010-multi-department-kids-fashion': BABY_SHOP_DATASET,
+  'tpl-075-layali-dining': {
+    themeId: 'tpl-075-layali-dining',
+    version: '1.0.0',
+    companyName: 'Luxe',
+    companySlug: 'luxe',
+    storeName: 'Luxe',
+    currency: 'SAR',
+    description: 'متجر العناية بالبشرة والمكياج — نسخة لوكس.',
+    categories: [
+      {
+        id: 'layali-skincare',
+        name: 'العناية بالبشرة',
+        slug: 'skincare',
+        image: '/assets/themes/tpl-075-layali-dining/luxe/group-1.webp',
+        description: 'منتجات العناية اليومية بالبشرة',
+      },
+      {
+        id: 'layali-makeup',
+        name: 'المكياج',
+        slug: 'makeup',
+        image: '/assets/themes/tpl-075-layali-dining/luxe/group-2.webp',
+        description: 'مكياج ودرجات تناسب كل بشرة',
+      },
+      {
+        id: 'layali-tools',
+        name: 'أدوات',
+        slug: 'tools',
+        image: '/assets/themes/tpl-075-layali-dining/luxe/group-3.webp',
+        description: 'فرش وأدوات تطبيق',
+      },
+    ],
+    products: [
+      {
+        id: 'layali-out-of-stock',
+        slug: 'layali-out-of-stock',
+        name: 'مزيل مكياج ديتوكس',
+        description: 'مزيل مكياج منقّي ينظّف ويزيل السموم.',
+        price: 296,
+        images: ['/assets/themes/tpl-075-layali-dining/luxe/p1.webp'],
+        mainImage: '/assets/themes/tpl-075-layali-dining/luxe/p1.webp',
+        categoryId: 'layali-skincare',
+        createdAt: '2026-04-27T12:00:00.000Z',
+        tags: ['عناية', 'تنظيف'],
+      },
+      {
+        id: 'layali-lip-jelly',
+        slug: 'layali-lip-jelly',
+        name: 'جيلي شفاه لامع',
+        description: 'جيلي شفاه بلمعة خفيفة وترطيب يدوم.',
+        price: 146,
+        images: ['/assets/themes/tpl-075-layali-dining/luxe/p2.webp'],
+        mainImage: '/assets/themes/tpl-075-layali-dining/luxe/p2.webp',
+        categoryId: 'layali-makeup',
+        createdAt: '2026-04-27T12:00:00.000Z',
+        tags: ['مكياج', 'شفاه'],
+      },
+      {
+        id: 'layali-lip-balm',
+        slug: 'layali-lip-balm',
+        name: 'بلسم شفاه بالهيالورونيك',
+        description: 'بلسم مرطب بالهيالورونيك لشفاه ناعمة.',
+        price: 371,
+        images: ['/assets/themes/tpl-075-layali-dining/luxe/p3.webp'],
+        mainImage: '/assets/themes/tpl-075-layali-dining/luxe/p3.webp',
+        categoryId: 'layali-skincare',
+        createdAt: '2026-04-27T12:00:00.000Z',
+        tags: ['عناية', 'شفاه'],
+      },
+      {
+        id: 'layali-blush',
+        slug: 'layali-blush',
+        name: 'بلاش بودرة مرطب',
+        description: 'بلاش بودرة بلمسة مرطبة ودرجات طبيعية.',
+        price: 296,
+        images: ['/assets/themes/tpl-075-layali-dining/luxe/p4.webp'],
+        mainImage: '/assets/themes/tpl-075-layali-dining/luxe/p4.webp',
+        categoryId: 'layali-makeup',
+        createdAt: '2026-04-27T12:00:00.000Z',
+        tags: ['مكياج', 'بلاش'],
+      },
+      {
+        id: 'layali-eyeshadow',
+        slug: 'layali-eyeshadow',
+        name: 'ظلال عيون مات',
+        description: 'باليت ظلال بدرجات ترابية وثبات طويل.',
+        price: 296,
+        comparePrice: 371,
+        images: ['/assets/themes/tpl-075-layali-dining/luxe/p5.webp'],
+        mainImage: '/assets/themes/tpl-075-layali-dining/luxe/p5.webp',
+        categoryId: 'layali-makeup',
+        createdAt: '2026-04-27T12:00:00.000Z',
+        tags: ['مكياج', 'عيون'],
+      },
+      {
+        id: 'layali-cleansing-oil',
+        slug: 'layali-cleansing-oil',
+        name: 'زيت تنظيف ورد المسك',
+        description: 'زيت تنظيف لطيف برائحة ورد المسك.',
+        price: 296,
+        images: ['/assets/themes/tpl-075-layali-dining/luxe/p6.webp'],
+        mainImage: '/assets/themes/tpl-075-layali-dining/luxe/p6.webp',
+        categoryId: 'layali-skincare',
+        createdAt: '2026-04-27T12:00:00.000Z',
+        tags: ['عناية', 'تنظيف'],
+      },
+      {
+        id: 'layali-brush',
+        slug: 'layali-brush',
+        name: 'فرشاة البودرة النهائية',
+        description: 'فرشاة ناعمة لتطبيق البودرة بلمسة نهائية.',
+        price: 296,
+        images: ['/assets/themes/tpl-075-layali-dining/luxe/p7.webp'],
+        mainImage: '/assets/themes/tpl-075-layali-dining/luxe/p7.webp',
+        categoryId: 'layali-tools',
+        createdAt: '2026-04-27T12:00:00.000Z',
+        tags: ['أدوات'],
+      },
+      {
+        id: 'layali-foundation',
+        slug: 'layali-foundation',
+        name: 'فاونديشن سائل',
+        description: 'فاونديشن سائل بتغطية قابلة للبناء.',
+        price: 296,
+        images: ['/assets/themes/tpl-075-layali-dining/luxe/p8.webp'],
+        mainImage: '/assets/themes/tpl-075-layali-dining/luxe/p8.webp',
+        categoryId: 'layali-makeup',
+        createdAt: '2026-04-27T12:00:00.000Z',
+        tags: ['مكياج', 'بشرة'],
+      },
+    ],
+  },
 };
 
 const isRecord = (value: unknown): value is Record<string, any> =>
@@ -1023,12 +1154,14 @@ export const applyThemePreviewSettingsPatch = <
     ? settings.storefrontSettings
     : {};
   const resolvedCurrency =
-    String(
-      storefrontRuntimeSettings['currency'] ||
-      publicStorefrontSettings['currency'] ||
-      company['currency'] ||
-      datasetMeta.currency,
-    ).trim() || datasetMeta.currency;
+    previewThemeId === 'tpl-075-layali-dining'
+      ? 'SAR'
+      : String(
+          storefrontRuntimeSettings['currency'] ||
+            publicStorefrontSettings['currency'] ||
+            company['currency'] ||
+            datasetMeta.currency,
+        ).trim() || datasetMeta.currency;
 
   return {
     ...settings,

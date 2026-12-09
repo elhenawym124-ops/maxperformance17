@@ -21,6 +21,7 @@ import { MotionFooter } from './storefrontFooter/MotionFooter';
 import { RuffFooter } from './storefrontFooter/RuffFooter';
 import { OceanwpFooter } from './OceanwpFooter';
 import { FlorilFooter } from './storefrontFooter/FlorilFooter';
+import { LayaliFooter } from './storefrontFooter/LayaliFooter';
 import { SenseHavenFooter } from './storefrontFooter/SenseHavenFooter';
 
 const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
@@ -57,6 +58,13 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
 
   if (theme.footer?.variant === 'oceanwp') {
     return <OceanwpFooter controller={controller} />;
+  }
+
+  if (
+    theme.id === 'tpl-075-layali-dining' ||
+    theme.footer?.variant === 'layali-luxe'
+  ) {
+    return <LayaliFooter controller={controller} />;
   }
 
   if (theme.footer?.variant === 'lines') {
