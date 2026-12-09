@@ -700,11 +700,12 @@ const resolveOAuthCallbackContext = (state, fallbackType) => {
 // Meta App Review 2026-11: scope list covers the 19 review permissions; scopes are additive — existing tokens stay valid until re-consent.
 // Facebook OAuth Scopes - Pages/Messaging/Publishing/Instagram
 // (تشمل business_management لضمان ظهور صفحات محافظ الأعمال New Pages Experience)
-// بدون pages_read_engagement — Advanced Access غير معتمد في التطبيق حاليًا،
-// وطلبه من فيسبوك كان بيمنع الصفحات اللي محتاجته من الظهور في /me/accounts.
-// (يُضاف لاحقًا عند تفعيل الكومنتات/المنشورات بعد App Review)
+// pages_read_engagement مطلوبة لقراءة منشورات الصفحة وإحصائياتها، وهي ضمن طلب
+// App Review الحالي على تطبيق MAXP — من غير طلبها في شاشة الموافقة مش هتتقبل.
+// ملاحظة: طلبها على تطبيق m2 القديم كان بيمنع بعض الصفحات من الظهور، لكن MAXP
+// تطبيق جديد والمراجعة محتاجة الصلاحية ظاهرة في consent screen.
 const FACEBOOK_PAGE_SCOPES =
-  "public_profile,email,pages_show_list,pages_manage_metadata,pages_messaging,pages_read_user_content,pages_manage_engagement,pages_manage_posts,publish_video,read_insights,instagram_basic,instagram_manage_messages,instagram_manage_comments,instagram_content_publish,business_management";
+  "public_profile,email,pages_show_list,pages_read_engagement,pages_manage_metadata,pages_messaging,pages_read_user_content,pages_manage_engagement,pages_manage_posts,publish_video,read_insights,instagram_basic,instagram_manage_messages,instagram_manage_comments,instagram_content_publish,business_management";
 
 // Facebook OAuth Scopes - Pixel/Ads (بـ business_management للوصول للأعمال)
 const FACEBOOK_PIXEL_SCOPES =
