@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   Clock,
@@ -155,13 +155,17 @@ const trackCtaClick = (cta: string, target: string) => {
 };
 
 export const WhatsAppBusinessApiLanding: React.FC = () => {
+  const { search } = useLocation();
   usePlatformSiteMetaPixel();
-  const signupHref = buildSignupHref({
-    source: "whatsapp-business-api",
-    theme: "whatsapp-business-api",
-    redirect: "/lp/whatsapp-business-api",
-    action: "free",
-  });
+  const signupHref = buildSignupHref(
+    {
+      source: "whatsapp-business-api",
+      theme: "whatsapp-business-api",
+      redirect: "/lp/whatsapp-business-api",
+      action: "free",
+    },
+    search,
+  );
 
   const [pricing, setPricing] = useState<PricingState>({
     monthlyPrice: FALLBACK_MONTHLY_PRICE,

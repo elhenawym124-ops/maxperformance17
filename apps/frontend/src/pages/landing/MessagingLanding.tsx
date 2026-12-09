@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import i18n from "../../i18n";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   MessageCircle, Bot, Users, BarChart3, Check, ChevronDown,
@@ -102,6 +102,7 @@ const LP_SLUG = "messaging";
 
 const MessagingLanding: React.FC = () => {
   const navigate = useNavigate();
+  const { search } = useLocation();
   usePlatformSiteMetaPixel();
   const [isScrolled, setIsScrolled] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -170,7 +171,7 @@ const MessagingLanding: React.FC = () => {
   const handleFreeActivate = async () => {
     const token = localStorage.getItem("accessToken");
     if (!token) {
-      navigate(buildSignupHref({ source: LP_SLUG, theme: "messaging", redirect: `/lp/${LP_SLUG}`, action: "free" }));
+      navigate(buildSignupHref({ source: LP_SLUG, theme: "messaging", redirect: `/lp/${LP_SLUG}`, action: "free" }, search));
       return;
     }
     if (!bundle) { alert(i18n.t("MessagingLanding.msg_ccb3")); return; }
@@ -198,7 +199,7 @@ const MessagingLanding: React.FC = () => {
   const handlePaidSubscribe = async () => {
     const token = localStorage.getItem("accessToken");
     if (!token) {
-      navigate(buildSignupHref({ source: LP_SLUG, theme: "messaging", redirect: `/lp/${LP_SLUG}`, action: "paid" }));
+      navigate(buildSignupHref({ source: LP_SLUG, theme: "messaging", redirect: `/lp/${LP_SLUG}`, action: "paid" }, search));
       return;
     }
     if (!bundle) { alert(i18n.t("MessagingLanding.msg_ccb3")); return; }
