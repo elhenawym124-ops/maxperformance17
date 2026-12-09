@@ -5,6 +5,7 @@ import {
   AgencyClientDialog,
   AgencyClientsTab,
   AgencyDashboardHeader,
+  AgencyFinancePolicyDialog,
   AgencyInvoicesTab,
   AgencyOverviewTab,
   useAgencyDashboardController,
@@ -26,6 +27,9 @@ const AgencyVisualIdentityTab = React.lazy(() =>
 );
 const AgencySuiteTab = React.lazy(() =>
   import("./dashboard/AgencySuiteTab").then((m) => ({ default: m.AgencySuiteTab })),
+);
+const AgencyActivityTab = React.lazy(() =>
+  import("./activity/AgencyActivityTab").then((m) => ({ default: m.AgencyActivityTab })),
 );
 const AgencyExtraServiceDialog = React.lazy(() =>
   import("./dashboard/AgencyExtraServiceDialog").then((m) => ({ default: m.AgencyExtraServiceDialog })),
@@ -125,6 +129,11 @@ export default function AgencyDashboard() {
           onOpenExtraModal={c.handleOpenExtraModal}
           onDeleteExtraService={c.handleDeleteExtraService}
           onNavigateToClients={() => c.handleTabChange("clients")}
+          financePolicyState={c.financePolicyState}
+          collections={c.collections}
+          onOpenFinancePolicy={() => c.setFinancePolicyOpen(true)}
+          onConfirmCollection={c.handleConfirmCollection}
+          onVoidCollection={c.handleVoidCollection}
         />
       )}
 
@@ -137,6 +146,12 @@ export default function AgencyDashboard() {
           onShareApprovalWhatsApp={c.shareApprovalWhatsApp}
           onDeleteApproval={c.handleDeleteApproval}
         />
+      )}
+
+      {c.activeTab === "activity" && (
+        <React.Suspense fallback={<LazyFallback />}>
+          <AgencyActivityTab clients={c.clients} />
+        </React.Suspense>
       )}
 
       {c.activeTab === "suite" && (
@@ -204,6 +219,14 @@ export default function AgencyDashboard() {
         isUploadingMedia={c.isUploadingMedia}
         onUploadMediaFile={c.handleUploadMediaFile}
         onSave={c.handleSaveApproval}
+      />
+
+      <AgencyFinancePolicyDialog
+        open={c.financePolicyOpen}
+        onOpenChange={c.setFinancePolicyOpen}
+        policyState={c.financePolicyState}
+        saving={c.financeSaving}
+        onSave={c.handleSaveFinancePolicy}
       />
 
       {c.invoiceModalOpen && (

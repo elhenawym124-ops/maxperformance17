@@ -9,6 +9,9 @@ import {
 import {
   AgencyApproval,
   AgencyClient,
+  AgencyCollectionsResponse,
+  AgencyFinancePolicy,
+  AgencyFinancePolicyResponse,
   ClientInvoiceStatement,
   EXTRA_SERVICE_PRESETS,
   HybridType,
@@ -49,6 +52,12 @@ export const useAgencyDashboardController = () => {
   const [invoicesLoading, setInvoicesLoading] = useState(false);
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<ClientInvoiceStatement | null>(null);
+
+  // ربط الخزينة: سياسة + حالات الترحيل (قراءة فقط لحد ما المستخدم يأكّد)
+  const [financePolicyState, setFinancePolicyState] = useState<AgencyFinancePolicyResponse | null>(null);
+  const [collections, setCollections] = useState<AgencyCollectionsResponse | null>(null);
+  const [financePolicyOpen, setFinancePolicyOpen] = useState(false);
+  const [financeSaving, setFinanceSaving] = useState(false);
 
   // Client modal state
   const [clientModalOpen, setClientModalOpen] = useState(false);
@@ -198,6 +207,23 @@ export const useAgencyDashboardController = () => {
     }
   }, [selectedMonth]);
 
+  /** حالة الربط بالخزينة — قراءة فقط، ومابتكسرش الشاشة لو الأداة مش مفعّلة. */
+  const fetchFinance = useCallback(async () => {
+    try {
+      const [policyRes, collectionsRes] = await Promise.all([
+        apiClient.get("/agency/finance/policy", { _skipErrorToast: true } as any),
+        apiClient.get("/agency/finance/collections", { _skipErrorToast: true } as any),
+      ]);
+      if (policyRes.data?.success) setFinancePolicyState(policyRes.data.data);
+      if (collectionsRes.data?.success) setCollections(collectionsRes.data.data);
+    } catch (err: any) {
+      if (err?.response?.status !== 403) {
+        console.error("Failed to load agency finance state", err);
+      }
+      setFinancePolicyState(null);
+    }
+  }, []);
+
   useEffect(() => {
     fetchData();
   }, [fetchData]);
@@ -205,8 +231,9 @@ export const useAgencyDashboardController = () => {
   useEffect(() => {
     if (activeTab === "invoices") {
       fetchInvoices(selectedMonth);
+      fetchFinance();
     }
-  }, [activeTab, selectedMonth, fetchInvoices]);
+  }, [activeTab, selectedMonth, fetchInvoices, fetchFinance]);
 
   const handleTabChange = useCallback(
     (val: string) => {
@@ -450,6 +477,65 @@ export const useAgencyDashboardController = () => {
     [selectedMonth, fetchInvoices, fetchData],
   );
 
+  const handleSaveFinancePolicy = useCallback(
+    async (patch: Partial<AgencyFinancePolicy>) => {
+      setFinanceSaving(true);
+      try {
+        const res = await apiClient.put("/agency/finance/policy", patch);
+        if (res.data?.success) {
+          toast.success("تم حفظ إعدادات الربط المالي");
+          setFinancePolicyOpen(false);
+          await Promise.all([fetchFinance(), fetchInvoices(selectedMonth)]);
+        }
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || "فشل حفظ إعدادات الربط المالي");
+      } finally {
+        setFinanceSaving(false);
+      }
+    },
+    [fetchFinance, fetchInvoices, selectedMonth],
+  );
+
+  const handleConfirmCollection = useCallback(
+    async (paymentId: string) => {
+      try {
+        const res = await apiClient.post(`/agency/finance/collections/${paymentId}/confirm`);
+        if (res.data?.success) {
+          toast.success("تم ترحيل التحصيل للخزينة");
+          await Promise.all([fetchFinance(), fetchInvoices(selectedMonth)]);
+        }
+      } catch (err: any) {
+        const code = err.response?.data?.code;
+        if (code === "NO_TREASURY_ACCOUNT") {
+          toast.error("مفيش حساب خزينة نشط — فعّل أداة الخزينة الأول");
+        } else if (code === "ALREADY_POSTED") {
+          toast.info("الدفعة مُرحّلة بالفعل");
+          await Promise.all([fetchFinance(), fetchInvoices(selectedMonth)]);
+        } else {
+          toast.error(err.response?.data?.message || "فشل ترحيل التحصيل");
+        }
+      }
+    },
+    [fetchFinance, fetchInvoices, selectedMonth],
+  );
+
+  const handleVoidCollection = useCallback(
+    async (paymentId: string) => {
+      try {
+        const res = await apiClient.post(`/agency/finance/collections/${paymentId}/void`, {
+          reason: "رفض الترحيل من شاشة الوكالة",
+        });
+        if (res.data?.success) {
+          toast.success("تم رفض ترحيل الدفعة");
+          await Promise.all([fetchFinance(), fetchInvoices(selectedMonth)]);
+        }
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || "فشل رفض الترحيل");
+      }
+    },
+    [fetchFinance, fetchInvoices, selectedMonth],
+  );
+
   const handleShareInvoiceWhatsApp = useCallback(
     (stmt: ClientInvoiceStatement) => {
       const lines = generateWhatsAppInvoiceMessage(stmt, currency);
@@ -691,6 +777,15 @@ export const useAgencyDashboardController = () => {
     handleSaveExtraService,
     handleDeleteExtraService,
     handleToggleInvoicePaid,
+    financePolicyState,
+    collections,
+    financePolicyOpen,
+    setFinancePolicyOpen,
+    financeSaving,
+    fetchFinance,
+    handleSaveFinancePolicy,
+    handleConfirmCollection,
+    handleVoidCollection,
     handleShareInvoiceWhatsApp,
     handleUploadMediaFile,
     handleOpenNewApproval,

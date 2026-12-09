@@ -136,6 +136,75 @@ export interface AgencyPayment {
   reference?: string;
   note?: string;
   createdAt?: string;
+  /** حالة الترحيل للخزينة — من financial_postings، مش من الـ JSON */
+  treasuryStatus?: TreasuryPostingStatus;
+  treasuryPostingId?: string | null;
+}
+
+export type TreasuryPostingStatus =
+  | "POSTED"
+  | "PENDING_CONFIRM"
+  | "VOID"
+  | "REVERSED"
+  | "NONE"
+  | string;
+
+export type AgencyFinanceMode = "OFF" | "SUGGEST" | "AUTO_CONFIRM";
+
+export interface AgencyFinancePolicy {
+  mode: AgencyFinanceMode;
+  defaultTreasuryAccountId: string | null;
+  autoPostEnabledAt: string | null;
+  includeExtras: boolean;
+  adSpendModel: "CLIENT_DIRECT" | "AGENCY_PAID";
+  expenseCategoryId: string | null;
+}
+
+export interface AgencyTreasuryAccount {
+  id: string;
+  name: string;
+  type: string;
+  currency: string;
+  balance: number | string;
+  isDefault?: boolean;
+}
+
+export interface AgencyFinancePolicyResponse {
+  policy: AgencyFinancePolicy;
+  treasuryAppActive: boolean;
+  treasuryAccounts: AgencyTreasuryAccount[];
+  modeEffective: AgencyFinanceMode;
+  guard: string | null;
+  daysRemaining: number | null;
+}
+
+export interface AgencyCollectionItem {
+  paymentId: string;
+  clientId: string;
+  clientName?: string;
+  month: string | null;
+  amount: number;
+  method?: string | null;
+  kind?: string | null;
+  date?: string | null;
+  status: TreasuryPostingStatus;
+  postingId?: string | null;
+  treasuryAccountId?: string | null;
+  postedAt?: string | null;
+}
+
+export interface AgencyCollectionsResponse {
+  items: AgencyCollectionItem[];
+  summary: {
+    count: number;
+    collected: number;
+    posted: number;
+    postedCount: number;
+    pending: number;
+    pendingCount: number;
+  };
+  policy: AgencyFinancePolicy;
+  mode: AgencyFinanceMode;
 }
 
 export interface ClientInvoiceStatement {
@@ -169,6 +238,11 @@ export interface ClientInvoiceStatement {
   remainingAmount?: number;
   paymentStatus?: "paid" | "partial" | "unpaid";
   payments?: AgencyPayment[];
+  treasury?: {
+    postedAmount: number;
+    postedCount: number;
+    pendingCount: number;
+  };
 }
 
 export interface InvoicesResponse {

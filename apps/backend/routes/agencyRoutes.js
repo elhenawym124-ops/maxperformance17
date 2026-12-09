@@ -3,8 +3,11 @@ const router = express.Router();
 const multer = require('multer');
 const agencyController = require('../controller/agencyController');
 const agencyProposalController = require('../controller/agencyProposalController');
+const agencyActivityController = require('../controller/agencyActivityController');
+const agencyActivityRecorder = require('../middleware/agencyActivityRecorder');
 const verifyToken = require('../utils/verifyToken');
 const { checkAppAccess } = require('../middleware/checkAppAccess');
+const { requirePermission } = require('../middleware/rbacMiddleware');
 const { extractSubdomainMiddleware } = require('../middleware/subdomainMiddleware');
 
 // Meta CSV upload (in-memory only — لا كتابة على الديسك، والملف يُقرأ كنص)
@@ -26,13 +29,17 @@ router.post('/public/proposal/:slugOrToken/accept', extractSubdomainMiddleware, 
 // Authenticated Agency Hub routes
 const agencyAuth = [verifyToken.authenticateToken, checkAppAccess('marketing-agency-pro')];
 
+// سجل النشاط — كل عملية كتابة ناجحة على الوكالة بتتسجل تلقائيًا هنا.
+router.use(agencyActivityRecorder);
+router.get('/activity', agencyAuth, agencyActivityController.getActivityLog);
+
 router.get('/overview', agencyAuth, agencyController.getAgencyOverview);
 
 // Client portfolio management
 router.get('/clients', agencyAuth, agencyController.getClients);
 router.post('/clients', agencyAuth, agencyController.createClient);
 router.put('/clients/:clientId', agencyAuth, agencyController.updateClient);
-router.delete('/clients/:clientId', agencyAuth, agencyController.deleteClient);
+router.delete('/clients/:clientId', agencyAuth, agencyActivityRecorder.peekClientName, agencyController.deleteClient);
 
 // Performance & manual entry (Daily & Monthly for on-platform and off-platform clients)
 router.post('/clients/:clientId/performance', agencyAuth, agencyController.logClientPerformance);
@@ -82,5 +89,24 @@ router.delete('/proposals/:proposalId', agencyAuth, agencyProposalController.del
 // Visual Identity & AI Brand Kit Directives
 router.get('/visual-identity', agencyAuth, agencyController.getVisualIdentity);
 router.put('/visual-identity', agencyAuth, agencyController.updateVisualIdentity);
+
+// Finance bridge — ربط الوكالة بالخزينة
+// القراءة متاحة لأي مستخدم عنده أداة الوكالة (عشان شاشة الفواتير ماتكسرش)،
+// وأي حركة فلوس فعلية محتاجة صلاحية خزينة صريحة.
+router.get('/finance/policy', agencyAuth, agencyController.getFinancePolicy);
+router.put('/finance/policy', agencyAuth, requirePermission('settings.manage'), agencyController.updateFinancePolicy);
+router.get('/finance/collections', agencyAuth, agencyController.getFinanceCollections);
+router.post(
+    '/finance/collections/:paymentId/confirm',
+    agencyAuth,
+    requirePermission('treasury.expenses.create'),
+    agencyController.confirmCollection
+);
+router.post(
+    '/finance/collections/:paymentId/void',
+    agencyAuth,
+    requirePermission('treasury.expenses.approve'),
+    agencyController.voidCollection
+);
 
 module.exports = router;

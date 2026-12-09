@@ -147,6 +147,10 @@ export default function TreasuryCapitalTab({
           return "تحويل وارد";
         case "TRANSFER_OUT":
           return "تحويل صادر";
+        case "COLLECTION":
+          return "تحصيل عميل";
+        case "COLLECTION_REVERSAL":
+          return "عكس تحصيل";
         default:
           return t;
       }
@@ -433,6 +437,7 @@ export default function TreasuryCapitalTab({
             >
               <option value="">كافة أنواع الحركات</option>
               <option value="DEPOSIT">إيداعات وتغذية</option>
+              <option value="COLLECTION">تحصيلات عملاء</option>
               <option value="EXPENSE">سحب نفقات</option>
               <option value="TRANSFER_IN">تحويلات واردة</option>
               <option value="TRANSFER_OUT">تحويلات صادرة</option>
@@ -597,9 +602,9 @@ export default function TreasuryCapitalTab({
                         <td className="py-3 px-4">
                           <span
                             className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-medium ${
-                              tx.type === "DEPOSIT"
+                              tx.type === "DEPOSIT" || tx.type === "COLLECTION"
                                 ? "bg-emerald-100 text-success dark:bg-success/60 dark:text-success"
-                                : tx.type === "EXPENSE"
+                                : tx.type === "EXPENSE" || tx.type === "COLLECTION_REVERSAL"
                                 ? "bg-red-100 text-destructive dark:bg-destructive/60 dark:text-destructive"
                                 : tx.type === "TRANSFER_IN"
                                 ? "bg-blue-100 text-primary dark:bg-primary/60 dark:text-primary"
@@ -608,8 +613,12 @@ export default function TreasuryCapitalTab({
                           >
                             {tx.type === "DEPOSIT"
                               ? "إيداع تمويل +"
+                              : tx.type === "COLLECTION"
+                              ? "تحصيل عميل +"
                               : tx.type === "EXPENSE"
                               ? "سحب نفقة -"
+                              : tx.type === "COLLECTION_REVERSAL"
+                              ? "عكس تحصيل -"
                               : tx.type === "TRANSFER_IN"
                               ? "تحويل وارد +"
                               : "تحويل صادر -"}

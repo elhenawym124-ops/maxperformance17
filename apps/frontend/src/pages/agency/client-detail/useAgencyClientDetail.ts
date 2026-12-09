@@ -258,7 +258,14 @@ export function useAgencyClientDetail(clientId: string | undefined) {
         month: selectedMonth,
       });
       if (res.data?.success) {
-        toast.success('تم تسجيل الدفعة');
+        const treasury = res.data?.treasury;
+        if (treasury?.status === 'POSTED') {
+          toast.success('تم تسجيل الدفعة وترحيلها للخزينة');
+        } else if (treasury?.status === 'PENDING_CONFIRM') {
+          toast.success('تم تسجيل الدفعة — بانتظار الترحيل للخزينة');
+        } else {
+          toast.success('تم تسجيل الدفعة');
+        }
         setPaymentOpen(false);
         await refresh();
       }

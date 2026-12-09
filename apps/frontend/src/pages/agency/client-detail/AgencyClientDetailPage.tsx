@@ -16,6 +16,7 @@ import { AgencyPerformanceModal } from "../AgencyPerformanceModal";
 import { AgencyExtraServiceDialog } from "../dashboard/AgencyExtraServiceDialog";
 import { AgencyPaymentDialog } from "./AgencyPaymentDialog";
 import { AgencyClientServicesDialog } from "./AgencyClientServicesDialog";
+import { AgencyClientActivity } from "./AgencyClientActivity";
 import { MonthPicker } from "../dashboard/MonthPicker";
 import { useAgencyClientDetail, AGENCY_CURRENCY } from "./useAgencyClientDetail";
 import { AgencyClient, PRICING_MODEL_LABELS } from "../dashboard/types";
@@ -460,6 +461,16 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
                         مقدمة
                       </span>
                     )}
+                    {payment.treasuryStatus === "POSTED" && (
+                      <span className="ms-1.5 rounded-full bg-success/10 px-1.5 text-[12px] font-semibold text-success">
+                        في الخزينة
+                      </span>
+                    )}
+                    {payment.treasuryStatus === "PENDING_CONFIRM" && (
+                      <span className="ms-1.5 rounded-full bg-warning/10 px-1.5 text-[12px] font-semibold text-warning">
+                        بانتظار الترحيل
+                      </span>
+                    )}
                   </span>
                   <span className="shrink-0 tabular-nums text-[12px] text-muted-foreground">
                     {formatDayMonth(payment.date || payment.createdAt)}
@@ -518,9 +529,10 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
             </div>
           )}
         </section>
-      </div>
 
-      {/* المودالات */}
+        {/* سجل النشاط */}
+        <AgencyClientActivity clientId={client.id} />
+      </div>
       <AgencyPerformanceModal
         open={d.perfOpen}
         onOpenChange={d.setPerfOpen}

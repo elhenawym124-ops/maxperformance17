@@ -1,14 +1,22 @@
 import React from "react";
-import { Receipt, RefreshCw } from "lucide-react";
+import { Landmark, Receipt, RefreshCw } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { AgencyInvoiceCard } from "./AgencyInvoiceCard";
 import { MonthPicker } from "./MonthPicker";
 import { formatNumber } from "./money";
 import {
   AgencyClient,
+  AgencyCollectionsResponse,
+  AgencyFinancePolicyResponse,
   ClientInvoiceStatement,
   InvoicesResponse,
 } from "./types";
+
+const MODE_LABELS: Record<string, string> = {
+  OFF: "مقفول",
+  SUGGEST: "اقتراح",
+  AUTO_CONFIRM: "تلقائي",
+};
 
 interface AgencyInvoicesTabProps {
   selectedMonth: string;
@@ -26,6 +34,11 @@ interface AgencyInvoicesTabProps {
   onOpenExtraModal: (client: AgencyClient) => void;
   onDeleteExtraService: (clientId: string, serviceId: string) => void;
   onNavigateToClients: () => void;
+  financePolicyState: AgencyFinancePolicyResponse | null;
+  collections: AgencyCollectionsResponse | null;
+  onOpenFinancePolicy: () => void;
+  onConfirmCollection: (paymentId: string) => void;
+  onVoidCollection: (paymentId: string) => void;
 }
 
 export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
@@ -44,7 +57,15 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
   onOpenExtraModal,
   onDeleteExtraService,
   onNavigateToClients,
+  financePolicyState,
+  collections,
+  onOpenFinancePolicy,
+  onConfirmCollection,
+  onVoidCollection,
 }) => {
+  const financeMode = financePolicyState?.modeEffective || financePolicyState?.policy?.mode || "OFF";
+  const pendingCount = collections?.summary?.pendingCount || 0;
+
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* شريط الفواتير — سطح واحد بدون كارت ملون */}
@@ -55,6 +76,18 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
         </div>
 
         <div className="flex w-full items-center gap-2 sm:w-auto">
+          <button
+            type="button"
+            onClick={onOpenFinancePolicy}
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-[12px] font-bold text-muted-foreground transition-colors hover:text-foreground active:scale-[0.97]"
+            title="إعدادات الربط مع الخزينة"
+          >
+            <Landmark className="size-3.5 text-primary" />
+            <span>الخزينة: {MODE_LABELS[financeMode] || MODE_LABELS.OFF}</span>
+            {pendingCount > 0 && (
+              <span className="rounded-full bg-warning/15 px-1.5 tabular-nums text-warning">{pendingCount}</span>
+            )}
+          </button>
           <MonthPicker
             value={selectedMonth}
             onChange={onMonthChange}
@@ -138,6 +171,8 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
               onOpenPerfModal={onOpenPerfModal}
               onOpenExtraModal={onOpenExtraModal}
               onDeleteExtraService={onDeleteExtraService}
+              onConfirmCollection={onConfirmCollection}
+              onVoidCollection={onVoidCollection}
             />
           ))}
         </div>

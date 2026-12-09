@@ -1,5 +1,5 @@
 import React from "react";
-import { CheckCircle, Clock, MessageCircle, Plus, Printer, Trash2 } from "lucide-react";
+import { CheckCircle, Clock, Landmark, MessageCircle, Plus, Printer, Trash2 } from "lucide-react";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
 import { Card, CardContent } from "../../../components/ui/card";
@@ -22,6 +22,8 @@ interface AgencyInvoiceCardProps {
   onOpenPerfModal: (client: AgencyClient) => void;
   onOpenExtraModal: (client: AgencyClient) => void;
   onDeleteExtraService: (clientId: string, serviceId: string) => void;
+  onConfirmCollection?: (paymentId: string) => void;
+  onVoidCollection?: (paymentId: string) => void;
 }
 
 export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
@@ -36,7 +38,13 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
   onOpenPerfModal,
   onOpenExtraModal,
   onDeleteExtraService,
+  onConfirmCollection,
+  onVoidCollection,
 }) => {
+  const monthPayments = stmt.payments || [];
+  const pendingPayments = monthPayments.filter((p) => p.treasuryStatus === "PENDING_CONFIRM");
+  const postedInfo = stmt.treasury;
+
   return (
     <Card className="border-border/60 hover:border-primary/40 transition-all shadow-xs">
       <CardContent className="p-3.5 sm:p-5 space-y-3.5 text-xs">
@@ -55,6 +63,17 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
             {stmt.isOffPlatform && (
               <Badge variant="secondary" className="text-[12px]">
                 خارج المنصة
+              </Badge>
+            )}
+            {postedInfo && postedInfo.postedCount > 0 && (
+              <Badge className="border-success/30 bg-success/10 text-[12px] font-bold text-success">
+                <Landmark className="me-1 size-3" />
+                في الخزينة {formatNumber(postedInfo.postedAmount)} {currency}
+              </Badge>
+            )}
+            {pendingPayments.length > 0 && (
+              <Badge className="border-warning/30 bg-warning/10 text-[12px] font-bold text-warning">
+                {pendingPayments.length} بانتظار الترحيل
               </Badge>
             )}
           </div>
@@ -107,6 +126,41 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
             </Button>
           </div>
         </div>
+
+        {/* دفعات بانتظار الترحيل للخزينة */}
+        {pendingPayments.length > 0 && (
+          <div className="space-y-1 rounded-lg border border-warning/30 bg-warning/5 p-2">
+            {pendingPayments.map((payment) => (
+              <div key={payment.id} className="flex items-center justify-between gap-2 text-[12px]">
+                <span className="font-semibold text-foreground">
+                  دفعة <span className="tabular-nums">{formatNumber(payment.amount)}</span> {currency}
+                  <span className="ms-1 font-medium text-muted-foreground">
+                    ({payment.method === "CASH" ? "نقدي" : payment.method === "BANK" ? "بنكي" : payment.method === "WALLET" ? "محفظة" : "أخرى"})
+                  </span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="h-7 px-2 text-[12px] font-bold"
+                    onClick={() => onConfirmCollection?.(payment.id)}
+                  >
+                    ترحيل للخزينة
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-2 text-[12px] font-semibold text-muted-foreground"
+                    onClick={() => onVoidCollection?.(payment.id)}
+                  >
+                    رفض
+                  </Button>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Performance & Calculations Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

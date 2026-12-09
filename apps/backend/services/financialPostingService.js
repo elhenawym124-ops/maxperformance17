@@ -238,7 +238,11 @@ async function createOrGetFinancialPosting({
 /**
  * Confirm a pending financial posting and apply to treasury
  */
-async function confirmFinancialPosting(companyId, postingId, { treasuryAccountId = null, userId = null } = {}) {
+async function confirmFinancialPosting(
+  companyId,
+  postingId,
+  { treasuryAccountId = null, userId = null, treasuryTransactionType = null } = {},
+) {
   const prisma = getSharedPrismaClient();
 
   const posting = await prisma.financialPosting.findFirst({
@@ -294,7 +298,7 @@ async function confirmFinancialPosting(companyId, postingId, { treasuryAccountId
         companyId,
         treasuryAccountId: treasuryAccount.id,
         amount: numAmount,
-        type: posting.direction === 'IN' ? 'DEPOSIT' : 'WITHDRAWAL',
+        type: treasuryTransactionType || (posting.direction === 'IN' ? 'DEPOSIT' : 'WITHDRAWAL'),
         runningBalance: newBal,
         referenceType: posting.sourceType,
         referenceId: posting.sourceId,

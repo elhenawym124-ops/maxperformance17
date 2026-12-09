@@ -2,6 +2,28 @@ const crypto = require('crypto');
 const { getSharedPrismaClient, executeWithRetry } = require('../services/sharedDatabase');
 const FacebookAdsService = require('../services/facebookAdsService');
 const agencyMetaSync = require('../services/agencyMetaSyncService');
+const agencyFinanceBridge = require('../services/agencyFinanceBridgeService');
+
+/** إعادة بناء settings كاملة مع agencyData محدّث — لازم تحافظ على باقي المفاتيح. */
+function buildSettingsWithAgencyData(settingsRaw, agencyData) {
+    let current = {};
+    try {
+        current = typeof settingsRaw === 'string' ? JSON.parse(settingsRaw) : (settingsRaw || {});
+    } catch (e) {
+        current = {};
+    }
+    if (!current || typeof current !== 'object') current = {};
+    current.agencyData = agencyData;
+    return JSON.stringify(current);
+}
+
+function httpError(statusCode, message, code) {
+    const err = new Error(message);
+    err.statusCode = statusCode;
+    err.code = code;
+    return err;
+}
+
 
 function parseAgencyData(settingsRaw) {
     if (!settingsRaw) return { clients: [], approvals: [], settings: {} };
@@ -771,41 +793,85 @@ const addClientPayment = async (req, res) => {
         const allowedKinds = ['INVOICE', 'ADVANCE', 'EXTRA'];
 
         const prisma = getSharedPrismaClient();
-        const company = await prisma.company.findUnique({
-            where: { id: companyId },
-            select: { settings: true },
+
+        // 1) قفل الشركة + حفظ الدفعة. كل كتابة على agencyData لازم تعدي من القفل
+        //    وإلا كتابتين متوازيتين بيمسحوا بعض (الـ JSON كله بيتكتب مرة واحدة).
+        const saved = await agencyFinanceBridge.withAgencyLock(prisma, companyId, async (tx) => {
+            const company = await tx.company.findUnique({
+                where: { id: companyId },
+                select: { settings: true },
+            });
+
+            const agencyData = parseAgencyData(company?.settings);
+            const client = agencyData.clients.find((c) => c.id === clientId);
+            if (!client) throw httpError(404, 'العميل غير موجود', 'CLIENT_NOT_FOUND');
+
+            if (!Array.isArray(client.payments)) {
+                client.payments = [];
+            }
+
+            const payment = {
+                id: `pay_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+                month,
+                amount: numAmount,
+                method: allowedMethods.includes(method) ? method : 'OTHER',
+                kind: allowedKinds.includes(kind) ? kind : 'INVOICE',
+                date,
+                reference: String(reference || '').trim(),
+                note: String(note || '').trim(),
+                createdAt: new Date().toISOString(),
+            };
+
+            client.payments.unshift(payment);
+            client.updatedAt = new Date().toISOString();
+
+            await tx.company.update({
+                where: { id: companyId },
+                data: { settings: buildSettingsWithAgencyData(company?.settings, agencyData) },
+            });
+
+            return {
+                payment,
+                client: { id: client.id, name: client.name },
+                settingsRaw: company?.settings,
+            };
         });
 
-        const agencyData = parseAgencyData(company?.settings);
-        const client = agencyData.clients.find((c) => c.id === clientId);
-        if (!client) {
-            return res.status(404).json({ success: false, message: 'العميل غير موجود' });
+        // 2) الترحيل للخزينة في معاملة مستقلة: أي فشل هنا ما بيرجعش الدفعة،
+        //    والسجل يفضل idempotent بمفتاح payment.id (إعادة المحاولة آمنة).
+        let treasury = { status: 'OFF', mode: 'OFF', guard: null, postingId: null };
+        try {
+            const policy = agencyFinanceBridge.getPolicy(saved.settingsRaw);
+            const result = await agencyFinanceBridge.recordCollection(prisma, {
+                companyId,
+                client: saved.client,
+                payment: saved.payment,
+                userId: req.user.id,
+                policy,
+            });
+            treasury = {
+                status: (result && result.status) || 'OFF',
+                mode: (result && result.mode) || 'OFF',
+                guard: (result && result.guard) || null,
+                postingId: (result && result.posting && result.posting.id) || null,
+            };
+        } catch (treasuryErr) {
+            console.error('❌ [AGENCY] recordCollection failed (payment already saved):', treasuryErr);
+            treasury = { status: 'PENDING_RETRY', mode: 'ERROR', guard: 'POSTING_FAILED', postingId: null };
         }
 
-        if (!Array.isArray(client.payments)) {
-            client.payments = [];
-        }
-
-        const payment = {
-            id: `pay_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
-            month,
-            amount: numAmount,
-            method: allowedMethods.includes(method) ? method : 'OTHER',
-            kind: allowedKinds.includes(kind) ? kind : 'INVOICE',
-            date,
-            reference: String(reference || '').trim(),
-            note: String(note || '').trim(),
-            createdAt: new Date().toISOString(),
-        };
-
-        client.payments.unshift(payment);
-        client.updatedAt = new Date().toISOString();
-
-        await saveAgencyData(prisma, companyId, agencyData);
-        res.status(201).json({ success: true, message: 'تم تسجيل الدفعة', data: payment });
+        return res.status(201).json({
+            success: true,
+            message: 'تم تسجيل الدفعة',
+            data: saved.payment,
+            treasury,
+        });
     } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({ success: false, message: error.message, code: error.code });
+        }
         console.error('❌ [AGENCY] addClientPayment error:', error);
-        res.status(500).json({ success: false, message: 'فشل تسجيل الدفعة' });
+        return res.status(500).json({ success: false, message: 'فشل تسجيل الدفعة' });
     }
 };
 
@@ -815,28 +881,68 @@ const deleteClientPayment = async (req, res) => {
         const { clientId, paymentId } = req.params;
 
         const prisma = getSharedPrismaClient();
-        const company = await prisma.company.findUnique({
-            where: { id: companyId },
-            select: { settings: true },
+
+        // 1) عكس الأثر المالي أولاً. لو فشل، بنوقف الحذف:
+        //    ممنوع تفضل فلوس في الخزينة من غير سجل دفعة يفسّرها.
+        let reversal = null;
+        try {
+            reversal = await agencyFinanceBridge.reverseCollection(prisma, {
+                companyId,
+                paymentId,
+                userId: req.user.id,
+                reason: 'حذف دفعة من شاشة الوكالة',
+            });
+        } catch (revErr) {
+            console.error('❌ [AGENCY] reverseCollection failed:', revErr);
+            return res.status(409).json({
+                success: false,
+                message: 'تعذر عكس الترحيل المالي للدفعة، ولم يتم الحذف. راجع الخزينة.',
+                code: 'REVERSAL_FAILED',
+                error: revErr.message,
+            });
+        }
+
+        // 2) حذف السجل
+        await agencyFinanceBridge.withAgencyLock(prisma, companyId, async (tx) => {
+            const company = await tx.company.findUnique({
+                where: { id: companyId },
+                select: { settings: true },
+            });
+
+            const agencyData = parseAgencyData(company?.settings);
+            const client = agencyData.clients.find((c) => c.id === clientId);
+            if (!client) throw httpError(404, 'العميل غير موجود', 'CLIENT_NOT_FOUND');
+
+            if (Array.isArray(client.payments)) {
+                client.payments = client.payments.filter((p) => p.id !== paymentId);
+            }
+
+            client.updatedAt = new Date().toISOString();
+
+            await tx.company.update({
+                where: { id: companyId },
+                data: { settings: buildSettingsWithAgencyData(company?.settings, agencyData) },
+            });
         });
 
-        const agencyData = parseAgencyData(company?.settings);
-        const client = agencyData.clients.find((c) => c.id === clientId);
-        if (!client) {
-            return res.status(404).json({ success: false, message: 'العميل غير موجود' });
-        }
-
-        if (Array.isArray(client.payments)) {
-            client.payments = client.payments.filter((p) => p.id !== paymentId);
-        }
-
-        client.updatedAt = new Date().toISOString();
-        await saveAgencyData(prisma, companyId, agencyData);
-
-        res.json({ success: true, message: 'تم حذف الدفعة' });
+        return res.json({
+            success: true,
+            message: 'تم حذف الدفعة',
+            treasury: reversal && reversal.reversed
+                ? {
+                    reversed: true,
+                    voidedOnly: Boolean(reversal.voidedOnly),
+                    newBalance: reversal.newBalance === undefined ? null : reversal.newBalance,
+                    warning: reversal.warning || null,
+                }
+                : { reversed: false, reason: (reversal && reversal.reason) || 'NO_POSTING' },
+        });
     } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({ success: false, message: error.message, code: error.code });
+        }
         console.error('❌ [AGENCY] deleteClientPayment error:', error);
-        res.status(500).json({ success: false, message: 'فشل حذف الدفعة' });
+        return res.status(500).json({ success: false, message: 'فشل حذف الدفعة' });
     }
 };
 
@@ -979,6 +1085,9 @@ const getInvoices = async (req, res) => {
         const agencyData = parseAgencyData(company?.settings);
         const clients = agencyData.clients;
 
+        // حالة الترحيل للخزينة لكل دفعة (استعلام واحد — مش N+1)
+        const treasuryStatusMap = await agencyFinanceBridge.getPaymentStatusMap(prisma, companyId);
+
         let totalInvoiced = 0;
         let totalPaid = 0;
         let totalUnpaid = 0;
@@ -1067,7 +1176,28 @@ const getInvoices = async (req, res) => {
                 paidAmount,
                 remainingAmount,
                 paymentStatus,
-                payments: monthPayments,
+                payments: monthPayments.map((p) => {
+                    const state = treasuryStatusMap.get(String(p.id)) || {};
+                    return {
+                        ...p,
+                        treasuryStatus: state.status || 'NONE',
+                        treasuryPostingId: state.postingId || null,
+                    };
+                }),
+                treasury: {
+                    postedAmount: monthPayments.reduce((sum, p) => {
+                        const state = treasuryStatusMap.get(String(p.id));
+                        return state && state.status === 'POSTED' ? sum + (Number(p.amount) || 0) : sum;
+                    }, 0),
+                    pendingCount: monthPayments.filter((p) => {
+                        const state = treasuryStatusMap.get(String(p.id));
+                        return Boolean(state && state.status === 'PENDING_CONFIRM');
+                    }).length,
+                    postedCount: monthPayments.filter((p) => {
+                        const state = treasuryStatusMap.get(String(p.id));
+                        return Boolean(state && state.status === 'POSTED');
+                    }).length,
+                },
             };
         });
 
@@ -1826,6 +1956,244 @@ const updateVisualIdentity = async (req, res) => {
     }
 };
 
+// ==========================================================================
+// Finance bridge — ربط الوكالة بالخزينة (سياسة / قائمة / تأكيد / رفض)
+// ==========================================================================
+
+const TREASURY_SLUGS = ['treasury-expenses-pro', 'treasury-expenses', 'treasury-pro', 'treasury'];
+
+const getFinancePolicy = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const prisma = getSharedPrismaClient();
+
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: {
+                settings: true,
+                installedApps: {
+                    where: { status: { in: ['ACTIVE', 'TRIAL'] } },
+                    select: { app: { select: { slug: true } } },
+                },
+            },
+        });
+
+        const policy = agencyFinanceBridge.getPolicy(company?.settings);
+        const installedSlugs = (company?.installedApps || []).map((ca) => ca?.app?.slug).filter(Boolean);
+        const treasuryAppActive = installedSlugs.some((slug) => TREASURY_SLUGS.includes(slug));
+
+        let accounts = [];
+        try {
+            accounts = await prisma.treasuryAccount.findMany({
+                where: { companyId, isActive: true },
+                select: { id: true, name: true, type: true, currency: true, balance: true, isDefault: true },
+                orderBy: { createdAt: 'asc' },
+            });
+        } catch (accountsErr) {
+            console.warn('⚠️ [AGENCY] treasury accounts unavailable:', accountsErr.message);
+        }
+
+        const effective = agencyFinanceBridge.resolveMode(policy, accounts.length > 0);
+
+        return res.json({
+            success: true,
+            data: {
+                policy,
+                treasuryAppActive,
+                treasuryAccounts: accounts,
+                modeEffective: effective.mode,
+                guard: effective.guard || null,
+                daysRemaining: effective.daysRemaining || null,
+            },
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] getFinancePolicy error:', error);
+        return res.status(500).json({ success: false, message: 'فشل جلب إعدادات الربط المالي' });
+    }
+};
+
+const updateFinancePolicy = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const prisma = getSharedPrismaClient();
+        const patch = agencyFinanceBridge.sanitizePolicyInput(req.body || {});
+
+        const updated = await agencyFinanceBridge.withAgencyLock(prisma, companyId, async (tx) => {
+            const company = await tx.company.findUnique({
+                where: { id: companyId },
+                select: { settings: true },
+            });
+
+            const agencyData = parseAgencyData(company?.settings);
+            const previous = agencyFinanceBridge.getPolicy(company?.settings);
+            const nextFinance = {
+                ...(agencyData.settings?.finance || {}),
+                ...patch,
+            };
+
+            // بداية فترة السماح 7 أيام تُحسب مرة واحدة عند أول تفعيل تلقائي
+            if (nextFinance.mode === 'AUTO_CONFIRM' && previous.mode !== 'AUTO_CONFIRM') {
+                nextFinance.autoPostEnabledAt = new Date().toISOString();
+            }
+            if (nextFinance.mode !== 'AUTO_CONFIRM') {
+                nextFinance.autoPostEnabledAt = null;
+            }
+            nextFinance.updatedAt = new Date().toISOString();
+            nextFinance.updatedBy = req.user.id || null;
+
+            agencyData.settings = { ...(agencyData.settings || {}), finance: nextFinance };
+
+            await tx.company.update({
+                where: { id: companyId },
+                data: { settings: buildSettingsWithAgencyData(company?.settings, agencyData) },
+            });
+
+            return agencyFinanceBridge.getPolicy(buildSettingsWithAgencyData(company?.settings, agencyData));
+        });
+
+        return res.json({ success: true, message: 'تم حفظ إعدادات الربط المالي', data: { policy: updated } });
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({ success: false, message: error.message, code: error.code });
+        }
+        console.error('❌ [AGENCY] updateFinancePolicy error:', error);
+        return res.status(500).json({ success: false, message: 'فشل حفظ إعدادات الربط المالي' });
+    }
+};
+
+const getFinanceCollections = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const { clientId = null, month = null } = req.query || {};
+        const prisma = getSharedPrismaClient();
+
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+
+        const data = await agencyFinanceBridge.listCollections(prisma, {
+            companyId,
+            settingsRaw: company?.settings,
+            clientId: clientId ? String(clientId) : null,
+            month: month ? String(month) : null,
+        });
+
+        const policy = agencyFinanceBridge.getPolicy(company?.settings);
+
+        return res.json({ success: true, data: { ...data, policy, mode: policy.mode } });
+    } catch (error) {
+        console.error('❌ [AGENCY] getFinanceCollections error:', error);
+        return res.status(500).json({ success: false, message: 'فشل جلب ترحيلات الخزينة' });
+    }
+};
+
+const confirmCollection = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const { paymentId } = req.params;
+        const prisma = getSharedPrismaClient();
+
+        const posting = await prisma.financialPosting.findFirst({
+            where: {
+                companyId,
+                sourceType: agencyFinanceBridge.SOURCE_TYPES.AGENCY_CLIENT_PAYMENT,
+                sourceId: String(paymentId),
+            },
+        });
+
+        if (!posting) {
+            return res.status(404).json({
+                success: false,
+                message: 'لا يوجد ترحيل مالي لهذه الدفعة',
+                code: 'POSTING_NOT_FOUND',
+            });
+        }
+        if (posting.status === 'POSTED') {
+            return res.status(409).json({ success: false, message: 'الدفعة مُرحّلة بالفعل', code: 'ALREADY_POSTED' });
+        }
+        if (posting.status === 'VOID') {
+            return res.status(409).json({ success: false, message: 'الترحيل ملغى ولا يمكن تأكيده', code: 'ALREADY_VOID' });
+        }
+
+        const financialPostingService = require('../services/financialPostingService');
+        const result = await financialPostingService.confirmFinancialPosting(companyId, posting.id, {
+            userId: req.user.id,
+            treasuryAccountId: posting.treasuryAccountId || undefined,
+            treasuryTransactionType: 'COLLECTION',
+        });
+
+        return res.json({
+            success: true,
+            message: 'تم ترحيل التحصيل للخزينة',
+            data: {
+                paymentId,
+                postingId: posting.id,
+                status: 'POSTED',
+                treasuryAccountId: result?.posting?.treasuryAccountId || null,
+                newBalance: result?.treasuryTransaction
+                    ? Number(result.treasuryTransaction.runningBalance)
+                    : null,
+            },
+        });
+    } catch (error) {
+        if (error.code === 'NO_TREASURY_ACCOUNT') {
+            return res.status(422).json({ success: false, message: error.message, code: error.code });
+        }
+        if (error.code === 'NOT_FOUND' || error.code === 'ALREADY_VOID') {
+            return res.status(409).json({ success: false, message: error.message, code: error.code });
+        }
+        console.error('❌ [AGENCY] confirmCollection error:', error);
+        return res.status(500).json({ success: false, message: 'فشل ترحيل التحصيل للخزينة' });
+    }
+};
+
+const voidCollection = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const { paymentId } = req.params;
+        const reason = String(req.body?.reason || 'رفض الترحيل من شاشة الوكالة').trim();
+        const prisma = getSharedPrismaClient();
+
+        const posting = await prisma.financialPosting.findFirst({
+            where: {
+                companyId,
+                sourceType: agencyFinanceBridge.SOURCE_TYPES.AGENCY_CLIENT_PAYMENT,
+                sourceId: String(paymentId),
+            },
+        });
+
+        if (!posting) {
+            return res.status(404).json({ success: false, message: 'لا يوجد ترحيل مالي لهذه الدفعة', code: 'POSTING_NOT_FOUND' });
+        }
+        if (posting.status === 'POSTED') {
+            return res.status(409).json({
+                success: false,
+                message: 'الدفعة مُرحّلة بالفعل. استخدم حذف الدفعة لعكسها.',
+                code: 'CANNOT_VOID_POSTED',
+            });
+        }
+
+        const financialPostingService = require('../services/financialPostingService');
+        const result = await financialPostingService.voidFinancialPosting(companyId, posting.id, {
+            reason,
+            userId: req.user.id,
+        });
+
+        return res.json({
+            success: true,
+            message: 'تم رفض ترحيل الدفعة',
+            data: { paymentId, postingId: posting.id, status: result?.posting?.status || 'VOID' },
+        });
+    } catch (error) {
+        if (error.code === 'CANNOT_VOID_POSTED') {
+            return res.status(409).json({ success: false, message: error.message, code: error.code });
+        }
+        console.error('❌ [AGENCY] voidCollection error:', error);
+        return res.status(500).json({ success: false, message: 'فشل رفض ترحيل الدفعة' });
+    }
+};
+
 module.exports = {
     getAgencyOverview,
     getClients,
@@ -1854,4 +2222,9 @@ module.exports = {
     importClientCsv,
     getVisualIdentity,
     updateVisualIdentity,
+    getFinancePolicy,
+    updateFinancePolicy,
+    getFinanceCollections,
+    confirmCollection,
+    voidCollection,
 };
