@@ -5,11 +5,11 @@
    ========================================================================== */
 
 .lines-theme.lines-beauty {
-  --ps-ff-primary: "Jost", "IBM Plex Sans Arabic", "Cairo", sans-serif;
-  --ps-ff-ui: "Jost", "IBM Plex Sans Arabic", "Cairo", sans-serif;
-  --ps-ff-alt: "Jost", "IBM Plex Sans Arabic", "Cairo", sans-serif;
-  --ps-ff-display: "Jost", "IBM Plex Sans Arabic", "Cairo", sans-serif;
-  --ps-ff-arabic: "IBM Plex Sans Arabic", "Cairo", sans-serif;
+  --ps-ff-primary: "Jost", "Almarai", "IBM Plex Sans Arabic", "Cairo", sans-serif;
+  --ps-ff-ui: "Jost", "Almarai", "IBM Plex Sans Arabic", "Cairo", sans-serif;
+  --ps-ff-alt: "Jost", "Almarai", "IBM Plex Sans Arabic", "Cairo", sans-serif;
+  --ps-ff-display: "Jost", "Almarai", "IBM Plex Sans Arabic", "Cairo", sans-serif;
+  --ps-ff-arabic: "Almarai", "IBM Plex Sans Arabic", "Cairo", sans-serif;
   --body-bg: #ffffff;
   --body-text: #7f2b3b;
   --hd-bg: #ffffff;
@@ -37,7 +37,7 @@
   --ab-logo-height-desktop: 50px;
   --ab-logo-height-mobile: 40px;
   --ab-main-container-top-padding: 0px;
-  font-family: "Jost", "IBM Plex Sans Arabic", "Cairo", sans-serif;
+  font-family: "Jost", "Almarai", "IBM Plex Sans Arabic", "Cairo", sans-serif;
   color: #7f2b3b;
   background: #ffffff;
   direction: rtl;

@@ -101,7 +101,7 @@ const product = (
   discountPercent: 20,
   sizes: SIZES,
   colors: COLORS,
-  styles: styleSet(gallery),
+  styles: styleSet(gallery.map(beautyAsset)),
   group,
 });
 

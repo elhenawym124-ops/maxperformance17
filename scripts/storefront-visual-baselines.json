@@ -1309,10 +1309,10 @@
       "brokenImages": 0,
       "proxyBrokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": null,
-      "updatedAt": "2026-11-29"
+      "tapsUnder24": 14,
+      "minFontSize": 7,
+      "firstProductScreen": 1.37,
+      "updatedAt": "2026-12-09"
     },
     "tpl-032-beauty-glow-lab": {
       "cls": 0,
