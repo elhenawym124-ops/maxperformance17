@@ -4133,6 +4133,21 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "motion-shop",
     note: "صفحة متجر Motion: بريدكرامب، شبكة منتجات ٤ أعمدة، ترقيم صفحات، وشريط CTA قبل الفوتر.",
   },
+  "streamline-home": {
+    label: "Streamline Home (Shopify Streamline Clone)",
+    component: "streamline-home",
+    note: "الصفحة الرئيسية لقالب Streamline: هيدر شفاف، فيديو هيرو ٧٥٠px، عداد عروض، صفوف منتجات أفقية، لوك بوك، هيرو إعلاني، قصة بصور متداخلة، كليرنس داكن، شريط متحرك، جورنال، وفئات Skrim.",
+  },
+  "streamline-product": {
+    label: "Streamline Product Page (Shopify Streamline Clone)",
+    component: "streamline-product",
+    note: "صفحة منتج Streamline: جاليري رأسي، عنوان ٣٥px، مقاسات، مزايا الشحن والمخزون، أزرار شراء، أكورديونات، مشاركة، عداد، Why Asana، فيديو صيفي، منتجات مشابهة، ومقارنة صور.",
+  },
+  "streamline-shop": {
+    label: "Streamline Shop (Shopify Streamline Clone)",
+    component: "streamline-shop",
+    note: "صفحة متجر Streamline: هيرو كولكشن ٥٥٠px، فلتر مقاسات وترتيب، شبكة منتجات ٣ أعمدة بصور ٢:٣، وعداد عروض.",
+  },
   "dawn-home": {
     label: "Dawn Home (Shopify Dawn 1:1)",
     component: "dawn-home",
