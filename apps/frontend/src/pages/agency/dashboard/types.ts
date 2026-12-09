@@ -293,6 +293,16 @@ export const PRICING_MODEL_LABELS: Record<
   },
 };
 
+export const EXTRA_SERVICE_CATEGORY_LABELS: Record<string, string> = {
+  LOGO_DESIGN: "تصميم هوية بصرية",
+  VIDEO_REELS: "فيديو / ريلز",
+  LANDING_PAGE: "صفحة هبوط",
+  PHOTOSHOOT: "تصوير منتجات",
+  COPYWRITING: "نصوص إعلانية",
+  EXTERNAL_EXPENSE: "مصروف خارجي",
+  OTHER: "خدمة إضافية",
+};
+
 export const EXTRA_SERVICE_PRESETS = [
   {
     category: "LOGO_DESIGN",

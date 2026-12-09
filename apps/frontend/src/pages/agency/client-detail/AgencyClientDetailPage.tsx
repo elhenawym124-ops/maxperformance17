@@ -1,10 +1,13 @@
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
 import {
   ArrowRight,
   CalendarDays,
   Copy,
   FileSpreadsheet,
+  FileText,
+  Link2,
   Megaphone,
   MessageCircle,
   Plus,
@@ -14,6 +17,12 @@ import {
 import { Button } from "../../../components/ui/button";
 import { AgencyPerformanceModal } from "../AgencyPerformanceModal";
 import { AgencyExtraServiceDialog } from "../dashboard/AgencyExtraServiceDialog";
+import { AgencyInvoiceSheet } from "../dashboard/AgencyInvoiceSheet";
+import {
+  createInvoiceShareLink,
+  downloadInvoiceFile,
+  printElement,
+} from "../dashboard/invoiceExport";
 import { AgencyPaymentDialog } from "./AgencyPaymentDialog";
 import { AgencyClientServicesDialog } from "./AgencyClientServicesDialog";
 import { AgencyClientActivity } from "./AgencyClientActivity";
@@ -21,6 +30,8 @@ import { MonthPicker } from "../dashboard/MonthPicker";
 import { useAgencyClientDetail, AGENCY_CURRENCY } from "./useAgencyClientDetail";
 import { AgencyClient, PRICING_MODEL_LABELS } from "../dashboard/types";
 import { formatNumber, formatDayMonth, formatSyncAge } from "../dashboard/money";
+
+const CLIENT_PRINT_AREA_ID = "agency-client-statement-print-area";
 
 interface Props {
   clientId?: string;
@@ -137,8 +148,46 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
     (s) => !s.month || s.month === d.selectedMonth,
   );
 
+  const handlePrintStatement = () => {
+    if (!statement) return;
+    printElement(CLIENT_PRINT_AREA_ID, `كشف حساب ${client.name} - ${d.selectedMonth}`);
+  };
+
+  const handleDownloadStatement = async (format: "pdf" | "xlsx") => {
+    if (!statement) return;
+    try {
+      await downloadInvoiceFile(statement, format);
+      toast.success(format === "pdf" ? "تم تصدير كشف الحساب PDF" : "تم تصدير كشف الحساب Excel");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "فشل تصدير كشف الحساب");
+    }
+  };
+
+  const handleCopyStatementLink = async () => {
+    if (!statement) return;
+    try {
+      const url = await createInvoiceShareLink(statement.clientId, statement.month);
+      await navigator.clipboard.writeText(url);
+      toast.success("تم نسخ رابط كشف الحساب — يفتح للعميل بدون تسجيل دخول");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "فشل توليد رابط كشف الحساب");
+    }
+  };
+
   return (
     <div dir="rtl" className="mx-auto w-full min-w-0 max-w-7xl space-y-4 p-3 sm:space-y-5 sm:p-6 2xl:max-w-[1440px]">
+      {/* نسخة مخفية من ورقة الفاتورة — دي اللي بتتطبع فعليًا */}
+      {statement && (
+        <div className="hidden">
+          <AgencyInvoiceSheet
+            id={CLIENT_PRINT_AREA_ID}
+            statement={statement}
+            agencyName={d.agencyName}
+            currency={AGENCY_CURRENCY}
+          />
+        </div>
+      )}
+
       {/* رجوع */}
       <button
         type="button"
@@ -287,11 +336,44 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
               size="sm"
               variant="outline"
               className="h-8 px-2.5 text-[12px] font-semibold"
-              onClick={() => statement && window.print()}
+              onClick={handlePrintStatement}
               disabled={!statement}
             >
               <Printer className="me-1 size-3.5" />
               طباعة
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 px-2.5 text-[12px] font-semibold"
+              onClick={() => handleDownloadStatement("pdf")}
+              disabled={!statement}
+              title="تصدير كشف الحساب PDF"
+            >
+              <FileText className="me-1 size-3.5 text-destructive" />
+              PDF
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 px-2.5 text-[12px] font-semibold"
+              onClick={() => handleDownloadStatement("xlsx")}
+              disabled={!statement}
+              title="تصدير كشف الحساب Excel"
+            >
+              <FileSpreadsheet className="me-1 size-3.5 text-success" />
+              Excel
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 px-2.5 text-[12px] font-semibold"
+              onClick={handleCopyStatementLink}
+              disabled={!statement}
+              title="نسخ رابط HTML عام لكشف الحساب"
+            >
+              <Link2 className="me-1 size-3.5" />
+              رابط العميل
             </Button>
           </div>
         </section>

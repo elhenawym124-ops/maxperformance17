@@ -26,6 +26,10 @@ router.post('/public-approval/:token', agencyController.respondPublicApproval);
 router.get('/public/proposal/:slugOrToken', extractSubdomainMiddleware, agencyProposalController.getPublicProposal);
 router.post('/public/proposal/:slugOrToken/accept', extractSubdomainMiddleware, agencyProposalController.acceptPublicProposal);
 
+// Public client invoice page (signed token — no authentication needed)
+router.get('/public/invoice/:token', agencyController.getPublicInvoice);
+router.get('/public/invoice/:token/pdf', agencyController.downloadPublicInvoicePdf);
+
 // Authenticated Agency Hub routes
 const agencyAuth = [verifyToken.authenticateToken, checkAppAccess('marketing-agency-pro')];
 
@@ -70,6 +74,9 @@ router.put('/clients/:clientId/services', agencyAuth, agencyController.updateCli
 
 // Billing statements & invoices
 router.get('/invoices', agencyAuth, agencyController.getInvoices);
+router.get('/invoices/export/:format', agencyAuth, agencyController.downloadInvoicesExport);
+router.post('/invoices/share-link', agencyAuth, agencyController.createInvoiceShareLink);
+router.get('/invoices/:clientId/export/:format', agencyAuth, agencyController.downloadInvoiceExport);
 router.patch('/clients/:clientId/invoices/:month/status', agencyAuth, agencyController.toggleInvoiceStatus);
 
 // Creative approval pipeline

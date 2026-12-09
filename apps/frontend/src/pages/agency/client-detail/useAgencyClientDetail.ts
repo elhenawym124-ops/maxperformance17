@@ -298,6 +298,7 @@ export function useAgencyClientDetail(clientId: string | undefined) {
     loading,
     client,
     statement,
+    agencyName: invoicesData?.agencyName || null,
     clientApprovals,
     selectedMonth,
     setSelectedMonth,

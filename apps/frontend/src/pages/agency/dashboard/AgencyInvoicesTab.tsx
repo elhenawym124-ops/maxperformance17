@@ -1,9 +1,10 @@
 import React from "react";
-import { Landmark, Receipt, RefreshCw } from "lucide-react";
+import { FileSpreadsheet, FileText, Landmark, Receipt, RefreshCw } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { AgencyInvoiceCard } from "./AgencyInvoiceCard";
 import { MonthPicker } from "./MonthPicker";
 import { formatNumber } from "./money";
+import type { InvoiceExportFormat } from "./invoiceExport";
 import {
   AgencyClient,
   AgencyCollectionsResponse,
@@ -34,6 +35,7 @@ interface AgencyInvoicesTabProps {
   onOpenExtraModal: (client: AgencyClient) => void;
   onDeleteExtraService: (clientId: string, serviceId: string) => void;
   onNavigateToClients: () => void;
+  onExportInvoices: (format: InvoiceExportFormat) => void;
   financePolicyState: AgencyFinancePolicyResponse | null;
   collections: AgencyCollectionsResponse | null;
   onOpenFinancePolicy: () => void;
@@ -57,6 +59,7 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
   onOpenExtraModal,
   onDeleteExtraService,
   onNavigateToClients,
+  onExportInvoices,
   financePolicyState,
   collections,
   onOpenFinancePolicy,
@@ -102,6 +105,28 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
             title="تحديث الفواتير"
           >
             <RefreshCw className={`size-4 sm:size-3.5 ${invoicesLoading ? "animate-spin" : ""}`} />
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => onExportInvoices("xlsx")}
+            className="h-9 shrink-0 gap-1.5 rounded-lg px-2.5 text-[12px] font-bold"
+            title="تصدير فواتير الشهر Excel"
+          >
+            <FileSpreadsheet className="size-4 text-success sm:size-3.5" />
+            <span className="hidden sm:inline">Excel</span>
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => onExportInvoices("pdf")}
+            className="h-9 shrink-0 gap-1.5 rounded-lg px-2.5 text-[12px] font-bold"
+            title="تصدير فواتير الشهر PDF"
+          >
+            <FileText className="size-4 text-destructive sm:size-3.5" />
+            <span className="hidden sm:inline">PDF</span>
           </Button>
         </div>
       </div>

@@ -7,6 +7,12 @@ import {
   generateWhatsAppInvoiceMessage,
 } from "./invoiceCalculations";
 import {
+  createInvoiceShareLink,
+  downloadInvoiceFile,
+  downloadInvoicesFile,
+  type InvoiceExportFormat,
+} from "./invoiceExport";
+import {
   AgencyApproval,
   AgencyClient,
   AgencyCollectionsResponse,
@@ -560,6 +566,42 @@ export const useAgencyDashboardController = () => {
     [currency],
   );
 
+  const handleDownloadInvoice = useCallback(
+    async (stmt: ClientInvoiceStatement, format: InvoiceExportFormat) => {
+      try {
+        await downloadInvoiceFile(stmt, format);
+        toast.success(format === "pdf" ? "تم تصدير الفاتورة PDF" : "تم تصدير الفاتورة Excel");
+      } catch (err: any) {
+        toast.error(err?.response?.data?.message || "فشل تصدير الفاتورة");
+      }
+    },
+    [],
+  );
+
+  const handleExportInvoices = useCallback(
+    async (format: InvoiceExportFormat) => {
+      try {
+        await downloadInvoicesFile(format, selectedMonth);
+        toast.success(
+          format === "pdf" ? "تم تصدير فواتير الشهر PDF" : "تم تصدير فواتير الشهر Excel",
+        );
+      } catch (err: any) {
+        toast.error(err?.response?.data?.message || "فشل تصدير الفواتير");
+      }
+    },
+    [selectedMonth],
+  );
+
+  const handleCopyInvoiceLink = useCallback(async (stmt: ClientInvoiceStatement) => {
+    try {
+      const url = await createInvoiceShareLink(stmt.clientId, stmt.month);
+      await navigator.clipboard.writeText(url);
+      toast.success("تم نسخ رابط الفاتورة — يفتح للعميل بدون تسجيل دخول");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "فشل توليد رابط الفاتورة");
+    }
+  }, []);
+
   const handleUploadMediaFile = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -793,6 +835,9 @@ export const useAgencyDashboardController = () => {
     handleConfirmCollection,
     handleVoidCollection,
     handleShareInvoiceWhatsApp,
+    handleDownloadInvoice,
+    handleExportInvoices,
+    handleCopyInvoiceLink,
     handleUploadMediaFile,
     handleOpenNewApproval,
     shareApprovalWhatsApp,

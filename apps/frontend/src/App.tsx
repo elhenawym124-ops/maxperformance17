@@ -794,6 +794,9 @@ const AgencyClientPortal = React.lazy(
 const AgencyPublicProposalPage = React.lazy(
   () => import("./pages/agency/proposals/AgencyPublicProposalPage"),
 );
+const AgencyPublicInvoicePage = React.lazy(
+  () => import("./pages/agency/public/AgencyPublicInvoicePage"),
+);
 const FactoryPortalPage = React.lazy(
   () => import("./pages/manufacturing/portal/FactoryPortalPage"),
 );
@@ -2455,6 +2458,7 @@ const AppContent = () => {
   const isPublicRoute =
     currentPath.startsWith("/proposal") ||
     currentPath.startsWith("/agency/proposal") ||
+    currentPath.startsWith("/agency/invoice") ||
     currentPath.startsWith("/agency/client-portal") ||
     currentPath.startsWith("/feedback/") ||
     currentPath.startsWith("/portal") ||
@@ -2707,6 +2711,14 @@ const AppContent = () => {
               element={
                 <React.Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}>
                   <AgencyPublicProposalPage />
+                </React.Suspense>
+              }
+            />
+            <Route
+              path="/agency/invoice/:token"
+              element={
+                <React.Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}>
+                  <AgencyPublicInvoicePage />
                 </React.Suspense>
               }
             />

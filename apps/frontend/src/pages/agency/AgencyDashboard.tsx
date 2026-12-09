@@ -132,6 +132,7 @@ export default function AgencyDashboard() {
           onOpenExtraModal={c.handleOpenExtraModal}
           onDeleteExtraService={c.handleDeleteExtraService}
           onNavigateToClients={() => c.handleTabChange("clients")}
+          onExportInvoices={c.handleExportInvoices}
           financePolicyState={c.financePolicyState}
           collections={c.collections}
           onOpenFinancePolicy={() => c.setFinancePolicyOpen(true)}
@@ -247,6 +248,8 @@ export default function AgencyDashboard() {
             invoicesData={c.invoicesData}
             currency={c.currency}
             onShareWhatsApp={c.handleShareInvoiceWhatsApp}
+            onDownloadInvoice={c.handleDownloadInvoice}
+            onCopyInvoiceLink={c.handleCopyInvoiceLink}
           />
         </React.Suspense>
       )}

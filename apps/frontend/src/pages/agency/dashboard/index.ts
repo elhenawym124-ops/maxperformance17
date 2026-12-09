@@ -13,4 +13,6 @@ export * from "./AgencyClientDialog";
 export * from "./AgencyExtraServiceDialog";
 export * from "./AgencyApprovalDialog";
 export * from "./AgencyInvoiceDialog";
+export * from "./AgencyInvoiceSheet";
+export * from "./invoiceExport";
 export * from "./AgencyFinancePolicyDialog";

@@ -26,6 +26,7 @@ export const PUBLIC_REGISTRATION_AND_PROPOSAL_PREFIXES = [
   "/affiliate-register",
   "/proposal",
   "/agency/proposal",
+  "/agency/invoice",
   "/portal/production",
 ] as const;
 
