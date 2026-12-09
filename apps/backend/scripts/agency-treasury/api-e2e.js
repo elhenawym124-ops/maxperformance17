@@ -207,6 +207,52 @@ async function main() {
 
       const auditArchived = await reconcile(prisma, cfg.companyId);
       check('N.04', 'reconciliation healthy after archive', auditArchived.mismatches === 0, auditArchived.details.slice(0, 3));
+
+      // ── 14) حارس الحذف النهائي: سجل مؤرشف منتهي وفيه فلوس في الخزينة
+      const settingsNow = JSON.parse(
+        (await prisma.company.findUnique({ where: { id: cfg.companyId }, select: { settings: true } })).settings || '{}',
+      );
+      const archiveEntries = settingsNow?.agencyData?.archive || [];
+      const clientEntry = archiveEntries.find(
+        (e) => e.type === 'client' && String(e.targetId) === String(created.clientId),
+      );
+      check('P.01', 'archived client entry found', Boolean(clientEntry), clientEntry?.id);
+
+      if (clientEntry) {
+        // خلي السجل "منتهي" (40 يوم) عشان مسار الحذف التلقائي يشتغل
+        clientEntry.archivedAt = new Date(Date.now() - 40 * 86400000).toISOString();
+        await prisma.company.update({
+          where: { id: cfg.companyId },
+          data: { settings: JSON.stringify(settingsNow) },
+        });
+
+        // (أ) الـ lazy purge بيتشغّل على أي قراءة — لازم يحمي السجل
+        const clientsAfterLazy = await api('GET', '/agency/clients', undefined, token);
+        check('P.02', 'lazy purge request succeeds', clientsAfterLazy.status === 200, `status=${clientsAfterLazy.status}`);
+
+        const settingsAfterLazy = JSON.parse(
+          (await prisma.company.findUnique({ where: { id: cfg.companyId }, select: { settings: true } })).settings || '{}',
+        );
+        const entryAfterLazy = (settingsAfterLazy?.agencyData?.archive || []).find((e) => e.id === clientEntry.id);
+        check('P.03', 'lazy purge kept the entry (money in treasury)', Boolean(entryAfterLazy));
+        check('P.04', 'archived item still listed in collections', Boolean(
+          (await api('GET', `/agency/finance/collections?month=${MONTH}`, undefined, token)).body?.data?.items?.find(
+            (i) => i.archiveId === clientEntry.id,
+          ),
+        ));
+
+        // (ب) الحذف اليدوي النهائي لازم يترفض
+        const manualPurge = await api('DELETE', `/agency/archive/${clientEntry.id}`, undefined, token);
+        check(
+          'P.05',
+          'manual permanent purge blocked with 409',
+          manualPurge.status === 409 && manualPurge.body?.code === 'ARCHIVE_FINANCE_LOCKED',
+          `status=${manualPurge.status} code=${manualPurge.body?.code}`,
+        );
+
+        const auditAfterGuard = await reconcile(prisma, cfg.companyId);
+        check('P.06', 'reconciliation healthy after guard', auditAfterGuard.mismatches === 0, auditAfterGuard.details.slice(0, 3));
+      }
     });
   } catch (err) {
     console.error('\n❌ API E2E crashed:', err.message);

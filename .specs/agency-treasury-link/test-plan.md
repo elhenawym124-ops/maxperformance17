@@ -152,7 +152,16 @@
 | N.02 | `/finance/collections` بعد الأرشفة | الدفعة **لسه ظاهرة** |
 | N.03 | العنصر مؤرشف | `archived=true` + `archiveId` |
 | N.04 | التدقيق المالي بعد الأرشفة | صفر فروق |
-| N.05 | حذف نهائي لدفعة لها فلوس في الخزينة (بعد 30 يوم) | **مرفوض** — إلا بعد عكسها (الفجوة O.1 تحت) |
+
+### P — حارس الحذف النهائي (بعد 30 يوم)
+| ID | السيناريو | المتوقع |
+|---|---|---|
+| P.01 | سجل مؤرشف منتهي وفيه دفعة مُرحّلة | السجل موجود في الأرشيف |
+| P.02 | قراءة `/agency/clients` (تشغّل lazy purge) | 200 |
+| P.03 | السجل بعد الـ lazy purge | **لسه موجود** (محمي) |
+| P.04 | التحصيلات بعد الـ lazy purge | العنصر لسه ظاهر |
+| P.05 | `DELETE /agency/archive/:entryId` (حذف يدوي نهائي) | **409** `ARCHIVE_FINANCE_LOCKED` |
+| P.06 | التدقيق المالي بعد الحارس | صفر فروق |
 
 ---
 
@@ -195,7 +204,7 @@ npm run test:accounting                 # L6 — انحدار (نفس أوامر
 | بوابة | الشرط |
 |---|---|
 | **G0** | `npm run test:agency-treasury` = 21/21 |
-| **G1** | `api-e2e` = 51/51 (كل A–N) |
+| **G1** | `api-e2e` = 57/57 (كل A–P) |
 | **G2** | `browser-e2e` = 11/11، صفر console errors، مفيش Overflow @390 |
 | **G3** | `reconcile` = 0 فروق قبل وبعد السيناريو |
 | **G4** | انحدار: `accountingAutoPosting` + `supplierPaymentService` أخضر |
@@ -227,7 +236,7 @@ npm run test:accounting                 # L6 — انحدار (نفس أوامر
 | **P2** مفيش قيد GL للتحصيل | فحص `journal_entries` بعد الترحيل = 0 حالياً | `postCollection` + idempotency على `(AGENCY_CLIENT_PAYMENT, paymentId)` |
 | **P3** بند `EXTERNAL_EXPENSE` بيتسجل إيراد فقط | فحص `company_expenses` = 0 | Migration للأعمدة + `adSpendModel` لكل عميل |
 | **P4** الدفعات القديمة قبل التفعيل | — | سكربت `--dry-run` + idempotent |
-| **O.1** الحذف النهائي بعد 30 يوم بيشيل سجل الدفعة والفلوس تفضل في الخزينة | N.05 | ✅ **مؤمَّن جزئياً:** `services/agencyArchiveFinanceGuard.js` (واجهة موحّدة `purgeExpiredSafely`) بتحمي أي دفعة `net ≠ 0` + fail-safe عند فشل الاستعلام. مطبّقة في التنظيف التلقائي (`agencyArchivePurgeCron`) — 21 اختبار. ⏳ المتبقي: الـ lazy purge والحذف اليدوي جوه `agencyController` (سطرين لكل مسار) — مستني الملف يخلص تعديل من وكيل تاني. |
+| **O.1** الحذف النهائي بعد 30 يوم بيشيل سجل الدفعة والفلوس تفضل في الخزينة | P.05 | ✅ **مغلق:** `services/agencyArchiveFinanceGuard.js` (`purgeExpiredSafely` + `collectProtectedPaymentIds`) مطبّق في 3 مسارات: التنظيف التلقائي (cron)، الـ lazy purge (5 مواضع في الكنترولر)، والحذف اليدوي (`409 ARCHIVE_FINANCE_LOCKED`). fail-safe عند فشل الاستعلام. 21 اختبار وحدة + 6 فحوص E2E. |
 
 **قاعدة:** الفجوة المتعرف عليها بتتحول لاختبار معلّم `test.failing`/`todo` — مش بتتساب ملاحظة في الكود.
 

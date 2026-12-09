@@ -690,7 +690,7 @@ const deleteClient = async (req, res) => {
         });
 
         const agencyData = parseAgencyData(company?.settings);
-        purgeArchiveIfNeeded(agencyData);
+        await purgeArchiveIfNeeded(prisma, companyId, agencyData);
 
         // خطوة 1 من الحذف: أرشفة. الاختيار بين الاسترجاع والحذف النهائي من شاشة الأرشيف.
         const archived = agencyArchive.archiveTopLevel(agencyData, 'client', clientId, archiveActor(req));
@@ -2075,7 +2075,7 @@ const restoreArchived = async (req, res) => {
         });
 
         const agencyData = parseAgencyData(company?.settings);
-        purgeArchiveIfNeeded(agencyData);
+        await purgeArchiveIfNeeded(prisma, companyId, agencyData);
 
         const result = agencyArchive.restoreEntry(agencyData, entryId);
         if (!result.ok) {
@@ -2126,6 +2126,31 @@ const purgeArchived = async (req, res) => {
         });
 
         const agencyData = parseAgencyData(company?.settings);
+
+        // حارس مالي: ممنوع الحذف النهائي لسجل فيه دفعة لسه فلوسها في الخزينة —
+        // وإلا الخزينة تفضل فيها فلوس بلا مصدر يفسّرها.
+        const targetEntry = (agencyData.archive || []).find(
+            (item) => String(item.id) === String(entryId),
+        );
+        if (!targetEntry) {
+            return res.status(404).json({ success: false, message: 'السجل مش موجود في الأرشيف' });
+        }
+        const entryPaymentIds = agencyArchive.entryPaymentIds(targetEntry);
+        if (entryPaymentIds.length > 0) {
+            const protectedIds = await agencyArchiveFinanceGuard.collectProtectedPaymentIds(
+                prisma,
+                companyId,
+                [targetEntry],
+            );
+            if (entryPaymentIds.some((id) => protectedIds.has(id))) {
+                return res.status(409).json({
+                    success: false,
+                    code: 'ARCHIVE_FINANCE_LOCKED',
+                    message: 'السجل فيه دفعة لسه فلوسها في الخزينة. اعكس الترحيل أولًا أو استرجع السجل.',
+                });
+            }
+        }
+
         const entry = agencyArchive.purgeEntry(agencyData, entryId);
         if (!entry) {
             return res.status(404).json({ success: false, message: 'السجل مش موجود في الأرشيف' });
