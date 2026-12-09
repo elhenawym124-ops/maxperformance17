@@ -255,6 +255,8 @@ describe('verticalContextController.getConversationVerticalContext', () => {
       {
         id: 'attendee-1',
         demoDayId: 'demo-1',
+        conversationId: 'conv-demo',
+        customerId: 'cust-parent',
         studentName: 'يوسف',
         guardianName: 'منى سامي',
         phone: '01011112222',
@@ -276,6 +278,7 @@ describe('verticalContextController.getConversationVerticalContext', () => {
     expect(res.body.data.summary.primaryCount).toBe(0);
     expect(res.body.data.summary.demoDayCount).toBe(1);
     expect(res.body.data.summary.items[0].type).toBe('demo_day');
+    expect(res.body.data.summary.items[0].matchSource).toBe('conversation');
     expect(res.body.data.summary.items[0].title).toContain('ديمو داي');
     expect(mockPrisma.educationDemoAttendee.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

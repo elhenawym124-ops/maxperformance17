@@ -252,7 +252,8 @@ async function fetchEducationSummary(prisma, companyId, customer, phoneVariants,
       const attendees = await prisma.educationDemoAttendee.findMany({
         where: { companyId, OR: attendeeOr },
         select: {
-          id: true, demoDayId: true, studentName: true, guardianName: true, phone: true,
+          id: true, demoDayId: true, conversationId: true, customerId: true,
+          studentName: true, guardianName: true, phone: true,
           attendanceStatus: true, createdAt: true,
         },
         orderBy: { createdAt: 'desc' },
@@ -278,6 +279,14 @@ async function fetchEducationSummary(prisma, companyId, customer, phoneVariants,
 
       for (const a of attendees.slice(0, 5)) {
         const day = demoDayById.get(a.demoDayId);
+        // Why this row belongs to this conversation: the chat itself, the linked
+        // customer, or only a shared phone number (the ambiguous case).
+        const matchSource =
+          conversationId && a.conversationId === conversationId
+            ? 'conversation'
+            : customer?.id && a.customerId === customer.id
+              ? 'customer'
+              : 'phone';
         items.push({
           id: a.id,
           type: 'demo_day',
@@ -287,6 +296,7 @@ async function fetchEducationSummary(prisma, companyId, customer, phoneVariants,
           createdAt: a.createdAt,
           subtitle: [a.studentName, a.guardianName].filter(Boolean).join(' • ') || undefined,
           href: '/admin/education/demo-day',
+          matchSource,
         });
       }
     } catch (err) {

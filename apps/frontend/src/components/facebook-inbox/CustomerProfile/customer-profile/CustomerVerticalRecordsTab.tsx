@@ -147,7 +147,17 @@ export const CustomerVerticalRecordsTab: React.FC<
             </div>
 
             <div className="flex items-center justify-between pt-1.5 border-t border-border/40 text-[11px] text-muted-foreground">
-              <span className="tabular-nums">{formattedDate || "—"}</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="tabular-nums">{formattedDate || "—"}</span>
+                {rec.matchSource === "phone" && (
+                  <span
+                    className="rounded-full border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning"
+                    title="مش مسجل من المحادثة دي ولا مربوط بالعميل — ظاهر لمطابقة رقم الهاتف فقط"
+                  >
+                    مطابقة بالرقم
+                  </span>
+                )}
+              </span>
               <div className="flex items-center gap-2">
                 {typeof rec.amount === "number" && rec.amount > 0 && (
                   <span className="font-bold tabular-nums text-foreground">

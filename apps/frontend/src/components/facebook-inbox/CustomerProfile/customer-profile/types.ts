@@ -15,6 +15,7 @@ export interface CustomerProfileVerticalRecord {
   date?: string;
   subtitle?: string;
   href?: string;
+  matchSource?: "conversation" | "customer" | "phone";
   [key: string]: unknown;
 }
 
