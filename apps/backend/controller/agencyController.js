@@ -3,6 +3,8 @@ const { getSharedPrismaClient, executeWithRetry } = require('../services/sharedD
 const FacebookAdsService = require('../services/facebookAdsService');
 const agencyMetaSync = require('../services/agencyMetaSyncService');
 const agencyFinanceBridge = require('../services/agencyFinanceBridgeService');
+const agencyArchive = require('../services/agencyArchiveService');
+const agencyInvoiceExport = require('../services/agencyInvoiceExportService');
 
 /** إعادة بناء settings كاملة مع agencyData محدّث — لازم تحافظ على باقي المفاتيح. */
 function buildSettingsWithAgencyData(settingsRaw, agencyData) {
@@ -35,12 +37,78 @@ function parseAgencyData(settingsRaw) {
     }
     const agencyData = parsed.agencyData || {};
     return {
+        // أي مفتاح تاني (proposals / visualIdentity / archive ...) لازم يمر زي ما هو،
+        // وإلا أي حفظ من هنا بيمسحه من settings.
+        ...agencyData,
         clients: Array.isArray(agencyData.clients) ? agencyData.clients : [],
         approvals: Array.isArray(agencyData.approvals) ? agencyData.approvals : [],
         settings: agencyData.settings || {},
         // كتالوج خدمات الوكالة — لازم يتحفظ مع كل saveAgencyData وإلا يتمسح
         services: Array.isArray(agencyData.services) ? agencyData.services : [],
     };
+}
+
+/** هوية اللي عمل الحركة — تتسجل مع سجل الأرشيف. */
+function archiveActor(req) {
+    const user = req.user || {};
+    return {
+        userId: user.id || user.userId || null,
+        userName: [user.firstName, user.lastName].filter(Boolean).join(' ') || null,
+    };
+}
+
+/** تقليم الأرشيف المنتهي (30 يوم) — يتنفّذ على القراءة عشان الحذف التلقائي يبان فورًا. */
+function purgeArchiveIfNeeded(agencyData) {
+    try {
+        return agencyArchive.purgeExpired(agencyData);
+    } catch (error) {
+        console.error('[AGENCY] purgeExpired archive failed:', error.message);
+        return 0;
+    }
+}
+
+/** إعادة حساب إجماليات الشهر من سجلات الأيام — مشترك بين حذف/استرجاع سجل أداء. */
+function recalcMonthlyFromDaily(client, month, options = {}) {
+    if (!Array.isArray(client.dailyLogs)) client.dailyLogs = [];
+    if (!Array.isArray(client.monthlyLogs)) client.monthlyLogs = [];
+
+    const monthDailyLogs = client.dailyLogs.filter((d) => d.date && d.date.startsWith(month));
+    const sum = (key) => monthDailyLogs.reduce((acc, d) => acc + (Number(d[key]) || 0), 0);
+    const totals = {
+        adSpend: sum('adSpend'),
+        salesRevenue: sum('salesRevenue'),
+        ordersCount: sum('ordersCount'),
+        unitsSold: sum('unitsSold'),
+    };
+
+    const logIdx = client.monthlyLogs.findIndex((l) => l.month === month);
+    if (logIdx !== -1) {
+        client.monthlyLogs[logIdx] = {
+            ...client.monthlyLogs[logIdx],
+            ...totals,
+            updatedAt: new Date().toISOString(),
+        };
+    } else if (options.createIfMissing) {
+        // الاسترجاع بيرجّع أرقام الشهر كاملة حتى لو ملخّص الشهر مش موجود.
+        client.monthlyLogs.push({
+            month,
+            ...totals,
+            isPaid: false,
+            notes: '',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+        });
+    }
+
+    if (month === new Date().toISOString().slice(0, 7)) {
+        client.currentSpend = totals.adSpend;
+        client.monthlySales = totals.salesRevenue;
+        client.monthlyOrders = totals.ordersCount;
+        client.monthlyUnits = totals.unitsSold;
+    }
+
+    client.updatedAt = new Date().toISOString();
+    return totals;
 }
 
 async function saveAgencyData(prisma, companyId, agencyData) {
@@ -261,6 +329,10 @@ const getClients = async (req, res) => {
             select: { settings: true },
         });
         const agencyData = parseAgencyData(company?.settings);
+        // حذف تلقائي لأي سجل عدّى 30 يوم في الأرشيف
+        if (purgeArchiveIfNeeded(agencyData) > 0) {
+            await saveAgencyData(prisma, companyId, agencyData);
+        }
         res.json({ success: true, data: agencyData.clients });
     } catch (error) {
         console.error('❌ [AGENCY] getClients error:', error);
@@ -411,13 +483,24 @@ const deleteClient = async (req, res) => {
         });
 
         const agencyData = parseAgencyData(company?.settings);
-        agencyData.clients = agencyData.clients.filter((c) => c.id !== clientId);
+        purgeArchiveIfNeeded(agencyData);
+
+        // خطوة 1 من الحذف: أرشفة. الاختيار بين الاسترجاع والحذف النهائي من شاشة الأرشيف.
+        const archived = agencyArchive.archiveTopLevel(agencyData, 'client', clientId, archiveActor(req));
+        if (!archived) {
+            return res.status(404).json({ success: false, message: 'العميل غير موجود' });
+        }
+
         await saveAgencyData(prisma, companyId, agencyData);
 
-        res.json({ success: true, message: 'تم حذف العميل' });
+        res.json({
+            success: true,
+            message: `تمت أرشفة العميل — هيتحذف نهائيًا بعد ${agencyArchive.RETENTION_DAYS} يوم`,
+            data: { archiveId: archived.entry.id, name: archived.entry.name, daysLeft: agencyArchive.RETENTION_DAYS },
+        });
     } catch (error) {
         console.error('❌ [AGENCY] deleteClient error:', error);
-        res.status(500).json({ success: false, message: 'فشل حذف العميل' });
+        res.status(500).json({ success: false, message: 'فشل أرشفة العميل' });
     }
 };
 
@@ -621,44 +704,22 @@ const deleteDailyLog = async (req, res) => {
             client.dailyLogs = [];
         }
 
+        // أرشفة كل سجلات اليوم ده (مش حذف نهائي) — الاسترجاع من شاشة الأرشيف.
+        const actor = archiveActor(req);
+        for (let i = client.dailyLogs.length - 1; i >= 0; i -= 1) {
+            if (client.dailyLogs[i] && client.dailyLogs[i].date === date) {
+                agencyArchive.archiveNestedAt(agencyData, 'dailyLog', clientId, i, actor);
+            }
+        }
         client.dailyLogs = client.dailyLogs.filter((d) => d.date !== date);
-        const targetMonth = date.slice(0, 7);
+        const targetMonth = String(date).slice(0, 7);
 
-        // Re-calculate monthly totals for targetMonth
-        const monthDailyLogs = client.dailyLogs.filter((d) => d.date && d.date.startsWith(targetMonth));
-        if (!Array.isArray(client.monthlyLogs)) client.monthlyLogs = [];
-        const logIdx = client.monthlyLogs.findIndex((l) => l.month === targetMonth);
-
-        const sumSpend = monthDailyLogs.reduce((acc, d) => acc + (Number(d.adSpend) || 0), 0);
-        const sumSales = monthDailyLogs.reduce((acc, d) => acc + (Number(d.salesRevenue) || 0), 0);
-        const sumOrders = monthDailyLogs.reduce((acc, d) => acc + (Number(d.ordersCount) || 0), 0);
-        const sumUnits = monthDailyLogs.reduce((acc, d) => acc + (Number(d.unitsSold) || 0), 0);
-
-        if (logIdx !== -1) {
-            client.monthlyLogs[logIdx] = {
-                ...client.monthlyLogs[logIdx],
-                adSpend: sumSpend,
-                salesRevenue: sumSales,
-                ordersCount: sumOrders,
-                unitsSold: sumUnits,
-                updatedAt: new Date().toISOString(),
-            };
-        }
-
-        const currentMonthStr = new Date().toISOString().slice(0, 7);
-        if (targetMonth === currentMonthStr) {
-            client.currentSpend = sumSpend;
-            client.monthlySales = sumSales;
-            client.monthlyOrders = sumOrders;
-            client.monthlyUnits = sumUnits;
-        }
-
-        client.updatedAt = new Date().toISOString();
+        recalcMonthlyFromDaily(client, targetMonth);
         await saveAgencyData(prisma, companyId, agencyData);
 
         res.json({
             success: true,
-            message: 'تم حذف سجل أداء اليوم وتحديث إجمالي الشهر بنجاح',
+            message: `تمت أرشفة سجل أداء اليوم — هيتحذف نهائيًا بعد ${agencyArchive.RETENTION_DAYS} يوم`,
             data: {
                 dailyLogs: client.dailyLogs.filter((d) => d.month === targetMonth),
                 monthlyLog: client.monthlyLogs.find((l) => l.month === targetMonth),
@@ -748,14 +809,19 @@ const deleteExtraService = async (req, res) => {
             return res.status(404).json({ success: false, message: 'العميل غير موجود' });
         }
 
-        if (Array.isArray(client.extraServices)) {
-            client.extraServices = client.extraServices.filter((s) => s.id !== serviceId);
+        const archived = agencyArchive.archiveNested(agencyData, 'extraService', clientId, serviceId, archiveActor(req));
+        if (!archived) {
+            return res.status(404).json({ success: false, message: 'البند غير موجود' });
         }
 
         client.updatedAt = new Date().toISOString();
         await saveAgencyData(prisma, companyId, agencyData);
 
-        res.json({ success: true, message: 'تم حذف البند الإضافي' });
+        res.json({
+            success: true,
+            message: `تمت أرشفة البند الإضافي — هيتحذف نهائيًا بعد ${agencyArchive.RETENTION_DAYS} يوم`,
+            data: { archiveId: archived.entry.id },
+        });
     } catch (error) {
         console.error('❌ [AGENCY] deleteExtraService error:', error);
         res.status(500).json({ success: false, message: 'فشل حذف البند الإضافي' });
@@ -1010,16 +1076,21 @@ const deleteAgencyService = async (req, res) => {
         });
         const agencyData = parseAgencyData(company?.settings);
 
-        agencyData.services = agencyData.services.filter((s) => s.id !== serviceId);
-        // إزالة الخدمة من اشتراكات العملاء عشان الفواتير ماتفضلش تحسبها
-        agencyData.clients.forEach((client) => {
-            if (Array.isArray(client.services)) {
-                client.services = client.services.filter((s) => s.serviceId !== serviceId);
-            }
-        });
+        // إزالة الخدمة من اشتراكات العملاء عشان الفواتير ماتفضلش تحسبها — والاشتراكات
+        // بتتحفظ جوه سجل الأرشيف عشان ترجع مع الاسترجاع.
+        const detachedSubscriptions = agencyArchive.detachServiceSubscriptions(agencyData, serviceId);
+        const archived = agencyArchive.archiveTopLevel(agencyData, 'service', serviceId, archiveActor(req));
+        if (!archived) {
+            return res.status(404).json({ success: false, message: 'الخدمة غير موجودة' });
+        }
+        archived.entry.detachedSubscriptions = detachedSubscriptions;
 
         await saveAgencyData(prisma, req.user.companyId, agencyData);
-        res.json({ success: true, message: 'تم حذف الخدمة من الكتالوج' });
+        res.json({
+            success: true,
+            message: `تمت أرشفة الخدمة — هتتحذف نهائيًا بعد ${agencyArchive.RETENTION_DAYS} يوم`,
+            data: { archiveId: archived.entry.id },
+        });
     } catch (error) {
         console.error('❌ [AGENCY] deleteAgencyService error:', error);
         res.status(500).json({ success: false, message: 'فشل حذف الخدمة' });
@@ -1071,28 +1142,8 @@ const updateClientServices = async (req, res) => {
 };
 
 // 5. Invoices & Billing Statements
-const getInvoices = async (req, res) => {
-    try {
-        const companyId = req.user.companyId;
-        const month = req.query.month || new Date().toISOString().slice(0, 7);
-
-        const prisma = getSharedPrismaClient();
-        const company = await prisma.company.findUnique({
-            where: { id: companyId },
-            select: { name: true, phone: true, settings: true },
-        });
-
-        const agencyData = parseAgencyData(company?.settings);
-        const clients = agencyData.clients;
-
-        // حالة الترحيل للخزينة لكل دفعة (استعلام واحد — مش N+1)
-        const treasuryStatusMap = await agencyFinanceBridge.getPaymentStatusMap(prisma, companyId);
-
-        let totalInvoiced = 0;
-        let totalPaid = 0;
-        let totalUnpaid = 0;
-
-        const clientStatements = clients.map((client) => {
+/** كشف حساب عميل واحد — المصدر الوحيد لأرقام الفواتير (الشاشة/التصدير/الرابط العام). */
+function buildClientStatement(client, month, treasuryStatusMap) {
             const logs = Array.isArray(client.monthlyLogs) ? client.monthlyLogs : [];
             const monthLog = logs.find((l) => l.month === month) || {
                 month,
@@ -1133,10 +1184,6 @@ const getInvoices = async (req, res) => {
             const lastPayment = monthPayments
                 .slice()
                 .sort((a, b) => String(b.createdAt || b.date || '').localeCompare(String(a.createdAt || a.date || '')))[0];
-
-            totalInvoiced += totalAmount;
-            totalPaid += isPaid && !paidAmount ? totalAmount : paidAmount;
-            totalUnpaid += isPaid && !paidAmount ? 0 : remainingAmount;
 
             const spend = feeInfo.spend;
             const sales = feeInfo.sales;
@@ -1199,25 +1246,251 @@ const getInvoices = async (req, res) => {
                     }).length,
                 },
             };
-        });
+}
 
-        res.json({
-            success: true,
-            data: {
-                month,
-                agencyName: company?.name || 'وكالتنا للتسويق',
-                summary: {
-                    totalClientsCount: clients.length,
-                    totalInvoiced,
-                    totalPaid,
-                    totalUnpaid,
-                },
-                statements: clientStatements,
-            },
-        });
+/** كل كشوف الشهر + الإجماليات — نفس المصدر اللي شاشة الفواتير بتقرا منه. */
+async function buildInvoicesPayload(companyId, month) {
+    const prisma = getSharedPrismaClient();
+    const company = await prisma.company.findUnique({
+        where: { id: companyId },
+        select: { name: true, phone: true, settings: true },
+    });
+
+    const agencyData = parseAgencyData(company?.settings);
+    const clients = agencyData.clients;
+
+    // حالة الترحيل للخزينة لكل دفعة (استعلام واحد — مش N+1)
+    const treasuryStatusMap = await agencyFinanceBridge.getPaymentStatusMap(prisma, companyId);
+    const statements = clients.map((client) => buildClientStatement(client, month, treasuryStatusMap));
+
+    let totalInvoiced = 0;
+    let totalPaid = 0;
+    let totalUnpaid = 0;
+    for (const statement of statements) {
+        totalInvoiced += statement.totalAmount;
+        totalPaid += statement.isPaid && !statement.paidAmount ? statement.totalAmount : statement.paidAmount;
+        totalUnpaid += statement.isPaid && !statement.paidAmount ? 0 : statement.remainingAmount;
+    }
+
+    return {
+        month,
+        agencyName: company?.name || 'وكالتنا للتسويق',
+        agencyPhone: company?.phone || null,
+        summary: {
+            totalClientsCount: clients.length,
+            totalInvoiced,
+            totalPaid,
+            totalUnpaid,
+        },
+        statements,
+    };
+}
+
+const getInvoices = async (req, res) => {
+    try {
+        const month = normalizeMonth(req.query.month);
+        const payload = await buildInvoicesPayload(req.user.companyId, month);
+        res.json({ success: true, data: payload });
     } catch (error) {
         console.error('❌ [AGENCY] getInvoices error:', error);
         res.status(500).json({ success: false, message: 'فشل استخراج كشوف الحساب والفواتير' });
+    }
+};
+
+// ---- تصدير الفواتير PDF / Excel ----
+const EXPORT_FORMATS = new Set(['pdf', 'xlsx']);
+const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function normalizeMonth(value) {
+    const month = String(value || '').trim();
+    return MONTH_PATTERN.test(month) ? month : new Date().toISOString().slice(0, 7);
+}
+
+function normalizeExportFormat(raw) {
+    const format = String(raw || '').toLowerCase();
+    return EXPORT_FORMATS.has(format) ? format : null;
+}
+
+function sendExportFile(res, buffer, { format, baseName }) {
+    const contentType =
+        format === 'pdf'
+            ? 'application/pdf'
+            : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const fileName = `${baseName}.${format}`;
+    res.setHeader('Content-Type', contentType);
+    res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${fileName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`
+    );
+    res.send(buffer);
+}
+
+const downloadInvoiceExport = async (req, res) => {
+    try {
+        const format = normalizeExportFormat(req.params.format);
+        if (!format) {
+            return res.status(400).json({ success: false, message: 'صيغة التصدير غير مدعومة' });
+        }
+        const month = normalizeMonth(req.query.month);
+        const payload = await buildInvoicesPayload(req.user.companyId, month);
+        const statement = payload.statements.find((item) => item.clientId === req.params.clientId);
+        if (!statement) {
+            return res.status(404).json({ success: false, message: 'الفاتورة غير موجودة' });
+        }
+        const baseName = `INV-${month.replace('-', '')}-${String(statement.clientId).slice(-4).toUpperCase()}`;
+        const buffer =
+            format === 'pdf'
+                ? await agencyInvoiceExport.buildAgencyInvoicesPdf({
+                      statements: [statement],
+                      agencyName: payload.agencyName,
+                      month,
+                  })
+                : await agencyInvoiceExport.buildAgencyInvoiceExcel({
+                      statement,
+                      agencyName: payload.agencyName,
+                  });
+        sendExportFile(res, buffer, { format, baseName });
+    } catch (error) {
+        console.error('❌ [AGENCY] downloadInvoiceExport error:', error);
+        res.status(500).json({ success: false, message: 'فشل تصدير الفاتورة' });
+    }
+};
+
+const downloadInvoicesExport = async (req, res) => {
+    try {
+        const format = normalizeExportFormat(req.params.format);
+        if (!format) {
+            return res.status(400).json({ success: false, message: 'صيغة التصدير غير مدعومة' });
+        }
+        const month = normalizeMonth(req.query.month);
+        const payload = await buildInvoicesPayload(req.user.companyId, month);
+        const baseName = `agency-invoices-${month}`;
+        const buffer =
+            format === 'pdf'
+                ? await agencyInvoiceExport.buildAgencyInvoicesPdf({
+                      statements: payload.statements,
+                      agencyName: payload.agencyName,
+                      month,
+                  })
+                : await agencyInvoiceExport.buildAgencyInvoicesExcel({
+                      statements: payload.statements,
+                      agencyName: payload.agencyName,
+                      month,
+                  });
+        sendExportFile(res, buffer, { format, baseName });
+    } catch (error) {
+        console.error('❌ [AGENCY] downloadInvoicesExport error:', error);
+        res.status(500).json({ success: false, message: 'فشل تصدير الفواتير' });
+    }
+};
+
+// ---- رابط عام (HTML) لفاتورة العميل — توكن موقّع، بدون تسجيل دخول ----
+const PUBLIC_INVOICE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+
+function invoiceShareSecret() {
+    const secret = process.env.JWT_SECRET || process.env.SESSION_SECRET;
+    if (!secret) throw httpError(500, 'مفتاح التوقيع غير مُعد على السيرفر', 'NO_SHARE_SECRET');
+    return secret;
+}
+
+function signInvoiceToken({ companyId, clientId, month }) {
+    const expiresAt = Date.now() + PUBLIC_INVOICE_TTL_MS;
+    const payload = Buffer.from(
+        JSON.stringify({ c: companyId, cl: clientId, m: month, exp: expiresAt })
+    ).toString('base64url');
+    const signature = crypto.createHmac('sha256', invoiceShareSecret()).update(payload).digest('base64url');
+    return { token: `${payload}.${signature}`, expiresAt: new Date(expiresAt).toISOString() };
+}
+
+function verifyInvoiceToken(token) {
+    const [payload, signature] = String(token || '').split('.');
+    if (!payload || !signature) return null;
+    const expected = crypto.createHmac('sha256', invoiceShareSecret()).update(payload).digest('base64url');
+    const provided = Buffer.from(signature);
+    const computed = Buffer.from(expected);
+    if (provided.length !== computed.length || !crypto.timingSafeEqual(provided, computed)) return null;
+    let data = null;
+    try {
+        data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    } catch (e) {
+        return null;
+    }
+    if (!data || !data.c || !data.cl || !data.m || !data.exp || Date.now() > data.exp) return null;
+    return data;
+}
+
+async function buildPublicInvoice(token) {
+    const data = verifyInvoiceToken(token);
+    if (!data) return null;
+    const payload = await buildInvoicesPayload(data.c, data.m);
+    const statement = payload.statements.find((item) => item.clientId === data.cl);
+    if (!statement) return null;
+    return {
+        month: payload.month,
+        agencyName: payload.agencyName,
+        agencyPhone: payload.agencyPhone,
+        statement,
+    };
+}
+
+const createInvoiceShareLink = async (req, res) => {
+    try {
+        const body = req.body || {};
+        const clientId = body.clientId;
+        if (!clientId) {
+            return res.status(400).json({ success: false, message: 'العميل مطلوب لتوليد الرابط' });
+        }
+        const month = normalizeMonth(body.month || req.query.month);
+        const payload = await buildInvoicesPayload(req.user.companyId, month);
+        if (!payload.statements.some((item) => item.clientId === clientId)) {
+            return res.status(404).json({ success: false, message: 'الفاتورة غير موجودة' });
+        }
+        const { token, expiresAt } = signInvoiceToken({
+            companyId: req.user.companyId,
+            clientId,
+            month,
+        });
+        res.json({
+            success: true,
+            data: { token, path: `/agency/invoice/${token}`, expiresAt },
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] createInvoiceShareLink error:', error);
+        res.status(500).json({ success: false, message: 'فشل توليد رابط الفاتورة' });
+    }
+};
+
+const getPublicInvoice = async (req, res) => {
+    try {
+        const data = await buildPublicInvoice(req.params.token);
+        if (!data) {
+            return res.status(404).json({ success: false, message: 'الرابط غير صالح أو منتهي' });
+        }
+        res.json({ success: true, data });
+    } catch (error) {
+        console.error('❌ [AGENCY] getPublicInvoice error:', error);
+        res.status(500).json({ success: false, message: 'فشل تحميل الفاتورة' });
+    }
+};
+
+const downloadPublicInvoicePdf = async (req, res) => {
+    try {
+        const data = await buildPublicInvoice(req.params.token);
+        if (!data) {
+            return res.status(404).json({ success: false, message: 'الرابط غير صالح أو منتهي' });
+        }
+        const buffer = await agencyInvoiceExport.buildAgencyInvoicesPdf({
+            statements: [data.statement],
+            agencyName: data.agencyName,
+            month: data.month,
+        });
+        sendExportFile(res, buffer, {
+            format: 'pdf',
+            baseName: `INV-${data.month.replace('-', '')}-${String(data.statement.clientId).slice(-4).toUpperCase()}`,
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] downloadPublicInvoicePdf error:', error);
+        res.status(500).json({ success: false, message: 'فشل تصدير الفاتورة' });
     }
 };
 
@@ -1398,10 +1671,17 @@ const deleteApproval = async (req, res) => {
         });
 
         const agencyData = parseAgencyData(company?.settings);
-        agencyData.approvals = agencyData.approvals.filter((a) => a.id !== approvalId);
+        const archived = agencyArchive.archiveTopLevel(agencyData, 'approval', approvalId, archiveActor(req));
+        if (!archived) {
+            return res.status(404).json({ success: false, message: 'الموافقة غير موجودة' });
+        }
         await saveAgencyData(prisma, companyId, agencyData);
 
-        res.json({ success: true, message: 'تم الحذف' });
+        res.json({
+            success: true,
+            message: `تمت أرشفة الموافقة — هتتحذف نهائيًا بعد ${agencyArchive.RETENTION_DAYS} يوم`,
+            data: { archiveId: archived.entry.id },
+        });
     } catch (error) {
         console.error('❌ [AGENCY] deleteApproval error:', error);
         res.status(500).json({ success: false, message: 'فشل الحذف' });
@@ -1469,7 +1749,7 @@ const restoreArchived = async (req, res) => {
         if (result.entry.type === 'dailyLog' && result.client) {
             const date = String(result.entry.data?.date || '');
             if (/^\d{4}-\d{2}/.test(date)) {
-                recalcMonthlyFromDaily(result.client, date.slice(0, 7));
+                recalcMonthlyFromDaily(result.client, date.slice(0, 7), { createIfMissing: true });
             }
         }
 
@@ -2319,6 +2599,11 @@ module.exports = {
     deleteAgencyService,
     updateClientServices,
     getInvoices,
+    downloadInvoiceExport,
+    downloadInvoicesExport,
+    createInvoiceShareLink,
+    getPublicInvoice,
+    downloadPublicInvoicePdf,
     toggleInvoiceStatus,
     getApprovals,
     createApproval,
@@ -2338,7 +2623,4 @@ module.exports = {
     getFinanceCollections,
     confirmCollection,
     voidCollection,
-    getArchive,
-    restoreArchived,
-    purgeArchived,
 };
