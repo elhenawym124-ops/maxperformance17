@@ -412,6 +412,7 @@ export const marketplaceFeatureMap: MarketplaceFeatureMapEntry[] = [
     currentGate: "marketing-agency-pro",
     routes: [
       { path: "/agency", label: "لوحة تحكم الوكالة" },
+      { path: "/agency/activity", label: "سجل نشاط الوكالة" },
       { path: "/agency/approvals", label: "اعتمادات المحتوى" },
     ],
     action: "تطبيق متخصص لإدارة شركات ووكالات التسويق والميديا بايرز.",

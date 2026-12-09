@@ -533,6 +533,8 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
         {/* سجل النشاط */}
         <AgencyClientActivity clientId={client.id} />
       </div>
+
+      {/* المودالات */}
       <AgencyPerformanceModal
         open={d.perfOpen}
         onOpenChange={d.setPerfOpen}

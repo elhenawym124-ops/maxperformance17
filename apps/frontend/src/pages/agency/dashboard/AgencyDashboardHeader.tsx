@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  Activity,
   AlertCircle,
   BarChart3,
   Briefcase,
@@ -34,6 +35,7 @@ type TabKey =
   | "clients"
   | "invoices"
   | "approvals"
+  | "activity"
   | "suite"
   | "visual-identity";
 
@@ -50,6 +52,7 @@ const TABS: Array<{
   { key: "clients", label: "العملاء والأسعار", icon: Users, count: "clients" },
   { key: "invoices", label: "الفواتير والأرباح", icon: Receipt, dot: true },
   { key: "approvals", label: "الموافقات", icon: CheckCircle2, count: "approvals" },
+  { key: "activity", label: "سجل النشاط", icon: Activity },
   { key: "suite", label: "الأدوات المتكاملة", icon: Briefcase },
   { key: "visual-identity", label: "الهوية البصرية", icon: Palette, warning: true },
 ];

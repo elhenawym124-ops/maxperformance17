@@ -1577,6 +1577,7 @@ export const getSidebarConfig = (
                 { to: '/agency?tab=clients', icon: Users, label: isEn ? 'Clients & Pricing' : t('sidebar.agencyClients', { defaultValue: 'العملاء والأسعار' }) },
                 { to: '/agency?tab=invoices', icon: Receipt, label: isEn ? 'Invoices & Profit' : t('sidebar.agencyInvoices', { defaultValue: 'الفواتير والأرباح' }) },
                 { to: '/agency?tab=approvals', icon: ClipboardCheck, label: isEn ? 'Content Approvals' : t('sidebar.agencyApprovals', { defaultValue: 'موافقات المحتوى' }) },
+                { to: '/agency?tab=activity', icon: History, label: isEn ? 'Activity Log' : t('sidebar.agencyActivity', { defaultValue: 'سجل النشاط' }) },
                 { to: '/agency?tab=suite', icon: Briefcase, label: isEn ? 'Integrated Suite' : t('sidebar.agencySuite', { defaultValue: 'الأدوات المتكاملة' }) },
                 { to: '/agency?tab=visual-identity', icon: Palette, label: isEn ? 'Visual Identity' : t('sidebar.agencyVisualIdentity', { defaultValue: 'الهوية البصرية' }) },
             ],
