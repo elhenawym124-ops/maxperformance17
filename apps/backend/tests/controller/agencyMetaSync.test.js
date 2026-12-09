@@ -116,6 +116,10 @@ afterEach(() => {
 
 describe('POST /agency/clients/:clientId/sync-meta', () => {
   it('يسحب إنفاق ميتا الحقيقي ويكتب dailyLogs و monthlyLogs مرة واحدة لكل تاريخ', async () => {
+    // الشهر الحالي — currentSpend بيتحدّث للشهر الحالي فقط (سلوك مقصود)
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    const day1 = `${currentMonth}-01`;
+    const day2 = `${currentMonth}-02`;
     const client = baseClient();
     mockPrisma.company.findUnique.mockResolvedValue({
       settings: agencySettings([client]),
@@ -126,13 +130,13 @@ describe('POST /agency/clients/:clientId/sync-meta', () => {
     mockGetCampaignInsightsSummary.mockResolvedValue({
       success: true,
       data: [
-        metaRow({ date: '2026-10-01', campaignId: 'c1', spend: 1000.5, purchases: 10, purchaseValue: 4000 }),
-        metaRow({ date: '2026-10-01', campaignId: 'c2', spend: 500.25, purchases: 5, purchaseValue: 2000 }),
-        metaRow({ date: '2026-10-02', campaignId: 'c1', spend: 800, purchases: 8, purchaseValue: 3200 }),
+        metaRow({ date: day1, campaignId: 'c1', spend: 1000.5, purchases: 10, purchaseValue: 4000 }),
+        metaRow({ date: day1, campaignId: 'c2', spend: 500.25, purchases: 5, purchaseValue: 2000 }),
+        metaRow({ date: day2, campaignId: 'c1', spend: 800, purchases: 8, purchaseValue: 3200 }),
       ],
     });
 
-    const req = mockReq({ body: { from: '2026-10-01', to: '2026-10-02' } });
+    const req = mockReq({ body: { from: day1, to: day2 } });
     const res = mockRes();
 
     await agencyController.syncClientMetaSpend(req, res);
@@ -144,26 +148,26 @@ describe('POST /agency/clients/:clientId/sync-meta', () => {
     expect(payload.data.summary.synced).toBe(2);
     expect(payload.data.summary.spend).toBeCloseTo(2300.75, 2);
     expect(payload.data.summary.orders).toBe(23);
-    expect(payload.data.summary.period).toEqual({ from: '2026-10-01', to: '2026-10-02' });
+    expect(payload.data.summary.period).toEqual({ from: day1, to: day2 });
     expect(typeof payload.data.lastSyncedAt).toBe('string');
 
     // التوكن والحساب جايين من الشركة/العميل — مفيش توكن جديد
     expect(mockFacebookAdsConstructor).toHaveBeenCalledWith('COMPANY_META_TOKEN', 'act_1234567890');
     expect(mockGetCampaignInsightsSummary).toHaveBeenCalledWith(
       'act_1234567890',
-      { since: '2026-10-01', until: '2026-10-02' },
+      { since: day1, until: day2 },
       { timeIncrement: 1 }
     );
 
     const saved = savedClient();
     expect(saved.dailyLogs).toHaveLength(2);
-    const oct1 = saved.dailyLogs.find((d) => d.date === '2026-10-01');
+    const oct1 = saved.dailyLogs.find((d) => d.date === day1);
     expect(oct1.adSpend).toBeCloseTo(1500.75, 2);
     expect(oct1.ordersCount).toBe(15);
     expect(oct1.salesRevenue).toBeCloseTo(6000, 2);
     expect(oct1.source).toBe('META');
 
-    const monthly = saved.monthlyLogs.find((m) => m.month === '2026-10');
+    const monthly = saved.monthlyLogs.find((m) => m.month === currentMonth);
     expect(monthly.adSpend).toBeCloseTo(2300.75, 2);
     expect(monthly.ordersCount).toBe(23);
     expect(saved.currentSpend).toBeCloseTo(2300.75, 2);
