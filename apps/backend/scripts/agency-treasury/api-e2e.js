@@ -195,6 +195,18 @@ async function main() {
         where: { sourceId: pendingId, companyId: { not: cfg.companyId } },
       });
       check('L.01', 'no posting leaks to another company', otherCompanyPostings === 0, `rows=${otherCompanyPostings}`);
+
+      // ── 13) تعايش مع ميزة الأرشيف (حذف على خطوتين: أرشفة ثم حذف نهائي)
+      const archiveRes = await api('DELETE', `/agency/clients/${created.clientId}`, undefined, token);
+      check('N.01', 'archive/delete client responds 200', archiveRes.status === 200, `status=${archiveRes.status}`);
+
+      const afterArchive = await api('GET', `/agency/finance/collections?month=${MONTH}`, undefined, token);
+      const stillVisible = (afterArchive.body?.data?.items || []).find((i) => i.paymentId === autoId);
+      check('N.02', 'collections of archived client stay visible', Boolean(stillVisible), stillVisible ? { status: stillVisible.status, archived: stillVisible.archived } : null);
+      check('N.03', 'archived flag set on the item', stillVisible?.archived === true, stillVisible?.archived);
+
+      const auditArchived = await reconcile(prisma, cfg.companyId);
+      check('N.04', 'reconciliation healthy after archive', auditArchived.mismatches === 0, auditArchived.details.slice(0, 3));
     });
   } catch (err) {
     console.error('\n❌ API E2E crashed:', err.message);

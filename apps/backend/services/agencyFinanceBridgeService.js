@@ -385,31 +385,55 @@ async function getPaymentStatusMap(prisma, companyId) {
 /** قائمة الترحيلات مع بيانات الدفعة + العميل (للواجهة). */
 async function listCollections(prisma, { companyId, settingsRaw, clientId = null, month = null, limit = 1000 }) {
   const settings = parseSettings(settingsRaw);
-  const clients = Array.isArray(settings?.agencyData?.clients) ? settings.agencyData.clients : [];
+  const agencyData = settings?.agencyData || {};
+  const clients = Array.isArray(agencyData.clients) ? agencyData.clients : [];
+  const archive = Array.isArray(agencyData.archive) ? agencyData.archive : [];
   const statusMap = await getPaymentStatusMap(prisma, companyId);
 
+  // العملاء المؤرشفون لسه لهم فلوس في الخزينة — لازم يفضلوا ظاهرين في القائمة
+  // وإلا الترحيل بيختفي من الشاشة والفلوس تفضل بلا مصدر مرئي.
+  const sources = clients.map((client) => ({ client, archiveId: null }));
+  for (const entry of archive) {
+    if (entry?.type === 'client' && entry.data) {
+      sources.push({ client: entry.data, archiveId: entry.id });
+    }
+  }
+
+  const pushItem = (payment, client, archiveId = null) => {
+    if (!payment || !payment.id) return;
+    if (month && payment.month !== month) return;
+    const state = statusMap.get(String(payment.id)) || {};
+    items.push({
+      paymentId: payment.id,
+      clientId: client?.id || null,
+      clientName: client?.name || null,
+      month: payment.month || null,
+      amount: money(payment.amount),
+      method: payment.method || null,
+      kind: payment.kind || null,
+      date: payment.date || null,
+      status: state.status || 'NONE',
+      postingId: state.postingId || null,
+      treasuryAccountId: state.treasuryAccountId || null,
+      postedAt: state.postedAt || null,
+      archived: Boolean(archiveId),
+      archiveId: archiveId || null,
+    });
+  };
+
   const items = [];
-  for (const client of clients) {
+  for (const { client, archiveId } of sources) {
+    if (!client || !client.id) continue;
     if (clientId && client.id !== clientId) continue;
     const payments = Array.isArray(client.payments) ? client.payments : [];
-    for (const payment of payments) {
-      if (month && payment.month !== month) continue;
-      const state = statusMap.get(String(payment.id)) || {};
-      items.push({
-        paymentId: payment.id,
-        clientId: client.id,
-        clientName: client.name,
-        month: payment.month || null,
-        amount: money(payment.amount),
-        method: payment.method || null,
-        kind: payment.kind || null,
-        date: payment.date || null,
-        status: state.status || 'NONE',
-        postingId: state.postingId || null,
-        treasuryAccountId: state.treasuryAccountId || null,
-        postedAt: state.postedAt || null,
-      });
-    }
+    for (const payment of payments) pushItem(payment, client, archiveId);
+  }
+
+  // دفعات مؤرشفة لوحدها (اتشالت من قائمة العميل)
+  for (const entry of archive) {
+    if (entry?.type !== 'payment' || !entry.data) continue;
+    if (clientId && entry.parentId && entry.parentId !== clientId) continue;
+    pushItem(entry.data, { id: entry.parentId || null, name: entry.parentName || null }, entry.id);
   }
 
   items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
@@ -427,6 +451,7 @@ async function listCollections(prisma, { companyId, settingsRaw, clientId = null
       postedCount: posted.length,
       pending: money(pending.reduce((sum, i) => sum + i.amount, 0)),
       pendingCount: pending.length,
+      archivedCount: bounded.filter((i) => i.archived).length,
     },
   };
 }

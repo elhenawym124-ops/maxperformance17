@@ -165,10 +165,11 @@ async function purgePayment(prisma, paymentId) {
 }
 
 /**
- * تدقيق مالي (قراءة فقط): كل حركة تحصيل لها سجل، وكل سجل له حركة، والمجاميع متساوية.
+ * تدقيق مالي (قراءة فقط): كل حركة تحصيل لها سجل، وكل سجل له حركة، والمجاميع متساوية،
+ * ومفيش فلوس في الخزينة مصدرها دفعة اختفت من بيانات الوكالة (حذف نهائي/أرشفة قديمة).
  * بترجع { mismatches, details, stats }.
  */
-async function reconcile(prisma, companyId = cfg.companyId) {
+async function reconcile(prisma, companyId = cfg.companyId, { settingsRaw = null } = {}) {
   const details = [];
   const postings = await prisma.financialPosting.findMany({
     where: {
@@ -184,6 +185,34 @@ async function reconcile(prisma, companyId = cfg.companyId) {
     },
     select: { id: true, type: true, amount: true, referenceId: true, referenceType: true },
   });
+
+  // الدفعات المعروفة (نشطة + مؤرشفة) — عشان نكشف الفلوس اللي مصدرها اتشال نهائي
+  let rawSettings = settingsRaw;
+  if (!rawSettings && prisma.company) {
+    const company = await prisma.company.findUnique({ where: { id: companyId }, select: { settings: true } });
+    rawSettings = company?.settings || null;
+  }
+  let agencyData = {};
+  try {
+    const parsed = typeof rawSettings === 'string' ? JSON.parse(rawSettings || '{}') : rawSettings || {};
+    agencyData = parsed.agencyData || {};
+  } catch (_) {
+    agencyData = {};
+  }
+  const knownPaymentIds = new Set();
+  for (const client of Array.isArray(agencyData.clients) ? agencyData.clients : []) {
+    for (const payment of Array.isArray(client.payments) ? client.payments : []) {
+      if (payment?.id) knownPaymentIds.add(String(payment.id));
+    }
+  }
+  for (const entry of Array.isArray(agencyData.archive) ? agencyData.archive : []) {
+    if (entry?.type === 'payment' && entry.data?.id) knownPaymentIds.add(String(entry.data.id));
+    if (entry?.type === 'client' && entry.data) {
+      for (const payment of Array.isArray(entry.data.payments) ? entry.data.payments : []) {
+        if (payment?.id) knownPaymentIds.add(String(payment.id));
+      }
+    }
+  }
 
   const postedCollections = new Map();
   const postedReversals = new Map();
@@ -212,6 +241,10 @@ async function reconcile(prisma, companyId = cfg.companyId) {
     if (Math.abs(pOut - lOut) > 0.009) {
       details.push(`عكس بلا حركة/بمبلغ مختلف: ${id} (posting=${pOut} ledger=${lOut})`);
     }
+    const net = Math.round((pIn - pOut) * 100) / 100;
+    if (net !== 0 && !knownPaymentIds.has(String(id))) {
+      details.push(`فلوس في الخزينة مصدرها دفعة مش موجودة في الوكالة: ${id} (net=${net})`);
+    }
   }
 
   const totalIn = [...postedCollections.values()].reduce((a, b) => a + b, 0);
@@ -223,6 +256,7 @@ async function reconcile(prisma, companyId = cfg.companyId) {
     stats: {
       postings: postings.length,
       ledgerRows: ledger.length,
+      knownPayments: knownPaymentIds.size,
       postedIn: Math.round(totalIn * 100) / 100,
       postedOut: Math.round(totalOut * 100) / 100,
       net: Math.round((totalIn - totalOut) * 100) / 100,
