@@ -250,6 +250,35 @@ if (yamlParser && fs.existsSync(ROLES_MANIFEST_FILE) && fs.existsSync(ROLE_TOOLS
   }
 }
 
+// ── Stdlib-only Python guards ────────────────────────────────────────────
+// The AI-service test job installs no Python deps, so only dependency-free
+// guards can run here. Date labels are exactly that: a model that derives
+// weekday/بكرة by itself was a live incident (2026-12-08), so its helper is
+// pinned. Silently skipped where no interpreter is available (Node-only jobs).
+function runPythonStdlibGuards() {
+  const { spawnSync } = require("child_process");
+  const guardFiles = ["apps/ai-service/tests/tools/test_datetime_labels.py"];
+  const candidates = [process.env.PYTHON, "python3", "python"].filter(Boolean);
+  const interpreter = candidates.find((cmd) => {
+    const probe = spawnSync(cmd, ["--version"], { encoding: "utf-8" });
+    return !probe.error && probe.status === 0;
+  });
+  if (!interpreter) return;
+
+  for (const rel of guardFiles) {
+    const filePath = path.join(ROOT, rel);
+    if (!fs.existsSync(filePath)) continue;
+    const res = spawnSync(interpreter, [filePath], { cwd: ROOT, encoding: "utf-8" });
+    if (res.status !== 0) {
+      err(
+        `Python guard failed (${rel}):\n${(res.stdout || "").trim()}\n${(res.stderr || "").trim()}`,
+      );
+    }
+  }
+}
+
+runPythonStdlibGuards();
+
 if (errors.length === 0 && warnings.length === 0) {
   console.log(`? Agent skill integrity: ${agentDirs.length} agents, ${allSkillDirs.length} skills — all valid`);
   process.exit(0);
