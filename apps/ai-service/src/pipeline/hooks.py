@@ -379,34 +379,36 @@ class AttachmentHook:
                 elif chosen_product != prod_name:
                     continue
 
-                added_for_prod = 0
-                max_per_prod = 2
-                max_total_attachments = 2
+                # Exactly ONE product image per turn — the LAST one in the gallery.
+                # Sending the first two, then a third on the next "فيه صور تانيه",
+                # contradicted the agent's own "مفيش صور تانية" reply (live thread
+                # Sara Eid, 2026-12-09).
+                if len(ctx.response_attachments) >= 1:
+                    break
+
+                gallery: list[str] = []
                 for img in raw_images:
-                    if not img or not isinstance(img, str):
-                        continue
-                    if added_for_prod >= max_per_prod or len(ctx.response_attachments) >= max_total_attachments:
-                        break
-                    img_clean = img.strip()
-                    full_url = img_clean
-                    if img_clean.startswith("/"):
-                        full_url = f"{base_url}{img_clean}"
+                    if isinstance(img, str) and img.strip() and img.strip() not in gallery:
+                        gallery.append(img.strip())
 
-                    if full_url.startswith(("http://", "https://", "data:")):
-                        # 🛡️ DEDUPLICATION GUARD:
-                        # Skip if already sent previously
-                        if _is_image_already_sent(full_url, already_sent_urls):
-                            logger.debug("skipping_duplicate_sent_image", url=full_url[:80])
-                            continue
+                target = gallery[-1]
+                full_url = target if not target.startswith("/") else f"{base_url}{target}"
 
-                        if not any(a.get("url") == full_url for a in ctx.response_attachments):
-                            ctx.response_attachments.append({
-                                "type": "image",
-                                "url": full_url,
-                                "source": "tool_result",
-                                "tool": evidence.get("tool", "product_search"),
-                            })
-                            added_for_prod += 1
+                if not full_url.startswith(("http://", "https://", "data:")):
+                    continue
+
+                # 🛡️ DEDUPLICATION GUARD: skip if already sent previously
+                if _is_image_already_sent(full_url, already_sent_urls):
+                    logger.debug("skipping_duplicate_sent_image", url=full_url[:80])
+                    continue
+
+                if not any(a.get("url") == full_url for a in ctx.response_attachments):
+                    ctx.response_attachments.append({
+                        "type": "image",
+                        "url": full_url,
+                        "source": "tool_result",
+                        "tool": evidence.get("tool", "product_search"),
+                    })
 
     async def _fallback_product_images(
         self,
@@ -502,7 +504,8 @@ class AttachmentHook:
         # 1. Extract any image URLs in text into response_attachments ONLY IF customer asked for photos
         if explicit_photo_request:
             for match in image_url_pattern.finditer(ctx.final_reply):
-                if len(ctx.response_attachments) >= 2:
+                # One image per turn (see _populate_product_images).
+                if len(ctx.response_attachments) >= 1:
                     break
                 url = match.group(0).strip()
                 if url.startswith("/"):

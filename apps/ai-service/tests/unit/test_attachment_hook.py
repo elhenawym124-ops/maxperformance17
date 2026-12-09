@@ -53,9 +53,9 @@ async def test_attachment_hook_populates_from_product_search():
     )
     await hook.before_reply(ctx, [])
 
-    assert len(ctx.response_attachments) == 2
-    assert any("luma-main.jpg" in a["url"] for a in ctx.response_attachments)
-    assert any("luma-side.jpg" in a["url"] for a in ctx.response_attachments)
+    # One image per turn, and it is the LAST gallery image (live thread Sara Eid, 2026-12-09)
+    assert len(ctx.response_attachments) == 1
+    assert "luma-side.jpg" in ctx.response_attachments[0]["url"]
     assert "uploads" not in ctx.final_reply
 
 
