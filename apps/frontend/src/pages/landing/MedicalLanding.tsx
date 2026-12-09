@@ -700,8 +700,8 @@ const MedicalLanding: React.FC = () => {
           <div className="flex flex-wrap justify-between items-center gap-4">
             <div className="med-brand"><Heart className="w-5 h-5" style={{ color: "var(--med-warm)" }} /> Max P الباقة الطبية</div>
             <div className="flex gap-4 text-xs">
-              <a href="/apps/legal" style={{ color: "var(--med-text-muted)" }}>الخصوصية</a>
-              <a href="/apps/legal" style={{ color: "var(--med-text-muted)" }}>الشروط</a>
+              <a href="/privacy" style={{ color: "var(--med-text-muted)" }}>الخصوصية</a>
+              <a href="/terms" style={{ color: "var(--med-text-muted)" }}>الشروط</a>
               <a href="/" style={{ color: "var(--med-text-muted)" }}>الرئيسية</a>
             </div>
             <div className="text-xs" style={{ color: "var(--med-text-muted)" }}>© 2026 Max P. كل الحقوق محفوظة.</div>

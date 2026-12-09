@@ -643,8 +643,8 @@ const MessagingLanding: React.FC = () => {
           <div className="flex flex-wrap justify-between items-center gap-4">
             <div className="msg-brand"><span className="msg-brand-dot" /> Max P Inbox</div>
             <div className="flex gap-4 text-xs">
-              <a href="/apps/legal" style={{ color: "var(--msg-text-muted)" }}>الخصوصية</a>
-              <a href="/apps/legal" style={{ color: "var(--msg-text-muted)" }}>الشروط</a>
+              <a href="/privacy" style={{ color: "var(--msg-text-muted)" }}>الخصوصية</a>
+              <a href="/terms" style={{ color: "var(--msg-text-muted)" }}>الشروط</a>
               <a href="/" style={{ color: "var(--msg-text-muted)" }}>الرئيسية</a>
             </div>
             <div className="text-xs" style={{ color: "var(--msg-text-muted)" }}>© 2026 Max P. كل الحقوق محفوظة.</div>

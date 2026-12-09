@@ -587,8 +587,8 @@ const AiInboxLanding: React.FC = () => {
           <div className="flex flex-wrap justify-between items-center gap-4">
             <div className="ai-brand"><span className="ai-brand-dot" /> Max P AI + Inbox</div>
             <div className="flex gap-4 text-xs">
-              <a href="/apps/legal" style={{ color: "var(--ai-text-muted)" }}>الخصوصية</a>
-              <a href="/apps/legal" style={{ color: "var(--ai-text-muted)" }}>الشروط</a>
+              <a href="/privacy" style={{ color: "var(--ai-text-muted)" }}>الخصوصية</a>
+              <a href="/terms" style={{ color: "var(--ai-text-muted)" }}>الشروط</a>
               <a href="/" style={{ color: "var(--ai-text-muted)" }}>الرئيسية</a>
             </div>
             <div className="text-xs" style={{ color: "var(--ai-text-muted)" }}>© 2026 Max P. كل الحقوق محفوظة.</div>
