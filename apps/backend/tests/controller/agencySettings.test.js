@@ -254,4 +254,28 @@ describe('Agency settings', () => {
     expect(freshRes.status).not.toHaveBeenCalledWith(410);
     expect(freshRes.json.mock.calls[0][0].success).toBe(true);
   });
+
+  it('counts active clients case-insensitively in the overview', async () => {
+    mockPrisma.company.findUnique.mockResolvedValue({
+      installedApps: [],
+      _count: { users: 1, facebookPages: 0 },
+      settings: settingsWith({
+        clients: [
+          { id: 'c1', name: 'Lower', status: 'active' },
+          { id: 'c2', name: 'Upper', status: 'ACTIVE' },
+          { id: 'c3', name: 'Paused', status: 'paused' },
+        ],
+        approvals: [],
+        settings: {},
+      }),
+    });
+
+    const res = mockRes();
+    await agencyController.getAgencyOverview({ user: { companyId: COMPANY_A } }, res);
+
+    const payload = res.json.mock.calls[0][0];
+    expect(payload.success).toBe(true);
+    expect(payload.data.metrics.totalClients).toBe(3);
+    expect(payload.data.metrics.activeClients).toBe(2);
+  });
 });

@@ -409,7 +409,8 @@ const getAgencyOverview = async (req, res) => {
         const currentMonth = new Date().toISOString().slice(0, 7); // 'YYYY-MM'
 
         const totalClients = clients.length;
-        const activeClients = clients.filter((c) => c.status === 'ACTIVE').length;
+        // الحالة بتتخزن lowercase من الـ API ('active') — المقارنة لازم تكون case-insensitive
+        const activeClients = clients.filter((c) => String(c.status || '').toLowerCase() === 'active').length;
         const totalBudget = clients.reduce((acc, c) => acc + (Number(c.monthlyBudget) || 0), 0);
         const totalSpend = clients.reduce((acc, c) => acc + (Number(c.currentSpend) || 0), 0);
 

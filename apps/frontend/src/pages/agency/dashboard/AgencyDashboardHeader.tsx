@@ -77,7 +77,7 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
 }) => {
   const stripRef = React.useRef<HTMLDivElement>(null);
 
-  // على الموبايل الشريط بيتزحلق: خلّي التاب النشط في النص بدل ما يبقى مقصوص.
+  // على الموبايل الشريط بيتزحلق: خلّي التاب النشط ظاهر بالكامل بدل ما يبقى مقصوص.
   // ResizeObserver لازم لأن الشريط بياخد عرضه الحقيقي بعد تحميل الهيكل.
   React.useEffect(() => {
     const strip = stripRef.current;
@@ -86,10 +86,20 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
     const centerActive = () => {
       if (strip.scrollWidth <= strip.clientWidth + 1) return;
       const active = strip.querySelector<HTMLElement>('[aria-current="page"]');
-      active?.scrollIntoView({ inline: "center", block: "nearest" });
+      if (!active) return;
+
+      // scrollIntoView("nearest") بيعتبر الجزء الظاهر كفاية، فبنزحلق بالحساب
+      // عشان آخر تاب (الإعدادات) يبان بالكامل وميتقصّش من حافة الشريط.
+      const stripRect = strip.getBoundingClientRect();
+      const activeRect = active.getBoundingClientRect();
+      if (activeRect.left < stripRect.left) {
+        strip.scrollLeft -= stripRect.left - activeRect.left + 8;
+      } else if (activeRect.right > stripRect.right) {
+        strip.scrollLeft += activeRect.right - stripRect.right + 8;
+      }
     };
 
-    const frame = window.setTimeout(centerActive, 0);
+    const frame = window.setTimeout(centerActive, 150);
     const observer =
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(centerActive) : null;
     observer?.observe(strip);
@@ -98,7 +108,7 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
       window.clearTimeout(frame);
       observer?.disconnect();
     };
-  }, [activeTab]);
+  }, [activeTab, loading, clientsCount, approvalsCount, unpaidInvoicesCount]);
 
   const counts: Record<string, number> = {
     clients: clientsCount,
