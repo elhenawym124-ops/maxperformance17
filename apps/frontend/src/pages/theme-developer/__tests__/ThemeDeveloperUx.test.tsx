@@ -15,6 +15,7 @@ const {
   mockDeleteDeveloperDraft,
   mockGetDeveloperSpec,
   mockUploadDeveloperImage,
+  mockToastError,
 } = vi.hoisted(() => ({
   mockGetDeveloperProfile: vi.fn(),
   mockListDeveloperReleases: vi.fn(),
@@ -25,10 +26,11 @@ const {
   mockDeleteDeveloperDraft: vi.fn(),
   mockGetDeveloperSpec: vi.fn(),
   mockUploadDeveloperImage: vi.fn(),
+  mockToastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: (...args: unknown[]) => mockToastError(...args), warning: vi.fn() },
 }));
 
 vi.mock("../../../services/apiClient", () => ({
@@ -62,6 +64,7 @@ vi.mock("../../../services/themeMarketplaceService", () => ({
   },
 }));
 
+import { zipSync, strToU8 } from "fflate";
 import ThemeDeveloperDashboard from "../ThemeDeveloperDashboard";
 import ThemeDeveloperSettings from "../ThemeDeveloperSettings";
 import DeveloperDocsPage from "../DeveloperDocsPage";
@@ -221,5 +224,109 @@ describe("Theme Developer Portal UX & Responsive Fixes", () => {
     await waitFor(() => {
       expect(mockUploadDeveloperImage).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it("auto-imports theme.css, blocks/*.html|.css|.json, and assets/ from a .zip bundle", async () => {
+    mockUploadDeveloperImage.mockResolvedValue({
+      url: "https://cdn.example.com/uploads/hero-converted.webp",
+    });
+
+    const themeJson = {
+      id: "zip-bundle-qa",
+      name: "Zip Bundle QA",
+      direction: "rtl",
+      tokens: {},
+      pages: {
+        home: { sections: [{ type: "declarative-block", variant: "promo-card" }] },
+        shop: { sections: ["product-grid"] },
+        pdp: { sections: ["product-info"] },
+        cart: { sections: ["cart-items"] },
+      },
+    };
+
+    const toU8 = (s: string) => new Uint8Array(strToU8(s));
+    const zipBytes = zipSync({
+      "theme.json": toU8(JSON.stringify(themeJson)),
+      "theme.css": toU8(".hero-bg { background-image: url('assets/hero.png'); }"),
+      "blocks/promo-card.html": toU8('<div class="promo"><img src="assets/hero.png" /><h3>{{settings.title}}</h3></div>'),
+      "blocks/promo-card.css": toU8(".promo { border: 1px solid #ccc; }"),
+      "blocks/promo-card.json": toU8(
+        JSON.stringify({
+          label: "بطاقة ترويج",
+          fields: [{ key: "title", label: "العنوان", type: "text" }],
+        }),
+      ),
+      "assets/hero.png": new Uint8Array([137, 80, 78, 71]),
+    });
+
+    const zipBuf = zipBytes.buffer.slice(
+      zipBytes.byteOffset,
+      zipBytes.byteOffset + zipBytes.byteLength,
+    );
+    const zipFile = new File([zipBuf], "zip-bundle-qa.zip", { type: "application/zip" });
+    Object.defineProperty(zipFile, "arrayBuffer", {
+      value: async () => zipBuf,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/developer/submit"]}>
+        <SubmitThemePage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByText(/تظهر للتاجر في بطاقة سوق القوالب وصفحة التفاصيل فقط/),
+    ).toBeInTheDocument();
+
+    const themeInput = document.getElementById("theme-file") as HTMLInputElement;
+    expect(themeInput).not.toBeNull();
+    await waitFor(() => {
+      expect(themeInput).not.toBeDisabled();
+    });
+    fireEvent.change(themeInput, { target: { files: [zipFile] } });
+
+    await waitFor(() => {
+      expect(mockToastError).not.toHaveBeenCalled();
+      expect(screen.getByDisplayValue("zip-bundle-qa")).toBeInTheDocument();
+    });
+    expect(screen.getByDisplayValue("Zip Bundle QA")).toBeInTheDocument();
+    expect(
+      screen.getByDisplayValue(
+        ".hero-bg { background-image: url('https://cdn.example.com/uploads/hero-converted.webp'); }",
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /أو الصق \/ عدّل كود JSON مباشرة/ }));
+    const rawJsonBox = screen.getByPlaceholderText(/"my-theme"/) as HTMLTextAreaElement;
+    expect(rawJsonBox.value).toContain('"promo-card"');
+    expect(rawJsonBox.value).toContain("https://cdn.example.com/uploads/hero-converted.webp");
+  });
+
+  it("supports pasting and applying raw theme.json directly without uploading a file", async () => {
+    render(
+      <MemoryRouter initialEntries={["/developer/submit"]}>
+        <SubmitThemePage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: /أو الصق \/ عدّل كود JSON مباشرة/ }));
+    const textarea = screen.getByPlaceholderText(/"my-theme"/);
+    fireEvent.change(textarea, {
+      target: {
+        value: JSON.stringify({
+          id: "pasted-theme-qa",
+          name: "Pasted Theme QA",
+          direction: "rtl",
+          tokens: {},
+          pages: {},
+          customCss: ".pasted { color: red; }",
+        }),
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "اعتماد كود JSON" }));
+
+    expect(await screen.findByDisplayValue("pasted-theme-qa")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Pasted Theme QA")).toBeInTheDocument();
+    expect(screen.getByDisplayValue(".pasted { color: red; }")).toBeInTheDocument();
   });
 });

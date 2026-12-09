@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { strFromU8, unzipSync } from "fflate";
-import { ImagePlus, Plus, Trash2, UploadCloud } from "lucide-react";
+import { Code2, ImagePlus, Plus, Trash2, UploadCloud } from "lucide-react";
 import {
   themeMarketplaceService,
   type ThemeDeveloperProfile,
@@ -11,6 +10,12 @@ import {
 } from "../../services/themeMarketplaceService";
 import type { StorefrontThemeStylePreset } from "../../storefront/themes/catalog";
 import DeveloperPortalLayout from "./DeveloperPortalLayout";
+import {
+  MAX_GALLERY_IMAGES,
+  MAX_ZIP_IMAGES,
+  normalizePackageSlug,
+  parseThemePackageFile,
+} from "./themePackageLoader";
 
 const bumpPatchVersion = (rawVersion: string): string => {
   const parts = rawVersion.trim().split(".").map((n) => Number.parseInt(n, 10));
@@ -20,53 +25,9 @@ const bumpPatchVersion = (rawVersion: string): string => {
   return "1.0.1";
 };
 
-const IMAGE_EXTENSIONS: Record<string, string> = {
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".webp": "image/webp",
-};
-
-const MAX_GALLERY = 6;
+const MAX_GALLERY = MAX_GALLERY_IMAGES;
 const MAX_PRESETS = 6;
-const MAX_ZIP_IMAGES = 10;
-
-const normalizePresetSlug = (value: string) =>
-  value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-]/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 64);
-
-const getImageMimeType = (filename: string): string | null => {
-  const lower = filename.toLowerCase();
-  const dot = lower.lastIndexOf(".");
-  if (dot === -1) return null;
-  return IMAGE_EXTENSIONS[lower.slice(dot)] || null;
-};
-
-const replaceAssetPathsInJson = (
-  value: unknown,
-  urlMap: Map<string, string>,
-): unknown => {
-  if (typeof value === "string") {
-    const cleaned = value.trim().replace(/^\.\//, "").replace(/^\/+/, "");
-    return urlMap.get(cleaned) || urlMap.get(value.trim()) || value;
-  }
-  if (Array.isArray(value)) {
-    return value.map((item) => replaceAssetPathsInJson(item, urlMap));
-  }
-  if (value && typeof value === "object") {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      out[k] = replaceAssetPathsInJson(v, urlMap);
-    }
-    return out;
-  }
-  return value;
-};
+const normalizePresetSlug = normalizePackageSlug;
 
 export default function SubmitThemePage() {
   const navigate = useNavigate();
@@ -121,83 +82,56 @@ export default function SubmitThemePage() {
   const [paidPriceInput, setPaidPriceInput] = useState("490");
   const [customCss, setCustomCss] = useState("");
   const [showcaseUrlsText, setShowcaseUrlsText] = useState("");
+  const [showJsonPaste, setShowJsonPaste] = useState(false);
+  const [rawJsonPaste, setRawJsonPaste] = useState("");
+  const [jsonPasteError, setJsonPasteError] = useState("");
 
-  const readThemeFile = async (file: File) => {
-    if (file.name.toLowerCase().endsWith(".zip")) {
-      const entries = unzipSync(new Uint8Array(await file.arrayBuffer()));
-      const fileEntries = Object.entries(entries).filter(
-        ([name]) => !name.endsWith("/") && !name.startsWith("__MACOSX/"),
-      );
-      const jsonCandidates = fileEntries
-        .filter(([name]) => name.toLowerCase().endsWith(".json"))
-        .map(([name, data]) => ({ name, text: strFromU8(data) }));
-      const themeEntry =
-        jsonCandidates.find(({ text }) => text.includes('"pages"') && text.includes('"id"')) ||
-        jsonCandidates[0];
-      if (!themeEntry) {
-        throw new Error("ZIP does not contain a theme JSON file");
-      }
-
-      let parsedJson = JSON.parse(themeEntry.text) as Record<string, unknown>;
-      const imageEntries = fileEntries.filter(([name]) => Boolean(getImageMimeType(name)));
-      const nonImageSkipped = fileEntries.filter(
-        ([name]) => !name.toLowerCase().endsWith(".json") && !getImageMimeType(name),
-      ).length;
-
-      const uploadedMap = new Map<string, string>();
-      const uploadedGallery: string[] = [];
-      let detectedCover = "";
-      const truncatedImagesCount = Math.max(0, imageEntries.length - MAX_ZIP_IMAGES);
-
-      if (imageEntries.length > 0) {
-        setUploadingAssets(true);
-        try {
-          for (const [entryPath, bytes] of imageEntries.slice(0, MAX_ZIP_IMAGES)) {
-            const mime = getImageMimeType(entryPath) || "image/png";
-            const baseName = entryPath.split("/").pop() || "asset.png";
-            const copiedBytes = new Uint8Array(bytes.byteLength);
-            copiedBytes.set(bytes);
-            const imageFile = new File([copiedBytes], baseName, { type: mime });
-            const uploaded = await themeMarketplaceService.uploadDeveloperImage(imageFile);
-            const cleanPath = entryPath.replace(/^\.\//, "").replace(/^\/+/, "");
-            uploadedMap.set(entryPath, uploaded.url);
-            uploadedMap.set(cleanPath, uploaded.url);
-            uploadedMap.set(baseName, uploaded.url);
-
-            if (!detectedCover && /cover|preview|hero|thumb/i.test(baseName)) {
-              detectedCover = uploaded.url;
-            } else if (uploadedGallery.length < MAX_GALLERY) {
-              uploadedGallery.push(uploaded.url);
-            }
-          }
-          parsedJson = replaceAssetPathsInJson(parsedJson, uploadedMap) as Record<
-            string,
-            unknown
-          >;
-        } finally {
-          setUploadingAssets(false);
-        }
-      }
-
-      return {
-        json: parsedJson,
-        detectedCover,
-        uploadedGallery,
-        uploadedCount: uploadedMap.size > 0 ? imageEntries.slice(0, MAX_ZIP_IMAGES).length : 0,
-        truncatedImagesCount,
-        nonImageSkipped,
-      };
+  const applyLoadedThemeJson = (
+    json: Record<string, unknown>,
+    extractedCss?: string,
+  ) => {
+    const nextJson = prefillSlug && !json["id"] ? { ...json, id: prefillSlug } : json;
+    setThemeJson(nextJson);
+    const importedPresets = nextJson["presets"];
+    if (Array.isArray(importedPresets)) {
+      setPresets((importedPresets as StorefrontThemeStylePreset[]).slice(0, MAX_PRESETS));
     }
+    const nextCss =
+      typeof extractedCss === "string"
+        ? extractedCss
+        : typeof nextJson["customCss"] === "string"
+          ? nextJson["customCss"]
+          : "";
+    if (nextCss) {
+      setCustomCss(nextCss);
+    }
+    setReport(null);
+    setCreated(null);
+  };
 
-    const parsed = JSON.parse(await file.text()) as Record<string, unknown>;
-    return {
-      json: parsed,
-      detectedCover: "",
-      uploadedGallery: [] as string[],
-      uploadedCount: 0,
-      truncatedImagesCount: 0,
-      nonImageSkipped: 0,
-    };
+  const applyRawJsonPaste = () => {
+    setJsonPasteError("");
+    if (!canSubmitThemes) {
+      toast.error(
+        !profile
+          ? "أكمل ملف المطور في الإعدادات أولاً قبل رفع القوالب"
+          : "حساب المطور بانتظار الاعتماد أو غير نشط حالياً",
+      );
+      return;
+    }
+    try {
+      const parsed = JSON.parse(rawJsonPaste);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        setJsonPasteError("يجب أن يكون الكود كائن JSON صالحاً.");
+        return;
+      }
+      applyLoadedThemeJson(parsed as Record<string, unknown>);
+      setFileName("theme.json (محرر مباشر)");
+      setShowJsonPaste(false);
+      toast.success("تم تحميل واعتماد كود JSON بنجاح");
+    } catch (err: any) {
+      setJsonPasteError(err?.message || "صيغة JSON غير صالحة");
+    }
   };
 
   const onFile = async (file: File | undefined) => {
@@ -214,18 +148,20 @@ export default function SubmitThemePage() {
     try {
       const {
         json,
+        customCssText,
         detectedCover,
         uploadedGallery,
         uploadedCount,
         truncatedImagesCount,
+        blocksImportedCount,
         nonImageSkipped,
-      } = await readThemeFile(file);
-      const nextJson = prefillSlug && !json["id"] ? { ...json, id: prefillSlug } : json;
-      setThemeJson(nextJson);
-      const importedPresets = nextJson["presets"];
-      if (Array.isArray(importedPresets)) {
-        setPresets((importedPresets as StorefrontThemeStylePreset[]).slice(0, MAX_PRESETS));
-      }
+      } = await parseThemePackageFile(
+        file,
+        (imgFile) => themeMarketplaceService.uploadDeveloperImage(imgFile),
+        setUploadingAssets,
+      );
+      applyLoadedThemeJson(json, customCssText);
+      setRawJsonPaste(JSON.stringify(json, null, 2));
       if (detectedCover && !previewImage) {
         setPreviewImage(detectedCover);
       }
@@ -234,16 +170,19 @@ export default function SubmitThemePage() {
           Array.from(new Set([...current, ...uploadedGallery])).slice(0, MAX_GALLERY),
         );
       }
-      setReport(null);
-      setCreated(null);
       if (uploadedCount > 0) {
         toast.success(`تم رفع وتحويل ${uploadedCount} صورة من الحزمة إلى WebP وربطها تلقائياً.`);
+      }
+      if (blocksImportedCount > 0) {
+        toast.success(`تم استيراد ${blocksImportedCount} بلوك مخصص من مجلد blocks/ تلقائياً.`);
       }
       if (truncatedImagesCount > 0) {
         toast.warning(`تم رفع أول ${MAX_ZIP_IMAGES} صور فقط وتجاهل ${truncatedImagesCount} صورة إضافية.`);
       }
       if (nonImageSkipped > 0) {
-        toast.warning(`تم تجاهل ${nonImageSkipped} ملف غير مدعوم (يُدعم JSON والصور فقط).`);
+        toast.warning(
+          `تم تجاهل ${nonImageSkipped} ملف غير مدعوم (يُدعم JSON وCSS وblocks/*.html والصور فقط).`,
+        );
       }
     } catch (err: any) {
       const apiMsg = err?.response?.data?.message;
@@ -484,11 +423,50 @@ export default function SubmitThemePage() {
                 <span>{fileName || "اختر ملف .json أو حزمة .zip من جهازك"}</span>
               </label>
               <div className="mt-1 text-[11px] text-muted-foreground">
-                عند رفع ملف .zip، ضع <code dir="ltr">theme.json</code> ومجلد الصور (مثل{" "}
-                <code dir="ltr">assets/</code>) داخل الأرشيف؛ تُرفع حتى 10 صور بصيغة WebP وتُستبدل
-                روابطها داخل JSON تلقائياً إذا طابقت اسم الصورة أو مسارها.
+                عند رفع <code dir="ltr">.zip</code>، يدعم تلقائياً <code dir="ltr">theme.json</code>{" "}
+                + <code dir="ltr">theme.css</code> + مجلد{" "}
+                <code dir="ltr">blocks/&lt;id&gt;.html|.css|.json</code> + مجلد الصور{" "}
+                <code dir="ltr">assets/</code> (حتى 10 صور WebP تُربط روابطها تلقائياً).
               </div>
             </div>
+
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-petrol hover:underline"
+                onClick={() => setShowJsonPaste((prev) => !prev)}
+              >
+                <Code2 className="size-3.5" />
+                <span>{showJsonPaste ? "إخفاء محرر JSON المباشر" : "أو الصق / عدّل كود JSON مباشرة"}</span>
+              </button>
+            </div>
+
+            {showJsonPaste && (
+              <div className="mt-2 space-y-2 rounded-lg border border-border/70 bg-background p-3">
+                <label className="block text-xs font-medium">لصق أو تعديل كود theme.json مباشرة</label>
+                <textarea
+                  dir="ltr"
+                  rows={8}
+                  value={rawJsonPaste}
+                  onChange={(e) => setRawJsonPaste(e.target.value)}
+                  placeholder='{"id": "my-theme", "name": "My Theme", "direction": "rtl", "tokens": {...}, "pages": {...}}'
+                  className="w-full rounded-lg border border-border/70 bg-muted/10 px-3 py-2 font-mono text-xs"
+                />
+                {jsonPasteError && (
+                  <p className="text-xs text-red-600">{jsonPasteError}</p>
+                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={applyRawJsonPaste}
+                    disabled={!canSubmitThemes || !rawJsonPaste.trim()}
+                    className="rounded-lg bg-petrol px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+                  >
+                    اعتماد كود JSON
+                  </button>
+                </div>
+              </div>
+            )}
 
             {themeJson && (
               <div className="mt-3 space-y-3 rounded-lg border border-border/70 bg-background p-4">
