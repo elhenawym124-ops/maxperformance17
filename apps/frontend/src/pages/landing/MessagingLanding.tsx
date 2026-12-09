@@ -90,7 +90,7 @@ const faqs = [
   { q: "هل الـ AI بيدعم اللهجة المصرية والعامية?", a: "أيوة، الـ AI مدرب على العربية الفصحى والعامية المصرية والخليجية. وكل ما تستخدمه أكتر — بيتعلم ويبقى أدق في الردود." },
   { q: "هل فيه حد لعدد الرسايل أو المحادثات?", a: "الباقة شاملة غير محدود رسايل ومحادثات. تقدر ترسل وتستقبل قد ما تحتاج من غير قيود." },
   { q: "هل تقدر تدعم اللغة الإنجليزية?", a: "الواجهة والـ AI يدعموا العربية والإنجليزية. وكمان في ترجمة آنية لأكتر من ٤٥ لغة." },
-  { q: "هل أسترد فلوسي لو مش عجبني?", a: "أيوة، ضمان استرداد كامل خلال أول ٧ أيام من الاشتراك. من غير ما تسأل سؤال." },
+  { q: "هل أسترد فلوسي لو مش عجبني?", a: "تُطبَّق شروط الاستخدام." },
 ];
 
 type BundleInfo = {
@@ -550,7 +550,7 @@ const MessagingLanding: React.FC = () => {
                 <span className="msg-badge" style={{ background: "rgba(197,95,106,0.12)", color: "#c55f6a" }}>الأفضل في السوق</span>
               </div>
               <div className="msg-price mb-2">{bundle ? bundle.monthlyPrice.toLocaleString("ar-EG") : "—"} ج.م<span className="text-base font-normal" style={{ color: "var(--msg-text-muted)" }}>/شهر</span></div>
-              <p className="text-xs mb-6" style={{ color: "var(--msg-text-muted)" }}>ضمان استرداد كامل خلال ٧ أيام — من غير ما تسأل</p>
+              <p className="text-xs mb-6" style={{ color: "var(--msg-text-muted)" }}><a href="/terms" className="underline">تُطبَّق شروط الاستخدام</a></p>
               {activationType === "both" ? (
                 <div className="flex flex-col gap-2 mb-6">
                   <button onClick={handlePaidSubscribe} disabled={subscribing} className="msg-btn msg-btn-primary w-full justify-center">
@@ -616,7 +616,7 @@ const MessagingLanding: React.FC = () => {
               كل رسايل عملائك في مكان واحد — وفر ٦٠٪ من وقت فريقك
             </h2>
             <p className="msg-lead" style={{ margin: "0 auto 2rem" }}>
-              ابدأ دلوقتي واربط حساباتك في ٥ دقايق. ضمان استرداد كامل ٧ أيام.
+              ابدأ دلوقتي واربط حساباتك في ٥ دقايق. <a href="/terms" className="underline">تُطبَّق شروط الاستخدام</a>.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               {activationType !== "paid" && (

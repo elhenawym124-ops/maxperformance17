@@ -111,7 +111,7 @@ const faqs = [
   { q: "هل أقدر أجرب قبل ما أشتري؟", a: "أيوة، في ١٤ يوم تجربة مجانية — كاملة بدون أي حدود. جرب النظام والوكلاء والواتساب. لو مش عاجبك، إلغاء بدون أي مصاريف." },
   { q: "هل ينفع لمشترك في النظام الطبي القديم؟", a: "أكيد. تقدر ترقي للباقة الشاملة بسعر الباقة الشهري وتضيف واتساب والوكلاء. أو تكمل على باقتك الحالية وتضيف واتساب أو AI Agents كإضافات منفصلة." },
   { q: "هل في دعم فني عربي؟", a: "أيوة، الدعم الفني متخصص في النظام الطبي — يعرف مشاكلك ويساعدك في أي حاجة. متاح واتساب وتليفون ٢٤ ساعة." },
-  { q: "هل أقدر أسترد فلوسي لو مش عجبني؟", a: "أيوة، ضمان استرداد كامل خلال أول ٧ أيام من الاشتراك المدفوع. من غير ما تسأل سؤال." },
+  { q: "هل أقدر أسترد فلوسي لو مش عجبني؟", a: "تُطبَّق شروط الاستخدام." },
 ];
 
 type BundleInfo = {
@@ -594,7 +594,7 @@ const MedicalLanding: React.FC = () => {
               )}
               {!bundle && <div className="med-price-original mb-1">١,٥٨٧ ج.م/شهر</div>}
               <div className="med-price mb-2">{priceDisplay} ج.م<span className="text-base font-normal" style={{ color: "var(--med-text-muted)" }}>/شهر</span></div>
-              <p className="text-xs mb-6" style={{ color: "var(--med-text-muted)" }}>ضمان استرداد كامل خلال ٧ أيام — من غير ما تسأل</p>
+              <p className="text-xs mb-6" style={{ color: "var(--med-text-muted)" }}><a href="/terms" className="underline">تُطبَّق شروط الاستخدام</a></p>
               {activationType === "both" ? (
                 <div className="flex flex-col gap-2 mb-6">
                   <button onClick={handlePaidSubscribe} disabled={subscribing} className="med-btn med-btn-primary w-full justify-center">
@@ -633,7 +633,7 @@ const MedicalLanding: React.FC = () => {
                   "صفحة حجز عامة — المرضى يحجزوا بدون تسجيل",
                   "فريق غير محدود — صلاحيات، ملاحظات، تقارير أداء",
                   "دعم فني عربي — ٢٤ ساعة — ٧ أيام",
-                  "ضمان استرداد كامل ٧ أيام",
+                  "تُطبَّق شروط الاستخدام",
                 ].map((item, i) => (
                   <div key={i} className="flex items-center gap-2 text-sm">
                     <Check className="w-4 h-4 shrink-0" style={{ color: "var(--med-accent)" }} />
@@ -676,7 +676,7 @@ const MedicalLanding: React.FC = () => {
               عياداتك في نظام واحد — والـ AI يشتغل نيابة عنك
             </h2>
             <p className="med-lead" style={{ margin: "0 auto 2rem" }}>
-              ابدأ دلوقتي في ١٠ دقايق. ١٤ يوم تجربة مجانية. ضمان استرداد كامل ٧ أيام.
+              ابدأ دلوقتي في ١٠ دقايق. ١٤ يوم تجربة مجانية. <a href="/terms" className="underline">تُطبَّق شروط الاستخدام</a>.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               {activationType !== "paid" && (

@@ -77,7 +77,7 @@ const faqs = [
   { q: "هل الـ AI بيدعم اللهجة المصرية والعامية?", a: "أيوة، الـ AI مدرب على العربية الفصحى والعامية المصرية والخليجية. وكل ما تستخدمه أكتر — بيتعلم ويبقى أدق في الردود." },
   { q: "هل الـ AI بيستغنى عن فريق الدعم البشري?", a: "الـ AI بيساعد في الرد على الاستفسارات البسيطة والتكرارية. الاستفسارات المعقدة أو الحساسة بيحولها للموظف المختص — ما بينوبش عن البشر، بيساعدهم." },
   { q: "هل تقدر تدعم اللغة الإنجليزية?", a: "الواجهة والـ AI يدعموا العربية والإنجليزية. وكمان في ترجمة آنية لأكتر من ٤٥ لغة." },
-  { q: "هل أسترد فلوسي لو مش عجبني?", a: "أيوة، ضمان استرداد كامل خلال أول ٧ أيام من الاشتراك. من غير ما تسأل سؤال." },
+  { q: "هل أسترد فلوسي لو مش عجبني?", a: "تُطبَّق شروط الاستخدام." },
 ];
 
 type BundleInfo = {
@@ -497,7 +497,7 @@ const AiInboxLanding: React.FC = () => {
                 <span className="ai-badge" style={{ background: "rgba(236,72,153,0.12)", color: "#ec4899" }}>الأفضل للمبيعات</span>
               </div>
               <div className="ai-price mb-2">{bundle ? bundle.monthlyPrice.toLocaleString("ar-EG") : "—"} ج.م<span className="text-base font-normal" style={{ color: "var(--ai-text-muted)" }}>/شهر</span></div>
-              <p className="text-xs mb-6" style={{ color: "var(--ai-text-muted)" }}>ضمان استرداد كامل خلال ٧ أيام — من غير ما تسأل</p>
+              <p className="text-xs mb-6" style={{ color: "var(--ai-text-muted)" }}><a href="/terms" className="underline">تُطبَّق شروط الاستخدام</a></p>
               {activationType === "both" ? (
                 <div className="flex flex-col gap-2 mb-6">
                   <button onClick={handlePaidSubscribe} disabled={subscribing} className="ai-btn ai-btn-primary w-full justify-center">
@@ -563,7 +563,7 @@ const AiInboxLanding: React.FC = () => {
               AI + Inbox Bundle — كل ما تحتاج لإدارة المحادثات والذكاء الاصطناعي
             </h2>
             <p className="ai-lead" style={{ margin: "0 auto 2rem" }}>
-              ابدأ دلوقتي واربط حساباتك في ٥ دقايق. ضمان استرداد كامل ٧ أيام.
+              ابدأ دلوقتي واربط حساباتك في ٥ دقايق. <a href="/terms" className="underline">تُطبَّق شروط الاستخدام</a>.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               {activationType !== "paid" && (
