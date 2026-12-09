@@ -8,6 +8,7 @@ import {
   SendHorizontal, Sparkles, Zap, Shield, Globe, Clock, Menu, Star,
 } from "lucide-react";
 import { usePlatformSiteMetaPixel } from "../../hooks/usePlatformSiteMetaPixel";
+import { buildSignupHref } from "./landingSignup";
 import "./aiInboxLanding.css";
 
 const containerVariants = {
@@ -139,7 +140,7 @@ const AiInboxLanding: React.FC = () => {
   const handleFreeActivate = async () => {
     const token = localStorage.getItem("accessToken");
     if (!token) {
-      navigate(`/auth/register?source=${LP_SLUG}&theme=ai-inbox&redirect=/lp/${LP_SLUG}&action=free`);
+      navigate(buildSignupHref({ source: LP_SLUG, theme: "ai-inbox", redirect: `/lp/${LP_SLUG}`, action: "free" }));
       return;
     }
     if (!bundle) { alert(i18n.t("AiInboxLanding.msg_cfb7")); return; }
@@ -167,7 +168,7 @@ const AiInboxLanding: React.FC = () => {
   const handlePaidSubscribe = async () => {
     const token = localStorage.getItem("accessToken");
     if (!token) {
-      navigate(`/auth/register?source=${LP_SLUG}&theme=ai-inbox&redirect=/lp/${LP_SLUG}&action=paid`);
+      navigate(buildSignupHref({ source: LP_SLUG, theme: "ai-inbox", redirect: `/lp/${LP_SLUG}`, action: "paid" }));
       return;
     }
     if (!bundle) { alert(i18n.t("AiInboxLanding.msg_cfb7")); return; }

@@ -15,11 +15,11 @@ import {
 } from "lucide-react";
 import { pushGtmEvent } from "../../utils/gtm";
 import { usePlatformSiteMetaPixel } from "../../hooks/usePlatformSiteMetaPixel";
+import { buildSignupHref } from "./landingSignup";
 
 const FALLBACK_MONTHLY_PRICE = 350;
 const FALLBACK_YEARLY_PRICE = 3500;
 const APP_ENDPOINT = "/api/v1/marketplace/apps/whatsapp-business";
-const SIGNUP_HREF = "/auth/register";
 const APP_STORE_HREF = "/marketplace/apps/whatsapp-business";
 const GTM_SOURCE = "whatsapp-business-api-lp";
 
@@ -156,6 +156,12 @@ const trackCtaClick = (cta: string, target: string) => {
 
 export const WhatsAppBusinessApiLanding: React.FC = () => {
   usePlatformSiteMetaPixel();
+  const signupHref = buildSignupHref({
+    source: "whatsapp-business-api",
+    theme: "whatsapp-business-api",
+    redirect: "/lp/whatsapp-business-api",
+    action: "free",
+  });
 
   const [pricing, setPricing] = useState<PricingState>({
     monthlyPrice: FALLBACK_MONTHLY_PRICE,
@@ -299,9 +305,9 @@ export const WhatsAppBusinessApiLanding: React.FC = () => {
               شوف التطبيق في المتجر
             </Link>
             <Link
-              to={SIGNUP_HREF}
+              to={signupHref}
               data-testid="cta-signup"
-              onClick={() => trackCtaClick("أنشئ حسابك على MaxP", SIGNUP_HREF)}
+              onClick={() => trackCtaClick("أنشئ حسابك على MaxP", signupHref)}
               className="inline-flex items-center gap-1.5 rounded-lg bg-petrol px-3.5 py-2 text-xs font-bold text-white transition-all hover:bg-petrol-hover active:scale-[0.97] sm:text-sm"
             >
               <span>أنشئ حسابك على MaxP</span>
@@ -335,10 +341,10 @@ export const WhatsAppBusinessApiLanding: React.FC = () => {
 
               <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
                 <Link
-                  to={SIGNUP_HREF}
+                  to={signupHref}
                   data-testid="cta-signup"
                   onClick={() =>
-                    trackCtaClick("أنشئ حسابك على MaxP", SIGNUP_HREF)
+                    trackCtaClick("أنشئ حسابك على MaxP", signupHref)
                   }
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-petrol px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-petrol-hover active:scale-[0.97] sm:text-base"
                 >
@@ -681,10 +687,10 @@ export const WhatsAppBusinessApiLanding: React.FC = () => {
 
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
               <Link
-                to={SIGNUP_HREF}
+                to={signupHref}
                 data-testid="cta-signup"
                 onClick={() =>
-                  trackCtaClick("أنشئ حسابك على MaxP", SIGNUP_HREF)
+                  trackCtaClick("أنشئ حسابك على MaxP", signupHref)
                 }
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-persimmon px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-persimmon-hover active:scale-[0.97] sm:text-base"
               >

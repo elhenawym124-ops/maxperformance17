@@ -9,6 +9,7 @@ import {
   TrendingUp, Phone, Smartphone,
 } from "lucide-react";
 import { usePlatformSiteMetaPixel } from "../../hooks/usePlatformSiteMetaPixel";
+import { buildSignupHref } from "./landingSignup";
 import "./medicalLanding.css";
 
 const containerVariants = {
@@ -105,17 +106,17 @@ const testimonials = [
   { name: "عيادة أسنان", role: "سيناريو تشغيل — ملف المريض", text: "ملف المريض والزيارات والروشتة والفاتورة متسلسلين — أي موظف يفتح الملف ويكمّل من غير ما يسأل.", rating: 0 },
 ];
 
-const faqs = [
+const getFaqs = (trialDaysText: string) => [
   { q: "إيه اللي بيجيله في الباقة الطبية؟", a: "الباقة شاملة: النظام الطبي كامل (فروع، أطباء، خدمات، حجوزات، تقويم، تقارير) + واتساب بزنس (ربط واتساب العيادة) + ٥ وكلاء ذكاء اصطناعي (شهد، أحمد، مروة، كريم، يارا) كل واحد متخصص في مجاله. كل دا في باقة واحدة بسعر الباقة الشهري." },
   { q: "الـ AI Agents دول بيشتغلوا إزاي؟", a: "كل Agent عنده شخصية وتخصص معين. شهد للتجميل، أحمد للعلاج الطبيعي، مروة للأسنان، كريم للتحاليل، يارا للصحة النفسية. المريض بيكلمهم على واتساب أو الماسنجر ويسأل — والـ AI بيرد بذكاء ويفهم العامية المصرية والفصحى، وأي طلب حجز بيتسجل ويتأكد من فريق العيادة." },
-  { q: "هل أقدر أجرب قبل ما أشتري؟", a: "أيوة، في ١٤ يوم تجربة مجانية — كاملة بدون أي حدود. جرب النظام والوكلاء والواتساب. لو مش عاجبك، إلغاء بدون أي مصاريف." },
+  { q: "هل أقدر أجرب قبل ما أشتري؟", a: `أيوة، في ${trialDaysText} يوم تجربة مجانية — كاملة بدون أي حدود. جرب النظام والوكلاء والواتساب. لو مش عاجبك، إلغاء بدون أي مصاريف.` },
   { q: "هل ينفع لمشترك في النظام الطبي القديم؟", a: "أكيد. تقدر ترقي للباقة الشاملة بسعر الباقة الشهري وتضيف واتساب والوكلاء. أو تكمل على باقتك الحالية وتضيف واتساب أو AI Agents كإضافات منفصلة." },
   { q: "هل في دعم فني عربي؟", a: "أيوة، الدعم الفني متخصص في النظام الطبي — يعرف مشاكلك ويساعدك في أي حاجة. متاح واتساب وتليفون ٢٤ ساعة." },
   { q: "هل أقدر أسترد فلوسي لو مش عجبني؟", a: "تُطبَّق شروط الاستخدام." },
 ];
 
 type BundleInfo = {
-  slug: string; name: string; monthlyPrice: number; discount: number; appSlugs: string[];
+  slug: string; name: string; monthlyPrice: number; discount: number; appSlugs: string[]; trialDays: number;
 };
 
 const LP_SLUG = "medical";
@@ -156,7 +157,7 @@ const MedicalLanding: React.FC = () => {
     fetch(`/api/v1/public/lp-pages/${LP_SLUG}`)
       .then(r => r.ok ? r.json() : null)
       .then(data => {
-        if (data?.bundle) setBundle({ slug: data.bundle.slug, name: data.bundle.name, monthlyPrice: Number(data.bundle.monthlyPrice), discount: Number(data.bundle.discount || 0), appSlugs: data.bundle.appSlugs || [] });
+        if (data?.bundle) setBundle({ slug: data.bundle.slug, name: data.bundle.name, monthlyPrice: Number(data.bundle.monthlyPrice), discount: Number(data.bundle.discount || 0), appSlugs: data.bundle.appSlugs || [], trialDays: Number(data.bundle.trialDays ?? 7) || 7 });
         if (data?.activationType) setActivationType(data.activationType);
       })
       .catch(() => {});
@@ -173,7 +174,7 @@ const MedicalLanding: React.FC = () => {
   const handleFreeActivate = async () => {
     const token = localStorage.getItem("accessToken");
     if (!token) {
-      navigate(`/auth/register?source=${LP_SLUG}&theme=medical&redirect=/lp/${LP_SLUG}&action=free`);
+      navigate(buildSignupHref({ source: LP_SLUG, theme: "medical", redirect: `/lp/${LP_SLUG}`, action: "free" }));
       return;
     }
     if (!bundle) { alert(i18n.t("MedicalLanding.msg_9147")); return; }
@@ -201,7 +202,7 @@ const MedicalLanding: React.FC = () => {
   const handlePaidSubscribe = async () => {
     const token = localStorage.getItem("accessToken");
     if (!token) {
-      navigate(`/auth/register?source=${LP_SLUG}&theme=medical&redirect=/lp/${LP_SLUG}&action=paid`);
+      navigate(buildSignupHref({ source: LP_SLUG, theme: "medical", redirect: `/lp/${LP_SLUG}`, action: "paid" }));
       return;
     }
     if (!bundle) { alert(i18n.t("MedicalLanding.msg_9147")); return; }
@@ -233,6 +234,8 @@ const MedicalLanding: React.FC = () => {
     : handlePaidSubscribe;
 
   const priceDisplay = bundle ? bundle.monthlyPrice.toLocaleString("ar-EG") : "—";
+  const trialDaysText = (bundle?.trialDays ?? 7).toLocaleString("ar-EG");
+  const faqs = getFaqs(trialDaysText);
 
   const originalTotal = bundle && bundle.discount > 0
     ? Math.round(Number(bundle.monthlyPrice) / (1 - Number(bundle.discount) / 100)).toLocaleString("ar-EG")
@@ -255,7 +258,7 @@ const MedicalLanding: React.FC = () => {
         <div className="med-nav-actions">
           <Link to="/auth/login" className="med-btn med-btn-ghost med-nav-login">تسجيل الدخول</Link>
           {activationType !== "paid" && (
-            <button onClick={handleFreeActivate} disabled={subscribing} className="med-btn med-btn-primary med-nav-subscribe">جرب ١٤ يوم مجانا</button>
+            <button onClick={handleFreeActivate} disabled={subscribing} className="med-btn med-btn-primary med-nav-subscribe">{`جرب ${trialDaysText} يوم مجانا`}</button>
           )}
           {activationType !== "free" && (
             <button onClick={handlePaidSubscribe} disabled={subscribing} className="med-btn med-btn-primary med-nav-subscribe">{priceDisplay} ج.م</button>
@@ -275,7 +278,7 @@ const MedicalLanding: React.FC = () => {
           <div className="med-mobile-menu-divider" />
           <Link to="/auth/login" onClick={() => setIsMobileMenuOpen(false)}>تسجيل الدخول</Link>
           {activationType !== "paid" && (
-            <button onClick={() => { setIsMobileMenuOpen(false); handleFreeActivate(); }} className="med-btn med-btn-primary" style={{ width: "100%", justifyContent: "center", marginTop: "0.25rem" }}>جرب ١٤ يوم مجانا</button>
+            <button onClick={() => { setIsMobileMenuOpen(false); handleFreeActivate(); }} className="med-btn med-btn-primary" style={{ width: "100%", justifyContent: "center", marginTop: "0.25rem" }}>{`جرب ${trialDaysText} يوم مجانا`}</button>
           )}
           {activationType !== "free" && (
             <button onClick={() => { setIsMobileMenuOpen(false); handlePaidSubscribe(); }} className="med-btn med-btn-primary" style={{ width: "100%", justifyContent: "center", marginTop: "0.25rem" }}>{priceDisplay} ج.م</button>
@@ -303,7 +306,7 @@ const MedicalLanding: React.FC = () => {
               <motion.div variants={itemVariants} className="flex flex-wrap gap-3 mb-6">
                 {activationType !== "paid" && (
                   <button onClick={handleFreeActivate} disabled={subscribing} className="med-btn med-btn-primary">
-                    {subscribing && actionType === "free" ? "جاري..." : "جرب ١٤ يوم مجانا"} <ArrowLeft className="w-4 h-4" />
+                    {subscribing && actionType === "free" ? "جاري..." : `جرب ${trialDaysText} يوم مجانا`} <ArrowLeft className="w-4 h-4" />
                   </button>
                 )}
                 {activationType !== "free" && (
@@ -383,7 +386,7 @@ const MedicalLanding: React.FC = () => {
               { num: "٢٠٠+", label: "عيادة ومركز طبي", sub: "شغالة على النظام" },
               { num: "٩٥٪", label: "حجوزات بيحلها الـ AI", sub: "بدون تدخل بشري" },
               { num: "٥٠٠٠+", label: "ج.م توفير شهرياً", sub: "في رواتب موظفين الاستقبال" },
-              { num: "١٤", label: "يوم تجربة مجانية", sub: "كاملة بدون حدود" },
+              { num: trialDaysText, label: "يوم تجربة مجانية", sub: "كاملة بدون حدود" },
             ].map((s, i) => (
               <motion.div key={i} className="text-center p-4"
                 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
@@ -601,12 +604,12 @@ const MedicalLanding: React.FC = () => {
                     {subscribing && actionType === "paid" ? "جاري..." : `اشترك ب ${priceDisplay} ج.م/شهر`} <ArrowLeft className="w-4 h-4" />
                   </button>
                   <button onClick={handleFreeActivate} disabled={subscribing} className="med-btn med-btn-secondary w-full justify-center">
-                    {subscribing && actionType === "free" ? "جاري..." : "جرب ١٤ يوم مجانا"}
+                    {subscribing && actionType === "free" ? "جاري..." : `جرب ${trialDaysText} يوم مجانا`}
                   </button>
                 </div>
               ) : (
                 <button onClick={handleSubscribe} disabled={subscribing} className="med-btn med-btn-primary w-full justify-center mb-6">
-                  {subscribing ? "جاري..." : activationType === "free" ? "جرب ١٤ يوم مجانا" : `اشترك ب ${priceDisplay} ج.م/شهر`} <ArrowLeft className="w-4 h-4" />
+                  {subscribing ? "جاري..." : activationType === "free" ? `جرب ${trialDaysText} يوم مجانا` : `اشترك ب ${priceDisplay} ج.م/شهر`} <ArrowLeft className="w-4 h-4" />
                 </button>
               )}
 
@@ -676,12 +679,12 @@ const MedicalLanding: React.FC = () => {
               عياداتك في نظام واحد — والـ AI يشتغل نيابة عنك
             </h2>
             <p className="med-lead" style={{ margin: "0 auto 2rem" }}>
-              ابدأ دلوقتي في ١٠ دقايق. ١٤ يوم تجربة مجانية. <a href="/terms" className="underline">تُطبَّق شروط الاستخدام</a>.
+              ابدأ دلوقتي في ١٠ دقايق. {trialDaysText} يوم تجربة مجانية. <a href="/terms" className="underline">تُطبَّق شروط الاستخدام</a>.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               {activationType !== "paid" && (
                 <button onClick={handleFreeActivate} disabled={subscribing} className="med-btn med-btn-primary">
-                  {subscribing && actionType === "free" ? "جاري..." : "جرب ١٤ يوم مجانا"} <ArrowLeft className="w-4 h-4" />
+                  {subscribing && actionType === "free" ? "جاري..." : `جرب ${trialDaysText} يوم مجانا`} <ArrowLeft className="w-4 h-4" />
                 </button>
               )}
               {activationType !== "free" && (

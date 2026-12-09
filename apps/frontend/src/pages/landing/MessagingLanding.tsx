@@ -8,6 +8,7 @@ import {
   SendHorizontal, Sparkles, Zap, Shield, Globe, Clock, Menu, Star,
 } from "lucide-react";
 import { usePlatformSiteMetaPixel } from "../../hooks/usePlatformSiteMetaPixel";
+import { buildSignupHref } from "./landingSignup";
 import "./messagingLanding.css";
 
 const containerVariants = {
@@ -169,7 +170,7 @@ const MessagingLanding: React.FC = () => {
   const handleFreeActivate = async () => {
     const token = localStorage.getItem("accessToken");
     if (!token) {
-      navigate(`/auth/register?source=${LP_SLUG}&theme=messaging&redirect=/lp/${LP_SLUG}&action=free`);
+      navigate(buildSignupHref({ source: LP_SLUG, theme: "messaging", redirect: `/lp/${LP_SLUG}`, action: "free" }));
       return;
     }
     if (!bundle) { alert(i18n.t("MessagingLanding.msg_ccb3")); return; }
@@ -197,7 +198,7 @@ const MessagingLanding: React.FC = () => {
   const handlePaidSubscribe = async () => {
     const token = localStorage.getItem("accessToken");
     if (!token) {
-      navigate(`/auth/register?source=${LP_SLUG}&theme=messaging&redirect=/lp/${LP_SLUG}&action=paid`);
+      navigate(buildSignupHref({ source: LP_SLUG, theme: "messaging", redirect: `/lp/${LP_SLUG}`, action: "paid" }));
       return;
     }
     if (!bundle) { alert(i18n.t("MessagingLanding.msg_ccb3")); return; }
