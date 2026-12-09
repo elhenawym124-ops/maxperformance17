@@ -49,7 +49,7 @@ jobs:
     outputs:
       is-latest: ${{ steps.check-latest.outputs.is-latest }}
       catalog-changed: ${{ steps.diff-check.outputs.cat-changed }}
-      fe-needed: ${{ steps.diff-check.outputs.fe-needed }}
+      fe-needed: ${{ steps.fe-decision.outputs.fe-needed || 'true' }}
       backend-deps-changed: ${{ steps.diff-check.outputs.backend-deps-changed }}
       prisma-changed: ${{ steps.diff-check.outputs.prisma-changed }}
       ai-changed: ${{ steps.diff-check.outputs.ai-changed }}
@@ -251,6 +251,13 @@ jobs:
             echo "ai-changed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Frontend Build Decision (published tree stamp)
+        id: fe-decision
+        env:
+          DIFF_FE: ${{ steps.diff-check.outputs.fe-needed }}
+        run: node scripts/ci/frontend-build-decision.mjs
+        continue-on-error: true
+
       - name: Cache Backend node_modules
         if: steps.diff-check.outputs.fb-changed == 'true'
         uses: actions/cache@v4
@@ -262,7 +269,7 @@ jobs:
             backend-node-
 
       - name: Cache Frontend node_modules
-        if: steps.diff-check.outputs.fe-needed == 'true'
+        if: (steps.fe-decision.outputs.fe-needed || 'true') == 'true'
         uses: actions/cache@v4
         id: cache-frontend
         with:
@@ -336,7 +343,7 @@ jobs:
 
       # Build Frontend (skipped when only backend files changed)
       - name: Install Frontend Dependencies
-        if: steps.diff-check.outputs.fe-needed == 'true'
+        if: (steps.fe-decision.outputs.fe-needed || 'true') == 'true'
         working-directory: ./apps/frontend
         run: |
           if [ "${{ steps.cache-frontend.outputs.cache-hit }}" != 'true' ] || [ ! -f node_modules/.bin/vite ]; then
@@ -358,7 +365,7 @@ jobs:
 
       # 🛡️ يمنع أي "icon: X" يستخدم معرّفاً غير مستورد في src/config (كان سبب انهيار الـ dashboard)
       - name: Check Frontend Icon Imports
-        if: steps.diff-check.outputs.fe-needed == 'true'
+        if: (steps.fe-decision.outputs.fe-needed || 'true') == 'true'
         working-directory: ./apps/frontend
         run: node scripts/check-icon-imports.cjs
         continue-on-error: false
@@ -366,14 +373,14 @@ jobs:
       # 🛡️ يمنع أسماء أيقونات heroicons غير موجودة في النسخة المتسطبة
       # (Loader2Icon/PackageSearchIcon كسروا build الـ vite على CI مرتين)
       - name: Check Heroicons Imports
-        if: steps.diff-check.outputs.fe-needed == 'true'
+        if: (steps.fe-decision.outputs.fe-needed || 'true') == 'true'
         working-directory: ./apps/frontend
         run: node scripts/check-heroicons.cjs
         continue-on-error: false
 
       # 🛡️ المعيار الذهبي 2026: فحص Rust فائق السرعة عبر oxlint + فاحص AST لمنع أي نقص استيراد أو متغير غير معرّف
       - name: 2026 High-Speed Rust & AST Safety Gate (Oxlint, Undeclared Components & Unresolved Imports)
-        if: steps.diff-check.outputs.fe-needed == 'true'
+        if: (steps.fe-decision.outputs.fe-needed || 'true') == 'true'
         working-directory: ./apps/frontend
         run: |
           npx oxlint --config .oxlintrc.json src
@@ -384,7 +391,7 @@ jobs:
         continue-on-error: false
 
       - name: Build Frontend
-        if: steps.diff-check.outputs.fe-needed == 'true'
+        if: (steps.fe-decision.outputs.fe-needed || 'true') == 'true'
         working-directory: ./apps/frontend
         run: |
           # Force a clean build: drop any cached dist so stale chunks can never ship.
@@ -400,14 +407,14 @@ jobs:
         continue-on-error: false
 
       - name: Validate i18n Sections
-        if: steps.diff-check.outputs.fe-needed == 'true'
+        if: (steps.fe-decision.outputs.fe-needed || 'true') == 'true'
         run: node scripts/validate-i18n.js
         continue-on-error: false
 
       # 🛡️ يمنع الـ entry chunk من استيراد أي route chunk استيرادًا ساكنًا — الحادثة
       # دي زوّدت تحميل المتجر الأول ~2.5MB (كود المنصة كله نزل مع كل زائر متجر)
       - name: Check Entry Chunk Purity
-        if: steps.diff-check.outputs.fe-needed == 'true'
+        if: (steps.fe-decision.outputs.fe-needed || 'true') == 'true'
         working-directory: ./apps/frontend
         run: node scripts/check-entry-chunks.cjs
         continue-on-error: false
@@ -417,14 +424,14 @@ jobs:
       # (scripts/check-chunk-eval-order.mjs; 2026-12-05: 81 routes shipped with
       # "Cannot access '$n' before initialization" while every gate stayed green)
       - name: Chunk Eval-Order Guard Tests
-        if: steps.diff-check.outputs.fe-needed == 'true'
+        if: (steps.fe-decision.outputs.fe-needed || 'true') == 'true'
         working-directory: ./apps/frontend
         run: node node_modules/vitest/vitest.mjs run src/utils/__tests__/chunkEvalOrderGuard.test.ts
         continue-on-error: false
 
       # ⚡ Storefront Performance, Dedupe & Search Navigation Regression Unit Tests
       - name: Storefront Dedupe, Image Optimization & Search Navigation Tests
-        if: steps.diff-check.outputs.fe-needed == 'true'
+        if: (steps.fe-decision.outputs.fe-needed || 'true') == 'true'
         working-directory: ./apps/frontend
         run: |
           node node_modules/vitest/vitest.mjs run src/storefront/__tests__/storefrontPerfDedupeAndImages.test.tsx
@@ -432,7 +439,7 @@ jobs:
         continue-on-error: false
 
       - name: Check i18n Consistency (AR vs EN)
-        if: steps.diff-check.outputs.fe-needed == 'true'
+        if: (steps.fe-decision.outputs.fe-needed || 'true') == 'true'
         run: node scripts/i18n-check.js
         continue-on-error: false
 
@@ -445,7 +452,7 @@ jobs:
       # Packaging for reliable transfer (Optimized parallel creation with fast compression & exclusions)
       - name: Package Assets
         env:
-          FE_NEEDED: ${{ steps.diff-check.outputs.fe-needed }}
+          FE_NEEDED: ${{ steps.fe-decision.outputs.fe-needed || 'true' }}
         run: |
           echo "📦 Starting parallel packaging..."
 
