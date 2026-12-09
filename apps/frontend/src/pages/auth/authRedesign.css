@@ -904,3 +904,108 @@ select.business-auth-input option {
 .business-auth-date-wrap button:hover {
   color: var(--auth-accent-text, #e05252) !important;
 }
+
+/* ── Google Sign-In ─────────────────────────────────────────────── */
+.elite-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0 0.75rem;
+  color: var(--auth-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.elite-auth-divider::before,
+.elite-auth-divider::after {
+  content: "";
+  flex: 1 1 auto;
+  block-size: 1px;
+  background: var(--auth-input-border);
+}
+
+.elite-google-slot {
+  display: flex;
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+}
+
+.elite-google-slot > div {
+  max-inline-size: 100%;
+}
+
+.elite-select {
+  inline-size: 100%;
+  padding-block: 0.75rem;
+  padding-inline: 0.875rem;
+  background: var(--auth-input-bg);
+  border: 1px solid var(--auth-input-border);
+  border-radius: 0.875rem;
+  font-size: 0.9375rem;
+  font-family: inherit;
+  color: var(--auth-text-main);
+  text-align: start;
+  block-size: 2.875rem;
+  transition: all 0.2s ease;
+}
+
+.elite-select:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--auth-accent);
+}
+
+.elite-select option {
+  background: var(--auth-panel);
+  color: var(--auth-text-main);
+}
+
+.elite-google-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.875rem;
+  padding-block: 0.625rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--auth-input-border);
+  border-radius: 0.875rem;
+  background: var(--auth-input-bg);
+}
+
+.elite-google-identity img,
+.elite-google-identity-initial {
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  object-fit: cover;
+}
+
+.elite-google-identity-initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--auth-accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.elite-google-identity-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--auth-text-main);
+  line-height: 1.3;
+}
+
+.elite-google-identity-email {
+  font-size: 0.75rem;
+  color: var(--auth-text-muted);
+}
+
+/* الدروب داون بيّن إن الحشو الرأسي بيقص النص مع الطول الثابت — الطول لوحده كفاية */
+.elite-select {
+  padding-block: 0;
+  padding-inline: 0.875rem;
+  line-height: 1.4;
+}
