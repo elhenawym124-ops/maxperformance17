@@ -441,6 +441,10 @@ async function listCollections(prisma, { companyId, settingsRaw, clientId = null
 
   const posted = bounded.filter((i) => i.status === 'POSTED');
   const pending = bounded.filter((i) => i.status === 'PENDING_CONFIRM');
+  // العناصر المؤرشفة بتظهر للتدقيق، لكن مالهاش كارت في الشاشة —
+  // فمنفصلين عن عدّاد "بانتظار الترحيل" عشان الرقم يطابق اللي المستخدم شايفه.
+  const pendingActionable = pending.filter((i) => !i.archived);
+  const pendingArchived = pending.filter((i) => i.archived);
 
   return {
     items: bounded,
@@ -449,8 +453,9 @@ async function listCollections(prisma, { companyId, settingsRaw, clientId = null
       collected: money(bounded.reduce((sum, i) => sum + i.amount, 0)),
       posted: money(posted.reduce((sum, i) => sum + i.amount, 0)),
       postedCount: posted.length,
-      pending: money(pending.reduce((sum, i) => sum + i.amount, 0)),
-      pendingCount: pending.length,
+      pending: money(pendingActionable.reduce((sum, i) => sum + i.amount, 0)),
+      pendingCount: pendingActionable.length,
+      pendingArchivedCount: pendingArchived.length,
       archivedCount: bounded.filter((i) => i.archived).length,
     },
   };
