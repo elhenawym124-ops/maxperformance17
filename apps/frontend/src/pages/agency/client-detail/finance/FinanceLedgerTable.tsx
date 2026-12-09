@@ -12,7 +12,7 @@ const cell = "whitespace-nowrap px-3 py-2 text-[12px] tabular-nums";
 /** كشف حساب العميل: فواتير (مدين) ودفعات (دائن) برصيد جاري — الأحدث فوق. */
 export const FinanceLedgerTable: React.FC<Props> = ({ lines, currency }) => {
   const rows = [...lines].reverse();
-  const closing = lines.length > 0 ? lines[lines.length - 1].balance : 0;
+  const closing = lines.length > 0 ? lines[lines.length - 1]?.balance ?? 0 : 0;
 
   if (lines.length === 0) {
     return (

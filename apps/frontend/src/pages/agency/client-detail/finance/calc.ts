@@ -24,9 +24,12 @@ export const currentMonthKey = (): string => new Date().toISOString().slice(0, 7
 
 /** آخر `count` شهر منتهية بـ endMonth — تصاعدي. */
 export function monthRange(count: number, endMonth: string): string[] {
-  const [year, month] = String(endMonth || currentMonthKey()).split("-").map(Number);
+  const parts = String(endMonth || currentMonthKey()).split("-");
+  const year = Number(parts[0]);
+  const month = Number(parts[1]);
   const safeYear = Number.isFinite(year) ? year : new Date().getFullYear();
-  const safeMonth = Number.isFinite(month) && month >= 1 && month <= 12 ? month : new Date().getMonth() + 1;
+  const fallbackMonth = new Date().getMonth() + 1;
+  const safeMonth = Number.isFinite(month) && month >= 1 && month <= 12 ? month : fallbackMonth;
   const out: string[] = [];
   for (let i = count - 1; i >= 0; i -= 1) {
     const d = new Date(Date.UTC(safeYear, safeMonth - 1 - i, 1));
@@ -172,7 +175,9 @@ export function clientLedger(client: AgencyClientWithExpenses, months: string[])
   months.forEach((month) => {
     const finance = monthFinance(client, month);
     if (finance.revenue > 0) {
-      const [year, m] = month.split("-").map(Number);
+      const monthParts = month.split("-");
+      const year = Number(monthParts[0]) || new Date().getUTCFullYear();
+      const m = Number(monthParts[1]) || 1;
       const lastDay = new Date(Date.UTC(year, m, 0)).getUTCDate();
       raw.push({
         id: `inv-${month}`,
@@ -254,6 +259,7 @@ export function buildFinanceCsv(
     m.collected,
     m.outstanding,
   ]);
+  const titleRow = [`العميل: ${clientName}`, "", "", "", "", "", ""];
   const totals = financeTotals(series);
   const totalRow = [
     "الإجمالي",
@@ -264,7 +270,7 @@ export function buildFinanceCsv(
     totals.collected,
     totals.outstanding,
   ];
-  return [header, ...rows, totalRow]
+  return [titleRow, header, ...rows, totalRow]
     .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
     .join("\r\n");
 }
