@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { StorefrontFooterController } from './useStorefrontFooterController';
 import { buildStorefrontPath } from '../../../utils/paths';
+import { resolvePreviewSource, resolvePreviewThemeId } from '../../../preview/previewContext';
 import { LAYALI_FOOTER } from '../../../sections/layali/layaliData';
 import '../../../sections/layali/layali.css';
 
@@ -23,6 +24,16 @@ export const LayaliFooter: React.FC<{ controller: StorefrontFooterController }> 
 }) => {
   const { theme, location, displayStoreName, footerDescriptionText, footerCopyrightText } =
     controller;
+
+  const isPreview =
+    Boolean(resolvePreviewThemeId(location.search)) &&
+    resolvePreviewSource(location.search) === 'marketplace';
+  const aboutText = isPreview
+    ? LAYALI_FOOTER.about
+    : footerDescriptionText || LAYALI_FOOTER.about;
+  const copyrightText = isPreview
+    ? '© 2026 Luxe'
+    : footerCopyrightText || '© 2026 Luxe';
 
   const scoped = (route: string) =>
     buildStorefrontPath(location.pathname, route, location.search);
@@ -66,7 +77,7 @@ export const LayaliFooter: React.FC<{ controller: StorefrontFooterController }> 
 
         <div className="layali-footer__about">
           <h3>عن لوكس</h3>
-          <p>{footerDescriptionText || LAYALI_FOOTER.about}</p>
+          <p>{aboutText}</p>
         </div>
 
         <div className="layali-footer__lang">
@@ -108,7 +119,7 @@ export const LayaliFooter: React.FC<{ controller: StorefrontFooterController }> 
         </div>
 
         <div className="layali-footer__bottom">
-          <span>{footerCopyrightText || `© ${new Date().getFullYear()} ${brand}`}</span>
+          <span>{copyrightText}</span>
           <span>صنع بواسطة MaxP</span>
         </div>
       </div>
