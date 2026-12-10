@@ -29,6 +29,8 @@ No backend calls; the Zid runtime is replaced by a small localStorage demo layer
 
 - Checkout, login, coupons, reviews and live filtering remain Zid-backend features;
   the demo shows an "experimental copy" toast instead.
+- The theme's bundle-offers fetch is disabled inside the snapshot (`bundle-offers.js`);
+  the marketplace `/api` is not a Zid store API.
 - Instagram reel videos are 404 on the source store itself; posters are shown.
 
 ## Ownership

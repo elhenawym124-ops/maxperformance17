@@ -107,7 +107,7 @@ class BundleOffersLoader {
    */
   init() {
     // Static mirror: there is no store API here.
-    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.pathname.indexOf("/clones/") === 0) return;
     // Load bundle offers when DOM is ready
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => this.loadBundleOffers());
