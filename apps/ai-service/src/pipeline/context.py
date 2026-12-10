@@ -26,6 +26,7 @@ class PipelineContext:
     relevance_plan: Any = None
     native_tools: list[dict[str, Any]] = field(default_factory=list)
     channel: str = "chat"
+    channel_account_id: str | None = None
     is_customer_channel: bool = False
     conversation_id: str | None = None
     attachments: list[dict[str, Any]] = field(default_factory=list)

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AlertCircle, Loader2, Link2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import tokenManager from "../../../utils/tokenManager";
@@ -68,6 +69,12 @@ export const AgentChannelsTab: React.FC<AgentChannelsTabProps> = ({
   const [loading, setLoading] = useState(true);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const [connectChannel, setConnectChannel] = useState<"telegram" | "whatsapp">("telegram");
+  const [connectLabel, setConnectLabel] = useState("");
+  const [connectToken, setConnectToken] = useState("");
+  const [connecting, setConnecting] = useState(false);
+  const [connectUrl, setConnectUrl] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -178,6 +185,42 @@ export const AgentChannelsTab: React.FC<AgentChannelsTabProps> = ({
     void persist(next, slot.key);
   };
 
+  const connectAccount = async () => {
+    setConnecting(true);
+    setError(null);
+    setConnectUrl(null);
+    try {
+      const response = await apiFetch<{ connectUrl?: string }>(
+        `/agent-manager/channel-accounts/${connectChannel}`,
+        {
+          method: "POST",
+          body: JSON.stringify(
+            connectChannel === "telegram"
+              ? { agentId, label: connectLabel, botToken: connectToken }
+              : { agentId, name: connectLabel },
+          ),
+        },
+      );
+      setConnectToken("");
+      setConnectLabel("");
+      setConnectOpen(false);
+      if (response.connectUrl) {
+        setConnectUrl(response.connectUrl);
+        toast.success(t("agentProfiles.channels.createdWhatsapp", "تم إنشاء الرقم — امسح QR لإكمال الربط"));
+      } else {
+        toast.success(t("agentProfiles.channels.connected", "تم ربط القناة"));
+      }
+      await load();
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : t("agentProfiles.channels.connectFailed", "تعذر ربط القناة");
+      setError(message);
+      toast.error(message);
+    } finally {
+      setConnecting(false);
+    }
+  };
+
   const renderRow = (slot: ChannelSlot, mode: "bound" | "available" | "taken") => {
     const connection = String(slot.status || "").toUpperCase();
     const isConnected = CONNECTED_STATUSES.has(connection);
@@ -286,12 +329,88 @@ export const AgentChannelsTab: React.FC<AgentChannelsTabProps> = ({
             agent: agentName || t("agentProfiles.channels.thisAgent", "هذا الوكيل"),
           })}
         </span>
-        {onBrowseAll && (
-          <Button type="button" variant="ghost" size="sm" onClick={onBrowseAll}>
-            {t("agentProfiles.channels.browseAll", "كل القنوات")}
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            size="sm"
+            variant={connectOpen ? "default" : "outline"}
+            onClick={() => setConnectOpen((open) => !open)}
+          >
+            <Link2 className="size-3.5" />
+            {t("agentProfiles.channels.addChannel", "إضافة قناة")}
           </Button>
-        )}
+          {onBrowseAll && (
+            <Button type="button" variant="ghost" size="sm" onClick={onBrowseAll}>
+              {t("agentProfiles.channels.browseAll", "كل القنوات")}
+            </Button>
+          )}
+        </div>
       </div>
+
+      {connectOpen && (
+        <form
+          className="rounded-xl border border-border/70 bg-card p-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void connectAccount();
+          }}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                size="sm"
+                variant={connectChannel === "telegram" ? "default" : "outline"}
+                onClick={() => setConnectChannel("telegram")}
+              >
+                {t("agentProfiles.channels.telegram", "تليجرام")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={connectChannel === "whatsapp" ? "default" : "outline"}
+                onClick={() => setConnectChannel("whatsapp")}
+              >
+                {t("agentProfiles.channels.whatsapp", "واتساب")}
+              </Button>
+            </div>
+            <Input
+              value={connectLabel}
+              onChange={(event) => setConnectLabel(event.target.value)}
+              placeholder={String(t("agentProfiles.channels.labelPlaceholder", "اسم اختياري") || "")}
+              className="h-9 w-full text-xs sm:w-44"
+            />
+            {connectChannel === "telegram" && (
+              <Input
+                value={connectToken}
+                onChange={(event) => setConnectToken(event.target.value)}
+                placeholder="123456789:AA…"
+                dir="ltr"
+                className="h-9 w-full font-mono text-xs sm:w-64"
+              />
+            )}
+            <Button
+              type="submit"
+              size="sm"
+              disabled={connecting || (connectChannel === "telegram" && !connectToken.trim())}
+            >
+              {connecting ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-3.5" />}
+              {t("agentProfiles.channels.connect", "ربط القناة")}
+            </Button>
+          </div>
+          {connectChannel === "whatsapp" && (
+            <p className="mt-2 text-[10.5px] text-muted-foreground">
+              {t("agentProfiles.channels.whatsappNext", "بعد الإنشاء امسح QR من صفحة واتساب.")}
+            </p>
+          )}
+        </form>
+      )}
+
+      {connectUrl && (
+        <a href={connectUrl} className="text-xs font-semibold text-primary hover:underline">
+          {t("agentProfiles.channels.finishQr", "إكمال مسح QR")}
+        </a>
+      )}
 
       {error && (
         <div

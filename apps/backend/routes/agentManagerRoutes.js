@@ -934,6 +934,128 @@ router.get('/whatsapp-sessions', async (req, res) => {
   }
 });
 
+// ── Connect a channel account straight to one agent ──────────────────
+// Telegram is fully inline (token → bot → binding). WhatsApp numbers are
+// created here and finished with the QR flow on the WhatsApp screen, because
+// pairing needs that socket lifecycle.
+async function bindAccountToAgent({ companyId, agentId, channel, accountId, actorId }) {
+  const existing = await aiServiceAdminClient
+    .getChannelBindings(companyId)
+    .catch(() => ({ bindings: [] }));
+  const bindings = (existing.bindings || [])
+    .filter((binding) => !(binding.channel === channel && binding.account_id === accountId))
+    .map((binding) => ({
+      channel: binding.channel,
+      account_id: binding.account_id,
+      agent_id: binding.agent_id,
+      is_active: binding.is_active !== false,
+    }));
+  bindings.push({ channel, account_id: accountId, agent_id: agentId, is_active: true });
+  return aiServiceAdminClient.replaceChannelBindings(companyId, bindings, actorId || null);
+}
+
+async function requireActiveAgent(companyId, agentId) {
+  const agents = await aiServiceAdminClient.listAgents(companyId).catch(() => []);
+  const agent = (agents || []).find((item) => item.id === agentId);
+  if (!agent) return { error: 'الوكيل غير موجود' };
+  if (String(agent.status || 'ACTIVE').toUpperCase() !== 'ACTIVE') {
+    return { error: 'الوكيل غير نشط' };
+  }
+  return { agent };
+}
+
+router.post('/channel-accounts/telegram', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+
+    const { agentId, botToken, label } = req.body || {};
+    if (!agentId) return res.status(400).json({ success: false, error: 'agentId is required' });
+
+    const token = String(botToken || '').trim();
+    if (!/^\d{6,}:[A-Za-z0-9_-]{30,}$/.test(token)) {
+      return res.status(400).json({ success: false, error: 'توكن البوت غير صحيح' });
+    }
+
+    const { agent, error } = await requireActiveAgent(companyId, agentId);
+    if (error) return res.status(400).json({ success: false, error });
+
+    const config = await prisma().telegramConfig.create({
+      data: {
+        companyId,
+        label: String(label || '').trim() || `بوت ${agent.name || 'الوكيل'}`,
+        botToken: token,
+        type: 'BOT',
+        isActive: true,
+      },
+    });
+
+    let started = false;
+    try {
+      const telegramBotService = require('../services/TelegramBotService');
+      await telegramBotService.startBot(config.id, companyId, token);
+      started = true;
+    } catch (startError) {
+      console.warn('[CHANNEL-ACCOUNTS] Telegram bot start failed:', startError.message);
+    }
+
+    await bindAccountToAgent({
+      companyId,
+      agentId,
+      channel: 'telegram',
+      accountId: config.id,
+      actorId: req.user?.id || null,
+    });
+
+    return res.json({
+      success: true,
+      account: { channel: 'telegram', accountId: config.id, label: config.label },
+      started,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/channel-accounts/whatsapp', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+
+    const { agentId, name } = req.body || {};
+    if (!agentId) return res.status(400).json({ success: false, error: 'agentId is required' });
+
+    const { agent, error } = await requireActiveAgent(companyId, agentId);
+    if (error) return res.status(400).json({ success: false, error });
+
+    const session = await prisma().whatsAppSession.create({
+      data: {
+        companyId,
+        name: String(name || '').trim() || `رقم ${agent.name || 'الوكيل'}`,
+        status: 'DISCONNECTED',
+        autoReply: false,
+        aiEnabled: true,
+      },
+    });
+
+    await bindAccountToAgent({
+      companyId,
+      agentId,
+      channel: 'whatsapp',
+      accountId: session.id,
+      actorId: req.user?.id || null,
+    });
+
+    return res.json({
+      success: true,
+      account: { channel: 'whatsapp', accountId: session.id, label: session.name },
+      connectUrl: `/whatsapp?session=${encodeURIComponent(session.id)}`,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // PUT /whatsapp-sessions/:id — update a WhatsApp session's assigned agent and autoReply toggle
 router.put('/whatsapp-sessions/:id', async (req, res) => {
   try {

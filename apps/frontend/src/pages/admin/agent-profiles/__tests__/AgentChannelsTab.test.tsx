@@ -53,10 +53,21 @@ let bindings = [
 ];
 
 let putBodies: { bindings: { channel: string; account_id: string; agent_id: string; is_active: boolean }[] }[] = [];
+let posts: { url: string; body: string }[] = [];
 
 function mockFetch(options: { failPut?: boolean; warning?: string | null } = {}) {
   global.fetch = jest.fn().mockImplementation(async (url: string, init: RequestInit = {}) => {
     const target = String(url);
+    if (init.method === "POST" && target.includes("/channel-accounts/")) {
+      posts.push({ url: target, body: String(init.body || "{}") });
+      if (target.includes("/whatsapp")) {
+        return {
+          ok: true,
+          json: async () => ({ success: true, connectUrl: "/whatsapp?session=session-9" }),
+        };
+      }
+      return { ok: true, json: async () => ({ success: true, account: { accountId: "bot-9" } }) };
+    }
     if (init.method === "PUT") {
       if (options.failPut) {
         return { ok: false, status: 500, json: async () => ({ success: false, error: "save failed" }) };
@@ -90,6 +101,7 @@ describe("AgentChannelsTab", () => {
       { channel: "telegram", account_id: "bot-1", agent_id: "agent-2", is_active: true },
     ];
     putBodies = [];
+    posts = [];
     mockFetch();
   });
 
@@ -152,6 +164,39 @@ describe("AgentChannelsTab", () => {
 
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("save failed"));
     expect(mockToast.error).toHaveBeenCalled();
+  });
+
+  it("connects a Telegram bot straight to this agent", async () => {
+    render(<AgentChannelsTab agentId="agent-1" agentName="ياسمين" />);
+
+    await waitFor(() => expect(screen.getByText("0501234567")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: /إضافة قناة/ }));
+    fireEvent.change(screen.getByPlaceholderText("123456789:AA…"), {
+      target: { value: "123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /ربط القناة/ }));
+
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0].url).toContain("/channel-accounts/telegram");
+    expect(JSON.parse(posts[0].body)).toMatchObject({ agentId: "agent-1" });
+  });
+
+  it("creates a WhatsApp number and offers the QR step", async () => {
+    render(<AgentChannelsTab agentId="agent-1" agentName="ياسمين" />);
+
+    await waitFor(() => expect(screen.getByText("0501234567")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: /إضافة قناة/ }));
+    fireEvent.click(screen.getByRole("button", { name: "واتساب" }));
+    fireEvent.click(screen.getByRole("button", { name: /ربط القناة/ }));
+
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0].url).toContain("/channel-accounts/whatsapp");
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: /إكمال مسح QR/ })).toHaveAttribute(
+        "href",
+        "/whatsapp?session=session-9",
+      ),
+    );
   });
 
   it("keeps the channel list visible when the ai-service lookup warns", async () => {

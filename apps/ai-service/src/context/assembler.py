@@ -5,6 +5,11 @@ from typing import Any, ClassVar
 import structlog
 from sqlalchemy import text
 
+from src.context.conversation_identity import (
+    build_conversation_context_block,
+    fetch_channel_account_label as _fetch_channel_account_label,
+    fetch_customer_channels as _fetch_customer_channels,
+)
 from src.context.compressor import compress_history, count_tokens
 from src.context.multimodal import build_user_content
 from src.memory.working_memory import working_memory_service
@@ -36,6 +41,7 @@ class ContextAssembler:
     SECTION_PRIORITY: ClassVar[dict[str, int]] = {
         "base_prompt": 0,
         "customer_profile": 1,
+        "conversation_context": 2,
         "session_state": 2,
         "company_knowledge": 3,
         "relevant_memories": 4,
@@ -95,6 +101,21 @@ class ContextAssembler:
             logger.warning("failed to fetch customer profile from DB", error=str(e))
 
         return None
+
+    async def fetch_customer_channels(self, ctx: PipelineContext) -> list[str]:
+        """Channels this person has already used with this company."""
+        return await _fetch_customer_channels(
+            ctx.session, company_id=ctx.company_id, customer_id=ctx.customer_id
+        )
+
+    async def fetch_channel_account_label(self, ctx: PipelineContext) -> str | None:
+        """Label of the exact account the customer wrote to."""
+        return await _fetch_channel_account_label(
+            ctx.session,
+            company_id=ctx.company_id,
+            channel=ctx.channel,
+            account_id=getattr(ctx, "channel_account_id", None),
+        )
 
     async def fetch_message_history(self, ctx: PipelineContext, limit: int = 30) -> list[dict[str, Any]]:
         """Fetch recent message history for the active conversation from public.messages or external memory."""
@@ -509,6 +530,23 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                 "</customer_profile>"
             )
             static_sections.append(("customer_profile", profile_xml))
+
+        # 3b. Conversation identity — which channel/account reached the agent,
+        #     and whether this person is known from another channel too.
+        try:
+            account_label = await self.fetch_channel_account_label(ctx)
+            known_channels = await self.fetch_customer_channels(ctx)
+            static_sections.append((
+                "conversation_context",
+                build_conversation_context_block(
+                    channel=ctx.channel,
+                    account_label=account_label,
+                    is_customer_channel=bool(ctx.is_customer_channel),
+                    known_channels=known_channels,
+                ),
+            ))
+        except Exception as exc:
+            logger.warning("conversation_context_build_failed", error=str(exc))
 
         # ─── Dynamic Sections (Tail) ───
 

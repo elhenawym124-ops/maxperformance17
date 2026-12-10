@@ -548,6 +548,7 @@ async def run_orchestration(
             agent=_channel_agent,
             session=session,
             channel=effective_channel,
+            channel_account_id=channel_account_id,
             is_customer_channel=is_customer,
             conversation_id=conversation_id,
             external_memory_context=external_context,
