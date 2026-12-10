@@ -1827,7 +1827,7 @@
   color: var(--ex-body);
   margin: 0 0 10px;
   text-align: start !important;
-  font-family: Figtree, "IBM Plex Sans Arabic", sans-serif;
+  font-family: Figtree, "IBM Plex Sans Arabic", sans-serif !important;
 }
 
 .ex-pdp-vendor {
@@ -2127,7 +2127,7 @@
   color: var(--ex-body);
   margin: 0;
   text-align: start !important;
-  font-family: Figtree, "IBM Plex Sans Arabic", sans-serif;
+  font-family: Figtree, "IBM Plex Sans Arabic", sans-serif !important;
 }
 
 .ex-shop-toolbar {
@@ -2319,7 +2319,7 @@
   color: var(--ex-body);
   text-align: center;
   margin: 8px 0 38px;
-  font-family: Figtree, "IBM Plex Sans Arabic", sans-serif;
+  font-family: Figtree, "IBM Plex Sans Arabic", sans-serif !important;
 }
 
 .ex-cart-layout {
