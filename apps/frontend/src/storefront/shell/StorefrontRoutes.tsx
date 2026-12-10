@@ -431,7 +431,7 @@ export const StorefrontRoutes: React.FC<StorefrontRoutesProps> = ({
     </div>
   ) : (
     <div key={`product:${routePageKey}`} className="w-full flex flex-col">
-      {theme?.header?.variant !== 'zid-elegant' ? (
+      {theme?.header?.variant !== 'zid-elegant' && theme?.header?.variant !== 'oceanwp-store' ? (
         <StorefrontProductPageBreadcrumbs
           theme={theme}
           previewProduct={previewProduct}

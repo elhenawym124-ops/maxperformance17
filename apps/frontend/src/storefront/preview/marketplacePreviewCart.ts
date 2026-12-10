@@ -16,6 +16,12 @@ type PreviewCartSeed = {
 };
 
 const previewCartSeedsByTheme: Record<string, PreviewCartSeed[]> = {
+  "tpl-124-oceanwp-store": [
+    {
+      productIdOrSlug: "casual-dress",
+      quantity: 1,
+    },
+  ],
   "fitting-room-studio": [
     {
       productIdOrSlug: "fr-fitting-dress",

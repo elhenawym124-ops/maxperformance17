@@ -198,6 +198,26 @@ export const getSectionSkeletonClassName = (
     return 'min-h-[240rem] md:min-h-[165rem]';
   }
 
+  if (key.includes('oceanwp-store-home')) {
+    return 'min-h-[290rem] md:min-h-[330rem]';
+  }
+
+  if (key.includes('oceanwp-store-product')) {
+    return 'min-h-[180rem] md:min-h-[185rem]';
+  }
+
+  if (key.includes('oceanwp-store-shop')) {
+    return 'min-h-[190rem] md:min-h-[195rem]';
+  }
+
+  if (key.includes('oceanwp-store-cart')) {
+    return 'min-h-[100rem] md:min-h-[95rem]';
+  }
+
+  if (key.includes('oceanwp-store-checkout')) {
+    return 'min-h-[150rem] md:min-h-[120rem]';
+  }
+
   if (key.includes('garderobe-home')) {
     return 'min-h-[430rem] md:min-h-[340rem]';
   }

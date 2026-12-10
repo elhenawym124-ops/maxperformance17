@@ -3860,9 +3860,9 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "30 45% 6%",
-      "38 44% 50%",
-      "40 100% 97%"
+      "38 43% 28%",
+      "37 44% 17%",
+      "38 44% 50%"
     ],
     "previewImage": "/assets/themes/tpl-018-shoes-kadence-clean/preview.png",
     "pageStats": {
@@ -3986,7 +3986,7 @@
     "previewColors": [
       "358 79% 56%",
       "210 4% 86%",
-      "270 10% 8%"
+      "358 79% 56%"
     ],
     "previewImage": "/assets/themes/tpl-022-bags-blocksy-mosaic/preview.png?v=20261210",
     "pageStats": {
@@ -4575,7 +4575,7 @@
     "previewColors": [
       "0 0% 7%",
       "0 0% 96%",
-      "0 0% 100%"
+      "0 0% 7%"
     ],
     "previewImage": "/assets/themes/tpl-124-spark-quiet-luxury/preview.png",
     "pageStats": {
@@ -7250,6 +7250,37 @@
       "checkoutSections": 0,
       "pdpSections": 1,
       "cartSections": 2,
+      "totalSections": 5
+    }
+  },
+  {
+    "id": "tpl-124-oceanwp-store",
+    "name": "Ocean Store — Fashion & Lifestyle",
+    "description": "قالب متجر أزياء كلاسيكي مستوحى من OceanWP Store: توب بار اجتماعي، هيدر مركزي، هيرو Season Sale، الأكثر مبيعًا، بانر صيف، وصل حديثًا، نشرة، كاتيجوري 50/25/25، بلوج، فوتر داكن، وصفحات متجر ومنتج وسلة وشيك أوت بنفس الهوية.",
+    "category": "fashion",
+    "categoryMeta": {
+      "primary": {
+        "id": "fashion",
+        "label": "أزياء"
+      },
+      "secondary": {
+        "id": "classic-fashion",
+        "label": "أزياء كلاسيكية"
+      }
+    },
+    "direction": "ltr",
+    "previewColors": [
+      "0 99% 66%",
+      "0 0% 97%",
+      "0 99% 66%"
+    ],
+    "previewImage": "/assets/themes/tpl-124-oceanwp-store/preview.png?v=20261210",
+    "pageStats": {
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 1,
+      "pdpSections": 1,
+      "cartSections": 1,
       "totalSections": 5
     }
   },

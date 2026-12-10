@@ -51,6 +51,7 @@ import {
   VELA_FASHION_EG_REVIEWS,
 } from "./velaFashionEgMarketplaceData";
 import { LUXURY_FASHION_PREVIEW_PRODUCTS } from "./luxuryFashionPreviewData";
+import { OCEANWP_STORE_PREVIEW_PRODUCTS } from "./oceanwpStorePreviewData";
 import {
   FASTLY_EG_PRODUCTS,
   FASTLY_EG_RECOMMENDATIONS,
@@ -4744,6 +4745,7 @@ previewProductReviewsByTheme["rose-boutique-eg"] = {
 };
 previewProductsByTheme["vela-fashion-eg"] = VELA_FASHION_EG_PRODUCTS;
 previewProductsByTheme["tpl-123-luxury-fashion"] = LUXURY_FASHION_PREVIEW_PRODUCTS;
+previewProductsByTheme["tpl-124-oceanwp-store"] = OCEANWP_STORE_PREVIEW_PRODUCTS;
 previewRecommendationIdsByTheme["vela-fashion-eg"] = {
   related: { ...VELA_FASHION_EG_RECOMMENDATIONS.related },
   boughtTogether: { ...VELA_FASHION_EG_RECOMMENDATIONS.boughtTogether },

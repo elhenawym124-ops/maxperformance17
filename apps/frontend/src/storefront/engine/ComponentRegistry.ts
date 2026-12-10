@@ -76,6 +76,11 @@ const KadenceCheckout = React.lazy(() => import('../sections/kadence/KadenceChec
 const LuxuryFashionHome = React.lazy(() => import('../sections/luxury-fashion/LuxuryFashionHome'));
 const LuxuryFashionProductPage = React.lazy(() => import('../sections/luxury-fashion/LuxuryFashionProduct'));
 const LuxuryFashionShopPage = React.lazy(() => import('../sections/luxury-fashion/LuxuryFashionShop'));
+const OceanwpStoreHome = React.lazy(() => import('../sections/oceanwp-store/OceanwpStoreHome'));
+const OceanwpStoreShopPage = React.lazy(() => import('../sections/oceanwp-store/OceanwpStoreShop'));
+const OceanwpStoreProductPage = React.lazy(() => import('../sections/oceanwp-store/OceanwpStoreProduct'));
+const OceanwpStoreCartPage = React.lazy(() => import('../sections/oceanwp-store/OceanwpStoreCart'));
+const OceanwpStoreCheckoutPage = React.lazy(() => import('../sections/oceanwp-store/OceanwpStoreCheckout'));
 const GarderobeHome = React.lazy(() => import('../sections/garderobe/GarderobeHome'));
 const GarderobeProductPage = React.lazy(() => import('../sections/garderobe/GarderobeProduct'));
 const GarderobeShopPage = React.lazy(() => import('../sections/garderobe/GarderobeShop'));
@@ -375,6 +380,11 @@ const baseComponentRegistry: Record<
   'luxury-fashion-home': LuxuryFashionHome,
   'luxury-fashion-product': LuxuryFashionProductPage,
   'luxury-fashion-shop': LuxuryFashionShopPage,
+  'oceanwp-store-home': OceanwpStoreHome,
+  'oceanwp-store-shop': OceanwpStoreShopPage,
+  'oceanwp-store-product': OceanwpStoreProductPage,
+  'oceanwp-store-cart': OceanwpStoreCartPage,
+  'oceanwp-store-checkout': OceanwpStoreCheckoutPage,
   'garderobe-home': GarderobeHome,
   'garderobe-product': GarderobeProductPage,
   'garderobe-shop': GarderobeShopPage,

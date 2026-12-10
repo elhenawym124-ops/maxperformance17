@@ -1,0 +1,174 @@
+{
+  "id": "tpl-124-oceanwp-store",
+  "name": "Ocean Store — Fashion & Lifestyle",
+  "description": "A faithful OceanWP Store recreation: social top bar, centered fashion header, full-bleed season-sale hero, best-selling and new-arrival grids, summer campaign, newsletter, 50/25/25 collection banner, journal cards, dark footer callout and widgets, plus matching shop, product, cart and checkout pages. Bilingual Arabic / English with EGP-aware live pricing.",
+  "direction": "ltr",
+  "defaultLocale": "en",
+  "supportedLocales": ["en", "ar"],
+  "tokens": {
+    "colors": {
+      "primary": "0 99% 66%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "0 0% 97%",
+      "secondaryForeground": "0 0% 20%",
+      "accent": "0 99% 66%",
+      "accentForeground": "0 0% 100%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 20%",
+      "muted": "0 0% 97%",
+      "mutedForeground": "0 0% 40%",
+      "border": "0 0% 91%",
+      "card": "0 0% 100%",
+      "cardForeground": "0 0% 20%",
+      "ring": "0 99% 66%"
+    },
+    "typography": {
+      "headingFont": "\"Lato\", \"Cairo\", \"Open Sans\", sans-serif",
+      "bodyFont": "\"Lato\", \"Cairo\", \"Helvetica Neue\", Arial, sans-serif",
+      "baseSize": "14px",
+      "direction": "ltr"
+    },
+    "shape": {
+      "borderRadius": "0px",
+      "buttonRadius": "3px"
+    },
+    "productCard": {
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "0px",
+      "buttonRadius": "3px",
+      "surfaceOpacity": "1"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | Store",
+    "description": "A classic fashion and lifestyle store: seasonal edits, best-selling styles, new arrivals and a considered wardrobe for every day."
+  },
+  "preview": {
+    "colors": ["0 99% 66%", "0 0% 100%", "0 0% 20%"],
+    "imageUrl": "/assets/themes/tpl-124-oceanwp-store/preview.png"
+  },
+  "header": {
+    "variant": "oceanwp-store",
+    "brandName": "Store",
+    "logoUrl": "/assets/themes/tpl-124-oceanwp-store/media/misc/logo.png",
+    "transparentOnHome": false,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "",
+    "announcementLinkText": "",
+    "announcementLinkTo": "/shop",
+    "navigation": [
+      { "label": "Home", "to": "/" },
+      { "label": "Shop", "to": "/shop" },
+      { "label": "Women", "to": "/shop?category=women" },
+      { "label": "Men", "to": "/shop?category=men" },
+      { "label": "News", "to": "/shop?sort=latest" }
+    ],
+    "actions": [
+      { "label": "My Account", "to": "/account" },
+      { "label": "Shopping Cart", "to": "/cart" },
+      { "label": "Contact Us", "to": "/contact" }
+    ]
+  },
+  "footer": {
+    "variant": "oceanwp-store",
+    "description": "Lorem ipsum dolor sit amet consectetur.",
+    "copyrightText": "© Copyright - OceanWPorg",
+    "phoneText": "621-254-2147",
+    "emailText": "contact@support.com",
+    "addressText": "Street Name, FL 54785",
+    "socialLinks": {
+      "x": "https://x.com",
+      "facebook": "https://facebook.com",
+      "pinterest": "https://pinterest.com",
+      "dribbble": "https://dribbble.com",
+      "instagram": "https://instagram.com",
+      "youtube": "https://youtube.com",
+      "vine": "https://vine.co",
+      "rss": "/feed"
+    },
+    "contactRows": [
+      { "label": "Address", "value": "Street Name, FL 54785", "key": "pin" },
+      { "label": "Phone", "value": "621-254-2147", "key": "phone", "href": "tel:6212542147" },
+      { "label": "Email", "value": "contact@support.com", "key": "mail", "href": "mailto:contact@support.com" },
+      { "label": "Website", "value": "yourwebsite.com", "key": "link" }
+    ],
+    "navigation": [
+      {
+        "title": "Store",
+        "links": [
+          { "label": "Women", "to": "/shop?category=women" },
+          { "label": "Men", "to": "/shop?category=men" },
+          { "label": "Brands A - Z", "to": "/shop" },
+          { "label": "Latest fashion arrivals", "to": "/shop?sort=latest" }
+        ]
+      },
+      {
+        "title": "Useful Links",
+        "links": [
+          { "label": "About The Company", "to": "/about" },
+          { "label": "Contact Us", "to": "/contact" },
+          { "label": "Terms & Conditions", "to": "/terms" },
+          { "label": "Frequently Asked Questions", "to": "/contact" }
+        ]
+      }
+    ],
+    "legalLinks": [
+      { "label": "About Us", "to": "/about" },
+      { "label": "Contact Us", "to": "/contact" },
+      { "label": "Terms & Conditions", "to": "/terms" },
+      { "label": "Privacy Policy", "to": "/privacy" }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "layoutHint": "stack",
+      "sections": [{ "type": "oceanwp-store-home" }]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "stack",
+      "sections": [{ "type": "oceanwp-store-shop" }]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "layoutHint": "stack",
+      "sections": [{ "type": "oceanwp-store-shop" }]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "stack",
+      "sections": [{ "type": "oceanwp-store-product" }]
+    },
+    "cart": {
+      "pageGoal": "conversion",
+      "layoutHint": "stack",
+      "sections": [{ "type": "oceanwp-store-cart" }]
+    },
+    "checkout": {
+      "pageGoal": "conversion",
+      "layoutHint": "stack",
+      "settings": { "injectCartItems": false },
+      "sections": [{ "type": "oceanwp-store-checkout" }]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "layoutHint": "stack",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "Contact with us",
+            "subtitle": "Send a note and we'll be in touch within one working day."
+          }
+        }
+      ]
+    }
+  }
+}

@@ -27,6 +27,11 @@ const LuxuryFashionFooter = React.lazy(() =>
     default: module.LuxuryFashionFooter,
   })),
 );
+const OceanwpStoreFooter = React.lazy(() =>
+  import('../../sections/oceanwp-store/OceanwpStoreFooter').then((module) => ({
+    default: module.OceanwpStoreFooter,
+  })),
+);
 const GarderobeFooter = React.lazy(() => import('../../sections/garderobe/GarderobeFooter'));
 const KadenceFooter = React.lazy(() =>
   import('../../sections/kadence/KadenceFooter').then((module) => ({
@@ -150,6 +155,14 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
     return (
       <React.Suspense fallback={null}>
         <LuxuryFashionFooter controller={controller} />
+      </React.Suspense>
+    );
+  }
+
+  if (theme.footer?.variant === 'oceanwp-store') {
+    return (
+      <React.Suspense fallback={null}>
+        <OceanwpStoreFooter controller={controller} />
       </React.Suspense>
     );
   }

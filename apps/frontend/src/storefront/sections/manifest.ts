@@ -4267,6 +4267,31 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "luxury-fashion-product",
     note: "صفحة منتج Luxury Fashion: جاليري رأسي مع زووم، ألوان ومقاسات، كمية، شراء فوري، شريط شراء ثابت، أكورديونات، تقييمات، ومنتجات مشابهة.",
   },
+  "oceanwp-store-home": {
+    label: "Ocean Store Home (OceanWP 1:1)",
+    component: "oceanwp-store-home",
+    note: "الصفحة الرئيسية لقالب Ocean Store: توب بار اجتماعي، هيدر كلاسيكي، هيرو Season Sale بعرض كامل، Best Selling، بانر الصيف، New Arrivals، نشرة، كاتيجوري 50/25/25، بلوج، وخدمات.",
+  },
+  "oceanwp-store-shop": {
+    label: "Ocean Store Shop (OceanWP 1:1)",
+    component: "oceanwp-store-shop",
+    note: "صفحة متجر Ocean Store: بانر صفحة داكن، سايدبار فلترة وأقسام وأعلى تقييمًا، تولبار Grid/List، وشبكة منتجات بثلاثة أعمدة.",
+  },
+  "oceanwp-store-product": {
+    label: "Ocean Store Product Page (OceanWP 1:1)",
+    component: "oceanwp-store-product",
+    note: "صفحة منتج Ocean Store: جاليري رئيسي مع ٤ صور مصغرة وزووم، تقييمات، سعر أخضر، خصائص المنتج، كمية، أضف للسلة، تابات الوصف والتقييمات، مشاركة، ومنتجات مشابهة.",
+  },
+  "oceanwp-store-cart": {
+    label: "Ocean Store Cart (OceanWP 1:1)",
+    component: "oceanwp-store-cart",
+    note: "صفحة سلة Ocean Store: جدول المنتجات، الكوبون والتحديث، اقتراحات مناسبة، وملخص الإجمالي مع زر إتمام الطلب.",
+  },
+  "oceanwp-store-checkout": {
+    label: "Ocean Store Checkout (OceanWP 1:1)",
+    component: "oceanwp-store-checkout",
+    note: "صفحة إتمام الطلب على نمط Ocean Store: بيانات الفاتورة والشحن والدفع على اليسار وملخص الطلب على اليمين.",
+  },
   "garderobe-home": {
     label: "Garderobe Home (Blocksy Garderobe 1:1)",
     component: "garderobe-home",

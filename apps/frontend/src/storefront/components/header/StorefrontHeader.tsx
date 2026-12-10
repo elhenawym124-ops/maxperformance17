@@ -33,6 +33,11 @@ const LuxuryFashionHeader = React.lazy(() =>
     default: module.LuxuryFashionHeader,
   })),
 );
+const OceanwpStoreHeader = React.lazy(() =>
+  import("../../sections/oceanwp-store/OceanwpStoreHeader").then((module) => ({
+    default: module.OceanwpStoreHeader,
+  })),
+);
 const GarderobeHeader = React.lazy(() =>
   import("../../sections/garderobe/GarderobeHeader").then((module) => ({
     default: module.GarderobeHeader,
@@ -151,6 +156,15 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
     return (
       <React.Suspense fallback={null}>
         <LuxuryFashionHeader controller={controller} />
+      </React.Suspense>
+    );
+  }
+
+  // OceanWP Store: social top bar + classic centred fashion header
+  if (controller.theme?.header?.variant === "oceanwp-store") {
+    return (
+      <React.Suspense fallback={<div className="min-h-[138px]" />}>
+        <OceanwpStoreHeader controller={controller} />
       </React.Suspense>
     );
   }
