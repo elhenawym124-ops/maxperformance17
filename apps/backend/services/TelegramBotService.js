@@ -540,19 +540,8 @@ class TelegramBotService {
                         if (!aiSetting?.autoReplyEnabled) { console.log('🤖 [TG-AI-AUTOREPLY] AI auto-reply disabled for company'); return; }
                         if (aiSetting.workingHoursEnabled && aiSetting.workingHours) {
                             try {
-                                const hours = JSON.parse(typeof aiSetting.workingHours === 'string' ? aiSetting.workingHours : '{}');
-                                const now = new Date();
-                                const dayName = now.toLocaleString('en', { weekday: 'long', timeZone: 'Africa/Cairo' }).toLowerCase();
-                                const today = hours[dayName];
-                                if (today && !today.enabled) { console.log('🤖 [TG-AI-AUTOREPLY] Outside working hours (day disabled)'); return; }
-                                if (today && today.start && today.end) {
-                                    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-                                    const [startH, startM] = today.start.split(':').map(Number);
-                                    const [endH, endM] = today.end.split(':').map(Number);
-                                    const startMin = startH * 60 + startM;
-                                    const endMin = endH * 60 + endM;
-                                    if (currentMinutes < startMin || currentMinutes > endMin) { console.log('🤖 [TG-AI-AUTOREPLY] Outside working hours (time)'); return; }
-                                }
+                                const { isWithinWorkingHours } = require('./aiReplyPolicy');
+                                if (!isWithinWorkingHours(aiSetting)) { console.log('🤖 [TG-AI-AUTOREPLY] Outside working hours'); return; }
                             } catch(e) { /* continue if parsing fails */ }
                         }
 

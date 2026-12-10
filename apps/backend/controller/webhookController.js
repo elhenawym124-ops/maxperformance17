@@ -1383,23 +1383,26 @@ async function handlePageReply(webhookEvent, pageId = null) {
             delete convMetadata.lastSenderName;
           }
 
-          // Auto-pause AI agent for 2 hours on real staff handover
-          const pauseDurationHours = 2;
-          convMetadata.aiPausedUntil = new Date(Date.now() + pauseDurationHours * 60 * 60 * 1000).toISOString();
-          convMetadata.lastHumanReplyAt = new Date().toISOString();
-          convMetadata.lastHumanSenderName = senderUserName || 'موظف الصفحة';
+          // Auto-pause AI agent on real staff handover, for the company's configured window
+          const { getHumanPauseMinutes, buildHumanReplyMetadata } = require('../services/aiReplyPolicy');
+          const humanPauseMinutes = await getHumanPauseMinutes(facebookPage?.companyId || conversation.companyId);
+          const humanPause = buildHumanReplyMetadata(convMetadata, humanPauseMinutes, {
+            senderName: senderUserName || 'موظف الصفحة',
+          });
+          convMetadata = humanPause.meta;
 
           await safeQuery(async () => {
             const prisma = getPrisma();
             return await prisma.conversation.update({
               where: { id: conversation.id },
               data: {
-                aiEnabled: false,
+                ...(humanPause.disableAi ? { aiEnabled: false } : {}),
+                ...(humanPause.resumeAi ? { aiEnabled: true } : {}),
                 metadata: JSON.stringify(convMetadata)
               }
             });
           }, 3);
-          console.log(`🛡️ [HUMAN-HANDOVER] AI agent paused for ${pauseDurationHours}h on conversation ${conversation.id} due to staff reply`);
+          console.log(`🛡️ [HUMAN-HANDOVER] AI agent paused for ${humanPauseMinutes}min on conversation ${conversation.id} due to staff reply`);
 
           if (facebookPage?.companyId) {
             const io = socketService.getIO();
@@ -1407,8 +1410,8 @@ async function handlePageReply(webhookEvent, pageId = null) {
               io.to(`company_${facebookPage.companyId}`).emit('conversation:ai_status_changed', {
                 conversationId: conversation.id,
                 channel: 'FACEBOOK',
-                aiEnabled: false,
-                aiPausedUntil: convMetadata.aiPausedUntil
+                aiEnabled: humanPause.disableAi ? false : (humanPause.resumeAi ? true : undefined),
+                aiPausedUntil: humanPause.pausedUntil
               });
             }
           }

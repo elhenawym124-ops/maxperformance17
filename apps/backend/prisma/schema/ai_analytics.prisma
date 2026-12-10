@@ -122,6 +122,9 @@ model AiSetting {
   workingHours               String?
   workingHoursEnabled        Boolean  @default(true)
   maxRepliesPerCustomer      Int      @default(5)
+  // Channel-routing reply timing (aiReplyPolicy): 5s merge window, 2h silence after a human reply.
+  replyDelaySeconds          Int      @default(5)
+  humanPauseMinutes          Int      @default(120)
   multimodalEnabled          Boolean  @default(true)
   ragEnabled                 Boolean  @default(true)
   qualityEvaluationEnabled   Boolean  @default(true)

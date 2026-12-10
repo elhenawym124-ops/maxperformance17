@@ -35,6 +35,7 @@ async function resolveAiGate({ prisma, conversation, conversationId }) {
     if (!pausedUntil) return { allowed: false, reason: 'disabled' };
     try {
       delete meta.aiPausedUntil;
+      delete meta.aiPauseSource;
       await prisma.conversation.update({
         where: { id: conversationId },
         data: { aiEnabled: true, metadata: JSON.stringify(meta) },

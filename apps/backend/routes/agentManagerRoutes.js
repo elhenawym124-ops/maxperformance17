@@ -9,6 +9,7 @@ const aiServiceAdminClient = require('../services/aiServiceAdminClient');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const agentRuntimeSettingsController = require('../controller/agentRuntimeSettingsController');
 const agentMarketplaceCatalogService = require('../services/agentMarketplaceCatalogService');
+const aiReplyPolicy = require('../services/aiReplyPolicy');
 
 const EMPTY_CONTEXT = () => ({ manager: null, agents: [], profiles: [], tools: [], skills: [], inbox: { active: 0, pending: 0 } });
 
@@ -706,6 +707,58 @@ router.put('/auto-reply', async (req, res) => {
   }
 });
 
+// GET /reply-policy — reply timing knobs (delay, human-takeover pause, working hours)
+router.get('/reply-policy', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const policy = await aiReplyPolicy.getReplyPolicy(companyId, prisma());
+    return res.json({
+      success: true,
+      policy: {
+        ...policy,
+        isOpenNow: aiReplyPolicy.isWithinWorkingHours(policy),
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// PUT /reply-policy — save reply timing knobs (partial updates allowed)
+router.put('/reply-policy', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const { ok, value, error } = aiReplyPolicy.sanitizePolicyInput(req.body);
+    if (!ok) return res.status(400).json({ success: false, error });
+
+    const data = {};
+    if (value.replyDelaySeconds !== undefined) data.replyDelaySeconds = value.replyDelaySeconds;
+    if (value.humanPauseMinutes !== undefined) data.humanPauseMinutes = value.humanPauseMinutes;
+    if (value.workingHoursEnabled !== undefined) data.workingHoursEnabled = value.workingHoursEnabled;
+    if (value.workingHours !== undefined) {
+      data.workingHours = value.workingHours ? JSON.stringify(value.workingHours) : null;
+    }
+
+    if (Object.keys(data).length > 0) {
+      await prisma().aiSetting.upsert({
+        where: { companyId },
+        update: data,
+        create: { companyId, ...data },
+      });
+    }
+
+    const policy = await aiReplyPolicy.getReplyPolicy(companyId, prisma());
+    return res.json({
+      success: true,
+      policy: { ...policy, isOpenNow: aiReplyPolicy.isWithinWorkingHours(policy) },
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // GET /channel-reply — per-channel auto-reply toggles
 router.get('/channel-reply', async (req, res) => {
   try {
@@ -903,8 +956,6 @@ router.put('/whatsapp-sessions/:id', async (req, res) => {
   }
 });
 
-module.exports = router;
-
 // ── Per-agent channel bindings ───────────────────────────────────────
 // One row per channel account answers "which agent replies here?". The
 // ai-service table is the source of truth; this endpoint also lists the
@@ -1055,3 +1106,5 @@ router.put('/channel-bindings', async (req, res) => {
     return res.status(status).json({ success: false, error: error.message });
   }
 });
+
+module.exports = router;

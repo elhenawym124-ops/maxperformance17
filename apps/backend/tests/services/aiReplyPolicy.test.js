@@ -1,0 +1,220 @@
+const {
+  DEFAULT_REPLY_DELAY_SECONDS,
+  DEFAULT_HUMAN_PAUSE_MINUTES,
+  normalizePolicy,
+  normalizeWorkingHours,
+  isWithinWorkingHours,
+  getReplyPolicy,
+  getHumanPauseMinutes,
+  buildHumanReplyMetadata,
+  sanitizePolicyInput,
+} = require('../../services/aiReplyPolicy');
+
+describe('aiReplyPolicy', () => {
+  let warnSpy;
+
+  beforeEach(() => {
+    warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    warnSpy.mockRestore();
+    jest.clearAllMocks();
+  });
+
+  describe('normalizePolicy', () => {
+    test('falls back to the historical behaviour (5s merge, 2h pause, 24/7)', () => {
+      expect(normalizePolicy(null)).toEqual({
+        replyDelaySeconds: DEFAULT_REPLY_DELAY_SECONDS,
+        humanPauseMinutes: DEFAULT_HUMAN_PAUSE_MINUTES,
+        workingHoursEnabled: false,
+        workingHours: null,
+        timezone: 'Africa/Cairo',
+      });
+    });
+
+    test('clamps out-of-range values instead of trusting the row', () => {
+      const policy = normalizePolicy({ replyDelaySeconds: 9999, humanPauseMinutes: -5, workingHoursEnabled: false });
+      expect(policy.replyDelaySeconds).toBe(120);
+      expect(policy.humanPauseMinutes).toBe(0);
+    });
+
+    test('keeps working hours disabled when the stored JSON is unusable', () => {
+      const policy = normalizePolicy({ workingHoursEnabled: true, workingHours: 'not-json' });
+      expect(policy.workingHoursEnabled).toBe(false);
+      expect(policy.workingHours).toBeNull();
+    });
+
+    test('parses the per-day window the channel-routing screen writes', () => {
+      const raw = JSON.stringify({
+        timezone: 'Africa/Cairo',
+        monday: { enabled: true, start: '09:00', end: '17:00' },
+        friday: { enabled: false, start: '09:00', end: '17:00' },
+      });
+      const policy = normalizePolicy({ workingHoursEnabled: true, workingHours: raw });
+      expect(policy.workingHoursEnabled).toBe(true);
+      expect(policy.workingHours.monday).toEqual({ enabled: true, start: '09:00', end: '17:00' });
+      expect(policy.workingHours.friday.enabled).toBe(false);
+      expect(policy.timezone).toBe('Africa/Cairo');
+    });
+  });
+
+  describe('normalizeWorkingHours', () => {
+    test('drops malformed times but keeps the day', () => {
+      const hours = normalizeWorkingHours({ sunday: { enabled: true, start: '25:00', end: 'oops' } });
+      expect(hours.sunday).toEqual({ enabled: true, start: null, end: null });
+    });
+
+    test('returns null when no day is configured', () => {
+      expect(normalizeWorkingHours({ timezone: 'Africa/Cairo' })).toBeNull();
+    });
+  });
+
+  describe('isWithinWorkingHours', () => {
+    const workingHours = {
+      timezone: 'Africa/Cairo',
+      monday: { enabled: true, start: '09:00', end: '17:00' },
+      tuesday: { enabled: false, start: '09:00', end: '17:00' },
+    };
+
+    // 2026-12-07 is a Monday in Cairo.
+    test('open inside the window', () => {
+      const at = new Date('2026-12-07T10:00:00+02:00');
+      expect(isWithinWorkingHours({ workingHoursEnabled: true, workingHours }, at)).toBe(true);
+    });
+
+    test('closed outside the window', () => {
+      const at = new Date('2026-12-07T20:00:00+02:00');
+      expect(isWithinWorkingHours({ workingHoursEnabled: true, workingHours }, at)).toBe(false);
+    });
+
+    test('closed on a disabled day', () => {
+      const at = new Date('2026-12-08T10:00:00+02:00'); // Tuesday
+      expect(isWithinWorkingHours({ workingHoursEnabled: true, workingHours }, at)).toBe(false);
+    });
+
+    test('always open when the gate is off or unset', () => {
+      const at = new Date('2026-12-07T23:30:00+02:00');
+      expect(isWithinWorkingHours({ workingHoursEnabled: false, workingHours }, at)).toBe(true);
+      expect(isWithinWorkingHours({ workingHoursEnabled: true, workingHours: null }, at)).toBe(true);
+      expect(isWithinWorkingHours({ workingHoursEnabled: false }, at)).toBe(true);
+    });
+
+    test('accepts a raw ai_settings row (JSON string) as well as a normalized policy', () => {
+      const at = new Date('2026-12-07T10:00:00+02:00');
+      const row = { workingHoursEnabled: true, workingHours: JSON.stringify(workingHours) };
+      expect(isWithinWorkingHours(row, at)).toBe(true);
+    });
+
+    test('an overnight window (22:00 -> 02:00) is open after midnight', () => {
+      const overnight = { timezone: 'Africa/Cairo', monday: { enabled: true, start: '22:00', end: '02:00' } };
+      const at = new Date('2026-12-07T23:30:00+02:00');
+      expect(isWithinWorkingHours({ workingHoursEnabled: true, workingHours: overnight }, at)).toBe(true);
+      const earlyMorning = new Date('2026-12-07T01:00:00+02:00');
+      expect(isWithinWorkingHours({ workingHoursEnabled: true, workingHours: overnight }, earlyMorning)).toBe(true);
+      const noon = new Date('2026-12-07T12:00:00+02:00');
+      expect(isWithinWorkingHours({ workingHoursEnabled: true, workingHours: overnight }, noon)).toBe(false);
+    });
+  });
+
+  describe('reading the stored policy', () => {
+    test('getReplyPolicy returns stored values', async () => {
+      const prisma = {
+        aiSetting: { findUnique: jest.fn(async () => ({ replyDelaySeconds: 12, humanPauseMinutes: 45 })) },
+      };
+      await expect(getReplyPolicy('co-1', prisma)).resolves.toEqual(
+        expect.objectContaining({ replyDelaySeconds: 12, humanPauseMinutes: 45 })
+      );
+    });
+
+    test('getReplyPolicy degrades to defaults when the read throws', async () => {
+      const prisma = { aiSetting: { findUnique: jest.fn(async () => { throw new Error('db down'); }) } };
+      await expect(getReplyPolicy('co-1', prisma)).resolves.toEqual(
+        expect.objectContaining({
+          replyDelaySeconds: DEFAULT_REPLY_DELAY_SECONDS,
+          humanPauseMinutes: DEFAULT_HUMAN_PAUSE_MINUTES,
+        })
+      );
+    });
+
+    test('getHumanPauseMinutes returns 0 when the merchant disabled the pause', async () => {
+      const prisma = { aiSetting: { findUnique: jest.fn(async () => ({ humanPauseMinutes: 0 })) } };
+      await expect(getHumanPauseMinutes('co-1', prisma)).resolves.toBe(0);
+    });
+  });
+
+  describe('buildHumanReplyMetadata', () => {
+    const now = Date.parse('2026-12-10T13:00:00.000Z');
+
+    test('pauses the agent for the configured number of minutes', () => {
+      const result = buildHumanReplyMetadata({}, 30, { senderId: 'u1', senderName: 'Sara', now });
+      expect(result.paused).toBe(true);
+      expect(result.disableAi).toBe(true);
+      expect(result.resumeAi).toBe(false);
+      expect(Date.parse(result.pausedUntil)).toBe(now + 30 * 60 * 1000);
+      expect(result.meta.aiPauseSource).toBe('human_reply');
+      expect(result.meta.lastHumanSenderName).toBe('Sara');
+      expect(result.meta.lastHumanReplyAt).toBe(new Date(now).toISOString());
+    });
+
+    test('0 means the agent keeps replying after a human', () => {
+      const result = buildHumanReplyMetadata({}, 0, { senderName: 'Sara', now });
+      expect(result.paused).toBe(false);
+      expect(result.disableAi).toBe(false);
+      expect(result.pausedUntil).toBeNull();
+      expect(result.meta.aiPausedUntil).toBeUndefined();
+    });
+
+    test('0 clears a pause this rule created earlier and re-enables the AI', () => {
+      const previous = { aiPausedUntil: new Date(now + 60 * 60 * 1000).toISOString(), aiPauseSource: 'human_reply' };
+      const result = buildHumanReplyMetadata(previous, 0, { now });
+      expect(result.paused).toBe(false);
+      expect(result.resumeAi).toBe(true);
+      expect(result.meta.aiPausedUntil).toBeUndefined();
+      expect(result.meta.aiPauseSource).toBeUndefined();
+    });
+
+    test('0 leaves an escalation pause alone', () => {
+      const until = new Date(now + 24 * 60 * 60 * 1000).toISOString();
+      const previous = { aiPausedUntil: until, needsHumanReview: true };
+      const result = buildHumanReplyMetadata(previous, 0, { now });
+      expect(result.resumeAi).toBe(false);
+      expect(result.disableAi).toBe(false);
+      expect(result.meta.aiPausedUntil).toBe(until);
+    });
+
+    test('never shortens a longer pause already on the conversation', () => {
+      const until = new Date(now + 8 * 60 * 60 * 1000).toISOString();
+      const result = buildHumanReplyMetadata({ aiPausedUntil: until }, 30, { now });
+      expect(result.pausedUntil).toBe(until);
+    });
+  });
+
+  describe('sanitizePolicyInput', () => {
+    test('accepts a valid partial update', () => {
+      const result = sanitizePolicyInput({ replyDelaySeconds: 15, humanPauseMinutes: 0 });
+      expect(result.ok).toBe(true);
+      expect(result.value).toEqual({ replyDelaySeconds: 15, humanPauseMinutes: 0 });
+    });
+
+    test('rejects out-of-range numbers', () => {
+      expect(sanitizePolicyInput({ replyDelaySeconds: 500 }).ok).toBe(false);
+      expect(sanitizePolicyInput({ humanPauseMinutes: -1 }).ok).toBe(false);
+      expect(sanitizePolicyInput({ replyDelaySeconds: 'abc' }).ok).toBe(false);
+    });
+
+    test('rejects a working-hours payload with no usable day', () => {
+      expect(sanitizePolicyInput({ workingHours: { timezone: 'Africa/Cairo' } }).ok).toBe(false);
+    });
+
+    test('normalizes a valid working-hours payload', () => {
+      const result = sanitizePolicyInput({
+        workingHoursEnabled: true,
+        workingHours: { sunday: { enabled: true, start: '10:00', end: '18:00' } },
+      });
+      expect(result.ok).toBe(true);
+      expect(result.value.workingHours.timezone).toBe('Africa/Cairo');
+      expect(result.value.workingHours.sunday).toEqual({ enabled: true, start: '10:00', end: '18:00' });
+    });
+  });
+});

@@ -7748,6 +7748,27 @@ declare module 'react-i18next' {
           resumeBody: string;
           pauseReasonPlaceholder: string;
           pauseReasonHint: string;
+          replyPolicy: string;
+          replyDelay: string;
+          seconds: string;
+          minutes: string;
+          humanPause: string;
+          humanPauseOff: string;
+          workingHours: string;
+          openNow: string;
+          closedNow: string;
+          from: string;
+          to: string;
+          pickOneDay: string;
+          days: {
+            sunday: string;
+            monday: string;
+            tuesday: string;
+            wednesday: string;
+            thursday: string;
+            friday: string;
+            saturday: string;
+          };
         };
         train: {
           title: string;

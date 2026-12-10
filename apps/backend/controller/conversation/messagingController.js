@@ -290,11 +290,13 @@ const postMessageConverstation = async (req, res) => {
           convMeta = typeof conversation.metadata === 'string' ? JSON.parse(conversation.metadata) : (conversation.metadata || {});
         } catch (e) { convMeta = {}; }
 
-        const pauseHours = 2;
-        convMeta.aiPausedUntil = new Date(Date.now() + pauseHours * 60 * 60 * 1000).toISOString();
-        convMeta.lastHumanReplyAt = new Date().toISOString();
-        convMeta.lastHumanSenderId = senderId;
-        convMeta.lastHumanSenderName = senderName;
+        const { getHumanPauseMinutes, buildHumanReplyMetadata } = require('../../services/aiReplyPolicy');
+        const humanPauseMinutes = await getHumanPauseMinutes(conversation.companyId);
+        const humanPause = buildHumanReplyMetadata(convMeta, humanPauseMinutes, {
+          senderId,
+          senderName: senderName || 'موظف',
+        });
+        convMeta = humanPause.meta;
 
         // A human answered → the escalation badge has done its job.
         const cleared = require('../../services/escalationService').clearEscalation(convMeta, {
@@ -306,7 +308,8 @@ const postMessageConverstation = async (req, res) => {
         await getSharedPrismaClient().conversation.update({
           where: { id },
           data: {
-            aiEnabled: false,
+            ...(humanPause.disableAi ? { aiEnabled: false } : {}),
+            ...(humanPause.resumeAi ? { aiEnabled: true } : {}),
             metadata: JSON.stringify(convMeta),
             lastMessageAt: new Date(),
             lastMessagePreview: (message || '').substring(0, 100),
@@ -319,8 +322,8 @@ const postMessageConverstation = async (req, res) => {
           io.to(`company_${conversation.companyId}`).emit('conversation:ai_status_changed', {
             conversationId: id,
             channel: conversation.channel,
-            aiEnabled: false,
-            aiPausedUntil: convMeta.aiPausedUntil
+            aiEnabled: humanPause.disableAi ? false : (humanPause.resumeAi ? true : undefined),
+            aiPausedUntil: humanPause.pausedUntil
           });
           if (wasFlagged) {
             io.to(`company_${conversation.companyId}`).emit('conversation:escalation_cleared', {

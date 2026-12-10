@@ -59,7 +59,28 @@
     "pausedBody": "The agent is paused on all channels. Customers will see a friendly notice.",
     "resumeBody": "The agent is running. Toggle to pause it across all channels.",
     "pauseReasonPlaceholder": "e.g. public holiday, store maintenance...",
-    "pauseReasonHint": "The reason is shown to customers inside the notice."
+    "pauseReasonHint": "The reason is shown to customers inside the notice.",
+    "replyPolicy": "Reply Settings",
+    "replyDelay": "Reply delay",
+    "seconds": "seconds",
+    "minutes": "minutes",
+    "humanPause": "Pause after a human reply",
+    "humanPauseOff": "no pause",
+    "workingHours": "Reply during working hours only",
+    "openNow": "Open now",
+    "closedNow": "Closed now",
+    "from": "From",
+    "to": "To",
+    "pickOneDay": "Pick at least one day",
+    "days": {
+      "sunday": "Sun",
+      "monday": "Mon",
+      "tuesday": "Tue",
+      "wednesday": "Wed",
+      "thursday": "Thu",
+      "friday": "Fri",
+      "saturday": "Sat"
+    }
   },
   "train": {
     "title": "Train Agent",

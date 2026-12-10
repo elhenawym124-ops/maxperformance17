@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Loader2, Save, GitFork, MessageSquareOff, MessageSquare, Undo2, Pause, Play, AlertCircle } from "lucide-react";
+import { Loader2, Save, GitFork, MessageSquareOff, MessageSquare, Undo2, Pause, Play, AlertCircle, Clock, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -48,6 +48,46 @@ interface ChannelConfig {
   toolName: string;
   toolActive: boolean;
   replyEnabled: boolean;
+}
+
+interface ReplyPolicy {
+  replyDelaySeconds: number;
+  humanPauseMinutes: number;
+  workingHoursEnabled: boolean;
+  workingHours: Record<string, { enabled: boolean; start: string; end: string } | string> | null;
+  timezone: string;
+  isOpenNow?: boolean;
+}
+
+const POLICY_DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+const POLICY_TIMEZONE_FALLBACK = "Africa/Cairo";
+
+function readDayWindow(workingHours: ReplyPolicy["workingHours"]) {
+  if (!workingHours) return { days: [] as string[], start: "09:00", end: "18:00", timezone: POLICY_TIMEZONE_FALLBACK };
+  const days = POLICY_DAYS.filter((day) => {
+    const entry = workingHours[day];
+    return Boolean(entry && typeof entry === "object" && entry.enabled);
+  });
+  const firstWindow = POLICY_DAYS.map((day) => workingHours[day]).find(
+    (entry) => entry && typeof entry === "object" && entry.start && entry.end
+  ) as { start?: string; end?: string } | undefined;
+  const storedTimezone = typeof workingHours["timezone"] === "string" && workingHours["timezone"].trim()
+    ? workingHours["timezone"]
+    : POLICY_TIMEZONE_FALLBACK;
+  return {
+    days,
+    start: firstWindow?.start || "09:00",
+    end: firstWindow?.end || "18:00",
+    timezone: storedTimezone,
+  };
+}
+
+function buildWorkingHours(days: string[], start: string, end: string, timezone: string) {
+  const payload: Record<string, unknown> = { timezone: timezone || POLICY_TIMEZONE_FALLBACK };
+  POLICY_DAYS.forEach((day) => {
+    payload[day] = { enabled: days.includes(day), start, end };
+  });
+  return payload as ReplyPolicy["workingHours"];
 }
 
 const CHANNELS: {
@@ -109,6 +149,9 @@ export default function ChannelRoutingPage() {
   const [channelReply, setChannelReply] = useState<Record<string, boolean>>({});
   const [agentPaused, setAgentPaused] = useState(false);
   const [pauseReason, setPauseReason] = useState("");
+  const [policy, setPolicy] = useState<ReplyPolicy | null>(null);
+  const [policyDays, setPolicyDays] = useState<string[]>([]);
+  const [policyWindow, setPolicyWindow] = useState({ start: "09:00", end: "18:00" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,6 +160,7 @@ export default function ChannelRoutingPage() {
   const [dirtySessionIds, setDirtySessionIds] = useState<Set<string>>(new Set());
   const initialConfigsRef = React.useRef<string | null>(null);
   const initialSessionsRef = React.useRef<string | null>(null);
+  const initialPolicyRef = React.useRef<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -135,6 +179,14 @@ export default function ChannelRoutingPage() {
       const pauseResp = await apiFetch<{ paused: boolean; pauseReason: string | null }>("/agent-manager/pause").catch(() => ({ paused: false, pauseReason: null }));
       setAgentPaused(pauseResp.paused === true);
       setPauseReason(pauseResp.pauseReason || "");
+      const policyResp = await apiFetch<{ policy: ReplyPolicy }>("/agent-manager/reply-policy").catch(() => null);
+      if (policyResp?.policy) {
+        setPolicy(policyResp.policy);
+        initialPolicyRef.current = JSON.stringify(policyResp.policy);
+        const window = readDayWindow(policyResp.policy.workingHours);
+        setPolicyDays(window.days);
+        setPolicyWindow({ start: window.start, end: window.end });
+      }
       let defaultCopilotSlug = "executive-assistant-agent";
       try {
         const defRes = await apiClient.get<any>("/ai/chat/default-agent");
@@ -269,15 +321,54 @@ export default function ChannelRoutingPage() {
   const handleReset = () => {
     if (initialConfigsRef.current) setChannelConfigs(JSON.parse(initialConfigsRef.current));
     if (initialSessionsRef.current) setWhatsappSessions(JSON.parse(initialSessionsRef.current));
+    if (initialPolicyRef.current) {
+      const restored: ReplyPolicy = JSON.parse(initialPolicyRef.current);
+      setPolicy(restored);
+      const window = readDayWindow(restored.workingHours);
+      setPolicyDays(window.days);
+      setPolicyWindow({ start: window.start, end: window.end });
+    }
     setChannelReply({});
     setDirtyChannels(new Set());
     setDirtySessionIds(new Set());
     setDirty(false);
   };
 
+  const updatePolicy = (patch: Partial<ReplyPolicy>) => {
+    setPolicy((prev) => (prev ? { ...prev, ...patch } : prev));
+    setDirty(true);
+  };
+
+  const togglePolicyDay = (day: string) => {
+    setPolicyDays((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]));
+    setDirty(true);
+  };
+
   const handleSave = async () => {
+    if (policy?.workingHoursEnabled && policyDays.length === 0) {
+      toast.error(t("aiHub.channelRouting.pickOneDay", "اختر يوم واحد على الأقل"));
+      return;
+    }
     setSaving(true);
     try {
+      // Reply timing first: these are plain DB settings, saved even when the AI
+      // service is unreachable and the channel/agent writes below can't land.
+      if (policy) {
+        await apiFetch("/agent-manager/reply-policy", {
+          method: "PUT",
+          body: JSON.stringify({
+            replyDelaySeconds: policy.replyDelaySeconds,
+            humanPauseMinutes: policy.humanPauseMinutes,
+            workingHoursEnabled: policy.workingHoursEnabled,
+            workingHours: buildWorkingHours(
+              policyDays,
+              policyWindow.start,
+              policyWindow.end,
+              policy.timezone,
+            ),
+          }),
+        });
+      }
       const agentMap = new Map(agents.filter((a) => a.status === "ACTIVE").map((a) => [a.id, { ...a }]));
       for (const config of channelConfigs) {
         const prevAgent = [...agentMap.values()].find((a) =>
@@ -425,6 +516,135 @@ export default function ChannelRoutingPage() {
             />
             <p className="text-xs text-muted-foreground mt-2">{t("aiHub.channelRouting.pauseReasonHint")}</p>
           </CardContent>
+        )}
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between gap-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Timer className="size-4 text-primary" />
+              {t("aiHub.channelRouting.replyPolicy", "إعدادات الرد")}
+            </CardTitle>
+            {policy?.workingHoursEnabled && (
+              <Badge variant={policy.isOpenNow ? "default" : "secondary"} className="font-normal">
+                {policy.isOpenNow
+                  ? t("aiHub.channelRouting.openNow", "مفتوح الآن")
+                  : t("aiHub.channelRouting.closedNow", "مغلق الآن")}
+              </Badge>
+            )}
+          </div>
+        </CardHeader>
+        {policy && (
+          <>
+            <CardContent className="flex flex-wrap items-start gap-x-8 gap-y-4 p-4 pt-0">
+              <div className="min-w-[176px] space-y-1.5">
+                <label htmlFor="ai-reply-delay" className="text-xs font-medium text-muted-foreground">
+                  {t("aiHub.channelRouting.replyDelay", "تأخير الرد")}
+                </label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="ai-reply-delay"
+                    type="number"
+                    min={0}
+                    max={120}
+                    inputMode="numeric"
+                    value={policy.replyDelaySeconds}
+                    onChange={(e) => {
+                      const next = Number(e.target.value);
+                      updatePolicy({ replyDelaySeconds: Math.min(Math.max(Number.isFinite(next) ? next : 0, 0), 120) });
+                    }}
+                    className="w-24 tabular-nums"
+                  />
+                  <span className="text-xs text-muted-foreground">{t("aiHub.channelRouting.seconds", "ثانية")}</span>
+                </div>
+              </div>
+              <div className="min-w-[176px] space-y-1.5">
+                <label htmlFor="ai-human-pause" className="text-xs font-medium text-muted-foreground">
+                  {t("aiHub.channelRouting.humanPause", "التوقف بعد رد بشري")}
+                </label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="ai-human-pause"
+                    type="number"
+                    min={0}
+                    max={10080}
+                    inputMode="numeric"
+                    value={policy.humanPauseMinutes}
+                    onChange={(e) => {
+                      const next = Number(e.target.value);
+                      updatePolicy({ humanPauseMinutes: Math.min(Math.max(Number.isFinite(next) ? next : 0, 0), 10080) });
+                    }}
+                    className="w-24 tabular-nums"
+                  />
+                  <span className="text-xs text-muted-foreground">{t("aiHub.channelRouting.minutes", "دقيقة")}</span>
+                  {policy.humanPauseMinutes === 0 && (
+                    <span className="text-[11px] text-muted-foreground">
+                      {t("aiHub.channelRouting.humanPauseOff", "بدون توقف")}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+            <div className="border-t border-border/70 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  <Clock className="size-4 text-muted-foreground" />
+                  {t("aiHub.channelRouting.workingHours", "الرد في ساعات العمل فقط")}
+                </span>
+                <Switch
+                  id="ai-working-hours"
+                  checked={policy.workingHoursEnabled}
+                  onCheckedChange={(checked) => {
+                    updatePolicy({ workingHoursEnabled: checked });
+                    if (checked && policyDays.length === 0) setPolicyDays([...POLICY_DAYS]);
+                  }}
+                />
+              </div>
+              {policy.workingHoursEnabled && (
+                <>
+                  <div className="flex flex-wrap gap-1.5">
+                    {POLICY_DAYS.map((day) => {
+                      const active = policyDays.includes(day);
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => togglePolicyDay(day)}
+                          className={`h-7 rounded-md border px-2.5 text-xs font-medium transition active:scale-[0.97] ${
+                            active
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-border/70 bg-card text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {t(`aiHub.channelRouting.days.${day}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">{t("aiHub.channelRouting.from", "من")}</span>
+                    <Input
+                      type="time"
+                      dir="ltr"
+                      value={policyWindow.start}
+                      onChange={(e) => { setPolicyWindow((prev) => ({ ...prev, start: e.target.value })); setDirty(true); }}
+                      className="w-[132px] font-mono tabular-nums"
+                    />
+                    <span className="text-xs text-muted-foreground">{t("aiHub.channelRouting.to", "إلى")}</span>
+                    <Input
+                      type="time"
+                      dir="ltr"
+                      value={policyWindow.end}
+                      onChange={(e) => { setPolicyWindow((prev) => ({ ...prev, end: e.target.value })); setDirty(true); }}
+                      className="w-[132px] font-mono tabular-nums"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+          </>
         )}
       </Card>
 

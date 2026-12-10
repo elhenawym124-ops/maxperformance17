@@ -2587,22 +2587,8 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
             if (!aiSetting?.autoReplyEnabled) { console.log(`🤖 [AI-AUTOREPLY] AI auto-reply disabled for company`); return; }
             if (aiSetting.workingHoursEnabled && aiSetting.workingHours) {
               try {
-                const hours = JSON.parse(typeof aiSetting.workingHours === 'string' ? aiSetting.workingHours : '{}');
-                const now = new Date();
-                const dayName = now.toLocaleString('en', { weekday: 'long', timeZone: 'Africa/Cairo' }).toLowerCase();
-                const today = hours[dayName];
-                // 2026-11-13 fix: compute minutes in Cairo TZ (same source as the weekday above).
-                // getHours() was server-local — on non-Cairo servers the window silently shifted.
-                const cairoNow = new Date(now.toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
-                const currentMinutes = cairoNow.getHours() * 60 + cairoNow.getMinutes();
-                const isOutsideHours =
-                  (today && !today.enabled) ||
-                  (today && today.start && today.end && (() => {
-                    const [startH, startM] = today.start.split(':').map(Number);
-                    const [endH, endM] = today.end.split(':').map(Number);
-                    return currentMinutes < startH * 60 + startM || currentMinutes > endH * 60 + endM;
-                  })());
-                if (isOutsideHours) {
+                const { isWithinWorkingHours } = require('../services/aiReplyPolicy');
+                if (!isWithinWorkingHours(aiSetting)) {
                   console.log(`🤖 [AI-AUTOREPLY] Outside working hours — sending cooldown-gated hold reply`);
                   // Don't leave the parent in silence: polite hold reply (max once per 4h per conversation)
                   await sendOutOfHoursHoldReply({

@@ -550,19 +550,8 @@ async function saveIncomingMessage(payload) {
         }
         if (aiSetting.workingHoursEnabled && aiSetting.workingHours) {
           try {
-            const hours = JSON.parse(typeof aiSetting.workingHours === 'string' ? aiSetting.workingHours : '{}');
-            const now = new Date();
-            const dayName = now.toLocaleString('en', { weekday: 'long', timeZone: 'Africa/Cairo' }).toLowerCase();
-            const today = hours[dayName];
-            if (today && !today.enabled) { console.log('🟡 [WA-DEBOUNCE] Outside working hours (day disabled)'); return; }
-            if (today && today.start && today.end) {
-              const currentMinutes = now.getHours() * 60 + now.getMinutes();
-              const [startH, startM] = today.start.split(':').map(Number);
-              const [endH, endM] = today.end.split(':').map(Number);
-              const startMin = startH * 60 + startM;
-              const endMin = endH * 60 + endM;
-              if (currentMinutes < startMin || currentMinutes > endMin) { console.log('🟡 [WA-DEBOUNCE] Outside working hours (time)'); return; }
-            }
+            const { isWithinWorkingHours } = require('../aiReplyPolicy');
+            if (!isWithinWorkingHours(aiSetting)) { console.log('🟡 [WA-DEBOUNCE] Outside working hours'); return; }
           } catch(e) { /* continue if parsing fails */ }
         }
 
@@ -770,7 +759,7 @@ async function saveIncomingMessage(payload) {
               }
             }
           }
-        });
+        }, aiSetting.replyDelaySeconds);
       } catch (e) {
         console.error('❌ [WA-DEBOUNCE] Error generating or sending AI reply:', e.message);
       }
@@ -793,19 +782,8 @@ async function saveIncomingMessage(payload) {
         // Working hours check
         if (aiSetting.workingHoursEnabled && aiSetting.workingHours) {
           try {
-            const hours = JSON.parse(typeof aiSetting.workingHours === 'string' ? aiSetting.workingHours : '{}');
-            const now = new Date();
-            const dayName = now.toLocaleString('en', { weekday: 'long', timeZone: 'Africa/Cairo' }).toLowerCase();
-            const today = hours[dayName];
-            if (today && !today.enabled) { console.log('🟡 [WA-VOICE] Outside working hours (day disabled)'); return; }
-            if (today && today.start && today.end) {
-              const currentMinutes = now.getHours() * 60 + now.getMinutes();
-              const [startH, startM] = today.start.split(':').map(Number);
-              const [endH, endM] = today.end.split(':').map(Number);
-              const startMin = startH * 60 + startM;
-              const endMin = endH * 60 + endM;
-              if (currentMinutes < startMin || currentMinutes > endMin) { console.log('🟡 [WA-VOICE] Outside working hours (time)'); return; }
-            }
+            const { isWithinWorkingHours } = require('../aiReplyPolicy');
+            if (!isWithinWorkingHours(aiSetting)) { console.log('🟡 [WA-VOICE] Outside working hours'); return; }
           } catch(e) {}
         }
 

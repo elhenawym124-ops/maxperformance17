@@ -3184,15 +3184,18 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                                 : (syncedConversation.metadata || {});
                         } catch (pe) { convMeta = {}; }
 
-                        const pauseHours = 2;
-                        convMeta.aiPausedUntil = new Date(Date.now() + pauseHours * 60 * 60 * 1000).toISOString();
-                        convMeta.lastHumanReplyAt = new Date().toISOString();
-                        convMeta.lastHumanSenderName = msg.pushName || 'موظف واتساب';
+                        const { getHumanPauseMinutes, buildHumanReplyMetadata } = require('../aiReplyPolicy');
+                        const humanPauseMinutes = await getHumanPauseMinutes(companyId);
+                        const humanPause = buildHumanReplyMetadata(convMeta, humanPauseMinutes, {
+                            senderName: msg.pushName || 'موظف واتساب',
+                        });
+                        convMeta = humanPause.meta;
 
                         await prisma.conversation.update({
                             where: { id: syncedConversation.id },
                             data: {
-                                aiEnabled: false,
+                                ...(humanPause.disableAi ? { aiEnabled: false } : {}),
+                                ...(humanPause.resumeAi ? { aiEnabled: true } : {}),
                                 metadata: JSON.stringify(convMeta),
                                 updatedAt: new Date()
                             }
@@ -3203,8 +3206,8 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                             io.to(`company_${companyId}`).emit('conversation:ai_status_changed', {
                                 conversationId: syncedConversation.id,
                                 channel: 'WHATSAPP',
-                                aiEnabled: false,
-                                aiPausedUntil: convMeta.aiPausedUntil
+                                aiEnabled: humanPause.disableAi ? false : (humanPause.resumeAi ? true : undefined),
+                                aiPausedUntil: humanPause.pausedUntil
                             });
                         }
                     } catch (pauseErr) {
@@ -3384,17 +3387,8 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                         if (!aiSetting?.autoReplyEnabled) { return; }
                         if (aiSetting.workingHoursEnabled && aiSetting.workingHours) {
                             try {
-                                const hours = JSON.parse(typeof aiSetting.workingHours === 'string' ? aiSetting.workingHours : '{}');
-                                const now = new Date();
-                                const dayName = now.toLocaleString('en', { weekday: 'long', timeZone: 'Africa/Cairo' }).toLowerCase();
-                                const today = hours[dayName];
-                                if (today && !today.enabled) return;
-                                if (today && today.start && today.end) {
-                                    const cur = now.getHours() * 60 + now.getMinutes();
-                                    const [sh, sm] = today.start.split(':').map(Number);
-                                    const [eh, em] = today.end.split(':').map(Number);
-                                    if (cur < sh * 60 + sm || cur > eh * 60 + em) return;
-                                }
+                                const { isWithinWorkingHours } = require('../aiReplyPolicy');
+                                if (!isWithinWorkingHours(aiSetting)) return;
                             } catch(e) { /* continue */ }
                         }
 

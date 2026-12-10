@@ -1241,22 +1241,25 @@ const sendUnifiedMessage = async (req, res) => {
                     });
                     const socketService = require('../services/socketService');
                     const io = socketService.getIO();
+                    const { getHumanPauseMinutes, buildHumanReplyMetadata } = require('../services/aiReplyPolicy');
+                    const humanPauseMinutes = await getHumanPauseMinutes(companyId);
                     for (const waConv of waConvs) {
                         let meta = {};
                         try {
                             meta = typeof waConv.metadata === 'string' ? JSON.parse(waConv.metadata) : (waConv.metadata || {});
                         } catch (e) { meta = {}; }
 
-                        const pauseHours = 2;
-                        meta.aiPausedUntil = new Date(Date.now() + pauseHours * 60 * 60 * 1000).toISOString();
-                        meta.lastHumanReplyAt = new Date().toISOString();
-                        meta.lastHumanSenderId = userId;
-                        meta.lastHumanSenderName = req.user?.firstName || 'موظف';
+                        const humanPause = buildHumanReplyMetadata(meta, humanPauseMinutes, {
+                            senderId: userId,
+                            senderName: req.user?.firstName || 'موظف',
+                        });
+                        meta = humanPause.meta;
 
                         await prisma.conversation.update({
                             where: { id: waConv.id },
                             data: {
-                                aiEnabled: false,
+                                ...(humanPause.disableAi ? { aiEnabled: false } : {}),
+                                ...(humanPause.resumeAi ? { aiEnabled: true } : {}),
                                 metadata: JSON.stringify(meta),
                                 updatedAt: new Date()
                             }
@@ -1266,8 +1269,8 @@ const sendUnifiedMessage = async (req, res) => {
                             io.to(`company_${companyId}`).emit('conversation:ai_status_changed', {
                                 conversationId: waConv.id,
                                 channel: 'WHATSAPP',
-                                aiEnabled: false,
-                                aiPausedUntil: meta.aiPausedUntil
+                                aiEnabled: humanPause.disableAi ? false : (humanPause.resumeAi ? true : undefined),
+                                aiPausedUntil: humanPause.pausedUntil
                             });
                         }
                     }
@@ -1331,16 +1334,19 @@ const sendUnifiedMessage = async (req, res) => {
             convMeta = typeof conversation.metadata === 'string' ? JSON.parse(conversation.metadata) : (conversation.metadata || {});
         } catch (e) { convMeta = {}; }
 
-        const pauseHours = 2;
-        convMeta.aiPausedUntil = new Date(Date.now() + pauseHours * 60 * 60 * 1000).toISOString();
-        convMeta.lastHumanReplyAt = new Date().toISOString();
-        convMeta.lastHumanSenderId = userId;
-        convMeta.lastHumanSenderName = req.user?.firstName || 'موظف';
+        const { getHumanPauseMinutes, buildHumanReplyMetadata } = require('../services/aiReplyPolicy');
+        const humanPauseMinutes = await getHumanPauseMinutes(companyId);
+        const humanPause = buildHumanReplyMetadata(convMeta, humanPauseMinutes, {
+            senderId: userId,
+            senderName: req.user?.firstName || 'موظف',
+        });
+        convMeta = humanPause.meta;
 
         await prisma.conversation.update({
             where: { id },
             data: {
-                aiEnabled: false,
+                ...(humanPause.disableAi ? { aiEnabled: false } : {}),
+                ...(humanPause.resumeAi ? { aiEnabled: true } : {}),
                 metadata: JSON.stringify(convMeta),
                 lastMessageAt: new Date(),
                 lastMessagePreview: !isMedia ? content.substring(0, 100) : (type.toLowerCase() === 'image' ? '📷 صورة' : `📎 ${mediaFileName || 'ملف'}`),
@@ -1356,8 +1362,8 @@ const sendUnifiedMessage = async (req, res) => {
                 io.to(`company_${companyId}`).emit('conversation:ai_status_changed', {
                     conversationId: id,
                     channel: conversation.channel,
-                    aiEnabled: false,
-                    aiPausedUntil: convMeta.aiPausedUntil
+                    aiEnabled: humanPause.disableAi ? false : (humanPause.resumeAi ? true : undefined),
+                    aiPausedUntil: humanPause.pausedUntil
                 });
             }
         } catch (sockErr) {}

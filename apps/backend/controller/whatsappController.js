@@ -2018,6 +2018,8 @@ async function pauseWhatsAppAiOnHumanReply(companyId, sessionId, to, userId, use
             const waConvs = await prisma.conversation.findMany({
                 where: { customerId: contact.customerId, channel: 'WHATSAPP', companyId }
             });
+            const { getHumanPauseMinutes, buildHumanReplyMetadata } = require('../services/aiReplyPolicy');
+            const humanPauseMinutes = await getHumanPauseMinutes(companyId);
             for (const waConv of waConvs) {
                 let meta = {};
                 try { meta = typeof waConv.metadata === 'string' ? JSON.parse(waConv.metadata) : (waConv.metadata || {}); } catch (e) {}
@@ -2025,16 +2027,17 @@ async function pauseWhatsAppAiOnHumanReply(companyId, sessionId, to, userId, use
                 if (convSessionId && convSessionId !== sessionId) {
                     continue;
                 }
-                const pauseHours = 2;
-                meta.aiPausedUntil = new Date(Date.now() + pauseHours * 60 * 60 * 1000).toISOString();
-                meta.lastHumanReplyAt = new Date().toISOString();
-                if (userId) meta.lastHumanSenderId = userId;
-                meta.lastHumanSenderName = userName || 'موظف';
+                const humanPause = buildHumanReplyMetadata(meta, humanPauseMinutes, {
+                    senderId: userId,
+                    senderName: userName || 'موظف',
+                });
+                meta = humanPause.meta;
 
                 await prisma.conversation.update({
                     where: { id: waConv.id },
                     data: {
-                        aiEnabled: false,
+                        ...(humanPause.disableAi ? { aiEnabled: false } : {}),
+                        ...(humanPause.resumeAi ? { aiEnabled: true } : {}),
                         metadata: JSON.stringify(meta),
                         updatedAt: new Date()
                     }
@@ -2044,8 +2047,8 @@ async function pauseWhatsAppAiOnHumanReply(companyId, sessionId, to, userId, use
                     getIO().to(`company_${companyId}`).emit('conversation:ai_status_changed', {
                         conversationId: waConv.id,
                         channel: 'WHATSAPP',
-                        aiEnabled: false,
-                        aiPausedUntil: meta.aiPausedUntil
+                        aiEnabled: humanPause.disableAi ? false : (humanPause.resumeAi ? true : undefined),
+                        aiPausedUntil: humanPause.pausedUntil
                     });
                 }
             }
