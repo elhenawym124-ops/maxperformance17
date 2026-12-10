@@ -61,6 +61,31 @@
 6. **A2** بوابة العميل (بتعتمد على A1 وتكمل معاها).
 7. **C1–C3** ثم **D1** لما الاستعلامات تبدأ توجع.
 
-## 7. ملاحظة إلزامية قبل أي شغل
+## 7. حالة التنفيذ (2026-12-10)
 
-فيه تعديلات **غير مدفوعة** على الشجرة حالياً في `agencyController.js` و`agencyProposalController.js` (قفل `lead` شغّال): تقليل صلاحية `withAgencyLock`، تضييق مطابقة الـsubdomain، منع كتابة عابرة للتينانت في الموافقة العامة، ورفض الأرقام السالبة. لازم تتقفل/تتcommit الأول قبل أي إضافة على نفس الملفات.
+| # | الإضافة | الحالة | المكان |
+|---|---|---|---|
+| A1 | تقرير أداء White-label | ✅ شاشة + PDF + رابط عام موقّع | `services/agencyReportService.js`، `/agency/clients/:id/report[/pdf|/share-link]`، `/agency/report/:token`، تاب «التقرير» |
+| A2 | بوابة عميل حقيقية | ✅ تقرير + فواتير + موافقات على توكن واحد | `/agency/public/portal/:token`، `/agency/clients/:id/portal-link`، صفحة `/agency/portal/:token` |
+| A3 | تسعير قبول العرض | ✅ من الباقة نفسها + `pricingPending` | `agencyProposalController.acceptPublicProposal` |
+| A4 | العملة من الإعدادات | ✅ شاشة العميل + PDF/Excel | `agencyInvoiceExportService` (currency param) + props العملة |
+| A4 | ضريبة القيمة المضافة | ⏸️ مستثناة بطلب صريح | — |
+| B1 | مسؤول/فريق لكل عميل | ✅ + `GET /agency/team` + فلتر «عملائي» | `createClient/updateClient`، `AgencyClientDialog`، `AgencyClientsTab` |
+| B2 | جولات اعتماد | ✅ `round` + `rounds[]` + «جولة جديدة» | `createApproval/updateApproval/respondPublicApproval` |
+| B3 | مراجعة داخلية | ✅ `INTERNAL_REVIEW` افتراضي + منع الرابط العام قبل الإرسال | `normalizeApprovalStatus` + `AgencyApprovalsTab` |
+| B4 | تقادم مستحقات + تذكير | ✅ سلال تقادم + شارة تأخر + زر واتساب | `dashboard/aging.ts`، `AgencyInvoicesTab`، `AgencyInvoiceCard` |
+| B5 | تنفيذ مجدول | ✅ كرون يومي 09:30 (متأخرات + اعتمادات معلّقة) | `cron/agencyOperationsCron.js` |
+| C1 | هامش وترتيب العملاء | ✅ جدول «أداء العملاء بالهامش والصحة» | `getAgencyOverview.clientRows` |
+| C2 | هدف مقابل فعلي | ✅ أهداف ROAS/CPA للعميل + مقارنة | `client.targets` + `clientRows[].targets` |
+| C3 | توقع إيراد وصحة | ✅ forecast + healthScore | `metrics.forecastRevenue/forecastSpend` |
+| D1 | ترحيل JSON → جداول | ⏸️ مؤجّل — وكيل متزامن يبني `agency_client_accounts` على نفس الملفات | `prisma/schema/agency_accounts.prisma` |
+
+**إصلاحات جانبية ظهرت أثناء التنفيذ:** `ReferenceError: prisma is not defined` في قبول العرض (كان يرجّع 500 لكل عرض حقيقي)، وأرقام الشهور القديمة كانت تكرر أرقام الشهر الحالي، و`createApproval` كان يتجاهل المراجعة الداخلية بسبب default في الـdestructuring.
+
+## 8. المتبقي في D1 (عند العودة إليه)
+
+1. جداول `AgencyClient` / `AgencyInvoice` / `AgencyPayment` / `AgencyApproval` بجانب `agency_client_accounts` الموجود.
+2. كتابة مزدوجة (JSON + جداول) خلف علم `agencyDataDualWrite`، ثم backfill بـ`--dry-run` وتقرير انحراف صفري.
+3. تحويل القراءات للجداول تدريجياً (القراءة من الجداول لو موجودة، وإلا JSON) قبل أي حذف للمفتاح القديم.
+4. القفل الحالي (`withAgencyLock`) يفضل شغّال لحد ما القراءات تتحول بالكامل.
+
