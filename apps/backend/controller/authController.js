@@ -2581,13 +2581,16 @@ const setDefaultCompany = async (req, res) => {
     }
 
     // 2. تحديث جميع الشركات للمستخدم لتغير غير الافتراضية ثم تعيين الشركة المختارة كافتراضية
-    // ثم تعيين الشركة الافتراضية كافتراضية
-    await getSharedPrismaClient().$transaction([
-      getSharedPrismaClient().userCompany.updateMany({
+    //    ثم تحديث الشركة الأساسية في جدول المستخدم — كلها في معاملة واحدة على نفس الـ client.
+    //    (النسخة القديمة كانت بتنادي getSharedPrismaClient() تلات مرات => Prisma بيرفض
+    //     مصفوفة promises لأنها مش من نفس الـ client، والطلب كان بيرجع 500 دايمًا.)
+    const prisma = getSharedPrismaClient();
+    await prisma.$transaction(async (tx) => {
+      await tx.userCompany.updateMany({
         where: { userId: userId },
         data: { isDefault: false }
-      }),
-      getSharedPrismaClient().userCompany.update({
+      });
+      await tx.userCompany.update({
         where: {
           userId_companyId: {
             userId: userId,
@@ -2595,14 +2598,13 @@ const setDefaultCompany = async (req, res) => {
           }
         },
         data: { isDefault: true }
-      }),
-      // 3. تحديث الشركة الأساسية في جدول المستخدم لتكن هذه الشركة الافتراضية الجديدة
-      // هذا يضمن أن تسجيل الدخول القادم سيصبح على هذه الشركة مباشرة
-      getSharedPrismaClient().user.update({
+      });
+      // 3. هذا يضمن أن تسجيل الدخول القادم سيصبح على هذه الشركة مباشرة
+      await tx.user.update({
         where: { id: userId },
         data: { companyId: companyId }
-      })
-    ]);
+      });
+    });
 
     console.log(`✅ [SET-DEFAULT-COMPANY] User ${userId} set company ${companyId} as default`);
 
