@@ -1,0 +1,732 @@
+[
+ {
+  "slug": "onson-v-neck-tiered-maxi-dress",
+  "title": "Onson V-Neck Tiered Maxi Dress",
+  "price": 8999,
+  "oldPrice": 22761,
+  "image": "assets/img/1778801835444765842-66a30a.webp",
+  "images": [
+   "assets/img/1778801835444765842-66a30a.webp",
+   "assets/img/1779623300321787457-7178ea.webp",
+   "assets/img/1779623298201084849-fc2974.webp",
+   "assets/img/1779623301772393793-bee74d.webp"
+  ],
+  "description": "Elegant V-neck maxi dress with tiered skirt and artistic print – perfect for graceful, modern feminine styling.",
+  "colors": [
+   "Black"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": true
+ },
+ {
+  "slug": "kosum-mandarin-polo",
+  "title": "Kosum Mandarin Polo",
+  "price": 6425,
+  "oldPrice": 6877,
+  "image": "assets/img/1778804438983220160-63825b.webp",
+  "images": [
+   "assets/img/1778804438983220160-63825b.webp"
+  ],
+  "description": "Classic short-sleeve polo with mandarin collar and Thai-inspired Kosum print – perfect for polished, refined casual style.",
+  "colors": [
+   "Cream"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "ancient-indian-raglan-blouse",
+  "title": "Ancient Indian Raglan Blouse",
+  "price": 6999,
+  "oldPrice": 8024,
+  "image": "assets/img/1778802623120737205-49c1b4.webp",
+  "images": [
+   "assets/img/1778802623120737205-49c1b4.webp",
+   "assets/img/1779623333008818509-896ad2.webp",
+   "assets/img/1779623328167957714-732857.webp",
+   "assets/img/1779623328842853724-e24759.webp"
+  ],
+  "description": "Elegant raglan blouse with gathered neckline, long sleeves, and intricate Indian-inspired print – perfect for refined, versatile styling.",
+  "colors": [
+   "Blue"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "ayothaya-fisherman-pants",
+  "title": "Ayothaya Fisherman Pants",
+  "price": 13654,
+  "oldPrice": 14574,
+  "image": "assets/img/1778803528698044533-6aecd8.webp",
+  "images": [
+   "assets/img/1778803528698044533-6aecd8.webp"
+  ],
+  "description": "Elegant fisherman-style pants with Ayothaya Kingdom print – perfect for comfortable, refined, and versatile styling.",
+  "colors": [
+   "Green"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": true
+ },
+ {
+  "slug": "ayothaya-kingdom-classic-tee",
+  "title": "Ayothaya Kingdom Classic Tee",
+  "price": 3005,
+  "oldPrice": 3193,
+  "image": "assets/img/1778818119161905013-0b654e.webp",
+  "images": [
+   "assets/img/1778818119161905013-0b654e.webp"
+  ],
+  "description": "Classic tailored tee with Ayothaya Kingdom print inspired by Thai heritage – perfect for refined everyday styling.",
+  "colors": [
+   "Green"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "ayothaya-v-neck-tee",
+  "title": "Ayothaya V-Neck Tee",
+  "price": 2766,
+  "oldPrice": 3193,
+  "image": "assets/img/1779623389414012109-3c2be9.webp",
+  "images": [
+   "assets/img/1779623389414012109-3c2be9.webp",
+   "assets/img/1779623390814449602-478b8e.webp",
+   "assets/img/1778803090364481247-639dd0.webp",
+   "assets/img/1779623388034062521-3c0d01.webp",
+   "assets/img/1779623392176367872-d09e80.webp"
+  ],
+  "description": "Stylish V-neck tee with Ayothaya Kingdom print – a comfortable, artistic essential for casual or polished everyday looks.",
+  "colors": [
+   "Pink"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": true
+ },
+ {
+  "slug": "botan-thai-slim-tee",
+  "title": "Botan Thai Slim Tee",
+  "price": 2766,
+  "oldPrice": 3193,
+  "image": "assets/img/1778802986393763639-e4f836.webp",
+  "images": [
+   "assets/img/1778802952384554461-c9e3bf.webp",
+   "assets/img/1778802986065965744-2a0a23.webp"
+  ],
+  "description": "Modern slim-fit tee with vibrant Botan Thai floral print – a stylish, comfortable essential for everyday wear.",
+  "colors": [
+   "Blue",
+   "Pink"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": true
+ },
+ {
+  "slug": "changseuk-classic-tee",
+  "title": "Changseuk Classic Tee",
+  "price": 2499,
+  "oldPrice": 2702,
+  "image": "assets/img/1778818053056784496-1a9d6e.webp",
+  "images": [
+   "assets/img/1778818053056784496-1a9d6e.webp"
+  ],
+  "description": "Classic cotton tee with Changseuk print inspired by Southeast Asian heritage – perfect for stylish everyday wear.",
+  "colors": [
+   "Green"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "chic-piping-tank-top",
+  "title": "Chic Piping Tank Top",
+  "price": 15645,
+  "oldPrice": 18955,
+  "image": "assets/img/1778800659629580518-9fdc9d.webp",
+  "images": [
+   "assets/img/1778800659629580518-9fdc9d.webp",
+   "assets/img/1779623252027503497-ef6304.webp",
+   "assets/img/1779623250594422950-33e6e2.webp"
+  ],
+  "description": "Minimalist sleeveless tank top with elegant piping and side slits – perfect for versatile, polished summer styling.",
+  "colors": [
+   "White"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "chomnad-classic-short-sleeve-shirt",
+  "title": "Chomnad Classic Short Sleeve Shirt",
+  "price": 11362,
+  "oldPrice": 11790,
+  "image": "assets/img/1778817729585215617-dc83b6.webp",
+  "images": [
+   "assets/img/1778817729585215617-dc83b6.webp"
+  ],
+  "description": "Relaxed short-sleeve shirt with elegant Chomnad print and refined detailing – perfect for versatile, polished everyday wear.",
+  "colors": [
+   "Navy"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "elegant-sleeveless-frill-maxi-dress",
+  "title": "Elegant Sleeveless Frill Maxi Dress",
+  "price": 22761,
+  "oldPrice": 0,
+  "image": "assets/img/1778797341845617081-6e76b7.webp",
+  "images": [
+   "assets/img/1778797341845617081-6e76b7.webp",
+   "assets/img/1779623269540990208-57153e.webp",
+   "assets/img/1779623269659718035-5d9256.webp",
+   "assets/img/1779623269843723447-7a7aea.webp"
+  ],
+  "description": "Stylish sleeveless maxi dress with cascading front frill, mandarin collar, and inseam pockets – perfect for confident, chic looks.",
+  "colors": [
+   "Black"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": true
+ },
+ {
+  "slug": "elegant-tie-neck-sleeveless-blouse",
+  "title": "Elegant Tie-Neck Sleeveless Blouse",
+  "price": 8435,
+  "oldPrice": 9661,
+  "image": "assets/img/1778802673829251989-497250.webp",
+  "images": [
+   "assets/img/1778802673829251989-497250.webp",
+   "assets/img/1779623350146867004-440c75.webp",
+   "assets/img/1779623350666018880-507423.webp",
+   "assets/img/1779623348459476290-45f232.webp"
+  ],
+  "description": "Versatile sleeveless blouse with elegant tie-neck detail – perfect for layering or wearing alone for timeless, sophisticated style.",
+  "colors": [
+   "Beige"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "elephant-line-classic-tee",
+  "title": "Elephant Line Classic Tee",
+  "price": 2952,
+  "oldPrice": 3193,
+  "image": "assets/img/1778817957014070456-a6a04a.webp",
+  "images": [
+   "assets/img/1778817957014070456-a6a04a.webp"
+  ],
+  "description": "Classic tailored tee with artistic Elephant Line print – a modern, versatile essential for effortless everyday styling.",
+  "colors": [
+   "White"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "indian-ancient-open-back-maxi-dress",
+  "title": "Indian Ancient Open Back Maxi Dress",
+  "price": 20518,
+  "oldPrice": 22761,
+  "image": "assets/img/1778820309779833858-96fbdd.webp",
+  "images": [
+   "assets/img/1778820309779833858-96fbdd.webp"
+  ],
+  "description": "Elegant open-back maxi dress with halter neckline and Indian-inspired print – perfect for refined day-to-evening styling.",
+  "colors": [
+   "Navy"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": true
+ },
+ {
+  "slug": "indian-ancient-pull-on-pants",
+  "title": "Indian Ancient Pull-On Pants",
+  "price": 6425,
+  "oldPrice": 6877,
+  "image": "assets/img/1778803668614696363-bda8f2.webp",
+  "images": [
+   "assets/img/1778803668614696363-bda8f2.webp"
+  ],
+  "description": "Relaxed pull-on pants with Indian-inspired print – perfect for comfortable, stylish, and versatile everyday wear.",
+  "colors": [
+   "Navy"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": true
+ },
+ {
+  "slug": "kaika-hawaiian-pocket-shirt",
+  "title": "Kaika Hawaiian Pocket Shirt",
+  "price": 8733,
+  "oldPrice": 9006,
+  "image": "assets/img/1778817837317895678-b022ef.webp",
+  "images": [
+   "assets/img/1778817837317895678-b022ef.webp"
+  ],
+  "description": "Relaxed Hawaiian pocket shirt with elegant Kaika print and refined shell button details – perfect for modern casual styling.",
+  "colors": [
+   "Navy"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "kaika-short-sleeve-polo",
+  "title": "Kaika Short Sleeve Polo",
+  "price": 5999,
+  "oldPrice": 6386,
+  "image": "assets/img/1778816947375762492-0dafd6.webp",
+  "images": [
+   "assets/img/1778816947375762492-0dafd6.webp"
+  ],
+  "description": "Relaxed short-sleeve polo with refined Kaika print, embroidered logo, and subtle detailing – perfect for polished casual wear.",
+  "colors": [
+   "Beige"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "long-sleeve-modern-polo",
+  "title": "Long Sleeve Modern Polo",
+  "price": 10999,
+  "oldPrice": 11299,
+  "image": "assets/img/1778805059313940542-f14693.webp",
+  "images": [
+   "assets/img/1778805059313940542-f14693.webp",
+   "assets/img/1778805120519995140-76c5b8.webp"
+  ],
+  "description": "Relaxed long-sleeve polo with clean collar and minimalist half-placket – perfect for casual, versatile, and polished everyday wear.",
+  "colors": [
+   "Black",
+   "Navy"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "malee-relaxed-tank-top",
+  "title": "Malee Relaxed Tank Top",
+  "price": 2612,
+  "oldPrice": 2702,
+  "image": "assets/img/1778820497289706756-6f536e.webp",
+  "images": [
+   "assets/img/1778820497289706756-6f536e.webp"
+  ],
+  "description": "Relaxed tank top with iconic Malee print and modern tropical details – perfect for effortless everyday styling.",
+  "colors": [
+   "Yellow"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "modern-oversized-t-shirt",
+  "title": "Modern Oversized T-Shirt",
+  "price": 7256,
+  "oldPrice": 7369,
+  "image": "assets/img/1778818239282916068-274909.webp",
+  "images": [
+   "assets/img/1778818239282916068-274909.webp"
+  ],
+  "description": "Relaxed oversized T-shirt with color-block detail and polo-style placket – perfect for effortless modern casual wear.",
+  "colors": [
+   "White"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "modern-utility-elastic-pants",
+  "title": "Modern Utility Elastic Pants",
+  "price": 11989,
+  "oldPrice": 12281,
+  "image": "assets/img/1778803428445400961-e6caae.webp",
+  "images": [
+   "assets/img/1778803428445400961-e6caae.webp",
+   "assets/img/1779623221703729627-4b8908.webp",
+   "assets/img/1779623221092819421-9f5f75.webp",
+   "assets/img/1779623219970428477-cd6848.webp",
+   "assets/img/1779623221188799757-96390f.webp"
+  ],
+  "description": "Stylish utility pants with elastic waistband, wraparound pockets, and tapered leg – perfect for versatile, contemporary everyday wear.",
+  "colors": [
+   "Navy"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": true
+ },
+ {
+  "slug": "onson-hawaiian-shirt",
+  "title": "Onson Hawaiian Shirt",
+  "price": 5325,
+  "oldPrice": 7369,
+  "image": "assets/img/1778817459189874064-768cdb.webp",
+  "images": [
+   "assets/img/1778817459189874064-768cdb.webp"
+  ],
+  "description": "Relaxed Hawaiian shirt with artistic ONSON print and refined embroidery – perfect for modern, versatile warm-weather styling.",
+  "colors": [
+   "Black"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "onson-short-sleeve-polo",
+  "title": "Onson Short Sleeve Polo",
+  "price": 5999,
+  "oldPrice": 6386,
+  "image": "assets/img/1778817109741514823-019ffe.webp",
+  "images": [
+   "assets/img/1778817109741514823-019ffe.webp"
+  ],
+  "description": "Relaxed short-sleeve polo with artistic ONSON print and refined details – perfect for versatile, polished casual styling.",
+  "colors": [
+   "Beige"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "onson-slim-tee",
+  "title": "Onson Slim Tee",
+  "price": 2766,
+  "oldPrice": 3193,
+  "image": "assets/img/1778802852602657048-838135.webp",
+  "images": [
+   "assets/img/1778802852602657048-838135.webp"
+  ],
+  "description": "Modern slim-fit tee with subtle ONSON print – a comfortable, stylish essential for effortless everyday wear.",
+  "colors": [
+   "Blue"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": true
+ },
+ {
+  "slug": "peter-pan-ruffle-collar-shirt",
+  "title": "Peter Pan Ruffle Collar Shirt",
+  "price": 10395,
+  "oldPrice": 10644,
+  "image": "assets/img/1778820433203892133-28642c.webp",
+  "images": [
+   "assets/img/1778820433203892133-28642c.webp"
+  ],
+  "description": "Elegant ruffle collar shirt with puff sleeves and feminine detailing – perfect for refined casual and elevated styling.",
+  "colors": [
+   "Red"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": true
+ },
+ {
+  "slug": "phan-din-hawaiian-pocket-shirt",
+  "title": "Phan Din Hawaiian Pocket Shirt",
+  "price": 8733,
+  "oldPrice": 9006,
+  "image": "assets/img/1778817585438529909-c6741d.webp",
+  "images": [
+   "assets/img/1778817585438529909-c6741d.webp"
+  ],
+  "description": "Relaxed Hawaiian shirt with Phan Din print, chest pocket, and shell buttons – perfect for effortless casual sophistication.",
+  "colors": [
+   "Brown"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "relaxed-drawstring-linen-shorts",
+  "title": "Relaxed Drawstring Linen Shorts",
+  "price": 6242,
+  "oldPrice": 6386,
+  "image": "assets/img/1778819820291208479-dd3f89.webp",
+  "images": [
+   "assets/img/1778819820291208479-dd3f89.webp"
+  ],
+  "description": "Relaxed drawstring shorts with elastic waistband and functional pockets – perfect for effortless everyday casual styling.",
+  "colors": [
+   "Blue"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "relaxed-linen-waist-trousers",
+  "title": "Relaxed Linen Waist Trousers",
+  "price": 8000,
+  "oldPrice": 8187,
+  "image": "assets/img/1778819751997774984-bfd8c1.webp",
+  "images": [
+   "assets/img/1778819751997774984-bfd8c1.webp"
+  ],
+  "description": "Relaxed straight-leg trousers with elastic waistband and lightweight feel – perfect for effortless everyday and warm-weather styling.",
+  "colors": [
+   "Brown"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "relaxed-stripe-linen-trousers",
+  "title": "Relaxed Stripe Linen Trousers",
+  "price": 8642,
+  "oldPrice": 9006,
+  "image": "assets/img/1778820061815100562-6a2df9.webp",
+  "images": [
+   "assets/img/1778820061815100562-6a2df9.webp"
+  ],
+  "description": "Refined striped trousers with relaxed tailoring and lightweight comfort – perfect for versatile warm-weather styling.",
+  "colors": [
+   "White"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "striped-elastic-waist-trousers",
+  "title": "Striped Elastic Waist Trousers",
+  "price": 8733,
+  "oldPrice": 9006,
+  "image": "assets/img/1778818433811828574-94898d.webp",
+  "images": [
+   "assets/img/1778818433811828574-94898d.webp"
+  ],
+  "description": "Relaxed striped trousers with elastic waistband and straight-leg silhouette – perfect for effortless warm-weather styling.",
+  "colors": [
+   "Grey"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "women": false
+ },
+ {
+  "slug": "trogon-birds-pleated-trousers",
+  "title": "Trogon Birds Pleated Trousers",
+  "price": 6763,
+  "oldPrice": 9661,
+  "image": "assets/img/1778820802919267335-058c1c.webp",
+  "images": [
+   "assets/img/1778820802919267335-058c1c.webp"
+  ],
+  "description": "Elegant pleated trousers with Trogon Birds print and relaxed tailored silhouette – perfect for refined warm-weather styling.",
+  "colors": [
+   "Green"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": true
+ },
+ {
+  "slug": "woodland-voyage-ruffled-neck-maxi-dress",
+  "title": "Woodland Voyage Ruffled Neck Maxi Dress",
+  "price": 22345,
+  "oldPrice": 26036,
+  "image": "assets/img/1778802141464497570-ea6dd5.webp",
+  "images": [
+   "assets/img/1778802141464497570-ea6dd5.webp"
+  ],
+  "description": "Flowing maxi dress with ruffled neckline, raglan sleeves, and Woodland Voyage print – perfect for versatile, elegant styling.",
+  "colors": [
+   "Brown"
+  ],
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "women": true
+ }
+]
