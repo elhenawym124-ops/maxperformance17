@@ -575,6 +575,26 @@ export const useAgencyDashboardController = () => {
     [fetchFinance, fetchInvoices, selectedMonth],
   );
 
+  const handleRetryCollection = useCallback(
+    async (paymentId: string) => {
+      try {
+        const res = await apiClient.post(`/agency/finance/collections/${paymentId}/retry`);
+        const status = res.data?.data?.status;
+        if (res.data?.success && status === "POSTED") {
+          toast.success("تم ترحيل الدفعة للخزينة");
+        } else if (res.data?.data?.guard) {
+          toast.error(`الدفعة محتاجة مراجعة: ${res.data.data.guard}`);
+        } else {
+          toast.info("تمت المحاولة — راجع حالة الدفعة");
+        }
+        await Promise.all([fetchFinance(), fetchInvoices(selectedMonth)]);
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || "فشل إعادة محاولة الترحيل");
+      }
+    },
+    [fetchFinance, fetchInvoices, selectedMonth],
+  );
+
   const handleShareInvoiceWhatsApp = useCallback(
     (stmt: ClientInvoiceStatement) => {
       const lines = generateWhatsAppInvoiceMessage(stmt, currency);
@@ -864,6 +884,7 @@ export const useAgencyDashboardController = () => {
     fetchFinance,
     handleSaveFinancePolicy,
     handleConfirmCollection,
+    handleRetryCollection,
     handleVoidCollection,
     handleShareInvoiceWhatsApp,
     handleDownloadInvoice,

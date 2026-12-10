@@ -23,6 +23,7 @@ interface AgencyInvoiceCardProps {
   onOpenExtraModal: (client: AgencyClient) => void;
   onDeleteExtraService: (clientId: string, serviceId: string) => void;
   onConfirmCollection?: (paymentId: string) => void;
+  onRetryCollection?: (paymentId: string) => void;
   onVoidCollection?: (paymentId: string) => void;
 }
 
@@ -39,10 +40,12 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
   onOpenExtraModal,
   onDeleteExtraService,
   onConfirmCollection,
+  onRetryCollection,
   onVoidCollection,
 }) => {
   const monthPayments = stmt.payments || [];
   const pendingPayments = monthPayments.filter((p) => p.treasuryStatus === "PENDING_CONFIRM");
+  const unpostedPayments = monthPayments.filter((p) => p.treasuryStatus === "NONE");
   const postedInfo = stmt.treasury;
 
   return (
@@ -126,6 +129,29 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
             </Button>
           </div>
         </div>
+
+        {/* دفعات لسه ما اترحلتش — إعادة محاولة (idempotent) */}
+        {unpostedPayments.length > 0 && (
+          <div className="space-y-1 rounded-lg border border-border/70 bg-muted/30 p-2">
+            {unpostedPayments.map((payment) => (
+              <div key={payment.id} className="flex items-center justify-between gap-2 text-[12px]">
+                <span className="font-semibold text-foreground">
+                  دفعة <span className="tabular-nums">{formatNumber(payment.amount)}</span> {currency}
+                  <span className="ms-1 font-medium text-muted-foreground">مش مترحلة</span>
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2 text-[12px] font-bold"
+                  onClick={() => onRetryCollection?.(payment.id)}
+                >
+                  إعادة محاولة الترحيل
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* دفعات بانتظار الترحيل للخزينة */}
         {pendingPayments.length > 0 && (

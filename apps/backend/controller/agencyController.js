@@ -3,6 +3,7 @@ const { getSharedPrismaClient, executeWithRetry } = require('../services/sharedD
 const FacebookAdsService = require('../services/facebookAdsService');
 const agencyMetaSync = require('../services/agencyMetaSyncService');
 const agencyFinanceBridge = require('../services/agencyFinanceBridgeService');
+const agencyAdCustody = require('../services/agencyAdCustodyConsumptionService');
 const agencySyncMergeService = require('../services/agencySyncMergeService');
 const agencyArchive = require('../services/agencyArchiveService');
 const agencyArchiveFinanceGuard = require('../services/agencyArchiveFinanceGuard');
@@ -865,6 +866,12 @@ const logClientPerformance = async (req, res) => {
             client.lastManualEntryAt = client.updatedAt;
             await saveAgencyData(prisma, companyId, agencyData);
 
+            // استهلاك أمانة الإعلانات لليوم ده (لو فيه خزينة أمانات مخصصة)
+            await syncAdCustodyAfterChange(prisma, companyId, client, {
+                dates: [targetDate],
+                months: [targetMonth],
+            }, req.user.id);
+
             return res.json({
                 success: true,
                 message: 'تم تسجيل أداء اليوم وتحديث إجمالي الشهر بنجاح',
@@ -917,6 +924,11 @@ const logClientPerformance = async (req, res) => {
         client.lastManualEntryAt = client.updatedAt;
         await saveAgencyData(prisma, companyId, agencyData);
 
+        // الإدخال الشهري: الباقي اللي مش مغطّى بسجلات يومية (residual) بيتستهلك برضه
+        await syncAdCustodyAfterChange(prisma, companyId, client, {
+            months: [targetMonth],
+        }, req.user.id);
+
         res.json({
             success: true,
             message: 'تم تسجيل أداء العميل لهذا الشهر بنجاح',
@@ -961,6 +973,12 @@ const deleteDailyLog = async (req, res) => {
 
         recalcMonthlyFromDaily(client, targetMonth);
         await saveAgencyData(prisma, companyId, agencyData);
+
+        // عكس استهلاك أمانة الإعلانات لليوم المحذوف (delta سالب)
+        await syncAdCustodyAfterChange(prisma, companyId, client, {
+            dates: [date],
+            months: [targetMonth],
+        }, req.user.id);
 
         res.json({
             success: true,
@@ -1115,8 +1133,7 @@ async function reverseAgencyCollectionLedger(companyId, paymentId, userId = null
     }
 }
 
-/** تنبيه نفاد أمانة الإعلانات — non-blocking، مرة واحدة كل 24 ساعة لنفس العميل. */
-async function notifyLowCustody(companyId, clientId, clientName, userId = null) {
+/** تنبيه نفاد أمانة الإعلانات — non-blocking، مرة واحدة كل 24 ساعة لنفس العميل. */async function notifyLowCustody(companyId, clientId, clientName, userId = null) {
     try {
         const prisma = getSharedPrismaClient();
         const company = await prisma.company.findUnique({
@@ -1144,6 +1161,36 @@ async function notifyLowCustody(companyId, clientId, clientName, userId = null) 
         });
     } catch (err) {
         console.error('❌ [AGENCY] low custody notification failed:', err.message);
+    }
+}
+
+/**
+ * مزامنة استهلاك أمانة الإعلانات بعد أي تغيير في أرقام الإنفاق (ميتا/CSV/يدوي/حذف).
+ * غير حاجزة: أي فشل هنا ما بيرجعش العملية الأساسية، والتكرار idempotent.
+ */
+async function syncAdCustodyAfterChange(prisma, companyId, client, { dates = [], months = [] }, userId = null) {
+    try {
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+        const policy = agencyFinanceBridge.getPolicy(company?.settings);
+        const result = await agencyAdCustody.syncClientConsumption(prisma, {
+            companyId,
+            client,
+            dates,
+            months,
+            policy,
+            userId,
+        });
+
+        if (result && result.changed) {
+            await notifyLowCustody(companyId, client.id, client.name, userId);
+        }
+        return result;
+    } catch (err) {
+        console.error('❌ [AGENCY] ad custody consumption sync failed:', err);
+        return { changed: false, error: err.message };
     }
 }
 
@@ -2470,6 +2517,12 @@ const syncClientMetaSpend = async (req, res) => {
 
         await saveClientSyncResult(prisma, companyId, clientId, client, 'sync-meta');
 
+        // استهلاك أمانة الإعلانات للأيام اللي اتغيرت (يومي، idempotent)
+        await syncAdCustodyAfterChange(prisma, companyId, client, {
+            dates: dailyRows.map((row) => row.date),
+            months: totals.months || [],
+        }, req.user.id);
+
         console.log(`✅ [AGENCY] sync-meta client=${clientId} company=${companyId} days=${dailyRows.length} spend=${totals.spend}`);
 
         return res.json({
@@ -2603,6 +2656,12 @@ const importClientCsv = async (req, res) => {
         client.updatedAt = lastSyncedAt;
 
         await saveClientSyncResult(prisma, companyId, clientId, client, 'import-csv');
+
+        // استهلاك أمانة الإعلانات لأيام ملف CSV (يومي، idempotent)
+        await syncAdCustodyAfterChange(prisma, companyId, client, {
+            dates: parsed.rows.map((row) => row.date),
+            months: totals.months || [],
+        }, req.user.id);
 
         console.log(`✅ [AGENCY] import-csv client=${clientId} company=${companyId} days=${parsed.rows.length} rejected=${parsed.rejectedCount}`);
 

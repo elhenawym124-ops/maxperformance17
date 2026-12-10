@@ -144,6 +144,7 @@ export default function AgencyDashboard() {
           collections={c.collections}
           onOpenFinancePolicy={() => c.setFinancePolicyOpen(true)}
           onConfirmCollection={c.handleConfirmCollection}
+          onRetryCollection={c.handleRetryCollection}
           onVoidCollection={c.handleVoidCollection}
         />
       )}

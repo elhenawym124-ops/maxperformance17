@@ -29,7 +29,9 @@ const prisma = {
     findFirst: async () => globalThis.__ADS_ACCOUNT__ || null,
     update: async ({ where, data }) => {
       const acc = globalThis.__ADS_ACCOUNT__ || { id: where.id, balance: 0 };
-      acc.balance = (Number(acc.balance) || 0) + Number(data?.balance?.increment || 0);
+      const inc = Number(data?.balance?.increment || 0);
+      const dec = Number(data?.balance?.decrement || 0);
+      acc.balance = (Number(acc.balance) || 0) + inc - dec;
       globalThis.__ADS_ACCOUNT__ = acc;
       return acc;
     },
@@ -39,6 +41,7 @@ const prisma = {
     findMany: async () => [],
     findFirst: async () => globalThis.__POSTING__ || null,
     findUnique: async () => globalThis.__POSTING__ || null,
+    count: async () => (globalThis.__POSTING_COUNT__ || 0),
     create: async ({ data }) => ({ id: 'fp_1', ...data }),
   },
 };
@@ -132,6 +135,37 @@ beforeEach(() => {
 const financePolicy = (finance) => {
   store.settings.agencyData.settings = { finance };
 };
+
+describe('logClientPerformance · استهلاك يومي', () => {
+  it('تسجيل إنفاق يوم بيخصم من خزينة الأمانات ويسجل حركة', async () => {
+    globalThis.__ADS_ACCOUNT__ = { id: 'acc_ads', companyId: 'comp1', type: 'BANK', balance: 0, isActive: true };
+    financePolicy({ mode: 'OFF', adsTreasuryAccountId: 'acc_ads' });
+
+    const res = makeRes();
+    await agencyController.logClientPerformance(
+      mockReq({ clientId: 'cli_1' }, { type: 'daily', date: '2026-12-05', adSpend: 400 }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(globalThis.__ADS_ACCOUNT__.balance).toBe(-400);
+    expect(client().dailyLogs.find((d) => d.date === '2026-12-05').adSpend).toBe(400);
+  });
+
+  it('من غير خزينة أمانات مفيش خصم (سياسة غير مهيّأة)', async () => {
+    globalThis.__ADS_ACCOUNT__ = { id: 'acc_ads', companyId: 'comp1', type: 'BANK', balance: 0, isActive: true };
+    financePolicy({ mode: 'OFF' });
+
+    const res = makeRes();
+    await agencyController.logClientPerformance(
+      mockReq({ clientId: 'cli_1' }, { type: 'daily', date: '2026-12-06', adSpend: 250 }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(globalThis.__ADS_ACCOUNT__.balance).toBe(0);
+  });
+});
 
 describe('addClientPayment · idempotency', () => {
   it('نفس clientRequestId ما بيسجلش دفعتين (دبل كليك)', async () => {

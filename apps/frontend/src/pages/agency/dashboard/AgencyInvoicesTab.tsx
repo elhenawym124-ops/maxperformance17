@@ -40,6 +40,7 @@ interface AgencyInvoicesTabProps {
   collections: AgencyCollectionsResponse | null;
   onOpenFinancePolicy: () => void;
   onConfirmCollection: (paymentId: string) => void;
+  onRetryCollection: (paymentId: string) => void;
   onVoidCollection: (paymentId: string) => void;
 }
 
@@ -64,6 +65,7 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
   collections,
   onOpenFinancePolicy,
   onConfirmCollection,
+  onRetryCollection,
   onVoidCollection,
 }) => {
   const financeMode = financePolicyState?.modeEffective || financePolicyState?.policy?.mode || "OFF";
@@ -225,6 +227,7 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
               onOpenExtraModal={onOpenExtraModal}
               onDeleteExtraService={onDeleteExtraService}
               onConfirmCollection={onConfirmCollection}
+              onRetryCollection={onRetryCollection}
               onVoidCollection={onVoidCollection}
             />
           ))}
