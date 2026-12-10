@@ -128,6 +128,7 @@
 | W3.8 | **P4.1** — `backfill-dry-run` (قراءة فقط، يقيس الفجوة التاريخية) | lead (أنا) | `scripts/agency-treasury/backfill-dry-run.js` | ✅ (تينانت الاختبار: دفعة 4,000 بلا ترحيل) |
 | W3.9 | **P4.2** — منفّذ الـ backfill (`--apply` صريح، dry-run افتراضي، idempotent) | lead (أنا) | `scripts/agency-treasury/backfill-apply.js` | ✅ جاهز ومتحقق على تينانت الاختبار |
 | W3.10 | تشغيل الـ backfill على تينانت إنتاجي | مالك الشركة | — | ⏳ محتاج موافقة صريحة + اختيار الوضع (SUGGEST آمن / AUTO_CONFIRM بفلوس) |
+| W3.11 | **تدقيق تصنيف القيود القديمة** (`gl-reclass-audit`: 4101→4103، مصروف على 5301، غير متوازن) | lead (أنا) | `scripts/agency-treasury/gl-reclass-audit.js` | ✅ متحقق: كشف قيدين مزروعين، وصفر ملاحظات بعد التنظيف |
 
 ### نتائج الموجة 3 (أدلة)
 
