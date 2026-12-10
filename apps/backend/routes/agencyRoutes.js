@@ -49,6 +49,7 @@ router.get('/overview', agencyAuth, agencyController.getAgencyOverview);
 
 // Client portfolio management
 router.get('/clients', agencyAuth, agencyController.getClients);
+router.get('/team', agencyAuth, agencyController.getAgencyTeam);
 router.post('/clients', agencyAuth, agencyController.createClient);
 router.put('/clients/:clientId', agencyAuth, agencyController.updateClient);
 router.delete('/clients/:clientId', agencyAuth, agencyActivityRecorder.peekClientName, agencyController.deleteClient);

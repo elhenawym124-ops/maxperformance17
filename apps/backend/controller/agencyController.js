@@ -638,6 +638,89 @@ const getAgencyOverview = async (req, res) => {
         const currentDay = now.getDate();
         const expectedPacingPercent = Math.round((currentDay / daysInMonth) * 100);
 
+        // ── صفوف العملاء: إيراد − مصروفات = هامش + توقع + صحة (C1/C2/C3) ──
+        const clientIds = new Set(clients.map((c) => c.id));
+        const expensesByClient = new Map();
+        for (const client of clients) {
+            const rows = Array.isArray(client.expenses) ? client.expenses : [];
+            const monthExpenses = rows
+                .filter((e) => e && (e.kind || 'EXPENSE') === 'EXPENSE')
+                .filter((e) => (e.month ? e.month === currentMonth : String(e.date || '').startsWith(currentMonth)))
+                .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+            expensesByClient.set(client.id, monthExpenses);
+        }
+
+        const approvalsByClient = new Map();
+        for (const a of approvals) {
+            const key = a.clientId;
+            if (!key || !clientIds.has(key)) continue;
+            const bucket = approvalsByClient.get(key) || { pending: 0 };
+            if (normalizeApprovalStatus(a.status, 'CLIENT_REVIEW') !== 'APPROVED') bucket.pending += 1;
+            approvalsByClient.set(key, bucket);
+        }
+
+        const monthStatusRank = (status) => (status === 'paid' ? 3 : status === 'partial' ? 2 : 1);
+        const clientRows = clients
+            .map((client, index) => {
+                const statement = statements[index];
+                const revenue = Number(statement.totalAmount) || 0;
+                const expenses = expensesByClient.get(client.id) || 0;
+                const profit = revenue - expenses;
+                const marginPct = revenue > 0 ? Math.round((profit / revenue) * 100) : 0;
+                const budget = Number(client.monthlyBudget) || 0;
+                const spend = Number(statement.performance.spend) || 0;
+                const pacingPct = budget > 0 ? Math.round((spend / budget) * 100) : 0;
+                const pending = (approvalsByClient.get(client.id) || {}).pending || 0;
+                const payStatus = statement.paymentStatus || 'unpaid';
+
+                // صحة العميل: التحصيل + الوتيرة + الهامش + الموافقات العالقة
+                let health = 50;
+                health += payStatus === 'paid' ? 30 : payStatus === 'partial' ? 15 : -10;
+                if (budget > 0) health += pacingPct >= 60 && pacingPct <= 105 ? 10 : pacingPct > 130 ? -10 : 0;
+                health += marginPct >= 40 ? 15 : marginPct >= 20 ? 8 : marginPct < 0 ? -20 : 0;
+                health -= Math.min(pending, 4) * 5;
+                health = Math.max(0, Math.min(100, health));
+
+                const targets = client.targets && typeof client.targets === 'object' ? client.targets : {};
+                const targetRoas = Number(targets.roas) || 0;
+                const targetCpa = Number(targets.cpa) || 0;
+                const actualRoas = Number(statement.performance.roas) || 0;
+                const actualCpa = Number(statement.performance.cpa) || 0;
+
+                return {
+                    id: client.id,
+                    name: client.name,
+                    status: String(client.status || '').toLowerCase(),
+                    revenue,
+                    expenses,
+                    profit,
+                    marginPct,
+                    budget,
+                    spend,
+                    pacingPct,
+                    paymentStatus: payStatus,
+                    remainingAmount: Number(statement.remainingAmount) || 0,
+                    pendingApprovals: pending,
+                    healthScore: health,
+                    ownerName: client.ownerName || '',
+                    targets: {
+                        roas: targetRoas || null,
+                        cpa: targetCpa || null,
+                        roasHit: targetRoas > 0 ? actualRoas >= targetRoas : null,
+                        cpaHit: targetCpa > 0 && actualCpa > 0 ? actualCpa <= targetCpa : null,
+                        actualRoas,
+                        actualCpa,
+                    },
+                };
+            })
+            .sort((a, b) => b.profit - a.profit);
+
+        const totalExpenses = clientRows.reduce((sum, row) => sum + row.expenses, 0);
+        const totalProfit = totalAgencyRevenue - totalExpenses;
+        const runRate = currentDay > 0 ? totalAgencyRevenue / currentDay : 0;
+
+        const pacingNow = totalBudget > 0 ? Math.round((totalSpend / totalBudget) * 100) : 0;
+
         res.json({
             success: true,
             data: {
@@ -660,7 +743,17 @@ const getAgencyOverview = async (req, res) => {
                     currency: settings.billing.currency,
                     budgetWarningPercent: settings.operations.budgetWarningPercent,
                     budgetCriticalPercent: settings.operations.budgetCriticalPercent,
+                    // C1: ربحية الوكالة
+                    totalExpenses,
+                    totalProfit,
+                    profitMarginPct: totalAgencyRevenue > 0 ? Math.round((totalProfit / totalAgencyRevenue) * 100) : 0,
+                    // C3: توقع الشهر
+                    forecastRevenue: Math.round(runRate * daysInMonth),
+                    forecastSpend: Math.round(daysInMonth > 0 ? (totalSpend / currentDay || 0) * daysInMonth : 0),
+                    expectedPacingNowPercent: Math.round((currentDay / daysInMonth) * 100),
+                    pacingNowPercent: pacingNow,
                 },
+                clientRows,
                 suiteStatus,
             },
         });
@@ -803,6 +896,10 @@ const createClient = async (req, res) => {
             adAccountId,
             primaryPlatforms = ['facebook', 'instagram'],
             assignedLead,
+            ownerId,
+            ownerName,
+            team,
+            targets,
             notes,
         } = req.body;
 
@@ -848,6 +945,14 @@ const createClient = async (req, res) => {
             adAccountId: adAccount.value,
             primaryPlatforms: Array.isArray(primaryPlatforms) ? primaryPlatforms : ['facebook', 'instagram'],
             assignedLead: (assignedLead || '').trim(),
+            // المسؤول عن العميل: المستخدم اللي بيدير الحساب (للفلترة «عملائي») + أسماء الفريق
+            ownerId: String(ownerId || req.user?.id || '').trim(),
+            ownerName: String(ownerName || req.user?.name || req.user?.email || '').trim(),
+            team: Array.isArray(team) ? team.map((t) => String(t || '').trim()).filter(Boolean) : [],
+            targets: {
+                roas: Math.max(0, Number(targets?.roas) || 0),
+                cpa: Math.max(0, Number(targets?.cpa) || 0),
+            },
             notes: (notes || '').trim(),
             extraServices: [],
             services: [],
@@ -920,6 +1025,18 @@ const updateClient = async (req, res) => {
                 monthlyOrders: updates.monthlyOrders !== undefined ? Number(updates.monthlyOrders) : (existing.monthlyOrders || 0),
                 monthlyUnits: updates.monthlyUnits !== undefined ? Number(updates.monthlyUnits) : (existing.monthlyUnits || 0),
                 isOffPlatform: updates.isOffPlatform !== undefined ? Boolean(updates.isOffPlatform) : (existing.isOffPlatform || false),
+                ownerId: updates.ownerId !== undefined ? String(updates.ownerId || '').trim() : existing.ownerId,
+                ownerName: updates.ownerName !== undefined ? String(updates.ownerName || '').trim() : existing.ownerName,
+                team: Array.isArray(updates.team)
+                    ? updates.team.map((t) => String(t || '').trim()).filter(Boolean)
+                    : existing.team,
+                targets:
+                    updates.targets && typeof updates.targets === 'object'
+                        ? {
+                              roas: Math.max(0, Number(updates.targets.roas) || 0),
+                              cpa: Math.max(0, Number(updates.targets.cpa) || 0),
+                          }
+                        : existing.targets,
                 updatedAt: new Date().toISOString(),
             };
 
@@ -937,8 +1054,32 @@ const updateClient = async (req, res) => {
     }
 };
 
-const deleteClient = async (req, res) => {
+/** فريق الشركة — لاختيار مسؤول/فريق لكل عميل في الوكالة. */
+const getAgencyTeam = async (req, res) => {
     try {
+        const prisma = getSharedPrismaClient();
+        const users = await prisma.user.findMany({
+            where: { companyId: req.user.companyId, isActive: true },
+            select: { id: true, firstName: true, lastName: true, email: true, role: true },
+            orderBy: [{ firstName: 'asc' }, { email: 'asc' }],
+            take: 200,
+        });
+        res.json({
+            success: true,
+            data: users.map((u) => ({
+                id: u.id,
+                name: [u.firstName, u.lastName].filter(Boolean).join(' ').trim() || u.email,
+                email: u.email,
+                role: u.role || '',
+            })),
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] getAgencyTeam error:', error);
+        res.status(500).json({ success: false, message: 'فشل جلب فريق الوكالة' });
+    }
+};
+
+const deleteClient = async (req, res) => {    try {
         const companyId = req.user.companyId;
         const { clientId } = req.params;
 
@@ -2698,6 +2839,17 @@ const createApproval = async (req, res) => {
             copyText: (copyText || '').trim(),
             targetAudience: (targetAudience || '').trim(),
             shareToken,
+            // سجل الجولات: كل إرسال/تعديل/قرار بيتسجل بالترتيب مع الجولة بتاعته
+            round: 1,
+            rounds: [
+                {
+                    round: 1,
+                    at: new Date().toISOString(),
+                    action: 'CREATED',
+                    status: normalizeApprovalStatus(status, 'INTERNAL_REVIEW'),
+                    feedback: '',
+                },
+            ],
             deadline: deadline || null,
             clientFeedback: '',
             reviewedAt: null,
@@ -2741,20 +2893,40 @@ const updateApproval = async (req, res) => {
         }
 
         const prev = agencyData.approvals[index];
-        if (Object.prototype.hasOwnProperty.call(safeUpdates, 'status')) {
+        const nowIso = new Date().toISOString();
+        const rounds = Array.isArray(prev.rounds) ? prev.rounds.slice() : [];
+        let roundNo = Number(prev.round) || 1;
+        let nextStatus = prev.status;
+
+        // جولة جديدة: نسخة معدّلة من نفس العنصر — بترجع للمراجعة الداخلية من أول وجديد
+        if (updates && updates.action === 'NEW_ROUND') {
+            roundNo += 1;
+            nextStatus = 'INTERNAL_REVIEW';
+            safeUpdates.status = nextStatus;
+            safeUpdates.sentToClientAt = null;
+            safeUpdates.reviewedAt = null;
+            safeUpdates.clientFeedback = '';
+            rounds.push({ round: roundNo, at: nowIso, action: 'NEW_ROUND', status: nextStatus, feedback: '' });
+        } else if (Object.prototype.hasOwnProperty.call(safeUpdates, 'status')) {
             safeUpdates.status = normalizeApprovalStatus(safeUpdates.status, prev.status);
+            nextStatus = safeUpdates.status;
             if (safeUpdates.status === 'CLIENT_REVIEW' && !prev.sentToClientAt) {
-                safeUpdates.sentToClientAt = new Date().toISOString();
+                safeUpdates.sentToClientAt = nowIso;
             }
             if (safeUpdates.status === 'APPROVED' || safeUpdates.status === 'CHANGES_REQUESTED') {
-                safeUpdates.reviewedAt = new Date().toISOString();
+                safeUpdates.reviewedAt = nowIso;
+            }
+            if (nextStatus !== prev.status) {
+                rounds.push({ round: roundNo, at: nowIso, action: nextStatus, status: nextStatus, feedback: '' });
             }
         }
 
         agencyData.approvals[index] = {
             ...prev,
             ...safeUpdates,
-            updatedAt: new Date().toISOString(),
+            round: roundNo,
+            rounds,
+            updatedAt: nowIso,
         };
 
         await saveAgencyData(prisma, companyId, agencyData);
@@ -3466,6 +3638,20 @@ const respondPublicApproval = async (req, res) => {
         agencyData.approvals[targetApprovalIndex].clientFeedback = (feedback || '').trim();
         agencyData.approvals[targetApprovalIndex].reviewedAt = new Date().toISOString();
         agencyData.approvals[targetApprovalIndex].updatedAt = new Date().toISOString();
+        // قرار العميل بيتسجل في سجل الجولات كمان — عشان التاريخ يفضل كامل
+        {
+            const target = agencyData.approvals[targetApprovalIndex];
+            const history = Array.isArray(target.rounds) ? target.rounds.slice() : [];
+            history.push({
+                round: Number(target.round) || 1,
+                at: target.reviewedAt,
+                action,
+                status: action,
+                feedback: (feedback || '').trim(),
+                actor: 'CLIENT',
+            });
+            target.rounds = history;
+        }
 
         await saveAgencyData(prisma, targetCompanyId, agencyData);
 
@@ -4035,6 +4221,7 @@ module.exports = {
     backfillClientAccounts,
     createClient,
     updateClient,
+    getAgencyTeam,
     deleteClient,
     logClientPerformance,
     deleteDailyLog,

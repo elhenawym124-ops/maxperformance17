@@ -107,9 +107,16 @@ function summarizeExpected(entries) {
 
 /**
  * مزامنة حسابات عميل واحد مع بياناته الحالية.
- * - بتضيف الحركات الناقصة فقط (idempotencyKey unique).
- * - بتعيد حساب رصيد كل حساب من مجموع حركاته.
- * - آمنة للتكرار (idempotent) وآمنة على بيانات قديمة (ما بتمسحش JSON).
+ *
+ * الخطوات:
+ *   1. حسابين لكل عميل (FEES / AD_CUSTODY).
+ *   2. الحركات الناقصة بتتضاف (idempotencyKey unique).
+ *   3. أي حركة بقت مش موجودة في البيانات بتتعكس بقيد سداد (مش بتتمسح) — عشان
+ *      حذف دفعة يفضل مسجّل في الدفتر ويبان في التدقيق.
+ *   4. الرصيد = مجموع حركات الدفتر نفسه (مش مجموع البيانات)، فالانحراف بينهم
+ *      بيبان في reconcile بدل ما يتخفي.
+ *
+ * آمنة للتكرار (idempotent) وآمنة على بيانات قديمة (ما بتمسحش JSON).
  */
 async function syncClientAccounts(prisma, companyId, client, currency = 'EGP') {
   const clientId = String(client?.id || '');
@@ -149,7 +156,46 @@ async function syncClientAccounts(prisma, companyId, client, currency = 'EGP') {
       });
   }
 
-  const totals = summarizeExpected(entries);
+  // حركات اتشالت من المصدر (دفعة/رد اتحذف) => قيد سداد مقابل، مفيش حذف.
+  const expectedKeys = new Set(entries.map((entry) => entry.idempotencyKey));
+  const existing = await prisma.agencyClientLedgerEntry.findMany({
+    where: { companyId, clientId },
+    select: { id: true, account: true, amount: true, idempotencyKey: true },
+  });
+  for (const row of existing) {
+    const key = String(row.idempotencyKey || '');
+    if (key.endsWith(':void')) continue;
+    if (expectedKeys.has(key)) continue;
+    await prisma.agencyClientLedgerEntry
+      .create({
+        data: {
+          companyId,
+          clientId,
+          account: row.account,
+          kind: KINDS.ADJUSTMENT,
+          amount: -money(row.amount),
+          balanceAfter: 0,
+          currency,
+          idempotencyKey: `${key}:void`,
+          sourceType: 'REVERSAL',
+          sourceId: String(row.id || key),
+          occurredAt: new Date(),
+        },
+      })
+      .catch((error) => {
+        if (error?.code !== 'P2002') throw error;
+      });
+  }
+
+  const rows = await prisma.agencyClientLedgerEntry.findMany({
+    where: { companyId, clientId },
+    select: { account: true, amount: true },
+  });
+  const totals = { [ACCOUNTS.FEES]: 0, [ACCOUNTS.AD_CUSTODY]: 0 };
+  for (const row of rows) {
+    totals[row.account] = money((totals[row.account] || 0) + Number(row.amount || 0));
+  }
+
   const result = {};
   for (const account of accountsInPlay) {
     const balance = totals[account] || 0;
