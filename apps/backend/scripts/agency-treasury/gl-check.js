@@ -18,7 +18,15 @@ const PAY_AMOUNT = 250;
 const STAMP = Date.now();
 const CLIENT_NAME = `QA-GL-${STAMP}`;
 
-const state = { token: '', clientId: null, paymentId: null, accountId: null, settingsBackup: undefined, accountingBackup: undefined };
+const state = {
+  token: '',
+  clientId: null,
+  paymentId: null,
+  accountId: null,
+  settingsBackup: undefined,
+  accountingBackup: undefined,
+  createdPaymentIds: [],
+};
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const parse = (raw) => {
@@ -103,6 +111,7 @@ async function setPolicy(prisma, finance) {
       state.token,
     );
     state.paymentId = payRes.body?.data?.id || null;
+    if (state.paymentId) state.createdPaymentIds.push(state.paymentId);
     check('B.02', 'payment posted to treasury (AUTO)', payRes.body?.treasury?.status === 'POSTED', payRes.body?.treasury?.status);
 
     const entry = await waitFor(async () =>
@@ -156,9 +165,14 @@ async function setPolicy(prisma, finance) {
     process.exitCode = 1;
   } finally {
     try {
+      const trackedPaymentIds = state.createdPaymentIds.filter(Boolean);
       if (state.paymentId && state.clientId) {
         await api('DELETE', `/agency/clients/${state.clientId}/payments/${state.paymentId}`, undefined, state.token);
-        state.paymentId = null;
+      }
+      // تنظيف السجلات المالية والدفتر للدفعات اللي أنشأها الفحص (وإلا التينانت يتلوّث)
+      if (trackedPaymentIds.length) {
+        await prisma.financialPosting.deleteMany({ where: { companyId: cfg.companyId, sourceId: { in: trackedPaymentIds } } }).catch(() => {});
+        await prisma.treasuryTransaction.deleteMany({ where: { companyId: cfg.companyId, referenceId: { in: trackedPaymentIds } } }).catch(() => {});
       }
       if (state.clientId) {
         await api('DELETE', `/agency/clients/${state.clientId}`, undefined, state.token);
