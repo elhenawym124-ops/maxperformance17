@@ -32,6 +32,7 @@ const MAX_ROUNDS = 5;
 let queue = null;
 let worker = null;
 let sweeper = null;
+let consumerStarted = false;
 let redisConfigResolved = false;
 let redisConfig = null;
 
@@ -93,7 +94,9 @@ async function enqueueConversation(conversationKey, delayMs = 0) {
  *   process inline), false when the caller should fall back to inline handling.
  */
 async function enqueueInboundEvent({ companyId = null, channel, conversationKey, payload }) {
-  if (!isQueueEnabled() || !conversationKey) return false;
+  // Only enqueue when THIS process consumes the queue; otherwise no one would
+  // ever replay the event and the customer would get no answer.
+  if (!isQueueEnabled() || !consumerStarted || !conversationKey) return false;
   const prisma = getSharedPrismaClient();
   try {
     await prisma.aiInboundEvent.create({
@@ -218,6 +221,7 @@ function startInboundReplyConsumer() {
   worker.on('failed', (job, error) => {
     console.warn(`⚠️ [AI-REPLY-QUEUE] job ${job?.id} failed:`, error?.message);
   });
+  consumerStarted = true;
   console.log('🔁 [AI-REPLY-QUEUE] consumer started');
   return worker;
 }
@@ -267,6 +271,7 @@ function startInboundQueueSweeper() {
 
 async function stopInboundReplyQueue() {
   if (sweeper) { clearInterval(sweeper); sweeper = null; }
+  consumerStarted = false;
   if (worker) { await worker.close().catch(() => {}); worker = null; }
   if (queue) { await queue.close().catch(() => {}); queue = null; }
 }
@@ -274,6 +279,7 @@ async function stopInboundReplyQueue() {
 module.exports = {
   QUEUE_NAME,
   isQueueEnabled,
+  isConsumerRunning: () => consumerStarted,
   jobIdFor,
   registerChannelHandler,
   enqueueInboundEvent,
