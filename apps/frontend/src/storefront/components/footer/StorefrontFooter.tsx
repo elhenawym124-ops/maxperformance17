@@ -28,6 +28,11 @@ const LuxuryFashionFooter = React.lazy(() =>
   })),
 );
 const GarderobeFooter = React.lazy(() => import('../../sections/garderobe/GarderobeFooter'));
+const KadenceFooter = React.lazy(() =>
+  import('../../sections/kadence/KadenceFooter').then((module) => ({
+    default: module.KadenceFooter,
+  })),
+);
 import { RuffFooter } from './storefrontFooter/RuffFooter';
 import { OceanwpFooter } from './OceanwpFooter';
 import { FlorilFooter } from './storefrontFooter/FlorilFooter';
@@ -129,6 +134,14 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
     return (
       <React.Suspense fallback={null}>
         <GarderobeFooter controller={controller} />
+      </React.Suspense>
+    );
+  }
+
+  if (theme.footer?.variant === 'kadence') {
+    return (
+      <React.Suspense fallback={null}>
+        <KadenceFooter controller={controller} />
       </React.Suspense>
     );
   }

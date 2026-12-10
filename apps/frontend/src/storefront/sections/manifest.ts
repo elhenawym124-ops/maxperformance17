@@ -4232,6 +4232,26 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "streamline-shop",
     note: "صفحة متجر Streamline: هيرو كولكشن ٥٥٠px، فلتر مقاسات وترتيب، شبكة منتجات ٣ أعمدة بصور ٢:٣، وعداد عروض.",
   },
+  "kadence-home": {
+    label: "Kadence Leather Home (1:1 Reference Clone)",
+    component: "kadence-home",
+    note: "نسخة مطابقة لقالب Kadence Leather Shop: هيدر شفاف، هيرو فيديو، اقتباس جلدي، منتجات مختارة، ورشة، فريق، قصص منتجات، آراء، نشرة، وصورة صناعة يدوية.",
+  },
+  "kadence-shop": {
+    label: "Kadence Leather Shop (1:1 Reference Clone)",
+    component: "kadence-shop",
+    note: "صفحة متجر بهوية Saddle: عدّاد النتائج، ترتيب، تبديل شبكة/قائمة، وشبكة منتجات 4 أعمدة.",
+  },
+  "kadence-product": {
+    label: "Kadence Leather Product (1:1 Reference Clone)",
+    component: "kadence-product",
+    note: "صفحة منتج بهوية Saddle: بريدكرامب، جاليري بصور مصغرة وتكبير، عنوان كبير، سعر، وصف، كمية، شراء، تبويبات، ومنتجات مشابهة.",
+  },
+  "kadence-checkout": {
+    label: "Kadence Leather Checkout (1:1 Reference Clone)",
+    component: "kadence-checkout",
+    note: "صفحة شيك أوت بهوية Saddle: فورم التوصيل في عمود وملخص الطلب وطريقة الدفع في العمود الآخر، بنفس الخطوط والحدود الذهبية.",
+  },
   "luxury-fashion-home": {
     label: "Luxury Fashion Home (EasyOrders 1:1)",
     component: "luxury-fashion-home",

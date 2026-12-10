@@ -69,6 +69,10 @@ const MotionHome = React.lazy(() => import('../sections/motion/MotionHome'));
 const StreamlineHome = React.lazy(() => import('../sections/streamline/StreamlineHome'));
 const StreamlineProductPage = React.lazy(() => import('../sections/streamline/StreamlineProduct'));
 const StreamlineShopPage = React.lazy(() => import('../sections/streamline/StreamlineShop'));
+const KadenceHome = React.lazy(() => import('../sections/kadence/KadenceHome'));
+const KadenceShopPage = React.lazy(() => import('../sections/kadence/KadenceShop'));
+const KadenceProductPage = React.lazy(() => import('../sections/kadence/KadenceProduct'));
+const KadenceCheckout = React.lazy(() => import('../sections/kadence/KadenceCheckout'));
 const LuxuryFashionHome = React.lazy(() => import('../sections/luxury-fashion/LuxuryFashionHome'));
 const LuxuryFashionProductPage = React.lazy(() => import('../sections/luxury-fashion/LuxuryFashionProduct'));
 const LuxuryFashionShopPage = React.lazy(() => import('../sections/luxury-fashion/LuxuryFashionShop'));
@@ -364,6 +368,10 @@ const baseComponentRegistry: Record<
   'streamline-home': StreamlineHome,
   'streamline-product': StreamlineProductPage,
   'streamline-shop': StreamlineShopPage,
+  'kadence-home': KadenceHome,
+  'kadence-shop': KadenceShopPage,
+  'kadence-product': KadenceProductPage,
+  'kadence-checkout': KadenceCheckout,
   'luxury-fashion-home': LuxuryFashionHome,
   'luxury-fashion-product': LuxuryFashionProductPage,
   'luxury-fashion-shop': LuxuryFashionShopPage,

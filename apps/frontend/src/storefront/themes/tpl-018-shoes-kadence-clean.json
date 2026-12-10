@@ -1,391 +1,124 @@
 {
   "id": "tpl-018-shoes-kadence-clean",
-  "name": "Kadence Clean — أحذية",
-  "description": "قالب أحذية نظيف بمساحات بيضاء: هيرو بانر هادي، قصة تحريرية، أعمدة فئات، وشبكة مرتبة بلا زحمة. مناسب لمتجر بيبيع 30 موديل مختارين مش ألف.",
+  "name": "Saddle — Leather Shop",
+  "description": "نسخة مطابقة لقالب Kadence Leather Shop: هيدر داكن شفاف بشعار خطي، هيرو فيديو، اقتباس على جلد طبيعي، منتجات مختارة، ورشة التصنيع، الفريق، قصص المنتجات، آراء العملاء، نشرة بريدية، وصفحات متجر ومنتج وسلة وشيك أوت بالعربي والإنجليزي.",
   "direction": "rtl",
+  "defaultLocale": "ar",
+  "supportedLocales": [
+    "ar",
+    "en"
+  ],
   "tokens": {
     "colors": {
-      "primary": "170 45% 26%",
-      "primaryForeground": "0 0% 100%",
-      "secondary": "170 18% 90%",
-      "secondaryForeground": "170 45% 18%",
-      "accent": "25 60% 50%",
-      "accentForeground": "0 0% 100%",
-      "background": "160 20% 98%",
-      "foreground": "170 25% 13%",
-      "muted": "170 12% 93%",
-      "mutedForeground": "170 8% 43%",
-      "border": "170 12% 87%",
-      "card": "0 0% 100%",
-      "cardForeground": "170 25% 13%",
-      "ring": "170 45% 26%"
+      "primary": "38 43% 28%",
+      "primaryForeground": "40 100% 97%",
+      "secondary": "37 44% 17%",
+      "secondaryForeground": "38 43% 28%",
+      "accent": "38 44% 50%",
+      "accentForeground": "30 45% 6%",
+      "background": "30 45% 6%",
+      "foreground": "40 100% 97%",
+      "muted": "37 44% 17%",
+      "mutedForeground": "39 52% 82%",
+      "border": "37 44% 24%",
+      "card": "37 44% 17%",
+      "cardForeground": "40 100% 97%",
+      "ring": "38 44% 50%"
     },
     "typography": {
-      "headingFont": "IBM Plex Sans Arabic, sans-serif",
-      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
-      "baseSize": "16px",
+      "headingFont": "Montserrat, Cairo, sans-serif",
+      "bodyFont": "Montserrat, Cairo, sans-serif",
+      "baseSize": "20px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.75rem",
-      "buttonRadius": "0.75rem"
+      "borderRadius": "3px",
+      "buttonRadius": "3px"
     },
     "productCard": {
-      "borderRadius": "0.75rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .08)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .28)"
+      "borderRadius": "4px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "3px",
+      "buttonRadius": "3px",
+      "surfaceOpacity": "1"
     },
     "layout": {
       "contentAlign": "center"
     }
   },
   "seo": {
-    "titleTemplate": "%s | KADENCE CLEAN",
-    "description": "قالب أحذية نظيف بمساحات بيضاء: هيرو بانر هادي، قصة تحريرية، أعمدة فئات، وشبكة مرتبة بلا زحمة. مناسب لمتجر بيبيع 30 موديل مختارين مش ألف."
+    "titleTemplate": "%s | SADDLE LEATHER GOODS",
+    "description": "Saddle Leather Goods — جلود طبيعية مصنوعة يدويًا: محافظ، حقائب ساتشيل، وحقائب كتف. شحن لكل المحافظات والدفع عند الاستلام."
   },
   "preview": {
     "colors": [
-      "170 45% 26%",
-      "25 60% 50%",
-      "160 20% 98%"
+      "30 45% 6%",
+      "38 44% 50%",
+      "40 100% 97%"
     ],
     "imageUrl": "/assets/themes/tpl-018-shoes-kadence-clean/preview.png"
   },
   "header": {
-    "variant": "retail-direct",
-    "brandName": "KADENCE CLEAN",
+    "variant": "kadence",
+    "brandName": "SADDLE",
+    "logoUrl": "/assets/themes/tpl-018-shoes-kadence-clean/media/logo.png",
     "transparentOnHome": true,
-    "showSearch": true,
+    "showSearch": false,
     "showCart": true,
-    "announcementText": "شحن 2-4 يوم · استبدال خلال 14 يوم",
-    "announcementLinkText": "اعرفي أكتر",
-    "announcementLinkTo": "/collections",
-    "navigation": [
-      {
-        "label": "المختار",
-        "to": "/collections"
-      },
-      {
-        "label": "حريمي",
-        "to": "/shop?category=women"
-      },
-      {
-        "label": "رجالي",
-        "to": "/shop?category=men"
-      },
-      {
-        "label": "العناية",
-        "to": "/shop?category=care"
-      },
-      {
-        "label": "كلمنا",
-        "to": "/contact"
-      }
-    ],
-    "dropdowns": [
-      {
-        "label": "سنيكرز كاجوال ورياضي",
-        "to": "/shop?category=sneakers",
-        "items": [
-          {
-            "label": "أحذية جري وتمارين",
-            "to": "/shop?category=running-shoes"
-          },
-          {
-            "label": "سنيكرز أبيض كلاسيك",
-            "to": "/shop?category=white-sneakers"
-          },
-          {
-            "label": "سنيكرز خفيف للجامعة",
-            "to": "/shop?category=lifestyle-sneakers"
-          }
-        ]
-      },
-      {
-        "label": "أحذية كلاسيك جلد طبيعي",
-        "to": "/shop?category=classic-shoes",
-        "items": [
-          {
-            "label": "أكسفورد وديربي للبدل",
-            "to": "/shop?category=oxford-shoes"
-          },
-          {
-            "label": "لوفرز وبينيز هاند ميد",
-            "to": "/shop?category=loafers"
-          },
-          {
-            "label": "أحذية طبية بنعل مريح",
-            "to": "/shop?category=comfort-shoes"
-          }
-        ]
-      },
-      {
-        "label": "صنادل وسليبرز",
-        "to": "/shop?category=sandals",
-        "items": [
-          {
-            "label": "سليبرز جلد طبيعي",
-            "to": "/shop?category=leather-slippers"
-          },
-          {
-            "label": "صنادل كاجوال صيفية",
-            "to": "/shop?category=casual-sandals"
-          }
-        ]
-      },
-      {
-        "label": "العناية بالحذاء وإكسسوارات",
-        "to": "/shop?category=shoe-care",
-        "items": [
-          {
-            "label": "فرش ونعل سيليكون ممتص للصدمات",
-            "to": "/shop?category=insoles"
-          },
-          {
-            "label": "ورنيش وملمع جلود طبيعية",
-            "to": "/shop?category=polish"
-          }
-        ]
-      }
-    ]
+    "announcementText": ""
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "KADENCE CLEAN — قالب أحذية نظيف بمساحات بيضاء.",
-    "copyrightText": "© 2026 KADENCE CLEAN",
+    "variant": "kadence",
+    "copyrightText": "© 2026 سادل للجلود — جميع الحقوق محفوظة.",
     "socialLinks": {
-      "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
-    },
-    "navigation": [
-      {
-        "title": "المتجر",
-        "links": [
-          {
-            "label": "المختار",
-            "to": "/collections"
-          },
-          {
-            "label": "حريمي",
-            "to": "/shop?category=women"
-          },
-          {
-            "label": "رجالي",
-            "to": "/shop?category=men"
-          }
-        ]
+      "facebook": "https://facebook.com",
+      "twitter": "https://x.com",
+      "instagram": "https://instagram.com"
+    }
+  },
+  "i18n": {
+    "en": {
+      "header": {
+        "brandName": "SADDLE"
       },
-      {
-        "title": "المساعدة",
-        "links": [
-          {
-            "label": "الشحن",
-            "to": "/shipping"
-          },
-          {
-            "label": "الاستبدال",
-            "to": "/returns"
-          },
-          {
-            "label": "كلمنا",
-            "to": "/contact"
-          }
-        ]
+      "footer": {
+        "copyrightText": "© 2026 Saddle Leather Goods — All rights reserved."
       }
-    ],
-    "legalLinks": [
-      {
-        "label": "الخصوصية",
-        "to": "/privacy"
-      },
-      {
-        "label": "الشروط",
-        "to": "/terms"
-      }
-    ]
+    }
   },
   "pages": {
     "home": {
       "pageGoal": "discovery",
+      "layoutHint": "stack",
       "sections": [
         {
-          "type": "hero-banner",
-          "variant": "dawn-image-banner",
-          "settings": {
-            "eyebrow": "اختيار محدود",
-            "title": "30 موديل… وكل واحد ليه سبب",
-            "subtitle": "بنختار أحذية بتتكسر بعد سنة؟ لأ. كل موديل بنلبسه 3 شهور قبل ما نعرضه.",
-            "ctaText": "اعرفي الاختيار",
-            "ctaLink": "/collections",
-            "secondaryCtaText": "كل المنتجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-018-shoes-kadence-clean/preview.png",
-            "panelImage": "/assets/themes/tpl-018-shoes-kadence-clean/preview.png"
-          }
-        },
-        {
-          "type": "story-parallax",
-          "variant": "standard",
-          "settings": {
-            "eyebrow": "قصتنا",
-            "title": "3 شهور تجربة قبل العرض",
-            "subtitle": "بنلبس الموديل، بنمشي بيه، وبعدها بنقرر نعرضه ولا لأ."
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "gallery-columns",
-          "settings": {
-            "title": "أقسام المتجر",
-            "subtitle": "حريمي · رجالي · عناية"
-          }
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "المنتجات"
-          },
-          "variant": "retail-air-grid"
-        },
-        {
-          "type": "reviews",
-          "variant": "editorial",
-          "settings": {
-            "title": "آراء العملاء"
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "trust-strip"
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "journal-strip",
-          "variant": "editorial-cards"
+          "type": "kadence-home"
         }
       ]
     },
     "shop": {
       "pageGoal": "discovery",
-      "layoutHint": "sidebar-right",
       "sections": [
         {
-          "type": "shop-hero",
-          "settings": {
-            "title": "تشكيلة السنيكرز والأحذية المريحة",
-            "subtitle": "فرش طبي مريح للوقفة الطويلة · خامات مستوردة متينة · قياس مع المندوب",
-            "ctaText": "الأحدث",
-            "ctaLink": "/shop?sort=new"
-          }
-        },
+          "type": "kadence-shop"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
         {
-          "type": "shop-command-bar",
-          "variant": "occasion-planner"
-        },
-        {
-          "type": "filters-sidebar"
-        },
-        {
-          "type": "shop-product-grid"
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "campaign-rail"
+          "type": "kadence-shop"
         }
       ]
     },
     "pdp": {
-      "layoutHint": "product-detail",
       "pageGoal": "trust",
-      "compositionPolicy": {
-        "pageGoal": "trust",
-        "preserveManualOrder": true,
-        "enforceTrustSignals": true
-      },
+      "layoutHint": "product-detail",
       "sections": [
         {
-          "type": "product-gallery",
-          "variant": "elessi-showroom"
-        },
-        {
-          "type": "product-info",
-          "variant": "style-ledger",
-          "settings": {
-            "addToCartText": "أضف لمجموعتك",
-            "buyNowText": "اطلب الكوتشي الآن",
-            "descriptionTitle": "مواصفات الحذاء والفرش الطبي",
-            "shippingTitle": "الشحن وتجربة المقاس مع المندوب",
-            "shippingText": "شحن سريع مع إمكانية تجربة الكوتشي والتأكد من راحة المقاس والنعل قبل دفع الحساب.",
-            "guaranteesTitle": "فرش ميموري فوم ونعل خفيف مرن",
-            "guaranteesSubtitle": "مصمم للوقفة الطويلة والمشي اليومي لامتصاص الصدمات وحماية مفاصل القدم.",
-            "guaranteeItems": "[{\"title\": \"فرش طبي ماص للصدمات\", \"description\": \"يحافظ على راحة كعب القدم والظهر طول اليوم.\"}, {\"title\": \"نعل مرن غير قابل للانزلاق\", \"description\": \"ثبات عالي على جميع الأرضيات وخفيف في المشي.\"}, {\"title\": \"تجربة وقياس مع المندوب\", \"description\": \"جرب الكوتشي في رجلك وتأكد من مقاسك قبل الدفع.\"}]"
-          }
-        },
-        {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "وفّر مع عروض الأحذية والكوتشيات",
-            "subtitle": "اختر مقاس ولون كل كوتشي واستفد من خصم القطعة الثانية والشحن المجاني.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكمل بيانات التوصيل",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "بيانات التوصيل السريع",
-            "subtitle": "اكتب بياناتك وسنؤكد مقاسك ونشحن فوراً — الدفع بعد القياس والمعاينة.",
-            "emptyStateText": "اختار العرض أولاً.",
-            "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد طلب الكوتشي الآن",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
-              }
-            }
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "elessi-story-grid",
-          "settings": {
-            "title": "تقييمات وتجارب المشترين بعد الاستخدام",
-            "listTitle": "كل التقييمات",
-            "writeReviewText": "شارك رأيك",
-            "emptyText": "لسه ما فيش تقييمات على المنتج ده. كن أول من يشارك رأيه.",
-            "verifiedLabel": "شراء موثق",
-            "reviewsLabel": "تقييمات",
-            "reviewLimit": 4,
-            "showMediaFeed": true
-          }
-        },
-        {
-          "type": "related-products",
-          "variant": "elessi-complete-set",
-          "settings": {
-            "title": "أحذية وكوتشيات مشابهة",
-            "subtitle": "موديلات رياضية وكاجوال مميزة توفر لك الراحة نفسها.",
-            "limit": 4
-          }
+          "type": "kadence-product"
         }
       ]
     },
@@ -397,49 +130,138 @@
           "variant": "standard",
           "settings": {
             "title": "سلة الطلب",
-            "subtitle": "راجعي القطع قبل الدفع.",
-            "emptyText": "لسه ما اخترتيش حاجة.",
-            "continueLabel": "كمّلي تسوّق"
+            "subtitle": "راجع القطع قبل إتمام الطلب.",
+            "emptyText": "السلة فاضية.",
+            "continueLabel": "كمّل تسوق"
           }
         },
         {
           "type": "order-summary",
-          "variant": "command-summary"
+          "variant": "minimal"
+        }
+      ],
+      "settings": {
+        "i18n": {
+          "en": {
+            "cart-items": {
+              "title": "Your bag",
+              "subtitle": "Review your pieces before checkout.",
+              "emptyText": "Your bag is empty.",
+              "continueLabel": "Continue shopping"
+            },
+            "order-summary": {
+              "title": "Order summary"
+            }
+          }
+        }
+      }
+    },
+    "checkout": {
+      "layoutHint": "stack",
+      "settings": {
+        "injectCartItems": false
+      },
+      "sections": [
+        {
+          "type": "kadence-checkout"
         }
       ]
     },
-    "collections": {
-      "pageGoal": "discovery",
+    "thank-you": {
       "sections": [
         {
-          "type": "collection-tab",
-          "variant": "pills"
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "كل المنتجات"
-          }
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "trust-rail"
+          "type": "order-confirmation"
         }
       ]
     },
     "contact": {
       "pageGoal": "support",
+      "title": "تواصل معنا",
       "sections": [
         {
           "type": "contact-form",
           "settings": {
-            "title": "كلمنا",
-            "subtitle": "اسألي عن المقاس أو المقارنة — بنرد في نفس اليوم."
+            "title": "تواصل معنا",
+            "subtitle": "سؤال عن مقاس، خامة، أو طلب خاص؟ فريق الورشة بيرد في نفس يوم العمل."
           }
-        },
+        }
+      ]
+    },
+    "about": {
+      "pageGoal": "trust",
+      "title": "الورشة",
+      "sections": [
         {
-          "type": "whatsapp-cta",
-          "variant": "green"
+          "type": "info-content",
+          "settings": {
+            "badge": "منذ 2016",
+            "title": "ورشة سادل",
+            "subtitle": "جلود طبيعية وقصّات هادئة، مصنوعة يدويًا في ورشة صغيرة.",
+            "body": "بنختار الجلود قبل القص، ونختبر كل قطعة قبل ما تخرج. الخياطة اليدوية بتاخد وقت، لكنها الطريقة الوحيدة اللي تضمن قطعة تعيش معاك سنين.",
+            "contentAlign": "start"
+          }
+        }
+      ]
+    },
+    "shipping": {
+      "pageGoal": "trust",
+      "title": "الشحن والعناية",
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الشحن والعناية",
+            "title": "توصيل آمن وعناية سهلة",
+            "subtitle": "شحن لكل المحافظات والدفع عند الاستلام.",
+            "body": "الشحن خلال 2-4 أيام عمل. الدفع عند الاستلام متاح. للعناية بالجلد: قطعة قماش جافة ومرطب جلد كل عدة شهور، وبعيد عن الشمس المباشرة.",
+            "contentAlign": "start"
+          }
+        }
+      ]
+    },
+    "returns": {
+      "pageGoal": "trust",
+      "title": "الاستبدال",
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الاستبدال",
+            "title": "استبدال خلال 14 يوم",
+            "subtitle": "بنستبدل القطعة لو فيها أي عيب صناعة.",
+            "body": "تواصل معنا خلال 14 يوم من الاستلام مع صورة للمنتج. القطعة لازم تكون غير مستخدمة وفي تغليفها الأصلي.",
+            "contentAlign": "start"
+          }
+        }
+      ]
+    },
+    "privacy": {
+      "pageGoal": "trust",
+      "title": "الخصوصية",
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الخصوصية",
+            "title": "بياناتك عندنا",
+            "body": "بنستخدم بياناتك للتواصل وتأكيد الطلب والشحن فقط. مش بنشاركها مع أي طرف تالت غير شركة الشحن.",
+            "contentAlign": "start"
+          }
+        }
+      ]
+    },
+    "terms": {
+      "pageGoal": "trust",
+      "title": "الشروط",
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الشروط",
+            "title": "شروط الاستخدام",
+            "body": "باستخدامك المتجر، بتوافق على سياسات الشحن والاستبدال واستخدام الموقع بشكل قانوني.",
+            "contentAlign": "start"
+          }
         }
       ]
     }

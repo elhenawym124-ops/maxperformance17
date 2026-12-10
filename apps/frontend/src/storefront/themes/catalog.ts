@@ -186,8 +186,8 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
   "tpl-018-shoes-kadence-clean": createThemeCategoryMeta(
     "fashion",
     "أزياء",
-    "womens-shoes",
-    "أحذية حريمي",
+    "bags",
+    "حقائب",
   ),
   "tpl-019-shoes-cairo-cod": createThemeCategoryMeta(
     "fashion",
@@ -1440,7 +1440,7 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
   "tpl-017-shoes-impulse-grid":
     "قالب أحذية بكثافة شبكة: هيرو رَنواي جريء، فئات سريعة، شبكة منتجات كثيفة، بنتو عروض يومية، وآراء مختصرة. مبني لكتالوج أحذية كبير بيتغيّر كل أسبوع.",
   "tpl-018-shoes-kadence-clean":
-    "قالب أحذية نظيف بمساحات بيضاء: هيرو بانر هادي، قصة تحريرية، أعمدة فئات، وشبكة مرتبة بلا زحمة. مناسب لمتجر بيبيع 30 موديل مختارين مش ألف.",
+    "نسخة مطابقة لقالب Kadence Leather Shop: هيدر داكن شفاف بشعار خطي، هيرو فيديو، اقتباس على جلد طبيعي، منتجات مختارة، ورشة التصنيع، الفريق، قصص المنتجات، آراء العملاء، نشرة بريدية، وصفحات متجر ومنتج وسلة وشيك أوت بالعربي والإنجليزي.",
   "tpl-019-shoes-cairo-cod":
     "قالب أحذية بمنطق الدفع عند الاستلام: هيرو أمر مباشر، شريط عروض أحمر، فئات أقراص، شبكة كثيفة، باقات توفير، وشريط توصيل صريح (استلام/شحن/استبدال).",
   "tpl-020-shoes-sole-atelier":

@@ -38,6 +38,11 @@ const GarderobeHeader = React.lazy(() =>
     default: module.GarderobeHeader,
   })),
 );
+const KadenceHeader = React.lazy(() =>
+  import("../../sections/kadence/KadenceHeader").then((module) => ({
+    default: module.KadenceHeader,
+  })),
+);
 import { AzimuthHeader } from "./AzimuthHeader";
 import { RuffHeader } from "./RuffHeader";
 import { OceanwpHeader } from "./OceanwpHeader";
@@ -128,6 +133,15 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
     return (
       <React.Suspense fallback={null}>
         <GarderobeHeader controller={controller} />
+      </React.Suspense>
+    );
+  }
+
+  // Kadence Leather Shop editorial header
+  if (controller.theme?.header?.variant === "kadence") {
+    return (
+      <React.Suspense fallback={null}>
+        <KadenceHeader controller={controller} />
       </React.Suspense>
     );
   }

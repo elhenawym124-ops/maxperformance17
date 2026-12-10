@@ -3845,8 +3845,8 @@
   },
   {
     "id": "tpl-018-shoes-kadence-clean",
-    "name": "Kadence Clean — أحذية",
-    "description": "قالب أحذية نظيف بمساحات بيضاء: هيرو بانر هادي، قصة تحريرية، أعمدة فئات، وشبكة مرتبة بلا زحمة. مناسب لمتجر بيبيع 30 موديل مختارين مش ألف.",
+    "name": "Saddle — Leather Shop",
+    "description": "نسخة مطابقة لقالب Kadence Leather Shop: هيدر داكن شفاف بشعار خطي، هيرو فيديو، اقتباس على جلد طبيعي، منتجات مختارة، ورشة التصنيع، الفريق، قصص المنتجات، آراء العملاء، نشرة بريدية، وصفحات متجر ومنتج وسلة وشيك أوت بالعربي والإنجليزي.",
     "category": "fashion",
     "categoryMeta": {
       "primary": {
@@ -3854,24 +3854,24 @@
         "label": "أزياء"
       },
       "secondary": {
-        "id": "womens-shoes",
-        "label": "أحذية حريمي"
+        "id": "bags",
+        "label": "حقائب"
       }
     },
     "direction": "rtl",
     "previewColors": [
-      "170 45% 26%",
-      "170 18% 90%",
-      "25 60% 50%"
+      "30 45% 6%",
+      "38 44% 50%",
+      "40 100% 97%"
     ],
     "previewImage": "/assets/themes/tpl-018-shoes-kadence-clean/preview.png",
     "pageStats": {
-      "homeSections": 8,
-      "shopSections": 5,
-      "checkoutSections": 0,
-      "pdpSections": 6,
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 1,
+      "pdpSections": 1,
       "cartSections": 2,
-      "totalSections": 21
+      "totalSections": 6
     }
   },
   {
