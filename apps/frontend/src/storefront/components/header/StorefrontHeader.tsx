@@ -37,6 +37,7 @@ import { AzimuthHeader } from "./AzimuthHeader";
 import { RuffHeader } from "./RuffHeader";
 import { OceanwpHeader } from "./OceanwpHeader";
 import { FlorilHeader } from "./subheaders/FlorilHeader";
+import { ExpanseHeader } from "./subheaders/ExpanseHeader";
 const ZidElegantHeader = React.lazy(
   () => import("../../sections/zid-elegant/ZidElegantHeader"),
 );
@@ -63,6 +64,10 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
         <ZidElegantHeader search={props.search} />
       </React.Suspense>
     );
+  }
+
+  if (controller.theme?.header?.variant === "expanse-furniture") {
+    return <ExpanseHeader controller={controller} />;
   }
 
   if (controller.theme?.header?.variant === "oceanwp") {

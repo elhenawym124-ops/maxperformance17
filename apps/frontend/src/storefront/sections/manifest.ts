@@ -4134,6 +4134,26 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "zid-elegant-product",
     note: "صفحة منتج Zid Elegant / مسافة 2: بريدكرامب، جاليري بصور مصغرة، عنوان وسعر وخصم، نقاط مكافآت، مقاسات، كمية، أزرار شراء، شحن واسترجاع، ومنتجات مشابهة.",
   },
+  "expanse-home": {
+    label: "Expanse Furniture Home",
+    component: "expanse-home",
+    note: "نسخة كاملة من الصفحة الرئيسية لقالب Expanse Furniture: هيرو سلايدر مقسوم، فئات دائرية، صفوف منتجات، Shop the look، بانرات خصم، نشرة بريدية، براندات، مجلة، وعدّاد عروض.",
+  },
+  "expanse-product": {
+    label: "Expanse Furniture Product",
+    component: "expanse-product",
+    note: "صفحة منتج Expanse Furniture: جاليري بصور مصغرة، خيارات مقاس ولون، سعر، شارات ثقة، كمية وشراء، أكورديونات، منتجات مشابهة، وآراء.",
+  },
+  "expanse-shop": {
+    label: "Expanse Furniture Shop",
+    component: "expanse-shop",
+    note: "صفحة متجر Expanse: عنوان، فلاتر جانبية، عدد نتائج وترتيب، وشبكة منتجات 3 أعمدة.",
+  },
+  "expanse-cart": {
+    label: "Expanse Furniture Cart",
+    component: "expanse-cart",
+    note: "صفحة سلة Expanse: صفوف منتجات، كمية وإزالة، ملخص طلب، واستكمال التسوق.",
+  },
   "craft-home": {
     label: "Craft Home (Editorial Storefront)",
     component: "craft-home",

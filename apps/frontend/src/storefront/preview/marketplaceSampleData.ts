@@ -24,6 +24,7 @@ import {
   ELEGANT_LUXE_REVIEWS,
 } from "./elegantLuxeMarketplaceData";
 import { LAYALI_PREVIEW_PRODUCTS } from "../sections/layali/layaliData";
+import { EXPANSE_FURNITURE_DATASET } from "../sections/expanse/expansePreviewDataset";
 import {
   KIDS_PLAY_PRODUCTS,
   KIDS_PLAY_RECOMMENDATIONS,
@@ -4455,6 +4456,9 @@ previewRecommendationIdsByTheme["tpl-013-modest-warehouse-atelier"] = {
   boughtTogether: { ...COUTURE_ATELIER_EG_RECOMMENDATIONS.boughtTogether },
 };
 previewProductReviewsByTheme["tpl-013-modest-warehouse-atelier"] = { ...COUTURE_ATELIER_EG_REVIEWS };
+
+previewProductsByTheme["tpl-029-beauty-expanse-editorial"] =
+  EXPANSE_FURNITURE_DATASET.products as unknown as Product[];
 
 previewProductReviewsByTheme["tpl-042-depot-grid-mobiles"] = {
   "wireless-anc-headphones-pro": buildMarketplacePreviewReviewsResponse([

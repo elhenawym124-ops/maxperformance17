@@ -4186,33 +4186,33 @@
   },
   {
     "id": "tpl-029-beauty-expanse-editorial",
-    "name": "Expanse Beauty — مكياج",
-    "description": "قالب مكياج تحريري: هيرو فل-بليد، فئات تحريرية بأعمدة، قصة تحريرية عن الدرجات، آراء بأسلوب مجلة، وشريط نشرة هادي. إيقاع مجلة جمال مش صفحة عروض.",
-    "category": "beauty",
+    "name": "Expanse Furniture — أثاث وديكور",
+    "description": "قالب Expanse Furniture: هيدر داكن ببحث وناڤ بار، هيرو سلايدر مقسوم، فئات دائرية، صفوف منتجات، Shop the look، بانرات خصم، براندات، نشرة بريدية، مجلة، صفحة منتج كاملة، سلة وصفحة دفع بستايل Expanse الأصلي.",
+    "category": "home",
     "categoryMeta": {
       "primary": {
-        "id": "beauty",
-        "label": "عطور وتجميل"
+        "id": "home",
+        "label": "المنزل"
       },
       "secondary": {
-        "id": "makeup",
-        "label": "مكياج"
+        "id": "furniture-decor",
+        "label": "أثاث وديكور"
       }
     },
     "direction": "rtl",
     "previewColors": [
-      "320 22% 26%",
-      "320 14% 90%",
-      "15 65% 60%"
+      "233 14% 16%",
+      "0 11% 93%",
+      "88 14% 82%"
     ],
     "previewImage": "/assets/themes/tpl-029-beauty-expanse-editorial/preview.png",
     "pageStats": {
-      "homeSections": 8,
-      "shopSections": 5,
-      "checkoutSections": 0,
-      "pdpSections": 6,
-      "cartSections": 2,
-      "totalSections": 21
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 3,
+      "pdpSections": 1,
+      "cartSections": 1,
+      "totalSections": 7
     }
   },
   {
@@ -4868,7 +4868,7 @@
   },
   {
     "id": "tpl-051-sadou-furniture",
-    "name": "Sadou — أثاث وديكور",
+    "name": "ليان — Layan Beauty",
     "description": "قالب أثاث وديكور دافئ بمنطق المجلس: هيرو تحريري كريمي، موزايك غرف، فئات أعمدة معرض، قصة حرفة، وآراء تحريرية. كريمي وبنّي وإسبريسو — مناسب لمتجر أثاث بيجمع التراث والحداثة.",
     "category": "home",
     "categoryMeta": {
@@ -4884,8 +4884,8 @@
     "direction": "rtl",
     "previewColors": [
       "0 37% 62%",
-      "18 54% 97%",
-      "345 24% 14%"
+      "18 42% 94%",
+      "0 37% 62%"
     ],
     "previewImage": "/assets/themes/tpl-051-sadou-furniture/preview.png",
     "pageStats": {
@@ -4894,7 +4894,7 @@
       "checkoutSections": 2,
       "pdpSections": 1,
       "cartSections": 1,
-      "totalSections": 7
+      "totalSections": 6
     }
   },
   {
@@ -7192,6 +7192,68 @@
     }
   },
   {
+    "id": "tpl-122-layan-beauty",
+    "name": "ليان — Layan Beauty",
+    "description": "قالب ليان للتجميل: نسخة كاملة من ديمو Layan — هيدر ذكي، هيرو مقوّس، تصنيفات، الأكثر مبيعاً، عروض فلاش، باقات، روتين من خطوات، آراء عملاء، إنستجرام، وأسئلة شائعة، مع صفحات منتج وسلة بكل تفاصيلها.",
+    "category": "beauty",
+    "categoryMeta": {
+      "primary": {
+        "id": "beauty",
+        "label": "تجميل وعناية"
+      },
+      "secondary": {
+        "id": "makeup",
+        "label": "مكياج وعطور"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "0 37% 62%",
+      "18 42% 94%",
+      "0 37% 62%"
+    ],
+    "previewImage": "/assets/themes/tpl-122-layan-beauty/preview.png",
+    "pageStats": {
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 2,
+      "pdpSections": 1,
+      "cartSections": 1,
+      "totalSections": 6
+    }
+  },
+  {
+    "id": "tpl-123-luxury-fashion",
+    "name": "Luxury Fashion — Editorial",
+    "description": "قالب أزياء تحريري مستوحى من Luxury Fashion: شريط إعلانات متحرك، هيدر شفاف، هيرو ثلاثي، وصل حديثًا، فئات، قصة ONSON، شبكات رجال ونساء، مقارنة قبل/بعد، لوك بوك، ماركي، نشرة، وصفحة منتج كاملة.",
+    "category": "fashion",
+    "categoryMeta": {
+      "primary": {
+        "id": "fashion",
+        "label": "أزياء"
+      },
+      "secondary": {
+        "id": "luxury-fashion",
+        "label": "أزياء فاخرة"
+      }
+    },
+    "direction": "ltr",
+    "previewColors": [
+      "225 36% 26%",
+      "180 3% 95%",
+      "42 48% 59%"
+    ],
+    "previewImage": "/assets/themes/tpl-123-luxury-fashion/preview.png?v=20261210",
+    "pageStats": {
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 0,
+      "pdpSections": 1,
+      "cartSections": 2,
+      "totalSections": 5
+    }
+  },
+  {
     "id": "turbo-parts",
     "name": "Turbo Parts",
     "description": "قالب قطع غيار يختصر القرار: بحث بالموديل، باقات صيانة، وضمان واضح يطمن العميل قبل الشراء.",
@@ -7499,68 +7561,6 @@
       "pdpSections": 6,
       "cartSections": 2,
       "totalSections": 23
-    }
-  },
-  {
-    "id": "tpl-122-layan-beauty",
-    "name": "ليان — Layan Beauty",
-    "description": "قالب ليان للتجميل: نسخة كاملة من ديمو Layan — هيدر ذكي، هيرو مقوّس، تصنيفات، الأكثر مبيعاً، عروض فلاش، باقات، روتين من خطوات، آراء عملاء، إنستجرام، وأسئلة شائعة، مع صفحات منتج وسلة بكل تفاصيلها.",
-    "category": "beauty",
-    "categoryMeta": {
-      "primary": {
-        "id": "beauty",
-        "label": "تجميل وعناية"
-      },
-      "secondary": {
-        "id": "makeup",
-        "label": "مكياج وعطور"
-      }
-    },
-    "direction": "rtl",
-    "previewColors": [
-      "0 37% 62%",
-      "18 54% 97%",
-      "345 24% 14%"
-    ],
-    "previewImage": "/assets/themes/tpl-122-layan-beauty/preview.png",
-    "pageStats": {
-      "homeSections": 1,
-      "shopSections": 1,
-      "checkoutSections": 2,
-      "pdpSections": 1,
-      "cartSections": 1,
-      "totalSections": 7
-    }
-  },
-  {
-    "id": "tpl-123-luxury-fashion",
-    "name": "Luxury Fashion — Editorial",
-    "description": "A 1:1 Luxury Fashion reference clone: marquee announcement, transparent editorial header, three-slide hero, new-arrivals rail, category tiles, ONSON story, men’s/women’s grids, before/after comparison, shop-the-look, black marquee, newsletter, custom footer, shop page and full PDP.",
-    "category": "fashion",
-    "categoryMeta": {
-      "primary": {
-        "id": "fashion",
-        "label": "Fashion"
-      },
-      "secondary": {
-        "id": "luxury-fashion",
-        "label": "Luxury Fashion"
-      }
-    },
-    "direction": "ltr",
-    "previewColors": [
-      "225 36% 26%",
-      "0 0% 100%",
-      "42 48% 59%"
-    ],
-    "previewImage": "/assets/themes/tpl-123-luxury-fashion/preview.png?v=20261210",
-    "pageStats": {
-      "homeSections": 1,
-      "shopSections": 1,
-      "checkoutSections": 0,
-      "pdpSections": 1,
-      "cartSections": 2,
-      "totalSections": 5
     }
   }
 ]

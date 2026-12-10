@@ -1,314 +1,272 @@
 {
   "id": "tpl-029-beauty-expanse-editorial",
-  "name": "Expanse Beauty — مكياج",
-  "description": "قالب مكياج تحريري: هيرو فل-بليد، فئات تحريرية بأعمدة، قصة تحريرية عن الدرجات، آراء بأسلوب مجلة، وشريط نشرة هادي. إيقاع مجلة جمال مش صفحة عروض.",
+  "name": "Expanse Furniture — أثاث وديكور",
+  "description": "قالب Expanse Furniture: هيدر داكن ببحث وناڤ بار، هيرو سلايدر مقسوم، فئات دائرية، صفوف منتجات، Shop the look، بانرات خصم، براندات، نشرة بريدية، مجلة، صفحة منتج كاملة، سلة وصفحة دفع بستايل Expanse الأصلي.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "320 22% 26%",
-      "primaryForeground": "40 40% 97%",
-      "secondary": "320 14% 90%",
-      "secondaryForeground": "320 26% 20%",
-      "accent": "15 65% 60%",
-      "accentForeground": "0 0% 100%",
-      "background": "30 30% 98%",
-      "foreground": "320 20% 14%",
-      "muted": "320 10% 93%",
-      "mutedForeground": "320 8% 44%",
-      "border": "320 12% 86%",
+      "primary": "233 14% 16%",
+      "primaryForeground": "0 11% 93%",
+      "secondary": "0 11% 93%",
+      "secondaryForeground": "233 14% 16%",
+      "accent": "88 14% 82%",
+      "accentForeground": "233 14% 16%",
+      "background": "0 0% 100%",
+      "foreground": "233 8% 28%",
+      "muted": "30 8% 95%",
+      "mutedForeground": "30 5% 48%",
+      "border": "20 8% 90%",
       "card": "0 0% 100%",
-      "cardForeground": "320 20% 14%",
-      "ring": "320 22% 26%"
+      "cardForeground": "233 8% 28%",
+      "ring": "233 14% 16%"
     },
     "typography": {
-      "headingFont": "Cairo, Playfair Display, serif",
-      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
+      "headingFont": "\"IBM Plex Sans Arabic\", Figtree, sans-serif",
+      "bodyFont": "Figtree, \"IBM Plex Sans Arabic\", sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.4rem",
+      "borderRadius": "0px",
       "buttonRadius": "999px"
     },
     "productCard": {
-      "borderRadius": "0.4rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .08)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .28)"
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "surfaceOpacity": "1"
     },
     "layout": {
-      "contentAlign": "center"
+      "contentAlign": "start"
     }
   },
   "seo": {
-    "titleTemplate": "%s | EXPANSE BEAUTY",
-    "description": "قالب مكياج تحريري: هيرو فل-بليد، فئات تحريرية بأعمدة، قصة تحريرية عن الدرجات، آراء بأسلوب مجلة، وشريط نشرة هادي. إيقاع مجلة جمال مش صفحة عروض."
+    "titleTemplate": "%s | URBAN LIVING",
+    "description": "Expanse Furniture — أثاث وديكور وأدوات بيت مختارة بعناية، بستايل تحريري وصور كبيرة وتجربة شراء هادئة."
   },
   "preview": {
     "colors": [
-      "320 22% 26%",
-      "15 65% 60%",
-      "30 30% 98%"
+      "233 14% 16%",
+      "0 11% 93%",
+      "88 14% 82%"
     ],
     "imageUrl": "/assets/themes/tpl-029-beauty-expanse-editorial/preview.png"
   },
+  "customCss": ".storefront-shell[data-storefront-theme=\"tpl-029-beauty-expanse-editorial\"][data-storefront-locale=\"en\"]{--font-heading:Figtree,sans-serif;--font-sans:Figtree,sans-serif}.storefront-shell[data-storefront-theme=\"tpl-029-beauty-expanse-editorial\"][data-storefront-locale=\"en\"] h1,.storefront-shell[data-storefront-theme=\"tpl-029-beauty-expanse-editorial\"][data-storefront-locale=\"en\"] h2,.storefront-shell[data-storefront-theme=\"tpl-029-beauty-expanse-editorial\"][data-storefront-locale=\"en\"] h3,.storefront-shell[data-storefront-theme=\"tpl-029-beauty-expanse-editorial\"][data-storefront-locale=\"en\"] h4,.storefront-shell[data-storefront-theme=\"tpl-029-beauty-expanse-editorial\"][data-storefront-locale=\"en\"] .font-heading{font-family:Figtree,sans-serif !important}",
   "header": {
-    "variant": "editorial-soft",
-    "brandName": "EXPANSE BEAUTY",
-    "transparentOnHome": true,
+    "variant": "expanse-furniture",
+    "brandName": "URBAN LIVING",
+    "logoUrl": "/assets/themes/tpl-029-beauty-expanse-editorial/expanse/logo-white.png",
+    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "شحن 2-4 يوم · استبدال خلال 14 يوم",
-    "announcementLinkText": "اعرفي أكتر",
-    "announcementLinkTo": "/collections",
+    "announcementText": "إرجاع مجاني بدون تعقيد. 30 يوم إرجاع مدفوع الشحن.",
     "navigation": [
       {
-        "label": "العدد",
+        "label": "أساسيات البيت",
+        "to": "/shop?category=furniture"
+      },
+      {
+        "label": "أسلوب الحياة",
+        "to": "/shop?category=coffee-accessories"
+      },
+      {
+        "label": "أطفال",
+        "to": "/shop?category=bergo-kids"
+      },
+      {
+        "label": "براندات",
         "to": "/collections"
       },
       {
-        "label": "شفايف",
-        "to": "/shop?category=lips"
+        "label": "تخفيضات",
+        "to": "/shop?category=sale"
       },
       {
-        "label": "بشرة",
-        "to": "/shop?category=skin"
+        "label": "المدونة",
+        "to": "/collections"
       },
       {
-        "label": "عيون",
-        "to": "/shop?category=eyes"
-      },
-      {
-        "label": "كلمنا",
+        "label": "الفروع",
         "to": "/contact"
+      },
+      {
+        "label": "مزايا القالب",
+        "to": "/shop"
       }
     ],
     "dropdowns": [
       {
-        "label": "مكياج الوجه والأساس",
-        "to": "/shop?category=face-makeup",
+        "label": "أساسيات البيت",
+        "to": "/shop?category=furniture",
         "items": [
-          {
-            "label": "فاونديشن بدرجات البشرة",
-            "to": "/shop?category=foundation"
-          },
-          {
-            "label": "كونسيلر وخافي عيوب",
-            "to": "/shop?category=concealer"
-          },
-          {
-            "label": "بودرة تثبيت وهايلايتر",
-            "to": "/shop?category=powder"
-          }
+          { "label": "أثاث", "to": "/shop?category=furniture" },
+          { "label": "أصص", "to": "/shop?category=planters" },
+          { "label": "حديقة وخارج البيت", "to": "/shop?category=outdoor-garden-decor" },
+          { "label": "إكسسوارات القهوة", "to": "/shop?category=coffee-accessories" },
+          { "label": "سكاكين", "to": "/shop?category=knives" },
+          { "label": "حوامل كتب", "to": "/shop?category=bookends" }
         ]
       },
       {
-        "label": "مكياج العيون والحواجب",
-        "to": "/shop?category=eye-makeup",
+        "label": "أسلوب الحياة",
+        "to": "/shop?category=coffee-accessories",
         "items": [
-          {
-            "label": "باليتات ظلال العيون",
-            "to": "/shop?category=eyeshadow"
-          },
-          {
-            "label": "ماسكارا تكثيف وإطالة",
-            "to": "/shop?category=mascara"
-          },
-          {
-            "label": "آيلاينر وجل حواجب",
-            "to": "/shop?category=eyeliner"
-          }
+          { "label": "أدوات القهوة", "to": "/shop?category=coffee-makers" },
+          { "label": "شمعدانات", "to": "/shop?category=candleholders" },
+          { "label": "تصميمات حائزة على جوائز", "to": "/shop?category=award-winning-design" },
+          { "label": "تخزين وتنظيم", "to": "/shop?category=storage" }
         ]
       },
       {
-        "label": "أحمر الشفاه والجلوس",
-        "to": "/shop?category=lips",
+        "label": "أطفال",
+        "to": "/shop?category=bergo-kids",
         "items": [
-          {
-            "label": "روج مط غير جاف",
-            "to": "/shop?category=matte-lipstick"
-          },
-          {
-            "label": "ليب جلوس وتنت مرطب",
-            "to": "/shop?category=lip-gloss"
-          },
-          {
-            "label": "محددات شفاه تدوم طويلاً",
-            "to": "/shop?category=lip-liner"
-          }
+          { "label": "أطفال", "to": "/shop?category=bergo-kids" },
+          { "label": "ألعاب وألغاز", "to": "/shop?category=games-puzzles" }
         ]
-      },
-      {
-        "label": "أدوات وفرش المكياج",
-        "to": "/shop?category=tools",
-        "items": [
+      }
+    ],
+    "i18n": {
+      "en": {
+        "announcementText": "Hassle-free returns. 30-day postage paid returns",
+        "navigation": [
+          { "label": "Homestyle" },
+          { "label": "Lifestyle" },
+          { "label": "Kids" },
+          { "label": "Brands" },
+          { "label": "Sale" },
+          { "label": "Blog" },
+          { "label": "Locations" },
+          { "label": "Theme features" }
+        ],
+        "dropdowns": [
           {
-            "label": "أطقم فرش مكياج احترافية",
-            "to": "/shop?category=brushes"
+            "label": "Homestyle",
+            "items": [
+              { "label": "Furniture" },
+              { "label": "Planters" },
+              { "label": "Outdoor & Garden" },
+              { "label": "Coffee Accessories" },
+              { "label": "Knives" },
+              { "label": "Bookends" }
+            ]
           },
           {
-            "label": "بيوتي بلندر وإسفنجات دمج",
-            "to": "/shop?category=sponges"
+            "label": "Lifestyle",
+            "items": [
+              { "label": "Coffee Makers" },
+              { "label": "Candleholders" },
+              { "label": "Award Winning Design" },
+              { "label": "Storage" }
+            ]
+          },
+          {
+            "label": "Kids",
+            "items": [
+              { "label": "Kids" },
+              { "label": "Games & Puzzles" }
+            ]
           }
         ]
       }
-    ]
+    }
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "EXPANSE BEAUTY — قالب مكياج تحريري.",
-    "copyrightText": "© 2026 EXPANSE BEAUTY",
+    "variant": "expanse-furniture",
+    "description": "URBAN LIVING — قطع مختارة بروح البيت: جودة، صور أوضح، وتجربة تسوق هادئة.",
+    "copyrightText": "© 2026 URBAN LIVING. CRAFTED FOR THE HOME.",
+    "contactRows": [
+      {
+        "label": "الهاتف",
+        "value": "+20 100 000 0000",
+        "href": "tel:+201000000000"
+      },
+      {
+        "label": "البريد الإلكتروني",
+        "value": "hello@urbanliving.com",
+        "href": "mailto:hello@urbanliving.com"
+      }
+    ],
     "socialLinks": {
+      "facebook": "https://facebook.com",
+      "pinterest": "https://pinterest.com",
       "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
+      "tiktok": "https://tiktok.com"
     },
     "navigation": [
       {
-        "title": "المتجر",
+        "title": "عن المتجر",
         "links": [
-          {
-            "label": "العدد",
-            "to": "/collections"
-          },
-          {
-            "label": "شفايف",
-            "to": "/shop?category=lips"
-          },
-          {
-            "label": "بشرة",
-            "to": "/shop?category=skin"
-          }
+          { "label": "قصتنا", "to": "/contact" },
+          { "label": "الأسئلة الشائعة", "to": "/contact" },
+          { "label": "المدونة", "to": "/collections" },
+          { "label": "مزايا القالب", "to": "/shop" }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "خدمة العملاء",
         "links": [
-          {
-            "label": "الشحن",
-            "to": "/shipping"
-          },
-          {
-            "label": "الاستبدال",
-            "to": "/returns"
-          },
-          {
-            "label": "كلمنا",
-            "to": "/contact"
-          }
+          { "label": "الشحن والتوصيل", "to": "/shipping" },
+          { "label": "الاستبدال والاسترجاع", "to": "/returns" },
+          { "label": "الشروط والأحكام", "to": "/terms" }
         ]
       }
     ],
     "legalLinks": [
-      {
-        "label": "الخصوصية",
-        "to": "/privacy"
-      },
-      {
-        "label": "الشروط",
-        "to": "/terms"
+      { "label": "الخصوصية", "to": "/privacy" },
+      { "label": "الشروط", "to": "/terms" }
+    ],
+    "i18n": {
+      "en": {
+        "description": "URBAN LIVING — considered pieces for the home: quality, clearer imagery, and a calm shopping experience.",
+        "copyrightText": "© 2026 URBAN LIVING. CRAFTED FOR THE HOME.",
+        "contactRows": [
+          { "label": "Phone" },
+          { "label": "Email" }
+        ],
+        "navigation": [
+          {
+            "title": "About us",
+            "links": [
+              { "label": "Our story" },
+              { "label": "FAQ" },
+              { "label": "Blog" },
+              { "label": "Theme features" }
+            ]
+          },
+          {
+            "title": "Customer support",
+            "links": [
+              { "label": "Shipping info" },
+              { "label": "Refunds & returns" },
+              { "label": "Terms & conditions" }
+            ]
+          }
+        ],
+        "legalLinks": [
+          { "label": "Privacy Policy" },
+          { "label": "Terms of use" }
+        ]
       }
-    ]
+    }
   },
   "pages": {
     "home": {
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "hero-banner",
-          "variant": "full-bleed",
-          "settings": {
-            "eyebrow": "عدد الجمال",
-            "title": "درجتك… مش درجة الترند",
-            "subtitle": "بنعرض كل منتج على 3 درجات بشرة مختلفة، وبنجاوب: يناسب البشرة الدهنية؟",
-            "ctaText": "شوفي الدرجات",
-            "ctaLink": "/shop",
-            "secondaryCtaText": "كل المنتجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-029-beauty-expanse-editorial/preview.png",
-            "panelImage": "/assets/themes/tpl-029-beauty-expanse-editorial/preview.png"
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "editorial-categories",
-          "settings": {
-            "title": "أقسام العدد",
-            "subtitle": "شفايف · بشرة · عيون"
-          }
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "المنتجات"
-          },
-          "variant": "luxury-card"
-        },
-        {
-          "type": "story-parallax",
-          "variant": "split-editorial",
-          "settings": {
-            "eyebrow": "قصتنا",
-            "title": "3 درجات بشرة… نفس المنتج",
-            "subtitle": "بنصوّر المنتج على 3 درجات وبنكتب الفرق."
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "editorial",
-          "settings": {
-            "title": "آراء تحريرية"
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "trust-strip"
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "minimal",
-          "settings": {
-            "title": "العدد الجديد",
-            "subtitle": "رسالة واحدة كل أسبوعين."
-          }
+          "type": "expanse-home",
+          "settings": {}
         }
       ]
     },
     "shop": {
       "pageGoal": "discovery",
-      "layoutHint": "sidebar-right",
+      "layoutHint": "stack",
       "sections": [
         {
-          "type": "shop-hero",
-          "settings": {
-            "title": "مجموعة المكياج وأدوات التجميل",
-            "subtitle": "منتجات أصلية معتمدة · درجات وثبات عالي · توصيل سريع لجميع المحافظات",
-            "ctaText": "الأحدث",
-            "ctaLink": "/shop?sort=new"
-          }
-        },
-        {
-          "type": "shop-command-bar",
-          "variant": "soft-sort-bar"
-        },
-        {
-          "type": "filters-sidebar"
-        },
-        {
-          "type": "shop-product-grid"
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "campaign-rail"
+          "type": "expanse-shop"
         }
       ]
     },
@@ -322,97 +280,196 @@
       },
       "sections": [
         {
-          "type": "product-gallery",
-          "variant": "elessi-showroom"
-        },
+          "type": "expanse-product"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "stack",
+      "pageGoal": "checkout",
+      "sections": [
         {
-          "type": "product-info",
-          "variant": "atelier-buybox",
-          "settings": {
-            "addToCartText": "ضيفيه للسلة",
-            "buyNowText": "اطلبي الميك اب الآن",
-            "descriptionTitle": "تفاصيل المستحضر ودرجات الألوان",
-            "shippingTitle": "التوصيل الآمن والتغليف المحمي من الكسر",
-            "shippingText": "تغليف محكم بطبقات فوم مضادة للصدمات لحماية البودرة والباليت من الكسر أثناء الشحن.",
-            "guaranteesTitle": "منتجات أصلية 100% ومطابقة للمواصفات",
-            "guaranteesSubtitle": "توريد موثوق بباركود أصلي وتواريخ صلاحية حديثة مختومة.",
-            "guaranteeItems": "[{\"title\": \"أصلي 100% بباركود مسجل\", \"description\": \"منتجات تجميل أصلية لا تسبب انسداد المسام.\"}, {\"title\": \"تغليف ضد الكسر\", \"description\": \"حماية متعددة تضمن وصول الباليت والروج سليمة تماماً.\"}, {\"title\": \"معاينة سلامة العلبة\", \"description\": \"تأكدي من سلامة التغليف الخارجي قبل الاستلام.\"}]"
-          }
-        },
+          "type": "expanse-cart"
+        }
+      ]
+    },
+    "checkout": {
+      "layoutHint": "sidebar-right",
+      "pageGoal": "checkout",
+      "settings": {
+        "injectCartItems": false
+      },
+      "sections": [
         {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
+          "type": "checkout-form",
+          "variant": "soft-flow",
           "settings": {
-            "title": "عروض باقات الميك اب والجمال",
-            "subtitle": "اختاري درجاتك المفضلة واستفيدي من خصم الباقة الكاملة.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكملي بيانات الشحن",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "بيانات استلام أوردر الجمال",
-            "subtitle": "الاسم ورقم الهاتف والعنوان — الدفع عند الاستلام بعد المعاينة.",
-            "emptyStateText": "اختاري العرض أولاً.",
-            "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد طلب الميك اب الآن",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
+            "contactTitle": "بيانات التواصل",
+            "contactDescription": "",
+            "shippingTitle": "عنوان الشحن",
+            "shippingDescription": "",
+            "notesTitle": "ملاحظات على الطلب",
+            "showNotesSection": false,
+            "notesOptionalLabel": "(اختياري)",
+            "fullNameLabel": "الاسم الكامل",
+            "fullNamePlaceholder": "مثال: سارة أحمد",
+            "emailLabel": "البريد الإلكتروني",
+            "emailPlaceholder": "name@example.com",
+            "phoneLabel": "رقم الهاتف",
+            "phonePlaceholder": "01xxxxxxxxx",
+            "addressLabel": "العنوان بالتفصيل",
+            "addressPlaceholder": "الشارع، المنطقة، ورقم العمارة",
+            "cityLabel": "المدينة",
+            "cityPlaceholder": "مثال: مدينة نصر",
+            "governorateLabel": "المحافظة",
+            "governoratePlaceholder": "اختاري المحافظة",
+            "notesPlaceholder": "أي ملاحظات خاصة بالتوصيل أو الطلب",
+            "i18n": {
+              "en": {
+                "contactTitle": "Contact",
+                "shippingTitle": "Delivery",
+                "notesTitle": "Order notes",
+                "notesOptionalLabel": "(optional)",
+                "fullNameLabel": "Full name",
+                "fullNamePlaceholder": "e.g. Sarah Ahmed",
+                "emailLabel": "Email",
+                "emailPlaceholder": "name@example.com",
+                "phoneLabel": "Phone",
+                "phonePlaceholder": "01xxxxxxxxx",
+                "addressLabel": "Address",
+                "addressPlaceholder": "Street, area and building number",
+                "cityLabel": "City",
+                "cityPlaceholder": "e.g. Nasr City",
+                "governorateLabel": "Governorate",
+                "governoratePlaceholder": "Choose your governorate",
+                "notesPlaceholder": "Any delivery or order notes"
               }
             }
           }
         },
         {
-          "type": "reviews",
-          "variant": "elessi-story-grid",
+          "type": "payment",
+          "variant": "boutique-payment",
           "settings": {
-            "title": "ريفيوهات وصور من تجارب البنات",
-            "listTitle": "كل التقييمات",
-            "writeReviewText": "شاركي رأيك",
-            "emptyText": "لسه ما فيش تقييمات على المنتج ده. كوني أول واحدة تشاركي رأيك.",
-            "verifiedLabel": "شراء موثق",
-            "reviewsLabel": "تقييمات",
-            "reviewLimit": 4,
-            "showMediaFeed": true
-          }
-        },
-        {
-          "type": "related-products",
-          "variant": "elessi-complete-set",
-          "settings": {
-            "title": "منتجات تجميل ومكياج مكملة",
-            "subtitle": "درجات ومستحضرات مميزة تمنحك إطلالة متألقة في كل وقت.",
-            "limit": 4
-          }
-        }
-      ]
-    },
-    "cart": {
-      "layoutHint": "sidebar-right",
-      "sections": [
-        {
-          "type": "cart-items",
-          "variant": "standard",
-          "settings": {
-            "title": "سلة الطلب",
-            "subtitle": "راجعي القطع قبل الدفع.",
-            "emptyText": "لسه ما اخترتيش حاجة.",
-            "continueLabel": "كمّلي تسوّق"
+            "title": "طريقة الدفع",
+            "subtitle": "اختاري وسيلة الدفع المناسبة، ثم أكّدي الطلب بعد مراجعة العنوان والشحن.",
+            "summaryTitle": "ملخص الطلب",
+            "confirmOrderText": "تأكيد الطلب",
+            "payButtonPrefix": "ادفعي",
+            "processingText": "جارٍ المعالجة...",
+            "shippingPromptText": "اختاري المحافظة لحساب تكلفة الشحن.",
+            "enterGovernorateText": "اختاري المحافظة",
+            "enabledMethods": ["cod", "card"],
+            "codLabel": "الدفع عند الاستلام",
+            "codDesc": "ادفعي نقدًا عند وصول طلبك",
+            "cardLabel": "بطاقة الائتمان",
+            "cardDesc": "Visa, Mastercard",
+            "showHeaderBadge": false,
+            "showSummaryCard": false,
+            "showAssuranceCard": false,
+            "showNextSteps": false,
+            "i18n": {
+              "en": {
+                "title": "Payment method",
+                "subtitle": "Choose your payment method, then confirm the order after reviewing the address and shipping.",
+                "summaryTitle": "Order summary",
+                "confirmOrderText": "Confirm order",
+                "payButtonPrefix": "Pay",
+                "processingText": "Processing...",
+                "shippingPromptText": "Choose your governorate to calculate shipping.",
+                "enterGovernorateText": "Choose governorate",
+                "codLabel": "Cash on delivery",
+                "codDesc": "Pay cash when your order arrives",
+                "cardLabel": "Credit card",
+                "cardDesc": "Visa, Mastercard"
+              }
+            }
           }
         },
         {
           "type": "order-summary",
-          "variant": "market-summary"
+          "variant": "boutique-summary",
+          "settings": {
+            "title": "",
+            "subtitle": "",
+            "headerBadge": "",
+            "lineItemsTitle": "",
+            "showLineItems": true,
+            "lineItemsEditable": true,
+            "shippingHelpText": "رسوم الشحن تظهر فور اختيار المحافظة.",
+            "couponPlaceholder": "كود الخصم",
+            "couponButtonText": "تطبيق",
+            "subtotalLabel": "المجموع الفرعي",
+            "shippingLabel": "الشحن",
+            "shippingValueText": "يحسب بعد اختيار المحافظة",
+            "totalLabel": "الإجمالي",
+            "showCouponField": true,
+            "showFreeShippingProgress": false,
+            "hideCheckoutButton": true,
+            "showTrustRow": false,
+            "showAssuranceCard": false,
+            "showNextSteps": false,
+            "i18n": {
+              "en": {
+                "shippingHelpText": "Shipping fees appear once you choose your governorate.",
+                "couponPlaceholder": "Discount code",
+                "couponButtonText": "Apply",
+                "subtotalLabel": "Subtotal",
+                "shippingLabel": "Shipping",
+                "shippingValueText": "Calculated after choosing governorate",
+                "totalLabel": "Total"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "thank-you": {
+      "pageGoal": "checkout",
+      "sections": [
+        {
+          "type": "order-confirmation",
+          "variant": "soft-thanks",
+          "settings": {
+            "title": "تم تأكيد طلبك بنجاح!",
+            "description": "استلمنا طلبك، وهنراجع العنوان ونتواصل معك لتأكيد الشحن خلال 24 ساعة.",
+            "continueShoppingText": "مواصلة التسوق",
+            "orderNumberPrefix": "رقم الطلب:",
+            "supportText": "لو حبيت تسأل عن الشحن أو تعدل العنوان، تواصل معنا على",
+            "statusLabel": "قيد التجهيز",
+            "whatsappSupportLabel": "واتساب الدعم",
+            "trackOrderTitle": "متابعة حالة الطلب",
+            "trackOrderDescription": "اكتبي نفس رقم الموبايل المستخدم وقت الطلب لمعرفة آخر تحديث.",
+            "trackOrderButtonText": "اعرضي حالة الطلب",
+            "reorderTitle": "رجّعي نفس الاختيارات للسلة",
+            "reorderDescription": "لو حبيتي تكرري نفس القطع، رجعيها للسلة بضغطة واحدة.",
+            "reorderButtonText": "رجّعي المنتجات للسلة",
+            "reorderSuccessText": "رجعنا نفس الاختيارات للسلة.",
+            "recommendedTitle": "ممكن يعجبك كمان",
+            "recommendedSubtitle": "قطع مكملة بنفس الروح.",
+            "recommendedBadge": "اختيارات مكملة",
+            "i18n": {
+              "en": {
+                "title": "Your order is confirmed!",
+                "description": "We received your order and will review the address and contact you to confirm shipping within 24 hours.",
+                "continueShoppingText": "Continue shopping",
+                "orderNumberPrefix": "Order number:",
+                "supportText": "If you have a question about shipping or need to change the address, contact us on",
+                "statusLabel": "Processing",
+                "whatsappSupportLabel": "WhatsApp support",
+                "trackOrderTitle": "Track your order",
+                "trackOrderDescription": "Enter the same phone number used at checkout to see the latest update.",
+                "trackOrderButtonText": "View order status",
+                "reorderTitle": "Add the same items back to cart",
+                "reorderDescription": "Want the same pieces again? Add them back in one tap.",
+                "reorderButtonText": "Reorder",
+                "reorderSuccessText": "The same items are back in your cart.",
+                "recommendedTitle": "You may also like",
+                "recommendedSubtitle": "Complementary pieces in the same spirit.",
+                "recommendedBadge": "Complete the look"
+              }
+            }
+          }
         }
       ]
     },
@@ -420,18 +477,186 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "collection-tab",
-          "variant": "pills"
-        },
-        {
-          "type": "product-grid",
+          "type": "featured-collections",
+          "variant": "gallery-columns",
           "settings": {
-            "title": "كل المنتجات"
+            "title": "مجموعات URBAN LIVING",
+            "subtitle": "اختاري حسب الغرفة أو الإيقاع أو نوع القطعة.",
+            "limit": 6,
+            "preferRuntimeCategories": true,
+            "ctaText": "كل المنتجات",
+            "ctaLink": "/shop",
+            "i18n": {
+              "en": {
+                "title": "URBAN LIVING collections",
+                "subtitle": "Choose by room, rhythm or product type.",
+                "ctaText": "All products"
+              }
+            }
           }
         },
         {
-          "type": "shop-promo-rail",
-          "variant": "trust-rail"
+          "type": "product-grid",
+          "variant": "minimal-card",
+          "settings": {
+            "title": "كل المنتجات",
+            "limit": 12,
+            "i18n": {
+              "en": {
+                "title": "All products"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sale": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "centered",
+          "settings": {
+            "title": "تخفيضات URBAN LIVING",
+            "subtitle": "قطع مختارة بأسعار موسمية قبل نفاد الكمية.",
+            "ctaText": "ابدئي التسوق",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "شوف المجموعات",
+            "secondaryCtaLink": "/collections",
+            "i18n": {
+              "en": {
+                "title": "URBAN LIVING Sale",
+                "subtitle": "Selected pieces at seasonal prices before they sell out.",
+                "ctaText": "Shop now",
+                "secondaryCtaText": "View collections"
+              }
+            }
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "minimal-card",
+          "settings": {
+            "title": "عروض محدودة",
+            "limit": 12,
+            "saleOnly": true,
+            "emptyStateTitle": "لا توجد عروض متاحة الآن",
+            "emptyStateDescription": "ارجعي لاحقًا أو تصفحي بقية التشكيلة.",
+            "clearButtonText": "كل المنتجات",
+            "i18n": {
+              "en": {
+                "title": "Limited offers",
+                "emptyStateTitle": "No offers available right now",
+                "emptyStateDescription": "Check back later or browse the full collection.",
+                "clearButtonText": "All products"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "shipping": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "centered",
+          "settings": {
+            "title": "الشحن والتوصيل",
+            "subtitle": "توصيل لكل المحافظات مع متابعة واضحة للطلب.",
+            "ctaText": "ارجعي للتسوق",
+            "ctaLink": "/shop",
+            "i18n": {
+              "en": {
+                "title": "Shipping & delivery",
+                "subtitle": "Delivery across Egypt with clear order tracking.",
+                "ctaText": "Back to shopping"
+              }
+            }
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "تفاصيل الشحن",
+            "body": "بنشحن لكل المحافظات خلال 2-4 أيام عمل.\n\nالشحن مجاني للطلبات فوق حد معين، ويظهر في صفحة الدفع.",
+            "i18n": {
+              "en": {
+                "title": "Shipping details",
+                "body": "We ship across Egypt within 2-4 business days.\n\nShipping is free above a minimum order and is shown at checkout."
+              }
+            }
+          }
+        }
+      ]
+    },
+    "privacy": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "centered",
+          "settings": {
+            "title": "سياسة الخصوصية",
+            "subtitle": "نستخدم بيانات التواصل والشحن فقط لتأكيد الطلب وتوصيله.",
+            "ctaText": "تسوقي بثقة",
+            "ctaLink": "/shop",
+            "i18n": {
+              "en": {
+                "title": "Privacy policy",
+                "subtitle": "We use contact and shipping data only to confirm and deliver your order.",
+                "ctaText": "Shop with confidence"
+              }
+            }
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "بياناتك",
+            "body": "بنستخدم بياناتك لتأكيد الطلب والتواصل بخصوص الشحن أو الاستبدال.\n\nبنشارك بيانات التوصيل اللازمة فقط مع شركة الشحن.",
+            "i18n": {
+              "en": {
+                "title": "Your data",
+                "body": "We use your data to confirm the order and communicate about shipping or returns.\n\nWe share only the necessary delivery data with the shipping company."
+              }
+            }
+          }
+        }
+      ]
+    },
+    "terms": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "centered",
+          "settings": {
+            "title": "الشروط والأحكام",
+            "subtitle": "شراء القالب يعني موافقتك على تفاصيل السعر والشحن والاستبدال.",
+            "ctaText": "ابدئي التسوق",
+            "ctaLink": "/shop",
+            "i18n": {
+              "en": {
+                "title": "Terms & conditions",
+                "subtitle": "Buying means you agree to the pricing, shipping and return details.",
+                "ctaText": "Start shopping"
+              }
+            }
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "قواعد الشراء",
+            "body": "الأسعار والعروض تخضع للتوافر وقت تأكيد الطلب.\n\nرسوم الشحن تظهر حسب المحافظة قبل تأكيد الطلب.",
+            "i18n": {
+              "en": {
+                "title": "Purchase rules",
+                "body": "Prices and offers are subject to availability at order confirmation.\n\nShipping fees are shown by governorate before confirmation."
+              }
+            }
+          }
         }
       ]
     },
@@ -442,12 +667,27 @@
           "type": "contact-form",
           "settings": {
             "title": "كلمنا",
-            "subtitle": "اسألي عن المقاس أو المقارنة — بنرد في نفس اليوم."
+            "subtitle": "اسألينا عن القطعة أو المقاس أو التوصيل — بنرد في نفس اليوم.",
+            "i18n": {
+              "en": {
+                "title": "Get in touch",
+                "subtitle": "Ask about a piece, size or delivery — we reply the same day."
+              }
+            }
           }
         },
         {
           "type": "whatsapp-cta",
-          "variant": "green"
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع عبر واتساب",
+            "phone": "+201000000000",
+            "i18n": {
+              "en": {
+                "label": "Quick order via WhatsApp"
+              }
+            }
+          }
         }
       ]
     }

@@ -226,10 +226,10 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "شنط وحقائب",
   ),
   "tpl-029-beauty-expanse-editorial": createThemeCategoryMeta(
-    "beauty",
-    "عطور وتجميل",
-    "makeup",
-    "مكياج",
+    "home",
+    "المنزل",
+    "furniture-decor",
+    "أثاث وديكور",
   ),
   "tpl-030-beauty-neve-light": createThemeCategoryMeta(
     "beauty",
@@ -1454,7 +1454,7 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
   "tpl-024-bags-maison-story":
     "قالب شنط أصلي بمنطق البيت/الأتيليه: هيرو دروب بورد، قصة تحريرية، ريل مناسبات، «شوفي اللوك»، وآراء بصوت العملاء. هوية بصرية خاصة.",
   "tpl-029-beauty-expanse-editorial":
-    "قالب مكياج تحريري: هيرو فل-بليد، فئات تحريرية بأعمدة، قصة تحريرية عن الدرجات، آراء بأسلوب مجلة، وشريط نشرة هادي. إيقاع مجلة جمال مش صفحة عروض.",
+    "قالب Expanse Furniture: هيدر داكن ببحث وناڤ بار، هيرو سلايدر مقسوم، فئات دائرية، صفوف منتجات، Shop the look، بانرات خصم، براندات، نشرة بريدية، مجلة، صفحة منتج كاملة، سلة وصفحة دفع بستايل Expanse الأصلي.",
   "tpl-030-beauty-neve-light":
     "قالب مكياج خفيف موبايل-أولًا: هيرو ناعم، فئات أقراص، شبكة منتجات، مخطّط اختيار سريع، وآراء مختصرة. خفيف بصريًا وتقنيًا — مناسب لمتجر صغير بيبدأ.",
   "tpl-031-beauty-ritual-cod":

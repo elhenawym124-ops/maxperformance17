@@ -145,6 +145,7 @@ export interface StorefrontHeaderConfig {
     | 'floril'
     | 'sense'
     | 'zid-elegant'
+    | 'expanse-furniture'
     | 'luxury-fashion';
   transparentOnHome?: boolean;
   logoUrl?: string;
@@ -217,6 +218,7 @@ export interface StorefrontFooterConfig {
     | 'floril'
     | 'sense'
     | 'zid-elegant'
+    | 'expanse-furniture'
     | 'luxury-fashion';
   backgroundImage?: string;
   description?: string;

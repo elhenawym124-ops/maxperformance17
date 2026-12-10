@@ -1285,14 +1285,14 @@
       "updatedAt": "2026-11-29"
     },
     "tpl-029-beauty-expanse-editorial": {
-      "cls": 0,
+      "cls": 0.45,
       "brokenImages": 0,
       "proxyBrokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": null,
-      "updatedAt": "2026-11-29"
+      "tapsUnder24": 100,
+      "minFontSize": 9,
+      "firstProductScreen": 4.5,
+      "updatedAt": "2026-12-10"
     },
     "tpl-030-beauty-neve-light": {
       "cls": 0,

@@ -32,6 +32,7 @@ import { OceanwpFooter } from './OceanwpFooter';
 import { FlorilFooter } from './storefrontFooter/FlorilFooter';
 import { LayaliFooter } from './storefrontFooter/LayaliFooter';
 import { SenseHavenFooter } from './storefrontFooter/SenseHavenFooter';
+import { ExpanseFooter } from './storefrontFooter/ExpanseFooter';
 const ZidElegantFooter = React.lazy(
   () => import('../../sections/zid-elegant/ZidElegantFooter'),
 );
@@ -101,6 +102,10 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
 
   if (theme.footer?.variant === 'sense') {
     return <SenseHavenFooter controller={controller} />;
+  }
+
+  if (theme.footer?.variant === 'expanse-furniture') {
+    return <ExpanseFooter controller={controller} />;
   }
 
   if (theme.footer?.variant === 'azimuth') {

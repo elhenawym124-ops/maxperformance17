@@ -5,6 +5,7 @@ import {
   resolvePreviewThemeId,
 } from './previewContext';
 import { getStorefrontLocale } from '../i18n/storefrontLocale';
+import { EXPANSE_FURNITURE_DATASET } from '../sections/expanse/expansePreviewDataset';
 
 type ArchetypeDatasetsModule = typeof import('./archetypeDatasets');
 
@@ -49,9 +50,11 @@ const buildGeneratedThemePreviewMetadata = (themeId: string) => {
 export interface ThemePreviewCategory {
   id: string;
   name: string;
+  nameEn?: string;
   slug: string;
   image?: string;
   description?: string;
+  descriptionEn?: string;
 }
 
 export interface ThemePreviewProductVariant {
@@ -989,6 +992,7 @@ const DAWN_DATASET: ThemePreviewDataset = {
 };
 
 const THEME_PREVIEW_DATASETS: Record<string, ThemePreviewDataset> = {
+  'tpl-029-beauty-expanse-editorial': EXPANSE_FURNITURE_DATASET,
   'tpl-001-bulk-commerce-women-fashion': WHOLESALE_FASHION_DATASET,
   'tpl-002-marketplace-multi-women-fashion': WOODMART_FASHION_DATASET,
   'tpl-003-local-market-women-fashion': BELLA_FASHION_DATASET,

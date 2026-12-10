@@ -58,6 +58,10 @@ const LinesHome = React.lazy(() => import('../sections/lines/LinesHome'));
 const LinesBeautyHome = React.lazy(() => import('../sections/lines-beauty/LinesBeautyHome'));
 const ZidElegantHome = React.lazy(() => import('../sections/zid-elegant/ZidElegantHome'));
 const ZidElegantProduct = React.lazy(() => import('../sections/zid-elegant/ZidElegantProduct'));
+const ExpanseHome = React.lazy(() => import('../sections/expanse/ExpanseHome'));
+const ExpanseProduct = React.lazy(() => import('../sections/expanse/ExpanseProduct'));
+const ExpanseShop = React.lazy(() => import('../sections/expanse/ExpanseShop'));
+const ExpanseCart = React.lazy(() => import('../sections/expanse/ExpanseCart'));
 const LinesProductPage = React.lazy(() => import('../sections/lines/LinesProductPage'));
 const LinesBeautyProductPage = React.lazy(() => import('../sections/lines-beauty/LinesBeautyProductPage'));
 const MotionHome = React.lazy(() => import('../sections/motion/MotionHome'));
@@ -338,6 +342,10 @@ const baseComponentRegistry: Record<
   'lines-beauty-home': LinesBeautyHome,
   'zid-elegant-home': ZidElegantHome,
   'zid-elegant-product': ZidElegantProduct,
+  'expanse-home': ExpanseHome,
+  'expanse-product': ExpanseProduct,
+  'expanse-shop': ExpanseShop,
+  'expanse-cart': ExpanseCart,
   'craft-home': CraftHome,
   'dawn-home': DawnHome,
   'dawn-shop': DawnShop,
