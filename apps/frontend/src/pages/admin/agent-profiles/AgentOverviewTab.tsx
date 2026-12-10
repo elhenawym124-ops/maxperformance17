@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import {
   Fingerprint,
   Brain,
@@ -50,6 +51,7 @@ const TONE_LABELS: Record<string, string> = {
 
 export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentOverviewTabProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   const config = (profile.agent.config || {}) as Record<string, string>;
   const channels = profile.agent.channels || [];
@@ -105,7 +107,7 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
     icon: React.ReactNode;
     label: string;
     value: React.ReactNode;
-    tab: AgentProfilesTab | "channels";
+    tab: AgentProfilesTab;
     /** Row opens the tab in edit mode instead of just navigating. */
     edit?: boolean;
     /** Value is a sentence, not a value: let it breathe over two lines. */
@@ -174,7 +176,7 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
         channels.length > 0
           ? channels.map((ch) => getAgentChannelLabel(ch)).join(" · ")
           : t("agentProfiles.overview.noChannels", "لم تُربط قنوات"),
-      tab: "channels",
+      tab: "settings",
     },
     {
       key: "escalation",
@@ -206,10 +208,10 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
         >
           {row.value}
         </span>
-        {row.tab === "channels" ? (
+        {row.key === "channels" ? (
           <button
             type="button"
-            onClick={() => onNavigate("channels")}
+            onClick={() => navigate("/admin/ai-hub?tab=routing")}
             className="text-xs font-semibold text-primary hover:underline shrink-0"
           >
             {t("agentProfiles.overview.manage", "إدارة")}
