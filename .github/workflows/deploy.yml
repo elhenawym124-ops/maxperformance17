@@ -449,6 +449,14 @@ jobs:
           node apps/backend/scripts/validate-app-contract.js
         continue-on-error: false
 
+      # 📣 Snapshot آخر الكوميتات لتقرير تحديثات النظام على واتساب
+      # (الإنتاج بيتنشر كـ tarball بدون .git، فالخدمة بتقرأ الملف ده كبديل)
+      - name: Snapshot recent commits for dev-updates digest
+        run: |
+          git log -n 800 --no-merges --date=iso-local \
+            --pretty=format:'%h%x1f%an%x1f%ad%x1f%s' > apps/backend/data/recent-commits.txt
+          echo "snapshot lines: $(wc -l < apps/backend/data/recent-commits.txt)"
+
       # Packaging for reliable transfer (Optimized parallel creation with fast compression & exclusions)
       - name: Package Assets
         env:

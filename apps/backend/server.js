@@ -2108,6 +2108,14 @@ try {
   console.error("❌ [AGENT-REPORTS-CRON] Failed to start agent reports daily cron:", error);
 }
 
+// Start Dev Updates WhatsApp digest cron (تحديثات النظام: إيه الجديد + مين عمله)
+try {
+  const { startDevUpdatesDigestCron } = require("./cron/devUpdatesDigestCron");
+  startDevUpdatesDigestCron();
+} catch (error) {
+  console.error("❌ [DEV-UPDATES-CRON] Failed to start dev updates digest cron:", error);
+}
+
 // Start AOV Daily Report cron (شادي — فريق متوسط قيمة الطلب)
 try {
   const { startAovDailyReportCron } = require("./cron/aovDailyReportCron");
