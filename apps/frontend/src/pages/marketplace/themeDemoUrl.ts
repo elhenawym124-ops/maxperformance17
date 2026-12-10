@@ -31,7 +31,8 @@ export const buildThemeDemoUrl = ({
   const demoPath =
     themeId === "tpl-078-rafiq-pets" ||
     themeId === "tpl-079-hadiya-gifts" ||
-    themeId === "tpl-122-layan-beauty"
+    themeId === "tpl-122-layan-beauty" ||
+    themeId === "tpl-123-luxury-fashion"
       ? "/"
       : "/shop";
   const url = new URL(`https://${resolveDemoStoreHost(demoStoreHost)}${demoPath}`);

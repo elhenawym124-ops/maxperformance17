@@ -64,6 +64,7 @@ import roseBoutiqueEgData from "./rose-boutique-eg.json";
 import velaFashionEgData from "./vela-fashion-eg.json";
 import fittingRoomStudioData from "./fitting-room-studio.json";
 import streamlineCinematicData from "./streamlineCinematicPreset";
+import luxuryFashionData from "./luxuryFashionPreset";
 import nileBistroData from "./nile-bistro.json";
 import novaMobileData from "./nova-mobile.json";
 import kidsPlayData from "./kids-play.json";
@@ -803,6 +804,7 @@ export const STOREFRONT_THEME_PRESETS: Record<string, StorefrontTheme> = {
   "marketplace-avenue": asStorefrontTheme(marketplaceAvenueData),
   "marketplace-avenue-ar": asStorefrontTheme(marketplaceAvenueArData),
   "craft-demo": asStorefrontTheme(craftDemoData),
+  "tpl-123-luxury-fashion": asStorefrontTheme(luxuryFashionData),
   ...ELESSI_PACK_THEME_PRESETS,
 };
 

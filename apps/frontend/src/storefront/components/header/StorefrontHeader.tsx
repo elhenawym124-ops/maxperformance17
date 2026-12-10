@@ -28,6 +28,11 @@ import { MotionHeader } from "./subheaders/MotionHeader";
 const StreamlineHeader = React.lazy(() =>
   import("./subheaders/StreamlineHeader").then((module) => ({ default: module.StreamlineHeader })),
 );
+const LuxuryFashionHeader = React.lazy(() =>
+  import("../../sections/luxury-fashion/LuxuryFashionHeader").then((module) => ({
+    default: module.LuxuryFashionHeader,
+  })),
+);
 import { AzimuthHeader } from "./AzimuthHeader";
 import { RuffHeader } from "./RuffHeader";
 import { OceanwpHeader } from "./OceanwpHeader";
@@ -104,6 +109,15 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
     return (
       <React.Suspense fallback={null}>
         <StreamlineHeader controller={controller} />
+      </React.Suspense>
+    );
+  }
+
+  // Luxury Fashion / EasyOrders editorial header
+  if (controller.theme?.header?.variant === "luxury-fashion") {
+    return (
+      <React.Suspense fallback={null}>
+        <LuxuryFashionHeader controller={controller} />
       </React.Suspense>
     );
   }

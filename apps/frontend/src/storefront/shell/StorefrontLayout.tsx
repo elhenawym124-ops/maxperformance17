@@ -91,6 +91,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
   const isAzimuthTheme = theme?.header?.variant === 'azimuth';
   const isMotionTheme = theme?.header?.variant === 'motion';
   const isStreamlineTheme = theme?.header?.variant === 'streamline';
+  const isLuxuryFashionTheme = theme?.header?.variant === 'luxury-fashion';
   const isLayanTheme = theme?.header?.variant === 'layan';
   const isLayanEmbedded =
     isLayanTheme && ['home', 'shop', 'collections', 'pdp', 'cart'].includes(activePageKey || '');
@@ -135,7 +136,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         />
       ) : null}
 
-      {isProductPreview && !isLinesThemePreview && !isLayaliThemePreview && !isRuffTheme && !isMotionTheme && !isStreamlineTheme && !isLayanTheme ? (
+      {isProductPreview && !isLinesThemePreview && !isLayaliThemePreview && !isRuffTheme && !isMotionTheme && !isStreamlineTheme && !isLuxuryFashionTheme && !isLayanTheme ? (
         <React.Suspense fallback={null}>
           <StorefrontProductPreviewBanner previewProductId={previewProductId} />
         </React.Suspense>
@@ -143,13 +144,13 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
 
       {isGracefulTheme ? <GracefulScrollTop /> : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview && !isLayaliThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isStreamlineTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme && !isZidElegantTheme && !isLayanTheme ? (
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview && !isLayaliThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isStreamlineTheme && !isLuxuryFashionTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme && !isZidElegantTheme && !isLayanTheme ? (
         <FreeShippingBar />
       ) : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isLinesThemePreview && !isLayaliThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isStreamlineTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme && !isZidElegantTheme && !isLayanTheme ? <StorePromotionBar /> : null}
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isLinesThemePreview && !isLayaliThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isStreamlineTheme && !isLuxuryFashionTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme && !isZidElegantTheme && !isLayanTheme ? <StorePromotionBar /> : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && !isLayaliThemePreview && !isAzimuthTheme && !isMotionTheme && !isStreamlineTheme && !isRuffTheme && !isSenseHavenTheme && !isZidElegantTheme && canRenderConversionHosts && !isLayanEmbedded ? (
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && !isLayaliThemePreview && !isAzimuthTheme && !isMotionTheme && !isStreamlineTheme && !isLuxuryFashionTheme && !isRuffTheme && !isSenseHavenTheme && !isZidElegantTheme && canRenderConversionHosts && !isLayanEmbedded ? (
         <React.Suspense fallback={null}>
           {!isElessiPackTheme && !isBabyShopTheme && !isWoodmartElectronicsTheme ? <GlobalConversionHost /> : null}
           <StickyAddToCartHost />
@@ -197,11 +198,11 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         <DeferredCartDrawerHost />
       )}
 
-      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && !isZidElegantTheme && theme.header?.variant !== 'lines' && theme.header?.variant !== 'lines-beauty' && theme.header?.variant !== 'layali-luxe' && theme.header?.variant !== 'azimuth' && theme.header?.variant !== 'motion' && theme.header?.variant !== 'streamline' && theme.header?.variant !== 'ruff' && !isLayanTheme && (
+      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && !isZidElegantTheme && theme.header?.variant !== 'lines' && theme.header?.variant !== 'lines-beauty' && theme.header?.variant !== 'layali-luxe' && theme.header?.variant !== 'azimuth' && theme.header?.variant !== 'motion' && theme.header?.variant !== 'streamline' && theme.header?.variant !== 'luxury-fashion' && theme.header?.variant !== 'ruff' && !isLayanTheme && (
         <MobileBottomNav onSearchOpen={() => search.setIsOpen(true)} />
       )}
 
-      {!isSenseHavenTheme && !isOceanwpLanding && !isProductImageLandingPage && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isStreamlineTheme && !isRuffTheme && !isZidElegantTheme && !isLinesThemePreview && !isLayanTheme && (
+      {!isSenseHavenTheme && !isOceanwpLanding && !isProductImageLandingPage && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isStreamlineTheme && !isLuxuryFashionTheme && !isRuffTheme && !isZidElegantTheme && !isLinesThemePreview && !isLayanTheme && (
         <FloatingContactWidget
           designTokens={{
             ...((theme as any)?.designTokens || {}),
@@ -215,7 +216,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         />
       )}
 
-      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && !isMotionTheme && !isStreamlineTheme && !isZidElegantTheme && !isLayanTheme && (
+      {showMobileBottomNav && !isSenseHavenTheme && !isOceanwpLanding && !isMotionTheme && !isStreamlineTheme && !isLuxuryFashionTheme && !isZidElegantTheme && !isLayanTheme && (
         <div
           className={
             isBiteRush

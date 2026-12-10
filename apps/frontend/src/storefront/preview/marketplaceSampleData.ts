@@ -49,6 +49,7 @@ import {
   VELA_FASHION_EG_RECOMMENDATIONS,
   VELA_FASHION_EG_REVIEWS,
 } from "./velaFashionEgMarketplaceData";
+import { LUXURY_FASHION_PREVIEW_PRODUCTS } from "./luxuryFashionPreviewData";
 import {
   FASTLY_EG_PRODUCTS,
   FASTLY_EG_RECOMMENDATIONS,
@@ -4738,6 +4739,7 @@ previewProductReviewsByTheme["rose-boutique-eg"] = {
   ...ROSE_BOUTIQUE_EG_REVIEWS,
 };
 previewProductsByTheme["vela-fashion-eg"] = VELA_FASHION_EG_PRODUCTS;
+previewProductsByTheme["tpl-123-luxury-fashion"] = LUXURY_FASHION_PREVIEW_PRODUCTS;
 previewRecommendationIdsByTheme["vela-fashion-eg"] = {
   related: { ...VELA_FASHION_EG_RECOMMENDATIONS.related },
   boughtTogether: { ...VELA_FASHION_EG_RECOMMENDATIONS.boughtTogether },

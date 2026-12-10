@@ -4180,6 +4180,21 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "streamline-shop",
     note: "صفحة متجر Streamline: هيرو كولكشن ٥٥٠px، فلتر مقاسات وترتيب، شبكة منتجات ٣ أعمدة بصور ٢:٣، وعداد عروض.",
   },
+  "luxury-fashion-home": {
+    label: "Luxury Fashion Home (EasyOrders 1:1)",
+    component: "luxury-fashion-home",
+    note: "الصفحة الرئيسية لقالب Luxury Fashion: شريط ماركي، هيدر شفاف، هيرو ثلاثي، وصل حديثًا، فئات، قصة ONSON، شبكات رجال ونساء، مقارنة قبل/بعد، لوك بوك، ماركي أسود، ونشرة.",
+  },
+  "luxury-fashion-shop": {
+    label: "Luxury Fashion Shop (EasyOrders 1:1)",
+    component: "luxury-fashion-shop",
+    note: "صفحة متجر Luxury Fashion: بريدكرامب، فلتر فئات، ترتيب، وشبكة منتجات ٥ أعمدة بنفس بطاقات الديمو.",
+  },
+  "luxury-fashion-product": {
+    label: "Luxury Fashion Product Page (EasyOrders 1:1)",
+    component: "luxury-fashion-product",
+    note: "صفحة منتج Luxury Fashion: جاليري رأسي مع زووم، ألوان ومقاسات، كمية، شراء فوري، شريط شراء ثابت، أكورديونات، تقييمات، ومنتجات مشابهة.",
+  },
   "dawn-home": {
     label: "Dawn Home (Shopify Dawn 1:1)",
     component: "dawn-home",

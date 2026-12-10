@@ -22,6 +22,11 @@ import { MotionFooter } from './storefrontFooter/MotionFooter';
 const StreamlineFooter = React.lazy(() =>
   import('./storefrontFooter/StreamlineFooter').then((module) => ({ default: module.StreamlineFooter })),
 );
+const LuxuryFashionFooter = React.lazy(() =>
+  import('../../sections/luxury-fashion/LuxuryFashionFooter').then((module) => ({
+    default: module.LuxuryFashionFooter,
+  })),
+);
 import { RuffFooter } from './storefrontFooter/RuffFooter';
 import { OceanwpFooter } from './OceanwpFooter';
 import { FlorilFooter } from './storefrontFooter/FlorilFooter';
@@ -110,6 +115,14 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
     return (
       <React.Suspense fallback={null}>
         <StreamlineFooter controller={controller} />
+      </React.Suspense>
+    );
+  }
+
+  if (theme.footer?.variant === 'luxury-fashion') {
+    return (
+      <React.Suspense fallback={null}>
+        <LuxuryFashionFooter controller={controller} />
       </React.Suspense>
     );
   }

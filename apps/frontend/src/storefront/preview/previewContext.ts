@@ -35,6 +35,7 @@ export const TPL_PREFIX_TO_CANONICAL_ID: Record<string, string> = {
   'tpl-023': 'tpl-023-bags-souq-bazaar',
   'tpl-024': 'tpl-024-bags-maison-story',
   'tpl-025': 'tpl-025-cinematic-fragrance-perfume',
+  'tpl-123': 'tpl-123-luxury-fashion',
   'tpl-026': 'tpl-026-paper-fragrance-perfume',
   'tpl-027': 'tpl-027-attar-market-perfume',
   'tpl-028': 'tpl-028-ritual-apothecary-perfume',

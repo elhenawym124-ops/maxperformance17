@@ -843,6 +843,12 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "fitness-gear",
     "أدوات اللياقة",
   ),
+  "tpl-123-luxury-fashion": createThemeCategoryMeta(
+    "fashion",
+    "أزياء",
+    "luxury-fashion",
+    "أزياء فاخرة",
+  ),
   "tpl-026-paper-fragrance-perfume": createThemeCategoryMeta(
     "beauty",
     "عطور وتجميل",
@@ -1589,6 +1595,8 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "قالب أزياء رجالي أصلي: هيرو داكن، مخطّط إطلالات (planner) يمشي خطوة خطوة، ستوري بارالاكس، ريل مناسبات، بنتو عروض مزدوج، وآراء بصوت العميل. هوية بصرية خاصة مش مبنية على قالب منافس.",
   "tpl-025-cinematic-fragrance-perfume":
     "قالب أكتيف وير مستوحى من Streamline: هيدر شفاف، هيرو فيديو سينمائي، عداد عروض، صفوف منتجات أفقية، لوك بوك، قصة متداخلة الصور، كليرنس داكن، شريط متحرك، جورنال تحريري، وصفحة منتج كاملة.",
+  "tpl-123-luxury-fashion":
+    "قالب أزياء تحريري مستوحى من Luxury Fashion: شريط إعلانات متحرك، هيدر شفاف، هيرو ثلاثي، وصل حديثًا، فئات، قصة ONSON، شبكات رجال ونساء، مقارنة قبل/بعد، لوك بوك، ماركي، نشرة، وصفحة منتج كاملة.",
   "tpl-026-paper-fragrance-perfume":
     "قالب عطور تحريري فاتح: ورق عاجي وحبر غامق ولمسة طيني، هيرو هادئ بمحاذاة يسار، فئات تحريرية بأعمدة، بانر عرض مزدوج، دفتر عطور، وشريط خدمة واضح. إيقاع المجلة الورقية بدل اللمعان المعدني.",
   "tpl-027-attar-market-perfume":
@@ -1998,6 +2006,8 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
     "/assets/themes/menswear-dapper/preview.png",
   "menswear-bespoke":
     "/assets/themes/menswear-bespoke/preview.png",
+  "tpl-123-luxury-fashion":
+    "/assets/themes/tpl-123-luxury-fashion/preview.png?v=20261210",
   "tpl-025-cinematic-fragrance-perfume":
     "/assets/themes/tpl-025-cinematic-fragrance-perfume/preview.png?v=20261209",
   "tpl-026-paper-fragrance-perfume":

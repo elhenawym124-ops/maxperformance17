@@ -144,7 +144,8 @@ export interface StorefrontHeaderConfig {
     | 'oceanwp'
     | 'floril'
     | 'sense'
-    | 'zid-elegant';
+    | 'zid-elegant'
+    | 'luxury-fashion';
   transparentOnHome?: boolean;
   logoUrl?: string;
   brandName?: string;
@@ -215,7 +216,8 @@ export interface StorefrontFooterConfig {
     | 'oceanwp'
     | 'floril'
     | 'sense'
-    | 'zid-elegant';
+    | 'zid-elegant'
+    | 'luxury-fashion';
   backgroundImage?: string;
   description?: string;
   copyrightText?: string;

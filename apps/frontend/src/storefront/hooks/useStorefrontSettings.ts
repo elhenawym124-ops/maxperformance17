@@ -196,7 +196,8 @@ export const buildPreviewStorefrontSettingsFallback = import.meta.env.PROD
       previewThemeId: string,
       previewSource: string,
     ): Promise<StorefrontSettings | null> =>
-      previewThemeId === 'tpl-025-cinematic-fragrance-perfume'
+      previewThemeId === 'tpl-025-cinematic-fragrance-perfume' ||
+      previewThemeId === 'tpl-123-luxury-fashion'
         ? buildPreviewSettingsFallbackInternal(previewThemeId, previewSource)
         : null
   : buildPreviewSettingsFallbackInternal;

@@ -7531,5 +7531,36 @@
       "cartSections": 1,
       "totalSections": 7
     }
+  },
+  {
+    "id": "tpl-123-luxury-fashion",
+    "name": "Luxury Fashion — Editorial",
+    "description": "A 1:1 Luxury Fashion reference clone: marquee announcement, transparent editorial header, three-slide hero, new-arrivals rail, category tiles, ONSON story, men’s/women’s grids, before/after comparison, shop-the-look, black marquee, newsletter, custom footer, shop page and full PDP.",
+    "category": "fashion",
+    "categoryMeta": {
+      "primary": {
+        "id": "fashion",
+        "label": "Fashion"
+      },
+      "secondary": {
+        "id": "luxury-fashion",
+        "label": "Luxury Fashion"
+      }
+    },
+    "direction": "ltr",
+    "previewColors": [
+      "225 36% 26%",
+      "0 0% 100%",
+      "42 48% 59%"
+    ],
+    "previewImage": "/assets/themes/tpl-123-luxury-fashion/preview.png?v=20261210",
+    "pageStats": {
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 0,
+      "pdpSections": 1,
+      "cartSections": 2,
+      "totalSections": 5
+    }
   }
 ]

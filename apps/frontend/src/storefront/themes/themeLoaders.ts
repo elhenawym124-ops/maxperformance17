@@ -128,6 +128,7 @@ export const DYNAMIC_THEME_REGISTRY: Record<string, ThemeLoaderFn> = {
   "menswear-oxford": () => import("./menswear-oxford.json"),
   "menswear-regent": () => import("./menswear-regent.json"),
   "tpl-025-cinematic-fragrance-perfume": () => import("./tpl-025-cinematic-fragrance-perfume.json"),
+  "tpl-123-luxury-fashion": () => import("./tpl-123-luxury-fashion.json"),
   "tpl-026-paper-fragrance-perfume": () => import("./tpl-026-paper-fragrance-perfume.json"),
   "tpl-027-attar-market-perfume": () => import("./tpl-027-attar-market-perfume.json"),
   "tpl-028-ritual-apothecary-perfume": () => import("./tpl-028-ritual-apothecary-perfume.json"),

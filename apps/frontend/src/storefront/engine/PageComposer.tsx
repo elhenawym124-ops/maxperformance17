@@ -186,6 +186,18 @@ export const getSectionSkeletonClassName = (
     return 'min-h-[475rem] md:min-h-[604rem]';
   }
 
+  if (key.includes('luxury-fashion-home')) {
+    return 'min-h-[541rem] md:min-h-[434rem]';
+  }
+
+  if (key.includes('luxury-fashion-product')) {
+    return 'min-h-[230rem] md:min-h-[177rem]';
+  }
+
+  if (key.includes('luxury-fashion-shop')) {
+    return 'min-h-[240rem] md:min-h-[165rem]';
+  }
+
   if (key.includes('streamline-product')) {
     return 'min-h-[340rem] md:min-h-[312rem]';
   }

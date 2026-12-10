@@ -1,0 +1,181 @@
+{
+  "id": "tpl-123-luxury-fashion",
+  "name": "Luxury Fashion — Editorial",
+  "description": "A 1:1 Luxury Fashion reference clone: marquee announcement, transparent editorial header, three-slide hero, new-arrivals rail, collection tiles, ONSON story, men's/women's product grids, before/after comparison, shop-the-look, black limited-edition marquee, newsletter and a full editorial PDP with gallery, variants, sticky buy bar and accordions.",
+  "direction": "ltr",
+  "tokens": {
+    "colors": {
+      "primary": "225 36% 26%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "180 3% 95%",
+      "secondaryForeground": "225 36% 26%",
+      "accent": "42 48% 59%",
+      "accentForeground": "225 36% 16%",
+      "background": "0 0% 100%",
+      "foreground": "225 36% 26%",
+      "muted": "180 3% 95%",
+      "mutedForeground": "225 12% 44%",
+      "border": "0 0% 84%",
+      "card": "0 0% 100%",
+      "cardForeground": "225 36% 26%",
+      "ring": "225 36% 26%"
+    },
+    "typography": {
+      "headingFont": "Georgia, \"Times New Roman\", serif",
+      "bodyFont": "Jost, sans-serif",
+      "baseSize": "16px",
+      "direction": "ltr"
+    },
+    "shape": {
+      "borderRadius": "0rem",
+      "buttonRadius": "0rem"
+    },
+    "productCard": {
+      "borderRadius": "0rem",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "999px",
+      "buttonRadius": "0rem",
+      "surfaceOpacity": "1"
+    },
+    "layout": {
+      "contentAlign": "start"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | LUXURY FASHION",
+    "description": "Curated silhouettes with signature detail — modern tailoring, artistic prints and limited editions."
+  },
+  "preview": {
+    "colors": [
+      "225 36% 26%",
+      "0 0% 100%",
+      "42 48% 59%"
+    ],
+    "imageUrl": "/assets/themes/tpl-123-luxury-fashion/preview.png?v=20261210"
+  },
+  "header": {
+    "variant": "luxury-fashion",
+    "brandName": "LUXURY FASHION",
+    "logoUrl": "/assets/themes/tpl-123-luxury-fashion/media/products/1778837448568926295-c74366.png",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "COMPLIMENTARY SHIPPING ON ORDERS OVER 4,999 EGP  ✦  NEW SEASON ARRIVALS  ✦  EASY RETURNS",
+    "navigation": [
+      { "label": "Home", "to": "/" },
+      { "label": "Shop Women", "to": "/shop?category=women" },
+      { "label": "Shop Men", "to": "/shop?category=men" },
+      { "label": "Shipping Policy", "to": "/shipping" },
+      { "label": "Refund Policy", "to": "/returns" }
+    ],
+    "dropdowns": [
+      {
+        "label": "Shop Women",
+        "to": "/shop?category=women",
+        "items": [
+          { "label": "All Women", "to": "/shop?category=women" },
+          { "label": "New Arrivals", "to": "/shop" }
+        ]
+      },
+      {
+        "label": "Shop Men",
+        "to": "/shop?category=men",
+        "items": [
+          { "label": "All Men", "to": "/shop?category=men" },
+          { "label": "New Arrivals", "to": "/shop" }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "variant": "luxury-fashion",
+    "copyrightText": "© 2026 Luxury Fashion. All Rights Reserved",
+    "socialLinks": {
+      "facebook": "https://facebook.com",
+      "instagram": "https://instagram.com",
+      "x": "https://x.com",
+      "linkedin": "https://linkedin.com",
+      "tiktok": "https://tiktok.com",
+      "youtube": "https://youtube.com",
+      "snapchat": "https://snapchat.com",
+      "whatsapp": "https://wa.me/201234567890"
+    },
+    "navigation": [
+      {
+        "title": "Shop",
+        "links": [
+          { "label": "Men's Collections", "to": "/shop?category=men" },
+          { "label": "Women's Collections", "to": "/shop?category=women" },
+          { "label": "New Arrivals", "to": "/shop" },
+          { "label": "Shirts", "to": "/shop?category=men" }
+        ]
+      },
+      {
+        "title": "Pages",
+        "links": [
+          { "label": "Terms & Conditions", "to": "/terms" },
+          { "label": "Shipping Policy", "to": "/shipping" },
+          { "label": "Refund Policy", "to": "/returns" },
+          { "label": "Privacy Policy", "to": "/privacy" }
+        ]
+      }
+    ],
+    "contactRows": [
+      { "label": "Phone", "value": "01234567890", "href": "tel:01234567890", "key": "phone" },
+      { "label": "Email", "value": "Luxury-Fashion@gmail.com", "href": "mailto:Luxury-Fashion@gmail.com", "key": "mail" },
+      { "label": "Address", "value": "Cairo, Egypt", "key": "pin" }
+    ],
+    "legalLinks": [
+      { "label": "Privacy Policy", "to": "/privacy" },
+      { "label": "Terms of Service", "to": "/terms" }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [{ "type": "luxury-fashion-home" }]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "sections": [{ "type": "luxury-fashion-shop" }]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [{ "type": "luxury-fashion-shop" }]
+    },
+    "pdp": {
+      "pageGoal": "trust",
+      "layoutHint": "product-detail",
+      "sections": [{ "type": "luxury-fashion-product" }]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "Your bag",
+            "subtitle": "Review the pieces before checkout.",
+            "emptyText": "Your bag is empty.",
+            "continueLabel": "Continue shopping"
+          }
+        },
+        { "type": "order-summary", "variant": "minimal" }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "Get in touch",
+            "subtitle": "Sizing, shipping and collection questions — we reply the same working day."
+          }
+        }
+      ]
+    }
+  }
+}
