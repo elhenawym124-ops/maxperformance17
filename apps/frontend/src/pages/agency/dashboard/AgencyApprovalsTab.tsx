@@ -5,6 +5,7 @@ import {
   Eye,
   MessageCircle,
   Plus,
+  RefreshCw,
   Send,
   Trash2,
 } from "lucide-react";
@@ -20,6 +21,7 @@ interface AgencyApprovalsTabProps {
   onCopyApprovalLink: (token?: string) => void;
   onShareApprovalWhatsApp: (item: AgencyApproval) => void;
   onSendToClient: (id: string) => void;
+  onNewRound: (id: string) => void;
   onDeleteApproval: (id: string) => void;
 }
 
@@ -30,6 +32,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
   onCopyApprovalLink,
   onShareApprovalWhatsApp,
   onSendToClient,
+  onNewRound,
   onDeleteApproval,
 }) => {
   return (
@@ -91,12 +94,17 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                       </Badge>
                       <CardTitle className="text-sm font-black text-foreground">
                         {item.title}
+                        {Number((item as { round?: number }).round) > 1 && (
+                          <span className="ms-1 text-[11px] font-semibold text-muted-foreground">
+                            · جولة {Number((item as { round?: number }).round)}
+                          </span>
+                        )}
                       </CardTitle>
                     </div>
                     <Badge
                       className={`text-[12px] font-bold shrink-0 ${
                         isInternal
-                          ? "bg-info text-white"
+                          ? "border-info/30 bg-info/10 text-info"
                           : isApproved
                           ? "bg-success text-white"
                           : isChanges
@@ -160,6 +168,17 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                     >
                       <Send className="size-3.5 ms-1" />
                       إرسال للعميل
+                    </Button>
+                  ) : isChanges ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-9 text-xs font-bold flex-1 min-w-[120px] gap-1"
+                      onClick={() => onNewRound(item.id)}
+                      title="نسخة معدّلة ترجع للمراجعة الداخلية"
+                    >
+                      <RefreshCw className="size-3.5 ms-1" />
+                      جولة جديدة
                     </Button>
                   ) : (
                     <>

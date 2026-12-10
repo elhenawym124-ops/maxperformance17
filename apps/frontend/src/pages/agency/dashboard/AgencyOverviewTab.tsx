@@ -17,7 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../../../components/ui/card";
-import { AgencyClient, PRICING_MODEL_LABELS } from "./types";
+import { AgencyClient, AgencyClientRow, PRICING_MODEL_LABELS } from "./types";
 import { formatNumber } from "./money";
 
 interface AgencyOverviewTabProps {
@@ -34,7 +34,14 @@ interface AgencyOverviewTabProps {
     expectedPacingPercent: number;
     currentDay: number;
     daysInMonth: number;
+    totalExpenses: number;
+    totalProfit: number;
+    profitMarginPct: number;
+    forecastRevenue: number;
+    forecastSpend: number;
+    pacingNowPercent: number;
   };
+  clientRows: AgencyClientRow[];
   clients: AgencyClient[];
   currency: string;
   budgetWarningPercent?: number;
@@ -45,6 +52,7 @@ interface AgencyOverviewTabProps {
 
 export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
   overview,
+  clientRows,
   clients,
   currency,
   budgetWarningPercent = 85,
@@ -152,6 +160,125 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
           </CardContent>
         </Card>
       </div>
+
+      {/* الربحية والتوقع + ترتيب العملاء بالهامش */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <Card className="border-border/60 shadow-xs">
+          <CardHeader className="p-4 pb-2">
+            <CardTitle className="text-sm font-black">ربحية الشهر</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-3 gap-2 p-4 pt-0">
+            <div>
+              <p className="text-[11px] text-muted-foreground">الإيراد</p>
+              <p className="font-mono text-[14px] font-bold tabular-nums">{formatNumber(overview.totalAgencyRevenue)}</p>
+            </div>
+            <div>
+              <p className="text-[11px] text-muted-foreground">المصروفات</p>
+              <p className="font-mono text-[14px] font-bold tabular-nums">{formatNumber(overview.totalExpenses)}</p>
+            </div>
+            <div>
+              <p className="text-[11px] text-muted-foreground">صافي الربح</p>
+              <p
+                className={`font-mono text-[14px] font-bold tabular-nums ${
+                  overview.totalProfit >= 0 ? "text-success" : "text-destructive"
+                }`}
+              >
+                {formatNumber(overview.totalProfit)}
+                <span className="ms-1 text-[11px] font-semibold text-muted-foreground">
+                  ({overview.profitMarginPct}%)
+                </span>
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/60 shadow-xs">
+          <CardHeader className="p-4 pb-2">
+            <CardTitle className="text-sm font-black">توقع نهاية الشهر</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-2 p-4 pt-0">
+            <div>
+              <p className="text-[11px] text-muted-foreground">إيراد متوقع</p>
+              <p className="font-mono text-[14px] font-bold tabular-nums">{formatNumber(overview.forecastRevenue)}</p>
+            </div>
+            <div>
+              <p className="text-[11px] text-muted-foreground">إنفاق متوقع</p>
+              <p className="font-mono text-[14px] font-bold tabular-nums">{formatNumber(overview.forecastSpend)}</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {clientRows.length > 0 && (
+        <Card className="border-border/60 shadow-xs">
+          <CardHeader className="p-4 pb-2">
+            <CardTitle className="text-sm font-black">أداء العملاء بالهامش والصحة</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] border-collapse text-[12px]">
+                <thead>
+                  <tr className="border-y border-border/70 text-muted-foreground">
+                    <th className="px-3 py-2 text-start font-semibold">العميل</th>
+                    <th className="px-3 py-2 text-start font-semibold">إيراد</th>
+                    <th className="px-3 py-2 text-start font-semibold">مصروف</th>
+                    <th className="px-3 py-2 text-start font-semibold">هامش</th>
+                    <th className="px-3 py-2 text-start font-semibold">وتيرة</th>
+                    <th className="px-3 py-2 text-start font-semibold">هدف ROAS</th>
+                    <th className="px-3 py-2 text-start font-semibold">صحة</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {clientRows.slice(0, 8).map((row) => (
+                    <tr key={row.id} className="border-b border-border/50 last:border-0">
+                      <td className="max-w-[180px] truncate px-3 py-2 font-semibold text-foreground">
+                        {row.name}
+                        {row.ownerName && (
+                          <span className="ms-1 text-[11px] font-normal text-muted-foreground">{row.ownerName}</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 font-mono tabular-nums">{formatNumber(row.revenue)}</td>
+                      <td className="px-3 py-2 font-mono tabular-nums">{formatNumber(row.expenses)}</td>
+                      <td
+                        className={`px-3 py-2 font-mono font-bold tabular-nums ${
+                          row.marginPct >= 0 ? "text-success" : "text-destructive"
+                        }`}
+                      >
+                        {row.marginPct}%
+                      </td>
+                      <td className="px-3 py-2 font-mono tabular-nums">
+                        {row.budget > 0 ? `${row.pacingPct}%` : "—"}
+                      </td>
+                      <td className="px-3 py-2 font-mono tabular-nums">
+                        {row.targets.roas ? (
+                          <span className={row.targets.roasHit ? "text-success" : "text-destructive"}>
+                            {row.targets.actualRoas.toFixed(2)} / {row.targets.roas}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="px-3 py-2">
+                        <span
+                          className={`inline-flex min-w-9 justify-center rounded-full px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
+                            row.healthScore >= 70
+                              ? "bg-success/10 text-success"
+                              : row.healthScore >= 40
+                              ? "bg-warning/10 text-warning"
+                              : "bg-destructive/10 text-destructive"
+                          }`}
+                        >
+                          {row.healthScore}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Ad Spend Tracker */}
       <Card className="border-border/60 shadow-xs">

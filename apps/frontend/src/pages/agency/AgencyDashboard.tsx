@@ -78,6 +78,7 @@ export default function AgencyDashboard() {
       {c.activeTab === "overview" && (
         <AgencyOverviewTab
           overview={c.overview}
+          clientRows={c.clientRows}
           clients={c.clients}
           currency={c.currency}
           budgetWarningPercent={c.settings.operations.budgetWarningPercent}
@@ -112,6 +113,8 @@ export default function AgencyDashboard() {
           onOpenEditClient={c.handleOpenEditClient}
           onDeleteClient={c.handleDeleteClient}
           onMetaSynced={c.fetchData}
+          onlyMine={c.onlyMine}
+          onToggleOnlyMine={() => c.setOnlyMine((prev) => !prev)}
           budgetWarningPercent={c.settings.operations.budgetWarningPercent}
           budgetCriticalPercent={c.settings.operations.budgetCriticalPercent}
           onNavigateToMetaAds={(adAccountId) =>
@@ -157,6 +160,7 @@ export default function AgencyDashboard() {
           onCopyApprovalLink={c.copyApprovalLink}
           onShareApprovalWhatsApp={c.shareApprovalWhatsApp}
           onSendToClient={c.handleSendApprovalToClient}
+          onNewRound={c.handleNewApprovalRound}
           onDeleteApproval={c.handleDeleteApproval}
         />
       )}
@@ -207,6 +211,7 @@ export default function AgencyDashboard() {
         onSave={c.handleSaveClient}
         currency={c.currency}
         selectedMonth={c.selectedMonth}
+        teamMembers={c.teamMembers}
       />
 
       {c.perfModalOpen && (

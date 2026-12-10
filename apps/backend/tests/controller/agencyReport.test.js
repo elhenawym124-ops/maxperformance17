@@ -113,6 +113,19 @@ describe('agency client report', () => {
     expect(payload.data.brand.name).toBe('وكالة H2M');
   });
 
+  it('does not repeat current-month numbers for months with no logs', async () => {
+    const res = mockRes();
+    await agencyController.getClientReport(
+      { user: { companyId: COMPANY }, params: { clientId: 'cli_1' }, query: { month: '2026-11' } },
+      res,
+    );
+    const history = res.json.mock.calls[0][0].data.history;
+    const august = history.find((row) => row.month === '2026-08');
+    expect(august.spend).toBe(0);
+    expect(august.sales).toBe(0);
+    expect(august.orders).toBe(0);
+  });
+
   it('404s for an unknown client', async () => {
     const res = mockRes();
     await agencyController.getClientReport(

@@ -84,6 +84,20 @@ describe('agency approvals · stages', () => {
     expect(saved.approvals[0].shareToken).toMatch(/^apr_/);
   });
 
+  it('defaults to INTERNAL_REVIEW when the body has no status at all', async () => {
+    mockPrisma.company.findUnique.mockResolvedValue({
+      settings: settingsWith({ clients: [], approvals: [], services: [] }),
+    });
+
+    const res = mockRes();
+    await agencyController.createApproval(
+      { user: { companyId: COMPANY_A }, body: { title: 'Poster', clientId: 'cli_1' } },
+      res,
+    );
+
+    expect(lastSavedAgencyData().approvals[0].status).toBe('INTERNAL_REVIEW');
+  });
+
   it('moves an approval to CLIENT_REVIEW and stamps sentToClientAt', async () => {
     mockPrisma.company.findUnique.mockResolvedValue({
       settings: settingsWith({

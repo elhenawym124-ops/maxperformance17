@@ -62,6 +62,41 @@ export interface AgencyClientStatementSummary {
   };
 }
 
+/** عضو فريق الوكالة (لاختيار مسؤول عن العميل). */
+export interface AgencyTeamMember {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+/** صف العميل في نظرة عامة الوكالة: ربحية + وتيرة + صحة + أهداف. */
+export interface AgencyClientRow {
+  id: string;
+  name: string;
+  status: string;
+  revenue: number;
+  expenses: number;
+  profit: number;
+  marginPct: number;
+  budget: number;
+  spend: number;
+  pacingPct: number;
+  paymentStatus: string;
+  remainingAmount: number;
+  pendingApprovals: number;
+  healthScore: number;
+  ownerName: string;
+  targets: {
+    roas: number | null;
+    cpa: number | null;
+    roasHit: boolean | null;
+    cpaHit: boolean | null;
+    actualRoas: number;
+    actualCpa: number;
+  };
+}
+
 export interface AgencyClient {
   id: string;
   name: string;

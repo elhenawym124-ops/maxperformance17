@@ -1971,12 +1971,15 @@ function buildClientStatement(
     custodyThreshold = 0,
 ) {
             const logs = Array.isArray(client.monthlyLogs) ? client.monthlyLogs : [];
+            // الأرقام المباشرة على العميل (currentSpend …) بتخص الشهر الحالي فقط.
+            // قبل كده كانت بتتستخدم كـfallback لأي شهر، فالتقارير التاريخية كانت بتكرر أرقام الشهر الحالي.
+            const isCurrentMonth = month === new Date().toISOString().slice(0, 7);
             const monthLog = logs.find((l) => l.month === month) || {
                 month,
-                adSpend: client.currentSpend || 0,
-                salesRevenue: client.monthlySales || 0,
-                ordersCount: client.monthlyOrders || 0,
-                unitsSold: client.monthlyUnits || 0,
+                adSpend: isCurrentMonth ? client.currentSpend || 0 : 0,
+                salesRevenue: isCurrentMonth ? client.monthlySales || 0 : 0,
+                ordersCount: isCurrentMonth ? client.monthlyOrders || 0 : 0,
+                unitsSold: isCurrentMonth ? client.monthlyUnits || 0 : 0,
                 isPaid: false,
             };
 
@@ -2805,7 +2808,7 @@ const createApproval = async (req, res) => {
             type = 'IMAGE',
             campaignName,
             platform = 'facebook',
-            status = 'CLIENT_REVIEW',
+            status,
             creativeUrl,
             copyText,
             targetAudience,

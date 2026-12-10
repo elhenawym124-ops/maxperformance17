@@ -1570,6 +1570,14 @@ if (shouldOwnSingletonWork()) {
     } catch (error) {
       console.error("❌ [RTO-CRON] Failed to start shipping automated RTO cron:", error);
     }
+
+    // وكالة التسويق: تنبيه المتأخرات والاعتمادات المعلّقة (يومي)
+    try {
+      const agencyOperationsCron = require("./cron/agencyOperationsCron");
+      agencyOperationsCron.startAgencyOperationsCron();
+    } catch (error) {
+      console.error("❌ [AGENCY-CRON] Failed to start agency operations cron:", error);
+    }
   }
 
   // Start Billing Cron Service

@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "../../../components/ui/select";
 import { Textarea } from "../../../components/ui/textarea";
-import { AgencyClient, HybridType, PricingModel } from "./types";
+import { AgencyClient, AgencyTeamMember, HybridType, PricingModel } from "./types";
 import { calculateClientStatement } from "./invoiceCalculations";
 import { formatNumber } from "./money";
 import { AgencyClientAdAccountLinker } from "./AgencyClientAdAccountLinker";
@@ -47,12 +47,17 @@ interface AgencyClientDialogProps {
     isOffPlatform: boolean;
     adAccountId: string;
     status: "active" | "lead" | "paused" | "completed";
+    ownerId: string;
+    ownerName: string;
+    targetRoas: number;
+    targetCpa: number;
     notes: string;
   };
   onFormChange: (data: any) => void;
   onSave: () => void;
   currency: string;
   selectedMonth: string;
+  teamMembers?: AgencyTeamMember[];
 }
 
 /** تسميات قصيرة عربية — بدون أرقام ولا أقواس إنجليزية. */
@@ -80,6 +85,7 @@ export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
   onSave,
   currency,
   selectedMonth,
+  teamMembers = [],
 }) => {
   const [nameTouched, setNameTouched] = React.useState(false);
 
@@ -448,6 +454,66 @@ export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
               تفاصيل متقدمة
             </summary>
             <div className="mt-3 space-y-3">
+              <div>
+                <Label htmlFor="client-owner" className="text-[12px] font-bold">
+                  المسؤول عن العميل
+                </Label>
+                <Select
+                  value={clientForm.ownerId || "__none__"}
+                  onValueChange={(value: string) => {
+                    const member = teamMembers.find((m) => m.id === value);
+                    onFormChange({
+                      ...clientForm,
+                      ownerId: value === "__none__" ? "" : value,
+                      ownerName: member?.name || "",
+                    });
+                  }}
+                >
+                  <SelectTrigger id="client-owner" className="mt-1 h-10 w-full text-[13px] sm:h-9">
+                    <SelectValue placeholder="اختر من فريق الوكالة" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">بدون مسؤول</SelectItem>
+                    {teamMembers.map((member) => (
+                      <SelectItem key={member.id} value={member.id}>
+                        {member.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="client-target-roas" className="text-[12px] font-bold">
+                    هدف ROAS
+                  </Label>
+                  <Input
+                    id="client-target-roas"
+                    type="number"
+                    min={0}
+                    step="0.1"
+                    className="mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px]"
+                    value={clientForm.targetRoas || ""}
+                    onChange={(e) => onFormChange({ ...clientForm, targetRoas: Number(e.target.value) || 0 })}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="client-target-cpa" className="text-[12px] font-bold">
+                    هدف تكلفة الطلب
+                  </Label>
+                  <Input
+                    id="client-target-cpa"
+                    type="number"
+                    min={0}
+                    step="1"
+                    className="mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px]"
+                    value={clientForm.targetCpa || ""}
+                    onChange={(e) => onFormChange({ ...clientForm, targetCpa: Number(e.target.value) || 0 })}
+                  />
+                </div>
+              </div>
+
               <div>
                 <Label htmlFor="client-notes" className="text-[12px] font-bold">
                   ملاحظات العقد

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useSearchParams, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { apiClient } from "../../../services/apiClient";
+import { useOptionalAuth } from "../../../hooks/useAuthSimple";
 import {
   calculateClientStatement,
   generateWhatsAppInvoiceMessage,
@@ -15,10 +16,12 @@ import {
 import {
   AgencyApproval,
   AgencyClient,
+  AgencyClientRow,
   AgencyCollectionsResponse,
   AgencyFinancePolicy,
   AgencyFinancePolicyResponse,
   AgencySettings,
+  AgencyTeamMember,
   ClientInvoiceStatement,
   DEFAULT_AGENCY_SETTINGS,
   EXTRA_SERVICE_PRESETS,
@@ -32,6 +35,13 @@ export const useAgencyDashboardController = () => {
   const navigate = useNavigate();
   const { tab: paramTab } = useParams<{ tab?: string }>();
   const activeTab = paramTab || searchParams.get("tab") || "overview";
+  const auth = useOptionalAuth();
+  const authUser = auth?.user || null;
+  const currentUserName = useMemo(() => {
+    if (!authUser) return "";
+    const name = [authUser.firstName, authUser.lastName].filter(Boolean).join(" ").trim();
+    return name || authUser.email || "";
+  }, [authUser]);
 
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<AgencySettings>(DEFAULT_AGENCY_SETTINGS);
@@ -54,7 +64,19 @@ export const useAgencyDashboardController = () => {
     expectedPacingPercent: 0,
     currentDay: 1,
     daysInMonth: 30,
+    totalExpenses: 0,
+    totalProfit: 0,
+    profitMarginPct: 0,
+    forecastRevenue: 0,
+    forecastSpend: 0,
+    pacingNowPercent: 0,
   });
+
+  /** صفوف العملاء من السيرفر: إيراد/مصروف/هامش/صحة/أهداف (C1–C3). */
+  const [clientRows, setClientRows] = useState<AgencyClientRow[]>([]);
+  /** فريق الشركة لاختيار مسؤول لكل عميل + فلتر «عملائي». */
+  const [teamMembers, setTeamMembers] = useState<AgencyTeamMember[]>([]);
+  const [onlyMine, setOnlyMine] = useState(false);
 
   const [clients, setClients] = useState<AgencyClient[]>([]);
   const [approvals, setApprovals] = useState<AgencyApproval[]>([]);
@@ -91,6 +113,10 @@ export const useAgencyDashboardController = () => {
     isOffPlatform: false,
     adAccountId: "",
     status: "active" as const,
+    ownerId: "",
+    ownerName: "",
+    targetRoas: 0,
+    targetCpa: 0,
     notes: "",
   });
 
@@ -154,6 +180,17 @@ export const useAgencyDashboardController = () => {
         apiClient.get("/agency/settings", { _skipErrorToast: true } as any),
       ]);
 
+      apiClient
+        .get("/agency/team", { _skipErrorToast: true } as any)
+        .then((teamRes) => {
+          if (teamRes.data?.success && Array.isArray(teamRes.data.data)) {
+            setTeamMembers(teamRes.data.data);
+          }
+        })
+        .catch(() => {
+          /* الفريق مش متاح — باقي الشاشة شغالة */
+        });
+
       if (stRes.data?.success && stRes.data.data?.settings) {
         setSettings({ ...DEFAULT_AGENCY_SETTINGS, ...stRes.data.data.settings });
       }
@@ -174,7 +211,16 @@ export const useAgencyDashboardController = () => {
           expectedPacingPercent: Number(m.expectedPacingPercent) || 0,
           currentDay: Number(m.currentDay) || 1,
           daysInMonth: Number(m.daysInMonth) || 30,
+          totalExpenses: Number(m.totalExpenses) || 0,
+          totalProfit: Number(m.totalProfit) || 0,
+          profitMarginPct: Number(m.profitMarginPct) || 0,
+          forecastRevenue: Number(m.forecastRevenue) || 0,
+          forecastSpend: Number(m.forecastSpend) || 0,
+          pacingNowPercent: Number(m.pacingNowPercent) || 0,
         });
+        if (Array.isArray(ovRes.data.data?.clientRows)) {
+          setClientRows(ovRes.data.data.clientRows);
+        }
       }
 
       if (clRes.data?.success && Array.isArray(clRes.data.data)) {
@@ -318,10 +364,14 @@ export const useAgencyDashboardController = () => {
       isOffPlatform: false,
       adAccountId: "",
       status: "active",
+      ownerId: authUser?.id || "",
+      ownerName: currentUserName,
+      targetRoas: 0,
+      targetCpa: 0,
       notes: "",
     });
     setClientModalOpen(true);
-  }, []);
+  }, [authUser?.id, currentUserName]);
 
   const handleOpenEditClient = useCallback((c: AgencyClient) => {
     setEditingClient(c);
@@ -344,6 +394,10 @@ export const useAgencyDashboardController = () => {
       isOffPlatform: Boolean(c.isOffPlatform),
       adAccountId: c.adAccountId || "",
       status: c.status,
+      ownerId: c.ownerId || "",
+      ownerName: c.ownerName || "",
+      targetRoas: Number(c.targets?.roas) || 0,
+      targetCpa: Number(c.targets?.cpa) || 0,
       notes: c.notes || "",
     });
     setClientModalOpen(true);
@@ -356,8 +410,10 @@ export const useAgencyDashboardController = () => {
     }
 
     try {
+      const { targetRoas, targetCpa, ...rest } = clientForm;
+      const payload = { ...rest, targets: { roas: targetRoas, cpa: targetCpa } };
       if (editingClient) {
-        const res = await apiClient.put(`/agency/clients/${editingClient.id}`, clientForm);
+        const res = await apiClient.put(`/agency/clients/${editingClient.id}`, payload);
         if (res.data?.success) {
           toast.success("تم تحديث بيانات العميل بنجاح");
           setClientModalOpen(false);
@@ -365,7 +421,7 @@ export const useAgencyDashboardController = () => {
           if (activeTab === "invoices") fetchInvoices(selectedMonth);
         }
       } else {
-        const res = await apiClient.post("/agency/clients", clientForm);
+        const res = await apiClient.post("/agency/clients", payload);
         if (res.data?.success) {
           toast.success("تم إضافة العميل بنجاح");
           setClientModalOpen(false);
@@ -754,6 +810,22 @@ export const useAgencyDashboardController = () => {
     [fetchData],
   );
 
+  /** جولة جديدة على عنصر مطلوب تعديلاته — ترجع للمراجعة الداخلية بنسخة جديدة. */
+  const handleNewApprovalRound = useCallback(
+    async (approvalId: string) => {
+      try {
+        const res = await apiClient.put(`/agency/approvals/${approvalId}`, { action: "NEW_ROUND" });
+        if (res.data?.success) {
+          toast.success("جولة جديدة — رجع للمراجعة الداخلية");
+          fetchData();
+        }
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || "فشل إنشاء جولة جديدة");
+      }
+    },
+    [fetchData],
+  );
+
   const handleDeleteApproval = useCallback(
     async (id: string) => {
       if (!window.confirm("أرشفة طلب الموافقة؟\nهيتحذف نهائيًا تلقائيًا بعد 30 يوم، وتقدر ترجّعه من تاب الأرشيف."))
@@ -821,9 +893,12 @@ export const useAgencyDashboardController = () => {
 
   const filteredClients = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
+    const scoped = onlyMine && authUser?.id
+      ? clients.filter((c) => c.ownerId === authUser.id)
+      : clients;
     const matched = !q
-      ? clients
-      : clients.filter(
+      ? scoped
+      : scoped.filter(
           (c) =>
             c.name.toLowerCase().includes(q) ||
             (c.email && c.email.toLowerCase().includes(q)) ||
@@ -832,7 +907,7 @@ export const useAgencyDashboardController = () => {
     return [...matched].sort(
       (a, b) => attentionRank(a) - attentionRank(b) || a.name.localeCompare(b.name, "ar"),
     );
-  }, [clients, searchTerm, attentionRank]);
+  }, [clients, searchTerm, attentionRank, onlyMine, authUser?.id]);
 
   const totalClientPages = Math.ceil(filteredClients.length / CLIENTS_PER_PAGE) || 1;
   const paginatedClients = useMemo(() => {
@@ -850,6 +925,10 @@ export const useAgencyDashboardController = () => {
     selectedMonth,
     setSelectedMonth,
     overview,
+    clientRows,
+    teamMembers,
+    onlyMine,
+    setOnlyMine,
     clients,
     approvals,
     invoicesData,
@@ -920,6 +999,7 @@ export const useAgencyDashboardController = () => {
     shareApprovalWhatsApp,
     handleSaveApproval,
     handleSendApprovalToClient,
+    handleNewApprovalRound,
     handleDeleteApproval,
     copyApprovalLink,
     navigate,

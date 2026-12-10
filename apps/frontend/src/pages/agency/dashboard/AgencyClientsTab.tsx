@@ -28,6 +28,8 @@ interface AgencyClientsTabProps {
   onDeleteClient: (id: string, name: string) => void;
   onMetaSynced: () => void;
   onNavigateToMetaAds: (adAccountId: string) => void;
+  onlyMine?: boolean;
+  onToggleOnlyMine?: () => void;
 }
 
 export const AgencyClientsTab: React.FC<AgencyClientsTabProps> = ({
@@ -51,6 +53,8 @@ export const AgencyClientsTab: React.FC<AgencyClientsTabProps> = ({
   onDeleteClient,
   onMetaSynced,
   onNavigateToMetaAds,
+  onlyMine = false,
+  onToggleOnlyMine,
 }) => {
   const [expandedId, setExpandedId] = React.useState<string | null>(null);
   const toggleExpand = React.useCallback((client: AgencyClient) => {
@@ -79,6 +83,22 @@ export const AgencyClientsTab: React.FC<AgencyClientsTabProps> = ({
           {filteredClients.length} عميل
         </p>
       </div>
+
+      {onToggleOnlyMine && (
+        <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button
+            type="button"
+            onClick={onToggleOnlyMine}
+            className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+              onlyMine
+                ? "border-primary/40 bg-primary/10 text-primary"
+                : "border-border/70 text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            عملائي فقط
+          </button>
+        </div>
+      )}
 
       {filteredClients.length === 0 ? (
         <div className="space-y-3 rounded-xl border border-dashed border-border/70 bg-card px-4 py-12 text-center">

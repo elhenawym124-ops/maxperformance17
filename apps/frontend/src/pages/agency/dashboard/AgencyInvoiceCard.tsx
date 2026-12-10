@@ -9,6 +9,7 @@ import {
   PRICING_MODEL_LABELS,
 } from "./types";
 import { formatNumber } from "./money";
+import { computeAging } from "./aging";
 
 interface AgencyInvoiceCardProps {
   stmt: ClientInvoiceStatement;
@@ -25,6 +26,8 @@ interface AgencyInvoiceCardProps {
   onConfirmCollection?: (paymentId: string) => void;
   onRetryCollection?: (paymentId: string) => void;
   onVoidCollection?: (paymentId: string) => void;
+  /** مدة السداد بالأيام من إعدادات الوكالة — بها نحسب التقادم */
+  paymentTermsDays?: number;
 }
 
 export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
@@ -42,11 +45,24 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
   onConfirmCollection,
   onRetryCollection,
   onVoidCollection,
+  paymentTermsDays = 7,
 }) => {
   const monthPayments = stmt.payments || [];
   const pendingPayments = monthPayments.filter((p) => p.treasuryStatus === "PENDING_CONFIRM");
   const unpostedPayments = monthPayments.filter((p) => p.treasuryStatus === "NONE");
   const postedInfo = stmt.treasury;
+  const aging = computeAging(stmt.month, paymentTermsDays, stmt.isPaid);
+
+  const remindByWhatsApp = () => {
+    const phone = String(clientObj?.phone || stmt.phone || "").replace(/[^0-9]/g, "");
+    const amount = formatNumber(stmt.remainingAmount ?? stmt.totalAmount);
+    const text = encodeURIComponent(
+      `مرحباً ${stmt.clientName}\nفاتورة شهر ${getArabicMonthName(stmt.month)} بمبلغ ${amount} ${currency} ` +
+        (aging.daysOverdue > 0 ? `متأخرة ${aging.daysOverdue} يوم عن موعد السداد.` : "بانتظار السداد.") +
+        `\nنرجو التحويل في أقرب وقت، وشكراً لتعاونكم.`,
+    );
+    window.open(phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`, "_blank");
+  };
 
   return (
     <Card className="border-border/60 hover:border-primary/40 transition-all shadow-xs">
@@ -77,6 +93,18 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
             {pendingPayments.length > 0 && (
               <Badge className="border-warning/30 bg-warning/10 text-[12px] font-bold text-warning">
                 {pendingPayments.length} بانتظار الترحيل
+              </Badge>
+            )}
+            {!stmt.isPaid && aging.daysOverdue > 0 && (
+              <Badge
+                className={`text-[12px] font-bold ${
+                  aging.tone === "danger"
+                    ? "border-destructive/30 bg-destructive/10 text-destructive"
+                    : "border-warning/30 bg-warning/10 text-warning"
+                }`}
+              >
+                <Clock className="me-1 size-3" />
+                {aging.label}
               </Badge>
             )}
           </div>
@@ -127,6 +155,20 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
               <MessageCircle className="size-3.5 ms-1" />
               مشاركة واتساب
             </Button>
+
+            {!stmt.isPaid && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="min-h-[36px] px-2.5 text-xs font-bold gap-1 border-warning/40 text-warning hover:bg-warning/10"
+                onClick={remindByWhatsApp}
+                title="إرسال تذكير سداد على واتساب"
+              >
+                <Clock className="size-3.5 ms-1" />
+                تذكير
+              </Button>
+            )}
           </div>
         </div>
 

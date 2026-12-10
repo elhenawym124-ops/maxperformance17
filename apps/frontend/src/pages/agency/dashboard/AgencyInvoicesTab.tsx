@@ -2,6 +2,7 @@ import React from "react";
 import { FileSpreadsheet, FileText, Landmark, Receipt, RefreshCw } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { AgencyInvoiceCard } from "./AgencyInvoiceCard";
+import { AGING_BUCKETS, computeAging } from "./aging";
 import { MonthPicker } from "./MonthPicker";
 import { formatNumber } from "./money";
 import type { InvoiceExportFormat } from "./invoiceExport";
@@ -70,6 +71,7 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
 }) => {
   const financeMode = financePolicyState?.modeEffective || financePolicyState?.policy?.mode || "OFF";
   const pendingCount = collections?.summary?.pendingCount || 0;
+  const termsDays = Number(invoicesData?.billing?.paymentTermsDays ?? 7);
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -209,6 +211,35 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
         </div>
       )}
 
+      {/* تقادم المستحقات — توزيع المتأخرات على سلال */}
+      {invoicesData?.statements && invoicesData.statements.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-card px-3 py-2 text-[12px]">
+          <span className="font-bold text-foreground">تقادم المستحقات</span>
+          {AGING_BUCKETS.filter((b) => b.key !== "current").map((bucket) => {
+            const rows = invoicesData.statements.filter((s) => {
+              const info = computeAging(s.month, termsDays, s.isPaid);
+              return info.bucket === bucket.key;
+            });
+            const amount = rows.reduce((sum, s) => sum + (Number(s.remainingAmount) || 0), 0);
+            return (
+              <span
+                key={bucket.key}
+                className={`rounded-full px-2 py-0.5 font-semibold ${
+                  rows.length === 0
+                    ? "bg-muted/40 text-muted-foreground"
+                    : bucket.key === "1-30" || bucket.key === "31-60"
+                    ? "bg-warning/10 text-warning"
+                    : "bg-destructive/10 text-destructive"
+                }`}
+              >
+                {bucket.label}: <span className="tabular-nums">{rows.length}</span> ·{" "}
+                <span className="tabular-nums">{formatNumber(amount)}</span>
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       {/* Detailed Client Invoice Cards / Table */}
       {invoicesData?.statements && invoicesData.statements.length > 0 ? (
         <div className="space-y-3 sm:space-y-4">
@@ -218,6 +249,7 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
               stmt={stmt}
               clientObj={clients.find((c) => c.id === stmt.clientId)}
               currency={currency}
+              paymentTermsDays={termsDays}
               selectedMonth={selectedMonth}
               getArabicMonthName={getArabicMonthName}
               onToggleInvoicePaid={onToggleInvoicePaid}
