@@ -13,8 +13,38 @@ const prisma = getSharedPrismaClient();
 const COMPANY_ID = process.env.SYNC_COMPANY_ID || 'cmleybpf70028juo2wwpmp8rt';
 const API_VER = getMetaGraphApiVersion();
 
+function parseArgs(argv = process.argv) {
+  const args = { dry: false, company: null };
+  for (let i = 2; i < argv.length; i += 1) {
+    const flag = String(argv[i] || '');
+    if (flag === '--dry' || flag === '--dry-run') args.dry = true;
+    else if (flag === '--company') {
+      args.company = String(argv[i + 1] || '').trim() || null;
+      i += 1;
+    }
+  }
+  return args;
+}
+
+// يقبل id الشركة أو الـ slug — الافتراضي نفس سلوك الكرون القديم
+async function resolveCompany(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return null;
+  return await prisma.company.findFirst({
+    where: { OR: [{ id: value }, { slug: value }] },
+    select: { id: true, slug: true },
+  });
+}
+
 // خريطة أسماء القوالب الميتا الشائعة -> eventType في نظامنا
+// قوالب الديمو داي (تعليم) الأول عشان الأسماء الأكثر تحديدًا تكسب قبل أي مفتاح عام
 const META_NAME_TO_EVENT = {
+  demo_day_registered: 'education_demo_day_registered',
+  demo_day_reminder_24h: 'education_demo_day_reminder_24h',
+  demo_day_reminder_2h: 'education_demo_day_reminder_2h',
+  demo_day_attended_feedback: 'education_demo_day_attended_feedback',
+  demo_day_no_show: 'education_demo_day_no_show',
+  demo_day_updated: 'education_demo_day_updated',
   processing: 'PROCESSING',
   shipped: 'SHIPPED',
   out_for_delivery: 'OUT_FOR_DELIVERY',
@@ -51,9 +81,9 @@ function eventFromMetaName(name) {
   return null;
 }
 
-async function getSession() {
+async function getSession(companyId) {
   return await prisma.whatsAppSession.findFirst({
-    where: { companyId: COMPANY_ID, provider: 'META_CLOUD', status: 'CONNECTED' },
+    where: { companyId, provider: 'META_CLOUD', status: 'CONNECTED' },
   });
 }
 
@@ -70,9 +100,13 @@ async function fetchMetaTemplates(wabaId, accessToken) {
 }
 
 async function main() {
-  const log = [];
-  const session = await getSession();
-  if (!session) { console.log('SYNC_SKIP no META_CLOUD session'); return; }
+  const args = parseArgs();
+  const company = await resolveCompany(args.company || COMPANY_ID);
+  if (!company) { console.log('SYNC_SKIP company_not_found'); return; }
+  const log = [`SYNC_COMPANY ${company.slug || company.id}${args.dry ? ' dry-run' : ''}`];
+
+  const session = await getSession(company.id);
+  if (!session) { log.push('SYNC_SKIP no META_CLOUD session'); console.log(log.join('\n')); return; }
   const accessToken = decryptField(session.metaAccessToken);
   const wabaId = session.metaWabaId || session.wabaId;
   const metaTpls = await fetchMetaTemplates(wabaId, accessToken);
@@ -81,16 +115,21 @@ async function main() {
   const approved = metaTpls.filter(t => String(t.status).toUpperCase() === 'APPROVED');
   log.push(`META_APPROVED ${approved.length}`);
 
-  let linked = 0, created = 0, skipped = 0;
+  let linked = 0, created = 0, skipped = 0, planned = 0;
   for (const t of approved) {
     const eventType = eventFromMetaName(t.name);
     if (!eventType) { skipped++; continue; }
     const existing = await prisma.whatsAppNotificationTemplate.findFirst({
-      where: { companyId: COMPANY_ID, eventType, isActive: true },
+      where: { companyId: company.id, eventType, isActive: true },
       orderBy: { updatedAt: 'desc' },
     });
     if (existing) {
       if (!existing.metaTemplateName || existing.metaTemplateStatus !== 'APPROVED' || !existing.metaTemplateLanguage) {
+        if (args.dry) {
+          planned++;
+          log.push(`PLAN_LINK ${eventType} -> ${t.name} (lang=${t.language || 'ar'})`);
+          continue;
+        }
         await prisma.whatsAppNotificationTemplate.update({
           where: { id: existing.id },
           data: {
@@ -104,9 +143,14 @@ async function main() {
         log.push(`LINKED ${eventType} -> ${t.name} (lang=${t.language || 'ar'})`);
       } else { skipped++; }
     } else {
+      if (args.dry) {
+        planned++;
+        log.push(`PLAN_CREATE ${eventType} -> ${t.name} (lang=${t.language || 'ar'})`);
+        continue;
+      }
       await prisma.whatsAppNotificationTemplate.create({
         data: {
-          companyId: COMPANY_ID, eventType, channel: 'AUTO',
+          companyId: company.id, eventType, channel: 'AUTO',
           metaTemplateName: t.name, metaTemplateStatus: 'APPROVED',
           metaTemplateLanguage: t.language || 'ar',
           language: t.language || 'ar', content: '', isActive: true,
@@ -117,7 +161,7 @@ async function main() {
       log.push(`CREATED ${eventType} -> ${t.name} (lang=${t.language || 'ar'})`);
     }
   }
-  log.push(`DONE linked=${linked} created=${created} skipped=${skipped}`);
+  log.push(`DONE linked=${linked} created=${created} planned=${planned} skipped=${skipped}`);
   console.log(log.join('\n'));
 }
 

@@ -3,6 +3,45 @@ import { X, Calendar, MapPin, Link2, Check, AlertCircle, Building2, ExternalLink
 import { DemoDayEvent } from "./types";
 import { educationBranchesService, EducationBranch, Classroom } from "../../../services/educationBranchesService";
 
+const DEMO_DAY_PRESETS = [
+  {
+    id: "free-trial",
+    labelAr: "يوم تجريبي مجاني",
+    labelEn: "Free trial",
+    titleAr: "ديمو داي — يوم تجريبي مجاني",
+    titleEn: "Demo Day — Free Trial Session",
+    descriptionAr: "تجربة عملية داخل القاعة: الطفل يبني أول مشروعه ويشوف النتيجة بنفسه.",
+    descriptionEn: "Hands-on session: the child ships a first project and sees the result live.",
+    durationMinutes: 45,
+    capacity: 20,
+    locationType: "OFFLINE" as const,
+  },
+  {
+    id: "first-game",
+    labelAr: "ورشة بناء أول لعبة",
+    labelEn: "First game",
+    titleAr: "ديمو داي — ورشة بناء أول لعبة",
+    titleEn: "Demo Day — Build Your First Game",
+    descriptionAr: "الطفل يبني أول لعبة بسيطة بنفسه ويشرحها في آخر الورشة.",
+    descriptionEn: "The child builds a first simple game and presents it at the end of the session.",
+    durationMinutes: 45,
+    capacity: 15,
+    locationType: "OFFLINE" as const,
+  },
+  {
+    id: "online-zoom",
+    labelAr: "أونلاين — زووم",
+    labelEn: "Online",
+    titleAr: "ديمو داي أونلاين — زووم",
+    titleEn: "Online Demo Day — Zoom",
+    descriptionAr: "نفس الورشة التجريبية أونلاين عبر زووم مع مدرب مباشر.",
+    descriptionEn: "Same trial workshop online on Zoom with a live instructor.",
+    durationMinutes: 45,
+    capacity: 25,
+    locationType: "ONLINE" as const,
+  },
+];
+
 interface DemoDayModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -139,6 +178,14 @@ export function DemoDayModal({
     }
   };
 
+  const applyPreset = (preset: (typeof DEMO_DAY_PRESETS)[number]) => {
+    setTitle(isEn ? preset.titleEn : preset.titleAr);
+    setDescription(isEn ? preset.descriptionEn : preset.descriptionAr);
+    setDurationMinutes(preset.durationMinutes);
+    setCapacity(preset.capacity);
+    setLocationType(preset.locationType);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !scheduledAt) {
@@ -209,6 +256,26 @@ export function DemoDayModal({
             <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-destructive/10 text-destructive border border-destructive/20">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
+            </div>
+          )}
+
+          {!event && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">
+                {isEn ? "Event presets" : "قوالب جاهزة"}
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {DEMO_DAY_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyPreset(preset)}
+                    className="rounded-full border border-border/70 bg-muted/40 px-3 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary active:scale-[0.97]"
+                  >
+                    {isEn ? preset.labelEn : preset.labelAr}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
