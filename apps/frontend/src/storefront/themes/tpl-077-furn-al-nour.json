@@ -1,0 +1,443 @@
+{
+  "id": "tpl-077-furn-al-nour",
+  "name": "فرن النور — حلويات ومخبوزات",
+  "description": "قالب فرن بمنطق «بيع بصري» مستوحى من نمط Impulse التحريري: شريط طلب اليوم، هيرو ناعم بصورة كبيرة، أقسام تحريرية، شبكة منتجات بصور واسعة، موزايك مخبوزات، تقييمات وشريط توصيل. كاكاو داكن وفستقي على كريمي — زوايا كبيرة وخط عريض، مبني لفرن بيبيع بالصورة والطلب اليومي.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "24 38% 22%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "40 42% 92%",
+      "secondaryForeground": "24 32% 16%",
+      "accent": "96 34% 42%",
+      "accentForeground": "0 0% 100%",
+      "background": "40 44% 98%",
+      "foreground": "24 30% 12%",
+      "muted": "40 34% 94%",
+      "mutedForeground": "24 10% 38%",
+      "border": "40 22% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "24 30% 12%",
+      "ring": "96 34% 42%"
+    },
+    "typography": {
+      "headingFont": "Lalezar, Almarai, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "1.5rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "1.5rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | النور",
+    "description": "قالب فرن بمنطق «بيع بصري» مستوحى من نمط Impulse التحريري: شريط طلب اليوم، هيرو ناعم بصورة كبيرة، أقسام تحريرية، شبكة منتجات بصور واسعة، موزايك مخبوزات، تقييمات وشريط توصيل. كاكاو داكن وفستقي على كريمي — زوايا كبيرة وخط عريض، مبني لفرن بيبيع بالصورة والطلب اليومي."
+  },
+  "preview": {
+    "colors": [
+      "24 38% 22%",
+      "96 34% 42%",
+      "40 44% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-077-furn-al-nour/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "النور",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "مخبوز طازة كل يوم · اطلب قبل ١ ظهرًا يوصلك النهاردة · توصيل مجاني فوق ٣٥٠ ج.م",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "الحلويات",
+        "to": "/shop?category=oriental"
+      },
+      {
+        "label": "مخبوزات",
+        "to": "/shop?category=bread"
+      },
+      {
+        "label": "تورت ومناسبات",
+        "to": "/shop?category=cake"
+      },
+      {
+        "label": "بوكسات هدايا",
+        "to": "/shop?category=boxes"
+      },
+      {
+        "label": "اطلب مناسبة",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "النور — قالب فرن بمنطق «بيع بصري» مستوحى من نمط Impulse التحريري.",
+    "copyrightText": "© 2026 النور",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "الحلويات",
+            "to": "/shop?category=oriental"
+          },
+          {
+            "label": "مخبوزات",
+            "to": "/shop?category=bread"
+          },
+          {
+            "label": "تورت ومناسبات",
+            "to": "/shop?category=cake"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "طلب اليوم",
+            "message": "الطلب قبل ١ ظهرًا يوصلك النهاردة — وتوصيل مجاني فوق ٣٥٠ ج.م",
+            "saleLabel": "عروض المناسبات",
+            "shippingLabel": "شحن مبرّد",
+            "returnLabel": "استبدال نفس اليوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "graceful-banner",
+          "settings": {
+            "eyebrow": "مخبوز النهاردة",
+            "title": "حلو شرقي… بوصفة البيت",
+            "subtitle": "بقلاوة وكحك وبسكوت بسمن بلدي — وكل دفعة بتتخبز على طلب اليوم.",
+            "ctaText": "اطلب دلوقتي",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-077-furn-al-nour/hero.jpg",
+            "panelImage": "/assets/themes/tpl-077-furn-al-nour/hero.jpg",
+            "panelEyebrow": "مخبوز النهاردة",
+            "panelTitle": "حلو شرقي… بوصفة البيت",
+            "panelSubtitle": "بقلاوة وكحك وبسكوت بسمن بلدي — وكل دفعة بتتخبز على طلب اليوم.",
+            "panelMetricValue": "٤.٩/٥",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام الفرن",
+            "subtitle": "حلو شرقي · مخبوز · تورت · بوكسات هدايا",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "minimal-card",
+          "settings": {
+            "eyebrow": "الأكثر طلبًا",
+            "title": "اللي بيتطلب كل صبح",
+            "subtitle": "بسكوت وبقلاوة وكيك بالكيلو — الكميات محدودة والدفعات بتتخبز على طلب اليوم.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "masonry",
+          "settings": {
+            "title": "من الفرن للبيت",
+            "subtitle": "ثلاث دفعات مخبوزة كل يوم",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-077-furn-al-nour/hero.jpg",
+                "title": "بقلاوة بالفستق",
+                "subtitle": "بالكيلو — سمن بلدي",
+                "priceLabel": "٤٢٠ ج.م / كيلو",
+                "link": "/shop?category=oriental"
+              },
+              {
+                "image": "/assets/themes/tpl-077-furn-al-nour/aisle-1.jpg",
+                "title": "كحك العيد",
+                "subtitle": "بالقطعة أو بالكيلو",
+                "priceLabel": "٣٢٠ ج.م / كيلو",
+                "link": "/shop?category=oriental"
+              },
+              {
+                "image": "/assets/themes/tpl-077-furn-al-nour/aisle-2.jpg",
+                "title": "مخبوز الصبح",
+                "subtitle": "فينو وتوست طازة",
+                "priceLabel": "٤٥ ج.م / ربع",
+                "link": "/shop?category=bread"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "compact",
+          "settings": {
+            "title": "الناس بتقول إيه",
+            "intro": "تقييمات من أوردرات استلمت فعلاً — مفيش تقييم من غير أوردر.",
+            "reviews": [
+              {
+                "author": "منى ع.",
+                "text": "البقلاوة طازة والسمن باين في الطعم — الأوردر وصل قبل الميعاد.",
+                "rating": 5
+              },
+              {
+                "author": "هشام ر.",
+                "text": "تورت عيد ميلاد بنتي طلع زي الصورة بالظبط والتغليف نضيف.",
+                "rating": 5
+              },
+              {
+                "author": "سارة م.",
+                "text": "الفينو طري وكأنه من الفرن — بقى طلب أسبوعي ثابت.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "delivery-clarity",
+          "settings": {
+            "title": "ليه عندنا",
+            "subtitle": "أربع حاجات بتفرق في الطعم والتوصيل",
+            "items": [
+              {
+                "title": "مخبوز النهاردة",
+                "description": "كل حاجة بتتخبز نفس اليوم — مفيش مخزون من أمس"
+              },
+              {
+                "title": "سمن ولبن بلدي",
+                "description": "المكونات مكتوبة على كل صنف — من غير مواد حافظة"
+              },
+              {
+                "title": "توصيل مبرّد",
+                "description": "بوكسات التورت بتوصل في شنطة مبردة ومعاها تعليمات التقديم"
+              },
+              {
+                "title": "تخصيص المناسبات",
+                "description": "تورت بالأسماء والصور — اطلب قبل ٤٨ ساعة"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "minimal",
+          "settings": {
+            "title": "أسعار اليوم في بريدك",
+            "subtitle": "رسالة واحدة كل أسبوع: المخبوز الجديد وعروض المناسبات — من غير إزعاج.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "الحلويات والمخبوزات",
+            "subtitle": "حلو شرقي · مخبوز · تورت — بالقطعة أو بالكيلو",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المكونات والتخزين",
+            "shippingTitle": "توصيل مبرّد",
+            "shippingText": "شنطة مبردة للبوكسات — ومعاها تعليمات التخزين.",
+            "guaranteesTitle": "طازة أو نستبدلها",
+            "guaranteesSubtitle": "أي صنف مش طازة يوم التوصيل بيتبدل بنفس اليوم."
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة الفرن",
+            "subtitle": "راجع الكميات — بنخبز على طلبك بعد التأكيد.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام الفرن",
+            "subtitle": "حلو شرقي · مخبوز · تورت · بوكسات هدايا",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن أي صنف أو موعد توصيل أو طلب خاص — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الفرن",
+            "subtitle": "السبت للخميس من ٩ صباحًا لـ٩ مساءً — الجمعة من ٢ العصر."
+          }
+        }
+      ]
+    }
+  }
+}

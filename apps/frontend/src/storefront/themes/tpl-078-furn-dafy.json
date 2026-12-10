@@ -1,0 +1,446 @@
+{
+  "id": "tpl-078-furn-dafy",
+  "name": "دافئ — فرن الحلويات",
+  "description": "قالب فرن خفيف بمنطق Astra: شريط عرض، هيرو نصين، أقسام سريعة، باقات تورت، شبكة منتجات، شريط ثقة وصور عملاء ومقالات قصيرة. وردي دافئ ومشمش على كريمي — زوايا متوسطة وخط واضح، بسيط وسريع، مبني لفرن بيبيع تورت وبوكسات مناسبات.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "350 28% 24%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "36 44% 90%",
+      "secondaryForeground": "350 24% 18%",
+      "accent": "20 68% 52%",
+      "accentForeground": "350 30% 14%",
+      "background": "36 40% 98%",
+      "foreground": "350 26% 12%",
+      "muted": "36 30% 94%",
+      "mutedForeground": "350 8% 40%",
+      "border": "36 20% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "350 26% 12%",
+      "ring": "20 68% 52%"
+    },
+    "typography": {
+      "headingFont": "Almarai, Cairo, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "1rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "1rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | دافئ",
+    "description": "قالب فرن خفيف بمنطق Astra: شريط عرض، هيرو نصين، أقسام سريعة، باقات تورت، شبكة منتجات، شريط ثقة وصور عملاء ومقالات قصيرة. وردي دافئ ومشمش على كريمي — زوايا متوسطة وخط واضح، بسيط وسريع، مبني لفرن بيبيع تورت وبوكسات مناسبات."
+  },
+  "preview": {
+    "colors": [
+      "350 28% 24%",
+      "20 68% 52%",
+      "36 40% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-078-furn-dafy/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "دافئ",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "مخبوز طازة كل يوم · اطلب قبل ١ ظهرًا يوصلك النهاردة · توصيل مجاني فوق ٣٥٠ ج.م",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "الحلويات",
+        "to": "/shop?category=oriental"
+      },
+      {
+        "label": "مخبوزات",
+        "to": "/shop?category=bread"
+      },
+      {
+        "label": "تورت ومناسبات",
+        "to": "/shop?category=cake"
+      },
+      {
+        "label": "بوكسات هدايا",
+        "to": "/shop?category=boxes"
+      },
+      {
+        "label": "اطلب مناسبة",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "دافئ — قالب فرن خفيف بمنطق Astra.",
+    "copyrightText": "© 2026 دافئ",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "الحلويات",
+            "to": "/shop?category=oriental"
+          },
+          {
+            "label": "مخبوزات",
+            "to": "/shop?category=bread"
+          },
+          {
+            "label": "تورت ومناسبات",
+            "to": "/shop?category=cake"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "sale-signal",
+          "settings": {
+            "badge": "طلب اليوم",
+            "message": "الطلب قبل ١ ظهرًا يوصلك النهاردة — وتوصيل مجاني فوق ٣٥٠ ج.م",
+            "saleLabel": "عروض المناسبات",
+            "shippingLabel": "شحن مبرّد",
+            "returnLabel": "استبدال نفس اليوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "split-panel",
+          "settings": {
+            "eyebrow": "موسم المناسبات",
+            "title": "تورت… بالاسم والصورة",
+            "subtitle": "تورت مناسبات وسبوع وتخرج — تصميم من اختيارك وتوصيل مبرد قبل الموعد.",
+            "ctaText": "اطلب تورت",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-078-furn-dafy/hero.jpg",
+            "panelImage": "/assets/themes/tpl-078-furn-dafy/hero.jpg",
+            "panelEyebrow": "موسم المناسبات",
+            "panelTitle": "تورت… بالاسم والصورة",
+            "panelSubtitle": "تورت مناسبات وسبوع وتخرج — تصميم من اختيارك وتوصيل مبرد قبل الموعد.",
+            "panelMetricValue": "٤.٩/٥",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام الفرن",
+            "subtitle": "حلو شرقي · مخبوز · تورت · بوكسات هدايا",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "category-promo",
+          "settings": {
+            "badge": "باقات المناسبات",
+            "title": "باقة… ومناسبة جاهزة",
+            "subtitle": "السعر شامل التغليف والبطاقة — ومكتوب على كل بوكس محتواه.",
+            "cards": [
+              {
+                "label": "تورت مناسبة",
+                "title": "بالاسم والصورة",
+                "subtitle": "٤٨ ساعة تحضير",
+                "link": "/shop?category=cake",
+                "ctaText": "اعرف أكتر",
+                "stat": "من ٦٥٠ ج.م"
+              },
+              {
+                "label": "بوكس سبوع",
+                "title": "بقلاوة وبسكوت",
+                "subtitle": "يكفي ٦ أفراد",
+                "link": "/shop?category=boxes",
+                "ctaText": "اعرف أكتر",
+                "stat": "٦ أفراد"
+              },
+              {
+                "label": "بوكس فطار",
+                "title": "فينو وبيتيفور",
+                "subtitle": "للمكتب والشغل",
+                "link": "/shop?category=bread",
+                "ctaText": "اعرف أكتر",
+                "stat": "٤ أفراد"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "standard",
+          "settings": {
+            "eyebrow": "الأكثر طلبًا",
+            "title": "اللي بيتطلب كل صبح",
+            "subtitle": "بسكوت وبقلاوة وكيك بالكيلو — الكميات محدودة والدفعات بتتخبز على طلب اليوم.",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "trust-strip",
+          "settings": {
+            "title": "ليه عندنا",
+            "subtitle": "أربع حاجات بتفرق في الطعم والتوصيل",
+            "items": [
+              {
+                "title": "مخبوز النهاردة",
+                "description": "كل حاجة بتتخبز نفس اليوم — مفيش مخزون من أمس"
+              },
+              {
+                "title": "سمن ولبن بلدي",
+                "description": "المكونات مكتوبة على كل صنف — من غير مواد حافظة"
+              },
+              {
+                "title": "توصيل مبرّد",
+                "description": "بوكسات التورت بتوصل في شنطة مبردة ومعاها تعليمات التقديم"
+              },
+              {
+                "title": "تخصيص المناسبات",
+                "description": "تورت بالأسماء والصور — اطلب قبل ٤٨ ساعة"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "من مناسبات عملائنا",
+            "subtitle": "صور تورت وبوكسات قبل التسليم",
+            "handle": "@dafy.bakery",
+            "images": [
+              "/assets/themes/tpl-078-furn-dafy/hero.jpg",
+              "/assets/themes/tpl-078-furn-dafy/aisle-1.jpg",
+              "/assets/themes/tpl-078-furn-dafy/aisle-2.jpg"
+            ]
+          }
+        },
+        {
+          "type": "journal-strip",
+          "variant": "editorial-cards",
+          "settings": {
+            "badge": "من المجلة",
+            "title": "اقرأ كمان",
+            "subtitle": "مقالات قصيرة بتفيدك قبل الشراء.",
+            "items": [
+              {
+                "tag": "دليل",
+                "title": "تورت ولا بوكس؟",
+                "excerpt": "إمتى تختار كل واحد.",
+                "image": "/assets/themes/tpl-078-furn-dafy/aisle-1.jpg",
+                "link": "/shop?category=cake"
+              },
+              {
+                "tag": "نصيحة",
+                "title": "تخزين الحلويات",
+                "excerpt": "إزاي تفضل طازة يومين.",
+                "image": "/assets/themes/tpl-078-furn-dafy/aisle-2.jpg",
+                "link": "/shop?category=oriental"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "الحلويات والمخبوزات",
+            "subtitle": "حلو شرقي · مخبوز · تورت — بالقطعة أو بالكيلو",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "accordion",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة الفرن",
+            "subtitle": "راجع الكميات — بنخبز على طلبك بعد التأكيد.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام الفرن",
+            "subtitle": "حلو شرقي · مخبوز · تورت · بوكسات هدايا",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن أي صنف أو موعد توصيل أو طلب خاص — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الفرن",
+            "subtitle": "السبت للخميس من ٩ صباحًا لـ٩ مساءً — الجمعة من ٢ العصر."
+          }
+        }
+      ]
+    }
+  }
+}

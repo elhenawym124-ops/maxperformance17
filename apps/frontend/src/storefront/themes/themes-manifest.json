@@ -4249,7 +4249,7 @@
   {
     "id": "tpl-031-beauty-ritual-cod",
     "name": "Ritual COD — مكياج",
-    "description": "قالب مكياج احترافي بخطوط Elemental/Lines: هيدر عنابي بوسط، هيرو فيديو، دوائر فئات، صفوف منتجات، بانرات مزدوجة، سلايدر قبل/بعد، شريط براندات، نشرة بريدية، وصفحة منتج كاملة COD.",
+    "description": "قالب مكياج بمنطق الروتين والدفع عند الاستلام: هيرو نباتي، مخطّط روتين بخطوات، فئات دوائر، باقة منتجين، وآراء بشارات ثقة. مبني لحملات السوشيال والطلب المباشر.",
     "category": "beauty",
     "categoryMeta": {
       "primary": {
@@ -4264,8 +4264,8 @@
     "direction": "rtl",
     "previewColors": [
       "353 49% 33%",
-      "353 55% 66%",
-      "0 0% 100%"
+      "353 40% 94%",
+      "353 55% 66%"
     ],
     "previewImage": "/assets/themes/tpl-031-beauty-ritual-cod/preview.png",
     "pageStats": {
@@ -4274,7 +4274,7 @@
       "checkoutSections": 0,
       "pdpSections": 1,
       "cartSections": 2,
-      "totalSections": 14
+      "totalSections": 9
     }
   },
   {
@@ -5704,6 +5704,37 @@
     }
   },
   {
+    "id": "tpl-077-furn-al-nour",
+    "name": "فرن النور — حلويات ومخبوزات",
+    "description": "قالب فرن بمنطق «بيع بصري»: شريط طلب اليوم، هيرو ناعم بصورة كبيرة، أقسام تحريرية، شبكة منتجات بصور واسعة، موزايك مخبوزات، تقييمات وشريط توصيل. كاكاو داكن وفستقي على كريمي — زوايا كبيرة وخط عريض، مبني لفرن بيبيع بالصورة والطلب اليومي.",
+    "category": "food",
+    "categoryMeta": {
+      "primary": {
+        "id": "food",
+        "label": "مطاعم وأغذية"
+      },
+      "secondary": {
+        "id": "bakery",
+        "label": "حلويات ومخبوزات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "24 38% 22%",
+      "40 42% 92%",
+      "96 34% 42%"
+    ],
+    "previewImage": "/assets/themes/tpl-077-furn-al-nour/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
     "id": "tpl-077-volt-sports",
     "name": "Azimuth — Workout",
     "description": "نسخة مطابقة لقالب Azimuth / Workout: هيرو رياضي غامر، فئات متحركة، بانرات تحريرية، صفوف منتجات، قصة العلامة، Flex & Flow، مجلة، ونيوزليتر بهوية Inter ومساحات مفتوحة — جاهز لمتاجر الأكتيف وير واللياقة.",
@@ -5735,6 +5766,37 @@
     }
   },
   {
+    "id": "tpl-078-furn-dafy",
+    "name": "دافئ — فرن الحلويات",
+    "description": "قالب فرن خفيف بمنطق الكتل السريعة: شريط عرض، هيرو نصين، أقسام سريعة، باقات تورت، شبكة منتجات، شريط ثقة وصور عملاء ومقالات قصيرة. وردي دافئ ومشمش على كريمي — زوايا متوسطة، بسيط وسريع، مبني لفرن بيبيع تورت وبوكسات مناسبات.",
+    "category": "food",
+    "categoryMeta": {
+      "primary": {
+        "id": "food",
+        "label": "مطاعم وأغذية"
+      },
+      "secondary": {
+        "id": "bakery",
+        "label": "حلويات ومخبوزات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "350 28% 24%",
+      "36 44% 90%",
+      "20 68% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-078-furn-dafy/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
     "id": "tpl-078-rafiq-pets",
     "name": "RAFIQ — Pets & Supplies",
     "description": "قالب متجر حيوانات أليفة دافئ: هيرو غرفة معيشة، أقسام طعام وألعاب وعناية، شراء سريع بلمسة ودودة، وطبقة ثقة تطمن صاحب الحيوان قبل الشراء.",
@@ -5763,6 +5825,37 @@
       "pdpSections": 1,
       "cartSections": 1,
       "totalSections": 9
+    }
+  },
+  {
+    "id": "tpl-079-furn-lulua",
+    "name": "لؤلؤة — حلويات فاخرة",
+    "description": "قالب حلويات فاخر بمنطق الهدية: شريط شروط، هيرو سينمائي بمنصة، أقسام موسّعة، شبكة منتجات، شريط خدمة وصور بوكسات ومقالات قصيرة. أسود وذهبي — زوايا حادة وخط نسخي، مبني لفرن بيبيع بوكسات هدايا فاخرة.",
+    "category": "food",
+    "categoryMeta": {
+      "primary": {
+        "id": "food",
+        "label": "مطاعم وأغذية"
+      },
+      "secondary": {
+        "id": "bakery",
+        "label": "حلويات ومخبوزات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "0 0% 12%",
+      "40 34% 90%",
+      "42 62% 48%"
+    ],
+    "previewImage": "/assets/themes/tpl-079-furn-lulua/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
     }
   },
   {
