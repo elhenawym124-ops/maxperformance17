@@ -70,6 +70,18 @@ describe("validateStorefrontTheme", () => {
     );
   });
 
+  it("flags unknown section variants", () => {
+    const theme = buildValidTheme();
+    theme.pages.shop.sections = [
+      "filters-sidebar",
+      { type: "product-grid", variant: "definitely-not-a-real-variant" },
+    ];
+
+    expect(validateStorefrontTheme(theme)).toContain(
+      'Theme page "shop" section "product-grid" uses unsupported variant "definitely-not-a-real-variant".',
+    );
+  });
+
   it("flags sections that are attached to unsupported pages", () => {
     const theme = buildValidTheme();
     theme.pages.cart.sections = ["product-gallery"];
