@@ -33,6 +33,11 @@ const LuxuryFashionHeader = React.lazy(() =>
     default: module.LuxuryFashionHeader,
   })),
 );
+const GarderobeHeader = React.lazy(() =>
+  import("../../sections/garderobe/GarderobeHeader").then((module) => ({
+    default: module.GarderobeHeader,
+  })),
+);
 import { AzimuthHeader } from "./AzimuthHeader";
 import { RuffHeader } from "./RuffHeader";
 import { OceanwpHeader } from "./OceanwpHeader";
@@ -114,6 +119,15 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
     return (
       <React.Suspense fallback={null}>
         <StreamlineHeader controller={controller} />
+      </React.Suspense>
+    );
+  }
+
+  // Garderobe / Blocksy editorial fashion header
+  if (controller.theme?.header?.variant === "garderobe") {
+    return (
+      <React.Suspense fallback={null}>
+        <GarderobeHeader controller={controller} />
       </React.Suspense>
     );
   }

@@ -4215,6 +4215,21 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "luxury-fashion-product",
     note: "صفحة منتج Luxury Fashion: جاليري رأسي مع زووم، ألوان ومقاسات، كمية، شراء فوري، شريط شراء ثابت، أكورديونات، تقييمات، ومنتجات مشابهة.",
   },
+  "garderobe-home": {
+    label: "Garderobe Home (Blocksy Garderobe 1:1)",
+    component: "garderobe-home",
+    note: "الصفحة الرئيسية لقالب Garderobe: هيرو تحريري، شريط الثقة، وصل حديثًا، بطاقات الأقسام، الأكثر شعبية، قصة المؤسِسة، اليوميات، النشرة، والتخفيضات الأخيرة.",
+  },
+  "garderobe-shop": {
+    label: "Garderobe Shop (Blocksy Garderobe 1:1)",
+    component: "garderobe-shop",
+    note: "صفحة متجر Garderobe: هيرو كبير، فلترة بالسعر والأقسام، ترتيب، شبكة منتجات، والأعلى تقييمًا.",
+  },
+  "garderobe-product": {
+    label: "Garderobe Product Page (Blocksy Garderobe 1:1)",
+    component: "garderobe-product",
+    note: "صفحة منتج Garderobe: جاليري مع تكبير، ملخص المنتج، تبويبات الوصف والتقييمات، شريط منتجات أعلى تقييمًا، وقصة الاستوديو.",
+  },
   "dawn-home": {
     label: "Dawn Home (Shopify Dawn 1:1)",
     component: "dawn-home",

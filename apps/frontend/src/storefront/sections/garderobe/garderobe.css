@@ -1,0 +1,600 @@
+@import "./garderobe-base.css";
+
+/* ==========================================================================
+   Garderobe — platform integration & bilingual polish
+   ========================================================================== */
+
+.garderobe-scope {
+  width: 100%;
+  background: var(--white);
+  color: var(--gray);
+}
+
+.garderobe-scope .container {
+  width: min(var(--container), 90vw);
+}
+
+/* ---- Header / preview offset ---- */
+.garderobe-header {
+  position: relative;
+  z-index: 60;
+}
+
+.garderobe-header .site-header {
+  position: sticky;
+  top: var(--garderobe-top, 0px);
+  z-index: 60;
+  background: #fff;
+  transition: box-shadow .2s var(--ease), transform .2s var(--ease);
+}
+
+.garderobe-header .site-header.is-stuck {
+  box-shadow: 0 10px 30px -24px rgba(19, 17, 23, .35);
+}
+
+.garderobe-header .topbar {
+  position: relative;
+  z-index: 61;
+}
+
+.garderobe-header .brand__logo {
+  width: auto;
+  height: 46px;
+  max-width: 220px;
+  object-fit: contain;
+  display: block;
+}
+
+.garderobe-header .header__actions {
+  gap: 14px;
+}
+
+.garderobe-lang {
+  margin-inline-end: 2px;
+}
+
+.garderobe-lang button {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  gap: 6px !important;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.garderobe-lang button span {
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 1px !important;
+}
+
+.garderobe-lang button span[class*="text-primary"],
+.garderobe-lang button span[class*="font-bold"] {
+  color: var(--red) !important;
+  background: transparent !important;
+}
+
+.garderobe-header .icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.garderobe-header .icon-btn--account {
+  display: inline-flex;
+}
+
+.garderobe-header .main-nav__link.is-active {
+  color: var(--ink);
+}
+
+/* ---- Home hero sizing ---- */
+.garderobe-home .hero {
+  min-height: 660px;
+}
+
+.garderobe-home .hero__title {
+  max-width: 8.4ch;
+  font-size: clamp(54px, 5.8vw, 78px);
+  line-height: 1.04;
+  letter-spacing: -.035em;
+}
+
+.garderobe-home .hero__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---- Product cards: live store hover image + aligned heights ---- */
+.garderobe-scope .product-card__media {
+  position: relative;
+  overflow: hidden;
+}
+
+.garderobe-scope .product-card__media > a {
+  display: block;
+  height: 100%;
+}
+
+.garderobe-scope .product-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.garderobe-scope .product-card__hover {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity .35s var(--ease);
+  pointer-events: none;
+}
+
+.garderobe-scope .product-card:hover .product-card__hover {
+  opacity: 1;
+}
+
+.garderobe-scope .product-card__style-1 .product-card__body,
+.garderobe-scope .product-card__body {
+  min-height: 190px;
+}
+
+/* ---- Category cards ---- */
+.garderobe-scope .category-card {
+  min-height: 500px;
+}
+
+/* ---- Shop ---- */
+.garderobe-shop-page .page-hero {
+  min-height: 390px;
+  display: flex;
+  align-items: center;
+}
+
+.garderobe-shop-page .page-hero .container {
+  padding-top: 70px;
+  padding-bottom: 70px;
+}
+
+.garderobe-shop-page .page-hero h1 {
+  font-size: clamp(54px, 6.4vw, 82px);
+  line-height: 1.05;
+}
+
+.garderobe-shop-page .shop-section {
+  padding-top: 60px;
+}
+
+.garderobe-shop-page .category-filter a {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--gray);
+  font-family: var(--font-body);
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.garderobe-shop-page .category-filter a.is-active,
+.garderobe-shop-page .category-filter a:hover {
+  color: var(--ink);
+}
+
+.garderobe-shop-page .category-filter .count {
+  color: var(--gray-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.garderobe-shop-page .price-slider {
+  position: relative;
+  height: 34px;
+}
+
+.garderobe-shop-page .price-slider__fill {
+  position: absolute;
+  top: 16px;
+  height: 2px;
+  background: var(--ink);
+  z-index: 1;
+}
+
+.garderobe-shop-page .price-slider input[type="range"] {
+  position: absolute;
+  inset-inline: 0;
+  top: 7px;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+  z-index: 2;
+}
+
+.garderobe-shop-page .price-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.garderobe-shop-page .price-slider input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.garderobe-shop-page .shop-grid {
+  align-items: start;
+}
+
+.garderobe-scope .shop-empty {
+  padding: 24px 0;
+  color: var(--gray);
+}
+
+/* ---- Product detail ---- */
+.garderobe-product-page {
+  padding-bottom: 0;
+}
+
+.garderobe-product-page .product-layout {
+  align-items: start;
+}
+
+.garderobe-product-page .product-gallery__media {
+  max-height: 780px;
+}
+
+.garderobe-product-page .product-gallery__media img {
+  width: 100%;
+  height: 100%;
+  max-height: 780px;
+  object-fit: cover;
+}
+
+.garderobe-product-page .product-sidebar {
+  position: sticky;
+  top: 130px;
+}
+
+.garderobe-product-page .related-products {
+  padding-top: 88px;
+}
+
+.garderobe-product-page .product-lightbox.is-open {
+  display: grid;
+  place-items: center;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(19, 17, 23, .92);
+  padding: 40px;
+}
+
+.garderobe-product-page .product-lightbox img {
+  max-width: min(90vw, 1000px);
+  max-height: 86vh;
+  object-fit: contain;
+}
+
+.garderobe-pdp-loading {
+  min-height: 60vh;
+  display: grid;
+  place-items: center;
+  color: var(--gray);
+}
+
+/* ---- Footer ---- */
+.garderobe-footer {
+  background: #fff;
+  border-top: 1px solid var(--line);
+  padding-top: 76px;
+}
+
+.garderobe-footer .footer__grid {
+  padding-bottom: 54px;
+}
+
+.garderobe-footer .footer__socials {
+  display: flex;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.garderobe-footer .footer__socials a {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  transition: border-color .2s, color .2s;
+}
+
+.garderobe-footer .footer__socials a:hover {
+  border-color: var(--ink);
+  color: var(--red);
+}
+
+.garderobe-footer .footer__socials svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.garderobe-footer .footer__contact a {
+  text-decoration: none;
+}
+
+.garderobe-footer .footer__contact a:hover {
+  color: var(--ink);
+}
+
+/* ---- RTL / Arabic typography ---- */
+html[dir="rtl"] .garderobe-scope {
+  --font-heading-ar: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+
+html[dir="rtl"] .garderobe-scope h1,
+html[dir="rtl"] .garderobe-scope h2,
+html[dir="rtl"] .garderobe-scope h3,
+html[dir="rtl"] .garderobe-scope .main-nav__link,
+html[dir="rtl"] .garderobe-scope .brand__word,
+html[dir="rtl"] .garderobe-scope .btn,
+html[dir="rtl"] .garderobe-scope .footer__title {
+  font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  letter-spacing: 0;
+}
+
+html[dir="rtl"] .garderobe-scope .section-title {
+  font-size: clamp(32px, 3.4vw, 44px);
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+html[dir="rtl"] .garderobe-home .hero__title {
+  max-width: 12ch;
+  font-size: clamp(40px, 4.8vw, 64px);
+  line-height: 1.28;
+  letter-spacing: 0;
+}
+
+html[dir="rtl"] .garderobe-shop-page .page-hero h1 {
+  font-size: clamp(44px, 5.4vw, 68px);
+  line-height: 1.2;
+}
+
+html[dir="rtl"] .garderobe-scope .hero__media {
+  right: auto;
+  left: 0;
+}
+
+html[dir="rtl"] .garderobe-scope .hero__features {
+  flex-wrap: wrap;
+}
+
+html[dir="rtl"] .garderobe-scope .product-title {
+  font-size: 34px;
+  line-height: 1.35;
+}
+
+html[dir="rtl"] .garderobe-scope .about__title,
+html[dir="rtl"] .garderobe-scope .newsletter__title,
+html[dir="rtl"] .garderobe-scope .sale__title {
+  letter-spacing: 0;
+}
+
+html[dir="rtl"] .garderobe-scope .about__signature {
+  font-family: "IBM Plex Sans Arabic", "Segoe UI", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  transform: none;
+}
+
+html[dir="rtl"] .garderobe-scope .footer__bottom,
+html[dir="rtl"] .garderobe-scope .topbar__promo,
+html[dir="rtl"] .garderobe-scope .breadcrumbs {
+  font-family: "IBM Plex Sans Arabic", "Segoe UI", sans-serif;
+}
+
+html[dir="rtl"] .garderobe-scope .newsletter__form,
+html[dir="rtl"] .garderobe-scope .search-form {
+  direction: rtl;
+}
+
+html[dir="rtl"] .garderobe-scope .product-card__body,
+html[dir="rtl"] .garderobe-scope .sale-card,
+html[dir="rtl"] .garderobe-scope .mini-product {
+  text-align: right;
+}
+
+html[dir="rtl"] .garderobe-scope .sale__text,
+html[dir="rtl"] .garderobe-scope .about__text {
+  line-height: 1.9;
+}
+
+/* ---- Platform checkout / cart surface ---- */
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] {
+  --store-bg: #ffffff;
+  --store-radius: 0px;
+  --font-body: "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #fff;
+}
+
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main {
+  background: #fff;
+  font-family: var(--font-body);
+}
+
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h1,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h2,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h3 {
+  font-family: "IBM Plex Mono", "IBM Plex Sans Arabic", ui-monospace, monospace;
+  letter-spacing: 0;
+}
+
+html[lang="ar"] [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h1,
+html[lang="ar"] [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h2,
+html[lang="ar"] [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h3 {
+  font-family: "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main .rounded-2xl,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main .rounded-xl,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main .rounded-lg,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main .rounded-md {
+  border-radius: 0 !important;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 999px) {
+  .garderobe-home .hero {
+    min-height: 0;
+  }
+
+  .garderobe-home .hero__title {
+    max-width: 11ch;
+    font-size: clamp(40px, 8vw, 56px);
+  }
+
+  .garderobe-header .main-nav {
+    display: none;
+  }
+
+  .garderobe-header .icon-btn--menu {
+    display: inline-flex;
+  }
+
+  .garderobe-header .icon-btn--account {
+    display: none;
+  }
+
+  .garderobe-lang button {
+    font-size: 10px;
+  }
+
+  .garderobe-header .header__inner {
+    gap: 12px;
+  }
+
+  .garderobe-shop-page .page-hero {
+    min-height: 280px;
+  }
+
+  .garderobe-shop-page .shop-section {
+    padding-top: 34px;
+  }
+
+  .garderobe-product-page .product-sidebar {
+    position: static;
+  }
+
+  .garderobe-product-page .product-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .garderobe-product-page .product-lightbox.is-open {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  .garderobe-scope .container {
+    width: min(var(--container), 92vw);
+  }
+
+  .garderobe-header .topbar__promo {
+    font-size: 11px;
+  }
+
+  .garderobe-header .topbar .socials {
+    display: none;
+  }
+
+  .garderobe-header .header__inner {
+    min-height: 74px;
+  }
+
+  .garderobe-header .brand__word {
+    font-size: 22px;
+  }
+
+  .garderobe-home .hero__title {
+    font-size: 38px;
+  }
+
+  .garderobe-home .hero__inner {
+    padding-top: 48px;
+  }
+
+  .garderobe-scope .section,
+  .garderobe-scope .products {
+    padding-top: 64px;
+    padding-bottom: 64px;
+  }
+
+  .garderobe-scope .category-card {
+    min-height: 340px;
+  }
+
+  .garderobe-scope .category-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .garderobe-scope .product-grid,
+  .garderobe-scope .shop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .garderobe-scope .product-card__body {
+    min-height: 0;
+  }
+
+  .garderobe-scope .product-card__title {
+    font-size: 14px;
+  }
+
+  .garderobe-scope .btn--cart {
+    width: 100%;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .garderobe-scope .sale__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .garderobe-scope .footer__grid {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+
+  html[dir="rtl"] .garderobe-scope .product-title {
+    font-size: 28px;
+  }
+}

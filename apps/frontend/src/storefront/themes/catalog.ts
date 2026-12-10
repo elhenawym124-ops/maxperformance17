@@ -210,8 +210,8 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
   "tpl-022-bags-blocksy-mosaic": createThemeCategoryMeta(
     "fashion",
     "أزياء",
-    "bags",
-    "شنط وحقائب",
+    "editorial-fashion",
+    "أزياء تحريرية",
   ),
   "tpl-023-bags-souq-bazaar": createThemeCategoryMeta(
     "fashion",
@@ -1448,7 +1448,7 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
   "tpl-021-bags-motion-rail":
     "نسخة مطابقة لقالب Motion المرجعي: هيدر شفاف بشريط برتقالي، هيرو سلايدر بعرض الشاشة، منتجات مزدوجة، شريط متحرك، تبويبات WEAR/CARRY، فيديو، عداد عروض، بنتو فئات، كولاج صور، صور متلاشية، يوميات ميدانية، آراء، وفوتر بنشرة برتقالية.",
   "tpl-022-bags-blocksy-mosaic":
-    "قالب شنط موزاييك: هيرو بانل مقسوم، بنتو فئات، فئات كتالوج مربعات، قصة تحريرية، وشريط يوميات. مبني لمنطق بلوكات مرن يعرض مقاسات وألوان بسرعة.",
+    "نسخة تحريرية كاملة مستوحاة من قالب Garderobe: هيدر مونو، هيرو واسع، شريط ثقة داكن، وصل حديثًا، بطاقات أقسام، الأكثر شعبية، قصة المؤسِسة، يوميات، نشرة، وتخفيضات أخيرة — بدعم عربي وإنجليزي وخط IBM Plex Mono.",
   "tpl-023-bags-souq-bazaar":
     "قالب شنط بازار: هيرو سلايدر فئات، دوائر فئات، باقات توفير، شريط أسود صريح، وآراء بشارات ثقة. مبني لكتالوج كبير وأسعار واضحة ودفع عند الاستلام.",
   "tpl-024-bags-maison-story":
@@ -1861,7 +1861,7 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
   "tpl-021-bags-motion-rail":
     "/assets/themes/tpl-021-bags-motion-rail/preview.png",
   "tpl-022-bags-blocksy-mosaic":
-    "/assets/themes/tpl-022-bags-blocksy-mosaic/preview.png",
+    "/assets/themes/tpl-022-bags-blocksy-mosaic/preview.png?v=20261210",
   "tpl-023-bags-souq-bazaar":
     "/assets/themes/tpl-023-bags-souq-bazaar/preview.png",
   "tpl-024-bags-maison-story":

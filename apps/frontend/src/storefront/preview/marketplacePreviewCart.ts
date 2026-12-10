@@ -5,6 +5,8 @@ import {
   resolveMarketplacePreviewThemeId,
 } from "./marketplaceSampleData";
 import { ELESSI_PACK_CART_SEEDS } from "./elessiPackMarketplaceData";
+import { GARDEROBE_PREVIEW_PRODUCTS } from "../sections/garderobe/garderobeData";
+import { getStorefrontLocale } from "../i18n";
 
 type PreviewCartSeed = {
   productIdOrSlug: string;
@@ -440,6 +442,20 @@ export const getMarketplacePreviewCartItems = (
 ): CartItem[] => {
   if (!previewThemeId) {
     return [];
+  }
+
+  if (previewThemeId === "tpl-022-bags-blocksy-mosaic") {
+    const locale = getStorefrontLocale();
+    return GARDEROBE_PREVIEW_PRODUCTS.slice(0, 3).map((product) => ({
+      id: buildCartItemId({ productId: product.id, attributes: {} }),
+      productId: product.id,
+      name: locale === "ar" ? product.nameAr : product.name,
+      price: product.price,
+      comparePrice: product.comparePrice,
+      quantity: 1,
+      imageUrl: product.image,
+      attributes: {},
+    }));
   }
 
   const explicitSeeds = previewCartSeedsByTheme[previewThemeId] || [];

@@ -1,386 +1,183 @@
 {
   "id": "tpl-022-bags-blocksy-mosaic",
-  "name": "Blocksy Mosaic — شنط",
-  "description": "قالب شنط موزاييك: هيرو بانل مقسوم، بنتو فئات، فئات كتالوج مربعات، قصة تحريرية، وشريط يوميات. مبني لمنطق بلوكات مرن يعرض مقاسات وألوان بسرعة.",
+  "name": "Garderobe — Editorial Fashion",
+  "description": "نسخة تحريرية كاملة مستوحاة من قالب Garderobe: هيدر مونو، هيرو واسع، شريط ثقة داكن، وصل حديثًا، بطاقات أقسام، الأكثر شعبية، قصة المؤسِسة، يوميات، نشرة، وتخفيضات أخيرة — مع دعم كامل للعربية والإنجليزية وخط IBM Plex Mono وواجهة متجر وصفحة منتج وسلة وإتمام طلب.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "200 30% 28%",
+      "primary": "358 79% 56%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "200 16% 90%",
-      "secondaryForeground": "200 32% 20%",
-      "accent": "340 45% 55%",
+      "secondary": "210 4% 86%",
+      "secondaryForeground": "270 10% 8%",
+      "accent": "358 79% 56%",
       "accentForeground": "0 0% 100%",
-      "background": "200 22% 97%",
-      "foreground": "200 24% 14%",
-      "muted": "200 12% 93%",
-      "mutedForeground": "200 8% 44%",
-      "border": "200 14% 86%",
+      "background": "0 0% 100%",
+      "foreground": "270 10% 8%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "207 8% 44%",
+      "border": "0 0% 91%",
       "card": "0 0% 100%",
-      "cardForeground": "200 24% 14%",
-      "ring": "200 30% 28%"
+      "cardForeground": "270 10% 8%",
+      "ring": "358 79% 56%"
     },
     "typography": {
-      "headingFont": "Rubik, Cairo, sans-serif",
-      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
+      "headingFont": "\"IBM Plex Mono\", \"IBM Plex Sans Arabic\", ui-monospace, monospace",
+      "bodyFont": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"IBM Plex Sans Arabic\", sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "1rem",
-      "buttonRadius": "0.75rem"
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
     },
     "productCard": {
-      "borderRadius": "1rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .08)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .28)"
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "0 18px 40px -24px rgba(19, 17, 23, .18)",
+      "badgeRadius": "0px",
+      "buttonRadius": "0px",
+      "surfaceOpacity": "1"
     },
     "layout": {
       "contentAlign": "center"
     }
   },
   "seo": {
-    "titleTemplate": "%s | BLOCKSY MOSAIC",
-    "description": "قالب شنط موزاييك: هيرو بانل مقسوم، بنتو فئات، فئات كتالوج مربعات، قصة تحريرية، وشريط يوميات. مبني لمنطق بلوكات مرن يعرض مقاسات وألوان بسرعة."
+    "titleTemplate": "%s | Garderobe",
+    "description": "A considered edit of elevated essentials. Soft knits, sharp tailoring and everyday accessories, made to be worn on repeat."
   },
   "preview": {
     "colors": [
-      "200 30% 28%",
-      "340 45% 55%",
-      "200 22% 97%"
+      "358 79% 56%",
+      "210 4% 86%",
+      "270 10% 8%"
     ],
-    "imageUrl": "/assets/themes/tpl-022-bags-blocksy-mosaic/preview.png"
+    "imageUrl": "/assets/themes/tpl-022-bags-blocksy-mosaic/preview.png?v=20261210"
   },
   "header": {
-    "variant": "fashion-retail",
-    "brandName": "BLOCKSY MOSAIC",
-    "transparentOnHome": true,
+    "variant": "garderobe",
+    "brandName": "Garderobe",
+    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "شحن 2-4 يوم · استبدال خلال 14 يوم",
-    "announcementLinkText": "اعرفي أكتر",
-    "announcementLinkTo": "/collections",
+    "announcementText": "لا تفوّت عرض العطلة — خصومات حتى 50%!",
+    "announcementLinkText": "تسوّق العرض",
+    "announcementLinkTo": "/sale",
     "navigation": [
-      {
-        "label": "شنط",
-        "to": "/shop?category=bags"
-      },
-      {
-        "label": "مقاسات",
-        "to": "/shop"
-      },
-      {
-        "label": "مواسم",
-        "to": "/collections"
-      },
-      {
-        "label": "الخامات",
-        "to": "/about"
-      },
-      {
-        "label": "كلمنا",
-        "to": "/contact"
-      }
+      { "label": "الرئيسية", "to": "/" },
+      { "label": "المنتجات", "to": "/shop" },
+      { "label": "الخدمات", "to": "/contact" },
+      { "label": "المزيد", "to": "/shop" }
     ],
-    "dropdowns": [
-      {
-        "label": "حقائب يد وكتف",
-        "to": "/shop?category=handbags",
-        "items": [
-          {
-            "label": "شنط توت واسعة للعمل",
-            "to": "/shop?category=tote-bags"
-          },
-          {
-            "label": "شنط كروس خفيفة",
-            "to": "/shop?category=crossbody-bags"
-          },
-          {
-            "label": "شنط سواريه ومناسبات",
-            "to": "/shop?category=evening-clutches"
-          }
-        ]
-      },
-      {
-        "label": "حقائب ظهر ولابتوب",
-        "to": "/shop?category=backpacks",
-        "items": [
-          {
-            "label": "شنط لابتوب ضد الماء",
-            "to": "/shop?category=laptop-bags"
-          },
-          {
-            "label": "باك باك كاجوال للجامعة",
-            "to": "/shop?category=college-backpacks"
-          },
-          {
-            "label": "شنط سفر متعددة الجيوب",
-            "to": "/shop?category=travel-backpacks"
-          }
-        ]
-      },
-      {
-        "label": "محافظ وإكسسوارات جلدية",
-        "to": "/shop?category=wallets",
-        "items": [
-          {
-            "label": "محافظ جلد طبيعي حريمي",
-            "to": "/shop?category=women-wallets"
-          },
-          {
-            "label": "حوامل كروت RFID",
-            "to": "/shop?category=card-holders"
-          },
-          {
-            "label": "أحزمة جلد طبيعي",
-            "to": "/shop?category=belts"
-          }
+    "i18n": {
+      "en": {
+        "brandName": "Garderobe",
+        "announcementText": "Don't miss our holiday offer — up to 50% OFF!",
+        "announcementLinkText": "Shop the sale",
+        "navigation": [
+          { "label": "Home", "to": "/" },
+          { "label": "Products", "to": "/shop" },
+          { "label": "Services", "to": "/contact" },
+          { "label": "More", "to": "/shop" }
         ]
       }
-    ]
+    }
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "BLOCKSY MOSAIC — قالب شنط موزاييك.",
-    "copyrightText": "© 2026 BLOCKSY MOSAIC",
+    "variant": "garderobe",
+    "description": "خزانة عصرية مبنية على تصميم مدروس — أقمشة طبيعية، حياكة صادقة، وقطع تبقى معك. مصممة بكميات صغيرة، مصنوعة لتدوم.",
+    "copyrightText": "© 2026 Garderobe. جميع الحقوق محفوظة.",
+    "emailText": "hello@garderobe.com",
+    "phoneText": "(+63) 555 1212",
     "socialLinks": {
+      "facebook": "https://facebook.com",
+      "twitter": "https://x.com",
       "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
+      "tiktok": "https://tiktok.com"
     },
     "navigation": [
       {
-        "title": "المتجر",
+        "title": "الحساب",
         "links": [
-          {
-            "label": "شنط",
-            "to": "/shop?category=bags"
-          },
-          {
-            "label": "مقاسات",
-            "to": "/shop"
-          },
-          {
-            "label": "مواسم",
-            "to": "/collections"
-          }
+          { "label": "حسابي", "to": "/account" },
+          { "label": "قائمة الأمنيات", "to": "/wishlist" },
+          { "label": "سلتي", "to": "/cart" },
+          { "label": "تسجيل الدخول", "to": "/login" },
+          { "label": "إتمام الشراء", "to": "/checkout" }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "الشحن",
         "links": [
-          {
-            "label": "الشحن",
-            "to": "/shipping"
-          },
-          {
-            "label": "الاستبدال",
-            "to": "/returns"
-          },
-          {
-            "label": "كلمنا",
-            "to": "/contact"
-          }
+          { "label": "منتجات جديدة", "to": "/shop?sort=new" },
+          { "label": "الأكثر مبيعًا", "to": "/shop?sort=popular" },
+          { "label": "المصنّعون", "to": "/shop" },
+          { "label": "الموردون", "to": "/contact" },
+          { "label": "العروض الخاصة", "to": "/sale" }
         ]
       }
     ],
     "legalLinks": [
-      {
-        "label": "الخصوصية",
-        "to": "/privacy"
-      },
-      {
-        "label": "الشروط",
-        "to": "/terms"
+      { "label": "سياسة الخصوصية", "to": "/privacy" },
+      { "label": "الشروط والأحكام", "to": "/terms" }
+    ],
+    "i18n": {
+      "en": {
+        "description": "A modern wardrobe built on considered design — natural fabrics, honest construction and pieces that stay with you. Designed in small runs, made to last.",
+        "copyrightText": "© 2026 Garderobe. All rights reserved.",
+        "navigation": [
+          {
+            "title": "Account",
+            "links": [
+              { "label": "My Account", "to": "/account" },
+              { "label": "My Wishlist", "to": "/wishlist" },
+              { "label": "My Cart", "to": "/cart" },
+              { "label": "Sign in", "to": "/login" },
+              { "label": "Check out", "to": "/checkout" }
+            ]
+          },
+          {
+            "title": "Shipping",
+            "links": [
+              { "label": "New Products", "to": "/shop?sort=new" },
+              { "label": "Best Sellers", "to": "/shop?sort=popular" },
+              { "label": "Manufacturers", "to": "/shop" },
+              { "label": "Suppliers", "to": "/contact" },
+              { "label": "Specials", "to": "/sale" }
+            ]
+          }
+        ],
+        "legalLinks": [
+          { "label": "Privacy Policy", "to": "/privacy" },
+          { "label": "Terms & Conditions", "to": "/terms" }
+        ]
       }
-    ]
+    }
   },
   "pages": {
     "home": {
       "pageGoal": "discovery",
       "sections": [
-        {
-          "type": "hero-banner",
-          "variant": "split-panel",
-          "settings": {
-            "eyebrow": "موزاييك",
-            "title": "كل مقاس… وكل استخدام",
-            "subtitle": "بنعرض الشنطة بمقاساتها الحقيقية جنب لابتوب وموبايل — عشان تعرفي تدخّل إيه.",
-            "ctaText": "شوفي المقاسات",
-            "ctaLink": "/shop",
-            "secondaryCtaText": "كل المنتجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-022-bags-blocksy-mosaic/preview.png",
-            "panelImage": "/assets/themes/tpl-022-bags-blocksy-mosaic/preview.png"
-          }
-        },
-        {
-          "type": "look-mosaic",
-          "variant": "bento"
-        },
-        {
-          "type": "featured-collections",
-          "variant": "marketplace-tiles",
-          "settings": {
-            "title": "بلوكات الفئات",
-            "subtitle": "شنط · مقاسات · مواسم"
-          }
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "المنتجات"
-          },
-          "variant": "elessi-bag-grid"
-        },
-        {
-          "type": "story-parallax",
-          "variant": "split-editorial",
-          "settings": {
-            "eyebrow": "قصتنا",
-            "title": "الخامة بتفرق",
-            "subtitle": "جلد طبيعي، جلد صناعي، وكانفس — وبنقول كل واحدة تصلح لإيه."
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "compact",
-          "settings": {
-            "title": "تقييمات"
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "trust-strip"
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "journal-strip",
-          "variant": "vela-customer-testimonials"
-        }
+        { "type": "garderobe-home" }
       ]
     },
     "shop": {
       "pageGoal": "discovery",
-      "layoutHint": "sidebar-right",
       "sections": [
-        {
-          "type": "shop-hero",
-          "settings": {
-            "title": "تشكيلة الحقائب والإكسسوارات",
-            "subtitle": "جلود وتفاصيل متقنة · مناسبة للعمل والخروجات · توصيل سريع لجميع المحافظات",
-            "ctaText": "الأحدث",
-            "ctaLink": "/shop?sort=new"
-          }
-        },
-        {
-          "type": "shop-command-bar",
-          "variant": "minimal-toolbar"
-        },
-        {
-          "type": "filters-sidebar"
-        },
-        {
-          "type": "shop-product-grid"
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "campaign-rail"
-        }
+        { "type": "garderobe-shop" }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        { "type": "garderobe-shop" }
       ]
     },
     "pdp": {
-      "layoutHint": "product-detail",
       "pageGoal": "trust",
-      "compositionPolicy": {
-        "pageGoal": "trust",
-        "preserveManualOrder": true,
-        "enforceTrustSignals": true
-      },
+      "layoutHint": "product-detail",
       "sections": [
-        {
-          "type": "product-gallery",
-          "variant": "elessi-bag-gallery"
-        },
-        {
-          "type": "product-info",
-          "variant": "elessi-bag-buybox",
-          "settings": {
-            "addToCartText": "أضيفي للحقيبة",
-            "buyNowText": "اطلبي الشنطة الآن",
-            "descriptionTitle": "مواصفات الشنطة والتقسيم الداخلي",
-            "shippingTitle": "الشحن الآمن والمعاينة قبل الاستلام",
-            "shippingText": "تغليف خاص مع كيس قماشي لحماية الجلد من الخدش، مع حق فحص السوست والجيوب مع المندوب.",
-            "guaranteesTitle": "جلود مقاومة للتقشر وسوست متينة",
-            "guaranteesSubtitle": "شنط عملية بتقسيمات داخلية ذكية تسع الموبايل والمحفظة والاحتياجات اليومية.",
-            "guaranteeItems": "[{\"title\": \"جلد فاخر مضاد للتقشير\", \"description\": \"خامات مستوردة تدوم لسنوات ولا تتأثر بالحرارة أو الاحتكاك.\"}, {\"title\": \"إكسسوارات معدنية ثابتة\", \"description\": \"حلقات وسوست مطلية ضد الصدأ وتغير اللون.\"}, {\"title\": \"فحص الخامة قبل الدفع\", \"description\": \"افحصي الشنطة والجيوب الداخلية بالكامل قبل الاستلام.\"}]"
-          }
-        },
-        {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "عروض الشنط وأطقم المحافظ",
-            "subtitle": "اختاري لونك المفضل أو طقم الشنطة مع المحفظة واستفيدي من السعر الخاص.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكملي بيانات الشحن",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "بيانات توصيل الحقيبة",
-            "subtitle": "الاسم ورقم الهاتف والعنوان — الدفع عند الاستلام بعد المعاينة.",
-            "emptyStateText": "اختاري العرض أولاً.",
-            "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد طلب الحقيبة الآن",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
-              }
-            }
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "elessi-story-grid",
-          "settings": {
-            "title": "صور وتقييمات العميلات للشنطة على الطبيعة",
-            "listTitle": "كل التقييمات",
-            "writeReviewText": "شاركي رأيك",
-            "emptyText": "لسه ما فيش تقييمات على المنتج ده. كوني أول واحدة تشاركي رأيك.",
-            "verifiedLabel": "شراء موثق",
-            "reviewsLabel": "تقييمات",
-            "reviewLimit": 4,
-            "showMediaFeed": true
-          }
-        },
-        {
-          "type": "related-products",
-          "variant": "elessi-complete-set",
-          "settings": {
-            "title": "حقائب وإكسسوارات قد تعجبكِ",
-            "subtitle": "تشكيلة شنط يد وكروس وباك بستايلات عصرية ومميزة.",
-            "limit": 4
-          }
-        }
+        { "type": "garderobe-product" }
       ]
     },
     "cart": {
@@ -390,34 +187,156 @@
           "type": "cart-items",
           "variant": "standard",
           "settings": {
-            "title": "سلة الطلب",
-            "subtitle": "راجعي القطع قبل الدفع.",
-            "emptyText": "لسه ما اخترتيش حاجة.",
-            "continueLabel": "كمّلي تسوّق"
+            "title": "سلة التسوق",
+            "subtitle": "راجع القطع قبل إتمام الطلب.",
+            "emptyTitle": "سلتك فاضية",
+            "emptyText": "لسه ما ضفتش أي قطعة للسلة.",
+            "continueShoppingText": "كمّل تسوق",
+            "productLabel": "المنتج",
+            "priceLabel": "السعر",
+            "quantityLabel": "الكمية",
+            "totalLabel": "الإجمالي",
+            "removeLabel": "إزالة",
+            "couponPlaceholder": "كود الخصم",
+            "couponButtonText": "تطبيق",
+            "i18n": {
+              "en": {
+                "title": "Your Bag",
+                "subtitle": "Review the pieces before checkout.",
+                "emptyTitle": "Your bag is empty",
+                "emptyText": "You have not added any pieces to your bag yet.",
+                "continueShoppingText": "Continue shopping",
+                "productLabel": "Product",
+                "priceLabel": "Price",
+                "quantityLabel": "Quantity",
+                "totalLabel": "Subtotal",
+                "removeLabel": "Remove",
+                "couponPlaceholder": "Coupon code",
+                "couponButtonText": "Apply coupon"
+              }
+            }
           }
         },
         {
           "type": "order-summary",
-          "variant": "standard"
+          "variant": "minimal",
+          "settings": {
+            "title": "إجمالي السلة",
+            "subtitle": "ملخص مرتب يجمع السعر والشحن والكوبون في مكان واحد.",
+            "subtotalLabel": "المجموع الفرعي",
+            "shippingLabel": "الشحن",
+            "totalLabel": "الإجمالي المتوقع",
+            "shippingValueText": "يحسب عند الدفع",
+            "shippingHelpText": "سيظهر الشحن بعد اختيار المحافظة داخل صفحة الدفع.",
+            "checkoutButtonText": "التقدم لإتمام الطلب",
+            "secureCheckoutText": "دفع سريع بعد الطلب",
+            "returnsText": "بياناتك محمية",
+            "i18n": {
+              "en": {
+                "title": "Order Summary",
+                "subtitle": "A tidy summary of price, shipping and coupon in one place.",
+                "subtotalLabel": "Subtotal",
+                "shippingLabel": "Shipping",
+                "totalLabel": "Estimated total",
+                "shippingValueText": "Calculated at checkout",
+                "shippingHelpText": "Shipping will be calculated after selecting the governorate inside the checkout page.",
+                "checkoutButtonText": "Proceed to Checkout",
+                "secureCheckoutText": "Secure checkout",
+                "returnsText": "Your data is protected"
+              }
+            }
+          }
         }
       ]
     },
-    "collections": {
-      "pageGoal": "discovery",
+    "checkout": {
+      "layoutHint": "sidebar-right",
       "sections": [
         {
-          "type": "collection-tab",
-          "variant": "pills"
-        },
-        {
-          "type": "product-grid",
+          "type": "checkout-form",
+          "variant": "split",
           "settings": {
-            "title": "كل المنتجات"
+            "contactTitle": "بيانات التواصل",
+            "contactDescription": "بيانات التواصل لتأكيد الطلب.",
+            "emailLabel": "البريد الإلكتروني",
+            "emailPlaceholder": "name@example.com",
+            "fullNameLabel": "الاسم بالكامل",
+            "fullNamePlaceholder": "مثال: سارة أحمد",
+            "phoneLabel": "رقم الهاتف",
+            "phonePlaceholder": "01xxxxxxxxx",
+            "shippingTitle": "عنوان الشحن",
+            "shippingDescription": "عنوان التوصيل داخل مصر.",
+            "addressLabel": "العنوان بالتفصيل",
+            "addressPlaceholder": "الشارع، المنطقة، ورقم العمارة",
+            "cityLabel": "المدينة",
+            "cityPlaceholder": "مثال: مدينة نصر",
+            "governorateLabel": "المحافظة",
+            "governoratePlaceholder": "اختر المحافظة",
+            "notesTitle": "ملاحظات الطلب (اختياري)",
+            "notesDescription": "أي ملاحظات إضافية على الطلب.",
+            "notesPlaceholder": "ملاحظات خاصة بالتوصيل أو الطلب",
+            "loginTitle": "عميل سابق؟",
+            "loginDescription": "سجّل الدخول لتسريع الدفع واستعادة بياناتك المحفوظة.",
+            "loginLinkText": "سجّل الدخول من هنا",
+            "i18n": {
+              "en": {
+                "contactTitle": "Contact details",
+                "contactDescription": "Contact details to confirm your order.",
+                "emailLabel": "Email address",
+                "emailPlaceholder": "name@example.com",
+                "fullNameLabel": "Full name",
+                "fullNamePlaceholder": "e.g. Sara Ahmed",
+                "phoneLabel": "Phone number",
+                "phonePlaceholder": "01xxxxxxxxx",
+                "shippingTitle": "Shipping address",
+                "shippingDescription": "Delivery address inside Egypt.",
+                "addressLabel": "Detailed address",
+                "addressPlaceholder": "Street, area, building number",
+                "cityLabel": "City",
+                "cityPlaceholder": "e.g. Nasr City",
+                "governorateLabel": "Governorate",
+                "governoratePlaceholder": "Select governorate",
+                "notesTitle": "Order notes (optional)",
+                "notesDescription": "Any additional order notes.",
+                "notesPlaceholder": "Special delivery notes or order notes",
+                "loginTitle": "Returning customer?",
+                "loginDescription": "Sign in to speed up checkout and restore saved customer details.",
+                "loginLinkText": "Click here to login"
+              }
+            }
           }
         },
         {
-          "type": "shop-promo-rail",
-          "variant": "trust-rail"
+          "type": "payment",
+          "variant": "cards",
+          "settings": {
+            "title": "الدفع",
+            "subtitle": "اختر طريقة الدفع لإتمام الطلب.",
+            "codLabel": "الدفع عند الاستلام",
+            "codDescription": "ادفع كاش عند وصول الطلب لباب البيت.",
+            "summaryTitle": "ملخص الطلب",
+            "summaryDescription": "ملخص مرتب يجمع السعر والشحن والكوبون في مكان واحد.",
+            "subtotalLabel": "المجموع الفرعي",
+            "shippingLabel": "الشحن",
+            "totalLabel": "الإجمالي",
+            "confirmOrderText": "تأكيد الطلب",
+            "secureText": "بياناتك محمية",
+            "i18n": {
+              "en": {
+                "title": "Payment",
+                "subtitle": "Choose a payment method to complete your order.",
+                "codLabel": "Cash on delivery",
+                "codDescription": "Pay cash when your order arrives at your door.",
+                "summaryTitle": "Order summary",
+                "summaryDescription": "A tidy summary of price, shipping and coupon in one place.",
+                "subtotalLabel": "Subtotal",
+                "shippingLabel": "Shipping",
+                "totalLabel": "Total",
+                "confirmOrderText": "Place order",
+                "secureText": "Your data is protected"
+              }
+            }
+          }
         }
       ]
     },
@@ -427,13 +346,15 @@
         {
           "type": "contact-form",
           "settings": {
-            "title": "كلمنا",
-            "subtitle": "اسألي عن المقاس أو المقارنة — بنرد في نفس اليوم."
+            "title": "تواصل معنا",
+            "subtitle": "استفسارات المقاسات والشحن والتشكيلات — بنرد في نفس يوم العمل.",
+            "i18n": {
+              "en": {
+                "title": "Get in touch",
+                "subtitle": "Sizing, shipping and collection questions — we reply the same working day."
+              }
+            }
           }
-        },
-        {
-          "type": "whatsapp-cta",
-          "variant": "green"
         }
       ]
     }

@@ -3969,8 +3969,8 @@
   },
   {
     "id": "tpl-022-bags-blocksy-mosaic",
-    "name": "Blocksy Mosaic — شنط",
-    "description": "قالب شنط موزاييك: هيرو بانل مقسوم، بنتو فئات، فئات كتالوج مربعات، قصة تحريرية، وشريط يوميات. مبني لمنطق بلوكات مرن يعرض مقاسات وألوان بسرعة.",
+    "name": "Garderobe — Editorial Fashion",
+    "description": "نسخة تحريرية كاملة مستوحاة من قالب Garderobe: هيدر مونو، هيرو واسع، شريط ثقة داكن، وصل حديثًا، بطاقات أقسام، الأكثر شعبية، قصة المؤسِسة، يوميات، نشرة، وتخفيضات أخيرة — بدعم عربي وإنجليزي وخط IBM Plex Mono.",
     "category": "fashion",
     "categoryMeta": {
       "primary": {
@@ -3978,24 +3978,24 @@
         "label": "أزياء"
       },
       "secondary": {
-        "id": "bags",
-        "label": "شنط وحقائب"
+        "id": "editorial-fashion",
+        "label": "أزياء تحريرية"
       }
     },
     "direction": "rtl",
     "previewColors": [
-      "200 30% 28%",
-      "200 16% 90%",
-      "340 45% 55%"
+      "358 79% 56%",
+      "210 4% 86%",
+      "270 10% 8%"
     ],
-    "previewImage": "/assets/themes/tpl-022-bags-blocksy-mosaic/preview.png",
+    "previewImage": "/assets/themes/tpl-022-bags-blocksy-mosaic/preview.png?v=20261210",
     "pageStats": {
-      "homeSections": 9,
-      "shopSections": 5,
-      "checkoutSections": 0,
-      "pdpSections": 6,
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 2,
+      "pdpSections": 1,
       "cartSections": 2,
-      "totalSections": 22
+      "totalSections": 7
     }
   },
   {

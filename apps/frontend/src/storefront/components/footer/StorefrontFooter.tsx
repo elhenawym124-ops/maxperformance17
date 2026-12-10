@@ -27,6 +27,7 @@ const LuxuryFashionFooter = React.lazy(() =>
     default: module.LuxuryFashionFooter,
   })),
 );
+const GarderobeFooter = React.lazy(() => import('../../sections/garderobe/GarderobeFooter'));
 import { RuffFooter } from './storefrontFooter/RuffFooter';
 import { OceanwpFooter } from './OceanwpFooter';
 import { FlorilFooter } from './storefrontFooter/FlorilFooter';
@@ -120,6 +121,14 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
     return (
       <React.Suspense fallback={null}>
         <StreamlineFooter controller={controller} />
+      </React.Suspense>
+    );
+  }
+
+  if (theme.footer?.variant === 'garderobe') {
+    return (
+      <React.Suspense fallback={null}>
+        <GarderobeFooter controller={controller} />
       </React.Suspense>
     );
   }
