@@ -1122,6 +1122,7 @@ const addClientPayment = async (req, res) => {
             reference = '',
             note = '',
             receiptUrl = '',
+            clientRequestId = '',
         } = req.body || {};
 
         if (!/^\d{4}-\d{2}$/.test(String(month))) {
@@ -1154,6 +1155,21 @@ const addClientPayment = async (req, res) => {
                 client.payments = [];
             }
 
+            // Idempotency: لو نفس الطلب اتبعت مرتين (دبل كليك/إعادة إرسال) بنرجع
+            // الدفعة الأصلية بدل ما نسجل فلوس مرتين. المفتاح من العميل، ومحدود الطول.
+            const requestKey = String(clientRequestId || '').trim().slice(0, 120);
+            if (requestKey) {
+                const existing = client.payments.find((p) => p && p.clientRequestId === requestKey);
+                if (existing) {
+                    return {
+                        payment: existing,
+                        client: { id: client.id, name: client.name },
+                        settingsRaw: company?.settings,
+                        duplicate: true,
+                    };
+                }
+            }
+
             const payment = {
                 id: `pay_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
                 month,
@@ -1164,6 +1180,7 @@ const addClientPayment = async (req, res) => {
                 reference: String(reference || '').trim(),
                 note: String(note || '').trim(),
                 receiptUrl: String(receiptUrl || '').trim() || null,
+                ...(requestKey ? { clientRequestId: requestKey } : {}),
                 createdAt: new Date().toISOString(),
             };
 
@@ -1184,6 +1201,17 @@ const addClientPayment = async (req, res) => {
 
         // 2) الترحيل للخزينة في معاملة مستقلة: أي فشل هنا ما بيرجعش الدفعة،
         //    والسجل يفضل idempotent بمفتاح payment.id (إعادة المحاولة آمنة).
+        //    الدفعة المكررة (نفس clientRequestId) بتتخطى الترحيل — اتعمل أول مرة خلاص.
+        if (saved.duplicate) {
+            return res.status(200).json({
+                success: true,
+                message: 'الدفعة مسجلة بالفعل',
+                duplicate: true,
+                data: saved.payment,
+                treasury: { status: 'EXISTING', mode: 'DUPLICATE', guard: null, postingId: null, fundType: null },
+            });
+        }
+
         let treasury = { status: 'OFF', mode: 'OFF', guard: null, postingId: null, fundType: null };
         try {
             const policy = agencyFinanceBridge.getPolicy(saved.settingsRaw);
@@ -2819,6 +2847,7 @@ const updateAgencySettings = async (req, res) => {
 // ==========================================================================
 
 const TREASURY_SLUGS = ['treasury-expenses-pro', 'treasury-expenses', 'treasury-pro', 'treasury'];
+const ACCOUNTING_SLUGS = ['accounting', 'accounting-app'];
 
 const getFinancePolicy = async (req, res) => {
     try {
@@ -2840,6 +2869,20 @@ const getFinancePolicy = async (req, res) => {
         const installedSlugs = (company?.installedApps || []).map((ca) => ca?.app?.slug).filter(Boolean);
         const treasuryAppActive = installedSlugs.some((slug) => TREASURY_SLUGS.includes(slug));
 
+        // بوابة المحاسبة: بدونها الدفعة بتترحّل للخزينة بس ومفيش قيد في دفتر اليومية.
+        // بنرجّعها للواجهة بدل ما الترحيل يتخطّى بصمت.
+        const accountingAppActive = installedSlugs.some((slug) => ACCOUNTING_SLUGS.includes(slug));
+        let autoPostingEnabled = false;
+        try {
+            const accountingSettings = await prisma.accountingSettings.findUnique({
+                where: { companyId },
+                select: { autoPostingEnabled: true },
+            });
+            autoPostingEnabled = Boolean(accountingSettings?.autoPostingEnabled);
+        } catch (settingsErr) {
+            console.warn('⚠️ [AGENCY] accounting settings unavailable:', settingsErr.message);
+        }
+
         let accounts = [];
         try {
             accounts = await prisma.treasuryAccount.findMany({
@@ -2858,6 +2901,9 @@ const getFinancePolicy = async (req, res) => {
             data: {
                 policy,
                 treasuryAppActive,
+                accountingAppActive,
+                autoPostingEnabled,
+                glPostingActive: accountingAppActive && autoPostingEnabled,
                 treasuryAccounts: accounts,
                 modeEffective: effective.mode,
                 guard: effective.guard || null,

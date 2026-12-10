@@ -30,6 +30,7 @@ export interface PaymentForm {
   reference: string;
   note: string;
   receiptUrl?: string;
+  clientRequestId?: string;
 }
 
 interface Props {
@@ -73,6 +74,18 @@ export const AgencyPaymentDialog: React.FC<Props> = ({
   const receiptInput = React.useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = React.useState(false);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
+
+  // مفتاح idempotency لكل فتحة نافذة: الدبل كليك أو إعادة الإرسال بترجع نفس الدفعة
+  React.useEffect(() => {
+    if (!open) return;
+    if (form.clientRequestId) return;
+    const key =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `pay_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    onFormChange({ ...form, clientRequestId: key });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const handleReceipt = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

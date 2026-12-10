@@ -155,7 +155,6 @@ export type AgencyFinanceMode = "OFF" | "SUGGEST" | "AUTO_CONFIRM";
 export interface AgencyFinancePolicy {
   mode: AgencyFinanceMode;
   defaultTreasuryAccountId: string | null;
-  adsTreasuryAccountId?: string | null;
   autoPostEnabledAt: string | null;
   includeExtras: boolean;
   adSpendModel: "CLIENT_DIRECT" | "AGENCY_PAID";
@@ -246,6 +245,9 @@ export interface AgencyInvoiceBrand {
 export interface AgencyFinancePolicyResponse {
   policy: AgencyFinancePolicy;
   treasuryAppActive: boolean;
+  accountingAppActive?: boolean;
+  autoPostingEnabled?: boolean;
+  glPostingActive?: boolean;
   treasuryAccounts: AgencyTreasuryAccount[];
   modeEffective: AgencyFinanceMode;
   guard: string | null;

@@ -201,6 +201,17 @@ export const AgencyFinancePolicyDialog: React.FC<Props> = ({
               </p>
             </div>
           )}
+
+          {policyState && policyState.glPostingActive === false && (
+            <div className="flex items-start gap-2 rounded-lg border border-border/70 bg-muted/40 p-2.5">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <p className="text-[12px] font-semibold text-muted-foreground">
+                {policyState.accountingAppActive === false
+                  ? "تطبيق المحاسبة غير مفعّل — الدفعات بتترحّل للخزينة بس، بدون قيد في دفتر اليومية"
+                  : "الترحيل التلقائي للمحاسبة مقفول — فعّله من إعدادات المحاسبة عشان القيد يتسجل"}
+              </p>
+            </div>
+          )}
         </div>
 
         <DialogFooter className="flex shrink-0 flex-col-reverse gap-2 border-t border-border/70 p-3.5 sm:flex-row sm:justify-start sm:p-4">

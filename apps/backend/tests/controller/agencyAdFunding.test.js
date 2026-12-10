@@ -13,11 +13,17 @@ const ledger = { posted: [], reversed: [] };
 const prisma = {
   $transaction: async (fn) => fn(prisma),
   company: {
-    findUnique: async () => ({ settings: JSON.stringify(store.settings) }),
+    findUnique: async () => ({
+      settings: JSON.stringify(store.settings),
+      installedApps: (globalThis.__COMPANY_APPS__ || []).map((slug) => ({ app: { slug } })),
+    }),
     update: async ({ data }) => {
       store.settings = JSON.parse(data.settings);
       return {};
     },
+  },
+  accountingSettings: {
+    findUnique: async () => globalThis.__ACCOUNTING_SETTINGS__ || null,
   },
   treasuryAccount: {
     findFirst: async () => globalThis.__ADS_ACCOUNT__ || null,
@@ -116,6 +122,8 @@ const seed = (payments = []) => {
 beforeEach(() => {
   globalThis.__ADS_ACCOUNT__ = null;
   globalThis.__POSTING__ = null;
+  globalThis.__COMPANY_APPS__ = [];
+  globalThis.__ACCOUNTING_SETTINGS__ = null;
   ledger.posted.length = 0;
   ledger.reversed.length = 0;
   seed();
@@ -124,6 +132,87 @@ beforeEach(() => {
 const financePolicy = (finance) => {
   store.settings.agencyData.settings = { finance };
 };
+
+describe('addClientPayment · idempotency', () => {
+  it('نفس clientRequestId ما بيسجلش دفعتين (دبل كليك)', async () => {
+    const body = { month, amount: 1500, kind: 'INVOICE', clientRequestId: 'req-123' };
+
+    const first = makeRes();
+    await agencyController.addClientPayment(mockReq({ clientId: 'cli_1' }, body), first);
+    const second = makeRes();
+    await agencyController.addClientPayment(mockReq({ clientId: 'cli_1' }, body), second);
+
+    expect(first.statusCode).toBe(201);
+    expect(second.statusCode).toBe(200);
+    expect(second.body.duplicate).toBe(true);
+    expect(second.body.data.id).toBe(first.body.data.id);
+    expect(client().payments).toHaveLength(1);
+    expect(client().payments[0].clientRequestId).toBe('req-123');
+  });
+
+  it('مفتاح مختلف = دفعة جديدة (سلوك طبيعي)', async () => {
+    const a = makeRes();
+    await agencyController.addClientPayment(
+      mockReq({ clientId: 'cli_1' }, { month, amount: 100, kind: 'INVOICE', clientRequestId: 'k1' }),
+      a,
+    );
+    const b = makeRes();
+    await agencyController.addClientPayment(
+      mockReq({ clientId: 'cli_1' }, { month, amount: 100, kind: 'INVOICE', clientRequestId: 'k2' }),
+      b,
+    );
+
+    expect(client().payments).toHaveLength(2);
+  });
+
+  it('من غير مفتاح يفضل يشتغل عادي (توافق خلفي)', async () => {
+    const res = makeRes();
+    await agencyController.addClientPayment(
+      mockReq({ clientId: 'cli_1' }, { month, amount: 700, kind: 'INVOICE' }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(201);
+    expect(client().payments).toHaveLength(1);
+    expect(client().payments[0].clientRequestId).toBeUndefined();
+  });
+});
+
+describe('getFinancePolicy · بوابة المحاسبة', () => {
+  it('بدون تطبيق محاسبة: glPostingActive=false و accountingAppActive=false', async () => {
+    globalThis.__COMPANY_APPS__ = ['marketing-agency-pro', 'treasury-expenses-pro'];
+    globalThis.__ACCOUNTING_SETTINGS__ = { autoPostingEnabled: true };
+
+    const res = makeRes();
+    await agencyController.getFinancePolicy(mockReq({}, {}, {}), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.accountingAppActive).toBe(false);
+    expect(res.body.data.autoPostingEnabled).toBe(true);
+    expect(res.body.data.glPostingActive).toBe(false);
+  });
+
+  it('تطبيق المحاسبة موجود لكن الترحيل التلقائي مقفول', async () => {
+    globalThis.__COMPANY_APPS__ = ['accounting'];
+    globalThis.__ACCOUNTING_SETTINGS__ = { autoPostingEnabled: false };
+
+    const res = makeRes();
+    await agencyController.getFinancePolicy(mockReq({}, {}, {}), res);
+
+    expect(res.body.data.accountingAppActive).toBe(true);
+    expect(res.body.data.glPostingActive).toBe(false);
+  });
+
+  it('البوابة مفتوحة: glPostingActive=true', async () => {
+    globalThis.__COMPANY_APPS__ = ['accounting-app'];
+    globalThis.__ACCOUNTING_SETTINGS__ = { autoPostingEnabled: true };
+
+    const res = makeRes();
+    await agencyController.getFinancePolicy(mockReq({}, {}, {}), res);
+
+    expect(res.body.data.glPostingActive).toBe(true);
+  });
+});
 
 describe('addClientPayment · kind AD_FUNDING', () => {
   it('بيتحفظ كنوعه (أمانة) مش كتحصيل فاتورة', async () => {
