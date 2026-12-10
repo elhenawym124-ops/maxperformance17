@@ -851,6 +851,19 @@
 
   /* ---------------- init ---------------- */
   function init() {
+    // The live theme detects the home route from the URL. This clone is served
+    // from /clones/luxury-fashion/, so force the home state on index.html.
+    if (document.body.getAttribute("data-page") === "home") {
+      var enforceHome = function () {
+        document.body.classList.add("is-home");
+        document.documentElement.classList.add("ab-route-home");
+      };
+      enforceHome();
+      window.addEventListener("load", enforceHome);
+      setTimeout(enforceHome, 300);
+      setTimeout(enforceHome, 1500);
+    }
+
     refreshHeaderCount();
     // keep the header badge consistent if another script rewrites it
     var badge = document.getElementById("header-cart-count");
