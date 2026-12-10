@@ -62,6 +62,13 @@ export interface AgencyClientStatementSummary {
   };
 }
 
+/** أرصدة دفتر الحسابات كما يرجعها السيرفر مع كل عميل. */
+export interface AgencyClientLedgerSnapshot {
+  expected: { FEES?: number; AD_CUSTODY?: number };
+  ledger: { FEES?: number | null; AD_CUSTODY?: number | null };
+  drift: { FEES?: number | null; AD_CUSTODY?: number | null };
+}
+
 /** عضو فريق الوكالة (لاختيار مسؤول عن العميل). */
 export interface AgencyTeamMember {
   id: string;
@@ -127,6 +134,8 @@ export interface AgencyClient {
   dailyLogs?: DailyLog[];
   /** كشف الشهر الجاهز من السيرفر — موجود في رد GET /agency/clients */
   statement?: AgencyClientStatementSummary;
+  /** أرصدة محفظة العميل (أتعاب/أمانة) — موجودة في رد GET /agency/clients */
+  ledger?: AgencyClientLedgerSnapshot;
   createdAt: string;
 }
 
