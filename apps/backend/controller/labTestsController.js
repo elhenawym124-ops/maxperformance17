@@ -212,12 +212,14 @@ const updateTest = async (req, res) => {
     }
 
     if (replacementParams) {
-      await prisma.$transaction([
-        prisma.labTestParameter.deleteMany({ where: { testId: id } }),
-        ...(replacementParams.length
-          ? [prisma.labTestParameter.createMany({ data: replacementParams.map(p => ({ companyId, testId: id, ...p })) })]
-          : []),
-      ]);
+      await prisma.$transaction(async (tx) => {
+        await tx.labTestParameter.deleteMany({ where: { testId: id } });
+        if (replacementParams.length) {
+          await tx.labTestParameter.createMany({
+            data: replacementParams.map(p => ({ companyId, testId: id, ...p })),
+          });
+        }
+      });
     }
     if (Object.keys(data).length) {
       await prisma.labTest.update({ where: { id }, data });

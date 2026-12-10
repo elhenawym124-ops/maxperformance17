@@ -4248,19 +4248,22 @@ const transferOwnership = async (req, res) => {
     }
 
     // 2. Perform Transfer via Transaction
-    await getSharedPrismaClient().$transaction([
+    //    interactive transaction: الـ client المشترك extended، وPrisma ما بيدعمش
+    //    الشكل المصفوفي عليه (promises مش من نفس الـ client) — كان بيرجع 500 دايمًا.
+    const prisma = getSharedPrismaClient();
+    await prisma.$transaction(async (tx) => {
       // Downgrade current owner to COMPANY_ADMIN
-      getSharedPrismaClient().userCompany.update({
+      await tx.userCompany.update({
         where: { userId_companyId: { userId: currentUserId, companyId } },
         data: { role: "COMPANY_ADMIN" },
-      }),
+      });
       // Upgrade target user to OWNER
-      getSharedPrismaClient().userCompany.update({
+      await tx.userCompany.update({
         where: { userId_companyId: { userId: targetUserId, companyId } },
         data: { role: "OWNER" },
-      }),
+      });
       // Log the action
-      getSharedPrismaClient().activityLog.create({
+      await tx.activityLog.create({
         data: {
           userId: currentUserId,
           companyId: companyId,
@@ -4272,8 +4275,8 @@ const transferOwnership = async (req, res) => {
           severity: "HIGH",
           updatedAt: new Date(),
         },
-      }),
-    ]);
+      });
+    });
 
     console.log(`✅ [OWNERSHIP] Transfer successful to ${targetUserId}`);
     res.json({ success: true, message: "تم نقل الملكية بنجاح" });

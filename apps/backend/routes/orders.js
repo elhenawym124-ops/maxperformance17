@@ -6615,23 +6615,25 @@ router.post('/simple/:orderNumber/call-attempt', verifyToken.authenticateToken, 
       return res.status(404).json({ success: false, message: 'الطلب غير موجود' });
     }
 
-    const [log, updatedOrder] = await getSharedPrismaClient().$transaction([
-      getSharedPrismaClient().callAttemptLog.create({
+    const prismaShared = getSharedPrismaClient();
+    const [log, updatedOrder] = await prismaShared.$transaction(async (tx) => {
+      const created = await tx.callAttemptLog.create({
         data: {
           orderId: order.id,
           userId,
           notes,
           result
         }
-      }),
-      getSharedPrismaClient().order.update({
+      });
+      const updated = await tx.order.update({
         where: { id: order.id },
         data: {
           callAttempts: { increment: 1 },
           lastCallAttemptAt: new Date()
         }
-      })
-    ]);
+      });
+      return [created, updated];
+    });
 
     res.json({
       success: true,

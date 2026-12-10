@@ -2512,12 +2512,12 @@ async function finalizeHistoryImport(sessionId, companyId) {
         where: { id: sessionId },
         select: { metadata: true }
     });
-    await prisma.$transaction([
-        prisma.whatsAppSessionHistoryImport.update({
+    await prisma.$transaction(async (tx) => {
+        await tx.whatsAppSessionHistoryImport.update({
             where: { sessionId },
             data: { status: 'COMPLETED', completedAt: new Date(), lastProgress: 100 }
-        }),
-        prisma.whatsAppSession.update({
+        });
+        await tx.whatsAppSession.update({
             where: { id: sessionId },
             data: {
                 metadata: JSON.stringify({
@@ -2527,8 +2527,8 @@ async function finalizeHistoryImport(sessionId, companyId) {
                 }),
                 updatedAt: new Date()
             }
-        })
-    ]);
+        });
+    });
     void syncPendingHistoryMedia(sessionId, companyId).catch((mediaError) => {
         console.warn(`⚠️ [HISTORY] Media sync could not start for ${sessionId}:`, mediaError.message);
     });

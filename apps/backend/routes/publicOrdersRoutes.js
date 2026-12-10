@@ -3359,8 +3359,8 @@ router.post('/', async (req, res) => {
 
       if (appliedCoupon) {
         try {
-          await prisma.$transaction([
-            prisma.couponUsage.create({
+          await prisma.$transaction(async (tx) => {
+            await tx.couponUsage.create({
               data: {
                 couponId: appliedCoupon.id,
                 companyId: company.id,
@@ -3369,14 +3369,14 @@ router.post('/', async (req, res) => {
                 discountAmount: Number(discountAmount || 0),
                 orderAmount: Number(trackedTotal || cartTotal || 0),
               }
-            }),
-            prisma.coupon.update({
+            });
+            await tx.coupon.update({
               where: { id: appliedCoupon.id },
               data: {
                 usageCount: { increment: 1 }
               }
-            })
-          ]);
+            });
+          });
         } catch (couponUsageErr) {
           console.error('⚠️ [ORDER-CREATE] Failed to record coupon usage:', couponUsageErr);
         }

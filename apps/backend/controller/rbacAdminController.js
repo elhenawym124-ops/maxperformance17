@@ -338,16 +338,17 @@ exports.toggleUserStatus = async (req, res) => {
     // Toggle if no explicit value provided
     const nextIsActive = typeof isActive === 'boolean' ? isActive : !user.isActive;
 
-    const [updated] = await prisma.$transaction([
-      prisma.user.update({
+    const [updated] = await prisma.$transaction(async (tx) => {
+      const userUpdated = await tx.user.update({
         where: { id: userId },
         data: { isActive: nextIsActive }
-      }),
-      prisma.userCompany.updateMany({
+      });
+      await tx.userCompany.updateMany({
         where: { userId },
         data: { isActive: nextIsActive }
-      })
-    ]);
+      });
+      return [userUpdated];
+    });
 
     res.json({
       success: true,

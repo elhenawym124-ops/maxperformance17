@@ -226,12 +226,12 @@ exports.respondToRequest = async (req, res) => {
         }
 
         // قبول الطلب وإنشاء اتصال
-        await prisma.$transaction([
-            prisma.companyConnectionRequest.update({
+        await prisma.$transaction(async (tx) => {
+            await tx.companyConnectionRequest.update({
                 where: { id },
                 data: { status: 'APPROVED' }
-            }),
-            prisma.companyConnection.create({
+            });
+            await tx.companyConnection.create({
                 data: {
                     providerId: companyId,
                     consumerId: request.requesterId,
@@ -239,8 +239,8 @@ exports.respondToRequest = async (req, res) => {
                     allowOrderPull: true,
                     status: 'ACTIVE'
                 }
-            })
-        ]);
+            });
+        });
 
         res.json({ success: true, message: 'تم قبول طلب الربط وإنشاء الاتصال بنجاح' });
     } catch (error) {

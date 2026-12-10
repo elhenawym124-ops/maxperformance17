@@ -306,10 +306,10 @@ const updateUserEnhanced = async (req, res) => {
             isActive: userCompany.isActive
         };
 
-        // 🎯 Use transaction for atomic updates
-        const [updatedUser] = await prisma.$transaction([
+        // 🎯 Use transaction for atomic updates (interactive — الشكل المصفوفي مش مدعوم على الـ client المشترك)
+        const [updatedUser] = await prisma.$transaction(async (tx) => {
             // Update user record
-            prisma.user.update({
+            const updated = await tx.user.update({
                 where: { id: userId },
                 data: {
                     ...(sanitizedData.firstName && { firstName: sanitizedData.firstName }),
@@ -356,9 +356,9 @@ const updateUserEnhanced = async (req, res) => {
                         }
                     }
                 }
-            }),
+            });
             // Update user company record (role and isActive)
-            prisma.userCompany.updateMany({
+            await tx.userCompany.updateMany({
                 where: {
                     userId: userId,
                     companyId: companyId
@@ -367,8 +367,9 @@ const updateUserEnhanced = async (req, res) => {
                     ...(role && { role }),
                     ...(isActive !== undefined && { isActive: isActive })
                 }
-            })
-        ], {
+            });
+            return [updated];
+        }, {
             maxWait: 5000,
             timeout: 10000
         });

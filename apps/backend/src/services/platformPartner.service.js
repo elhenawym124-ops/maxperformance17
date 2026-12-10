@@ -1,4 +1,4 @@
-const { getSharedPrismaClient } = require('./sharedDatabase');
+const { getSharedPrismaClient } = require('../../services/sharedDatabase');
 const crypto = require('crypto');
 
 class PlatformPartnerService {
@@ -290,19 +290,19 @@ class PlatformPartnerService {
         if (payout.status !== 'PENDING') throw new Error('Payout already processed');
 
         if (status === 'COMPLETED') {
-            await prisma.$transaction([
-                prisma.partnerPayout.update({
+            await prisma.$transaction(async (tx) => {
+                await tx.partnerPayout.update({
                     where: { id: payoutId },
                     data: { status: 'COMPLETED', processedAt: new Date(), transactionDetails: txHash }
-                }),
-                prisma.platformPartner.update({
+                });
+                await tx.platformPartner.update({
                     where: { id: payout.partnerId },
                     data: {
                         totalPaid: { increment: payout.amount },
                         pendingEarnings: { decrement: payout.amount }
                     }
-                })
-            ]);
+                });
+            });
         } else {
             await prisma.partnerPayout.update({
                 where: { id: payoutId },

@@ -455,16 +455,16 @@ const updateDoctor = async (req, res) => {
     // P2 Backfill: تحديث النسخ غير المقفولة في نفس العملية
     if (data.name && data.name !== existing.name) {
       try {
-        await prisma.$transaction([
-          prisma.dentalLabCase.updateMany({
+        await prisma.$transaction(async (tx) => {
+          await tx.dentalLabCase.updateMany({
             where: { companyId, doctorId: id, status: { notIn: ['CLOSED'] } },
             data: { doctorName: data.name },
-          }),
-          prisma.dentalInvoice.updateMany({
+          });
+          await tx.dentalInvoice.updateMany({
             where: { companyId, doctorId: id, status: { notIn: ['PAID', 'VOID'] } },
             data: { doctorName: data.name },
-          }),
-        ]);
+          });
+        });
       } catch (backfillErr) {
         console.warn('Warning: Doctor name backfill failed:', backfillErr.message);
       }
@@ -1168,16 +1168,16 @@ const updateTechnician = async (req, res) => {
     // P2 Backfill: تحديث النسخ غير المقفولة للمراحل غير المكتملة
     if (data.name && data.name !== existing.name) {
       try {
-        await prisma.$transaction([
-          prisma.dentalCaseStage.updateMany({
+        await prisma.$transaction(async (tx) => {
+          await tx.dentalCaseStage.updateMany({
             where: { companyId, assigneeId: id, status: { not: 'DONE' } },
             data: { assigneeName: data.name },
-          }),
-          prisma.dentalStageAssignee.updateMany({
+          });
+          await tx.dentalStageAssignee.updateMany({
             where: { companyId, technicianId: id },
             data: { technicianName: data.name },
-          }),
-        ]);
+          });
+        });
       } catch (backfillErr) {
         console.warn('Warning: Technician name backfill failed:', backfillErr.message);
       }

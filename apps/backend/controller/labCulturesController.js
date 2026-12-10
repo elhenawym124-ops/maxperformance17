@@ -219,20 +219,24 @@ const updateCulture = async (req, res) => {
     }
 
     if (replacementOrganisms) {
-      await prisma.$transaction([
-        prisma.labCultureOrganism.deleteMany({ where: { cultureId: id } }),
-        ...(replacementOrganisms.length
-          ? [prisma.labCultureOrganism.createMany({ data: replacementOrganisms.map(o => ({ companyId, cultureId: id, ...o })) })]
-          : []),
-      ]);
+      await prisma.$transaction(async (tx) => {
+        await tx.labCultureOrganism.deleteMany({ where: { cultureId: id } });
+        if (replacementOrganisms.length) {
+          await tx.labCultureOrganism.createMany({
+            data: replacementOrganisms.map(o => ({ companyId, cultureId: id, ...o })),
+          });
+        }
+      });
     }
     if (replacementAntibiotics) {
-      await prisma.$transaction([
-        prisma.labCultureAntibiotic.deleteMany({ where: { cultureId: id } }),
-        ...(replacementAntibiotics.length
-          ? [prisma.labCultureAntibiotic.createMany({ data: replacementAntibiotics.map(a => ({ companyId, cultureId: id, ...a })) })]
-          : []),
-      ]);
+      await prisma.$transaction(async (tx) => {
+        await tx.labCultureAntibiotic.deleteMany({ where: { cultureId: id } });
+        if (replacementAntibiotics.length) {
+          await tx.labCultureAntibiotic.createMany({
+            data: replacementAntibiotics.map(a => ({ companyId, cultureId: id, ...a })),
+          });
+        }
+      });
     }
     if (Object.keys(data).length) {
       await prisma.labCulture.update({ where: { id }, data });

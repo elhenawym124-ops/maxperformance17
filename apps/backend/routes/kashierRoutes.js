@@ -426,8 +426,8 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
     // the order exists, so a failed payment session never consumes a use.
     if (appliedCoupon && couponDiscountAmount > 0) {
       try {
-        await prisma.$transaction([
-          prisma.couponUsage.create({
+        await prisma.$transaction(async (tx) => {
+          await tx.couponUsage.create({
             data: {
               couponId: appliedCoupon.id,
               companyId,
@@ -436,12 +436,12 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
               discountAmount: Number(couponDiscountAmount || 0),
               orderAmount: Number(orderTotal),
             },
-          }),
-          prisma.coupon.update({
+          });
+          await tx.coupon.update({
             where: { id: appliedCoupon.id },
             data: { usageCount: { increment: 1 } },
-          }),
-        ]);
+          });
+        });
       } catch (couponUsageErr) {
         console.error('⚠️ [KASHIER-CHECKOUT] Failed to record coupon usage:', couponUsageErr);
       }

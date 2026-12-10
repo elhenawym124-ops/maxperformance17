@@ -780,6 +780,14 @@ function createDeferredPrismaProxy() {
       if (prop === '$transaction') {
         return async (...args) => {
           await guaranteeConnection();
+          // الـ client المشترك extended، وPrisma ما بيدعمش الشكل المصفوفي عليه
+          // (promises مش من نفس الـ client). بنفشل برسالة واضحة بدل الخطأ الغامض.
+          if (Array.isArray(args[0])) {
+            throw new Error(
+              'Prisma array-form $transaction is not supported on the shared extended client. ' +
+                'Use prisma.$transaction(async (tx) => { ... tx.model.op() ... }) instead.'
+            );
+          }
           return sharedPrismaInstance.$transaction(...args);
         };
       }

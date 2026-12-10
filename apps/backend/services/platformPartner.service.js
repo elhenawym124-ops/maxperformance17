@@ -542,19 +542,19 @@ class PlatformPartnerService {
         },
       });
     } else if (status === "REJECTED" || status === "FAILED") {
-      await prisma.$transaction([
-        prisma.partnerPayout.update({
+      await prisma.$transaction(async (tx) => {
+        await tx.partnerPayout.update({
           where: { id: payoutId },
           data: { status: "FAILED", processedAt: new Date() },
-        }),
+        });
         // Refund the locked balance
-        prisma.platformPartner.update({
+        await tx.platformPartner.update({
           where: { id: payout.partnerId },
           data: {
             pendingEarnings: { increment: payout.amount },
           },
-        }),
-      ]);
+        });
+      });
     }
 
     return { success: true };
