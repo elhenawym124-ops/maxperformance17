@@ -98,8 +98,8 @@
 
 .garderobe-home .hero__title {
   max-width: 8.4ch;
-  font-size: clamp(54px, 5.8vw, 78px);
-  line-height: 1.04;
+  font-size: clamp(42px, 4.9vw, 70px);
+  line-height: 1.08;
   letter-spacing: -.035em;
 }
 
@@ -170,8 +170,8 @@
 }
 
 .garderobe-shop-page .page-hero h1 {
-  font-size: clamp(54px, 6.4vw, 82px);
-  line-height: 1.05;
+  font-size: clamp(42px, 4.9vw, 70px);
+  line-height: 1.08;
 }
 
 .garderobe-shop-page .shop-section {
@@ -272,13 +272,14 @@
 }
 
 .garderobe-product-page .product-gallery__media {
-  max-height: 780px;
+  max-height: none;
+  aspect-ratio: 4 / 5;
 }
 
 .garderobe-product-page .product-gallery__media img {
   width: 100%;
   height: 100%;
-  max-height: 780px;
+  max-height: none;
   object-fit: cover;
 }
 
@@ -366,6 +367,7 @@
 /* ---- RTL / Arabic typography ---- */
 html[dir="rtl"] .garderobe-scope {
   --font-heading-ar: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --font-body: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
 }
 
 html[dir="rtl"] .garderobe-scope h1,
@@ -461,15 +463,41 @@ html[dir="rtl"] .garderobe-scope .about__text {
 
 [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h1,
 [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h2,
-[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h3 {
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h3,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main .font-heading {
   font-family: "IBM Plex Mono", "IBM Plex Sans Arabic", ui-monospace, monospace;
   letter-spacing: 0;
 }
 
 html[lang="ar"] [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h1,
 html[lang="ar"] [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h2,
-html[lang="ar"] [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h3 {
+html[lang="ar"] [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main h3,
+html[lang="ar"] [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main .font-heading {
   font-family: "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main input,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main select,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main textarea,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main button,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main [class*="rounded"] {
+  border-radius: 0 !important;
+}
+
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main input,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main select,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main textarea {
+  border-color: #e8e8e8;
+  background: #fff;
+  box-shadow: none !important;
+}
+
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main input:focus,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main select:focus,
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main textarea:focus {
+  border-color: #131117;
+  box-shadow: none !important;
+  outline: none;
 }
 
 [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main .rounded-2xl,

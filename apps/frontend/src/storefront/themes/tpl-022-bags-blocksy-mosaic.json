@@ -251,6 +251,9 @@
     },
     "checkout": {
       "layoutHint": "sidebar-right",
+      "settings": {
+        "injectCartItems": false
+      },
       "sections": [
         {
           "type": "checkout-form",
@@ -272,7 +275,8 @@
             "cityPlaceholder": "مثال: مدينة نصر",
             "governorateLabel": "المحافظة",
             "governoratePlaceholder": "اختر المحافظة",
-            "notesTitle": "ملاحظات الطلب (اختياري)",
+            "notesTitle": "ملاحظات الطلب",
+            "notesOptionalLabel": "(اختياري)",
             "notesDescription": "أي ملاحظات إضافية على الطلب.",
             "notesPlaceholder": "ملاحظات خاصة بالتوصيل أو الطلب",
             "loginTitle": "عميل سابق؟",
@@ -296,7 +300,8 @@
                 "cityPlaceholder": "e.g. Nasr City",
                 "governorateLabel": "Governorate",
                 "governoratePlaceholder": "Select governorate",
-                "notesTitle": "Order notes (optional)",
+                "notesTitle": "Order notes",
+                "notesOptionalLabel": "(optional)",
                 "notesDescription": "Any additional order notes.",
                 "notesPlaceholder": "Special delivery notes or order notes",
                 "loginTitle": "Returning customer?",
@@ -313,27 +318,33 @@
             "title": "الدفع",
             "subtitle": "اختر طريقة الدفع لإتمام الطلب.",
             "codLabel": "الدفع عند الاستلام",
-            "codDescription": "ادفع كاش عند وصول الطلب لباب البيت.",
+            "codDesc": "ادفع كاش عند وصول الطلب لباب البيت.",
             "summaryTitle": "ملخص الطلب",
             "summaryDescription": "ملخص مرتب يجمع السعر والشحن والكوبون في مكان واحد.",
             "subtotalLabel": "المجموع الفرعي",
             "shippingLabel": "الشحن",
             "totalLabel": "الإجمالي",
             "confirmOrderText": "تأكيد الطلب",
-            "secureText": "بياناتك محمية",
+            "securityText": "دفع آمن ومشفّر",
+            "shippingPromptText": "اختر المحافظة أولًا لحساب الشحن.",
+            "enterGovernorateText": "اختر المحافظة",
+            "governorateRequiredText": "اختيار المحافظة مطلوب قبل تأكيد الطلب.",
             "i18n": {
               "en": {
                 "title": "Payment",
                 "subtitle": "Choose a payment method to complete your order.",
                 "codLabel": "Cash on delivery",
-                "codDescription": "Pay cash when your order arrives at your door.",
+                "codDesc": "Pay cash when your order arrives at your door.",
                 "summaryTitle": "Order summary",
                 "summaryDescription": "A tidy summary of price, shipping and coupon in one place.",
                 "subtotalLabel": "Subtotal",
                 "shippingLabel": "Shipping",
                 "totalLabel": "Total",
                 "confirmOrderText": "Place order",
-                "secureText": "Your data is protected"
+                "securityText": "Secure, encrypted checkout",
+                "shippingPromptText": "Select your governorate first to calculate shipping.",
+                "enterGovernorateText": "Select governorate",
+                "governorateRequiredText": "Governorate is required before placing the order."
               }
             }
           }

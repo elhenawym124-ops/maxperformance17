@@ -66,11 +66,21 @@ const GarderobeFooter: React.FC<Props> = ({ controller }) => {
     resolvePreviewSource(location.search) === "marketplace";
   const href = (route: string) => buildStorefrontPath(location.pathname, route, location.search);
   const socials = (socialIcons || (isPreview ? theme.footer?.socialLinks : {})) as Record<string, string>;
+  const storeSettings = (controller as { settings?: Record<string, any> }).settings;
+  const storeEnglishBrand =
+    storeSettings?.storefront?.designTokens?.header?.i18n?.en?.brandName ||
+    storeSettings?.designTokens?.header?.i18n?.en?.brandName;
   const localizedStoreName =
     locale === "en"
-      ? String(theme.header?.i18n?.en?.brandName || displayStoreName || theme.header?.brandName || "")
+      ? String(
+          storeEnglishBrand ||
+            theme.header?.i18n?.en?.brandName ||
+            displayStoreName ||
+            theme.header?.brandName ||
+            "",
+        )
       : displayStoreName || theme.header?.brandName || "";
-  const storeName = localizedStoreName || "Garderobe";
+  const storeName = isPreview ? "Garderobe" : localizedStoreName || "Garderobe";
   const brandMark = (storeName || "G").trim().charAt(0).toUpperCase();
   const copyright = isPreview
     ? copy.copyright
