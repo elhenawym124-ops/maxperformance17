@@ -34,8 +34,7 @@ export const buildThemeDemoUrl = ({
     themeId === "tpl-051-sadou-furniture" ||
     themeId === "tpl-122-layan-beauty" ||
     themeId === "tpl-123-luxury-fashion" ||
-    themeId === "tpl-041-chroma-drop-mobiles" ||
-    themeId === "tpl-124-spark-quiet-luxury"
+    themeId === "tpl-041-chroma-drop-mobiles"
       ? "/"
       : "/shop";
   const url = new URL(`https://${resolveDemoStoreHost(demoStoreHost)}${demoPath}`);

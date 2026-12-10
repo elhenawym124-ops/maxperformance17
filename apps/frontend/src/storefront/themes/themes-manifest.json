@@ -7562,36 +7562,5 @@
       "cartSections": 2,
       "totalSections": 23
     }
-  },
-  {
-    "id": "tpl-124-spark-quiet-luxury",
-    "name": "SPARK — Quiet Luxury",
-    "description": "قالب SPARK — نسخة كاملة من قالب Spark المرجعي: هيدر أسود عائم، هيرو فيديو كامل الشاشة، أقسام تحريرية بصور عريضة، شبكة منتجات، صفحة منتج بجاليري ومقاسات، سلة وشيك أوت — Newsreader/Assistant، أسود وأبيض، CAD، وعربي/إنجليزي مع RTL.",
-    "category": "fashion",
-    "categoryMeta": {
-      "primary": {
-        "id": "fashion",
-        "label": "أزياء"
-      },
-      "secondary": {
-        "id": "luxury-fashion",
-        "label": "أزياء فاخرة"
-      }
-    },
-    "direction": "rtl",
-    "previewColors": [
-      "0 0% 7%",
-      "0 0% 96%",
-      "0 0% 100%"
-    ],
-    "previewImage": "/assets/themes/tpl-124-spark-quiet-luxury/preview.png",
-    "pageStats": {
-      "homeSections": 1,
-      "shopSections": 1,
-      "checkoutSections": 1,
-      "pdpSections": 1,
-      "cartSections": 1,
-      "totalSections": 5
-    }
   }
 ]

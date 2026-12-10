@@ -287,7 +287,6 @@ export const DYNAMIC_THEME_REGISTRY: Record<string, ThemeLoaderFn> = {
   "tpl-120-original-general-market": () => import("./tpl-120-plaza-market.json"),
   "tpl-121-classic": () => import("./tpl-121-classic.json"),
   "tpl-122-layan-beauty": () => import("./tpl-122-layan-beauty.json"),
-  "tpl-124-spark-quiet-luxury": () => import("./tpl-124-spark-quiet-luxury.json"),
 };
 
 const THEME_CACHE = new Map<string, StorefrontTheme>();
