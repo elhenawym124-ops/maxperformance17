@@ -114,6 +114,23 @@ export function expensesForMonth(client: AgencyClientWithExpenses, month: string
 }
 
 export function monthFinance(client: AgencyClientWithExpenses, month: string): MonthFinance {
+  const empty: MonthFinance = {
+    month,
+    fee: 0,
+    services: 0,
+    extras: 0,
+    revenue: 0,
+    expenses: 0,
+    profit: 0,
+    margin: 0,
+    collected: 0,
+    outstanding: 0,
+  };
+
+  // الشهور اللي قبل انضمام العميل للوكالة مايتمّش فيها إيراد متخيّل من الاشتراك الشهري
+  const startMonth = client.createdAt ? String(client.createdAt).slice(0, 7) : "";
+  if (startMonth && month < startMonth) return empty;
+
   const fee = agencyFee(client, month);
   const services = monthlyServicesTotal(client);
   const extras = (Array.isArray(client.extraServices) ? client.extraServices : [])
@@ -122,8 +139,9 @@ export function monthFinance(client: AgencyClientWithExpenses, month: string): M
   const revenue = fee + services + extras;
   const expenses = expensesForMonth(client, month).reduce((sum, e) => sum + e.amount, 0);
   const profit = revenue - expenses;
+  // AD_FUNDING أمانة إعلانات على خزينة منفصلة — مش سداد فاتورة (نفس قاعدة الفواتير في الباك إند)
   const collected = (Array.isArray(client.payments) ? client.payments : [])
-    .filter((p) => p && p.month === month)
+    .filter((p) => p && p.month === month && p.kind !== "AD_FUNDING")
     .reduce((sum, p) => sum + num(p.amount), 0);
 
   return {
@@ -175,13 +193,10 @@ export function clientLedger(client: AgencyClientWithExpenses, months: string[])
   months.forEach((month) => {
     const finance = monthFinance(client, month);
     if (finance.revenue > 0) {
-      const monthParts = month.split("-");
-      const year = Number(monthParts[0]) || new Date().getUTCFullYear();
-      const m = Number(monthParts[1]) || 1;
-      const lastDay = new Date(Date.UTC(year, m, 0)).getUTCDate();
       raw.push({
         id: `inv-${month}`,
-        date: `${month}-${String(lastDay).padStart(2, "0")}`,
+        // الفاتورة بتاريخ أول الشهر (استحقاق) — قبل أي دفعة اتحصّلت في نفس الشهر
+        date: `${month}-01`,
         label: `أتعاب ${monthLabel(month)}`,
         kind: "invoice",
         debit: finance.revenue,
@@ -189,7 +204,7 @@ export function clientLedger(client: AgencyClientWithExpenses, months: string[])
       });
     }
     (Array.isArray(client.payments) ? client.payments : [])
-      .filter((p) => p && p.month === month && num(p.amount) > 0)
+      .filter((p) => p && p.month === month && num(p.amount) > 0 && p.kind !== "AD_FUNDING")
       .forEach((p) => {
         raw.push({
           id: `pay-${p.id}`,
@@ -202,7 +217,13 @@ export function clientLedger(client: AgencyClientWithExpenses, months: string[])
       });
   });
 
-  raw.sort((a, b) => a.date.localeCompare(b.date));
+  // نفس التاريخ: الفاتورة الأول عشان الرصيد مايبقاش سالب قبلها
+  raw.sort((a, b) => {
+    const byDate = a.date.localeCompare(b.date);
+    if (byDate !== 0) return byDate;
+    if (a.kind === b.kind) return 0;
+    return a.kind === "invoice" ? -1 : 1;
+  });
 
   let balance = 0;
   return raw.map((line) => {

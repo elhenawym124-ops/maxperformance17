@@ -23,6 +23,8 @@ const ROUTE_MAP = {
   'DELETE /clients/:clientId/extra-services/:serviceId': { action: 'EXTRA_SERVICE_ARCHIVED' },
   'POST /clients/:clientId/payments': { action: 'PAYMENT_ADDED' },
   'DELETE /clients/:clientId/payments/:paymentId': { action: 'PAYMENT_DELETED' },
+  'POST /clients/:clientId/expenses': { action: 'CLIENT_EXPENSE_ADDED' },
+  'DELETE /clients/:clientId/expenses/:expenseId': { action: 'CLIENT_EXPENSE_DELETED' },
   'POST /services': { action: 'CATALOG_SERVICE_CREATED' },
   'DELETE /services/:serviceId': { action: 'CATALOG_SERVICE_ARCHIVED' },
   'PUT /clients/:clientId/services': { action: 'SERVICES_UPDATED' },
@@ -116,6 +118,14 @@ function describe(spec, req, resBody) {
       break;
     case 'PAYMENT_DELETED':
       description = 'حذف دفعة';
+      break;
+    case 'CLIENT_EXPENSE_ADDED':
+      description = `مصروف على العميل${body.title ? `: ${body.title}` : ''}${
+        body.amount ? ` · ${money(body.amount)} ج.م` : ''
+      }`;
+      break;
+    case 'CLIENT_EXPENSE_DELETED':
+      description = 'حذف مصروف من مصروفات العميل';
       break;
     case 'COLLECTION_CONFIRMED':
       description = 'تأكيد تحصيل الدفعة في الخزينة';
