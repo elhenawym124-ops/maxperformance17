@@ -8,6 +8,10 @@ const {
   getHumanPauseMinutes,
   buildHumanReplyMetadata,
   sanitizePolicyInput,
+  normalizeChannelKey,
+  resolveChannelPolicy,
+  resolveAllChannelPolicies,
+  evaluateHumanPause,
 } = require('../../services/aiReplyPolicy');
 
 describe('aiReplyPolicy', () => {
@@ -27,6 +31,7 @@ describe('aiReplyPolicy', () => {
       expect(normalizePolicy(null)).toEqual({
         replyDelaySeconds: DEFAULT_REPLY_DELAY_SECONDS,
         humanPauseMinutes: DEFAULT_HUMAN_PAUSE_MINUTES,
+        followUpMinutes: 0,
         workingHoursEnabled: false,
         workingHours: null,
         timezone: 'Africa/Cairo',
@@ -139,7 +144,20 @@ describe('aiReplyPolicy', () => {
 
     test('getHumanPauseMinutes returns 0 when the merchant disabled the pause', async () => {
       const prisma = { aiSetting: { findUnique: jest.fn(async () => ({ humanPauseMinutes: 0 })) } };
-      await expect(getHumanPauseMinutes('co-1', prisma)).resolves.toBe(0);
+      await expect(getHumanPauseMinutes('co-1', null, prisma)).resolves.toBe(0);
+    });
+
+    test('getHumanPauseMinutes reads the channel override', async () => {
+      const prisma = {
+        aiSetting: {
+          findUnique: jest.fn(async () => ({
+            humanPauseMinutes: 120,
+            channelReplyPolicy: JSON.stringify({ WHATSAPP: { humanPauseMinutes: 15 } }),
+          })),
+        },
+      };
+      await expect(getHumanPauseMinutes('co-1', 'WHATSAPP', prisma)).resolves.toBe(15);
+      await expect(getHumanPauseMinutes('co-1', 'MESSENGER', prisma)).resolves.toBe(120);
     });
   });
 
@@ -215,6 +233,115 @@ describe('aiReplyPolicy', () => {
       expect(result.ok).toBe(true);
       expect(result.value.workingHours.timezone).toBe('Africa/Cairo');
       expect(result.value.workingHours.sunday).toEqual({ enabled: true, start: '10:00', end: '18:00' });
+    });
+  });
+
+  describe('per-channel routing policy', () => {
+    const row = {
+      replyDelaySeconds: 5,
+      humanPauseMinutes: 120,
+      channelReplyPolicy: JSON.stringify({
+        MESSENGER: { replyDelaySeconds: 2, humanPauseMinutes: 10, followUpMinutes: 3 },
+      }),
+    };
+
+    test('normalizes routing keys and aliases', () => {
+      expect(normalizeChannelKey('facebook')).toBe('MESSENGER');
+      expect(normalizeChannelKey('messenger')).toBe('MESSENGER');
+      expect(normalizeChannelKey('whatsapp')).toBe('WHATSAPP');
+      expect(normalizeChannelKey('ig')).toBe('INSTAGRAM');
+      expect(normalizeChannelKey('web-chat')).toBe('WEB_CHAT');
+      expect(normalizeChannelKey('')).toBeNull();
+    });
+
+    test('a channel with an override wins over the company default', () => {
+      const policy = resolveChannelPolicy(row, 'MESSENGER');
+      expect(policy.replyDelaySeconds).toBe(2);
+      expect(policy.humanPauseMinutes).toBe(10);
+      expect(policy.followUpMinutes).toBe(3);
+      expect(policy.isCustom).toBe(true);
+    });
+
+    test('a channel without an override inherits the defaults', () => {
+      const policy = resolveChannelPolicy(row, 'WHATSAPP');
+      expect(policy.replyDelaySeconds).toBe(5);
+      expect(policy.humanPauseMinutes).toBe(120);
+      expect(policy.isCustom).toBe(false);
+    });
+
+    test('every routing row resolves', () => {
+      const all = resolveAllChannelPolicies(row);
+      expect(Object.keys(all)).toContain('MESSENGER');
+      expect(Object.keys(all)).toContain('WHATSAPP');
+      expect(all.MESSENGER.humanPauseMinutes).toBe(10);
+      expect(all.WHATSAPP.humanPauseMinutes).toBe(120);
+    });
+
+    test('a broken JSON column falls back to the defaults', () => {
+      const all = resolveAllChannelPolicies({ ...row, channelReplyPolicy: 'not-json' });
+      expect(all.MESSENGER.replyDelaySeconds).toBe(5);
+    });
+  });
+
+  describe('evaluateHumanPause (human takeover + follow-up)', () => {
+    const now = Date.parse('2026-12-10T13:00:00.000Z');
+    const iso = (offsetMinutes) => new Date(now + offsetMinutes * 60000).toISOString();
+
+    test('no pause -> allowed', () => {
+      const gate = evaluateHumanPause({ meta: {}, policy: { followUpMinutes: 0 }, now });
+      expect(gate.blocked).toBe(false);
+      expect(gate.clearPause).toBe(false);
+    });
+
+    test('active pause without follow-up -> blocked', () => {
+      const gate = evaluateHumanPause({
+        meta: { aiPausedUntil: iso(60), lastHumanReplyAt: iso(-5) },
+        policy: { followUpMinutes: 0 },
+        now,
+      });
+      expect(gate.blocked).toBe(true);
+      expect(gate.pausedUntil).toBe(iso(60));
+    });
+
+    test('expired pause -> allowed and cleared', () => {
+      const gate = evaluateHumanPause({
+        meta: { aiPausedUntil: iso(-1), lastHumanReplyAt: iso(-90) },
+        policy: { followUpMinutes: 0 },
+        now,
+      });
+      expect(gate.blocked).toBe(false);
+      expect(gate.clearPause).toBe(true);
+      expect(gate.reason).toBe('pause_expired');
+    });
+
+    test('follow-up due while paused -> allowed and cleared', () => {
+      const gate = evaluateHumanPause({
+        meta: { aiPausedUntil: iso(60), lastHumanReplyAt: iso(-20) },
+        policy: { followUpMinutes: 15 },
+        now,
+      });
+      expect(gate.blocked).toBe(false);
+      expect(gate.clearPause).toBe(true);
+      expect(gate.reason).toBe('follow_up_due');
+    });
+
+    test('follow-up not due yet -> blocked with retryAt', () => {
+      const gate = evaluateHumanPause({
+        meta: { aiPausedUntil: iso(60), lastHumanReplyAt: iso(-5) },
+        policy: { followUpMinutes: 15 },
+        now,
+      });
+      expect(gate.blocked).toBe(true);
+      expect(gate.retryAt).toBe(iso(10));
+    });
+
+    test('follow-up needs an anchor, otherwise the pause still blocks', () => {
+      const gate = evaluateHumanPause({
+        meta: { aiPausedUntil: iso(60) },
+        policy: { followUpMinutes: 15 },
+        now,
+      });
+      expect(gate.blocked).toBe(true);
     });
   });
 });

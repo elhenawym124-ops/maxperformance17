@@ -2553,22 +2553,21 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
             const { getEffectiveAiAutoReplySetting } = require('../services/aiSettingsResolver');
             const aiSetting = await getEffectiveAiAutoReplySetting(customer.companyId, prisma);
             if (!aiSetting?.autoReplyEnabled) { console.log(`🤖 [AI-AUTOREPLY] AI auto-reply disabled for company`); return; }
-            if (aiSetting.workingHoursEnabled && aiSetting.workingHours) {
-              try {
-                const { isWithinWorkingHours } = require('../services/aiReplyPolicy');
-                if (!isWithinWorkingHours(aiSetting)) {
-                  console.log(`🤖 [AI-AUTOREPLY] Outside working hours — sending cooldown-gated hold reply`);
-                  // Don't leave the parent in silence: polite hold reply (max once per 4h per conversation)
-                  await sendOutOfHoursHoldReply({
-                    conversationId: conversation?.id,
-                    senderId,
-                    messagePageId,
-                    pageData,
-                  }).catch((holdErr) => console.warn(`⚠️ [OUT-OF-HOURS-HOLD] failed:`, holdErr.message));
-                  return;
-                }
-              } catch(e) { /* continue if parsing fails */ }
-            }
+            const { resolveChannelPolicy, isWithinWorkingHours } = require('../services/aiReplyPolicy');
+            const channelPolicy = resolveChannelPolicy(aiSetting, 'MESSENGER');
+            try {
+              if (!isWithinWorkingHours(channelPolicy)) {
+                console.log(`🤖 [AI-AUTOREPLY] Outside working hours — sending cooldown-gated hold reply`);
+                // Don't leave the parent in silence: polite hold reply (max once per 4h per conversation)
+                await sendOutOfHoursHoldReply({
+                  conversationId: conversation?.id,
+                  senderId,
+                  messagePageId,
+                  pageData,
+                }).catch((holdErr) => console.warn(`⚠️ [OUT-OF-HOURS-HOLD] failed:`, holdErr.message));
+                return;
+              }
+            } catch(e) { /* continue if parsing fails */ }
 
             // 2. Debounce: accumulate messages within N seconds, then process once
             const { accumulateFB } = require('../services/facebookDebounceService');
@@ -2974,7 +2973,7 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
               } else {
                 console.log(`🤖 [AI-AUTOREPLY] AI service returned no reply (skipped or disabled).`);
               }
-            }, aiSetting.replyDelaySeconds);
+            }, channelPolicy.replyDelaySeconds);
           } catch (aiError) {
             console.error('❌ [AI-AUTOREPLY] Error in Facebook AI auto-reply loop:', aiError);
           }

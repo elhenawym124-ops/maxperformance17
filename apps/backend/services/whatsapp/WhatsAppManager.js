@@ -3185,7 +3185,7 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                         } catch (pe) { convMeta = {}; }
 
                         const { getHumanPauseMinutes, buildHumanReplyMetadata } = require('../aiReplyPolicy');
-                        const humanPauseMinutes = await getHumanPauseMinutes(companyId);
+                        const humanPauseMinutes = await getHumanPauseMinutes(companyId, 'WHATSAPP');
                         const humanPause = buildHumanReplyMetadata(convMeta, humanPauseMinutes, {
                             senderName: msg.pushName || 'موظف واتساب',
                         });
@@ -3385,12 +3385,11 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                         const { getEffectiveAiAutoReplySetting } = require('../aiSettingsResolver');
                         const aiSetting = await getEffectiveAiAutoReplySetting(syncedCustomer.companyId, prisma);
                         if (!aiSetting?.autoReplyEnabled) { return; }
-                        if (aiSetting.workingHoursEnabled && aiSetting.workingHours) {
-                            try {
-                                const { isWithinWorkingHours } = require('../aiReplyPolicy');
-                                if (!isWithinWorkingHours(aiSetting)) return;
-                            } catch(e) { /* continue */ }
-                        }
+                        const { resolveChannelPolicy, isWithinWorkingHours } = require('../aiReplyPolicy');
+                        const channelPolicy = resolveChannelPolicy(aiSetting, 'WHATSAPP');
+                        try {
+                            if (!isWithinWorkingHours(channelPolicy)) return;
+                        } catch(e) { /* continue */ }
 
                         const { accumulate } = require('../facebookDebounceService');
                         const key = `${syncedCustomer.companyId}:baileys:${sessionId}:${remoteJid}`;
@@ -3445,9 +3444,21 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                                 if (conversation?.metadata) {
                                     try {
                                         const convMeta = typeof conversation.metadata === 'string' ? JSON.parse(conversation.metadata) : conversation.metadata;
-                                        if (convMeta?.aiPausedUntil && new Date(convMeta.aiPausedUntil) > new Date()) {
-                                            console.log(`🟡 [BAILEYS-DEBOUNCE] AI agent is paused until ${convMeta.aiPausedUntil} due to human handover on conversation ${first.conversationId}`);
-                                            return;
+                                        if (convMeta?.aiPausedUntil) {
+                                            const { evaluateHumanPause } = require('../aiReplyPolicy');
+                                            const pause = evaluateHumanPause({ meta: convMeta, policy: channelPolicy });
+                                            if (pause.blocked) {
+                                                console.log(`🟡 [BAILEYS-DEBOUNCE] AI agent is paused until ${pause.pausedUntil} due to human handover on conversation ${first.conversationId}`);
+                                                return;
+                                            }
+                                            if (pause.clearPause) {
+                                                delete convMeta.aiPausedUntil;
+                                                delete convMeta.aiPauseSource;
+                                                await prisma.conversation.update({
+                                                    where: { id: first.conversationId },
+                                                    data: { aiEnabled: true, metadata: JSON.stringify(convMeta) },
+                                                });
+                                            }
                                         }
                                     } catch (e) {}
                                 }
@@ -3563,7 +3574,7 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                                     }
                                 }
                             }
-                        }, aiSetting.replyDelaySeconds);
+                        }, channelPolicy.replyDelaySeconds);
                     } catch(e) {
                         console.error('❌ [BAILEYS-DEBOUNCE] Error:', e.message);
                     }

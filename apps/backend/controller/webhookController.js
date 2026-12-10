@@ -1385,7 +1385,7 @@ async function handlePageReply(webhookEvent, pageId = null) {
 
           // Auto-pause AI agent on real staff handover, for the company's configured window
           const { getHumanPauseMinutes, buildHumanReplyMetadata } = require('../services/aiReplyPolicy');
-          const humanPauseMinutes = await getHumanPauseMinutes(facebookPage?.companyId || conversation.companyId);
+          const humanPauseMinutes = await getHumanPauseMinutes(facebookPage?.companyId || conversation.companyId, conversation.channel || 'MESSENGER');
           const humanPause = buildHumanReplyMetadata(convMetadata, humanPauseMinutes, {
             senderName: senderUserName || 'موظف الصفحة',
           });

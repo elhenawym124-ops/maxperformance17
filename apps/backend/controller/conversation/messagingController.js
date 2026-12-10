@@ -291,7 +291,7 @@ const postMessageConverstation = async (req, res) => {
         } catch (e) { convMeta = {}; }
 
         const { getHumanPauseMinutes, buildHumanReplyMetadata } = require('../../services/aiReplyPolicy');
-        const humanPauseMinutes = await getHumanPauseMinutes(conversation.companyId);
+        const humanPauseMinutes = await getHumanPauseMinutes(conversation.companyId, conversation.channel);
         const humanPause = buildHumanReplyMetadata(convMeta, humanPauseMinutes, {
           senderId,
           senderName: senderName || 'موظف',

@@ -707,52 +707,89 @@ router.put('/auto-reply', async (req, res) => {
   }
 });
 
-// GET /reply-policy — reply timing knobs (delay, human-takeover pause, working hours)
+// GET /reply-policy — reply timing per routing row (delay, human pause,
+// follow-up takeover, working hours). `policy` is the company default,
+// `channels` is every row resolved on top of it.
 router.get('/reply-policy', async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
-    const policy = await aiReplyPolicy.getReplyPolicy(companyId, prisma());
+    const db = prisma();
+    const policy = await aiReplyPolicy.getReplyPolicy(companyId, db);
+    const row = await db.aiSetting.findUnique({ where: { companyId } }).catch(() => null);
+    const channels = Object.fromEntries(
+      Object.entries(aiReplyPolicy.resolveAllChannelPolicies(row)).map(([key, value]) => [
+        key,
+        { ...value, isOpenNow: aiReplyPolicy.isWithinWorkingHours(value) },
+      ]),
+    );
     return res.json({
       success: true,
-      policy: {
-        ...policy,
-        isOpenNow: aiReplyPolicy.isWithinWorkingHours(policy),
-      },
+      policy: { ...policy, isOpenNow: aiReplyPolicy.isWithinWorkingHours(policy) },
+      channels,
     });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// PUT /reply-policy — save reply timing knobs (partial updates allowed)
+// PUT /reply-policy — save one routing row (`channel` + settings) or the
+// company defaults (no `channel`). Partial updates allowed.
 router.put('/reply-policy', async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
-    const { ok, value, error } = aiReplyPolicy.sanitizePolicyInput(req.body);
+    const db = prisma();
+
+    const requestedChannel = req.body?.channel !== undefined && req.body?.channel !== null
+      ? aiReplyPolicy.normalizeChannelKey(req.body.channel)
+      : null;
+    if (req.body?.channel && !requestedChannel) {
+      return res.status(400).json({ success: false, error: 'Invalid channel' });
+    }
+
+    const { ok, value, error } = aiReplyPolicy.sanitizeChannelPolicyInput(req.body);
     if (!ok) return res.status(400).json({ success: false, error });
 
-    const data = {};
-    if (value.replyDelaySeconds !== undefined) data.replyDelaySeconds = value.replyDelaySeconds;
-    if (value.humanPauseMinutes !== undefined) data.humanPauseMinutes = value.humanPauseMinutes;
-    if (value.workingHoursEnabled !== undefined) data.workingHoursEnabled = value.workingHoursEnabled;
-    if (value.workingHours !== undefined) {
-      data.workingHours = value.workingHours ? JSON.stringify(value.workingHours) : null;
+    const settings = {};
+    if (value.replyDelaySeconds !== undefined) settings.replyDelaySeconds = value.replyDelaySeconds;
+    if (value.humanPauseMinutes !== undefined) settings.humanPauseMinutes = value.humanPauseMinutes;
+    if (value.followUpMinutes !== undefined) settings.followUpMinutes = value.followUpMinutes;
+    if (value.workingHoursEnabled !== undefined) settings.workingHoursEnabled = value.workingHoursEnabled;
+    if (value.workingHours !== undefined) settings.workingHours = value.workingHours || null;
+
+    if (Object.keys(settings).length > 0) {
+      if (requestedChannel) {
+        const row = await db.aiSetting.findUnique({ where: { companyId } });
+        const map = aiReplyPolicy.parseChannelPolicyMap(row?.channelReplyPolicy);
+        map[requestedChannel] = { ...(map[requestedChannel] || {}), ...settings };
+        const data = { channelReplyPolicy: JSON.stringify(map) };
+        await db.aiSetting.upsert({
+          where: { companyId },
+          update: data,
+          create: { companyId, ...data },
+        });
+      } else {
+        await db.aiSetting.upsert({
+          where: { companyId },
+          update: settings,
+          create: { companyId, ...settings },
+        });
+      }
     }
 
-    if (Object.keys(data).length > 0) {
-      await prisma().aiSetting.upsert({
-        where: { companyId },
-        update: data,
-        create: { companyId, ...data },
-      });
-    }
-
-    const policy = await aiReplyPolicy.getReplyPolicy(companyId, prisma());
+    const policy = await aiReplyPolicy.getReplyPolicy(companyId, db);
+    const row = await db.aiSetting.findUnique({ where: { companyId } }).catch(() => null);
+    const channels = Object.fromEntries(
+      Object.entries(aiReplyPolicy.resolveAllChannelPolicies(row)).map(([key, entry]) => [
+        key,
+        { ...entry, isOpenNow: aiReplyPolicy.isWithinWorkingHours(entry) },
+      ]),
+    );
     return res.json({
       success: true,
       policy: { ...policy, isOpenNow: aiReplyPolicy.isWithinWorkingHours(policy) },
+      channels,
     });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });

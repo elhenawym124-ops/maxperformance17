@@ -538,12 +538,10 @@ class TelegramBotService {
                     try {
                         const aiSetting = await getEffectiveAiAutoReplySetting(companyId, prisma);
                         if (!aiSetting?.autoReplyEnabled) { console.log('🤖 [TG-AI-AUTOREPLY] AI auto-reply disabled for company'); return; }
-                        if (aiSetting.workingHoursEnabled && aiSetting.workingHours) {
-                            try {
-                                const { isWithinWorkingHours } = require('./aiReplyPolicy');
-                                if (!isWithinWorkingHours(aiSetting)) { console.log('🤖 [TG-AI-AUTOREPLY] Outside working hours'); return; }
-                            } catch(e) { /* continue if parsing fails */ }
-                        }
+                        try {
+                            const { isWithinWorkingHours, resolveChannelPolicy } = require('./aiReplyPolicy');
+                            if (!isWithinWorkingHours(resolveChannelPolicy(aiSetting, 'TELEGRAM'))) { console.log('🤖 [TG-AI-AUTOREPLY] Outside working hours'); return; }
+                        } catch(e) { /* continue if parsing fails */ }
 
                         if (conversation && conversation.aiEnabled === false) {
                             console.log('🤖 [TG-AI-AUTOREPLY] AI auto-reply disabled for conversation');

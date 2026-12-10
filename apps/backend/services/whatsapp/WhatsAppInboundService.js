@@ -548,12 +548,11 @@ async function saveIncomingMessage(payload) {
           console.log('🟡 [WA-DEBOUNCE] AI auto-reply disabled for company');
           return;
         }
-        if (aiSetting.workingHoursEnabled && aiSetting.workingHours) {
-          try {
-            const { isWithinWorkingHours } = require('../aiReplyPolicy');
-            if (!isWithinWorkingHours(aiSetting)) { console.log('🟡 [WA-DEBOUNCE] Outside working hours'); return; }
-          } catch(e) { /* continue if parsing fails */ }
-        }
+        const { resolveChannelPolicy, isWithinWorkingHours } = require('../aiReplyPolicy');
+        const channelPolicy = resolveChannelPolicy(aiSetting, 'WHATSAPP');
+        try {
+          if (!isWithinWorkingHours(channelPolicy)) { console.log('🟡 [WA-DEBOUNCE] Outside working hours'); return; }
+        } catch(e) { /* continue if parsing fails */ }
 
         const { accumulateWA } = require('../facebookDebounceService');
 
@@ -618,7 +617,7 @@ async function saveIncomingMessage(payload) {
               where: { id: first.conversationId },
               select: { aiEnabled: true, metadata: true }
             });
-            const gate = await resolveAiGate({ prisma, conversation, conversationId: first.conversationId });
+            const gate = await resolveAiGate({ prisma, conversation, conversationId: first.conversationId, policy: channelPolicy });
             if (!gate.allowed) {
               if (gate.reason === 'paused') {
                 console.log(`🟡 [WA-DEBOUNCE] AI agent is paused until ${gate.until} due to human handover on conversation ${first.conversationId}`);
@@ -759,7 +758,7 @@ async function saveIncomingMessage(payload) {
               }
             }
           }
-        }, aiSetting.replyDelaySeconds);
+        }, channelPolicy.replyDelaySeconds);
       } catch (e) {
         console.error('❌ [WA-DEBOUNCE] Error generating or sending AI reply:', e.message);
       }
@@ -780,19 +779,18 @@ async function saveIncomingMessage(payload) {
         }
 
         // Working hours check
-        if (aiSetting.workingHoursEnabled && aiSetting.workingHours) {
-          try {
-            const { isWithinWorkingHours } = require('../aiReplyPolicy');
-            if (!isWithinWorkingHours(aiSetting)) { console.log('🟡 [WA-VOICE] Outside working hours'); return; }
-          } catch(e) {}
-        }
+        const { resolveChannelPolicy, isWithinWorkingHours } = require('../aiReplyPolicy');
+        const voiceChannelPolicy = resolveChannelPolicy(aiSetting, 'WHATSAPP');
+        try {
+          if (!isWithinWorkingHours(voiceChannelPolicy)) { console.log('🟡 [WA-VOICE] Outside working hours'); return; }
+        } catch(e) {}
 
         if (syncedConversation?.id) {
           const conversation = await prisma.conversation.findUnique({
             where: { id: syncedConversation.id },
             select: { aiEnabled: true, metadata: true }
           });
-          const gate = await resolveAiGate({ prisma, conversation, conversationId: syncedConversation.id });
+          const gate = await resolveAiGate({ prisma, conversation, conversationId: syncedConversation.id, policy: voiceChannelPolicy });
           if (!gate.allowed) {
             if (gate.reason === 'paused') {
               console.log(`🟡 [WA-VOICE] AI agent is paused until ${gate.until}`);

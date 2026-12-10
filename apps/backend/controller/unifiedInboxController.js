@@ -1242,7 +1242,7 @@ const sendUnifiedMessage = async (req, res) => {
                     const socketService = require('../services/socketService');
                     const io = socketService.getIO();
                     const { getHumanPauseMinutes, buildHumanReplyMetadata } = require('../services/aiReplyPolicy');
-                    const humanPauseMinutes = await getHumanPauseMinutes(companyId);
+                    const humanPauseMinutes = await getHumanPauseMinutes(companyId, 'WHATSAPP');
                     for (const waConv of waConvs) {
                         let meta = {};
                         try {
@@ -1335,7 +1335,7 @@ const sendUnifiedMessage = async (req, res) => {
         } catch (e) { convMeta = {}; }
 
         const { getHumanPauseMinutes, buildHumanReplyMetadata } = require('../services/aiReplyPolicy');
-        const humanPauseMinutes = await getHumanPauseMinutes(companyId);
+        const humanPauseMinutes = await getHumanPauseMinutes(companyId, conversation.channel);
         const humanPause = buildHumanReplyMetadata(convMeta, humanPauseMinutes, {
             senderId: userId,
             senderName: req.user?.firstName || 'موظف',

@@ -2019,7 +2019,7 @@ async function pauseWhatsAppAiOnHumanReply(companyId, sessionId, to, userId, use
                 where: { customerId: contact.customerId, channel: 'WHATSAPP', companyId }
             });
             const { getHumanPauseMinutes, buildHumanReplyMetadata } = require('../services/aiReplyPolicy');
-            const humanPauseMinutes = await getHumanPauseMinutes(companyId);
+            const humanPauseMinutes = await getHumanPauseMinutes(companyId, 'WHATSAPP');
             for (const waConv of waConvs) {
                 let meta = {};
                 try { meta = typeof waConv.metadata === 'string' ? JSON.parse(waConv.metadata) : (waConv.metadata || {}); } catch (e) {}
