@@ -238,7 +238,7 @@ npm run test:accounting                 # L6 — انحدار (نفس أوامر
 | **P2** مفيش قيد GL للتحصيل | `verify:agency-treasury:gl` | ✅ **مغلق (شغل وكيل تاني):** قيد متوازن + idempotent + عكس · **C.06 اتصلح:** الأتعاب بقت تتسجل إيراد خدمات `4103` (كانت `4101` مبيعات منتجات) |
 | **C.07/C.08** تصنيف المصروفات | اختبارات `accountingAutoPosting` 18/18 | ✅ **اتصلح:** كاتيجوري المصروف (ADS `5201` / TOOLS `5304` / FREELANCER `5104`) بقت تتقدّم على الحساب الافتراضي `5301` (رواتب) — في مسار الوكالة وفي مسار الخزينة العام |
 | **P3** بند `EXTERNAL_EXPENSE` بيتسجل إيراد فقط | فحص `company_expenses` = 0 | 🔄 شغال عند وكيل تاني (WIP غير مرفوع) |
-| **P4** الدفعات القديمة قبل التفعيل | — | ✅ `backfill-dry-run` (قراءة فقط) — التنفيذ الفعلي محتاج موافقة |
+| **P4** الدفعات القديمة قبل التفعيل | `audit:agency-treasury:backfill` + `backfill:agency-treasury` | ✅ **جاهز:** dry-run افتراضي · `--apply --mode=SUGGEST` (صفر فلوس) · `AUTO_CONFIRM` محتاج `--i-understand` · idempotent بـ payment.id · متحقق على تينانت الاختبار (50,000 → 54,000 → 50,000) |
 | **O.1** الحذف النهائي بعد 30 يوم بيشيل سجل الدفعة والفلوس تفضل في الخزينة | P.05 | ✅ **مغلق:** `services/agencyArchiveFinanceGuard.js` (`purgeExpiredSafely` + `collectProtectedPaymentIds`) مطبّق في 3 مسارات: التنظيف التلقائي (cron)، الـ lazy purge (5 مواضع في الكنترولر)، والحذف اليدوي (`409 ARCHIVE_FINANCE_LOCKED`). fail-safe عند فشل الاستعلام. 21 اختبار وحدة + 6 فحوص E2E. |
 
 **قاعدة:** الفجوة المتعرف عليها بتتحول لاختبار معلّم `test.failing`/`todo` — مش بتتساب ملاحظة في الكود.

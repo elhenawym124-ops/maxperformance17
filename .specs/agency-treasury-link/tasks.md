@@ -126,7 +126,8 @@
 | W3.6 | **تكامل** — تدقيق `reconcile` + **فحص GL** (قيد مدين/دائن + idempotency + عكس) | lead (أنا) | `scripts/agency-treasury/gl-check.js` | ✅ خلص — 12/12 + ملاحظة C.06 |
 | W3.7 | **تحقق إنتاجي** — `prod-smoke` + `prod-browser` على H2m بعد النشر | lead (أنا) | scripts | ✅ 30/30 + 24/24 بعد النشر |
 | W3.8 | **P4.1** — `backfill-dry-run` (قراءة فقط، يقيس الفجوة التاريخية) | lead (أنا) | `scripts/agency-treasury/backfill-dry-run.js` | ✅ (تينانت الاختبار: دفعة 4,000 بلا ترحيل) |
-| W3.9 | **P4.2** — تنفيذ الـ backfill فعليًا | — | — | ⏳ محتاج موافقة صريحة + تفعيل الوضع |
+| W3.9 | **P4.2** — منفّذ الـ backfill (`--apply` صريح، dry-run افتراضي، idempotent) | lead (أنا) | `scripts/agency-treasury/backfill-apply.js` | ✅ جاهز ومتحقق على تينانت الاختبار |
+| W3.10 | تشغيل الـ backfill على تينانت إنتاجي | مالك الشركة | — | ⏳ محتاج موافقة صريحة + اختيار الوضع (SUGGEST آمن / AUTO_CONFIRM بفلوس) |
 
 ### نتائج الموجة 3 (أدلة)
 

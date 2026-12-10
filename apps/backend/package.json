@@ -77,7 +77,8 @@
     "postinstall": "patch-package && node -e \"try{require('../../patch-telegram-updates.js')}catch(e){console.log('⚠️  patch-telegram-updates skipped:',e.code||e.message)}\"",
     "verify:agency-treasury:race": "node scripts/agency-treasury/sync-race-check.js",
     "verify:agency-treasury:gl": "node scripts/agency-treasury/gl-check.js",
-    "audit:agency-treasury:backfill": "node scripts/agency-treasury/backfill-dry-run.js"
+    "audit:agency-treasury:backfill": "node scripts/agency-treasury/backfill-dry-run.js",
+    "backfill:agency-treasury": "node scripts/agency-treasury/backfill-apply.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
