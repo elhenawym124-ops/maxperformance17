@@ -2062,7 +2062,37 @@
       "minFontSize": 8.5,
       "firstProductScreen": 5.69,
       "updatedAt": "2026-12-09"
+    },
+    "tpl-078-furn-dafy": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-12-10"
+    },
+    "tpl-079-furn-lulua": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-12-10"
+    },
+    "tpl-077-furn-al-nour": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-12-10"
     }
   },
-  "updatedAt": "2026-12-09"
+  "updatedAt": "2026-12-10"
 }
