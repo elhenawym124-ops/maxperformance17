@@ -106,13 +106,24 @@ export const downloadInvoicesFile = async (format: InvoiceExportFormat, month: s
     triggerDownload(new Blob([response.data]), `agency-invoices-${month}.${format}`);
 };
 
-/** توليد رابط HTML عام (بدون تسجيل دخول) لفاتورة العميل. */
+/** توليد رابط HTML عام (بدون تسجيل دخول) لفاتورة العميل على دومين الشركة. */
 export const createInvoiceShareLink = async (clientId: string, month: string) => {
     const response = await apiClient.post<{
         success: boolean;
-        data: { token: string; path: string; expiresAt: string };
+        data: { token: string; path: string; host?: string; url?: string; expiresAt: string };
     }>("/agency/invoices/share-link", { clientId, month });
-    const path = response.data?.data?.path;
-    if (!path) throw new Error("لم يرجع السيرفر رابطًا صالحًا");
-    return `${window.location.origin}${path}`;
+    const data = response.data?.data;
+    if (!data?.path) throw new Error("لم يرجع السيرفر رابطًا صالحًا");
+
+    // محليًا مفيش دومين شركة، فبنستخدم أوريجن الفرونت الحالي.
+    const hostname = window.location.hostname;
+    const isLocalHost =
+        hostname === "localhost" ||
+        hostname === "127.0.0.1" ||
+        hostname.endsWith(".localhost") ||
+        hostname.endsWith(".lvh.me") ||
+        /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname);
+
+    if (!isLocalHost && data.url) return data.url;
+    return `${window.location.origin}${data.path}`;
 };

@@ -8,6 +8,7 @@ const agencySyncMergeService = require('../services/agencySyncMergeService');
 const agencyArchive = require('../services/agencyArchiveService');
 const agencyArchiveFinanceGuard = require('../services/agencyArchiveFinanceGuard');
 const agencyInvoiceExport = require('../services/agencyInvoiceExportService');
+const companyPublicUrl = require('../utils/companyPublicUrl');
 
 /** إعادة بناء settings كاملة مع agencyData محدّث — لازم تحافظ على باقي المفاتيح. */
 function buildSettingsWithAgencyData(settingsRaw, agencyData) {
@@ -1705,7 +1706,7 @@ async function buildInvoicesPayload(companyId, month) {
     const prisma = getSharedPrismaClient();
     const company = await prisma.company.findUnique({
         where: { id: companyId },
-        select: { name: true, phone: true, logo: true, settings: true },
+        select: { name: true, phone: true, logo: true, slug: true, customDomain: true, settings: true },
     });
 
     const agencyData = parseAgencyData(company?.settings);
@@ -1746,6 +1747,8 @@ async function buildInvoicesPayload(companyId, month) {
         month,
         agencyName: agency.name,
         agency,
+        agencySlug: company?.slug || null,
+        agencyCustomDomain: company?.customDomain || null,
         agencyPhone: agency.phone || null,
         billing: settings.billing,
         currency: settings.billing.currency,
@@ -1932,9 +1935,22 @@ const createInvoiceShareLink = async (req, res) => {
             clientId,
             month,
         });
+        // الرابط بيطلع على دومين الشركة (المخصص لو موجود) أو صب-دومينها،
+        // مش دومين المنصة — عشان يبان باسم الوكالة عند العميل.
+        const publicHost = companyPublicUrl.resolveCompanyPublicHost({
+            slug: payload.agencySlug,
+            customDomain: payload.agencyCustomDomain,
+        });
+        const path = `/agency/invoice/${token}`;
         res.json({
             success: true,
-            data: { token, path: `/agency/invoice/${token}`, expiresAt },
+            data: {
+                token,
+                path,
+                host: publicHost,
+                url: `https://${publicHost}${path}`,
+                expiresAt,
+            },
         });
     } catch (error) {
         console.error('❌ [AGENCY] createInvoiceShareLink error:', error);
