@@ -1215,14 +1215,14 @@
       "updatedAt": "2026-11-29"
     },
     "tpl-022-bags-blocksy-mosaic": {
-      "cls": 0,
+      "cls": 0.133,
       "brokenImages": 0,
       "proxyBrokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": null,
-      "updatedAt": "2026-11-29"
+      "tapsUnder24": 23,
+      "minFontSize": 9,
+      "firstProductScreen": 1.58,
+      "updatedAt": "2026-12-10"
     },
     "tpl-023-bags-souq-bazaar": {
       "cls": 0,
