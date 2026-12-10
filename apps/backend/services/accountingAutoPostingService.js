@@ -374,19 +374,32 @@ class AccountingAutoPostingService {
       }
 
       // 4. Resolve Accounts
-      // Expense Account: defaultExpenseAccountId or category-based or 5301/5305
-      let fallbackExpenseCode = '5305'; // عمومی وإداري
+      // Expense Account: category mapping > defaultExpenseAccountId > first expense account
+      let categoryExpenseCode = null;
       if (expense.type === 'CAPEX') {
-        fallbackExpenseCode = '120103'; // أصول ثابتة
-      } else if (expense.category?.name?.includes('راتب') || expense.category?.name?.includes('أجور')) {
-        fallbackExpenseCode = '5301';
-      } else if (expense.category?.name?.includes('تسويق') || expense.category?.name?.includes('إعلان')) {
-        fallbackExpenseCode = '5201';
-      } else if (expense.category?.name?.includes('شحن') || expense.category?.name?.includes('نقل')) {
-        fallbackExpenseCode = '5202';
+        categoryExpenseCode = '120103'; // أصول ثابتة
+      } else if (expense.category?.name) {
+        categoryExpenseCode = '5305'; // کاتيجوري غير معروف → عمومی وإداري
+        if (expense.category.name.includes('راتب') || expense.category.name.includes('أجور')) {
+          categoryExpenseCode = '5301';
+        } else if (expense.category.name.includes('تسويق') || expense.category.name.includes('إعلان')) {
+          categoryExpenseCode = '5201';
+        } else if (expense.category.name.includes('شحن') || expense.category.name.includes('نقل')) {
+          categoryExpenseCode = '5202';
+        }
       }
 
-      const expenseAccountId = await this.resolveAccount(companyId, settings.defaultExpenseAccountId, fallbackExpenseCode, 'EXPENSE');
+      // C.08: تصنيف المصروف حسب الكاتيجوري أهم من الحساب الافتراضي.
+      // الحساب الافتراضي في seed = 5301 (رواتب وأجور) — لو قدّمناه كل المصاريف
+      // (إيجار/تسويق/أدوات) بتتسجل كرواتب. الترتيب الصح:
+      // كاتيجوري → الحساب الافتراضي المخصّص للشركة → أول حساب مصاريف.
+      const expenseAccountByCategory = categoryExpenseCode
+        ? await this.resolveAccount(companyId, null, categoryExpenseCode, null)
+        : null;
+      const expenseAccountId =
+        expenseAccountByCategory
+        || (await this.resolveAccount(companyId, settings.defaultExpenseAccountId, null, 'EXPENSE'))
+        || (await this.resolveAccount(companyId, null, null, 'EXPENSE'));
       const cashAccountId = await this.resolveAccount(companyId, settings.defaultCashAccountId, '110101', 'ASSET');
 
       if (!expenseAccountId || !cashAccountId) {
@@ -872,9 +885,12 @@ class AccountingAutoPostingService {
         cashMap.fallbackCode,
         'ASSET'
       );
+      // إيراد الوكالة = إيرادات خدمات (4103) دايمًا.
+      // `defaultSalesAccountId` بيشاور على 4101 (مبيعات منتجات) — لو قدّمناه هنا الأتعاب
+      // تتصنّف كأنها بيع منتجات والـ P&L يطلع غلط. fallbackType يغطّي أي دليل حسابات مخصّص.
       const counterAccountId = isCustody
         ? await this.resolveAccount(companyId, null, '210206', 'LIABILITY')
-        : await this.resolveAccount(companyId, settings.defaultSalesAccountId, '4103', 'REVENUE');
+        : await this.resolveAccount(companyId, null, '4103', 'REVENUE');
 
       if (!cashAccountId || !counterAccountId) {
         await this.enqueueUnposted(companyId, {
@@ -1037,12 +1053,18 @@ class AccountingAutoPostingService {
         debitAccountId = await this.resolveAccount(companyId, null, '210206', 'LIABILITY');
         narration = `مصروف من أمانة العميل ${expenseData.title || ''} ${documentNo}${clientName}`.trim();
       } else {
-        debitAccountId = await this.resolveAccount(
-          companyId,
-          settings.defaultExpenseAccountId,
-          this.agencyExpenseFallbackCode(expenseData.category),
-          'EXPENSE'
-        );
+        // C.07: كاتيجوري المصروف (ADS/TOOLS/FREELANCER…) بتحدد الحساب الأول،
+        // والحساب الافتراضي للشركة (5301 رواتب) يبقى fallback مش أولوية.
+        const categoryCode = expenseData.category
+          ? this.agencyExpenseFallbackCode(expenseData.category)
+          : null;
+        const byCategory = categoryCode
+          ? await this.resolveAccount(companyId, null, categoryCode, null)
+          : null;
+        debitAccountId =
+          byCategory
+          || (await this.resolveAccount(companyId, settings.defaultExpenseAccountId, null, 'EXPENSE'))
+          || (await this.resolveAccount(companyId, null, null, 'EXPENSE'));
         narration = `مصروف وكالة ${expenseData.title || ''} ${documentNo}${clientName}`.trim();
       }
 

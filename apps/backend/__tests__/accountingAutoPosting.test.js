@@ -431,6 +431,42 @@ describe('Accounting Auto-Posting Engine Test Suite (Wave 2)', () => {
     expect(creditLine.account?.code).toBe('110101'); // Treasury cash
   });
 
+  test('2b. Expense account follows the category, not the salaried default (C.08)', async () => {
+    const res = await AccountingAutoPostingService.postExpense(companyA, 'exp_202_marketing', {
+      userId: userAdmin.id,
+      expenseData: {
+        expenseNumber: 'EXP-2026-002',
+        title: 'حملة إعلانية',
+        amount: 1200,
+        type: 'OPEX',
+        paymentDate: new Date('2026-10-16T11:00:00Z'),
+        category: { name: 'تسويق وحملات إعلانية' },
+      },
+    });
+
+    expect(res.posted).toBe(true);
+    const debitLine = res.entry.lines.find((l) => Number(l.debit) > 0);
+    expect(debitLine.account?.code).toBe('5201'); // إعلانات وتسويق
+    expect(debitLine.account?.code).not.toBe('5301'); // مش رواتب
+  });
+
+  test('2c. Expense without a category falls back to the company default account', async () => {
+    const res = await AccountingAutoPostingService.postExpense(companyA, 'exp_202_nocat', {
+      userId: userAdmin.id,
+      expenseData: {
+        expenseNumber: 'EXP-2026-003',
+        title: 'مصروف عام',
+        amount: 300,
+        type: 'OPEX',
+        paymentDate: new Date('2026-10-17T11:00:00Z'),
+      },
+    });
+
+    expect(res.posted).toBe(true);
+    const debitLine = res.entry.lines.find((l) => Number(l.debit) > 0);
+    expect(debitLine.account?.code).toBe('5301'); // defaultExpenseAccountId من seed
+  });
+
   // --------------------------------------------------------------------------
   // Test 3: Event 3 - Capital Deposit Auto-Posting
   // --------------------------------------------------------------------------
@@ -855,6 +891,9 @@ describe('Accounting Auto-Posting Engine Test Suite (Wave 2)', () => {
     const feeRevenue = feeRes.entry.lines.find((l) => l.account?.type === 'REVENUE');
     expect(Number(feeCash.debit)).toBe(3000);
     expect(Number(feeRevenue.credit)).toBe(3000);
+    // C.06: أتعاب الوكالة = إيرادات خدمات (4103)، مش مبيعات منتجات (4101)
+    expect(feeRevenue.account.code).toBe('4103');
+    expect(feeRevenue.account.code).not.toBe('4101');
 
     const custodyRes = await AccountingAutoPostingService.postAgencyCollection(companyA, 'pay_ads_1', {
       userId: userAdmin.id,
@@ -912,5 +951,53 @@ describe('Accounting Auto-Posting Engine Test Suite (Wave 2)', () => {
 
     expect(res.skipped).toBe(true);
     expect(res.posted).toBeUndefined();
+  });
+
+  test('10d. Agency disbursement debit account follows the expense category (C.07)', async () => {
+    const cases = [
+      { id: 'agy_exp_ads', category: 'ADS', expected: '5201' },
+      { id: 'agy_exp_tools', category: 'TOOLS', expected: '5304' },
+      { id: 'agy_exp_freelancer', category: 'FREELANCER', expected: '5104' },
+    ];
+
+    for (const item of cases) {
+      const res = await AccountingAutoPostingService.postAgencyDisbursement(companyA, item.id, {
+        userId: userAdmin.id,
+        expenseData: {
+          amount: 400,
+          date: '2026-10-18T10:00:00Z',
+          kind: 'EXPENSE',
+          fundType: 'FEES',
+          treasuryType: 'CASH',
+          category: item.category,
+          title: `مصروف ${item.category}`,
+          clientName: 'عميل وكالة',
+          reference: `REF-${item.id}`,
+        },
+      });
+
+      expect(res.posted).toBe(true);
+      const debitLine = res.entry.lines.find((l) => Number(l.debit) > 0);
+      expect(debitLine.account?.code).toBe(item.expected);
+    }
+  });
+
+  test('10e. Agency disbursement idempotent per expense id', async () => {
+    const payload = {
+      userId: userAdmin.id,
+      expenseData: {
+        amount: 100,
+        date: '2026-10-19T10:00:00Z',
+        kind: 'EXPENSE',
+        fundType: 'FEES',
+        treasuryType: 'CASH',
+        category: 'ADS',
+        title: 'مصروف مكرر',
+      },
+    };
+    const first = await AccountingAutoPostingService.postAgencyDisbursement(companyA, 'agy_exp_dup', payload);
+    const second = await AccountingAutoPostingService.postAgencyDisbursement(companyA, 'agy_exp_dup', payload);
+    expect(first.posted).toBe(true);
+    expect(second.idempotent).toBe(true);
   });
 });

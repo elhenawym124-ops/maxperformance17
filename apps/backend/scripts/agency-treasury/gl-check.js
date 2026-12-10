@@ -20,12 +20,6 @@ const CLIENT_NAME = `QA-GL-${STAMP}`;
 
 const state = { token: '', clientId: null, paymentId: null, accountId: null, settingsBackup: undefined, accountingBackup: undefined };
 
-const findings = [];
-function warn(id, label, detail) {
-  findings.push({ id, label, detail });
-  console.log(`WARN [${id}] ${label}${detail === undefined ? '' : ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`}`);
-}
-
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const parse = (raw) => {
   if (!raw) return {};
@@ -127,16 +121,8 @@ async function setPolicy(prisma, finance) {
     const debitLine = lines.find((l) => Number(l.debit) > 0);
     const creditLine = lines.find((l) => Number(l.credit) > 0);
     check('C.04', 'debit = cash account 110101', debitLine?.account?.code === '110101', debitLine?.account?.code);
-    // العقد المتوقع: إيراد خدمات (4103). لو الكود اختار defaultSalesAccountId (4101 = مبيعات منتجات)
-    // يبقى تصنيف الإيراد غلط للوكالة — بنسجله كملاحظة معروفة بدل ما نفشّل الفحص كله.
-    check('C.05', 'credit account is a revenue account', Boolean(creditLine?.account?.code), creditLine?.account?.code);
-    if (creditLine?.account?.code !== '4103') {
-      warn(
-        'C.06',
-        'agency fee revenue is classified as 4101 (product sales) instead of 4103 (services revenue)',
-        { actual: creditLine?.account?.code, expected: '4103', cause: 'postAgencyCollection passes settings.defaultSalesAccountId as preferred' },
-      );
-    }
+    // C.06 (اتصلحت): أتعاب الوكالة لازم تتسجل كإيراد خدمات 4103 — مش مبيعات منتجات 4101
+    check('C.05', 'credit = service revenue 4103 (not product sales 4101)', creditLine?.account?.code === '4103', creditLine?.account?.code);
 
     // ── 4) Idempotency: إعادة الترحيل لا تكرر القيد
     const replay = await AccountingAutoPostingService.postAgencyCollection(cfg.companyId, state.paymentId, {
