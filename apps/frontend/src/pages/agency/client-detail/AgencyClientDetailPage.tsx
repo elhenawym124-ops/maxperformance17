@@ -9,6 +9,7 @@ import { AgencyInvoiceSheet } from "../dashboard/AgencyInvoiceSheet";
 import { createInvoiceShareLink, downloadInvoiceFile, printElement } from "../dashboard/invoiceExport";
 import { AgencyPaymentDialog } from "./AgencyPaymentDialog";
 import { AgencyClientServicesDialog } from "./AgencyClientServicesDialog";
+import { AgencyClientActivity } from "./AgencyClientActivity";
 import { ClientExpenseDialog } from "./ClientExpenseDialog";
 import { MonthPicker } from "../dashboard/MonthPicker";
 import { useAgencyClientDetail, AGENCY_CURRENCY } from "./useAgencyClientDetail";
@@ -32,6 +33,7 @@ const TABS = [
   { key: "payments", label: "التحصيل" },
   { key: "finance", label: "المصروفات والأرباح" },
   { key: "approvals", label: "الموافقات" },
+  { key: "activity", label: "سجل النشاط" },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
@@ -242,7 +244,6 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
 
       {activeTab === "overview" && (
         <ClientOverviewTab
-          client={clientWithFinance}
           finance={finance}
           spend={perf?.spend || 0}
           sales={perf?.sales || 0}
@@ -250,10 +251,6 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
           roas={perf?.roas || 0}
           cpa={perf?.cpa || 0}
           aov={perf?.aov || 0}
-          onOpenPerformance={() => d.setPerfOpen(true)}
-          onOpenExtra={d.openExtraDialog}
-          onOpenPayment={d.openPaymentDialog}
-          onOpenExpense={d.openExpenseDialog}
           onGoToFinance={() => setTab("finance")}
         />
       )}
@@ -312,6 +309,8 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
       {activeTab === "approvals" && (
         <ClientApprovalsTab approvals={d.clientApprovals} onCopyLink={d.copyApprovalLink} />
       )}
+
+      {activeTab === "activity" && <AgencyClientActivity clientId={client.id} />}
 
       {/* المودالات */}
       <AgencyPerformanceModal

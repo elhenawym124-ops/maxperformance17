@@ -1,13 +1,9 @@
 import React from "react";
-import { FileSpreadsheet, Plus, Receipt } from "lucide-react";
-import { Button } from "../../../../components/ui/button";
 import { formatNumber } from "../../dashboard/money";
 import { AGENCY_CURRENCY } from "../useAgencyClientDetail";
-import { AgencyClientActivity } from "../AgencyClientActivity";
-import { AgencyClientWithExpenses, MonthFinance } from "../finance/types";
+import { MonthFinance } from "../finance/types";
 
 interface Props {
-  client: AgencyClientWithExpenses;
   finance: MonthFinance;
   spend: number;
   sales: number;
@@ -15,10 +11,6 @@ interface Props {
   roas: number;
   cpa: number;
   aov: number;
-  onOpenPerformance: () => void;
-  onOpenExtra: () => void;
-  onOpenPayment: () => void;
-  onOpenExpense: () => void;
   onGoToFinance: () => void;
 }
 
@@ -36,7 +28,6 @@ const Kpi: React.FC<{ label: string; value: string; sub?: string; tone?: string 
 );
 
 export const ClientOverviewTab: React.FC<Props> = ({
-  client,
   finance,
   spend,
   sales,
@@ -44,35 +35,12 @@ export const ClientOverviewTab: React.FC<Props> = ({
   roas,
   cpa,
   aov,
-  onOpenPerformance,
-  onOpenExtra,
-  onOpenPayment,
-  onOpenExpense,
   onGoToFinance,
 }) => {
   const collectRate = finance.revenue > 0 ? Math.min(100, Math.round((finance.collected / finance.revenue) * 100)) : 0;
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" className="h-9 px-3 text-[12px] font-bold" onClick={onOpenPerformance}>
-          <FileSpreadsheet className="me-1 size-3.5" />
-          تسجيل الأداء
-        </Button>
-        <Button size="sm" variant="outline" className="h-9 px-3 text-[12px] font-semibold" onClick={onOpenExpense}>
-          <Plus className="me-1 size-3.5" />
-          مصروف
-        </Button>
-        <Button size="sm" variant="outline" className="h-9 px-3 text-[12px] font-semibold" onClick={onOpenPayment}>
-          <Receipt className="me-1 size-3.5" />
-          دفعة
-        </Button>
-        <Button size="sm" variant="outline" className="h-9 px-3 text-[12px] font-semibold" onClick={onOpenExtra}>
-          <Plus className="me-1 size-3.5" />
-          بند إضافي
-        </Button>
-      </div>
-
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border/70 bg-border/70 lg:grid-cols-4">
         <Kpi
           label="إيراد الشهر"
@@ -124,8 +92,6 @@ export const ClientOverviewTab: React.FC<Props> = ({
         <Kpi label="CPA" value={cpa ? formatNumber(cpa) : "—"} />
         <Kpi label="AOV" value={aov ? formatNumber(aov) : "—"} />
       </div>
-
-      <AgencyClientActivity clientId={client.id} />
     </div>
   );
 };
