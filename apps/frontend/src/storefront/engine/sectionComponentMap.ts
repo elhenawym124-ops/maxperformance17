@@ -121,6 +121,7 @@ export const STOREFRONT_SECTION_COMPONENT_MAP: Readonly<Record<string, string>> 
   'azimuth-home': 'azimuth-home',
   'azimuth-shop': 'azimuth-shop',
   'azimuth-product': 'azimuth-product',
+  'layan-app': 'layan-app',
   'ruff-home': 'ruff-home',
   'ruff-collection-hero': 'ruff-collection-hero',
   'ruff-toolbar': 'ruff-toolbar',

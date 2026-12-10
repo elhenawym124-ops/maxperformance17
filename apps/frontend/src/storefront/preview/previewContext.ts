@@ -154,6 +154,7 @@ const THEME_ID_ALIASES: Record<string, string> = {
   'tpl-118-lean-astra-general-market': 'tpl-118-marsa-department',
   'tpl-119-gulf-market-general-market': 'tpl-119-waha-market',
   'tpl-120-original-general-market': 'tpl-120-plaza-market',
+  'tpl-122': 'tpl-122-layan-beauty',
 };
 
 // Exact theme ids that exist in the catalogue (generated manifest). A full id

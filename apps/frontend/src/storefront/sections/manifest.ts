@@ -4052,6 +4052,38 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "azimuth-product",
     note: "صفحة منتج بهوية Azimuth: جاليري لاصق، اختيار لون ومقاس، شراء سريع، مميزات، إحصائيات، مواصفات، أسئلة، ومنتجات مقترحة.",
   },
+  "layan-app": {
+    label: "Layan App (Full Storefront Clone)",
+    component: "layan-app",
+    note: "قالب ليان الكامل: يعرض نسخة الديمو المرجعية (الرئيسية، المتجر، المنتج، السلة) داخل إطار متكامل بنفس الهيدر والأقسام والروح البصرية.",
+    fields: [
+      {
+        key: "page",
+        label: "صفحة الديمو",
+        type: "select",
+        options: [
+          { label: "الرئيسية", value: "home" },
+          { label: "المتجر", value: "shop" },
+          { label: "كل التصنيفات", value: "categories" },
+          { label: "صفحة منتج", value: "product" },
+          { label: "صفحة باقة", value: "product-bundle" },
+          { label: "صفحة عطر", value: "product-perfume" },
+          { label: "السلة", value: "cart" },
+          { label: "الأسئلة الشائعة", value: "faqs" },
+          { label: "الشحن والدفع", value: "shipping" },
+        ],
+      },
+      {
+        key: "height",
+        label: "الارتفاع",
+        type: "select",
+        options: [
+          { label: "ملء الشاشة", value: "screen" },
+          { label: "تلقائي", value: "auto" },
+        ],
+      },
+    ],
+  },
   "ruff-home": {
     label: "Rafiq Home (Crush Ruff Clone)",
     component: "ruff-home",

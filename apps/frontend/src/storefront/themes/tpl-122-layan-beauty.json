@@ -1,0 +1,310 @@
+{
+  "id": "tpl-122-layan-beauty",
+  "name": "ليان — Layan Beauty",
+  "description": "قالب ليان للتجميل: نسخة كاملة من ديمو Layan — هيدر ذكي، هيرو مقوّس، تصنيفات، الأكثر مبيعاً، عروض فلاش، باقات، روتين مكوّن من خطوات، آراء عملاء، إنستجرام، وأسئلة شائعة — مع صفحات منتج وسلة بكل تفاصيلها.",
+  "direction": "rtl",
+  "defaultLocale": "ar",
+  "supportedLocales": [
+    "ar",
+    "en"
+  ],
+  "tokens": {
+    "colors": {
+      "primary": "0 37% 62%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "18 42% 94%",
+      "secondaryForeground": "345 24% 16%",
+      "accent": "0 37% 62%",
+      "accentForeground": "0 0% 100%",
+      "background": "18 54% 97%",
+      "foreground": "345 24% 14%",
+      "muted": "18 40% 95%",
+      "mutedForeground": "345 8% 42%",
+      "border": "18 30% 88%",
+      "card": "0 0% 100%",
+      "cardForeground": "345 24% 14%",
+      "ring": "0 37% 62%"
+    },
+    "typography": {
+      "headingFont": "\"IBM Plex Sans Arabic\", sans-serif",
+      "bodyFont": "\"IBM Plex Sans Arabic\", sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "1.5rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "1rem",
+      "boxShadow": "none",
+      "hoverShadow": "0 18px 40px -24px rgba(42, 26, 31, 0.35)",
+      "badgeRadius": "999px",
+      "buttonRadius": "999px",
+      "surfaceOpacity": "1"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | ليان",
+    "description": "ليان — متجر التجميل: مكياج، عناية بالبشرة، عطور، وعناية بالشعر. جلسات مكياج في الرياض وجدة، توصيل خلال 24 ساعة."
+  },
+  "preview": {
+    "colors": [
+      "0 37% 62%",
+      "18 54% 97%",
+      "345 24% 14%"
+    ],
+    "imageUrl": "/assets/themes/tpl-122-layan-beauty/preview.png"
+  },
+  "header": {
+    "variant": "layan",
+    "brandName": "ليان",
+    "tagline": "LAYAN",
+    "transparentOnHome": false,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "شحن مجاني للطلبات فوق 200 ر.س ✦ عيّنتان مجاناً مع كل طلب",
+    "announcementLinkText": "تسوّق الآن",
+    "announcementLinkTo": "/shop",
+    "navigation": [
+      {
+        "label": "الرئيسية",
+        "to": "/"
+      },
+      {
+        "label": "جميع المنتجات",
+        "to": "/shop"
+      },
+      {
+        "label": "العناية بالبشرة",
+        "to": "/shop?category=skincare"
+      },
+      {
+        "label": "المكياج",
+        "to": "/shop?category=makeup"
+      },
+      {
+        "label": "العطور",
+        "to": "/shop?category=perfume"
+      }
+    ],
+    "dropdowns": [
+      {
+        "label": "العناية بالبشرة",
+        "to": "/shop",
+        "items": [
+          {
+            "label": "المنظفات",
+            "to": "/shop?category=cleansers"
+          },
+          {
+            "label": "السيروم",
+            "to": "/shop?category=serums"
+          },
+          {
+            "label": "المرطبات",
+            "to": "/shop?category=moisturizers"
+          }
+        ]
+      },
+      {
+        "label": "المكياج",
+        "to": "/shop",
+        "items": [
+          {
+            "label": "أحمر شفاه",
+            "to": "/shop?category=lipstick"
+          },
+          {
+            "label": "ظلال العيون",
+            "to": "/shop?category=eyeshadow"
+          },
+          {
+            "label": "كريم الأساس",
+            "to": "/shop?category=foundation"
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "variant": "layan",
+    "description": "ليان — جمال مستوحى من الورد الطائفي والعود، بمنتجات عناية ومكياج تناسب بشرتنا وروتيننا اليومي.",
+    "copyrightText": "© 2026 ليان. جميع الحقوق محفوظة.",
+    "socialLinks": {
+      "instagram": "https://www.instagram.com/layan.sa",
+      "tiktok": "https://tiktok.com"
+    },
+    "navigation": [
+      {
+        "title": "روابط سريعة",
+        "links": [
+          {
+            "label": "جميع المنتجات",
+            "to": "/shop"
+          },
+          {
+            "label": "العناية بالبشرة",
+            "to": "/shop?category=skincare"
+          },
+          {
+            "label": "العطور",
+            "to": "/shop?category=perfume"
+          },
+          {
+            "label": "الأسئلة الشائعة",
+            "to": "/contact"
+          }
+        ]
+      },
+      {
+        "title": "خدمة العملاء",
+        "links": [
+          {
+            "label": "الشحن والدفع",
+            "to": "/shipping"
+          },
+          {
+            "label": "سياسة الخصوصية",
+            "to": "/about"
+          },
+          {
+            "label": "الشروط والأحكام",
+            "to": "/about"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "سياسة الخصوصية",
+        "to": "/about"
+      },
+      {
+        "label": "الشروط والأحكام",
+        "to": "/about"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "conversion",
+      "layoutHint": "stack",
+      "sections": [
+        {
+          "type": "layan-app",
+          "settings": {
+            "page": "home"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "layan-app",
+          "settings": {
+            "page": "shop"
+          }
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "layan-app",
+          "settings": {
+            "page": "categories"
+          }
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "layan-app",
+          "settings": {
+            "page": "product"
+          }
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "layan-app",
+          "settings": {
+            "page": "cart"
+          }
+        }
+      ]
+    },
+    "checkout": {
+      "sections": [
+        {
+          "type": "checkout-form"
+        },
+        {
+          "type": "order-summary",
+          "variant": "minimal"
+        }
+      ]
+    },
+    "thank-you": {
+      "sections": [
+        {
+          "type": "order-confirmation"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "title": "تواصلي معنا",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "تواصلي معنا",
+            "subtitle": "فريق ليان جاهز يساعدك في اختيار الروتين أو الدرجة المناسبة."
+          }
+        }
+      ]
+    },
+    "about": {
+      "pageGoal": "trust",
+      "title": "عن ليان",
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "عن ليان",
+            "title": "جمال من أرضنا",
+            "subtitle": "حكايات الورد والعود والحناء، ونصائح عناية تناسب بشرتنا ومناخنا.",
+            "body": "ليان متجر تجميل سعودي يقدّم منتجات عناية ومكياج وعطور مختارة بعناية، مع جلسات مكياج في الرياض وجدة وتوصيل سريع داخل المملكة.",
+            "contentAlign": "start"
+          }
+        }
+      ]
+    },
+    "shipping": {
+      "pageGoal": "trust",
+      "title": "الشحن والدفع",
+      "sections": [
+        {
+          "type": "layan-app",
+          "settings": {
+            "page": "shipping"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -29,7 +29,11 @@ export const buildThemeDemoUrl = ({
   // Pets and Floril replicas are judged against their reference homepages, so
   // their public "live demo" opens the home page rather than the catalog listing.
   const demoPath =
-    themeId === "tpl-078-rafiq-pets" || themeId === "tpl-079-hadiya-gifts" ? "/" : "/shop";
+    themeId === "tpl-078-rafiq-pets" ||
+    themeId === "tpl-079-hadiya-gifts" ||
+    themeId === "tpl-122-layan-beauty"
+      ? "/"
+      : "/shop";
   const url = new URL(`https://${resolveDemoStoreHost(demoStoreHost)}${demoPath}`);
   url.searchParams.set("previewTheme", themeId);
   url.searchParams.set("previewSource", "marketplace");

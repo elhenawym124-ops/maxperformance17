@@ -7500,5 +7500,36 @@
       "cartSections": 2,
       "totalSections": 23
     }
+  },
+  {
+    "id": "tpl-122-layan-beauty",
+    "name": "ليان — Layan Beauty",
+    "description": "قالب ليان للتجميل: نسخة كاملة من ديمو Layan — هيدر ذكي، هيرو مقوّس، تصنيفات، الأكثر مبيعاً، عروض فلاش، باقات، روتين من خطوات، آراء عملاء، إنستجرام، وأسئلة شائعة، مع صفحات منتج وسلة بكل تفاصيلها.",
+    "category": "beauty",
+    "categoryMeta": {
+      "primary": {
+        "id": "beauty",
+        "label": "تجميل وعناية"
+      },
+      "secondary": {
+        "id": "makeup",
+        "label": "مكياج وعطور"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "0 37% 62%",
+      "18 54% 97%",
+      "345 24% 14%"
+    ],
+    "previewImage": "/assets/themes/tpl-122-layan-beauty/preview.png",
+    "pageStats": {
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 2,
+      "pdpSections": 1,
+      "cartSections": 1,
+      "totalSections": 7
+    }
   }
 ]
