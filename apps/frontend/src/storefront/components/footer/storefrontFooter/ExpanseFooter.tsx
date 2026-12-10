@@ -17,6 +17,69 @@ interface ExpanseFooterProps {
 
 const PAYMENT_BADGES = ['VISA', 'Mastercard', 'Meeza', 'InstaPay', 'Cash'];
 
+const SOCIAL_GLYPHS: Record<string, React.ReactNode> = {
+  facebook: (
+    <path
+      d="M14 8.5h2.5V5.5H14c-2.2 0-4 1.8-4 4v2H7.5v3H10v6h3v-6h2.5l.5-3H13v-2c0-.8.4-1.5 1-1.5Z"
+      fill="currentColor"
+      stroke="none"
+    />
+  ),
+  instagram: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="4.2" fill="none" stroke="currentColor" />
+      <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" />
+      <circle cx="17" cy="7" r="1" fill="currentColor" stroke="none" />
+    </>
+  ),
+  pinterest: (
+    <>
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" />
+      <path d="M10.2 17.5c.4-1.5.9-3.3 1.2-4.7.2.4.8.8 1.5.8 1.8 0 3-1.6 3-3.6 0-1.9-1.5-3.3-3.6-3.3-2.5 0-4.1 1.8-4.1 3.8 0 1.2.5 2.1 1.2 2.5" fill="none" stroke="currentColor" />
+    </>
+  ),
+  tiktok: (
+    <path
+      d="M14 4c.4 2.2 1.8 3.5 4 3.8v2.7c-1.4 0-2.7-.4-4-1.2v5.6a5 5 0 1 1-4.3-4.9v2.8a2.2 2.2 0 1 0 1.6 2.1V4H14Z"
+      fill="currentColor"
+      stroke="none"
+    />
+  ),
+  twitter: (
+    <path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" strokeWidth="2" />
+  ),
+  x: (
+    <path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" strokeWidth="2" />
+  ),
+  whatsapp: (
+    <>
+      <path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12Z" fill="none" stroke="currentColor" />
+      <path d="M9.2 9.6c.2 2.6 2.6 5 5.2 5.2l1-1.3-1.6-.8-.8.8c-.9-.4-1.7-1.2-2.1-2.1l.8-.8-.8-1.6-1.7 1Z" fill="currentColor" stroke="none" />
+    </>
+  ),
+};
+
+const SocialGlyph: React.FC<{ network: string }> = ({ network }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {SOCIAL_GLYPHS[network.toLowerCase()] || (
+      <text x="12" y="16" textAnchor="middle" fontSize="10" fill="currentColor" stroke="none">
+        {network.slice(0, 1).toUpperCase()}
+      </text>
+    )}
+  </svg>
+);
+
 export const ExpanseFooter: React.FC<ExpanseFooterProps> = ({ controller }) => {
   const {
     isMinimal,
@@ -34,6 +97,9 @@ export const ExpanseFooter: React.FC<ExpanseFooterProps> = ({ controller }) => {
   const contactRows: FooterContactRow[] = isPreview && theme.footer?.contactRows?.length
     ? theme.footer.contactRows
     : footerContactRows;
+  const copyrightText = isPreview && theme.footer?.copyrightText
+    ? theme.footer.copyrightText
+    : footerCopyrightText;
   const legalLinksLocal: Array<{ label: string; to: string }> = legalLinks || [];
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
@@ -147,9 +213,7 @@ export const ExpanseFooter: React.FC<ExpanseFooterProps> = ({ controller }) => {
                     rel="noreferrer noopener"
                     aria-label={network}
                   >
-                    <span style={{ fontSize: 10, fontWeight: 700 }}>
-                      {network.slice(0, 2).toUpperCase()}
-                    </span>
+                    <SocialGlyph network={network} />
                   </a>
                 ))}
               </div>
@@ -175,7 +239,7 @@ export const ExpanseFooter: React.FC<ExpanseFooterProps> = ({ controller }) => {
               </label>
             </div>
             <div className="ex-footer-legal">
-              <span>{footerCopyrightText || `© ${new Date().getFullYear()} ${displayStoreName}`}</span>
+              <span>{copyrightText || `© ${new Date().getFullYear()} ${displayStoreName}`}</span>
               {legalLinksLocal.map((link) => (
                 <Link key={`${link.to}-${link.label}`} to={link.to}>
                   {link.label}

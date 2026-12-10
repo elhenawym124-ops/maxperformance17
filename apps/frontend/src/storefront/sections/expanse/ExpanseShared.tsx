@@ -157,7 +157,7 @@ export const ExpansePrice: React.FC<{
       <span className="ex-price-value">
         {locale === 'en' ? (
           <>
-            <span className="ex-currency">EGP</span>
+            <span className="ex-currency">EGP&nbsp;</span>
             {whole}
             {hasFraction ? <sup>{String(fraction).padStart(2, '0')}</sup> : null}
           </>

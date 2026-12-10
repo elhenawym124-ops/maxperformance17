@@ -914,6 +914,9 @@
   line-height: 1;
   letter-spacing: -0.03em;
   font-weight: 400;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: center;
 }
 
 .ex-promo-title {
@@ -962,12 +965,12 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(20, 20, 24, 0.48), rgba(20, 20, 24, 0.1) 62%);
+  background: linear-gradient(90deg, rgba(20, 20, 24, 0.62), rgba(20, 20, 24, 0.18) 68%);
   z-index: 1;
 }
 
 [dir="rtl"] .ex-outdoor::after {
-  background: linear-gradient(-90deg, rgba(20, 20, 24, 0.48), rgba(20, 20, 24, 0.1) 62%);
+  background: linear-gradient(-90deg, rgba(20, 20, 24, 0.62), rgba(20, 20, 24, 0.18) 68%);
 }
 
 .ex-outdoor-inner {
@@ -981,7 +984,9 @@
   font-size: 48px;
   line-height: 1.15;
   font-weight: 500;
+  color: #fff;
   margin: 0 0 24px;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.22);
 }
 
 .ex-outdoor-ctas {
@@ -1001,7 +1006,6 @@
   border-color: rgba(255, 255, 255, 0.7);
   background: transparent;
 }
-
 /* ---------- Newsletter ---------- */
 
 .ex-newsletter {
@@ -1055,6 +1059,9 @@
   font-size: 14px;
   color: var(--ex-ink);
   outline: none;
+  border-radius: 0 !important;
+  min-height: 47px;
+  height: 47px;
 }
 
 .ex-newsletter-form input:focus {
@@ -1819,6 +1826,7 @@
   font-weight: 500;
   color: var(--ex-body);
   margin: 0 0 10px;
+  text-align: start !important;
 }
 
 .ex-pdp-vendor {
@@ -2117,6 +2125,7 @@
   font-weight: 500;
   color: var(--ex-body);
   margin: 0;
+  text-align: start !important;
 }
 
 .ex-shop-toolbar {
@@ -2151,6 +2160,8 @@
   padding: 4px 0;
   outline: none;
   cursor: pointer;
+  min-height: 0 !important;
+  border-radius: 0 !important;
 }
 
 .ex-shop-view-icons {
@@ -2607,15 +2618,6 @@
 }
 
 /* Cart page */
-.storefront-shell[data-storefront-theme="tpl-029-beauty-expanse-editorial"] .storefront-page-composer h1 {
-  font-size: 28px !important;
-  font-weight: 500 !important;
-  color: #42434d !important;
-  text-align: center !important;
-  margin: 40px 0 30px !important;
-}
-
-.storefront-shell[data-storefront-theme="tpl-029-beauty-expanse-editorial"] .storefront-page-composer .ex-btn,
 .storefront-shell[data-storefront-theme="tpl-029-beauty-expanse-editorial"] .storefront-page-composer button[type="submit"],
 .storefront-shell[data-storefront-theme="tpl-029-beauty-expanse-editorial"] .storefront-page-composer a[href*="/checkout"] {
   border-radius: 999px !important;
@@ -2638,20 +2640,34 @@
   box-shadow: none !important;
 }
 
+@media (min-width: 900px) {
+  .storefront-shell[data-storefront-theme="tpl-029-beauty-expanse-editorial"] .storefront-page-composer:has([data-section-type="checkout-form"]) > div.grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 380px !important;
+    gap: 40px !important;
+    align-items: start !important;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-029-beauty-expanse-editorial"] .storefront-page-composer:has([data-section-type="checkout-form"]) > div.grid > aside {
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    width: auto !important;
+  }
+}
+
 .storefront-shell[data-storefront-theme="tpl-029-beauty-expanse-editorial"] .storefront-page-composer label {
   font-size: 12px !important;
   color: #6f6a67 !important;
 }
 
-.storefront-shell[data-storefront-theme="tpl-029-beauty-expanse-editorial"] .storefront-page-composer h2,
-.storefront-shell[data-storefront-theme="tpl-029-beauty-expanse-editorial"] .storefront-page-composer h3 {
-  color: #272831 !important;
-  font-weight: 500 !important;
+.storefront-shell[data-storefront-theme="tpl-029-beauty-expanse-editorial"] .storefront-page-composer:has([data-section-type="checkout-form"]) h2 span[class*="h-7"][class*="w-7"] {
+  display: none !important;
 }
 
 /* ---------- Responsive ---------- */
 
-@media (max-width: 1100px) {
+@media (max-width: 960px) {
   .ex-main-header-inner,
   .ex-nav-inner,
   .ex-container,

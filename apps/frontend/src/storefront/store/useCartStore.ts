@@ -60,6 +60,7 @@ export interface CartItem {
   price: number;
   basePrice?: number;
   comparePrice?: number;
+  productSlug?: string;
   quantity: number;
   imageUrl?: string;
   companyId?: string;

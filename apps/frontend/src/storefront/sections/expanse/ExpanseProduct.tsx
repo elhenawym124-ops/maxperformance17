@@ -195,9 +195,16 @@ const ExpanseProduct: React.FC = () => {
     if (!product) return;
     const attrs = getVariantAttributes(selectedVariant);
     const attributeLabel = Object.values(attrs).filter(Boolean).join(' / ');
+    const cartAttributes = Object.fromEntries(
+      Object.entries(attrs).map(([key, value]) => [
+        locale === 'ar' ? ARABIC_OPTION_LABELS[key] || key : key,
+        locale === 'ar' ? ARABIC_OPTION_VALUES[value] || value : value,
+      ]),
+    );
     addItem(
       {
         productId: product.id,
+        productSlug: product.slug,
         variantId: selectedVariant?.id || null,
         name: attributeLabel ? `${product.name} - ${attributeLabel}` : product.name,
         price,
@@ -205,7 +212,7 @@ const ExpanseProduct: React.FC = () => {
         quantity,
         imageUrl: (selectedVariant as Record<string, unknown> | null)?.image as string
           || images[0],
-        attributes: { ...attrs, _slug: product.slug },
+        attributes: cartAttributes,
         productColor: attrs.Color || attrs['اللون'] || attrs.color || undefined,
         productSize: attrs.Size || attrs['المقاس'] || attrs.size || undefined,
       },

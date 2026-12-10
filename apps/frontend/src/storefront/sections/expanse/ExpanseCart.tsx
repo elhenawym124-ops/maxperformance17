@@ -59,7 +59,7 @@ const ExpanseCart: React.FC = () => {
                   <div className="ex-cart-info">
                     <Link
                       className="ex-cart-name"
-                      to={linkTo(`/product/${encodeURIComponent(item.attributes?._slug || item.productId)}`)}
+                      to={linkTo(`/product/${encodeURIComponent(item.productSlug || item.productId)}`)}
                     >
                       {item.name}
                     </Link>

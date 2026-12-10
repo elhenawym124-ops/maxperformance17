@@ -125,6 +125,17 @@
           { "label": "أطفال", "to": "/shop?category=bergo-kids" },
           { "label": "ألعاب وألغاز", "to": "/shop?category=games-puzzles" }
         ]
+      },
+      {
+        "label": "براندات",
+        "to": "/collections",
+        "items": [
+          { "label": "Alessi", "to": "/shop?search=Alessi" },
+          { "label": "Umbra", "to": "/shop?search=Umbra" },
+          { "label": "Stelton", "to": "/shop?search=Stelton" },
+          { "label": "Eva Solo", "to": "/shop?search=Eva%20Solo" },
+          { "label": "Georg Jensen", "to": "/shop?search=Georg%20Jensen" }
+        ]
       }
     ],
     "i18n": {
@@ -166,6 +177,16 @@
             "items": [
               { "label": "Kids" },
               { "label": "Games & Puzzles" }
+            ]
+          },
+          {
+            "label": "Brands",
+            "items": [
+              { "label": "Alessi" },
+              { "label": "Umbra" },
+              { "label": "Stelton" },
+              { "label": "Eva Solo" },
+              { "label": "Georg Jensen" }
             ]
           }
         ]
