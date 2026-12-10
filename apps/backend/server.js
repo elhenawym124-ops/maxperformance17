@@ -1314,6 +1314,9 @@ app.use("/api/v1/agent", agentControlRoutes);
 app.use("/api/v1/agent/approvals", agentApprovalRoutes);
 app.use("/api/v1/agent-approvals", agentApprovalRoutes);
 app.use("/api/v1/agent-manager", agentManagerRoutes);
+// Queue diagnostics live in their own router so they never collide with the
+// agent-manager route file other agents edit concurrently.
+app.use("/api/v1/agent-manager", require("./routes/aiReplyQueueRoutes"));
 app.use("/api/v1/agent-automation", agentAutomationRoutes);
 app.use("/api/v1/ai/chat", aiAgentChatRoutes);
 app.use("/api/v1/ai/knowledge-questions", knowledgeQuestionRoutes);
@@ -2439,6 +2442,22 @@ async function startServer() {
         "❌ [SERVER] Failed to start background workers:",
         workerError.message,
       );
+    }
+
+    // 🔁 Durable AI-reply queue: consume in every web instance so socket.io
+    // broadcasts still reach the merchant — BullMQ hands each conversation to
+    // exactly one instance, so a burst never splits into two replies.
+    try {
+      const inboundQueue = require("./services/aiReply/inboundQueue");
+      if (inboundQueue.isQueueEnabled()) {
+        inboundQueue.startInboundReplyConsumer();
+        inboundQueue.startInboundQueueSweeper();
+        console.log("✅ [SERVER] AI reply queue consumer started");
+      } else {
+        console.log("ℹ️ [SERVER] AI reply queue disabled (no Redis) — inline processing");
+      }
+    } catch (queueError) {
+      console.error("❌ [SERVER] AI reply queue unavailable:", queueError.message);
     }
 
     server.listen(PORT, "0.0.0.0", async () => {

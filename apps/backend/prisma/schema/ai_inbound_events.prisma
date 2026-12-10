@@ -1,0 +1,18 @@
+/// Durable inbound AI-reply queue (services/aiReply/inboundQueue.js).
+/// One row per customer message that still owes the agent a reply.
+model AiInboundEvent {
+  id              String    @id @default(cuid())
+  companyId       String?
+  channel         String    @default("FACEBOOK")
+  conversationKey String
+  payload         String    @db.Text
+  status          String    @default("PENDING")
+  attempts        Int       @default(0)
+  lastError       String?
+  claimedAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([conversationKey, status])
+  @@map("ai_inbound_events")
+}

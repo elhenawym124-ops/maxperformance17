@@ -1545,6 +1545,30 @@ function isCommentFromOurPage(commentData, pageId) {
 }
 
 // Simplified message handling function with QUEUE SYSTEM
+/**
+ * Durable dispatch: persist the inbound event + enqueue one delayed job per
+ * conversation so the merge window survives restarts and never splits across
+ * the two PM2 cluster instances. Falls back to the original inline pipeline
+ * whenever Redis is not configured.
+ */
+async function dispatchFacebookMessage(webhookEvent, recipientPageId, companyId = null) {
+  const senderId = webhookEvent?.sender?.id;
+  if (webhookEvent?.message && senderId && recipientPageId) {
+    const { enqueueInboundEvent, isQueueEnabled } = require('../services/aiReply/inboundQueue');
+    if (isQueueEnabled()) {
+      const queued = await enqueueInboundEvent({
+        companyId,
+        channel: 'FACEBOOK',
+        conversationKey: `facebook:${recipientPageId}:${senderId}`,
+        payload: { webhookEvent, pageId: recipientPageId },
+      });
+      if (queued) return;
+    }
+  }
+  const { handleFacebookMessage } = require('../utils/allFunctions');
+  return handleFacebookMessage(webhookEvent, recipientPageId);
+}
+
 async function handleMessage(webhookEvent, pageId = null) {
   const startTime = Date.now();
   const messageId = webhookEvent.message?.mid || `msg_${Date.now()}`;
@@ -1597,9 +1621,7 @@ async function handleMessage(webhookEvent, pageId = null) {
           // Ignore preview errors
         }
 
-        const { handleFacebookMessage } = require('../utils/allFunctions');
-        handleFacebookMessage(webhookEvent, recipientPageId).catch(error => {
-        });
+        await dispatchFacebookMessage(webhookEvent, recipientPageId, companyId);
         return;
       }
     }
@@ -1608,9 +1630,7 @@ async function handleMessage(webhookEvent, pageId = null) {
     getCachedFacebookPage(recipientPageId).then(async (facebookPage) => {
       if (!facebookPage || !facebookPage.companyId) {
         // Fallback to direct processing
-        const { handleFacebookMessage } = require('../utils/allFunctions');
-        handleFacebookMessage(webhookEvent, recipientPageId).catch(error => {
-        });
+        dispatchFacebookMessage(webhookEvent, recipientPageId).catch(() => {});
 
         // 📊 [STATS-RECORDER] Record as ignored
         console.warn(`⚠️ [WEBHOOK-IGNORE] Page ${recipientPageId} not found in DB for message ${messageId}`);
@@ -1668,14 +1688,10 @@ async function handleMessage(webhookEvent, pageId = null) {
         // console.warn(`⚠️ [INSTANT] Preview failed:`, previewError.message);
       }
 
-      const { handleFacebookMessage } = require('../utils/allFunctions');
-      handleFacebookMessage(webhookEvent, recipientPageId).catch(error => {
-      });
+      await dispatchFacebookMessage(webhookEvent, recipientPageId, companyId);
     }).catch(error => {
       // Fallback to direct processing
-      const { handleFacebookMessage } = require('../utils/allFunctions');
-      handleFacebookMessage(webhookEvent, recipientPageId).catch(fallbackError => {
-      });
+      dispatchFacebookMessage(webhookEvent, recipientPageId).catch(() => {});
     });
 
   } catch (error) {
