@@ -308,56 +308,63 @@ function formatDigest({
 }
 
 /**
- * إرسال مباشر بالجلسة: Baileys النشطة أولاً، وإلا أول جلسة CONNECTED في الـ DB.
+ * إرسال النص: جلسات Baileys المتصلة أولاً (نص حر بدون قوالب)، وإلا Meta Cloud.
+ * `deps` للاختبار فقط — الافتراضي بيحمّل الخدمات الحقيقية.
  */
-async function deliverText({ phone, text }) {
+async function deliverText({ phone, text, deps = {} }) {
   const clean = digitsOnly(phone);
   if (!clean) return { phone, sent: false, reason: 'invalid_phone' };
-  const jid = `${clean}@s.whatsapp.net`;
 
-  try {
-    const WhatsAppManager = require('./whatsapp/WhatsAppManager');
-    if (typeof WhatsAppManager.getAllActiveSessions === 'function') {
-      const all = WhatsAppManager.getAllActiveSessions();
-      const list = Array.isArray(all) ? all : Object.values(all || {});
-      const session = list.find((item) => item && (item.isConnected || item.status === 'connected') && item.sock);
-      const sessionId = session?.sessionId || session?.id;
-      if (sessionId && typeof WhatsAppManager.sendMessage === 'function') {
-        await WhatsAppManager.sendMessage(sessionId, jid, text);
-        return { phone: clean, sent: true, via: `baileys:${sessionId}` };
-      }
+  const errors = [];
+  let sessions = deps.sessions || null;
+
+  if (!sessions) {
+    try {
+      const getPrisma =
+        deps.getPrisma || require('./sharedDatabase').getSharedPrismaClient;
+      const prisma = getPrisma();
+      sessions = await prisma.whatsAppSession.findMany({
+        where: { status: 'CONNECTED' },
+        orderBy: [{ lastConnectedAt: 'desc' }, { createdAt: 'desc' }],
+        select: { id: true, provider: true },
+      });
+    } catch (error) {
+      errors.push(`sessions:${String(error?.message || error).slice(0, 120)}`);
+      sessions = [];
     }
-  } catch (error) {
-    console.warn(`⚠️ [DEV-UPDATES] Baileys session send failed for ${clean}:`, error.message || error);
   }
 
-  try {
-    const { getSharedPrismaClient } = require('./sharedDatabase');
-    const prisma = getSharedPrismaClient();
-    const dbSession = await prisma.whatsAppSession.findFirst({
-      where: { status: 'CONNECTED' },
-      orderBy: [{ lastConnectedAt: 'desc' }, { createdAt: 'desc' }],
-      select: { id: true, provider: true },
-    });
+  if (!sessions.length) {
+    return { phone: clean, sent: false, reason: 'no_active_session', errors };
+  }
 
-    if (dbSession?.provider === 'META_CLOUD') {
-      const MetaCloudProvider = require('./whatsapp/providers/MetaCloudProvider');
-      const result = await MetaCloudProvider.sendText(dbSession.id, clean, text);
+  const baileysSessions = sessions.filter((session) => String(session.provider || '').toUpperCase() !== 'META_CLOUD');
+  const metaSessions = sessions.filter((session) => String(session.provider || '').toUpperCase() === 'META_CLOUD');
+
+  for (const session of baileysSessions) {
+    try {
+      const WhatsAppManager = deps.whatsAppManager || require('./whatsapp/WhatsAppManager');
+      await WhatsAppManager.sendMessage(session.id, clean, text);
+      return { phone: clean, sent: true, via: `baileys:${session.id}` };
+    } catch (error) {
+      errors.push(`baileys:${session.id}:${String(error?.message || error).slice(0, 120)}`);
+    }
+  }
+
+  for (const session of metaSessions) {
+    try {
+      const MetaCloudProvider = deps.metaCloudProvider || require('./whatsapp/providers/MetaCloudProvider');
+      const result = await MetaCloudProvider.sendText(session.id, clean, text);
       if (result && (result.messageId || result.raw)) {
-        return { phone: clean, sent: true, via: `meta:${dbSession.id}` };
+        return { phone: clean, sent: true, via: `meta:${session.id}` };
       }
-    } else if (dbSession?.id) {
-      const WhatsAppMessageHandler = require('./whatsapp/WhatsAppMessageHandler');
-      if (typeof WhatsAppMessageHandler.sendText === 'function') {
-        const result = await WhatsAppMessageHandler.sendText(dbSession.id, clean, text);
-        if (result) return { phone: clean, sent: true, via: `session:${dbSession.id}` };
-      }
+      errors.push(`meta:${session.id}:no_message_id`);
+    } catch (error) {
+      errors.push(`meta:${session.id}:${String(error?.message || error).slice(0, 120)}`);
     }
-  } catch (error) {
-    console.warn(`⚠️ [DEV-UPDATES] DB session send failed for ${clean}:`, error.message || error);
   }
 
-  return { phone: clean, sent: false, reason: 'no_active_session' };
+  return { phone: clean, sent: false, reason: 'send_failed', errors };
 }
 
 async function sendDevUpdatesDigest({
@@ -368,6 +375,7 @@ async function sendDevUpdatesDigest({
   repoRoot = null,
   now = new Date(),
   env = process.env,
+  deps = {},
 } = {}) {
   const collected = await collectCommitsAsync({ repoRoot, sinceHours: hours, now, env });
   const digest = formatDigest({ commits: collected.commits, sinceHours: hours, now });
@@ -398,7 +406,7 @@ async function sendDevUpdatesDigest({
 
   const results = [];
   for (const phone of recipients) {
-    results.push(await deliverText({ phone, text: digest.text }));
+    results.push(await deliverText({ phone, text: digest.text, deps }));
   }
 
   return {

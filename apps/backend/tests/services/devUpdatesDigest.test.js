@@ -20,6 +20,7 @@ const {
   collectCommits,
   formatStamp,
   formatDigest,
+  deliverText,
   sendDevUpdatesDigest,
   DEFAULT_PHONES,
 } = require('../../services/devUpdatesDigestService');
@@ -250,6 +251,64 @@ describe('devUpdatesDigestService', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  test('deliverText prefers the connected Baileys session', async () => {
+    const sent = [];
+    const result = await deliverText({
+      phone: '+20 155 525 6213',
+      text: 'hello',
+      deps: {
+        sessions: [
+          { id: 'sess-baileys', provider: 'BAILEYS' },
+          { id: 'sess-meta', provider: 'META_CLOUD' },
+        ],
+        whatsAppManager: {
+          sendMessage: async (sessionId, to, text) => {
+            sent.push({ sessionId, to, text });
+            return { key: { id: 'wamid' } };
+          },
+        },
+        metaCloudProvider: {
+          sendText: async () => {
+            throw new Error('must not be used');
+          },
+        },
+      },
+    });
+
+    assert.deepStrictEqual(result, { phone: '201555256213', sent: true, via: 'baileys:sess-baileys' });
+    assert.deepStrictEqual(sent, [{ sessionId: 'sess-baileys', to: '201555256213', text: 'hello' }]);
+  });
+
+  test('deliverText falls back to Meta Cloud then reports failure honestly', async () => {
+    const metaResult = await deliverText({
+      phone: '201555256213',
+      text: 'hello',
+      deps: {
+        sessions: [{ id: 'sess-meta', provider: 'META_CLOUD' }],
+        metaCloudProvider: { sendText: async () => ({ messageId: 'wamid-1' }) },
+      },
+    });
+    assert.deepStrictEqual(metaResult, { phone: '201555256213', sent: true, via: 'meta:sess-meta' });
+
+    const failed = await deliverText({
+      phone: '201555256213',
+      text: 'hello',
+      deps: {
+        sessions: [{ id: 'sess-baileys', provider: 'BAILEYS' }],
+        whatsAppManager: { sendMessage: async () => { throw new Error('socket not ready'); } },
+      },
+    });
+    assert.strictEqual(failed.sent, false);
+    assert.strictEqual(failed.reason, 'send_failed');
+    assert.ok(failed.errors[0].startsWith('baileys:sess-baileys:socket not ready'));
+  });
+
+  test('deliverText reports no session instead of pretending to send', async () => {
+    const result = await deliverText({ phone: '201555256213', text: 'hello', deps: { sessions: [] } });
+    assert.strictEqual(result.sent, false);
+    assert.strictEqual(result.reason, 'no_active_session');
   });
 
   test('collectCommits fails honestly when the repo is missing', () => {
