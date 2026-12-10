@@ -100,6 +100,17 @@ const LuxuryFashionHome: React.FC = () => {
     .map((product) => cards.find((card) => card.id === product.id))
     .filter((card): card is LuxuryFashionCardModel => Boolean(card));
 
+  const lookPicks = useMemo(() => {
+    if (isPreview) return LF_LOOK.picks;
+    return cards.slice(0, 3).map((card) => ({
+      slug: card.slug,
+      title: card.name,
+      price: card.price,
+      comparePrice: card.comparePrice,
+      image: card.image,
+    }));
+  }, [cards, isPreview]);
+
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const [comparePosition, setComparePosition] = useState(50);
@@ -386,7 +397,7 @@ const LuxuryFashionHome: React.FC = () => {
               </Link>
               <div className="shop-the-look__picks eo-hs">
                 <div className="shop-the-look__picks-inner">
-                  {LF_LOOK.picks.map((pick) => (
+                  {lookPicks.map((pick) => (
                     <Link
                       key={pick.slug}
                       className="eo-hs-card--product"

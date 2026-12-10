@@ -87,6 +87,7 @@ export const LF_LOOK = {
       slug: "elegant-sleeveless-frill-maxi-dress",
       title: "Elegant Sleeveless Frill Maxi Dress",
       price: 22761,
+      comparePrice: 0,
       image: `${LF_MEDIA}/products/1778797341845617081-13a64b.webp`,
     },
     {
