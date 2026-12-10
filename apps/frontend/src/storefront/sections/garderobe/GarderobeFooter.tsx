@@ -66,10 +66,22 @@ const GarderobeFooter: React.FC<Props> = ({ controller }) => {
     resolvePreviewSource(location.search) === "marketplace";
   const href = (route: string) => buildStorefrontPath(location.pathname, route, location.search);
   const socials = (socialIcons || (isPreview ? theme.footer?.socialLinks : {})) as Record<string, string>;
-  const storeName = displayStoreName || theme.header?.brandName || "Garderobe";
+  const localizedStoreName =
+    locale === "en"
+      ? String(theme.header?.i18n?.en?.brandName || displayStoreName || theme.header?.brandName || "")
+      : displayStoreName || theme.header?.brandName || "";
+  const storeName = localizedStoreName || "Garderobe";
   const brandMark = (storeName || "G").trim().charAt(0).toUpperCase();
-  const copyright = isPreview ? copy.copyright : footerCopyrightText || copy.copyright;
-  const description = isPreview ? copy.aboutText : footerDescriptionText || copy.aboutText;
+  const copyright = isPreview
+    ? copy.copyright
+    : locale === "en"
+      ? copy.copyright
+      : footerCopyrightText || copy.copyright;
+  const description = isPreview
+    ? copy.aboutText
+    : locale === "en"
+      ? copy.aboutText
+      : footerDescriptionText || copy.aboutText;
   const previewContactRows = [
     { label: copy.footerPhone, value: theme.footer?.phoneText || "", href: theme.footer?.phoneText ? `tel:${theme.footer.phoneText}` : undefined },
     { label: "Email", value: theme.footer?.emailText || "", href: theme.footer?.emailText ? `mailto:${theme.footer.emailText}` : undefined },
@@ -141,12 +153,22 @@ const GarderobeFooter: React.FC<Props> = ({ controller }) => {
           <div className="footer__col">
             <h2 className="footer__title">{copy.footerContact}</h2>
             <ul className="footer__contact">
-              {contactRows.map((row) => (
-                <li key={`${row.label}-${row.value}`}>
-                  <span>{row.label}:</span>{" "}
-                  {row.href ? <a href={row.href}>{row.value}</a> : row.value}
-                </li>
-              ))}
+              {contactRows.map((row) => {
+                const label =
+                  locale === "en"
+                    ? row.href?.startsWith("tel:")
+                      ? "Phone"
+                      : row.href?.startsWith("mailto:")
+                        ? "Email"
+                        : "Studio"
+                    : row.label;
+                return (
+                  <li key={`${row.label}-${row.value}`}>
+                    <span>{label}:</span>{" "}
+                    {row.href ? <a href={row.href}>{row.value}</a> : row.value}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>

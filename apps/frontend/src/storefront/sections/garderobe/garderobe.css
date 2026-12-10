@@ -143,6 +143,15 @@
   min-height: 190px;
 }
 
+.garderobe-scope .product-card__title,
+.garderobe-scope .product-card__title a {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
 /* ---- Category cards ---- */
 .garderobe-scope .category-card {
   min-height: 500px;

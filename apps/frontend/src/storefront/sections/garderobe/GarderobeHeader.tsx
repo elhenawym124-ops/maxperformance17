@@ -170,7 +170,11 @@ const GarderobeHeader: React.FC<{ controller: StorefrontHeaderController }> = ({
     ).slice(0, 6);
   }, [isPreview, query]);
 
-  const brandName = isPreview ? "Garderobe" : displayStoreName || theme.header?.brandName || "Garderobe";
+  const localizedStoreName =
+    locale === "en"
+      ? String(theme.header?.i18n?.en?.brandName || displayStoreName || theme.header?.brandName || "")
+      : displayStoreName || theme.header?.brandName || "";
+  const brandName = isPreview ? "Garderobe" : localizedStoreName || "Garderobe";
   const brandMark = (brandName || "G").trim().charAt(0).toUpperCase();
   const logoUrl = displayLogoUrl || theme.header?.logoUrl || "";
   const announcement = theme.header?.announcementText || copy.announcement;
