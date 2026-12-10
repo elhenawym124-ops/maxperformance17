@@ -1,531 +1,237 @@
 {
   "id": "tpl-051-sadou-furniture",
-  "name": "Sadou — أثاث وديكور",
-  "description": "قالب أثاث وديكور دافئ بمنطق المجلس: هيرو تحريري كريمي، موزايك غرف، فئات أعمدة معرض، شبكة منتجات، قصة حرفة، وآراء تحريرية. كريمي وبنّي وإسبريسو — مناسب لمتجر أثاث بيجمع التراث والحداثة.",
+  "name": "ليان — Layan Beauty",
+  "description": "قالب ليان للتجميل: نسخة كاملة من ديمو Layan — هيدر ذكي، هيرو مقوّس، تصنيفات، الأكثر مبيعاً، عروض فلاش، باقات، روتين مكوّن من خطوات، آراء عملاء، إنستجرام، وأسئلة شائعة — مع صفحات منتج وسلة بكل تفاصيلها.",
   "direction": "rtl",
+  "defaultLocale": "ar",
+  "supportedLocales": [
+    "ar",
+    "en"
+  ],
   "tokens": {
     "colors": {
-      "primary": "24 26% 24%",
+      "primary": "0 37% 62%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "36 30% 90%",
-      "secondaryForeground": "24 22% 18%",
-      "accent": "14 52% 48%",
+      "secondary": "18 42% 94%",
+      "secondaryForeground": "345 24% 16%",
+      "accent": "0 37% 62%",
       "accentForeground": "0 0% 100%",
-      "background": "36 36% 95%",
-      "foreground": "24 18% 12%",
-      "muted": "36 22% 91%",
-      "mutedForeground": "26 10% 38%",
-      "border": "34 18% 85%",
-      "card": "40 40% 98%",
-      "cardForeground": "24 18% 12%",
-      "ring": "24 26% 24%"
+      "background": "18 54% 97%",
+      "foreground": "345 24% 14%",
+      "muted": "18 40% 95%",
+      "mutedForeground": "345 8% 42%",
+      "border": "18 30% 88%",
+      "card": "0 0% 100%",
+      "cardForeground": "345 24% 14%",
+      "ring": "0 37% 62%"
     },
     "typography": {
-      "headingFont": "El Messiri, Almarai, sans-serif",
-      "bodyFont": "Almarai, sans-serif",
+      "headingFont": "\"IBM Plex Sans Arabic\", sans-serif",
+      "bodyFont": "\"IBM Plex Sans Arabic\", sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "1.25rem",
+      "borderRadius": "1.5rem",
       "buttonRadius": "999px"
     },
     "productCard": {
-      "borderRadius": "1.25rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .07)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .26)"
+      "borderRadius": "1rem",
+      "boxShadow": "none",
+      "hoverShadow": "0 18px 40px -24px rgba(42, 26, 31, 0.35)",
+      "badgeRadius": "999px",
+      "buttonRadius": "999px",
+      "surfaceOpacity": "1"
     },
     "layout": {
       "contentAlign": "center"
     }
   },
   "seo": {
-    "titleTemplate": "%s | SADOU",
-    "description": "قالب أثاث وديكور دافئ بمنطق المجلس: هيرو تحريري كريمي، موزايك غرف، فئات أعمدة معرض، شبكة منتجات، قصة حرفة، وآراء تحريرية. كريمي وبنّي وإسبريسو — مناسب لمتجر أثاث بيجمع التراث والحداثة."
+    "titleTemplate": "%s | ليان",
+    "description": "ليان — متجر التجميل: مكياج، عناية بالبشرة، عطور، وعناية بالشعر. جلسات مكياج في الرياض وجدة، توصيل خلال 24 ساعة."
   },
   "preview": {
     "colors": [
-      "24 26% 24%",
-      "14 52% 48%",
-      "36 36% 95%"
+      "0 37% 62%",
+      "18 54% 97%",
+      "345 24% 14%"
     ],
     "imageUrl": "/assets/themes/tpl-051-sadou-furniture/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
-    "brandName": "SADOU",
-    "transparentOnHome": true,
+    "variant": "layan",
+    "brandName": "ليان",
+    "tagline": "LAYAN",
+    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "تنجيد حسب الطلب · عيّنات قماش مجانية توصلك البيت",
-    "announcementLinkText": "اعرف أكتر",
-    "announcementLinkTo": "/collections",
+    "announcementText": "شحن مجاني للطلبات فوق 200 ر.س ✦ عيّنتان مجاناً مع كل طلب",
+    "announcementLinkText": "تسوّق الآن",
+    "announcementLinkTo": "/shop",
     "navigation": [
       {
-        "label": "المجالس",
-        "to": "/collections"
+        "label": "الرئيسية",
+        "to": "/"
       },
       {
-        "label": "كنب",
-        "to": "/shop?category=sofas"
+        "label": "جميع المنتجات",
+        "to": "/shop"
       },
       {
-        "label": "سجاد",
-        "to": "/shop?category=rugs"
+        "label": "العناية بالبشرة",
+        "to": "/shop?category=skincare"
       },
       {
-        "label": "إضاءة",
-        "to": "/shop?category=lighting"
+        "label": "المكياج",
+        "to": "/shop?category=makeup"
       },
       {
-        "label": "كلمنا",
-        "to": "/contact"
+        "label": "العطور",
+        "to": "/shop?category=perfume"
       }
     ],
     "dropdowns": [
       {
-        "label": "غرف المعيشة والأنتريهات",
-        "to": "/shop?category=living-room",
+        "label": "العناية بالبشرة",
+        "to": "/shop",
         "items": [
           {
-            "label": "كنب مودرن وركنيات",
-            "to": "/shop?category=sofas"
+            "label": "المنظفات",
+            "to": "/shop?category=cleansers"
           },
           {
-            "label": "كراسي فوتيه وشيزلونج",
-            "to": "/shop?category=armchairs"
+            "label": "السيروم",
+            "to": "/shop?category=serums"
           },
           {
-            "label": "ترابيزات قهوة وتلفزيون",
-            "to": "/shop?category=coffee-tables"
+            "label": "المرطبات",
+            "to": "/shop?category=moisturizers"
           }
         ]
       },
       {
-        "label": "غرف النوم والدواليب",
-        "to": "/shop?category=bedroom",
+        "label": "المكياج",
+        "to": "/shop",
         "items": [
           {
-            "label": "سراير خشب زان متينة",
-            "to": "/shop?category=beds"
+            "label": "أحمر شفاه",
+            "to": "/shop?category=lipstick"
           },
           {
-            "label": "دواليب ملابس جرار ودريسنج",
-            "to": "/shop?category=wardrobes"
+            "label": "ظلال العيون",
+            "to": "/shop?category=eyeshadow"
           },
           {
-            "label": "كمود وتسريحات مودرن",
-            "to": "/shop?category=dressers"
-          }
-        ]
-      },
-      {
-        "label": "سفرة وطاولات طعام",
-        "to": "/shop?category=dining-room",
-        "items": [
-          {
-            "label": "طاولات سفرة خشبية 6-8 أفراد",
-            "to": "/shop?category=dining-tables"
-          },
-          {
-            "label": "كراسي سفرة مبطنة مريحة",
-            "to": "/shop?category=dining-chairs"
-          },
-          {
-            "label": "بوفيهات ونيش مودرن",
-            "to": "/shop?category=sideboards"
-          }
-        ]
-      },
-      {
-        "label": "ديكور وإضاءة ومفروشات",
-        "to": "/shop?category=decor",
-        "items": [
-          {
-            "label": "تحف ومرايا ديكورية كبيرة",
-            "to": "/shop?category=mirrors-decor"
-          },
-          {
-            "label": "أباجورات وإضاءات ليد دافئة",
-            "to": "/shop?category=lighting"
-          },
-          {
-            "label": "سجاد وستائر عصرية",
-            "to": "/shop?category=rugs-curtains"
+            "label": "كريم الأساس",
+            "to": "/shop?category=foundation"
           }
         ]
       }
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "SADOU — قالب أثاث وديكور دافئ بمنطق المجلس.",
-    "copyrightText": "© 2026 SADOU",
+    "variant": "layan",
+    "description": "ليان — جمال مستوحى من الورد الطائفي والعود، بمنتجات عناية ومكياج تناسب بشرتنا وروتيننا اليومي.",
+    "copyrightText": "© 2026 ليان. جميع الحقوق محفوظة.",
     "socialLinks": {
-      "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
+      "instagram": "https://www.instagram.com/layan.sa",
+      "tiktok": "https://tiktok.com"
     },
     "navigation": [
       {
-        "title": "المتجر",
+        "title": "روابط سريعة",
         "links": [
           {
-            "label": "المجالس",
-            "to": "/collections"
+            "label": "جميع المنتجات",
+            "to": "/shop"
           },
           {
-            "label": "كنب",
-            "to": "/shop?category=sofas"
+            "label": "العناية بالبشرة",
+            "to": "/shop?category=skincare"
           },
           {
-            "label": "سجاد",
-            "to": "/shop?category=rugs"
+            "label": "العطور",
+            "to": "/shop?category=perfume"
+          },
+          {
+            "label": "الأسئلة الشائعة",
+            "to": "/contact"
           }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "خدمة العملاء",
         "links": [
           {
-            "label": "المقاسات",
-            "to": "/contact"
+            "label": "الشحن والدفع",
+            "to": "/shipping"
           },
           {
-            "label": "الاستبدال",
-            "to": "/contact"
+            "label": "سياسة الخصوصية",
+            "to": "/about"
           },
           {
-            "label": "كلمنا",
-            "to": "/contact"
+            "label": "الشروط والأحكام",
+            "to": "/about"
           }
         ]
       }
     ],
     "legalLinks": [
       {
-        "label": "الخصوصية",
-        "to": "/contact"
+        "label": "سياسة الخصوصية",
+        "to": "/about"
       },
       {
-        "label": "الشروط",
-        "to": "/contact"
+        "label": "الشروط والأحكام",
+        "to": "/about"
       }
     ]
   },
   "pages": {
     "home": {
-      "pageGoal": "discovery",
+      "pageGoal": "conversion",
+      "layoutHint": "stack",
       "sections": [
         {
-          "type": "hero-banner",
-          "variant": "boutique-muse",
+          "type": "layan-app",
           "settings": {
-            "eyebrow": "مجموعة المجلس",
-            "title": "مجلس بيتك على ذوقك",
-            "subtitle": "قطع تُفصّل على مقاس المجلس — القماش والخشب تختارهم بنفسك، والتسليم ٣ أسابيع.",
-            "ctaText": "شوف المجموعة",
-            "ctaLink": "/collections",
-            "secondaryCtaText": "كل المنتجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-051-sadou-furniture/hero.jpg",
-            "panelImage": "/assets/themes/tpl-051-sadou-furniture/hero.jpg",
-            "highlights": [
-              {
-                "label": "تنجيد",
-                "value": "حسب الطلب"
-              },
-              {
-                "label": "تسليم",
-                "value": "٣ أسابيع"
-              },
-              {
-                "label": "ضمان",
-                "value": "٥ سنوات"
-              }
-            ]
-          }
-        },
-        {
-          "type": "promo-strip",
-          "variant": "benefit-ribbon",
-          "settings": {
-            "badge": "عيّنات مجانية",
-            "message": "٣ عيّنات قماش توصلك البيت قبل التفصيل — من غير أي التزام",
-            "saleLabel": "عروض الغرف",
-            "shippingLabel": "توصيل وتركيب",
-            "returnLabel": "استبدال 14 يوم",
-            "ctaText": "اعرف أكتر",
-            "ctaLink": "/collections"
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "fast-nav-grid",
-          "settings": {
-            "title": "الفئات",
-            "subtitle": "مجالس · كنب · سجاد · إضاءة",
-            "ctaText": "شوف الكل",
-            "ctaLink": "/collections"
-          }
-        },
-        {
-          "type": "look-mosaic",
-          "variant": "masonry",
-          "settings": {
-            "title": "غرف جاهزة زي ما هي",
-            "subtitle": "من بيوت عملاء — مش استوديو",
-            "ctaText": "شوف الغرف",
-            "ctaLink": "/collections",
-            "looks": [
-              {
-                "image": "/assets/themes/tpl-051-sadou-furniture/room-1.jpg",
-                "title": "مجلس أرضي",
-                "subtitle": "تنجيد كتان وكوسن",
-                "priceLabel": "من 18,500 ج.م",
-                "link": "/collections"
-              },
-              {
-                "image": "/assets/themes/tpl-051-sadou-furniture/room-2.jpg",
-                "title": "ركن القهوة",
-                "subtitle": "طاولة صغيرة وكرسيين",
-                "priceLabel": "9,200 ج.م",
-                "link": "/shop?category=tables"
-              },
-              {
-                "image": "/assets/themes/tpl-051-sadou-furniture/hero.jpg",
-                "title": "مجلس ديوان",
-                "subtitle": "خشب زان وقماش مخمل",
-                "priceLabel": "34,000 ج.م",
-                "link": "/collections"
-              }
-            ]
-          }
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "eyebrow": "مختارة لك",
-            "title": "قطع بيتباع منها فعلًا",
-            "ctaText": "شوف كل القطع",
-            "ctaLink": "/shop"
-          },
-          "variant": "elessi-editorial-stack"
-        },
-        {
-          "type": "features-bar",
-          "variant": "trust-strip",
-          "settings": {
-            "title": "ليه تشتري مننا",
-            "subtitle": "كل شرط مكتوب قبل الدفع",
-            "items": [
-              {
-                "title": "تنجيد حسب الطلب",
-                "description": "القماش واللون على اختيارك"
-              },
-              {
-                "title": "عيّنات مجانية",
-                "description": "٣ عيّنات توصلك قبل التفصيل"
-              },
-              {
-                "title": "ضمان ٥ سنوات",
-                "description": "على الهيكل والتنجيد"
-              },
-              {
-                "title": "تسليم وتركيب",
-                "description": "٣ أسابيع من تاريخ التأكيد"
-              }
-            ]
-          }
-        },
-        {
-          "type": "social-gallery",
-          "variant": "grid",
-          "settings": {
-            "badge": "من عملائنا",
-            "title": "من مجالس عملائنا",
-            "subtitle": "صوّر مجلسك ووسمنا",
-            "handle": "sadou.majlis",
-            "images": [
-              "/assets/themes/tpl-051-sadou-furniture/hero.jpg",
-              "/assets/themes/tpl-051-sadou-furniture/room-1.jpg",
-              "/assets/themes/tpl-051-sadou-furniture/room-2.jpg"
-            ]
-          }
-        },
-        {
-          "type": "story-parallax",
-          "variant": "split-editorial",
-          "settings": {
-            "badge": "الخامة والحرفة",
-            "title": "كل قطعة تمر على نجّار واحد",
-            "content": "من التخشين للتنجيد لآخر مسمار — نفس النجار بيكمّل القطعة، عشان الحرفة تبان في التفاصيل.",
-            "image": "/assets/themes/tpl-051-sadou-furniture/hero.jpg",
-            "imageAlt": "كل قطعة تمر على نجّار واحد",
-            "ctaText": "اعرف عن الخامات",
-            "ctaLink": "/contact",
-            "overlayOpacity": 0.35,
-            "objectFit": "cover",
-            "objectPosition": "center"
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "editorial",
-          "settings": {
-            "title": "حكايات من المجالس",
-            "intro": "تقييمات موثقة من طلبات حقيقية — بعد التوصيل والتركيب.",
-            "reviews": [
-              {
-                "author": "نورة ع.",
-                "text": "القماش اللي وصل العيّنة كان مطابق للمجلس بالظبط.",
-                "rating": 5
-              },
-              {
-                "author": "عبدالله ح.",
-                "text": "التفصيل أخد ٣ أسابيع زي ما قالوا، والنتيجة أحسن من الصور.",
-                "rating": 5
-              },
-              {
-                "author": "ريم س.",
-                "text": "النجار عدّل المقاس مرتين من غير أي زيادة في السعر.",
-                "rating": 5
-              }
-            ]
-          }
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "editorial-strip",
-          "settings": {
-            "title": "عيّنة قماش على بيتك",
-            "subtitle": "بنبعتلك ٣ عيّنات قماش مجانًا تختار منهم قبل التفصيل.",
-            "buttonText": "اشترك",
-            "placeholder": "بريدك الإلكتروني"
+            "page": "home"
           }
         }
       ]
     },
     "shop": {
       "pageGoal": "discovery",
-      "layoutHint": "sidebar-right",
       "sections": [
         {
-          "type": "shop-hero",
+          "type": "layan-app",
           "settings": {
-            "title": "معرض الأثاث الحديث وديكور المنزل",
-            "subtitle": "أخشاب زان طبيعية وتشطيب مودرن · توصيل وتركيب حتى باب الشقة",
-            "ctaText": "الأحدث",
-            "ctaLink": "/shop?sort=new"
+            "page": "shop"
           }
-        },
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
         {
-          "type": "shop-command-bar",
-          "variant": "boutique-discovery"
-        },
-        {
-          "type": "filters-sidebar"
-        },
-        {
-          "type": "shop-product-grid"
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "trust-rail"
+          "type": "layan-app",
+          "settings": {
+            "page": "categories"
+          }
         }
       ]
     },
     "pdp": {
+      "pageGoal": "conversion",
       "layoutHint": "product-detail",
-      "pageGoal": "trust",
-      "compositionPolicy": {
-        "pageGoal": "trust",
-        "preserveManualOrder": true,
-        "enforceTrustSignals": true
-      },
       "sections": [
         {
-          "type": "product-gallery",
-          "variant": "elessi-showroom"
-        },
-        {
-          "type": "product-info",
-          "variant": "elessi-spec-buybox",
+          "type": "layan-app",
           "settings": {
-            "addToCartText": "أضف لبيتك",
-            "buyNowText": "اطلب القطعة الآن",
-            "descriptionTitle": "نوع الخشب والأبعاد والتشطيب",
-            "shippingTitle": "الشحن المريح وتوصيل الأثاث للباب",
-            "shippingText": "شحن مخصص بسيارات أثاث مغلقة لحماية الخشب من الخدوش، مع مساعدة المندوب في رفع القطعة ومعاينتها.",
-            "guaranteesTitle": "خشب زان طبيعي وضمان 3 سنوات",
-            "guaranteesSubtitle": "تصنيع احترافي بأخشاب طبيعية معالجة ضد الرطوبة وسوس الخشب ودهانات متينة لا تبهت.",
-            "guaranteeItems": "[{\"title\": \"خشب زان طبيعي 100%\", \"description\": \"هياكل متينة تتحمل الاستخدام الثقيل دون ارتخاء.\"}, {\"title\": \"أقمشة تنجيد مستوردة\", \"description\": \"أقمشة سهلة التنظيف ومقاومة للبقع والتمزق.\"}, {\"title\": \"فحص الخشب قبل الدفع\", \"description\": \"عاين جودة التشطيب واللون والأبعاد أمام المندوب.\"}]"
-          }
-        },
-        {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "عروض الأطقم والقطع المتناسقة",
-            "subtitle": "اطلب أكثر من قطعة للديكور ووفر في مصاريف الشحن واستفد من خصم الطقم.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكمل بيانات التوصيل",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "تأكيد حجز الأثاث والديكور",
-            "subtitle": "اكتب بياناتك وسيتواصل معك منسق التوصيل لتأكيد الموعد — الدفع عند الاستلام.",
-            "emptyStateText": "اختار العرض أولاً.",
-            "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد طلب الأثاث الآن",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
-              }
-            }
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "elessi-story-grid",
-          "settings": {
-            "title": "صور قطع الأثاث من بيوت عملائنا",
-            "listTitle": "كل التقييمات",
-            "writeReviewText": "شارك رأيك",
-            "emptyText": "لسه ما فيش تقييمات على المنتج ده. كن أول من يشارك رأيه.",
-            "verifiedLabel": "شراء موثق",
-            "reviewsLabel": "تقييمات",
-            "reviewLimit": 4,
-            "showMediaFeed": true
-          }
-        },
-        {
-          "type": "related-products",
-          "variant": "elessi-complete-set",
-          "settings": {
-            "title": "قطع ديكور وأثاث تكمل منزلك",
-            "subtitle": "طاولات ووحدات إضاءة ورفوف أنيقة تناسب ذوق بيتك.",
-            "limit": 4
+            "page": "product"
           }
         }
       ]
@@ -534,53 +240,69 @@
       "layoutHint": "sidebar-right",
       "sections": [
         {
-          "type": "cart-items",
-          "variant": "editorial",
+          "type": "layan-app",
           "settings": {
-            "title": "سلة المجلس",
-            "subtitle": "راجع القماش والمقاس قبل تأكيد التفصيل.",
-            "emptyText": "السلة فاضية لسه.",
-            "continueLabel": "كمّل تسوّق"
+            "page": "cart"
           }
-        },
-        {
-          "type": "order-summary",
-          "variant": "boutique-summary"
         }
       ]
     },
-    "collections": {
-      "pageGoal": "discovery",
+    "checkout": {
       "sections": [
         {
-          "type": "collection-tab",
-          "variant": "pills"
+          "type": "checkout-form"
         },
         {
-          "type": "product-grid",
-          "settings": {
-            "title": "كل الغرف"
-          }
-        },
+          "type": "order-summary",
+          "variant": "minimal"
+        }
+      ]
+    },
+    "thank-you": {
+      "sections": [
         {
-          "type": "shop-promo-rail",
-          "variant": "campaign-rail"
+          "type": "order-confirmation"
         }
       ]
     },
     "contact": {
       "pageGoal": "support",
+      "title": "تواصلي معنا",
       "sections": [
         {
           "type": "contact-form",
           "settings": {
-            "title": "كلمنا",
-            "subtitle": "اسأل عن المقاس أو الخامة أو ميعاد التركيب — بنرد في نفس اليوم."
+            "title": "تواصلي معنا",
+            "subtitle": "فريق ليان جاهز يساعدك في اختيار الروتين أو الدرجة المناسبة."
           }
-        },
+        }
+      ]
+    },
+    "about": {
+      "pageGoal": "trust",
+      "title": "عن ليان",
+      "sections": [
         {
-          "type": "whatsapp-cta",
-          "variant": "green"
+          "type": "info-content",
+          "settings": {
+            "badge": "عن ليان",
+            "title": "جمال من أرضنا",
+            "subtitle": "حكايات الورد والعود والحناء، ونصائح عناية تناسب بشرتنا ومناخنا.",
+            "body": "ليان متجر تجميل سعودي يقدّم منتجات عناية ومكياج وعطور مختارة بعناية، مع جلسات مكياج في الرياض وجدة وتوصيل سريع داخل المملكة.",
+            "contentAlign": "start"
+          }
+        }
+      ]
+    },
+    "shipping": {
+      "pageGoal": "trust",
+      "title": "الشحن والدفع",
+      "sections": [
+        {
+          "type": "layan-app",
+          "settings": {
+            "page": "shipping"
+          }
         }
       ]
     }

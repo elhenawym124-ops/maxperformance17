@@ -4883,18 +4883,18 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "24 26% 24%",
-      "36 30% 90%",
-      "14 52% 48%"
+      "0 37% 62%",
+      "18 54% 97%",
+      "345 24% 14%"
     ],
     "previewImage": "/assets/themes/tpl-051-sadou-furniture/preview.png",
     "pageStats": {
-      "homeSections": 11,
-      "shopSections": 5,
-      "checkoutSections": 0,
-      "pdpSections": 6,
-      "cartSections": 2,
-      "totalSections": 24
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 2,
+      "pdpSections": 1,
+      "cartSections": 1,
+      "totalSections": 7
     }
   },
   {
