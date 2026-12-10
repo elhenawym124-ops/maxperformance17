@@ -7500,5 +7500,67 @@
       "cartSections": 2,
       "totalSections": 23
     }
+  },
+  {
+    "id": "spark",
+    "name": "Spark",
+    "description": "Spark — قالب أزياء بفخامة هادئة: هيرو تحريري، منتجات مميزة، لوك بوك هوت سبوت، وسلة منزلقة.",
+    "category": "fashion",
+    "categoryMeta": {
+      "primary": {
+        "id": "fashion",
+        "label": "أزياء"
+      },
+      "secondary": {
+        "id": "quiet-luxury",
+        "label": "فخامة هادئة"
+      }
+    },
+    "direction": "ltr",
+    "previewColors": [
+      "0 0% 10%",
+      "0 0% 96%",
+      "30 18% 80%"
+    ],
+    "previewImage": "/assets/themes/spark/preview.jpg",
+    "pageStats": {
+      "homeSections": 18,
+      "shopSections": 3,
+      "checkoutSections": 4,
+      "pdpSections": 5,
+      "cartSections": 2,
+      "totalSections": 32
+    }
+  },
+  {
+    "id": "spark-ar",
+    "name": "Spark — عربي",
+    "description": "سبارك — قالب أزياء بفخامة هادئة: هيرو تحريري، منتجات مميزة، لوك بوك هوت سبوت، وسلة منزلقة.",
+    "category": "fashion",
+    "categoryMeta": {
+      "primary": {
+        "id": "fashion",
+        "label": "أزياء"
+      },
+      "secondary": {
+        "id": "quiet-luxury",
+        "label": "فخامة هادئة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "0 0% 10%",
+      "0 0% 96%",
+      "30 18% 80%"
+    ],
+    "previewImage": "/assets/themes/spark/preview.jpg",
+    "pageStats": {
+      "homeSections": 18,
+      "shopSections": 3,
+      "checkoutSections": 4,
+      "pdpSections": 5,
+      "cartSections": 2,
+      "totalSections": 32
+    }
   }
 ]

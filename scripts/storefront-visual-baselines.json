@@ -2092,6 +2092,26 @@
       "minFontSize": 16,
       "firstProductScreen": null,
       "updatedAt": "2026-12-10"
+    },
+    "spark": {
+      "cls": 0.02,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 18,
+      "minFontSize": 8,
+      "firstProductScreen": 1.8,
+      "updatedAt": "2026-12-10"
+    },
+    "spark-ar": {
+      "cls": 0.02,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 18,
+      "minFontSize": 8,
+      "firstProductScreen": 1.8,
+      "updatedAt": "2026-12-10"
     }
   },
   "updatedAt": "2026-12-10"

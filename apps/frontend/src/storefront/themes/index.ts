@@ -94,6 +94,8 @@ import primeButcherLuxeData from "./prime-butcher-luxe.json";
 import butcherShopEgData from "./butcher-shop-eg.json";
 import mensGroomingProData from "./mens-grooming-pro.json";
 import softGracefulData from "./soft-graceful.json";
+import sparkData from "./spark.json";
+import sparkArData from "./spark-ar.json";
 import allureData from "./allure.json";
 import anjellaBoutiqueData from "./anjella-boutique.json";
 import creativePortfolioData from "./creative-portfolio.json";
@@ -795,6 +797,8 @@ export const STOREFRONT_THEME_PRESETS: Record<string, StorefrontTheme> = {
   "butcher-shop-eg": asStorefrontTheme(butcherShopEgData),
   "mens-grooming-pro": asStorefrontTheme(mensGroomingProData),
   "soft-graceful": asStorefrontTheme(softGracefulData),
+  spark: asStorefrontTheme(sparkData),
+  "spark-ar": asStorefrontTheme(sparkArData),
   "allure": asStorefrontTheme(allureData),
   "anjella-boutique": asStorefrontTheme(anjellaBoutiqueData),
   "creative-portfolio": asStorefrontTheme(creativePortfolioData),

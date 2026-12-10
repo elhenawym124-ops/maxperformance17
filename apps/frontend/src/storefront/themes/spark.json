@@ -1,0 +1,894 @@
+{
+  "id": "spark",
+  "name": "Spark",
+  "description": "SPARK — quiet luxury womenswear. Considered silhouettes in natural fabrics, made in small batches to be kept.",
+  "direction": "ltr",
+  "defaultLocale": "en",
+  "supportedLocales": [
+    "en"
+  ],
+  "tokens": {
+    "colors": {
+      "primary": "0 0% 10%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "0 0% 96%",
+      "secondaryForeground": "0 0% 10%",
+      "accent": "30 18% 80%",
+      "accentForeground": "0 0% 10%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 11%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "0 0% 40%",
+      "border": "0 0% 84%",
+      "card": "0 0% 96%",
+      "cardForeground": "0 0% 11%",
+      "ring": "0 0% 10%"
+    },
+    "typography": {
+      "headingFont": "\"Newsreader\", Georgia, serif",
+      "bodyFont": "\"Assistant\", sans-serif",
+      "baseSize": "18px",
+      "direction": "ltr"
+    },
+    "shape": {
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
+    },
+    "productCard": {
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "0px",
+      "buttonRadius": "0px",
+      "surfaceOpacity": "1"
+    },
+    "layout": {
+      "contentAlign": "start"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | SPARK",
+    "description": "SPARK — quiet luxury womenswear. Considered silhouettes in natural fabrics, made in small batches to be kept."
+  },
+  "preview": {
+    "imageUrl": "/assets/themes/spark/preview.jpg",
+    "colors": [
+      "0 0% 10%",
+      "0 0% 96%",
+      "30 18% 80%"
+    ]
+  },
+  "header": {
+    "variant": "fashion-retail",
+    "brandName": "SPARK",
+    "brandTagline": "QUIET LUXURY",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "Shop our new arrivals · Complimentary shipping over $250",
+    "announcementLinkText": "Shop Now",
+    "announcementLinkTo": "/shop",
+    "navigation": [
+      {
+        "label": "New Arrivals",
+        "to": "/shop?sortBy=createdAt&sortOrder=desc"
+      },
+      {
+        "label": "Collections",
+        "to": "/collections"
+      },
+      {
+        "label": "Shop",
+        "to": "/shop"
+      },
+      {
+        "label": "Lookbook",
+        "to": "/lookbook"
+      },
+      {
+        "label": "Our Story",
+        "to": "/about"
+      },
+      {
+        "label": "Contact",
+        "to": "/contact"
+      }
+    ],
+    "actions": [
+      {
+        "label": "Shop Now",
+        "to": "/shop",
+        "style": "primary"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "signature-panel",
+    "description": "Quiet pieces, made to be kept. Cut and sewn in small batches in Cairo.",
+    "copyrightText": "© 2026 SPARK. All rights reserved.",
+    "contactRows": [
+      {
+        "label": "Studio",
+        "value": "studio@spark.example",
+        "href": "mailto:studio@spark.example"
+      },
+      {
+        "label": "Appointments",
+        "value": "+20 100 000 0000",
+        "href": "https://wa.me/201000000000"
+      }
+    ],
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "pinterest": "https://pinterest.com"
+    },
+    "navigation": [
+      {
+        "title": "Company",
+        "links": [
+          {
+            "label": "Our Story",
+            "to": "/about"
+          },
+          {
+            "label": "The Atelier",
+            "to": "/about"
+          },
+          {
+            "label": "Journal",
+            "to": "/lookbook"
+          }
+        ]
+      },
+      {
+        "title": "Collections",
+        "links": [
+          {
+            "label": "New Arrivals",
+            "to": "/shop?sortBy=createdAt&sortOrder=desc"
+          },
+          {
+            "label": "Dresses",
+            "to": "/shop?category=dresses"
+          },
+          {
+            "label": "Tops",
+            "to": "/shop?category=tops"
+          },
+          {
+            "label": "Trousers",
+            "to": "/shop?category=trousers"
+          }
+        ]
+      },
+      {
+        "title": "Client Care",
+        "links": [
+          {
+            "label": "Size Guide",
+            "to": "/size-guide"
+          },
+          {
+            "label": "FAQ",
+            "to": "/faq"
+          },
+          {
+            "label": "Shipping",
+            "to": "/shipping"
+          },
+          {
+            "label": "Returns",
+            "to": "/returns"
+          },
+          {
+            "label": "Contact",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "Privacy",
+        "to": "/privacy"
+      },
+      {
+        "label": "Terms",
+        "to": "/terms"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "conversion",
+      "compositionPolicy": {
+        "pageGoal": "conversion",
+        "preserveManualOrder": true,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "SPARK · Winter 2026",
+            "title": "The Signature Collection",
+            "subtitle": "Quiet pieces, made to be kept.",
+            "ctaText": "Shop Now",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "The Lookbook",
+            "secondaryCtaLink": "/lookbook",
+            "backgroundImage": "/assets/themes/spark/hero.jpg"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "service-clarity",
+          "settings": {
+            "title": "The SPARK Promise",
+            "subtitle": "Considered pieces, made in small batches.",
+            "image": "/assets/themes/spark/features.jpg",
+            "imageAlt": "Simple & Luxurious",
+            "items": [
+              {
+                "icon": "shield",
+                "title": "Heirloom Pieces",
+                "description": "Cut by hand and checked to last for years."
+              },
+              {
+                "icon": "clipboard",
+                "title": "Ethical Materials",
+                "description": "Traceable wool, silk and cotton from family-run mills."
+              },
+              {
+                "icon": "grid",
+                "title": "Versatile Design",
+                "description": "Quiet silhouettes made to layer and live in."
+              },
+              {
+                "icon": "image",
+                "title": "Considered Gifting",
+                "description": "Wrapped in recycled tissue with a handwritten note."
+              }
+            ]
+          }
+        },
+        {
+          "type": "richtext",
+          "variant": "centered",
+          "settings": {
+            "badge": "The Atelier",
+            "title": "Simple & Luxurious",
+            "subtitle": "Made to be mixed, matched and worn together.",
+            "body": "Our effortless yet distinctive pieces turn the everyday into something quietly elegant.",
+            "image": "/assets/themes/spark/story-black.jpg",
+            "secondaryImage": "/assets/themes/spark/story-cream.jpg"
+          }
+        },
+        {
+          "type": "featured-products",
+          "variant": "quick-view-fashion-grid",
+          "settings": {
+            "title": "New Arrivals",
+            "subtitle": "The latest from our studio and workshop.",
+            "limit": 8,
+            "ctaText": "View All",
+            "ctaLink": "/shop?sortBy=createdAt&sortOrder=desc"
+          }
+        },
+        {
+          "type": "countdown-banner",
+          "variant": "layered",
+          "settings": {
+            "heading": "The Signature Gala",
+            "description": "An evening of pieces, portraits and champagne at our Victoria showroom.",
+            "image": "/assets/themes/spark/story-staircase.jpg",
+            "ctaText": "Reserve Your Place",
+            "ctaLink": "/contact",
+            "counterBg": "#191919",
+            "counterText": "#ffffff"
+          }
+        },
+        {
+          "type": "shop-the-look",
+          "variant": "spotlight",
+          "settings": {
+            "badge": "Neue Collection",
+            "title": "Minimal basics in a select assortment of shades.",
+            "subtitle": "Four pieces, photographed together. Tap a dot to explore.",
+            "tabs": "The Collection|Minimal basics in a select assortment of shades.|/assets/themes/spark/shoppable.jpg|34:34:Akari Top:Silk and hemp, softly pleated::/shop;42:55:Adele Trousers:Wide-leg wool crepe::/shop;64:34:Tova Knit Tunic:Fine merino, softly ribbed::/shop;67:59:Lena Slip Dress:Bias-cut silk charmeuse::/shop"
+          }
+        },
+        {
+          "type": "featured-product",
+          "variant": "spotlight",
+          "settings": {
+            "badge": "The Signature Piece",
+            "title": "Akari Top",
+            "subtitle": "The Signature Edit",
+            "description": "A sculptural sleeveless top cut from silk and hemp. Bateau neckline, soft shoulder pleats, made to be kept.",
+            "image": "/assets/themes/spark/product-top.jpg",
+            "gallery": "/assets/themes/spark/product-top.jpg\n/assets/themes/spark/product-top-alt.jpg\n/assets/themes/spark/product-top-detail-3.jpg\n/assets/themes/spark/product-top-detail-2.jpg",
+            "price": "$163.95",
+            "colors": "Sand|#d6c3a5\nIvory|#f1eadc\nBlack|#171717",
+            "sizes": "XS, S, M, L",
+            "payments": "VISA, Mastercard, AMEX, PayPal",
+            "taxesNote": "Complimentary shipping over $250.",
+            "ctaText": "Add to Bag",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "Private Appointments",
+            "title": "The New Showroom",
+            "subtitle": "Our Victoria showroom has re-opened.",
+            "ctaText": "Book a Visit",
+            "ctaLink": "/contact",
+            "backgroundImage": "/assets/themes/spark/showroom.jpg"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "The Linen Edit",
+            "title": "Simply Perfection",
+            "subtitle": "Essential basics in silk, linen and fine wool.",
+            "ctaText": "Shop Now",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/linen.jpg"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "The Fabric",
+            "title": "Sea Island Cotton",
+            "subtitle": "The softest fibres, spun in small runs and finished by hand.",
+            "ctaText": "Discover",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/knit-duo.jpg"
+          }
+        },
+        {
+          "type": "review-circle",
+          "variant": "circle",
+          "settings": {
+            "title": "In Their Words",
+            "intro": "Quiet pieces, worn and loved.",
+            "reviews": "Salma|Cairo|I have worn my Akari top three times a week since it arrived. It somehow looks better every time.|/assets/themes/spark/story-cream.jpg|5\nNadia|Dubai|The wool is substantial without being heavy. You can feel the difference.|/assets/themes/spark/features.jpg|5\nLina|Paris|I bought the trousers in black and came back for the sand. Nothing else works this hard.|/assets/themes/spark/story-black.jpg|5"
+          }
+        },
+        {
+          "type": "scrolling-cards",
+          "variant": "layered",
+          "settings": {
+            "badge": "The House",
+            "title": "A study in doing fewer things, better.",
+            "subtitle": "From a small atelier in Cairo to private appointments in Paris.",
+            "images": "/assets/themes/spark/story-staircase.jpg\n/assets/themes/spark/lookbook.jpg\n/assets/themes/spark/features.jpg",
+            "cards": "Our Story|A study in quiet luxury, cut and sewn by hand.|/assets/themes/spark/story-staircase.jpg|shield|#f4f4f4\nThe Lookbook|A showcase in the best that quiet luxury can offer.|/assets/themes/spark/lookbook.jpg|image|#efe9df\nThe Atelier|Made in small batches, finished seam by seam.|/assets/themes/spark/features.jpg|grid|#f5f5f5"
+          }
+        },
+        {
+          "type": "richtext",
+          "variant": "centered",
+          "settings": {
+            "badge": "Press",
+            "title": "The quietest kind of confidence.",
+            "subtitle": "— The Fashion Journal",
+            "body": "There is a rare confidence in clothes this quiet. SPARK makes essentials you will still be reaching for in ten years.",
+            "image": "/assets/themes/spark/story-staircase.jpg",
+            "secondaryImage": "/assets/themes/spark/lookbook.jpg"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "Evening",
+            "title": "The Dress Collection",
+            "subtitle": "Bias cuts, fine straps and a long, quiet line.",
+            "ctaText": "Shop Dresses",
+            "ctaLink": "/shop?category=dresses",
+            "backgroundImage": "/assets/themes/spark/dress-collection.jpg"
+          }
+        },
+        {
+          "type": "affiliate-faq",
+          "settings": {
+            "badge": "Questions",
+            "title": "A few things you might want to know.",
+            "subtitle": "Before your first order.",
+            "faqs": "When was the studio founded?|SPARK began in 2022 as a small atelier in Cairo.\nWhere are your garments made?|Every piece is cut and sewn in Cairo, with fabrics from Italy, Japan and Egypt.\nWhat is your return policy?|Thirty days for unworn pieces. We send a prepaid label with instructions.\nDo you offer gift cards?|Digital gift cards from $50 to $500, delivered by email with a handwritten note."
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "At Home",
+            "title": "The Luxury Edit",
+            "subtitle": "Everything you need to feel at ease, at home or away.",
+            "ctaText": "Shop the Edit",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/luxury.jpg"
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "marquee",
+          "settings": {
+            "badge": "Stay Connected",
+            "title": "Stay Connected",
+            "subtitle": "Join our community.",
+            "handle": "@spark.studio",
+            "images": "/assets/themes/spark/features.jpg\n/assets/themes/spark/story-cream.jpg\n/assets/themes/spark/lookbook.jpg\n/assets/themes/spark/product-trousers.jpg\n/assets/themes/spark/story-black.jpg"
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "editorial-strip",
+          "settings": {
+            "title": "Join the SPARK Edit",
+            "subtitle": "Early access, private appointments and 10% off your first order.",
+            "buttonText": "Subscribe",
+            "placeholder": "Email address"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "compositionPolicy": {
+        "pageGoal": "discovery",
+        "preserveManualOrder": true,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "graceful-banner",
+          "settings": {
+            "eyebrow": "Shop",
+            "title": "New Arrivals",
+            "subtitle": "The complete SPARK wardrobe.",
+            "ctaText": "View All",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/linen.jpg"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "graceful-bar",
+          "settings": {
+            "allCategoriesLabel": "All categories",
+            "resultsLabel": "",
+            "clearButtonText": "Clear all",
+            "chipLimit": 12
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "quick-view-fashion-grid",
+          "settings": {
+            "hideHeader": true,
+            "limit": 12,
+            "clearButtonText": "View all products"
+          }
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "compositionPolicy": {
+        "pageGoal": "discovery",
+        "preserveManualOrder": true,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "graceful-banner",
+          "settings": {
+            "eyebrow": "Collections",
+            "title": "The Edit",
+            "subtitle": "Four ways to build a wardrobe.",
+            "ctaText": "Shop All",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/story-cream.jpg"
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "editorial-categories",
+          "settings": {
+            "badge": "Collections",
+            "title": "Shop by Category",
+            "subtitle": "Dresses, tops, trousers and outerwear.",
+            "limit": 4,
+            "ctaText": "Shop All",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "featured-products",
+          "variant": "overlay-card",
+          "settings": {
+            "title": "The Edit",
+            "subtitle": "Pieces chosen for the season.",
+            "limit": 8
+          }
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "trust",
+      "layoutHint": "product-detail",
+      "compositionPolicy": {
+        "pageGoal": "trust",
+        "preserveManualOrder": true,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "graceful"
+        },
+        {
+          "type": "product-info",
+          "variant": "graceful"
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "The Signature Collection",
+            "title": "An enduring collection of wardrobe staples.",
+            "ctaText": "Explore the Collection",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/hero.jpg"
+          }
+        },
+        {
+          "type": "affiliate-faq",
+          "settings": {
+            "title": "A few things you might want to know.",
+            "faqs": "When was the studio founded?|SPARK began in 2022 as a small atelier in Cairo.\nWhere are your garments made?|Every piece is cut and sewn in Cairo, with fabrics from Italy, Japan and Egypt.\nWhat is your return policy?|Thirty days for unworn pieces. We send a prepaid label with instructions."
+          }
+        },
+        {
+          "type": "related-products",
+          "variant": "graceful-related",
+          "settings": {
+            "title": "You Might Also Like",
+            "subtitle": "Pieces styled around the season.",
+            "limit": 4
+          }
+        }
+      ]
+    },
+    "cart": {
+      "pageGoal": "trust",
+      "layoutHint": "stack",
+      "compositionPolicy": {
+        "preserveManualOrder": false,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "compact",
+          "settings": {
+            "title": "Your Bag",
+            "subtitle": "Review your pieces before checkout.",
+            "emptyText": "Your bag is empty.",
+            "continueShoppingText": "Continue shopping"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "highlighted",
+          "settings": {
+            "title": "Order Summary",
+            "subtitle": "Shipping, subtotal and total in one place.",
+            "checkoutButtonText": "Checkout",
+            "secureCheckoutText": "Secure checkout",
+            "returnsText": "Easy returns",
+            "showTrustRow": true,
+            "showFreeShippingProgress": true
+          }
+        }
+      ]
+    },
+    "checkout": {
+      "pageGoal": "conversion",
+      "layoutHint": "commerce-3col",
+      "compositionPolicy": {
+        "pageGoal": "conversion",
+        "preserveManualOrder": false,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "compact",
+          "settings": {
+            "title": "Your Order",
+            "subtitle": "Review your pieces before payment."
+          }
+        },
+        {
+          "type": "checkout-form",
+          "variant": "split",
+          "settings": {
+            "contactTitle": "Contact",
+            "contactDescription": "We will use this to send your order updates.",
+            "shippingTitle": "Shipping",
+            "shippingDescription": "Delivery details for this order.",
+            "notesTitle": "Notes",
+            "notesDescription": "A gift note or delivery instruction."
+          }
+        },
+        {
+          "type": "payment",
+          "variant": "cards",
+          "settings": {
+            "title": "Payment",
+            "subtitle": "Choose how you would like to pay.",
+            "confirmOrderText": "Confirm order",
+            "codLabel": "Cash on delivery",
+            "cardLabel": "Card",
+            "walletLabel": "Wallet"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "highlighted",
+          "settings": {
+            "title": "Order Summary",
+            "hideCheckoutButton": true,
+            "showCouponField": true
+          }
+        }
+      ]
+    },
+    "about": {
+      "pageGoal": "trust",
+      "compositionPolicy": {
+        "pageGoal": "trust",
+        "preserveManualOrder": true,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "graceful-banner",
+          "settings": {
+            "eyebrow": "Our Story",
+            "title": "A study in doing fewer things, better.",
+            "subtitle": "From a small atelier in Cairo to private appointments in Paris.",
+            "ctaText": "Shop the Collection",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/story-staircase.jpg"
+          }
+        },
+        {
+          "type": "richtext",
+          "variant": "centered",
+          "settings": {
+            "badge": "The Atelier",
+            "title": "Simple & Luxurious",
+            "subtitle": "Made to be mixed, matched and worn together.",
+            "body": "Our effortless yet distinctive pieces turn the everyday into something quietly elegant.",
+            "image": "/assets/themes/spark/story-black.jpg",
+            "secondaryImage": "/assets/themes/spark/story-cream.jpg"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "service-clarity",
+          "settings": {
+            "title": "The SPARK Promise",
+            "subtitle": "Considered pieces, made in small batches.",
+            "image": "/assets/themes/spark/features.jpg",
+            "imageAlt": "Simple & Luxurious",
+            "items": [
+              {
+                "icon": "shield",
+                "title": "Heirloom Pieces",
+                "description": "Cut by hand and checked to last for years."
+              },
+              {
+                "icon": "clipboard",
+                "title": "Ethical Materials",
+                "description": "Traceable wool, silk and cotton from family-run mills."
+              },
+              {
+                "icon": "grid",
+                "title": "Versatile Design",
+                "description": "Quiet silhouettes made to layer and live in."
+              },
+              {
+                "icon": "image",
+                "title": "Considered Gifting",
+                "description": "Wrapped in recycled tissue with a handwritten note."
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "marquee",
+          "settings": {
+            "badge": "Stay Connected",
+            "title": "Stay Connected",
+            "subtitle": "Join our community.",
+            "handle": "@spark.studio",
+            "images": "/assets/themes/spark/features.jpg\n/assets/themes/spark/story-cream.jpg\n/assets/themes/spark/lookbook.jpg\n/assets/themes/spark/product-trousers.jpg\n/assets/themes/spark/story-black.jpg"
+          }
+        }
+      ]
+    },
+    "lookbook": {
+      "pageGoal": "discovery",
+      "compositionPolicy": {
+        "pageGoal": "discovery",
+        "preserveManualOrder": true,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "graceful-banner",
+          "settings": {
+            "eyebrow": "The Lookbook",
+            "title": "A showcase in quiet luxury.",
+            "subtitle": "Pieces, portraits and the spaces in between.",
+            "ctaText": "Shop the Looks",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/lookbook.jpg"
+          }
+        },
+        {
+          "type": "shop-the-look",
+          "variant": "spotlight",
+          "settings": {
+            "badge": "Neue Collection",
+            "title": "Minimal basics in a select assortment of shades.",
+            "subtitle": "Four pieces, photographed together. Tap a dot to explore.",
+            "tabs": "The Collection|Minimal basics in a select assortment of shades.|/assets/themes/spark/shoppable.jpg|34:34:Akari Top:Silk and hemp, softly pleated::/shop;42:55:Adele Trousers:Wide-leg wool crepe::/shop;64:34:Tova Knit Tunic:Fine merino, softly ribbed::/shop;67:59:Lena Slip Dress:Bias-cut silk charmeuse::/shop"
+          }
+        },
+        {
+          "type": "featured-products",
+          "variant": "overlay-card",
+          "settings": {
+            "title": "The Edit",
+            "subtitle": "Pieces chosen for the season.",
+            "limit": 8
+          }
+        }
+      ]
+    },
+    "size-guide": {
+      "sections": [
+        {
+          "type": "size-guide",
+          "variant": "detailed",
+          "settings": {
+            "badge": "Size Guide",
+            "title": "SPARK Size Guide",
+            "subtitle": "A quiet, considered fit.",
+            "note": "Between sizes? Take the smaller for a closer fit.",
+            "ctaText": "Back to Shop",
+            "ctaLink": "/shop",
+            "guideRows": "XS|80–84|62–66|88–92|58\nS|85–89|67–71|93–97|59\nM|90–94|72–76|98–102|60\nL|95–100|77–82|103–108|61"
+          }
+        }
+      ]
+    },
+    "faq": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "FAQ",
+            "title": "Frequently Asked Questions",
+            "subtitle": "Sizing, shipping and care.",
+            "body": "The most common questions about sizing, shipping, exchanges and care.",
+            "detailsTitle": "Top Questions",
+            "details": "Sizing|Review the size guide; take the smaller between sizes.\nShipping|Complimentary over $250.\nReturns|Thirty days for unworn pieces.\nCare|Cold wash, dry flat, steam gently.",
+            "ctaText": "Contact us",
+            "ctaLink": "/contact"
+          }
+        }
+      ]
+    },
+    "contact": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "Support",
+            "title": "Contact Us",
+            "subtitle": "For sizing, shipping and order follow-up.",
+            "body": "The SPARK studio replies during business hours. Include your order number for faster follow-up.",
+            "detailsTitle": "Channels",
+            "details": "Email|studio@spark.example\nWhatsApp|+20 100 000 0000\nHours|Sun–Thu, 10am–6pm",
+            "ctaText": "Start Shopping",
+            "ctaLink": "/shop"
+          }
+        }
+      ]
+    },
+    "shipping": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "Shipping",
+            "title": "Shipping & Delivery",
+            "subtitle": "Orders prepared within two business days.",
+            "body": "Complimentary express shipping on orders over $250. Orders ship from Cairo.",
+            "detailsTitle": "Quick Info",
+            "details": "Processing|1–2 business days\nShipping|Complimentary over $250\nTracking|After dispatch",
+            "ctaText": "Back to Shop",
+            "ctaLink": "/shop"
+          }
+        }
+      ]
+    },
+    "returns": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "Returns",
+            "title": "Exchange & Returns",
+            "subtitle": "Thirty days for unworn pieces.",
+            "body": "Eligible pieces can be returned within thirty days provided they remain in original condition.",
+            "detailsTitle": "Key Terms",
+            "details": "Period|30 days\nCondition|Original state\nProcess|Email for a prepaid label",
+            "ctaText": "Size Guide",
+            "ctaLink": "/size-guide"
+          }
+        }
+      ]
+    },
+    "privacy": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "Privacy",
+            "title": "Privacy Policy",
+            "subtitle": "How we handle your data.",
+            "body": "We use your data only to fulfill orders and support after-sales service.",
+            "ctaText": "Home",
+            "ctaLink": "/"
+          }
+        }
+      ]
+    },
+    "terms": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "Terms",
+            "title": "Terms & Conditions",
+            "subtitle": "Purchase, payment and shipping basics.",
+            "body": "Order confirmation depends on availability and accurate data. The chosen payment method applies with any related verification or fees.",
+            "ctaText": "Shipping Policy",
+            "ctaLink": "/shipping"
+          }
+        }
+      ]
+    }
+  }
+}
