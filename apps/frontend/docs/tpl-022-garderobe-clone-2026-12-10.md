@@ -54,11 +54,14 @@ square edges, oversized hero typography and generous white space.
 ## Verification
 
 - Theme schema gate: PASS (5/5, 0 errors, 0 warnings)
-- Build: PASS
-- Desktop 1440: home / shop / PDP / cart / checkout
-- Mobile 390: home / shop / PDP / cart / checkout
+- Desktop 1440 (EN): home 7,575px, shop 3,205px, PDP 2,776px, cart 1,538px, checkout 2,722px
+- Desktop 1440 (AR): home 7,550px, shop 3,220px, PDP 2,754px, cart 1,511px, checkout 2,695px
+- Mobile 390 (EN): home 11,226px, shop 4,172px, PDP 4,468px, cart 3,315px, checkout 4,745px
 - Both `lang=ar` and `lang=en`
-- No broken images, no horizontal overflow, no console errors
+- No broken images, no horizontal overflow, no page errors, no failed requests
+- Remaining console output is the platform's existing React dev warnings
+  (`PageComposer` list keys, `CartDrawer` inert attribute); none originate in the
+  Garderobe sections.
 
 ## Limits / ownership
 
