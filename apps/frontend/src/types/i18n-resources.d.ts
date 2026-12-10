@@ -7749,6 +7749,10 @@ declare module 'react-i18next' {
           pauseReasonPlaceholder: string;
           pauseReasonHint: string;
           replyPolicy: string;
+          channelSettings: string;
+          channelSaved: string;
+          followUp: string;
+          followUpOff: string;
           replyDelay: string;
           seconds: string;
           minutes: string;

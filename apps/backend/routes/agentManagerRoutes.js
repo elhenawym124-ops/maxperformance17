@@ -744,7 +744,7 @@ router.put('/reply-policy', async (req, res) => {
     const requestedChannel = req.body?.channel !== undefined && req.body?.channel !== null
       ? aiReplyPolicy.normalizeChannelKey(req.body.channel)
       : null;
-    if (req.body?.channel && !requestedChannel) {
+    if (req.body?.channel && !aiReplyPolicy.CHANNEL_KEYS.includes(requestedChannel)) {
       return res.status(400).json({ success: false, error: 'Invalid channel' });
     }
 
