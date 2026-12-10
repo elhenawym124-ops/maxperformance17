@@ -105,6 +105,7 @@ export interface AgencyApproval {
   copyText?: string;
   channel: string;
   status:
+    | "INTERNAL_REVIEW"
     | "CLIENT_REVIEW"
     | "APPROVED"
     | "CHANGES_REQUESTED"

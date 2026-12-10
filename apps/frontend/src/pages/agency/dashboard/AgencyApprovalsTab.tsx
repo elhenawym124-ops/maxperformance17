@@ -5,6 +5,7 @@ import {
   Eye,
   MessageCircle,
   Plus,
+  Send,
   Trash2,
 } from "lucide-react";
 import { Badge } from "../../../components/ui/badge";
@@ -18,6 +19,7 @@ interface AgencyApprovalsTabProps {
   onOpenNewApproval: () => void;
   onCopyApprovalLink: (token?: string) => void;
   onShareApprovalWhatsApp: (item: AgencyApproval) => void;
+  onSendToClient: (id: string) => void;
   onDeleteApproval: (id: string) => void;
 }
 
@@ -27,6 +29,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
   onOpenNewApproval,
   onCopyApprovalLink,
   onShareApprovalWhatsApp,
+  onSendToClient,
   onDeleteApproval,
 }) => {
   return (
@@ -69,6 +72,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {approvals.map((item) => {
             const client = clients.find((c) => c.id === item.clientId);
+            const isInternal = item.status === "INTERNAL_REVIEW" || item.status === "internal_review";
             const isApproved = item.status === "APPROVED" || item.status === "approved";
             const isChanges =
               item.status === "CHANGES_REQUESTED" || item.status === "changes_requested";
@@ -91,14 +95,22 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                     </div>
                     <Badge
                       className={`text-[12px] font-bold shrink-0 ${
-                        isApproved
+                        isInternal
+                          ? "bg-info text-white"
+                          : isApproved
                           ? "bg-success text-white"
                           : isChanges
                           ? "bg-destructive text-white"
                           : "bg-warning text-white"
                       }`}
                     >
-                      {isApproved ? "معتمد" : isChanges ? "مطلوب تعديلات" : "بانتظار العميل"}
+                      {isInternal
+                        ? "مراجعة داخلية"
+                        : isApproved
+                        ? "معتمد"
+                        : isChanges
+                        ? "مطلوب تعديلات"
+                        : "بانتظار العميل"}
                     </Badge>
                   </div>
                 </CardHeader>
@@ -139,36 +151,50 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                   )}
                 </CardContent>
                 <div className="p-3 sm:p-4 pt-2 border-t border-border/40 flex flex-wrap items-center justify-between gap-1.5">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-9 text-xs font-bold flex-1 min-w-[95px]"
-                    onClick={() => onCopyApprovalLink(token)}
-                  >
-                    <Copy className="size-3.5 ms-1" />
-                    نسخ الرابط
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-9 px-3 text-xs font-bold bg-success hover:bg-success text-white gap-1"
-                    onClick={() => onShareApprovalWhatsApp(item)}
-                    title="مشاركة عبر واتساب"
-                  >
-                    <MessageCircle className="size-3.5 ms-1" />
-                    واتساب
-                  </Button>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    className="size-9 rounded-lg text-primary hover:bg-primary/10"
-                    onClick={() => window.open(`/agency/client-portal/${token}`, "_blank")}
-                    title="معاينة البوابة"
-                  >
-                    <Eye className="size-4" />
-                  </Button>
+                  {isInternal ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-9 text-xs font-bold flex-1 min-w-[120px] gap-1"
+                      onClick={() => onSendToClient(item.id)}
+                    >
+                      <Send className="size-3.5 ms-1" />
+                      إرسال للعميل
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-9 text-xs font-bold flex-1 min-w-[95px]"
+                        onClick={() => onCopyApprovalLink(token)}
+                      >
+                        <Copy className="size-3.5 ms-1" />
+                        نسخ الرابط
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-9 px-3 text-xs font-bold bg-success hover:bg-success text-white gap-1"
+                        onClick={() => onShareApprovalWhatsApp(item)}
+                        title="مشاركة عبر واتساب"
+                      >
+                        <MessageCircle className="size-3.5 ms-1" />
+                        واتساب
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="size-9 rounded-lg text-primary hover:bg-primary/10"
+                        onClick={() => window.open(`/agency/client-portal/${token}`, "_blank")}
+                        title="معاينة البوابة"
+                      >
+                        <Eye className="size-4" />
+                      </Button>
+                    </>
+                  )}
                   <Button
                     type="button"
                     size="icon"

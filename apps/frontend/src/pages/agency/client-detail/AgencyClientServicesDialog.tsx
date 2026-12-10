@@ -23,6 +23,7 @@ import { formatNumber } from "../dashboard/money";
 import { AgencyClient, AgencyService } from "../dashboard/types";
 
 interface Props {
+  currency?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   client: AgencyClient;
@@ -37,6 +38,7 @@ const BILLING_LABEL: Record<string, string> = {
 
 /** اختيار خدمات العميل من كتالوج الوكالة + إضافة خدمة جديدة للكتالوج. */
 export const AgencyClientServicesDialog: React.FC<Props> = ({
+  currency = AGENCY_CURRENCY,
   open,
   onOpenChange,
   client,
@@ -223,7 +225,7 @@ export const AgencyClientServicesDialog: React.FC<Props> = ({
                 type="number"
                 inputMode="decimal"
                 className="h-9 rounded-lg text-base tabular-nums sm:text-[13px]"
-                placeholder={AGENCY_CURRENCY}
+                placeholder={currency}
                 value={newPrice || ""}
                 onChange={(e) => setNewPrice(Number(e.target.value))}
               />
@@ -252,7 +254,7 @@ export const AgencyClientServicesDialog: React.FC<Props> = ({
           <div className="flex items-center justify-between rounded-lg bg-primary/5 px-3 py-2 text-[12px]">
             <span className="text-muted-foreground">إجمالي الخدمات الشهرية</span>
             <span className="tabular-nums font-bold text-foreground">
-              {formatNumber(monthlyTotal)} {AGENCY_CURRENCY}
+              {formatNumber(monthlyTotal)} {currency}
             </span>
           </div>
         </div>

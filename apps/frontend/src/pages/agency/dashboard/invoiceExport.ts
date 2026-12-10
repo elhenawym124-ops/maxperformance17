@@ -112,10 +112,45 @@ export const createInvoiceShareLink = async (clientId: string, month: string) =>
         success: boolean;
         data: { token: string; path: string; host?: string; url?: string; expiresAt: string };
     }>("/agency/invoices/share-link", { clientId, month });
-    const data = response.data?.data;
-    if (!data?.path) throw new Error("لم يرجع السيرفر رابطًا صالحًا");
+    return resolvePublicLink(response.data?.data?.path, response.data?.data?.url);
+};
 
-    // محليًا مفيش دومين شركة، فبنستخدم أوريجن الفرونت الحالي.
+/** تنزيل تقرير أداء العميل PDF من السيرفر. */
+export const downloadClientReport = async (clientId: string, month: string, clientName: string) => {
+    const response = await apiClient.get<Blob>(`/agency/clients/${clientId}/report/pdf?month=${month}`, {
+        responseType: "blob",
+    } as any);
+    triggerDownload(
+        new Blob([response.data]),
+        `report-${sanitizeFilePart(clientName)}-${month}.pdf`,
+    );
+};
+
+/** رابط تقرير الأداء العام (White-label) للعميل. */
+export const createReportShareLink = async (clientId: string, month: string) => {
+    const response = await apiClient.post<{
+        success: boolean;
+        data: { token: string; path: string; host?: string; url?: string; expiresAt: string };
+    }>(`/agency/clients/${clientId}/report/share-link`, { month });
+    return resolvePublicLink(response.data?.data?.path, response.data?.data?.url);
+};
+
+/** رابط بوابة العميل العامة (تقرير + فواتير + موافقات). */
+export const createClientPortalLink = async (clientId: string, month: string) => {
+    const response = await apiClient.post<{
+        success: boolean;
+        data: { token: string; path: string; host?: string; url?: string; expiresAt: string };
+    }>(`/agency/clients/${clientId}/portal-link`, { month });
+    return resolvePublicLink(response.data?.data?.path, response.data?.data?.url);
+};
+
+/**
+ * محليًا مفيش دومين شركة، فبنستخدم أوريجن الفرونت الحالي.
+ * على الإنتاج بنستخدم الرابط اللي راجع من السيرفر (دومين الشركة/الصب-دومين).
+ */
+function resolvePublicLink(path?: string, url?: string): string {
+    if (!path) throw new Error("لم يرجع السيرفر رابطًا صالحًا");
+
     const hostname = window.location.hostname;
     const isLocalHost =
         hostname === "localhost" ||
@@ -124,6 +159,6 @@ export const createInvoiceShareLink = async (clientId: string, month: string) =>
         hostname.endsWith(".lvh.me") ||
         /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname);
 
-    if (!isLocalHost && data.url) return data.url;
-    return `${window.location.origin}${data.path}`;
-};
+    if (!isLocalHost && url) return url;
+    return `${window.location.origin}${path}`;
+}

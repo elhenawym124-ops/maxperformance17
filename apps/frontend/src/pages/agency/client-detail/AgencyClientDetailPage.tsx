@@ -1,18 +1,18 @@
 import React from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, FileSpreadsheet, Megaphone, MessageCircle, Plus } from "lucide-react";
+import { ArrowRight, FileSpreadsheet, Link2, Megaphone, MessageCircle, Plus } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { AgencyPerformanceModal } from "../AgencyPerformanceModal";
 import { AgencyExtraServiceDialog } from "../dashboard/AgencyExtraServiceDialog";
 import { AgencyInvoiceSheet } from "../dashboard/AgencyInvoiceSheet";
-import { createInvoiceShareLink, downloadInvoiceFile, printElement } from "../dashboard/invoiceExport";
+import { createClientPortalLink, createInvoiceShareLink, downloadInvoiceFile, printElement } from "../dashboard/invoiceExport";
 import { AgencyPaymentDialog } from "./AgencyPaymentDialog";
 import { AgencyClientServicesDialog } from "./AgencyClientServicesDialog";
 import { AgencyClientActivity } from "./AgencyClientActivity";
 import { ClientExpenseDialog } from "./ClientExpenseDialog";
 import { MonthPicker } from "../dashboard/MonthPicker";
-import { useAgencyClientDetail, AGENCY_CURRENCY } from "./useAgencyClientDetail";
+import { useAgencyClientDetail } from "./useAgencyClientDetail";
 import { AgencyClient, PRICING_MODEL_LABELS } from "../dashboard/types";
 import { formatSyncAge } from "../dashboard/money";
 import { ClientOverviewTab } from "./tabs/ClientOverviewTab";
@@ -21,6 +21,7 @@ import { ClientBillingTab } from "./tabs/ClientBillingTab";
 import { ClientPaymentsTab } from "./tabs/ClientPaymentsTab";
 import { ClientFinanceTab } from "./finance/ClientFinanceTab";
 import { ClientApprovalsTab } from "./tabs/ClientApprovalsTab";
+import { ClientReportTab } from "./tabs/ClientReportTab";
 import { AgencyClientWithExpenses } from "./finance/types";
 import { monthFinance } from "./finance/calc";
 
@@ -31,6 +32,7 @@ const TABS = [
   { key: "performance", label: "الأداء" },
   { key: "billing", label: "الفواتير" },
   { key: "payments", label: "التحصيل" },
+  { key: "report", label: "التقرير" },
   { key: "finance", label: "المصروفات والأرباح" },
   { key: "approvals", label: "الموافقات" },
   { key: "activity", label: "سجل النشاط" },
@@ -138,6 +140,16 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
     }
   };
 
+  const handleCopyPortalLink = async () => {
+    try {
+      const url = await createClientPortalLink(client!.id, d.selectedMonth);
+      await navigator.clipboard.writeText(url);
+      toast.success("تم نسخ رابط بوابة العميل — تقرير وفواتير وموافقات");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "فشل توليد رابط البوابة");
+    }
+  };
+
   return (
     <div dir="rtl" className="mx-auto w-full min-w-0 max-w-7xl space-y-4 p-3 sm:p-6 2xl:max-w-[1440px]">
       {/* نسخة مخفية من ورقة الفاتورة — دي اللي بتتطبع فعليًا */}
@@ -147,7 +159,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
             id={CLIENT_PRINT_AREA_ID}
             statement={statement}
             agencyName={d.agencyName}
-            currency={AGENCY_CURRENCY}
+            currency={d.currency}
           />
         </div>
       )}
@@ -189,6 +201,15 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
           <Button size="sm" variant="outline" className="h-9 px-3 text-[12px] font-semibold" onClick={d.openExpenseDialog}>
             <Plus className="me-1 size-3.5" />
             مصروف
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-9 px-3 text-[12px] font-semibold"
+            onClick={() => void handleCopyPortalLink()}
+          >
+            <Link2 className="me-1 size-3.5" />
+            بوابة العميل
           </Button>
           {client.phone && (
             <Button
@@ -244,6 +265,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
 
       {activeTab === "overview" && (
         <ClientOverviewTab
+          currency={d.currency}
           finance={finance}
           spend={perf?.spend || 0}
           sales={perf?.sales || 0}
@@ -272,6 +294,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
 
       {activeTab === "billing" && (
         <ClientBillingTab
+          currency={d.currency}
           statement={statement}
           modelLabel={model}
           extras={extras}
@@ -287,6 +310,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
 
       {activeTab === "payments" && (
         <ClientPaymentsTab
+          currency={d.currency}
           totalAmount={statement?.totalAmount || 0}
           paidAmount={paidAmount}
           remainingAmount={remainingAmount}
@@ -297,8 +321,19 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
         />
       )}
 
+      {activeTab === "report" && (
+        <ClientReportTab
+          clientId={client.id}
+          clientName={client.name}
+          clientPhone={client.phone}
+          month={d.selectedMonth}
+          currency={d.currency}
+        />
+      )}
+
       {activeTab === "finance" && (
         <ClientFinanceTab
+          currency={d.currency}
           client={clientWithFinance}
           selectedMonth={d.selectedMonth}
           onAddExpense={d.openExpenseDialog}
@@ -319,7 +354,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
         onOpenChange={d.setPerfOpen}
         client={client as AgencyClient}
         selectedMonth={d.selectedMonth}
-        currency={AGENCY_CURRENCY}
+        currency={d.currency}
         onSuccess={() => void d.refresh()}
       />
 
@@ -327,6 +362,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
         open={servicesOpen}
         onOpenChange={setServicesOpen}
         client={client as AgencyClient}
+        currency={d.currency}
         onSaved={() => void d.refresh()}
       />
 
@@ -339,6 +375,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
         saving={d.savingPayment}
         remaining={remainingAmount}
         totalAmount={statement?.totalAmount || 0}
+        currency={d.currency}
       />
 
       <AgencyExtraServiceDialog
@@ -349,7 +386,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
         onFormChange={d.setExtraForm}
         onSelectPresetCategory={d.selectPresetCategory}
         onSave={d.saveExtraService}
-        currency={AGENCY_CURRENCY}
+        currency={d.currency}
       />
 
       <ClientExpenseDialog
@@ -359,6 +396,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
         onFormChange={d.setExpenseForm}
         onSave={d.saveExpense}
         saving={d.savingExpense}
+        currency={d.currency}
       />
     </div>
   );

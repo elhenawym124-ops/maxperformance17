@@ -31,6 +31,13 @@ router.post('/public/proposal/:slugOrToken/accept', extractSubdomainMiddleware, 
 router.get('/public/invoice/:token', agencyController.getPublicInvoice);
 router.get('/public/invoice/:token/pdf', agencyController.downloadPublicInvoicePdf);
 
+// Public white-label performance report (same signed token scope as the invoice)
+router.get('/public/report/:token', agencyController.getPublicReport);
+router.get('/public/report/:token/pdf', agencyController.downloadPublicReportPdf);
+
+// Public client portal — report + invoices + approvals on one signed link
+router.get('/public/portal/:token', agencyController.getPublicClientPortal);
+
 // Authenticated Agency Hub routes
 const agencyAuth = [verifyToken.authenticateToken, checkAppAccess('marketing-agency-pro')];
 
@@ -45,6 +52,14 @@ router.get('/clients', agencyAuth, agencyController.getClients);
 router.post('/clients', agencyAuth, agencyController.createClient);
 router.put('/clients/:clientId', agencyAuth, agencyController.updateClient);
 router.delete('/clients/:clientId', agencyAuth, agencyActivityRecorder.peekClientName, agencyController.deleteClient);
+
+// دفتر حسابات العملاء (أتعاب/أمانة إعلانات) — بناء/إعادة بناء من البيانات الحالية
+router.post(
+    '/accounts/backfill',
+    agencyAuth,
+    requirePermission('settings.manage'),
+    agencyController.backfillClientAccounts
+);
 
 // Performance & manual entry (Daily & Monthly for on-platform and off-platform clients)
 router.post('/clients/:clientId/performance', agencyAuth, agencyController.logClientPerformance);
@@ -89,6 +104,12 @@ router.get('/invoices/export/:format', agencyAuth, agencyController.downloadInvo
 router.post('/invoices/share-link', agencyAuth, agencyController.createInvoiceShareLink);
 router.get('/invoices/:clientId/export/:format', agencyAuth, agencyController.downloadInvoiceExport);
 router.patch('/clients/:clientId/invoices/:month/status', agencyAuth, agencyController.toggleInvoiceStatus);
+
+// تقرير أداء العميل (White-label) — شاشة + PDF + رابط عام
+router.get('/clients/:clientId/report', agencyAuth, agencyController.getClientReport);
+router.get('/clients/:clientId/report/pdf', agencyAuth, agencyController.downloadClientReportPdf);
+router.post('/clients/:clientId/report/share-link', agencyAuth, agencyController.createReportShareLink);
+router.post('/clients/:clientId/portal-link', agencyAuth, agencyController.createClientPortalLink);
 
 // Creative approval pipeline
 router.get('/approvals', agencyAuth, agencyController.getApprovals);

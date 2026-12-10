@@ -797,6 +797,12 @@ const AgencyPublicProposalPage = React.lazy(
 const AgencyPublicInvoicePage = React.lazy(
   () => import("./pages/agency/public/AgencyPublicInvoicePage"),
 );
+const AgencyPublicReportPage = React.lazy(
+  () => import("./pages/agency/report/AgencyPublicReportPage"),
+);
+const AgencyPublicPortalPage = React.lazy(
+  () => import("./pages/agency/portal/AgencyPublicPortalPage"),
+);
 const FactoryPortalPage = React.lazy(
   () => import("./pages/manufacturing/portal/FactoryPortalPage"),
 );
@@ -2459,6 +2465,8 @@ const AppContent = () => {
     currentPath.startsWith("/proposal") ||
     currentPath.startsWith("/agency/proposal") ||
     currentPath.startsWith("/agency/invoice") ||
+    currentPath.startsWith("/agency/report") ||
+    currentPath.startsWith("/agency/portal") ||
     currentPath.startsWith("/agency/client-portal") ||
     currentPath.startsWith("/feedback/") ||
     currentPath.startsWith("/portal") ||
@@ -2711,6 +2719,22 @@ const AppContent = () => {
               element={
                 <React.Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}>
                   <AgencyPublicProposalPage />
+                </React.Suspense>
+              }
+            />
+            <Route
+              path="/agency/portal/:token"
+              element={
+                <React.Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}>
+                  <AgencyPublicPortalPage />
+                </React.Suspense>
+              }
+            />
+            <Route
+              path="/agency/report/:token"
+              element={
+                <React.Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}>
+                  <AgencyPublicReportPage />
                 </React.Suspense>
               }
             />

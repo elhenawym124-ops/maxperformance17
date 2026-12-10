@@ -1847,9 +1847,12 @@ module.exports = {
             const { slugOrToken } = req.params;
             const { packageId, clientNotes, contactName, contactPhone } = req.body || {};
             let companies = [];
+            // العميل ده لازم يفضل في نطاق الدالة — قبل كده كان جوه try وبعدها
+            // `saveAgencyData(prisma, ...)` بيرمي ReferenceError فاعتماد أي عرض حقيقي كان بيرجع 500.
+            let prisma = null;
 
             try {
-                const prisma = getSharedPrismaClient();
+                prisma = getSharedPrismaClient();
                 companies = await prisma.company.findMany({
                     where: {
                         settings: {
@@ -1908,11 +1911,19 @@ module.exports = {
 
                 // Automatically onboard as an agency client if not already added!
                 const existingClient = (agencyData.clients || []).find(
-                    c => c.name.toLowerCase() === foundProposal.clientName.toLowerCase()
+                    c => String(c.name || '').trim().toLowerCase() === String(foundProposal.clientName || '').trim().toLowerCase()
                 );
 
                 if (!existingClient) {
                     const selectedPkg = (foundProposal.packages || []).find(p => p.id === packageId) || foundProposal.packages?.[0];
+                    // الأرقام من العرض نفسه — مفيش fallback مخترع. لو الباقة مفيهاش سعر،
+                    // بنسجّل العميل بـ0 مع pricingPending عشان الوكالة تحدده بدل ما تطلع فاتورة برقم وهمي.
+                    const pkgPrice = Number(selectedPkg?.price);
+                    const baseRetainer = Number.isFinite(pkgPrice) && pkgPrice > 0 ? pkgPrice : 0;
+                    const budgetCandidate = Number(
+                        foundProposal.funnelConfig?.defaultBudget ?? foundProposal.budget ?? 0
+                    );
+                    const monthlyBudget = Number.isFinite(budgetCandidate) && budgetCandidate > 0 ? budgetCandidate : 0;
                     const newClient = {
                         id: `cl_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
                         name: foundProposal.clientName,
@@ -1921,14 +1932,21 @@ module.exports = {
                         email: foundProposal.email || '',
                         status: 'active',
                         pricingModel: 'RETAINER',
-                        baseRetainer: selectedPkg?.price || 10000,
-                        monthlyBudget: foundProposal.funnelConfig?.defaultBudget || 15000,
+                        baseRetainer,
+                        monthlyBudget,
+                        pricingPending: baseRetainer <= 0,
+                        acceptedProposalId: foundProposal.id,
+                        acceptedPackageId: selectedPkg?.id || null,
                         createdAt: new Date().toISOString(),
-                        notes: `تم تحويله تلقائياً من الخطة التفاعلية: ${foundProposal.title} (الباقة: ${selectedPkg?.name || 'مخصصة'})`,
+                        notes:
+                            `تم تحويله تلقائياً من الخطة التفاعلية: ${foundProposal.title}` +
+                            ` (الباقة: ${selectedPkg?.name || 'مخصصة'})` +
+                            (baseRetainer > 0 ? '' : ' — السعر محتاج تأكيد'),
                     };
                     agencyData.clients = [newClient, ...(agencyData.clients || [])];
                 }
 
+                if (!prisma) throw new Error('DB unavailable while accepting proposal');
                 await saveAgencyData(prisma, matchedCompany.id, agencyData);
             }
 

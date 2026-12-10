@@ -7,6 +7,7 @@ import { AgencyPayment } from "../../dashboard/types";
 import { ConfirmDelete } from "../ConfirmDelete";
 
 interface Props {
+  currency?: string;
   totalAmount: number;
   paidAmount: number;
   remainingAmount: number;
@@ -24,6 +25,7 @@ const METHOD_LABEL: Record<string, string> = {
 };
 
 export const ClientPaymentsTab: React.FC<Props> = ({
+  currency = AGENCY_CURRENCY,
   totalAmount,
   paidAmount,
   remainingAmount,
@@ -96,7 +98,7 @@ export const ClientPaymentsTab: React.FC<Props> = ({
               <div key={payment.id} className="flex items-center justify-between gap-2 px-3 py-2 text-[12px]">
                 <span className="min-w-0">
                   <span className="tabular-nums text-[13px] font-bold text-foreground">{formatNumber(payment.amount)}</span>
-                  <span className="ms-1 text-[12px] text-muted-foreground">{AGENCY_CURRENCY}</span>
+                  <span className="ms-1 text-[12px] text-muted-foreground">{currency}</span>
                   <span className="mx-1.5 text-border">·</span>
                   <span className="text-muted-foreground">{METHOD_LABEL[String(payment.method)] || payment.method}</span>
                   {payment.kind === "ADVANCE" && (

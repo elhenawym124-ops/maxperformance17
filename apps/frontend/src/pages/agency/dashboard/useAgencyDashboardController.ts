@@ -736,6 +736,24 @@ export const useAgencyDashboardController = () => {
     }
   }, [approvalForm, fetchData]);
 
+  /** نقل عنصر من المراجعة الداخلية للعميل — الرابط العام مايشتغلش قبل الخطوة دي. */
+  const handleSendApprovalToClient = useCallback(
+    async (approvalId: string) => {
+      try {
+        const res = await apiClient.put(`/agency/approvals/${approvalId}`, {
+          status: "CLIENT_REVIEW",
+        });
+        if (res.data?.success) {
+          toast.success("تم إرسال التصميم للعميل — الرابط بقى شغّال");
+          fetchData();
+        }
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || "فشل إرسال التصميم للعميل");
+      }
+    },
+    [fetchData],
+  );
+
   const handleDeleteApproval = useCallback(
     async (id: string) => {
       if (!window.confirm("أرشفة طلب الموافقة؟\nهيتحذف نهائيًا تلقائيًا بعد 30 يوم، وتقدر ترجّعه من تاب الأرشيف."))
@@ -901,6 +919,7 @@ export const useAgencyDashboardController = () => {
     handleOpenNewApproval,
     shareApprovalWhatsApp,
     handleSaveApproval,
+    handleSendApprovalToClient,
     handleDeleteApproval,
     copyApprovalLink,
     navigate,

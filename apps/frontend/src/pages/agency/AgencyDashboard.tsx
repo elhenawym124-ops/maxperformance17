@@ -156,6 +156,7 @@ export default function AgencyDashboard() {
           onOpenNewApproval={c.handleOpenNewApproval}
           onCopyApprovalLink={c.copyApprovalLink}
           onShareApprovalWhatsApp={c.shareApprovalWhatsApp}
+          onSendToClient={c.handleSendApprovalToClient}
           onDeleteApproval={c.handleDeleteApproval}
         />
       )}

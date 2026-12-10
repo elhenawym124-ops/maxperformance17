@@ -28,6 +28,7 @@ import { FinanceMonthlyTable } from "./FinanceMonthlyTable";
 import { FinanceLedgerTable } from "./FinanceLedgerTable";
 
 interface Props {
+  currency?: string;
   client: AgencyClientWithExpenses;
   selectedMonth: string;
   onAddExpense: () => void;
@@ -58,7 +59,7 @@ const FinancialCell: React.FC<{
       <p className={`mt-0.5 text-[16px] font-bold tabular-nums ${toneClass}`}>
         {formatNumber(value)}
         {currency && (
-          <span className="ms-1 font-sans text-[11px] font-normal text-muted-foreground">{AGENCY_CURRENCY}</span>
+          <span className="ms-1 font-sans text-[11px] font-normal text-muted-foreground">{currency}</span>
         )}
       </p>
       {sub && <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">{sub}</p>}
@@ -81,6 +82,7 @@ const TreasuryChip: React.FC<{ status?: string }> = ({ status }) => {
 };
 
 export const ClientFinanceTab: React.FC<Props> = ({
+  currency = AGENCY_CURRENCY,
   client,
   selectedMonth,
   onAddExpense,
@@ -111,7 +113,7 @@ export const ClientFinanceTab: React.FC<Props> = ({
   const collectRate = month.revenue > 0 ? Math.min(100, Math.round((month.collected / month.revenue) * 100)) : 0;
 
   const handleExport = () => {
-    const csv = buildFinanceCsv(client.name, series, AGENCY_CURRENCY);
+    const csv = buildFinanceCsv(client.name, series, currency);
     downloadCsv(`ارباح-${client.name}-${selectedMonth}.csv`, csv);
   };
 
@@ -180,7 +182,7 @@ export const ClientFinanceTab: React.FC<Props> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
           <span className="text-muted-foreground">
             التحصيل: <span className="font-semibold text-foreground tabular-nums">{formatNumber(month.collected)}</span>{" "}
-            من <span className="font-semibold text-foreground tabular-nums">{formatNumber(month.revenue)}</span> {AGENCY_CURRENCY}
+            من <span className="font-semibold text-foreground tabular-nums">{formatNumber(month.revenue)}</span> {currency}
           </span>
           <span className="font-bold text-foreground tabular-nums">{collectRate}%</span>
         </div>
@@ -213,7 +215,7 @@ export const ClientFinanceTab: React.FC<Props> = ({
               <span>الإجمالي</span>
               <span className="tabular-nums">
                 {formatNumber(month.revenue)}
-                <span className="ms-1 font-sans text-[11px] font-normal text-muted-foreground">{AGENCY_CURRENCY}</span>
+                <span className="ms-1 font-sans text-[11px] font-normal text-muted-foreground">{currency}</span>
               </span>
             </div>
           </div>
@@ -354,7 +356,7 @@ export const ClientFinanceTab: React.FC<Props> = ({
             صافي الربح {formatNumber(totals.profit)} · هامش {totals.margin.toFixed(0)}%
           </span>
         </div>
-        <FinanceMonthlyTable series={series} selectedMonth={selectedMonth} currency={AGENCY_CURRENCY} />
+        <FinanceMonthlyTable series={series} selectedMonth={selectedMonth} currency={currency} />
       </section>
 
       {/* كشف الحساب */}
@@ -365,7 +367,7 @@ export const ClientFinanceTab: React.FC<Props> = ({
             إجمالي الإيراد {formatNumber(totals.revenue)} · محصّل {formatNumber(totals.collected)}
           </span>
         </div>
-        <FinanceLedgerTable lines={ledger} currency={AGENCY_CURRENCY} />
+        <FinanceLedgerTable lines={ledger} currency={currency} />
       </section>
     </div>
   );

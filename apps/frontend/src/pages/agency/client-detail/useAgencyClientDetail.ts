@@ -13,6 +13,7 @@ import type { PaymentForm } from "./AgencyPaymentDialog";
 import type { ExpenseForm } from "./ClientExpenseDialog";
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
+/** fallback للاختبارات/الشاشات قبل تحميل الإعدادات — المصدر الحقيقي settings.billing.currency */
 export const AGENCY_CURRENCY = "ج.م";
 
 const todayForMonth = (month: string) => {
@@ -56,6 +57,7 @@ export function useAgencyClientDetail(clientId: string | undefined) {
   const [approvals, setApprovals] = React.useState<AgencyApproval[]>([]);
   const [invoicesData, setInvoicesData] = React.useState<InvoicesResponse | null>(null);
   const [selectedMonth, setSelectedMonth] = React.useState(currentMonth());
+  const [currency, setCurrency] = React.useState<string>(AGENCY_CURRENCY);
   const [perfOpen, setPerfOpen] = React.useState(false);
   const [extraOpen, setExtraOpen] = React.useState(false);
   const [extraForm, setExtraForm] = React.useState<ExtraForm>(blankExtraForm(currentMonth()));
@@ -87,6 +89,14 @@ export function useAgencyClientDetail(clientId: string | undefined) {
         apiClient.get("/agency/clients", { _skipErrorToast: true } as any),
         apiClient.get("/agency/approvals", { _skipErrorToast: true } as any),
       ]);
+      // العملة من إعدادات الوكالة — نفس مصدر الفواتير والسيرفر، مش ثابت في الكود.
+      try {
+        const stRes = await apiClient.get("/agency/settings", { _skipErrorToast: true } as any);
+        const nextCurrency = stRes.data?.data?.settings?.billing?.currency;
+        if (nextCurrency) setCurrency(String(nextCurrency));
+      } catch {
+        /* الإعدادات مش متاحة — الباقي بيفضل شغال بالافتراضي */
+      }
       if (clRes.data?.success && Array.isArray(clRes.data.data)) {
         setClients(
           clRes.data.data.map((c: any) => ({
@@ -132,8 +142,8 @@ export function useAgencyClientDetail(clientId: string | undefined) {
   const statement: ClientInvoiceStatement | null = React.useMemo(() => {
     if (!client) return null;
     const fromApi = invoicesData?.statements?.find((s) => s.clientId === client.id);
-    return fromApi || calculateClientStatement(client, selectedMonth, AGENCY_CURRENCY);
-  }, [client, invoicesData, selectedMonth]);
+    return fromApi || calculateClientStatement(client, selectedMonth, currency);
+  }, [client, invoicesData, selectedMonth, currency]);
 
   const clientApprovals = React.useMemo(
     () => approvals.filter((a) => a.clientId === clientId),
@@ -396,6 +406,7 @@ export function useAgencyClientDetail(clientId: string | undefined) {
     loading,
     client,
     statement,
+    currency,
     agencyName: invoicesData?.agencyName || null,
     clientApprovals,
     selectedMonth,

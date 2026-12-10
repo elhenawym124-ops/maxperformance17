@@ -4,6 +4,7 @@ import { AGENCY_CURRENCY } from "../useAgencyClientDetail";
 import { MonthFinance } from "../finance/types";
 
 interface Props {
+  currency?: string;
   finance: MonthFinance;
   spend: number;
   sales: number;
@@ -28,6 +29,7 @@ const Kpi: React.FC<{ label: string; value: string; sub?: string; tone?: string 
 );
 
 export const ClientOverviewTab: React.FC<Props> = ({
+  currency = AGENCY_CURRENCY,
   finance,
   spend,
   sales,
@@ -44,23 +46,23 @@ export const ClientOverviewTab: React.FC<Props> = ({
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border/70 bg-border/70 lg:grid-cols-4">
         <Kpi
           label="إيراد الشهر"
-          value={`${formatNumber(finance.revenue)} ${AGENCY_CURRENCY}`}
+          value={`${formatNumber(finance.revenue)} ${currency}`}
           sub={`أتعاب ${formatNumber(finance.fee)}`}
         />
         <Kpi
           label="مصروفات الشهر"
-          value={`${formatNumber(finance.expenses)} ${AGENCY_CURRENCY}`}
+          value={`${formatNumber(finance.expenses)} ${currency}`}
           tone={finance.expenses > 0 ? "text-destructive" : "text-foreground"}
         />
         <Kpi
           label="صافي الربح"
-          value={`${formatNumber(finance.profit)} ${AGENCY_CURRENCY}`}
+          value={`${formatNumber(finance.profit)} ${currency}`}
           sub={finance.revenue > 0 ? `هامش ${finance.margin.toFixed(0)}%` : "—"}
           tone={finance.profit >= 0 ? "text-success" : "text-destructive"}
         />
         <Kpi
           label="مستحق على العميل"
-          value={`${formatNumber(finance.outstanding)} ${AGENCY_CURRENCY}`}
+          value={`${formatNumber(finance.outstanding)} ${currency}`}
           sub={`محصّل ${formatNumber(finance.collected)}`}
           tone={finance.outstanding > 0 ? "text-warning" : "text-success"}
         />

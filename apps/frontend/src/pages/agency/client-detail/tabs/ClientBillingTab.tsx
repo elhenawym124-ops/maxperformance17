@@ -7,6 +7,7 @@ import { ClientInvoiceStatement, ClientSubscribedService, ExtraServiceItem } fro
 import { ConfirmDelete } from "../ConfirmDelete";
 
 interface Props {
+  currency?: string;
   statement: ClientInvoiceStatement | null;
   modelLabel: string;
   extras: ExtraServiceItem[];
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export const ClientBillingTab: React.FC<Props> = ({
+  currency = AGENCY_CURRENCY,
   statement,
   modelLabel,
   extras,
@@ -78,7 +80,7 @@ export const ClientBillingTab: React.FC<Props> = ({
           <span>الإجمالي</span>
           <span className="tabular-nums">
             {formatNumber(statement?.totalAmount)}
-            <span className="ms-1 font-sans text-[12px] font-normal text-muted-foreground">{AGENCY_CURRENCY}</span>
+            <span className="ms-1 font-sans text-[12px] font-normal text-muted-foreground">{currency}</span>
           </span>
         </div>
       </div>

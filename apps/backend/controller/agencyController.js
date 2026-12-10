@@ -8,6 +8,8 @@ const agencySyncMergeService = require('../services/agencySyncMergeService');
 const agencyArchive = require('../services/agencyArchiveService');
 const agencyArchiveFinanceGuard = require('../services/agencyArchiveFinanceGuard');
 const agencyInvoiceExport = require('../services/agencyInvoiceExportService');
+const agencyClientAccount = require('../services/agencyClientAccountService');
+const agencyReport = require('../services/agencyReportService');
 const companyPublicUrl = require('../utils/companyPublicUrl');
 
 /** إعادة بناء settings كاملة مع agencyData محدّث — لازم تحافظ على باقي المفاتيح. */
@@ -294,6 +296,39 @@ function isApprovalLinkExpired(approval, expiryDays) {
     if (!Number.isFinite(createdAt) || createdAt <= 0) return false;
     return Date.now() - createdAt > days * 86400000;
 }
+
+/**
+ * مراحل الاعتماد: التصميم بيتعمل مراجعة داخلية الأول (INTERNAL_REVIEW)،
+ * وبعدين يتبعت للعميل (CLIENT_REVIEW)، وبعدها APPROVED أو CHANGES_REQUESTED.
+ */
+const APPROVAL_STAGES = ['INTERNAL_REVIEW', 'CLIENT_REVIEW', 'APPROVED', 'CHANGES_REQUESTED'];
+
+function normalizeApprovalStatus(value, fallback = 'INTERNAL_REVIEW') {
+    const raw = String(value || '').trim().toUpperCase();
+    if (APPROVAL_STAGES.includes(raw)) return raw;
+    // الحالات القديمة (lowercase) اللي اتخزنت قبل المراحل
+    const legacy = String(value || '').trim().toLowerCase();
+    if (legacy === 'pending') return 'CLIENT_REVIEW';
+    if (legacy === 'approved') return 'APPROVED';
+    if (legacy === 'changes_requested') return 'CHANGES_REQUESTED';
+    return fallback;
+}
+
+/** حقول الموافقة اللي العميل/الفريق يقدر يغيّرها من التحديث — الباقي ملك السيرفر. */
+const APPROVAL_EDITABLE_FIELDS = [
+    'title',
+    'description',
+    'type',
+    'campaignName',
+    'platform',
+    'channel',
+    'creativeUrl',
+    'mediaUrl',
+    'copyText',
+    'targetAudience',
+    'deadline',
+    'status',
+];
 
 /**
  * حقول الأرقام/الفلوس في ملف العميل. أي قيمة سالبة أو غير رقمية مرفوضة —
@@ -655,6 +690,7 @@ const getClients = async (req, res) => {
         const month = normalizeMonth(req.query.month);
         const settings = getAgencySettings(agencyData);
         const policy = agencyFinanceBridge.getPolicy(company?.settings);
+        const ledgerBalances = await safeLedgerBalances(prisma, companyId);
         const clients = agencyData.clients.map((client) => {
             const s = buildClientStatement(
                 client,
@@ -677,6 +713,9 @@ const getClients = async (req, res) => {
                     isPaid: s.isPaid,
                     adCustody: s.adCustody,
                 },
+                ledger: agencyClientAccount.reconcile(client, ledgerBalances.get(client.id), {
+                    currency: settings.billing.currency,
+                }),
             };
         });
 
@@ -684,6 +723,58 @@ const getClients = async (req, res) => {
     } catch (error) {
         console.error('❌ [AGENCY] getClients error:', error);
         res.status(500).json({ success: false, message: 'فشل جلب قائمة العملاء' });
+    }
+};
+
+// POST /agency/accounts/backfill — بناء دفتر حسابات العملاء من البيانات الحالية (idempotent)
+const backfillClientAccounts = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+        const agencyData = parseAgencyData(company?.settings);
+        const settings = getAgencySettings(agencyData);
+
+        let synced = 0;
+        const errors = [];
+        for (const client of agencyData.clients) {
+            try {
+                await agencyClientAccount.syncClientAccounts(
+                    prisma,
+                    companyId,
+                    client,
+                    settings.billing.currency,
+                );
+                synced += 1;
+            } catch (err) {
+                errors.push({ clientId: client.id, error: err.message });
+            }
+        }
+
+        // تقرير انحراف بعد البناء: الدفتر لازم يساوي البيانات الحالية بالقرش.
+        const balances = await safeLedgerBalances(prisma, companyId);
+        const drifts = agencyData.clients
+            .map((client) => ({
+                clientId: client.id,
+                name: client.name,
+                ...agencyClientAccount.reconcile(client, balances.get(client.id), {
+                    currency: settings.billing.currency,
+                }),
+            }))
+            .filter((row) =>
+                Object.values(row.drift).some((value) => value !== null && Math.abs(Number(value)) > 0.009),
+            );
+
+        res.json({
+            success: true,
+            data: { totalClients: agencyData.clients.length, synced, errors, drifts },
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] backfillClientAccounts error:', error);
+        res.status(500).json({ success: false, message: 'فشل بناء دفتر الحسابات', error: error.message });
     }
 };
 
@@ -1295,6 +1386,46 @@ async function reverseAgencyCollectionLedger(companyId, paymentId, userId = null
  * مزامنة استهلاك أمانة الإعلانات بعد أي تغيير في أرقام الإنفاق (ميتا/CSV/يدوي/حذف).
  * غير حاجزة: أي فشل هنا ما بيرجعش العملية الأساسية، والتكرار idempotent.
  */
+/**
+ * مزامنة دفتر حسابات العميل (أتعاب/أمانة إعلانات).
+ * best-effort: أي فشل هنا ما بيرجعش العملية الأساسية — الحركة نفسها اتسجلت خلاص
+ * في agencyData، والـ backfill بيعوّض أي صف ناقص بعدين.
+ */
+/**
+ * أرصدة دفتر الحسابات لكل العملاء — بترجع Map فاضية لو الجداول لسه ما اتعملتش
+ * (نشر أول مرة قبل db push) عشان الشاشات ما تقعش.
+ */
+async function safeLedgerBalances(prisma, companyId) {
+    try {
+        return await agencyClientAccount.getBalancesMap(prisma, companyId);
+    } catch (err) {
+        console.warn('[AGENCY] ledger balances unavailable:', err.message);
+        return new Map();
+    }
+}
+
+async function syncClientLedger(prisma, companyId, clientId) {
+    try {
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+        const agencyData = parseAgencyData(company?.settings);
+        const client = (agencyData.clients || []).find((c) => c.id === clientId);
+        if (!client) return null;
+        const settings = getAgencySettings(agencyData);
+        return await agencyClientAccount.syncClientAccounts(
+            prisma,
+            companyId,
+            client,
+            settings.billing.currency,
+        );
+    } catch (err) {
+        console.error('❌ [AGENCY] client ledger sync failed:', err.message);
+        return null;
+    }
+}
+
 async function syncAdCustodyAfterChange(prisma, companyId, client, { dates = [], months = [] }, userId = null) {
     try {
         const company = await prisma.company.findUnique({
@@ -1310,6 +1441,9 @@ async function syncAdCustodyAfterChange(prisma, companyId, client, { dates = [],
             policy,
             userId,
         });
+
+        // كل تغيير في الإنفاق أو الأمانة بيسيب صف في دفتر الحسابات.
+        await syncClientLedger(prisma, companyId, client.id);
 
         if (result && result.changed) {
             await notifyLowCustody(companyId, client.id, client.name, userId);
@@ -1461,6 +1595,9 @@ const addClientPayment = async (req, res) => {
             treasury = { status: 'PENDING_RETRY', mode: 'ERROR', guard: 'POSTING_FAILED', postingId: null, fundType: null };
         }
 
+        // الدفعة اتسجلت — الدفتر لازم يعكسها قبل الرد.
+        await syncClientLedger(prisma, companyId, clientId);
+
         return res.status(201).json({
             success: true,
             message: 'تم تسجيل الدفعة',
@@ -1530,6 +1667,8 @@ const deleteClientPayment = async (req, res) => {
                 data: { settings: buildSettingsWithAgencyData(company?.settings, agencyData) },
             });
         });
+
+        await syncClientLedger(prisma, companyId, clientId);
 
         return res.json({
             success: true,
@@ -1822,9 +1961,20 @@ async function buildInvoicesPayload(companyId, month) {
     const treasuryStatusMap = await agencyFinanceBridge.getPaymentStatusMap(prisma, companyId);
     const policy = agencyFinanceBridge.getPolicy(company?.settings);
     const custodyThreshold = policy.adCustodyAlertThreshold || 0;
-    const statements = clients.map((client) =>
-        buildClientStatement(client, month, treasuryStatusMap, settings.billing.currency, custodyThreshold),
-    );
+    const ledgerBalances = await safeLedgerBalances(prisma, companyId);
+    const statements = clients.map((client) => {
+        const statement = buildClientStatement(
+            client,
+            month,
+            treasuryStatusMap,
+            settings.billing.currency,
+            custodyThreshold,
+        );
+        statement.ledger = agencyClientAccount.reconcile(client, ledgerBalances.get(client.id), {
+            currency: settings.billing.currency,
+        });
+        return statement;
+    });
 
     let totalInvoiced = 0;
     let totalPaid = 0;
@@ -1862,6 +2012,10 @@ async function buildInvoicesPayload(companyId, month) {
             totalInvoiced,
             totalPaid,
             totalUnpaid,
+            ledgerDriftCount: statements.filter((s) => {
+                const drift = s.ledger?.drift || {};
+                return Object.values(drift).some((v) => v !== null && Math.abs(Number(v)) > 0.009);
+            }).length,
             adCustody: {
                 funded: Math.round(statements.reduce((sum, s) => sum + (s.adCustody?.funded || 0), 0) * 100) / 100,
                 spent: Math.round(statements.reduce((sum, s) => sum + (s.adCustody?.spent || 0), 0) * 100) / 100,
@@ -1931,10 +2085,12 @@ const downloadInvoiceExport = async (req, res) => {
                       statements: [statement],
                       agencyName: payload.agencyName,
                       month,
+                      currency: payload.currency,
                   })
                 : await agencyInvoiceExport.buildAgencyInvoiceExcel({
                       statement,
                       agencyName: payload.agencyName,
+                      currency: payload.currency,
                   });
         sendExportFile(res, buffer, { format, baseName });
     } catch (error) {
@@ -1958,11 +2114,13 @@ const downloadInvoicesExport = async (req, res) => {
                       statements: payload.statements,
                       agencyName: payload.agencyName,
                       month,
+                      currency: payload.currency,
                   })
                 : await agencyInvoiceExport.buildAgencyInvoicesExcel({
                       statements: payload.statements,
                       agencyName: payload.agencyName,
                       month,
+                      currency: payload.currency,
                   });
         sendExportFile(res, buffer, { format, baseName });
     } catch (error) {
@@ -2022,6 +2180,331 @@ async function buildPublicInvoice(token) {
         statement,
     };
 }
+
+// ---- تقرير أداء العميل (White-label) — شاشة + PDF + رابط عام موقّع ----
+const AGENCY_REPORT_MONTHS = 6;
+
+/** آخر N شهر منتهية بالشهر المطلوب (من الأقدم للأحدث). */
+function recentMonths(month, count) {
+    const [yearRaw, monthRaw] = String(month || '').split('-');
+    let year = Number(yearRaw);
+    let idx = Number(monthRaw) - 1;
+    if (!Number.isFinite(year) || !Number.isFinite(idx) || idx < 0 || idx > 11) {
+        const now = new Date();
+        year = now.getUTCFullYear();
+        idx = now.getUTCMonth();
+    }
+    const out = [];
+    for (let i = count - 1; i >= 0; i -= 1) {
+        let m = idx - i;
+        let y = year;
+        while (m < 0) {
+            m += 12;
+            y -= 1;
+        }
+        out.push(`${y}-${String(m + 1).padStart(2, '0')}`);
+    }
+    return out;
+}
+
+/**
+ * بيانات تقرير العميل: كل الأرقام من `buildClientStatement` (نفس مصدر الفواتير)،
+ * فالتقرير مايقدرش يختلف عن الكشف.
+ */
+async function buildClientReportPayload(companyId, clientId, month) {
+    const prisma = getSharedPrismaClient();
+    const company = await prisma.company.findUnique({
+        where: { id: companyId },
+        select: { name: true, phone: true, logo: true, slug: true, customDomain: true, settings: true },
+    });
+
+    const agencyData = parseAgencyData(company?.settings);
+    const settings = getAgencySettings(agencyData);
+    const client = (agencyData.clients || []).find((c) => c.id === clientId);
+    if (!client) return null;
+
+    const treasuryStatusMap = await agencyFinanceBridge.getPaymentStatusMap(prisma, companyId);
+    const policy = agencyFinanceBridge.getPolicy(company?.settings);
+    const custodyThreshold = policy.adCustodyAlertThreshold || 0;
+    const currency = settings.billing.currency;
+
+    const months = recentMonths(month, AGENCY_REPORT_MONTHS);
+    const history = months.map((m) => {
+        const statement = buildClientStatement(client, m, treasuryStatusMap, currency, custodyThreshold);
+        return {
+            month: m,
+            spend: statement.performance.spend,
+            sales: statement.performance.sales,
+            orders: statement.performance.orders,
+            units: statement.performance.units,
+            roas: statement.performance.roas,
+            cpa: statement.performance.cpa,
+            aov: statement.performance.aov,
+            fee: statement.baseAgencyFee,
+            totalAmount: statement.totalAmount,
+            paymentStatus: statement.paymentStatus,
+        };
+    });
+
+    const current = history[history.length - 1] || null;
+    const prev = history[history.length - 2] || null;
+    const growth = (now, before) => {
+        const a = Number(now) || 0;
+        const b = Number(before) || 0;
+        if (b <= 0) return null;
+        return Math.round(((a - b) / b) * 100);
+    };
+
+    const profile = settings.profile;
+    return {
+        month,
+        months,
+        currency,
+        brand: {
+            name: profile.agencyName || company?.name || 'وكالة التسويق',
+            legalName: profile.legalName || '',
+            phone: profile.phone || company?.phone || '',
+            email: profile.email || '',
+            website: profile.website || '',
+            address: profile.address || '',
+            logo: company?.logo || null,
+        },
+        client: {
+            name: client.name,
+            contactPerson: client.contactPerson || '',
+            pricingModel: client.pricingModel || 'RETAINER',
+        },
+        current,
+        history,
+        growth: {
+            spend: prev ? growth(current?.spend, prev.spend) : null,
+            sales: prev ? growth(current?.sales, prev.sales) : null,
+            orders: prev ? growth(current?.orders, prev.orders) : null,
+        },
+        agencySlug: company?.slug || null,
+        agencyCustomDomain: company?.customDomain || null,
+        generatedAt: new Date().toISOString(),
+    };
+}
+
+const getClientReport = async (req, res) => {
+    try {
+        const month = normalizeMonth(req.query.month);
+        const payload = await buildClientReportPayload(req.user.companyId, req.params.clientId, month);
+        if (!payload) {
+            return res.status(404).json({ success: false, message: 'العميل غير موجود' });
+        }
+        res.json({ success: true, data: payload });
+    } catch (error) {
+        console.error('❌ [AGENCY] getClientReport error:', error);
+        res.status(500).json({ success: false, message: 'فشل تحميل تقرير الأداء' });
+    }
+};
+
+/** PDF للوكالة نفسها (بدون رابط عام). */
+const downloadClientReportPdf = async (req, res) => {
+    try {
+        const month = normalizeMonth(req.query.month);
+        const payload = await buildClientReportPayload(req.user.companyId, req.params.clientId, month);
+        if (!payload) {
+            return res.status(404).json({ success: false, message: 'العميل غير موجود' });
+        }
+        const buffer = await agencyReport.buildClientPerformancePdf(payload);
+        sendExportFile(res, buffer, { format: 'pdf', baseName: `agency-report-${payload.client.name}-${month}` });
+    } catch (error) {
+        console.error('❌ [AGENCY] downloadClientReportPdf error:', error);
+        res.status(500).json({ success: false, message: 'فشل تصدير التقرير' });
+    }
+};
+
+/** رابط عام للعميل — نفس توكن الفاتورة الموقّع (نفس نطاق القراءة). */
+const createReportShareLink = async (req, res) => {
+    try {
+        const body = req.body || {};
+        const clientId = body.clientId || req.params.clientId;
+        if (!clientId) {
+            return res.status(400).json({ success: false, message: 'العميل مطلوب لتوليد الرابط' });
+        }
+        const month = normalizeMonth(body.month || req.query.month);
+        const payload = await buildClientReportPayload(req.user.companyId, clientId, month);
+        if (!payload) {
+            return res.status(404).json({ success: false, message: 'العميل غير موجود' });
+        }
+        const { token, expiresAt } = signInvoiceToken({
+            companyId: req.user.companyId,
+            clientId,
+            month,
+        });
+        const publicHost = companyPublicUrl.resolveCompanyPublicHost({
+            slug: payload.agencySlug,
+            customDomain: payload.agencyCustomDomain,
+        });
+        const routePath = `/agency/report/${token}`;
+        res.json({
+            success: true,
+            data: {
+                token,
+                path: routePath,
+                host: publicHost,
+                url: `https://${publicHost}${routePath}`,
+                expiresAt,
+            },
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] createReportShareLink error:', error);
+        res.status(500).json({ success: false, message: 'فشل توليد رابط التقرير' });
+    }
+};
+
+async function buildPublicReport(token) {
+    const data = verifyInvoiceToken(token);
+    if (!data) return null;
+    return buildClientReportPayload(data.c, data.cl, data.m);
+}
+
+// ---- بوابة العميل العامة — تقرير + فواتير + موافقات على توكن واحد ----
+async function buildPublicClientPortal(token) {
+    const data = verifyInvoiceToken(token);
+    if (!data) return null;
+
+    const prisma = getSharedPrismaClient();
+    const company = await prisma.company.findUnique({
+        where: { id: data.c },
+        select: { name: true, phone: true, logo: true, settings: true },
+    });
+    const agencyData = parseAgencyData(company?.settings);
+    const settings = getAgencySettings(agencyData);
+    const client = (agencyData.clients || []).find((c) => c.id === data.cl);
+    if (!client) return null;
+
+    const report = await buildClientReportPayload(data.c, data.cl, data.m);
+    if (!report) return null;
+
+    const monthSet = new Set(report.months);
+    const approvals = (agencyData.approvals || [])
+        .filter(
+            (a) =>
+                a.clientId === client.id &&
+                normalizeApprovalStatus(a.status, 'CLIENT_REVIEW') !== 'INTERNAL_REVIEW',
+        )
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+        .slice(0, 12)
+        .map((a) => ({
+            id: a.id,
+            title: a.title || '',
+            platform: a.platform || a.channel || '',
+            status: normalizeApprovalStatus(a.status, 'CLIENT_REVIEW'),
+            deadline: a.deadline || null,
+            clientFeedback: a.clientFeedback || '',
+            reviewedAt: a.reviewedAt || null,
+            createdAt: a.createdAt || null,
+            linkToken: a.shareToken || a.publicToken || null,
+        }));
+
+    const invoices = report.history
+        .filter((row) => monthSet.has(row.month))
+        .map((row) => ({
+            month: row.month,
+            totalAmount: row.totalAmount,
+            fee: row.fee,
+            paymentStatus: row.paymentStatus,
+            // تفصيل الفاتورة موجود في صفحة الفاتورة العامة لو حب يفتحها
+            statement: null,
+        }))
+        .reverse();
+
+    return {
+        month: report.month,
+        currency: report.currency,
+        brand: report.brand,
+        client: { name: report.client.name, contactPerson: report.client.contactPerson },
+        report,
+        invoices,
+        approvals,
+        generatedAt: report.generatedAt,
+    };
+}
+
+const getPublicClientPortal = async (req, res) => {
+    try {
+        const payload = await buildPublicClientPortal(req.params.token);
+        if (!payload) {
+            return res.status(404).json({ success: false, message: 'الرابط غير صالح أو منتهي' });
+        }
+        res.json({ success: true, data: payload });
+    } catch (error) {
+        console.error('❌ [AGENCY] getPublicClientPortal error:', error);
+        res.status(500).json({ success: false, message: 'فشل تحميل بوابة العميل' });
+    }
+};
+
+/** رابط بوابة العميل — نفس توكن الفاتورة لكن بمسار البوابة. */
+const createClientPortalLink = async (req, res) => {
+    try {
+        const clientId = (req.body && req.body.clientId) || req.params.clientId;
+        if (!clientId) {
+            return res.status(400).json({ success: false, message: 'العميل مطلوب' });
+        }
+        const month = normalizeMonth((req.body && req.body.month) || req.query.month);
+        const payload = await buildClientReportPayload(req.user.companyId, clientId, month);
+        if (!payload) {
+            return res.status(404).json({ success: false, message: 'العميل غير موجود' });
+        }
+        const { token, expiresAt } = signInvoiceToken({
+            companyId: req.user.companyId,
+            clientId,
+            month,
+        });
+        const publicHost = companyPublicUrl.resolveCompanyPublicHost({
+            slug: payload.agencySlug,
+            customDomain: payload.agencyCustomDomain,
+        });
+        const routePath = `/agency/portal/${token}`;
+        res.json({
+            success: true,
+            data: {
+                token,
+                path: routePath,
+                host: publicHost,
+                url: `https://${publicHost}${routePath}`,
+                expiresAt,
+            },
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] createClientPortalLink error:', error);
+        res.status(500).json({ success: false, message: 'فشل توليد رابط البوابة' });
+    }
+};
+
+const getPublicReport = async (req, res) => {
+    try {
+        const payload = await buildPublicReport(req.params.token);
+        if (!payload) {
+            return res.status(404).json({ success: false, message: 'الرابط غير صالح أو منتهي' });
+        }
+        res.json({ success: true, data: payload });
+    } catch (error) {
+        console.error('❌ [AGENCY] getPublicReport error:', error);
+        res.status(500).json({ success: false, message: 'فشل تحميل التقرير' });
+    }
+};
+
+const downloadPublicReportPdf = async (req, res) => {
+    try {
+        const payload = await buildPublicReport(req.params.token);
+        if (!payload) {
+            return res.status(404).json({ success: false, message: 'الرابط غير صالح أو منتهي' });
+        }
+        const buffer = await agencyReport.buildClientPerformancePdf(payload);
+        sendExportFile(res, buffer, {
+            format: 'pdf',
+            baseName: `agency-report-${payload.client.name}-${payload.month}`,
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] downloadPublicReportPdf error:', error);
+        res.status(500).json({ success: false, message: 'فشل تصدير التقرير' });
+    }
+};
 
 const createInvoiceShareLink = async (req, res) => {
     try {
@@ -2086,6 +2569,7 @@ const downloadPublicInvoicePdf = async (req, res) => {
             statements: [data.statement],
             agencyName: data.agencyName,
             month: data.month,
+            currency: data.currency,
         });
         sendExportFile(res, buffer, {
             format: 'pdf',
@@ -2208,7 +2692,8 @@ const createApproval = async (req, res) => {
             type: type || 'IMAGE',
             campaignName: (campaignName || '').trim(),
             platform: platform || 'facebook',
-            status: status || 'CLIENT_REVIEW',
+            // المراجعة الداخلية أولاً — العميل مايشوفش التصميم قبل ما الفريق يعتمده داخلياً
+            status: normalizeApprovalStatus(status, 'INTERNAL_REVIEW'),
             creativeUrl: (creativeUrl || '').trim(),
             copyText: (copyText || '').trim(),
             targetAudience: (targetAudience || '').trim(),
@@ -2248,9 +2733,27 @@ const updateApproval = async (req, res) => {
             return res.status(404).json({ success: false, message: 'عنصر الاعتماد غير موجود' });
         }
 
+        const safeUpdates = {};
+        for (const field of APPROVAL_EDITABLE_FIELDS) {
+            if (updates && Object.prototype.hasOwnProperty.call(updates, field)) {
+                safeUpdates[field] = updates[field];
+            }
+        }
+
+        const prev = agencyData.approvals[index];
+        if (Object.prototype.hasOwnProperty.call(safeUpdates, 'status')) {
+            safeUpdates.status = normalizeApprovalStatus(safeUpdates.status, prev.status);
+            if (safeUpdates.status === 'CLIENT_REVIEW' && !prev.sentToClientAt) {
+                safeUpdates.sentToClientAt = new Date().toISOString();
+            }
+            if (safeUpdates.status === 'APPROVED' || safeUpdates.status === 'CHANGES_REQUESTED') {
+                safeUpdates.reviewedAt = new Date().toISOString();
+            }
+        }
+
         agencyData.approvals[index] = {
-            ...agencyData.approvals[index],
-            ...updates,
+            ...prev,
+            ...safeUpdates,
             updatedAt: new Date().toISOString(),
         };
 
@@ -2876,6 +3379,15 @@ const getPublicApproval = async (req, res) => {
             return res.status(404).json({ success: false, message: 'رابط الاعتماد غير صالح أو منتهي الصلاحية' });
         }
 
+        // التصميم لسه في المراجعة الداخلية — العميل مايشوفهوش قبل ما الوكالة تبعته
+        if (normalizeApprovalStatus(foundItem.status, 'CLIENT_REVIEW') === 'INTERNAL_REVIEW') {
+            return res.status(409).json({
+                success: false,
+                code: 'APPROVAL_NOT_SENT',
+                message: 'العنصر لسه قيد المراجعة الداخلية للوكالة',
+            });
+        }
+
         res.json({
             success: true,
             data: {
@@ -2939,6 +3451,15 @@ const respondPublicApproval = async (req, res) => {
                 });
             }
             return res.status(404).json({ success: false, message: 'رابط الاعتماد غير موجود' });
+        }
+
+        // قرار على عنصر لسه في المراجعة الداخلية مرفوض — العميل ماوصلهوش حاجة أصلاً
+        if (normalizeApprovalStatus(agencyData.approvals[targetApprovalIndex].status, 'CLIENT_REVIEW') === 'INTERNAL_REVIEW') {
+            return res.status(409).json({
+                success: false,
+                code: 'APPROVAL_NOT_SENT',
+                message: 'العنصر لسه قيد المراجعة الداخلية للوكالة',
+            });
         }
 
         agencyData.approvals[targetApprovalIndex].status = action;
@@ -3511,6 +4032,7 @@ const voidCollection = async (req, res) => {
 module.exports = {
     getAgencyOverview,
     getClients,
+    backfillClientAccounts,
     createClient,
     updateClient,
     deleteClient,
@@ -3528,6 +4050,13 @@ module.exports = {
     downloadInvoiceExport,
     downloadInvoicesExport,
     createInvoiceShareLink,
+    getClientReport,
+    downloadClientReportPdf,
+    createReportShareLink,
+    getPublicReport,
+    downloadPublicReportPdf,
+    getPublicClientPortal,
+    createClientPortalLink,
     getPublicInvoice,
     downloadPublicInvoicePdf,
     toggleInvoiceStatus,

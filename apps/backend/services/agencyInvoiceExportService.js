@@ -10,6 +10,8 @@ const { shapeArabic } = require('../utils/arabicShaping');
 
 const FONT = path.join(__dirname, '..', 'fonts', 'NotoSansArabic-Regular.ttf');
 const CURRENCY = 'ج.م';
+/** Statement currency comes from agency settings; the platform default is only a fallback. */
+const currencyOf = (value) => String(value || '').trim() || CURRENCY;
 
 const PRICING_LABELS = {
     RETAINER: 'اشتراك شهري ثابت',
@@ -78,8 +80,9 @@ const serviceLines = (statement) => {
 };
 
 /** PDF — كل كشف حساب بيبدأ صفحة جديدة؛ التقسيم متظبط على A4 هامش 34. */
-const buildAgencyInvoicesPdf = ({ statements, agencyName, month }) =>
+const buildAgencyInvoicesPdf = ({ statements, agencyName, month, currency }) =>
     new Promise((resolve, reject) => {
+        const cur = currencyOf(currency);
         const doc = new PDFDocument({
             size: 'A4',
             layout: 'portrait',
@@ -168,10 +171,10 @@ const buildAgencyInvoicesPdf = ({ statements, agencyName, month }) =>
             // ملخص الأداء
             const perf = statement.performance || {};
             const kpis = [
-                { title: 'الإنفاق الإعلاني', value: `${money(perf.spend)} ${CURRENCY}` },
-                { title: 'المبيعات المحققة', value: `${money(perf.sales)} ${CURRENCY}` },
+                { title: 'الإنفاق الإعلاني', value: `${money(perf.spend)} ${cur}` },
+                { title: 'المبيعات المحققة', value: `${money(perf.sales)} ${cur}` },
                 { title: 'ROAS', value: `${money(perf.roas || (perf.spend > 0 ? perf.sales / perf.spend : 0))}x` },
-                { title: 'CPA', value: `${money(perf.cpa || (perf.orders > 0 ? perf.spend / perf.orders : 0))} ${CURRENCY}` },
+                { title: 'CPA', value: `${money(perf.cpa || (perf.orders > 0 ? perf.spend / perf.orders : 0))} ${cur}` },
             ];
             const boxGap = 8;
             const boxWidth = (width - boxGap * 3) / 4;
@@ -231,7 +234,7 @@ const buildAgencyInvoicesPdf = ({ statements, agencyName, month }) =>
                     align: 'right',
                 });
                 doc.fillColor('#111111').fontSize(8).text(
-                    label(`${money(row.amount)} ${CURRENCY}`),
+                    label(`${money(row.amount)} ${cur}`),
                     current.amount.x,
                     y + 5,
                     { width: current.amount.width, align: 'right' }
@@ -257,16 +260,16 @@ const buildAgencyInvoicesPdf = ({ statements, agencyName, month }) =>
                 doc.text(label(value), boxX + 8, ty, { width: 80, align: 'right' });
                 ty += strong ? 17 : 14;
             };
-            totalLine('أتعاب الوكالة الأساسية', `${money(statement.baseAgencyFee)} ${CURRENCY}`);
+            totalLine('أتعاب الوكالة الأساسية', `${money(statement.baseAgencyFee)} ${cur}`);
             if (Number(statement.servicesSum) > 0) {
-                totalLine('الخدمات المتعاقد عليها', `${money(statement.servicesSum)} ${CURRENCY}`);
+                totalLine('الخدمات المتعاقد عليها', `${money(statement.servicesSum)} ${cur}`);
             }
             if (Number(statement.extraServicesSum) > 0) {
-                totalLine('البنود الإضافية', `${money(statement.extraServicesSum)} ${CURRENCY}`);
+                totalLine('البنود الإضافية', `${money(statement.extraServicesSum)} ${cur}`);
             }
-            totalLine('إجمالي الفاتورة', `${money(statement.totalAmount)} ${CURRENCY}`, true);
-            totalLine('المسدد', `${money(statement.paidAmount)} ${CURRENCY}`);
-            totalLine('المتبقي', `${money(statement.remainingAmount)} ${CURRENCY}`, true);
+            totalLine('إجمالي الفاتورة', `${money(statement.totalAmount)} ${cur}`, true);
+            totalLine('المسدد', `${money(statement.paidAmount)} ${cur}`);
+            totalLine('المتبقي', `${money(statement.remainingAmount)} ${cur}`, true);
 
             // التوقيع في آخر الصفحة الحالية (يُطبع مرة واحدة لكل فاتورة)
             doc.fillColor('#8a8a8a').fontSize(7).text(
@@ -288,7 +291,8 @@ const buildAgencyInvoicesPdf = ({ statements, agencyName, month }) =>
     });
 
 /** Excel تفصيلي لفاتورة عميل واحد. */
-const buildAgencyInvoiceExcel = async ({ statement, agencyName }) => {
+const buildAgencyInvoiceExcel = async ({ statement, agencyName, currency }) => {
+    const cur = currencyOf(currency);
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'MaxP';
     workbook.created = new Date();
@@ -325,8 +329,8 @@ const buildAgencyInvoiceExcel = async ({ statement, agencyName }) => {
     sheet.addRow(['المسدد', '', '', statement.paidAmount || 0]);
     sheet.addRow(['المتبقي', '', '', statement.remainingAmount ?? statement.totalAmount]).font = { bold: true };
     sheet.addRow([]);
-    sheet.addRow([`الإنفاق الإعلاني: ${money(perf.spend)} ${CURRENCY}  •  المبيعات: ${money(perf.sales)} ${CURRENCY}`]);
-    sheet.addRow([`ROAS: ${money(perf.roas || (perf.spend > 0 ? perf.sales / perf.spend : 0))}x  •  CPA: ${money(perf.cpa)} ${CURRENCY}`]);
+    sheet.addRow([`الإنفاق الإعلاني: ${money(perf.spend)} ${cur}  •  المبيعات: ${money(perf.sales)} ${cur}`]);
+    sheet.addRow([`ROAS: ${money(perf.roas || (perf.spend > 0 ? perf.sales / perf.spend : 0))}x  •  CPA: ${money(perf.cpa)} ${cur}`]);
 
     sheet.getColumn('amount').numFmt = '#,##0.00';
     const buffer = await workbook.xlsx.writeBuffer();
@@ -334,7 +338,8 @@ const buildAgencyInvoiceExcel = async ({ statement, agencyName }) => {
 };
 
 /** Excel ملخّص لكل فواتير الشهر. */
-const buildAgencyInvoicesExcel = async ({ statements, agencyName, month }) => {
+const buildAgencyInvoicesExcel = async ({ statements, agencyName, month, currency }) => {
+    const cur = currencyOf(currency);
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'MaxP';
     workbook.created = new Date();

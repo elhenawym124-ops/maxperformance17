@@ -34,6 +34,7 @@ export interface PaymentForm {
 }
 
 interface Props {
+  currency?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   form: PaymentForm;
@@ -59,6 +60,7 @@ const METHOD_OPTIONS = [
 ];
 
 export const AgencyPaymentDialog: React.FC<Props> = ({
+  currency = AGENCY_CURRENCY,
   open,
   onOpenChange,
   form,
@@ -115,16 +117,16 @@ export const AgencyPaymentDialog: React.FC<Props> = ({
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           <div className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2 text-[12px]">
             <span className="text-muted-foreground">إجمالي الشهر</span>
-            <span className="tabular-nums font-semibold">{formatNumber(totalAmount)} {AGENCY_CURRENCY}</span>
+            <span className="tabular-nums font-semibold">{formatNumber(totalAmount)} {currency}</span>
           </div>
           <div className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2 text-[12px]">
             <span className="text-muted-foreground">المتبقي</span>
-            <span className="tabular-nums font-semibold">{formatNumber(remaining)} {AGENCY_CURRENCY}</span>
+            <span className="tabular-nums font-semibold">{formatNumber(remaining)} {currency}</span>
           </div>
 
           <div>
             <Label htmlFor="pay-amount" className="text-[12px] font-bold">
-              المبلغ ({AGENCY_CURRENCY})
+              المبلغ ({currency})
             </Label>
             <Input
               id="pay-amount"

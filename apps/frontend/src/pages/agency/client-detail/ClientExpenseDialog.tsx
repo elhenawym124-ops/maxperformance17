@@ -39,6 +39,7 @@ export interface ExpenseForm {
 }
 
 interface Props {
+  currency?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   form: ExpenseForm;
@@ -65,6 +66,7 @@ const FUND_OPTIONS: Array<{ value: ExpenseFundType; label: string }> = [
 ];
 
 export const ClientExpenseDialog: React.FC<Props> = ({
+  currency = AGENCY_CURRENCY,
   open,
   onOpenChange,
   form,
@@ -132,7 +134,7 @@ export const ClientExpenseDialog: React.FC<Props> = ({
           <div className={`grid grid-cols-1 gap-3 ${isPnl ? "sm:grid-cols-2" : ""}`}>
             <div>
               <Label htmlFor="expense-amount" className="text-[12px] font-bold">
-                المبلغ ({AGENCY_CURRENCY})
+                المبلغ ({currency})
               </Label>
               <Input
                 id="expense-amount"
