@@ -256,6 +256,19 @@
       },
       "sections": [
         {
+          "type": "heading",
+          "settings": {
+            "text": "إتمام الطلب",
+            "level": "h2",
+            "align": "start",
+            "i18n": {
+              "en": {
+                "text": "Checkout"
+              }
+            }
+          }
+        },
+        {
           "type": "checkout-form",
           "variant": "split",
           "settings": {

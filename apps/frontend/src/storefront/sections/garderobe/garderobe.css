@@ -484,6 +484,22 @@ html[lang="ar"] [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main .font
   border-radius: 0 !important;
 }
 
+[data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main label {
+  font-family: "IBM Plex Mono", "IBM Plex Sans Arabic", ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+html[lang="ar"] [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main label {
+  font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main input,
 [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main select,
 [data-storefront-theme="tpl-022-bags-blocksy-mosaic"] main textarea {
