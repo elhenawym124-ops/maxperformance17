@@ -180,6 +180,25 @@ const WhatsAppInteractionService = {
 
         console.log(`⚡ [INTERACTION] Button response: ${id} (${text}) from ${remoteJid}`);
 
+        // 0-2. 🎓 أزرار قوالب الديمو داي (تعليم): الـ payload "confirm" مشترك مع أزرار
+        // تأكيد الأوردرات، فبنحسمه من الرسالة الأصلية (contextMessageId = قالب ديمو داي)
+        // قبل أي منطق أوردر. لو مش تعليمي الخدمة بترجع { handled:false } ومفيش أي أثر.
+        try {
+            const demoDayButtons = require('../educationDemoDayButtonService');
+            const demoHandled = await demoDayButtons.handleDemoDayButton({
+                companyId,
+                sessionId,
+                remoteJid,
+                payload: id,
+                text,
+                contextMessageId: contextMessageId || interactiveData?.contextMessageId || null,
+                requireContextMatch: true,
+            });
+            if (demoHandled && demoHandled.handled) return demoHandled;
+        } catch (demoDayErr) {
+            console.warn('[INTERACTION] demo-day button check failed:', demoDayErr.message);
+        }
+
         // 0-3. معالجة أزرار حالة الطلب (set_status_ / CONFIRM_ORDER_ / POSTPONE_ORDER_ / CANCEL_ORDER_) بحاجز الانتقالات
         const orderButton = this._parseOrderButtonPayload(id);
         if (orderButton) {
@@ -409,6 +428,24 @@ const WhatsAppInteractionService = {
             }
 
             return await this.updateOrderStatus(order.id, effectiveCompanyId, action.status, action.note);
+        }
+
+        // 6. 🎓 fallback: مسار الأوردر/السلة مالوش حاجة للزر ده — جرّب حجز ديمو داي
+        // لنفس الرقم (بدون اشتراط الـ context عشان مسار Baileys مش دايمًا بيبعته).
+        try {
+            const demoDayButtons = require('../educationDemoDayButtonService');
+            const demoHandled = await demoDayButtons.handleDemoDayButton({
+                companyId,
+                sessionId,
+                remoteJid,
+                payload: id,
+                text,
+                contextMessageId: contextMessageId || interactiveData?.contextMessageId || null,
+                requireEducationContext: false,
+            });
+            if (demoHandled && demoHandled.handled) return demoHandled;
+        } catch (demoDayErr) {
+            console.warn('[INTERACTION] demo-day fallback failed:', demoDayErr.message);
         }
 
         return null;

@@ -1,0 +1,266 @@
+/**
+ * 🎓 أزرار قوالب الديمو داي — تأكيد الحضور / طلب موعد بديل.
+ * يثبت إن:
+ *  - الضغط على "confirm" من قالب ديمو داي بيأكد الحاضرين وبيبعت رد، من غير أي لمس لمسارات الأوردر.
+ *  - أي زر من قالب غير تعليمي بيسيب المسار القديم زي ما هو (handled:false).
+ *  - fallback بالرقم بعد فشل مسار الأوردر بيشتغل للديمو داي.
+ */
+
+const mockPrisma = {
+  whatsAppNotificationLog: { findFirst: jest.fn() },
+  educationDemoAttendee: { findMany: jest.fn(), updateMany: jest.fn(), update: jest.fn() },
+  educationDemoDay: { findMany: jest.fn() },
+  whatsAppMessage: { findFirst: jest.fn() },
+  order: { findFirst: jest.fn() },
+  guestCart: { findMany: jest.fn() },
+  orderStatusConfig: { findFirst: jest.fn() },
+  orderStatusHistory: { create: jest.fn() },
+};
+
+jest.mock('../../services/sharedDatabase', () => ({
+  getSharedPrismaClient: jest.fn(() => mockPrisma),
+  safeQuery: jest.fn((fn) => fn()),
+}));
+
+const mockSendText = jest.fn().mockResolvedValue({ success: true });
+jest.mock('../../services/whatsapp/WhatsAppMessageHandler', () => ({ sendText: mockSendText }));
+jest.mock('../../services/educationAuditService', () => ({ logEducationEvent: jest.fn().mockResolvedValue(null) }));
+jest.mock('../../services/taskNotificationService', () => ({ handleExecutionResponse: jest.fn() }));
+
+const demoDayButtonService = require('../../services/educationDemoDayButtonService');
+
+const DAY = {
+  id: 'demo_1',
+  title: 'ديمو داي السبت',
+  scheduledAt: '2026-12-12T17:00:00.000Z',
+  durationMinutes: 45,
+  locationType: 'OFFLINE',
+  meetingLink: null,
+  room: 'قاعة 1',
+  status: 'SCHEDULED',
+};
+
+const ATTENDEE = {
+  id: 'att_1',
+  demoDayId: 'demo_1',
+  studentName: 'عمر كريم',
+  guardianName: 'Weaam Elgzairly',
+  phone: '01004433046',
+  attendanceStatus: 'REGISTERED',
+  notes: null,
+};
+
+const REMOTE_JID = '201004433046@s.whatsapp.net';
+
+describe('educationDemoDayButtonService', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPrisma.whatsAppNotificationLog.findFirst.mockResolvedValue({
+      rawEventType: 'education_demo_day_registered',
+      eventType: 'ANNOUNCEMENT',
+      recipientPhone: '201004433046',
+    });
+    mockPrisma.educationDemoAttendee.findMany.mockResolvedValue([{ ...ATTENDEE }]);
+    mockPrisma.educationDemoAttendee.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.educationDemoAttendee.update.mockResolvedValue({});
+    mockPrisma.educationDemoDay.findMany.mockImplementation(async (args = {}) => {
+      const where = args.where || {};
+      if (where.id && Array.isArray(where.id.in)) return [DAY];
+      if (where.id && where.id.not) return [{ id: 'demo_2', title: 'ديمو داي الأحد', scheduledAt: '2026-12-13T17:00:00.000Z', room: 'قاعة 2', locationType: 'OFFLINE' }];
+      return [DAY];
+    });
+    mockPrisma.order.findFirst.mockResolvedValue(null);
+    mockPrisma.whatsAppMessage.findFirst.mockResolvedValue(null);
+    mockPrisma.guestCart.findMany.mockResolvedValue([]);
+  });
+
+  it('normalizes the confirm and reschedule payloads only', () => {
+    expect(demoDayButtonService.normalizePayload('confirm')).toBe('confirm');
+    expect(demoDayButtonService.normalizePayload('reschedule')).toBe('reschedule');
+    expect(demoDayButtonService.normalizePayload('تأكيد الحضور')).toBe('confirm');
+    expect(demoDayButtonService.normalizePayload('تأكيد الأوردر')).toBeNull();
+    expect(demoDayButtonService.normalizePayload('تأكيد')).toBeNull();
+    expect(demoDayButtonService.normalizePayload('تأجيل')).toBeNull();
+    expect(demoDayButtonService.normalizePayload('cancel')).toBeNull();
+  });
+
+  it('does not hijack non-education buttons while a context match is required', async () => {
+    mockPrisma.whatsAppNotificationLog.findFirst.mockResolvedValue({
+      rawEventType: 'ORDER_SHIPPED',
+      eventType: 'SHIPPED',
+      recipientPhone: '201004433046',
+    });
+
+    const result = await demoDayButtonService.handleDemoDayButton({
+      companyId: 'comp_1',
+      sessionId: 'sess_1',
+      remoteJid: REMOTE_JID,
+      payload: 'confirm',
+      text: 'تأكيد',
+      contextMessageId: 'wamid.order.2',
+      requireContextMatch: true,
+    });
+
+    expect(result.handled).toBe(false);
+    expect(mockPrisma.educationDemoAttendee.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the sender phone when the order path already failed', async () => {
+    mockPrisma.whatsAppNotificationLog.findFirst.mockResolvedValue(null);
+
+    const result = await demoDayButtonService.handleDemoDayButton({
+      companyId: 'comp_1',
+      sessionId: 'sess_1',
+      remoteJid: REMOTE_JID,
+      payload: 'confirm',
+      text: 'تأكيد الحضور',
+      contextMessageId: null,
+      requireEducationContext: false,
+    });
+
+    expect(result.handled).toBe(true);
+    expect(mockPrisma.educationDemoAttendee.updateMany).toHaveBeenCalled();
+  });
+
+  it('builds phone candidates for Meta jids', () => {
+    const phones = demoDayButtonService.buildPhoneCandidates(REMOTE_JID);
+    expect(phones).toContain('201004433046');
+    expect(phones).toContain('01004433046');
+    expect(phones).toContain('+201004433046');
+  });
+
+  it('confirms the attendee and replies when the context template is a demo day', async () => {
+    const result = await demoDayButtonService.handleDemoDayButton({
+      companyId: 'comp_1',
+      sessionId: 'sess_1',
+      remoteJid: REMOTE_JID,
+      payload: 'confirm',
+      text: 'تأكيد الحضور',
+      contextMessageId: 'wamid.demo.1',
+    });
+
+    expect(result.handled).toBe(true);
+    expect(result.action).toBe('confirm');
+    expect(mockPrisma.educationDemoAttendee.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ companyId: 'comp_1', id: { in: ['att_1'] } }),
+        data: { attendanceStatus: 'CONFIRMED' },
+      })
+    );
+    const replyText = mockSendText.mock.calls[0][2];
+    expect(replyText).toContain('تم تأكيد الحضور');
+    expect(replyText).toContain('عمر كريم');
+    expect(mockPrisma.order.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('ignores confirm buttons coming from a non-education template', async () => {
+    mockPrisma.whatsAppNotificationLog.findFirst.mockResolvedValue({
+      rawEventType: 'ORDER_SHIPPED',
+      eventType: 'SHIPPED',
+      recipientPhone: '201004433046',
+    });
+
+    const result = await demoDayButtonService.handleDemoDayButton({
+      companyId: 'comp_1',
+      sessionId: 'sess_1',
+      remoteJid: REMOTE_JID,
+      payload: 'confirm',
+      text: 'تأكيد',
+      contextMessageId: 'wamid.order.1',
+    });
+
+    expect(result.handled).toBe(false);
+    expect(mockPrisma.educationDemoAttendee.updateMany).not.toHaveBeenCalled();
+    expect(mockSendText).not.toHaveBeenCalled();
+  });
+
+  it('records a reschedule request and offers the next demo days', async () => {
+    const result = await demoDayButtonService.handleDemoDayButton({
+      companyId: 'comp_1',
+      sessionId: 'sess_1',
+      remoteJid: REMOTE_JID,
+      payload: 'reschedule',
+      text: 'طلب موعد بديل',
+      contextMessageId: 'wamid.demo.1',
+    });
+
+    expect(result.handled).toBe(true);
+    expect(result.action).toBe('reschedule');
+    expect(mockPrisma.educationDemoAttendee.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'att_1' } })
+    );
+    const savedNotes = mockPrisma.educationDemoAttendee.update.mock.calls[0][0].data.notes;
+    expect(savedNotes).toContain('طلب إعادة جدولة من واتساب');
+    const replyText = mockSendText.mock.calls[0][2];
+    expect(replyText).toContain('موعد بديل');
+  });
+
+  it('does nothing when the sender has no demo-day registration', async () => {
+    mockPrisma.educationDemoAttendee.findMany.mockResolvedValue([]);
+
+    const result = await demoDayButtonService.handleDemoDayButton({
+      companyId: 'comp_1',
+      sessionId: 'sess_1',
+      remoteJid: REMOTE_JID,
+      payload: 'confirm',
+      text: 'تأكيد الحضور',
+      contextMessageId: 'wamid.demo.1',
+    });
+
+    expect(result.handled).toBe(false);
+    expect(mockSendText).not.toHaveBeenCalled();
+  });
+});
+
+describe('WhatsAppInteractionService demo-day routing', () => {
+  const WhatsAppInteractionService = require('../../services/whatsapp/WhatsAppInteractionService');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPrisma.whatsAppNotificationLog.findFirst.mockResolvedValue({
+      rawEventType: 'education_demo_day_registered',
+      eventType: 'ANNOUNCEMENT',
+      recipientPhone: '201004433046',
+    });
+    mockPrisma.educationDemoAttendee.findMany.mockResolvedValue([{ ...ATTENDEE }]);
+    mockPrisma.educationDemoAttendee.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.educationDemoDay.findMany.mockResolvedValue([DAY]);
+    mockPrisma.order.findFirst.mockResolvedValue(null);
+    mockPrisma.whatsAppMessage.findFirst.mockResolvedValue(null);
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('routes a demo-day confirm button without touching order logic', async () => {
+    const result = await WhatsAppInteractionService.handleButtonResponse(
+      'sess_1',
+      'comp_1',
+      REMOTE_JID,
+      { type: 'button', payload: 'confirm', text: 'تأكيد الحضور', contextMessageId: 'wamid.demo.1' }
+    );
+
+    expect(result?.handled).toBe(true);
+    expect(mockPrisma.order.findFirst).not.toHaveBeenCalled();
+    expect(mockPrisma.educationDemoAttendee.updateMany).toHaveBeenCalled();
+  });
+
+  it('keeps the legacy order path for confirm buttons from order templates', async () => {
+    mockPrisma.whatsAppNotificationLog.findFirst.mockResolvedValue({
+      rawEventType: 'ORDER_SHIPPED',
+      eventType: 'SHIPPED',
+      recipientPhone: '201004433046',
+    });
+    mockPrisma.educationDemoAttendee.findMany.mockResolvedValue([]);
+
+    const result = await WhatsAppInteractionService.handleButtonResponse(
+      'sess_1',
+      'comp_1',
+      REMOTE_JID,
+      { type: 'button', payload: 'confirm', text: 'تأكيد الأوردر', contextMessageId: 'wamid.order.1' }
+    );
+
+    expect(result).toBeNull();
+    expect(mockPrisma.order.findFirst).toHaveBeenCalled();
+  });
+});
