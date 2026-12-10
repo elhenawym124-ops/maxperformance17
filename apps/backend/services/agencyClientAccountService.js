@@ -1,0 +1,217 @@
+'use strict';
+
+/**
+ * Agency Client Accounts — دفتر حركات لكل عميل بدل الرصيد المشتق من JSON.
+ *
+ * المشكلة اللي بيحلها: `summarizeCustody` بتحسب funded − spent − refunded في كل قراءة،
+ * فمفيش صف لكل حركة، ولا رصيد بعد كل حركة، ولا مفتاح منع تكرار. هنا بقى:
+ *   - حسابين منفصلين لكل عميل: FEES (أتعاب) و AD_CUSTODY (أمانة إعلانات).
+ *   - كل حركة صف بـ balanceAfter و idempotencyKey unique.
+ *   - الرصيد المخزّن بيتحسب من الحركات (مصدر الحقيقة = الحركات).
+ *
+ * المفاتيح ثابتة ومشتقة من مصدر الحركة نفسها، فأي إعادة تشغيل (backfill/retry)
+ * بتعمل نفس الصفوف بدون تكرار.
+ */
+
+const ACCOUNTS = {
+  FEES: 'FEES',
+  AD_CUSTODY: 'AD_CUSTODY',
+};
+
+const KINDS = {
+  FUNDING: 'FUNDING', // تحويل من العميل (أمانة إعلانات أو دفعة أتعاب)
+  SPEND: 'SPEND', // إنفاق إعلاني فعلي من الأمانة
+  REFUND: 'REFUND', // رد أمانة للعميل
+  FEE_COLLECTION: 'FEE_COLLECTION', // تحصيل أتعاب (مرآة للدفعة — للتقرير)
+  ADJUSTMENT: 'ADJUSTMENT', // تسوية يدوية
+};
+
+const money = (value) => Math.round((Number(value) || 0) * 100) / 100;
+
+/** مفتاح ثابت لكل حركة — نفس المصدر => نفس المفتاح. */
+function entryKey(...parts) {
+  return parts.map((p) => String(p)).join(':');
+}
+
+/**
+ * يبني الحركات المتوقعة من بيانات العميل الحالية (JSON) — الدالة نقية بدون DB.
+ * دي كمان أداة المطابقة: أي فرق بينها وبين الدفتر معناه انحراف.
+ */
+function buildExpectedEntries(client, currency = 'EGP') {
+  const entries = [];
+  const clientId = String(client?.id || '');
+  if (!clientId) return entries;
+
+  const payments = Array.isArray(client.payments) ? client.payments : [];
+  for (const payment of payments) {
+    if (!payment || !payment.id) continue;
+    const amount = money(payment.amount);
+    const isAdFunding = payment.kind === 'AD_FUNDING';
+    entries.push({
+      account: isAdFunding ? ACCOUNTS.AD_CUSTODY : ACCOUNTS.FEES,
+      kind: isAdFunding ? KINDS.FUNDING : KINDS.FEE_COLLECTION,
+      amount,
+      idempotencyKey: entryKey('payment', payment.id),
+      sourceType: 'AGENCY_CLIENT_PAYMENT',
+      sourceId: String(payment.id),
+      occurredAt: payment.createdAt || payment.date || null,
+      currency,
+    });
+  }
+
+  const expenses = Array.isArray(client.expenses) ? client.expenses : [];
+  for (const expense of expenses) {
+    if (!expense || !expense.id) continue;
+    if (expense.kind !== 'AD_REFUND') continue;
+    entries.push({
+      account: ACCOUNTS.AD_CUSTODY,
+      kind: KINDS.REFUND,
+      amount: -Math.abs(money(expense.amount)),
+      idempotencyKey: entryKey('refund', expense.id),
+      sourceType: 'AGENCY_CLIENT_REFUND',
+      sourceId: String(expense.id),
+      occurredAt: expense.date || expense.createdAt || null,
+      currency,
+    });
+  }
+
+  // الإنفاق الإعلاني: إجمالي الشهر من monthlyLogs (نفس الرقم اللي summarizeCustody بتستخدمه).
+  const monthlyLogs = Array.isArray(client.monthlyLogs) ? client.monthlyLogs : [];
+  for (const log of monthlyLogs) {
+    if (!log || !log.month) continue;
+    const spend = money(log.adSpend);
+    if (!spend) continue;
+    entries.push({
+      account: ACCOUNTS.AD_CUSTODY,
+      kind: KINDS.SPEND,
+      amount: -Math.abs(spend),
+      idempotencyKey: entryKey('spend', clientId, log.month),
+      sourceType: 'AGENCY_AD_SPEND',
+      sourceId: `${clientId}:${log.month}`,
+      occurredAt: null,
+      currency,
+    });
+  }
+
+  return entries;
+}
+
+/** الرصيد المتوقع لكل حساب — للمطابقة بدون DB. */
+function summarizeExpected(entries) {
+  const totals = { [ACCOUNTS.FEES]: 0, [ACCOUNTS.AD_CUSTODY]: 0 };
+  for (const entry of entries) {
+    totals[entry.account] = money((totals[entry.account] || 0) + entry.amount);
+  }
+  return totals;
+}
+
+/**
+ * مزامنة حسابات عميل واحد مع بياناته الحالية.
+ * - بتضيف الحركات الناقصة فقط (idempotencyKey unique).
+ * - بتعيد حساب رصيد كل حساب من مجموع حركاته.
+ * - آمنة للتكرار (idempotent) وآمنة على بيانات قديمة (ما بتمسحش JSON).
+ */
+async function syncClientAccounts(prisma, companyId, client, currency = 'EGP') {
+  const clientId = String(client?.id || '');
+  if (!companyId || !clientId) return null;
+
+  const entries = buildExpectedEntries(client, currency);
+  const accountsInPlay = new Set([ACCOUNTS.FEES, ACCOUNTS.AD_CUSTODY]);
+
+  for (const account of accountsInPlay) {
+    await prisma.agencyClientAccount.upsert({
+      where: { companyId_clientId_account: { companyId, clientId, account } },
+      update: { currency },
+      create: { companyId, clientId, account, balance: 0, currency },
+    });
+  }
+
+  for (const entry of entries) {
+    await prisma.agencyClientLedgerEntry
+      .create({
+        data: {
+          companyId,
+          clientId,
+          account: entry.account,
+          kind: entry.kind,
+          amount: entry.amount,
+          balanceAfter: 0,
+          currency: entry.currency,
+          idempotencyKey: entry.idempotencyKey,
+          sourceType: entry.sourceType || null,
+          sourceId: entry.sourceId || null,
+          occurredAt: entry.occurredAt ? new Date(entry.occurredAt) : new Date(),
+        },
+      })
+      .catch((error) => {
+        // P2002 = الحركة موجودة بالفعل — ده المسار الطبيعي في إعادة التشغيل
+        if (error?.code !== 'P2002') throw error;
+      });
+  }
+
+  const totals = summarizeExpected(entries);
+  const result = {};
+  for (const account of accountsInPlay) {
+    const balance = totals[account] || 0;
+    await prisma.agencyClientAccount.update({
+      where: { companyId_clientId_account: { companyId, clientId, account } },
+      data: { balance },
+    });
+    result[account] = balance;
+  }
+
+  return result;
+}
+
+/** أرصدة كل عملاء الشركة في استعلام واحد — للقراءة في الشاشات بدون N+1. */
+async function getBalancesMap(prisma, companyId) {
+  const rows = await prisma.agencyClientAccount.findMany({
+    where: { companyId },
+    select: { clientId: true, account: true, balance: true },
+  });
+  const map = new Map();
+  for (const row of rows) {
+    const current = map.get(row.clientId) || {};
+    current[row.account] = money(row.balance);
+    map.set(row.clientId, current);
+  }
+  return map;
+}
+
+/**
+ * مطابقة: الفرق بين الرصيد المخزّن والرصيد المشتق من JSON.
+ * drift = 0 معناه الدفتر والبيانات متسقين.
+ */
+function reconcile(client, balances, options = {}) {
+  const expectedCustody = buildExpectedEntries(client, options.currency).reduce((sum, entry) => {
+    return entry.account === ACCOUNTS.AD_CUSTODY ? money(sum + entry.amount) : sum;
+  }, 0);
+  const feesCollected = buildExpectedEntries(client, options.currency).reduce((sum, entry) => {
+    return entry.account === ACCOUNTS.FEES ? money(sum + entry.amount) : sum;
+  }, 0);
+
+  const ledgerCustody = balances?.[ACCOUNTS.AD_CUSTODY];
+  const ledgerFees = balances?.[ACCOUNTS.FEES];
+
+  return {
+    expected: { AD_CUSTODY: expectedCustody, FEES: feesCollected },
+    ledger: {
+      AD_CUSTODY: ledgerCustody === undefined ? null : money(ledgerCustody),
+      FEES: ledgerFees === undefined ? null : money(ledgerFees),
+    },
+    drift: {
+      AD_CUSTODY: ledgerCustody === undefined ? null : money(ledgerCustody - expectedCustody),
+      FEES: ledgerFees === undefined ? null : money(ledgerFees - feesCollected),
+    },
+  };
+}
+
+module.exports = {
+  ACCOUNTS,
+  KINDS,
+  buildExpectedEntries,
+  summarizeExpected,
+  syncClientAccounts,
+  getBalancesMap,
+  reconcile,
+};

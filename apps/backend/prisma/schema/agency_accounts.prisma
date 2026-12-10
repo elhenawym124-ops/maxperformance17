@@ -1,0 +1,48 @@
+// Agency OS — حسابات عملاء الوكالة كدفتر حركات حقيقي.
+//
+// قبل كده رصيد العميل كان محسوب من مصفوفات JSON (funded − spent − refunded) في كل قراءة.
+// هنا بقى فيه حسابين لكل عميل (أتعاب / أمانة إعلانات) وصف لكل حركة برصيد بعدها
+// ومفتاح منع تكرار — نفس آلية المحفظة، مع الحفاظ على فصل أنواع الفلوس.
+//
+// الجداول مالهاش relation على Company عن قصد: البيانات مربوطة بـ companyId كنص
+// زي باقي بيانات الوكالة، عشان ما نلمسش core.prisma.
+
+model AgencyClientAccount {
+  id        String   @id @default(cuid())
+  companyId String
+  clientId  String
+  account   String // FEES | AD_CUSTODY
+  balance   Decimal  @default(0) @db.Decimal(14, 2)
+  currency  String   @default("EGP")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  entries AgencyClientLedgerEntry[]
+
+  @@unique([companyId, clientId, account])
+  @@index([companyId, clientId])
+  @@map("agency_client_accounts")
+}
+
+model AgencyClientLedgerEntry {
+  id             String   @id @default(cuid())
+  companyId      String
+  clientId       String
+  account        String // FEES | AD_CUSTODY
+  kind           String // FUNDING | SPEND | REFUND | FEE_COLLECTION | ADJUSTMENT
+  amount         Decimal  @db.Decimal(14, 2) // موجب = إضافة، سالب = خصم
+  balanceAfter   Decimal  @db.Decimal(14, 2)
+  currency       String   @default("EGP")
+  idempotencyKey String
+  sourceType     String?
+  sourceId       String?
+  occurredAt     DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  accountRef AgencyClientAccount @relation(fields: [companyId, clientId, account], references: [companyId, clientId, account], onDelete: Cascade)
+
+  @@unique([companyId, idempotencyKey])
+  @@index([companyId, clientId, account])
+  @@index([companyId, occurredAt])
+  @@map("agency_client_ledger_entries")
+}
