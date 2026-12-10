@@ -69,6 +69,7 @@ export const StandardBuybox: React.FC<StandardBuyboxProps> = ({ ctrl }) => {
     showExternalAffiliateCta,
     renderExternalPurchaseCta,
     shouldRenderStandaloneBuyBox,
+    inlineQuantityOffers,
     mergedInlinePdpQuickOrder,
   } = ctrl;
 
@@ -220,6 +221,12 @@ export const StandardBuybox: React.FC<StandardBuyboxProps> = ({ ctrl }) => {
             renderExternalPurchaseCta('block')
           ) : null}
         </div>
+
+        {ctrl.isAhmedGad && inlineQuantityOffers ? (
+          <div className="pt-4 border-t border-border">
+            {inlineQuantityOffers}
+          </div>
+        ) : null}
 
         {mergedInlinePdpQuickOrder ? (
           <div className="pt-4 border-t border-border">

@@ -185,6 +185,30 @@ const khemetTheme = {
   },
 };
 
+const standardBuyboxTheme = {
+  ...khemetTheme,
+  id: 'standard-store',
+  pages: {
+    pdp: {
+      sections: [
+        { type: 'product-info', variant: 'standard' },
+        {
+          type: 'quantity-offers',
+          variant: 'selection-rail',
+          settings: { placement: 'inline-buybox' },
+        },
+        {
+          type: 'pdp-checkout',
+          settings: {
+            placement: 'before-description',
+            surfaceMode: 'merged-buybox',
+          },
+        },
+      ],
+    },
+  },
+};
+
 describe('KHEMET inline quick-order buybox', () => {
   beforeEach(() => {
     cleanup();
@@ -323,5 +347,58 @@ describe('KHEMET inline quick-order buybox', () => {
     expect(screen.queryByTestId('inline-quantity-offers')).not.toBeInTheDocument();
     expect((await screen.findAllByText('37')).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('أبيض').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders Ahmed Gad quantity offers above the merged checkout form', async () => {
+    mockUseStorefrontSettings.mockReturnValue({
+      settings: {
+        ...storefrontSettings,
+        company: {
+          ...storefrontSettings.company,
+          id: 'cmttxw3hg1wq4ju430g8muja0',
+          slug: 'ahmedgad',
+        },
+      },
+      isLoading: false,
+      error: null,
+      previewThemeId: null,
+    });
+    mockUseStorefrontTheme.mockReturnValue({ theme: standardBuyboxTheme });
+
+    render(
+      <MemoryRouter initialEntries={['/store/products/khemet-cloud-sneaker?companyId=cmttxw3hg1wq4ju430g8muja0']}>
+        <Routes>
+          <Route
+            path="/store/products/:id"
+            element={<ProductInfo section={{ variant: 'standard' }} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const offers = await screen.findByTestId('inline-quantity-offers');
+    const quickOrder = await screen.findByTestId('pdp-quick-order-panel');
+
+    expect(
+      offers.compareDocumentPosition(quickOrder) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('keeps inline quantity offers inside the buybox Ahmed Gad-only', async () => {
+    mockUseStorefrontTheme.mockReturnValue({ theme: standardBuyboxTheme });
+
+    render(
+      <MemoryRouter initialEntries={['/store/products/khemet-cloud-sneaker?companyId=company123']}>
+        <Routes>
+          <Route
+            path="/store/products/:id"
+            element={<ProductInfo section={{ variant: 'standard' }} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId('pdp-quick-order-panel')).toBeInTheDocument();
+    expect(screen.queryByTestId('inline-quantity-offers')).not.toBeInTheDocument();
   });
 });
