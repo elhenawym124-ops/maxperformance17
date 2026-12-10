@@ -124,7 +124,9 @@
 | W3.4 | **P2** — قيد GL للتحصيل + idempotency الدفعات + بوابة المحاسبة | وكيل تاني | `accountingAutoPostingService.js` · `agencyController` · الواجهة | 🔄 شغال (WIP غير مرفوع) |
 | W3.5 | **P3** — مصاريف عميل الوكالة → خزينة + GL (شحن أمانة/مصروف/رد) | وكيل تاني | `agencyClientExpensesController.js` · bridge | 🔄 شغال (WIP غير مرفوع) |
 | W3.6 | **تكامل** — تدقيق `reconcile` + **فحص GL** (قيد مدين/دائن + idempotency + عكس) | lead (أنا) | `scripts/agency-treasury/gl-check.js` | ✅ خلص — 12/12 + ملاحظة C.06 |
-| W3.7 | **تحقق إنتاجي** — `prod-smoke` + `prod-browser` على H2m بعد النشر | lead (أنا) | scripts | ⏳ بعد نشر الـ commit |
+| W3.7 | **تحقق إنتاجي** — `prod-smoke` + `prod-browser` على H2m بعد النشر | lead (أنا) | scripts | ✅ 30/30 + 24/24 بعد النشر |
+| W3.8 | **P4.1** — `backfill-dry-run` (قراءة فقط، يقيس الفجوة التاريخية) | lead (أنا) | `scripts/agency-treasury/backfill-dry-run.js` | ✅ (تينانت الاختبار: دفعة 4,000 بلا ترحيل) |
+| W3.9 | **P4.2** — تنفيذ الـ backfill فعليًا | — | — | ⏳ محتاج موافقة صريحة + تفعيل الوضع |
 
 ### نتائج الموجة 3 (أدلة)
 
@@ -136,6 +138,8 @@
 | P2 فحص GL (شغل وكيل تاني) | ✅ قيد POSTED متوازن 250/250 · مدين `110101` · idempotent · العكس بيرجع الصافي صفر |
 | **ملاحظة C.06** | ⚠️ إيراد الأتعاب بيتصنّف `4101` (مبيعات منتجات) بدل `4103` (إيرادات خدمات) — سببه تمرير `defaultSalesAccountId` كأولوية. إصلاحه في `accountingAutoPostingService.postAgencyCollection` (ملف الوكيل التاني) |
 | انحدار | ✅ 81/81 jest · `api-e2e` 57/57 · `check_requires` نظيف |
+| نشر إنتاجي | ✅ الـ policy على الإنتاج بيرجّع `accountingAppActive` + `glPostingActive` (الكود منشور) · H2m: `accountingAppActive=false` → القيد المحاسبي متوقف عليها لحد تفعيل تطبيق المحاسبة |
+| تحقق إنتاجي بعد النشر | ✅ `prod-smoke` 30/30 · `prod-browser` 24/24 · صفر بقايا |
 
 **قواعد W3:** ممنوع لمس ملفات مملوكة للوكيل التاني وهي dirty. أي تسليم منهم = إعادة تشغيل
 `api-e2e` + `reconcile` فورًا (تغيّر مسار الدفعات ممكن يكسر الترحيل).
