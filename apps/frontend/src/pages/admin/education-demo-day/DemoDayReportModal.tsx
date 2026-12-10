@@ -123,6 +123,20 @@ const groupCount = (values: Array<string | null | undefined>) => {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+const timeFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Cairo",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+const fmtTime = (iso?: string | null) => {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "—";
+  return timeFormatter.format(d);
+};
+
 const fmtDateTime = (iso?: string | null) => {
   if (!iso) return "—";
   const d = new Date(iso);
@@ -273,13 +287,14 @@ export function DemoDayReportModal({
     }
     return [
       { key: "studentName", label: t("العميل", "Lead") },
+      { key: "regDay", label: t("يوم التسجيل", "Registration day") },
       { key: "phone", label: t("الهاتف", "Phone") },
       { key: "branch", label: t("الفرع", "Branch") },
       { key: "channel", label: t("القناة", "Channel") },
       { key: "registeredBy", label: t("سجّله", "Registered by") },
       { key: "attendance", label: t("الحضور", "Attendance") },
       { key: "lead", label: t("حالة المتابعة", "Follow-up status") },
-      { key: "createdAt", label: t("تاريخ التسجيل", "Registered at") },
+      { key: "createdAt", label: t("الوقت", "Time") },
     ];
   }, [isEvents, isEn]);
 
@@ -300,17 +315,37 @@ export function DemoDayReportModal({
         };
       });
     }
-    return attendees.map((a) => ({
-      studentName: a.studentName,
-      phone: a.phone,
-      branch: a.branchName || a.branch?.name || "—",
-      channel: labelOf(CHANNEL, a.sourceChannel || "OTHER", isEn),
-      registeredBy: a.registeredByName || labelOf(REGISTRAR, a.registeredByType || "SELF", isEn),
-      attendance: labelOf(ATTENDANCE, a.attendanceStatus, isEn),
-      lead: labelOf(LEAD, a.conversionStatus, isEn),
-      createdAt: fmtDateTime(a.createdAt),
-    }));
+    const ts = (value?: string | null) => {
+      const parsed = value ? new Date(value).getTime() : NaN;
+      return Number.isNaN(parsed) ? 0 : parsed;
+    };
+    return [...attendees]
+      .sort((a, b) => ts(b.createdAt) - ts(a.createdAt))
+      .map((a) => ({
+        studentName: a.studentName,
+        regDay: registrationDayKey(a.createdAt) || "—",
+        phone: a.phone,
+        branch: a.branchName || a.branch?.name || "—",
+        channel: labelOf(CHANNEL, a.sourceChannel || "OTHER", isEn),
+        registeredBy: a.registeredByName || labelOf(REGISTRAR, a.registeredByType || "SELF", isEn),
+        attendance: labelOf(ATTENDANCE, a.attendanceStatus, isEn),
+        lead: labelOf(LEAD, a.conversionStatus, isEn),
+        createdAt: fmtTime(a.createdAt),
+      }));
   }, [isEvents, events, attendees, isEn]);
+
+  // Details are grouped by registration day so each day carries its own count.
+  const detailGroups = useMemo(() => {
+    if (isEvents) return [{ key: "", rows: data }];
+    const groups: Array<{ key: string; rows: any[] }> = [];
+    for (const row of data as Array<{ regDay: string }>) {
+      const last = groups[groups.length - 1];
+      const key = row.regDay || "—";
+      if (last && last.key === key) last.rows.push(row);
+      else groups.push({ key, rows: [row] });
+    }
+    return groups;
+  }, [isEvents, data]);
 
   if (!isOpen) return null;
 
@@ -364,8 +399,15 @@ export function DemoDayReportModal({
       : "";
 
     const detailHead = columns.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("");
-    const detailBody = data
-      .map((row: any) => `<tr>${columns.map((c) => `<td>${escapeHtml(row[c.key])}</td>`).join("")}</tr>`)
+    const detailRowHtml = (row: any) =>
+      `<tr>${columns.map((c) => `<td>${escapeHtml(row[c.key])}</td>`).join("")}</tr>`;
+    const detailBody = detailGroups
+      .map((group) => {
+        const header = group.key
+          ? `<tr class="day"><td colspan="${columns.length}">${escapeHtml(registrationWeekday(group.key, isEn))} · ${escapeHtml(group.key)} — ${group.rows.length} ${escapeHtml(t("عميل", "leads"))}</td></tr>`
+          : "";
+        return header + group.rows.map(detailRowHtml).join("");
+      })
       .join("");
 
     const filtersHtml = filterSummary.length
@@ -399,6 +441,7 @@ export function DemoDayReportModal({
       td.num, th.num { text-align: end; font-variant-numeric: tabular-nums; }
       .card td { border-bottom-color: #f1f5f9; }
       .detail td { font-size: 11px; }
+      .detail tr.day td { background: #f1f5f9; font-weight: 700; font-size: 10px; }
       @media print { body { margin: 0; } }
     </style>
   </head>
@@ -609,19 +652,36 @@ export function DemoDayReportModal({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border/40">
-                      {data.map((row: any, idx) => (
-                        <tr key={idx} className="hover:bg-muted/30 transition-colors">
-                          {columns.map((col) => (
-                            <td
-                              key={col.key}
-                              className={`py-1.5 px-3 whitespace-nowrap ${
-                                col.key === "studentName" || col.key === "title" ? "font-semibold text-foreground" : "text-muted-foreground"
-                              } ${["capacity", "registered", "attended", "converted", "phone", "createdAt", "scheduledAt", "attendanceRate"].includes(col.key) ? "font-mono tabular-nums" : ""}`}
-                            >
-                              {row[col.key]}
-                            </td>
+                      {detailGroups.map((group, groupIndex) => (
+                        <React.Fragment key={group.key || `all-${groupIndex}`}>
+                          {group.key && (
+                            <tr className="bg-muted/30">
+                              <td colSpan={columns.length} className="py-1.5 px-3">
+                                <div className="flex items-center gap-1.5 text-[10px] font-semibold">
+                                  <CalendarDays className="w-3 h-3 text-primary" />
+                                  <span className="text-foreground">
+                                    {registrationWeekday(group.key, isEn)} · {group.key}
+                                  </span>
+                                  <span className="ms-auto font-mono tabular-nums text-foreground">{group.rows.length}</span>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                          {group.rows.map((row: any, idx: number) => (
+                            <tr key={`${group.key}-${idx}`} className="hover:bg-muted/30 transition-colors">
+                              {columns.map((col) => (
+                                <td
+                                  key={col.key}
+                                  className={`py-1.5 px-3 whitespace-nowrap ${
+                                    col.key === "studentName" || col.key === "title" ? "font-semibold text-foreground" : "text-muted-foreground"
+                                  } ${["capacity", "registered", "attended", "converted", "phone", "regDay", "createdAt", "scheduledAt", "attendanceRate"].includes(col.key) ? "font-mono tabular-nums" : ""}`}
+                                >
+                                  {row[col.key]}
+                                </td>
+                              ))}
+                            </tr>
                           ))}
-                        </tr>
+                        </React.Fragment>
                       ))}
                     </tbody>
                   </table>

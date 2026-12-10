@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { DemoDayReportModal } from "../DemoDayReportModal";
 import type { DemoDayAttendee } from "../types";
 
@@ -78,5 +78,47 @@ describe("DemoDayReportModal — registration day analysis", () => {
     ]);
     expect(rows[1].numbers).toEqual(["0", "0", "0"]);
     expect(rows[3].numbers).toEqual(["1", "0", "0"]);
+  });
+
+  it("groups the details rows under their registration day with a per-day count", () => {
+    const { container } = renderReport([
+      attendee("a", "2026-12-07T09:00:00.000Z"),
+      attendee("b", "2026-12-07T21:30:00.000Z"),
+      attendee("c", "2026-12-08T08:00:00.000Z"),
+    ]);
+
+    const headers = Array.from(container.querySelectorAll("tbody td[colspan]")).map((cell) =>
+      (cell.textContent || "").replace(/\s+/g, " ").trim()
+    );
+
+    expect(headers).toHaveLength(2);
+    expect(headers[0]).toContain("2026-12-08");
+    expect(headers[0].endsWith("1")).toBe(true);
+    expect(headers[1]).toContain("2026-12-07");
+    expect(headers[1].endsWith("2")).toBe(true);
+  });
+
+  it("prints the day breakdown and the grouped details", () => {
+    const write = jest.fn();
+    const printWindow = {
+      document: { write, close: jest.fn() },
+      focus: jest.fn(),
+      print: jest.fn(),
+    };
+    const openSpy = jest.spyOn(window, "open").mockReturnValue(printWindow as any);
+
+    renderReport([
+      attendee("a", "2026-12-07T09:00:00.000Z"),
+      attendee("b", "2026-12-08T08:00:00.000Z"),
+    ]);
+
+    fireEvent.click(screen.getByLabelText("طباعة التقرير"));
+
+    const html = String(write.mock.calls[0]?.[0] || "");
+    expect(html).toContain("تسجيلات حسب اليوم");
+    expect(html).toContain("2026-12-07");
+    expect(html).toContain('class="day"');
+
+    openSpy.mockRestore();
   });
 });
