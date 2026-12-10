@@ -101,7 +101,8 @@ export function monthlyServicesTotal(client: AgencyClientWithExpenses): number {
     .reduce((sum, s) => sum + num(s.price), 0);
 }
 
-export function clientExpenses(client: AgencyClientWithExpenses): ClientExpense[] {
+/** حركات العميل كلها من الأحدث — بدون فلترة نوع. */
+export function clientMoves(client: AgencyClientWithExpenses): ClientExpense[] {
   const list = Array.isArray(client.expenses) ? client.expenses : [];
   return list
     .filter((e) => e && e.id)
@@ -109,8 +110,54 @@ export function clientExpenses(client: AgencyClientWithExpenses): ClientExpense[
     .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 }
 
+/** تكلفة على الوكالة بس (EXPENSE) — حركات الأمانة مش مصروفات. */
+export function clientExpenses(client: AgencyClientWithExpenses): ClientExpense[] {
+  return clientMoves(client).filter((e) => (e.kind || "EXPENSE") === "EXPENSE");
+}
+
+/** شحن حسابات إعلانية + رد أمانة — حركات فلوس مش تكلفة. */
+export function clientAdMoves(client: AgencyClientWithExpenses): ClientExpense[] {
+  return clientMoves(client).filter((e) => (e.kind || "EXPENSE") !== "EXPENSE");
+}
+
 export function expensesForMonth(client: AgencyClientWithExpenses, month: string): ClientExpense[] {
   return clientExpenses(client).filter((e) => e.month === month);
+}
+
+export function adMovesForMonth(client: AgencyClientWithExpenses, month: string): ClientExpense[] {
+  return clientAdMoves(client).filter((e) => e.month === month);
+}
+
+export interface AdCustodyTotals {
+  funded: number;
+  spent: number;
+  toppedUp: number;
+  refunded: number;
+  /** المتبقي للعميل عند الوكالة */
+  balance: number;
+  /** المتبقي عند منصة الإعلانات (المشحون − المصروف) */
+  adCredit: number;
+}
+
+/** نفس قاعدة الباك إند: الأمانة = الممول − الإنفاق − المردود، والشحن مش بيقللها. */
+export function adCustodyTotals(client: AgencyClientWithExpenses): AdCustodyTotals {
+  const payments = Array.isArray(client.payments) ? client.payments : [];
+  const logs = Array.isArray(client.monthlyLogs) ? client.monthlyLogs : [];
+  const moves = clientAdMoves(client);
+  const funded = payments
+    .filter((p) => p && p.kind === "AD_FUNDING")
+    .reduce((sum, p) => sum + num(p.amount), 0);
+  const spent = logs.reduce((sum, log) => sum + num((log as { adSpend?: number })?.adSpend), 0);
+  const toppedUp = moves.filter((m) => m.kind === "AD_TOPUP").reduce((sum, m) => sum + m.amount, 0);
+  const refunded = moves.filter((m) => m.kind === "AD_REFUND").reduce((sum, m) => sum + m.amount, 0);
+  return {
+    funded,
+    spent,
+    toppedUp,
+    refunded,
+    balance: funded - spent - refunded,
+    adCredit: toppedUp - spent,
+  };
 }
 
 export function monthFinance(client: AgencyClientWithExpenses, month: string): MonthFinance {

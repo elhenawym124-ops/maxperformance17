@@ -3,8 +3,16 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "../../../../components/ui/button";
 import { formatNumber } from "../../dashboard/money";
 import { AGENCY_CURRENCY } from "../useAgencyClientDetail";
-import { AgencyClientWithExpenses, EXPENSE_CATEGORY_LABEL, MonthFinance } from "./types";
 import {
+  AgencyClientWithExpenses,
+  EXPENSE_CATEGORY_LABEL,
+  EXPENSE_KIND_LABEL,
+  MonthFinance,
+  expenseTreasuryLabel,
+} from "./types";
+import {
+  adCustodyTotals,
+  adMovesForMonth,
   buildFinanceCsv,
   clientLedger,
   downloadCsv,
@@ -24,6 +32,7 @@ interface Props {
   selectedMonth: string;
   onAddExpense: () => void;
   onDeleteExpense: (expenseId: string) => void;
+  onConfirmExpense: (expenseId: string) => void;
 }
 
 const MONTHS = 12;
@@ -57,11 +66,26 @@ const FinancialCell: React.FC<{
   );
 };
 
+const TreasuryChip: React.FC<{ status?: string }> = ({ status }) => {
+  const chip = expenseTreasuryLabel(status);
+  if (!chip) return null;
+  const toneClass =
+    chip.tone === "success"
+      ? "bg-success/10 text-success"
+      : chip.tone === "warning"
+        ? "bg-warning/10 text-warning"
+        : chip.tone === "danger"
+          ? "bg-destructive/10 text-destructive"
+          : "bg-muted text-muted-foreground";
+  return <span className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-bold ${toneClass}`}>{chip.label}</span>;
+};
+
 export const ClientFinanceTab: React.FC<Props> = ({
   client,
   selectedMonth,
   onAddExpense,
   onDeleteExpense,
+  onConfirmExpense,
 }) => {
   const month = useMemo<MonthFinance>(() => monthFinance(client, selectedMonth), [client, selectedMonth]);
   const series = useMemo<MonthFinance[]>(
@@ -75,6 +99,15 @@ export const ClientFinanceTab: React.FC<Props> = ({
   );
   const expenses = useMemo(() => expensesForMonth(client, selectedMonth), [client, selectedMonth]);
   const categories = useMemo(() => expensesByCategory(expenses), [expenses]);
+  const adMoves = useMemo(() => adMovesForMonth(client, selectedMonth), [client, selectedMonth]);
+  const custody = useMemo(() => adCustodyTotals(client), [client]);
+  const hasCustody = custody.funded > 0 || custody.toppedUp > 0 || custody.refunded > 0;
+  const toppedUpMonth = adMoves
+    .filter((m) => m.kind === "AD_TOPUP")
+    .reduce((sum, m) => sum + m.amount, 0);
+  const refundedMonth = adMoves
+    .filter((m) => m.kind === "AD_REFUND")
+    .reduce((sum, m) => sum + m.amount, 0);
   const collectRate = month.revenue > 0 ? Math.min(100, Math.round((month.collected / month.revenue) * 100)) : 0;
 
   const handleExport = () => {
@@ -118,6 +151,29 @@ export const ClientFinanceTab: React.FC<Props> = ({
           tone={month.outstanding > 0 ? "warning" : "success"}
         />
       </div>
+
+      {/* أمانة الإعلانات */}
+      {hasCustody && (
+        <div className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-border/70 bg-border/70">
+          <FinancialCell
+            label="أمانة العميل"
+            value={custody.balance}
+            sub={`ممول ${formatNumber(custody.funded)}`}
+            tone={custody.balance > 0 ? "default" : "warning"}
+          />
+          <FinancialCell
+            label="مشحون على الحسابات"
+            value={custody.toppedUp}
+            sub={`مصروف ${formatNumber(custody.spent)}`}
+          />
+          <FinancialCell
+            label="متبقي عند المنصة"
+            value={custody.adCredit}
+            sub={custody.refunded > 0 ? `مردود ${formatNumber(custody.refunded)}` : "من غير ردود"}
+            tone={custody.adCredit > 0 ? "success" : "default"}
+          />
+        </div>
+      )}
 
       {/* شريط التحصيل */}
       <div className="space-y-1.5 rounded-lg border border-border/70 bg-card px-3 py-2.5">
@@ -169,7 +225,7 @@ export const ClientFinanceTab: React.FC<Props> = ({
             <h3 className="text-[13px] font-bold text-foreground">مصروفات الشهر</h3>
             <Button size="sm" variant="outline" className="h-7 px-2 text-[12px] font-semibold" onClick={onAddExpense}>
               <Plus className="me-1 size-3.5" />
-              مصروف
+              حركة
             </Button>
           </div>
 
@@ -200,9 +256,21 @@ export const ClientFinanceTab: React.FC<Props> = ({
                   <div key={expense.id} className="flex items-center justify-between gap-2 px-3 py-2">
                     <div className="min-w-0">
                       <p className="truncate text-[12px] font-semibold text-foreground">{expense.title}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {EXPENSE_CATEGORY_LABEL[String(expense.category)] || expense.category}
-                        {expense.date ? ` · ${expense.date}` : ""}
+                      <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <span className="truncate">
+                          {EXPENSE_CATEGORY_LABEL[String(expense.category)] || expense.category}
+                          {expense.date ? ` · ${expense.date}` : ""}
+                        </span>
+                        <TreasuryChip status={expense.treasuryStatus} />
+                        {expense.treasuryStatus === "PENDING_CONFIRM" && (
+                          <button
+                            type="button"
+                            onClick={() => onConfirmExpense(expense.id)}
+                            className="shrink-0 rounded-full border border-border/70 px-1.5 py-px text-[10px] font-bold text-foreground transition-colors hover:bg-muted active:scale-[0.97]"
+                          >
+                            تأكيد
+                          </button>
+                        )}
                       </p>
                     </div>
                     <span className="shrink-0 tabular-nums text-[12px] font-bold text-destructive">
@@ -223,6 +291,60 @@ export const ClientFinanceTab: React.FC<Props> = ({
           )}
         </section>
       </div>
+
+      {/* شحن ورد أمانة الإعلانات */}
+      {adMoves.length > 0 && (
+        <section className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-[13px] font-bold text-foreground">شحن ورد أمانة الإعلانات</h3>
+            <span className="text-[11px] text-muted-foreground tabular-nums">
+              شحن {formatNumber(toppedUpMonth)} · رد {formatNumber(refundedMonth)}
+            </span>
+          </div>
+          <div className="divide-y divide-border/70 rounded-lg border border-border/70 bg-card">
+            {adMoves.map((move) => (
+              <div key={move.id} className="flex items-center justify-between gap-2 px-3 py-2">
+                <div className="min-w-0">
+                  <p className="truncate text-[12px] font-semibold text-foreground">
+                    {move.title || EXPENSE_KIND_LABEL[String(move.kind)] || "حركة أمانة"}
+                  </p>
+                  <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span className="truncate">
+                      {EXPENSE_KIND_LABEL[String(move.kind)] || ""}
+                      {move.date ? ` · ${move.date}` : ""}
+                    </span>
+                    <TreasuryChip status={move.treasuryStatus} />
+                    {move.treasuryStatus === "PENDING_CONFIRM" && (
+                      <button
+                        type="button"
+                        onClick={() => onConfirmExpense(move.id)}
+                        className="shrink-0 rounded-full border border-border/70 px-1.5 py-px text-[10px] font-bold text-foreground transition-colors hover:bg-muted active:scale-[0.97]"
+                      >
+                        تأكيد
+                      </button>
+                    )}
+                  </p>
+                </div>
+                <span
+                  className={`shrink-0 tabular-nums text-[12px] font-bold ${
+                    move.kind === "AD_REFUND" ? "text-warning" : "text-foreground"
+                  }`}
+                >
+                  {formatNumber(move.amount)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onDeleteExpense(move.id)}
+                  className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-destructive"
+                  aria-label={`حذف ${move.title || "الحركة"}`}
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* جدول الشهور */}
       <section className="space-y-2">

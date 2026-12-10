@@ -303,6 +303,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
           selectedMonth={d.selectedMonth}
           onAddExpense={d.openExpenseDialog}
           onDeleteExpense={d.deleteExpense}
+          onConfirmExpense={d.confirmExpense}
         />
       )}
 

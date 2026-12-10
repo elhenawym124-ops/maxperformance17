@@ -935,6 +935,155 @@ class AccountingAutoPostingService {
     }
   }
 
+  /** تصنيف مصروف الوكالة → كود الحساب القياسي في دليل الحسابات المصري. */
+  static agencyExpenseFallbackCode(category) {
+    switch (String(category || '').toUpperCase()) {
+      case 'FREELANCER':
+        return '5104';
+      case 'TOOLS':
+        return '5304';
+      case 'ADS':
+      case 'PRODUCTION':
+      case 'MEDIA':
+        return '5201';
+      default:
+        return '5201';
+    }
+  }
+
+  /**
+   * Post an agency client payout (outflow) to the General Ledger.
+   *
+   * مصروف بفلوس الوكالة:   مدين مصروف / دائن النقدية
+   * مصروف بفلوس العميل:    مدين دفعات مقدمة من العملاء (210206) / دائن النقدية — مش تكلفة على الوكالة
+   * شحن حساب إعلاني:        مدين مصروفات مدفوعة مقدماً (110501) / دائن النقدية — تحويل لأصل مش مصروف
+   * رد أمانة للعميل:        مدين دفعات مقدمة من العملاء (210206) / دائن النقدية
+   *
+   * @param {string} companyId
+   * @param {string} expenseId - معرف الحركة الصادرة (مفتاح الـ idempotency)
+   * @param {{userId?: string, expenseData?: object}} options
+   */
+  static async postAgencyDisbursement(companyId, expenseId, options = {}) {
+    try {
+      const { userId = null, expenseData = null } = options;
+      const prisma = getSharedPrismaClient();
+
+      const { canPost, reason, settings } = await this.checkGates(companyId);
+      if (!canPost) {
+        return { success: true, skipped: true, reason };
+      }
+
+      const existing = await prisma.journalEntry.findFirst({
+        where: {
+          companyId,
+          sourceType: 'AGENCY_CLIENT_EXPENSE',
+          sourceId: String(expenseId),
+          status: { not: 'VOID' },
+        },
+      });
+      if (existing) {
+        return { success: true, skipped: true, idempotent: true, entryId: existing.id };
+      }
+
+      if (!expenseData) {
+        return { success: true, skipped: true, reason: 'EXPENSE_DATA_REQUIRED' };
+      }
+
+      const amount = round2(expenseData.amount || 0);
+      if (amount <= 0) {
+        return { success: true, skipped: true, reason: 'ZERO_AMOUNT' };
+      }
+
+      const kind = ['EXPENSE', 'AD_TOPUP', 'AD_REFUND'].includes(expenseData.kind)
+        ? expenseData.kind
+        : 'EXPENSE';
+      const isCustody = expenseData.fundType === 'AD_CUSTODY';
+      const txDate = expenseData.date ? new Date(expenseData.date) : new Date();
+      const clientName = expenseData.clientName ? ` — ${expenseData.clientName}` : '';
+      const documentNo = expenseData.reference || `AGY-EXP-${expenseId}`;
+
+      const periodClosed = await AccountingService.isPeriodClosed(companyId, txDate);
+      if (periodClosed) {
+        await this.enqueueUnposted(companyId, {
+          sourceType: 'AGENCY_CLIENT_EXPENSE',
+          sourceId: expenseId,
+          documentNo,
+          amount,
+          date: txDate,
+          reason: 'PERIOD_CLOSED',
+          payload: { expense: expenseData },
+        });
+        return { success: true, pending: true, reason: 'PERIOD_CLOSED' };
+      }
+
+      const cashMap = this.treasuryCashFallback(expenseData.treasuryType);
+      const cashAccountId = await this.resolveAccount(
+        companyId,
+        cashMap.preferredKey ? settings[cashMap.preferredKey] : null,
+        cashMap.fallbackCode,
+        'ASSET'
+      );
+
+      let debitAccountId = null;
+      let narration = '';
+
+      if (kind === 'AD_TOPUP') {
+        debitAccountId = await this.resolveAccount(companyId, null, '110501', 'ASSET');
+        narration = `شحن حساب إعلاني من أمانة العميل ${documentNo}${clientName}`;
+      } else if (kind === 'AD_REFUND') {
+        debitAccountId = await this.resolveAccount(companyId, null, '210206', 'LIABILITY');
+        narration = `رد أمانة إعلانات للعميل ${documentNo}${clientName}`;
+      } else if (isCustody) {
+        debitAccountId = await this.resolveAccount(companyId, null, '210206', 'LIABILITY');
+        narration = `مصروف من أمانة العميل ${expenseData.title || ''} ${documentNo}${clientName}`.trim();
+      } else {
+        debitAccountId = await this.resolveAccount(
+          companyId,
+          settings.defaultExpenseAccountId,
+          this.agencyExpenseFallbackCode(expenseData.category),
+          'EXPENSE'
+        );
+        narration = `مصروف وكالة ${expenseData.title || ''} ${documentNo}${clientName}`.trim();
+      }
+
+      if (!cashAccountId || !debitAccountId) {
+        await this.enqueueUnposted(companyId, {
+          sourceType: 'AGENCY_CLIENT_EXPENSE',
+          sourceId: expenseId,
+          documentNo,
+          amount,
+          date: txDate,
+          reason: 'REQUIRED_ACCOUNTS_MISSING',
+          payload: { expense: expenseData },
+        });
+        return { success: false, skipped: true, reason: 'REQUIRED_ACCOUNTS_MISSING' };
+      }
+
+      const lines = [
+        { accountId: debitAccountId, debit: amount, credit: 0, narration },
+        { accountId: cashAccountId, debit: 0, credit: amount, narration: `${narration} — صرف من الخزينة` },
+      ];
+
+      const entry = await AccountingService.createEntry(
+        companyId,
+        {
+          date: txDate,
+          narration: `ترحيل تلقائي: ${narration}`,
+          sourceType: 'AGENCY_CLIENT_EXPENSE',
+          sourceId: String(expenseId),
+          status: 'POSTED',
+          lines,
+        },
+        userId
+      );
+
+      return { success: true, posted: true, entry };
+    } catch (err) {
+      console.error('[AccountingAutoPosting] postAgencyDisbursement error:', err);
+      return { success: false, error: err.message };
+    }
+  }
+
   // ==========================================================================
   // 5. Document Reversal & Voiding (Zero Blast-Radius)
   // ==========================================================================
@@ -1105,6 +1254,17 @@ class AccountingAutoPostingService {
           paymentData = null;
         }
         postResult = await this.postAgencyCollection(companyId, unposted.sourceId, { userId, paymentData });
+        break;
+      }
+      case 'AGENCY_CLIENT_EXPENSE': {
+        let expenseData = null;
+        try {
+          const parsed = typeof unposted.payload === 'string' ? JSON.parse(unposted.payload) : unposted.payload;
+          expenseData = parsed?.expense || null;
+        } catch {
+          expenseData = null;
+        }
+        postResult = await this.postAgencyDisbursement(companyId, unposted.sourceId, { userId, expenseData });
         break;
       }
       default:

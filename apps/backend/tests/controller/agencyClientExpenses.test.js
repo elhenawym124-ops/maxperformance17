@@ -4,6 +4,7 @@
  */
 
 const mockPrisma = {
+  $transaction: async (fn) => fn(mockPrisma),
   company: {
     findUnique: jest.fn(),
     update: jest.fn(),
@@ -83,7 +84,7 @@ describe('agency client expenses', () => {
       res,
     );
 
-    expect(res.statusCode).toBe(200);
+    expect(res.statusCode).toBe(201);
     expect(res.body.success).toBe(true);
     expect(res.body.data.title).toBe('مونتاج ٤ ريلز');
     expect(res.body.data.amount).toBe(2500);

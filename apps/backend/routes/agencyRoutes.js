@@ -71,6 +71,12 @@ router.delete('/clients/:clientId/payments/:paymentId', agencyAuth, agencyContro
 
 // مصروفات العميل المباشرة — جانب التكلفة في تقرير أرباح كل عميل
 router.post('/clients/:clientId/expenses', agencyAuth, agencyClientExpensesController.addClientExpense);
+router.post(
+    '/clients/:clientId/expenses/:expenseId/confirm',
+    agencyAuth,
+    requirePermission('treasury.expenses.create'),
+    agencyClientExpensesController.confirmClientExpense
+);
 router.delete('/clients/:clientId/expenses/:expenseId', agencyAuth, agencyClientExpensesController.deleteClientExpense);
 router.get('/services', agencyAuth, agencyController.getAgencyServices);
 router.post('/services', agencyAuth, agencyController.createAgencyService);

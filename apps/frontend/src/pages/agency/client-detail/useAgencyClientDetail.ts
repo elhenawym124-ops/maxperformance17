@@ -27,6 +27,9 @@ const blankExpenseForm = (month: string): ExpenseForm => ({
   title: "",
   amount: 0,
   notes: "",
+  kind: "EXPENSE",
+  paidFromTreasury: false,
+  fundType: "FEES",
 });
 
 export interface ExtraForm {
@@ -334,7 +337,16 @@ export function useAgencyClientDetail(clientId: string | undefined) {
         amount: Number(expenseForm.amount),
       });
       if (res.data?.success) {
-        toast.success("تم تسجيل المصروف");
+        const treasury = res.data?.treasury;
+        if (treasury?.status === "POSTED") {
+          toast.success("تم تسجيل الحركة وترحيلها للخزينة");
+        } else if (treasury?.status === "PENDING_CONFIRM") {
+          toast.success("تم تسجيل الحركة — بانتظار التأكيد في الخزينة");
+        } else if (treasury?.status === "PENDING_RETRY") {
+          toast.success("تم تسجيل الحركة — الترحيل هيتم لاحقًا");
+        } else {
+          toast.success("تم تسجيل الحركة");
+        }
         setExpenseOpen(false);
         await refresh();
       }
@@ -344,6 +356,25 @@ export function useAgencyClientDetail(clientId: string | undefined) {
       setSavingExpense(false);
     }
   }, [client, expenseForm, refresh]);
+
+  const confirmExpense = React.useCallback(
+    async (expenseId: string) => {
+      if (!client) return;
+      try {
+        const res = await apiClient.post(
+          `/agency/clients/${client.id}/expenses/${expenseId}/confirm`,
+          {},
+        );
+        if (res.data?.success) {
+          toast.success(res.data?.message || "تم ترحيل الحركة للخزينة");
+          await refresh();
+        }
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || "فشل ترحيل الحركة");
+      }
+    },
+    [client, refresh],
+  );
 
   const deleteExpense = React.useCallback(
     async (expenseId: string) => {
@@ -398,6 +429,7 @@ export function useAgencyClientDetail(clientId: string | undefined) {
     savingExpense,
     openExpenseDialog,
     saveExpense,
+    confirmExpense,
     deleteExpense,
     refresh,
   };

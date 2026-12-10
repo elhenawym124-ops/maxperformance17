@@ -9,6 +9,9 @@ export type ExpenseCategoryKey =
   | "MEDIA"
   | "OTHER";
 
+export type ExpenseKind = "EXPENSE" | "AD_TOPUP" | "AD_REFUND";
+export type ExpenseFundType = "FEES" | "AD_CUSTODY";
+
 export interface ClientExpense {
   id: string;
   /** YYYY-MM */
@@ -18,6 +21,13 @@ export interface ClientExpense {
   category: ExpenseCategoryKey | string;
   title: string;
   amount: number;
+  /** EXPENSE (تكلفة) | AD_TOPUP (شحن إعلانات) | AD_REFUND (رد أمانة) */
+  kind?: ExpenseKind | string;
+  fundType?: ExpenseFundType | string | null;
+  paidFromTreasury?: boolean;
+  method?: string | null;
+  treasuryStatus?: string;
+  treasuryPostingId?: string | null;
   notes?: string;
   createdAt?: string;
 }
@@ -73,3 +83,33 @@ export const EXPENSE_CATEGORY_LABEL: Record<string, string> = EXPENSE_CATEGORIES
   (acc, item) => ({ ...acc, [item.key]: item.label }),
   {},
 );
+
+export const EXPENSE_KINDS: Array<{ key: ExpenseKind; label: string }> = [
+  { key: "EXPENSE", label: "مصروف" },
+  { key: "AD_TOPUP", label: "شحن إعلانات" },
+  { key: "AD_REFUND", label: "رد أمانة" },
+];
+
+export const EXPENSE_KIND_LABEL: Record<string, string> = EXPENSE_KINDS.reduce(
+  (acc, item) => ({ ...acc, [item.key]: item.label }),
+  {},
+);
+
+/** حالة الترحيل للخزينة — الشيب اللي بيتعرض جنب الحركة. */
+export function expenseTreasuryLabel(status?: string): { label: string; tone: "success" | "warning" | "muted" | "danger" } | null {
+  switch (String(status || "")) {
+    case "POSTED":
+      return { label: "في الخزينة", tone: "success" };
+    case "PENDING_CONFIRM":
+      return { label: "بانتظار التأكيد", tone: "warning" };
+    case "PENDING":
+    case "PENDING_RETRY":
+      return { label: "بانتظار الترحيل", tone: "muted" };
+    case "BLOCKED":
+      return { label: "مرفوض", tone: "danger" };
+    case "REVERSED":
+      return { label: "معكوس", tone: "muted" };
+    default:
+      return null;
+  }
+}

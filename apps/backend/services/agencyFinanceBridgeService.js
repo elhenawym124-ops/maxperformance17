@@ -16,6 +16,27 @@ const SOURCE_TYPES = {
   AGENCY_CLIENT_PAYMENT: 'AGENCY_CLIENT_PAYMENT',
   AGENCY_PAYMENT_REVERSAL: 'AGENCY_PAYMENT_REVERSAL',
   AGENCY_EXTRA_EXPENSE: 'AGENCY_EXTRA_EXPENSE',
+  AGENCY_AD_TOPUP: 'AGENCY_AD_TOPUP',
+  AGENCY_CLIENT_REFUND: 'AGENCY_CLIENT_REFUND',
+  AGENCY_PAYOUT_REVERSAL: 'AGENCY_PAYOUT_REVERSAL',
+};
+
+/**
+ * الحركات الصادرة (فلوس خارجة من خزينة الوكالة):
+ * - EXPENSE   => تكلفة على العميل (فريلانسر/أدوات/إعلانات الوكالة دفعتها)
+ * - AD_TOPUP  => شحن حساب إعلاني من أمانة العميل (نقد → رصيد مدفوع مقدمًا، مش مصروف)
+ * - AD_REFUND => رد باقي الأمانة للعميل (نقد → نقص التزام)
+ */
+const PAYOUT_KINDS = {
+  EXPENSE: 'EXPENSE',
+  AD_TOPUP: 'AD_TOPUP',
+  AD_REFUND: 'AD_REFUND',
+};
+
+const PAYOUT_SOURCE_TYPES = {
+  EXPENSE: SOURCE_TYPES.AGENCY_EXTRA_EXPENSE,
+  AD_TOPUP: SOURCE_TYPES.AGENCY_AD_TOPUP,
+  AD_REFUND: SOURCE_TYPES.AGENCY_CLIENT_REFUND,
 };
 
 const MODES = ['OFF', 'SUGGEST', 'AUTO_CONFIRM'];
@@ -113,23 +134,36 @@ function sanitizePolicyInput(input = {}) {
  */
 function summarizeCustody(client, threshold = 0) {
   const payments = Array.isArray(client?.payments) ? client.payments : [];
+  const expenses = Array.isArray(client?.expenses) ? client.expenses : [];
   const funding = payments.filter((p) => p && p.kind === AD_FUNDING_KIND);
   const monthlyLogs = Array.isArray(client?.monthlyLogs) ? client.monthlyLogs : [];
+  const topUps = expenses.filter((e) => e && e.kind === PAYOUT_KINDS.AD_TOPUP);
+  const refunds = expenses.filter((e) => e && e.kind === PAYOUT_KINDS.AD_REFUND);
 
   const funded = money(funding.reduce((sum, p) => sum + (Number(p.amount) || 0), 0));
   const spent = money(monthlyLogs.reduce((sum, log) => sum + (Number(log?.adSpend) || 0), 0));
-  const balance = money(funded - spent);
+  const toppedUp = money(topUps.reduce((sum, e) => sum + (Number(e.amount) || 0), 0));
+  const refunded = money(refunds.reduce((sum, e) => sum + (Number(e.amount) || 0), 0));
+  // الأمانة = اللي العميل حوّله − اللي اتصرف فعلاً − اللي رجعله.
+  // الشحن على حساب الإعلان حركة نقدية داخلية (بيتحول لرصيد مدفوع مقدمًا) فما بيقللهاش.
+  const balance = money(funded - spent - refunded);
+  // الرصيد المتبقي عند منصة الإعلانات = اللي اتحمّل − اللي اتصرف
+  const adCredit = money(toppedUp - spent);
   const limit = Math.max(0, Number(threshold) || 0);
   // التنبيه ليه معنى بس للعملاء اللي بيحطوا فلوس إعلانات عند الوكالة فعلاً
-  const hasCustodyActivity = funded > 0;
+  const hasCustodyActivity = funded > 0 || toppedUp > 0;
 
   return {
     funded,
     spent,
+    refunded,
+    toppedUp,
+    adCredit,
     balance,
     threshold: limit,
     lowBalance: hasCustodyActivity && limit > 0 && balance <= limit,
     paymentsCount: funding.length,
+    topUpsCount: topUps.length,
     lastFundedAt: funding.length
       ? funding
         .slice()
@@ -462,7 +496,277 @@ async function reverseCollection(prisma, { companyId, paymentId, userId = null, 
   });
 }
 
-/** خريطة حالة الترحيل لكل دفعة: paymentId -> { status, postingId, ... }. */async function getPaymentStatusMap(prisma, companyId) {
+/**
+ * خزينة الحركة الصادرة:
+ * - AD_TOPUP => خزينة الإعلانات المحددة فقط (نفس قاعدة أمانة الإعلانات: ممنوع الخلط)
+ * - غير كده => الخزينة الافتراضية
+ */
+async function resolvePayoutAccount(tx, companyId, policy, kind) {
+  if (kind === PAYOUT_KINDS.AD_TOPUP) {
+    const adsAccountId = policy?.adsTreasuryAccountId;
+    if (adsAccountId) {
+      const adsAccount = await tx.treasuryAccount.findFirst({
+        where: { id: adsAccountId, companyId, isActive: true },
+      });
+      if (adsAccount) return { account: adsAccount, guard: null };
+    }
+    return { account: null, guard: 'NO_ADS_TREASURY' };
+  }
+  const account = await resolveTreasuryAccount(tx, companyId, policy?.defaultTreasuryAccountId);
+  return { account, guard: account ? null : 'NO_ACTIVE_TREASURY' };
+}
+
+function describePayout(kind, expense, client) {
+  const who = client?.name ? ` — ${client.name}` : '';
+  const month = expense?.month ? ` ${expense.month}` : '';
+  if (kind === PAYOUT_KINDS.AD_TOPUP) return `شحن حساب إعلاني من أمانة العميل${who}${month}`.trim();
+  if (kind === PAYOUT_KINDS.AD_REFUND) return `رد أمانة إعلانات للعميل${who}${month}`.trim();
+  const title = expense?.title ? `: ${expense.title}` : '';
+  return `مصروف على عميل الوكالة${title}${who}${month}`.trim();
+}
+
+/**
+ * ترحيل حركة صادرة (مصروف / شحن إعلانات / رد أمانة). Idempotent بنفس expense.id.
+ * القاعدة: الخزينة ما تصرفش أكتر من رصيدها — لو الرصيد أقل، الحركة تفضل PENDING_CONFIRM.
+ */
+async function recordDisbursement(prisma, { companyId, client, expense, userId = null, policy = null }) {
+  const kind = PAYOUT_KINDS[expense?.kind] ? expense.kind : PAYOUT_KINDS.EXPENSE;
+  const amount = money(expense?.amount);
+  if (!(amount > 0) || !expense?.id) {
+    return { posting: null, mode: 'OFF', status: 'OFF', guard: null, skipped: 'INVALID_AMOUNT' };
+  }
+
+  const sourceType = PAYOUT_SOURCE_TYPES[kind];
+  const sourceId = String(expense.id);
+  const effectivePolicy = policy || DEFAULT_POLICY;
+
+  // شحن حساب إعلاني ليه معنى بس لما الوكالة هي اللي بتدفع
+  if (kind === PAYOUT_KINDS.AD_TOPUP && effectivePolicy.adSpendModel !== 'AGENCY_PAID') {
+    return {
+      posting: null,
+      mode: 'OFF',
+      status: 'BLOCKED',
+      guard: 'AD_MODEL_CLIENT_DIRECT',
+      skipped: 'AD_MODEL_CLIENT_DIRECT',
+    };
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const existing = await findPosting(tx, companyId, sourceType, sourceId);
+    if (existing) {
+      return { posting: existing, mode: 'EXISTING', status: existing.status, guard: null, isDuplicate: true };
+    }
+
+    const { account, guard: accountGuard } = await resolvePayoutAccount(tx, companyId, effectivePolicy, kind);
+    const resolved = resolveMode(effectivePolicy, Boolean(account));
+    const { mode, daysRemaining } = resolved;
+    const guard = accountGuard && mode !== 'OFF' ? accountGuard : resolved.guard;
+
+    if (mode === 'OFF') {
+      return { posting: null, mode: 'OFF', status: 'OFF', guard: null };
+    }
+
+    let willPost = mode === 'AUTO_CONFIRM' && Boolean(account);
+    let insufficientFunds = false;
+
+    if (willPost) {
+      // قراءة الرصيد داخل نفس المعاملة قبل الخصم — ممنوع رصيد سالب في الخزينة
+      const fresh = await tx.treasuryAccount.findUnique({
+        where: { id: account.id },
+        select: { balance: true },
+      });
+      if (money(fresh?.balance) < amount) {
+        willPost = false;
+        insufficientFunds = true;
+      }
+    }
+
+    let newBalance = null;
+    let treasuryTx = null;
+
+    if (willPost) {
+      const updatedAccount = await tx.treasuryAccount.update({
+        where: { id: account.id },
+        data: { balance: { decrement: amount } },
+      });
+      newBalance = money(updatedAccount.balance);
+      treasuryTx = await tx.treasuryTransaction.create({
+        data: {
+          companyId,
+          treasuryAccountId: account.id,
+          amount: -amount,
+          type: kind === PAYOUT_KINDS.EXPENSE ? 'EXPENSE' : 'WITHDRAWAL',
+          runningBalance: newBalance,
+          referenceType: sourceType,
+          referenceId: sourceId,
+          description: describePayout(kind, expense, client),
+          date: expense.date ? new Date(expense.date) : new Date(),
+          createdById: userId || null,
+        },
+      });
+    }
+
+    let posting;
+    try {
+      posting = await tx.financialPosting.create({
+        data: {
+          companyId,
+          sourceType,
+          sourceId,
+          treasuryAccountId: account?.id || null,
+          direction: 'OUT',
+          amount,
+          status: willPost ? 'POSTED' : 'PENDING_CONFIRM',
+          postedBy: willPost ? userId || null : null,
+          postedAt: willPost ? new Date() : null,
+          reference: expense.reference || `AGY-${sourceId}`,
+          notes: expense.notes || null,
+          metadata: {
+            clientId: client?.id || null,
+            clientName: client?.name || null,
+            month: expense.month || null,
+            method: expense.method || null,
+            kind,
+            category: expense.category || null,
+            fundType:
+              kind === PAYOUT_KINDS.AD_TOPUP || expense.fundType === FUND_TYPES.AD_CUSTODY
+                ? FUND_TYPES.AD_CUSTODY
+                : FUND_TYPES.FEES,
+            insufficientFunds: insufficientFunds || null,
+            configuredMode: mode,
+            guardTriggered: guard || null,
+            daysRemaining: daysRemaining || null,
+          },
+        },
+      });
+    } catch (err) {
+      // سباق نادر: سجل اتكتب بين القراءة والكتابة
+      if (err && err.code === 'P2002') {
+        const raced = await findPosting(tx, companyId, sourceType, sourceId);
+        return { posting: raced, mode: 'EXISTING', status: raced?.status || 'UNKNOWN', guard: null, isDuplicate: true };
+      }
+      throw err;
+    }
+
+    return {
+      posting,
+      treasuryTx,
+      mode,
+      status: posting.status,
+      guard,
+      daysRemaining,
+      newBalance,
+      insufficientFunds,
+      treasuryAccountType: account?.type || null,
+    };
+  });
+}
+
+/**
+ * عكس حركة صادرة: بترجّع الفلوس للخزينة.
+ * - PENDING_CONFIRM => VOID (مفيش فلوس اتحركت).
+ * - POSTED => حركة خزينة معاكسة + سجل عكس منفصل (الأصل بيفضل POSTED).
+ */
+async function reverseDisbursement(prisma, { companyId, expenseId, userId = null, reason = 'حذف حركة من شاشة الوكالة' }) {
+  const sourceId = String(expenseId);
+
+  return prisma.$transaction(async (tx) => {
+    let original = null;
+    let sourceType = null;
+    for (const type of Object.values(PAYOUT_SOURCE_TYPES)) {
+      const found = await findPosting(tx, companyId, type, sourceId);
+      if (found) {
+        original = found;
+        sourceType = type;
+        break;
+      }
+    }
+    if (!original) return { reversed: false, reason: 'NO_POSTING', sourceType: null };
+
+    const already = await findPosting(tx, companyId, SOURCE_TYPES.AGENCY_PAYOUT_REVERSAL, sourceId);
+    if (already) return { reversed: false, reason: 'ALREADY_REVERSED', posting: already, sourceType };
+
+    if (original.status === 'VOID') return { reversed: false, reason: 'ALREADY_VOID', posting: original, sourceType };
+
+    if (original.status !== 'POSTED') {
+      const voided = await tx.financialPosting.update({
+        where: { id: original.id },
+        data: {
+          status: 'VOID',
+          notes: `${original.notes ? original.notes + ' | ' : ''}${reason}`,
+          metadata: { ...(original.metadata || {}), voidedAt: new Date().toISOString(), voidedBy: userId || null },
+        },
+      });
+      return { reversed: true, voidedOnly: true, posting: voided, sourceType };
+    }
+
+    const amount = money(original.amount);
+    const account = await resolveTreasuryAccount(tx, companyId, original.treasuryAccountId);
+    if (!account) {
+      const err = new Error('لا يوجد حساب خزينة نشط لعكس الحركة الصادرة');
+      err.code = 'NO_TREASURY_ACCOUNT';
+      throw err;
+    }
+
+    const updatedAccount = await tx.treasuryAccount.update({
+      where: { id: account.id },
+      data: { balance: { increment: amount } },
+    });
+    const newBalance = money(updatedAccount.balance);
+
+    const treasuryTx = await tx.treasuryTransaction.create({
+      data: {
+        companyId,
+        treasuryAccountId: account.id,
+        amount,
+        type: 'DEPOSIT',
+        runningBalance: newBalance,
+        referenceType: SOURCE_TYPES.AGENCY_PAYOUT_REVERSAL,
+        referenceId: sourceId,
+        description: `عكس حركة صادرة (${reason})`,
+        date: new Date(),
+        createdById: userId || null,
+      },
+    });
+
+    const reversal = await tx.financialPosting.create({
+      data: {
+        companyId,
+        sourceType: SOURCE_TYPES.AGENCY_PAYOUT_REVERSAL,
+        sourceId,
+        treasuryAccountId: account.id,
+        direction: 'IN',
+        amount,
+        status: 'POSTED',
+        postedBy: userId || null,
+        postedAt: new Date(),
+        reference: original.reference,
+        notes: reason,
+        metadata: {
+          originalPostingId: original.id,
+          originalAmount: amount,
+          originalSourceType: sourceType,
+          clientId: original.metadata?.clientId || null,
+        },
+      },
+    });
+
+    return { reversed: true, posting: reversal, treasuryTx, newBalance, sourceType, warning: newBalance < 0 ? 'NEGATIVE_BALANCE' : null };
+  });
+}
+
+/** ترحيل الحركة الصادرة لعميل — بيرجع { posting, sourceType } أو null لو مفيش. */
+async function getDisbursementPosting(prisma, companyId, expenseId) {
+  const sourceId = String(expenseId);
+  for (const sourceType of Object.values(PAYOUT_SOURCE_TYPES)) {
+    const posting = await findPosting(prisma, companyId, sourceType, sourceId);
+    if (posting) return { posting, sourceType };
+  }
+  return { posting: null, sourceType: null };
+}
+
+/** خريطة حالة الترحيل لكل دفعة: paymentId -> { status, postingId, ... }. */
+async function getPaymentStatusMap(prisma, companyId) {
   const map = new Map();
   try {
     const postings = await prisma.financialPosting.findMany({
@@ -603,6 +907,8 @@ module.exports = {
   AD_SPEND_MODELS,
   AD_FUNDING_KIND,
   FUND_TYPES,
+  PAYOUT_KINDS,
+  PAYOUT_SOURCE_TYPES,
   GRACE_DAYS,
   DEFAULT_POLICY,
   getPolicy,
@@ -614,6 +920,9 @@ module.exports = {
   resolveFundingAccount,
   recordCollection,
   reverseCollection,
+  recordDisbursement,
+  reverseDisbursement,
+  getDisbursementPosting,
   getPaymentStatusMap,
   listCollections,
 };

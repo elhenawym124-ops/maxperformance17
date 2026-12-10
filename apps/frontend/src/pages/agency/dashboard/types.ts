@@ -338,6 +338,13 @@ export interface AdCustodySummary {
   lowBalance: boolean;
   paymentsCount: number;
   lastFundedAt: string | null;
+  /** المردود للعميل من الأمانة */
+  refunded?: number;
+  /** المشحون على حسابات الإعلانات */
+  toppedUp?: number;
+  /** المتبقي عند منصة الإعلانات = المشحون − المصروف */
+  adCredit?: number;
+  topUpsCount?: number;
 }
 
 export interface InvoicesResponse {
