@@ -51,9 +51,22 @@ square edges, oversized hero typography and generous white space.
 - Platform chrome (free-shipping bar, promotion bar, conversion hosts, floating
   WhatsApp, bottom nav, product-preview banner) is suppressed for this theme.
 - Checkout, inventory, orders and payments remain platform features.
+- The checkout surface disables the platform's injected cart table
+  (`injectCartItems: false`), adds a dedicated `Checkout` heading and uses
+  square fields with mono labels (English) / IBM Plex Sans Arabic labels
+  (Arabic).
 - The live store keeps its own brand name, products, prices and EGP currency;
   the marketplace preview uses the Garderobe demo merchandise. This is the
   intended behavior for a theme applied to a real merchant store.
+- The live English brand resolves to the merchant's English brand
+  (`Cairo Offers`) instead of the demo name; the Arabic brand remains
+  `عروض كايرو`.
+- Image ratios follow the reference: product cards `300/348`, PDP gallery
+  `4/5`, journal cards `6/5`, sale cards `1/1`; all images use `object-fit:
+  cover` inside fixed-ratio frames.
+- Arabic body copy uses IBM Plex Sans Arabic; English body copy uses the
+  reference system stack; headings are IBM Plex Mono in English and IBM Plex
+  Sans Arabic in Arabic.
 
 ## Verification
 
