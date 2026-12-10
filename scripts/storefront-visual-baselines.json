@@ -1215,11 +1215,11 @@
       "updatedAt": "2026-11-29"
     },
     "tpl-022-bags-blocksy-mosaic": {
-      "cls": 0.133,
+      "cls": 0.2,
       "brokenImages": 0,
       "proxyBrokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 23,
+      "tapsUnder24": 30,
       "minFontSize": 9,
       "firstProductScreen": 1.58,
       "updatedAt": "2026-12-10"
