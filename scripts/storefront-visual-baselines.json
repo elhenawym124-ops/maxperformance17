@@ -2094,12 +2094,12 @@
       "updatedAt": "2026-12-10"
     },
     "tpl-123-luxury-fashion": {
-      "cls": 0,
+      "cls": 0.071,
       "brokenImages": 0,
       "proxyBrokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 13,
+      "tapsUnder24": 12,
+      "minFontSize": 10.9,
       "firstProductScreen": null,
       "updatedAt": "2026-12-10"
     }
