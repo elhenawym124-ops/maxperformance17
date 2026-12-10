@@ -43,6 +43,7 @@ const PLACEHOLDER_NAME_PATTERNS = [
 
 const CUSTOMER_IDENTITY_SELECT = {
   id: true,
+  companyId: true,
   firstName: true,
   lastName: true,
   phone: true,
@@ -211,6 +212,7 @@ async function resolveChannelCustomer(prisma, options = {}) {
     username = null,
     email = null,
     aliases = [],
+    extraMetadata = null,
     status = null,
     leadSource = null,
     allowCreate = true,
@@ -296,13 +298,24 @@ async function resolveChannelCustomer(prisma, options = {}) {
       data.phoneNormalized = canonicalPhone;
     }
     if (email) data.email = email;
-    const meta = buildChannelMetadata(null, {
+    let meta = buildChannelMetadata(null, {
       channel: normalizedChannel,
       externalId: candidates[0],
       username,
       displayName: nameParts.lastName ? `${nameParts.firstName} ${nameParts.lastName}` : nameParts.firstName,
       aliases,
     });
+    if (extraMetadata && typeof extraMetadata === "object") {
+      // Channel-specific keys the caller owns (e.g. the Facebook profile blob)
+      // are merged on create only — never rewritten on later messages.
+      const extras = Object.fromEntries(
+        Object.entries(extraMetadata).filter(([, value]) => value !== undefined && value !== null),
+      );
+      if (Object.keys(extras).length > 0) {
+        const base = meta ? JSON.parse(meta) : {};
+        meta = JSON.stringify({ ...base, ...extras });
+      }
+    }
     if (meta) data.metadata = meta;
 
     try {

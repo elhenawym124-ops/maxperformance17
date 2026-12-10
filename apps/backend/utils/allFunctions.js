@@ -1380,65 +1380,33 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
         lastName = facebookProfile.last_name || '';
       }
 
-      // Try to find existing customer first (using compound unique key)
+      // Shared identity resolver — one place decides "who is talking", so a
+      // Messenger sender is linked to the same customer row as their other
+      // channels instead of creating a duplicate.
       const customerStartTime = Date.now();
-      let customer = await safeQuery(async () => {
-        const prisma = getSharedPrismaClient();
-        return await prisma.customer.findFirst({
-          where: {
-            facebookId: senderId,
-            companyId: targetCompanyId
-          }
-        });
-      });
-      console.log(`⏱️ [TIMING-${messageId.slice(-8)}] [${Date.now() - customerStartTime}ms] 👤 [HANDLE] ${customer ? 'Found' : 'Creating'} customer for ${senderId}`);
+      const { resolveChannelCustomer } = require('../utils/customerIdentity');
+      const identity = await safeQuery(async () => resolveChannelCustomer(getSharedPrismaClient(), {
+        companyId: targetCompanyId,
+        channel: 'messenger',
+        externalId: senderId,
+        displayName: [firstName, lastName].filter(Boolean).join(' ').trim(),
+        leadSource: 'FACEBOOK',
+        extraMetadata: {
+          facebookProfile: facebookProfile || null,
+          profileFetched: !!facebookProfile,
+          profileFetchedAt: new Date().toISOString(),
+          profilePicture: facebookProfile?.profile_pic || null
+        }
+      }));
+      let customer = identity?.customer || null;
+      const customerWasCreated = Boolean(identity?.created);
+      console.log(`⏱️ [TIMING-${messageId.slice(-8)}] [${Date.now() - customerStartTime}ms] 👤 [HANDLE] ${customer ? (customerWasCreated ? 'Created' : 'Found') : 'Failed'} customer for ${senderId}`);
 
       if (!customer) {
-        // Customer doesn't exist, try to create
-        try {
-          customer = await safeQuery(async () => {
-            const prisma = getSharedPrismaClient();
-            return await prisma.customer.create({
-              data: {
-                facebookId: senderId,
-                firstName: firstName,
-                lastName: lastName,
-                email: null,
-                phone: '',
-                companyId: targetCompanyId,
-                metadata: JSON.stringify({
-                  facebookProfile: facebookProfile,
-                  profileFetched: !!facebookProfile,
-                  profileFetchedAt: new Date().toISOString(),
-                  profilePicture: facebookProfile?.profile_pic
-                })
-              }
-            });
-          });
-        } catch (createError) {
-          // If create failed due to race condition, try to find again
-          if (createError.code === 'P2002') {
-            //console.log(`🔄 [RACE-CONDITION] Customer created by another request, fetching...`);
-            customer = await safeQuery(async () => {
-              const prisma = getSharedPrismaClient();
-              return await prisma.customer.findFirst({
-                where: {
-                  facebookId: senderId,
-                  companyId: targetCompanyId
-                }
-              });
-            });
+        throw new Error(`Failed to resolve customer for Messenger sender ${senderId}`);
+      }
 
-            if (!customer) {
-              // This should never happen, but just in case
-              throw new Error(`Failed to find customer after race condition: ${senderId}`);
-            }
-          } else {
-            // Different error, rethrow
-            throw createError;
-          }
-        }
-      } else {
+      if (!customerWasCreated) {
         // OPTIONAL: Update existing customer's name if we have better data
         //console.log(`👤 [CUSTOMER-UPDATE] Checking if we should update existing customer: ${customer.firstName} ${customer.lastName}`);
 
@@ -3242,44 +3210,19 @@ async function handleInstagramMessage(webhookEvent, facebookPage) {
 
     console.log(`📸 [IG-MSG] Received message ${messageId} from Instagram user ${senderId}`);
 
-    // ── 1. Find or create customer (keyed on instagramId + companyId) ──────
-    let customer = await safeQuery(async () => {
-      const prisma = getSharedPrismaClient();
-      return await prisma.customer.findFirst({
-        where: { instagramId: senderId, companyId }
-      });
-    });
-
-    if (!customer) {
-      try {
-        customer = await safeQuery(async () => {
-          const prisma = getSharedPrismaClient();
-          return await prisma.customer.create({
-            data: {
-              instagramId: senderId,
-              firstName: 'عميل',
-              lastName: 'إنستجرام',
-              email: null,
-              phone: '',
-              leadSource: 'INSTAGRAM',
-              companyId,
-              metadata: JSON.stringify({ source: 'instagram_dm', senderId })
-            }
-          });
-        });
-      } catch (createErr) {
-        if (createErr.code === 'P2002') {
-          customer = await safeQuery(async () => {
-            const prisma = getSharedPrismaClient();
-            return await prisma.customer.findFirst({
-              where: { instagramId: senderId, companyId }
-            });
-          });
-        } else {
-          throw createErr;
-        }
-      }
-    }
+    // ── 1. Find or create customer through the shared identity resolver ────
+    // Instagram gives no phone in the payload; the phone-capture step below
+    // fills it later, which is what links this row to the same person's
+    // WhatsApp/Telegram row.
+    const { resolveChannelCustomer } = require('../utils/customerIdentity');
+    const igIdentity = await safeQuery(async () => resolveChannelCustomer(getSharedPrismaClient(), {
+      companyId,
+      channel: 'instagram',
+      externalId: senderId,
+      leadSource: 'INSTAGRAM',
+      extraMetadata: { source: 'instagram_dm', senderId }
+    }));
+    let customer = igIdentity?.customer || null;
 
     if (!customer) {
       console.error('❌ [IG-MSG] Could not find or create customer for', senderId);

@@ -335,6 +335,33 @@ describe('resolveChannelCustomer', () => {
     expect(result.customer.phoneNormalized).toBeNull();
   });
 
+  test('merges channel-specific metadata when it creates the row', async () => {
+    const prisma = createFakePrisma();
+
+    const result = await resolveChannelCustomer(prisma, {
+      companyId: 'company-1',
+      channel: 'messenger',
+      externalId: 'psid-1',
+      displayName: 'Ahmed Ali',
+      leadSource: 'FACEBOOK',
+      extraMetadata: {
+        facebookProfile: { first_name: 'Ahmed' },
+        profileFetched: true,
+        profilePicture: null,
+      },
+    });
+
+    expect(result.created).toBe(true);
+    expect(result.customer.facebookId).toBe('psid-1');
+    expect(result.customer.leadSource).toBe('FACEBOOK');
+    const meta = JSON.parse(result.customer.metadata);
+    expect(meta.channelProfiles.messenger.externalId).toBe('psid-1');
+    expect(meta.facebookProfile).toEqual({ first_name: 'Ahmed' });
+    expect(meta.profileFetched).toBe(true);
+    // null extras are dropped instead of persisted as empty keys
+    expect(meta).not.toHaveProperty('profilePicture');
+  });
+
   test('allowCreate=false never creates a row', async () => {
     const prisma = createFakePrisma();
 
