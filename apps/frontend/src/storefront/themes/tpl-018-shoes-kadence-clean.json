@@ -26,8 +26,8 @@
       "ring": "38 44% 50%"
     },
     "typography": {
-      "headingFont": "Montserrat, Cairo, sans-serif",
-      "bodyFont": "Montserrat, Cairo, sans-serif",
+      "headingFont": "Cairo, Montserrat, sans-serif",
+      "bodyFont": "Cairo, Montserrat, sans-serif",
       "baseSize": "20px",
       "direction": "rtl"
     },
