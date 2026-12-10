@@ -93,9 +93,12 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
   const isStreamlineTheme = theme?.header?.variant === 'streamline';
   const isLuxuryFashionTheme = theme?.header?.variant === 'luxury-fashion';
   const isGarderobeTheme = theme?.header?.variant === 'garderobe';
-  const isLayanTheme = theme?.header?.variant === 'layan';
+  const isLayanTheme =
+    theme?.header?.variant === 'layan' || theme?.header?.variant === 'spark';
   const isLayanEmbedded =
-    isLayanTheme && ['home', 'shop', 'collections', 'pdp', 'cart'].includes(activePageKey || '');
+    isLayanTheme &&
+    (theme?.header?.variant === 'spark' ||
+      ['home', 'shop', 'collections', 'pdp', 'cart'].includes(activePageKey || ''));
   const isRuffTheme = theme?.header?.variant === 'ruff';
   const isSenseHavenTheme = theme?.id === 'tpl-053-haven-housewares';
   const isWoodmartElectronicsTheme =

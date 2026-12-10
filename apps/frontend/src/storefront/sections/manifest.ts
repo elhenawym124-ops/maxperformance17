@@ -4084,6 +4084,38 @@ export const STOREFRONT_SECTION_MANIFEST = {
       },
     ],
   },
+  "spark-app": {
+    label: "SPARK App (Full Storefront Clone)",
+    component: "spark-app",
+    note: "قالب SPARK المرجعي: هيدر أسود، هيرو فيديو، أقسام تحريرية، شبكة منتجات، صفحة منتج، سلة وشيك أوت — عربي/إنجليزي مع RTL.",
+    fields: [
+      {
+        key: "page",
+        label: "صفحة الديمو",
+        type: "select",
+        options: [
+          { label: "الرئيسية", value: "home" },
+          { label: "المتجر", value: "shop" },
+          { label: "صفحة منتج", value: "pdp" },
+          { label: "السلة", value: "cart" },
+          { label: "الشيك أوت", value: "checkout" },
+          { label: "من نحن", value: "about" },
+          { label: "اللوك بوك", value: "lookbook" },
+          { label: "تواصل معنا", value: "contact" },
+          { label: "الشحن والاسترجاع", value: "shipping" },
+        ],
+      },
+      {
+        key: "height",
+        label: "الارتفاع",
+        type: "select",
+        options: [
+          { label: "ملء الشاشة", value: "screen" },
+          { label: "تلقائي", value: "auto" },
+        ],
+      },
+    ],
+  },
   "ruff-home": {
     label: "Rafiq Home (Crush Ruff Clone)",
     component: "ruff-home",

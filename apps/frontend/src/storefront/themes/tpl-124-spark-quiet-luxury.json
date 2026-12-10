@@ -1,0 +1,308 @@
+{
+  "id": "tpl-124-spark-quiet-luxury",
+  "name": "SPARK — Quiet Luxury",
+  "description": "نسخة كاملة من قالب SPARK المرجعي: هيدر أسود عائم، هيرو فيديو كامل الشاشة، أقسام تحريرية بصور عريضة، شبكة منتجات، صفحة منتج بجاليري ومقاسات، سلة، وشيك أوت — بخط Newsreader/Assistant، أسود وأبيض، دولار كندي، وعربي/إنجليزي مع RTL.",
+  "direction": "rtl",
+  "defaultLocale": "ar",
+  "supportedLocales": [
+    "ar",
+    "en"
+  ],
+  "tokens": {
+    "colors": {
+      "primary": "0 0% 7%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "0 0% 96%",
+      "secondaryForeground": "0 0% 11%",
+      "accent": "0 0% 7%",
+      "accentForeground": "0 0% 100%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 11%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "0 0% 44%",
+      "border": "0 0% 83%",
+      "card": "0 0% 100%",
+      "cardForeground": "0 0% 11%",
+      "ring": "0 0% 7%"
+    },
+    "typography": {
+      "headingFont": "\"Newsreader\", serif",
+      "bodyFont": "\"Assistant\", sans-serif",
+      "baseSize": "18px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
+    },
+    "productCard": {
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "0px",
+      "buttonRadius": "0px",
+      "surfaceOpacity": "1"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | SPARK",
+    "description": "SPARK — quiet luxury essentials, made to be kept. ملابس وأساسيات خالدة بخط تحريري وأسود وأبيض."
+  },
+  "preview": {
+    "colors": [
+      "0 0% 7%",
+      "0 0% 96%",
+      "0 0% 100%"
+    ],
+    "imageUrl": "/assets/themes/tpl-124-spark-quiet-luxury/preview.png"
+  },
+  "header": {
+    "variant": "spark",
+    "brandName": "SPARK",
+    "tagline": "QUIET LUXURY",
+    "transparentOnHome": false,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "Shop our new arrivals · Get inspired by our lookbook",
+    "announcementLinkText": "Discover",
+    "announcementLinkTo": "/shop",
+    "navigation": [
+      {
+        "label": "Shop",
+        "to": "/shop"
+      },
+      {
+        "label": "Lookbook",
+        "to": "/lookbook"
+      },
+      {
+        "label": "New Arrivals",
+        "to": "/shop"
+      },
+      {
+        "label": "Our Story",
+        "to": "/about"
+      },
+      {
+        "label": "Contact",
+        "to": "/contact"
+      }
+    ],
+    "dropdowns": [
+      {
+        "label": "Clothing",
+        "to": "/shop",
+        "items": [
+          {
+            "label": "Dresses",
+            "to": "/shop"
+          },
+          {
+            "label": "Tops",
+            "to": "/shop"
+          },
+          {
+            "label": "Trousers",
+            "to": "/shop"
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "variant": "spark",
+    "description": "SPARK — quiet luxury essentials, made to be kept.",
+    "copyrightText": "© 2026, SPARK.",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "Company",
+        "links": [
+          {
+            "label": "Our Story",
+            "to": "/about"
+          },
+          {
+            "label": "Journal",
+            "to": "/lookbook"
+          },
+          {
+            "label": "Shipping",
+            "to": "/shipping"
+          },
+          {
+            "label": "Returns",
+            "to": "/shipping"
+          }
+        ]
+      },
+      {
+        "title": "Collections",
+        "links": [
+          {
+            "label": "New Arrivals",
+            "to": "/shop"
+          },
+          {
+            "label": "Dresses",
+            "to": "/shop"
+          },
+          {
+            "label": "Tops",
+            "to": "/shop"
+          },
+          {
+            "label": "Trousers",
+            "to": "/shop"
+          }
+        ]
+      },
+      {
+        "title": "Client Care",
+        "links": [
+          {
+            "label": "Contact",
+            "to": "/contact"
+          },
+          {
+            "label": "Shipping & Returns",
+            "to": "/shipping"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "Privacy",
+        "to": "/about"
+      },
+      {
+        "label": "Terms",
+        "to": "/about"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "brand",
+      "layoutHint": "stack",
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "home"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "shop"
+          }
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "shop"
+          }
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "pdp"
+          }
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "stack",
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "cart"
+          }
+        }
+      ]
+    },
+    "checkout": {
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "checkout"
+          }
+        }
+      ]
+    },
+    "about": {
+      "pageGoal": "trust",
+      "title": "Our Story",
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "about"
+          }
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "title": "Contact",
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "contact"
+          }
+        }
+      ]
+    },
+    "lookbook": {
+      "pageGoal": "inspiration",
+      "title": "Lookbook",
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "lookbook"
+          }
+        }
+      ]
+    },
+    "shipping": {
+      "pageGoal": "trust",
+      "title": "Shipping & Returns",
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "shipping"
+          }
+        }
+      ]
+    }
+  }
+}

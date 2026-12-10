@@ -1,425 +1,214 @@
 {
   "id": "tpl-041-chroma-drop-mobiles",
-  "name": "Chroma Drop — موبايلات",
-  "description": "قالب موبايلات بألوان حيوية ونزلات أسبوعية: هيرو لوحة نزول، فئات كبسولات، شبكة منتجات، موزايك لوكات بالألوان، ومزايا المتجر. حركة خفيفة عند التمرير مع احترام prefers-reduced-motion.",
+  "name": "SPARK — Quiet Luxury",
+  "description": "قالب SPARK — نسخة كاملة من قالب Spark المرجعي: هيدر أسود عائم، هيرو فيديو كامل الشاشة، أقسام تحريرية بصور عريضة، شبكة منتجات، صفحة منتج بجاليري ومقاسات، سلة وشيك أوت — Newsreader/Assistant، أسود وأبيض، CAD، وعربي/إنجليزي مع RTL.",
   "direction": "rtl",
+  "defaultLocale": "ar",
+  "supportedLocales": [
+    "ar",
+    "en"
+  ],
   "tokens": {
     "colors": {
-      "primary": "338 86% 52%",
+      "primary": "0 0% 7%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "338 40% 95%",
-      "secondaryForeground": "338 70% 24%",
-      "accent": "195 92% 44%",
-      "accentForeground": "0 0% 10%",
-      "background": "48 100% 98%",
-      "foreground": "330 30% 12%",
-      "muted": "338 30% 95%",
-      "mutedForeground": "330 12% 40%",
-      "border": "338 28% 90%",
+      "secondary": "0 0% 96%",
+      "secondaryForeground": "0 0% 11%",
+      "accent": "0 0% 7%",
+      "accentForeground": "0 0% 100%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 11%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "0 0% 44%",
+      "border": "0 0% 83%",
       "card": "0 0% 100%",
-      "cardForeground": "330 30% 12%",
-      "ring": "338 86% 52%"
+      "cardForeground": "0 0% 11%",
+      "ring": "0 0% 7%"
     },
     "typography": {
-      "headingFont": "Changa, Cairo, sans-serif",
-      "bodyFont": "Cairo, sans-serif",
-      "baseSize": "16px",
+      "headingFont": "\"Newsreader\", serif",
+      "bodyFont": "\"Assistant\", sans-serif",
+      "baseSize": "18px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "1.4rem",
-      "buttonRadius": "999px"
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
     },
     "productCard": {
-      "borderRadius": "1.4rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .07)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .26)"
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "0px",
+      "buttonRadius": "0px",
+      "surfaceOpacity": "1"
     },
     "layout": {
       "contentAlign": "center"
     }
   },
   "seo": {
-    "titleTemplate": "%s | CHROMA DROP",
-    "description": "قالب موبايلات بألوان حيوية ونزلات أسبوعية: هيرو لوحة نزول، فئات كبسولات، شبكة منتجات، موزايك لوكات بالألوان، ومزايا المتجر. حركة خفيفة عند التمرير مع احترام prefers-reduced-motion."
+    "titleTemplate": "%s | SPARK",
+    "description": "SPARK — quiet luxury essentials, made to be kept. ملابس وأساسيات خالدة بخط تحريري وأسود وأبيض."
   },
   "preview": {
     "colors": [
-      "338 86% 52%",
-      "195 92% 44%",
-      "48 100% 98%"
+      "0 0% 7%",
+      "0 0% 96%",
+      "0 0% 100%"
     ],
-    "imageUrl": "/assets/themes/tpl-041-chroma-drop-mobiles/preview.png"
+    "imageUrl": "/assets/themes/tpl-124-spark-quiet-luxury/preview.png"
   },
   "header": {
-    "variant": "digital-command",
-    "brandName": "CHROMA DROP",
-    "transparentOnHome": true,
+    "variant": "spark",
+    "brandName": "SPARK",
+    "tagline": "QUIET LUXURY",
+    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "نزلة كل خميس · دفعة محدودة · شحن 2-4 يوم",
-    "announcementLinkText": "اعرف أكتر",
-    "announcementLinkTo": "/collections",
+    "announcementText": "Shop our new arrivals · Get inspired by our lookbook",
+    "announcementLinkText": "Discover",
+    "announcementLinkTo": "/shop",
     "navigation": [
       {
-        "label": "النزلة",
-        "to": "/shop?sort=new"
+        "label": "Shop",
+        "to": "/shop"
       },
       {
-        "label": "جرابات",
-        "to": "/shop?category=cases"
+        "label": "Lookbook",
+        "to": "/lookbook"
       },
       {
-        "label": "شواحن",
-        "to": "/shop?category=chargers"
+        "label": "New Arrivals",
+        "to": "/shop"
       },
       {
-        "label": "سماعات",
-        "to": "/shop?category=audio"
+        "label": "Our Story",
+        "to": "/about"
       },
       {
-        "label": "كلمنا",
+        "label": "Contact",
         "to": "/contact"
       }
     ],
     "dropdowns": [
       {
-        "label": "هواتف ذكية Flagship",
-        "to": "/shop?category=flagship-phones",
+        "label": "Clothing",
+        "to": "/shop",
         "items": [
           {
-            "label": "أحدث هواتف آبل وسامسونج",
-            "to": "/shop?category=top-smartphones"
+            "label": "Dresses",
+            "to": "/shop"
           },
           {
-            "label": "هواتف قابلة للطي Fold & Flip",
-            "to": "/shop?category=foldable"
-          }
-        ]
-      },
-      {
-        "label": "هواتف الفئة المتوسطة والتوفير",
-        "to": "/shop?category=budget-phones",
-        "items": [
-          {
-            "label": "هواتف ببطاريات ضخمة 5000mAh",
-            "to": "/shop?category=big-battery"
+            "label": "Tops",
+            "to": "/shop"
           },
           {
-            "label": "أفضل هواتف للألعاب بسعر اقتصادي",
-            "to": "/shop?category=budget-gaming"
-          }
-        ]
-      },
-      {
-        "label": "شواحن وكابلات وبنوك طاقة",
-        "to": "/shop?category=chargers",
-        "items": [
-          {
-            "label": "شواحن سريعة 65W GaN",
-            "to": "/shop?category=fast-chargers"
-          },
-          {
-            "label": "باور بانك شحن سريع وسلكي",
-            "to": "/shop?category=power-banks"
-          },
-          {
-            "label": "كابلات شحن معتمدة Type-C و Lightning",
-            "to": "/shop?category=cables"
-          }
-        ]
-      },
-      {
-        "label": "حماية وإكسسوارات وساعات",
-        "to": "/shop?category=accessories",
-        "items": [
-          {
-            "label": "سكرينات حماية زجاجية ضد الكسر",
-            "to": "/shop?category=screen-protectors"
-          },
-          {
-            "label": "جرابات حماية أصلية ضد الصدمات",
-            "to": "/shop?category=cases"
-          },
-          {
-            "label": "ساعات ذكية وسماعات TWS",
-            "to": "/shop?category=smart-wearables"
+            "label": "Trousers",
+            "to": "/shop"
           }
         ]
       }
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "CHROMA DROP — قالب موبايلات بألوان حيوية ونزلات أسبوعية.",
-    "copyrightText": "© 2026 CHROMA DROP",
+    "variant": "spark",
+    "description": "SPARK — quiet luxury essentials, made to be kept.",
+    "copyrightText": "© 2026, SPARK.",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
     },
     "navigation": [
       {
-        "title": "المتجر",
+        "title": "Company",
         "links": [
           {
-            "label": "النزلة",
-            "to": "/shop?sort=new"
+            "label": "Our Story",
+            "to": "/about"
           },
           {
-            "label": "جرابات",
-            "to": "/shop?category=cases"
+            "label": "Journal",
+            "to": "/lookbook"
           },
           {
-            "label": "شواحن",
-            "to": "/shop?category=chargers"
+            "label": "Shipping",
+            "to": "/shipping"
+          },
+          {
+            "label": "Returns",
+            "to": "/shipping"
           }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "Collections",
         "links": [
           {
-            "label": "الشحن",
-            "to": "/shipping"
+            "label": "New Arrivals",
+            "to": "/shop"
           },
           {
-            "label": "الاستبدال",
-            "to": "/returns"
+            "label": "Dresses",
+            "to": "/shop"
           },
           {
-            "label": "كلمنا",
+            "label": "Tops",
+            "to": "/shop"
+          },
+          {
+            "label": "Trousers",
+            "to": "/shop"
+          }
+        ]
+      },
+      {
+        "title": "Client Care",
+        "links": [
+          {
+            "label": "Contact",
             "to": "/contact"
+          },
+          {
+            "label": "Shipping & Returns",
+            "to": "/shipping"
           }
         ]
       }
     ],
     "legalLinks": [
       {
-        "label": "الخصوصية",
-        "to": "/privacy"
+        "label": "Privacy",
+        "to": "/about"
       },
       {
-        "label": "الشروط",
-        "to": "/terms"
+        "label": "Terms",
+        "to": "/about"
       }
     ]
   },
   "pages": {
     "home": {
-      "pageGoal": "discovery",
+      "pageGoal": "brand",
+      "layoutHint": "stack",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "sale-signal",
+          "type": "spark-app",
           "settings": {
-            "badge": "نزلة محدودة",
-            "message": "كل خميس 8 مساءً — الكمية بتخلص في نفس اليوم",
-            "saleLabel": "خصومات يومية",
-            "shippingLabel": "شحن سريع",
-            "returnLabel": "استبدال سهل"
-          }
-        },
-        {
-          "type": "hero-banner",
-          "variant": "drop-board",
-          "settings": {
-            "eyebrow": "نزلة الأسبوع",
-            "title": "ألوان جديدة للجيب",
-            "subtitle": "جرابات وإكسسوارات بألوان الموسم — دفعة محدودة، ومصوّرة على 3 موبايلات مختلفة عشان تشوف اللون الحقيقي.",
-            "ctaText": "شوف النزلة",
-            "ctaLink": "/shop",
-            "secondaryCtaText": "كل المنتجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&q=80&w=2000",
-            "panelImage": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&q=80&w=2000"
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "catalog-pills",
-          "settings": {
-            "title": "حسب اللون",
-            "subtitle": "كحلي · مرجاني · ليموني · بنفسجي"
-          }
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "الملحقات المعروضة"
-          },
-          "variant": "spec-rack"
-        },
-        {
-          "type": "look-mosaic",
-          "variant": "bento",
-          "settings": {
-            "title": "لوكات اليوم",
-            "subtitle": "الملحقات على أجهزة حقيقية",
-            "ctaText": "شوف الكل",
-            "ctaLink": "/collections",
-            "looks": [
-              {
-                "image": "https://images.unsplash.com/photo-1527814050087-3793815479db?auto=format&fit=crop&q=80&w=800",
-                "title": "جرابات الموسم"
-              },
-              {
-                "image": "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop&q=80&w=800",
-                "title": "شواحن سريعة"
-              },
-              {
-                "image": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=800",
-                "title": "سماعات جيب"
-              },
-              {
-                "image": "https://images.unsplash.com/photo-1616348436168-de43ad0db179?auto=format&fit=crop&q=80&w=800",
-                "title": "لون النزلة"
-              }
-            ]
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "compact",
-          "settings": {
-            "title": "آراء سريعة"
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "store-advantages-pastel",
-          "settings": {
-            "title": "ليه مننا",
-            "subtitle": "شحن · ضمان · استبدال — مكتوبين قبل ما تشتري"
-          }
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "split-panel",
-          "settings": {
-            "title": "نزلة كل خميس",
-            "subtitle": "اللون الجديد قبل ما يخلص، وسعره وقت النزول."
+            "page": "home"
           }
         }
       ]
     },
     "shop": {
       "pageGoal": "discovery",
-      "layoutHint": "sidebar-right",
       "sections": [
         {
-          "type": "shop-hero",
+          "type": "spark-app",
           "settings": {
-            "title": "سوق الهواتف الذكية والإكسسوارات",
-            "subtitle": "أحدث الموبايلات والباوربانك والسماعات · ضمان محلي وفحص كامل للجهاز",
-            "ctaText": "الأحدث",
-            "ctaLink": "/shop?sort=new"
+            "page": "shop"
           }
-        },
-        {
-          "type": "shop-command-bar",
-          "variant": "soft-sort-bar"
-        },
-        {
-          "type": "filters-sidebar"
-        },
-        {
-          "type": "shop-product-grid"
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "campaign-rail"
-        }
-      ]
-    },
-    "pdp": {
-      "title": "المنتج",
-      "sections": [
-        {
-          "type": "product-gallery",
-          "variant": "standard"
-        },
-        {
-          "type": "product-info",
-          "variant": "elessi-digital-buybox",
-          "settings": {
-            "addToCartText": "أضف لسلة الهاتف",
-            "buyNowText": "اطلب الموبايل الآن فوراً",
-            "descriptionTitle": "مواصفات المعالج والذاكرة والكاميرات والبطارية",
-            "shippingTitle": "شحن مؤمّن للأجهزة الذكية ومعاينة فورية",
-            "shippingText": "توصيل مصفح مؤمن حتى باب منزلك مع فحص علبة الهاتف والباركود والسيريال نمبر والتأكد من المشتملات قبل الدفع.",
-            "guaranteesTitle": "أجهزة جديدة أصلية بضمان محلي رسمي",
-            "guaranteesSubtitle": "علب مختومة برشام المصنع الأصلي مع فاتورة ضريبية رسمية وضمان وكيل معتمد.",
-            "guaranteeItems": "[{\"title\": \"برشام المصنع الأصلي\", \"description\": \"علبة مغلقة تماماً بسيريال نمبر غير مفعّل مسبقاً.\"}, {\"title\": \"ضمان الوكيل المحلي\", \"description\": \"ضمان رسمي ضد عيوب الصناعة مع مراكز خدمة معتمدة.\"}, {\"title\": \"فحص السيريال مع المندوب\", \"description\": \"تحقق من السيريال على الموقع الرسمي قبل إتمام الدفع.\"}]"
-          }
-        },
-        {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "باقات الموبايل والإكسسوارات الأصلية",
-            "subtitle": "وفر مع باقة الشاحن السريع والجراب والاسكرينة الأصلية مع الهاتف.",
-            "placement": "inline-buybox",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكمل بيانات التوصيل"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "حجز وتأكيد شحن الموبايل",
-            "subtitle": "اكتب بياناتك وسنتواصل لتأكيد الرقم التسلسلي والشحن فوراً — الدفع عند الاستلام.",
-            "submitButtonText": "تأكيد طلب الهاتف الآن",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": true,
-            "showOrderSummary": true
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "standard",
-          "settings": {
-            "title": "تقييمات المستخدمين لأداء الهاتف",
-            "reviewLimit": 4
-          }
-        },
-        {
-          "type": "related-products",
-          "settings": {
-            "title": "هواتف وإكسسوارات مميزة",
-            "limit": 4
-          }
-        }
-      ]
-    },
-    "cart": {
-      "layoutHint": "sidebar-right",
-      "sections": [
-        {
-          "type": "cart-items",
-          "variant": "playful-basket",
-          "settings": {
-            "title": "سلة الطلب",
-            "subtitle": "راجع الأجهزة والملحقات قبل الدفع.",
-            "emptyText": "السلة فاضية لسه.",
-            "continueLabel": "كمّل تسوّق"
-          }
-        },
-        {
-          "type": "order-summary",
-          "variant": "minimal"
         }
       ]
     },
@@ -427,34 +216,91 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "collection-tab",
-          "variant": "pills"
-        },
-        {
-          "type": "product-grid",
+          "type": "spark-app",
           "settings": {
-            "title": "كل المنتجات"
+            "page": "shop"
           }
-        },
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
         {
-          "type": "shop-promo-rail",
-          "variant": "trust-rail"
+          "type": "spark-app",
+          "settings": {
+            "page": "pdp"
+          }
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "stack",
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "cart"
+          }
+        }
+      ]
+    },
+    "checkout": {
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "checkout"
+          }
+        }
+      ]
+    },
+    "about": {
+      "pageGoal": "trust",
+      "title": "Our Story",
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "about"
+          }
         }
       ]
     },
     "contact": {
       "pageGoal": "support",
+      "title": "Contact",
       "sections": [
         {
-          "type": "contact-form",
+          "type": "spark-app",
           "settings": {
-            "title": "كلمنا",
-            "subtitle": "اسأل عن المقارنة أو الضمان — بنرد في نفس اليوم."
+            "page": "contact"
           }
-        },
+        }
+      ]
+    },
+    "lookbook": {
+      "pageGoal": "inspiration",
+      "title": "Lookbook",
+      "sections": [
         {
-          "type": "whatsapp-cta",
-          "variant": "green"
+          "type": "spark-app",
+          "settings": {
+            "page": "lookbook"
+          }
+        }
+      ]
+    },
+    "shipping": {
+      "pageGoal": "trust",
+      "title": "Shipping & Returns",
+      "sections": [
+        {
+          "type": "spark-app",
+          "settings": {
+            "page": "shipping"
+          }
         }
       ]
     }

@@ -1,0 +1,298 @@
+/* SPARK clone — localisation, RTL, custom selectors and small fixes. */
+
+@font-face {
+  font-family: 'Amiri';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/amiri-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Amiri';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/amiri-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/plex-arabic-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/plex-arabic-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/plex-arabic-600.woff2') format('woff2');
+}
+
+/* ---------- Arabic typography ---------- */
+html[lang='ar'] {
+  --font-heading: 'Amiri', 'Newsreader', serif;
+  --font-body: 'IBM Plex Sans Arabic', 'Assistant', sans-serif;
+}
+html[lang='ar'] body,
+html[lang='ar'] .ff-body,
+html[lang='ar'] .ff-meta,
+html[lang='ar'] button,
+html[lang='ar'] input,
+html[lang='ar'] select,
+html[lang='ar'] textarea {
+  font-family: 'IBM Plex Sans Arabic', 'Assistant', sans-serif;
+  letter-spacing: 0 !important;
+}
+html[lang='ar'] .ff-heading,
+html[lang='ar'] h1,
+html[lang='ar'] h2,
+html[lang='ar'] h3,
+html[lang='ar'] h4,
+html[lang='ar'] h5,
+html[lang='ar'] h6 {
+  font-family: 'Amiri', 'Newsreader', serif;
+  letter-spacing: 0 !important;
+}
+html[lang='ar'] .fs-body-base,
+html[lang='ar'] .fs-body-small,
+html[lang='ar'] .fs-body-large,
+html[lang='ar'] .fs-meta {
+  line-height: 1.9;
+}
+
+/* ---------- RTL ---------- */
+html[dir='rtl'] body {
+  text-align: right;
+}
+html[dir='rtl'] .section-header--center,
+html[dir='rtl'] .section-header--center *,
+html[dir='rtl'] .ta-c,
+html[dir='rtl'] .ta-c * {
+  text-align: center;
+}
+html[dir='rtl'] .header__inner {
+  direction: rtl;
+}
+html[dir='rtl'] .header__left {
+  justify-content: flex-start;
+}
+html[dir='rtl'] .header__right {
+  justify-content: flex-end;
+}
+html[dir='rtl'] .header__cart-count {
+  right: auto;
+  left: -6px;
+}
+html[dir='rtl'] .drawer-menu__panel {
+  left: auto;
+  right: 0;
+  transform: translateX(100%);
+}
+html[dir='rtl'] .drawer-menu.visible .drawer-menu__panel {
+  transform: translateX(0);
+}
+html[dir='rtl'] .drawer-menu__close-icon .icon-button {
+  transform: translate(-8px, 40px);
+}
+html[dir='rtl'] .quick-cart__container {
+  right: auto;
+  left: 0;
+  transform: translateX(-100%);
+}
+html[dir='rtl'] .quick-cart.visible .quick-cart__container,
+html[dir='rtl'] .quick-cart.active .quick-cart__container {
+  transform: translateX(0);
+}
+html[dir='rtl'] .carousel-navigation .icon,
+html[dir='rtl'] .filter-bar__icon .icon,
+html[dir='rtl'] .footer__arrow .icon {
+  transform: scaleX(-1);
+}
+html[dir='rtl'] .product__top,
+html[dir='rtl'] .featured-product__inner,
+html[dir='rtl'] .product__details {
+  direction: rtl;
+}
+html[dir='rtl'] .product__media-container {
+  direction: ltr;
+}
+html[dir='rtl'] .product__color-chips,
+html[dir='rtl'] .product__color-swatches {
+  direction: ltr;
+  justify-content: flex-end;
+}
+html[dir='rtl'] .footer__groups,
+html[dir='rtl'] .footer__inner,
+html[dir='rtl'] .footer__selectors {
+  direction: rtl;
+}
+html[dir='rtl'] .cart__item-main,
+html[dir='rtl'] .cart__footer,
+html[dir='rtl'] .cart__form-header {
+  direction: rtl;
+}
+html[dir='rtl'] .cart__item-details {
+  padding: 0 40px 0 0;
+}
+html[dir='rtl'] .cart__item-total {
+  padding: 0 20px 0 0;
+  text-align: left;
+}
+html[dir='rtl'] .cart__item-main {
+  justify-content: space-between;
+  min-width: 0;
+}
+html[dir='rtl'] .cart__footer-left {
+  text-align: right;
+}
+html[dir='rtl'] .cart__footer-right {
+  text-align: left;
+}
+html[dir='rtl'] .cart__footer-tax-note {
+  text-align: left;
+}
+html[dir='rtl'] .cart__form-header-product {
+  text-align: right;
+}
+html[dir='rtl'] .cart__form-header-total {
+  text-align: left;
+}
+html[dir='rtl'] input[type='email'],
+html[dir='rtl'] input[type='tel'],
+html[dir='rtl'] input[type='number'] {
+  direction: ltr;
+  text-align: right;
+}
+
+/* ---------- footer selectors ---------- */
+.spark-selector {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 42px 0 16px;
+  border-radius: 999px;
+  background: #d9d9d9;
+  color: #1d1d1d;
+  margin-inline-end: 10px;
+}
+html[dir='rtl'] .spark-selector {
+  padding: 0 16px 0 42px;
+}
+.spark-selector__select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 12px 0;
+  cursor: pointer;
+  outline: none;
+  min-width: 120px;
+}
+.spark-selector__select--language {
+  min-width: 82px;
+}
+.spark-selector__flag {
+  width: 22px;
+  height: 16px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+  background-color: #eee;
+  background-size: cover;
+  background-position: center;
+}
+.spark-selector__arrow {
+  position: absolute;
+  inset-inline-end: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  opacity: 0.8;
+}
+.spark-selector__arrow .icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.spark-selector__select option {
+  color: #1d1d1d;
+  background: #fff;
+}
+.spark-selector__flag.flag-icon-ca {
+  background-image: url('../img/flags/ca.svg');
+}
+.spark-selector__flag.flag-icon-us {
+  background-image: url('../img/flags/us.svg');
+}
+.spark-selector__flag.flag-icon-fr {
+  background-image: url('../img/flags/fr.svg');
+}
+.spark-selector__flag.flag-icon-eg {
+  background-image: url('../img/flags/eg.svg');
+}
+.footer__selectors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---------- forms + quick search ---------- */
+[data-spark-form-note] {
+  color: var(--color-text-success, #21b646);
+  font-size: 14px;
+}
+.quick-search__empty {
+  padding: 24px;
+  text-align: center;
+}
+.quick-search__products {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+.quick-search__product {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+.quick-search__product-image img {
+  width: 56px;
+  height: 72px;
+  object-fit: cover;
+  display: block;
+}
+.quick-search__product-title {
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+.quick-search__product-price {
+  font-size: 13px;
+}
+
+/* ---------- embedded mode ---------- */
+html[data-spark-embedded='1'] .header {
+  /* keep transparent-on-home logic working */
+}
+html[data-spark-embedded='1'] body {
+  min-height: 100dvh;
+}

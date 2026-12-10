@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout – SRK Spark</title>
+  <meta name="description" content="Secure checkout — SPARK quiet luxury.">
+  <link rel="stylesheet" href="assets/css/checkout.css">
+</head>
+<body>
+  <header class="co-header">
+    <a class="co-brand" href="index.html" aria-label="SPARK">SPARK</a>
+    <a class="co-cart-link" href="cart.html" aria-label="Cart">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>
+      <span class="co-cart-count" data-co-count>0</span>
+    </a>
+  </header>
+
+  <main id="checkout-main" class="co-main">
+    <form id="co-form" class="co-layout" novalidate>
+      <div class="co-left">
+        <section class="co-section">
+          <h2 data-t="contact">Contact</h2>
+          <p class="co-hint" data-t="contactHint">Used for your order confirmation and cart reminders.</p>
+          <label class="co-field">
+            <span data-t="email">Email or mobile phone number</span>
+            <input id="email" name="email" type="text" autocomplete="email" required placeholder="Email or mobile phone number">
+          </label>
+          <label class="co-check">
+            <input type="checkbox" id="marketing" name="marketing">
+            <span data-t="newsletterOptIn">Email me with news and offers</span>
+          </label>
+        </section>
+
+        <section class="co-section">
+          <h2 data-t="delivery">Delivery</h2>
+          <label class="co-field">
+            <span data-t="country">Country/Region</span>
+            <select id="country" name="country">
+              <option value="Canada">Canada</option>
+              <option value="Egypt">Egypt</option>
+              <option value="Saudi Arabia">Saudi Arabia</option>
+              <option value="United Arab Emirates">United Arab Emirates</option>
+              <option value="United States">United States</option>
+              <option value="France">France</option>
+              <option value="United Kingdom">United Kingdom</option>
+            </select>
+          </label>
+          <div class="co-row">
+            <label class="co-field">
+              <span data-t="firstName">First name (optional)</span>
+              <input id="firstName" name="firstName" type="text" autocomplete="given-name">
+            </label>
+            <label class="co-field">
+              <span data-t="lastName">Last name</span>
+              <input id="lastName" name="lastName" type="text" autocomplete="family-name" required>
+            </label>
+          </div>
+          <label class="co-field">
+            <span data-t="address">Address</span>
+            <input id="address" name="address" type="text" autocomplete="street-address" required>
+          </label>
+          <label class="co-field">
+            <span data-t="apartment">Apartment, suite, etc. (optional)</span>
+            <input id="apartment" name="apartment" type="text" autocomplete="address-line2">
+          </label>
+          <div class="co-row">
+            <label class="co-field">
+              <span data-t="city">City</span>
+              <input id="city" name="city" type="text" autocomplete="address-level2" required>
+            </label>
+            <label class="co-field">
+              <span data-t="postal">Postal code</span>
+              <input id="postal" name="postal" type="text" autocomplete="postal-code" required>
+            </label>
+          </div>
+          <label class="co-field">
+            <span data-t="phone">Phone</span>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" required>
+          </label>
+        </section>
+
+        <section class="co-section">
+          <h2 data-t="shippingMethod">Shipping method</h2>
+          <label class="co-radio">
+            <input type="radio" name="shipping" value="standard" checked>
+            <span class="co-radio__body">
+              <span data-t="standardShipping">Standard Delivery</span>
+              <small data-t="standardLead">2-5 business days</small>
+            </span>
+            <span class="co-radio__price" data-co-shipping-standard>Free</span>
+          </label>
+          <label class="co-radio">
+            <input type="radio" name="shipping" value="express">
+            <span class="co-radio__body">
+              <span data-t="expressShipping">Express Delivery</span>
+              <small data-t="expressLead">1-2 business days</small>
+            </span>
+            <span class="co-radio__price" data-co-shipping-express>—</span>
+          </label>
+        </section>
+
+        <section class="co-section">
+          <h2 data-t="payment">Payment</h2>
+          <p class="co-hint" data-t="paymentHint">All transactions are secure and encrypted.</p>
+          <label class="co-radio">
+            <input type="radio" name="payment" value="cod" checked>
+            <span class="co-radio__body">
+              <span data-t="cod">Cash on Delivery (COD)</span>
+              <small data-t="codHint">Pay when your order arrives.</small>
+            </span>
+          </label>
+          <label class="co-radio">
+            <input type="radio" name="payment" value="card">
+            <span class="co-radio__body">
+              <span data-t="card">Credit / Debit Card</span>
+              <small data-t="cardHint">Visa, Mastercard, Amex</small>
+            </span>
+          </label>
+          <div class="co-card-fields" data-co-card-fields hidden>
+            <label class="co-field"><span data-t="cardNumber">Card number</span><input type="text" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000"></label>
+            <div class="co-row">
+              <label class="co-field"><span data-t="expiry">Expiry date</span><input type="text" inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY"></label>
+              <label class="co-field"><span data-t="cvc">Security code</span><input type="text" inputmode="numeric" autocomplete="cc-csc" placeholder="CVC"></label>
+            </div>
+          </div>
+        </section>
+
+        <div class="co-actions">
+          <button type="submit" class="co-pay" data-t="completeOrder">Complete order</button>
+          <a href="cart.html" class="co-back" data-t="returnToCart">Return to cart</a>
+        </div>
+      </div>
+
+      <aside class="co-right">
+        <div class="co-summary">
+          <div class="co-summary__items" data-co-items></div>
+          <div class="co-summary__row"><span data-t="subtotal">Subtotal</span><span data-co-subtotal>—</span></div>
+          <div class="co-summary__row"><span data-t="shipping">Shipping</span><span data-co-shipping>—</span></div>
+          <div class="co-summary__row co-summary__row--total"><span data-t="total">Total</span><span data-co-total>—</span></div>
+          <p class="co-summary__tax" data-t="taxNote">Taxes and shipping calculated at checkout.</p>
+          <div class="co-summary__badges">
+            <span>VISA</span><span>MC</span><span>AMEX</span><span>PAY</span>
+          </div>
+        </div>
+      </aside>
+    </form>
+  </main>
+
+  <div class="co-confirmation" data-co-confirmation hidden>
+    <div class="co-confirmation__card">
+      <p class="co-confirmation__eyebrow" data-t="thankYou">Thank you</p>
+      <h1 data-t="orderPlaced">Your order has been placed</h1>
+      <p class="co-confirmation__number" data-co-order-number></p>
+      <p class="co-confirmation__text" data-t="confirmationText">We have received your order and will contact you shortly to confirm delivery.</p>
+      <a href="shop.html" class="co-pay" data-t="continueShopping">Continue shopping</a>
+    </div>
+  </div>
+
+  <script src="assets/js/spark-data.js"></script>
+  <script src="assets/js/spark-shim.js"></script>
+  <script src="assets/js/checkout.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+
+      <div class="recommended-products__slider-wrapper"></div>
+
+      <button type="button" class="carousel-navigation carousel-navigation--hidden-desktop carousel-navigation__previous-button hidden" aria-label="Move to previous carousel slide" data-prev="">
+  <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path d="M12 0 9.87 2.11l8.35 8.36H0v3h18.22l-8.35 8.36L12 23.94 24 12z" fill="currentColor" focusable="false"></path>
+
+      
+  </svg>
+</span>
+
+</button>
+<button type="button" class="carousel-navigation carousel-navigation--hidden-desktop carousel-navigation__next-button hidden" aria-label="Move to next carousel slide" data-next="">
+  <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path d="M12 0 9.87 2.11l8.35 8.36H0v3h18.22l-8.35 8.36L12 23.94 24 12z" fill="currentColor" focusable="false"></path>
+
+      
+  </svg>
+</span>
+
+</button>
+
+    

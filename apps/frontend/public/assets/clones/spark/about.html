@@ -1,0 +1,2502 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, height=device-height, minimum-scale=1.0, maximum-scale=1.0">
+  <meta name="theme-color" content="#000000">
+  <title>About – SRK Spark</title>
+  <meta name="description" content="All product imagery and descriptions belong to and have been graciously provided by St. Agni and are displayed for demonstration purposes only. You can buy their products on their online store.Lara and Matt Fells founded St. Agni in 2014, with the intention of creating pieces they couldn’t find. A vision conceived from">
+  <link rel="stylesheet" href="assets/css/theme.css">
+  <link rel="stylesheet" href="assets/css/spark.css">
+  <style><style>
+  @font-face { font-family: Newsreader; font-weight: 500; font-style: normal; font-display: swap; src: url("assets/fonts/newsreader-500.woff2") format("woff2"); }
+
+  @font-face { font-family: Newsreader; font-weight: 600; font-style: normal; font-display: swap; src: url("assets/fonts/newsreader-600.woff2") format("woff2"); }
+
+  @font-face { font-family: Newsreader; font-weight: 300; font-style: normal; font-display: swap; src: url("assets/fonts/newsreader-300.woff2") format("woff2"); }
+
+  @font-face { font-family: Assistant; font-weight: 400; font-style: normal; font-display: swap; src: url("assets/fonts/assistant-400.woff2") format("woff2"); }
+
+  @font-face { font-family: Assistant; font-weight: 700; font-style: normal; font-display: swap; src: url("assets/fonts/assistant-700.woff2") format("woff2"); }
+
+  
+  
+
+  :root {
+    --color-text: #1d1d1d;
+    --color-text-meta: rgba(29, 29, 29, 0.6);
+    --color-text-link: #000000;
+    --color-text-error: #C71B1B;
+    --color-text-success: #21b646;
+
+    --color-background: #ffffff;
+    --color-background-transparent: rgba(255, 255, 255, 0.8);
+    --color-border: #d4d4d4;
+    --color-overlay: #181818;
+    --color-overlay-transparent: rgba(24, 24, 24, 0.6);
+
+    --color-background-meta: #f5f5f5;
+    --color-background-darker-meta: #e8e8e8;
+    --color-foreground-meta: rgba(29, 29, 29, 0.6);
+
+    --color-card-background: #f5f5f5;
+    --color-card-background-contrast: #eaeaea;
+
+    --color-border-input: #d4d4d4;
+    --color-text-input: #1d1d1d;
+
+    --color-background-button: #191919;
+    --color-background-button-hover: #4c4c4c;
+    --color-text-button: #ffffff;
+    --color-icon: rgba(29, 29, 29, 0.4);
+    --color-icon-darker: rgba(29, 29, 29, 0.6);
+
+    --color-background-sale-badge: #aa1c1c;
+    --color-text-sale-badge: #ffffff;
+    --color-background-sold-badge: #000000;
+    --color-text-sold-badge: #ffffff;
+
+    --color-background-contrast: #f4f4f4;
+    --color-background-meta-contrast: #eaeaea;
+    --color-background-darker-meta-contrast: #dddddd;
+    --color-foreground-meta-contrast: rgba(0, 0, 0, 0.6);
+    --color-text-contrast: #000000;
+    --color-text-meta-contrast: rgba(0, 0, 0, 0.6);
+    --color-border-contrast: #d4d4d4;
+    --color-background-button-contrast: #000000;
+    --color-background-button-hover-contrast: #333333;
+    --color-text-button-contrast: #ffffff;
+    --color-text-link-contrast: #000000;
+
+    --color-text-header: #ffffff;
+    --color-background-header: #000000;
+    --color-background-header-transparent: rgba(0, 0, 0, 0);
+    --color-icon-header: #ffffff;
+    --color-shadow-header: rgba(0, 0, 0, 0.15);
+
+    --color-background-footer: #F4F4F4;
+    --color-text-footer: #1D1D1D;
+
+    --color-text-popover: #FFFFFF;
+    --color-text-meta-popover: rgba(255, 255, 255, 0.6);
+    --color-background-popover: #131313;
+    --color-background-meta-popover: #1d1d1d;
+    --color-background-darker-meta-popover: #101010;
+    --color-background-button-popover: #ffffff;
+    --color-background-button-hover-popover: #cccccc;
+    --color-text-button-popover: #131313;
+    --color-border-popover: #3D3D3D;
+    --color-border-meta-popover: #0a0a0a;
+
+    --button-style: uppercase;
+    --button-shape: 0;
+
+    --font-logo: Newsreader, serif;
+    --font-logo-weight: 500;
+    --font-logo-style: normal;
+    --logo-font-size: 37px;
+    --logo-text-transform: none;
+    --logo-letter-spacing: 0.0em;
+
+    --font-heading: Newsreader, serif;
+    --font-heading-weight: 600;
+    --font-heading-style: normal;
+    --font-heading-light-weight: 300;
+    --font-heading-text-transform: none;
+    --font-heading-base-letter-spacing: -0.025em;
+    --font-heading-base-size: 48px;
+
+    --font-body: Assistant, sans-serif;
+    --font-body-weight: 400;
+    --font-body-style: normal;
+    --font-body-italic: italic;
+    --font-body-bold-weight: 700;
+    --font-body-base-letter-spacing: 0.0em;
+    --font-body-base-size: 18px;
+    --font-body-base-line-height: 1.56;
+
+    --font-product-title-text-transform: uppercase;
+    --font-product-title-base-letter-spacing: 0.025em;
+
+    --font-navigation-text-transform: none;
+    --font-navigation-base-letter-spacing: 0.0em;
+
+    /* Typography */
+    --font-size-heading-1-large: 64px;
+    --line-height-heading-1-large: 44;
+
+    --font-size-heading-1-base: 48px;
+    --line-height-heading-1-base: 1.08;
+
+    --font-size-heading-2-large: 36px;
+    --line-height-heading-2-large: 1.22;
+
+    --font-size-heading-2-base: 28px;
+    --line-height-heading-2-base: 1.29;
+
+    --font-size-heading-3-base: 24px;
+    --line-height-heading-3-base: 1.33;
+
+    --font-size-heading-4-base: 20px;
+    --line-height-heading-4-base: 1.4;
+
+    --font-size-body-large: 24px;
+    --line-height-body-large: 1.5;
+
+    --font-size-body-base: 18px;
+    --line-height-body-base:  1.56;
+
+    --font-size-body-small: 16px;
+    --line-height-body-small: 1.75;
+
+    --font-size-body-x-small: 14px;
+    --line-height-body-x-small: 1.85;
+
+    --font-size-navigation-base: 18px;
+
+    /* Shopify pay specific */
+    --payment-terms-background-color: #f5f5f5;
+  }
+
+  @media (max-width: 45em) {
+    :root{
+      --logo-font-size: 22px;
+
+      --font-size-heading-1-large: 64px;
+
+      --font-size-heading-1-base: 48.0px;
+
+      --font-size-heading-2-large: 36px;
+
+      --font-size-heading-2-base: 28px;
+
+      --font-size-heading-3-base: 24px;
+
+      --font-size-heading-4-base: 20px;
+
+      --font-size-body-large: 22px;
+
+      --font-size-body-base: 16.2px;
+
+      --font-size-body-small: 14px;
+
+      --font-size-body-x-small: 13px;
+
+      --font-size-navigation-base: 16.2px;
+    }
+  }
+</style></style>
+  <script>
+    window.Shopify = window.Shopify || {};
+    Object.assign(window.Shopify, {
+      designMode: false,
+      shop: 'spark.local',
+      theme: window.Shopify.theme || { sections: { registered: {}, instances: [] } },
+      loadFeatures: function (features, cb) { if (typeof cb === 'function') cb(); },
+      postLink: function () {},
+      CountryProvinceSelector: function () { return { destroy: function () {}, hide: function () {} }; },
+      PaymentButton: { init: function () {} },
+    });
+    window.theme = {
+      version: 'v4.0.4',
+      coreData: { n: 'Spark', v: 'v4.0.4' },
+      animation: { delayExtraShort: 0.08, delayShort: 0.1, delay: 0.14, delayLong: 0.33, duration: 0.66, ease: '0.33,0.00,0.00,1.00' },
+      strings: {
+        name: 'SPARK',
+        accessibility: { play_video: 'Play', pause_video: 'Pause' },
+        product: { no_shipping_rates: 'Shipping rate unavailable', country_placeholder: 'Country/Region', review: 'Write a review' },
+        products: { product: { unavailable: 'Unavailable', unitPrice: 'Unit price', unitPriceSeparator: 'per', sku: 'SKU' } },
+        quickCart: { addProductQuantity: 'Add product quantity', removeProductQuantity: 'Subtract product quantity', removeProduct: 'Remove', quantity: 'Quantity' },
+      },
+      routes: {
+        root: '/',
+        cart: { base: '/cart', add: '/cart/add', change: '/cart/change', clear: '/cart/clear', shipping: '/cart/shipping_rates' },
+        products: '/products',
+        productRecommendations: 'recommendations/products',
+        predictive_search_url: '/search/suggest',
+      },
+      moneyFormat: '$' + '{{amount}}',
+    };
+    (function () {
+      var base = document.baseURI.replace(/[^/]*$/, '');
+      window.flu = { chunks: {
+        flickity: base + 'assets/js/flickity-chunk.js',
+        anime: base + 'assets/js/anime-chunk.js',
+        video: base + 'assets/js/video-chunk.js',
+        gsap: base + 'assets/js/gsap-chunk.js',
+      } };
+    })();
+  </script>
+  <script src="assets/js/spark-data.js"></script>
+  <script src="assets/js/spark-shim.js"></script>
+  <script type="module" src="assets/js/theme.min.js"></script>
+</head>
+<body
+    class="template-page header-sticky"
+    
+      data-enable-quick-cart="true"
+    
+    
+      data-enable-page-transitions="true"
+    
+    data-enable-reveal-animations="true"
+    data-show-secondary-image-on-hover="true"
+  >
+
+    <div class="page">
+      
+        <div class="active" id="page-transition-overlay"></div>
+<script>
+  var pageTransitionOverlay = document.getElementById("page-transition-overlay"),
+      internalReferrer = document.referrer.includes(document.location.origin),
+      winPerf = window.performance,
+      navTypeLegacy = winPerf && winPerf.navigation && winPerf.navigation.type,
+      navType = winPerf && winPerf.getEntriesByType && winPerf.getEntriesByType("navigation")[0] && winPerf.getEntriesByType("navigation")[0].type;
+
+  if (!internalReferrer || navType !== "navigate" || navTypeLegacy !== 0) {
+    
+    pageTransitionOverlay.className = "active skip-animation";
+    setTimeout(function(){
+      pageTransitionOverlay.className = "skip-animation";
+      setTimeout(function(){ pageTransitionOverlay.className = ""; }, 1);
+    }, 1);
+  } else { 
+    setTimeout(function(){
+      pageTransitionOverlay.className = "";
+    }, 500);
+  }
+</script>
+
+      
+
+      <div class="theme-editor-scroll-offset"></div>
+
+      <div class="header__space" data-header-space></div>
+
+      <!-- BEGIN sections: header-group -->
+<div id="shopify-section-sections--19894435741879__announcement-bar" class="shopify-section shopify-section-group-header-group announcement-bar__outer"><div
+    class="
+      announcement-bar
+      
+      
+    "
+    data-section-id="sections--19894435741879__announcement-bar"
+    data-section-type="announcement-bar"
+    data-timing="4000"
+  ><div
+        class="announcement-bar__item ff-body fs-body-x-small"
+        style="
+          --color-background: #ffffff;
+          --color-gradient-overlay: rgba(255, 255, 255, 100);
+          --color-gradient-overlay-transparent: rgba(255, 255, 255, 0);
+          --color-text: #000000;
+        "
+        data-announcement
+        data-index="0"
+        
+      >
+        <div class="announcement-bar__content-wrapper">
+          <div class="announcement-bar__content"><span>
+                <a class="announcement-bar__link color-inherit" href="shop.html">
+                  Shop our new arrivals
+                </a>
+              </span></div>
+        </div>
+
+        <div class="announcement-bar__gradient-gap"></div>
+      </div><div
+        class="announcement-bar__item ff-body fs-body-x-small"
+        style="
+          --color-background: #ffffff;
+          --color-gradient-overlay: rgba(255, 255, 255, 100);
+          --color-gradient-overlay-transparent: rgba(255, 255, 255, 0);
+          --color-text: #191919;
+        "
+        data-announcement
+        data-index="1"
+        
+      >
+        <div class="announcement-bar__content-wrapper">
+          <div class="announcement-bar__content"><span>
+                <a class="announcement-bar__link color-inherit" href="lookbook.html">
+                  Get inspired by our lookbook
+                </a>
+              </span></div>
+        </div>
+
+        <div class="announcement-bar__gradient-gap"></div>
+      </div></div>
+</div><div id="shopify-section-sections--19894435741879__header" class="shopify-section shopify-section-group-header-group header__outer-wrapper">
+
+<script>
+  
+document.body.classList.add("header-transparent-on-home");</script><header
+  data-section-id="sections--19894435741879__header"
+  data-section-type="header"
+  
+    data-enable-sticky-header="true"
+  
+  
+    data-transparent-header-on-home="true"
+  
+  data-mobile-search-position="menu"
+  class="
+    header
+    header--icon
+    header--logo-center
+    header--navigation-inline
+    header--has-logo
+    
+    
+    
+    header--has-secondary-menu
+    
+  "
+  style="
+    --width-max-logo: 100px;
+    --color-cart-count-transparent: #000000;
+    --color-text-transparent: #ffffff;
+    --color-icon-transparent: #ffffff;
+    --color-border-transparent: rgba(255, 255, 255, 0.0);
+  "
+>
+  <a href="#main" class="header__skip-top-content btn btn--primary btn--small">
+    Skip to content
+  </a>
+
+  <div class="header__inner">
+    <div class="header__left"><button
+    class="header__menu-icon header__icon-touch header__icon-menu"
+    aria-label="Open menu modal"
+    data-js-menu-button
+  >
+    <span class="icon-button ">
+  <span class="icon-button__icon">
+    <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.1" d="M3.43 12h17.14M3.43 6.29h17.14M3.43 17.71h17.14"/>
+
+      
+  </svg>
+</span>
+
+  </span>
+</span>
+
+  </button>
+</div>
+    <div class="header__center">
+      <div class="header__logo">
+    <a
+      class="header__logo-link"
+      href="index.html"
+      
+        aria-label="SRK Spark"
+      
+    ><div
+  class="
+    image
+    js-enabled
+    
+     image--31519046631607 
+    regular-logo
+  "
+  style=""
+><img
+        class="image__img lazyload lazypreload "
+        src="assets/img/Spark-Chic-Logo-Light.svg"
+        data-src="assets/img/Spark-Chic-Logo-Light.svg"
+       
+       
+       
+        alt=""
+      ></div><style>
+    .image--31519046631607 {
+      padding-top: 27.346938775510203%;
+    }
+  </style><noscript>
+  <div class="image image--31519046631607 regular-logo">
+    <img class="image__img" src="assets/img/Spark-Chic-Logo-Light.svg" alt="">
+  </div>
+</noscript><span class="header__logo-text">SRK Spark</span></a>
+  </div>
+    </div>
+    <div class="header__right"><a
+    class="header__icon-touch header__icon-touch--search no-transition"
+    href="shop.html"
+    data-search
+    aria-label="Open search modal"
+  >
+    <span class="icon-button ">
+  <span class="icon-button__icon">
+    <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <circle fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25" class="cls-1" cx="10" cy="9.93" r="8.41"/>
+        <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25" class="cls-1" d="M16.29,16.22l6.12,6.11"/>
+
+      
+  </svg>
+</span>
+
+  </span>
+</span>
+
+  </a>
+<a
+    class="header__icon-touch header__icon-touch--cart no-transition"
+    href="cart.html"
+    aria-label="Open cart modal"
+    data-js-cart-icon
+  >
+    <span class="icon-button ">
+  <span class="icon-button__icon">
+    <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25" class="cls-1" d="m19.84 7.53 1.4 12.88a1.73 1.73 0 0 1-1.53 1.91H4.48a1.73 1.73 0 0 1-1.73-1.72 1.15 1.15 0 0 1 0-.19L4.16 7.53a.27.27 0 0 1 .28-.25h15.12a.27.27 0 0 1 .28.25z"/>
+        <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25" class="cls-1" d="M16.23 7.28V5.75a4.23 4.23 0 0 0-8.46 0v1.53"/>
+
+      
+  </svg>
+</span>
+
+  </span>
+</span>
+
+    <div class="header__cart-count" data-js-cart-indicator>
+      <span data-js-cart-count>0</span>
+    </div>
+  </a>
+    </div><div class="quick-search" data-quick-search>
+  <div class="quick-search__overlay" data-overlay></div>
+
+  <div class="quick-search__container popover">
+    <button
+      type="button"
+      class="quick-search__close"
+      aria-label="Close"
+      data-close-icon
+    >
+      <span class="icon-button ">
+  <span class="icon-button__icon">
+    <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path stroke-width="1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12"/>
+
+      
+  </svg>
+</span>
+
+  </span>
+</span>
+
+    </button>
+
+    <div class="quick-search__heading ff-heading fs-heading-2-large">Search</div>
+
+    <form action="/search" class="quick-search__form" autocomplete="off">
+      <div class="quick-search__bar">
+        <label for="search" class="visually-hidden" aria-label="What are you looking for?"></label>
+        <input
+          class="quick-search__input"
+          id="search"
+          type="text"
+          name="q"
+          placeholder="What are you looking for?"
+          data-input
+        >
+        <input type="hidden" name="options[prefix]" value="last">
+        <div class="quick-search__actions">
+          <button class="quick-search__clear" type="button" data-clear aria-label="Clear search">
+            <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path stroke-width="1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12"/>
+
+      
+  </svg>
+</span>
+
+          </button>
+          <button class="quick-search__submit" type="submit" aria-label="Search">
+            <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/>
+
+      
+  </svg>
+</span>
+
+          </button>
+        </div>
+      </div>
+
+      <div class="quick-search__results-wrapper">
+        <div class="quick-search__results" data-results></div>
+      </div>
+    </form>
+
+    <div class="quick-search__blur"></div>
+  </div>
+</div>
+
+    
+      <div class="quick-cart" data-quick-cart>
+  <div class="quick-cart__overlay" data-overlay></div>
+
+  <div class="quick-cart__container popover">
+    <button
+      type="button"
+      class="quick-cart__close"
+      aria-label="Close"
+      data-close-icon
+    >
+      <span class="icon-button ">
+  <span class="icon-button__icon">
+    <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path stroke-width="1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12"/>
+
+      
+  </svg>
+</span>
+
+  </span>
+</span>
+
+    </button>
+    <div class="quick-cart__cart visible" data-cart data-scroll-lock-ignore>
+      <div class="quick-cart__header ff-heading fs-heading-2-large">Cart</div>
+      <div class="quick-cart__items" data-items></div>
+      <div class="quick_cart__empty ff-body fs-body-base" data-empty>Your cart is currently empty.</div>
+      <div class="quick-cart__footer ff-body fs-body-base ta-c" data-footer>
+        <div class="quick-cart__discounts c-subdued" data-discounts></div>
+        <div class="quick-cart__total">
+          <span>Subtotal</span>
+          <span class="fs-body-bold" data-subtotal></span>
+        </div>
+        <a href="cart.html" class="btn btn--secondary btn--medium btn--full visible">Go to cart</a>
+        <form action="/cart" method="post" novalidate>
+          <button
+            type="submit"
+            name="checkout"
+            class="quick-cart__buy-now btn btn--primary btn--medium btn--full visible"
+            data-buy-now-button
+          >
+            Checkout
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+  </div>
+
+  <div class="no-js-menu no-js-menu--desktop">
+    <nav>
+  <ul>
+    
+      <li><a href="shop.html">Shop</a></li>
+      
+        <li><a href="shop.html">All</a></li>
+        
+      
+        <li><a href="shop.html">Dresses</a></li>
+        
+      
+        <li><a href="shop.html">Tops</a></li>
+        
+      
+        <li><a href="shop.html">Trousers</a></li>
+        
+      
+    
+      <li><a href="lookbook.html">Lookbook</a></li>
+      
+    
+      <li><a href="shop.html">New Arrivals</a></li>
+      
+    
+      <li><a href="about.html">Our Story</a></li>
+      
+    
+
+        <li><a href="lookbook.html">Journal</a></li>
+        
+      
+        <li><a href="contact.html">Contact</a></li>
+        
+      
+        <li><a href="index.html">Theme</a></li>
+        
+      
+        <li><a href="shipping.html">Shipping & Returns</a></li>
+        
+      
+</ul>
+</nav>
+  </div>
+
+  <div
+  class="drawer-menu popover"
+  data-drawer-menu
+>
+  <div class="drawer-menu__overlay" data-overlay></div>
+
+  <div class="drawer-menu__panel" data-scroll-lock-ignore>
+    <div class="drawer-menu__close-wrapper">
+      <button
+        type="button"
+        data-drawer-close
+        class="drawer-menu__close-icon"
+        aria-label="Close"
+      >
+        <span class="icon-button ">
+  <span class="icon-button__icon">
+    <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path stroke-width="1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12"/>
+
+      
+  </svg>
+</span>
+
+  </span>
+</span>
+
+      </button>
+    </div>
+
+    <div class="drawer-menu__bottom">
+      <div class="drawer-menu__all-links" data-depth="0" data-all-links>
+        <div class="drawer-menu__contents">
+          <div class="drawer-menu__main" data-main>
+            <ul class="drawer-menu__primary-links drawer-menu-list--0" data-primary-container="true" data-depth="0">
+              <!-- if primary doesn't exist but secondary does --><li
+    class="
+      drawer-menu__item
+      drawer-menu__item--emphasized
+      
+    "
+    data-list-item
+  >
+    <a
+      data-item="parent"
+      class="drawer-menu__link no-transition "
+      href="shop.html"
+      
+        data-link="primary"
+        aria-haspopup="true"
+        aria-expanded="false"
+      
+    >
+      <span
+        class="
+          ff-heading
+            fs-heading-2-large
+          
+        "
+      >
+        Shop
+      </span><span class="icon menu-icon">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/>
+
+      
+  </svg>
+</span>
+
+</a>
+
+    
+<ul class="drawer-menu__list drawer-menu__list--sub drawer-menu-list--1" aria-hidden="true">
+        <li class="drawer-menu__item drawer-menu__item--heading">
+          <button class="drawer-menu__link" data-heading="true" data-item="back">
+            <span class="ff-heading fs-heading-2-large">Shop</span>
+            <span class="icon menu-icon">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/>
+
+      
+  </svg>
+</span>
+
+          </button>
+        </li>
+        <li
+    class="
+      drawer-menu__item
+      
+      
+    "
+    data-list-item
+  >
+    <a
+      data-item="link"
+      class="drawer-menu__link  "
+      href="shop.html"
+      
+    >
+      <span
+        class="
+          
+            fs-body-large
+        "
+      >
+        All
+      </span></a>
+
+    
+</li><li
+    class="
+      drawer-menu__item
+      
+      
+    "
+    data-list-item
+  >
+    <a
+      data-item="link"
+      class="drawer-menu__link  "
+      href="shop.html"
+      
+    >
+      <span
+        class="
+          
+            fs-body-large
+        "
+      >
+        Dresses
+      </span></a>
+
+    
+</li><li
+    class="
+      drawer-menu__item
+      
+      
+    "
+    data-list-item
+  >
+    <a
+      data-item="link"
+      class="drawer-menu__link  "
+      href="shop.html"
+      
+    >
+      <span
+        class="
+          
+            fs-body-large
+        "
+      >
+        Tops
+      </span></a>
+
+    
+</li><li
+    class="
+      drawer-menu__item
+      
+      
+    "
+    data-list-item
+  >
+    <a
+      data-item="link"
+      class="drawer-menu__link  "
+      href="shop.html"
+      
+    >
+      <span
+        class="
+          
+            fs-body-large
+        "
+      >
+        Trousers
+      </span></a>
+
+    
+</li>
+      </ul></li><li
+    class="
+      drawer-menu__item
+      drawer-menu__item--emphasized
+      
+    "
+    data-list-item
+  >
+    <a
+      data-item="link"
+      class="drawer-menu__link  "
+      href="lookbook.html"
+      
+    >
+      <span
+        class="
+          ff-heading
+            fs-heading-2-large
+          
+        "
+      >
+        Lookbook
+      </span></a>
+
+    
+</li><li
+    class="
+      drawer-menu__item
+      drawer-menu__item--emphasized
+      
+    "
+    data-list-item
+  >
+    <a
+      data-item="link"
+      class="drawer-menu__link  "
+      href="shop.html"
+      
+    >
+      <span
+        class="
+          ff-heading
+            fs-heading-2-large
+          
+        "
+      >
+        New Arrivals
+      </span></a>
+
+    
+</li><li
+    class="
+      drawer-menu__item
+      drawer-menu__item--emphasized
+      drawer-menu__item--emphasized-last
+    "
+    data-list-item
+  >
+    <a
+      data-item="link"
+      class="drawer-menu__link  active"
+      href="about.html"
+      
+    >
+      <span
+        class="
+          ff-heading
+            fs-heading-2-large
+          
+        "
+      >
+        Our Story
+      </span></a>
+
+    
+</li>
+                <li
+    class="
+      drawer-menu__item
+      
+      
+    "
+    data-list-item
+  >
+    <a
+      data-item="link"
+      class="drawer-menu__link  "
+      href="lookbook.html"
+      
+    >
+      <span
+        class="
+          
+            fs-body-large
+        "
+      >
+        Journal
+      </span></a>
+
+    
+</li><li
+    class="
+      drawer-menu__item
+      
+      
+    "
+    data-list-item
+  >
+    <a
+      data-item="link"
+      class="drawer-menu__link  "
+      href="contact.html"
+      
+    >
+      <span
+        class="
+          
+            fs-body-large
+        "
+      >
+        Contact
+      </span></a>
+
+    
+</li><li
+    class="
+      drawer-menu__item
+      
+      
+    "
+    data-list-item
+  >
+    <a
+      data-item="link"
+      class="drawer-menu__link  "
+      href="index.html"
+      
+    >
+      <span
+        class="
+          
+            fs-body-large
+        "
+      >
+        Theme
+      </span></a>
+
+    
+</li><li
+    class="
+      drawer-menu__item
+      
+      
+    "
+    data-list-item
+  >
+    <a
+      data-item="link"
+      class="drawer-menu__link  "
+      href="shipping.html"
+      
+    >
+      <span
+        class="
+          
+            fs-body-large
+        "
+      >
+        Shipping & Returns
+      </span></a>
+
+    
+</li>
+
+                <!-- If secondary menu doesnt exist only show main menu --><li class="drawer-menu__item drawer-menu__search-parent" data-list-item>
+                <a
+                  class="drawer-menu__link fs-body-large"
+                  href="#"
+                  data-item="parent"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                >
+                  Search
+                  <span class="icon menu-icon">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/>
+
+      
+  </svg>
+</span>
+
+                </a>
+                <ul class="drawer-menu__list drawer-menu__list--sub" data-search-menu aria-hidden="true">
+                  <li class="drawer-menu__item drawer-menu__item--heading">
+                    <button class="drawer-menu__link" data-item="back">
+                      <span class="ff-heading fs-heading-2-large">
+                        Search
+                      </span>
+                      <span class="icon menu-icon">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/>
+
+      
+  </svg>
+</span>
+
+                    </button>
+                  </li>
+                  <li class="drawer-menu__search">
+                    <form action="/search" autocomplete="off">
+                      <div class="drawer-menu__header">
+                        <div class="drawer-menu__search-input-wrapper">
+                          <label for="drawer-search" class="visually-hidden">Search</label>
+                          <input
+                            name="q"
+                            id="drawer-search"
+                            class="drawer-menu__search-input"
+                            placeholder="Search"
+                            data-input
+                          >
+                          <input type="hidden" name="options[prefix]" value="last">
+                          <div class="drawer-menu__actions">
+                            <button
+                              class="drawer-menu__clear"
+                              type="button"
+                              data-search-clear
+                              aria-label="Clear search"
+                            >
+                              <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path stroke-width="1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12"/>
+
+      
+  </svg>
+</span>
+
+                            </button>
+                            <button
+                              class="drawer-menu__submit"
+                              type="submit"
+                              data-search-submit
+                              aria-label="Search"
+                            >
+                              <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/>
+
+      
+  </svg>
+</span>
+
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="drawer-menu__search-results" data-scroll-lock-ignore data-search-results></div>
+                    </form>
+                  </li>
+                </ul>
+              </li>
+<form method="post" action="#" class="drawer-menu__form" onsubmit="return false">
+  <li class="drawer-menu__item" data-list-item>
+    <a class="drawer-menu__link fs-body-large" href="#" data-item="parent" aria-haspopup="true" aria-expanded="false">
+      Language
+      <span class="icon menu-icon"><svg width="100%" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg></span>
+    </a>
+    <ul class="drawer-menu__list drawer-menu__list--sub" aria-hidden="true">
+      <li class="drawer-menu__item drawer-menu__item--heading">
+        <button class="drawer-menu__link" data-item="back"><span class="ff-heading fs-heading-2-large">Language</span><span class="icon menu-icon"><svg width="100%" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg></span></button>
+      </li>
+      <li class="drawer-menu__item" data-list-item><a class="drawer-menu__link drawer-menu__link--cb" href="#" data-item="locale" data-value="en"><div class="drawer-menu__radio active"></div><span>English</span></a></li>
+      <li class="drawer-menu__item" data-list-item><a class="drawer-menu__link drawer-menu__link--cb" href="#" data-item="locale" data-value="ar"><div class="drawer-menu__radio"></div><span>العربية</span></a></li>
+    </ul>
+  </li>
+  <li class="drawer-menu__item" data-list-item>
+    <a class="drawer-menu__link fs-body-large" href="#" data-item="parent" aria-haspopup="true" aria-expanded="false">
+      Currency
+      <span class="icon menu-icon"><svg width="100%" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg></span>
+    </a>
+    <ul class="drawer-menu__list drawer-menu__list--sub" aria-hidden="true">
+      <li class="drawer-menu__item drawer-menu__item--heading">
+        <button class="drawer-menu__link drawer-menu__item--emphasized" data-item="back"><span class="ff-heading fs-heading-2-large">Currency</span><span class="icon menu-icon"><svg width="100%" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg></span></button>
+      </li>
+      <li class="drawer-menu__item" data-list-item><a class="drawer-menu__link drawer-menu__link--cb" href="#" data-item="currency" data-value="CAD"><div class="drawer-menu__radio active"></div><span class="fs-body-large">Canada (CAD $)</span></a></li>
+      <li class="drawer-menu__item" data-list-item><a class="drawer-menu__link drawer-menu__link--cb" href="#" data-item="currency" data-value="USD"><div class="drawer-menu__radio"></div><span class="fs-body-large">United States (USD $)</span></a></li>
+      <li class="drawer-menu__item" data-list-item><a class="drawer-menu__link drawer-menu__link--cb" href="#" data-item="currency" data-value="EUR"><div class="drawer-menu__radio"></div><span class="fs-body-large">France (EUR €)</span></a></li>
+      <li class="drawer-menu__item" data-list-item><a class="drawer-menu__link drawer-menu__link--cb" href="#" data-item="currency" data-value="EGP"><div class="drawer-menu__radio"></div><span class="fs-body-large">Egypt (EGP ج.م)</span></a></li>
+    </ul>
+  </li>
+</form></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</header>
+
+<script>
+  // Set heading height at component level
+  const header = document.querySelector('.header__outer-wrapper');
+  document.documentElement.style.setProperty('--height-header', header.offsetHeight + 'px');
+</script>
+
+<style>
+  
+    .template-index #main {
+      margin-top: calc((var(--height-header) + var(--announcement-height)) * -1);
+    }
+  
+</style>
+
+
+</div>
+<!-- END sections: header-group -->
+
+      <!-- BEGIN sections: overlay-group -->
+<div id="shopify-section-sections--19894435709111__popup" class="shopify-section shopify-section-group-overlay-group"><div
+    data-section-id="sections--19894435709111__popup"
+    data-section-type="popup"
+    class="popups"
+  ><section
+        class="
+          popup
+          popup--popup
+        "
+        data-popup
+        data-popup-type="popup"
+        data-id="4367b74e-110f-42cb-9091-45109b5d8e77"
+        data-timeout="10000"
+        style="
+          --text-max-width: 42em;
+          --image-color-overlay: #000000;
+          
+          --image-overlay-opacity: 0.1;
+          --color-text: #ffffff;
+          --color-text-link: #ffffff;
+        "
+        
+      >
+        <div class="popup__overlay" data-overlay></div>
+        <div class="popup__bar"><div class="popup__bar-overlay"></div><button
+              type="button"
+              data-close
+              class="popup__close"
+              aria-label="Close"
+            >
+              <span class="icon-button ">
+  <span class="icon-button__icon">
+    <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path stroke-width="1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12"/>
+
+      
+  </svg>
+</span>
+
+  </span>
+</span>
+
+            </button><div class="popup__content"><div class="popup__heading-block"><h3 class="popup__heading ff-heading fs-heading-2-large">
+                    Subscribe
+                  </h3><div class="popup__subheading ff-body fs-body-base">
+                    <p>We only send emails once or twice a month and only about good things.</p>
+                  </div></div><div
+                class="popup__form"
+                style="
+                  --color-text-button: #1C2232;
+                  --color-background-input: rgba(255, 255, 255, 0.7);
+                  --color-background-input-hover: rgba(255, 255, 255, 0.75);
+                  --color-background-button: #ffffff;
+                  --color-background-button-hover : #cccccc;
+                  --color-text-input: #0a0c11;
+                "
+              >
+                <form method="post" action="/contact#popup" id="popup" accept-charset="UTF-8"><input type="hidden" name="form_type" value="customer" /><input type="hidden" name="utf8" value="✓" />
+  
+
+<div class="newsletter-form-inner">
+      <input type="hidden" name="contact[tags]" value="newsletter">
+      <label for="popup-email" class="visually-hidden">Email address</label>
+      <input type="email"
+        class="input"
+        name="contact[email]"
+        id="popup-email"
+        value=""
+        placeholder="Email address"
+        autocorrect="off"
+        autocapitalize="off"
+      >
+      <button type="submit" name="commit" id="Subscribe" class="newsletter-form__button btn btn--primary btn--small btn--medium-ns">
+        Subscribe
+      </button>
+    </div></form>
+              </div></div>
+        </div>
+      </section></div>
+</div>
+<!-- END sections: overlay-group -->
+
+      <main id="main" class="main">
+        <section id="shopify-section-template--19894435315895__image-with-text-1" class="shopify-section shopify-section--stackable shopify-section--image-first"><div
+  class="
+    image-with-text
+    image-with-text--image-right
+    image-with-text--double-image
+    image-with-text--portrait
+    image-with-text--image-half
+    image-with-text--align-center
+    section
+    section--vertical-padding-top-bottom
+
+    section--contrast
+
+    section--contrast-spacer
+
+    
+      animation
+    
+  "
+  data-section-id="template--19894435315895__image-with-text-1"
+  data-section-type="image-with-text"
+  style="--padding-amount: 1.0;"
+>
+  <div class="image-with-text__inner section__inner">
+    <div class="image-with-text__image-container"><div class="image-with-text__image-container-inner image-with-text__image--primary">
+            <div class="image-with-text__image-wrapper">
+              <div
+  class="
+    image
+    js-enabled
+     animation-image-reveal 
+     image--style-disabled 
+    image-with-text__image
+  "
+  style="--focal-alignment: center;"
+><div class="image__reveal-container"><img
+        class="image__img lazyload "
+        src="assets/img/Processed-65.jpg"
+        data-src="assets/img/Processed-65.jpg"
+       
+       
+       
+        alt=""
+      ></div></div><noscript>
+  <div class="image image--23166643962039 image-with-text__image">
+    <img class="image__img" src="assets/img/Processed-65.jpg" alt="">
+  </div>
+</noscript>
+            </div>
+          </div><div class="image-with-text__image-container-inner image-with-text__image--secondary">
+            <div class="image-with-text__image-wrapper">
+              <div
+  class="
+    image
+    js-enabled
+     animation-image-reveal 
+     image--style-disabled 
+    image-with-text__image
+  "
+  style="--focal-alignment: center;"
+><div class="image__reveal-container"><img
+        class="image__img lazyload "
+        src="assets/img/Processed-85.jpg"
+        data-src="assets/img/Processed-85.jpg"
+       
+       
+       
+        alt=""
+      ></div></div><noscript>
+  <div class="image image--23165834363063 image-with-text__image">
+    <img class="image__img" src="assets/img/Processed-85.jpg" alt="">
+  </div>
+</noscript>
+            </div>
+          </div></div>
+
+    <div class="image-with-text__text-container"><h2
+                class="image-with-text__heading ff-heading fs-heading-1-base animation-fade-up-split-reveal"
+                style="--text-max-width: 32rem;"
+              >
+                Founded in 2019
+              </h2><div
+                class="image-with-text__subheading rte fs-body-large animation-fade-up-reveal"
+                style="--text-max-width: 32rem;"
+              >
+                <p>A vision conceived from the idea of designing functionally refined pieces to exist in the space between contemporary elegance and nonchalance.</p>
+              </div></div>
+  </div>
+</div>
+
+
+</section><section id="shopify-section-template--19894435315895__logo-list" class="shopify-section shopify-section--stackable shopify-section--extra-small shopify-section--text-first"><div
+  class="
+    logo-list
+    logo-list--columns-5
+    section
+    section--extra-small
+    section--vertical-padding-top-bottom
+
+    section--contrast
+
+    section--contrast-spacer
+
+    
+      animation
+    
+  "
+  data-section-id="template--19894435315895__logo-list"
+  data-section-type="logo-list"
+  style="
+    --gutter-spacing: 35px;
+    --section-spacing: 35px;
+    --section-spacing-large: 40px;
+    --padding-amount: 1.0;
+  "
+>
+  <div class="section__inner">
+    <div class="logo-list__content animation-fade-up-reveal"><h2 class="logo-list__heading ff-heading">
+          As featured in
+        </h2><div class="logo-list__list"><div class="logo-list__item"><div
+  class="
+    image
+    js-enabled
+    
+     image--21378134376631 
+    logo-list__item-image
+  "
+  style=""
+><img
+        class="image__img lazyload "
+        src="assets/img/Group-4_e5e2cded-a261-4e8d-bebc-35490bcd83f2.png"
+        data-src="assets/img/Group-4_e5e2cded-a261-4e8d-bebc-35490bcd83f2.png"
+       
+       
+       
+        alt=""
+      ></div><style>
+    .image--21378134376631 {
+      padding-top: 40.0%;
+    }
+  </style><noscript>
+  <div class="image image--21378134376631 logo-list__item-image">
+    <img class="image__img" src="assets/img/Group-4_e5e2cded-a261-4e8d-bebc-35490bcd83f2.png" alt="">
+  </div>
+</noscript>
+</div>
+<div class="logo-list__item"><div
+  class="
+    image
+    js-enabled
+    
+     image--21378133098679 
+    logo-list__item-image
+  "
+  style=""
+><img
+        class="image__img lazyload "
+        src="assets/img/Group-3_c788b1cd-3cac-4ba9-aed5-38be661181df.png"
+        data-src="assets/img/Group-3_c788b1cd-3cac-4ba9-aed5-38be661181df.png"
+       
+       
+       
+        alt=""
+      ></div><style>
+    .image--21378133098679 {
+      padding-top: 40.0%;
+    }
+  </style><noscript>
+  <div class="image image--21378133098679 logo-list__item-image">
+    <img class="image__img" src="assets/img/Group-3_c788b1cd-3cac-4ba9-aed5-38be661181df.png" alt="">
+  </div>
+</noscript>
+</div>
+<div class="logo-list__item"><div
+  class="
+    image
+    js-enabled
+    
+     image--21378130247863 
+    logo-list__item-image
+  "
+  style=""
+><img
+        class="image__img lazyload "
+        src="assets/img/Group-2_57974974-05aa-4e45-9a02-22b8486dd50e.png"
+        data-src="assets/img/Group-2_57974974-05aa-4e45-9a02-22b8486dd50e.png"
+       
+       
+       
+        alt=""
+      ></div><style>
+    .image--21378130247863 {
+      padding-top: 40.0%;
+    }
+  </style><noscript>
+  <div class="image image--21378130247863 logo-list__item-image">
+    <img class="image__img" src="assets/img/Group-2_57974974-05aa-4e45-9a02-22b8486dd50e.png" alt="">
+  </div>
+</noscript>
+</div>
+<div class="logo-list__item"><div
+  class="
+    image
+    js-enabled
+    
+     image--21378128904375 
+    logo-list__item-image
+  "
+  style=""
+><img
+        class="image__img lazyload "
+        src="assets/img/Group-1_0ea0936c-ac00-4523-ace7-39ee3957fb99.png"
+        data-src="assets/img/Group-1_0ea0936c-ac00-4523-ace7-39ee3957fb99.png"
+       
+       
+       
+        alt=""
+      ></div><style>
+    .image--21378128904375 {
+      padding-top: 40.0%;
+    }
+  </style><noscript>
+  <div class="image image--21378128904375 logo-list__item-image">
+    <img class="image__img" src="assets/img/Group-1_0ea0936c-ac00-4523-ace7-39ee3957fb99.png" alt="">
+  </div>
+</noscript>
+</div>
+<div class="logo-list__item"><div
+  class="
+    image
+    js-enabled
+    
+     image--21378126119095 
+    logo-list__item-image
+  "
+  style=""
+><img
+        class="image__img lazyload "
+        src="assets/img/Group_8fc442e7-c851-4783-a3e5-9fb204908482.png"
+        data-src="assets/img/Group_8fc442e7-c851-4783-a3e5-9fb204908482.png"
+       
+       
+       
+        alt=""
+      ></div><style>
+    .image--21378126119095 {
+      padding-top: 40.0%;
+    }
+  </style><noscript>
+  <div class="image image--21378126119095 logo-list__item-image">
+    <img class="image__img" src="assets/img/Group_8fc442e7-c851-4783-a3e5-9fb204908482.png" alt="">
+  </div>
+</noscript>
+</div>
+</div>
+    </div>
+  </div>
+</div>
+
+
+</section><section id="shopify-section-template--19894435315895__rich-text" class="shopify-section shopify-section--stackable shopify-section--text-first"><div
+  data-section-id="template--19894435315895__rich-text"
+  data-section-type="rich-text"
+  class="
+    rich-text
+    section
+    section--vertical-padding-top-bottom
+
+    
+
+    section--contrast-spacer
+
+    
+      animation
+    
+  "
+  style="--padding-amount: 1.0;"
+>
+  <div class="section__inner rich-text__inner"><h2
+              class="rich-text__heading ff-heading fs-heading-1-base animation-fade-up-split-reveal"
+              style="--text-max-width: 42rem;"
+            >
+              Our Values
+            </h2><div
+              class="rich-text__subheading rte fs-body-large animation-fade-up-reveal"
+              style="--text-max-width: 42rem;"
+            >
+              <p>Our values inform everything that we do. From our founding we knew that we had to do everything a little bit differently if were to live up to our own standards.</p>
+            </div></div>
+</div>
+
+
+</section><section id="shopify-section-template--19894435315895__image-with-text-2" class="shopify-section shopify-section--stackable shopify-section--image-first"><div
+  class="
+    image-with-text
+    image-with-text--image-right
+    image-with-text--single-image
+    image-with-text--square
+    image-with-text--image-half
+    image-with-text--align-center
+    section
+    section--vertical-padding-top-bottom
+
+    
+
+    section--contrast-spacer
+
+    
+      animation
+    
+  "
+  data-section-id="template--19894435315895__image-with-text-2"
+  data-section-type="image-with-text"
+  style="--padding-amount: 1.0;"
+>
+  <div class="image-with-text__inner section__inner">
+    <div class="image-with-text__image-container"><div class="image-with-text__image-container-inner image-with-text__image--primary">
+            <div class="image-with-text__image-wrapper">
+              <div
+  class="
+    image
+    js-enabled
+     animation-image-reveal 
+     image--style-disabled 
+    image-with-text__image
+  "
+  style="--focal-alignment: center;"
+><div class="image__reveal-container"><img
+        class="image__img lazyload "
+        src="assets/img/About-Page-Banner-1.jpg"
+        data-src="assets/img/About-Page-Banner-1.jpg"
+       
+       
+       
+        alt=""
+      ></div></div><noscript>
+  <div class="image image--23224163565751 image-with-text__image">
+    <img class="image__img" src="assets/img/About-Page-Banner-1.jpg" alt="">
+  </div>
+</noscript>
+            </div>
+          </div></div>
+
+    <div class="image-with-text__text-container"><h2
+                class="image-with-text__heading ff-heading fs-heading-1-base animation-fade-up-split-reveal"
+                style="--text-max-width: 32rem;"
+              >
+                Sustainability
+              </h2><div
+                class="image-with-text__subheading rte fs-body-large animation-fade-up-reveal"
+                style="--text-max-width: 32rem;"
+              >
+                <p>Every piece is sustainably made: from the labour that we use to the materials.</p>
+              </div></div>
+  </div>
+</div>
+
+
+</section><section id="shopify-section-template--19894435315895__image-with-text-3" class="shopify-section shopify-section--stackable shopify-section--image-first"><div
+  class="
+    image-with-text
+    image-with-text--image-left
+    image-with-text--single-image
+    image-with-text--square
+    image-with-text--image-half
+    image-with-text--align-center
+    section
+    section--vertical-padding-top-bottom
+
+    
+
+    section--contrast-spacer
+
+    
+      animation
+    
+  "
+  data-section-id="template--19894435315895__image-with-text-3"
+  data-section-type="image-with-text"
+  style="--padding-amount: 1.0;"
+>
+  <div class="image-with-text__inner section__inner">
+    <div class="image-with-text__image-container"><div class="image-with-text__image-container-inner image-with-text__image--primary">
+            <div class="image-with-text__image-wrapper">
+              <div
+  class="
+    image
+    js-enabled
+     animation-image-reveal 
+     image--style-disabled 
+    image-with-text__image
+  "
+  style="--focal-alignment: center;"
+><div class="image__reveal-container"><img
+        class="image__img lazyload "
+        src="assets/img/About-Page-Banner-4.jpg"
+        data-src="assets/img/About-Page-Banner-4.jpg"
+       
+       
+       
+        alt=""
+      ></div></div><noscript>
+  <div class="image image--23224164516023 image-with-text__image">
+    <img class="image__img" src="assets/img/About-Page-Banner-4.jpg" alt="">
+  </div>
+</noscript>
+            </div>
+          </div></div>
+
+    <div class="image-with-text__text-container"><h2
+                class="image-with-text__heading ff-heading fs-heading-1-base animation-fade-up-split-reveal"
+                style="--text-max-width: 32rem;"
+              >
+                Transparency
+              </h2><div
+                class="image-with-text__subheading rte fs-body-large animation-fade-up-reveal"
+                style="--text-max-width: 32rem;"
+              >
+                <p>We're transparent about costs and work with our customers to deliver exceptional value.</p>
+              </div></div>
+  </div>
+</div>
+
+
+</section><section id="shopify-section-template--19894435315895__1633554630e9e930d1" class="shopify-section shopify-section--stackable shopify-section--image-first"><div
+  class="
+    image-with-text
+    image-with-text--image-right
+    image-with-text--single-image
+    image-with-text--square
+    image-with-text--image-half
+    image-with-text--align-center
+    section
+    section--vertical-padding-top-bottom
+
+    
+
+    section--contrast-spacer
+
+    
+      animation
+    
+  "
+  data-section-id="template--19894435315895__1633554630e9e930d1"
+  data-section-type="image-with-text"
+  style="--padding-amount: 1.0;"
+>
+  <div class="image-with-text__inner section__inner">
+    <div class="image-with-text__image-container"><div class="image-with-text__image-container-inner image-with-text__image--primary">
+            <div class="image-with-text__image-wrapper">
+              <div
+  class="
+    image
+    js-enabled
+     animation-image-reveal 
+     image--style-disabled 
+    image-with-text__image
+  "
+  style="--focal-alignment: center;"
+><div class="image__reveal-container"><img
+        class="image__img lazyload "
+        src="assets/img/About-Page-Banner-4.png"
+        data-src="assets/img/About-Page-Banner-4.png"
+       
+       
+       
+        alt=""
+      ></div></div><noscript>
+  <div class="image image--23224165531831 image-with-text__image">
+    <img class="image__img" src="assets/img/About-Page-Banner-4.png" alt="">
+  </div>
+</noscript>
+            </div>
+          </div></div>
+
+    <div class="image-with-text__text-container"><h2
+                class="image-with-text__heading ff-heading fs-heading-1-base animation-fade-up-split-reveal"
+                style="--text-max-width: 32rem;"
+              >
+                Fairness
+              </h2><div
+                class="image-with-text__subheading rte fs-body-large animation-fade-up-reveal"
+                style="--text-max-width: 32rem;"
+              >
+                <p>We treat all of our stakeholders with an enduring sense of fairness and integrity.</p>
+              </div></div>
+  </div>
+</div>
+
+
+</section><section id="shopify-section-template--19894435315895__quote" class="shopify-section shopify-section--stackable shopify-section--text-first"><div
+  data-section-id="template--19894435315895__quote"
+  data-section-type="quote"
+  class="
+    quote
+    quote--image-rounded
+    section
+    section--vertical-padding-top-bottom
+
+    section--contrast
+
+    section--contrast-spacer
+
+    
+      animation
+    
+  "
+  style="--padding-amount: 1.0;"
+>
+  <div class="section__inner">
+    <div
+      class="quotes"
+      data-slider
+      data-timer="7000"
+    ><div
+  class="quote__item"
+  
+  data-index="0"
+  data-slide
+><h4
+      class="quote__item-text rte ff-heading fs-heading-2-large"
+      style="--text-max-width: 48rem;"
+    >
+      <span><p>"Absolutely unparalleled products and service. I'm confident that they'll be the next big thing in its industry, and that its products will be timeless."</p></span>
+    </h4><div class="quote__item-author ff-body fs-body-base animation-fade-left-reveal">
+      &mdash;&ensp;<span>The New York Times</span>
+    </div></div>
+</div>
+
+    
+  </div>
+</div>
+
+
+</section><section id="shopify-section-template--19894435315895__main" class="shopify-section page-section"><div
+  class="page page--narrow"
+  data-section-id="template--19894435315895__main"
+  data-section-type="page"
+  style="--content-max-width: 800px;"
+>
+  <div class="page__inner">
+    <header class="page__header">
+      <h1 class="page__heading ff-heading fs-heading-1-base ta-c">Our Story</h1>
+      
+    </header>
+  </div><div class="about__grid about__grid--1"><div class="about__block about__block--1">
+            <video
+              class="about__block-video image"
+              autoplay
+              playsinline
+              loop
+              muted
+              src="assets/video/product.mp4"
+            ></video>
+            
+
+<button type="button" class="btn btn--primary btn--small video-pause video-pause--right">
+  Pause
+</button>
+
+          
+        </div></div><div class="page__inner">
+    <div class="page__rte ff-body rte rte--page">
+      All product imagery and descriptions belong to and have been graciously provided by <a href="https://www.st-agni.com/" target="_blank" title="St Angi" rel="noopener noreferrer">St. Agni</a> and are displayed for demonstration purposes only. You can buy their products on their <a href="https://www.st-agni.com/" target="_blank" title="St Angi" rel="noopener noreferrer">online store</a>.<br><br>Lara and Matt Fells founded St. Agni in 2014, with the intention of creating pieces they couldn’t find. A vision conceived from the idea of designing functionally refined pieces to exist in the space between the progressive contemporary and nonchalance.<br><br>St. Agni spans across tailoring, outerwear, knitwear, footwear and accessories in modern silhouettes and natural fabrications maintaining their fundamental values of responsible business and considered design.
+    </div>
+  </div>
+</div>
+
+
+</section><section id="shopify-section-template--19894435315895__blog-posts" class="shopify-section spaced-section spaced-section--full-width"><div
+  data-section-id="template--19894435315895__blog-posts"
+  data-section-type="blog-posts"
+  class="
+    blog-posts
+    blog-posts--columns-2
+    blog-posts--square
+    section
+    section--vertical-padding-top-bottom
+
+    
+
+    section--contrast-spacer
+
+    
+      animation
+    
+  "
+  style="
+    --text-max-width: 42rem;
+    --padding-amount: 1.0;
+  "
+>
+  <div class="section__inner">
+    
+
+    <div class="blog-posts__grid"><div class="blog-posts__item"><a href="lookbook.html" class="blog-posts__item-image-wrapper hover">
+                <div
+  class="
+    image
+    js-enabled
+    
+     image--style-disabled 
+    blog-posts__item-image
+  "
+  style=""
+><div class="image__reveal-container"><img
+        class="image__img lazyload "
+        src="assets/img/b-14_9e9078d0-1c07-4e60-bfba-f7a196ef3857.jpg"
+        data-src="assets/img/b-14_9e9078d0-1c07-4e60-bfba-f7a196ef3857.jpg"
+       
+       
+       
+        alt="Meet the Designers"
+      ></div></div><noscript>
+  <div class="image image--122470990007 blog-posts__item-image">
+    <img class="image__img" src="assets/img/b-14_9e9078d0-1c07-4e60-bfba-f7a196ef3857.jpg" alt="Meet the Designers">
+  </div>
+</noscript>
+              </a><div class="blog-posts__item-footer ta-c">
+              <h4 class="blog-posts__item-heading ff-heading fs-heading-3-base animation-fade-up-reveal fs-heading-2-large">
+                <span
+                  ><a href="lookbook.html">Meet the Designers</a></span
+                >
+              </h4><p class="blog-posts__item-date fs-body-base animation-fade-up-reveal">
+                  <time datetime="2025-05-06T19:16:00Z">May 6, 2025</time>
+                </p></div>
+          </div><div class="blog-posts__item"><a href="lookbook.html" class="blog-posts__item-image-wrapper hover">
+                <div
+  class="
+    image
+    js-enabled
+    
+     image--style-disabled 
+    blog-posts__item-image
+  "
+  style=""
+><div class="image__reveal-container"><img
+        class="image__img lazyload "
+        src="assets/img/b-13_95b9e443-23d9-4d3b-87c2-468855127d2b.jpg"
+        data-src="assets/img/b-13_95b9e443-23d9-4d3b-87c2-468855127d2b.jpg"
+       
+       
+       
+        alt="Our Partners, Our Commitment"
+      ></div></div><noscript>
+  <div class="image image--122471088311 blog-posts__item-image">
+    <img class="image__img" src="assets/img/b-13_95b9e443-23d9-4d3b-87c2-468855127d2b.jpg" alt="Our Partners, Our Commitment">
+  </div>
+</noscript>
+              </a><div class="blog-posts__item-footer ta-c">
+              <h4 class="blog-posts__item-heading ff-heading fs-heading-3-base animation-fade-up-reveal fs-heading-2-large">
+                <span
+                  ><a href="lookbook.html">Our Partners, Our Commitment</a></span
+                >
+              </h4><p class="blog-posts__item-date fs-body-base animation-fade-up-reveal">
+                  <time datetime="2025-05-06T19:16:00Z">May 6, 2025</time>
+                </p></div>
+          </div></div>
+  </div>
+</div>
+
+
+</section><section id="shopify-section-template--19894435315895__text-columns-with-images" class="shopify-section shopify-section--stackable shopify-section--small shopify-section--text-first"><div
+  data-section-id="template--19894435315895__text-columns-with-images"
+  data-section-type="text-columns-with-images"
+  class="
+    text-columns-with-images
+    text-columns-with-images--columns-4
+    text-columns-with-images--text-center
+    text-columns-with-images--image-rounded
+    section
+    section--small
+    section--vertical-padding-top-bottom
+
+    section--contrast
+
+    section--contrast-spacer
+    
+      animation
+    
+  "
+  style="
+    --text-max-width: 42rem;
+    --padding-amount: 1.0;
+  "
+>
+  <div class="section__inner">
+    <div class="text-columns-with-images__grid"><div class="text-columns-with-images__item">
+  <div class="text-columns-with-images__item-inner"><div class="text-columns-with-images__item-content">
+        
+          <h4
+            class="text-columns-with-images__item-heading ff-heading animation-fade-up-split-reveal fs-heading-3-base"
+            style="--text-max-width: 42rem;"
+          >
+            Hierloom Pieces
+          </h4>
+        
+
+        
+          <div
+            class="text-columns-with-images__item-text rte fs-body-base animation-fade-up-reveal"
+            style="--text-max-width: 42rem;"
+          >
+            <p>Each piece is lovingly handmade by the best possible artisans and checked and re-checked for durability.</p>
+          </div>
+        
+      </div></div></div>
+<div class="text-columns-with-images__item">
+  <div class="text-columns-with-images__item-inner"><div class="text-columns-with-images__item-content">
+        
+          <h4
+            class="text-columns-with-images__item-heading ff-heading animation-fade-up-split-reveal fs-heading-3-base"
+            style="--text-max-width: 42rem;"
+          >
+            Ethical Materials
+          </h4>
+        
+
+        
+          <div
+            class="text-columns-with-images__item-text rte fs-body-base animation-fade-up-reveal"
+            style="--text-max-width: 42rem;"
+          >
+            <p>All of our wools and cottons come from ethical sources. We guarantee the best in humanitarian apparel.</p>
+          </div>
+        
+      </div></div></div>
+<div class="text-columns-with-images__item">
+  <div class="text-columns-with-images__item-inner"><div class="text-columns-with-images__item-content">
+        
+          <h4
+            class="text-columns-with-images__item-heading ff-heading animation-fade-up-split-reveal fs-heading-3-base"
+            style="--text-max-width: 42rem;"
+          >
+            Free Shipping
+          </h4>
+        
+
+        
+          <div
+            class="text-columns-with-images__item-text rte fs-body-base animation-fade-up-reveal"
+            style="--text-max-width: 42rem;"
+          >
+            <p>Free shipping on all orders over $100. Pieces are shipped via next day delivery anywhere in the USA.</p>
+          </div>
+        
+      </div></div></div>
+<div class="text-columns-with-images__item">
+  <div class="text-columns-with-images__item-inner"><div class="text-columns-with-images__item-content">
+        
+          <h4
+            class="text-columns-with-images__item-heading ff-heading animation-fade-up-split-reveal fs-heading-3-base"
+            style="--text-max-width: 42rem;"
+          >
+            Perfect Gifts
+          </h4>
+        
+
+        
+          <div
+            class="text-columns-with-images__item-text rte fs-body-base animation-fade-up-reveal"
+            style="--text-max-width: 42rem;"
+          >
+            <p>Every piece of Falconette is beautifully wrapped. Each piece is a gift even if that gift is to yourself.</p>
+          </div>
+        
+      </div></div></div>
+</div>
+  </div>
+</div>
+
+
+</section>
+      </main>
+
+      <!-- BEGIN sections: footer-group -->
+<footer id="shopify-section-sections--19894435774647__footer" class="shopify-section shopify-section-group-footer-group footer__parent"><div
+  class="footer"
+  data-section-id="sections--19894435774647__footer"
+  data-section-type="footer"
+  style="
+    --color-background-input: rgba(29, 29, 29, 0.2);
+    --color-background-input-hover: rgba(29, 29, 29, 0.25);
+    --color-background-input-hover-dull: rgba(29, 29, 29, 0.1);
+    --color-background-input-highlight: rgba(29, 29, 29, 0.35);
+    --color-text-input: rgba(29, 29, 29, 0.95);
+  "
+>
+  <div class="footer__inner">
+    <div class="footer__groups">
+      
+<div
+          class="
+            footer__group
+            footer__group--links
+            footer__group--1
+            footer__group--collapse
+            footer__group--first
+            
+            
+          "
+          style="
+            --desktop-width: 20%;
+            --desktop-padding: 4%;
+            
+          "
+        ><h4 class="footer__header footer__header--collapsed">
+              <span class="footer__heading ff-heading fs-heading-4-base">Company</span>
+            </h4><button type="button" class="footer__header footer__header--mobile" data-header>
+                <span class="footer__heading ff-heading fs-heading-4-base">Company</span>
+                <span class="footer__arrow"><span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="currentColor" d="m0 6 12 12L24 6z" />
+
+      
+  </svg>
+</span>
+</span>
+              </button><div class="footer__group-content"><div class="footer__links fs-body-base">
+                  <ul class="footer__links-list"><li class="footer__links-item">
+                        <a href="about.html">Company</a>
+                      </li><li class="footer__links-item">
+                        <a href="about.html">Story</a>
+                      </li><li class="footer__links-item">
+                        <a href="lookbook.html">Journal</a>
+                      </li><li class="footer__links-item">
+                        <a href="shipping.html">Shipping</a>
+                      </li><li class="footer__links-item">
+                        <a href="shipping.html">Returns</a>
+                      </li></ul>
+                </div></div>
+        </div>
+      
+<div
+          class="
+            footer__group
+            footer__group--links
+            footer__group--2
+            footer__group--collapse
+            
+            
+            
+          "
+          style="
+            --desktop-width: 20%;
+            --desktop-padding: 4%;
+            
+          "
+        ><h4 class="footer__header footer__header--collapsed">
+              <span class="footer__heading ff-heading fs-heading-4-base">Collections</span>
+            </h4><button type="button" class="footer__header footer__header--mobile" data-header>
+                <span class="footer__heading ff-heading fs-heading-4-base">Collections</span>
+                <span class="footer__arrow"><span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="currentColor" d="m0 6 12 12L24 6z" />
+
+      
+  </svg>
+</span>
+</span>
+              </button><div class="footer__group-content"><div class="footer__links fs-body-base">
+                  <ul class="footer__links-list"><li class="footer__links-item">
+                        <a href="shop.html">New Arrivals</a>
+                      </li><li class="footer__links-item">
+                        <a href="shop.html">Dresses</a>
+                      </li><li class="footer__links-item">
+                        <a href="shop.html">Tops</a>
+                      </li><li class="footer__links-item">
+                        <a href="shop.html">Trousers</a>
+                      </li></ul>
+                </div></div>
+        </div>
+      
+<div
+          class="
+            footer__group
+            footer__group--links
+            footer__group--3
+            footer__group--collapse
+            
+            
+            
+          "
+          style="
+            --desktop-width: 20%;
+            --desktop-padding: 4%;
+            
+          "
+        ><h4 class="footer__header footer__header--collapsed">
+              <span class="footer__heading ff-heading fs-heading-4-base">Favorites</span>
+            </h4><button type="button" class="footer__header footer__header--mobile" data-header>
+                <span class="footer__heading ff-heading fs-heading-4-base">Favorites</span>
+                <span class="footer__arrow"><span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="currentColor" d="m0 6 12 12L24 6z" />
+
+      
+  </svg>
+</span>
+</span>
+              </button><div class="footer__group-content"><div class="footer__links fs-body-base">
+                  <ul class="footer__links-list"><li class="footer__links-item">
+                        <a href="product-yeva-top-lotus_green.html">Akabe Top</a>
+                      </li><li class="footer__links-item">
+                        <a href="product-alba-top-black.html">Alba Top</a>
+                      </li><li class="footer__links-item">
+                        <a href="product-amo-trousers-black.html">Amo Trousers</a>
+                      </li><li class="footer__links-item">
+                        <a href="product-aude-trousers-light_fawn.html">Aude Trousers</a>
+                      </li></ul>
+                </div></div>
+        </div>
+      
+<div
+          class="
+            footer__group
+            footer__group--newsletter
+            footer__group--4
+            footer__group--collapse
+            
+            footer__group--last
+            
+          "
+          style="
+            --desktop-width: 40%;
+            --desktop-padding: 2%;
+            
+          "
+        ><h4 class="footer__header footer__header--collapsed">
+              <span class="footer__heading ff-heading fs-heading-4-base">Newsletter</span>
+            </h4><button type="button" class="footer__header footer__header--mobile" data-header>
+                <span class="footer__heading ff-heading fs-heading-4-base">Newsletter</span>
+                <span class="footer__arrow"><span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="currentColor" d="m0 6 12 12L24 6z" />
+
+      
+  </svg>
+</span>
+</span>
+              </button><div class="footer__group-content"><div class="footer__newsletter"><div class="fs-body-base footer__text"><p>Subscribe for store updates and discounts.</p></div><form method="post" action="/contact#footer-subscribe" id="footer-subscribe" accept-charset="UTF-8" class="footer__newsletter-form"><input type="hidden" name="form_type" value="customer" /><input type="hidden" name="utf8" value="✓" />
+                  
+
+<div class="footer__newsletter-inner">
+                      <input type="hidden" name="contact[tags]" value="newsletter">
+                      <label for="footer-subscribe-email" class="visually-hidden">Email address</label>
+                      <input
+                        type="email"
+                        class="input"
+                        name="contact[email]"
+                        id="footer-subscribe-email"
+                        value=""
+                        placeholder="Email address"
+                        autocorrect="off"
+                        autocapitalize="off"
+                      >
+                      <button
+                        type="submit"
+                        name="commit"
+                        id="Subscribe-footer"
+                        class="footer__newsletter-button"
+                        aria-label="Subscribe"
+                      ><span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <circle fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="12" r="10"/>
+        <path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" d="m12 16 4-4-4-4M8 12h8"/>
+
+      
+  </svg>
+</span>
+</button>
+                    </div></form>
+              </div></div>
+        </div>
+      
+<div class="footer__group footer__group--mobile footer__group--collapse">
+          <button type="button" class="footer__header footer__header--mobile" data-header>
+            <span class="footer__heading ff-heading fs-heading-4-base">
+              Currency
+            </span>
+            <span class="footer__arrow"><span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="currentColor" d="m0 6 12 12L24 6z" />
+
+      
+  </svg>
+</span>
+</span>
+          </button>
+          <div class="footer__group-content">
+            
+<form method="post" action="#" class="selectors-form" onsubmit="return false">
+  <div class="footer__selectors">
+    <div class="selectors-form__item spark-selector">
+      <label class="visually-hidden" for="spark-currency">Currency</label>
+      <span class="spark-selector__flag flag-icon flag-icon-ca"></span>
+      <select id="spark-currency" class="spark-selector__select" data-spark-currency>
+        <option value="CAD">Canada (CAD $)</option>
+        <option value="USD">United States (USD $)</option>
+        <option value="EUR">France (EUR €)</option>
+        <option value="EGP">Egypt (EGP ج.م)</option>
+      </select>
+      <span class="spark-selector__arrow"><span class="icon "><svg width="100%" viewBox="0 0 24 24"><path stroke-width="1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></span></span>
+    </div>
+    <div class="selectors-form__item spark-selector">
+      <label class="visually-hidden" for="spark-language">Language</label>
+      <select id="spark-language" class="spark-selector__select spark-selector__select--language" data-spark-language>
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+      <span class="spark-selector__arrow"><span class="icon "><svg width="100%" viewBox="0 0 24 24"><path stroke-width="1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></span></span>
+    </div>
+  </div>
+</form>
+          </div>
+        </div><div class="footer__group footer__group--mobile footer__group--collapse">
+          <button type="button" class="footer__header footer__header--mobile" data-header>
+            <span class="footer__heading ff-heading fs-heading-4-base">
+              Language
+            </span>
+            <span class="footer__arrow"><span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="currentColor" d="m0 6 12 12L24 6z" />
+
+      
+  </svg>
+</span>
+</span>
+          </button>
+          <div class="footer__group-content">
+            
+<form method="post" action="#" class="selectors-form" onsubmit="return false">
+  <div class="footer__selectors">
+    <div class="selectors-form__item spark-selector">
+      <label class="visually-hidden" for="spark-currency">Currency</label>
+      <span class="spark-selector__flag flag-icon flag-icon-ca"></span>
+      <select id="spark-currency" class="spark-selector__select" data-spark-currency>
+        <option value="CAD">Canada (CAD $)</option>
+        <option value="USD">United States (USD $)</option>
+        <option value="EUR">France (EUR €)</option>
+        <option value="EGP">Egypt (EGP ج.م)</option>
+      </select>
+      <span class="spark-selector__arrow"><span class="icon "><svg width="100%" viewBox="0 0 24 24"><path stroke-width="1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></span></span>
+    </div>
+    <div class="selectors-form__item spark-selector">
+      <label class="visually-hidden" for="spark-language">Language</label>
+      <select id="spark-language" class="spark-selector__select spark-selector__select--language" data-spark-language>
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+      <span class="spark-selector__arrow"><span class="icon "><svg width="100%" viewBox="0 0 24 24"><path stroke-width="1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></span></span>
+    </div>
+  </div>
+</form>
+          </div>
+        </div><div class="footer__group footer__group--mobile footer__group--collapse">
+          <button type="button" class="footer__header footer__header--mobile" data-header>
+            <span class="footer__heading ff-heading fs-heading-4-base">Payment</span>
+            <span class="footer__arrow"><span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path fill="currentColor" d="m0 6 12 12L24 6z" />
+
+      
+  </svg>
+</span>
+</span>
+          </button>
+          <button type="button" class="footer__group-content">
+            
+<div class="payment-icons">
+  
+    <div class="payment-icons__icon">
+      <svg class="icon icon--full-color" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 38 24" width="38" height="24" fill="none" aria-labelledby="pi-visa"><title id="pi-visa">Visa</title><rect x=".5" y=".5" width="37" height="23" rx="2.5" stroke="#000" stroke-opacity=".07" fill="none"/><path d="M35 0H3C1.3 0 0 1.3 0 3V21C0 22.7 1.4 24 3 24H35C36.7 24 38 22.7 38 21V3C38 1.3 36.6 0 35 0Z" fill="#142FBD" style="fill:#142FBD;fill:color(display-p3 0.0784 0.1843 0.7412);fill-opacity:1;"/><path d="M35 1C36.1 1 37 1.9 37 3V21C37 22.1 36.1 23 35 23H3C1.9 23 1 22.1 1 21V3C1 1.9 1.9 1 3 1H35Z" fill="#1532CB" style="fill:#1532CB;fill:color(display-p3 0.0824 0.1961 0.7961);fill-opacity:1;"/><path d="M29.5944 10.2167H29.2778C28.8556 11.2722 28.5389 11.8 28.2222 13.3833H30.2278C29.9111 11.8 29.9111 11.0611 29.5944 10.2167V10.2167ZM32.6556 16.4444H30.8611C30.7556 16.4444 30.7556 16.4444 30.65 16.3389L30.4389 15.3889L30.3333 15.1778H27.8C27.6944 15.1778 27.5889 15.1778 27.5889 15.3889L27.2722 16.3389C27.2722 16.4444 27.1667 16.4444 27.1667 16.4444H24.95L25.1611 15.9167L28.2222 8.73889C28.2222 8.21111 28.5389 8 29.0667 8H30.65C30.7556 8 30.8611 8 30.8611 8.21111L32.3389 15.0722C32.4444 15.4944 32.55 15.8111 32.55 16.2333C32.6556 16.3389 32.6556 16.3389 32.6556 16.4444V16.4444ZM18.5111 16.1278L18.9333 14.2278C19.0389 14.2278 19.1444 14.3333 19.1444 14.3333C19.8833 14.65 20.6222 14.8611 21.3611 14.7556C21.5722 14.7556 21.8889 14.65 22.1 14.5444C22.6278 14.3333 22.6278 13.8056 22.2056 13.3833C21.9944 13.1722 21.6778 13.0667 21.3611 12.8556C20.9389 12.6444 20.5167 12.4333 20.2 12.1167C18.9333 11.0611 19.3556 9.58333 20.0944 8.84444C20.7278 8.42222 21.0444 8 21.8889 8C23.1556 8 24.5278 8 25.1611 8.21111H25.2667C25.1611 8.84444 25.0556 9.37222 24.8444 10.0056C24.3167 9.79444 23.7889 9.58333 23.2611 9.58333C22.9444 9.58333 22.6278 9.58333 22.3111 9.68889C22.1 9.68889 21.9944 9.79444 21.8889 9.9C21.6778 10.1111 21.6778 10.4278 21.8889 10.6389L22.4167 11.0611C22.8389 11.2722 23.2611 11.4833 23.5778 11.6944C24.1056 12.0111 24.6333 12.5389 24.7389 13.1722C24.95 14.1222 24.6333 14.9667 23.7889 15.6C23.2611 16.0222 23.05 16.2333 22.3111 16.2333C20.8333 16.2333 19.6722 16.3389 18.7222 16.0222C18.6167 16.2333 18.6167 16.2333 18.5111 16.1278V16.1278ZM14.8167 16.4444C14.9222 15.7056 14.9222 15.7056 15.0278 15.3889C15.5556 13.0667 16.0833 10.6389 16.5056 8.31667C16.6111 8.10556 16.6111 8 16.8222 8H18.7222C18.5111 9.26667 18.3 10.2167 17.9833 11.3778C17.6667 12.9611 17.35 14.5444 16.9278 16.1278C16.9278 16.3389 16.8222 16.3389 16.6111 16.3389L14.8167 16.4444ZM5 8.21111C5 8.10556 5.21111 8 5.31667 8H8.90556C9.43333 8 9.85556 8.31667 9.96111 8.84444L10.9111 13.4889C10.9111 13.5944 10.9111 13.5944 11.0167 13.7C11.0167 13.5944 11.1222 13.5944 11.1222 13.5944L13.3389 8.21111C13.2333 8.10556 13.3389 8 13.4444 8H15.6611C15.6611 8.10556 15.6611 8.10556 15.5556 8.21111L12.2833 15.9167C12.1778 16.1278 12.1778 16.2333 12.0722 16.3389C11.9667 16.4444 11.7556 16.3389 11.5444 16.3389H9.96111C9.85556 16.3389 9.75 16.3389 9.75 16.1278L8.06111 9.58333C7.85 9.37222 7.53333 9.05556 7.11111 8.95C6.47778 8.63333 5.31667 8.42222 5.10556 8.42222L5 8.21111Z" fill="white" style="fill:white;fill-opacity:1;"/></svg>
+
+    </div>
+  
+    <div class="payment-icons__icon">
+      <svg class="icon icon--full-color" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 38 24" width="38" height="24" fill="none" aria-labelledby="pi-master"><title id="pi-master">Mastercard</title><rect x=".5" y=".5" width="37" height="23" rx="2.5" stroke="#000" stroke-opacity=".07" fill="none"/><path d="M35 0H3C1.3 0 0 1.3 0 3V21C0 22.7 1.4 24 3 24H35C36.7 24 38 22.7 38 21V3C38 1.3 36.6 0 35 0Z" fill="#1C1C1C" style="fill:#1C1C1C;fill:color(display-p3 0.1098 0.1098 0.1098);fill-opacity:1;"/><path d="M35 1C36.1 1 37 1.9 37 3V21C37 22.1 36.1 23 35 23H3C1.9 23 1 22.1 1 21V3C1 1.9 1.9 1 3 1H35Z" fill="#232323" style="fill:#232323;fill:color(display-p3 0.1373 0.1373 0.1373);fill-opacity:1;"/><path d="M14.6364 19.2727C18.8538 19.2727 22.2727 15.8538 22.2727 11.6364C22.2727 7.41892 18.8538 4 14.6364 4C10.4189 4 7 7.41892 7 11.6364C7 15.8538 10.4189 19.2727 14.6364 19.2727Z" fill="#EB001B" style="fill:#EB001B;fill:color(display-p3 0.9216 0.0000 0.1059);fill-opacity:1;"/><path d="M23.3637 19.2727C27.5811 19.2727 31 15.8538 31 11.6364C31 7.41892 27.5811 4 23.3637 4C19.1462 4 15.7273 7.41892 15.7273 11.6364C15.7273 15.8538 19.1462 19.2727 23.3637 19.2727Z" fill="#F79E1B" style="fill:#F79E1B;fill:color(display-p3 0.9686 0.6196 0.1059);fill-opacity:1;"/><path d="M22.2727 11.6362C22.2727 9.01797 20.9637 6.72706 19 5.41797C17.0364 6.83615 15.7273 9.12706 15.7273 11.6362C15.7273 14.1452 17.0364 16.5452 19 17.8543C20.9637 16.5452 22.2727 14.2543 22.2727 11.6362Z" fill="#FF5F00" style="fill:#FF5F00;fill:color(display-p3 1.0000 0.3725 0.0000);fill-opacity:1;"/></svg>
+
+    </div>
+  
+    <div class="payment-icons__icon">
+      <svg class="icon icon--full-color" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 38 24" width="38" height="24" fill="none" aria-labelledby="pi-american_express"><title id="pi-american_express">American Express</title><rect x=".5" y=".5" width="37" height="23" rx="2.5" stroke="#000" stroke-opacity=".07" fill="none"/><path d="M35 0H3C1.3 0 0 1.3 0 3V21C0 22.7 1.4 24 3 24H35C36.7 24 38 22.7 38 21V3C38 1.3 36.6 0 35 0Z" fill="#0071CE" style="fill:#0071CE;fill:color(display-p3 0.0000 0.4431 0.8078);fill-opacity:1;"/><path d="M3 0.5H35C36.3348 0.5 37.5 1.58692 37.5 3V21C37.5 22.4239 36.4239 23.5 35 23.5H3C1.66524 23.5 0.5 22.4131 0.5 21V3C0.5 1.57614 1.57614 0.5 3 0.5Z" stroke="black" stroke-opacity="0.07" style="stroke:black;stroke-opacity:0.07;"/><path d="M25.8662 6.33203V3H31L31.8662 5.5332L32.7334 3H37V14.2002H36.7998L34.8672 16.2656L36.7998 18.3594H37V21.2666H33.5996L31.9336 19.3994L30.2002 21.2666H19.4668V12.666H16L20.2666 3H24.4004L25.8662 6.33203ZM20.5996 20.2656H27V18.5322H22.666V17.3994H26.8662V15.666H22.666V14.5322H27V12.7988H20.5996V20.2656ZM30.5332 16.5322L27 20.2656H29.5996L31.8662 17.8662L34.0664 20.2656H36.7324L33.1992 16.4658L36.7324 12.7988H34.1328L31.8662 15.1992L29.7324 12.7988H27L30.5332 16.5322ZM17.666 11.7324H19.9326L20.5332 10.1992H23.999L24.666 11.7324H26.999L23.666 4.19922H20.999L17.666 11.7324ZM33.5996 4.19922L31.9326 8.86621L30.1992 4.19922H27V11.666H29.0664V6.39941L31 11.666H32.7998L34.7324 6.39941V11.666H36.7324V4.13281L33.5996 4.19922ZM23.2656 8.46582H21.2656L22.2656 5.99902L23.2656 8.46582Z" fill="white" style="fill:white;fill-opacity:1;"/></svg>
+
+    </div>
+  
+    <div class="payment-icons__icon">
+      <svg class="icon icon--full-color" viewBox="0 0 38 24" xmlns="http://www.w3.org/2000/svg" width="38" height="24" role="img" aria-labelledby="pi-paypal"><title id="pi-paypal">PayPal</title><path opacity=".07" d="M35 0H3C1.3 0 0 1.3 0 3v18c0 1.7 1.4 3 3 3h32c1.7 0 3-1.3 3-3V3c0-1.7-1.4-3-3-3z"/><path fill="#fff" d="M35 1c1.1 0 2 .9 2 2v18c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2V3c0-1.1.9-2 2-2h32"/><path fill="#003087" d="M23.9 8.3c.2-1 0-1.7-.6-2.3-.6-.7-1.7-1-3.1-1h-4.1c-.3 0-.5.2-.6.5L14 15.6c0 .2.1.4.3.4H17l.4-3.4 1.8-2.2 4.7-2.1z"/><path fill="#3086C8" d="M23.9 8.3l-.2.2c-.5 2.8-2.2 3.8-4.6 3.8H18c-.3 0-.5.2-.6.5l-.6 3.9-.2 1c0 .2.1.4.3.4H19c.3 0 .5-.2.5-.4v-.1l.4-2.4v-.1c0-.2.3-.4.5-.4h.3c2.1 0 3.7-.8 4.1-3.2.2-1 .1-1.8-.4-2.4-.1-.5-.3-.7-.5-.8z"/><path fill="#012169" d="M23.3 8.1c-.1-.1-.2-.1-.3-.1-.1 0-.2 0-.3-.1-.3-.1-.7-.1-1.1-.1h-3c-.1 0-.2 0-.2.1-.2.1-.3.2-.3.4l-.7 4.4v.1c0-.3.3-.5.6-.5h1.3c2.5 0 4.1-1 4.6-3.8v-.2c-.1-.1-.3-.2-.5-.2h-.1z"/></svg>
+    </div>
+  
+    <div class="payment-icons__icon">
+      <svg class="icon icon--full-color" viewBox="0 0 38 24" xmlns="http://www.w3.org/2000/svg" role="img" width="38" height="24" aria-labelledby="pi-diners_club"><title id="pi-diners_club">Diners Club</title><path opacity=".07" d="M35 0H3C1.3 0 0 1.3 0 3v18c0 1.7 1.4 3 3 3h32c1.7 0 3-1.3 3-3V3c0-1.7-1.4-3-3-3z"/><path fill="#fff" d="M35 1c1.1 0 2 .9 2 2v18c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2V3c0-1.1.9-2 2-2h32"/><path d="M12 12v3.7c0 .3-.2.3-.5.2-1.9-.8-3-3.3-2.3-5.4.4-1.1 1.2-2 2.3-2.4.4-.2.5-.1.5.2V12zm2 0V8.3c0-.3 0-.3.3-.2 2.1.8 3.2 3.3 2.4 5.4-.4 1.1-1.2 2-2.3 2.4-.4.2-.4.1-.4-.2V12zm7.2-7H13c3.8 0 6.8 3.1 6.8 7s-3 7-6.8 7h8.2c3.8 0 6.8-3.1 6.8-7s-3-7-6.8-7z" fill="#3086C8"/></svg>
+    </div>
+  
+    <div class="payment-icons__icon">
+      <svg class="icon icon--full-color" viewBox="0 0 38 24" width="38" height="24" role="img" aria-labelledby="pi-discover" fill="none" xmlns="http://www.w3.org/2000/svg"><title id="pi-discover">Discover</title><path fill="#000" opacity=".07" d="M35 0H3C1.3 0 0 1.3 0 3v18c0 1.7 1.4 3 3 3h32c1.7 0 3-1.3 3-3V3c0-1.7-1.4-3-3-3z"/><path d="M35 1c1.1 0 2 .9 2 2v18c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2V3c0-1.1.9-2 2-2h32z" fill="#fff"/><path d="M3.57 7.16H2v5.5h1.57c.83 0 1.43-.2 1.96-.63.63-.52 1-1.3 1-2.11-.01-1.63-1.22-2.76-2.96-2.76zm1.26 4.14c-.34.3-.77.44-1.47.44h-.29V8.1h.29c.69 0 1.11.12 1.47.44.37.33.59.84.59 1.37 0 .53-.22 1.06-.59 1.39zm2.19-4.14h1.07v5.5H7.02v-5.5zm3.69 2.11c-.64-.24-.83-.4-.83-.69 0-.35.34-.61.8-.61.32 0 .59.13.86.45l.56-.73c-.46-.4-1.01-.61-1.62-.61-.97 0-1.72.68-1.72 1.58 0 .76.35 1.15 1.35 1.51.42.15.63.25.74.31.21.14.32.34.32.57 0 .45-.35.78-.83.78-.51 0-.92-.26-1.17-.73l-.69.67c.49.73 1.09 1.05 1.9 1.05 1.11 0 1.9-.74 1.9-1.81.02-.89-.35-1.29-1.57-1.74zm1.92.65c0 1.62 1.27 2.87 2.9 2.87.46 0 .86-.09 1.34-.32v-1.26c-.43.43-.81.6-1.29.6-1.08 0-1.85-.78-1.85-1.9 0-1.06.79-1.89 1.8-1.89.51 0 .9.18 1.34.62V7.38c-.47-.24-.86-.34-1.32-.34-1.61 0-2.92 1.28-2.92 2.88zm12.76.94l-1.47-3.7h-1.17l2.33 5.64h.58l2.37-5.64h-1.16l-1.48 3.7zm3.13 1.8h3.04v-.93h-1.97v-1.48h1.9v-.93h-1.9V8.1h1.97v-.94h-3.04v5.5zm7.29-3.87c0-1.03-.71-1.62-1.95-1.62h-1.59v5.5h1.07v-2.21h.14l1.48 2.21h1.32l-1.73-2.32c.81-.17 1.26-.72 1.26-1.56zm-2.16.91h-.31V8.03h.33c.67 0 1.03.28 1.03.82 0 .55-.36.85-1.05.85z" fill="#231F20"/><path d="M20.16 12.86a2.931 2.931 0 100-5.862 2.931 2.931 0 000 5.862z" fill="url(#pi-paint0_linear)"/><path opacity=".65" d="M20.16 12.86a2.931 2.931 0 100-5.862 2.931 2.931 0 000 5.862z" fill="url(#pi-paint1_linear)"/><path d="M36.57 7.506c0-.1-.07-.15-.18-.15h-.16v.48h.12v-.19l.14.19h.14l-.16-.2c.06-.01.1-.06.1-.13zm-.2.07h-.02v-.13h.02c.06 0 .09.02.09.06 0 .05-.03.07-.09.07z" fill="#231F20"/><path d="M36.41 7.176c-.23 0-.42.19-.42.42 0 .23.19.42.42.42.23 0 .42-.19.42-.42 0-.23-.19-.42-.42-.42zm0 .77c-.18 0-.34-.15-.34-.35 0-.19.15-.35.34-.35.18 0 .33.16.33.35 0 .19-.15.35-.33.35z" fill="#231F20"/><path d="M37 12.984S27.09 19.873 8.976 23h26.023a2 2 0 002-1.984l.024-3.02L37 12.985z" fill="#F48120"/><defs><linearGradient id="pi-paint0_linear" x1="21.657" y1="12.275" x2="19.632" y2="9.104" gradientUnits="userSpaceOnUse"><stop stop-color="#F89F20"/><stop offset=".25" stop-color="#F79A20"/><stop offset=".533" stop-color="#F68D20"/><stop offset=".62" stop-color="#F58720"/><stop offset=".723" stop-color="#F48120"/><stop offset="1" stop-color="#F37521"/></linearGradient><linearGradient id="pi-paint1_linear" x1="21.338" y1="12.232" x2="18.378" y2="6.446" gradientUnits="userSpaceOnUse"><stop stop-color="#F58720"/><stop offset=".359" stop-color="#E16F27"/><stop offset=".703" stop-color="#D4602C"/><stop offset=".982" stop-color="#D05B2E"/></linearGradient></defs></svg>
+    </div>
+  
+</div>
+          </button>
+        </div></div><hr class="footer__rule"><div class="footer__bottom"><div class="footer__bottom-left">
+            
+<form method="post" action="#" class="selectors-form" onsubmit="return false">
+  <div class="footer__selectors">
+    <div class="selectors-form__item spark-selector">
+      <label class="visually-hidden" for="spark-currency">Currency</label>
+      <span class="spark-selector__flag flag-icon flag-icon-ca"></span>
+      <select id="spark-currency" class="spark-selector__select" data-spark-currency>
+        <option value="CAD">Canada (CAD $)</option>
+        <option value="USD">United States (USD $)</option>
+        <option value="EUR">France (EUR €)</option>
+        <option value="EGP">Egypt (EGP ج.م)</option>
+      </select>
+      <span class="spark-selector__arrow"><span class="icon "><svg width="100%" viewBox="0 0 24 24"><path stroke-width="1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></span></span>
+    </div>
+    <div class="selectors-form__item spark-selector">
+      <label class="visually-hidden" for="spark-language">Language</label>
+      <select id="spark-language" class="spark-selector__select spark-selector__select--language" data-spark-language>
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+      <span class="spark-selector__arrow"><span class="icon "><svg width="100%" viewBox="0 0 24 24"><path stroke-width="1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></span></span>
+    </div>
+  </div>
+</form>
+</div><div class="footer__bottom-right">
+<div class="payment-icons">
+  
+    <div class="payment-icons__icon">
+      <svg class="icon icon--full-color" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 38 24" width="38" height="24" fill="none" aria-labelledby="pi-visa"><title id="pi-visa">Visa</title><rect x=".5" y=".5" width="37" height="23" rx="2.5" stroke="#000" stroke-opacity=".07" fill="none"/><path d="M35 0H3C1.3 0 0 1.3 0 3V21C0 22.7 1.4 24 3 24H35C36.7 24 38 22.7 38 21V3C38 1.3 36.6 0 35 0Z" fill="#142FBD" style="fill:#142FBD;fill:color(display-p3 0.0784 0.1843 0.7412);fill-opacity:1;"/><path d="M35 1C36.1 1 37 1.9 37 3V21C37 22.1 36.1 23 35 23H3C1.9 23 1 22.1 1 21V3C1 1.9 1.9 1 3 1H35Z" fill="#1532CB" style="fill:#1532CB;fill:color(display-p3 0.0824 0.1961 0.7961);fill-opacity:1;"/><path d="M29.5944 10.2167H29.2778C28.8556 11.2722 28.5389 11.8 28.2222 13.3833H30.2278C29.9111 11.8 29.9111 11.0611 29.5944 10.2167V10.2167ZM32.6556 16.4444H30.8611C30.7556 16.4444 30.7556 16.4444 30.65 16.3389L30.4389 15.3889L30.3333 15.1778H27.8C27.6944 15.1778 27.5889 15.1778 27.5889 15.3889L27.2722 16.3389C27.2722 16.4444 27.1667 16.4444 27.1667 16.4444H24.95L25.1611 15.9167L28.2222 8.73889C28.2222 8.21111 28.5389 8 29.0667 8H30.65C30.7556 8 30.8611 8 30.8611 8.21111L32.3389 15.0722C32.4444 15.4944 32.55 15.8111 32.55 16.2333C32.6556 16.3389 32.6556 16.3389 32.6556 16.4444V16.4444ZM18.5111 16.1278L18.9333 14.2278C19.0389 14.2278 19.1444 14.3333 19.1444 14.3333C19.8833 14.65 20.6222 14.8611 21.3611 14.7556C21.5722 14.7556 21.8889 14.65 22.1 14.5444C22.6278 14.3333 22.6278 13.8056 22.2056 13.3833C21.9944 13.1722 21.6778 13.0667 21.3611 12.8556C20.9389 12.6444 20.5167 12.4333 20.2 12.1167C18.9333 11.0611 19.3556 9.58333 20.0944 8.84444C20.7278 8.42222 21.0444 8 21.8889 8C23.1556 8 24.5278 8 25.1611 8.21111H25.2667C25.1611 8.84444 25.0556 9.37222 24.8444 10.0056C24.3167 9.79444 23.7889 9.58333 23.2611 9.58333C22.9444 9.58333 22.6278 9.58333 22.3111 9.68889C22.1 9.68889 21.9944 9.79444 21.8889 9.9C21.6778 10.1111 21.6778 10.4278 21.8889 10.6389L22.4167 11.0611C22.8389 11.2722 23.2611 11.4833 23.5778 11.6944C24.1056 12.0111 24.6333 12.5389 24.7389 13.1722C24.95 14.1222 24.6333 14.9667 23.7889 15.6C23.2611 16.0222 23.05 16.2333 22.3111 16.2333C20.8333 16.2333 19.6722 16.3389 18.7222 16.0222C18.6167 16.2333 18.6167 16.2333 18.5111 16.1278V16.1278ZM14.8167 16.4444C14.9222 15.7056 14.9222 15.7056 15.0278 15.3889C15.5556 13.0667 16.0833 10.6389 16.5056 8.31667C16.6111 8.10556 16.6111 8 16.8222 8H18.7222C18.5111 9.26667 18.3 10.2167 17.9833 11.3778C17.6667 12.9611 17.35 14.5444 16.9278 16.1278C16.9278 16.3389 16.8222 16.3389 16.6111 16.3389L14.8167 16.4444ZM5 8.21111C5 8.10556 5.21111 8 5.31667 8H8.90556C9.43333 8 9.85556 8.31667 9.96111 8.84444L10.9111 13.4889C10.9111 13.5944 10.9111 13.5944 11.0167 13.7C11.0167 13.5944 11.1222 13.5944 11.1222 13.5944L13.3389 8.21111C13.2333 8.10556 13.3389 8 13.4444 8H15.6611C15.6611 8.10556 15.6611 8.10556 15.5556 8.21111L12.2833 15.9167C12.1778 16.1278 12.1778 16.2333 12.0722 16.3389C11.9667 16.4444 11.7556 16.3389 11.5444 16.3389H9.96111C9.85556 16.3389 9.75 16.3389 9.75 16.1278L8.06111 9.58333C7.85 9.37222 7.53333 9.05556 7.11111 8.95C6.47778 8.63333 5.31667 8.42222 5.10556 8.42222L5 8.21111Z" fill="white" style="fill:white;fill-opacity:1;"/></svg>
+
+    </div>
+  
+    <div class="payment-icons__icon">
+      <svg class="icon icon--full-color" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 38 24" width="38" height="24" fill="none" aria-labelledby="pi-master"><title id="pi-master">Mastercard</title><rect x=".5" y=".5" width="37" height="23" rx="2.5" stroke="#000" stroke-opacity=".07" fill="none"/><path d="M35 0H3C1.3 0 0 1.3 0 3V21C0 22.7 1.4 24 3 24H35C36.7 24 38 22.7 38 21V3C38 1.3 36.6 0 35 0Z" fill="#1C1C1C" style="fill:#1C1C1C;fill:color(display-p3 0.1098 0.1098 0.1098);fill-opacity:1;"/><path d="M35 1C36.1 1 37 1.9 37 3V21C37 22.1 36.1 23 35 23H3C1.9 23 1 22.1 1 21V3C1 1.9 1.9 1 3 1H35Z" fill="#232323" style="fill:#232323;fill:color(display-p3 0.1373 0.1373 0.1373);fill-opacity:1;"/><path d="M14.6364 19.2727C18.8538 19.2727 22.2727 15.8538 22.2727 11.6364C22.2727 7.41892 18.8538 4 14.6364 4C10.4189 4 7 7.41892 7 11.6364C7 15.8538 10.4189 19.2727 14.6364 19.2727Z" fill="#EB001B" style="fill:#EB001B;fill:color(display-p3 0.9216 0.0000 0.1059);fill-opacity:1;"/><path d="M23.3637 19.2727C27.5811 19.2727 31 15.8538 31 11.6364C31 7.41892 27.5811 4 23.3637 4C19.1462 4 15.7273 7.41892 15.7273 11.6364C15.7273 15.8538 19.1462 19.2727 23.3637 19.2727Z" fill="#F79E1B" style="fill:#F79E1B;fill:color(display-p3 0.9686 0.6196 0.1059);fill-opacity:1;"/><path d="M22.2727 11.6362C22.2727 9.01797 20.9637 6.72706 19 5.41797C17.0364 6.83615 15.7273 9.12706 15.7273 11.6362C15.7273 14.1452 17.0364 16.5452 19 17.8543C20.9637 16.5452 22.2727 14.2543 22.2727 11.6362Z" fill="#FF5F00" style="fill:#FF5F00;fill:color(display-p3 1.0000 0.3725 0.0000);fill-opacity:1;"/></svg>
+
+    </div>
+  
+    <div class="payment-icons__icon">
+      <svg class="icon icon--full-color" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 38 24" width="38" height="24" fill="none" aria-labelledby="pi-american_express"><title id="pi-american_express">American Express</title><rect x=".5" y=".5" width="37" height="23" rx="2.5" stroke="#000" stroke-opacity=".07" fill="none"/><path d="M35 0H3C1.3 0 0 1.3 0 3V21C0 22.7 1.4 24 3 24H35C36.7 24 38 22.7 38 21V3C38 1.3 36.6 0 35 0Z" fill="#0071CE" style="fill:#0071CE;fill:color(display-p3 0.0000 0.4431 0.8078);fill-opacity:1;"/><path d="M3 0.5H35C36.3348 0.5 37.5 1.58692 37.5 3V21C37.5 22.4239 36.4239 23.5 35 23.5H3C1.66524 23.5 0.5 22.4131 0.5 21V3C0.5 1.57614 1.57614 0.5 3 0.5Z" stroke="black" stroke-opacity="0.07" style="stroke:black;stroke-opacity:0.07;"/><path d="M25.8662 6.33203V3H31L31.8662 5.5332L32.7334 3H37V14.2002H36.7998L34.8672 16.2656L36.7998 18.3594H37V21.2666H33.5996L31.9336 19.3994L30.2002 21.2666H19.4668V12.666H16L20.2666 3H24.4004L25.8662 6.33203ZM20.5996 20.2656H27V18.5322H22.666V17.3994H26.8662V15.666H22.666V14.5322H27V12.7988H20.5996V20.2656ZM30.5332 16.5322L27 20.2656H29.5996L31.8662 17.8662L34.0664 20.2656H36.7324L33.1992 16.4658L36.7324 12.7988H34.1328L31.8662 15.1992L29.7324 12.7988H27L30.5332 16.5322ZM17.666 11.7324H19.9326L20.5332 10.1992H23.999L24.666 11.7324H26.999L23.666 4.19922H20.999L17.666 11.7324ZM33.5996 4.19922L31.9326 8.86621L30.1992 4.19922H27V11.666H29.0664V6.39941L31 11.666H32.7998L34.7324 6.39941V11.666H36.7324V4.13281L33.5996 4.19922ZM23.2656 8.46582H21.2656L22.2656 5.99902L23.2656 8.46582Z" fill="white" style="fill:white;fill-opacity:1;"/></svg>
+
+    </div>
+  
+    <div class="payment-icons__icon">
+      <svg class="icon icon--full-color" viewBox="0 0 38 24" xmlns="http://www.w3.org/2000/svg" width="38" height="24" role="img" aria-labelledby="pi-paypal"><title id="pi-paypal">PayPal</title><path opacity=".07" d="M35 0H3C1.3 0 0 1.3 0 3v18c0 1.7 1.4 3 3 3h32c1.7 0 3-1.3 3-3V3c0-1.7-1.4-3-3-3z"/><path fill="#fff" d="M35 1c1.1 0 2 .9 2 2v18c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2V3c0-1.1.9-2 2-2h32"/><path fill="#003087" d="M23.9 8.3c.2-1 0-1.7-.6-2.3-.6-.7-1.7-1-3.1-1h-4.1c-.3 0-.5.2-.6.5L14 15.6c0 .2.1.4.3.4H17l.4-3.4 1.8-2.2 4.7-2.1z"/><path fill="#3086C8" d="M23.9 8.3l-.2.2c-.5 2.8-2.2 3.8-4.6 3.8H18c-.3 0-.5.2-.6.5l-.6 3.9-.2 1c0 .2.1.4.3.4H19c.3 0 .5-.2.5-.4v-.1l.4-2.4v-.1c0-.2.3-.4.5-.4h.3c2.1 0 3.7-.8 4.1-3.2.2-1 .1-1.8-.4-2.4-.1-.5-.3-.7-.5-.8z"/><path fill="#012169" d="M23.3 8.1c-.1-.1-.2-.1-.3-.1-.1 0-.2 0-.3-.1-.3-.1-.7-.1-1.1-.1h-3c-.1 0-.2 0-.2.1-.2.1-.3.2-.3.4l-.7 4.4v.1c0-.3.3-.5.6-.5h1.3c2.5 0 4.1-1 4.6-3.8v-.2c-.1-.1-.3-.2-.5-.2h-.1z"/></svg>
+    </div>
+  
+    <div class="payment-icons__icon">
+      <svg class="icon icon--full-color" viewBox="0 0 38 24" xmlns="http://www.w3.org/2000/svg" role="img" width="38" height="24" aria-labelledby="pi-diners_club"><title id="pi-diners_club">Diners Club</title><path opacity=".07" d="M35 0H3C1.3 0 0 1.3 0 3v18c0 1.7 1.4 3 3 3h32c1.7 0 3-1.3 3-3V3c0-1.7-1.4-3-3-3z"/><path fill="#fff" d="M35 1c1.1 0 2 .9 2 2v18c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2V3c0-1.1.9-2 2-2h32"/><path d="M12 12v3.7c0 .3-.2.3-.5.2-1.9-.8-3-3.3-2.3-5.4.4-1.1 1.2-2 2.3-2.4.4-.2.5-.1.5.2V12zm2 0V8.3c0-.3 0-.3.3-.2 2.1.8 3.2 3.3 2.4 5.4-.4 1.1-1.2 2-2.3 2.4-.4.2-.4.1-.4-.2V12zm7.2-7H13c3.8 0 6.8 3.1 6.8 7s-3 7-6.8 7h8.2c3.8 0 6.8-3.1 6.8-7s-3-7-6.8-7z" fill="#3086C8"/></svg>
+    </div>
+  
+    <div class="payment-icons__icon">
+      <svg class="icon icon--full-color" viewBox="0 0 38 24" width="38" height="24" role="img" aria-labelledby="pi-discover" fill="none" xmlns="http://www.w3.org/2000/svg"><title id="pi-discover">Discover</title><path fill="#000" opacity=".07" d="M35 0H3C1.3 0 0 1.3 0 3v18c0 1.7 1.4 3 3 3h32c1.7 0 3-1.3 3-3V3c0-1.7-1.4-3-3-3z"/><path d="M35 1c1.1 0 2 .9 2 2v18c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2V3c0-1.1.9-2 2-2h32z" fill="#fff"/><path d="M3.57 7.16H2v5.5h1.57c.83 0 1.43-.2 1.96-.63.63-.52 1-1.3 1-2.11-.01-1.63-1.22-2.76-2.96-2.76zm1.26 4.14c-.34.3-.77.44-1.47.44h-.29V8.1h.29c.69 0 1.11.12 1.47.44.37.33.59.84.59 1.37 0 .53-.22 1.06-.59 1.39zm2.19-4.14h1.07v5.5H7.02v-5.5zm3.69 2.11c-.64-.24-.83-.4-.83-.69 0-.35.34-.61.8-.61.32 0 .59.13.86.45l.56-.73c-.46-.4-1.01-.61-1.62-.61-.97 0-1.72.68-1.72 1.58 0 .76.35 1.15 1.35 1.51.42.15.63.25.74.31.21.14.32.34.32.57 0 .45-.35.78-.83.78-.51 0-.92-.26-1.17-.73l-.69.67c.49.73 1.09 1.05 1.9 1.05 1.11 0 1.9-.74 1.9-1.81.02-.89-.35-1.29-1.57-1.74zm1.92.65c0 1.62 1.27 2.87 2.9 2.87.46 0 .86-.09 1.34-.32v-1.26c-.43.43-.81.6-1.29.6-1.08 0-1.85-.78-1.85-1.9 0-1.06.79-1.89 1.8-1.89.51 0 .9.18 1.34.62V7.38c-.47-.24-.86-.34-1.32-.34-1.61 0-2.92 1.28-2.92 2.88zm12.76.94l-1.47-3.7h-1.17l2.33 5.64h.58l2.37-5.64h-1.16l-1.48 3.7zm3.13 1.8h3.04v-.93h-1.97v-1.48h1.9v-.93h-1.9V8.1h1.97v-.94h-3.04v5.5zm7.29-3.87c0-1.03-.71-1.62-1.95-1.62h-1.59v5.5h1.07v-2.21h.14l1.48 2.21h1.32l-1.73-2.32c.81-.17 1.26-.72 1.26-1.56zm-2.16.91h-.31V8.03h.33c.67 0 1.03.28 1.03.82 0 .55-.36.85-1.05.85z" fill="#231F20"/><path d="M20.16 12.86a2.931 2.931 0 100-5.862 2.931 2.931 0 000 5.862z" fill="url(#pi-paint0_linear)"/><path opacity=".65" d="M20.16 12.86a2.931 2.931 0 100-5.862 2.931 2.931 0 000 5.862z" fill="url(#pi-paint1_linear)"/><path d="M36.57 7.506c0-.1-.07-.15-.18-.15h-.16v.48h.12v-.19l.14.19h.14l-.16-.2c.06-.01.1-.06.1-.13zm-.2.07h-.02v-.13h.02c.06 0 .09.02.09.06 0 .05-.03.07-.09.07z" fill="#231F20"/><path d="M36.41 7.176c-.23 0-.42.19-.42.42 0 .23.19.42.42.42.23 0 .42-.19.42-.42 0-.23-.19-.42-.42-.42zm0 .77c-.18 0-.34-.15-.34-.35 0-.19.15-.35.34-.35.18 0 .33.16.33.35 0 .19-.15.35-.33.35z" fill="#231F20"/><path d="M37 12.984S27.09 19.873 8.976 23h26.023a2 2 0 002-1.984l.024-3.02L37 12.985z" fill="#F48120"/><defs><linearGradient id="pi-paint0_linear" x1="21.657" y1="12.275" x2="19.632" y2="9.104" gradientUnits="userSpaceOnUse"><stop stop-color="#F89F20"/><stop offset=".25" stop-color="#F79A20"/><stop offset=".533" stop-color="#F68D20"/><stop offset=".62" stop-color="#F58720"/><stop offset=".723" stop-color="#F48120"/><stop offset="1" stop-color="#F37521"/></linearGradient><linearGradient id="pi-paint1_linear" x1="21.338" y1="12.232" x2="18.378" y2="6.446" gradientUnits="userSpaceOnUse"><stop stop-color="#F58720"/><stop offset=".359" stop-color="#E16F27"/><stop offset=".703" stop-color="#D4602C"/><stop offset=".982" stop-color="#D05B2E"/></linearGradient></defs></svg>
+    </div>
+  
+</div>
+</div>
+      </div><div class="footer__credits fs-body-x-small">
+      <p>Copyright &copy; 2026, <a href="index.html" title="">SRK Spark</a>.</p>
+      <p><a target="_blank" rel="nofollow" href="https://www.shopify.com?utm_campaign=poweredby&amp;utm_medium=shopify&amp;utm_source=onlinestore"> </a></p>
+    </div>
+  </div>
+</div>
+
+
+</footer>
+<!-- END sections: footer-group -->
+
+      <div class="modal popover" data-modal>
+  <div class="modal__wash"></div>
+  <div class="modal__inner" data-scroll-lock-ignore>
+    <div class="modal__header">
+      <button
+        type="button"
+        data-modal-close
+        class="modal__close-icon"
+        aria-label="Close"
+      >
+        <span class="icon-button ">
+  <span class="icon-button__icon">
+    <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path stroke-width="1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12"/>
+
+      
+  </svg>
+</span>
+
+  </span>
+</span>
+
+      </button>
+    </div>
+    <div class="modal__content rte rte--page"></div>
+  </div>
+</div>
+
+      <div
+  class="store-availability-drawer popover"
+  data-store-availability-drawer
+  aria-describedby="drawer-title"
+  aria-hidden="true"
+  role="dialog"
+>
+  <div class="store-availability-drawer__wash" data-store-availability-drawer-wash></div>
+  <div class="store-availability-drawer__inner">
+    <div class="store-availability-drawer__header">
+      <div class="store-availability-drawer__product-info">
+        <h4 id="drawer-title" class="store-availability-drawer__store-list-product-title ff-heading fs-heading-2-large">
+          Availability
+        </h4>
+      </div>
+      <button
+        type="button"
+        class="store-availability-drawer__close"
+        data-store-availability-close
+        aria-label="Close"
+      >
+        <span class="icon-button ">
+  <span class="icon-button__icon">
+    <span class="icon ">
+  <svg width="100%" viewBox="0 0 24 24">
+    
+        <path stroke-width="1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12"/>
+
+      
+  </svg>
+</span>
+
+  </span>
+</span>
+
+      </button>
+    </div>
+    <div class="store-availbility-drawer__product" data-store-availability-product></div>
+
+    <div class="store-availbility-drawer__content" data-store-list-container></div>
+  </div>
+</div>
+
+
+      
+    </div>
+
+    
+    <link href="assets/css/shopify-plyr.css" rel="stylesheet" type="text/css" media="all" />
+  
+
+  <script src="assets/js/spark-i18n.js"></script>
+  <script src="assets/js/spark-cart.js"></script>
+  <script src="assets/js/spark-ui.js"></script>
+
+</body>
+</html>

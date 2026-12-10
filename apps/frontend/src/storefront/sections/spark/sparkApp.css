@@ -1,0 +1,26 @@
+body.spark-embedded-storefront {
+  overflow: hidden;
+}
+
+.spark-app-section {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.spark-app-section__frame {
+  display: block;
+  width: 100%;
+  height: 100dvh;
+  min-height: 640px;
+  border: 0;
+  background: #ffffff;
+}
+
+@supports not (height: 100dvh) {
+  .spark-app-section__frame {
+    height: 100vh;
+  }
+}
