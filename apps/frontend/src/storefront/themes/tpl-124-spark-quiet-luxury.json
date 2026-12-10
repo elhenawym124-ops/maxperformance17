@@ -26,8 +26,8 @@
       "ring": "0 0% 7%"
     },
     "typography": {
-      "headingFont": "\"Newsreader\", serif",
-      "bodyFont": "\"Assistant\", sans-serif",
+      "headingFont": "\"Amiri\", \"Newsreader\", serif",
+      "bodyFont": "\"IBM Plex Sans Arabic\", \"Assistant\", sans-serif",
       "baseSize": "18px",
       "direction": "rtl"
     },
