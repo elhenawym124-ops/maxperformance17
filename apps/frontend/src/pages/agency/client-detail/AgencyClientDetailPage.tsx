@@ -1,13 +1,14 @@
 import React from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, FileSpreadsheet, Link2, Megaphone, MessageCircle, Plus } from "lucide-react";
+import { ArrowRight, FileSpreadsheet, Link2, Megaphone, MessageCircle, Plus, Wallet } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { AgencyPerformanceModal } from "../AgencyPerformanceModal";
 import { AgencyExtraServiceDialog } from "../dashboard/AgencyExtraServiceDialog";
 import { AgencyInvoiceSheet } from "../dashboard/AgencyInvoiceSheet";
 import { createClientPortalLink, createInvoiceShareLink, downloadInvoiceFile, printElement } from "../dashboard/invoiceExport";
 import { AgencyPaymentDialog } from "./AgencyPaymentDialog";
+import { ClientWalletDepositDialog } from "./ClientWalletDepositDialog";
 import { AgencyClientServicesDialog } from "./AgencyClientServicesDialog";
 import { AgencyClientActivity } from "./AgencyClientActivity";
 import { ClientExpenseDialog } from "./ClientExpenseDialog";
@@ -56,6 +57,7 @@ const STATUS: Record<string, { label: string; dot: string }> = {
 export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) => {
   const d = useAgencyClientDetail(clientId);
   const [servicesOpen, setServicesOpen] = React.useState(false);
+  const [depositOpen, setDepositOpen] = React.useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const { client, statement } = d;
 
@@ -194,6 +196,10 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" className="h-9 px-3 text-[12px] font-bold" onClick={() => setDepositOpen(true)}>
+            <Wallet className="me-1 size-3.5" />
+            شحن المحفظة
+          </Button>
           <Button size="sm" className="h-9 px-3 text-[12px] font-bold" onClick={() => d.setPerfOpen(true)}>
             <FileSpreadsheet className="me-1 size-3.5" />
             تسجيل الأداء
@@ -397,6 +403,15 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
         onSave={d.saveExpense}
         saving={d.savingExpense}
         currency={d.currency}
+      />
+
+      <ClientWalletDepositDialog
+        open={depositOpen}
+        onOpenChange={setDepositOpen}
+        clientId={client.id}
+        clientName={client.name}
+        currency={d.currency}
+        onDone={() => void d.refresh()}
       />
     </div>
   );
