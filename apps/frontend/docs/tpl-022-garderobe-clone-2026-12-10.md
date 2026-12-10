@@ -4,6 +4,7 @@
 **Theme:** `tpl-022-bags-blocksy-mosaic` → display name `Garderobe — Editorial Fashion`
 **Reference demo:** https://startersites.io/blocksy/garderobe/
 **Preview URL:** `/store?previewTheme=tpl-022-bags-blocksy-mosaic&previewSource=marketplace&preview=1`
+**Applied live:** https://bto3-e3lanat.maxp.online/store (AR default, `?lang=en` for English)
 
 ## What it is
 
@@ -50,6 +51,9 @@ square edges, oversized hero typography and generous white space.
 - Platform chrome (free-shipping bar, promotion bar, conversion hosts, floating
   WhatsApp, bottom nav, product-preview banner) is suppressed for this theme.
 - Checkout, inventory, orders and payments remain platform features.
+- The live store keeps its own brand name, products, prices and EGP currency;
+  the marketplace preview uses the Garderobe demo merchandise. This is the
+  intended behavior for a theme applied to a real merchant store.
 
 ## Verification
 
