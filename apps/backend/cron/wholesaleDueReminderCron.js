@@ -49,7 +49,7 @@ async function runWholesaleDueReminders() {
           select: {
             id: true,
             name: true,
-            whatsAppNotificationSettings: true
+            whatsapp_notification_settings: true
           }
         }
       }
@@ -69,7 +69,7 @@ async function runWholesaleDueReminders() {
         }
 
         // 2. التحقق من إعدادات الشركة للإشعارات
-        const settings = wc.company?.whatsAppNotificationSettings;
+        const settings = wc.company?.whatsapp_notification_settings;
         if (settings) {
           if (!settings.isEnabled || settings.wholesaleNotificationsEnabled === false || settings.wholesaleDueReminderEnabled === false) {
             stats.skippedDisabled++;
@@ -132,7 +132,12 @@ async function runWholesaleDueReminders() {
 function startWholesaleDueReminderCron() {
   console.log('⏰ [WHOLESALE-CRON] Registering daily wholesale due reminder cron (10:00 AM)...');
   // Runs at 10:00 AM every day: 0 10 * * *
-  const job = cron.schedule('0 10 * * *', runWholesaleDueReminders);
+  // مهم: أي رفض (rejection) هنا بيقتل العملية كلها لو ما اتـcatchش — الكرون ما ينفعش يوقف السيرفر.
+  const job = cron.schedule('0 10 * * *', () => {
+    runWholesaleDueReminders().catch((err) => {
+      console.error('❌ [WHOLESALE-CRON] Run rejected (server stays up):', err?.message || err);
+    });
+  });
   console.log('✅ [WHOLESALE-CRON] Daily wholesale due reminder cron registered.');
   return job;
 }
