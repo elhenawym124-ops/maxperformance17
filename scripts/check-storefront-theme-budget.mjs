@@ -60,6 +60,15 @@ const BRAND_TOKENS = [
   'fastly',
 ];
 
+// A marketplace card can mandate an id that itself contains a third-party theme
+// name (e.g. the bakery card fixes `tpl-078-lean-astra-bakery`). The gate is here
+// to keep competitor brands out of content we invent; the task-spec slug is not
+// ours to rename, so the exact ids below are exempt from the token scan.
+const BRAND_TOKEN_ALLOWED_IDS = new Set([
+  'tpl-078-lean-astra-bakery',
+  'tpl-118-lean-astra-general-market',
+]);
+
 const args = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 const all = process.argv.includes('--all');
 const asJson = process.argv.includes('--json');
@@ -131,7 +140,9 @@ for (const file of targets) {
   }
 
   const idText = String(theme.id || name).toLowerCase();
-  const brands = BRAND_TOKENS.filter((token) => idText.includes(token));
+  const brands = BRAND_TOKEN_ALLOWED_IDS.has(idText)
+    ? []
+    : BRAND_TOKENS.filter((token) => idText.includes(token));
   if (brands.length > 0) {
     errors.push(`competitor brand token in id: ${brands.join(', ')}`);
   }

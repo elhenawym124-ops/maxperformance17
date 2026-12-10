@@ -122,6 +122,9 @@ export const TPL_PREFIX_TO_CANONICAL_ID: Record<string, string> = {
 
 const THEME_ID_ALIASES: Record<string, string> = {
   allura: 'allure',
+  'tpl-077-furn-al-nour': 'tpl-077-conversion-fashion-bakery',
+  'tpl-078-furn-dafy': 'tpl-078-lean-astra-bakery',
+  'tpl-079-furn-lulua': 'tpl-079-gulf-luxurious-bakery',
   'tpl-080-original-bakery': 'tpl-080-furn-al-hara',
   'tpl-081-motion-story-pets': 'tpl-081-rafiq-sunroom',
   'tpl-082-marketplace-multi-pets': 'tpl-082-miao-playhouse',

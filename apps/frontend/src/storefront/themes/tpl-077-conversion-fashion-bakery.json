@@ -1,37 +1,37 @@
 {
-  "id": "tpl-079-furn-lulua",
-  "name": "لؤلؤة — حلويات فاخرة",
-  "description": "قالب حلويات فاخر بمنطق Luxurious الخليجي: شريط شروط، هيرو سينمائي بمنصة، أقسام موسّعة، شبكة منتجات، شريط خدمة وصور بوكسات ومقالات قصيرة. أسود وذهبي — زوايا حادة وخط نسخي، مبني لفرن بيبيع بوكسات هدايا فاخرة للمناسبات الكبيرة.",
+  "id": "tpl-077-conversion-fashion-bakery",
+  "name": "فرن النور — حلويات ومخبوزات",
+  "description": "قالب فرن بمنطق «بيع بصري» بأسلوب تحريري: شريط طلب اليوم، هيرو ناعم بصورة كبيرة، أقسام تحريرية، شبكة منتجات بصور واسعة، موزايك مخبوزات، تقييمات وشريط توصيل. كاكاو داكن وفستقي على كريمي — زوايا كبيرة وخط عريض، مبني لفرن بيبيع بالصورة والطلب اليومي.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "0 0% 12%",
+      "primary": "24 38% 22%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "40 34% 90%",
-      "secondaryForeground": "0 0% 8%",
-      "accent": "42 62% 48%",
+      "secondary": "40 42% 92%",
+      "secondaryForeground": "24 32% 16%",
+      "accent": "96 34% 42%",
       "accentForeground": "0 0% 100%",
-      "background": "40 30% 97%",
-      "foreground": "0 0% 8%",
-      "muted": "40 24% 93%",
-      "mutedForeground": "0 0% 40%",
-      "border": "40 16% 86%",
+      "background": "40 44% 98%",
+      "foreground": "24 30% 12%",
+      "muted": "40 34% 94%",
+      "mutedForeground": "24 10% 38%",
+      "border": "40 22% 86%",
       "card": "0 0% 100%",
-      "cardForeground": "0 0% 8%",
-      "ring": "42 62% 48%"
+      "cardForeground": "24 30% 12%",
+      "ring": "96 34% 42%"
     },
     "typography": {
-      "headingFont": "Amiri, Almarai, sans-serif",
+      "headingFont": "Lalezar, Almarai, sans-serif",
       "bodyFont": "Almarai, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.5rem",
-      "buttonRadius": "0.375rem"
+      "borderRadius": "1.5rem",
+      "buttonRadius": "999px"
     },
     "productCard": {
-      "borderRadius": "0.5rem",
+      "borderRadius": "1.5rem",
       "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
       "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
     },
@@ -40,20 +40,20 @@
     }
   },
   "seo": {
-    "titleTemplate": "%s | لؤلؤة",
-    "description": "قالب حلويات فاخر بمنطق Luxurious الخليجي: شريط شروط، هيرو سينمائي بمنصة، أقسام موسّعة، شبكة منتجات، شريط خدمة وصور بوكسات ومقالات قصيرة. أسود وذهبي — زوايا حادة وخط نسخي، مبني لفرن بيبيع بوكسات هدايا فاخرة للمناسبات الكبيرة."
+    "titleTemplate": "%s | النور",
+    "description": "قالب فرن بمنطق «بيع بصري» بأسلوب تحريري: شريط طلب اليوم، هيرو ناعم بصورة كبيرة، أقسام تحريرية، شبكة منتجات بصور واسعة، موزايك مخبوزات، تقييمات وشريط توصيل. كاكاو داكن وفستقي على كريمي — زوايا كبيرة وخط عريض، مبني لفرن بيبيع بالصورة والطلب اليومي."
   },
   "preview": {
     "colors": [
-      "0 0% 12%",
-      "42 62% 48%",
-      "40 30% 97%"
+      "24 38% 22%",
+      "96 34% 42%",
+      "40 44% 98%"
     ],
-    "imageUrl": "/assets/themes/tpl-079-furn-lulua/preview.png"
+    "imageUrl": "/assets/themes/tpl-077-conversion-fashion-bakery/preview.png"
   },
   "header": {
     "variant": "default",
-    "brandName": "لؤلؤة",
+    "brandName": "النور",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "لؤلؤة — قالب حلويات فاخر بمنطق Luxurious الخليجي.",
-    "copyrightText": "© 2026 لؤلؤة",
+    "description": "النور — قالب فرن بمنطق «بيع بصري» بأسلوب تحريري.",
+    "copyrightText": "© 2026 النور",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -158,20 +158,20 @@
         },
         {
           "type": "hero-banner",
-          "variant": "cinematic-plinth",
+          "variant": "graceful-banner",
           "settings": {
-            "eyebrow": "بوكسات فاخرة",
-            "title": "حلويات… بتتحفظ في علبة",
-            "subtitle": "بوكسات هدايا فاخرة بحلو شرقي وتغليف ذهبي — وتوصيل في نفس اليوم داخل القاهرة.",
-            "ctaText": "شوف البوكسات",
+            "eyebrow": "مخبوز النهاردة",
+            "title": "حلو شرقي… بوصفة البيت",
+            "subtitle": "بقلاوة وكحك وبسكوت بسمن بلدي — وكل دفعة بتتخبز على طلب اليوم.",
+            "ctaText": "اطلب دلوقتي",
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-079-furn-lulua/hero.jpg",
-            "panelImage": "/assets/themes/tpl-079-furn-lulua/hero.jpg",
-            "panelEyebrow": "بوكسات فاخرة",
-            "panelTitle": "حلويات… بتتحفظ في علبة",
-            "panelSubtitle": "بوكسات هدايا فاخرة بحلو شرقي وتغليف ذهبي — وتوصيل في نفس اليوم داخل القاهرة.",
+            "backgroundImage": "/assets/themes/tpl-077-conversion-fashion-bakery/hero.jpg",
+            "panelImage": "/assets/themes/tpl-077-conversion-fashion-bakery/hero.jpg",
+            "panelEyebrow": "مخبوز النهاردة",
+            "panelTitle": "حلو شرقي… بوصفة البيت",
+            "panelSubtitle": "بقلاوة وكحك وبسكوت بسمن بلدي — وكل دفعة بتتخبز على طلب اليوم.",
             "panelMetricValue": "٤.٩/٥",
             "highlights": [
               {
@@ -201,7 +201,7 @@
         },
         {
           "type": "product-grid",
-          "variant": "standard",
+          "variant": "minimal-card",
           "settings": {
             "eyebrow": "الأكثر طلبًا",
             "title": "اللي بيتطلب كل صبح",
@@ -211,8 +211,66 @@
           }
         },
         {
+          "type": "look-mosaic",
+          "variant": "masonry",
+          "settings": {
+            "title": "من الفرن للبيت",
+            "subtitle": "ثلاث دفعات مخبوزة كل يوم",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-077-conversion-fashion-bakery/hero.jpg",
+                "title": "بقلاوة بالفستق",
+                "subtitle": "بالكيلو — سمن بلدي",
+                "priceLabel": "٤٢٠ ج.م / كيلو",
+                "link": "/shop?category=oriental"
+              },
+              {
+                "image": "/assets/themes/tpl-077-conversion-fashion-bakery/aisle-1.jpg",
+                "title": "كحك العيد",
+                "subtitle": "بالقطعة أو بالكيلو",
+                "priceLabel": "٣٢٠ ج.م / كيلو",
+                "link": "/shop?category=oriental"
+              },
+              {
+                "image": "/assets/themes/tpl-077-conversion-fashion-bakery/aisle-2.jpg",
+                "title": "مخبوز الصبح",
+                "subtitle": "فينو وتوست طازة",
+                "priceLabel": "٤٥ ج.م / ربع",
+                "link": "/shop?category=bread"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "compact",
+          "settings": {
+            "title": "الناس بتقول إيه",
+            "intro": "تقييمات من أوردرات استلمت فعلاً — مفيش تقييم من غير أوردر.",
+            "reviews": [
+              {
+                "author": "منى ع.",
+                "text": "البقلاوة طازة والسمن باين في الطعم — الأوردر وصل قبل الميعاد.",
+                "rating": 5
+              },
+              {
+                "author": "هشام ر.",
+                "text": "تورت عيد ميلاد بنتي طلع زي الصورة بالظبط والتغليف نضيف.",
+                "rating": 5
+              },
+              {
+                "author": "سارة م.",
+                "text": "الفينو طري وكأنه من الفرن — بقى طلب أسبوعي ثابت.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
           "type": "features-bar",
-          "variant": "service-clarity",
+          "variant": "delivery-clarity",
           "settings": {
             "title": "ليه عندنا",
             "subtitle": "أربع حاجات بتفرق في الطعم والتوصيل",
@@ -237,48 +295,8 @@
           }
         },
         {
-          "type": "social-gallery",
-          "variant": "grid",
-          "settings": {
-            "badge": "من عملائنا",
-            "title": "من بوكساتنا",
-            "subtitle": "صور بوكسات قبل التسليم",
-            "handle": "@lulua.sweets",
-            "images": [
-              "/assets/themes/tpl-079-furn-lulua/hero.jpg",
-              "/assets/themes/tpl-079-furn-lulua/aisle-2.jpg",
-              "/assets/themes/tpl-079-furn-lulua/aisle-1.jpg"
-            ]
-          }
-        },
-        {
-          "type": "journal-strip",
-          "variant": "editorial-cards",
-          "settings": {
-            "badge": "من المجلة",
-            "title": "اقرأ كمان",
-            "subtitle": "مقالات قصيرة بتفيدك قبل الشراء.",
-            "items": [
-              {
-                "tag": "إتيكيت",
-                "title": "بوكس الهدية",
-                "excerpt": "إمتى يبقى البوكس هو الهدية.",
-                "image": "/assets/themes/tpl-079-furn-lulua/aisle-1.jpg",
-                "link": "/shop?category=boxes"
-              },
-              {
-                "tag": "نصيحة",
-                "title": "توصيل في الحر",
-                "excerpt": "إزاي البوكس يوصل سليم.",
-                "image": "/assets/themes/tpl-079-furn-lulua/aisle-2.jpg",
-                "link": "/shop?category=oriental"
-              }
-            ]
-          }
-        },
-        {
           "type": "newsletter",
-          "variant": "standard",
+          "variant": "minimal",
           "settings": {
             "title": "أسعار اليوم في بريدك",
             "subtitle": "رسالة واحدة كل أسبوع: المخبوز الجديد وعروض المناسبات — من غير إزعاج.",
@@ -329,11 +347,11 @@
           "type": "product-info",
           "variant": "accordion",
           "settings": {
-            "descriptionTitle": "المكونات والتغليف",
-            "shippingTitle": "توصيل فاخر",
-            "shippingText": "تغليف علبة هدية وشريط — وتوصيل مبرد في نفس اليوم.",
-            "guaranteesTitle": "استبدال نفس اليوم",
-            "guaranteesSubtitle": "أي صنف مش مطابق بيتبدل في نفس اليوم."
+            "descriptionTitle": "المكونات والتخزين",
+            "shippingTitle": "توصيل مبرّد",
+            "shippingText": "شنطة مبردة للبوكسات — ومعاها تعليمات التخزين.",
+            "guaranteesTitle": "طازة أو نستبدلها",
+            "guaranteesSubtitle": "أي صنف مش طازة يوم التوصيل بيتبدل بنفس اليوم."
           }
         },
         {

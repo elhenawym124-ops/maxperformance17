@@ -1,7 +1,7 @@
 {
-  "id": "tpl-078-furn-dafy",
+  "id": "tpl-078-lean-astra-bakery",
   "name": "دافئ — فرن الحلويات",
-  "description": "قالب فرن خفيف بمنطق Astra: شريط عرض، هيرو نصين، أقسام سريعة، باقات تورت، شبكة منتجات، شريط ثقة وصور عملاء ومقالات قصيرة. وردي دافئ ومشمش على كريمي — زوايا متوسطة وخط واضح، بسيط وسريع، مبني لفرن بيبيع تورت وبوكسات مناسبات.",
+  "description": "قالب فرن خفيف بأسلوب تحريري: شريط عرض، هيرو نصين، أقسام سريعة، باقات تورت، شبكة منتجات، شريط ثقة وصور عملاء ومقالات قصيرة. وردي دافئ ومشمش على كريمي — زوايا متوسطة وخط واضح، بسيط وسريع، مبني لفرن بيبيع تورت وبوكسات مناسبات.",
   "direction": "rtl",
   "tokens": {
     "colors": {
@@ -41,7 +41,7 @@
   },
   "seo": {
     "titleTemplate": "%s | دافئ",
-    "description": "قالب فرن خفيف بمنطق Astra: شريط عرض، هيرو نصين، أقسام سريعة، باقات تورت، شبكة منتجات، شريط ثقة وصور عملاء ومقالات قصيرة. وردي دافئ ومشمش على كريمي — زوايا متوسطة وخط واضح، بسيط وسريع، مبني لفرن بيبيع تورت وبوكسات مناسبات."
+    "description": "قالب فرن خفيف بأسلوب تحريري: شريط عرض، هيرو نصين، أقسام سريعة، باقات تورت، شبكة منتجات، شريط ثقة وصور عملاء ومقالات قصيرة. وردي دافئ ومشمش على كريمي — زوايا متوسطة وخط واضح، بسيط وسريع، مبني لفرن بيبيع تورت وبوكسات مناسبات."
   },
   "preview": {
     "colors": [
@@ -49,7 +49,7 @@
       "20 68% 52%",
       "36 40% 98%"
     ],
-    "imageUrl": "/assets/themes/tpl-078-furn-dafy/preview.png"
+    "imageUrl": "/assets/themes/tpl-078-lean-astra-bakery/preview.png"
   },
   "header": {
     "variant": "default",
@@ -86,7 +86,7 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "دافئ — قالب فرن خفيف بمنطق Astra.",
+    "description": "دافئ — قالب فرن خفيف بأسلوب تحريري.",
     "copyrightText": "© 2026 دافئ",
     "socialLinks": {
       "instagram": "https://instagram.com",
@@ -167,8 +167,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-078-furn-dafy/hero.jpg",
-            "panelImage": "/assets/themes/tpl-078-furn-dafy/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-078-lean-astra-bakery/hero.jpg",
+            "panelImage": "/assets/themes/tpl-078-lean-astra-bakery/hero.jpg",
             "panelEyebrow": "موسم المناسبات",
             "panelTitle": "تورت… بالاسم والصورة",
             "panelSubtitle": "تورت مناسبات وسبوع وتخرج — تصميم من اختيارك وتوصيل مبرد قبل الموعد.",
@@ -280,9 +280,9 @@
             "subtitle": "صور تورت وبوكسات قبل التسليم",
             "handle": "@dafy.bakery",
             "images": [
-              "/assets/themes/tpl-078-furn-dafy/hero.jpg",
-              "/assets/themes/tpl-078-furn-dafy/aisle-1.jpg",
-              "/assets/themes/tpl-078-furn-dafy/aisle-2.jpg"
+              "/assets/themes/tpl-078-lean-astra-bakery/hero.jpg",
+              "/assets/themes/tpl-078-lean-astra-bakery/aisle-1.jpg",
+              "/assets/themes/tpl-078-lean-astra-bakery/aisle-2.jpg"
             ]
           }
         },
@@ -298,14 +298,14 @@
                 "tag": "دليل",
                 "title": "تورت ولا بوكس؟",
                 "excerpt": "إمتى تختار كل واحد.",
-                "image": "/assets/themes/tpl-078-furn-dafy/aisle-1.jpg",
+                "image": "/assets/themes/tpl-078-lean-astra-bakery/aisle-1.jpg",
                 "link": "/shop?category=cake"
               },
               {
                 "tag": "نصيحة",
                 "title": "تخزين الحلويات",
                 "excerpt": "إزاي تفضل طازة يومين.",
-                "image": "/assets/themes/tpl-078-furn-dafy/aisle-2.jpg",
+                "image": "/assets/themes/tpl-078-lean-astra-bakery/aisle-2.jpg",
                 "link": "/shop?category=oriental"
               }
             ]

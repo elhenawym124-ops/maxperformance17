@@ -1246,19 +1246,19 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "bakery",
     "حلويات ومخبوزات",
   ),
-  "tpl-079-furn-lulua": createThemeCategoryMeta(
+  "tpl-079-gulf-luxurious-bakery": createThemeCategoryMeta(
     "food",
     "مطاعم وأغذية",
     "bakery",
     "حلويات ومخبوزات",
   ),
-  "tpl-078-furn-dafy": createThemeCategoryMeta(
+  "tpl-078-lean-astra-bakery": createThemeCategoryMeta(
     "food",
     "مطاعم وأغذية",
     "bakery",
     "حلويات ومخبوزات",
   ),
-  "tpl-077-furn-al-nour": createThemeCategoryMeta(
+  "tpl-077-conversion-fashion-bakery": createThemeCategoryMeta(
     "food",
     "مطاعم وأغذية",
     "bakery",
@@ -1769,11 +1769,11 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "قالب مطاعم وكافيهات بمنطق السفرة المرنة وتخطيط شبكة بنتو: شريط عرض، هيرو صورة كبيرة، تنقّل سريع لأقسام المنيو، موزايك بنتو غير متساوي للعروض والوجبات، شبكة أطباق بأسعار محدثة، موزايك استخدامات، تقييمات مختصرة وشريط توصيل واضح. فحمي دافئ وبرتقالي كركم على كريمي — مسافات ضيقة وزوايا كبيرة، مبني لمطعم أو كافيه بيبيع توصيل وحجز في نفس الوقت.",
   "tpl-080-furn-al-hara":
     "قالب فرن مصري بمنطق «مخبوز النهاردة»: هيرو دافئ، مخطّط مناسبات، موزايك أقسام، شبكة منتجات، باقات مناسبات، تقييمات ونشرة أسعار. بني كراميل وطيني على كريمي — زوايا دائرية وخط عريض، مبني لفرن بيبيع بالقطعة وبالكيلو وبيتعامل مع المناسبات.",
-  "tpl-077-furn-al-nour":
+  "tpl-077-conversion-fashion-bakery":
     "قالب فرن بمنطق «بيع بصري»: شريط طلب اليوم، هيرو ناعم بصورة كبيرة، أقسام تحريرية، شبكة منتجات بصور واسعة، موزايك مخبوزات، تقييمات وشريط توصيل. كاكاو داكن وفستقي على كريمي — زوايا كبيرة وخط عريض، مبني لفرن بيبيع بالصورة والطلب اليومي.",
-  "tpl-078-furn-dafy":
+  "tpl-078-lean-astra-bakery":
     "قالب فرن خفيف بمنطق الكتل السريعة: شريط عرض، هيرو نصين، أقسام سريعة، باقات تورت، شبكة منتجات، شريط ثقة وصور عملاء ومقالات قصيرة. وردي دافئ ومشمش على كريمي — زوايا متوسطة، بسيط وسريع، مبني لفرن بيبيع تورت وبوكسات مناسبات.",
-  "tpl-079-furn-lulua":
+  "tpl-079-gulf-luxurious-bakery":
     "قالب حلويات فاخر بمنطق الهدية: شريط شروط، هيرو سينمائي بمنصة، أقسام موسّعة، شبكة منتجات، شريط خدمة وصور بوكسات ومقالات قصيرة. أسود وذهبي — زوايا حادة وخط نسخي، مبني لفرن بيبيع بوكسات هدايا فاخرة.",
   "tpl-081-rafiq-sunroom":
     "قالب مستلزمات حيوانات مشمس: هيرو غرفة معيشة دافئة، أقسام كلاب وقطط، شبكة منتجات بكروت واسعة، موزايك استخدامات، تقييمات وشريط رعاية. أخضر مزرق وعنبر على رمل فاتح — زوايا كبيرة وخط ودود، مبني لبيت فيه كلب أو قطة وبيطلب كل شهر.",
@@ -2121,12 +2121,12 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
     "/assets/themes/tpl-074-flex-store-restaurants/preview.png",
   "tpl-080-furn-al-hara":
     "/assets/themes/tpl-080-furn-al-hara/preview.png",
-  "tpl-077-furn-al-nour":
-    "/assets/themes/tpl-077-furn-al-nour/preview.png",
-  "tpl-078-furn-dafy":
-    "/assets/themes/tpl-078-furn-dafy/preview.png",
-  "tpl-079-furn-lulua":
-    "/assets/themes/tpl-079-furn-lulua/preview.png",
+  "tpl-077-conversion-fashion-bakery":
+    "/assets/themes/tpl-077-conversion-fashion-bakery/preview.png",
+  "tpl-078-lean-astra-bakery":
+    "/assets/themes/tpl-078-lean-astra-bakery/preview.png",
+  "tpl-079-gulf-luxurious-bakery":
+    "/assets/themes/tpl-079-gulf-luxurious-bakery/preview.png",
   "tpl-081-rafiq-sunroom":
     "/assets/themes/tpl-081-rafiq-sunroom/preview.png",
   "tpl-082-miao-playhouse":
