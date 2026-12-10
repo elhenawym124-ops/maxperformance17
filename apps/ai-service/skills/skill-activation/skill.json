@@ -1,0 +1,19 @@
+{
+  "id": "skill-activation",
+  "displayName": "تفعيل مهارات الوكيل",
+  "version": "1.0.0",
+  "description": "تفعيل أو تعطيل مهارة تشغيلية للوكيل بعد موافقة التاجر.",
+  "allowedTools": [
+    "manage_agent_skill"
+  ],
+  "requiresHumanApproval": true,
+  "maxToolCount": 1,
+  "triggerPhrases": [
+    "فعّل مهارة",
+    "عطّل مهارة",
+    "أضف مهارة",
+    "شيل مهارة",
+    "رجّع المهارة",
+    "المهارات المتاحة"
+  ]
+}
