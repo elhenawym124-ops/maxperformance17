@@ -55,6 +55,11 @@ function fakePrisma() {
             entry.companyId === where.companyId &&
             (!where.clientId || entry.clientId === where.clientId),
         ),
+      update: async ({ where, data }) => {
+        const target = [...entries.values()].find((entry) => entry.id === where.id);
+        if (target) Object.assign(target, data);
+        return target;
+      },
       count: async () => entries.size,
       keys: async () => [...entries.keys()],
     },
@@ -177,6 +182,29 @@ describe('agencyClientAccountService · مزامنة ومطابقة', () => {
     const keys = await prisma.agencyClientLedgerEntry.keys();
     expect(keys).toContain('co_1|payment:pay_1');
     expect(keys).toContain('co_1|payment:pay_1:void');
+  });
+
+  test('الرصيد بعد كل حركة (balanceAfter) بيتحسب على الترتيب الزمني', async () => {
+    const prisma = fakePrisma();
+    const subject = client({
+      payments: [
+        { id: 'pay_1', amount: 5000, kind: 'AD_FUNDING', createdAt: '2026-12-01T10:00:00.000Z' },
+        { id: 'pay_2', amount: 3000, kind: 'AD_FUNDING', createdAt: '2026-12-05T10:00:00.000Z' },
+      ],
+      monthlyLogs: [{ month: '2026-12', adSpend: 1000 }],
+    });
+    await service.syncClientAccounts(prisma, 'co_1', subject, 'EGP');
+
+    const rows = await prisma.agencyClientLedgerEntry.findMany({ where: { companyId: 'co_1', clientId: 'cli_1' } });
+    const custody = rows
+      .filter((row) => row.account === service.ACCOUNTS.AD_CUSTODY)
+      .sort((a, b) => String(a.occurredAt).localeCompare(String(b.occurredAt)))
+      .map((row) => Number(row.balanceAfter));
+
+    // 01: +5000 → 5000 / 01 (spend الشهر) → 4000 / 05: +3000 → 7000
+    expect(custody.at(-1)).toBe(7000);
+    expect(custody.every((value) => Number.isFinite(value))).toBe(true);
+    expect(Math.max(...custody)).toBe(7000);
   });
 
   test('عميل بلا أي حركة: حسابين برصيد صفر', async () => {

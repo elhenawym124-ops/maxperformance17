@@ -62,6 +62,9 @@ router.post(
     agencyController.backfillClientAccounts
 );
 
+// محفظة العميل: الأرصدة + آخر الحركات
+router.get('/clients/:clientId/accounts', agencyAuth, agencyController.getClientAccounts);
+
 // Performance & manual entry (Daily & Monthly for on-platform and off-platform clients)
 router.post('/clients/:clientId/performance', agencyAuth, agencyController.logClientPerformance);
 router.delete('/clients/:clientId/daily-logs/:date', agencyAuth, agencyController.deleteDailyLog);

@@ -88,7 +88,8 @@ function buildExpectedEntries(client, currency = 'EGP') {
       idempotencyKey: entryKey('spend', clientId, log.month),
       sourceType: 'AGENCY_AD_SPEND',
       sourceId: `${clientId}:${log.month}`,
-      occurredAt: null,
+      // أول يوم في الشهر — عشان ترتيب الحركات يبقى زمني ومنطقي
+      occurredAt: `${log.month}-01T00:00:00.000Z`,
       currency,
     });
   }
@@ -187,18 +188,27 @@ async function syncClientAccounts(prisma, companyId, client, currency = 'EGP') {
       });
   }
 
+  // إعادة حساب الرصيد بعد كل حركة (balanceAfter) + أرصدة الحسابات.
+  // الرصيد الجاري بيتمشي على الحركات بترتيب زمني، فأي صف قديم برصيد غلط بيتصحّح.
   const rows = await prisma.agencyClientLedgerEntry.findMany({
     where: { companyId, clientId },
-    select: { account: true, amount: true },
+    orderBy: [{ occurredAt: 'asc' }, { createdAt: 'asc' }],
+    select: { id: true, account: true, amount: true, balanceAfter: true },
   });
-  const totals = { [ACCOUNTS.FEES]: 0, [ACCOUNTS.AD_CUSTODY]: 0 };
+  const running = { [ACCOUNTS.FEES]: 0, [ACCOUNTS.AD_CUSTODY]: 0 };
   for (const row of rows) {
-    totals[row.account] = money((totals[row.account] || 0) + Number(row.amount || 0));
+    running[row.account] = money((running[row.account] || 0) + Number(row.amount || 0));
+    if (money(row.balanceAfter) !== running[row.account]) {
+      await prisma.agencyClientLedgerEntry.update({
+        where: { id: row.id },
+        data: { balanceAfter: running[row.account] },
+      });
+    }
   }
 
   const result = {};
   for (const account of accountsInPlay) {
-    const balance = totals[account] || 0;
+    const balance = running[account] || 0;
     await prisma.agencyClientAccount.update({
       where: { companyId_clientId_account: { companyId, clientId, account } },
       data: { balance },
@@ -222,6 +232,45 @@ async function getBalancesMap(prisma, companyId) {
     map.set(row.clientId, current);
   }
   return map;
+}
+
+/** محفظة عميل واحد: الحسابات + آخر الحركات (للعرض في الشاشة). */
+async function getClientWallet(prisma, companyId, clientId, limit = 20) {
+  const take = Math.max(1, Math.min(Number(limit) || 20, 100));
+  const [accounts, entries] = await Promise.all([
+    prisma.agencyClientAccount.findMany({
+      where: { companyId, clientId },
+      select: { account: true, balance: true, currency: true, updatedAt: true },
+    }),
+    prisma.agencyClientLedgerEntry.findMany({
+      where: { companyId, clientId },
+      orderBy: { occurredAt: 'desc' },
+      take,
+      select: {
+        id: true,
+        account: true,
+        kind: true,
+        amount: true,
+        balanceAfter: true,
+        currency: true,
+        sourceType: true,
+        sourceId: true,
+        occurredAt: true,
+      },
+    }),
+  ]);
+
+  const balances = {};
+  for (const account of accounts) balances[account.account] = money(account.balance);
+
+  return {
+    accounts: balances,
+    entries: entries.map((entry) => ({
+      ...entry,
+      amount: money(entry.amount),
+      balanceAfter: money(entry.balanceAfter),
+    })),
+  };
 }
 
 /**
@@ -259,5 +308,6 @@ module.exports = {
   summarizeExpected,
   syncClientAccounts,
   getBalancesMap,
+  getClientWallet,
   reconcile,
 };

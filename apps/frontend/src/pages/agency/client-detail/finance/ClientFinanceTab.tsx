@@ -26,6 +26,7 @@ import {
 } from "./calc";
 import { FinanceMonthlyTable } from "./FinanceMonthlyTable";
 import { FinanceLedgerTable } from "./FinanceLedgerTable";
+import { ClientWalletCard } from "./ClientWalletCard";
 
 interface Props {
   currency?: string;
@@ -130,6 +131,9 @@ export const ClientFinanceTab: React.FC<Props> = ({
           تصدير CSV
         </Button>
       </div>
+
+      {/* محفظة العميل — الأرصدة من دفتر الحسابات */}
+      <ClientWalletCard clientId={client.id} currency={currency} />
 
       {/* مؤشرات الشهر */}
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border/70 bg-border/70 lg:grid-cols-4">

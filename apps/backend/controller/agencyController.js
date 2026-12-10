@@ -871,6 +871,49 @@ const backfillClientAccounts = async (req, res) => {
     }
 };
 
+// GET /agency/clients/:clientId/accounts — محفظة العميل (أتعاب/أمانة) + آخر الحركات
+const getClientAccounts = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const { clientId } = req.params;
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+        const agencyData = parseAgencyData(company?.settings);
+        const client = (agencyData.clients || []).find((c) => c.id === clientId);
+        if (!client) {
+            return res.status(404).json({ success: false, message: 'العميل غير موجود' });
+        }
+        const settings = getAgencySettings(agencyData);
+
+        const wallet = await agencyClientAccount.getClientWallet(
+            prisma,
+            companyId,
+            clientId,
+            req.query.limit,
+        );
+
+        res.json({
+            success: true,
+            data: {
+                clientId,
+                clientName: client.name,
+                currency: settings.billing.currency,
+                accounts: wallet.accounts,
+                entries: wallet.entries,
+                reconcile: agencyClientAccount.reconcile(client, wallet.accounts, {
+                    currency: settings.billing.currency,
+                }),
+            },
+        });
+    } catch (error) {
+        console.error('❌ [AGENCY] getClientAccounts error:', error);
+        res.status(500).json({ success: false, message: 'فشل جلب محفظة العميل', error: error.message });
+    }
+};
+
 const createClient = async (req, res) => {
     try {
         const companyId = req.user.companyId;
@@ -4222,6 +4265,7 @@ module.exports = {
     getAgencyOverview,
     getClients,
     backfillClientAccounts,
+    getClientAccounts,
     createClient,
     updateClient,
     getAgencyTeam,
