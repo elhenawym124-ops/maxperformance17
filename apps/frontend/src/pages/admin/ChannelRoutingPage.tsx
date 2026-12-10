@@ -46,8 +46,6 @@ interface ChannelConfig {
   descriptionAr?: string;
   icon: string;
   agentId: string | null;
-  toolName: string;
-  toolActive: boolean;
   replyEnabled: boolean;
 }
 
@@ -165,7 +163,6 @@ export default function ChannelRoutingPage() {
         if (!assigned && ch.key === "INVENTORY_STUDIO") {
           assigned = activeAgents.find((a) => a.role === "INVENTORY" || a.role === "INVENTORY_PRICING");
         }
-        const assignedAgent = assigned ? activeAgents.find((a) => a.id === assigned.id) : null;
         return {
           channel: ch.key,
           label: ch.label,
@@ -174,10 +171,6 @@ export default function ChannelRoutingPage() {
           descriptionAr: ch.descriptionAr,
           icon: ch.icon,
           agentId: assigned?.id || null,
-          toolName: ch.tool,
-          toolActive: !ch.tool || (assignedAgent
-            ? (assignedAgent.allowedTools || []).includes(ch.tool)
-            : activeAgents.some((a) => (a.allowedTools || []).includes(ch.tool))),
           replyEnabled: channelFlags[ch.key] !== false,
         };
       });
@@ -208,14 +201,7 @@ export default function ChannelRoutingPage() {
 
   const handleAgentChange = (channel: string, agentId: string) => {
     setChannelConfigs((prev) =>
-      prev.map((c) => {
-        if (c.channel !== channel) return c;
-        const targetAgent = agents.find((a) => a.id === agentId);
-        const toolActive = !c.toolName || (targetAgent
-          ? (targetAgent.allowedTools || []).includes(c.toolName)
-          : agents.some((a) => a.status === "ACTIVE" && (a.allowedTools || []).includes(c.toolName)));
-        return { ...c, agentId: agentId || null, toolActive };
-      })
+      prev.map((c) => (c.channel === channel ? { ...c, agentId: agentId || null } : c))
     );
     setDirtyChannels((prev) => new Set(prev).add(channel));
     setDirty(true);
@@ -253,13 +239,9 @@ export default function ChannelRoutingPage() {
   };
 
   const handleAssignAll = (agentId: string) => {
-    const targetAgent = agents.find((a) => a.id === agentId);
     setChannelConfigs((prev) => prev.map((c) => ({
       ...c,
       agentId: agentId || null,
-      toolActive: !c.toolName || (targetAgent
-        ? (targetAgent.allowedTools || []).includes(c.toolName)
-        : agents.some((a) => a.status === "ACTIVE" && (a.allowedTools || []).includes(c.toolName))),
     })));
     setDirtyChannels(new Set(CHANNELS.map((c) => c.key)));
     setWhatsappSessions((prev) =>
@@ -502,7 +484,6 @@ export default function ChannelRoutingPage() {
                 <TableHead className="min-w-[280px]">{t("aiHub.channelRouting.channel")}</TableHead>
                 <TableHead>{t("aiHub.channelRouting.agent")}</TableHead>
                 <TableHead className="w-[140px]">{t("aiHub.channelRouting.reply")}</TableHead>
-                <TableHead className="w-[140px]">{t("aiHub.channelRouting.toolStatus")}</TableHead>
                 <TableHead className="w-[56px]">
                   <span className="sr-only">{t("aiHub.channelRouting.channelSettings", "إعدادات القناة")}</span>
                 </TableHead>
@@ -516,10 +497,6 @@ export default function ChannelRoutingPage() {
                       {whatsappSessions.map((session) => {
                         const isDirty = dirtySessionIds.has(session.id);
                         const isConnected = String(session.status).toUpperCase() === "CONNECTED";
-                        const sessionAgent = session.agentId ? agents.find((a) => a.id === session.agentId) : null;
-                        const isToolActive = !config.toolName || (sessionAgent
-                          ? (sessionAgent.allowedTools || []).includes(config.toolName)
-                          : config.toolActive);
 
                         return (
                           <TableRow
@@ -594,11 +571,6 @@ export default function ChannelRoutingPage() {
                                   {session.autoReply !== false ? t("aiHub.channelRouting.active") : t("aiHub.channelRouting.inactive")}
                                 </span>
                               </div>
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant={isToolActive ? "default" : "secondary"}>
-                                {isToolActive ? t("aiHub.channelRouting.active") : t("aiHub.channelRouting.inactive")}
-                              </Badge>
                             </TableCell>
                             <TableCell>
                               <Button
@@ -684,15 +656,6 @@ export default function ChannelRoutingPage() {
                           {channelReply[config.channel] !== false ? t("aiHub.channelRouting.active") : t("aiHub.channelRouting.inactive")}
                         </span>
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      {config.toolName ? (
-                        <Badge variant={config.toolActive ? "default" : "secondary"}>
-                          {config.toolActive ? t("aiHub.channelRouting.active") : t("aiHub.channelRouting.inactive")}
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline">{t("aiHub.channelRouting.comingSoon")}</Badge>
-                      )}
                     </TableCell>
                     <TableCell>
                       <Button
