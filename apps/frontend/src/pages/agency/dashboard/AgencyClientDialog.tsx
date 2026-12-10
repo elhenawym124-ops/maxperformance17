@@ -460,11 +460,12 @@ export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
                 </Label>
                 <Select
                   value={clientForm.ownerId || "__none__"}
-                  onValueChange={(value: string) => {
-                    const member = teamMembers.find((m) => m.id === value);
+                  onValueChange={(value: string | null) => {
+                    const next = value || "__none__";
+                    const member = teamMembers.find((m) => m.id === next);
                     onFormChange({
                       ...clientForm,
-                      ownerId: value === "__none__" ? "" : value,
+                      ownerId: next === "__none__" ? "" : next,
                       ownerName: member?.name || "",
                     });
                   }}

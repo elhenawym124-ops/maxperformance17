@@ -181,7 +181,9 @@ export const useAgencyDashboardController = () => {
       ]);
 
       apiClient
-        .get("/agency/team", { _skipErrorToast: true } as any)
+        .get<{ success?: boolean; data?: AgencyTeamMember[] }>("/agency/team", {
+          _skipErrorToast: true,
+        } as any)
         .then((teamRes) => {
           if (teamRes.data?.success && Array.isArray(teamRes.data.data)) {
             setTeamMembers(teamRes.data.data);

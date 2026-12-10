@@ -91,7 +91,9 @@ export function useAgencyClientDetail(clientId: string | undefined) {
       ]);
       // العملة من إعدادات الوكالة — نفس مصدر الفواتير والسيرفر، مش ثابت في الكود.
       try {
-        const stRes = await apiClient.get("/agency/settings", { _skipErrorToast: true } as any);
+        const stRes = await apiClient.get<{
+          data?: { settings?: { billing?: { currency?: string } } };
+        }>("/agency/settings", { _skipErrorToast: true } as any);
         const nextCurrency = stRes.data?.data?.settings?.billing?.currency;
         if (nextCurrency) setCurrency(String(nextCurrency));
       } catch {

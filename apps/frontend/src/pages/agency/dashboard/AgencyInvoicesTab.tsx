@@ -90,7 +90,7 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
             title="إعدادات الربط مع الخزينة"
           >
             <Landmark className="size-3.5 text-primary" />
-            <span>الخزينة: {MODE_LABELS[financeMode] || MODE_LABELS.OFF}</span>
+            <span>الخزينة: {MODE_LABELS[financeMode] || MODE_LABELS["OFF"]}</span>
             {pendingCount > 0 && (
               <span className="rounded-full bg-warning/15 px-1.5 tabular-nums text-warning">{pendingCount}</span>
             )}

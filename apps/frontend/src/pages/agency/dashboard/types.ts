@@ -146,7 +146,8 @@ export interface AgencyApproval {
     | "CHANGES_REQUESTED"
     | "pending"
     | "approved"
-    | "changes_requested";
+    | "changes_requested"
+    | "internal_review";
   clientFeedback?: string;
   deadline?: string;
   shareToken?: string;

@@ -58,10 +58,11 @@ export const ClientReportTab: React.FC<Props> = ({ clientId, clientName, clientP
   const load = React.useCallback(async () => {
     try {
       setLoading(true);
-      const res = await apiClient.get(`/agency/clients/${clientId}/report?month=${month}`, {
-        _skipErrorToast: true,
-      } as never);
-      if (res.data?.success) setReport(res.data.data);
+      const res = await apiClient.get<{ success?: boolean; data?: ReportPayload }>(
+        `/agency/clients/${clientId}/report?month=${month}`,
+        { _skipErrorToast: true } as never,
+      );
+      if (res.data?.success && res.data.data) setReport(res.data.data);
       else setReport(null);
     } catch {
       setReport(null);
