@@ -211,6 +211,11 @@ export const ClientExpenseDialog: React.FC<Props> = ({
                       ))}
                     </SelectContent>
                   </Select>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {form.fundType === "AD_CUSTODY"
+                      ? "هيتخصم من رصيد محفظة العميل."
+                      : "تكلفة على الوكالة — مش بتخصم من محفظة العميل."}
+                  </p>
                 </div>
               )}
             </>

@@ -21,9 +21,10 @@ const ACCOUNTS = {
 const LEGACY_ACCOUNTS = ['FEES', 'AD_CUSTODY'];
 
 const KINDS = {
-  FUNDING: 'FUNDING', // تحويل من العميل (أمانة إعلانات أو دفعة أتعاب)
-  SPEND: 'SPEND', // إنفاق إعلاني فعلي من الأمانة
-  REFUND: 'REFUND', // رد أمانة للعميل
+  FUNDING: 'FUNDING', // تحويل من العميل (شحن المحفظة)
+  SPEND: 'SPEND', // إنفاق إعلاني فعلي
+  REFUND: 'REFUND', // رد رصيد للعميل
+  EXPENSE: 'EXPENSE', // مصروف مدفوع من فلوس العميل
   FEE_COLLECTION: 'FEE_COLLECTION', // تحصيل أتعاب (مرآة للدفعة — للتقرير)
   ADJUSTMENT: 'ADJUSTMENT', // تسوية يدوية
 };
@@ -64,17 +65,36 @@ function buildExpectedEntries(client, currency = 'EGP') {
   const expenses = Array.isArray(client.expenses) ? client.expenses : [];
   for (const expense of expenses) {
     if (!expense || !expense.id) continue;
-    if (expense.kind !== 'AD_REFUND') continue;
-    entries.push({
-      account: ACCOUNTS.WALLET,
-      kind: KINDS.REFUND,
-      amount: -Math.abs(money(expense.amount)),
-      idempotencyKey: entryKey('refund', expense.id),
-      sourceType: 'AGENCY_CLIENT_REFUND',
-      sourceId: String(expense.id),
-      occurredAt: expense.date || expense.createdAt || null,
-      currency,
-    });
+
+    // رد رصيد للعميل — يخصم من المحفظة.
+    if (expense.kind === 'AD_REFUND') {
+      entries.push({
+        account: ACCOUNTS.WALLET,
+        kind: KINDS.REFUND,
+        amount: -Math.abs(money(expense.amount)),
+        idempotencyKey: entryKey('refund', expense.id),
+        sourceType: 'AGENCY_CLIENT_REFUND',
+        sourceId: String(expense.id),
+        occurredAt: expense.date || expense.createdAt || null,
+        currency,
+      });
+      continue;
+    }
+
+    // مصروف مدفوع من فلوس العميل (fundType = AD_CUSTODY) — يخصم من رصيد محفظته.
+    // المصروف المدفوع من فلوس الوكالة (FEES) تكلفة على الوكالة، ما يمسّش المحفظة.
+    if (expense.kind === 'EXPENSE' && expense.paidFromTreasury && expense.fundType === 'AD_CUSTODY') {
+      entries.push({
+        account: ACCOUNTS.WALLET,
+        kind: KINDS.EXPENSE,
+        amount: -Math.abs(money(expense.amount)),
+        idempotencyKey: entryKey('expense', expense.id),
+        sourceType: 'AGENCY_CLIENT_EXPENSE',
+        sourceId: String(expense.id),
+        occurredAt: expense.date || expense.createdAt || null,
+        currency,
+      });
+    }
   }
 
   // الإنفاق الإعلاني: إجمالي الشهر من monthlyLogs (نفس الرقم اللي summarizeCustody بتستخدمه).

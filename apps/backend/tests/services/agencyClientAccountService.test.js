@@ -16,6 +16,11 @@ function client(overrides = {}) {
   };
 }
 
+/** عميل + مصروف واحد — مساعد للاختبار. */
+function buildWithExpense(baseClient, expense) {
+  return { ...baseClient, expenses: [expense] };
+}
+
 /** Prisma مزيف بسيط بيحاكي القيود (unique على المفتاح) عشان نختبر التكرار. */
 function fakePrisma() {
   const accounts = new Map();
@@ -213,3 +218,27 @@ describe('agencyClientAccountService · مزامنة ومطابقة', () => {
     expect(totals).toEqual({ WALLET: 0 });
   });
 });
+
+  test('مصروف من فلوس العميل يخصم من المحفظة، ومصروف الوكالة ما يخصمش', () => {
+    const base = client({
+      payments: [{ id: 'pay_1', amount: 10000, kind: 'ADVANCE' }],
+    });
+
+    const fromClient = buildWithExpense(base, {
+      id: 'exp_client',
+      kind: 'EXPENSE',
+      amount: 1500,
+      paidFromTreasury: true,
+      fundType: 'AD_CUSTODY',
+    });
+    expect(service.summarizeExpected(service.buildExpectedEntries(fromClient)).WALLET).toBe(8500);
+
+    const fromAgency = buildWithExpense(base, {
+      id: 'exp_agency',
+      kind: 'EXPENSE',
+      amount: 1500,
+      paidFromTreasury: true,
+      fundType: 'FEES',
+    });
+    expect(service.summarizeExpected(service.buildExpectedEntries(fromAgency)).WALLET).toBe(10000);
+  });

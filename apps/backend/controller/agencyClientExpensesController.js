@@ -13,6 +13,30 @@
 const crypto = require('crypto');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const agencyFinanceBridge = require('../services/agencyFinanceBridgeService');
+const agencyClientAccount = require('../services/agencyClientAccountService');
+
+/**
+ * مزامنة محفظة العميل بعد أي تغيير في المصروفات (best-effort).
+ * المصروف المدفوع من فلوس العميل بيخصم من رصيد محفظته — بدون المزامنة
+ * الرقم المعروض يفضل قديم.
+ */
+async function syncClientWallet(companyId, clientId) {
+    try {
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+        const agencyData = parseAgencyData(company?.settings);
+        const client = (agencyData.clients || []).find((c) => c && c.id === clientId);
+        if (!client) return null;
+        const currency = agencyData?.settings?.billing?.currency || 'EGP';
+        return await agencyClientAccount.syncClientAccounts(prisma, companyId, client, currency);
+    } catch (err) {
+        console.error('❌ [AGENCY] wallet sync failed:', err.message);
+        return null;
+    }
+}
 
 const CATEGORIES = ['ADS', 'FREELANCER', 'TOOLS', 'PRODUCTION', 'MEDIA', 'OTHER'];
 const EXPENSE_KINDS = ['EXPENSE', 'AD_TOPUP', 'AD_REFUND'];
@@ -280,6 +304,8 @@ const addClientExpense = async (req, res) => {
             await patchExpenseTreasury(companyId, clientId, saved.expense.id, treasury);
         }
 
+        await syncClientWallet(companyId, clientId);
+
         return res.status(201).json({
             success: true,
             message: 'تم تسجيل الحركة',
@@ -353,6 +379,8 @@ const deleteClientExpense = async (req, res) => {
         if (!removed) {
             return res.status(404).json({ success: false, message: 'المصروف غير موجود' });
         }
+
+        await syncClientWallet(companyId, clientId);
 
         res.json({ success: true, message: 'تم حذف المصروف', data: removed, reversal });
     } catch (error) {

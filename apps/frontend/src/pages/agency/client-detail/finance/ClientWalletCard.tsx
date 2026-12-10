@@ -30,6 +30,7 @@ const KIND_LABEL: Record<string, string> = {
   FUNDING: "تمويل محفظة",
   SPEND: "إنفاق إعلاني",
   REFUND: "رد رصيد",
+  EXPENSE: "مصروف من رصيد العميل",
   FEE_COLLECTION: "شحن / تحصيل",
   ADJUSTMENT: "قيد سداد / تسوية",
 };
