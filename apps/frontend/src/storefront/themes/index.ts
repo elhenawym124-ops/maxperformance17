@@ -63,7 +63,7 @@ import pcHubEgData from "./pc-hub-eg.json";
 import roseBoutiqueEgData from "./rose-boutique-eg.json";
 import velaFashionEgData from "./vela-fashion-eg.json";
 import fittingRoomStudioData from "./fitting-room-studio.json";
-import streamlineCinematicData from "./tpl-025-cinematic-fragrance-perfume.json";
+import streamlineCinematicData from "./streamlineCinematicPreset";
 import nileBistroData from "./nile-bistro.json";
 import novaMobileData from "./nova-mobile.json";
 import kidsPlayData from "./kids-play.json";
