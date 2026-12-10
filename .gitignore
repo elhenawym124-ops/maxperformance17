@@ -275,6 +275,8 @@ frontend/public/uploads/
 !.agents/skills/caveman/**
 !.agents/skills/ponytail/
 !.agents/skills/ponytail/**
+!.agents/skills/skill-activation/
+!.agents/skills/skill-activation/**
 
 # Python bytecode cache (never commit)
 __pycache__/
