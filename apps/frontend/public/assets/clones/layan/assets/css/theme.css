@@ -1,0 +1,377 @@
+/* Misk base (kept for pages not restyled yet) */
+html{scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--color-primary-500) transparent}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--color-primary-500);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--color-primary-600)}
+button{cursor:pointer}
+.force-hidden{display:none!important}
+@keyframes slideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+.line-clamp-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cart-item{animation:slideIn 0.3s ease forwards}
+.latests-products .slick-list,.flash-slider .slick-list,.products-slider-wrapper .slick-list,.products-slider-wrapper-bundle .slick-list{padding:0!important}
+@media (max-width:767px){.products-slider .slick-list,.arrivals-slider .slick-list,.flash-slider .slick-list{margin:0!important}.products-slider .slick-prev,.products-slider .slick-next,.arrivals-slider .slick-prev,.arrivals-slider .slick-next,.flash-slider .slick-prev,.flash-slider .slick-next{display:none!important}}
+.products-slider .slick-track,.arrivals-slider .slick-track,.flash-slider .slick-track,.testimonials-slider .slick-track{display:flex}
+.products-slider .slick-slide,.arrivals-slider .slick-slide,.flash-slider .slick-slide,.testimonials-slider .slick-slide{height:auto}
+.products-slider .slick-slide>div,.arrivals-slider .slick-slide>div,.flash-slider .slick-slide>div{height:100%}
+.testimonials-slider .slick-slide>div{height:85%}
+/* .wow = entrance fade (was WOW.js + animate.css; now CSS only, delay via inline animation-delay) */
+.wow{animation:layan-rise .6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes layan-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.wow{animation:none}}
+@keyframes searchResultFadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.tab-btn{position:relative;border-bottom:2px solid transparent;transition:all 0.3s cubic-bezier(0.4,0,0.2,1)}
+.tab-btn.active{border-bottom-color:var(--color-primary-500)!important;color:var(--color-primary-500)!important}
+.tab-btn:not(.active){border-bottom-color:transparent}
+.thumbnail-btn{transition:all 0.3s cubic-bezier(0.4,0,0.2,1);border:1px solid transparent}
+.thumbnail-btn:hover{border-color:var(--color-primary-500)}
+.thumbnail-btn.active{border-color:var(--color-primary-500)!important}
+.color-btn{transition:all 0.3s cubic-bezier(0.4,0,0.2,1);display:flex;align-items:center;justify-content:center}
+.color-btn:hover{transform:scale(1.1)}
+.size-btn{transition:all 0.3s cubic-bezier(0.4,0,0.2,1)}
+.size-btn:hover{transform:translateY(-2px)}
+.thumbnails-container{overflow-x:auto;overflow-y:hidden;max-width:calc(4.5 * 80px + 3 * 12px);scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
+.thumbnails-container::-webkit-scrollbar{display:none}
+@media (min-width:768px){.thumbnails-container{overflow-x:hidden;overflow-y:hidden;max-width:none;height:calc(4.6 * 120px + 3 * 12px)}}
+.thumbnails-track{transition:transform 0.3s cubic-bezier(0.4,0,0.2,1)}
+.thumb-arrow{cursor:pointer;border:1px solid #e5e7eb}
+.thumb-arrow.hidden{display:none!important}
+.video-swal-popup{padding:0!important;border-radius:12px!important;overflow:hidden}
+.video-swal-popup .swal2-html-container{margin:0!important;padding:0!important}
+.video-swal-close{color:white!important;font-size:2rem!important;top:8px!important;right:8px!important}
+.video-swal-close:hover{color:var(--color-primary-500)!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;padding:0.625rem 1.5rem;font-size:0.875rem;font-weight:600;border:1px solid transparent;cursor:pointer;transition:all 0.3s cubic-bezier(0.4,0,0.2,1);white-space:nowrap;text-decoration:none}
+.btn:active{transform:scale(0.97)}
+.btn-xs{padding:0.25rem 0.75rem;font-size:0.75rem}
+.btn-sm{padding:0.4rem 1rem;font-size:0.8125rem}
+.btn-primary{background:var(--color-primary-500);color:var(--color-white);border-color:var(--color-primary-500)}
+.btn-primary:hover{background:var(--color-primary-600);border-color:var(--color-primary-600);box-shadow:0 4px 16px color-mix(in srgb,var(--color-primary-500) 35%,transparent);transform:translateY(-1px)}
+.btn-white{background:var(--color-white);color:var(--color-primary-500);border-color:var(--color-white)}
+.btn-white:hover{background:transparent;color:var(--color-white);border-color:var(--color-white);box-shadow:0 4px 16px color-mix(in srgb,var(--color-white) 20%,transparent);transform:translateY(-1px)}
+.btn-outline-primary{background:transparent;color:var(--color-primary-500);border-color:var(--color-primary-500)}
+.btn-outline-primary:hover{background:var(--color-primary-500);color:var(--color-white);box-shadow:0 4px 16px color-mix(in srgb,var(--color-primary-500) 35%,transparent);transform:translateY(-1px)}
+.btn-outline{background:transparent;color:var(--color-gray-700);border-color:var(--color-gray-300)}
+.btn-outline:hover{background:var(--color-gray-50);border-color:var(--color-gray-400);transform:translateY(-1px)}
+.btn-add-to-cart span{padding-top:5px}
+
+/* =====================================================================
+   Layan — global styles. Palette/fonts are :root vars set in layout.jinja
+   from layout settings (colors_palette_*, fonts_*). Section-only rules live
+   in each section's <style>.
+   ===================================================================== */
+html, body { background: var(--layan-bg); color: var(--layan-ink); font-family: var(--layan-font-body); }
+body { -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--color-primary-600, #9c6262); outline-offset: 2px; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.font-display { font-weight: 400; }
+
+/* Header */
+/* layout.jinja wraps the header in div.header; a sticky element can't leave its parent, so that wrapper must not form a
+   box of its own — otherwise the nav scrolls away with it once the page passes the header's height. */
+.app > .header { display: contents; }
+.layan-nav { position: sticky; top: 0; z-index: 40; background: var(--header-bg-color-fixed); color: var(--header-text-color-fixed); transition: box-shadow .3s, background-color .3s, color .3s; }
+/* Smart sticky header (.nav-smart, header compact_on_scroll): .compact after scrolling down past the header — main row
+   shrinks, logo scales down, the menu row folds away; scrolling up (.compact removed) brings the row back. */
+.nav-smart { transition: margin-bottom .35s cubic-bezier(.2,.7,.2,1), box-shadow .3s, background-color .3s, color .3s; }
+.nav-smart .nav-main { transition: height .35s cubic-bezier(.2,.7,.2,1); }
+.nav-smart .store-logo img, .nav-smart .store-logo picture img { transition: height .35s cubic-bezier(.2,.7,.2,1); }
+.nav-smart .nav-row { max-height: 49px; transition: max-height .35s cubic-bezier(.2,.7,.2,1), opacity .25s ease, border-color .25s; }
+/* the header stays in the page flow, so the space it gives up becomes margin — content below never jumps */
+.nav-smart.compact { margin-bottom: .5rem; }
+.nav-smart.compact .nav-main { height: 3.5rem; }
+.nav-smart.compact .store-logo img { height: 2rem; }
+.nav-smart.compact .nav-row { max-height: 0; opacity: 0; overflow: hidden; border-color: transparent; pointer-events: none; }
+@media (min-width: 1024px) {
+  .nav-smart.compact .nav-main { height: 3.75rem; } .nav-smart.compact .store-logo img { height: 2.375rem; }
+  .nav-smart.compact { margin-bottom: 1.25rem; } .nav-smart.compact:has(.nav-row) { margin-bottom: calc(1.25rem + 49px); }
+}
+@media (prefers-reduced-motion: reduce) { .nav-smart .nav-main, .nav-smart .store-logo img, .nav-smart .nav-row { transition: none; } }
+/* Product-list toolbar: sticks right under the header (--nav-h = live header height, set by layan.js — it changes when
+   the smart header compacts), solid background; once stuck (.is-stuck) it gets slimmer, loses the hairline for a soft
+   shadow and its background runs edge to edge (box-shadow spread + clip-path, no extra markup). */
+.plp-sticky { position: sticky; top: var(--nav-h, 4rem); transition: top .35s cubic-bezier(.2,.7,.2,1), padding .25s ease, box-shadow .25s ease; }
+.plp-sticky.is-stuck { padding-block: .375rem; border-bottom-color: transparent;
+  box-shadow: 0 0 0 100vmax var(--layan-bg), 0 14px 18px -14px rgba(42, 26, 31, .22); clip-path: inset(0 -100vmax -40px); }
+@media (prefers-reduced-motion: reduce) { .plp-sticky { transition: none; } }
+.layan-nav.scrolled { background: var(--header-bg-color-scrolled); color: var(--header-text-color-scrolled); box-shadow: 0 1px 0 var(--layan-line); }
+.store-logo .logo-d { display: none; }
+@media (min-width: 768px) { .store-logo .logo-d { display: block; } .store-logo .logo-m { display: none; } }
+.nav-dropdown .nav-dropdown-menu { opacity: 0; visibility: hidden; transform: translateY(6px); transition: all .2s; z-index: 50; }
+.nav-dropdown:hover .nav-dropdown-menu, .nav-dropdown:focus-within .nav-dropdown-menu { opacity: 1; visibility: visible; transform: none; }
+.nav-dropdown:hover .nav-caret { transform: rotate(180deg); }
+
+/* Announcement ticker (header announcement_bar with animation on) */
+.ticker { animation: ticker var(--ticker-speed, 28s) linear infinite; }
+[dir="rtl"] .ticker { animation-name: ticker-rtl; }
+.ticker-pause:hover .ticker { animation-play-state: paused; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+@keyframes ticker-rtl { to { transform: translateX(50%); } }
+
+/* Drawers (cart / menu / search). The shared #overlay from layout.jinja sits under them. */
+.drawer { position: fixed; z-index: 210; background: var(--layan-bg); color: var(--layan-ink); transition: transform .35s cubic-bezier(.2,.7,.2,1), visibility .35s; visibility: hidden; }
+.drawer.active { transform: none !important; visibility: visible; }
+.drawer-side { top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+.drawer-start { inset-inline-start: 0; }
+.drawer-end { inset-inline-end: 0; }
+[dir="rtl"] .drawer-start { transform: translateX(100%); }
+[dir="rtl"] .drawer-end { transform: translateX(-100%); }
+[dir="ltr"] .drawer-start { transform: translateX(-100%); }
+[dir="ltr"] .drawer-end { transform: translateX(100%); }
+.drawer-top { top: 0; left: 0; right: 0; transform: translateY(-100%); max-height: 90vh; overflow-y: auto; }
+.overlay { display: none; position: fixed; inset: 0; background: color-mix(in srgb, var(--layan-ink) 40%, transparent); opacity: 0; transition: opacity .3s ease; }
+.overlay.active { opacity: 1; }
+
+/* Product card */
+.product-card .img-alt { opacity: 0; transition: opacity .5s ease; }
+@media (hover: hover) { .product-card:hover .img-alt { opacity: 1; } }
+.product-card .card-main-img { transition: transform .7s cubic-bezier(.2,.7,.2,1), opacity .5s ease; }
+/* main image fades out under the hover image: transparent PNGs would otherwise show both */
+@media (hover: hover) { .product-card:not(.no-alt):not(.swatch-picked):hover .card-main-img { opacity: 0; } }
+/* after a colour swatch is picked, keep showing that colour's image on hover */
+.product-card.swatch-picked .img-alt { display: none; }
+@media (hover: hover) { .product-card.no-alt:hover .card-main-img { transform: scale(1.04); } }
+.add-to-wishlist.is-active svg, .add-to-wishlist .wishlist-btn.filled svg { fill: currentColor; }
+.add-to-wishlist.is-active .wishlist-btn { color: var(--color-primary-600); }
+
+/* Swatches */
+.swatch { box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.swatch[aria-checked="true"], .swatch.active { box-shadow: 0 0 0 2px var(--layan-bg), 0 0 0 3.5px var(--layan-ink); }
+
+/* Accordion */
+.acc-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s; }
+.acc-panel > div { overflow: hidden; }
+.acc.open .acc-panel { grid-template-rows: 1fr; }
+.acc.open .acc-icon { transform: rotate(45deg); }
+
+/* Slick */
+.layan-slider .slick-track { display: flex !important; }
+.layan-slider .slick-slide { height: inherit !important; }
+.layan-slider .slick-slide > div { height: 100%; }
+.hero-dots .slick-dots { display: flex !important; gap: 8px; position: static; width: auto; margin: 0; padding: 0; list-style: none; }
+.hero-dots .slick-dots li { width: auto; height: auto; margin: 0; }
+.hero-dots .slick-dots li button:before { display: none; }
+.hero-dots .slick-dots li button { font-size: 0; padding: 0; cursor: pointer; width: 22px; height: 2px; background: color-mix(in srgb, var(--layan-ink) 25%, transparent); border: 0; transition: all .3s; }
+.hero-dots .slick-dots li.slick-active button { width: 44px; background: var(--layan-ink); }
+.dots-light .slick-dots li button { background: rgba(255,255,255,.45); }
+.dots-light .slick-dots li.slick-active button { background: #fff; }
+.slick-arrow-btn.slick-disabled { opacity: .35; pointer-events: none; }
+
+/* Marquee (scrolling-marquee, partners) */
+.layan-marquee .marquee__content { animation: ticker var(--marquee-speed, 40s) linear infinite; }
+[dir="rtl"] .layan-marquee .marquee__content { animation-name: ticker-rtl; }
+[dir="rtl"] .layan-marquee.marquee--reverse .marquee__content { animation-name: ticker; }
+[dir="ltr"] .layan-marquee.marquee--reverse .marquee__content { animation-name: ticker-rtl; }
+.layan-marquee.marquee--pause:hover .marquee__content { animation-play-state: paused; }
+
+/* Buttons */
+.btn-layan { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 9999px; padding: .875rem 1.75rem; font-weight: 500; font-size: .9375rem; transition: background-color .25s, color .25s, border-color .25s, transform .2s; }
+.btn-layan:active { transform: scale(.98); }
+.btn-ink { background: var(--layan-ink); color: #fff; }
+.btn-ink:hover { background: var(--color-primary-800); }
+.btn-line { border: 1px solid color-mix(in srgb, var(--layan-ink) 80%, transparent); }
+.btn-line:hover { background: var(--layan-ink); color: #fff; }
+
+/* PDP zoom */
+.zoom-img { transition: transform .25s ease-out; will-change: transform; }
+.zoom-wrap:not(:hover) .zoom-img { transform: none !important; }
+.fancybox__container { --fancybox-bg: color-mix(in srgb, var(--layan-ink) 96%, transparent); }
+
+/* Toast */
+#layan-toast.show { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .ticker, .layan-marquee .marquee__content { animation: none !important; }
+}
+
+/* ---------- Product list filters: Zid's vitrin:products/filters.jinja restyled (#layan-filters) ---------- */
+#layan-filters .product-attributes { position: static !important; width: 100% !important; min-width: 0 !important; padding: 0 !important; top: auto !important; z-index: auto !important; }
+#layan-filters .product-attributes-light-box { position: static !important; height: auto !important; background: transparent !important; width: 100% !important; }
+#layan-filters .product-attributes-light-box-top-section, #layan-filters .filtration-header { display: none !important; }
+#layan-filters .products-filters-container { margin: 0 !important; max-height: none !important; opacity: 1 !important; height: auto !important; overflow: visible !important; background: transparent !important; font-size: 14px; }
+#layan-filters .attribute { background: transparent; }
+#layan-filters .attribute-group { border: 0; border-bottom: 1px solid var(--layan-line); border-radius: 0; margin: 0; text-align: start; }
+#layan-filters .attribute-header { background: transparent; padding: 1rem 0; align-items: center; }
+#layan-filters .attribute-name { font-weight: 500; font-size: 15px; }
+#layan-filters .attribute-arrow svg path { fill: var(--layan-ink); }
+#layan-filters .attribute-body { padding-bottom: 1.1rem; }
+#layan-filters .filter-row { padding: 0; align-items: center; gap: .75rem; }
+#layan-filters .filter-row .checkbox { width: 18px; height: 18px; accent-color: var(--layan-ink); flex: none; cursor: pointer; }
+#layan-filters .attribute-label { margin: .4rem 0; padding: 0; flex: 1; gap: .5rem; font-size: 14px; }
+#layan-filters .attribute-label > div:last-child { display: flex; flex: 1; justify-content: space-between; gap: .5rem; }
+#layan-filters .filter-count { color: var(--layan-muted); font-size: 12px; }
+#layan-filters .attribute-more { justify-content: flex-start; background: transparent; padding: .5rem 0 0; }
+#layan-filters .attribute-more > span { font-size: 12px; color: var(--layan-muted); text-underline-offset: 4px; }
+#layan-filters .attribute-more > span:hover { color: var(--layan-ink); }
+/* color attributes as swatches */
+#layan-filters .attribute-body:has(.attribute-color) { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem .5rem; }
+#layan-filters .attribute-body:has(.attribute-color) .attribute-label-hidden { max-height: none; opacity: 1; }
+#layan-filters .attribute-body:has(.attribute-color) .attribute-more { display: none; }
+#layan-filters .filter-row:has(.attribute-color) { position: relative; }
+#layan-filters .filter-row:has(.attribute-color) .checkbox { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; }
+#layan-filters .filter-row:has(.attribute-color) .attribute-label { flex-direction: column; text-align: center; font-size: 11px; line-height: 1.25; margin: 0; }
+#layan-filters .filter-row:has(.attribute-color) .attribute-label > div:last-child { flex-direction: column; align-items: center; gap: 0; }
+#layan-filters .attribute-color { width: 36px; height: 36px; padding: 0 !important; margin: 0 !important; border-radius: 9999px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); transition: box-shadow .2s; }
+#layan-filters .checkbox:checked + .attribute-label .attribute-color { box-shadow: 0 0 0 2px var(--layan-bg), 0 0 0 3.5px var(--layan-ink); }
+#layan-filters .checkbox:focus-visible + .attribute-label .attribute-color { outline: 2px solid var(--color-primary-600); outline-offset: 3px; }
+#layan-filters .filter-row.filter-unavailable { opacity: .4; }
+/* price */
+#layan-filters .attribute-price-body { padding: 0 0 1.1rem !important; }
+#layan-filters .attribute-price-body .form-row { display: flex; gap: .5rem; margin: 0; }
+#layan-filters .attribute-price-body .form-group { flex: 1; margin: 0; text-align: start !important; }
+#layan-filters .attribute-price-body label, #layan-filters .attribute-price-body h6 { font-size: 12px; color: var(--layan-muted); font-weight: 400; margin: 0 0 .35rem; }
+#layan-filters .attribute-price-body .form-control { width: 100%; border: 1px solid var(--layan-line); background: #fff; border-radius: .75rem; padding: .6rem .75rem !important; font-size: 14px; outline: none; }
+#layan-filters .attribute-price-body .form-control:focus { border-color: var(--layan-ink); }
+#layan-filters .attribute-footer { padding: .75rem 0 0 !important; justify-content: stretch !important; }
+#layan-filters .highlight-button { width: 100%; border: 1px solid color-mix(in srgb, var(--layan-ink) 80%, transparent) !important; background: transparent !important; color: var(--layan-ink) !important; border-radius: 9999px !important; padding: .55rem 1rem !important; font-size: 14px !important; }
+#layan-filters .highlight-button:hover { background: var(--layan-ink) !important; color: #fff !important; }
+#layan-filters .filter-row { flex-direction: row !important; }
+/* undo Zid's mobile bottom-sheet rules inside the Layan drawer (same look as desktop) */
+@media (max-width: 768px) {
+  #layan-filters .products-filters-attribute-form { margin-top: 0; padding-bottom: 0; }
+  #layan-filters .attribute-header { padding-bottom: 1rem; }
+  #layan-filters .attribute-body { display: flex; flex-direction: column; flex-wrap: nowrap; padding: 0 0 1.1rem; }
+  #layan-filters .attribute-label { display: flex; min-height: 0; min-width: 0; background: transparent; border-radius: 0; margin: .4rem 0; padding: 0; text-align: start; justify-content: flex-start; font-size: 14px; color: inherit; }
+  #layan-filters .attribute-body input[type="checkbox"] { visibility: visible; position: static; }
+  #layan-filters .attribute-body input[type="checkbox"]:checked + .attribute-label { background: transparent; color: inherit; }
+  #layan-filters .filter-row:has(.attribute-color) .checkbox { position: absolute; }
+  #layan-filters .filter-row:has(.attribute-color) .attribute-label { justify-content: center; text-align: center; }
+  #layan-filters .attribute-more { display: flex; }
+  #layan-filters .attribute-label-hidden { max-height: 0; opacity: 0; }
+  #layan-filters .attribute-arrow { display: inline-block; }
+}
+
+/* ---------- PDP options (Layan markup, Zid contract: ul[name][index] > li[value]) ---------- */
+#product-variants-options .form-group { margin: 0; }
+#product-variants-options ul.layan-options { gap: .75rem; margin: 1rem 0 0; }
+#product-variants-options ul.layan-options li { border: 1px solid var(--layan-line); border-radius: 9999px; padding: .625rem 1.25rem; font-size: 14px; font-weight: 400; opacity: 1; color: var(--layan-ink); flex-direction: row; transition: border-color .2s, box-shadow .2s; position: relative; }
+#product-variants-options ul.layan-options li:hover { border-color: var(--layan-ink); color: var(--layan-ink); }
+#product-variants-options ul.layan-options li.active { border-color: var(--layan-ink); box-shadow: inset 0 0 0 1px var(--layan-ink); color: var(--layan-ink); }
+#product-variants-options ul.layan-options li.product-options__item--color { width: 40px; height: 40px; padding: 0; border: 0; overflow: hidden; }
+#product-variants-options ul.layan-options li.product-options__item--color .product-options__swatch { position: absolute; inset: 0; border-radius: 9999px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+#product-variants-options ul.layan-options li.product-options__item--color.active { box-shadow: 0 0 0 2px var(--layan-bg), 0 0 0 3.5px var(--layan-ink); overflow: visible; }
+#product-variants-options ul.layan-options li.product-options__item--icon { padding: 3px; border-radius: 14px; }
+#product-variants-options ul.layan-options li.product-options__item--icon img { width: 48px; height: 48px; border-radius: 11px; object-fit: cover; aspect-ratio: 1; }
+#product-variants-options .product-options__item-text--sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#product-variants-options ul.layan-options li.swatch-oos { opacity: .4; }
+#product-variants-options ul.layan-options li.swatch-oos::after { content: ""; position: absolute; left: -10%; right: -10%; top: 50%; height: 1px; background: currentColor; transform: rotate(-45deg); }
+#product-variants-options ul.layan-options li.product-options__item--color.swatch-oos::after { background: #fff; }
+/* Zid custom input fields / selects */
+.product-options .form-control, #product-form select { border: 1px solid var(--layan-line) !important; border-radius: .75rem !important; background: #fff; }
+
+/* Spinner */
+.layan-spin { display: inline-block; width: 1rem; height: 1rem; border-radius: 9999px; border: 2px solid var(--layan-line); border-top-color: var(--layan-ink); animation: layan-spin .8s linear infinite; vertical-align: middle; }
+@keyframes layan-spin { to { transform: rotate(360deg); } }
+.layan-spin.hidden, .layan-spin.\!hidden { display: none !important; }
+
+/* Cart page rows (markup from vitrin:cart/products_list.jinja) */
+#cart-page .cart-product-row-wrapper { all: unset; display: block; padding: 1.5rem 0; }
+#cart-page .cart-product-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto auto; grid-template-areas: "img details qty price"; gap: 1.25rem 1.5rem; align-items: center; padding: 0; background: none; box-shadow: none; border-radius: 0; position: relative; padding-inline-end: 2.5rem; }
+#cart-page .cart-product-col-img { grid-area: img; width: 112px; min-width: 0; height: auto; aspect-ratio: 4 / 5; margin: 0; border-radius: 16px; overflow: hidden; background: var(--layan-shell); }
+#cart-page .cart-product-col-img .cart-product-image-link, #cart-page .cart-product-image { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+#cart-page .cart-product-col-details { grid-area: details; text-align: start; min-width: 0; }
+#cart-page .cart-product-col-details h1 { font-size: 1rem; font-weight: 500; line-height: 1.5; margin: 0; }
+#cart-page .cart-product-col-details h1 a:hover { color: var(--color-primary-600); }
+#cart-page .custom-options-summary { margin-top: .375rem; font-size: .8125rem; color: var(--layan-muted); }
+#cart-page .custom-field-row { display: block; }
+#cart-page .custom-field-name { color: var(--layan-muted); }
+#cart-page .custom-field-name::after { content: ":"; }
+#cart-page .custom-field-value { color: var(--layan-ink); }
+#cart-page .cart-products-action { grid-area: qty; display: block; }
+#cart-page .cart-product-quantity-dropdown { margin: 0; }
+#cart-page .cart-product-quantity-dropdown select { appearance: none; -webkit-appearance: none; min-width: 5rem; border: 1px solid var(--layan-line); border-radius: 9999px; padding: .55rem 2.25rem .55rem 1rem; font-size: .875rem; font-weight: 500; background: var(--layan-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2385716F' stroke-width='1.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .75rem center / 1rem; color: var(--layan-ink); cursor: pointer; }
+[dir="rtl"] #cart-page .cart-product-quantity-dropdown select { padding: .55rem 1rem .55rem 2.25rem; background-position: left .75rem center; }
+#cart-page .cart-product-quantity-dropdown select:focus-visible { outline: 2px solid var(--layan-ink); outline-offset: 2px; }
+#cart-page .cart-product-prices { grid-area: price; width: auto; min-width: 6rem; text-align: end; padding: 0; }
+#cart-page .cart-product-prices .totals { text-align: end; color: var(--layan-ink); display: flex; flex-direction: column; align-items: flex-end; }
+#cart-page .cart-product-prices .cart-product-total-price { font-size: 1rem; font-weight: 600; }
+#cart-page .cart-product-prices .cart-product-total-before-price { font-size: .8125rem; color: var(--layan-muted); margin: 0; }
+#cart-page .cart-product-price-each { font-size: .75rem; color: var(--layan-muted); }
+#cart-page .cart-product-price-each.d-none { display: none; }
+#cart-page .cart-product-message-not-taxable, #cart-page .cart-product-discount-messages { font-size: .75rem; color: var(--color-primary-700); margin-top: .25rem; }
+#cart-page .cart-product-error-messages { margin-top: .75rem; font-size: .8125rem; color: #B42318; }
+#cart-page .cart-product-delete { position: absolute; top: 0; left: auto; right: auto; inset-inline-end: 0; width: 2rem; height: 2rem; display: flex; align-items: center; justify-content: center; }
+#cart-page .cart-product-delete a { display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 9999px; cursor: pointer; color: var(--layan-muted); transition: color .2s, background-color .2s; }
+#cart-page .cart-product-delete a:hover { color: var(--layan-ink); background: var(--layan-shell); }
+#cart-page .cart-product-delete .icon-delete::before { content: ""; display: block; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13'/%3E%3C/svg%3E") center / contain no-repeat; }
+#cart-page .bundle-toggle-btn { width: 1.5rem; height: 1.5rem; color: var(--layan-muted); }
+#cart-page .product-title-row { display: flex; align-items: flex-start; gap: .5rem; }
+#cart-page .bundle-accordion { margin-top: .5rem; font-size: .8125rem; color: var(--layan-muted); }
+#cart-page .sub-item { display: flex; justify-content: space-between; gap: 1rem; }
+@media (max-width: 767px) {
+  #cart-page .cart-product-row { grid-template-columns: 88px minmax(0, 1fr) auto; grid-template-areas: "img details details" "img qty price"; gap: .75rem 1rem; align-items: start; }
+  #cart-page .cart-product-col-img { width: 88px; }
+  #cart-page .cart-products-action { align-self: end; }
+  #cart-page .cart-product-prices { align-self: end; min-width: 0; }
+}
+
+/* Section setting "disable animation" (Misk): freeze hover/entrance motion inside the section */
+.layan-still *, .layan-still *::before, .layan-still *::after { transition: none !important; animation: none !important; }
+.layan-still .group:hover img, .layan-still img:hover { transform: none !important; }
+
+/* Header menu: bounded + clipped so it can never run under the logo; layan.js moves what doesn't fit into "More" */
+.layan-menu { overflow: hidden; overflow: clip; overflow-clip-margin: 6px; flex: 0 1 auto; }
+.layan-nav [data-nav-i][hidden] { display: none !important; }
+.nav-more.is-on { display: flex; }
+.nav-more .nav-more-menu { opacity: 0; visibility: hidden; transform: translateY(6px); transition: all .2s; z-index: 50; }
+.nav-more:hover .nav-more-menu, .nav-more:focus-within .nav-more-menu, .nav-more.open .nav-more-menu { opacity: 1; visibility: visible; transform: none; }
+.nav-more:hover .nav-caret, .nav-more.open .nav-caret { transform: rotate(180deg); }
+
+/* Slick: when there are fewer slides than fit, keep them at the start edge (slick.css centers the track),
+   so a 1-item slider looks like the first slide of a full one. Opt back into centering with .slick-center-few. */
+.slick-track { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .slick-track { margin-left: auto; margin-right: 0; }
+.slick-center-few .slick-track { margin-left: auto; margin-right: auto; }
+
+/* Rich text from the Zid editor (blog posts, pages, PDP tabs, FAQs, shipping): .layan-prose */
+.layan-prose { line-height: 1.9; overflow-wrap: anywhere; }
+.layan-prose > * + * { margin-top: 1rem; }
+.layan-prose p + p { margin-top: .75rem; }
+.layan-prose h1, .layan-prose h2, .layan-prose h3, .layan-prose h4 { font-family: var(--layan-font-display); font-weight: 400; color: var(--layan-ink); line-height: 1.25; margin-top: 2rem; }
+.layan-prose h1 { font-size: 2rem; } .layan-prose h2 { font-size: 1.625rem; } .layan-prose h3 { font-size: 1.3rem; } .layan-prose h4 { font-size: 1.1rem; }
+.layan-prose > :first-child { margin-top: 0; }
+.layan-prose ul { list-style: disc; padding-inline-start: 1.25rem; }
+.layan-prose ol { list-style: decimal; padding-inline-start: 1.25rem; }
+.layan-prose li + li { margin-top: .35rem; }
+.layan-prose img, .layan-prose video { border-radius: 1rem; max-width: 100%; height: auto; }
+.layan-prose iframe { max-width: 100%; border-radius: 1rem; }
+.layan-prose a { text-decoration: underline; text-underline-offset: 3px; }
+.layan-prose blockquote { border-inline-start: 2px solid var(--layan-line); padding-inline-start: 1rem; color: var(--layan-muted); font-style: italic; }
+.layan-prose table { width: 100%; border-collapse: collapse; font-size: .9em; display: block; overflow-x: auto; }
+.layan-prose th, .layan-prose td { border: 1px solid var(--layan-line); padding: .5rem .75rem; text-align: start; }
+.layan-prose hr { border: 0; border-top: 1px solid var(--layan-line); margin: 2rem 0; }
+
+/* slick sliders before slick runs (components/common/slick-preinit.jinja): one row of slides at the size slick will
+   use, so the section already has its final height (no CLS). Multi-slide sliders stay hidden until slick is ready
+   (hidden elements are not layout shifts) and show after 3s anyway in case slick never runs; one-slide sliders
+   (--visible: hero, banners, PDP gallery) stay visible, their first slide is the LCP image and already in place. */
+.slick-preinit:not(.slick-initialized) {
+  display: flex !important;
+  overflow: hidden;
+  visibility: hidden;
+  animation: slick-preinit-reveal 0s 3s forwards;
+}
+/* one-slide sliders: normal block flow with only the first slide, exactly where slick (fade or not) puts it; a flex
+   row here put the first slide off-screen in RTL and slick moving it back scored CLS 0.75 (layan home, desktop) */
+.slick-preinit.slick-preinit--visible:not(.slick-initialized) { display: block !important; visibility: visible; animation: none; }
+.slick-preinit.slick-preinit--visible:not(.slick-initialized) > :not(:first-child) { display: none; }
+.slick-preinit:not(.slick-initialized) > * { flex: 0 0 calc(100% / var(--spv-0, 1)); min-width: 0; }
+@media (min-width: 480px) { .slick-preinit:not(.slick-initialized) > * { flex-basis: calc(100% / var(--spv-480, var(--spv-0, 1))); } }
+@media (min-width: 640px) { .slick-preinit:not(.slick-initialized) > * { flex-basis: calc(100% / var(--spv-640, var(--spv-480, var(--spv-0, 1)))); } }
+@media (min-width: 768px) { .slick-preinit:not(.slick-initialized) > * { flex-basis: calc(100% / var(--spv-768, var(--spv-640, var(--spv-480, var(--spv-0, 1))))); } }
+@media (min-width: 1024px) { .slick-preinit:not(.slick-initialized) > * { flex-basis: calc(100% / var(--spv-1024, var(--spv-768, var(--spv-640, var(--spv-480, var(--spv-0, 1)))))); } }
+@media (min-width: 1280px) { .slick-preinit:not(.slick-initialized) > * { flex-basis: calc(100% / var(--spv-1280, var(--spv-1024, var(--spv-768, var(--spv-640, var(--spv-480, var(--spv-0, 1))))))); } }
+@keyframes slick-preinit-reveal { to { visibility: visible; } }
+/* [data-rail-native-mobile] rails (latest-products): under 640px slick is not started (layan.js initRails) and the
+   pre-init row becomes a native horizontal scroller: momentum swipe like a page scroll, soft snap to the card edges. */
+@media (max-width: 639px) {
+  .slick-preinit[data-rail-native-mobile]:not(.slick-initialized) {
+    visibility: visible; animation: none;
+    overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+    touch-action: pan-x pan-y;
+  }
+  .slick-preinit[data-rail-native-mobile]:not(.slick-initialized)::-webkit-scrollbar { display: none; }
+  .slick-preinit[data-rail-native-mobile]:not(.slick-initialized) > * { scroll-snap-align: start; }
+}

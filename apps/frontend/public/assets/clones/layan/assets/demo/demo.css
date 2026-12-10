@@ -1,0 +1,52 @@
+/* Local demo layer for the static Layan clone */
+#layan-demo-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 20px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(92vw, 460px);
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: #221a16;
+  color: #fff;
+  font: 500 14px/1.5 "IBM Plex Sans Arabic", system-ui, sans-serif;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.24);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+#layan-demo-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+#layan-demo-toast.is-error {
+  background: #7d2e35;
+}
+#layan-demo-toast svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* wishlist active state */
+.add-to-wishlist.is-active .wishlist-btn,
+.add-to-wishlist.is-active {
+  color: #b85c66;
+}
+.add-to-wishlist.is-active .wishlist-btn svg path {
+  fill: currentColor;
+}
+.add-to-wishlist.is-loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* product page thumbnails active */
+.pdp-thumb.is-active {
+  outline: 2px solid #c27a7a;
+  outline-offset: 2px;
+}
