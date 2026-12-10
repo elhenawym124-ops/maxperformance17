@@ -3,7 +3,6 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from src.api.admin.agents import router as agents_router
-from src.api.admin.channel_bindings import router as channel_bindings_router
 from src.api.admin.dreamer import router as dreamer_router
 from src.api.admin.embeddings import router as embeddings_router
 from src.api.admin.guardrails import router as guardrails_router
@@ -24,7 +23,6 @@ from src.api.admin.whatsapp_ai_ignore_list import (
 
 router = APIRouter()
 router.include_router(agents_router)
-router.include_router(channel_bindings_router)
 router.include_router(conflicts_router)
 router.include_router(dreamer_router)
 router.include_router(embeddings_router)

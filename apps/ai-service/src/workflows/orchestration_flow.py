@@ -6,7 +6,6 @@ from contextlib import suppress
 from typing import Any
 
 import structlog
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agents.base import BaseAgent, BaseAgentConfig
@@ -198,66 +197,11 @@ async def _resolve_channel_agent(
     channel: str,
     registry,
     session: AsyncSession | None,
-    account_id: str | None = None,
 ) -> tuple[str | None, Any | None, str]:
     channel_normalized = channel.lower()
 
     if session:
-        # 1) Explicit binding (channel + account). This is the deterministic
-        #    path written by the per-agent channels tab.
-        try:
-            from src.services.channel_routing import resolve_channel_binding
-
-            binding = await resolve_channel_binding(
-                session,
-                company_id=company_id,
-                channel=channel_normalized,
-                account_id=account_id,
-            )
-        except Exception:
-            binding = None
-            logger.warning(
-                "orchestration_channel_binding_lookup_failed",
-                company_id=company_id,
-                channel=channel_normalized,
-                exc_info=True,
-            )
-        if binding is not None:
-            db_agent = (
-                await session.execute(
-                    select(AgentModel).where(
-                        AgentModel.id == binding.agent_id,
-                        AgentModel.company_id == company_id,
-                    )
-                )
-            ).scalar_one_or_none()
-            if db_agent is not None and db_agent.status == "ACTIVE":
-                agent_id, runtime_agent = await _load_runtime_agent(
-                    company_id=company_id,
-                    db_agent=db_agent,
-                    registry=registry,
-                    session=session,
-                )
-                logger.info(
-                    "orchestration_channel_binding_resolved",
-                    company_id=company_id,
-                    channel=channel_normalized,
-                    account_id=binding.account_id,
-                    agent_id=agent_id,
-                )
-                return agent_id, runtime_agent, "binding"
-            logger.warning(
-                "orchestration_channel_binding_inactive_agent",
-                company_id=company_id,
-                channel=channel_normalized,
-                agent_id=binding.agent_id,
-            )
-            # An explicit binding is authoritative: if its agent is not ACTIVE
-            # nobody replies on this endpoint. Silently falling back could route
-            # a customer to an agent the merchant never assigned.
-            return None, None, "binding_inactive_agent"
-
-        # 2) Legacy fallback: the denormalised `ai.agents.channels` array.
+        # Legacy routing: the denormalised `ai.agents.channels` array.
         try:
             repo = AgentRepository(session)
             db_agents = await repo.list_active_agents(company_id)
@@ -423,7 +367,6 @@ async def run_orchestration(
             channel=_channel_normalized,
             registry=registry,
             session=session,
-            account_id=channel_account_id,
         )
     if _channel_agent:
         logger.info(
