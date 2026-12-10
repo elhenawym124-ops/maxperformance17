@@ -1,22 +1,24 @@
 'use strict';
 
 /**
- * Agency Client Accounts — دفتر حركات لكل عميل بدل الرصيد المشتق من JSON.
+ * Agency Client Wallet — دفتر حركات واحد لكل عميل.
  *
- * المشكلة اللي بيحلها: `summarizeCustody` بتحسب funded − spent − refunded في كل قراءة،
- * فمفيش صف لكل حركة، ولا رصيد بعد كل حركة، ولا مفتاح منع تكرار. هنا بقى:
- *   - حسابين منفصلين لكل عميل: FEES (أتعاب) و AD_CUSTODY (أمانة إعلانات).
+ * كان فيه حسابين منفصلين (FEES / AD_CUSTODY)، وبقى **حساب واحد** (WALLET) بناءً
+ * على طلب الوكالة: العميل عنده محفظة واحدة بتموّلها وتُستهلك منها الأتعاب
+ * والإنفاق الإعلاني. الحركات القديمة على الحسابين القديمين بتهاجر تلقائيًا.
+ *
  *   - كل حركة صف بـ balanceAfter و idempotencyKey unique.
  *   - الرصيد المخزّن بيتحسب من الحركات (مصدر الحقيقة = الحركات).
- *
- * المفاتيح ثابتة ومشتقة من مصدر الحركة نفسها، فأي إعادة تشغيل (backfill/retry)
- * بتعمل نفس الصفوف بدون تكرار.
+ *   - المفاتيح ثابتة ومشتقة من مصدر الحركة نفسها، فأي إعادة تشغيل
+ *     (backfill/retry) بتعمل نفس الصفوف بدون تكرار.
  */
 
 const ACCOUNTS = {
-  FEES: 'FEES',
-  AD_CUSTODY: 'AD_CUSTODY',
+  WALLET: 'WALLET',
 };
+
+/** الحسابات القديمة — للهجرة والمطابقة الخلفية. */
+const LEGACY_ACCOUNTS = ['FEES', 'AD_CUSTODY'];
 
 const KINDS = {
   FUNDING: 'FUNDING', // تحويل من العميل (أمانة إعلانات أو دفعة أتعاب)
@@ -48,7 +50,7 @@ function buildExpectedEntries(client, currency = 'EGP') {
     const amount = money(payment.amount);
     const isAdFunding = payment.kind === 'AD_FUNDING';
     entries.push({
-      account: isAdFunding ? ACCOUNTS.AD_CUSTODY : ACCOUNTS.FEES,
+      account: ACCOUNTS.WALLET,
       kind: isAdFunding ? KINDS.FUNDING : KINDS.FEE_COLLECTION,
       amount,
       idempotencyKey: entryKey('payment', payment.id),
@@ -64,7 +66,7 @@ function buildExpectedEntries(client, currency = 'EGP') {
     if (!expense || !expense.id) continue;
     if (expense.kind !== 'AD_REFUND') continue;
     entries.push({
-      account: ACCOUNTS.AD_CUSTODY,
+      account: ACCOUNTS.WALLET,
       kind: KINDS.REFUND,
       amount: -Math.abs(money(expense.amount)),
       idempotencyKey: entryKey('refund', expense.id),
@@ -82,7 +84,7 @@ function buildExpectedEntries(client, currency = 'EGP') {
     const spend = money(log.adSpend);
     if (!spend) continue;
     entries.push({
-      account: ACCOUNTS.AD_CUSTODY,
+      account: ACCOUNTS.WALLET,
       kind: KINDS.SPEND,
       amount: -Math.abs(spend),
       idempotencyKey: entryKey('spend', clientId, log.month),
@@ -97,9 +99,9 @@ function buildExpectedEntries(client, currency = 'EGP') {
   return entries;
 }
 
-/** الرصيد المتوقع لكل حساب — للمطابقة بدون DB. */
+/** الرصيد المتوقع — حساب واحد للمحفظة. */
 function summarizeExpected(entries) {
-  const totals = { [ACCOUNTS.FEES]: 0, [ACCOUNTS.AD_CUSTODY]: 0 };
+  const totals = { [ACCOUNTS.WALLET]: 0 };
   for (const entry of entries) {
     totals[entry.account] = money((totals[entry.account] || 0) + entry.amount);
   }
@@ -124,7 +126,19 @@ async function syncClientAccounts(prisma, companyId, client, currency = 'EGP') {
   if (!companyId || !clientId) return null;
 
   const entries = buildExpectedEntries(client, currency);
-  const accountsInPlay = new Set([ACCOUNTS.FEES, ACCOUNTS.AD_CUSTODY]);
+  const accountsInPlay = new Set([ACCOUNTS.WALLET]);
+
+  // هجرة الحسابين القديمين (FEES / AD_CUSTODY) لمحفظة واحدة.
+  // الحركات نفسها بتتحوّل مش بتتمسح — التاريخ يفضل كامل.
+  await prisma.agencyClientLedgerEntry
+    ?.updateMany?.({
+      where: { companyId, clientId, account: { in: LEGACY_ACCOUNTS } },
+      data: { account: ACCOUNTS.WALLET },
+    })
+    ?.catch(() => null);
+  await prisma.agencyClientAccount
+    ?.deleteMany?.({ where: { companyId, clientId, account: { in: LEGACY_ACCOUNTS } } })
+    ?.catch(() => null);
 
   for (const account of accountsInPlay) {
     await prisma.agencyClientAccount.upsert({
@@ -195,13 +209,14 @@ async function syncClientAccounts(prisma, companyId, client, currency = 'EGP') {
     orderBy: [{ occurredAt: 'asc' }, { createdAt: 'asc' }],
     select: { id: true, account: true, amount: true, balanceAfter: true },
   });
-  const running = { [ACCOUNTS.FEES]: 0, [ACCOUNTS.AD_CUSTODY]: 0 };
+  const running = { [ACCOUNTS.WALLET]: 0 };
   for (const row of rows) {
-    running[row.account] = money((running[row.account] || 0) + Number(row.amount || 0));
-    if (money(row.balanceAfter) !== running[row.account]) {
+    const account = row.account === ACCOUNTS.WALLET ? row.account : ACCOUNTS.WALLET;
+    running[account] = money((running[account] || 0) + Number(row.amount || 0));
+    if (money(row.balanceAfter) !== running[account] || row.account !== account) {
       await prisma.agencyClientLedgerEntry.update({
         where: { id: row.id },
-        data: { balanceAfter: running[row.account] },
+        data: { balanceAfter: running[account], account },
       });
     }
   }
@@ -274,35 +289,29 @@ async function getClientWallet(prisma, companyId, clientId, limit = 20) {
 }
 
 /**
- * مطابقة: الفرق بين الرصيد المخزّن والرصيد المشتق من JSON.
+ * مطابقة: الفرق بين رصيد المحفظة المخزّن والمشتق من البيانات.
  * drift = 0 معناه الدفتر والبيانات متسقين.
  */
 function reconcile(client, balances, options = {}) {
-  const expectedCustody = buildExpectedEntries(client, options.currency).reduce((sum, entry) => {
-    return entry.account === ACCOUNTS.AD_CUSTODY ? money(sum + entry.amount) : sum;
-  }, 0);
-  const feesCollected = buildExpectedEntries(client, options.currency).reduce((sum, entry) => {
-    return entry.account === ACCOUNTS.FEES ? money(sum + entry.amount) : sum;
-  }, 0);
+  const entries = buildExpectedEntries(client, options.currency);
+  const expectedWallet = entries.reduce((sum, entry) => money(sum + entry.amount), 0);
 
-  const ledgerCustody = balances?.[ACCOUNTS.AD_CUSTODY];
-  const ledgerFees = balances?.[ACCOUNTS.FEES];
+  const ledgerWallet = balances?.[ACCOUNTS.WALLET];
 
   return {
-    expected: { AD_CUSTODY: expectedCustody, FEES: feesCollected },
+    expected: { WALLET: expectedWallet },
     ledger: {
-      AD_CUSTODY: ledgerCustody === undefined ? null : money(ledgerCustody),
-      FEES: ledgerFees === undefined ? null : money(ledgerFees),
+      WALLET: ledgerWallet === undefined ? null : money(ledgerWallet),
     },
     drift: {
-      AD_CUSTODY: ledgerCustody === undefined ? null : money(ledgerCustody - expectedCustody),
-      FEES: ledgerFees === undefined ? null : money(ledgerFees - feesCollected),
+      WALLET: ledgerWallet === undefined ? null : money(ledgerWallet - expectedWallet),
     },
   };
 }
 
 module.exports = {
   ACCOUNTS,
+  LEGACY_ACCOUNTS,
   KINDS,
   buildExpectedEntries,
   summarizeExpected,

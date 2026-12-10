@@ -69,7 +69,7 @@ function fakePrisma() {
 }
 
 describe('agencyClientAccountService · بناء الحركات', () => {
-  test('دفعة أمانة إعلانات تروح لحساب AD_CUSTODY، ودفعة أتعاب لحساب FEES', () => {
+  test('كل الدفعات (أتعاب أو تمويل) بتدخل نفس حساب المحفظة WALLET', () => {
     const entries = service.buildExpectedEntries(
       client({
         payments: [
@@ -82,14 +82,14 @@ describe('agencyClientAccountService · بناء الحركات', () => {
     const ad = entries.find((e) => e.idempotencyKey === 'payment:pay_ad');
     const fee = entries.find((e) => e.idempotencyKey === 'payment:pay_fee');
 
-    expect(ad.account).toBe(service.ACCOUNTS.AD_CUSTODY);
+    expect(ad.account).toBe(service.ACCOUNTS.WALLET);
     expect(ad.amount).toBe(5000);
-    expect(fee.account).toBe(service.ACCOUNTS.FEES);
+    expect(fee.account).toBe(service.ACCOUNTS.WALLET);
     expect(fee.amount).toBe(4000);
-    expect(service.summarizeExpected(entries)).toEqual({ FEES: 4000, AD_CUSTODY: 5000 });
+    expect(service.summarizeExpected(entries)).toEqual({ WALLET: 9000 });
   });
 
-  test('رد الأمانة يخصم من AD_CUSTODY، والإنفاق الشهري كمان', () => {
+  test('رد الرصيد والإنفاق الشهري بيخصموا من المحفظة', () => {
     const entries = service.buildExpectedEntries(
       client({
         payments: [{ id: 'pay_ad', amount: 10000, kind: 'AD_FUNDING' }],
@@ -105,7 +105,7 @@ describe('agencyClientAccountService · بناء الحركات', () => {
     expect(entries.filter((e) => e.kind === service.KINDS.REFUND)).toHaveLength(1);
     expect(entries.filter((e) => e.kind === service.KINDS.SPEND)).toHaveLength(2);
     // 10,000 − 2,000 − 3,000 − 1,000 = 4,000
-    expect(service.summarizeExpected(entries).AD_CUSTODY).toBe(4000);
+    expect(service.summarizeExpected(entries).WALLET).toBe(4000);
   });
 
   test('المصروفات اللي مش AD_REFUND ما بتدخلش الدفتر', () => {
@@ -138,7 +138,7 @@ describe('agencyClientAccountService · مزامنة ومطابقة', () => {
     const second = await service.syncClientAccounts(prisma, 'co_1', subject, 'EGP');
     const afterSecond = await prisma.agencyClientLedgerEntry.count();
 
-    expect(first).toEqual({ FEES: 3000, AD_CUSTODY: 5500 });
+    expect(first).toEqual({ WALLET: 8500 });
     expect(second).toEqual(first);
     expect(afterSecond).toBe(afterFirst);
     expect(afterFirst).toBe(3);
@@ -155,20 +155,20 @@ describe('agencyClientAccountService · مزامنة ومطابقة', () => {
     const balances = await service.getBalancesMap(prisma, 'co_1');
     const result = service.reconcile(subject, balances.get('cli_1'), { currency: 'EGP' });
 
-    expect(result.expected).toEqual({ AD_CUSTODY: 5500, FEES: 0 });
-    expect(result.ledger).toEqual({ AD_CUSTODY: 5500, FEES: 0 });
-    expect(result.drift).toEqual({ AD_CUSTODY: 0, FEES: 0 });
+    expect(result.expected).toEqual({ WALLET: 5500 });
+    expect(result.ledger).toEqual({ WALLET: 5500 });
+    expect(result.drift).toEqual({ WALLET: 0 });
   });
 
   test('reconcile: بيكشف الانحراف ويقول null لو الدفتر لسه ما اتبناش', () => {
     const subject = client({ payments: [{ id: 'pay_1', amount: 1000, kind: 'INVOICE' }] });
 
-    const drifted = service.reconcile(subject, { FEES: 700 }, { currency: 'EGP' });
-    expect(drifted.drift.FEES).toBe(-300);
+    const drifted = service.reconcile(subject, { WALLET: 700 }, { currency: 'EGP' });
+    expect(drifted.drift.WALLET).toBe(-300);
 
     const missing = service.reconcile(subject, undefined, { currency: 'EGP' });
-    expect(missing.ledger.FEES).toBeNull();
-    expect(missing.drift.FEES).toBeNull();
+    expect(missing.ledger.WALLET).toBeNull();
+    expect(missing.drift.WALLET).toBeNull();
   });
 
   test('حذف دفعة بيعمل قيد سداد في الدفتر (مفيش حذف صامت)', async () => {
@@ -178,7 +178,7 @@ describe('agencyClientAccountService · مزامنة ومطابقة', () => {
     await service.syncClientAccounts(prisma, 'co_1', withPayment, 'EGP');
     const afterDelete = await service.syncClientAccounts(prisma, 'co_1', client({ payments: [] }), 'EGP');
 
-    expect(afterDelete.FEES).toBe(0);
+    expect(afterDelete.WALLET).toBe(0);
     const keys = await prisma.agencyClientLedgerEntry.keys();
     expect(keys).toContain('co_1|payment:pay_1');
     expect(keys).toContain('co_1|payment:pay_1:void');
@@ -197,7 +197,7 @@ describe('agencyClientAccountService · مزامنة ومطابقة', () => {
 
     const rows = await prisma.agencyClientLedgerEntry.findMany({ where: { companyId: 'co_1', clientId: 'cli_1' } });
     const custody = rows
-      .filter((row) => row.account === service.ACCOUNTS.AD_CUSTODY)
+      .filter((row) => row.account === service.ACCOUNTS.WALLET)
       .sort((a, b) => String(a.occurredAt).localeCompare(String(b.occurredAt)))
       .map((row) => Number(row.balanceAfter));
 
@@ -210,6 +210,6 @@ describe('agencyClientAccountService · مزامنة ومطابقة', () => {
   test('عميل بلا أي حركة: حسابين برصيد صفر', async () => {
     const prisma = fakePrisma();
     const totals = await service.syncClientAccounts(prisma, 'co_1', client(), 'EGP');
-    expect(totals).toEqual({ FEES: 0, AD_CUSTODY: 0 });
+    expect(totals).toEqual({ WALLET: 0 });
   });
 });

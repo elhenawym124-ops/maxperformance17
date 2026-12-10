@@ -246,35 +246,24 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
 
       {/* أرصدة العميل (المحفظة) — فوق التابات عشان تبان من أول نظرة */}
       {(() => {
-        const ledger = client.ledger?.ledger || {};
-        const drift = client.ledger?.drift || {};
-        const feesBalance = Number(ledger.FEES ?? 0);
-        const custodyBalance = Number(ledger.AD_CUSTODY ?? 0);
-        const driftTotal =
-          Math.abs(Number(drift.FEES ?? 0)) + Math.abs(Number(drift.AD_CUSTODY ?? 0));
+        const wallet = Number(client.ledger?.ledger?.WALLET ?? 0);
+        const drift = Number(client.ledger?.drift?.WALLET ?? 0);
         return (
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/70 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/70 sm:grid-cols-3">
             <div className="bg-card px-3 py-2">
-              <p className="text-[11px] text-muted-foreground">رصيد المحفظة (أتعاب)</p>
-              <p className="mt-0.5 font-mono text-[15px] font-bold tabular-nums text-foreground" dir="ltr">
-                {formatNumber(feesBalance)}
-                <span className="ms-1 font-sans text-[10px] font-normal text-muted-foreground">{d.currency}</span>
-              </p>
-              {driftTotal > 0.009 && (
-                <p className="text-[10px] font-semibold text-warning tabular-nums">انحراف {formatNumber(driftTotal)}</p>
-              )}
-            </div>
-            <div className="bg-card px-3 py-2">
-              <p className="text-[11px] text-muted-foreground">أمانة الإعلانات</p>
+              <p className="text-[11px] text-muted-foreground">رصيد المحفظة</p>
               <p
                 className={`mt-0.5 font-mono text-[15px] font-bold tabular-nums ${
-                  custodyBalance < 0 ? "text-warning" : "text-foreground"
+                  wallet < 0 ? "text-warning" : "text-foreground"
                 }`}
                 dir="ltr"
               >
-                {formatNumber(custodyBalance)}
+                {formatNumber(wallet)}
                 <span className="ms-1 font-sans text-[10px] font-normal text-muted-foreground">{d.currency}</span>
               </p>
+              {Math.abs(drift) > 0.009 && (
+                <p className="text-[10px] font-semibold text-warning tabular-nums">انحراف {formatNumber(drift)}</p>
+              )}
             </div>
             <div className="bg-card px-3 py-2">
               <p className="text-[11px] text-muted-foreground">مستحق الشهر</p>

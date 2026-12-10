@@ -62,11 +62,11 @@ export interface AgencyClientStatementSummary {
   };
 }
 
-/** أرصدة دفتر الحسابات كما يرجعها السيرفر مع كل عميل. */
+/** أرصدة محفظة العميل (حساب واحد) كما يرجعها السيرفر مع كل عميل. */
 export interface AgencyClientLedgerSnapshot {
-  expected: { FEES?: number; AD_CUSTODY?: number };
-  ledger: { FEES?: number | null; AD_CUSTODY?: number | null };
-  drift: { FEES?: number | null; AD_CUSTODY?: number | null };
+  expected: { WALLET?: number };
+  ledger: { WALLET?: number | null };
+  drift: { WALLET?: number | null };
 }
 
 /** عضو فريق الوكالة (لاختيار مسؤول عن العميل). */

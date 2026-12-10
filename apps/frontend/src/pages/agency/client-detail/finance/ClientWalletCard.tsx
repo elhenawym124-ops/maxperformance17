@@ -21,22 +21,17 @@ interface WalletPayload {
   clientId: string;
   clientName: string;
   currency: string;
-  accounts: { FEES?: number; AD_CUSTODY?: number };
+  accounts: { WALLET?: number };
   entries: WalletEntry[];
-  reconcile?: { drift?: { FEES?: number | null; AD_CUSTODY?: number | null } };
+  reconcile?: { drift?: { WALLET?: number | null } };
 }
 
 const KIND_LABEL: Record<string, string> = {
-  FUNDING: "تمويل أمانة",
+  FUNDING: "تمويل محفظة",
   SPEND: "إنفاق إعلاني",
-  REFUND: "رد أمانة",
-  FEE_COLLECTION: "تحصيل أتعاب",
+  REFUND: "رد رصيد",
+  FEE_COLLECTION: "شحن / تحصيل",
   ADJUSTMENT: "قيد سداد / تسوية",
-};
-
-const ACCOUNT_LABEL: Record<string, string> = {
-  FEES: "أتعاب",
-  AD_CUSTODY: "أمانة إعلانات",
 };
 
 const shortDate = (value?: string) => {
@@ -78,12 +73,10 @@ export const ClientWalletCard: React.FC<{ clientId: string; currency?: string }>
 
   const { data, loading, error } = state;
 
-  const driftFees = data?.reconcile?.drift?.FEES ?? 0;
-  const driftCustody = data?.reconcile?.drift?.AD_CUSTODY ?? 0;
-  const hasDrift = Math.abs(Number(driftFees) || 0) > 0.009 || Math.abs(Number(driftCustody) || 0) > 0.009;
+  const drift = Number(data?.reconcile?.drift?.WALLET ?? 0);
+  const hasDrift = Math.abs(drift) > 0.009;
 
-  const feesBalance = Number(data?.accounts?.FEES ?? 0);
-  const custodyBalance = Number(data?.accounts?.AD_CUSTODY ?? 0);
+  const walletBalance = Number(data?.accounts?.WALLET ?? 0);
 
   return (
     <section className="overflow-hidden rounded-xl border border-border/70 bg-card">
@@ -94,7 +87,7 @@ export const ClientWalletCard: React.FC<{ clientId: string; currency?: string }>
         </div>
         {hasDrift ? (
           <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-bold text-warning">
-            انحراف {formatNumber(driftFees + driftCustody)}
+            انحراف {formatNumber(drift)}
           </span>
         ) : (
           <span className="text-[10px] text-muted-foreground">{data ? "متطابقة" : ""}</span>
@@ -109,26 +102,17 @@ export const ClientWalletCard: React.FC<{ clientId: string; currency?: string }>
 
       {!loading && data && (
         <>
-          <div className="grid grid-cols-2 divide-x divide-border/70 [direction:rtl]">
-            <div className="px-3 py-2.5">
-              <p className="text-[11px] text-muted-foreground">الأتعاب المحصّلة</p>
-              <p className="mt-0.5 font-mono text-[15px] font-bold tabular-nums text-foreground" dir="ltr">
-                {formatNumber(feesBalance)}
-                <span className="ms-1 font-sans text-[10px] font-normal text-muted-foreground">{currency}</span>
-              </p>
-            </div>
-            <div className="px-3 py-2.5">
-              <p className="text-[11px] text-muted-foreground">أمانة الإعلانات</p>
-              <p
-                className={`mt-0.5 font-mono text-[15px] font-bold tabular-nums ${
-                  custodyBalance < 0 ? "text-warning" : "text-foreground"
-                }`}
-                dir="ltr"
-              >
-                {formatNumber(custodyBalance)}
-                <span className="ms-1 font-sans text-[10px] font-normal text-muted-foreground">{currency}</span>
-              </p>
-            </div>
+          <div className="px-3 py-2.5">
+            <p className="text-[11px] text-muted-foreground">رصيد المحفظة</p>
+            <p
+              className={`mt-0.5 font-mono text-[15px] font-bold tabular-nums ${
+                walletBalance < 0 ? "text-warning" : "text-foreground"
+              }`}
+              dir="ltr"
+            >
+              {formatNumber(walletBalance)}
+              <span className="ms-1 font-sans text-[10px] font-normal text-muted-foreground">{currency}</span>
+            </p>
           </div>
 
           <div className="border-t border-border/70">
@@ -143,7 +127,7 @@ export const ClientWalletCard: React.FC<{ clientId: string; currency?: string }>
                         {KIND_LABEL[entry.kind] || entry.kind}
                       </p>
                       <p className="text-[10px] text-muted-foreground">
-                        {ACCOUNT_LABEL[entry.account] || entry.account} · {shortDate(entry.occurredAt)}
+                        {shortDate(entry.occurredAt)}
                       </p>
                     </div>
                     <div className="shrink-0 text-end">

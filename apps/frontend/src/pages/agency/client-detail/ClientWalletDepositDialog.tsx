@@ -21,17 +21,10 @@ import {
 } from "../../../components/ui/select";
 
 /**
- * شحن محفظة العميل: بيسجّل دفعة على العميل (نفس مسار التحصيل)،
- * فالمبلغ بيدخل دفتر المحفظة (FEES / AD_CUSTODY) وبيترحّل للخزينة
- * حسب سياسة المالية — والشاشة بتقول اللي حصل فعليًا.
+ * شحن محفظة العميل — حساب واحد.
+ * بيسجّل دفعة على العميل (نفس مسار التحصيل)، فالمبلغ بيدخل رصيد المحفظة
+ * وبيترحّل للخزينة حسب سياسة المالية — والشاشة بتقول اللي حصل فعليًا.
  */
-
-type DepositAccount = "FEES" | "AD_CUSTODY";
-
-const ACCOUNT_OPTIONS: Array<{ value: DepositAccount; label: string; hint: string }> = [
-  { value: "FEES", label: "رصيد أتعاب", hint: "بيدخل حساب الأتعاب (يُخصم من مستحقات الفواتير)" },
-  { value: "AD_CUSTODY", label: "أمانة إعلانات", hint: "فلوس للإنفاق الإعلاني — بترحّل لخزينة الأمانات" },
-];
 
 const METHOD_OPTIONS = [
   { value: "CASH", label: "كاش" },
@@ -60,7 +53,6 @@ export const ClientWalletDepositDialog: React.FC<Props> = ({
   currency = "ج.م",
   onDone,
 }) => {
-  const [account, setAccount] = React.useState<DepositAccount>("FEES");
   const [amount, setAmount] = React.useState<string>("");
   const [method, setMethod] = React.useState("CASH");
   const [date, setDate] = React.useState(todayISO());
@@ -101,10 +93,8 @@ export const ClientWalletDepositDialog: React.FC<Props> = ({
     setNote("");
     setMethod("CASH");
     setDate(todayISO());
-    setAccount("FEES");
   };
 
-  const custodyBlocked = account === "AD_CUSTODY" && policy && policy.adSpendModel !== "AGENCY_PAID";
 
   const submit = async () => {
     const value = Number(amount);
@@ -118,7 +108,7 @@ export const ClientWalletDepositDialog: React.FC<Props> = ({
         month: currentMonth(),
         amount: value,
         method,
-        kind: account === "AD_CUSTODY" ? "AD_FUNDING" : "ADVANCE",
+        kind: "ADVANCE",
         date,
         reference: reference.trim(),
         note: note.trim(),
@@ -161,25 +151,6 @@ export const ClientWalletDepositDialog: React.FC<Props> = ({
         </DialogHeader>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
-          <div>
-            <Label className="text-[12px] font-bold">الحساب</Label>
-            <Select value={account} onValueChange={(value) => setAccount((value as DepositAccount) || "FEES")}>
-              <SelectTrigger className="mt-1 h-10 w-full rounded-lg bg-card text-[13px] font-semibold sm:h-9">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ACCOUNT_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              {ACCOUNT_OPTIONS.find((option) => option.value === account)?.hint}
-            </p>
-          </div>
-
           <div>
             <Label htmlFor="deposit-amount" className="text-[12px] font-bold">
               المبلغ ({currency})
@@ -251,13 +222,7 @@ export const ClientWalletDepositDialog: React.FC<Props> = ({
             />
           </div>
 
-          {custodyBlocked && (
-            <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-[12px] font-semibold text-warning">
-              تمويل الأمانة محتاج «الوكالة بتدفع» في سياسة المالية — غيّرها الأول.
-            </p>
-          )}
-
-          {policy?.mode === "OFF" && !custodyBlocked && (
+          {policy?.mode === "OFF" && (
             <p className="rounded-lg border border-border/70 bg-muted/40 px-3 py-2 text-[12px] text-muted-foreground">
               سياسة المالية OFF — المبلغ هيتسجل في المحفظة بس، ومش هيترحّل للخزينة.
             </p>
