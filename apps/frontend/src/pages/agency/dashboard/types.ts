@@ -42,15 +42,24 @@ export interface ExtraServiceItem {
   notes?: string;
 }
 
-export interface MonthlyLog {
+/** كشف الشهر كما يحسبه السيرفر (نفس حاسبة شاشة الفواتير). */
+export interface AgencyClientStatementSummary {
   month: string;
-  adSpend: number;
-  salesRevenue: number;
-  ordersCount: number;
-  unitsSold: number;
-  isPaid?: boolean;
-  paidAt?: string;
-  notes?: string;
+  baseAgencyFee: number;
+  extraServicesSum: number;
+  servicesSum: number;
+  totalAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  paymentStatus: "paid" | "partial" | "unpaid" | string;
+  isPaid: boolean;
+  adCustody?: {
+    funded: number;
+    spent: number;
+    balance: number;
+    lowBalance: boolean;
+    threshold?: number;
+  };
 }
 
 export interface AgencyClient {
@@ -81,6 +90,8 @@ export interface AgencyClient {
   services?: ClientSubscribedService[];
   monthlyLogs?: MonthlyLog[];
   dailyLogs?: DailyLog[];
+  /** كشف الشهر الجاهز من السيرفر — موجود في رد GET /agency/clients */
+  statement?: AgencyClientStatementSummary;
   createdAt: string;
 }
 

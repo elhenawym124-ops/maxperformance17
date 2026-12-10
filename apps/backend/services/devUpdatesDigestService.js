@@ -18,6 +18,8 @@ const path = require('path');
 const DEFAULT_HOURS = 24;
 const DEFAULT_PHONES = ['201555256213'];
 const DEFAULT_REPO_URL = 'https://github.com/elhenawym124-ops/maxperformance17';
+const GITHUB_OWNER = 'elhenawym124-ops';
+const GITHUB_REPO = 'maxperformance17';
 const MAX_COMMITS = 40;
 const TIME_ZONE = 'Africa/Cairo';
 
@@ -115,6 +117,83 @@ function withinWindow(dateText, since, until) {
   const parsed = parseGitDate(dateText);
   if (!parsed) return true;
   return parsed.getTime() >= since.getTime() && parsed.getTime() <= until.getTime();
+}
+
+/**
+ * الإنتاج بيتنشر كـ tarball بدون .git → المصدر الأساسي هناك GitHub API (الريبو public).
+ * التوكن اختياري: DEV_UPDATES_GITHUB_TOKEN / GITHUB_TOKEN (يرفع الـ rate limit).
+ */
+async function collectCommitsFromGitHub({
+  sinceHours = DEFAULT_HOURS,
+  now = new Date(),
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+  owner = GITHUB_OWNER,
+  repo = GITHUB_REPO,
+  perPage = 100,
+  maxPages = 5,
+} = {}) {
+  if (typeof fetchImpl !== 'function') {
+    return { ok: false, reason: 'no_fetch', commits: [] };
+  }
+
+  const since = new Date(now.getTime() - sinceHours * 60 * 60 * 1000);
+  const token = env.DEV_UPDATES_GITHUB_TOKEN || env.GITHUB_TOKEN || env.GH_TOKEN || '';
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'maxp-dev-updates-digest',
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const commits = [];
+  for (let page = 1; page <= maxPages; page += 1) {
+    const url =
+      `https://api.github.com/repos/${owner}/${repo}/commits` +
+      `?per_page=${perPage}&page=${page}&since=${encodeURIComponent(since.toISOString())}` +
+      `&until=${encodeURIComponent(now.toISOString())}`;
+
+    let response;
+    try {
+      response = await fetchImpl(url, { headers });
+    } catch (error) {
+      return { ok: false, reason: 'github_unreachable', error: String(error?.message || error), commits };
+    }
+
+    if (!response.ok) {
+      return { ok: false, reason: `github_http_${response.status}`, commits };
+    }
+
+    const batch = await response.json();
+    if (!Array.isArray(batch) || batch.length === 0) break;
+
+    for (const item of batch) {
+      if (Array.isArray(item.parents) && item.parents.length > 1) continue; // merge commit
+      const subject = String(item?.commit?.message || '').split('\n')[0].trim();
+      if (!subject) continue;
+      commits.push({
+        hash: String(item.sha || '').slice(0, 9),
+        author: item?.commit?.author?.name || item?.author?.login || 'غير معروف',
+        date: item?.commit?.author?.date || '',
+        subject,
+      });
+    }
+
+    if (batch.length < perPage) break;
+  }
+
+  return { ok: true, source: 'github', commits, repoUrl: `https://github.com/${owner}/${repo}` };
+}
+
+/**
+ * git (محلي/سيرفر فيه .git) → لقطة CI → GitHub API.
+ */
+async function collectCommitsAsync(options = {}) {
+  const local = collectCommits(options);
+  if (local.ok) return local;
+
+  const remote = await collectCommitsFromGitHub(options);
+  if (remote.ok) return { ...remote, gitError: local.error || null };
+  return local;
 }
 
 function collectCommits({ repoRoot = null, sinceHours = DEFAULT_HOURS, now = new Date(), env = process.env } = {}) {
@@ -290,7 +369,7 @@ async function sendDevUpdatesDigest({
   now = new Date(),
   env = process.env,
 } = {}) {
-  const collected = collectCommits({ repoRoot, sinceHours: hours, now, env });
+  const collected = await collectCommitsAsync({ repoRoot, sinceHours: hours, now, env });
   const digest = formatDigest({ commits: collected.commits, sinceHours: hours, now });
   const recipients = (phones && phones.length ? phones : resolvePhones(env)).map(digitsOnly).filter(Boolean);
 
@@ -301,6 +380,7 @@ async function sendDevUpdatesDigest({
     recipients,
     repoRoot: collected.repoRoot || null,
     source: collected.source || null,
+    repoUrl: collected.repoUrl || DEFAULT_REPO_URL,
     windowHours: hours,
   };
 
@@ -341,6 +421,8 @@ module.exports = {
   parseGitDate,
   loadSnapshotCommits,
   collectCommits,
+  collectCommitsFromGitHub,
+  collectCommitsAsync,
   formatStamp,
   formatDigest,
   deliverText,

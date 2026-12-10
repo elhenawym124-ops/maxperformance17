@@ -29,7 +29,9 @@ node scripts/send-dev-updates-digest.js --phones=2010...,2011...
 ## من فين بيقرأ التحديثات
 
 1. `git log` داخل الشيكآوت (محلي / أي سيرفر فيه `.git`).
-2. وإلا اللقطة `apps/backend/data/recent-commits.txt` اللي الـ CI بيولّدها قبل التغليف — الإنتاج بيتنشر كـ tarball بدون `.git`.
+2. وإلا اللقطة `apps/backend/data/recent-commits.txt` لو موجودة.
+3. وإلا GitHub API للريبو (`elhenawym124-ops/maxperformance17`) — ده مسار الإنتاج لأن النشر tarball بدون `.git`.
+   التوكن اختياري لرفع الـ rate limit: `DEV_UPDATES_GITHUB_TOKEN`.
 
 ## الإرسال
 

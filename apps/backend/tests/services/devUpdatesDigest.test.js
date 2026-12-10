@@ -15,6 +15,8 @@ const {
   parseGitLog,
   parseGitDate,
   loadSnapshotCommits,
+  collectCommitsAsync,
+  collectCommitsFromGitHub,
   collectCommits,
   formatStamp,
   formatDigest,
@@ -164,6 +166,90 @@ describe('devUpdatesDigestService', () => {
   test('parseGitDate reads git offsets', () => {
     assert.strictEqual(parseGitDate('2026-12-10 01:03:51 -0800').toISOString(), '2026-12-10T09:03:51.000Z');
     assert.strictEqual(parseGitDate('not a date'), null);
+  });
+
+  test('collectCommitsFromGitHub reads public commits and skips merges', async () => {
+    const calls = [];
+    const fakeFetch = async (url, init) => {
+      calls.push({ url, init });
+      return {
+        ok: true,
+        json: async () => [
+          {
+            sha: '1234567890abcdef',
+            parents: [{ sha: 'p1' }],
+            commit: {
+              message: 'feat(dev-updates): add digest\n\nbody خط',
+              author: { name: 'Mokhtar', date: '2026-12-10T08:00:00Z' },
+            },
+          },
+          {
+            sha: 'abcdef1234567890',
+            parents: [{ sha: 'p1' }, { sha: 'p2' }],
+            commit: { message: 'Merge branch main', author: { name: 'Mokhtar', date: '2026-12-10T08:00:00Z' } },
+          },
+        ],
+      };
+    };
+
+    const result = await collectCommitsFromGitHub({
+      sinceHours: 24,
+      now: new Date('2026-12-10T12:00:00Z'),
+      env: {},
+      fetchImpl: fakeFetch,
+    });
+
+    assert.strictEqual(result.ok, true);
+    assert.strictEqual(result.source, 'github');
+    assert.strictEqual(result.commits.length, 1);
+    assert.deepStrictEqual(result.commits[0], {
+      hash: '123456789',
+      author: 'Mokhtar',
+      date: '2026-12-10T08:00:00Z',
+      subject: 'feat(dev-updates): add digest',
+    });
+    assert.ok(calls[0].url.includes('/repos/elhenawym124-ops/maxperformance17/commits'));
+    assert.ok(calls[0].url.includes('since='));
+    assert.strictEqual(calls[0].init.headers.Authorization, undefined);
+  });
+
+  test('collectCommitsFromGitHub reports HTTP failures honestly', async () => {
+    const result = await collectCommitsFromGitHub({
+      env: {},
+      fetchImpl: async () => ({ ok: false, status: 403, json: async () => ({}) }),
+    });
+    assert.strictEqual(result.ok, false);
+    assert.strictEqual(result.reason, 'github_http_403');
+  });
+
+  test('collectCommitsAsync falls back to GitHub when there is no local repo', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dev-updates-remote-'));
+    try {
+      const fakeFetch = async () => ({
+        ok: true,
+        json: async () => [
+          {
+            sha: 'deadbeef1',
+            parents: [{ sha: 'p1' }],
+            commit: { message: 'fix: remote only', author: { name: 'hermes', date: '2026-12-10T09:00:00Z' } },
+          },
+        ],
+      });
+
+      const result = await collectCommitsAsync({
+        repoRoot: dir,
+        sinceHours: 24,
+        now: new Date('2026-12-10T12:00:00Z'),
+        env: { DEV_UPDATES_COMMITS_SNAPSHOT: path.join(dir, 'missing.txt') },
+        fetchImpl: fakeFetch,
+      });
+
+      assert.strictEqual(result.ok, true);
+      assert.strictEqual(result.source, 'github');
+      assert.strictEqual(result.commits[0].subject, 'fix: remote only');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test('collectCommits fails honestly when the repo is missing', () => {

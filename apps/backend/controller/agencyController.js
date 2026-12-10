@@ -458,37 +458,27 @@ const getAgencyOverview = async (req, res) => {
         const totalBudget = clients.reduce((acc, c) => acc + (Number(c.monthlyBudget) || 0), 0);
         const totalSpend = clients.reduce((acc, c) => acc + (Number(c.currentSpend) || 0), 0);
 
-        // Calculate total agency profit/revenue across all models + extra services for current month
-        let totalAgencyRevenue = 0;
-        let totalRetainers = 0;
-        let unpaidInvoicesCount = 0;
-        let totalUncollected = 0;
+        // الأرقام دي لازم تطابق شاشة الفواتير بالقرش. فبنستخدم نفس الحاسبة (buildClientStatement)
+        // بدل حساب تاني هنا — قبل كده النظرة العامة كانت بتتجاهل الدفعات فبتقول "غير محصّل" كامل
+        // المبلغ، والفواتير بتقول المتبقي الحقيقي.
+        const financePolicy = agencyFinanceBridge.getPolicy(company?.settings);
+        const statements = clients.map((client) =>
+            buildClientStatement(
+                client,
+                currentMonth,
+                new Map(),
+                settings.billing.currency,
+                financePolicy.adCustodyAlertThreshold || 0,
+            ),
+        );
 
-        clients.forEach((client) => {
-            const logs = Array.isArray(client.monthlyLogs) ? client.monthlyLogs : [];
-            const currentLog = logs.find((l) => l.month === currentMonth) || {
-                adSpend: client.currentSpend || 0,
-                salesRevenue: client.monthlySales || 0,
-                ordersCount: client.monthlyOrders || 0,
-                unitsSold: client.monthlyUnits || 0,
-                isPaid: false,
-            };
-
-            const feeInfo = calculateClientFee(client, currentLog, settings.billing.currency);
-            const extraServices = Array.isArray(client.extraServices) ? client.extraServices : [];
-            const monthExtras = extraServices.filter((s) => !s.month || s.month === currentMonth);
-            const extraSum = monthExtras.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
-            const servicesSum = monthlyServicesTotal(client);
-            const totalClientDue = feeInfo.fee + extraSum + servicesSum;
-
-            totalAgencyRevenue += totalClientDue;
-            totalRetainers += Number(client.baseRetainer !== undefined ? client.baseRetainer : (client.monthlyRetainer || 0));
-
-            if (!currentLog.isPaid) {
-                unpaidInvoicesCount += 1;
-                totalUncollected += totalClientDue;
-            }
-        });
+        const totalAgencyRevenue = statements.reduce((sum, s) => sum + (Number(s.totalAmount) || 0), 0);
+        const totalRetainers = clients.reduce(
+            (acc, c) => acc + (Number(c.baseRetainer !== undefined ? c.baseRetainer : (c.monthlyRetainer || 0)) || 0),
+            0,
+        );
+        const unpaidInvoicesCount = statements.filter((s) => s.paymentStatus !== 'paid').length;
+        const totalUncollected = statements.reduce((sum, s) => sum + (Number(s.remainingAmount) || 0), 0);
 
         const pendingApprovals = approvals.filter(
             (a) => a.status === 'CLIENT_REVIEW' || a.status === 'INTERNAL_REVIEW'
@@ -559,7 +549,38 @@ const getClients = async (req, res) => {
         if ((await purgeArchiveIfNeeded(prisma, companyId, agencyData)) > 0) {
             await saveAgencyData(prisma, companyId, agencyData);
         }
-        res.json({ success: true, data: agencyData.clients });
+
+        // كشف الشهر بيتحسب على السيرفر بنفس حاسبة الفواتير — الواجهة بتعرض الرقم زي ما هو
+        // بدل ما تحسبه تاني بنسخة تالتة من المَعادلة.
+        const month = normalizeMonth(req.query.month);
+        const settings = getAgencySettings(agencyData);
+        const policy = agencyFinanceBridge.getPolicy(company?.settings);
+        const clients = agencyData.clients.map((client) => {
+            const s = buildClientStatement(
+                client,
+                month,
+                new Map(),
+                settings.billing.currency,
+                policy.adCustodyAlertThreshold || 0,
+            );
+            return {
+                ...client,
+                statement: {
+                    month: s.month,
+                    baseAgencyFee: s.baseAgencyFee,
+                    extraServicesSum: s.extraServicesSum,
+                    servicesSum: s.servicesSum,
+                    totalAmount: s.totalAmount,
+                    paidAmount: s.paidAmount,
+                    remainingAmount: s.remainingAmount,
+                    paymentStatus: s.paymentStatus,
+                    isPaid: s.isPaid,
+                    adCustody: s.adCustody,
+                },
+            };
+        });
+
+        res.json({ success: true, data: clients });
     } catch (error) {
         console.error('❌ [AGENCY] getClients error:', error);
         res.status(500).json({ success: false, message: 'فشل جلب قائمة العملاء' });
@@ -2805,6 +2826,36 @@ const respondPublicApproval = async (req, res) => {
         agencyData.approvals[targetApprovalIndex].updatedAt = new Date().toISOString();
 
         await saveAgencyData(prisma, targetCompanyId, agencyData);
+
+        // رد العميل كان بيقعد مستني حد يفتح تاب الموافقات. الإشعار بيوصل الوكالة فورًا،
+        // وفشله ما بيكسرش رد العميل أبدًا.
+        try {
+            const approval = agencyData.approvals[targetApprovalIndex];
+            const clientName =
+                (agencyData.clients || []).find((c) => c.id === approval.clientId)?.name || '';
+            const notificationService = require('../services/notificationService');
+            await notificationService.createNotification({
+                companyId: targetCompanyId,
+                title:
+                    action === 'APPROVED'
+                        ? `العميل اعتمد «${approval.title || 'تصميم'}»`
+                        : `العميل طلب تعديلات على «${approval.title || 'تصميم'}»`,
+                body:
+                    [clientName, (feedback || '').trim()].filter(Boolean).join(' — ') ||
+                    'رد جديد من بوابة العميل',
+                type: 'SYSTEM',
+                dedupeKey: `agency_approval_${approval.id}_${action}`,
+                windowMinutes: 5,
+                metadata: {
+                    kind: 'AGENCY_APPROVAL_RESPONSE',
+                    approvalId: approval.id,
+                    clientId: approval.clientId,
+                    action,
+                },
+            });
+        } catch (notifyError) {
+            console.error('❌ [AGENCY] approval notification failed:', notifyError.message);
+        }
 
         res.json({
             success: true,

@@ -761,13 +761,20 @@ export const useAgencyDashboardController = () => {
   }, []);
 
   /**
-   * أجرة كل عميل للشهر المحدد — من calculateClientStatement نفسها
-   * (نفس مصدر أرقام الفواتير) عشان مايبقاش فيه معادلتين.
+   * أجرة كل عميل للشهر المحدد. السيرفر بقى يبعت `statement` بنفس حاسبة الفواتير،
+   * فبنستخدمه لما يكون لنفس الشهر. لو الشهر مختلف (تبديل من الشاشة) بنرجع للحساب
+   * المحلي مؤقتًا لحد ما الداتا تتحدّث — النتيجة واحدة في الحالتين.
    */
   const feeByClient = useMemo(() => {
     const map: Record<string, number> = {};
     for (const client of clients) {
-      map[client.id] = calculateClientStatement(client, selectedMonth, currency).totalAmount;
+      const serverTotal =
+        client.statement && client.statement.month === selectedMonth
+          ? Number(client.statement.totalAmount)
+          : Number.NaN;
+      map[client.id] = Number.isFinite(serverTotal)
+        ? serverTotal
+        : calculateClientStatement(client, selectedMonth, currency).totalAmount;
     }
     return map;
   }, [clients, selectedMonth, currency]);
