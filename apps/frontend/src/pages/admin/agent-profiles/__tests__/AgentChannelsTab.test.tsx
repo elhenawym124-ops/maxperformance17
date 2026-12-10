@@ -1,4 +1,4 @@
-﻿import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { AgentChannelsTab } from "../AgentChannelsTab";
 
@@ -10,7 +10,15 @@ jest.mock("react-i18next", () => ({
   }),
 }));
 
-jest.mock("sonner", () => ({ toast: { success: jest.fn(), error: jest.fn(), warning: jest.fn() } }));
+jest.mock("sonner", () => ({
+  toast: { success: jest.fn(), error: jest.fn(), warning: jest.fn() },
+}));
+
+const mockToast = require("sonner").toast as {
+  success: jest.Mock;
+  error: jest.Mock;
+  warning: jest.Mock;
+};
 
 jest.mock("../../../../utils/tokenManager", () => ({
   __esModule: true,
@@ -25,30 +33,36 @@ jest.mock("../../../../utils/urlHelper", () => ({
 const channels = [
   { key: "whatsapp", label: "واتساب" },
   { key: "telegram", label: "تيليجرام" },
+  { key: "dashboard", label: "المساعد التنفيذي" },
 ];
 
 const accounts = [
-  { channel: "whatsapp", accountId: "session-1", label: "الرقم الأساسي", status: "CONNECTED" },
-  { channel: "telegram", accountId: "bot-1", label: "بوت الدعم", status: "CONNECTED" },
+  { channel: "whatsapp", accountId: "session-1", label: "0501234567", status: "CONNECTED" },
+  { channel: "whatsapp", accountId: "session-2", label: "0559876543", status: "DISCONNECTED" },
+  { channel: "telegram", accountId: "bot-1", label: "@support_bot", status: "CONNECTED" },
 ];
 
 const agents = [
   { id: "agent-1", name: "ياسمين", status: "ACTIVE" },
-  { id: "agent-2", name: "سارة", status: "ARCHIVED" },
+  { id: "agent-2", name: "سارة", status: "ACTIVE" },
 ];
 
-let fetchOptions: { warning?: string | null; fail?: boolean } = {};
+let bindings = [
+  { channel: "whatsapp", account_id: "session-1", agent_id: "agent-1", is_active: true },
+  { channel: "telegram", account_id: "bot-1", agent_id: "agent-2", is_active: true },
+];
 
-function mockFetch() {
-  global.fetch = jest.fn().mockImplementation(async (url: string) => {
-    const options = fetchOptions;
+let putBodies: { bindings: { channel: string; account_id: string; agent_id: string; is_active: boolean }[] }[] = [];
+
+function mockFetch(options: { failPut?: boolean; warning?: string | null } = {}) {
+  global.fetch = jest.fn().mockImplementation(async (url: string, init: RequestInit = {}) => {
     const target = String(url);
-    if (options.fail && target.includes("channel-bindings")) {
-      return {
-        ok: false,
-        status: 500,
-        json: async () => ({ success: false, error: "ai-service down" }),
-      };
+    if (init.method === "PUT") {
+      if (options.failPut) {
+        return { ok: false, status: 500, json: async () => ({ success: false, error: "save failed" }) };
+      }
+      putBodies.push(JSON.parse(String(init.body)));
+      return { ok: true, json: async () => ({ success: true, bindings }) };
     }
     if (target.includes("/agent-manager/channel-bindings")) {
       return {
@@ -57,9 +71,7 @@ function mockFetch() {
           success: true,
           channels,
           accounts,
-          bindings: [
-            { channel: "whatsapp", account_id: "*", agent_id: "agent-1", is_active: true },
-          ],
+          bindings,
           warning: options.warning ?? null,
         }),
       };
@@ -73,7 +85,11 @@ function mockFetch() {
 
 describe("AgentChannelsTab", () => {
   beforeEach(() => {
-    fetchOptions = {};
+    bindings = [
+      { channel: "whatsapp", account_id: "session-1", agent_id: "agent-1", is_active: true },
+      { channel: "telegram", account_id: "bot-1", agent_id: "agent-2", is_active: true },
+    ];
+    putBodies = [];
     mockFetch();
   });
 
@@ -82,43 +98,67 @@ describe("AgentChannelsTab", () => {
     jest.clearAllMocks();
   });
 
-  it("renders a default row for every channel and a row per connected account", async () => {
-    render(<AgentChannelsTab agentId="agent-1" />);
+  it("shows only this agent's channels plus what is still free", async () => {
+    render(<AgentChannelsTab agentId="agent-1" agentName="ياسمين" />);
 
-    await waitFor(() => expect(screen.getByText("كل حسابات واتساب")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("0501234567")).toBeInTheDocument());
 
-    expect(screen.getByText("كل حسابات تيليجرام")).toBeInTheDocument();
-    expect(screen.getByText("الرقم الأساسي")).toBeInTheDocument();
-    expect(screen.getByText("بوت الدعم")).toBeInTheDocument();
+    expect(screen.getByText("قنوات ياسمين")).toBeInTheDocument();
+    expect(screen.getByText("0559876543")).toBeInTheDocument();
+    expect(screen.getByText("المساعد التنفيذي")).toBeInTheDocument();
+    // Telegram belongs to سارة, so it is listed as taken, not as available.
+    expect(screen.getByText("مربوط بـ سارة")).toBeInTheDocument();
   });
 
-  it("keeps Save and Discard disabled until something changes", async () => {
-    render(<AgentChannelsTab agentId="agent-1" />);
+  it("attaches a free channel to this agent and keeps other agents' bindings", async () => {
+    render(<AgentChannelsTab agentId="agent-1" agentName="ياسمين" />);
 
-    await waitFor(() => expect(screen.getByText("كل حسابات واتساب")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("0559876543")).toBeInTheDocument());
 
-    expect(screen.getByRole("button", { name: /حفظ/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /تراجع/ })).toBeDisabled();
+    const attachButtons = screen.getAllByRole("button", { name: /ربط/ });
+    fireEvent.click(attachButtons[0]);
+
+    await waitFor(() => expect(putBodies).toHaveLength(1));
+
+    const payload = putBodies[0].bindings;
+    expect(payload).toEqual(
+      expect.arrayContaining([
+        { channel: "telegram", account_id: "bot-1", agent_id: "agent-2", is_active: true },
+        { channel: "whatsapp", account_id: "session-1", agent_id: "agent-1", is_active: true },
+      ]),
+    );
+    expect(payload).toHaveLength(3);
   });
 
-  it("counts only active agents as assignable", async () => {
-    render(<AgentChannelsTab agentId="agent-1" />);
+  it("detaches a channel from this agent without touching the others", async () => {
+    render(<AgentChannelsTab agentId="agent-1" agentName="ياسمين" />);
 
-    await waitFor(() => expect(screen.getByText("1 وكيل متاح")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: /فصل/ })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: /فصل/ }));
+
+    await waitFor(() => expect(putBodies).toHaveLength(1));
+
+    expect(putBodies[0].bindings).toEqual([
+      { channel: "telegram", account_id: "bot-1", agent_id: "agent-2", is_active: true },
+    ]);
   });
 
-  it("surfaces an ai-service warning without hiding the channel rows", async () => {
-    fetchOptions = { warning: "ai-service down" };
-    render(<AgentChannelsTab agentId="agent-1" />);
+  it("surfaces a save failure and keeps the screen usable", async () => {
+    mockFetch({ failPut: true });
+    render(<AgentChannelsTab agentId="agent-1" agentName="ياسمين" />);
+
+    await waitFor(() => expect(screen.getByText("0559876543")).toBeInTheDocument());
+    fireEvent.click(screen.getAllByRole("button", { name: /ربط/ })[0]);
+
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("save failed"));
+    expect(mockToast.error).toHaveBeenCalled();
+  });
+
+  it("keeps the channel list visible when the ai-service lookup warns", async () => {
+    mockFetch({ warning: "ai-service down" });
+    render(<AgentChannelsTab agentId="agent-1" agentName="ياسمين" />);
 
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("ai-service down"));
-    await waitFor(() => expect(screen.getByText("كل حسابات واتساب")).toBeInTheDocument());
-  });
-
-  it("shows a load error instead of crashing when the endpoint fails", async () => {
-    fetchOptions = { fail: true };
-    render(<AgentChannelsTab agentId="agent-1" />);
-
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("ai-service down"));
+    expect(screen.getByText("0501234567")).toBeInTheDocument();
   });
 });

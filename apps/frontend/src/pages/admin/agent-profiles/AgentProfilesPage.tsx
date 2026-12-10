@@ -326,6 +326,7 @@ export default function AgentProfilesPage() {
                   {tab === "channels" && (
                     <AgentChannelsTab
                       agentId={selectedAgent.id}
+                      agentName={selectedAgent.name}
                       onBrowseAll={() => navigate("/admin/ai-hub?tab=routing")}
                     />
                   )}

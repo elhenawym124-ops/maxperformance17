@@ -1,47 +1,31 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, Check, Loader2 } from "lucide-react";
+import { AlertCircle, Loader2, Link2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import tokenManager from "../../../utils/tokenManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
 import {
   AgentOption,
-  BindingRow,
   ChannelAccount,
   ChannelBinding,
   ChannelMeta,
-  buildChannelRows,
-  rowsAreDirty,
-  rowsSignature,
-  toBindingPayload,
+  ChannelSlot,
+  buildChannelSlots,
+  mergeAgentBindings,
+  slotsForAgent,
+  splitSlotsForAgent,
 } from "./channelsModel";
 
 interface AgentChannelsTabProps {
   agentId: string;
+  agentName?: string;
   onBrowseAll?: () => void;
 }
 
 const CONNECTED_STATUSES = new Set(["CONNECTED", "OPEN", "ACTIVE"]);
-
-function statusLabel(
-  status: string | null | undefined,
-  t: (key: string, fallback: string) => string | null,
-): string {
-  const value = String(status || "").toUpperCase();
-  if (!value) return String(t("agentProfiles.channels.statusUnknown", "حالة غير معروفة") || "حالة غير معروفة");
-  if (CONNECTED_STATUSES.has(value)) return String(t("agentProfiles.channels.statusConnected", "متصل") || "متصل");
-  return String(t("agentProfiles.channels.statusDisconnected", "غير متصل") || "غير متصل");
-}
 
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   let companyId = "";
@@ -67,22 +51,22 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 /**
- * Per-agent channel settings.
- *
- * Every channel gets a company-default row (`account_id = "*"`) plus one row
- * per connected account, so the answer is explicit: this agent answers here,
- * or nobody does. Saving replaces the whole set atomically in the ai-service.
+ * Channel settings for one agent: what reaches it, what is still free, and
+ * what already belongs to a different agent. Every action saves immediately —
+ * there is nothing to "apply" and no way to detach another agent by accident.
  */
-export const AgentChannelsTab: React.FC<AgentChannelsTabProps> = ({ agentId, onBrowseAll }) => {
+export const AgentChannelsTab: React.FC<AgentChannelsTabProps> = ({
+  agentId,
+  agentName,
+  onBrowseAll,
+}) => {
   const { t } = useTranslation();
   const [channels, setChannels] = useState<ChannelMeta[]>([]);
   const [accounts, setAccounts] = useState<ChannelAccount[]>([]);
-  const [agents, setAgents] = useState<AgentOption[]>([]);
   const [bindings, setBindings] = useState<ChannelBinding[]>([]);
-  const [rows, setRows] = useState<BindingRow[]>([]);
-  const [baseline, setBaseline] = useState<string>("");
+  const [agents, setAgents] = useState<AgentOption[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -99,117 +83,214 @@ export const AgentChannelsTab: React.FC<AgentChannelsTabProps> = ({ agentId, onB
         apiFetch<{ agents: AgentOption[] }>("/agent-manager/agents").catch(() => ({ agents: [] })),
       ]);
 
-      const channelList = bindingsResponse.channels || [];
-      const accountList = bindingsResponse.accounts || [];
-      const bindingList = bindingsResponse.bindings || [];
-      const nextRows = buildChannelRows(channelList, accountList, bindingList, t);
-
-      setChannels(channelList);
-      setAccounts(accountList);
-      setBindings(bindingList);
+      setChannels(bindingsResponse.channels || []);
+      setAccounts(bindingsResponse.accounts || []);
+      setBindings(bindingsResponse.bindings || []);
       setAgents(
-        (agentsResponse.agents || [])
-          .filter((agent) => (agent.status || "ACTIVE").toUpperCase() === "ACTIVE")
-          // The agent whose profile is open stays first in every picker.
-          .sort((left, right) => Number(right.id === agentId) - Number(left.id === agentId)),
+        (agentsResponse.agents || []).filter(
+          (agent) => (agent.status || "ACTIVE").toUpperCase() === "ACTIVE",
+        ),
       );
-      setRows(nextRows);
-      setBaseline(rowsSignature(nextRows));
       if (bindingsResponse.warning) setError(bindingsResponse.warning);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : t("agentProfiles.channels.loadFailed", "تعذر تحميل القنوات"),
-      );
+      // No `t` here on purpose: the loader must keep a stable identity so the
+      // effect never re-runs just because a translation function was recreated.
+      setError(err instanceof Error ? err.message : "تعذر تحميل القنوات");
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const dirty = useMemo(() => rowsAreDirty(rows, baseline), [rows, baseline]);
+  const agentNames = useMemo(
+    () => Object.fromEntries(agents.map((agent) => [agent.id, agent.name])),
+    [agents],
+  );
 
-  const setRowAgent = (key: string, value: string) => {
-    setRows((previous) =>
-      previous.map((row) =>
-        row.key === key
-          ? { ...row, agentId: value === "none" ? null : value, isActive: value !== "none" }
-          : row,
-      ),
-    );
-  };
+  const slots = useMemo(
+    () => buildChannelSlots({ channels, accounts, bindings, agentNames }),
+    [channels, accounts, bindings, agentNames],
+  );
 
-  const toggleRowActive = (key: string, next: boolean) => {
-    setRows((previous) =>
-      previous.map((row) => (row.key === key ? { ...row, isActive: next } : row)),
-    );
-  };
+  const { bound, available, taken } = useMemo(
+    () => splitSlotsForAgent(slots, agentId),
+    [slots, agentId],
+  );
 
-  const save = async () => {
-    setSaving(true);
-    setError(null);
-    try {
-      const response = await apiFetch<{
-        released?: { agent_id: string; agent_name: string; channels: string }[];
-        sessionSync?: number;
-      }>("/agent-manager/channel-bindings", {
-        method: "PUT",
-        body: JSON.stringify({ bindings: toBindingPayload(rows) }),
-      });
-
-      const released = response.released || [];
-      if (released.length > 0) {
-        const summary = released.map((item) => `${item.agent_name}: ${item.channels}`).join(" · ");
-        toast.warning(
-          t("agentProfiles.channels.released", "تم سحب القنوات من: {{list}}", { list: summary }),
+  const persist = useCallback(
+    async (nextSlots: { channel: string; accountId: string; isActive: boolean }[], key: string) => {
+      setPendingKey(key);
+      setError(null);
+      try {
+        const payload = mergeAgentBindings(bindings, agentId, nextSlots);
+        const response = await apiFetch<{ bindings?: ChannelBinding[] }>(
+          "/agent-manager/channel-bindings",
+          { method: "PUT", body: JSON.stringify({ bindings: payload }) },
         );
+        if (Array.isArray(response.bindings)) {
+          setBindings(
+            response.bindings.map((binding) => ({
+              channel: binding.channel,
+              account_id: binding.account_id,
+              agent_id: binding.agent_id,
+              is_active: binding.is_active !== false,
+            })),
+          );
+        } else {
+          await load();
+        }
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : t("agentProfiles.channels.saveFailed", "تعذر الحفظ");
+        setError(message);
+        toast.error(message);
+      } finally {
+        setPendingKey(null);
       }
+    },
+    [agentId, bindings, load, t],
+  );
 
-      await load();
-      toast.success(t("agentProfiles.channels.saved", "تم حفظ القنوات"));
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : t("agentProfiles.channels.saveFailed", "تعذر الحفظ");
-      setError(message);
-      toast.error(message);
-    } finally {
-      setSaving(false);
-    }
+  const attach = (slot: ChannelSlot) => {
+    const next = [
+      ...slotsForAgent(slots, agentId),
+      { channel: slot.channel, accountId: slot.accountId, isActive: true },
+    ];
+    void persist(next, slot.key);
   };
 
-  const discard = () => {
-    setRows(buildChannelRows(channels, accounts, bindings, t));
-    setError(null);
+  const detach = (slot: ChannelSlot) => {
+    const next = slotsForAgent(slots, agentId).filter(
+      (item) => !(item.channel === slot.channel && item.accountId === slot.accountId),
+    );
+    void persist(next, slot.key);
+  };
+
+  const toggle = (slot: ChannelSlot, isActive: boolean) => {
+    const next = slotsForAgent(slots, agentId).map((item) =>
+      item.channel === slot.channel && item.accountId === slot.accountId
+        ? { ...item, isActive }
+        : item,
+    );
+    void persist(next, slot.key);
+  };
+
+  const renderRow = (slot: ChannelSlot, mode: "bound" | "available" | "taken") => {
+    const connection = String(slot.status || "").toUpperCase();
+    const isConnected = CONNECTED_STATUSES.has(connection);
+    const busy = pendingKey === slot.key;
+
+    return (
+      <div
+        key={slot.key}
+        className={cn(
+          "flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between",
+          mode === "taken" ? "opacity-70" : "",
+        )}
+      >
+        <div className="flex min-w-0 items-start gap-2">
+          <span
+            className={cn(
+              "mt-1.5 size-1.5 shrink-0 rounded-full",
+              mode === "bound"
+                ? slot.isActive
+                  ? "bg-success"
+                  : "bg-muted-foreground/40"
+                : isConnected
+                  ? "bg-success"
+                  : "bg-muted-foreground/40",
+            )}
+            aria-hidden
+          />
+          <div className="min-w-0">
+            <div className="truncate text-xs font-semibold text-foreground sm:text-[13px]">
+              {slot.label}
+            </div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-muted-foreground">
+              {slot.label !== slot.channelLabel && <span>{slot.channelLabel}</span>}
+              {mode === "taken" && slot.ownerAgentName && (
+                <span>
+                  {t("agentProfiles.channels.ownedBy", "مربوط بـ {{agent}}", {
+                    agent: slot.ownerAgentName,
+                  })}
+                </span>
+              )}
+              {mode !== "taken" && slot.status && (
+                <span>
+                  {isConnected
+                    ? t("agentProfiles.channels.statusConnected", "متصل")
+                    : t("agentProfiles.channels.statusDisconnected", "غير متصل")}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {busy ? (
+            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+          ) : mode === "bound" ? (
+            <>
+              <Switch
+                checked={slot.isActive}
+                onCheckedChange={(next) => toggle(slot, next)}
+                aria-label={String(t("agentProfiles.channels.replyEnabled", "الرد مفعّل") || "الرد مفعّل")}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => detach(slot)}
+                className="text-muted-foreground"
+              >
+                <Unlink className="size-3.5" />
+                {t("agentProfiles.channels.detach", "فصل")}
+              </Button>
+            </>
+          ) : mode === "available" ? (
+            <Button type="button" variant="outline" size="sm" onClick={() => attach(slot)}>
+              <Link2 className="size-3.5" />
+              {t("agentProfiles.channels.attach", "ربط")}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    );
+  };
+
+  const section = (title: string, rows: ChannelSlot[], mode: "bound" | "available" | "taken") => {
+    if (rows.length === 0) return null;
+    return (
+      <div>
+        <div className="flex items-center justify-between px-4 py-2">
+          <span className="text-[10.5px] font-semibold text-muted-foreground">{title}</span>
+          <span className="text-[10.5px] font-mono tabular-nums text-muted-foreground">
+            {rows.length}
+          </span>
+        </div>
+        <div className="divide-y divide-border/70 border-t border-border/70">
+          {rows.map((slot) => renderRow(slot, mode))}
+        </div>
+      </div>
+    );
   };
 
   return (
     <div className="w-full min-w-0 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-foreground">
-          {t("agentProfiles.channels.title", "القنوات")}
+        <span className="min-w-0 truncate text-sm font-semibold text-foreground">
+          {t("agentProfiles.channels.title", "قنوات {{agent}}", {
+            agent: agentName || t("agentProfiles.channels.thisAgent", "هذا الوكيل"),
+          })}
         </span>
-        <div className="flex items-center gap-2">
-          {onBrowseAll && (
-            <Button type="button" variant="ghost" size="sm" onClick={onBrowseAll}>
-              {t("agentProfiles.channels.browseAll", "كل القنوات")}
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={discard}
-            disabled={!dirty || saving}
-          >
-            {t("agentProfiles.channels.discard", "تراجع")}
+        {onBrowseAll && (
+          <Button type="button" variant="ghost" size="sm" onClick={onBrowseAll}>
+            {t("agentProfiles.channels.browseAll", "كل القنوات")}
           </Button>
-          <Button type="button" size="sm" onClick={save} disabled={!dirty || saving}>
-            {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-            {t("agentProfiles.channels.save", "حفظ")}
-          </Button>
-        </div>
+        )}
       </div>
 
       {error && (
@@ -226,86 +307,22 @@ export const AgentChannelsTab: React.FC<AgentChannelsTabProps> = ({ agentId, onB
         <div className="flex items-center justify-center py-16 text-muted-foreground">
           <Loader2 className="size-5 animate-spin" />
         </div>
-      ) : rows.length === 0 ? (
+      ) : slots.length === 0 ? (
         <div className="py-12 text-center text-sm text-muted-foreground">
           {t("agentProfiles.channels.empty", "لا توجد قنوات متاحة")}
         </div>
       ) : (
         <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
-          <div className="divide-y divide-border/70">
-            {rows.map((row) => {
-              const connected = String(row.status || "").toUpperCase();
-              const isConnected = CONNECTED_STATUSES.has(connected);
-              return (
-                <div
-                  key={row.key}
-                  className={cn(
-                    "flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between",
-                    row.isDefaultAccount ? "bg-muted/30" : "",
-                  )}
-                >
-                  <div className="flex min-w-0 items-start gap-2">
-                    {!row.isDefaultAccount && (
-                      <span
-                        className={cn(
-                          "mt-1.5 size-1.5 shrink-0 rounded-full",
-                          isConnected ? "bg-success" : "bg-muted-foreground/40",
-                        )}
-                        aria-hidden
-                      />
-                    )}
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-semibold text-foreground sm:text-[13px]">
-                        {row.label}
-                      </div>
-                      {!row.isDefaultAccount && (
-                        <div className="mt-0.5 truncate text-[10.5px] text-muted-foreground">
-                          {statusLabel(row.status, t)}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <Select
-                      value={row.agentId || "none"}
-                      onValueChange={(value) => setRowAgent(row.key, value ?? "none")}
-                    >
-                      <SelectTrigger
-                        className="h-9 w-full min-w-0 text-xs sm:w-56"
-                        aria-label={`${row.label} — ${String(t("agentProfiles.channels.pickAgent", "الوكيل") || "")}`}
-                      >
-                        <SelectValue placeholder={t("agentProfiles.channels.pickAgent", "بدون وكيل")} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">
-                          {t("agentProfiles.channels.none", "بدون وكيل")}
-                        </SelectItem>
-                        {agents.map((agent) => (
-                          <SelectItem key={agent.id} value={agent.id}>
-                            {agent.name}
-                            {agent.id === agentId ? ` · ${t("agentProfiles.channels.currentAgent", "الحالي")}` : ""}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Switch
-                      checked={row.isActive && Boolean(row.agentId)}
-                      disabled={!row.agentId}
-                      onCheckedChange={(next) => toggleRowActive(row.key, next)}
-                      aria-label={String(t("agentProfiles.channels.replyEnabled", "الرد مفعّل") || "الرد مفعّل")}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          {section(t("agentProfiles.channels.boundSection", "مربوط"), bound, "bound")}
+          {bound.length === 0 && (
+            <div className="px-4 py-6 text-center text-xs text-muted-foreground">
+              {t("agentProfiles.channels.noneBound", "مفيش قناة مربوطة بالوكيل ده")}
+            </div>
+          )}
+          {section(t("agentProfiles.channels.availableSection", "متاح للربط"), available, "available")}
+          {section(t("agentProfiles.channels.takenSection", "عند وكلاء آخرين"), taken, "taken")}
         </div>
       )}
-
-      <p className="text-[10.5px] text-muted-foreground">
-        {t("agentProfiles.channels.footer", "{{count}} وكيل متاح", { count: agents.length })}
-      </p>
     </div>
   );
 };

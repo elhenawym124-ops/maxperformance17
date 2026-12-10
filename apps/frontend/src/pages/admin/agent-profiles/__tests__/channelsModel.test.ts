@@ -1,129 +1,141 @@
 import {
-  ANY_ACCOUNT,
-  buildChannelRows,
-  rowsAreDirty,
-  rowsSignature,
-  toBindingPayload,
+  DIRECT_CHANNEL_ACCOUNT,
+  buildChannelSlots,
+  mergeAgentBindings,
+  slotsForAgent,
+  splitSlotsForAgent,
   type ChannelAccount,
   type ChannelBinding,
   type ChannelMeta,
 } from "../channelsModel";
 
-const t = (key: string, fallback: string, options?: Record<string, unknown>) =>
-  String(fallback).replace(/\{\{(\w+)\}\}/g, (_match, name: string) => String(options?.[name] ?? ""));
-
 const channels: ChannelMeta[] = [
   { key: "whatsapp", label: "واتساب" },
   { key: "telegram", label: "تيليجرام" },
+  { key: "messenger", label: "ماسنجر" },
+  { key: "dashboard", label: "المساعد التنفيذي" },
 ];
 
 const accounts: ChannelAccount[] = [
-  { channel: "whatsapp", accountId: "session-1", label: "الرقم الأساسي", status: "CONNECTED" },
-  { channel: "whatsapp", accountId: "session-2", label: "رقم المبيعات", status: "DISCONNECTED" },
-  { channel: "telegram", accountId: "bot-1", label: "بوت الدعم", status: "CONNECTED" },
+  { channel: "whatsapp", accountId: "session-1", label: "0501234567", status: "CONNECTED" },
+  { channel: "whatsapp", accountId: "session-2", label: "0559876543", status: "DISCONNECTED" },
+  { channel: "telegram", accountId: "bot-1", label: "@support_bot", status: "CONNECTED" },
 ];
 
 const bindings: ChannelBinding[] = [
-  { channel: "whatsapp", account_id: ANY_ACCOUNT, agent_id: "agent-1", is_active: true },
-  { channel: "whatsapp", account_id: "session-2", agent_id: "agent-2", is_active: false },
-  { channel: "telegram", account_id: "bot-1", agent_id: "agent-1", is_active: true },
+  { channel: "whatsapp", account_id: "session-1", agent_id: "agent-1", is_active: true },
+  { channel: "telegram", account_id: "bot-1", agent_id: "agent-1", is_active: false },
+  { channel: "messenger", account_id: "page-1", agent_id: "agent-2", is_active: true },
 ];
 
-describe("buildChannelRows", () => {
-  it("creates one company-default row per channel plus one row per account", () => {
-    const rows = buildChannelRows(channels, accounts, bindings, t);
+const agentNames = { "agent-1": "ياسمين", "agent-2": "سارة" };
 
-    expect(rows.map((row) => row.key)).toEqual([
-      "whatsapp:*",
+const slots = () => buildChannelSlots({ channels, accounts, bindings, agentNames });
+
+describe("buildChannelSlots", () => {
+  it("lists every connected account plus direct channels without accounts", () => {
+    const keys = slots().map((slot) => slot.key);
+
+    expect(keys).toEqual([
       "whatsapp:session-1",
       "whatsapp:session-2",
-      "telegram:*",
       "telegram:bot-1",
+      "dashboard:*",
+      "messenger:page-1",
     ]);
-    expect(rows.filter((row) => row.isDefaultAccount)).toHaveLength(2);
-    expect(rows[0].label).toBe("كل حسابات واتساب");
+    expect(DIRECT_CHANNEL_ACCOUNT).toBe("*");
   });
 
-  it("maps bindings onto their exact account and keeps inactive state", () => {
-    const rows = buildChannelRows(channels, accounts, bindings, t);
-    const byKey = Object.fromEntries(rows.map((row) => [row.key, row]));
+  it("carries the owner agent name for bound endpoints", () => {
+    const byKey = Object.fromEntries(slots().map((slot) => [slot.key, slot]));
 
-    expect(byKey["whatsapp:*"].agentId).toBe("agent-1");
-    expect(byKey["whatsapp:session-1"].agentId).toBeNull();
-    expect(byKey["whatsapp:session-2"].agentId).toBe("agent-2");
-    expect(byKey["whatsapp:session-2"].isActive).toBe(false);
-    expect(byKey["telegram:bot-1"].agentId).toBe("agent-1");
+    expect(byKey["whatsapp:session-1"].ownerAgentId).toBe("agent-1");
+    expect(byKey["whatsapp:session-1"].ownerAgentName).toBe("ياسمين");
+    expect(byKey["messenger:page-1"].ownerAgentName).toBe("سارة");
+    expect(byKey["whatsapp:session-2"].ownerAgentId).toBeNull();
+    expect(byKey["dashboard:*"].ownerAgentId).toBeNull();
   });
 
-  it("ignores bindings for channels that are not listed", () => {
-    const rows = buildChannelRows(
+  it("keeps the reply switch state of an existing binding", () => {
+    const byKey = Object.fromEntries(slots().map((slot) => [slot.key, slot]));
+
+    expect(byKey["telegram:bot-1"].isActive).toBe(false);
+    expect(byKey["whatsapp:session-1"].isActive).toBe(true);
+  });
+
+  it("falls back to the channel label when the account is not listed", () => {
+    const orphan = buildChannelSlots({
       channels,
-      accounts,
-      [{ channel: "tiktok", account_id: ANY_ACCOUNT, agent_id: "agent-9", is_active: true }],
-      t,
-    );
+      accounts: [],
+      bindings: [{ channel: "whatsapp", account_id: "gone", agent_id: "agent-1", is_active: true }],
+    });
 
-    expect(rows.every((row) => row.agentId === null)).toBe(true);
-    expect(rows).toHaveLength(5);
-  });
-
-  it("keeps account status so the row can show the connection dot", () => {
-    const rows = buildChannelRows(channels, accounts, bindings, t);
-
-    expect(rows.find((row) => row.key === "whatsapp:session-1")?.status).toBe("CONNECTED");
-    expect(rows.find((row) => row.key === "whatsapp:session-2")?.status).toBe("DISCONNECTED");
+    expect(orphan.find((slot) => slot.key === "whatsapp:gone")?.label).toBe("واتساب");
   });
 });
 
-describe("toBindingPayload", () => {
-  it("sends only rows that have an agent", () => {
-    const rows = buildChannelRows(channels, accounts, bindings, t);
-    const payload = toBindingPayload(rows);
+describe("splitSlotsForAgent", () => {
+  it("splits endpoints into mine, free, and someone else's", () => {
+    const { bound, available, taken } = splitSlotsForAgent(slots(), "agent-1");
+
+    expect(bound.map((slot) => slot.key)).toEqual(["whatsapp:session-1", "telegram:bot-1"]);
+    expect(available.map((slot) => slot.key)).toEqual(["whatsapp:session-2", "dashboard:*"]);
+    expect(taken.map((slot) => slot.key)).toEqual(["messenger:page-1"]);
+  });
+
+  it("returns free endpoints as available and other agents' as taken", () => {
+    const { bound, available, taken } = splitSlotsForAgent(slots(), "agent-3");
+
+    expect(bound).toHaveLength(0);
+    expect(available).toHaveLength(2);
+    expect(taken).toHaveLength(3);
+  });
+});
+
+describe("mergeAgentBindings", () => {
+  it("keeps other agents' bindings while adding mine", () => {
+    const desired = [
+      { channel: "whatsapp", accountId: "session-2", isActive: true },
+    ];
+
+    const payload = mergeAgentBindings(bindings, "agent-1", desired);
 
     expect(payload).toEqual([
-      { channel: "whatsapp", account_id: ANY_ACCOUNT, agent_id: "agent-1", is_active: true },
-      { channel: "whatsapp", account_id: "session-2", agent_id: "agent-2", is_active: false },
-      { channel: "telegram", account_id: "bot-1", agent_id: "agent-1", is_active: true },
+      { channel: "messenger", account_id: "page-1", agent_id: "agent-2", is_active: true },
+      { channel: "whatsapp", account_id: "session-2", agent_id: "agent-1", is_active: true },
     ]);
   });
 
-  it("drops a row when the merchant clears its agent", () => {
-    const rows = buildChannelRows(channels, accounts, bindings, t).map((row) =>
-      row.key === "telegram:bot-1" ? { ...row, agentId: null } : row,
-    );
+  it("detaches only the endpoints removed from my list", () => {
+    const payload = mergeAgentBindings(bindings, "agent-1", [
+      { channel: "telegram", accountId: "bot-1", isActive: false },
+    ]);
 
-    expect(toBindingPayload(rows).some((row) => row.channel === "telegram")).toBe(false);
+    expect(payload).toEqual([
+      { channel: "messenger", account_id: "page-1", agent_id: "agent-2", is_active: true },
+      { channel: "telegram", account_id: "bot-1", agent_id: "agent-1", is_active: false },
+    ]);
+  });
+
+  it("never produces duplicate endpoints", () => {
+    const payload = mergeAgentBindings(bindings, "agent-1", [
+      { channel: "whatsapp", accountId: "session-1", isActive: false },
+    ]);
+
+    const keys = payload.map((item) => `${item.channel}:${item.account_id}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(payload.find((item) => item.account_id === "session-1")).toMatchObject({
+      agent_id: "agent-1",
+      is_active: false,
+    });
   });
 });
 
-describe("rowsAreDirty", () => {
-  it("is false for the untouched baseline", () => {
-    const rows = buildChannelRows(channels, accounts, bindings, t);
-
-    expect(rowsAreDirty(rows, rowsSignature(rows))).toBe(false);
-  });
-
-  it("is true after an assignment change", () => {
-    const rows = buildChannelRows(channels, accounts, bindings, t);
-    const baseline = rowsSignature(rows);
-    const edited = rows.map((row) =>
-      row.key === "whatsapp:session-1" ? { ...row, agentId: "agent-3" } : row,
-    );
-
-    expect(rowsAreDirty(edited, baseline)).toBe(true);
-  });
-
-  it("is true when only the on/off switch changes", () => {
-    const rows = buildChannelRows(channels, accounts, bindings, t);
-    const baseline = rowsSignature(rows);
-    const edited = rows.map((row) =>
-      row.key === "telegram:bot-1" ? { ...row, isActive: false } : row,
-    );
-
-    expect(rowsAreDirty(edited, baseline)).toBe(true);
-  });
-
-  it("is false for an empty table", () => {
-    expect(rowsAreDirty([], "anything")).toBe(false);
+describe("slotsForAgent", () => {
+  it("returns only the endpoints owned by the agent", () => {
+    expect(slotsForAgent(slots(), "agent-1")).toEqual([
+      { channel: "whatsapp", accountId: "session-1", isActive: true },
+      { channel: "telegram", accountId: "bot-1", isActive: false },
+    ]);
   });
 });

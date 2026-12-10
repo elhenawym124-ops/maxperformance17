@@ -1,8 +1,9 @@
 /**
- * Pure model for the per-agent channels tab.
+ * Model for the per-agent channel settings tab.
  *
- * Kept separate from the component so the routing rules (which row wins, what
- * gets saved, when the form is dirty) are testable without Radix or a DOM.
+ * The question this model answers is agent-scoped: "which channels can reach
+ * THIS agent right now, which ones are still free, and which ones belong to a
+ * different agent?" — not the company-wide channel→agent grid.
  */
 
 export interface ChannelMeta {
@@ -31,17 +32,6 @@ export interface AgentOption {
   status?: string;
 }
 
-export interface BindingRow {
-  key: string;
-  channel: string;
-  accountId: string;
-  label: string;
-  status?: string | null;
-  isDefaultAccount: boolean;
-  agentId: string | null;
-  isActive: boolean;
-}
-
 export interface BindingPayload {
   channel: string;
   account_id: string;
@@ -49,78 +39,163 @@ export interface BindingPayload {
   is_active: boolean;
 }
 
-export const ANY_ACCOUNT = "*";
-
-type Translate = (key: string, fallback: string, options?: Record<string, unknown>) => string;
-
-export function rowSignature(row: BindingRow): string {
-  return `${row.channel}:${row.accountId}:${row.agentId || ""}:${row.isActive ? 1 : 0}`;
+/** A channel endpoint: one connected account, or the channel itself. */
+export interface ChannelSlot {
+  key: string;
+  channel: string;
+  channelLabel: string;
+  accountId: string;
+  label: string;
+  status?: string | null;
+  isActive: boolean;
+  ownerAgentId: string | null;
+  ownerAgentName: string | null;
 }
 
-export function rowsSignature(rows: BindingRow[]): string {
-  return rows.map(rowSignature).join("|");
+/** Channels that are reached through a concrete account (number / bot / page). */
+export const ACCOUNT_BASED_CHANNELS = new Set([
+  "whatsapp",
+  "telegram",
+  "messenger",
+  "instagram",
+  "tiktok",
+]);
+
+/** Account id used for channels that have no per-account endpoints. */
+export const DIRECT_CHANNEL_ACCOUNT = "*";
+
+export function bindingKey(channel: string, accountId: string): string {
+  return `${channel}:${accountId}`;
+}
+
+export function isAccountBasedChannel(channel: string): boolean {
+  return ACCOUNT_BASED_CHANNELS.has(String(channel || "").toLowerCase());
 }
 
 /**
- * One row for the channel default (`*`) plus one per connected account.
- * A row with `agentId === null` means "nobody answers here" and is simply not
- * sent on save (the ai-service replaces the whole set).
+ * Builds every endpoint the company can route, with its current owner.
+ * Endpoints without a binding have `ownerAgentId = null` and are free to bind.
  */
-export function buildChannelRows(
-  channelList: ChannelMeta[],
-  accountList: ChannelAccount[],
-  bindingList: ChannelBinding[],
-  t: Translate,
-): BindingRow[] {
-  const byKey = new Map<string, ChannelBinding>();
-  for (const binding of bindingList) {
-    byKey.set(`${binding.channel}:${binding.account_id}`, binding);
-  }
+export function buildChannelSlots(params: {
+  channels: ChannelMeta[];
+  accounts: ChannelAccount[];
+  bindings: ChannelBinding[];
+  agentNames?: Record<string, string>;
+}): ChannelSlot[] {
+  const { channels, accounts, bindings, agentNames = {} } = params;
+  const channelLabels = new Map(channels.map((channel) => [channel.key, channel.label]));
+  const accountsByKey = new Map(
+    accounts.map((account) => [bindingKey(account.channel, account.accountId), account]),
+  );
+  const bindingByKey = new Map(
+    bindings.map((binding) => [bindingKey(binding.channel, binding.account_id), binding]),
+  );
 
-  const rows: BindingRow[] = [];
-  for (const channel of channelList) {
-    const companyDefault = byKey.get(`${channel.key}:${ANY_ACCOUNT}`);
-    rows.push({
-      key: `${channel.key}:${ANY_ACCOUNT}`,
-      channel: channel.key,
-      accountId: ANY_ACCOUNT,
-      label: t("agentProfiles.channels.allAccounts", "كل حسابات {{channel}}", {
-        channel: channel.label,
-      }),
-      isDefaultAccount: true,
-      agentId: companyDefault?.agent_id || null,
-      isActive: companyDefault ? companyDefault.is_active !== false : true,
+  const slots: ChannelSlot[] = [];
+
+  const pushSlot = (
+    channel: string,
+    accountId: string,
+    accountLabel: string | null,
+    status: string | null | undefined,
+  ) => {
+    const key = bindingKey(channel, accountId);
+    const binding = bindingByKey.get(key);
+    slots.push({
+      key,
+      channel,
+      channelLabel: channelLabels.get(channel) || channel,
+      accountId,
+      label: accountLabel || channelLabels.get(channel) || channel,
+      status: status ?? null,
+      isActive: binding ? binding.is_active !== false : true,
+      ownerAgentId: binding ? binding.agent_id : null,
+      ownerAgentName: binding ? agentNames[binding.agent_id] || null : null,
     });
+  };
 
-    for (const account of accountList.filter((item) => item.channel === channel.key)) {
-      const binding = byKey.get(`${channel.key}:${account.accountId}`);
-      rows.push({
-        key: `${channel.key}:${account.accountId}`,
-        channel: channel.key,
-        accountId: account.accountId,
-        label: account.label,
-        status: account.status,
-        isDefaultAccount: false,
-        agentId: binding?.agent_id || null,
-        isActive: binding ? binding.is_active !== false : true,
-      });
-    }
+  // 1) Connected accounts, bound or not.
+  for (const account of accounts) {
+    pushSlot(account.channel, account.accountId, account.label, account.status);
   }
-  return rows;
+
+  // 2) Channels without accounts (dashboard, web chat, …) that are routed
+  //    directly, plus a stray binding for an account we no longer list.
+  const seen = new Set(slots.map((slot) => slot.key));
+  for (const channel of channels) {
+    if (isAccountBasedChannel(channel.key)) continue;
+    const key = bindingKey(channel.key, DIRECT_CHANNEL_ACCOUNT);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pushSlot(channel.key, DIRECT_CHANNEL_ACCOUNT, null, null);
+  }
+  for (const binding of bindings) {
+    const key = bindingKey(binding.channel, binding.account_id);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const account = accountsByKey.get(key);
+    pushSlot(binding.channel, binding.account_id, account?.label || null, account?.status ?? null);
+  }
+
+  return slots;
 }
 
-export function toBindingPayload(rows: BindingRow[]): BindingPayload[] {
-  return rows
-    .filter((row) => Boolean(row.agentId))
-    .map((row) => ({
-      channel: row.channel,
-      account_id: row.accountId,
-      agent_id: row.agentId as string,
-      is_active: row.isActive,
+export function splitSlotsForAgent(
+  slots: ChannelSlot[],
+  agentId: string,
+): { bound: ChannelSlot[]; available: ChannelSlot[]; taken: ChannelSlot[] } {
+  const bound: ChannelSlot[] = [];
+  const available: ChannelSlot[] = [];
+  const taken: ChannelSlot[] = [];
+
+  for (const slot of slots) {
+    if (!slot.ownerAgentId) available.push(slot);
+    else if (slot.ownerAgentId === agentId) bound.push(slot);
+    else taken.push(slot);
+  }
+  return { bound, available, taken };
+}
+
+/**
+ * The API replaces the whole company set, so a per-agent screen must resend
+ * every other agent's binding untouched — otherwise saving one agent silently
+ * detaches all the others.
+ */
+export function mergeAgentBindings(
+  existing: ChannelBinding[],
+  agentId: string,
+  desiredForAgent: { channel: string; accountId: string; isActive: boolean }[],
+): BindingPayload[] {
+  const merged = new Map<string, BindingPayload>();
+
+  for (const binding of existing) {
+    if (binding.agent_id === agentId) continue;
+    merged.set(bindingKey(binding.channel, binding.account_id), {
+      channel: binding.channel,
+      account_id: binding.account_id,
+      agent_id: binding.agent_id,
+      is_active: binding.is_active !== false,
+    });
+  }
+
+  for (const binding of desiredForAgent) {
+    merged.set(bindingKey(binding.channel, binding.accountId), {
+      channel: binding.channel,
+      account_id: binding.accountId,
+      agent_id: agentId,
+      is_active: binding.isActive,
+    });
+  }
+
+  return [...merged.values()];
+}
+
+export function slotsForAgent(slots: ChannelSlot[], agentId: string) {
+  return slots
+    .filter((slot) => slot.ownerAgentId === agentId)
+    .map((slot) => ({
+      channel: slot.channel,
+      accountId: slot.accountId,
+      isActive: slot.isActive,
     }));
-}
-
-export function rowsAreDirty(rows: BindingRow[], baseline: string): boolean {
-  if (rows.length === 0) return false;
-  return rowsSignature(rows) !== baseline;
 }
