@@ -330,11 +330,13 @@ exports.getCatalogs = async (req, res) => {
     }
 
     // جلب من قاعدة البيانات
+    // ملاحظة: اسم العلاقة في schema هو facebookCatalogProducts — وليس products.
+    // نعيد تسميته إلى products في الاستجابة حتى تظل واجهة الكتالوجات كما هي.
     const savedCatalogs =
       await getSharedPrismaClient().facebookProductCatalog.findMany({
         where: { companyId },
         include: {
-          products: {
+          facebookCatalogProducts: {
             take: 5,
             orderBy: { createdAt: "desc" },
           },
@@ -344,7 +346,10 @@ exports.getCatalogs = async (req, res) => {
 
     res.json({
       success: true,
-      data: savedCatalogs,
+      data: savedCatalogs.map((catalog) => ({
+        ...catalog,
+        products: catalog.facebookCatalogProducts,
+      })),
     });
   } catch (error) {
     console.error("❌ Error fetching catalogs:", error);
@@ -407,15 +412,19 @@ exports.createCatalog = async (req, res) => {
           lastSyncStatus: "SUCCESS",
         },
         include: {
-          products: true,
-          feeds: true,
+          facebookCatalogProducts: true,
+          facebookProductFeeds: true,
         },
       },
     );
 
     res.json({
       success: true,
-      data: catalog,
+      data: {
+        ...catalog,
+        products: catalog.facebookCatalogProducts,
+        feeds: catalog.facebookProductFeeds,
+      },
     });
   } catch (error) {
     console.error("❌ Error creating catalog:", error);
@@ -441,13 +450,13 @@ exports.getCatalog = async (req, res) => {
           companyId,
         },
         include: {
-          products: {
+          facebookCatalogProducts: {
             orderBy: { createdAt: "desc" },
           },
-          feeds: {
+          facebookProductFeeds: {
             orderBy: { createdAt: "desc" },
           },
-          dynamicAds: {
+          facebookDynamicAds: {
             orderBy: { createdAt: "desc" },
           },
         },
@@ -487,13 +496,13 @@ exports.getCatalog = async (req, res) => {
       await getSharedPrismaClient().facebookProductCatalog.findUnique({
         where: { id },
         include: {
-          products: {
+          facebookCatalogProducts: {
             orderBy: { createdAt: "desc" },
           },
-          feeds: {
+          facebookProductFeeds: {
             orderBy: { createdAt: "desc" },
           },
-          dynamicAds: {
+          facebookDynamicAds: {
             orderBy: { createdAt: "desc" },
           },
         },
@@ -501,7 +510,14 @@ exports.getCatalog = async (req, res) => {
 
     res.json({
       success: true,
-      data: updatedCatalog,
+      data: updatedCatalog
+        ? {
+            ...updatedCatalog,
+            products: updatedCatalog.facebookCatalogProducts,
+            feeds: updatedCatalog.facebookProductFeeds,
+            dynamicAds: updatedCatalog.facebookDynamicAds,
+          }
+        : null,
     });
   } catch (error) {
     console.error("❌ Error fetching catalog:", error);
