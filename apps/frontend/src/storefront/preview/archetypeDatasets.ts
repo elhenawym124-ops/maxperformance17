@@ -2332,6 +2332,12 @@ export const localizeArchetypeCatalog = (
 export const resolveArchetypeCatalog = (themeId: string): ArchetypeCatalog => {
   const tid = themeId.toLowerCase();
 
+  // tpl-051 is the Layan beauty reference clone, so its native cart/checkout
+  // preview data must use skincare products instead of the Sadou furniture set.
+  if (tid.startsWith('tpl-051') || tid.includes('sadou')) {
+    return BEAUTY_SKINCARE_CATALOG;
+  }
+
   if (tid.startsWith('tpl-077') || tid.includes('volt-sports')) {
     return AZIMUTH_CATALOG;
   }
