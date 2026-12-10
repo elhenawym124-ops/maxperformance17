@@ -22,6 +22,9 @@ const mockPrisma = {
   },
 };
 
+// الحفظ بيمسك قفل الشركة عبر withAgencyLock — الموك لازم يدعم $transaction.
+mockPrisma.$transaction = async (fn) => fn(mockPrisma);
+
 jest.mock('../../services/sharedDatabase', () => ({
   getSharedPrismaClient: () => mockPrisma,
   initializeSharedDatabase: jest.fn(),

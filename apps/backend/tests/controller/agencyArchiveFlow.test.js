@@ -27,7 +27,7 @@ jest.mock('../../services/agencyMetaSyncService', () => ({}));
 jest.mock('../../services/agencyFinanceBridgeService', () => ({
   getPolicy: () => ({ mode: 'OFF' }),
   getPaymentStatusMap: async () => new Map(),
-  withAgencyLock: async (_prisma, _companyId, fn) => fn({ company: {} }),
+  withAgencyLock: async (prisma, _companyId, fn) => fn(prisma),
   reverseCollection: async () => ({ reversed: false }),
   recordCollection: async () => ({ status: 'OFF' }),
 }));

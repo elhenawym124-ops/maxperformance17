@@ -10,6 +10,10 @@ const mockPrisma = {
   },
 };
 
+// كل كتابة على agencyData بتمر جوّه قفل الشركة (withAgencyLock) —
+// الموك لازم يدعم $transaction عشان يعدّي نفس مسار الإنتاج.
+mockPrisma.$transaction = async (fn) => fn(mockPrisma);
+
 jest.mock('../../services/facebookAdsService', () => jest.fn());
 jest.mock('../../services/sharedDatabase', () => ({
   getSharedPrismaClient: () => mockPrisma,

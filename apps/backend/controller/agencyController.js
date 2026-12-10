@@ -295,24 +295,123 @@ function isApprovalLinkExpired(approval, expiryDays) {
     return Date.now() - createdAt > days * 86400000;
 }
 
-async function saveAgencyData(prisma, companyId, agencyData) {
-    const company = await prisma.company.findUnique({
-        where: { id: companyId },
-        select: { settings: true },
-    });
-    let currentSettings = {};
-    try {
-        currentSettings = typeof company?.settings === 'string' ? JSON.parse(company.settings) : (company?.settings || {});
-    } catch (e) {
-        currentSettings = {};
+/**
+ * حقول الأرقام/الفلوس في ملف العميل. أي قيمة سالبة أو غير رقمية مرفوضة —
+ * قبل كده عميل بـ baseRetainer = -5000 كان بينزل إيراد الوكالة في النظرة العامة.
+ */
+const AGENCY_MONEY_FIELDS = [
+    'monthlyBudget',
+    'currentSpend',
+    'baseRetainer',
+    'monthlyRetainer',
+    'pricingRate',
+    'feePerOrder',
+    'feePerItem',
+    'monthlySales',
+    'monthlyOrders',
+    'monthlyUnits',
+];
+
+/** حقول بيملكها السيرفر — التحديث الجزئي مايلمسهاش (منع mass assignment). */
+const AGENCY_PROTECTED_CLIENT_FIELDS = [
+    'id',
+    'payments',
+    'extraServices',
+    'services',
+    'monthlyLogs',
+    'dailyLogs',
+    'expenses',
+    'createdAt',
+    'archive',
+];
+
+function findInvalidMoneyField(payload) {
+    if (!payload || typeof payload !== 'object') return null;
+    for (const field of AGENCY_MONEY_FIELDS) {
+        const raw = payload[field];
+        if (raw === undefined || raw === null || raw === '') continue;
+        const value = Number(raw);
+        if (!Number.isFinite(value)) return { field, reason: 'invalid' };
+        if (value < 0) return { field, reason: 'negative' };
     }
-    currentSettings.agencyData = agencyData;
-    await prisma.company.update({
-        where: { id: companyId },
-        data: {
-            settings: JSON.stringify(currentSettings),
-        },
+    return null;
+}
+
+function invalidMoneyResponse(res, invalid) {
+    return res.status(400).json({
+        success: false,
+        code: invalid.reason === 'negative' ? 'NEGATIVE_AMOUNT' : 'INVALID_AMOUNT',
+        message:
+            invalid.reason === 'negative'
+                ? 'القيم المالية لا تقبل أرقامًا سالبة'
+                : 'قيمة رقمية غير صالحة في بيانات العميل',
+        field: invalid.field,
     });
+}
+
+/**
+ * حفظ agencyData — كل الكتابات بتمسك قفل الشركة.
+ *
+ * المستند واحد لكل الشركة، فبدون قفل عمليتين متزامنتين بتقرأ نفس النسخة
+ * وآخر واحدة بتكتب بتمسح شغل التانية (lost update). القفل موجود بالفعل
+ * في جسر الخزينة، فبنعيد استخدامه بدل ما نضيف آلية تانية.
+ * لو اتبعت `tx` (كتابة جوّه قفل مفتوح) بنكتب على نفس الـtransaction — بدون قفل متداخل.
+ */
+async function saveAgencyData(prisma, companyId, agencyData, tx = null) {
+    const write = async (client) => {
+        const company = await client.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+        let currentSettings = {};
+        try {
+            currentSettings = typeof company?.settings === 'string' ? JSON.parse(company.settings) : (company?.settings || {});
+        } catch (e) {
+            currentSettings = {};
+        }
+        currentSettings.agencyData = agencyData;
+        await client.company.update({
+            where: { id: companyId },
+            data: {
+                settings: JSON.stringify(currentSettings),
+            },
+        });
+    };
+
+    if (tx) return write(tx);
+    return agencyFinanceBridge.withAgencyLock(prisma, companyId, write);
+}
+
+/**
+ * قراءة-تعديل-كتابة تحت قفل الشركة.
+ *
+ * `saveAgencyData` بتحمي الكتابة بس: الـ handler بيكون قرأ المستند قبل القفل،
+ * فلو عملية تانية كتبت في النص، النسخة القديمة بتكتب فوق الجديدة وتضيع شغل.
+ * أي handler بيضيف/يعدّل صفوف (عميل، خدمة، موافقة) لازم يعدي من هنا.
+ */
+async function mutateAgencyData(prisma, companyId, mutate) {
+    let result;
+    await agencyFinanceBridge.withAgencyLock(prisma, companyId, async (tx) => {
+        const company = await tx.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+        const agencyData = parseAgencyData(company?.settings);
+        result = await mutate(agencyData, tx);
+
+        let currentSettings = {};
+        try {
+            currentSettings = typeof company?.settings === 'string' ? JSON.parse(company.settings) : (company?.settings || {});
+        } catch (e) {
+            currentSettings = {};
+        }
+        currentSettings.agencyData = agencyData;
+        await tx.company.update({
+            where: { id: companyId },
+            data: { settings: JSON.stringify(currentSettings) },
+        });
+    });
+    return result;
 }
 
 /**
@@ -620,6 +719,9 @@ const createClient = async (req, res) => {
             return res.status(400).json({ success: false, message: 'اسم العميل / البراند مطلوب' });
         }
 
+        const invalidMoney = findInvalidMoneyField(req.body);
+        if (invalidMoney) return invalidMoneyResponse(res, invalidMoney);
+
         const adAccount = parseClientAdAccountId(adAccountId);
         if (adAccount.error) {
             return res.status(400).json({
@@ -630,12 +732,6 @@ const createClient = async (req, res) => {
         }
 
         const prisma = getSharedPrismaClient();
-        const company = await prisma.company.findUnique({
-            where: { id: companyId },
-            select: { settings: true },
-        });
-
-        const agencyData = parseAgencyData(company?.settings);
         const resolvedBaseRetainer = Number(baseRetainer || monthlyRetainer) || 0;
 
         const newClient = {
@@ -670,8 +766,9 @@ const createClient = async (req, res) => {
             updatedAt: new Date().toISOString(),
         };
 
-        agencyData.clients.unshift(newClient);
-        await saveAgencyData(prisma, companyId, agencyData);
+        await mutateAgencyData(prisma, companyId, (agencyData) => {
+            agencyData.clients.unshift(newClient);
+        });
 
         res.status(201).json({ success: true, message: 'تم إضافة العميل بنجاح', data: newClient });
     } catch (error) {
@@ -687,18 +784,15 @@ const updateClient = async (req, res) => {
         const updates = req.body;
 
         const prisma = getSharedPrismaClient();
-        const company = await prisma.company.findUnique({
-            where: { id: companyId },
-            select: { settings: true },
-        });
 
-        const agencyData = parseAgencyData(company?.settings);
-        const index = agencyData.clients.findIndex((c) => c.id === clientId);
-        if (index === -1) {
-            return res.status(404).json({ success: false, message: 'العميل غير موجود' });
-        }
+        const invalidMoney = findInvalidMoneyField(updates);
+        if (invalidMoney) return invalidMoneyResponse(res, invalidMoney);
 
-        const existing = agencyData.clients[index];
+        // التحديث الجزئي مايلمسش الحقول اللي بيملكها السيرفر (دفعات/سجلات/أرشيف)
+        // وإلا PUT واحد يقدر يمسح أو يزوّر أرقام مالية.
+        const safeUpdates = { ...(updates || {}) };
+        for (const field of AGENCY_PROTECTED_CLIENT_FIELDS) delete safeUpdates[field];
+
         const adAccount = updates.adAccountId !== undefined
             ? parseClientAdAccountId(updates.adAccountId)
             : null;
@@ -709,31 +803,44 @@ const updateClient = async (req, res) => {
                 message: adAccount.error,
             });
         }
-        const baseRetainer = updates.baseRetainer !== undefined ? Number(updates.baseRetainer) : (updates.monthlyRetainer !== undefined ? Number(updates.monthlyRetainer) : (existing.baseRetainer ?? existing.monthlyRetainer ?? 0));
 
-        agencyData.clients[index] = {
-            ...existing,
-            ...updates,
-            ...(adAccount ? { adAccountId: adAccount.value } : {}),
-            baseRetainer,
-            monthlyRetainer: baseRetainer,
-            monthlyBudget: updates.monthlyBudget !== undefined ? Number(updates.monthlyBudget) : existing.monthlyBudget,
-            currentSpend: updates.currentSpend !== undefined ? Number(updates.currentSpend) : existing.currentSpend,
-            pricingModel: updates.pricingModel || existing.pricingModel || 'RETAINER',
-            pricingRate: updates.pricingRate !== undefined ? Number(updates.pricingRate) : (existing.pricingRate || 0),
-            feePerOrder: updates.feePerOrder !== undefined ? Number(updates.feePerOrder) : (existing.feePerOrder || 0),
-            feePerItem: updates.feePerItem !== undefined ? Number(updates.feePerItem) : (existing.feePerItem || 0),
-            hybridType: updates.hybridType || existing.hybridType || 'PERCENT_SPEND',
-            monthlySales: updates.monthlySales !== undefined ? Number(updates.monthlySales) : (existing.monthlySales || 0),
-            monthlyOrders: updates.monthlyOrders !== undefined ? Number(updates.monthlyOrders) : (existing.monthlyOrders || 0),
-            monthlyUnits: updates.monthlyUnits !== undefined ? Number(updates.monthlyUnits) : (existing.monthlyUnits || 0),
-            isOffPlatform: updates.isOffPlatform !== undefined ? Boolean(updates.isOffPlatform) : (existing.isOffPlatform || false),
-            updatedAt: new Date().toISOString(),
-        };
+        // الدمج بيحصل جوّه القفل على نسخة طازة — وإلا تعديلين متزامنين بيمزقوا بعض.
+        const updatedClient = await mutateAgencyData(prisma, companyId, (agencyData) => {
+            const index = agencyData.clients.findIndex((c) => c.id === clientId);
+            if (index === -1) throw httpError(404, 'العميل مش موجود');
 
-        await saveAgencyData(prisma, companyId, agencyData);
-        res.json({ success: true, message: 'تم تحديث بيانات العميل', data: agencyData.clients[index] });
+            const existing = agencyData.clients[index];
+            const baseRetainer = updates.baseRetainer !== undefined ? Number(updates.baseRetainer) : (updates.monthlyRetainer !== undefined ? Number(updates.monthlyRetainer) : (existing.baseRetainer ?? existing.monthlyRetainer ?? 0));
+
+            const next = {
+                ...existing,
+                ...safeUpdates,
+                ...(adAccount ? { adAccountId: adAccount.value } : {}),
+                baseRetainer,
+                monthlyRetainer: baseRetainer,
+                monthlyBudget: updates.monthlyBudget !== undefined ? Number(updates.monthlyBudget) : existing.monthlyBudget,
+                currentSpend: updates.currentSpend !== undefined ? Number(updates.currentSpend) : existing.currentSpend,
+                pricingModel: updates.pricingModel || existing.pricingModel || 'RETAINER',
+                pricingRate: updates.pricingRate !== undefined ? Number(updates.pricingRate) : (existing.pricingRate || 0),
+                feePerOrder: updates.feePerOrder !== undefined ? Number(updates.feePerOrder) : (existing.feePerOrder || 0),
+                feePerItem: updates.feePerItem !== undefined ? Number(updates.feePerItem) : (existing.feePerItem || 0),
+                hybridType: updates.hybridType || existing.hybridType || 'PERCENT_SPEND',
+                monthlySales: updates.monthlySales !== undefined ? Number(updates.monthlySales) : (existing.monthlySales || 0),
+                monthlyOrders: updates.monthlyOrders !== undefined ? Number(updates.monthlyOrders) : (existing.monthlyOrders || 0),
+                monthlyUnits: updates.monthlyUnits !== undefined ? Number(updates.monthlyUnits) : (existing.monthlyUnits || 0),
+                isOffPlatform: updates.isOffPlatform !== undefined ? Boolean(updates.isOffPlatform) : (existing.isOffPlatform || false),
+                updatedAt: new Date().toISOString(),
+            };
+
+            agencyData.clients[index] = next;
+            return next;
+        });
+
+        res.json({ success: true, message: 'تم تحديث بيانات العميل', data: updatedClient });
     } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({ success: false, message: error.message });
+        }
         console.error('❌ [AGENCY] updateClient error:', error);
         res.status(500).json({ success: false, message: 'فشل تحديث العميل', error: error.message });
     }
@@ -745,21 +852,16 @@ const deleteClient = async (req, res) => {
         const { clientId } = req.params;
 
         const prisma = getSharedPrismaClient();
-        const company = await prisma.company.findUnique({
-            where: { id: companyId },
-            select: { settings: true },
+
+        // الأرشفة والتنظيف جوّه قفل واحد: أي قراءة برّه القفل بترجع نسخة قديمة.
+        const archived = await mutateAgencyData(prisma, companyId, async (agencyData, tx) => {
+            await purgeArchiveIfNeeded(tx, companyId, agencyData);
+
+            // خطوة 1 من الحذف: أرشفة. الاختيار بين الاسترجاع والحذف النهائي من شاشة الأرشيف.
+            const entry = agencyArchive.archiveTopLevel(agencyData, 'client', clientId, archiveActor(req));
+            if (!entry) throw httpError(404, 'العميل مش موجود');
+            return entry;
         });
-
-        const agencyData = parseAgencyData(company?.settings);
-        await purgeArchiveIfNeeded(prisma, companyId, agencyData);
-
-        // خطوة 1 من الحذف: أرشفة. الاختيار بين الاسترجاع والحذف النهائي من شاشة الأرشيف.
-        const archived = agencyArchive.archiveTopLevel(agencyData, 'client', clientId, archiveActor(req));
-        if (!archived) {
-            return res.status(404).json({ success: false, message: 'العميل غير موجود' });
-        }
-
-        await saveAgencyData(prisma, companyId, agencyData);
 
         res.json({
             success: true,
@@ -767,6 +869,9 @@ const deleteClient = async (req, res) => {
             data: { archiveId: archived.entry.id, name: archived.entry.name, daysLeft: agencyArchive.RETENTION_DAYS },
         });
     } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({ success: false, message: error.message });
+        }
         console.error('❌ [AGENCY] deleteClient error:', error);
         res.status(500).json({ success: false, message: 'فشل أرشفة العميل' });
     }

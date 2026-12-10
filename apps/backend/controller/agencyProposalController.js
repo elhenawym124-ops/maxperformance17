@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const agencyArchive = require('../services/agencyArchiveService');
+const agencyFinanceBridge = require('../services/agencyFinanceBridgeService');
 
 function parseAgencyData(settingsRaw) {
     if (!settingsRaw) return { clients: [], approvals: [], proposals: [], settings: {} };
@@ -21,24 +22,33 @@ function parseAgencyData(settingsRaw) {
     };
 }
 
-async function saveAgencyData(prisma, companyId, agencyData) {
-    const company = await prisma.company.findUnique({
-        where: { id: companyId },
-        select: { settings: true },
-    });
-    let currentSettings = {};
-    try {
-        currentSettings = typeof company?.settings === 'string' ? JSON.parse(company.settings) : (company?.settings || {});
-    } catch (e) {
-        currentSettings = {};
-    }
-    currentSettings.agencyData = agencyData;
-    await prisma.company.update({
-        where: { id: companyId },
-        data: {
-            settings: JSON.stringify(currentSettings),
-        },
-    });
+/**
+ * حفظ agencyData تحت قفل الشركة — نفس سبب النسخة اللي في agencyController:
+ * المستند واحد لكل الشركة، والكتابة بدون قفل بتضيّع شغل العمليات المتزامنة.
+ */
+async function saveAgencyData(prisma, companyId, agencyData, tx = null) {
+    const write = async (client) => {
+        const company = await client.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+        let currentSettings = {};
+        try {
+            currentSettings = typeof company?.settings === 'string' ? JSON.parse(company.settings) : (company?.settings || {});
+        } catch (e) {
+            currentSettings = {};
+        }
+        currentSettings.agencyData = agencyData;
+        await client.company.update({
+            where: { id: companyId },
+            data: {
+                settings: JSON.stringify(currentSettings),
+            },
+        });
+    };
+
+    if (tx) return write(tx);
+    return agencyFinanceBridge.withAgencyLock(prisma, companyId, write);
 }
 
 // Pre-packaged CodeTreps Strategy Template
@@ -1709,13 +1719,11 @@ module.exports = {
                 matchedCompany = req.company;
             } else if (requestedSubdomain && prisma) {
                 try {
+                    // مطابقة دقيقة للـ slug فقط: العنوان/الـ query جاي من الطالب،
+                    // فـ startsWith / name-contains كانوا بيخلّوا الطلب يوصل لشركة تانية.
                     matchedCompany = await prisma.company.findFirst({
                         where: {
-                            OR: [
-                                { slug: { equals: requestedSubdomain, mode: 'insensitive' } },
-                                { slug: { startsWith: requestedSubdomain, mode: 'insensitive' } },
-                                { name: { contains: requestedSubdomain, mode: 'insensitive' } },
-                            ],
+                            slug: { equals: requestedSubdomain, mode: 'insensitive' },
                             isActive: true,
                         },
                         select: { id: true, name: true, logo: true, phone: true, slug: true, settings: true, customDomain: true },
@@ -1731,15 +1739,6 @@ module.exports = {
                 let match = (agencyData.proposals || []).find(
                     p => p.shareToken === slugOrToken || p.slug === slugOrToken || p.id === slugOrToken
                 );
-
-                // Auto-seed CodeTreps if requested and not yet saved in this company
-                if (!match && (slugOrToken === 'codetreps-growth-os' || slugOrToken.includes('codetreps'))) {
-                    match = createCodeTrepsTemplate(matchedCompany.id);
-                    agencyData.proposals = [match, ...(agencyData.proposals || [])];
-                    if (prisma) {
-                        saveAgencyData(prisma, matchedCompany.id, agencyData).catch(e => console.warn('Could not auto-save:', e.message));
-                    }
-                }
 
                 if (match) {
                     foundProposal = match;
@@ -1880,7 +1879,13 @@ module.exports = {
             }
 
             if (!matchedCompany || !foundProposal) {
-                // If demo template, return simulated success
+                // خطة العرض التجريبية (بدون تينانت) بترجع نجاح رمزي بدون أي كتابة.
+                if (slugOrToken !== 'codetreps-growth-os') {
+                    return res.status(404).json({
+                        success: false,
+                        message: 'رابط الخطة غير موجود أو منتهي الصلاحية',
+                    });
+                }
                 return res.json({
                     success: true,
                     message: 'تم استلام اعتماد الخطة بنجاح وسيتم التواصل لتفعيل الحساب والبدء فوراً!',
