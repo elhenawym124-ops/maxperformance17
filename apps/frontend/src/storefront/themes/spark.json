@@ -223,7 +223,7 @@
         },
         {
           "type": "features-bar",
-          "variant": "service-clarity",
+          "variant": "trust-strip",
           "settings": {
             "title": "The SPARK Promise",
             "subtitle": "Considered pieces, made in small batches.",
@@ -691,7 +691,7 @@
         },
         {
           "type": "features-bar",
-          "variant": "service-clarity",
+          "variant": "trust-strip",
           "settings": {
             "title": "The SPARK Promise",
             "subtitle": "Considered pieces, made in small batches.",
