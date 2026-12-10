@@ -1,0 +1,894 @@
+{
+  "id": "spark-ar",
+  "name": "Spark — عربي",
+  "description": "سبارك — ملابس نسائية بفخامة هادئة. قطع مدروسة من أقمشة طبيعية، مصنوعة بكميات صغيرة لتبقى.",
+  "direction": "rtl",
+  "defaultLocale": "ar",
+  "supportedLocales": [
+    "ar"
+  ],
+  "tokens": {
+    "colors": {
+      "primary": "0 0% 10%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "0 0% 96%",
+      "secondaryForeground": "0 0% 10%",
+      "accent": "30 18% 80%",
+      "accentForeground": "0 0% 10%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 11%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "0 0% 40%",
+      "border": "0 0% 84%",
+      "card": "0 0% 96%",
+      "cardForeground": "0 0% 11%",
+      "ring": "0 0% 10%"
+    },
+    "typography": {
+      "headingFont": "\"Amiri\", serif",
+      "bodyFont": "\"IBM Plex Sans Arabic\", sans-serif",
+      "baseSize": "18px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
+    },
+    "productCard": {
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "0px",
+      "buttonRadius": "0px",
+      "surfaceOpacity": "1"
+    },
+    "layout": {
+      "contentAlign": "start"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | سبارك",
+    "description": "سبارك — ملابس نسائية بفخامة هادئة. قطع مدروسة من أقمشة طبيعية، مصنوعة بكميات صغيرة لتبقى."
+  },
+  "preview": {
+    "imageUrl": "/assets/themes/spark/preview.jpg",
+    "colors": [
+      "0 0% 10%",
+      "0 0% 96%",
+      "30 18% 80%"
+    ]
+  },
+  "header": {
+    "variant": "fashion-retail",
+    "brandName": "SPARK",
+    "brandTagline": "فخامة هادئة",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "تسوّقي وصل حديثًا · شحن مجاني للطلبات فوق ٢٥٠ دولارًا",
+    "announcementLinkText": "تسوّقي الآن",
+    "announcementLinkTo": "/shop",
+    "navigation": [
+      {
+        "label": "وصل حديثًا",
+        "to": "/shop?sortBy=createdAt&sortOrder=desc"
+      },
+      {
+        "label": "المجموعات",
+        "to": "/collections"
+      },
+      {
+        "label": "المتجر",
+        "to": "/shop"
+      },
+      {
+        "label": "دفتر الإطلالات",
+        "to": "/lookbook"
+      },
+      {
+        "label": "قصتنا",
+        "to": "/about"
+      },
+      {
+        "label": "تواصلي معنا",
+        "to": "/contact"
+      }
+    ],
+    "actions": [
+      {
+        "label": "تسوّقي الآن",
+        "to": "/shop",
+        "style": "primary"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "signature-panel",
+    "description": "قطع هادئة صُنعت لتبقى. تُقص وتُخاط بكميات صغيرة في القاهرة.",
+    "copyrightText": "© ٢٠٢٦ سبارك. جميع الحقوق محفوظة.",
+    "contactRows": [
+      {
+        "label": "الاستوديو",
+        "value": "studio@spark.example",
+        "href": "mailto:studio@spark.example"
+      },
+      {
+        "label": "المواعيد",
+        "value": "+20 100 000 0000",
+        "href": "https://wa.me/201000000000"
+      }
+    ],
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "pinterest": "https://pinterest.com"
+    },
+    "navigation": [
+      {
+        "title": "الشركة",
+        "links": [
+          {
+            "label": "قصتنا",
+            "to": "/about"
+          },
+          {
+            "label": "الأتيليه",
+            "to": "/about"
+          },
+          {
+            "label": "المجلة",
+            "to": "/lookbook"
+          }
+        ]
+      },
+      {
+        "title": "المجموعات",
+        "links": [
+          {
+            "label": "وصل حديثًا",
+            "to": "/shop?sortBy=createdAt&sortOrder=desc"
+          },
+          {
+            "label": "الفساتين",
+            "to": "/shop?category=dresses"
+          },
+          {
+            "label": "التوب",
+            "to": "/shop?category=tops"
+          },
+          {
+            "label": "البناطيل",
+            "to": "/shop?category=trousers"
+          }
+        ]
+      },
+      {
+        "title": "خدمة العملاء",
+        "links": [
+          {
+            "label": "دليل المقاسات",
+            "to": "/size-guide"
+          },
+          {
+            "label": "الأسئلة الشائعة",
+            "to": "/faq"
+          },
+          {
+            "label": "الشحن",
+            "to": "/shipping"
+          },
+          {
+            "label": "الإرجاع",
+            "to": "/returns"
+          },
+          {
+            "label": "تواصلي معنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/privacy"
+      },
+      {
+        "label": "الشروط",
+        "to": "/terms"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "conversion",
+      "compositionPolicy": {
+        "pageGoal": "conversion",
+        "preserveManualOrder": true,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "سبارك · شتاء ٢٠٢٦",
+            "title": "التشكيلة المميزة",
+            "subtitle": "قطع هادئة، صُنعت لتبقى.",
+            "ctaText": "تسوّقي الآن",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "دفتر الإطلالات",
+            "secondaryCtaLink": "/lookbook",
+            "backgroundImage": "/assets/themes/spark/hero.jpg"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "trust-strip",
+          "settings": {
+            "title": "وعد سبارك",
+            "subtitle": "قطع مدروسة، بكميات صغيرة.",
+            "image": "/assets/themes/spark/features.jpg",
+            "imageAlt": "بسيط وفخم",
+            "items": [
+              {
+                "icon": "shield",
+                "title": "قطع تُورَّث",
+                "description": "تُقص يدويًا وتُفحص لتبقى معك لسنوات."
+              },
+              {
+                "icon": "clipboard",
+                "title": "أقمشة مسؤولة",
+                "description": "صوف وحرير وقطن يمكن تتبعها من مطاحن عائلية."
+              },
+              {
+                "icon": "grid",
+                "title": "تصميم متعدد",
+                "description": "قصات هادئة صُممت للطبقات والارتداء اليومي."
+              },
+              {
+                "icon": "image",
+                "title": "هدايا مدروسة",
+                "description": "تُغلّف بورق معاد تدويره مع بطاقة مكتوبة بخط اليد."
+              }
+            ]
+          }
+        },
+        {
+          "type": "richtext",
+          "variant": "centered",
+          "settings": {
+            "badge": "الأتيليه",
+            "title": "بسيط وفخم",
+            "subtitle": "صُممت لتُنسّق وتُلبس معًا.",
+            "body": "قطع سهلة ومميزة تحوّل التفاصيل اليومية إلى أناقة هادئة.",
+            "image": "/assets/themes/spark/story-black.jpg",
+            "secondaryImage": "/assets/themes/spark/story-cream.jpg"
+          }
+        },
+        {
+          "type": "featured-products",
+          "variant": "quick-view-fashion-grid",
+          "settings": {
+            "title": "وصل حديثًا",
+            "subtitle": "أحدث ما خرج من الاستوديو والورشة.",
+            "limit": 8,
+            "ctaText": "عرض الكل",
+            "ctaLink": "/shop?sortBy=createdAt&sortOrder=desc"
+          }
+        },
+        {
+          "type": "countdown-banner",
+          "variant": "layered",
+          "settings": {
+            "heading": "أمسية التوقيع",
+            "description": "أمسية من القطع والصور والشامبانيا في صالة العرض بفيكتوريا.",
+            "image": "/assets/themes/spark/story-staircase.jpg",
+            "ctaText": "احجزي مكانك",
+            "ctaLink": "/contact",
+            "counterBg": "#191919",
+            "counterText": "#ffffff"
+          }
+        },
+        {
+          "type": "shop-the-look",
+          "variant": "spotlight",
+          "settings": {
+            "badge": "مجموعة نويه",
+            "title": "أساسيات بسيطة بمجموعة مختارة من الدرجات.",
+            "subtitle": "أربع قطع في صورة واحدة. اضغطي على النقطة للاستكشاف.",
+            "tabs": "المجموعة|أساسيات بسيطة بمجموعة مختارة من الدرجات.|/assets/themes/spark/shoppable.jpg|34:34:توب أكاري:حرير وكتان بطيّات ناعمة::/shop;42:55:بنطال أديل:كريب صوف واسع::/shop;64:34:تونيك توفا:ميرينو ناعم::/shop;67:59:فستان لينا:حرير شارموز مائل::/shop"
+          }
+        },
+        {
+          "type": "featured-product",
+          "variant": "spotlight",
+          "settings": {
+            "badge": "القطعة المميزة",
+            "title": "توب أكاري",
+            "subtitle": "تشكيلة التوقيع",
+            "description": "توب بلا أكمام بقصة نحتية من الحرير والكتان. خط رقبة عريض وطيّات كتف ناعمة، صُنع ليبقى.",
+            "image": "/assets/themes/spark/product-top.jpg",
+            "gallery": "/assets/themes/spark/product-top.jpg\n/assets/themes/spark/product-top-alt.jpg\n/assets/themes/spark/product-top-detail-3.jpg\n/assets/themes/spark/product-top-detail-2.jpg",
+            "price": "$163.95",
+            "colors": "رملي|#d6c3a5\nعاجي|#f1eadc\nأسود|#171717",
+            "sizes": "XS, S, M, L",
+            "payments": "VISA, Mastercard, AMEX, PayPal",
+            "taxesNote": "شحن مجاني للطلبات فوق ٢٥٠ دولارًا.",
+            "ctaText": "أضيفي إلى السلة",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "مواعيد خاصة",
+            "title": "صالة العرض الجديدة",
+            "subtitle": "أعادت صالة العرض في فيكتوريا فتح أبوابها.",
+            "ctaText": "احجزي موعدًا",
+            "ctaLink": "/contact",
+            "backgroundImage": "/assets/themes/spark/showroom.jpg"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "تشكيلة الكتان",
+            "title": "الكمال في البساطة",
+            "subtitle": "أساسيات من الحرير والكتان والصوف الناعم.",
+            "ctaText": "تسوّقي الآن",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/linen.jpg"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "القماش",
+            "title": "قطن سي آيلاند",
+            "subtitle": "أنعم الألياف، تُغزل بكميات صغيرة وتُنهى يدويًا.",
+            "ctaText": "اكتشفي",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/knit-duo.jpg"
+          }
+        },
+        {
+          "type": "review-circle",
+          "variant": "circle",
+          "settings": {
+            "title": "بكلماتهم",
+            "intro": "قطع هادئة، تُرتدى وتُحب.",
+            "reviews": "سلمى|القاهرة|أرتديت توب أكاري ثلاث مرات أسبوعيًا منذ وصوله. يبدو أجمل في كل مرة.|/assets/themes/spark/story-cream.jpg|5\nنادية|دبي|الصوف متين دون أن يكون ثقيلًا. تشعرين بالفرق.|/assets/themes/spark/features.jpg|5\nلينا|باريس|اشتريت البنطال بالأسود ثم عدت لأجل الرملي. لا شيء يعمل بهذا الجهد.|/assets/themes/spark/story-black.jpg|5"
+          }
+        },
+        {
+          "type": "scrolling-cards",
+          "variant": "layered",
+          "settings": {
+            "badge": "الدار",
+            "title": "فلسفة أن نفعل أشياء أقل، لكن أفضل.",
+            "subtitle": "من أتيليه صغير في القاهرة إلى مواعيد خاصة في باريس.",
+            "images": "/assets/themes/spark/story-staircase.jpg\n/assets/themes/spark/lookbook.jpg\n/assets/themes/spark/features.jpg",
+            "cards": "قصتنا|دراسة في الفخامة الهادئة، تُقص وتُخاط يدويًا.|/assets/themes/spark/story-staircase.jpg|shield|#f4f4f4\nدفتر الإطلالات|عرض لأفضل ما تقدّمه الفخامة الهادئة.|/assets/themes/spark/lookbook.jpg|image|#efe9df\nالأتيليه|يُصنع بكميات صغيرة، خطًا بخط.|/assets/themes/spark/features.jpg|grid|#f5f5f5"
+          }
+        },
+        {
+          "type": "richtext",
+          "variant": "centered",
+          "settings": {
+            "badge": "الصحافة",
+            "title": "أهدأ أنواع الثقة.",
+            "subtitle": "— ذا فاشن جورنال",
+            "body": "هناك ثقة نادرة في الملابس الهادئة إلى هذا الحد. سبارك تصنع أساسيات ستعودين إليها بعد عشر سنوات.",
+            "image": "/assets/themes/spark/story-staircase.jpg",
+            "secondaryImage": "/assets/themes/spark/lookbook.jpg"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "المساء",
+            "title": "مجموعة الفساتين",
+            "subtitle": "قصات مائلة وحمالات رفيعة وخط طويل هادئ.",
+            "ctaText": "تسوّقي الفساتين",
+            "ctaLink": "/shop?category=dresses",
+            "backgroundImage": "/assets/themes/spark/dress-collection.jpg"
+          }
+        },
+        {
+          "type": "affiliate-faq",
+          "settings": {
+            "badge": "الأسئلة",
+            "title": "بعض الأمور التي قد ترغبين بمعرفتها.",
+            "subtitle": "قبل طلبك الأول.",
+            "faqs": "متى تأسس الاستوديو؟|بدأت سبارك في ٢٠٢٢ كأتيليه صغير في القاهرة.\nأين تُصنع الملابس؟|تُقص كل قطعة وتُخاط في القاهرة، من أقمشة إيطالية ويابانية ومصرية.\nما سياسة الإرجاع؟|ثلاثون يومًا للقطع غير المرتداة. نرسل بطاقة إرجاع مدفوعة.\nهل تقدّمون بطاقات هدايا؟|بطاقات رقمية من ٥٠ إلى ٥٠٠ دولار، تُسلّم بالبريد مع بطاقة بخط اليد."
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "في المنزل",
+            "title": "اختيارات الفخامة",
+            "subtitle": "كل ما تحتاجينه لتشعري بالراحة، في المنزل أو خارجه.",
+            "ctaText": "تسوّقي المجموعة",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/luxury.jpg"
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "marquee",
+          "settings": {
+            "badge": "ابقَ على تواصل",
+            "title": "ابقَ على تواصل",
+            "subtitle": "انضمي إلى مجتمعنا.",
+            "handle": "@spark.studio",
+            "images": "/assets/themes/spark/features.jpg\n/assets/themes/spark/story-cream.jpg\n/assets/themes/spark/lookbook.jpg\n/assets/themes/spark/product-trousers.jpg\n/assets/themes/spark/story-black.jpg"
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "editorial-strip",
+          "settings": {
+            "title": "انضمي إلى قائمة سبارك",
+            "subtitle": "وصول مبكر، مواعيد خاصة، وخصم ١٠٪ على طلبك الأول.",
+            "buttonText": "اشتراك",
+            "placeholder": "البريد الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "compositionPolicy": {
+        "pageGoal": "discovery",
+        "preserveManualOrder": true,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "graceful-banner",
+          "settings": {
+            "eyebrow": "المتجر",
+            "title": "وصل حديثًا",
+            "subtitle": "خزانة سبارك كاملة.",
+            "ctaText": "عرض الكل",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/linen.jpg"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "graceful-bar",
+          "settings": {
+            "allCategoriesLabel": "كل الأقسام",
+            "resultsLabel": "",
+            "clearButtonText": "مسح الكل",
+            "chipLimit": 12
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "quick-view-fashion-grid",
+          "settings": {
+            "hideHeader": true,
+            "limit": 12,
+            "clearButtonText": "عرض كل المنتجات"
+          }
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "compositionPolicy": {
+        "pageGoal": "discovery",
+        "preserveManualOrder": true,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "graceful-banner",
+          "settings": {
+            "eyebrow": "المجموعات",
+            "title": "التشكيلة",
+            "subtitle": "أربع طرق لبناء خزانة.",
+            "ctaText": "تسوّقي الكل",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/story-cream.jpg"
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "editorial-categories",
+          "settings": {
+            "badge": "المجموعات",
+            "title": "تسوّقي حسب القسم",
+            "subtitle": "فساتين، توب، بناطيل، وجاكيتات.",
+            "limit": 4,
+            "ctaText": "تسوّقي الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "featured-products",
+          "variant": "overlay-card",
+          "settings": {
+            "title": "التشكيلة",
+            "subtitle": "قطع مختارة للموسم.",
+            "limit": 8
+          }
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "trust",
+      "layoutHint": "product-detail",
+      "compositionPolicy": {
+        "pageGoal": "trust",
+        "preserveManualOrder": true,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "graceful"
+        },
+        {
+          "type": "product-info",
+          "variant": "graceful"
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "التشكيلة المميزة",
+            "title": "تشكيلة خالدة من أساسيات الخزانة.",
+            "ctaText": "اكتشفي المجموعة",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/hero.jpg"
+          }
+        },
+        {
+          "type": "affiliate-faq",
+          "settings": {
+            "title": "بعض الأمور التي قد ترغبين بمعرفتها.",
+            "faqs": "متى تأسس الاستوديو؟|بدأت سبارك في ٢٠٢٢ كأتيليه صغير في القاهرة.\nأين تُصنع الملابس؟|تُقص كل قطعة وتُخاط في القاهرة، من أقمشة إيطالية ويابانية ومصرية.\nما سياسة الإرجاع؟|ثلاثون يومًا للقطع غير المرتداة. نرسل بطاقة إرجاع مدفوعة."
+          }
+        },
+        {
+          "type": "related-products",
+          "variant": "graceful-related",
+          "settings": {
+            "title": "قد يعجبك أيضًا",
+            "subtitle": "قطع منسّقة حول الموسم.",
+            "limit": 4
+          }
+        }
+      ]
+    },
+    "cart": {
+      "pageGoal": "trust",
+      "layoutHint": "stack",
+      "compositionPolicy": {
+        "preserveManualOrder": false,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "compact",
+          "settings": {
+            "title": "سلتك",
+            "subtitle": "راجعي قطعك قبل إتمام الطلب.",
+            "emptyText": "سلتك فارغة.",
+            "continueShoppingText": "متابعة التسوق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "highlighted",
+          "settings": {
+            "title": "ملخص الطلب",
+            "subtitle": "الشحن والإجمالي في مكان واحد.",
+            "checkoutButtonText": "إتمام الطلب",
+            "secureCheckoutText": "دفع آمن",
+            "returnsText": "إرجاع سهل",
+            "showTrustRow": true,
+            "showFreeShippingProgress": true
+          }
+        }
+      ]
+    },
+    "checkout": {
+      "pageGoal": "conversion",
+      "layoutHint": "commerce-3col",
+      "compositionPolicy": {
+        "pageGoal": "conversion",
+        "preserveManualOrder": false,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "compact",
+          "settings": {
+            "title": "طلبك",
+            "subtitle": "راجعي قطعك قبل الدفع."
+          }
+        },
+        {
+          "type": "checkout-form",
+          "variant": "split",
+          "settings": {
+            "contactTitle": "التواصل",
+            "contactDescription": "سنستخدمها لإرسال تحديثات الطلب.",
+            "shippingTitle": "الشحن",
+            "shippingDescription": "تفاصيل التوصيل لهذا الطلب.",
+            "notesTitle": "ملاحظات",
+            "notesDescription": "بطاقة هدية أو تعليمات توصيل."
+          }
+        },
+        {
+          "type": "payment",
+          "variant": "cards",
+          "settings": {
+            "title": "الدفع",
+            "subtitle": "اختاري طريقة الدفع.",
+            "confirmOrderText": "تأكيد الطلب",
+            "codLabel": "الدفع عند الاستلام",
+            "cardLabel": "بطاقة",
+            "walletLabel": "محفظة"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "highlighted",
+          "settings": {
+            "title": "ملخص الطلب",
+            "hideCheckoutButton": true,
+            "showCouponField": true
+          }
+        }
+      ]
+    },
+    "about": {
+      "pageGoal": "trust",
+      "compositionPolicy": {
+        "pageGoal": "trust",
+        "preserveManualOrder": true,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "graceful-banner",
+          "settings": {
+            "eyebrow": "قصتنا",
+            "title": "فلسفة أن نفعل أشياء أقل، لكن أفضل.",
+            "subtitle": "من أتيليه صغير في القاهرة إلى مواعيد خاصة في باريس.",
+            "ctaText": "تسوّقي المجموعة",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/story-staircase.jpg"
+          }
+        },
+        {
+          "type": "richtext",
+          "variant": "centered",
+          "settings": {
+            "badge": "الأتيليه",
+            "title": "بسيط وفخم",
+            "subtitle": "صُممت لتُنسّق وتُلبس معًا.",
+            "body": "قطع سهلة ومميزة تحوّل التفاصيل اليومية إلى أناقة هادئة.",
+            "image": "/assets/themes/spark/story-black.jpg",
+            "secondaryImage": "/assets/themes/spark/story-cream.jpg"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "trust-strip",
+          "settings": {
+            "title": "وعد سبارك",
+            "subtitle": "قطع مدروسة، بكميات صغيرة.",
+            "image": "/assets/themes/spark/features.jpg",
+            "imageAlt": "بسيط وفخم",
+            "items": [
+              {
+                "icon": "shield",
+                "title": "قطع تُورَّث",
+                "description": "تُقص يدويًا وتُفحص لتبقى معك لسنوات."
+              },
+              {
+                "icon": "clipboard",
+                "title": "أقمشة مسؤولة",
+                "description": "صوف وحرير وقطن يمكن تتبعها من مطاحن عائلية."
+              },
+              {
+                "icon": "grid",
+                "title": "تصميم متعدد",
+                "description": "قصات هادئة صُممت للطبقات والارتداء اليومي."
+              },
+              {
+                "icon": "image",
+                "title": "هدايا مدروسة",
+                "description": "تُغلّف بورق معاد تدويره مع بطاقة مكتوبة بخط اليد."
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "marquee",
+          "settings": {
+            "badge": "ابقَ على تواصل",
+            "title": "ابقَ على تواصل",
+            "subtitle": "انضمي إلى مجتمعنا.",
+            "handle": "@spark.studio",
+            "images": "/assets/themes/spark/features.jpg\n/assets/themes/spark/story-cream.jpg\n/assets/themes/spark/lookbook.jpg\n/assets/themes/spark/product-trousers.jpg\n/assets/themes/spark/story-black.jpg"
+          }
+        }
+      ]
+    },
+    "lookbook": {
+      "pageGoal": "discovery",
+      "compositionPolicy": {
+        "pageGoal": "discovery",
+        "preserveManualOrder": true,
+        "enforceTrustSignals": true
+      },
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "graceful-banner",
+          "settings": {
+            "eyebrow": "دفتر الإطلالات",
+            "title": "عرض للفخامة الهادئة.",
+            "subtitle": "قطع وصور ومساحات بينهما.",
+            "ctaText": "تسوّقي الإطلالات",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/spark/lookbook.jpg"
+          }
+        },
+        {
+          "type": "shop-the-look",
+          "variant": "spotlight",
+          "settings": {
+            "badge": "مجموعة نويه",
+            "title": "أساسيات بسيطة بمجموعة مختارة من الدرجات.",
+            "subtitle": "أربع قطع في صورة واحدة. اضغطي على النقطة للاستكشاف.",
+            "tabs": "المجموعة|أساسيات بسيطة بمجموعة مختارة من الدرجات.|/assets/themes/spark/shoppable.jpg|34:34:توب أكاري:حرير وكتان بطيّات ناعمة::/shop;42:55:بنطال أديل:كريب صوف واسع::/shop;64:34:تونيك توفا:ميرينو ناعم::/shop;67:59:فستان لينا:حرير شارموز مائل::/shop"
+          }
+        },
+        {
+          "type": "featured-products",
+          "variant": "overlay-card",
+          "settings": {
+            "title": "التشكيلة",
+            "subtitle": "قطع مختارة للموسم.",
+            "limit": 8
+          }
+        }
+      ]
+    },
+    "size-guide": {
+      "sections": [
+        {
+          "type": "size-guide",
+          "variant": "detailed",
+          "settings": {
+            "badge": "دليل المقاسات",
+            "title": "دليل مقاسات سبارك",
+            "subtitle": "قصة هادئة ومدروسة.",
+            "note": "بين مقاسين؟ اختاري الأصغر لقصة أقرب.",
+            "ctaText": "العودة للمتجر",
+            "ctaLink": "/shop",
+            "guideRows": "XS|80–84|62–66|88–92|58\nS|85–89|67–71|93–97|59\nM|90–94|72–76|98–102|60\nL|95–100|77–82|103–108|61"
+          }
+        }
+      ]
+    },
+    "faq": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الأسئلة الشائعة",
+            "title": "الأسئلة الشائعة",
+            "subtitle": "المقاسات والشحن والعناية.",
+            "body": "أكثر الأسئلة شيوعًا عن المقاسات والشحن والاستبدال والعناية.",
+            "detailsTitle": "أهم الأسئلة",
+            "details": "المقاسات|راجعي دليل المقاسات؛ اختاري الأصغر بين مقاسين.\nالشحن|مجاني فوق ٢٥٠ دولارًا.\nالإرجاع|ثلاثون يومًا للقطع غير المرتداة.\nالعناية|غسيل بارد، تجفيف مسطح، وبخار لطيف.",
+            "ctaText": "تواصلي معنا",
+            "ctaLink": "/contact"
+          }
+        }
+      ]
+    },
+    "contact": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الدعم",
+            "title": "تواصلي معنا",
+            "subtitle": "للمقاسات والشحن ومتابعة الطلبات.",
+            "body": "يرد استوديو سبارك خلال ساعات العمل. اذكري رقم طلبك لمتابعة أسرع.",
+            "detailsTitle": "قنوات التواصل",
+            "details": "البريد|studio@spark.example\nواتساب|+20 100 000 0000\nالساعات|الأحد–الخميس، ١٠ص–٦م",
+            "ctaText": "ابدئي التسوق",
+            "ctaLink": "/shop"
+          }
+        }
+      ]
+    },
+    "shipping": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الشحن",
+            "title": "الشحن والتوصيل",
+            "subtitle": "تُجهّز الطلبات خلال يومي عمل.",
+            "body": "شحن سريع مجاني للطلبات فوق ٢٥٠ دولارًا. تُشحن الطلبات من القاهرة.",
+            "detailsTitle": "معلومات سريعة",
+            "details": "التجهيز|١–٢ يوم عمل\nالشحن|مجاني فوق ٢٥٠ دولارًا\nالتتبع|بعد الشحن",
+            "ctaText": "العودة للمتجر",
+            "ctaLink": "/shop"
+          }
+        }
+      ]
+    },
+    "returns": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الإرجاع",
+            "title": "الاستبدال والإرجاع",
+            "subtitle": "ثلاثون يومًا للقطع غير المرتداة.",
+            "body": "يمكن إرجاع القطع المؤهلة خلال ثلاثين يومًا إذا بقيت بحالتها الأصلية.",
+            "detailsTitle": "الشروط",
+            "details": "المدة|٣٠ يومًا\nالحالة|أصلية\nالطريقة|راسلينا لبطاقة إرجاع مدفوعة",
+            "ctaText": "دليل المقاسات",
+            "ctaLink": "/size-guide"
+          }
+        }
+      ]
+    },
+    "privacy": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الخصوصية",
+            "title": "سياسة الخصوصية",
+            "subtitle": "كيف نتعامل مع بياناتك.",
+            "body": "نستخدم بياناتك فقط لتنفيذ الطلبات ودعم خدمة ما بعد البيع.",
+            "ctaText": "الرئيسية",
+            "ctaLink": "/"
+          }
+        }
+      ]
+    },
+    "terms": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الشروط",
+            "title": "الشروط والأحكام",
+            "subtitle": "أساسيات الشراء والدفع والشحن.",
+            "body": "يعتمد تأكيد الطلب على التوفر ودقة البيانات. تنطبق وسيلة الدفع المختارة مع أي تحقق أو رسوم مرتبطة.",
+            "ctaText": "سياسة الشحن",
+            "ctaLink": "/shipping"
+          }
+        }
+      ]
+    }
+  }
+}
