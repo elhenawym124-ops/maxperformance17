@@ -423,7 +423,9 @@
         };
       });
       window.localStorage.setItem(key, JSON.stringify({ state: { items: items }, version: 0 }));
-      window.top.location.href = '/checkout' + (topUrl.search || '');
+      var checkoutSearch = new URLSearchParams(topUrl.search);
+      checkoutSearch.set('lang', IS_EN ? 'en' : 'ar');
+      window.top.location.href = '/checkout?' + checkoutSearch.toString();
     } catch (e) {
       toast(T.block);
     }

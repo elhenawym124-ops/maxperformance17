@@ -12,7 +12,7 @@ import './layanApp.css';
  */
 
 const LAYAN_BASE = '/clones/layan/';
-const LAYAN_ASSET_VERSION = '20261210';
+const LAYAN_ASSET_VERSION = '20261211';
 
 const LAYAN_PAGES = {
   home: 'index.html',

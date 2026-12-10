@@ -79,6 +79,13 @@ const DEFAULT_STOREFRONT_FEATURES = {
   gridDiscountBanner: true,
 } satisfies StorefrontSettings['storefront']['storefrontFeatures'];
 
+const PREVIEW_THEME_CURRENCY: Record<string, string> = {
+  // Saudi reference themes must preview with the reference currency, not the
+  // merchant demo store's local currency (EGP).
+  'tpl-051-sadou-furniture': 'SAR',
+  'tpl-122-layan-beauty': 'SAR',
+};
+
 const applyPreviewTheme = (
   settings: StorefrontSettings,
   previewThemeId: string,
@@ -91,6 +98,12 @@ const applyPreviewTheme = (
   const currentStorefrontSettings: Record<string, unknown> = isRecord(settings.storefront?.settings)
     ? settings.storefront.settings
     : {};
+  const previewCurrency =
+    PREVIEW_THEME_CURRENCY[previewThemeId] ||
+    (typeof currentStorefrontSettings["currency"] === 'string' &&
+    currentStorefrontSettings["currency"].trim()
+      ? currentStorefrontSettings["currency"]
+      : settings.company?.currency || 'EGP');
   const previewStorefrontSettings = {
     themeId: previewThemeId,
     storeName:
@@ -98,11 +111,7 @@ const applyPreviewTheme = (
       currentStorefrontSettings["storeName"].trim()
         ? currentStorefrontSettings["storeName"]
         : settings.company?.name || 'Storefront',
-    currency:
-      typeof currentStorefrontSettings["currency"] === 'string' &&
-      currentStorefrontSettings["currency"].trim()
-        ? currentStorefrontSettings["currency"]
-        : settings.company?.currency || 'EGP',
+    currency: previewCurrency,
   };
 
   const previewReleaseId = resolvePreviewReleaseId();
@@ -114,6 +123,13 @@ const applyPreviewTheme = (
   if (previewToken) previewDesignTokens['previewToken'] = previewToken;
   const previewSettings: StorefrontSettings = {
     ...settings,
+    company: {
+      ...settings.company,
+      currency: previewCurrency,
+    },
+    storefrontSettings: settings.storefrontSettings
+      ? { ...settings.storefrontSettings, currency: previewCurrency }
+      : settings.storefrontSettings,
     storefront: {
       ...settings.storefront,
       themeId: previewThemeId,
