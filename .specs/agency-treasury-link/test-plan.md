@@ -205,6 +205,7 @@ npm run test:accounting                 # L6 — انحدار (نفس أوامر
 |---|---|
 | **G0** | `npm run test:agency-treasury` = 21/21 |
 | **G1** | `api-e2e` = 57/57 (كل A–P) |
+| **G1.5** | `verify:agency-treasury:race` = 11/11 (سباق المزامنة) · `verify:agency-treasury:gl` = 12/12 (القيد المحاسبي) |
 | **G2** | `browser-e2e` = 11/11، صفر console errors، مفيش Overflow @390 |
 | **G3** | `reconcile` = 0 فروق قبل وبعد السيناريو |
 | **G4** | انحدار: `accountingAutoPosting` + `supplierPaymentService` أخضر |
@@ -232,9 +233,9 @@ npm run test:accounting                 # L6 — انحدار (نفس أوامر
 
 | الفجوة | اختبار كان لازم يفشل | الحل |
 |---|---|---|
-| **P0.5** مزامنة Meta + دفعة في نفس اللحظة = دفعة ممكن تضيع | محاكاة: `addClientPayment` أثناء `sync-meta` | كتابة موجّهة لعميل واحد بدمج حقول الأداء + القفل |
-| **P2** مفيش قيد GL للتحصيل | فحص `journal_entries` بعد الترحيل = 0 حالياً | `postCollection` + idempotency على `(AGENCY_CLIENT_PAYMENT, paymentId)` |
-| **P3** بند `EXTERNAL_EXPENSE` بيتسجل إيراد فقط | فحص `company_expenses` = 0 | Migration للأعمدة + `adSpendModel` لكل عميل |
+| **P0.5** مزامنة Meta + دفعة في نفس اللحظة = دفعة ممكن تضيع | `verify:agency-treasury:race` | ✅ **مغلق:** `agencySyncMergeService` + قفل الشركة. قبل: 12/15 · بعد: 15/15 |
+| **P2** مفيش قيد GL للتحصيل | `verify:agency-treasury:gl` | ✅ **مغلق (شغل وكيل تاني):** قيد متوازن + idempotent + عكس · **ملاحظة C.06** لسه: تصنيف الإيراد 4101 بدل 4103 |
+| **P3** بند `EXTERNAL_EXPENSE` بيتسجل إيراد فقط | فحص `company_expenses` = 0 | 🔄 شغال عند وكيل تاني (WIP غير مرفوع) |
 | **P4** الدفعات القديمة قبل التفعيل | — | سكربت `--dry-run` + idempotent |
 | **O.1** الحذف النهائي بعد 30 يوم بيشيل سجل الدفعة والفلوس تفضل في الخزينة | P.05 | ✅ **مغلق:** `services/agencyArchiveFinanceGuard.js` (`purgeExpiredSafely` + `collectProtectedPaymentIds`) مطبّق في 3 مسارات: التنظيف التلقائي (cron)، الـ lazy purge (5 مواضع في الكنترولر)، والحذف اليدوي (`409 ARCHIVE_FINANCE_LOCKED`). fail-safe عند فشل الاستعلام. 21 اختبار وحدة + 6 فحوص E2E. |
 

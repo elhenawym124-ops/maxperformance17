@@ -123,8 +123,19 @@
 | W3.3 | **P0.5** — هارنس سباق `sync-race-check.js` (إثبات سباق + فحص متزامن HTTP) | lead (أنا) | `scripts/agency-treasury/sync-race-check.js` | ⏳ |
 | W3.4 | **P2** — قيد GL للتحصيل + idempotency الدفعات + بوابة المحاسبة | وكيل تاني | `accountingAutoPostingService.js` · `agencyController` · الواجهة | 🔄 شغال (WIP غير مرفوع) |
 | W3.5 | **P3** — مصاريف عميل الوكالة → خزينة + GL (شحن أمانة/مصروف/رد) | وكيل تاني | `agencyClientExpensesController.js` · bridge | 🔄 شغال (WIP غير مرفوع) |
-| W3.6 | **تكامل** — تدقيق `reconcile` لأنواع الحركة الجديدة + إعادة تشغيل كل الفحوص | lead (أنا) | `scripts/agency-treasury/**` | ⏳ بعد ما W3.4/W3.5 يتـcommit |
-| W3.7 | **تحقق إنتاجي** — `prod-smoke` + `prod-browser` على H2m بعد النشر | lead (أنا) | scripts | ⏳ |
+| W3.6 | **تكامل** — تدقيق `reconcile` + **فحص GL** (قيد مدين/دائن + idempotency + عكس) | lead (أنا) | `scripts/agency-treasury/gl-check.js` | ✅ خلص — 12/12 + ملاحظة C.06 |
+| W3.7 | **تحقق إنتاجي** — `prod-smoke` + `prod-browser` على H2m بعد النشر | lead (أنا) | scripts | ⏳ بعد نشر الـ commit |
+
+### نتائج الموجة 3 (أدلة)
+
+| البند | النتيجة |
+|---|---|
+| P0.5 خدمة الدمج + اختبارات | ✅ 10/10 (idempotent، isPaid محفوظ، ملاحظات يدوية محفوظة) |
+| P0.5 إثبات السباق قبل الإصلاح | 🔴 15 دفعة متزامنة → **12 لحقت** (3 ضاعت) |
+| P0.5 بعد الإصلاح | ✅ 15/15 لحقت · `sync-race-check` 11/11 |
+| P2 فحص GL (شغل وكيل تاني) | ✅ قيد POSTED متوازن 250/250 · مدين `110101` · idempotent · العكس بيرجع الصافي صفر |
+| **ملاحظة C.06** | ⚠️ إيراد الأتعاب بيتصنّف `4101` (مبيعات منتجات) بدل `4103` (إيرادات خدمات) — سببه تمرير `defaultSalesAccountId` كأولوية. إصلاحه في `accountingAutoPostingService.postAgencyCollection` (ملف الوكيل التاني) |
+| انحدار | ✅ 81/81 jest · `api-e2e` 57/57 · `check_requires` نظيف |
 
 **قواعد W3:** ممنوع لمس ملفات مملوكة للوكيل التاني وهي dirty. أي تسليم منهم = إعادة تشغيل
 `api-e2e` + `reconcile` فورًا (تغيّر مسار الدفعات ممكن يكسر الترحيل).
