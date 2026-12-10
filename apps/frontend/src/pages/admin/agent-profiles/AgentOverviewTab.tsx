@@ -1,6 +1,5 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 import {
   Fingerprint,
   Brain,
@@ -51,7 +50,6 @@ const TONE_LABELS: Record<string, string> = {
 
 export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentOverviewTabProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
 
   const config = (profile.agent.config || {}) as Record<string, string>;
   const channels = profile.agent.channels || [];
@@ -211,7 +209,7 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
         {row.tab === "channels" ? (
           <button
             type="button"
-            onClick={() => navigate("/admin/ai-hub?tab=routing")}
+            onClick={() => onNavigate("channels")}
             className="text-xs font-semibold text-primary hover:underline shrink-0"
           >
             {t("agentProfiles.overview.manage", "إدارة")}

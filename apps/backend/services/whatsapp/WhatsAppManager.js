@@ -1207,46 +1207,26 @@ async function mergeLinkedDeviceConversation(sessionId, lidJid, phoneJid, option
 
             if (companyId) {
                 const cleanPhone = phoneNumber ? phoneNumber.replace(/\D/g, '') : '';
-                if (!targetCustomerId && cleanPhone) {
-                    const existingCust = await tx.customer.findFirst({
-                        where: {
-                            companyId,
-                            OR: [
-                                { phone: cleanPhone },
-                                { phoneNormalized: cleanPhone },
-                                { phone: { endsWith: cleanPhone.slice(-9) } },
-                                { whatsappId: normalizedLidJid }
-                            ]
-                        },
-                        select: { id: true, firstName: true, lastName: true, whatsappId: true }
+                if (!targetCustomerId && (cleanPhone || normalizedLidJid)) {
+                    // Resolver واحد لكل القنوات: بيربط الرقم بالعميل الموجود
+                    // (بدل whatsappId فقط) وبيحتفظ بالـ LID كـ alias في metadata.
+                    const { resolveChannelCustomer } = require('../../utils/customerIdentity');
+                    const identity = await resolveChannelCustomer(tx, {
+                        companyId,
+                        channel: 'whatsapp',
+                        externalId: cleanPhone || normalizedLidJid,
+                        phone: cleanPhone || null,
+                        displayName: lidContact?.name || mergedPushName || null,
+                        aliases: [normalizedLidJid, normalizedPhoneJid]
                     });
-                    if (existingCust) {
-                        targetCustomerId = existingCust.id;
-                        if (existingCust.whatsappId !== normalizedLidJid) {
-                            await tx.customer.update({
-                                where: { id: existingCust.id },
-                                data: { whatsappId: normalizedLidJid }
-                            });
-                        }
+                    if (identity.customer) {
+                        targetCustomerId = identity.customer.id;
                         if (!contactUpdate.name) {
-                            const fullName = [existingCust.firstName, existingCust.lastName].filter(Boolean).join(' ').trim();
+                            const fullName = [identity.customer.firstName, identity.customer.lastName].filter(Boolean).join(' ').trim();
                             if (fullName) contactUpdate.name = fullName;
                         }
-                    } else if (cleanPhone.length >= 7) {
-                        const newCust = await tx.customer.create({
-                            data: {
-                                companyId,
-                                firstName: lidContact?.name || mergedPushName || 'عميل واتساب',
-                                lastName: '',
-                                phone: cleanPhone,
-                                phoneNormalized: cleanPhone,
-                                whatsappId: normalizedLidJid,
-                                status: 'LEAD',
-                                leadSource: 'WHATSAPP'
-                            },
-                            select: { id: true }
-                        });
-                        targetCustomerId = newCust.id;
+                    } else if (identity.skipped) {
+                        console.warn(`⚠️ [WA-CRM] identity skipped (${identity.skipped}) for ${normalizedLidJid}`);
                     }
                 } else if (targetCustomerId) {
                     await tx.customer.update({
@@ -3542,6 +3522,7 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                                 threadId: first.conversationId,
                                 channel,
                                 agentId: sessionAgentId,
+                                channelAccountId: first.sessionId || null,
                                 memoryContext: null,
                             });
 
@@ -3588,7 +3569,7 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                                     }
                                 }
                             }
-                        });
+                        }, aiSetting.replyDelaySeconds);
                     } catch(e) {
                         console.error('❌ [BAILEYS-DEBOUNCE] Error:', e.message);
                     }

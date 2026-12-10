@@ -360,20 +360,23 @@ class TelegramBotService {
     async processMessage(companyId, telegramId, userData, content, type = 'TEXT', metadata = {}) {
         await safeQuery(async () => {
             const prisma = getSharedPrismaClient();
-            let customer = await prisma.customer.findFirst({
-                where: { telegramId, companyId }
+            // One resolver for every channel: links this Telegram sender to an
+            // existing customer (phone match) instead of creating a duplicate,
+            // upgrades placeholder names, and never throws on a race.
+            const { resolveChannelCustomer } = require('../utils/customerIdentity');
+            const identity = await resolveChannelCustomer(prisma, {
+                companyId,
+                channel: 'telegram',
+                externalId: telegramId,
+                phone: userData.phone || userData.phoneNumber || null,
+                displayName: [userData.firstName, userData.lastName].filter(Boolean).join(' ').trim(),
+                username: userData.username || null,
+                status: 'LEAD',
             });
+            const customer = identity.customer;
             if (!customer) {
-                customer = await prisma.customer.create({
-                    data: {
-                        telegramId,
-                        firstName: userData.firstName,
-                        lastName: userData.lastName,
-                        companyId,
-                        metadata: JSON.stringify({ username: userData.username }),
-                        status: 'LEAD'
-                    }
-                });
+                console.warn(`🤖 [Telegram] identity skipped (${identity.skipped}) for ${telegramId}`);
+                return;
             }
             let conversation = await prisma.conversation.findFirst({
                 where: {
@@ -564,6 +567,7 @@ class TelegramBotService {
                             message: content,
                             threadId: conversation.id,
                             channel: 'TELEGRAM',
+                            channelAccountId: configId || null,
                         });
 
                         // Silent Escalation: AI failed → flag for human takeover, send nothing to customer

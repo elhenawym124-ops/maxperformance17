@@ -472,6 +472,18 @@ async function updateChannelReply(companyId, channels) {
   return request('PUT', `/admin/settings/channel-reply?company_id=${encodeURIComponent(companyId)}`, { channels });
 }
 
+async function getChannelBindings(companyId) {
+  return request('GET', `/admin/channel-bindings?company_id=${encodeURIComponent(companyId)}`);
+}
+
+async function replaceChannelBindings(companyId, bindings, updatedBy = null) {
+  return request('PUT', '/admin/channel-bindings', {
+    company_id: companyId,
+    bindings: Array.isArray(bindings) ? bindings : [],
+    updated_by: updatedBy || null,
+  });
+}
+
 async function getAgentPause(companyId) {
   return request('GET', `/admin/settings/pause?company_id=${encodeURIComponent(companyId)}`);
 }
@@ -634,6 +646,8 @@ module.exports = {
   updateAutoReply,
   getChannelReply,
   updateChannelReply,
+  getChannelBindings,
+  replaceChannelBindings,
   getAgentPause,
   listWhatsappAIIgnoreList,
   getWhatsappAIIgnoreStats,

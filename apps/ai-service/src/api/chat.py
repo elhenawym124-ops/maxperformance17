@@ -48,6 +48,7 @@ class ChatRequest(BaseModel):
     thread_id: str | None = None
     channel: str | None = None
     agent_id: str | None = None
+    channel_account_id: str | None = None
     memory_context: dict[str, Any] | None = None
     attachments: list[dict[str, Any]] | None = None
     request_id: str | None = None
@@ -238,6 +239,7 @@ async def chat(
             session=session,
             channel=channel,
             agent_id=body.agent_id,
+            channel_account_id=body.channel_account_id,
             memory_context=body.memory_context,
             conversation_id=body.thread_id,
             attachments=body.attachments or [],

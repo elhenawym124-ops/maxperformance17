@@ -904,3 +904,154 @@ router.put('/whatsapp-sessions/:id', async (req, res) => {
 });
 
 module.exports = router;
+
+// ── Per-agent channel bindings ───────────────────────────────────────
+// One row per channel account answers "which agent replies here?". The
+// ai-service table is the source of truth; this endpoint also lists the
+// accounts the company actually connected so the profile tab can render them.
+const BINDING_CHANNELS = [
+  { key: 'whatsapp', label: 'واتساب' },
+  { key: 'telegram', label: 'تيليجرام' },
+  { key: 'messenger', label: 'ماسنجر' },
+  { key: 'instagram', label: 'انستجرام' },
+  { key: 'web_chat', label: 'شات الموقع' },
+  { key: 'tiktok', label: 'تيك توك' },
+  { key: 'dashboard', label: 'المساعد التنفيذي' },
+];
+
+router.get('/channel-bindings', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const db = prisma();
+
+    const safe = (promise) => promise.catch(() => []);
+    const [bindingsResponse, sessions, telegramBots, pages] = await Promise.all([
+      aiServiceAdminClient.getChannelBindings(companyId).catch((error) => ({ bindings: [], error: error.message })),
+      safe(db.whatsAppSession.findMany({
+        where: { companyId },
+        orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
+        select: { id: true, name: true, phoneNumber: true, status: true, metadata: true },
+      })),
+      safe(db.telegramConfig.findMany({
+        where: { companyId, type: 'BOT' },
+        select: { id: true, label: true, botUsername: true, isActive: true },
+      })),
+      safe(db.facebookPage.findMany({
+        where: { companyId },
+        select: { pageId: true, pageName: true, status: true, instagramAccountId: true, instagramAccountName: true },
+      })),
+    ]);
+
+    const accounts = [];
+    for (const session of sessions || []) {
+      accounts.push({
+        channel: 'whatsapp',
+        accountId: session.id,
+        label: session.phoneNumber ? `${session.name} — ${session.phoneNumber}` : session.name,
+        status: session.status || null,
+      });
+    }
+    for (const bot of telegramBots || []) {
+      accounts.push({
+        channel: 'telegram',
+        accountId: bot.id,
+        label: bot.botUsername ? `${bot.label} — @${bot.botUsername}` : bot.label,
+        status: bot.isActive ? 'CONNECTED' : 'DISCONNECTED',
+      });
+    }
+    for (const page of pages || []) {
+      accounts.push({
+        channel: 'messenger',
+        accountId: page.pageId,
+        label: page.pageName,
+        status: page.status || null,
+      });
+      if (page.instagramAccountId) {
+        accounts.push({
+          channel: 'instagram',
+          accountId: page.instagramAccountId,
+          label: page.instagramAccountName || page.instagramAccountId,
+          status: page.status || null,
+        });
+      }
+    }
+
+    return res.json({
+      success: true,
+      channels: BINDING_CHANNELS,
+      channelsMap: Object.fromEntries(BINDING_CHANNELS.map((channel) => [channel.key, channel.label])),
+      accounts,
+      bindings: bindingsResponse?.bindings || [],
+      warning: bindingsResponse?.error || null,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.put('/channel-bindings', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const { bindings } = req.body || {};
+    if (!Array.isArray(bindings)) {
+      return res.status(400).json({ success: false, error: 'bindings must be an array' });
+    }
+
+    const result = await aiServiceAdminClient.replaceChannelBindings(
+      companyId,
+      bindings,
+      req.user?.id || null,
+    );
+
+    // The legacy per-session override (whatsapp_sessions.metadata.agentId) wins
+    // over channel routing at reply time. Mirror the saved bindings onto it so
+    // the screen and the live routing can never disagree.
+    let sessionSync = 0;
+    try {
+      const db = prisma();
+      const whatsappBindings = bindings.filter((binding) => binding?.channel === 'whatsapp');
+      const concrete = new Map(
+        whatsappBindings
+          .filter((binding) => binding.account_id && binding.account_id !== '*')
+          .map((binding) => [binding.account_id, binding.agent_id]),
+      );
+      const cleared = whatsappBindings.some((binding) => !binding.account_id || binding.account_id === '*');
+
+      const sessions = await db.whatsAppSession.findMany({
+        where: { companyId },
+        select: { id: true, metadata: true },
+      });
+      for (const session of sessions) {
+        let meta = {};
+        try {
+          meta = typeof session.metadata === 'string' ? JSON.parse(session.metadata) : (session.metadata || {});
+        } catch (_) { meta = {}; }
+
+        const nextAgentId = concrete.has(session.id) ? concrete.get(session.id) : (cleared ? null : undefined);
+        if (nextAgentId === undefined) continue;
+        if ((meta.agentId || null) === nextAgentId) continue;
+
+        meta.agentId = nextAgentId;
+        await db.whatsAppSession.update({
+          where: { id: session.id },
+          data: { metadata: JSON.stringify(meta), updatedAt: new Date() },
+        });
+        try {
+          const WhatsAppManager = require('../services/whatsapp/WhatsAppManager');
+          const active = WhatsAppManager.getSession(session.id);
+          if (active) active.metadata = meta;
+        } catch (_) { /* session not running */ }
+        sessionSync += 1;
+      }
+    } catch (syncError) {
+      console.warn('[CHANNEL-BINDINGS] session sync failed (bindings still saved):', syncError.message);
+    }
+
+    return res.json({ success: true, ...result, sessionSync });
+  } catch (error) {
+    const status = error.statusCode === 400 ? 400 : 500;
+    return res.status(status).json({ success: false, error: error.message });
+  }
+});

@@ -705,6 +705,7 @@ async function saveIncomingMessage(payload) {
             threadId: first.conversationId,
             channel,
             agentId: sessionAgentId,
+            channelAccountId: first.sessionId || null,
             memoryContext: null,
           });
 

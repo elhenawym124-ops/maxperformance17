@@ -6,6 +6,7 @@ from contextlib import suppress
 from typing import Any
 
 import structlog
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agents.base import BaseAgent, BaseAgentConfig
@@ -153,16 +154,110 @@ def _build_runtime_agent_from_db(
     return agent, tool_names
 
 
+async def _load_runtime_agent(
+    *,
+    company_id: str,
+    db_agent: AgentModel,
+    registry,
+    session: AsyncSession,
+) -> tuple[str, Any]:
+    """Build (or refresh) the runtime agent for a DB agent row."""
+    resolved_model = await _resolve_agent_model(db_agent, session)
+    tmpl_instr = None
+    if db_agent.template_slug:
+        try:
+            tmpl = await get_template(db_agent.template_slug, session)
+            if tmpl:
+                tmpl_instr = {
+                    "soul": tmpl.instructions_soul or "",
+                    "persona": tmpl.instructions_persona or "",
+                    "agents": tmpl.instructions_agents or "",
+                    "tools": tmpl.instructions_tools or "",
+                }
+        except Exception:
+            logger.warning("template_instructions_fetch_failed", template_slug=db_agent.template_slug)
+    runtime_agent = registry.get(company_id, db_agent.id)
+    if runtime_agent:
+        await _sync_agent_config_from_db(runtime_agent, db_agent, session)
+        return db_agent.id, runtime_agent
+    runtime_agent, tool_names = _build_runtime_agent_from_db(
+        db_agent, model=resolved_model, template_instructions=tmpl_instr
+    )
+    registry.register(company_id, db_agent.id, runtime_agent, tool_names=tool_names)
+    logger.info(
+        "orchestration_db_channel_agent_loaded_into_registry",
+        company_id=company_id,
+        agent_id=db_agent.id,
+    )
+    return db_agent.id, runtime_agent
+
+
 async def _resolve_channel_agent(
     *,
     company_id: str,
     channel: str,
     registry,
     session: AsyncSession | None,
+    account_id: str | None = None,
 ) -> tuple[str | None, Any | None, str]:
     channel_normalized = channel.lower()
 
     if session:
+        # 1) Explicit binding (channel + account). This is the deterministic
+        #    path written by the per-agent channels tab.
+        try:
+            from src.services.channel_routing import resolve_channel_binding
+
+            binding = await resolve_channel_binding(
+                session,
+                company_id=company_id,
+                channel=channel_normalized,
+                account_id=account_id,
+            )
+        except Exception:
+            binding = None
+            logger.warning(
+                "orchestration_channel_binding_lookup_failed",
+                company_id=company_id,
+                channel=channel_normalized,
+                exc_info=True,
+            )
+        if binding is not None:
+            db_agent = (
+                await session.execute(
+                    select(AgentModel).where(
+                        AgentModel.id == binding.agent_id,
+                        AgentModel.company_id == company_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if db_agent is not None and db_agent.status == "ACTIVE":
+                agent_id, runtime_agent = await _load_runtime_agent(
+                    company_id=company_id,
+                    db_agent=db_agent,
+                    registry=registry,
+                    session=session,
+                )
+                logger.info(
+                    "orchestration_channel_binding_resolved",
+                    company_id=company_id,
+                    channel=channel_normalized,
+                    account_id=binding.account_id,
+                    agent_id=agent_id,
+                )
+                return agent_id, runtime_agent, "binding"
+            logger.warning(
+                "orchestration_channel_binding_inactive_agent",
+                company_id=company_id,
+                channel=channel_normalized,
+                agent_id=binding.agent_id,
+            )
+            # An explicit binding is authoritative: if its agent is not ACTIVE
+            # nobody replies on this endpoint. Silently falling back could route
+            # a customer to an agent the merchant never assigned.
+            return None, None, "binding_inactive_agent"
+
+        # 2) Legacy fallback: the denormalised `ai.agents.channels` array.
         try:
             repo = AgentRepository(session)
             db_agents = await repo.list_active_agents(company_id)
@@ -180,36 +275,13 @@ async def _resolve_channel_agent(
                 )
             if matches:
                 db_agent = matches[0]
-                resolved_model = await _resolve_agent_model(db_agent, session)
-                # Fetch template instructions for fallback (persona, agents, tools)
-                tmpl_instr = None
-                if db_agent.template_slug:
-                    try:
-                        tmpl = await get_template(db_agent.template_slug, session)
-                        if tmpl:
-                            tmpl_instr = {
-                                "soul": tmpl.instructions_soul or "",
-                                "persona": tmpl.instructions_persona or "",
-                                "agents": tmpl.instructions_agents or "",
-                                "tools": tmpl.instructions_tools or "",
-                            }
-                    except Exception:
-                        logger.warning("template_instructions_fetch_failed", template_slug=db_agent.template_slug)
-                runtime_agent = registry.get(company_id, db_agent.id)
-                if runtime_agent:
-                    await _sync_agent_config_from_db(runtime_agent, db_agent, session)
-                    return db_agent.id, runtime_agent, "db"
-                runtime_agent, tool_names = _build_runtime_agent_from_db(
-                    db_agent, model=resolved_model, template_instructions=tmpl_instr
-                )
-                registry.register(company_id, db_agent.id, runtime_agent, tool_names=tool_names)
-                logger.info(
-                    "orchestration_db_channel_agent_loaded_into_registry",
+                agent_id, runtime_agent = await _load_runtime_agent(
                     company_id=company_id,
-                    channel=channel_normalized,
-                    agent_id=db_agent.id,
+                    db_agent=db_agent,
+                    registry=registry,
+                    session=session,
                 )
-                return db_agent.id, runtime_agent, "db_loaded"
+                return agent_id, runtime_agent, "db"
             logger.info(
                 "orchestration_no_db_channel_agent",
                 company_id=company_id,
@@ -245,6 +317,7 @@ async def run_orchestration(
     memory_context: dict[str, Any] | None = None,
     conversation_id: str | None = None,
     attachments: list[dict[str, Any]] | None = None,
+    channel_account_id: str | None = None,
 ) -> dict[str, Any]:
     effective_channel = channel or ("merchant" if is_merchant else "chat")
 
@@ -350,6 +423,7 @@ async def run_orchestration(
             channel=_channel_normalized,
             registry=registry,
             session=session,
+            account_id=channel_account_id,
         )
     if _channel_agent:
         logger.info(

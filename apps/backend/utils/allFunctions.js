@@ -2744,6 +2744,7 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
                 message: combinedMessage,
                 threadId: first.conversationId,
                 channel: 'FACEBOOK',
+                channelAccountId: first.messagePageId || null,
                 attachments: combinedAttachments.length > 0 ? combinedAttachments : undefined,
                 memoryContext: {
                   customerGender: genderInfo.gender,
@@ -3019,7 +3020,7 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
               } else {
                 console.log(`🤖 [AI-AUTOREPLY] AI service returned no reply (skipped or disabled).`);
               }
-            });
+            }, aiSetting.replyDelaySeconds);
           } catch (aiError) {
             console.error('❌ [AI-AUTOREPLY] Error in Facebook AI auto-reply loop:', aiError);
           }

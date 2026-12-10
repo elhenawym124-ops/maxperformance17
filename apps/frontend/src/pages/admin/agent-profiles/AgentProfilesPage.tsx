@@ -15,6 +15,7 @@ import CreateAgentDialog from "./CreateAgentDialog";
 import AgentGuardrailsTab from "./AgentGuardrailsTab";
 import { AgentAutomationTab } from "./AgentAutomationTab";
 import AgentChatTab from "./AgentChatTab";
+import { AgentChannelsTab } from "./AgentChannelsTab";
 import AgentHistoryTab from "./AgentHistoryTab";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -319,6 +320,13 @@ export default function AgentProfilesPage() {
                       agentName={selectedAgent.name}
                       agentRole={selectedAgent.role}
                       onRefresh={() => refreshProfileData(selectedAgent.id)}
+                    />
+                  )}
+
+                  {tab === "channels" && (
+                    <AgentChannelsTab
+                      agentId={selectedAgent.id}
+                      onBrowseAll={() => navigate("/admin/ai-hub?tab=routing")}
                     />
                   )}
 

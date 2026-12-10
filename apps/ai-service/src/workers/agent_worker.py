@@ -436,6 +436,7 @@ async def handle_facebook_message(job: dict[str, Any]) -> None:
             _id, channel_agent, _src = await _resolve_channel_agent(
                 company_id=company_id, channel="facebook",
                 registry=get_skill_registry(), session=session,
+                account_id=page_id,
             )
             if channel_agent:
                 agent = channel_agent
@@ -559,6 +560,7 @@ async def handle_facebook_comment(job: dict[str, Any]) -> None:
         _id, channel_agent, _src = await _resolve_channel_agent(
             company_id=company_id, channel="facebook",
             registry=get_skill_registry(), session=session,
+            account_id=page_id,
         )
         if channel_agent:
             agent = channel_agent
@@ -743,6 +745,7 @@ async def handle_whatsapp_message(job: dict[str, Any]) -> None:
             _id, channel_agent, _src = await _resolve_channel_agent(
                 company_id=company_id, channel="whatsapp",
                 registry=get_skill_registry(), session=session,
+                account_id=phone_number_id,
             )
             if channel_agent:
                 agent = channel_agent
