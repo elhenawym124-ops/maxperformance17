@@ -74,7 +74,8 @@
     "seed:migrate-roles": "node prisma/seeds/migrateCustomRoles.js",
     "seed:link-roles": "node prisma/seeds/linkUserRoles.js",
     "migrate:legacy-roles": "node scripts/migrateLegacyPlatformRoles.js",
-    "postinstall": "patch-package && node -e \"try{require('../../patch-telegram-updates.js')}catch(e){console.log('⚠️  patch-telegram-updates skipped:',e.code||e.message)}\""
+    "postinstall": "patch-package && node -e \"try{require('../../patch-telegram-updates.js')}catch(e){console.log('⚠️  patch-telegram-updates skipped:',e.code||e.message)}\"",
+    "verify:agency-treasury:race": "node scripts/agency-treasury/sync-race-check.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

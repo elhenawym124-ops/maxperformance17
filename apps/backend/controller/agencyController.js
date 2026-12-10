@@ -3,6 +3,7 @@ const { getSharedPrismaClient, executeWithRetry } = require('../services/sharedD
 const FacebookAdsService = require('../services/facebookAdsService');
 const agencyMetaSync = require('../services/agencyMetaSyncService');
 const agencyFinanceBridge = require('../services/agencyFinanceBridgeService');
+const agencySyncMergeService = require('../services/agencySyncMergeService');
 const agencyArchive = require('../services/agencyArchiveService');
 const agencyArchiveFinanceGuard = require('../services/agencyArchiveFinanceGuard');
 const agencyInvoiceExport = require('../services/agencyInvoiceExportService');
@@ -310,6 +311,43 @@ async function saveAgencyData(prisma, companyId, agencyData) {
             settings: JSON.stringify(currentSettings),
         },
     });
+}
+
+/**
+ * كتابة نتيجة مزامنة الأداء بأمان (P0.5).
+ *
+ * المزامنة بتحصل بعد نداء ميتا (ثواني)، وأي دفعة/خدمة اتسجلت في النافذة دي لازم تفضل.
+ * فبدل ما نكتب المستند كامل بنسخة قديمة، بنقرأ الإعدادات جوّه قفل الشركة وبنعمل
+ * دمج لحقول الأداء فقط فوق النسخة الطازجة.
+ */
+async function saveClientSyncResult(prisma, companyId, clientId, syncedClient, label = 'sync') {
+    let saved = false;
+    await agencyFinanceBridge.withAgencyLock(prisma, companyId, async (tx) => {
+        const company = await tx.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+
+        const freshAgencyData = parseAgencyData(company?.settings);
+        const freshClient = (freshAgencyData.clients || []).find((c) => c.id === clientId);
+        if (!freshClient) {
+            const err = new Error('العميل مش موجود');
+            err.statusCode = 404;
+            throw err;
+        }
+
+        agencySyncMergeService.mergeSyncIntoClient(freshClient, syncedClient);
+        freshClient.updatedAt = syncedClient?.updatedAt || new Date().toISOString();
+
+        await tx.company.update({
+            where: { id: companyId },
+            data: { settings: buildSettingsWithAgencyData(company?.settings, freshAgencyData) },
+        });
+        saved = true;
+    });
+
+    if (!saved) console.warn(`⚠️ [AGENCY] ${label}: لم يتم حفظ نتيجة المزامنة للعميل ${clientId}`);
+    return saved;
 }
 
 // Calculation Engine for Agency Profit / Billing Models
@@ -2390,7 +2428,7 @@ const syncClientMetaSpend = async (req, res) => {
                 summary: emptySummary,
             }));
             client.updatedAt = lastSyncedAt;
-            await saveAgencyData(prisma, companyId, agencyData);
+            await saveClientSyncResult(prisma, companyId, clientId, client, 'sync-meta-empty');
 
             return res.json({
                 success: true,
@@ -2430,7 +2468,7 @@ const syncClientMetaSpend = async (req, res) => {
         }));
         client.updatedAt = lastSyncedAt;
 
-        await saveAgencyData(prisma, companyId, agencyData);
+        await saveClientSyncResult(prisma, companyId, clientId, client, 'sync-meta');
 
         console.log(`✅ [AGENCY] sync-meta client=${clientId} company=${companyId} days=${dailyRows.length} spend=${totals.spend}`);
 
@@ -2564,7 +2602,7 @@ const importClientCsv = async (req, res) => {
         }));
         client.updatedAt = lastSyncedAt;
 
-        await saveAgencyData(prisma, companyId, agencyData);
+        await saveClientSyncResult(prisma, companyId, clientId, client, 'import-csv');
 
         console.log(`✅ [AGENCY] import-csv client=${clientId} company=${companyId} days=${parsed.rows.length} rejected=${parsed.rejectedCount}`);
 

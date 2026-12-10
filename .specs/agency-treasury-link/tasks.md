@@ -110,6 +110,27 @@
 
 ---
 
+## الموجة 3 — خطة 2026-12-10 (تنفيذ متوازٍ مع وكيل تاني)
+
+> نفس الريبو عليه وكيل تاني شغال على ملفات `agencyController` · `agencyFinanceBridgeService`
+> · `accountingAutoPostingService` · `agencyClientExpensesController` (المهام P2/P3).
+> عشان كده الموجة دي مقسومة بالملكية لمنع التضارب.
+
+| # | المهمة | المالك | الملفات | الحالة |
+|---|---|---|---|---|
+| W3.1 | **P0.5** — خدمة دمج المزامنة `agencySyncMergeService` + 10 اختبارات | lead (أنا) | `services/agencySyncMergeService.js` + `__tests__/agencySyncMerge.test.js` | ✅ خلصت |
+| W3.2 | **P0.5** — ربط `syncClientMetaSpend` + `importClientCsv` بمسار الدمج داخل قفل الشركة | lead (أنا) | `controller/agencyController.js` | ⏳ محجوزة لحد ما قفل الوكيل التاني يتحرر |
+| W3.3 | **P0.5** — هارنس سباق `sync-race-check.js` (إثبات سباق + فحص متزامن HTTP) | lead (أنا) | `scripts/agency-treasury/sync-race-check.js` | ⏳ |
+| W3.4 | **P2** — قيد GL للتحصيل + idempotency الدفعات + بوابة المحاسبة | وكيل تاني | `accountingAutoPostingService.js` · `agencyController` · الواجهة | 🔄 شغال (WIP غير مرفوع) |
+| W3.5 | **P3** — مصاريف عميل الوكالة → خزينة + GL (شحن أمانة/مصروف/رد) | وكيل تاني | `agencyClientExpensesController.js` · bridge | 🔄 شغال (WIP غير مرفوع) |
+| W3.6 | **تكامل** — تدقيق `reconcile` لأنواع الحركة الجديدة + إعادة تشغيل كل الفحوص | lead (أنا) | `scripts/agency-treasury/**` | ⏳ بعد ما W3.4/W3.5 يتـcommit |
+| W3.7 | **تحقق إنتاجي** — `prod-smoke` + `prod-browser` على H2m بعد النشر | lead (أنا) | scripts | ⏳ |
+
+**قواعد W3:** ممنوع لمس ملفات مملوكة للوكيل التاني وهي dirty. أي تسليم منهم = إعادة تشغيل
+`api-e2e` + `reconcile` فورًا (تغيّر مسار الدفعات ممكن يكسر الترحيل).
+
+---
+
 ## بوابة النشر (لكل مرحلة)
 
 - [ ] `node scripts/agent-coord/coord.cjs claim --agent lead --task "agency-treasury Px" --scope "..."` قبل التعديل.
