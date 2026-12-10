@@ -7,6 +7,7 @@ import { useCartStore } from "../../store/useCartStore";
 import { formatStorefrontCurrency } from "../../utils/currency";
 import { buildStorefrontPath } from "../../utils/paths";
 import { getPrimaryProductImage } from "../../utils/productImages";
+import { sanitizeStorefrontHtml } from "../../utils/html";
 import { getStorefrontLocale } from "../../i18n";
 import { resolvePreviewSource, resolvePreviewThemeId } from "../../preview/previewContext";
 import { GarderobeCard, type GarderobeCardModel } from "./GarderobeCard";
@@ -62,6 +63,7 @@ const GarderobeProduct: React.FC = () => {
       ? demoProduct.descriptionAr
       : demoProduct.description
     : product?.description || "";
+  const safeDescription = sanitizeStorefrontHtml(description);
   const category = demoProduct
     ? locale === "ar"
       ? demoProduct.categoryAr
@@ -244,9 +246,10 @@ const GarderobeProduct: React.FC = () => {
               {comparePrice && comparePrice > price ? <del>{priceLabel(comparePrice)}</del> : null}
             </p>
 
-            <div className="product-description">
-              <p>{description}</p>
-            </div>
+            <div
+              className="product-description"
+              dangerouslySetInnerHTML={{ __html: safeDescription }}
+            />
 
             <div className="product-divider" />
 
@@ -305,7 +308,7 @@ const GarderobeProduct: React.FC = () => {
             {tab === "description" ? (
               <div className="product-tab-panel" role="tabpanel">
                 <div>
-                  <p>{description}</p>
+                  <div dangerouslySetInnerHTML={{ __html: safeDescription }} />
                   {details.length ? (
                     <ul>
                       {details.map((item) => (

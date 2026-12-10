@@ -245,7 +245,7 @@ export const GARDEROBE_CATEGORIES = [
     count: "461 Articles",
     countAr: "461 قطعة",
     image: gImg("category-jackets.jpg"),
-    href: "/shop?category=jackets",
+    href: "/shop",
   },
   {
     id: "sweaters",
@@ -254,7 +254,7 @@ export const GARDEROBE_CATEGORIES = [
     count: "289 Articles",
     countAr: "289 قطعة",
     image: gImg("category-sweaters.jpg"),
-    href: "/shop?category=sweaters",
+    href: "/shop",
   },
   {
     id: "accessories",
@@ -263,7 +263,7 @@ export const GARDEROBE_CATEGORIES = [
     count: "345 Articles",
     countAr: "345 قطعة",
     image: gImg("category-accessories.jpg"),
-    href: "/shop?category=accessories",
+    href: "/shop",
   },
 ];
 
@@ -278,7 +278,7 @@ export const GARDEROBE_JOURNAL = [
     metaAr: "في الأناقة",
     date: "March 12, 2026",
     dateAr: "12 مارس 2026",
-    href: "/shop?category=jackets",
+    href: "/shop",
   },
   {
     image: gImg("journal-knitwear.jpg"),
@@ -290,7 +290,7 @@ export const GARDEROBE_JOURNAL = [
     metaAr: "في الترند",
     date: "February 26, 2026",
     dateAr: "26 فبراير 2026",
-    href: "/shop?category=sweaters",
+    href: "/shop",
   },
   {
     image: gImg("journal-accessories.jpg"),
@@ -302,7 +302,7 @@ export const GARDEROBE_JOURNAL = [
     metaAr: "في أسلوب الحياة",
     date: "February 04, 2026",
     dateAr: "4 فبراير 2026",
-    href: "/shop?category=accessories",
+    href: "/shop",
   },
 ];
 
