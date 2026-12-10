@@ -21,7 +21,7 @@
       "ring": "358 79% 56%"
     },
     "typography": {
-      "headingFont": "\"IBM Plex Mono\", \"IBM Plex Sans Arabic\", ui-monospace, monospace",
+      "headingFont": "\"IBM Plex Sans Arabic\", \"IBM Plex Mono\", ui-monospace, monospace",
       "bodyFont": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"IBM Plex Sans Arabic\", sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
