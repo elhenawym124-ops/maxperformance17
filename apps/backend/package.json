@@ -23,6 +23,7 @@
     "verify:agency-treasury": "node scripts/agency-treasury/api-e2e.js",
     "verify:agency-treasury:browser": "node scripts/agency-treasury/browser-e2e.js",
     "audit:agency-treasury": "node scripts/agency-treasury/reconcile.js",
+    "smoke:agency-treasury:prod": "node scripts/agency-treasury/prod-smoke.js",
     "test:performance": "jest --testPathPattern=performance.test.js --testTimeout=60000",
     "test:integration": "jest --testPathPattern=integration --testTimeout=45000",
     "test:learning": "jest --testPathPattern=continuous-learning --testTimeout=30000",
