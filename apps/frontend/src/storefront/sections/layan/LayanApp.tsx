@@ -12,6 +12,7 @@ import './layanApp.css';
  */
 
 const LAYAN_BASE = '/clones/layan/';
+const LAYAN_ASSET_VERSION = '20261210';
 
 const LAYAN_PAGES = {
   home: 'index.html',
@@ -45,7 +46,7 @@ const LayanApp: React.FC<{ settings?: LayanAppSettings }> = ({ settings }) => {
     <section className="layan-app-section" data-layan-page={page}>
       <iframe
         className="layan-app-section__frame"
-        src={`${LAYAN_BASE}${page}`}
+        src={`${LAYAN_BASE}${page}?v=${LAYAN_ASSET_VERSION}`}
         title="Layan Beauty storefront"
         loading="eager"
         allow="payment *; clipboard-write"
