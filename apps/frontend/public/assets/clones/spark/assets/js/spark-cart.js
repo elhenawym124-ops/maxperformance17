@@ -5,7 +5,7 @@
   if (!STORE) return;
 
   function imageUrl(item) {
-    return item.image ? 'assets/img/' + item.image : '';
+    return item.image ? 'assets/img/' + item.image + '?v=20261210a' : '';
   }
   function money(cadCents) {
     return STORE.formatMoney(STORE.convert(cadCents));

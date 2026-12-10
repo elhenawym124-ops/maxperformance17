@@ -40,7 +40,7 @@ const SparkApp: React.FC<{ settings?: SparkAppSettings }> = ({ settings }) => {
   const page = resolvePage(settings?.page);
   const locale = getStorefrontLocale();
   const autoHeight = settings?.height === 'auto';
-  const src = `${SPARK_BASE}${page}?lang=${locale}${autoHeight ? '&embed=1' : ''}`;
+  const src = `${SPARK_BASE}${page}?lang=${locale}&v=20261210a${autoHeight ? '&embed=1' : ''}`;
 
   useEffect(() => {
     document.body.classList.add('spark-embedded-storefront');

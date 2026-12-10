@@ -235,16 +235,16 @@ html[dir='rtl'] .spark-selector {
   background: #fff;
 }
 .spark-selector__flag.flag-icon-ca {
-  background-image: url('../img/flags/ca.svg');
+  background-image: url('../img/flags/ca.svg?v=20261210a');
 }
 .spark-selector__flag.flag-icon-us {
-  background-image: url('../img/flags/us.svg');
+  background-image: url('../img/flags/us.svg?v=20261210a');
 }
 .spark-selector__flag.flag-icon-fr {
-  background-image: url('../img/flags/fr.svg');
+  background-image: url('../img/flags/fr.svg?v=20261210a');
 }
 .spark-selector__flag.flag-icon-eg {
-  background-image: url('../img/flags/eg.svg');
+  background-image: url('../img/flags/eg.svg?v=20261210a');
 }
 .footer__selectors {
   display: flex;

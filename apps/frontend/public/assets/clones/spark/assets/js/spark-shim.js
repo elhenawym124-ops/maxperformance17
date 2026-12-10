@@ -232,7 +232,7 @@
         .map(function (p) {
           return (
             '<a class="quick-search__product" href="product-' + p.handle + '.html">' +
-            '<span class="quick-search__product-image"><img src="assets/img/' + (p.images[0] || '') + '" alt=""></span>' +
+            '<span class="quick-search__product-image"><img src="assets/img/' + (p.images[0] || '') + '?v=20261210a" alt=""></span>' +
             '<span class="quick-search__product-title">' + p.title + '</span>' +
             '<span class="quick-search__product-price">' + p.price + '</span>' +
             '</a>'
