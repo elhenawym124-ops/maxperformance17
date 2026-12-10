@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { DemoDayEvent, DemoDayAttendee, DemoDayAttendeeFilters } from "./types";
+import { registrationDayKey, registrationWeekday } from "./dates";
 
 interface DemoDayAttendeesTableProps {
   attendees: DemoDayAttendee[];
@@ -136,6 +137,7 @@ export function DemoDayAttendeesTable({
   const [attendanceFilter, setAttendanceFilter] = useState<string>("ALL");
   const [leadStatusFilter, setLeadStatusFilter] = useState<string>("ALL");
   const [branchFilter, setBranchFilter] = useState<string>("ALL");
+  const [dayFilter, setDayFilter] = useState<string>("ALL");
 
   const hasActiveFilters =
     searchQuery.trim() !== "" ||
@@ -143,7 +145,8 @@ export function DemoDayAttendeesTable({
     regTypeFilter !== "ALL" ||
     attendanceFilter !== "ALL" ||
     leadStatusFilter !== "ALL" ||
-    branchFilter !== "ALL";
+    branchFilter !== "ALL" ||
+    dayFilter !== "ALL";
 
   const resetFilters = () => {
     setSearchQuery("");
@@ -152,7 +155,18 @@ export function DemoDayAttendeesTable({
     setAttendanceFilter("ALL");
     setLeadStatusFilter("ALL");
     setBranchFilter("ALL");
+    setDayFilter("ALL");
   };
+
+  // Registration days present in this event, newest first, for the day filter.
+  const registrationDays = useMemo(() => {
+    const keys = new Set<string>();
+    for (const att of attendees) {
+      const key = registrationDayKey(att.createdAt);
+      if (key) keys.add(key);
+    }
+    return Array.from(keys).sort((a, b) => (a < b ? 1 : -1));
+  }, [attendees]);
 
   const filteredAttendees = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -167,6 +181,7 @@ export function DemoDayAttendeesTable({
       if (attendanceFilter !== "ALL" && att.attendanceStatus !== attendanceFilter) return false;
       if (leadStatusFilter !== "ALL" && att.conversionStatus !== leadStatusFilter) return false;
       if (branchFilter !== "ALL" && (att.branchId || att.branch?.id) !== branchFilter) return false;
+      if (dayFilter !== "ALL" && registrationDayKey(att.createdAt) !== dayFilter) return false;
 
       if (q) {
         const haystack = [att.studentName, att.guardianName, att.email, att.studentCode]
@@ -181,7 +196,7 @@ export function DemoDayAttendeesTable({
 
       return true;
     });
-  }, [attendees, searchQuery, channelFilter, regTypeFilter, attendanceFilter, leadStatusFilter, branchFilter]);
+  }, [attendees, searchQuery, channelFilter, regTypeFilter, attendanceFilter, leadStatusFilter, branchFilter, dayFilter]);
 
   // Expose the currently displayed slice upward so page reports match the visible rows exactly.
   useEffect(() => {
@@ -192,8 +207,9 @@ export function DemoDayAttendeesTable({
       channel: channelFilter === "ALL" ? "" : channelFilter,
       registrar: regTypeFilter === "ALL" ? "" : regTypeFilter,
       branchName: branchFilter === "ALL" ? "" : branches.find((b) => b.id === branchFilter)?.name || "",
+      day: dayFilter === "ALL" ? "" : dayFilter,
     });
-  }, [filteredAttendees, searchQuery, attendanceFilter, leadStatusFilter, channelFilter, regTypeFilter, branchFilter, branches, onFilteredChange]);
+  }, [filteredAttendees, searchQuery, attendanceFilter, leadStatusFilter, channelFilter, regTypeFilter, branchFilter, branches, dayFilter, onFilteredChange]);
 
   if (!attendees.length) {
     return (
@@ -664,6 +680,23 @@ export function DemoDayAttendeesTable({
               <option value="API">🔌 {isEn ? "API Integration" : "تكامل خارجي (API)"}</option>
             </select>
 
+            {/* Registration Day Filter */}
+            {registrationDays.length > 1 && (
+              <select
+                value={dayFilter}
+                onChange={(e) => setDayFilter(e.target.value)}
+                aria-label={isEn ? "Filter by registration day" : "تصفية حسب يوم التسجيل"}
+                className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+              >
+                <option value="ALL">{isEn ? "All Registration Days" : "كل أيام التسجيل"}</option>
+                {registrationDays.map((key) => (
+                  <option key={key} value={key}>
+                    {registrationWeekday(key, isEn)} · {key}
+                  </option>
+                ))}
+              </select>
+            )}
+
             {hasActiveFilters && (
               <button
                 type="button"
@@ -716,6 +749,7 @@ export function DemoDayAttendeesTable({
                     const isConverted = att.conversionStatus === "CONVERTED";
                     const attr = resolveAttendeeAttribution(att);
                     const reg = resolveRegisteredBy(att);
+                    const regDay = registrationDayKey(att.createdAt);
 
                     return (
                       <tr key={att.id} className="hover:bg-muted/30 transition-colors">
@@ -740,6 +774,14 @@ export function DemoDayAttendeesTable({
                             {att.guardianName && (
                               <div className="text-[11px] text-muted-foreground">
                                 {isEn ? "Guardian:" : "ولي الأمر:"} {att.guardianName}
+                              </div>
+                            )}
+                            {regDay && (
+                              <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                                <CalendarDays className="w-2.5 h-2.5" />
+                                <span title={isEn ? "Registration day" : "يوم التسجيل"} dir="ltr" className="font-mono tabular-nums">
+                                  {regDay}
+                                </span>
                               </div>
                             )}
                             {cleanNotes(att.notes) && (
@@ -834,6 +876,7 @@ export function DemoDayAttendeesTable({
               const isConverted = att.conversionStatus === "CONVERTED";
               const attr = resolveAttendeeAttribution(att);
               const reg = resolveRegisteredBy(att);
+              const regDay = registrationDayKey(att.createdAt);
 
               return (
                 <div key={att.id} className="p-3.5 space-y-2.5 text-xs">
@@ -900,6 +943,14 @@ export function DemoDayAttendeesTable({
                     <span className="text-foreground font-medium">{att.phone}</span>
                     {att.age && <span className="text-muted-foreground">{att.age} {isEn ? "yrs" : "سنة"}</span>}
                     {att.grade && <span className="text-muted-foreground truncate">{att.grade}</span>}
+                    {regDay && (
+                      <span className="flex items-center gap-1 text-muted-foreground">
+                        <CalendarDays className="w-2.5 h-2.5" />
+                        <span dir="ltr" className="font-mono">
+                          {regDay}
+                        </span>
+                      </span>
+                    )}
                   </div>
 
                   {cleanNotes(att.notes) && (

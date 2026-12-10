@@ -1902,6 +1902,9 @@ const exportDemoDayAttendees = async (req, res) => {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
 
+    // Registration days are reported in the business timezone, not the server's.
+    const BUSINESS_TZ = 'Africa/Cairo';
+
     const { id: demoDayId } = req.params;
     const prisma = getSharedPrismaClient();
     await ensureTablesExist(prisma);
@@ -1961,6 +1964,7 @@ const exportDemoDayAttendees = async (req, res) => {
       'رابط الوصول',
       'المصدر الخام',
       'تاريخ التسجيل',
+      'يوم التسجيل',
       'الملاحظات'
     ];
 
@@ -2000,8 +2004,9 @@ const exportDemoDayAttendees = async (req, res) => {
         r.conversionStatus === 'FOLLOW_UP' ? 'مهتم - إعادة تواصل' :
         r.conversionStatus === 'NOT_INTERESTED' ? 'غير مهتم' : 'عميل محتمل (متابعة)';
 
-      const scheduledStr = r.demoDayScheduledAt ? new Date(r.demoDayScheduledAt).toLocaleString('ar-EG') : '';
-      const createdStr = r.createdAt ? new Date(r.createdAt).toLocaleString('ar-EG') : '';
+      const scheduledStr = r.demoDayScheduledAt ? new Date(r.demoDayScheduledAt).toLocaleString('ar-EG', { timeZone: BUSINESS_TZ }) : '';
+      const createdStr = r.createdAt ? new Date(r.createdAt).toLocaleString('ar-EG', { timeZone: BUSINESS_TZ }) : '';
+      const createdDay = r.createdAt ? new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TZ }).format(new Date(r.createdAt)) : '';
 
       const line = [
         escapeCsv(r.id),
@@ -2028,6 +2033,7 @@ const exportDemoDayAttendees = async (req, res) => {
         escapeCsv(r.landingUrl || ''),
         escapeCsv(r.sourceRaw || ''),
         escapeCsv(createdStr),
+        escapeCsv(createdDay),
         escapeCsv(r.notes || '')
       ].join(',');
 

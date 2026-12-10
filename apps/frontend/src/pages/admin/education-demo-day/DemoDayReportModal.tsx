@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
-import { X, BarChart3, Printer, Download, Calendar, Users } from "lucide-react";
+import { X, BarChart3, Printer, Download, Calendar, CalendarDays, Users } from "lucide-react";
 import { DemoDayEvent, DemoDayAttendee, DemoDayAttendeeFilters } from "./types";
+import { registrationDayKey, registrationWeekday, shiftDayKey } from "./dates";
 
 type ReportView = "EVENTS" | "ATTENDEES";
 
@@ -74,6 +75,41 @@ const labelOf = (map: Record<string, Label>, key: string | null | undefined, isE
   return isEn ? found.en : found.ar;
 };
 
+type DailyRow = { key: string; count: number; attended: number; converted: number };
+
+// Daily registration rollup: how many leads each day brought, and what they turned into.
+const buildDailyRows = (rows: DemoDayAttendee[]): DailyRow[] => {
+  const byDay = new Map<string, DailyRow>();
+  for (const row of rows) {
+    const key = registrationDayKey(row.createdAt);
+    if (!key) continue;
+    const entry = byDay.get(key) || { key, count: 0, attended: 0, converted: 0 };
+    entry.count += 1;
+    if (row.attendanceStatus === "ATTENDED") entry.attended += 1;
+    if (row.conversionStatus === "CONVERTED") entry.converted += 1;
+    byDay.set(key, entry);
+  }
+  if (!byDay.size) return [];
+
+  const keys = Array.from(byDay.keys()).sort();
+  const first = keys[0];
+  const last = keys[keys.length - 1];
+  if (!first || !last) return [];
+  const span = Math.round(
+    (Date.parse(`${last}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / 86400000
+  );
+
+  const filled: DailyRow[] =
+    span >= 0 && span <= 31
+      ? Array.from({ length: span + 1 }, (_, index) => {
+          const key = shiftDayKey(first, index);
+          return byDay.get(key) || { key, count: 0, attended: 0, converted: 0 };
+        })
+      : Array.from(byDay.values());
+
+  return filled.sort((a, b) => (a.key < b.key ? 1 : -1));
+};
+
 const groupCount = (values: Array<string | null | undefined>) => {
   const map = new Map<string, number>();
   for (const value of values) {
@@ -122,6 +158,7 @@ export function DemoDayReportModal({
     if (!attendeeFilters) return [];
     const parts: string[] = [];
     if (attendeeFilters.search) parts.push(`${t("بحث", "Search")}: ${attendeeFilters.search}`);
+    if (attendeeFilters.day) parts.push(`${t("يوم التسجيل", "Registration day")}: ${attendeeFilters.day}`);
     if (attendeeFilters.attendance) parts.push(`${t("الحضور", "Attendance")}: ${labelOf(ATTENDANCE, attendeeFilters.attendance, isEn)}`);
     if (attendeeFilters.lead) parts.push(`${t("حالة المتابعة", "Follow-up status")}: ${labelOf(LEAD, attendeeFilters.lead, isEn)}`);
     if (attendeeFilters.channel) parts.push(`${t("القناة", "Channel")}: ${labelOf(CHANNEL, attendeeFilters.channel, isEn)}`);
@@ -182,6 +219,13 @@ export function DemoDayReportModal({
       },
     ];
   }, [isEvents, events, attendees, isEn]);
+
+  const daily = useMemo(() => (isEvents ? [] : buildDailyRows(attendees)), [isEvents, attendees]);
+
+  const bestDay = useMemo(
+    () => daily.reduce<DailyRow | null>((best, row) => (!best || row.count > best.count ? row : best), null),
+    [daily]
+  );
 
   const sections = useMemo(() => {
     const build = (titleAr: string, titleEn: string, raws: Array<string | null | undefined>, map: Record<string, Label>) => ({
@@ -309,6 +353,16 @@ export function DemoDayReportModal({
       })
       .join("");
 
+    const dailyHtml = daily.length
+      ? `<h2>${escapeHtml(t("تسجيلات حسب اليوم", "Registrations by day"))}</h2>
+    <table class="detail"><thead><tr><th>${escapeHtml(t("اليوم", "Day"))}</th><th class="num">${escapeHtml(t("تسجيل", "Registered"))}</th><th class="num">${escapeHtml(t("حضر", "Attended"))}</th><th class="num">${escapeHtml(t("تحويل", "Converted"))}</th></tr></thead><tbody>${daily
+        .map(
+          (row) =>
+            `<tr><td>${escapeHtml(registrationWeekday(row.key, isEn))} · <span class="num">${escapeHtml(row.key)}</span></td><td class="num">${row.count}</td><td class="num">${row.attended}</td><td class="num">${row.converted}</td></tr>`
+        )
+        .join("")}</tbody></table>`
+      : "";
+
     const detailHead = columns.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("");
     const detailBody = data
       .map((row: any) => `<tr>${columns.map((c) => `<td>${escapeHtml(row[c.key])}</td>`).join("")}</tr>`)
@@ -353,6 +407,7 @@ export function DemoDayReportModal({
     <div class="meta">${escapeHtml(scopeLine)} · ${escapeHtml(t("تاريخ التقرير", "Report date"))}: ${escapeHtml(generatedAt)}</div>
     ${filtersHtml}
     <div class="kpis">${kpiHtml}</div>
+    ${dailyHtml}
     <div class="grid">${sectionsHtml}</div>
     <h2>${escapeHtml(t("التفاصيل", "Details"))} (${data.length})</h2>
     <table class="detail"><thead><tr>${detailHead}</tr></thead><tbody>${detailBody}</tbody></table>
@@ -439,6 +494,65 @@ export function DemoDayReportModal({
               </div>
             ))}
           </div>
+
+          {!isEvents && daily.length > 0 && (
+            <div className="rounded-xl border border-border/70 bg-card overflow-hidden">
+              <div className="px-3 py-2 bg-muted/30 border-b border-border/60 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
+                  <CalendarDays className="w-3.5 h-3.5 text-primary" />
+                  {t("تسجيلات حسب اليوم", "Registrations by day")}
+                </span>
+                {bestDay && (
+                  <span className="text-[10px] text-muted-foreground truncate">
+                    {t("أعلى يوم", "Top day")}:{" "}
+                    <span className="font-semibold text-foreground">
+                      {registrationWeekday(bestDay.key, isEn)} {bestDay.key.slice(5)}
+                    </span>{" "}
+                    ·{" "}
+                    <span className="font-mono tabular-nums font-semibold text-foreground">{bestDay.count}</span>
+                  </span>
+                )}
+              </div>
+              <div className="px-3 py-1.5 grid grid-cols-[minmax(0,1fr)_2.25rem_2.25rem_2.25rem] gap-2 text-[10px] font-semibold text-muted-foreground border-b border-border/40">
+                <span>{t("اليوم", "Day")}</span>
+                <span className="text-end">{t("تسجيل", "Registered")}</span>
+                <span className="text-end">{t("حضر", "Attended")}</span>
+                <span className="text-end">{t("تحويل", "Converted")}</span>
+              </div>
+              <div className="divide-y divide-border/40 max-h-64 overflow-y-auto">
+                {daily.map((row) => (
+                  <div
+                    key={row.key}
+                    className="px-3 py-1.5 grid grid-cols-[minmax(0,1fr)_2.25rem_2.25rem_2.25rem] gap-2 items-center text-[11px]"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-foreground font-medium truncate">{registrationWeekday(row.key, isEn)}</span>
+                        <span dir="ltr" className="font-mono tabular-nums text-[10px] text-muted-foreground">
+                          {row.key}
+                        </span>
+                      </div>
+                      <span className="mt-1 block h-1 rounded-full bg-muted overflow-hidden">
+                        <span
+                          className="block h-full rounded-full bg-primary"
+                          style={{ width: `${bestDay?.count ? Math.round((row.count / bestDay.count) * 100) : 0}%` }}
+                        />
+                      </span>
+                    </div>
+                    <span className="text-end font-mono tabular-nums font-semibold text-foreground">{row.count}</span>
+                    <span className="text-end font-mono tabular-nums text-muted-foreground">{row.attended}</span>
+                    <span
+                      className={`text-end font-mono tabular-nums ${
+                        row.converted ? "text-success dark:text-success font-semibold" : "text-muted-foreground"
+                      }`}
+                    >
+                      {row.converted}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {data.length === 0 ? (
             <div className="p-8 sm:p-10 text-center rounded-xl border border-dashed border-border bg-card/50 space-y-2">

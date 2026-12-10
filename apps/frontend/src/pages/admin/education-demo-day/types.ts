@@ -83,4 +83,6 @@ export interface DemoDayAttendeeFilters {
   channel: string;
   registrar: string;
   branchName: string;
+  /** Registration day key (`YYYY-MM-DD`) */
+  day?: string;
 }
