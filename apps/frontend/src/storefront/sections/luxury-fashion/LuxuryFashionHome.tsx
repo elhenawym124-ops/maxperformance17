@@ -196,7 +196,7 @@ const LuxuryFashionHome: React.FC = () => {
                     <div className="edition-hero-slider__shade" aria-hidden="true" />
                   </div>
                   <div className="edition-hero-slider__content">
-                    <div className="edition-hero-slider__stack">
+                    <div className="edition-hero-slider__stack" data-edition-copy="" data-anim-kind="none" data-anim-playing="1">
                       <h2 className="edition-hero-slider__title">{slide.title}</h2>
                       <p className="edition-hero-slider__desc">{slide.subtitle}</p>
                       <Link className="edition-hero-slider__btn" to={href(slide.href)}>
