@@ -74,14 +74,20 @@ describe('educationDemoDayButtonService', () => {
     mockPrisma.guestCart.findMany.mockResolvedValue([]);
   });
 
-  it('normalizes the confirm and reschedule payloads only', () => {
+  it('normalizes the demo-day button payloads and button text (emoji-safe)', () => {
     expect(demoDayButtonService.normalizePayload('confirm')).toBe('confirm');
     expect(demoDayButtonService.normalizePayload('reschedule')).toBe('reschedule');
     expect(demoDayButtonService.normalizePayload('تأكيد الحضور')).toBe('confirm');
+    expect(demoDayButtonService.normalizePayload('✅ هحضر')).toBe('confirm');
+    expect(demoDayButtonService.normalizePayload('🔁 محتاج موعد بديل')).toBe('reschedule');
+    expect(demoDayButtonService.normalizePayload('❌ مش هحضر')).toBe('cancel');
+    expect(demoDayButtonService.normalizePayload('⏰ هتأخر')).toBe('late');
+    expect(demoDayButtonService.normalizePayload('🎓 عايز أحجز')).toBe('interested');
+    expect(demoDayButtonService.normalizePayload('📞 كلمني')).toBe('contact');
+    expect(demoDayButtonService.normalizePayload('تمام')).toBe('ack');
     expect(demoDayButtonService.normalizePayload('تأكيد الأوردر')).toBeNull();
     expect(demoDayButtonService.normalizePayload('تأكيد')).toBeNull();
     expect(demoDayButtonService.normalizePayload('تأجيل')).toBeNull();
-    expect(demoDayButtonService.normalizePayload('cancel')).toBeNull();
   });
 
   it('does not hijack non-education buttons while a context match is required', async () => {

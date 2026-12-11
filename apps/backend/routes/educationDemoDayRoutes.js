@@ -10,6 +10,8 @@ const { createRateLimiter } = require('../middleware/rateLimiter');
 // Public routes (External landing registration)
 const publicLimiter = createRateLimiter();
 router.get('/public/upcoming', publicLimiter, controller.getPublicUpcomingDemoDays);
+// زر «مكان الورشة / لينك الأونلاين» في قوالب واتساب — لازم قبل /public/:id
+router.get('/public/join/:id', publicLimiter, controller.redirectDemoDayJoin);
 router.get('/public/:id', publicLimiter, controller.getPublicDemoDay);
 router.post('/public/:id/register', publicLimiter, controller.registerPublicAttendee);
 

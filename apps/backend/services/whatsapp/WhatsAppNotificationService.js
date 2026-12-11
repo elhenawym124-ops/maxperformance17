@@ -1958,6 +1958,19 @@ async function sendNotification(options) {
         }
       }
 
+      // 🔗 أزرار URL من القالب (مثال: «مكان الورشة» أو «رابط الأونلاين» للديمو داي):
+      // كل زر فيه متغيّر واحد في آخر الرابط (`.../join/{{1}}`) وقيمته بتتجاب من
+      // متغيّرات الإرسال (urlVariable) — نرسلها كـ BUTTON component في مسار ميتا.
+      let templateUrlButtons = [];
+      try {
+        const rawUrlBtns = safeTemplate?.hasButtons && safeTemplate.buttons
+          ? (typeof safeTemplate.buttons === 'string' ? JSON.parse(safeTemplate.buttons) : safeTemplate.buttons)
+          : [];
+        templateUrlButtons = (Array.isArray(rawUrlBtns) ? rawUrlBtns : [])
+          .map((btn, index) => ({ btn, index }))
+          .filter(({ btn }) => String(btn.type || '').toUpperCase() === 'URL' && btn.urlVariable);
+      } catch (_) { templateUrlButtons = []; }
+
       // ☁️ [META-CLOUD] إرسال عبر قالب ميتا المعتمد (Approved Template) بدلاً من free text
       // ميتا Cloud API ترفض الرسائل النصية الحرة خارج نافذة 24 ساعة، لذلك نستخدم
       // القالب المعتمد (metaTemplateName مع APPROVED) عندما تكون الجلسة META_CLOUD.
@@ -2095,6 +2108,19 @@ async function sendNotification(options) {
                 parameters: [
                   { type: 'text', text: customerPageLink.token }
                 ]
+              });
+            }
+
+            // 🔗 أزرار URL العامة (مكان الورشة / لينك أونلاين) — القيمة من متغيّرات الإرسال
+            for (const { btn, index } of templateUrlButtons) {
+              const rawValue = variables?.[btn.urlVariable];
+              const value = rawValue === undefined || rawValue === null ? '' : String(rawValue).trim();
+              if (!value) continue;
+              comps.push({
+                type: 'BUTTON',
+                sub_type: 'url',
+                index,
+                parameters: [{ type: 'text', text: value }]
               });
             }
             return comps;

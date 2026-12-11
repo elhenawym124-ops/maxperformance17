@@ -57,7 +57,23 @@ function buildMetaTemplatePayload(localTemplate, company = null) {
         ? JSON.parse(localTemplate.buttons) : localTemplate.buttons;
       const metaButtons = [];
       for (const b of btns) {
-        if (String(b.type || b.action || '').toUpperCase() === 'LINK') {
+        const btnType = String(b.type || b.action || '').toUpperCase();
+        if (btnType === 'URL') {
+          // 🔗 زر رابط حقيقي (مكان الورشة / لينك أونلاين): ميتا تسمح بمتغيّر واحد
+          // في نهاية الرابط + مثال إلزامي عند الإنشاء (#132018).
+          const rawUrl = String(b.url || '').trim();
+          if (!/^https:\/\//i.test(rawUrl)) continue;
+          const urlVariable = (rawUrl.match(/\{\{\s*1\s*\}\}/) || [])[0]
+            ? (b.urlVariable || null)
+            : null;
+          const metaButton = { type: 'URL', text: String(b.text || 'فتح الرابط').slice(0, 40), url: rawUrl };
+          if (urlVariable) {
+            const sample = b.exampleUrl
+              || rawUrl.replace(/\{\{\s*1\s*\}\}/, b.exampleParam || 'demo_join');
+            metaButton.example = [sample];
+          }
+          metaButtons.push(metaButton);
+        } else if (btnType === 'LINK') {
           // 🔗 زر رابط صفحة العميل — الرابط بياخد token كمتغير وحيد ({{1}})
           // ميتا تسمح بمتغير واحد فقط كحد أقصى لأزرار URL (قاعدة #132018).
           if (company && company.id) {
@@ -76,7 +92,8 @@ function buildMetaTemplatePayload(localTemplate, company = null) {
         }
       }
       if (metaButtons.length > 0) {
-        buttonsComponent = { type: 'BUTTONS', buttons: metaButtons };
+        // ميتا: 3 أزرار كحد أقصى للقالب
+        buttonsComponent = { type: 'BUTTONS', buttons: metaButtons.slice(0, 3) };
       }
     } catch (e) { /* skip invalid buttons */ }
   }

@@ -84,6 +84,29 @@ const alreadyNotified = async (prisma, { companyId, eventType, phone, since, unt
   }
 };
 
+// رقم ولي الأمر بصيغة موحّدة (آخر 10 أرقام) — عشان الأشقاء المسجلين بصيغ
+// أرقام مختلفة (010.. / +2010.. / 2010..) يتجمعوا في رسالة واحدة.
+const guardianPhoneKey = (value) => String(value || '').replace(/\D/g, '').slice(-10);
+
+/** يجمع حضور الفعالية حسب ولي الأمر ويدمج أسماء الأطفال في متغير studentName. */
+const groupAttendeesByGuardian = (attendees, { includeStatus = false } = {}) => {
+  const groups = new Map();
+  for (const attendee of attendees || []) {
+    const statusKey = includeStatus ? `::${String(attendee.attendanceStatus || '').toUpperCase()}` : '';
+    const key = `${guardianPhoneKey(attendee.phone) || attendee.id}${statusKey}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(attendee);
+  }
+  return [...groups.values()].map((group) => {
+    const primary = group[0];
+    const names = [...new Set(group.map((a) => String(a.studentName || '').trim()).filter(Boolean))];
+    const mergedName = names.length > 1
+      ? (names.length > 4 ? `${names.slice(0, 4).join(' و ')} (+${names.length - 4})` : names.join(' و '))
+      : (names[0] || primary.studentName);
+    return { ...primary, studentName: mergedName, siblingCount: group.length };
+  });
+};
+
 /** تذكير الحصص (ولي الأمر + المعلم) — كل 30 دقيقة. */
 async function runSessionReminders(now = new Date()) {
   if (sessionRemindersRunning) return { skipped: true };
@@ -276,7 +299,8 @@ async function runDemoDayReminders(now = new Date()) {
           take: 500,
         });
 
-        for (const attendee of attendees) {
+        // رسالة تذكير واحدة لكل ولي أمر (أسماء الأشقاء مدموجة) — مش رسالة لكل طفل.
+        for (const attendee of groupAttendeesByGuardian(attendees)) {
           const recently = await alreadyNotified(prisma, {
             companyId: demoDay.companyId,
             eventType: candidate.eventType,
@@ -400,7 +424,7 @@ async function runDemoDayFollowUps(now = new Date()) {
         take: 500,
       });
 
-      for (const attendee of attendees) {
+      for (const attendee of groupAttendeesByGuardian(attendees, { includeStatus: true })) {
         const isAttended = String(attendee.attendanceStatus || '').toUpperCase() === 'ATTENDED';
         const eventType = isAttended ? DEMO_FEEDBACK_EVENT : DEMO_NO_SHOW_EVENT;
         if (isAttended ? !feedbackEnabled : !noShowEnabled) continue;

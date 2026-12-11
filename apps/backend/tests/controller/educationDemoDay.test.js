@@ -187,6 +187,24 @@ test('educationDemoDayController unit test suite', async (t) => {
         const count = attendeesDb.filter(a => a.demoDayId === demoDayId).length;
         return [{ total: count }];
       }
+      if (sql.includes('FROM "education_demo_attendees"') && sql.includes('WHERE "demoDayId" = $1')) {
+        const digits = (v) => String(v || '').replace(/\D/g, '');
+        // منع التكرار الجديد بيفلتر بالشركة وبيرجّع اسم الطفل كمان (رقم + اسم)
+        if (sql.includes('"studentName"')) {
+          const [demoDayId, companyId, variantsOrPhone] = params;
+          const variants = (Array.isArray(variantsOrPhone) ? variantsOrPhone : [variantsOrPhone]).map(digits);
+          const matches = attendeesDb.filter(a => a.demoDayId === demoDayId
+            && (!companyId || a.companyId === companyId)
+            && (variants.includes(digits(a.phone)) || variants.includes(digits(a.phone2))));
+          return matches.map(a => ({ id: a.id, studentName: a.studentName }));
+        }
+        const [demoDayId, variantsOrPhone] = params;
+        const variants = (Array.isArray(variantsOrPhone) ? variantsOrPhone : [variantsOrPhone]).map(digits);
+        const found = attendeesDb.find(a => a.demoDayId === demoDayId && (
+          variants.includes(digits(a.phone)) || variants.includes(digits(a.phone2))
+        ));
+        return found ? [{ id: found.id }] : [];
+      }
       if (sql.includes('SELECT "id" FROM "education_demo_attendees"') && sql.includes('WHERE "demoDayId" = $1')) {
         const [demoDayId, variantsOrPhone] = params;
         const digits = (v) => String(v || '').replace(/\D/g, '');
@@ -496,21 +514,39 @@ test('educationDemoDayController unit test suite', async (t) => {
     assert.strictEqual(res.getData().error, 'رقم الهاتف غير صالح');
   });
 
-  // Negative Case 4: Duplicate Phone Registration in Same Demo Day
-  await t.test('registerPublicAttendee rejects duplicate phone in same demo session with 409', async () => {
+  // Negative Case 4: Duplicate student (same child) in the same demo day
+  await t.test('registerPublicAttendee rejects duplicate student in same demo session with 409', async () => {
     const demoId = demoDaysDb[0].id;
     const req = {
       params: { id: demoId },
       body: {
-        studentName: 'سارة مصطفى ثانية',
-        phone: '01055554444' // Same phone registered earlier
+        studentName: 'سارة مصطفى', // نفس الطفل المسجّل بالفعل
+        phone: '01055554444'
       }
     };
     const res = createMockRes();
     await controller.registerPublicAttendee(req, res);
     assert.strictEqual(res.getStatusCode(), 409);
     assert.strictEqual(res.getData().success, false);
-    assert.strictEqual(res.getData().error, 'رقم الهاتف مسجل بالفعل في هذه الجلسة التجريبية');
+    assert.strictEqual(res.getData().error, 'الطالب مسجل بالفعل في هذه الجلسة التجريبية');
+  });
+
+  // نفس رقم ولي الأمر + طفل مختلف (أشقاء) لازم يُقبل — مش 409
+  await t.test('registerPublicAttendee allows a sibling with the same guardian phone', async () => {
+    const demoId = demoDaysDb[0].id;
+    const req = {
+      params: { id: demoId },
+      body: {
+        studentName: 'يوسف مصطفى',
+        phone: '01055554444'
+      }
+    };
+    const res = createMockRes();
+    await controller.registerPublicAttendee(req, res);
+    assert.strictEqual(res.getStatusCode(), 201);
+    assert.strictEqual(res.getData().success, true);
+    const sibling = attendeesDb.find(a => a.studentName === 'يوسف مصطفى');
+    assert.ok(sibling);
   });
 
   // Negative Case 5: Capacity Full

@@ -236,52 +236,43 @@ export const DEFAULT_TEMPLATES: Record<string, string> = {
 عدد الساعات: {{totalHours}} ساعة
 المبلغ المدفوع: {{amountPaid}} {{currency}}`,
 
-  education_demo_day_registered: `أهلاً {{parentName}} 🎉
+  education_demo_day_registered: `أهلاً {{parentName}} 👋
 
-تم تأكيد حجز مقعد لـ {{studentName}} في ورشة العمل التجريبية (Demo Day):
-📌 {{eventTitle}} ✅
+تم تسجيل {{studentName}} في {{eventTitle}} ✅
 
-📅 الموعد: {{eventDate}}
-⏰ التوقيت: {{eventTime}}
-📍 المكان / الرابط: {{eventLocation}}
+📅 {{eventDate}}
+⏰ {{eventTime}} — المدة {{duration}}
+📍 {{eventLocation}}
 
-نتطلع لحضوركم وتجربة تعليمية مميزة! 🌟`,
+نتشرف بحضوركم. من الزر تقدر تفتح مكان الورشة أو لينك الأونلاين، ولو محتاج تعديل اضغط تعديل الحجز.`,
 
-  education_demo_day_reminder_24h: `تذكير بموعد الديمو داي ⏰
+  education_demo_day_reminder_24h: `فاضل يوم واحد على ورشة {{eventTitle}} ⏰
 
-أهلاً {{parentName}}،
-غداً موعد ورشة العمل لـ {{studentName}}:
-📌 {{eventTitle}}
+{{studentName}}
+📅 {{eventDate}} — {{eventTime}}
+📍 {{eventLocation}}
 
-⏰ الموعد: {{eventTime}}
-📍 المكان / الرابط: {{eventLocation}}
+من فضلك أكد حضورك من الأزرار.`,
 
-يسعدنا تأكيد حضوركم معنا! ✅`,
+  education_demo_day_reminder_2h: `الورشة بعد ساعتين 🚀
 
-  education_demo_day_reminder_2h: `متبقي ساعتان فقط 🚀
+{{eventTitle}} — {{eventTime}}
+📍 {{eventLocation}}
 
-أهلاً {{parentName}}،
-ورشة {{studentName}} في {{eventTitle}} تبدأ في تمام {{eventTime}}.
+لو مش هتقدر تحضر، بلغنا من الأزرار.`,
 
-📍 رابط الحضور أو العنوان:
-{{eventLocation}}
+  education_demo_day_attended_feedback: `شكراً لحضوركم ورشة {{eventTitle}} 🌟
 
-نحن بانتظاركم!`,
+سعدنا بمشاركة {{studentName}} معانا.
 
-  education_demo_day_attended_feedback: `شكراً لحضوركم اليوم! 🌟
+🎁 في خصم خاص للحاضرين على الكورس الأساسي — اطلبه من فريقنا.
+⭐ رأيك يهمنا، وتقدر تشاركنا تقييمك من الأزرار.`,
 
-سعدنا جداً بمشاركة {{studentName}} في {{eventTitle}}.
+  education_demo_day_no_show: `وحشتنا في ورشة {{eventTitle}} 🤍
 
-🎁 كود خصم خاص 15% عند التسجيل في الكورس الأساسي: {{discountCode}}
-(الكود سارٍ لمدة 48 ساعة فقط)
+{{studentName}} كان مسجل معانا.
 
-📌 رأيكم يهمنا، شاركونا تقييمكم في دقيقة: {{surveyLink}}`,
-
-  education_demo_day_no_show: `أهلاً {{parentName}} 🤍
-
-افتقدنا حضوركم اليوم في ورشة {{eventTitle}} لـ {{studentName}}.
-
-إذا كنتم ترغبون في إعادة الجدولة وحضور ديمو الأسبوع القادم، يمكنك الرد على هذه الرسالة وسنقوم بحجز مقعدكم فوراً! 🔄`,
+نقدر نحجزلك موعد تاني يناسبكم — اختار من الأزرار.`,
 
   education_demo_day_updated: `أهلاً {{parentName}} 👋
 
@@ -289,7 +280,7 @@ export const DEFAULT_TEMPLATES: Record<string, string> = {
 
 {{changeSummary}}
 
-لو محتاج أي مساعدة، رد على الرسالة دي وإحنا نجهزهالك.`,
+لو محتاج أي مساعدة، كلمنا من الأزرار.`,
 };
 
 const DEFAULT_EDUCATION_TEMPLATE = DEFAULT_TEMPLATES.education_enrollment_created;

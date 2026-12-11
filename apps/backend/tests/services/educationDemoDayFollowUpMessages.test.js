@@ -68,7 +68,7 @@ describe('demo-day follow-up messages', () => {
     expect(content).not.toContain('رأيكم يهمنا');
   });
 
-  test('feedback keeps discount/survey lines when values exist', async () => {
+  test('feedback always offers a conversion action (discount + rating) without blank placeholders', async () => {
     await educationNotificationService.notifyDemoDayFeedback({
       companyId: 'company_codetreps',
       demoDay,
@@ -78,8 +78,9 @@ describe('demo-day follow-up messages', () => {
     });
 
     const content = lastContent();
-    expect(content).toContain('DEMO15');
-    expect(content).toContain('https://codetreps.maxp.online/survey/1');
+    // الكود واللينك متحوّلين لأزرار في القالب — النص لازم يفضل مكتمل بدون متغيرات فارغة
+    expect(content).toContain('خصم خاص للحاضرين');
+    expect(content).toContain('رأيك يهمنا');
     expect(content).not.toContain('{');
   });
 

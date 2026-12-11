@@ -247,20 +247,34 @@ router.post('/education/demo-day/:id/attendee', requireServiceToken, async (req,
       return res.status(409).json({ success: false, error: 'الفعالية مقفولة — مفيش تسجيل جديد' });
     }
 
+    // idempotency: نفس الطفل (رقم + اسم) في نفس الفعالية. المفتاح القديم كان
+    // الرقم فقط → كان بيمنع تسجيل الأشقاء (أخ/أخت بنفس رقم ولي الأمر).
+    const normalizeName = (value) => String(value || '')
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
     const existing = await prisma.$queryRawUnsafe(
       `SELECT "id", "studentName" FROM "education_demo_attendees"
         WHERE "demoDayId" = $1 AND "companyId" = $2
-          AND regexp_replace("phone", '[^0-9]', '', 'g') = regexp_replace($3, '[^0-9]', '', 'g')
-        LIMIT 1`,
+          AND (
+            regexp_replace("phone", '[^0-9]', '', 'g') = regexp_replace($3, '[^0-9]', '', 'g')
+            OR regexp_replace(COALESCE("phone2", ''), '[^0-9]', '', 'g') = regexp_replace($3, '[^0-9]', '', 'g')
+          )`,
       demoDayId,
       companyId,
       phone,
     );
-    if (existing?.length) {
+    const sameStudent = (existing || []).find(
+      (row) => normalizeName(row.studentName) === normalizeName(studentName)
+    );
+    if (sameStudent) {
       return res.json({
         success: true,
         alreadyRegistered: true,
-        data: { id: existing[0].id, studentName: existing[0].studentName },
+        data: { id: sameStudent.id, studentName: sameStudent.studentName },
       });
     }
 

@@ -215,16 +215,15 @@ const NOTIFICATION_TEMPLATES = {
 لو تم السداد بالفعل، تجاهلوا هذه الرسالة.`,
   },
   [EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_REGISTERED]: {
-    parent: `أهلاً {parentName} 🎉
+    parent: `أهلاً {parentName} 👋
 
-تم تأكيد حجز مقعد لـ {studentName} في ورشة العمل التجريبية (Demo Day):
-📌 {eventTitle} ✅
+تم تسجيل {studentName} في {eventTitle} ✅
 
-📅 الموعد: {eventDate}
-⏰ التوقيت: {eventTime}
-📍 المكان / الرابط: {eventLocation}
+📅 {eventDate}
+⏰ {eventTime} — المدة {duration}
+📍 {eventLocation}
 
-نتطلع لحضوركم وتجربة تعليمية مميزة! 🌟`,
+نتشرف بحضوركم. من الزر تقدر تفتح مكان الورشة أو لينك الأونلاين، ولو محتاج تعديل اضغط تعديل الحجز.`,
     staff: `تسجيل جديد في الديمو داي 🎯
 
 الفعالية: {eventTitle}
@@ -234,44 +233,36 @@ const NOTIFICATION_TEMPLATES = {
 المصدر: {leadSource}`,
   },
   [EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_REMINDER_24H]: {
-    parent: `تذكير بموعد الديمو داي ⏰
+    parent: `فاضل يوم واحد على ورشة {eventTitle} ⏰
 
-أهلاً {parentName}،
-غداً موعد ورشة العمل لـ {studentName}:
-📌 {eventTitle}
+{studentName}
+📅 {eventDate} — {eventTime}
+📍 {eventLocation}
 
-⏰ الموعد: {eventTime}
-📍 المكان / الرابط: {eventLocation}
-
-يسعدنا تأكيد حضوركم معنا! ✅`,
+من فضلك أكد حضورك من الأزرار.`,
   },
   [EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_REMINDER_2H]: {
-    parent: `متبقي ساعتان فقط 🚀
+    parent: `الورشة بعد ساعتين 🚀
 
-أهلاً {parentName}،
-ورشة {studentName} في {eventTitle} تبدأ في تمام {eventTime}.
+{eventTitle} — {eventTime}
+📍 {eventLocation}
 
-📍 رابط الحضور أو العنوان:
-{eventLocation}
-
-نحن بانتظاركم!`,
+لو مش هتقدر تحضر، بلغنا من الأزرار.`,
   },
   [EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_ATTENDED_FEEDBACK]: {
-    parent: `شكراً لحضوركم اليوم! 🌟
+    parent: `شكراً لحضوركم ورشة {eventTitle} 🌟
 
-سعدنا جداً بمشاركة {studentName} في {eventTitle}.
+سعدنا بمشاركة {studentName} معانا.
 
-🎁 كود خصم خاص 15% عند التسجيل في الكورس الأساسي: {discountCode}
-(الكود سارٍ لمدة 48 ساعة فقط)
-
-📌 رأيكم يهمنا، شاركونا تقييمكم في دقيقة: {surveyLink}`,
+🎁 في خصم خاص للحاضرين على الكورس الأساسي — اطلبه من فريقنا.
+⭐ رأيك يهمنا، وتقدر تشاركنا تقييمك من الأزرار.`,
   },
   [EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_NO_SHOW]: {
-    parent: `أهلاً {parentName} 🤍
+    parent: `وحشتنا في ورشة {eventTitle} 🤍
 
-افتقدنا حضوركم اليوم في ورشة {eventTitle} لـ {studentName}.
+{studentName} كان مسجل معانا.
 
-إذا كنتم ترغبون في إعادة الجدولة وحضور ديمو الأسبوع القادم، يمكنك الرد على هذه الرسالة وسنقوم بحجز مقعدكم فوراً! 🔄`,
+نقدر نحجزلك موعد تاني يناسبكم — اختار من الأزرار.`,
   },
   [EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_UPDATED]: {
     parent: `أهلاً {parentName} 👋
@@ -280,7 +271,7 @@ const NOTIFICATION_TEMPLATES = {
 
 {changeSummary}
 
-لو محتاج أي مساعدة، رد على الرسالة دي وإحنا نجهزهالك.`,
+لو محتاج أي مساعدة، كلمنا من الأزرار.`,
   },
 };
 
@@ -1324,8 +1315,12 @@ async function notifyDemoDayRegistered({ companyId, demoDay, attendee, leadSourc
   if (!demoDay || !attendee || !attendee.phone) return null;
 
   const dateObj = new Date(demoDay.scheduledAt);
-  const eventDate = dateObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  const eventTime = dateObj.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  const eventDate = dateObj.toLocaleDateString('ar-EG', {
+    timeZone: 'Africa/Cairo', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+  });
+  const eventTime = dateObj.toLocaleTimeString('ar-EG', {
+    timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit',
+  });
   const location = buildDemoDayLocationLabel(demoDay);
 
   const vars = {
@@ -1339,6 +1334,10 @@ async function notifyDemoDayRegistered({ companyId, demoDay, attendee, leadSourc
     parentPhone: attendee.phone,
     age: attendee.age ? `${attendee.age} سنة` : 'غير محدد',
     leadSource: leadSource || 'محادثة',
+    duration: `${parseInt(demoDay.durationMinutes, 10) || 60} دقيقة`,
+    // قيمة زر «مكان الورشة / لينك الأونلاين» — الرابط الفعلي يُحسب في
+    // /education/demo-day/public/join/:id حسب نوع الفعالية (OFFLINE/ONLINE).
+    demoDayId: demoDay.id,
   };
 
   // 1. Send to parent via WhatsApp
@@ -1363,8 +1362,12 @@ async function notifyDemoDayReminder({ companyId, demoDay, attendee, type = '24h
     : EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_REMINDER_24H;
 
   const dateObj = new Date(demoDay.scheduledAt);
-  const eventDate = dateObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  const eventTime = dateObj.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  const eventDate = dateObj.toLocaleDateString('ar-EG', {
+    timeZone: 'Africa/Cairo', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+  });
+  const eventTime = dateObj.toLocaleTimeString('ar-EG', {
+    timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit',
+  });
   const location = buildDemoDayLocationLabel(demoDay);
 
   const vars = {
@@ -1376,6 +1379,8 @@ async function notifyDemoDayReminder({ companyId, demoDay, attendee, type = '24h
     eventLocation: location,
     meetLink: demoDay.meetingLink || location,
     parentPhone: attendee.phone,
+    duration: `${parseInt(demoDay.durationMinutes, 10) || 60} دقيقة`,
+    demoDayId: demoDay.id,
   };
 
   return sendEducationNotification({
@@ -1392,8 +1397,12 @@ async function notifyDemoDayReminder({ companyId, demoDay, attendee, type = '24h
 /** متغيرات ورشة الديمو المشتركة (حضور / عدم حضور) */
 function buildDemoDayFollowUpVariables(demoDay, attendee) {
   const dateObj = new Date(demoDay.scheduledAt);
-  const eventDate = dateObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  const eventTime = dateObj.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  const eventDate = dateObj.toLocaleDateString('ar-EG', {
+    timeZone: 'Africa/Cairo', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+  });
+  const eventTime = dateObj.toLocaleTimeString('ar-EG', {
+    timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit',
+  });
   const location = buildDemoDayLocationLabel(demoDay);
 
   return {
@@ -1405,6 +1414,8 @@ function buildDemoDayFollowUpVariables(demoDay, attendee) {
     eventLocation: location,
     meetLink: demoDay.meetingLink || location,
     parentPhone: attendee.phone,
+    duration: `${parseInt(demoDay.durationMinutes, 10) || 60} دقيقة`,
+    demoDayId: demoDay.id,
   };
 }
 

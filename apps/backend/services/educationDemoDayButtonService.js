@@ -13,19 +13,45 @@
 const { getSharedPrismaClient } = require('./sharedDatabase');
 
 const DEMO_EVENT_PREFIX = 'education_demo_day';
-const CONFIRM_PAYLOADS = new Set(['confirm', 'تأكيد الحضور', 'تاكيد الحضور']);
-const RESCHEDULE_PAYLOADS = new Set(['reschedule', 'طلب موعد بديل', 'موعد بديل']);
 const MAX_ATTENDEES = 10;
 const LOOKBACK_DAYS = 7;
 
 const digitsOnly = (value) => String(value || '').replace(/\D/g, '');
 
+// تطبيع نص الزر/الـ payload: شيل الإيموجي، وحّد الحروف العربية، واضغط المسافات.
+// قوالب ميتا بترجع نص الزر كما هو (بالعربي والإيموجي) — والمقارنة الحرفية
+// كانت بتفشل مع أي اختلاف بسيط.
+const stripForMatch = (value) => String(value || '')
+  .toLowerCase()
+  .replace(/[\uFE0F\u200D]/g, '')
+  .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+  .replace(/[أإآ]/g, 'ا')
+  .replace(/ى/g, 'ي')
+  .replace(/ة/g, 'ه')
+  .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+const ACTION_KEYWORDS = {
+  confirm: ['confirm', 'تاكيد الحضور', 'تاكيد حضور', 'هحضر', 'هيحضر', 'حاضر'],
+  reschedule: [
+    'reschedule', 'طلب موعد بديل', 'موعد بديل', 'محتاج موعد بديل', 'محتاج موعد تاني',
+    'تعديل الحجز', 'محتاج موعد', 'احجز موعد بديل', 'احجز موعد', 'موعد تاني',
+    'شوف المواعيد', 'اعرض المواعيد',
+  ],
+  cancel: ['cancel', 'مش هحضر', 'مش هقدر', 'هعتذر', 'اعتذار', 'الغاء الحضور', 'الغاء الحجز'],
+  late: ['late', 'هتاخر', 'هتأخر', 'متاخر', 'متأخر'],
+  interested: ['interested', 'عايز احجز', 'مهتم', 'احجز الكورس', 'عايز اعرف', 'عايز اتعرف'],
+  contact: ['contact', 'كلمني', 'كلمنى', 'اتصل بي', 'اتصلوا بي', 'عايز حد يكلمني'],
+  ack: ['ack', 'تمام', 'اوك', 'ماشي'],
+};
+
 const normalizePayload = (payload, text) => {
-  const rawId = String(payload || '').trim();
-  const rawText = String(text || '').trim();
-  const candidates = [rawId, rawText].map((v) => v.toLowerCase());
-  if (candidates.some((v) => CONFIRM_PAYLOADS.has(v))) return 'confirm';
-  if (candidates.some((v) => RESCHEDULE_PAYLOADS.has(v))) return 'reschedule';
+  const candidates = [payload, text].map(stripForMatch).filter(Boolean);
+  for (const [action, keywords] of Object.entries(ACTION_KEYWORDS)) {
+    const normalizedKeywords = keywords.map(stripForMatch);
+    if (candidates.some((candidate) => normalizedKeywords.includes(candidate))) return action;
+  }
   return null;
 };
 
@@ -181,15 +207,16 @@ const pickTargetEvent = (attendees, demoDaysById, now = Date.now()) => {
   return groups.sort((a, b) => startOf(b) - startOf(a))[0] || null;
 };
 
-const buildConfirmReply = ({ demoDay, students, changed }) => {
-  const names = students.slice(0, 4).join(' و');
+const buildConfirmReply = ({ demoDay, students, changed, header = null }) => {
+  const names = (students || []).slice(0, 4).join(' و ');
   const date = formatEventDate(demoDay.scheduledAt);
   const time = formatEventTime(demoDay.scheduledAt);
   const location = describeLocation(demoDay);
-  const total = students.length;
+  const total = (students || []).length;
   const suffix = total > 4 ? ` (+${total - 4})` : '';
+  const namePart = names ? ` ${names}${suffix}` : '';
   return [
-    `تم تأكيد الحضور ✅ ${names}${suffix}`,
+    header ? `${header} —${namePart || ' تم'}` : `تم تأكيد الحضور ✅${namePart || ' '}`.trim(),
     `${demoDay.title || 'ديمو داي'}`,
     `📅 ${date} — ⏰ ${time}`,
     `📍 ${location}`,
@@ -215,15 +242,30 @@ const buildRescheduleReply = ({ demoDay, upcomingDays }) => {
   return lines.join('\n');
 };
 
-const sendReply = async (sessionId, remoteJid, text) => {
+const sendReply = async (sessionId, remoteJid, text, buttons = null) => {
   if (!sessionId || !remoteJid || !text) return false;
   try {
     const WhatsAppMessageHandler = require('./whatsapp/WhatsAppMessageHandler');
+    if (Array.isArray(buttons) && buttons.length > 0 && typeof WhatsAppMessageHandler.sendButtons === 'function') {
+      await WhatsAppMessageHandler.sendButtons(sessionId, remoteJid, text, buttons);
+      return true;
+    }
     await WhatsAppMessageHandler.sendText(sessionId, remoteJid, text);
     return true;
   } catch (error) {
     console.warn('[DemoDayButtons] reply failed:', error.message);
     return false;
+  }
+};
+
+const appendNoteMarker = async (prisma, rows, marker) => {
+  if (typeof prisma.educationDemoAttendee?.update !== 'function') return;
+  for (const row of rows) {
+    const nextNotes = row.notes ? `${row.notes}\n${marker}` : marker;
+    await prisma.educationDemoAttendee.update({
+      where: { id: row.id },
+      data: { notes: nextNotes },
+    }).catch(() => null);
   }
 };
 
@@ -242,8 +284,14 @@ const auditDemoDayButton = ({ companyId, action, demoDayId, description, details
   } catch (_) {}
 };
 
+const formatSlotLabel = (day) => {
+  const date = formatEventDate(day?.scheduledAt);
+  const time = formatEventTime(day?.scheduledAt);
+  return [date, time].filter(Boolean).join(' — ').slice(0, 20) || 'موعد بديل';
+};
+
 /**
- * @returns {Promise<{handled: boolean, action?: 'confirm'|'reschedule'}>}
+ * @returns {Promise<{handled: boolean, action?: string}>}
  */
 async function handleDemoDayButton({
   companyId,
@@ -257,7 +305,10 @@ async function handleDemoDayButton({
 } = {}) {
   try {
     if (!companyId || !remoteJid) return { handled: false };
-    const action = normalizePayload(payload, text);
+
+    // اختيار موعد بديل من زرار الحجز (slot_<demoDayId>) — مسار خاص قبل الـ keywords
+    const slotMatch = String(payload || '').trim().match(/^slot_([A-Za-z0-9_]+)$/);
+    const action = slotMatch ? 'slot' : normalizePayload(payload, text);
     if (!action) return { handled: false };
 
     const prisma = getSharedPrismaClient();
@@ -275,6 +326,38 @@ async function handleDemoDayButton({
     const attendees = await loadOpenAttendees(prisma, { companyId, phones });
     if (!attendees.length) return { handled: false };
 
+    // ── اختيار الموعد البديل: نقل الحجز لفعالية تانية + تأكيد فوري ─────────────
+    if (action === 'slot') {
+      const nextDay = await prisma.educationDemoDay.findFirst({
+        where: { id: slotMatch[1], companyId, status: 'SCHEDULED' },
+        select: { id: true, title: true, scheduledAt: true, durationMinutes: true, locationType: true, meetingLink: true, room: true },
+      });
+      if (!nextDay || new Date(nextDay.scheduledAt).getTime() < Date.now()) return { handled: false };
+
+      const scoped = attendees.slice(0, MAX_ATTENDEES);
+      if (typeof prisma.educationDemoAttendee?.updateMany === 'function') {
+        await prisma.educationDemoAttendee.updateMany({
+          where: { companyId, id: { in: scoped.map((row) => row.id) } },
+          data: { demoDayId: nextDay.id, attendanceStatus: 'REGISTERED' },
+        }).catch(() => null);
+      }
+      const students = scoped.map((row) => row.studentName).filter(Boolean);
+      await sendReply(sessionId, remoteJid, buildConfirmReply({
+        demoDay: nextDay,
+        students,
+        changed: true,
+        header: 'تم تحويل حجزكم للموعد الجديد ✅',
+      }));
+      auditDemoDayButton({
+        companyId,
+        action: 'MOVE_DEMO_ATTENDEE',
+        demoDayId: nextDay.id,
+        description: `تحويل موعد من واتساب — ${nextDay.title || nextDay.id}`,
+        details: { source: 'WHATSAPP_BUTTON', attendeeIds: scoped.map((r) => r.id) },
+      });
+      return { handled: true, action: 'slot', demoDayId: nextDay.id };
+    }
+
     const demoDaysById = await loadDemoDays(prisma, {
       companyId,
       ids: [...new Set(attendees.map((row) => row.demoDayId).filter(Boolean))],
@@ -285,6 +368,8 @@ async function handleDemoDayButton({
     const { day, attendees: eventAttendees } = target;
     const scoped = eventAttendees.slice(0, MAX_ATTENDEES);
     const ids = scoped.map((row) => row.id);
+    const students = scoped.map((row) => row.studentName).filter(Boolean);
+    const studentsLabel = students.length > 1 ? students.slice(0, 4).join(' و ') : (students[0] || '');
 
     if (action === 'confirm') {
       const pending = scoped.filter((row) => String(row.attendanceStatus || '').toUpperCase() !== 'CONFIRMED');
@@ -296,7 +381,6 @@ async function handleDemoDayButton({
         }).catch(() => null);
         changed = Number(result?.count || 0);
       }
-      const students = scoped.map((row) => row.studentName).filter(Boolean);
       await sendReply(sessionId, remoteJid, buildConfirmReply({ demoDay: day, students, changed }));
       auditDemoDayButton({
         companyId,
@@ -308,17 +392,61 @@ async function handleDemoDayButton({
       return { handled: true, action, demoDayId: day.id, changed };
     }
 
-    // reschedule
-    const marker = `[طلب إعادة جدولة من واتساب] ${new Date().toISOString()}`;
-    if (typeof prisma.educationDemoAttendee?.update === 'function') {
-      for (const row of scoped) {
-        const nextNotes = row.notes ? `${row.notes}\n${marker}` : marker;
-        await prisma.educationDemoAttendee.update({
-          where: { id: row.id },
-          data: { notes: nextNotes },
-        }).catch(() => null);
-      }
+    // ── اعتذار / تأخير / اهتمام بالتسجيل / طلب اتصال / إقرار ──────────────────
+    if (action === 'cancel') {
+      await appendNoteMarker(prisma, scoped, `[اعتذار عن الحضور من واتساب] ${new Date().toISOString()}`);
+      await sendReply(sessionId, remoteJid, [
+        `وصلنا اعتذاركم عن حضور ${studentsLabel || 'الورشة'} 🤍`,
+        `${day.title || 'الديمو داي'} — ${formatEventDate(day.scheduledAt)}`,
+        'لو تحبوا نجدول لكم موعد تاني، اضغط «طلب موعد بديل» في أي وقت.',
+      ].join('\n'), [
+        { id: 'reschedule', text: '🔄 موعد بديل' },
+      ]);
+      auditDemoDayButton({
+        companyId, action: 'UPDATE_DEMO_ATTENDEE', demoDayId: day.id,
+        description: `اعتذار عن الحضور من واتساب — ${day.title || day.id}`,
+        details: { source: 'WHATSAPP_BUTTON', attendeeIds: ids, status: 'APOLOGY' },
+      });
+      return { handled: true, action, demoDayId: day.id };
     }
+
+    if (action === 'late') {
+      await appendNoteMarker(prisma, scoped, `[العميل هيتأخر من واتساب] ${new Date().toISOString()}`);
+      await sendReply(sessionId, remoteJid, [
+        'تمام، علمنا إنكم هتتأخروا شوية ⏰',
+        `${day.title || 'الديمو داي'} — ${describeLocation(day)}`,
+        'فريقنا مستنيكم.',
+      ].join('\n'));
+      auditDemoDayButton({
+        companyId, action: 'UPDATE_DEMO_ATTENDEE', demoDayId: day.id,
+        description: `إبلاغ بتأخير من واتساب — ${day.title || day.id}`,
+        details: { source: 'WHATSAPP_BUTTON', attendeeIds: ids },
+      });
+      return { handled: true, action, demoDayId: day.id };
+    }
+
+    if (action === 'interested' || action === 'contact') {
+      await appendNoteMarker(prisma, scoped, action === 'interested'
+        ? `[مهتم بالتسجيل بعد الديمو داي من واتساب] ${new Date().toISOString()}`
+        : `[طلب اتصال من واتساب] ${new Date().toISOString()}`);
+      await sendReply(sessionId, remoteJid, action === 'interested'
+        ? `يسعدنا! 🌟 سجلنا اهتمامكم بالتسجيل في ${day.title || 'الكورس'}، وفريق المبيعات هيتواصل معاكم خلال وقت قصير.`
+        : 'تمام ✅ فريقنا هيتواصل معاكم على نفس الرقم في أقرب وقت.');
+      auditDemoDayButton({
+        companyId, action: 'UPDATE_DEMO_ATTENDEE', demoDayId: day.id,
+        description: action === 'interested' ? 'اهتمام بالتسجيل من واتساب' : 'طلب اتصال من واتساب',
+        details: { source: 'WHATSAPP_BUTTON', attendeeIds: ids },
+      });
+      return { handled: true, action, demoDayId: day.id };
+    }
+
+    if (action === 'ack') {
+      await sendReply(sessionId, remoteJid, `تمام ✅ شكراً لتأكيدكم — ${day.title || 'الديمو داي'} في ${describeLocation(day)}.`);
+      return { handled: true, action, demoDayId: day.id };
+    }
+
+    // ── reschedule: نسجّل الطلب ونعرض المواعيد البديلة كأزرار قابلة للضغط ────
+    await appendNoteMarker(prisma, scoped, `[طلب إعادة جدولة من واتساب] ${new Date().toISOString()}`);
 
     let upcomingDays = [];
     const dayModel = prisma?.educationDemoDay;
@@ -336,7 +464,16 @@ async function handleDemoDayButton({
       }).catch(() => []);
     }
 
-    await sendReply(sessionId, remoteJid, buildRescheduleReply({ demoDay: day, upcomingDays }));
+    const slotButtons = (upcomingDays || []).map((candidate) => ({
+      id: `slot_${candidate.id}`,
+      text: formatSlotLabel(candidate),
+    }));
+    await sendReply(
+      sessionId,
+      remoteJid,
+      buildRescheduleReply({ demoDay: day, upcomingDays }),
+      slotButtons.length ? slotButtons : null
+    );
     auditDemoDayButton({
       companyId,
       action: 'UPDATE_DEMO_ATTENDEE',

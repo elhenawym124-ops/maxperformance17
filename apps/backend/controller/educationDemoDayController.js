@@ -549,6 +549,22 @@ const notifyDemoDayChangesToAttendees = async ({ prisma, companyId, demoDayId, p
       companyId
     );
 
+    // رسالة تغيير واحدة لكل ولي أمر (أسماء الأشقاء مدموجة) — مش رسالة لكل طفل
+    const guardianKeyOf = (value) => String(value || '').replace(/\D/g, '').slice(-10);
+    const guardianGroups = new Map();
+    for (const attendee of attendees || []) {
+      const key = guardianKeyOf(attendee.phone) || attendee.id;
+      if (!guardianGroups.has(key)) guardianGroups.set(key, []);
+      guardianGroups.get(key).push(attendee);
+    }
+    const guardianGroupsList = [...guardianGroups.values()].map((group) => {
+      const names = [...new Set(group.map((row) => String(row.studentName || '').trim()).filter(Boolean))];
+      const mergedName = names.length > 1
+        ? (names.length > 4 ? `${names.slice(0, 4).join(' و ')} (+${names.length - 4})` : names.join(' و '))
+        : (names[0] || group[0].studentName);
+      return { ...group[0], studentName: mergedName };
+    });
+
     const notifyOne = async (attendee) => {
       try {
         const result = await notifyDemoDayUpdated({ companyId, demoDay, attendee, changes });
@@ -560,7 +576,7 @@ const notifyDemoDayChangesToAttendees = async ({ prisma, companyId, demoDayId, p
     };
 
     const results = await Promise.race([
-      Promise.all((attendees || []).map(notifyOne)),
+      Promise.all(guardianGroupsList.map(notifyOne)),
       new Promise((resolve) => setTimeout(() => resolve([]), DEMO_CHANGE_NOTIFY_TIMEOUT_MS)),
     ]);
 
@@ -782,6 +798,48 @@ const registerAttendee = async (req, res) => {
       return res.status(404).json({ success: false, error: 'فعالية الديمو داي غير موجودة لهذه الشركة' });
     }
 
+    // منع التكرار الحقيقي: (الفعالية + رقم ولي الأمر + اسم الطفل).
+    // الرقم لوحده كان بيمنع تسجيل الأشقاء، وغياب الشرط تمامًا كان بيسجّل نفس
+    // الطفل مرتين ويبعت رسالة تأكيد مكررة لكل تسجيل.
+    const { getPhoneVariants } = require('../utils/phoneNormalization');
+    const phoneVariants = Array.from(new Set(
+      getPhoneVariants(cleanPhone)
+        .map((variant) => String(variant).replace(/\D/g, ''))
+        .filter(Boolean)
+    ));
+    const normalizeStudentNameKey = (value) => String(value || '')
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+
+    let guardianExistingRows = [];
+    if (phoneVariants.length) {
+      guardianExistingRows = await prisma.$queryRawUnsafe(`
+        SELECT "id", "studentName" FROM "education_demo_attendees"
+        WHERE "demoDayId" = $1 AND "companyId" = $2
+          AND (
+            regexp_replace(COALESCE("phone", ''), '\\D', '', 'g') = ANY($3::text[])
+            OR regexp_replace(COALESCE("phone2", ''), '\\D', '', 'g') = ANY($3::text[])
+          )
+      `, demoDayId, companyId, phoneVariants).catch(() => []);
+    }
+    const duplicateAttendee = (guardianExistingRows || []).find(
+      (row) => normalizeStudentNameKey(row.studentName) === normalizeStudentNameKey(studentName)
+    );
+    if (duplicateAttendee) {
+      return res.json({
+        success: true,
+        alreadyRegistered: true,
+        data: { id: duplicateAttendee.id, studentName: duplicateAttendee.studentName },
+        message: 'الطالب مسجل بالفعل في هذه الفعالية',
+      });
+    }
+    // فيه تسجيل سابق لنفس ولي الأمر في نفس الفعالية؟ (أشقاء) → التأكيد اتبعت خلاص
+    const guardianHasExistingRegistrations = (guardianExistingRows || []).length > 0;
+
     // المحادثة اللي اتسجل منها الليد (لو جاي من الإنبوكس) — بنتحقق إنها لنفس الشركة
     let resolvedConversation = null;
     if (inputConversationId) {
@@ -972,18 +1030,43 @@ const registerAttendee = async (req, res) => {
        sourceChannel, sourceRaw, resolvedCampaignName, adRef, postRef, landingUrl);
 
     // Auto-send WhatsApp Confirmation Notification
-    const whatsappSent = await sendDemoNotificationSafely({
-      companyId,
-      demoDay,
-      attendee: {
-        id: attendeeId,
-        studentName: studentName.trim(),
-        guardianName: guardianName ? guardianName.trim() : null,
-        phone: cleanPhone,
-        age: parsedAge,
-      },
-      leadSource: sourceChannel,
-    });
+    // رسالة تأكيد واحدة لكل ولي أمر لكل فعالية: الأشقاء بيتجمعوا في نفس الرسالة،
+    // والتسجيل التاني لنفس الرقم مش بيبعت تأكيد مكرر (billable + spam risk).
+    let confirmationStudentName = studentName.trim();
+    if (guardianHasExistingRegistrations) {
+      try {
+        const familyRows = await prisma.$queryRawUnsafe(`
+          SELECT "studentName" FROM "education_demo_attendees"
+          WHERE "demoDayId" = $1 AND "companyId" = $2
+            AND "attendanceStatus" IN ('REGISTERED', 'CONFIRMED')
+            AND (
+              regexp_replace(COALESCE("phone", ''), '\\D', '', 'g') = ANY($3::text[])
+              OR regexp_replace(COALESCE("phone2", ''), '\\D', '', 'g') = ANY($3::text[])
+            )
+          ORDER BY "createdAt" ASC
+        `, demoDayId, companyId, phoneVariants).catch(() => []);
+        const names = [...new Set((familyRows || []).map((row) => String(row.studentName || '').trim()).filter(Boolean))];
+        if (names.length > 1) {
+          const head = names.slice(0, 4).join(' و ');
+          confirmationStudentName = names.length > 4 ? `${head} (+${names.length - 4})` : head;
+        }
+      } catch (_) {}
+    }
+
+    const whatsappSent = guardianHasExistingRegistrations
+      ? false
+      : await sendDemoNotificationSafely({
+          companyId,
+          demoDay,
+          attendee: {
+            id: attendeeId,
+            studentName: confirmationStudentName,
+            guardianName: guardianName ? guardianName.trim() : null,
+            phone: cleanPhone,
+            age: parsedAge,
+          },
+          leadSource: sourceChannel,
+        });
 
     await logEducationEvent({
       companyId,
@@ -1369,6 +1452,56 @@ const getPublicDemoDay = async (req, res) => {
   }
 };
 
+// 10b. Public "Join / Directions" redirect — وجهة زر القالب في واتساب.
+// أونلاين → رابط الاجتماع، أوفلاين → خرائط جوجل للفرع (أو رابط الخرائط المحفوظ).
+const redirectDemoDayJoin = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const requestedCompanyId = resolvePublicCompanyId(req);
+    const prisma = getSharedPrismaClient();
+    await ensureTablesExist(prisma);
+
+    const rows = await prisma.$queryRawUnsafe(`
+      SELECT d.id, d."companyId", d."locationType", d."meetingLink",
+             COALESCE(d."googleMapsUrl", b."googleMapsUrl") AS "googleMapsUrl",
+             d.room, b.name AS "branchName", b.address AS "branchAddress", b.city AS "branchCity"
+      FROM "education_demo_days" d
+      LEFT JOIN "branches" b ON b.id = d."branchId"
+      WHERE d.id = $1
+      LIMIT 1
+    `, id);
+
+    if (!rows.length) return res.status(404).send('الفعالية غير متاحة');
+    const event = rows[0];
+    if (requestedCompanyId && event.companyId !== requestedCompanyId) {
+      return res.status(404).send('الفعالية غير متاحة');
+    }
+
+    res.set('Cache-Control', 'no-store, max-age=0');
+    const isOnline = String(event.locationType || '').toUpperCase() === 'ONLINE';
+    const meetingLink = String(event.meetingLink || '').trim();
+
+    if (isOnline && /^https?:\/\//i.test(meetingLink)) return res.redirect(302, meetingLink);
+
+    const savedMaps = String(event.googleMapsUrl || '').trim();
+    if (/^https?:\/\//i.test(savedMaps)) return res.redirect(302, savedMaps);
+
+    const place = [event.branchName, event.branchAddress, event.city, event.room]
+      .map((v) => String(v || '').trim())
+      .filter(Boolean)
+      .join(' ');
+    if (place) {
+      return res.redirect(302, `https://maps.google.com/?q=${encodeURIComponent(place)}`);
+    }
+
+    // مفيش أي رابط/مكان → نرجّع للصفحة العامة للفعالية بدل صفحة خطأ
+    return res.redirect(302, `/demo-day/${encodeURIComponent(event.id)}`);
+  } catch (error) {
+    console.error('Error in redirectDemoDayJoin:', error);
+    return res.status(500).send('تعذر فتح رابط الفعالية');
+  }
+};
+
 // 11. Public registration from external form
 const registerPublicAttendee = async (req, res) => {
   try {
@@ -1415,7 +1548,8 @@ const registerPublicAttendee = async (req, res) => {
       return res.status(400).json({ success: false, error: 'عذراً، اكتملت السعة القصوى لهذه الجلسة' });
     }
 
-    // Guard against duplicate registration — بنقارن الأرقام بصيغة موحّدة (010.. / +2010.. / 2010..)
+    // Guard against duplicate registration — نفس الطفل فقط (رقم + اسم)، لأن
+    // منع التكرار بالرقم لوحده كان بيمنع تسجيل الأشقاء في نفس الفعالية.
     const { getPhoneVariants } = require('../utils/phoneNormalization');
     const phoneVariants = Array.from(new Set(
       getPhoneVariants(cleanPhone)
@@ -1424,21 +1558,31 @@ const registerPublicAttendee = async (req, res) => {
     ));
     const existingAttendees = phoneVariants.length > 0
       ? await prisma.$queryRawUnsafe(`
-          SELECT "id" FROM "education_demo_attendees"
-          WHERE "demoDayId" = $1
+          SELECT "id", "studentName" FROM "education_demo_attendees"
+          WHERE "demoDayId" = $1 AND "companyId" = $2
             AND (
-              regexp_replace(COALESCE("phone", ''), '\\D', '', 'g') = ANY($2::text[])
-              OR regexp_replace(COALESCE("phone2", ''), '\\D', '', 'g') = ANY($2::text[])
+              regexp_replace(COALESCE("phone", ''), '\\D', '', 'g') = ANY($3::text[])
+              OR regexp_replace(COALESCE("phone2", ''), '\\D', '', 'g') = ANY($3::text[])
             )
-          LIMIT 1
-        `, demoDayId, phoneVariants)
+        `, demoDayId, companyId, phoneVariants)
       : [];
+    const normalizePublicNameKey = (value) => String(value || '')
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+    const duplicatePublicAttendee = (existingAttendees || []).find(
+      (row) => normalizePublicNameKey(row.studentName) === normalizePublicNameKey(studentName)
+    );
 
-    if (existingAttendees && existingAttendees.length > 0) {
+    if (duplicatePublicAttendee) {
       return res.status(409).json({
         success: false,
-        error: 'رقم الهاتف مسجل بالفعل في هذه الجلسة التجريبية',
-        data: { existingAttendeeId: existingAttendees[0].id }
+        alreadyRegistered: true,
+        error: 'الطالب مسجل بالفعل في هذه الجلسة التجريبية',
+        data: { existingAttendeeId: duplicatePublicAttendee.id }
       });
     }
 
@@ -2063,6 +2207,7 @@ module.exports = {
   convertAttendeeToStudent,
   deleteAttendee,
   getPublicDemoDay,
+  redirectDemoDayJoin,
   getPublicUpcomingDemoDays,
   registerPublicAttendee,
   getAttributionAnalytics,
