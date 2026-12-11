@@ -1600,7 +1600,9 @@ echo "🔎 Running downloads & auto-updater smoke tests..."
   VERSION_RE='^[0-9]+(\.[0-9]+)*$'
   # لو الـworkflow لسه ما بيبعتش المتغير (توكن بلا workflow scope) نتخطى الحارس
   # بدل تعطيل النشر بالكامل — التفعيل ييجي مع ربط deploy.yml.
+  GUARD_SKIPPED=0
   if [ -z "${EXPECTED_DESKTOP_VERSION:-}" ]; then
+    GUARD_SKIPPED=1
     echo "⚠️ Desktop manifest guard SKIPPED: CI did not pass EXPECTED_DESKTOP_VERSION (workflow wiring pending). Deploy continues."
   fi
   if [ -n "${EXPECTED_DESKTOP_VERSION:-}" ] && ! printf '%s' "$EXPECTED_DESKTOP_VERSION" | grep -Eq "$VERSION_RE"; then
@@ -1621,7 +1623,11 @@ echo "🔎 Running downloads & auto-updater smoke tests..."
     echo "   /var/www/maxp-downloads/latest.yml must be republished (release-desktop workflow) before site deploys are allowed."
     exit 1
   fi
-  echo "✅ Desktop manifest guard OK: published v$PUBLISHED_DESKTOP_VER >= repo v$EXPECTED_DESKTOP_VERSION"
+  if [ "$GUARD_SKIPPED" -eq 0 ]; then
+    echo "✅ Desktop manifest guard OK: published v$PUBLISHED_DESKTOP_VER >= repo v$EXPECTED_DESKTOP_VERSION"
+  else
+    echo "⚠️ Desktop manifest guard NOT verified (skipped — deploy continued)."
+  fi
 
 # Clear error trap and remove rollback backup on successful deployment
 trap - ERR

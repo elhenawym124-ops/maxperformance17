@@ -58,6 +58,7 @@ jobs:
       ar-changed: ${{ steps.diff-check.outputs.ar-changed }}
       git-sha: ${{ steps.build-meta.outputs.git-sha }}
       build-time: ${{ steps.build-meta.outputs.build-time }}
+      desktop-version: ${{ steps.desktop-version.outputs.version }}
 
     steps:
       - name: Checkout code
@@ -105,6 +106,14 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
+
+      - name: Desktop manifest version
+        id: desktop-version
+        shell: bash
+        run: |
+          DESKTOP_VERSION=$(node -p "require('./apps/desktop/package.json').version")
+          echo "version=$DESKTOP_VERSION" >> "$GITHUB_OUTPUT"
+          echo "🏷️ Desktop repo version: $DESKTOP_VERSION"
 
       - name: Verify Secrets
         run: |
@@ -720,6 +729,7 @@ jobs:
           FE_NEEDED: ${{ needs.build.outputs.fe-needed }}
           GIT_SHA: ${{ needs.build.outputs.git-sha }}
           BUILD_TIME: ${{ needs.build.outputs.build-time }}
+          EXPECTED_DESKTOP_VERSION: ${{ needs.build.outputs.desktop-version }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
@@ -728,7 +738,7 @@ jobs:
           debug: false
           timeout: 40m
           command_timeout: 35m
-          envs: GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT,SUPER_ADMIN_EMAIL,SUPER_ADMIN_PASSWORD,DEPLOY_SECRET,CATALOG_CHANGED,BACKEND_DEPS_CHANGED,PRISMA_CHANGED,AI_CHANGED,FE_NEEDED,GIT_SHA,BUILD_TIME
+          envs: GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT,SUPER_ADMIN_EMAIL,SUPER_ADMIN_PASSWORD,DEPLOY_SECRET,CATALOG_CHANGED,BACKEND_DEPS_CHANGED,PRISMA_CHANGED,AI_CHANGED,FE_NEEDED,GIT_SHA,BUILD_TIME,EXPECTED_DESKTOP_VERSION
           script: |
             set -e
             sudo -n true || {
