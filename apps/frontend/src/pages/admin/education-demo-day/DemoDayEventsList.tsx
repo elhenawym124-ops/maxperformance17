@@ -115,6 +115,13 @@ export function DemoDayEventsList({
         const fillPercent = Math.min(100, Math.round((total / capacity) * 100));
         const statusMeta = getStatusBadge(evt.status);
         const converted = evt.convertedCount || 0;
+        // القاعة بتتخزن أحيانًا نفس اسم الفرع → ما نكررش نفس الاسم مرتين
+        const branchLabel = (evt.branchName || "").trim();
+        const roomLabel = (evt.room || "").trim();
+        const showRoom = Boolean(roomLabel) && roomLabel !== branchLabel;
+        const placeLabel = branchLabel
+          ? `${branchLabel}${showRoom ? ` - ${roomLabel}` : ""}`
+          : (roomLabel || (isEn ? "In-Person Center" : "حضوري بالمقر"));
 
         return (
           <div
@@ -209,8 +216,8 @@ export function DemoDayEventsList({
                   ) : (
                     <>
                       <MapPin className="w-3 h-3 text-success shrink-0" />
-                      <span className="truncate max-w-[160px]" title={evt.branchName ? `${evt.branchName}${evt.room ? ` - ${evt.room}` : ""}` : (evt.room || "")}>
-                        {evt.branchName ? `${evt.branchName}${evt.room ? ` - ${evt.room}` : ""}` : (evt.room || (isEn ? "In-Person Center" : "حضوري بالمقر"))}
+                      <span className="truncate max-w-[160px]" title={placeLabel}>
+                        {placeLabel}
                       </span>
                     </>
                   )}

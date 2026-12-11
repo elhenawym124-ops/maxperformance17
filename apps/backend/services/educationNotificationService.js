@@ -1320,15 +1320,31 @@ async function notifySessionReminder(companyId, sessionOrId) {
   }
 }
 
+/**
+ * وصف مكان الديمو داي في رسائل أولياء الأمور.
+ * `room` بيتخزن أحيانًا نفس اسم الفرع، فكلمة «قاعة» كانت بتطلع
+ * «فرع المركز — قاعة فرع جليم». هنا بنعرض المكان مرة واحدة بس.
+ */
+function describeDemoDayLocation(demoDay, onlineFallback = 'رابط الحضور أونلاين (يُرسل قبل الموعد)') {
+  if (!demoDay) return 'مقر المركز الرئيسي';
+  if (String(demoDay.locationType || '').toUpperCase() === 'ONLINE') {
+    return demoDay.meetingLink || onlineFallback;
+  }
+  const room = String(demoDay.room || '').trim();
+  const branch = String(demoDay.branchName || '').trim();
+  if (room && (!branch || room !== branch)) return `فرع المركز — ${room}`;
+  if (branch) return `فرع المركز — ${branch}`;
+  if (room) return `فرع المركز — ${room}`;
+  return 'مقر المركز الرئيسي';
+}
+
 async function notifyDemoDayRegistered({ companyId, demoDay, attendee, leadSource = 'WHATSAPP' }) {
   if (!demoDay || !attendee || !attendee.phone) return null;
 
   const dateObj = new Date(demoDay.scheduledAt);
   const eventDate = dateObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   const eventTime = dateObj.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-  const location = demoDay.locationType === 'ONLINE'
-    ? (demoDay.meetingLink || 'رابط الحضور أونلاين (يُرسل قبل الموعد)')
-    : (demoDay.room ? `فرع المركز — قاعة ${demoDay.room}` : 'مقر المركز الرئيسي');
+  const location = describeDemoDayLocation(demoDay);
 
   const vars = {
     parentName: attendee.guardianName || attendee.studentName || 'ولي الأمر',
@@ -1367,9 +1383,7 @@ async function notifyDemoDayReminder({ companyId, demoDay, attendee, type = '24h
   const dateObj = new Date(demoDay.scheduledAt);
   const eventDate = dateObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   const eventTime = dateObj.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-  const location = demoDay.locationType === 'ONLINE'
-    ? (demoDay.meetingLink || 'رابط الاجتماع')
-    : (demoDay.room ? `فرع المركز — قاعة ${demoDay.room}` : 'مقر المركز الرئيسي');
+  const location = describeDemoDayLocation(demoDay, 'رابط الاجتماع');
 
   const vars = {
     parentName: attendee.guardianName || attendee.studentName || 'ولي الأمر',
@@ -1398,9 +1412,7 @@ function buildDemoDayFollowUpVariables(demoDay, attendee) {
   const dateObj = new Date(demoDay.scheduledAt);
   const eventDate = dateObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   const eventTime = dateObj.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-  const location = demoDay.locationType === 'ONLINE'
-    ? (demoDay.meetingLink || 'رابط الاجتماع')
-    : (demoDay.room ? `فرع المركز — قاعة ${demoDay.room}` : 'مقر المركز الرئيسي');
+  const location = describeDemoDayLocation(demoDay, 'رابط الاجتماع');
 
   return {
     parentName: attendee.guardianName || attendee.studentName || 'ولي الأمر',

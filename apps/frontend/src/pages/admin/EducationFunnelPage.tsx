@@ -126,6 +126,7 @@ export default function EducationFunnelPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [templatesCount, setTemplatesCount] = useState<number | null>(null);
 
   // Funnel Period Filter
   const [period, setPeriod] = useState<"all" | "30d" | "7d" | "today">("all");
@@ -202,6 +203,17 @@ export default function EducationFunnelPage() {
     [isEn]
   );
 
+  const fetchTemplatesRowsCount = useCallback(async () => {
+    try {
+      const res = await fetch(api("schedule"), { headers: getAuthHeaders() });
+      const d = await res.json();
+      const rows = Array.isArray(d?.data) ? d.data : Array.isArray(d) ? d : [];
+      return rows.length;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const loadAll = useCallback(
     async (isInitial = false) => {
       if (isInitial) setLoading(true);
@@ -209,14 +221,16 @@ export default function EducationFunnelPage() {
       setFetchError(null);
 
       try {
-        const [funnelData, logsData, attrData] = await Promise.all([
+        const [funnelData, logsData, attrData, templatesRowsCount] = await Promise.all([
           fetchFunnelData(period),
           fetchLogsData(logLimit, eventFilter, statusFilter, phoneSearch),
           fetchAttributionData(period),
+          fetchTemplatesRowsCount(),
         ]);
         setFunnel(funnelData);
         setLogs(logsData);
         setAttribution(attrData);
+        if (typeof templatesRowsCount === "number") setTemplatesCount(templatesRowsCount);
       } catch (err: any) {
         setFetchError(err.message || (isEn ? "Error loading funnel data" : "حدث خطأ أثناء تحميل بيانات الفانل"));
       } finally {
@@ -224,7 +238,7 @@ export default function EducationFunnelPage() {
         setRefreshing(false);
       }
     },
-    [period, logLimit, eventFilter, statusFilter, phoneSearch, fetchFunnelData, fetchLogsData, fetchAttributionData, isEn]
+    [period, logLimit, eventFilter, statusFilter, phoneSearch, fetchFunnelData, fetchLogsData, fetchAttributionData, fetchTemplatesRowsCount, isEn]
   );
 
   useEffect(() => {
@@ -398,9 +412,11 @@ export default function EducationFunnelPage() {
           >
             <MessageSquare className="w-4 h-4 text-success dark:text-success" />
             <span>{t("education.funnel.tabTemplates", isEn ? "WhatsApp Templates" : "قوالب رسائل الواتساب")}</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-success/10 text-success dark:text-success font-mono font-bold">
-              16 {t("education.funnel.templatesCount", isEn ? "templates" : "قوالب")}
-            </span>
+            {templatesCount !== null && (
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-success/10 text-success dark:text-success font-mono font-bold">
+                {templatesCount} {t("education.funnel.templatesCount", isEn ? "templates" : "قالب")}
+              </span>
+            )}
           </button>
 
           <button
@@ -907,7 +923,13 @@ export default function EducationFunnelPage() {
                     onClick={() => changeView("templates")}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors shrink-0 shadow-xs"
                   >
-                    <span>{t("education.funnel.openTemplateCenter", isEn ? "Open Template Center (16 templates)" : "فتح مركز القوالب (16 قالب)")}</span>
+                    <span>
+                      {templatesCount === null
+                        ? (isEn ? "Open Template Center" : "فتح مركز القوالب")
+                        : (isEn
+                          ? `Open Template Center (${templatesCount} templates)`
+                          : `فتح مركز القوالب (${templatesCount} قالب)`)}
+                    </span>
                     <span>{isEn ? "→" : "←"}</span>
                   </button>
                 </div>

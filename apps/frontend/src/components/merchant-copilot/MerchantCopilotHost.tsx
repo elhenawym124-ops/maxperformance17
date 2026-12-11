@@ -9,6 +9,28 @@ export type CopilotTriggerMode = 'circular' | 'expanded' | 'minimized' | 'hidden
 
 export const COPILOT_TRIGGER_MODE_KEY = 'maxp_copilot_trigger_mode';
 
+/**
+ * رابط المساعد التنفيذي هو `?copilot=1&session=<aiSessionId>`.
+ * أي `session` في الرابط من غير `copilot=1` مش بتاع المساعد — زي
+ * `/whatsapp/chat?session=<whatsappSessionId>&jid=...` — ولازم يتتجاهل،
+ * وإلا الدرج بيفتح على جلسة مش موجودة ويغطي الشاشة (وكان بيمسح `session` كمان).
+ */
+const readCopilotDeepLink = (search: string, hash: string) => {
+  const isCopilotFlag = (value: string | null) => value === '1' || value === 'true';
+  const searchParams = new URLSearchParams(search || '');
+  const requestedInSearch = isCopilotFlag(searchParams.get('copilot'));
+  if (requestedInSearch) {
+    return { requested: true, sessionId: searchParams.get('session') };
+  }
+  if ((hash || '').includes('?')) {
+    const hashParams = new URLSearchParams((hash || '').split('?')[1] || '');
+    if (isCopilotFlag(hashParams.get('copilot'))) {
+      return { requested: true, sessionId: hashParams.get('session') };
+    }
+  }
+  return { requested: false, sessionId: null as string | null };
+};
+
 export const toggleMerchantCopilot = () => {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('toggle-merchant-copilot'));
@@ -31,36 +53,17 @@ export const MerchantCopilotHost: React.FC = () => {
   const [initialDeepLink] = useState(() => {
     if (typeof window === 'undefined') return { isOpen: false, sessionId: null as string | null };
     try {
-      const searchParams = new URLSearchParams(window.location.search);
-      let isCopilotRequested =
-        searchParams.get('copilot') === '1' ||
-        searchParams.get('copilot') === 'true';
-      let sessionParam = searchParams.get('session');
-
-      if (!isCopilotRequested && !sessionParam && window.location.hash.includes('?')) {
-        const hashQuery = window.location.hash.split('?')[1];
-        const hashParams = new URLSearchParams(hashQuery);
-        isCopilotRequested =
-          hashParams.get('copilot') === '1' ||
-          hashParams.get('copilot') === 'true';
-        sessionParam = hashParams.get('session');
-      }
-
-      if (!isCopilotRequested && !sessionParam) {
+      const deepLink = readCopilotDeepLink(window.location.search, window.location.hash);
+      if (!deepLink.requested) {
         const storedOpen = sessionStorage.getItem('pending_copilot_open');
         const storedSession = sessionStorage.getItem('pending_copilot_session');
         if (storedOpen === '1' || storedSession) {
-          isCopilotRequested = true;
-          sessionParam = storedSession || null;
           sessionStorage.removeItem('pending_copilot_open');
           sessionStorage.removeItem('pending_copilot_session');
+          return { isOpen: true, sessionId: storedSession || null };
         }
       }
-
-      return {
-        isOpen: isCopilotRequested || Boolean(sessionParam),
-        sessionId: sessionParam || null,
-      };
+      return { isOpen: deepLink.requested, sessionId: deepLink.sessionId };
     } catch (err) {
       console.warn('[MerchantCopilotHost] Deep link parsing error:', err);
       return { isOpen: false, sessionId: null as string | null };
@@ -127,27 +130,14 @@ export const MerchantCopilotHost: React.FC = () => {
   // Reactive listener for deep links across route transitions and auth redirects
   useEffect(() => {
     try {
-      const searchParams = new URLSearchParams(location.search);
-      let isCopilotRequested =
-        searchParams.get('copilot') === '1' ||
-        searchParams.get('copilot') === 'true';
-      let sessionParam = searchParams.get('session');
-
-      if (!isCopilotRequested && !sessionParam && location.hash.includes('?')) {
-        const hashQuery = location.hash.split('?')[1];
-        const hashParams = new URLSearchParams(hashQuery);
-        isCopilotRequested =
-          hashParams.get('copilot') === '1' ||
-          hashParams.get('copilot') === 'true';
-        sessionParam = hashParams.get('session');
-      }
+      const deepLink = readCopilotDeepLink(location.search, location.hash);
 
       const storedOpen = sessionStorage.getItem('pending_copilot_open');
       const storedSession = sessionStorage.getItem('pending_copilot_session');
 
-      if (isCopilotRequested || sessionParam || storedOpen === '1' || storedSession) {
+      if (deepLink.requested || storedOpen === '1' || storedSession) {
         setIsOpen(true);
-        const resolvedSession = sessionParam || storedSession;
+        const resolvedSession = deepLink.sessionId || storedSession;
         if (resolvedSession) {
           setInitialSessionId(resolvedSession);
         }
@@ -165,9 +155,10 @@ export const MerchantCopilotHost: React.FC = () => {
       try {
         const searchParams = new URLSearchParams(window.location.search);
         const hasCopilotParam = searchParams.has('copilot');
-        const hasSessionParam = searchParams.has('session');
 
-        if (hasCopilotParam || hasSessionParam) {
+        // بنمسح `session` بس لما يكون رابط مساعد (`copilot=1`).
+        // روابط زي /whatsapp/chat?session=... لازم تفضل زي ما هي.
+        if (hasCopilotParam) {
           const url = new URL(window.location.href);
           url.searchParams.delete('copilot');
           url.searchParams.delete('session');
