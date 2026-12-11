@@ -553,7 +553,11 @@ jobs:
         run: |
           set -euo pipefail
           SSH_KEY_PATH="$HOME/.ssh/maxp_deploy_key"
-          ssh -4 -i "$SSH_KEY_PATH" -p "$SERVER_SSH_PORT" -o StrictHostKeyChecking=accept-new "$SERVER_USER@$SERVER_HOST" "
+          # Hostinger cloud firewall / fail2ban intermittently drops runner IPs.
+          # Retry so a single dropped SYN doesn't waste the whole finished build.
+          for i in 1 2 3 4 5; do
+            echo "⚠️ SSH attempt $i/5 — creating staging directory..."
+            if ssh -4 -i "$SSH_KEY_PATH" -p "$SERVER_SSH_PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$SERVER_USER@$SERVER_HOST" "
             set -e
             echo '🧹 Cleaning stale staging dirs (older than 1 day)...'
             find \$HOME -maxdepth 1 -name 'deploy_staging_*' -mtime +1 -exec rm -rf {} + 2>/dev/null || true
@@ -569,7 +573,15 @@ jobs:
             echo '✅ Staging directory created.'
             echo '📊 Free disk space on server:'
             df -h \$HOME
-          "
+            "; then
+              echo "✅ Staging directory created."
+              exit 0
+            fi
+            echo "⚠️ SSH attempt $i/5 failed — retrying in 12s..."
+            sleep 12
+          done
+          echo "❌ SSH failed after 5 attempts — staging directory not created."
+          exit 1
 
       # Deploy Tarballs to Server
       - name: Deploy Tarballs to Server
