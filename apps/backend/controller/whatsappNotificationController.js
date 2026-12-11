@@ -1358,6 +1358,8 @@ async function createMetaTemplateFromLocal(sessionId, localTemplate, categoryOve
   let result = null;
   let lastError = null;
   let createdName = null;
+  let selectedVariant = null;
+  const variantErrors = [];
 
   for (let i = 0; i < variants.length; i++) {
     const variant = variants[i];
@@ -1372,19 +1374,41 @@ async function createMetaTemplateFromLocal(sessionId, localTemplate, categoryOve
         generateExample: false
       }), 25000);
       createdName = candidateName;
+      selectedVariant = variant.label;
       console.log(`☁️ [META-CREATE-FROM-LOCAL] Variant "${variant.label}" succeeded → "${candidateName}"`);
       break;
     } catch (err) {
       lastError = err;
+      const rawMeta = err?.originalError?.response?.data?.error || err?.response?.data?.error || null;
+      variantErrors.push({
+        variant: variant.label,
+        message: err?.message || String(err),
+        meta: rawMeta ? {
+          message: rawMeta.message,
+          code: rawMeta.code,
+          subcode: rawMeta.error_subcode,
+          title: rawMeta.error_user_title,
+          detail: rawMeta.error_user_msg,
+        } : null,
+      });
       console.warn(`☁️ [META-CREATE-FROM-LOCAL] Variant "${variant.label}" failed: ${err?.message || err}`);
     }
   }
 
   if (!result) {
-    throw lastError || new Error('فشل إنشاء القالب في ميتا');
+    const error = lastError || new Error('فشل إنشاء القالب في ميتا');
+    if (error && typeof error === 'object') error.variantErrors = variantErrors;
+    throw error;
   }
 
-  return { result, metaName: createdName, metaCategory, built, variableOrder };
+  // 🚨 لو أزرار القالب موجودة والأفضلية (variant به أزرار) فشلت، ميتا رجّعت
+  // قالب بدون أزرار — لازم يبان ده في الاستجابة بدل ما يعدّي بصمت.
+  const buttonsDropped = Boolean(buttonsComponent) && !String(selectedVariant || '').includes('buttons');
+
+  return {
+    result, metaName: createdName, metaCategory, built, variableOrder,
+    selectedVariant, variantErrors, buttonsDropped,
+  };
 }
 
 async function publishTemplateToMeta(req, res) {
@@ -1428,7 +1452,7 @@ async function publishTemplateToMeta(req, res) {
 
     // 3. تحويل القالب المحلي لصيغة ميتا وإنشاؤه في ميتا مع محاولات بديلة
     // الترتيب: الأغنى أولاً ثم تبسيط تدريجي، وكل محاولة باسم فريد لتفادي تعارض الأسماء
-    const { result, metaName: createdName, metaCategory: cat, built } =
+    const { result, metaName: createdName, metaCategory: cat, built, variantErrors, buttonsDropped, selectedVariant } =
       await createMetaTemplateFromLocal(sessionId, localTemplate, categoryOverride);
 
     metaName = createdName;
@@ -1459,9 +1483,14 @@ async function publishTemplateToMeta(req, res) {
       metaCategory,
       metaResult: result,
       metaPadding,
-      message: metaPadding
-        ? `تم إرسال القالب لميتا للمراجعة. ${metaPadding}`
-        : 'تم إرسال القالب لميتا للمراجعة. سيتم تفعيله بعد الموافقة.'
+      selectedVariant: selectedVariant || null,
+      buttonsDropped: Boolean(buttonsDropped),
+      variantErrors: Array.isArray(variantErrors) ? variantErrors : [],
+      message: buttonsDropped
+        ? 'تم إنشاء القالب في ميتا بدون أزرار (كل محاولات الأزرار رجعت بخطأ). راجع variantErrors.'
+        : metaPadding
+          ? `تم إرسال القالب لميتا للمراجعة. ${metaPadding}`
+          : 'تم إرسال القالب لميتا للمراجعة. سيتم تفعيله بعد الموافقة.'
     });
   } catch (error) {
     const requestDebug = {
@@ -1470,7 +1499,7 @@ async function publishTemplateToMeta(req, res) {
       category: metaCategory,
       bodyText,
       buttons: buttonsComponent?.buttons || null,
-      lastError: error?.message
+      variantErrors: error?.variantErrors || []
     };
     const rawMeta = error?.originalError?.response?.data || error?.response?.data || null;
     console.error('❌ Error publishing template to Meta:', JSON.stringify(rawMeta || { error: error.message, code: error.code }, null, 2));
