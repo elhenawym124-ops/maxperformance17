@@ -171,6 +171,61 @@ async def list_demo_days(
     }
 
 
+async def list_branches(company_id: str) -> dict[str, Any]:
+    """Every branch of the center with its halls (classrooms).
+
+    The demo-day payloads only carry a branch *name* per event, so "فروعكم فين
+    وفيه قاعات إيه؟" had no data behind it. The branch module (not the event
+    rows) is the single source of truth for venue ids, addresses and rooms.
+    """
+    if not company_id:
+        return {"error": "no company_id"}
+
+    client = get_backend_client()
+    try:
+        rows = await client.get_education_branches(company_id)
+    except BackendAPIError as exc:
+        return {"error": exc.message, "error_code": exc.error_code}
+    except Exception as exc:
+        logger.warning("education_branches_fetch_failed", company_id=company_id, error=str(exc))
+        return {"error": "تعذر جلب فروع المركز، حاول تاني"}
+
+    branches: list[dict[str, Any]] = []
+    for row in rows or []:
+        classrooms = [
+            {
+                "id": room.get("id", ""),
+                "name": room.get("name", ""),
+                "capacity": int(room.get("capacity") or 0),
+                "type": str(room.get("type") or "THEORY").strip().upper(),
+                "isActive": room.get("isActive") is not False,
+            }
+            for room in (row.get("classrooms") or [])
+            if isinstance(room, dict)
+        ]
+        branch = {
+            "id": row.get("id"),
+            "name": row.get("name", ""),
+            "city": row.get("city") or "",
+            "address": row.get("address") or "",
+            "phone": row.get("phone") or "",
+            "workingHours": row.get("workingHours") or "",
+            "isActive": row.get("isActive") is not False,
+            "classrooms": classrooms,
+            # Only active halls can host a session; totals keep the agent from
+            # promising capacity from a room the center already closed.
+            "activeRooms": sum(1 for room in classrooms if room["isActive"]),
+            "totalCapacity": sum(room["capacity"] for room in classrooms if room["isActive"]),
+        }
+        branches.append(branch)
+
+    return {
+        "branches": branches,
+        "total_branches": len(branches),
+        "total_active_rooms": sum(branch["activeRooms"] for branch in branches),
+    }
+
+
 async def create_demo_day(
     company_id: str,
     title: str,

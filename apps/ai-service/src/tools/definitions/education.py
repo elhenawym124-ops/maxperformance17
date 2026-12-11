@@ -48,6 +48,10 @@ class DemoDayBookInput(BaseModel):
     conversation_id: str = Field(default="", description="معرف المحادثة (auto-injected عند توفره)")
 
 
+class BranchesInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+
+
 class DemoDayListInput(BaseModel):
     company_id: str = Field(default="", description="Tenant ID (auto-injected)")
     status: str = Field(default="", description="تصفية بالحالة: SCHEDULED / IN_PROGRESS / COMPLETED / CANCELLED (اختياري)")
@@ -143,6 +147,11 @@ async def education_demo_day_book(input_data: DemoDayBookInput) -> dict[str, Any
     )
 
 
+async def education_branches_list(input_data: BranchesInput) -> dict[str, Any]:
+    """Lists every branch with its halls (id, name, capacity, type, active)."""
+    return await education_tools.list_branches(company_id=input_data.company_id)
+
+
 async def education_demo_day_list(input_data: DemoDayListInput) -> dict[str, Any]:
     """Lists the center's demo days (any status) with ids, seats and branch ids — the merchant's board."""
     return await education_tools.list_demo_days(
@@ -189,6 +198,17 @@ async def education_demo_day_update(input_data: DemoDayUpdateInput) -> dict[str,
         notes=input_data.notes,
     )
 
+
+education_branches_list_tool = FunctionTool(
+    name="education_branches_list",
+    description=(
+        "فروع المركز التعليمي وقاعاته: لكل فرع id واسم وعنوان وتليفون ومواعيد عمل، "
+        "ومعاه كل القاعات (id، الاسم، السعة، النوع، ومتاحة ولا لا) وإجمالي السعة. "
+        "استخدمها لأي سؤال عن فروع المركز أو القاعات أو سعة المكان، وقبل تحديد branch_id أو room لفعالية حضورية."
+    ),
+    func=education_branches_list,
+    input_model=BranchesInput,
+)
 
 demo_day_list_tool = FunctionTool(
     name="education_demo_day_list",
@@ -275,6 +295,7 @@ __all_tools__ = [
     education_sessions_tool,
     education_cancel_session_tool,
     education_demo_day_book_tool,
+    education_branches_list_tool,
     demo_day_list_tool,
     demo_day_create_tool,
     demo_day_update_tool,
