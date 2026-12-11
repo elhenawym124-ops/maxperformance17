@@ -12,60 +12,54 @@ interface ShipmentsHeaderProps {
   loading: boolean;
 }
 
+// One quiet toolbar: no filled buttons here, because the page already has a
+// primary action (إضافة شحنة) and a primary submit (تصفية البيان). Four CTAs in
+// four different colour weights was the thing making the header shout.
+const ACTION =
+  "inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 active:scale-[0.97]";
+
 export const ShipmentsHeader: React.FC<ShipmentsHeaderProps> = ({
   onExportCsv,
   onRefresh,
   loading,
 }) => {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-          <TruckIcon className="h-6 w-6 text-primary" />
-          <span>بيان تفاصيل الأوردرات في شركات الشحن</span>
-        </h1>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          متابعة دقيقة لبيانات المناديب والفروع وأسباب التأجيل والارتجاع لكل شركة شحن على حدة
-        </p>
-      </div>
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <h1 className="flex items-center gap-2 text-xl font-bold text-foreground sm:text-2xl">
+        <TruckIcon className="h-6 w-6 text-primary" />
+        <span>بيان تفاصيل الأوردرات في شركات الشحن</span>
+      </h1>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           onClick={onExportCsv}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-foreground bg-card border border-border/70 rounded-xl hover:bg-muted/50 transition-colors shadow-2xs"
+          className={ACTION}
+          title="تصدير البيان إلى CSV"
         >
           <ArrowDownTrayIcon className="h-4 w-4 text-muted-foreground" />
-          <span>تصدير بيان الشحنات</span>
+          <span>تصدير البيان</span>
         </button>
 
-        <Link
-          to="/tickets"
-          className="px-3 py-1.5 text-xs font-medium text-warning-foreground bg-warning/10 border border-warning/30 rounded-xl hover:bg-warning/20 transition-colors flex items-center gap-1"
-        >
-          <span>تذاكر وشات الشحن</span>
+        <Link to="/tickets" className={ACTION} title="تذاكر وشات الشحن">
+          <span>تذاكر الشحن</span>
         </Link>
 
-        <Link
-          to="/shipping-companies"
-          className="px-3 py-1.5 text-xs font-medium text-foreground bg-card border border-border/70 rounded-xl hover:bg-muted/50 transition-colors"
-        >
-          <span>إدارة الشركات</span>
+        <Link to="/shipping-companies" className={ACTION} title="إدارة شركات الشحن">
+          <span>الشركات</span>
         </Link>
 
-        <Link
-          to="/shipping-settlement"
-          className="px-3 py-1.5 text-xs font-medium text-primary bg-primary/10 border border-primary/20 rounded-xl hover:bg-primary/20 transition-colors"
-        >
-          <span>التسويات المالية</span>
+        <Link to="/shipping-settlement" className={ACTION} title="التسويات المالية">
+          <span>التسويات</span>
         </Link>
 
         <button
           type="button"
           onClick={onRefresh}
           disabled={loading}
-          className="p-1.5 text-muted-foreground hover:text-foreground bg-card border border-border/70 rounded-xl hover:bg-muted/50 transition-colors"
+          className="rounded-lg border border-border/70 bg-card p-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground active:scale-[0.97] disabled:opacity-50"
           title="تحديث البيانات"
+          aria-label="تحديث البيانات"
         >
           <ArrowPathIcon className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
         </button>

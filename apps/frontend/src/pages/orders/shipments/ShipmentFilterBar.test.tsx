@@ -18,11 +18,13 @@ describe("ShipmentFilterBar", () => {
     render(<ShipmentFilterBar {...defaultProps} />);
 
     expect(
-      screen.getByPlaceholderText(/ابحث برقم الطلب، كود البوليصة/i),
+      screen.getByPlaceholderText(/رقم الطلب، البوليصة/i),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("من تاريخ")).toHaveValue("2026-10-01");
-    expect(screen.getByLabelText("إلى تاريخ")).toHaveValue("2026-10-18");
+    expect(screen.getByLabelText("من تاريخ")).toHaveValue("01/10/2026");
+    expect(screen.getByLabelText("إلى تاريخ")).toHaveValue("18/10/2026");
     expect(screen.getByText("تصفية البيان")).toBeInTheDocument();
+
+    expect(screen.getByLabelText("بحث")).toHaveAttribute("id", "shipment-statement-search");
   });
 
   it("triggers setLocalSearch when typing and clears search when X button is clicked", () => {
@@ -38,7 +40,7 @@ describe("ShipmentFilterBar", () => {
       />,
     );
 
-    const input = screen.getByPlaceholderText(/ابحث برقم الطلب، كود البوليصة/i);
+    const input = screen.getByPlaceholderText(/رقم الطلب، البوليصة/i);
     fireEvent.change(input, { target: { value: "SHP-12345" } });
     expect(setLocalSearch).toHaveBeenCalledWith("SHP-12345");
 

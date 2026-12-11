@@ -30,9 +30,9 @@ export const CarrierTabsBar: React.FC<CarrierTabsBarProps> = ({
       <button
         type="button"
         onClick={() => onSelectCompany("ALL")}
-        className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+        className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-1.5 ${
           selectedCompanyId === "ALL"
-            ? "bg-primary text-primary-foreground shadow-xs scale-[1.01]"
+            ? "bg-primary text-primary-foreground shadow-xs"
             : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
         }`}
       >
@@ -64,26 +64,28 @@ export const CarrierTabsBar: React.FC<CarrierTabsBarProps> = ({
             key={c.id}
             type="button"
             onClick={() => onSelectCompany(c.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-2 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-2 ${
               isSelected
-                ? "bg-primary text-primary-foreground shadow-xs scale-[1.01]"
+                ? "bg-primary text-primary-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
             }`}
           >
             <span>{c.name}</span>
 
-            {/* Integration mode pill */}
+            {/* Integration state: one dot instead of a repeated "ربط مباشر" pill per tab */}
             <span
-              className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                isSelected
-                  ? "bg-white/20 text-white"
-                  : isLive
-                  ? "bg-success/10 text-success dark:text-success border border-success/20"
-                  : "bg-muted text-muted-foreground border border-border/60"
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                isLive
+                  ? isSelected
+                    ? "bg-primary-foreground"
+                    : "bg-success"
+                  : isSelected
+                    ? "bg-primary-foreground/50"
+                    : "bg-muted-foreground/40"
               }`}
-            >
-              {isLive ? "ربط مباشر" : "شحن يدوي"}
-            </span>
+              title={isLive ? "ربط مباشر" : "شحن يدوي"}
+              aria-label={isLive ? "ربط مباشر" : "شحن يدوي"}
+            />
           </button>
         );
       })}
