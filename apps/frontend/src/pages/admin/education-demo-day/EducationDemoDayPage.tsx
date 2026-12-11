@@ -2,18 +2,10 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import {
-  Presentation,
-  Calendar,
-  Users,
-  TrendingUp,
   Plus,
   Search,
   RefreshCw,
   Filter,
-  CheckCircle2,
-  Clock,
-  Layers,
-  ExternalLink,
   Copy,
   Bell,
   Download,
@@ -344,25 +336,19 @@ export default function EducationDemoDayPage() {
       className={`w-full h-full min-h-0 flex-1 overflow-y-auto max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 sm:space-y-5 font-sans ${isEn ? "ltr" : "rtl"}`}
       dir={isEn ? "ltr" : "rtl"}
     >
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-border/80">
-        <div className="space-y-1">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20">
-            <Presentation className="w-3.5 h-3.5" />
-            {isEn ? "Demo Day & Open Sessions" : "الديمو داي والفعاليات التجريبية"}
-          </span>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            {isEn ? "Demo Day & Lead Conversion" : "إدارة فعاليات الديمو داي وتحويل العملاء المحتملين"}
-          </h1>
-        </div>
+      {/* Page header — the heading carries itself, numbers live in the sheet strip */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
+          {isEn ? "Demo Day schedule" : "جدول الديمو داي"}
+        </h1>
 
         <div className="flex items-center gap-2 self-start sm:self-center">
           <button
             type="button"
             onClick={() => setReportOpen(true)}
-            aria-label={isEn ? "Show report for the current view" : "عرض تقرير للبيانات المعروضة"}
+            aria-label={isEn ? "Report of the current view" : "تقرير البيانات المعروضة"}
             title={isEn ? "Report of the current view" : "تقرير البيانات المعروضة"}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-border bg-card text-foreground hover:bg-muted active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+            className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-card text-foreground hover:bg-muted active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
           >
             <BarChart3 className="w-3.5 h-3.5 text-primary" />
             <span>{isEn ? "Reports" : "التقارير"}</span>
@@ -372,7 +358,7 @@ export default function EducationDemoDayPage() {
             onClick={loadData}
             title={isEn ? "Refresh data" : "تحديث البيانات"}
             aria-label={isEn ? "Refresh data" : "تحديث البيانات"}
-            className="p-2 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+            className="grid place-items-center w-9 h-9 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
           </button>
@@ -382,116 +368,85 @@ export default function EducationDemoDayPage() {
               setEditingEvent(null);
               setEventModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+            className="inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>{isEn ? "New Demo Day" : "جدولة ديمو داي"}</span>
+            <span>{isEn ? "New session" : "جدولة جلسة"}</span>
           </button>
         </div>
       </div>
 
-      {/* KPI Telemetry Bar — three numbers on phones, full strip from lg */}
-      <div className="grid grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
-        <div className="p-2.5 sm:p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-0.5 sm:space-y-1">
-          <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1 truncate">
-            <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
-            <span className="truncate">{isEn ? "Events" : "الفعاليات"}</span>
-          </span>
-          <div className="text-base sm:text-xl font-bold text-foreground font-mono tabular-nums">
-            {stats.totalEvents}
-          </div>
-        </div>
-
-        <div className="p-2.5 sm:p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-0.5 sm:space-y-1">
-          <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1 truncate">
-            <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
-            <span className="truncate">{isEn ? "Upcoming" : "القادمة"}</span>
-          </span>
-          <div className="text-base sm:text-xl font-bold text-foreground font-mono tabular-nums">
-            {stats.upcomingEvents}
-          </div>
-        </div>
-
-        <div className="p-2.5 sm:p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-0.5 sm:space-y-1">
-          <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1 truncate">
-            <Users className="w-3.5 h-3.5 text-primary shrink-0" />
-            <span className="truncate">{isEn ? "Registrants" : "المسجلين"}</span>
-          </span>
-          <div className="text-base sm:text-xl font-bold text-foreground font-mono tabular-nums">
-            {stats.totalAttendees}
-          </div>
-        </div>
-
-        <div className="hidden lg:block p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-1">
-          <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5 text-success" />
-            {isEn ? "Attended Session" : "حضروا الجلسة"}
-          </span>
-          <div className="text-xl font-bold text-foreground font-mono tabular-nums">
-            {stats.attendedCount}
-          </div>
-        </div>
-
-        <div className="hidden lg:block p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-1">
-          <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
-            <TrendingUp className="w-3.5 h-3.5 text-success dark:text-success" />
-            {isEn ? "Conversion Rate" : "نسبة التحويل لاشتراكات"}
-          </span>
-          <div className="text-xl font-bold text-success dark:text-success font-mono tabular-nums flex items-baseline gap-1">
-            <span>{stats.conversionRate}%</span>
-            <span className="text-[11px] text-muted-foreground font-normal">
-              ({stats.convertedCount} {isEn ? "enrolled" : "مشترك"})
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Events Toolbar — the attendees view is opened from an event card and carries its own back navigation */}
-      {viewTab === "EVENTS" && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-            <Calendar className="w-3.5 h-3.5 text-primary" />
-            <span>{isEn ? "Demo schedule" : "جدول فعاليات الديمو"}</span>
-            <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
-              ({visibleEvents.length}
-              {statusFilter !== "ALL" || debouncedSearch ? ` / ${stats.totalEvents}` : ""})
-            </span>
+      {viewTab === "EVENTS" ? (
+        <section className="rounded-xl border border-border/70 bg-card overflow-hidden">
+          {/* Telemetry strip — one line of numbers, not five boxes */}
+          <div className="flex items-stretch border-b border-border/60">
+            {[
+              { label: isEn ? "Sessions" : "الجلسات", value: stats.totalEvents },
+              { label: isEn ? "Upcoming" : "قادمة", value: stats.upcomingEvents },
+              { label: isEn ? "Registrants" : "مسجلين", value: stats.totalAttendees },
+              { label: isEn ? "Attended" : "حضروا", value: stats.attendedCount },
+              { label: isEn ? "Enrolled" : "مشترك", value: stats.convertedCount },
+              { label: isEn ? "Conversion" : "التحويل", value: `${stats.conversionRate}%` },
+            ].map((metric, index) => (
+              <div
+                key={metric.label}
+                className={`items-baseline gap-1.5 px-3 py-2.5 whitespace-nowrap border-s border-border/60 first:border-s-0 sm:flex-1 sm:justify-center ${
+                  index < 3 ? "flex flex-1 justify-center" : "hidden sm:flex"
+                }`}
+              >
+                <span className="text-[11px] text-muted-foreground">{metric.label}</span>
+                <span className="font-mono tabular-nums text-[13px] font-bold text-foreground">{metric.value}</span>
+              </div>
+            ))}
           </div>
 
-          {/* Search & Filter */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 sm:w-60">
-              <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" />
+          {/* Toolbar — search plus phase tabs; the native select is gone */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-3.5 py-2.5 border-b border-border/60">
+            <div className="relative w-full sm:w-56">
+              <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-2.5 text-muted-foreground" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={isEn ? "Search events…" : "بحث في الفعاليات…"}
-                className="w-full bg-background border border-input rounded-xl ps-8 pe-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                aria-label={isEn ? "Search events" : "بحث في الفعاليات"}
+                placeholder={isEn ? "Search sessions…" : "بحث في الجلسات…"}
+                className="w-full h-9 bg-background border border-border rounded-lg ps-8 pe-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                aria-label={isEn ? "Search sessions" : "بحث في الجلسات"}
               />
             </div>
 
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label={isEn ? "Filter by phase" : "تصفية حسب حالة الجلسة"}
-              className="bg-background border border-input rounded-xl px-2.5 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+            <div
+              role="group"
+              aria-label={isEn ? "Filter by phase" : "تصفية حسب الحالة"}
+              className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              <option value="ALL">{isEn ? "All sessions" : "كل الجلسات"}</option>
-              <option value="SCHEDULED">{isEn ? "Upcoming" : "قادمة"}</option>
-              <option value="LIVE">{isEn ? "Live now" : "جارية الآن"}</option>
-              <option value="ENDED">{isEn ? "Ended" : "منتهية"}</option>
-              <option value="UNSCHEDULED">{isEn ? "No time set" : "بدون موعد"}</option>
-              <option value="CANCELLED">{isEn ? "Cancelled" : "ملغاة"}</option>
-            </select>
+              {[
+                { key: "ALL", label: isEn ? "All" : "الكل" },
+                { key: "LIVE", label: isEn ? "Live" : "جارية" },
+                { key: "SCHEDULED", label: isEn ? "Upcoming" : "قادمة" },
+                { key: "ENDED", label: isEn ? "Ended" : "منتهية" },
+                { key: "UNSCHEDULED", label: isEn ? "No time" : "بدون موعد" },
+                { key: "CANCELLED", label: isEn ? "Cancelled" : "ملغاة" },
+              ].map((tab) => {
+                const active = statusFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setStatusFilter(tab.key)}
+                    className={`shrink-0 h-8 px-2.5 rounded-lg text-[11px] font-semibold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                      active
+                        ? "border-primary/40 bg-primary/10 text-primary dark:text-primary"
+                        : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      )}
 
-      {/* Tab Content */}
-      {viewTab === "EVENTS" ? (
-        <div className="space-y-4">
           <DemoDayEventsList
             events={visibleEvents}
             // Selection only carries meaning inside the attendees view
@@ -520,19 +475,19 @@ export default function EducationDemoDayPage() {
             }}
             isEn={isEn}
           />
-        </div>
+        </section>
       ) : (
         <div className="space-y-4">
           {/* Active Event Banner — doubles as the page heading for the customers view */}
           {selectedEventDetail ? (
-            <div className="p-4 rounded-xl bg-card border border-border/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="p-3.5 rounded-xl bg-card border border-border/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="flex items-start gap-2.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => setViewTab("EVENTS")}
                   aria-label={isEn ? "Back to Demo Day events" : "العودة إلى فعاليات الديمو"}
                   title={isEn ? "Back to events" : "العودة إلى فعاليات الديمو"}
-                  className="shrink-0 p-2 rounded-lg border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+                  className="shrink-0 grid place-items-center w-9 h-9 rounded-lg border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
                 >
                   {isEn ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
                 </button>
