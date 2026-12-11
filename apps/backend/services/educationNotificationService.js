@@ -1522,7 +1522,8 @@ async function notifyDemoDayUpdated({ companyId, demoDay, attendee, previous, ch
 
   const vars = {
     ...buildDemoDayFollowUpVariables(demoDay, attendee),
-    changeSummary: resolution.lines.join('\n'),
+    // سطر واحد بفواصل — متغيّرات قوالب ميتا مايفضلش فيها أسطر جديدة
+    changeSummary: resolution.lines.join(' • '),
   };
 
   return sendEducationNotification({
