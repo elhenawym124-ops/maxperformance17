@@ -24,11 +24,61 @@ import { isDeveloperPortalPath } from "./developerAccess";
 export interface PostAuthUser extends RouteAccessUser {
   id?: string;
   companyId?: string | null;
-  company?: { id?: string | null } | null;
+  company?: { id?: string | null; activeApps?: unknown[] } | null;
+  activeApps?: unknown[];
   settings?: string | Record<string, unknown> | null;
 }
 
 const SYSTEM_ROLES = new Set(["SUPER_ADMIN"]);
+
+// تطبيقات المتجر/الأوردرات — الشركة اللي مفيهاش ولا واحد فيهم (زي مراكز التعليم)
+// ما ينفعش تهبط على /orders بعد الدخول.
+const ORDER_CORE_APP_SLUGS = [
+  "order-core",
+  "store",
+  "store-basic",
+  "store-pro",
+  "ecommerce-basic",
+  "ecommerce-pro",
+  "pos-pro",
+  "cafe-restaurant-pro",
+];
+
+const ORDER_SURFACE_PREFIXES = [
+  "/orders",
+  "/incomplete-orders",
+  "/shipments",
+  "/returns",
+  "/preparation",
+];
+
+const isOrderSurfacePath = (path: string): boolean =>
+  ORDER_SURFACE_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`),
+  );
+
+const readActiveAppSlugs = (user?: PostAuthUser | null): string[] => {
+  const candidates = [user?.company?.activeApps, user?.activeApps];
+  const list = candidates.find(
+    (value): value is unknown[] => Array.isArray(value) && value.length > 0,
+  );
+  if (!list) return [];
+  return list
+    .map((entry: unknown) => {
+      if (typeof entry === "string") return entry;
+      const record = entry as { slug?: unknown; app?: { slug?: unknown } } | null;
+      return record?.slug || record?.app?.slug;
+    })
+    .filter((slug): slug is string => typeof slug === "string" && slug.trim().length > 0)
+    .map((slug) => slug.trim().toLowerCase());
+};
+
+/** الشركة مفيهاش بيانات تطبيقات → ما نمنعش (fail-open). */
+const canLandOnOrderSurface = (user?: PostAuthUser | null): boolean => {
+  const slugs = readActiveAppSlugs(user);
+  if (slugs.length === 0) return true;
+  return slugs.some((slug) => ORDER_CORE_APP_SLUGS.includes(slug));
+};
 
 const isSystemUserRole = (role?: string | null): boolean =>
   Boolean(role && SYSTEM_ROLES.has(role));
@@ -161,6 +211,9 @@ const isResumePathAllowed = (
     return false;
   }
   if (!isPathAllowedForUser(path, user)) return false;
+
+  // شركة من غير تطبيقات متجر/أوردرات (زي مركز تعليمي) ما تهبطش على صفحة الأوردرات (403)
+  if (isOrderSurfacePath(path) && !canLandOnOrderSurface(user)) return false;
 
   // Merchant / affiliate / shipping client shells must stay inside their allowed surface.
   if (user?.role === "MERCHANT" && !isMerchantPrivatePathAllowed(path)) {

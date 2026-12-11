@@ -1,7 +1,8 @@
 // Registration-day helpers. Days are resolved in the business timezone
 // (Africa/Cairo), not the browser's, so a lead registered 11:30 PM Cairo
 // is counted on that same day instead of rolling into the next one.
-const BUSINESS_TZ = "Africa/Cairo";
+export const BUSINESS_TIMEZONE = "Africa/Cairo";
+const BUSINESS_TZ = BUSINESS_TIMEZONE;
 
 const dayFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: BUSINESS_TZ,

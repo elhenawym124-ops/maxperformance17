@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { DemoDayEvent } from "./types";
+import { BUSINESS_TIMEZONE } from "./dates";
 
 interface DemoDayEventsListProps {
   events: DemoDayEvent[];
@@ -65,8 +66,10 @@ export function DemoDayEventsList({
   const formatDateTime = (dtStr: string) => {
     try {
       const d = new Date(dtStr);
+      // التوقيت بتوقيت المركز (Africa/Cairo) مش بتوقيت جهاز المستخدم
       // -u-nu-latn keeps digits Latin so dates match the tabular KPI numerals
       return d.toLocaleDateString(isEn ? "en-US" : "ar-EG-u-nu-latn", {
+        timeZone: BUSINESS_TIMEZONE,
         weekday: "short",
         month: "short",
         day: "numeric",

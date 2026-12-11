@@ -141,6 +141,25 @@ describe("resolvePostAuthDestination precedence", () => {
     );
   });
 
+  it("skips /orders for tenants without any store or order app (e.g. education)", () => {
+    const educationUser = companyUser({
+      company: { id: "c1", activeApps: ["education-app", "whatsapp-business"] },
+    });
+    expect(resolvePostAuthDestination(educationUser, "/orders/123")).toBe("/company-dashboard");
+    expect(
+      resolvePostAuthDestination({ ...educationUser, settings: { defaultPage: "/orders?page=1" } }),
+    ).toBe("/company-dashboard");
+  });
+
+  it("keeps /orders when the tenant has a store app", () => {
+    const storeUser = companyUser({ company: { id: "c1", activeApps: ["store-basic"] } });
+    expect(resolvePostAuthDestination(storeUser, "/orders/123")).toBe("/orders/123");
+  });
+
+  it("keeps /orders when the company apps are unknown (fail-open)", () => {
+    expect(resolvePostAuthDestination(companyUser(), "/orders/123")).toBe("/orders/123");
+  });
+
   it("prioritizes saved default page over last saved path", () => {
     const user = companyUser({ settings: { defaultPage: "/whatsapp#chat" } });
     saveLastPath(user, "/settings");

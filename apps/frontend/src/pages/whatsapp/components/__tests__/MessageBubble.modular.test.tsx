@@ -174,6 +174,34 @@ describe("TemplateMessageContent", () => {
     expect(screen.getByText("أهلاً بك في متجرنا")).toBeInTheDocument();
     expect(screen.getByTestId("btns")).toBeInTheDocument();
   });
+
+  it("humanizes long raw Meta template keys instead of showing them verbatim", () => {
+    const msg: Message = {
+      id: "2",
+      messageId: "m2",
+      sessionId: "s1",
+      chatId: "c1",
+      fromMe: true,
+      content: "تم تأكيد الحجز",
+      timestamp: "2026-12-10T10:00:00Z",
+      status: "SENT",
+      isGroup: false,
+      messageType: "TEMPLATE",
+      interactiveData: JSON.stringify({ templateName: "education_demo_day_registeredmwqeonyg" }),
+    };
+
+    render(
+      <TemplateMessageContent
+        message={msg}
+        effectiveMediaUrl={null}
+        onOpenPreview={vi.fn()}
+        renderButtonsBlock={() => <div data-testid="btns">Buttons</div>}
+      />
+    );
+
+    expect(screen.getByText("Education Demo Day Registered")).toBeInTheDocument();
+    expect(screen.queryByText("education_demo_day_registeredmwqeonyg")).toBeNull();
+  });
 });
 
 describe("InteractivePollContent", () => {

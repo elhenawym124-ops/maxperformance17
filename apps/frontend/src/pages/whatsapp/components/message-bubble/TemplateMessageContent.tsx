@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { FileText } from "lucide-react";
 import LinkifiedText from "../../../../components/common/LinkifiedText";
 import type { Message } from "../../../../hooks/useWhatsAppQueries";
+import { formatTemplateLabel } from "./formatTemplateLabel";
 
 export interface TemplateMessageContentProps {
   message: Message;
@@ -53,7 +54,7 @@ export const TemplateMessageContent: React.FC<TemplateMessageContentProps> = ({
       <div className="flex items-center gap-1.5">
         <FileText className="size-3.5 text-primary dark:text-primary" />
         <span className="inline-flex items-center gap-1 rounded-md bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary dark:bg-primary/40 dark:text-primary">
-          {templateName || "Template"}
+          {formatTemplateLabel(templateName) || "Template"}
         </span>
       </div>
       {effectiveMediaUrl && (
