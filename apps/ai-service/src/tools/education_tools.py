@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import quote
 
 import structlog
 
@@ -171,8 +172,27 @@ async def list_demo_days(
     }
 
 
+def _maps_search_url(name: str, address: str, city: str) -> str:
+    """Shareable Maps link built from the branch address (no pin needed)."""
+    query = " ".join(part.strip() for part in (name, address, city) if part and part.strip())
+    return f"https://www.google.com/maps/search/?api=1&query={quote(query)}" if query else ""
+
+
+def _branch_map_url(saved: Any, name: str, address: str, city: str) -> str:
+    """Merchant's saved pin › a maps URL pasted in the address › generated search link."""
+    saved_url = str(saved or "").strip()
+    if saved_url:
+        return saved_url
+    # Merchants often paste the share link straight into the address field.
+    for candidate in (address, city):
+        value = str(candidate or "").strip()
+        if value.startswith(("http://", "https://")):
+            return value
+    return _maps_search_url(name, address, city)
+
+
 async def list_branches(company_id: str) -> dict[str, Any]:
-    """Every branch of the center with its halls (classrooms).
+    """Every branch of the center with its halls (classrooms) and map link.
 
     The demo-day payloads only carry a branch *name* per event, so "فروعكم فين
     وفيه قاعات إيه؟" had no data behind it. The branch module (not the event
@@ -211,6 +231,14 @@ async def list_branches(company_id: str) -> dict[str, Any]:
             "phone": row.get("phone") or "",
             "workingHours": row.get("workingHours") or "",
             "isActive": row.get("isActive") is not False,
+            # The link the merchant saved on the branch wins; otherwise the
+            # address still yields a link, so "ابعتلي اللوكيشن" never dead-ends.
+            "mapUrl": _branch_map_url(
+                row.get("googleMapsUrl"),
+                str(row.get("name") or ""),
+                str(row.get("address") or ""),
+                str(row.get("city") or ""),
+            ),
             "classrooms": classrooms,
             # Only active halls can host a session; totals keep the agent from
             # promising capacity from a room the center already closed.

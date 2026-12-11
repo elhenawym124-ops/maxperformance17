@@ -9,8 +9,9 @@
 ## education_branches_list
 فروع المركز وقاعاته — المصدر الرسمي لعنوان الفرع وتليفوناته وقاعاته.
 **لا تحتاج أي parameters.**
-ترجّع: `branches[]` (لكل فرع: `id`, `name`, `city`, `address`, `phone`, `workingHours`, `classrooms[]`, `activeRooms`, `totalCapacity`) + `total_branches` + `total_active_rooms`.
+ترجّع: `branches[]` (لكل فرع: `id`, `name`, `city`, `address`, `phone`, `workingHours`, `mapUrl`, `classrooms[]`, `activeRooms`, `totalCapacity`) + `total_branches` + `total_active_rooms`.
 **قاعدة:** أي سؤال عن «فروعكم فين؟» أو «فيه قاعات إيه وسعتها كام؟» يتبني على الأداة دي — ممنوع تجيب عنوان أو قاعة من الذاكرة.
+**قاعدة اللوكيشن:** لو العميل طلب اللوكيشن، ابعته من `mapUrl` **زي ما هو بالحرف** — ممنوع تألف رابط، وممنوع تقول «مش قادر أبعت لوكيشن» طالما `mapUrl` راجع من الأداة.
 
 ## education_enroll
 تسجيل طالب جديد في باقة دراسية.
