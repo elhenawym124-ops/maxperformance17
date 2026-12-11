@@ -43,6 +43,8 @@ import { getInboxExternalImageUrl } from "@/utils/imageUrl";
 import MessageBubble from "./MessageBubble";
 import PinnedMessageBanner from "./PinnedMessageBanner";
 import MessageInput from "../../../components/facebook-inbox/MessageInput/MessageInput";
+import { CatchUpLauncher } from "@/components/ai-reply/CatchUpLauncher";
+import { useAiReplyAssist } from "@/components/ai-reply/useAiReplyAssist";
 
 interface ChatWindowProps {
   className?: string;
@@ -165,6 +167,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const [showRichTools, setShowRichTools] = useState(false);
+
+  // Agent reply assist: `wa_<contactId>` is the thread key the backend resolves.
+  const aiReply = useAiReplyAssist({
+    threadId: selectedContact?.id ? `wa_${selectedContact.id}` : null,
+    onDraft: setNewMessage,
+  });
 
   const activeChannelSession = React.useMemo(
     () =>
@@ -388,6 +396,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           );
         })()}
 
+        <CatchUpLauncher className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-[var(--whatsapp-surface-hover)]" />
+
         {onToggleRightPanel ? (
           <Button
             variant="ghost"
@@ -599,6 +609,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           }
           draftMessage={newMessage}
           onDraftMessageHandled={() => setNewMessage("")}
+          onAiDraft={() => void aiReply.generateDraft()}
+          onAiSend={() => void aiReply.generateAndSend()}
+          aiBusy={aiReply.busy}
+          aiError={aiReply.error}
           user={user}
           conversation={conversationData}
           replyTo={replyToData}
