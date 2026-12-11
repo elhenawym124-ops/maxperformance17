@@ -88,6 +88,36 @@ const alreadyNotified = async (prisma, { companyId, eventType, phone, since, unt
 // أرقام مختلفة (010.. / +2010.. / 2010..) يتجمعوا في رسالة واحدة.
 const guardianPhoneKey = (value) => String(value || '').replace(/\D/g, '').slice(-10);
 
+/** أسماء الفروع + القاعات لفعاليات الديمو داي (batch واحد لكل التشغيل). */
+const loadDemoDayBranches = async (prisma, demoDays) => {
+  const ids = [...new Set((demoDays || []).map((day) => day.branchId).filter(Boolean).map(String))];
+  if (!ids.length) return new Map();
+  try {
+    const rows = await prisma.$queryRawUnsafe(
+      `SELECT id, name, classrooms FROM "branches" WHERE id = ANY($1::text[])`,
+      ids
+    );
+    return new Map((rows || []).map((row) => [String(row.id), row]));
+  } catch (_) {
+    return new Map();
+  }
+};
+
+/** يكمّل اسم الفرع/القاعة على الفعالية عشان {eventLocation} تتكتب صح في الرسالة. */
+const enrichDemoDayWithBranch = (day, branchMap) => {
+  const branch = day?.branchId ? branchMap.get(String(day.branchId)) : null;
+  let classroomName = day?.room || null;
+  try {
+    const list = branch?.classrooms;
+    const parsed = typeof list === 'string' ? JSON.parse(list) : list;
+    if (Array.isArray(parsed) && day?.room) {
+      const match = parsed.find((item) => item && (item.id === day.room || item.name === day.room));
+      if (match?.name) classroomName = match.name;
+    }
+  } catch (_) {}
+  return { ...day, branchName: branch?.name || null, classroomName };
+};
+
 /** يجمع حضور الفعالية حسب ولي الأمر ويدمج أسماء الأطفال في متغير studentName. */
 const groupAttendeesByGuardian = (attendees, { includeStatus = false } = {}) => {
   const groups = new Map();
@@ -267,11 +297,26 @@ async function runDemoDayReminders(now = new Date()) {
         status: 'SCHEDULED',
         scheduledAt: { gte: new Date(now.getTime() + 1 * HOUR_MS), lte: new Date(now.getTime() + 30 * HOUR_MS) },
       },
-      select: { id: true, companyId: true, scheduledAt: true },
+      // لازم كل بيانات الرسالة (العنوان/المكان/المدة) — كانت ناقصة فالتذكير
+      // كان بيقول «ورشة العمل» و«مقر المركز الرئيسي» بدل بيانات الفعالية الحقيقية.
+      select: {
+        id: true,
+        companyId: true,
+        title: true,
+        scheduledAt: true,
+        durationMinutes: true,
+        locationType: true,
+        meetingLink: true,
+        room: true,
+        branchId: true,
+      },
     });
 
+    const branchMap = await loadDemoDayBranches(prisma, demoDays);
+    const enrichedDays = demoDays.map((day) => enrichDemoDayWithBranch(day, branchMap));
+
     let sent = 0;
-    for (const demoDay of demoDays) {
+    for (const demoDay of enrichedDays) {
       const hoursToEvent = (new Date(demoDay.scheduledAt).getTime() - now.getTime()) / HOUR_MS;
       const schedules = await loadScheduleMap(prisma, demoDay.companyId, [
         'education_demo_day_reminder_24h',
@@ -353,15 +398,19 @@ async function runDemoDayFollowUps(now = new Date()) {
         locationType: true,
         meetingLink: true,
         room: true,
+        branchId: true,
       },
       take: 200,
     });
+
+    const branchMap = await loadDemoDayBranches(prisma, demoDays);
 
     let feedbackSent = 0;
     let noShowSent = 0;
     let markedNoShow = 0;
 
-    for (const demoDay of demoDays) {
+    for (const rawDay of demoDays) {
+      const demoDay = enrichDemoDayWithBranch(rawDay, branchMap);
       const endMs = new Date(demoDay.scheduledAt).getTime()
         + (parseInt(demoDay.durationMinutes, 10) || 60) * 60000;
       if (!Number.isFinite(endMs) || endMs > now.getTime()) continue;

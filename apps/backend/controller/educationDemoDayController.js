@@ -798,6 +798,21 @@ const registerAttendee = async (req, res) => {
       return res.status(404).json({ success: false, error: 'فعالية الديمو داي غير موجودة لهذه الشركة' });
     }
 
+    // اسم الفرع/القاعة جزء من نص رسالة التأكيد (المكان) — نكمّله من جدول الفروع
+    if (demoDay.branchId) {
+      try {
+        const branchRows = await prisma.$queryRawUnsafe(
+          `SELECT name, classrooms FROM "branches" WHERE id = $1 LIMIT 1`,
+          String(demoDay.branchId)
+        );
+        if (branchRows?.[0]) {
+          demoDay.branchName = branchRows[0].name || null;
+          const classroomName = resolveClassroomName(demoDay.classroomId, branchRows[0].classrooms, demoDay.room);
+          if (classroomName) demoDay.classroomName = classroomName;
+        }
+      } catch (_) {}
+    }
+
     // منع التكرار الحقيقي: (الفعالية + رقم ولي الأمر + اسم الطفل).
     // الرقم لوحده كان بيمنع تسجيل الأشقاء، وغياب الشرط تمامًا كان بيسجّل نفس
     // الطفل مرتين ويبعت رسالة تأكيد مكررة لكل تسجيل.
@@ -1539,6 +1554,21 @@ const registerPublicAttendee = async (req, res) => {
 
     const event = events[0];
     const companyId = event.companyId;
+
+    // اسم الفرع/القاعة لرسالة التأكيد (نفس منطق التسجيل الإداري)
+    if (event.branchId) {
+      try {
+        const branchRows = await prisma.$queryRawUnsafe(
+          `SELECT name, classrooms FROM "branches" WHERE id = $1 LIMIT 1`,
+          String(event.branchId)
+        );
+        if (branchRows?.[0]) {
+          event.branchName = branchRows[0].name || null;
+          const classroomName = resolveClassroomName(event.classroomId, branchRows[0].classrooms, event.room);
+          if (classroomName) event.classroomName = classroomName;
+        }
+      } catch (_) {}
+    }
 
     const requestedCompanyId = resolvePublicCompanyId(req);
     if (requestedCompanyId && requestedCompanyId !== companyId) {
