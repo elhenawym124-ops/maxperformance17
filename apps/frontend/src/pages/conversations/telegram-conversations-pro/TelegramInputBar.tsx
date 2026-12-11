@@ -13,6 +13,8 @@ import {
   Contact,
 } from "lucide-react";
 import { Message } from "./types";
+import { AiReplyActions } from "@/components/ai-reply/AiReplyActions";
+import type { AiReplyBusy } from "@/components/ai-reply/useAiReplyAssist";
 
 interface TelegramInputBarProps {
   isRTL: boolean;
@@ -35,6 +37,10 @@ interface TelegramInputBarProps {
     type: "image" | "video" | "audio" | "document",
   ) => void;
   onSendLocation: () => void;
+  onAiDraft?: () => void;
+  onAiSend?: () => void;
+  aiBusy?: AiReplyBusy;
+  aiError?: string | null;
 }
 
 export const TelegramInputBar: React.FC<TelegramInputBarProps> = ({
@@ -55,6 +61,10 @@ export const TelegramInputBar: React.FC<TelegramInputBarProps> = ({
   onEditMessage,
   onFileSelect,
   onSendLocation,
+  onAiDraft,
+  onAiSend,
+  aiBusy = null,
+  aiError = null,
 }) => {
   return (
     <div className="p-3 business-bg-panel border-t business-border z-10 px-4 py-4">
@@ -225,6 +235,16 @@ export const TelegramInputBar: React.FC<TelegramInputBarProps> = ({
         >
           <Paperclip size={24} />
         </button>
+
+        {onAiDraft ? (
+          <AiReplyActions
+            busy={aiBusy}
+            error={aiError}
+            hideSend={!onAiSend}
+            onGenerateDraft={onAiDraft}
+            onGenerateAndSend={onAiSend || onAiDraft}
+          />
+        ) : null}
 
         <div
           className={`flex-1 business-bg-soft border business-border business-control-border rounded-xl flex items-center ${

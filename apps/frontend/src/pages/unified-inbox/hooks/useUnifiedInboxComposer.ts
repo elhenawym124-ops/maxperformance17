@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/services/apiClient';
+import { useAiReplyAssist } from '@/components/ai-reply/useAiReplyAssist';
 import type {
   UnifiedConversation,
   UnifiedMessage,
@@ -42,7 +43,6 @@ export const useUnifiedInboxComposer = (
 ) => {
   const { t } = useTranslation();
   const [sending, setSending] = useState(false);
-  const [generatingAiReply, setGeneratingAiReply] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [newMessage, setNewMessage] = useState('');
   const [attachments, setAttachments] = useState<
@@ -188,46 +188,33 @@ export const useUnifiedInboxComposer = (
   ]);
 
   /**
-   * Ask the agent for a reply suggestion. Nothing is sent: the text lands in
-   * the composer so the merchant can edit it first.
+   * Agent reply assist: draft fills the composer, one-click send goes out
+   * through the inbox outbound path and lands in the thread immediately.
    */
-  const handleGenerateAiReply = useCallback(async () => {
-    if (!selectedConversation || generatingAiReply) return;
-    setGeneratingAiReply(true);
-    setSendError(null);
-    try {
-      const response = await apiClient.post<
-        ApiResponse<{ text: string }>
-      >(
-        `/api/v1/unified-inbox/conversations/${selectedConversation.id}/ai/draft`,
-        {},
-        { timeout: 45000 },
+  const aiReply = useAiReplyAssist({
+    threadId: selectedConversation?.id ?? null,
+    onDraft: (text) => {
+      setNewMessage(text);
+      setTimeout(() => scrollToBottom(), 60);
+    },
+    onSent: (message) => {
+      setNewMessage('');
+      setAttachments([]);
+      setReplyToMsg(null);
+      if (message && onSent) onSent([message]);
+      setSelectedConversation((previous) =>
+        previous
+          ? {
+              ...previous,
+              lastMessage: message?.content || previous.lastMessage,
+              lastMessageTime: new Date().toISOString(),
+              lastMessageIsFromCustomer: false,
+            }
+          : previous,
       );
-      const text = response.data?.data?.text;
-      if (response.data?.success && text) {
-        setNewMessage(text);
-        setTimeout(() => scrollToBottom(), 60);
-      } else {
-        setSendError(
-          response.data?.message || t('unifiedInbox.aiDraftFailed'),
-        );
-        setTimeout(() => setSendError(null), 6000);
-      }
-    } catch (error: any) {
-      console.error('Error generating AI reply:', error);
-      setSendError(
-        error?.response?.data?.message || t('unifiedInbox.aiDraftFailed'),
-      );
-      setTimeout(() => setSendError(null), 6000);
-    } finally {
-      setGeneratingAiReply(false);
-    }
-  }, [
-    generatingAiReply,
-    scrollToBottom,
-    selectedConversation,
-    t,
-  ]);
+      setTimeout(() => scrollToBottom(), 60);
+    },
+  });
 
   const uploadFile = useCallback(
     async (file: File) => {
@@ -312,7 +299,7 @@ export const useUnifiedInboxComposer = (
 
   return {
     sending,
-    generatingAiReply,
+    aiReply,
     sendError,
     setSendError,
     newMessage,
@@ -327,7 +314,6 @@ export const useUnifiedInboxComposer = (
     setShowQuickReplies,
     loadQuickReplies,
     handleSendMessage,
-    handleGenerateAiReply,
     handleFileSelect,
     handleMsgReply,
     handleCancelReply,

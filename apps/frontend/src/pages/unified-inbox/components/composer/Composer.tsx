@@ -20,6 +20,9 @@ import type {
   UnifiedConversation,
   UnifiedMessage,
 } from '../../types/unifiedInboxTypes';
+import type { useAiReplyAssist } from '@/components/ai-reply/useAiReplyAssist';
+
+export type AiReplyAssistState = ReturnType<typeof useAiReplyAssist>;
 
 export interface ComposerProps {
   conversation: UnifiedConversation;
@@ -39,8 +42,7 @@ export interface ComposerProps {
   onSelectQuickReply: (q: any) => void;
   onOpenTextGallery: () => void;
   onOpenImageGallery: () => void;
-  onGenerateAiReply: () => void;
-  generatingAiReply: boolean;
+  aiReply: AiReplyAssistState;
   error: string | null;
   onDismissError: () => void;
 }
@@ -80,8 +82,7 @@ export const Composer: React.FC<ComposerProps> = ({
   onSelectQuickReply,
   onOpenTextGallery,
   onOpenImageGallery,
-  onGenerateAiReply,
-  generatingAiReply,
+  aiReply,
   error,
   onDismissError,
 }) => {
@@ -260,8 +261,7 @@ export const Composer: React.FC<ComposerProps> = ({
             showQuickReplies={quickRepliesOpen}
             quickRepliesCount={quickReplies.length}
             uploadingFile={uploadingFile}
-            onGenerateAiReply={onGenerateAiReply}
-            generatingAiReply={generatingAiReply}
+            aiReply={aiReply}
           />
           <button
             type="button"

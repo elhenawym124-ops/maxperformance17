@@ -1,4 +1,5 @@
 import { QuickReply } from "../QuickReplyDropdown/QuickReplyDropdown";
+import type { AiReplyBusy } from "@/components/ai-reply/useAiReplyAssist";
 
 export interface MessageInputProps {
   onSendMessage?: (content: string) => void;
@@ -34,4 +35,9 @@ export interface MessageInputProps {
   disabled?: boolean;
   disabledReason?: string;
   fileAccept?: string;
+  // Agent reply assist (draft into the composer / compose + send in one click)
+  onAiDraft?: () => void;
+  onAiSend?: () => void;
+  aiBusy?: AiReplyBusy;
+  aiError?: string | null;
 }

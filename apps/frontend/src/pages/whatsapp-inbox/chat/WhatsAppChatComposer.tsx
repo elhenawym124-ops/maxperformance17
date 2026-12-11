@@ -1,5 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Image, Loader2, Send, ShoppingBag, Smartphone } from 'lucide-react';
+import { AiReplyActions } from '@/components/ai-reply/AiReplyActions';
+import type { AiReplyBusy } from '@/components/ai-reply/useAiReplyAssist';
 
 interface WhatsAppChatComposerProps {
   draft: string;
@@ -13,6 +15,10 @@ interface WhatsAppChatComposerProps {
   inboundDisabled?: boolean;
   placeholder: string;
   sendLabel: string;
+  onAiDraft?: () => void;
+  onAiSend?: () => void;
+  aiBusy?: AiReplyBusy;
+  aiError?: string | null;
 }
 
 export const WhatsAppChatComposer: React.FC<WhatsAppChatComposerProps> = ({
@@ -27,6 +33,10 @@ export const WhatsAppChatComposer: React.FC<WhatsAppChatComposerProps> = ({
   inboundDisabled = false,
   placeholder,
   sendLabel,
+  onAiDraft,
+  onAiSend,
+  aiBusy = null,
+  aiError = null,
 }) => {
   return (
     <div className="border-t border-border/50 bg-card/60 p-3 md:p-4 space-y-2">
@@ -84,6 +94,17 @@ export const WhatsAppChatComposer: React.FC<WhatsAppChatComposerProps> = ({
               <Image className="size-3.5 text-indigo-500" />
               <span className="hidden sm:inline">حافظة الصور</span>
             </button>
+
+            {onAiDraft ? (
+              <AiReplyActions
+                busy={aiBusy}
+                error={aiError}
+                disabled={outboundDisabled}
+                hideSend={!onAiSend}
+                onGenerateDraft={onAiDraft}
+                onGenerateAndSend={onAiSend || onAiDraft}
+              />
+            ) : null}
           </div>
 
           <div className="flex items-center gap-2">

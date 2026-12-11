@@ -6,8 +6,10 @@ import {
   FaceSmileIcon,
   PaperClipIcon,
   PhotoIcon,
-  SparklesIcon,
 } from '@heroicons/react/24/outline';
+
+import { AiReplyActions } from '@/components/ai-reply/AiReplyActions';
+import type { AiReplyAssistState } from './Composer';
 
 export type ComposerMenu = 'attach' | 'emoji' | null;
 
@@ -21,8 +23,7 @@ interface ComposerToolbarProps {
   showQuickReplies: boolean;
   quickRepliesCount: number;
   uploadingFile: boolean;
-  onGenerateAiReply: () => void;
-  generatingAiReply: boolean;
+  aiReply: AiReplyAssistState;
 }
 
 const IMAGE_ACCEPT = 'image/*';
@@ -39,8 +40,7 @@ export const ComposerToolbar: React.FC<ComposerToolbarProps> = ({
   showQuickReplies,
   quickRepliesCount,
   uploadingFile,
-  onGenerateAiReply,
-  generatingAiReply,
+  aiReply,
 }) => {
   const { t } = useTranslation();
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -115,23 +115,12 @@ export const ComposerToolbar: React.FC<ComposerToolbarProps> = ({
           <FaceSmileIcon className="mp-composer__icon" aria-hidden="true" />
         </button>
 
-        <button
-          type="button"
-          className="mp-icon-btn mp-composer__tool"
-          aria-label={String(t('unifiedInbox.aiDraft'))}
-          title={String(t('unifiedInbox.aiDraft'))}
-          disabled={generatingAiReply}
-          onClick={onGenerateAiReply}
-        >
-          {generatingAiReply ? (
-            <span
-              className="mp-composer__spinner mp-composer__spinner--sm"
-              aria-hidden="true"
-            />
-          ) : (
-            <SparklesIcon className="mp-composer__icon" aria-hidden="true" />
-          )}
-        </button>
+        <AiReplyActions
+          busy={aiReply.busy}
+          error={aiReply.error}
+          onGenerateDraft={() => void aiReply.generateDraft()}
+          onGenerateAndSend={() => void aiReply.generateAndSend()}
+        />
 
         <div className="mp-composer__tool-wrap">
           <button

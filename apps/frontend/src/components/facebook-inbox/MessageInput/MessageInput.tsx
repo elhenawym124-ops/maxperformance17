@@ -1,5 +1,6 @@
 import React from "react";
 import QuickReplyDropdown from "../QuickReplyDropdown/QuickReplyDropdown";
+import { AiReplyActions } from "@/components/ai-reply/AiReplyActions";
 import {
   MessageInputProps,
   useMessageInputController,
@@ -158,6 +159,17 @@ const MessageInput: React.FC<MessageInputProps> = (props) => {
                 onKeyPress={handleKeyPress}
                 onStartVoiceRecording={handleStartVoiceRecording}
               />
+
+              {props.onAiDraft ? (
+                <AiReplyActions
+                  busy={props.aiBusy ?? null}
+                  error={props.aiError ?? null}
+                  disabled={disabled}
+                  hideSend={!props.onAiSend}
+                  onGenerateDraft={props.onAiDraft}
+                  onGenerateAndSend={props.onAiSend || props.onAiDraft}
+                />
+              ) : null}
             </div>
           </>
         )}

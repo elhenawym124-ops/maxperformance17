@@ -16,6 +16,8 @@
 
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const aiSdkClient = require('./aiSdkClient');
+const { computeFacebookWindow } = require('../utils/facebookWindow');
+const { computeWindowStatus } = require('./whatsapp/WhatsAppWindowService');
 
 /** Conversation.channel → the channel string the live reply path uses. */
 const CHANNEL_BY_CONVERSATION = {
@@ -83,6 +85,8 @@ async function resolveThread({ prisma, companyId, conversationId }) {
         name: true,
         pushName: true,
         customerId: true,
+        lastCustomerMessageAt: true,
+        whatsAppSession: { select: { provider: true } },
         customer: { select: { id: true, firstName: true, lastName: true } },
       },
     });
@@ -114,6 +118,9 @@ async function resolveThread({ prisma, companyId, conversationId }) {
       contactId: contact.id,
       sessionId: contact.sessionId,
       jid: contact.jid,
+      // Baileys sessions have no Meta window; only Cloud API enforces 24h.
+      isMetaCloud: String(contact.whatsAppSession?.provider || 'BAILEYS').toUpperCase() !== 'BAILEYS',
+      lastInboundAt: contact.lastCustomerMessageAt || null,
     };
   }
 
@@ -123,22 +130,90 @@ async function resolveThread({ prisma, companyId, conversationId }) {
       id: true,
       channel: true,
       customerId: true,
+      lastMessageIsFromCustomer: true,
+      lastMessageAt: true,
       customer: { select: { id: true, firstName: true, lastName: true } },
-      messages: { orderBy: { createdAt: 'desc' }, take: 8, select: { content: true, isFromCustomer: true } },
+      messages: {
+        orderBy: { createdAt: 'desc' },
+        take: 8,
+        select: { content: true, isFromCustomer: true, createdAt: true },
+      },
     },
   });
   if (!conversation) return null;
 
+  const rows = conversation.messages || [];
+  const lastInbound = rows.find((row) => row.isFromCustomer);
+  const lastInboundAt = lastInbound?.createdAt
+    || (conversation.lastMessageIsFromCustomer ? conversation.lastMessageAt : null)
+    || null;
+
+  const customerId = conversation.customerId || conversation.customer?.id || null;
+  const channel = channelForConversation(conversation.channel);
+
+  // WhatsApp threads also arrive as a Conversation id (WhatsApp chat page).
+  // Outbound for WhatsApp needs the contact's session/jid, so resolve them here.
+  if (channel === 'WHATSAPP' && customerId) {
+    const contact = await prisma.whatsAppContact.findFirst({
+      where: { whatsAppSession: { companyId }, customerId },
+      orderBy: { lastMessageAt: 'desc' },
+      select: {
+        id: true,
+        jid: true,
+        sessionId: true,
+        lastCustomerMessageAt: true,
+        whatsAppSession: { select: { provider: true } },
+      },
+    });
+    if (contact) {
+      return {
+        channel: 'WHATSAPP',
+        channelAccountId: null,
+        customerId,
+        customerName:
+          [conversation.customer?.firstName, conversation.customer?.lastName].filter(Boolean).join(' ').trim() || null,
+        threadId: conversation.id,
+        messageSource: 'whatsapp',
+        contactId: contact.id,
+        sessionId: contact.sessionId,
+        jid: contact.jid,
+        isMetaCloud: String(contact.whatsAppSession?.provider || 'BAILEYS').toUpperCase() !== 'BAILEYS',
+        lastInboundAt: contact.lastCustomerMessageAt || lastInboundAt,
+      };
+    }
+  }
+
   return {
-    channel: channelForConversation(conversation.channel),
+    channel,
     channelAccountId: null,
-    customerId: conversation.customerId || conversation.customer?.id || null,
+    customerId,
     customerName:
       [conversation.customer?.firstName, conversation.customer?.lastName].filter(Boolean).join(' ').trim() || null,
     threadId: conversation.id,
     messageSource: 'conversation',
-    rows: conversation.messages || [],
+    rows,
+    lastInboundAt,
   };
+}
+
+/** Meta's 24h customer-service window for a resolved thread. */
+function resolveWindow(thread, now = Date.now()) {
+  const channel = String(thread?.channel || '').toUpperCase();
+  if (channel === 'WHATSAPP') {
+    if (!thread.isMetaCloud) return { open: true, expiresAt: null, remainingSec: null };
+    const status = computeWindowStatus({ lastCustomerMessageAt: thread.lastInboundAt });
+    return { open: status.isOpen, expiresAt: status.windowExpiresAt, remainingSec: status.remainingSeconds };
+  }
+  if (channel === 'FACEBOOK' || channel === 'INSTAGRAM') {
+    const window = computeFacebookWindow({ lastInboundAt: thread?.lastInboundAt, now });
+    return {
+      open: !window.isWindowExpired,
+      expiresAt: window.windowExpiresAt ? window.windowExpiresAt.toISOString() : null,
+      remainingSec: Math.floor(window.msRemaining / 1000),
+    };
+  }
+  // Telegram / web chat / TikTok have no Meta service window.
+  return { open: true, expiresAt: null, remainingSec: null };
 }
 
 /** Last rows for the WhatsApp thread (newest first) — same shape as Message. */
@@ -227,11 +302,334 @@ async function composeReply({ companyId, conversationId, hint = null, prisma = n
   };
 }
 
+/**
+ * Send an already-composed AI reply through the inbox outbound path.
+ *
+ * Dispatch intentionally reuses `sendUnifiedMessage` (synthetic request) so the
+ * platform plumbing, message persistence, socket fan-out and the AI-pause rules
+ * stay in ONE place instead of being re-implemented per channel.
+ */
+async function sendAiReply({ companyId, userId = null, userName = null, conversationId, text, prisma = null }) {
+  if (!companyId) return { ok: false, reason: 'NO_COMPANY', message: 'companyId is required' };
+  const body = String(text || '').trim();
+  if (!body) return { ok: false, reason: 'EMPTY_TEXT', message: 'مفيش نص للإرسال' };
+
+  const db = prisma || getSharedPrismaClient();
+  const thread = await resolveThread({ prisma: db, companyId, conversationId });
+  if (!thread) return { ok: false, reason: 'NOT_FOUND', message: 'المحادثة غير موجودة' };
+
+  const window = resolveWindow(thread);
+  if (!window.open) {
+    return {
+      ok: false,
+      reason: 'WINDOW_CLOSED',
+      message: 'نافذة الـ24 ساعة مقفولة على القناة دي — مينفعش نبعت نص حر، لازم تمبلت',
+      windowExpiresAt: window.expiresAt,
+    };
+  }
+
+  // The outbound path keys WhatsApp threads by the `wa_` contact id.
+  const outboundThreadId = thread.messageSource === 'whatsapp' ? `wa_${thread.contactId}` : thread.threadId;
+
+  const { sendUnifiedMessage } = require('../controller/unifiedInboxController');
+  const result = await new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+    const fakeRes = {
+      statusCode: 200,
+      status(code) { this.statusCode = code; return this; },
+      json(payload) { finish({ statusCode: this.statusCode, payload }); return this; },
+    };
+    const fakeReq = {
+      params: { id: outboundThreadId },
+      body: {
+        content: body,
+        type: 'text',
+        aiReply: true,
+        ...(thread.messageSource === 'whatsapp' ? { platform: 'whatsapp', sessionId: thread.sessionId, jid: thread.jid } : {}),
+      },
+      user: { id: userId, companyId, firstName: userName || 'الذكاء الاصطناعي' },
+    };
+
+    const timer = setTimeout(() => finish({ statusCode: 504, payload: { success: false, message: 'انتهت مهلة الإرسال' } }), 30000);
+    if (typeof timer.unref === 'function') timer.unref();
+
+    Promise.resolve(sendUnifiedMessage(fakeReq, fakeRes))
+      .then(() => finish({ statusCode: 200, payload: { success: false, message: 'no response' } }))
+      .catch(reject);
+  });
+
+  if (!result.payload?.success) {
+    return { ok: false, reason: 'SEND_FAILED', message: result.payload?.message || result.payload?.error || 'فشل الإرسال' };
+  }
+
+  return {
+    ok: true,
+    message: result.payload.data,
+    warnings: result.payload.warnings || [],
+  };
+}
+
+/**
+ * Conversations where the customer spoke last and nobody answered, inside the
+ * requested time window — the candidate list for the catch-up sheet.
+ *
+ * The window is ALSO reported per row: Meta rejects free text after 24h, so the
+ * UI must show "closed" instead of letting the merchant fire doomed sends.
+ */
+async function listMissedThreads({ companyId, windowHours = 24, limit = 50, prisma = null } = {}) {
+  if (!companyId) return { ok: false, reason: 'NO_COMPANY', items: [] };
+
+  const db = prisma || getSharedPrismaClient();
+  const hours = Math.min(Math.max(Number(windowHours) || 24, 1), 24 * 7);
+  const since = new Date(Date.now() - hours * 60 * 60 * 1000);
+  const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
+
+  const [conversations, contacts] = await Promise.all([
+    db.conversation.findMany({
+      where: {
+        companyId,
+        lastMessageIsFromCustomer: true,
+        status: { in: ['ACTIVE', 'PENDING'] },
+        lastMessageAt: { gte: since },
+        channel: { in: ['FACEBOOK', 'MESSENGER', 'INSTAGRAM', 'TELEGRAM', 'TIKTOK'] },
+      },
+      orderBy: { lastMessageAt: 'desc' },
+      take,
+      select: {
+        id: true,
+        channel: true,
+        lastMessageAt: true,
+        lastMessagePreview: true,
+        customer: { select: { firstName: true, lastName: true } },
+      },
+    }),
+    db.whatsAppContact.findMany({
+      where: {
+        whatsAppSession: { companyId },
+        lastMessageIsFromMe: false,
+        lastCustomerMessageAt: { gte: since },
+        isArchived: false,
+      },
+      orderBy: { lastCustomerMessageAt: 'desc' },
+      take,
+      select: {
+        id: true,
+        name: true,
+        pushName: true,
+        lastCustomerMessageAt: true,
+        lastMessagePreview: true,
+        whatsAppSession: { select: { provider: true } },
+      },
+    }),
+  ]);
+
+  const items = [];
+
+  for (const row of conversations) {
+    const window = resolveWindow({ channel: channelForConversation(row.channel), lastInboundAt: row.lastMessageAt });
+    items.push({
+      id: row.id,
+      channel: channelForConversation(row.channel),
+      name: [row.customer?.firstName, row.customer?.lastName].filter(Boolean).join(' ').trim() || 'عميل',
+      preview: row.lastMessagePreview || '',
+      lastMessageAt: row.lastMessageAt,
+      windowOpen: window.open,
+      windowExpiresAt: window.expiresAt,
+      remainingSec: window.remainingSec,
+    });
+  }
+
+  for (const contact of contacts) {
+    const isMetaCloud = String(contact.whatsAppSession?.provider || 'BAILEYS').toUpperCase() !== 'BAILEYS';
+    const window = resolveWindow({
+      channel: 'WHATSAPP',
+      isMetaCloud,
+      lastInboundAt: contact.lastCustomerMessageAt,
+    });
+    items.push({
+      id: `wa_${contact.id}`,
+      channel: 'WHATSAPP',
+      name: contact.name || contact.pushName || 'عميل واتساب',
+      preview: contact.lastMessagePreview || '',
+      lastMessageAt: contact.lastCustomerMessageAt,
+      windowOpen: window.open,
+      windowExpiresAt: window.expiresAt,
+      remainingSec: window.remainingSec,
+    });
+  }
+
+  items.sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
+
+  return {
+    ok: true,
+    windowHours: hours,
+    items: items.slice(0, take),
+    closedCount: items.filter((item) => !item.windowOpen).length,
+  };
+}
+
+// ── Catch-up runs (in-process; one active run per company) ───────────────────
+
+const CATCHUP_TTL_MS = 30 * 60 * 1000;
+const CATCHUP_MAX_PREVIEW = 20;
+const CATCHUP_MAX_SEND = 10;
+const CATCHUP_SEND_DELAY_MS = 4000;
+const catchUpRuns = new Map();
+
+function pruneRuns(now = Date.now()) {
+  for (const [id, run] of catchUpRuns) {
+    if (now - run.updatedAt > CATCHUP_TTL_MS && run.status !== 'running') catchUpRuns.delete(id);
+  }
+}
+
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, Math.max(0, ms)).unref?.(); });
+
+/**
+ * Start a catch-up run over the missed threads.
+ *
+ * mode 'preview' composes the replies only (nothing is sent) and caps at 20;
+ * mode 'send' composes and sends, caps at 10 and paces the sends so a burst of
+ * agent replies never looks like spam to Meta.
+ */
+async function startCatchUp({
+  companyId,
+  userId = null,
+  userName = null,
+  windowHours = 24,
+  ids = null,
+  mode = 'preview',
+  max = null,
+  prisma = null,
+} = {}) {
+  if (!companyId) return { ok: false, reason: 'NO_COMPANY' };
+
+  const db = prisma || getSharedPrismaClient();
+  const now = Date.now();
+  pruneRuns(now);
+
+  const active = [...catchUpRuns.values()].find((run) => run.companyId === companyId && run.status === 'running');
+  if (active) return { ok: false, reason: 'ALREADY_RUNNING', runId: active.id };
+
+  const listing = await listMissedThreads({ companyId, windowHours, limit: 100, prisma: db });
+  if (!listing.ok) return { ok: false, reason: listing.reason };
+
+  const wanted = Array.isArray(ids) && ids.length > 0 ? new Set(ids) : null;
+  const sendMode = mode === 'send';
+  const cap = Math.min(Number(max) || (sendMode ? CATCHUP_MAX_SEND : CATCHUP_MAX_PREVIEW), sendMode ? CATCHUP_MAX_SEND : CATCHUP_MAX_PREVIEW);
+
+  const targets = listing.items
+    .filter((item) => (wanted ? wanted.has(item.id) : true))
+    .slice(0, cap);
+
+  const runId = `catchup_${now}_${Math.random().toString(36).slice(2, 8)}`;
+  const run = {
+    id: runId,
+    companyId,
+    mode: sendMode ? 'send' : 'preview',
+    status: 'running',
+    total: targets.length,
+    done: 0,
+    sent: 0,
+    previewed: 0,
+    skipped: 0,
+    failed: 0,
+    windowHours: listing.windowHours,
+    items: [],
+    startedAt: now,
+    updatedAt: now,
+  };
+  catchUpRuns.set(runId, run);
+
+  const execute = async () => {
+    for (const target of targets) {
+      const item = { id: target.id, name: target.name, channel: target.channel, windowOpen: target.windowOpen, status: 'pending' };
+      try {
+        if (!target.windowOpen) {
+          item.status = 'skipped_window';
+          run.skipped += 1;
+          run.items.push(item);
+          continue;
+        }
+
+        const composed = await composeReply({ companyId, conversationId: target.id, prisma: db });
+        if (!composed.ok) {
+          item.status = composed.reason === 'NO_CUSTOMER_TEXT' ? 'skipped_no_text' : 'failed';
+          item.error = composed.message;
+          if (item.status === 'failed') run.failed += 1;
+          else run.skipped += 1;
+          run.items.push(item);
+          continue;
+        }
+
+        if (!sendMode) {
+          item.status = 'preview';
+          item.text = composed.text;
+          run.previewed += 1;
+          run.items.push(item);
+          continue;
+        }
+
+        const sent = await sendAiReply({
+          companyId,
+          userId,
+          userName,
+          conversationId: target.id,
+          text: composed.text,
+          prisma: db,
+        });
+
+        if (!sent.ok) {
+          item.status = sent.reason === 'WINDOW_CLOSED' ? 'skipped_window' : 'failed';
+          item.error = sent.message;
+          if (item.status === 'failed') run.failed += 1;
+          else run.skipped += 1;
+        } else {
+          item.status = 'sent';
+          item.text = composed.text;
+          run.sent += 1;
+          await sleep(CATCHUP_SEND_DELAY_MS);
+        }
+        run.items.push(item);
+      } catch (error) {
+        item.status = 'failed';
+        item.error = error.message;
+        run.failed += 1;
+        run.items.push(item);
+      } finally {
+        run.done += 1;
+        run.updatedAt = Date.now();
+      }
+    }
+    run.status = 'done';
+    run.updatedAt = Date.now();
+  };
+
+  setImmediate(() => { execute().catch(() => {}); });
+
+  return { ok: true, runId, total: run.total, mode: run.mode };
+}
+
+function getCatchUpRun({ companyId, runId }) {
+  const run = catchUpRuns.get(String(runId || ''));
+  if (!run || run.companyId !== companyId) return { ok: false, reason: 'NOT_FOUND' };
+  return { ok: true, run };
+}
+
 module.exports = {
   CHANNEL_BY_CONVERSATION,
   composeReply,
+  sendAiReply,
+  listMissedThreads,
+  startCatchUp,
+  getCatchUpRun,
   // exported for tests
   buildCustomerTurn,
   channelForConversation,
   resolveThread,
+  resolveWindow,
 };

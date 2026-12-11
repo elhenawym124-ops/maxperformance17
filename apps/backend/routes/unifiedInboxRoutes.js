@@ -66,6 +66,17 @@ router.post('/conversations/:id/messages', ...auth, unifiedInboxController.sendU
 // AI reply draft — suggestion only, never sends (merchant edits, then sends above)
 router.post('/conversations/:id/ai/draft', ...auth, aiReplyAssistController.generateDraft);
 
+// AI reply — compose + send in one click (goes through the inbox outbound path)
+router.post('/conversations/:id/ai/send', ...auth, aiReplyAssistController.generateAndSend);
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// 🕘 ردود الفائت — unreplied conversations inside the channel window
+// ═══════════════════════════════════════════════════════════════════════════════
+
+router.get('/ai-catchup/candidates', ...auth, aiReplyAssistController.getCatchUpCandidates);
+router.post('/ai-catchup/run', ...auth, aiReplyAssistController.startCatchUp);
+router.get('/ai-catchup/runs/:runId', ...auth, aiReplyAssistController.getCatchUpRun);
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // ⭐ إجراءات الرسائل
 // ═══════════════════════════════════════════════════════════════════════════════

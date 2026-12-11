@@ -1168,6 +1168,11 @@ const sendUnifiedMessage = async (req, res) => {
 
         const { id } = req.params;
         const { content, type = 'text', platform, sessionId, jid, quotedMessageId, mediaUrl, mediaFileName } = req.body || {};
+        // Agent-initiated send (merchant pressed "generate & send"): the message
+        // is stamped as AI and must NOT trigger the human-takeover pause — the
+        // agent silencing itself after its own reply would be a bug.
+        const isAiReply = req.body?.aiReply === true;
+        const sendErrors = [];
 
         const isMedia = type.toLowerCase() !== 'text';
 
@@ -1218,7 +1223,8 @@ const sendUnifiedMessage = async (req, res) => {
             if (!isMedia) {
                 message = await WhatsAppMessageHandler.sendText(sessionId, jid, content, {
                     quotedMessageId,
-                    typingSimulation: true
+                    typingSimulation: true,
+                    ...(isAiReply ? { isAIResponse: true, metadata: { source: 'manual_ai' } } : {}),
                 });
             } else if (type.toLowerCase() === 'image') {
                 message = await WhatsAppMessageHandler.sendImage(sessionId, jid, mediaUrl, content || '');
@@ -1230,8 +1236,9 @@ const sendUnifiedMessage = async (req, res) => {
                 message = await WhatsAppMessageHandler.sendDocument(sessionId, jid, mediaUrl, { caption: content || '' });
             }
 
-            // 🛡️ Auto-pause AI on WhatsApp conversation due to human staff reply
-            try {
+            // 🛡️ Auto-pause AI on WhatsApp conversation due to human staff reply.
+            // Agent-sent replies are exempt: the agent must not pause itself.
+            if (!isAiReply) try {
                 const contact = await prisma.whatsAppContact.findFirst({
                     where: { sessionId, jid }
                 });
@@ -1281,12 +1288,14 @@ const sendUnifiedMessage = async (req, res) => {
 
             return res.json({
                 success: true,
+                ...(isAiReply && sendErrors.length ? { warnings: sendErrors } : {}),
                 data: {
                     id: message?.id || Date.now().toString(),
                     platform: 'whatsapp',
                     content: !isMedia ? content : (content || mediaUrl),
                     type: type.toLowerCase(),
                     isFromCustomer: false,
+                    isAIResponse: Boolean(isAiReply),
                     timestamp: new Date(),
                     status: 'sent',
                     mediaUrl: isMedia ? mediaUrl : null,
@@ -1309,11 +1318,14 @@ const sendUnifiedMessage = async (req, res) => {
         // Create message in database
         const messageData = {
             conversationId: id,
-            senderId: userId,
+            senderId: isAiReply ? null : userId,
             type: type.toUpperCase(),
             content: !isMedia ? content : (content || mediaUrl),
             isFromCustomer: false,
-            isRead: true
+            isRead: true,
+            ...(isAiReply
+                ? { metadata: JSON.stringify({ isAIResponse: true, source: 'manual_ai', senderType: 'AI' }) }
+                : {}),
         };
 
         if (isMedia && mediaUrl) {
@@ -1335,11 +1347,14 @@ const sendUnifiedMessage = async (req, res) => {
         } catch (e) { convMeta = {}; }
 
         const { getHumanPauseMinutes, buildHumanReplyMetadata } = require('../services/aiReplyPolicy');
-        const humanPauseMinutes = await getHumanPauseMinutes(companyId, conversation.channel);
-        const humanPause = buildHumanReplyMetadata(convMeta, humanPauseMinutes, {
-            senderId: userId,
-            senderName: req.user?.firstName || 'موظف',
-        });
+        let humanPause = { meta: convMeta, disableAi: false, resumeAi: false, pausedUntil: null };
+        if (!isAiReply) {
+            const humanPauseMinutes = await getHumanPauseMinutes(companyId, conversation.channel);
+            humanPause = buildHumanReplyMetadata(convMeta, humanPauseMinutes, {
+                senderId: userId,
+                senderName: req.user?.firstName || 'موظف',
+            });
+        }
         convMeta = humanPause.meta;
 
         await prisma.conversation.update({
@@ -1406,6 +1421,7 @@ const sendUnifiedMessage = async (req, res) => {
                 }
             } catch (fbErr) {
                 console.error('⚠️ [UNIFIED] Facebook send error:', fbErr.message);
+                sendErrors.push(fbErr.message);
             }
         } else if (conversation.channel === 'TELEGRAM') {
             try {
@@ -1429,6 +1445,7 @@ const sendUnifiedMessage = async (req, res) => {
                 }
             } catch (tgErr) {
                 console.error('⚠️ [UNIFIED] Telegram send error:', tgErr.message);
+                sendErrors.push(tgErr.message);
             }
         } else if (conversation.channel === 'INSTAGRAM') {
             try {
@@ -1458,17 +1475,20 @@ const sendUnifiedMessage = async (req, res) => {
                 }
             } catch (igErr) {
                 console.error('⚠️ [UNIFIED] Instagram send error:', igErr.message);
+                sendErrors.push(igErr.message);
             }
         }
 
         res.json({
             success: true,
+            ...(isAiReply && sendErrors.length ? { warnings: sendErrors } : {}),
             data: {
                 id: message.id,
                 platform: conversation.channel?.toLowerCase(),
                 content: message.content,
                 type: message.type?.toLowerCase(),
                 isFromCustomer: false,
+                isAIResponse: Boolean(isAiReply),
                 timestamp: message.createdAt,
                 status: 'sent',
                 mediaUrl: isMedia ? mediaUrl : null,

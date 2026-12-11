@@ -3,6 +3,7 @@ import React from 'react';
 import '@/styles/unified-inbox-thread.css';
 
 import { Composer } from '../composer/Composer';
+import type { AiReplyAssistState } from '../composer/Composer';
 import type {
   UnifiedConversation,
   UnifiedMessage,
@@ -33,8 +34,7 @@ export interface ChatPanelProps {
   setShowQuickReplies: (value: boolean) => void;
   onSelectQuickReply: (reply: any) => void;
   onSendMessage: () => void;
-  onGenerateAiReply: () => void;
-  generatingAiReply: boolean;
+  aiReply: AiReplyAssistState;
   onFileSelect: (file: File) => void;
   onOpenTextGallery: () => void;
   onOpenImageGallery: () => void;
@@ -86,8 +86,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   setShowQuickReplies,
   onSelectQuickReply,
   onSendMessage,
-  onGenerateAiReply,
-  generatingAiReply,
+  aiReply,
   onFileSelect,
   onOpenTextGallery,
   onOpenImageGallery,
@@ -171,8 +170,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         onSelectQuickReply={onSelectQuickReply}
         onOpenTextGallery={onOpenTextGallery}
         onOpenImageGallery={onOpenImageGallery}
-        onGenerateAiReply={onGenerateAiReply}
-        generatingAiReply={generatingAiReply}
+        aiReply={aiReply}
         error={sendError}
         onDismissError={onDismissSendError}
       />

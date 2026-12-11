@@ -2,6 +2,7 @@ import React from "react";
 import SavedReplies from "../../components/conversations/SavedReplies";
 import CustomerProfile from "../../components/conversations/CustomerProfile";
 import { ChatBubbleLeftRightIcon } from "@heroicons/react/24/outline";
+import { useAiReplyAssist } from "@/components/ai-reply/useAiReplyAssist";
 import {
   useMessengerChat,
   MessengerConversationsSidebar,
@@ -48,7 +49,16 @@ const MessengerChat: React.FC = () => {
     useSavedReply,
     handleFileUpload,
     toggleMessageExpansion,
+    loadMessages,
   } = useMessengerChat();
+
+  const aiReply = useAiReplyAssist({
+    threadId: selectedConversation?.id ?? null,
+    onDraft: setNewMessage,
+    onSent: () => {
+      if (selectedConversation?.id) void loadMessages(selectedConversation.id);
+    },
+  });
 
   return (
     <div className="flex bg-muted h-[calc(100vh-4rem)] overflow-hidden">
@@ -97,6 +107,10 @@ const MessengerChat: React.FC = () => {
               onFileUpload={handleFileUpload}
               sending={sending}
               fileInputRef={fileInputRef}
+              onAiDraft={() => void aiReply.generateDraft()}
+              onAiSend={() => void aiReply.generateAndSend()}
+              aiBusy={aiReply.busy}
+              aiError={aiReply.error}
             />
           </>
         ) : (

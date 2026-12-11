@@ -1,5 +1,6 @@
 import React from 'react';
 import type { WhatsAppChatProps } from './chat/types';
+import { useAiReplyAssist } from '@/components/ai-reply/useAiReplyAssist';
 import {
   useWhatsAppChatController,
   WhatsAppChatHeader,
@@ -59,6 +60,15 @@ const WhatsAppChat: React.FC<WhatsAppChatProps> = (props) => {
     transferConversation,
     loadConversation,
   } = useWhatsAppChatController(props);
+
+  // Agent reply assist: same endpoints as the unified inbox; refresh after send.
+  // The WhatsApp chat page addresses the shadow Conversation row (not the
+  // contact), so the raw id is passed — the backend resolves session/jid.
+  const aiReply = useAiReplyAssist({
+    threadId: conversation?.id ?? null,
+    onDraft: setDraft,
+    onSent: () => { void loadConversation(); },
+  });
 
   if (loading) {
     return (
@@ -140,6 +150,10 @@ const WhatsAppChat: React.FC<WhatsAppChatProps> = (props) => {
           inboundDisabled={conversation.sessionPolicy?.inboundEnabled === false}
           placeholder={copy.chat.replyPlaceholder}
           sendLabel={copy.chat.sendReply}
+          onAiDraft={() => void aiReply.generateDraft()}
+          onAiSend={() => void aiReply.generateAndSend()}
+          aiBusy={aiReply.busy}
+          aiError={aiReply.error}
         />
       </main>
 

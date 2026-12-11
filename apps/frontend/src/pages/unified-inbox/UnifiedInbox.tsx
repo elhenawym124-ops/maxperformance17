@@ -14,6 +14,7 @@ import { InboxTopBar } from './components/list/InboxTopBar';
 import { InboxStage } from './components/InboxStage';
 import { InboxCommentsPane } from './components/common/InboxCommentsPane';
 import { UnifiedInboxModalsHost } from './components/UnifiedInboxModalsHost';
+import { CatchUpSheet } from './components/catchup/CatchUpSheet';
 
 import { useUnifiedInboxData } from './hooks/useUnifiedInboxData';
 import { useUnifiedInboxMessages } from './hooks/useUnifiedInboxMessages';
@@ -75,6 +76,7 @@ export const UnifiedInbox: React.FC = () => {
   const [selectedConversation, setSelectedConversation] =
     useState<UnifiedConversation | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [showCatchUp, setShowCatchUp] = useState(false);
   const [showProfilePanel, setShowProfilePanel] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     return window.innerWidth >= 1280;
@@ -256,6 +258,7 @@ export const UnifiedInbox: React.FC = () => {
           showProfilePanel={showProfilePanel}
           hasSelection={Boolean(selectedConversation)}
           onToggleProfilePanel={() => setShowProfilePanel((open) => !open)}
+          onOpenCatchUp={() => setShowCatchUp(true)}
         />
 
         {isCommentsMode ? (
@@ -308,6 +311,12 @@ export const UnifiedInbox: React.FC = () => {
         }
         showShortcuts={showShortcuts}
         onCloseShortcuts={() => setShowShortcuts(false)}
+      />
+
+      <CatchUpSheet
+        open={showCatchUp}
+        onClose={() => setShowCatchUp(false)}
+        onDone={() => void data.handleRefresh()}
       />
     </>
   );

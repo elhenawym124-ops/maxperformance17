@@ -2,6 +2,7 @@ import React from "react";
 import { useAuth } from "../../hooks/useAuthSimple";
 import { useTranslation } from "react-i18next";
 import useSocket from "../../hooks/useSocket";
+import { useAiReplyAssist } from "@/components/ai-reply/useAiReplyAssist";
 import {
   useTelegramConversations,
   useTelegramMessages,
@@ -81,6 +82,13 @@ const TelegramConversationsPro: React.FC = () => {
     setConversations,
   });
 
+  // Agent reply assist: Telegram delivers the sent message over the socket,
+  // so only the draft side needs local state.
+  const aiReply = useAiReplyAssist({
+    threadId: selectedConversationId || null,
+    onDraft: setInputText,
+  });
+
   return (
     <div
       className="flex h-[calc(100dvh-64px)] business-bg-messenger-app business-bg-soft overflow-hidden"
@@ -158,6 +166,10 @@ const TelegramConversationsPro: React.FC = () => {
               onEditMessage={handleEditMessage}
               onFileSelect={handleFileSelect}
               onSendLocation={handleSendLocation}
+              onAiDraft={() => void aiReply.generateDraft()}
+              onAiSend={() => void aiReply.generateAndSend()}
+              aiBusy={aiReply.busy}
+              aiError={aiReply.error}
             />
           </>
         ) : (

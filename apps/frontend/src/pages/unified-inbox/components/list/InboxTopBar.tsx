@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowPathIcon,
   CheckCircleIcon,
+  ClockIcon,
   EnvelopeOpenIcon,
   QuestionMarkCircleIcon,
   UserCircleIcon,
@@ -22,6 +23,7 @@ interface InboxTopBarProps {
   showProfilePanel: boolean;
   hasSelection: boolean;
   onToggleProfilePanel: () => void;
+  onOpenCatchUp: () => void;
 }
 
 export const InboxTopBar: React.FC<InboxTopBarProps> = ({
@@ -37,6 +39,7 @@ export const InboxTopBar: React.FC<InboxTopBarProps> = ({
   showProfilePanel,
   hasSelection,
   onToggleProfilePanel,
+  onOpenCatchUp,
 }) => {
   const { t } = useTranslation() as unknown as {
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -85,6 +88,16 @@ export const InboxTopBar: React.FC<InboxTopBarProps> = ({
       </div>
 
       <div className="mp-list-topbar__actions mp-inbox__topbar-actions">
+        <button
+          type="button"
+          className="mp-icon-btn mp-list-topbar__btn"
+          aria-label="ردود الفائت"
+          title="ردود الفائت"
+          onClick={onOpenCatchUp}
+        >
+          <ClockIcon className="h-4 w-4" aria-hidden="true" />
+        </button>
+
         <button
           type="button"
           className="mp-icon-btn mp-list-topbar__btn mp-list-topbar__btn--low"

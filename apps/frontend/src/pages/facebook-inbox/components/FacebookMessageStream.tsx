@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Bot } from 'lucide-react';
 import MessageBubble from '@/components/facebook-inbox/MessageBubble/MessageBubble';
 import MessageInput from '@/components/facebook-inbox/MessageInput/MessageInput';
+import { useAiReplyAssist } from '@/components/ai-reply/useAiReplyAssist';
 import type { InboxMessage, InboxConversation } from '@/types/inbox.types';
 
 interface FacebookMessageStreamProps {
@@ -87,6 +88,13 @@ export const FacebookMessageStream: React.FC<FacebookMessageStreamProps> = ({
   onRetryMessage,
 }) => {
   const { t } = useTranslation();
+
+  // Agent reply assist: fills the composer, or composes + sends in one click.
+  const aiReply = useAiReplyAssist({
+    threadId: selectedConversation?.id ?? null,
+    onDraft: setComposerDraft,
+    onSent: () => { onReloadMessages(); },
+  });
 
   const isFacebookConv = !selectedConversation.platform || selectedConversation.platform === 'facebook';
 
@@ -306,6 +314,10 @@ export const FacebookMessageStream: React.FC<FacebookMessageStreamProps> = ({
           onOpenTasks={onOpenTasks}
           draftMessage={composerDraft}
           onDraftMessageHandled={() => setComposerDraft('')}
+          onAiDraft={() => void aiReply.generateDraft()}
+          onAiSend={() => void aiReply.generateAndSend()}
+          aiBusy={aiReply.busy}
+          aiError={aiReply.error}
           disabled={isFacebookConv && isWindowExpired}
           disabledReason={
             isFacebookConv && isWindowExpired

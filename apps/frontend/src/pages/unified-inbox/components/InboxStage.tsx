@@ -110,8 +110,7 @@ export const InboxStage: React.FC<InboxStageProps> = ({
             setShowQuickReplies={messages.setShowQuickReplies}
             onSelectQuickReply={messages.handleQuickReplySelect}
             onSendMessage={messages.handleSendMessage}
-            onGenerateAiReply={() => void messages.handleGenerateAiReply()}
-            generatingAiReply={messages.generatingAiReply}
+            aiReply={messages.aiReply}
             onFileSelect={messages.handleFileSelect}
             onOpenTextGallery={onOpenTextGallery}
             onOpenImageGallery={onOpenImageGallery}

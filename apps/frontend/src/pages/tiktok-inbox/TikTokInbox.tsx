@@ -10,6 +10,7 @@ import InboxTabs from "../../components/facebook-inbox/InboxTabs/InboxTabs";
 import ConversationItem from "../../components/facebook-inbox/ConversationList/ConversationItem";
 import MessageBubble from "../../components/facebook-inbox/MessageBubble/MessageBubble";
 import MessageInput from "../../components/facebook-inbox/MessageInput/MessageInput";
+import { useAiReplyAssist } from "@/components/ai-reply/useAiReplyAssist";
 import ConversationActionsBar from "../../components/facebook-inbox/ConversationActionsBar/ConversationActionsBar";
 import { NotesPanel } from "../../components/facebook-inbox/NotesPanel/NotesPanel";
 import CustomerProfile from "../../components/facebook-inbox/CustomerProfile/CustomerProfile";
@@ -101,6 +102,13 @@ const TikTokInbox: React.FC = () => {
     selectedConversation,
     addMessage,
     updateSelectedConversation,
+  });
+
+  // Agent reply assist (draft into the composer / compose + send in one click)
+  const [aiDraft, setAiDraft] = useState("");
+  const aiReply = useAiReplyAssist({
+    threadId: selectedConversation?.id ?? null,
+    onDraft: (text: string) => setAiDraft(text),
   });
 
   const {
@@ -553,6 +561,12 @@ const TikTokInbox: React.FC = () => {
                 onSend={sendMessage}
                 isSending={isSending}
                 platform="tiktok"
+                draftMessage={aiDraft}
+                onDraftMessageHandled={() => setAiDraft("")}
+                onAiDraft={() => void aiReply.generateDraft()}
+                onAiSend={() => void aiReply.generateAndSend()}
+                aiBusy={aiReply.busy}
+                aiError={aiReply.error}
               />
             </>
           ) : !isMobile ? (

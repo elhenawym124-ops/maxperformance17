@@ -4,6 +4,8 @@ import {
   PaperClipIcon,
   PaperAirplaneIcon,
 } from "@heroicons/react/24/outline";
+import { AiReplyActions } from "@/components/ai-reply/AiReplyActions";
+import type { AiReplyBusy } from "@/components/ai-reply/useAiReplyAssist";
 
 export interface MessengerMessageInputProps {
   newMessage: string;
@@ -13,6 +15,10 @@ export interface MessengerMessageInputProps {
   onFileUpload: (file: File) => void;
   sending: boolean;
   fileInputRef: React.RefObject<HTMLInputElement>;
+  onAiDraft?: () => void;
+  onAiSend?: () => void;
+  aiBusy?: AiReplyBusy;
+  aiError?: string | null;
 }
 
 export const MessengerMessageInput: React.FC<MessengerMessageInputProps> = ({
@@ -23,6 +29,10 @@ export const MessengerMessageInput: React.FC<MessengerMessageInputProps> = ({
   onFileUpload,
   sending,
   fileInputRef,
+  onAiDraft,
+  onAiSend,
+  aiBusy = null,
+  aiError = null,
 }) => {
   return (
     <div className="bg-white border-t border-border p-4">
@@ -69,6 +79,15 @@ export const MessengerMessageInput: React.FC<MessengerMessageInputProps> = ({
           placeholder="اكتب رسالتك..."
           className="flex-1 px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
         />
+        {onAiDraft ? (
+          <AiReplyActions
+            busy={aiBusy}
+            error={aiError}
+            hideSend={!onAiSend}
+            onGenerateDraft={onAiDraft}
+            onGenerateAndSend={onAiSend || onAiDraft}
+          />
+        ) : null}
         <button
           onClick={onSendMessage}
           disabled={!newMessage.trim() || sending}
