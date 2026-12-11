@@ -26,21 +26,6 @@ import { tToast } from "../../utils/i18n-toast";
 /* ────────────────────────────────────────────
    Helper: Avatar initials with deterministic colour
 ──────────────────────────────────────────── */
-const AVATAR_COLOURS = [
-  "from-violet-500 to-primary",
-  "from-blue-500 to-info",
-  "from-emerald-500 to-success",
-  "from-rose-500 to-primary",
-  "from-amber-500 to-warning",
-  "from-indigo-500 to-blue-700",
-];
-
-function getAvatarColour(name = "") {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  return AVATAR_COLOURS[Math.abs(hash) % AVATAR_COLOURS.length];
-}
-
 function initials(name = "") {
   return name
     .trim()
@@ -57,7 +42,7 @@ function Avatar({ name, size = "md" }) {
   const sz = size === "sm" ? "w-8 h-8 text-xs" : "w-10 h-10 text-sm";
   return (
     <div
-      className={`${sz} rounded-full bg-gradient-to-br ${getAvatarColour(name)} flex items-center justify-center text-white font-bold flex-shrink-0 shadow-sm`}
+      className={`${sz} flex shrink-0 items-center justify-center rounded-full bg-petrol-tint font-semibold text-petrol`}
     >
       {initials(name) || <User className="w-4 h-4" />}
     </div>
@@ -110,7 +95,7 @@ function ReplyBox({ commentId, onReplySent }) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="اكتب ردك هنا... (Ctrl+Enter للإرسال)"
-          className="w-full px-4 py-2.5 pe-4 text-sm border border-border rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-[#6b52a3]/40 focus:border-[#6b52a3] transition-all bg-white shadow-sm placeholder:text-gray-400 text-right"
+          className="w-full px-4 py-2.5 pe-4 text-sm border border-border rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-petrol/30 focus:border-petrol transition-all bg-card shadow-sm placeholder:text-muted-foreground text-right"
           dir="rtl"
           disabled={sending}
         />
@@ -123,8 +108,8 @@ function ReplyBox({ commentId, onReplySent }) {
         disabled={sending || !text.trim()}
         className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-bold text-sm transition-all shadow-sm flex-shrink-0 ${
           sending || !text.trim()
-            ? "bg-gray-100 text-muted-foreground cursor-not-allowed"
-            : "bg-[#6b52a3] hover:bg-[#5a4491] text-white"
+            ? "bg-muted text-muted-foreground cursor-not-allowed"
+            : "bg-petrol hover:bg-petrol-hover text-on-petrol"
         }`}
       >
         {sending ? (
@@ -191,10 +176,10 @@ function CommentCard({ comment, selected, onToggleSelect, onDelete, onReplySent 
 
   return (
     <div
-      className={`bg-white rounded-xl border transition-all duration-200 overflow-hidden ${
+      className={`bg-card rounded-xl border transition-all duration-200 overflow-hidden ${
         selected
-          ? "border-[#6b52a3]/40 shadow-md ring-1 ring-[#6b52a3]/20"
-          : "border-gray-100 shadow-sm hover:shadow-md hover:border-border"
+          ? "border-petrol/40 ring-1 ring-petrol/20"
+          : "border-border/70 hover:border-border"
       } ${deleting ? "opacity-50" : ""}`}
     >
       {/* Card Header */}
@@ -204,7 +189,7 @@ function CommentCard({ comment, selected, onToggleSelect, onDelete, onReplySent 
           type="checkbox"
           checked={selected}
           onChange={onToggleSelect}
-          className="mt-1 w-4 h-4 rounded text-[#6b52a3] border-border focus:ring-[#6b52a3] cursor-pointer flex-shrink-0"
+          className="mt-1 w-4 h-4 rounded accent-petrol border-border focus:ring-petrol cursor-pointer flex-shrink-0"
         />
 
         {/* Avatar */}
@@ -215,12 +200,12 @@ function CommentCard({ comment, selected, onToggleSelect, onDelete, onReplySent 
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               {responded ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-success text-success">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-success/10 text-success">
                   <CheckCheck className="w-3 h-3" />
                   تم الرد
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-warning text-warning">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-warning/10 text-warning">
                   <Clock className="w-3 h-3" />
                   انتظار
                 </span>
@@ -229,7 +214,6 @@ function CommentCard({ comment, selected, onToggleSelect, onDelete, onReplySent 
             <div className="text-right">
               <h4 className="font-bold text-sm text-foreground truncate">{comment.senderName}</h4>
               <p className="text-[10px] text-muted-foreground mt-0.5">
-                {comment.senderId && <span className="font-mono">{comment.senderId}</span>}
                 {comment.createdTime && (
                   <span className="me-2">
                     {dtf.format(new Date(comment.createdTime))}
@@ -243,7 +227,7 @@ function CommentCard({ comment, selected, onToggleSelect, onDelete, onReplySent 
 
       {/* Comment Text */}
       <div className="px-4 pb-3">
-        <div className="bg-gray-50 rounded-xl px-4 py-3 border border-border text-right" dir="rtl">
+        <div className="text-right sm:rounded-xl sm:border sm:border-border/70 sm:bg-muted/40 sm:px-4 sm:py-3" dir="rtl">
           <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">{comment.message}</p>
         </div>
       </div>
@@ -251,10 +235,10 @@ function CommentCard({ comment, selected, onToggleSelect, onDelete, onReplySent 
       {/* Existing Response */}
       {comment.response && (
         <div className="px-4 pb-3">
-          <div className="bg-gradient-to-r from-[#6b52a3]/5 to-[#e84b5c]/5 rounded-xl px-4 py-3 border border-[#6b52a3]/15 text-right" dir="rtl">
+          <div className="bg-petrol-tint/50 rounded-xl px-4 py-3 border border-petrol/15 text-right" dir="rtl">
             <div className="flex items-center gap-1.5 mb-2">
-              <CheckCircle className="w-3.5 h-3.5 text-[#6b52a3]" />
-              <span className="text-[10px] font-bold text-[#6b52a3]">ردك</span>
+              <CheckCircle className="w-3.5 h-3.5 text-petrol" />
+              <span className="text-[11px] font-bold text-petrol">ردك</span>
             </div>
             <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">{comment.response}</p>
             {comment.respondedAt && (
@@ -282,8 +266,8 @@ function CommentCard({ comment, selected, onToggleSelect, onDelete, onReplySent 
             onClick={() => setShowReply((v) => !v)}
             className={`inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold rounded-lg transition-all border ${
               showReply
-                ? "bg-gray-100 text-foreground border-border"
-                : "bg-[#6b52a3] text-white border-transparent hover:bg-[#5a4491] shadow-sm"
+                ? "bg-muted text-foreground border-border"
+                : "bg-petrol text-on-petrol border-transparent hover:bg-petrol-hover"
             }`}
           >
             <Send className="w-3.5 h-3.5" />
@@ -421,25 +405,26 @@ const PostComments = () => {
 
   /* ────────────── RENDER ────────────── */
   return (
-    <div className="min-h-screen bg-[#f3f4f6]" dir="rtl">
+    <div className="min-h-full bg-background" dir="rtl">
 
       {/* ── Top Bar ── */}
-      <div className="bg-white border-b border-border sticky top-0 z-20 shadow-sm">
+      <div className="bg-card border-b border-border sticky top-0 z-20 shadow-sm">
         <div className="max-w-5xl mx-auto px-4 md:px-6 py-3 flex items-center gap-3">
           <button
             onClick={() => navigate("/unified-comments")}
-            className="p-2 text-muted-foreground hover:text-[#6b52a3] hover:bg-[#6b52a3]/5 rounded-xl transition-colors"
+            className="p-2 text-muted-foreground hover:text-petrol hover:bg-petrol/5 rounded-xl transition-colors"
             title="رجوع"
+            aria-label="رجوع إلى قائمة المنشورات"
           >
             <ArrowRight className="w-5 h-5" />
           </button>
           <div className="flex-1 min-w-0">
-            <h1 className="font-bold text-foreground text-base truncate">تعليقات المنشور</h1>
-            <p className="text-[11px] text-muted-foreground font-mono truncate">{postId}</p>
+            <h1 className="truncate text-sm font-semibold text-foreground sm:text-base">تعليقات المنشور</h1>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">{postId}</p>
           </div>
           <button
             onClick={() => navigate(`/posts/${postId}/settings`)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#6b52a3] border border-[#6b52a3]/30 rounded-xl hover:bg-[#6b52a3]/5 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-petrol border border-petrol/30 rounded-xl hover:bg-petrol/5 transition-colors"
           >
             <Settings className="w-3.5 h-3.5" />
             الإعدادات
@@ -447,35 +432,36 @@ const PostComments = () => {
           <button
             onClick={() => fetchComments(true)}
             disabled={refreshing}
-            className="p-2 text-muted-foreground hover:text-[#6b52a3] hover:bg-[#6b52a3]/5 rounded-xl transition-colors"
+            aria-label="تحديث التعليقات"
+            className="p-2 text-muted-foreground hover:text-petrol hover:bg-petrol/5 rounded-xl transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
           </button>
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 md:px-6 py-6 space-y-5">
+      <div className="max-w-5xl mx-auto px-4 md:px-6 py-6 pb-24 md:pb-6 space-y-5">
 
         {/* ── Stats Row ── */}
         {!loading && comments.length > 0 && (
-          <div className="grid grid-cols-3 gap-3">
-            <div className="bg-white rounded-xl p-4 shadow-sm border border-border text-center">
-              <p className="text-2xl font-black text-foreground">{comments.length}</p>
-              <p className="text-xs text-muted-foreground mt-0.5 font-medium">إجمالي</p>
+          <div className="grid grid-cols-3 rounded-xl border border-border/70 bg-card">
+            <div className="border-s border-border/70 px-4 py-3 text-center first:border-s-0">
+              <p className="text-xl font-semibold tabular-nums text-foreground">{comments.length}</p>
+              <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">إجمالي</p>
             </div>
-            <div className="bg-white rounded-xl p-4 shadow-sm border border-success text-center">
-              <p className="text-2xl font-black text-success">{respondedCount}</p>
-              <p className="text-xs text-success mt-0.5 font-medium">تم الرد</p>
+            <div className="border-s border-border/70 px-4 py-3 text-center">
+              <p className="text-xl font-semibold tabular-nums text-success">{respondedCount}</p>
+              <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">تم الرد</p>
             </div>
-            <div className="bg-white rounded-xl p-4 shadow-sm border border-warning text-center">
-              <p className="text-2xl font-black text-warning">{pendingCount}</p>
-              <p className="text-xs text-warning mt-0.5 font-medium">انتظار</p>
+            <div className="border-s border-border/70 px-4 py-3 text-center">
+              <p className="text-xl font-semibold tabular-nums text-persimmon">{pendingCount}</p>
+              <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">انتظار</p>
             </div>
           </div>
         )}
 
         {/* ── Filter & Bulk Toolbar ── */}
-        <div className="bg-white rounded-xl shadow-sm border border-border p-3 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-card p-2.5">
           {/* Filter tabs */}
           <div className="flex items-center gap-1 bg-muted rounded-xl p-1 flex-shrink-0">
             {[
@@ -488,8 +474,8 @@ const PostComments = () => {
                 onClick={() => setFilters((f) => ({ ...f, status: val }))}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                   filters.status === val
-                    ? "bg-white text-[#6b52a3] shadow-sm"
-                    : "text-gray-500 hover:text-foreground"
+                    ? "bg-card text-petrol shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {label}
@@ -504,7 +490,7 @@ const PostComments = () => {
                 type="checkbox"
                 checked={selectedComments.length === comments.length && comments.length > 0}
                 onChange={toggleSelectAll}
-                className="w-4 h-4 rounded text-[#6b52a3] border-border focus:ring-[#6b52a3]"
+                className="w-4 h-4 rounded accent-petrol border-border focus:ring-petrol"
               />
               تحديد الكل ({comments.length})
             </label>
@@ -522,7 +508,7 @@ const PostComments = () => {
             </button>
           )}
 
-          <div className="me-auto flex items-center gap-1 text-xs text-muted-foreground">
+          <div className="me-auto hidden items-center gap-1 text-xs text-muted-foreground sm:flex">
             <Filter className="w-3.5 h-3.5" />
             <span>{visibleComments.length} نتيجة</span>
           </div>
@@ -531,13 +517,13 @@ const PostComments = () => {
         {/* ── Comments List ── */}
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <div className="w-12 h-12 rounded-full border-4 border-[#6b52a3]/20 border-t-[#6b52a3] animate-spin" />
-            <p className="text-gray-400 font-medium text-sm">جاري تحميل التعليقات...</p>
+            <div className="w-12 h-12 rounded-full border-4 border-petrol/20 border-t-petrol animate-spin" />
+            <p className="text-muted-foreground font-medium text-sm">جاري تحميل التعليقات...</p>
           </div>
         ) : visibleComments.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#6b52a3]/10 to-[#e84b5c]/10 flex items-center justify-center">
-              <MessageSquare className="w-8 h-8 text-[#6b52a3]/40" />
+            <div className="w-16 h-16 rounded-xl bg-muted flex items-center justify-center">
+              <MessageSquare className="w-8 h-8 text-muted-foreground" />
             </div>
             <div className="text-center">
               <p className="font-bold text-foreground text-base">
@@ -551,7 +537,7 @@ const PostComments = () => {
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             {visibleComments.map((comment) => (
               <CommentCard
                 key={comment.id}
