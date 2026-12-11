@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   PlusCircleIcon,
   ArrowPathIcon,
@@ -15,6 +15,7 @@ import {
   InboxArrowDownIcon,
   XCircleIcon,
   DocumentMinusIcon,
+  ChevronDownIcon,
 } from "@heroicons/react/24/outline";
 
 /**
@@ -24,26 +25,31 @@ import {
  */
 export type StageTone = "neutral" | "info" | "warn" | "danger" | "done";
 
-const TONE: Record<StageTone, { idle: string; active: string }> = {
+const TONE: Record<StageTone, { idle: string; active: string; ink: string }> = {
   neutral: {
     idle: "border-border/70 bg-card text-foreground hover:bg-muted/70",
     active: "border-foreground bg-foreground text-background",
+    ink: "text-foreground",
   },
   info: {
     idle: "border-primary/20 bg-primary/5 text-primary-700 hover:bg-primary/10",
     active: "border-primary bg-primary text-primary-foreground",
+    ink: "text-primary-700",
   },
   warn: {
     idle: "border-warning/30 bg-warning/10 text-warning-foreground hover:bg-warning/20",
     active: "border-warning bg-warning text-warning-foreground",
+    ink: "text-warning-foreground",
   },
   danger: {
     idle: "border-destructive/20 bg-destructive/5 text-destructive hover:bg-destructive/10",
     active: "border-destructive bg-destructive text-destructive-foreground",
+    ink: "text-destructive",
   },
   done: {
     idle: "border-success/20 bg-success/5 text-success hover:bg-success/10",
     active: "border-success bg-success text-success-foreground",
+    ink: "text-success",
   },
 };
 
@@ -69,9 +75,34 @@ export const ALL_OPERATIONAL_STAGES: StageDefinition[] = [
   { key: "returned_missing", label: "مرتجعات مفقودة", countKey: "returned_missing", tone: "warn", icon: QuestionMarkCircleIcon },
   { key: "returned_resent", label: "معاد ارسالها", countKey: "returned_resent", tone: "info", icon: ArrowPathRoundedSquareIcon },
   { key: "remitted", label: "تم التوريد", countKey: "remitted", tone: "done", icon: BanknotesIcon },
-  { key: "returned_received", label: "مرتجعات وصلتني", countKey: "returned_received", tone: "info", icon: InboxArrowDownIcon },
+  { key: "returned_received", label: "مرتجعات وصلتني", countKey: "returned_received", tone: "danger", icon: InboxArrowDownIcon },
   { key: "cancelled", label: "ملغي", countKey: "cancelled", tone: "neutral", icon: XCircleIcon },
 ];
+
+// Seven stages that carry the daily work sit in the open; the rest live behind
+// one menu so the strip is a single scannable row instead of 14 competing pills.
+const PRIMARY_KEYS = [
+  "ALL",
+  "incomplete",
+  "turbo_sent",
+  "processing",
+  "out_for_delivery",
+  "delayed",
+  "delivered",
+];
+const MORE_KEYS = [
+  "returned_to_company",
+  "returned_destroyed",
+  "returned_missing",
+  "returned_resent",
+  "returned_received",
+  "remitted",
+  "cancelled",
+];
+
+const byKey = (key: string) => ALL_OPERATIONAL_STAGES.find((s) => s.key === key)!;
+const PRIMARY_STAGES = PRIMARY_KEYS.map(byKey);
+const MORE_STAGES = MORE_KEYS.map(byKey);
 
 interface CarrierStagesBarProps {
   carrierType?: string;
@@ -91,13 +122,37 @@ export const CarrierStagesBar: React.FC<CarrierStagesBarProps> = ({
   onLiveSync,
   isLiveSyncing = false,
 }) => {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const selectedMore = MORE_STAGES.find((s) => s.key === selectedStage);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("touchstart", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("touchstart", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [moreOpen]);
+
+  const count = (stage: StageDefinition) => stageCounts[stage.countKey || stage.key] ?? 0;
+
   return (
-    <div className="w-full space-y-2.5 pb-1">
-      {/* Top Controls: Quick Actions + Status Header */}
+    <div className="relative z-20 w-full space-y-2 pb-1">
+      {/* Header: title + the two quick actions */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
           <Squares2X2Icon className="h-4 w-4 text-primary" />
-          <span>مراحل الشحنات التشغيلية</span>
+          <span>مراحل الشحنات</span>
         </span>
 
         <div className="flex items-center gap-1.5">
@@ -126,12 +181,10 @@ export const CarrierStagesBar: React.FC<CarrierStagesBarProps> = ({
         </div>
       </div>
 
-      {/* Stage filters: one tone map, counts inherit the pill colour.
-          Mobile keeps them on one scrollable row instead of 8 stacked lines. */}
-      <div className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 no-scrollbar sm:flex-wrap">
-        {ALL_OPERATIONAL_STAGES.map((stage) => {
+      {/* Stage filters: primary stages inline, the rest behind one menu */}
+      <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1 no-scrollbar sm:flex-wrap">
+        {PRIMARY_STAGES.map((stage) => {
           const isSelected = selectedStage === stage.key;
-          const count = stage.countKey ? stageCounts[stage.countKey] : stageCounts[stage.key];
           const IconComp = stage.icon;
 
           return (
@@ -151,11 +204,73 @@ export const CarrierStagesBar: React.FC<CarrierStagesBarProps> = ({
                   isSelected ? "bg-background/25" : "bg-foreground/5"
                 }`}
               >
-                {count ?? 0}
+                {count(stage)}
               </span>
             </button>
           );
         })}
+
+        {/* Remaining stages */}
+        <div className="relative shrink-0" ref={moreRef}>
+          <button
+            type="button"
+            onClick={() => setMoreOpen((v) => !v)}
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all active:scale-[0.97] ${
+              selectedMore ? TONE[selectedMore.tone].active : "border-dashed border-border text-muted-foreground hover:bg-muted/60"
+            }`}
+            title="مرتجعات وتوريد وملغي"
+          >
+            <ArrowUturnLeftIcon className="h-3.5 w-3.5 shrink-0 opacity-90" />
+            <span className="whitespace-nowrap font-semibold">
+              {selectedMore ? selectedMore.label : "حالات أخرى"}
+            </span>
+            {selectedMore && (
+              <span className="rounded-full bg-background/25 px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none tabular-nums">
+                {count(selectedMore)}
+              </span>
+            )}
+            <ChevronDownIcon
+              className={`h-3.5 w-3.5 shrink-0 transition-transform ${moreOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+
+          {moreOpen && (
+            <div
+              role="menu"
+              className="absolute end-0 top-full z-30 mt-1 w-60 rounded-xl border border-border/70 bg-popover p-1 shadow-lg"
+            >
+              {MORE_STAGES.map((stage) => {
+                const IconComp = stage.icon;
+                const isSelected = selectedStage === stage.key;
+                return (
+                  <button
+                    key={stage.key}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={isSelected}
+                    onClick={() => {
+                      onSelectStage(stage.key);
+                      setMoreOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-start text-xs transition-colors hover:bg-muted/60 ${
+                      isSelected ? "bg-muted/60 font-semibold text-foreground" : "text-foreground"
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <IconComp className={`h-3.5 w-3.5 shrink-0 ${TONE[stage.tone].ink}`} />
+                      <span className="whitespace-nowrap">{stage.label}</span>
+                    </span>
+                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                      {count(stage)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
