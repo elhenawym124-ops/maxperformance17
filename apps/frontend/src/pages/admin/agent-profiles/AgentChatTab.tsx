@@ -421,7 +421,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
         <div className="min-h-0 flex-1 overflow-y-auto">{historyList}</div>
       </aside>
 
-      <div className="flex min-h-0 min-w-0 flex-col gap-2">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
         {/* Mobile: the same history behind one button */}
         <div className="flex items-center gap-2 lg:hidden">
           <DropdownMenu>
