@@ -1888,14 +1888,11 @@ exports.installApp = async (req, res) => {
       console.warn('[marketplace] failed to create ActivityLog for install:', logErr.message);
     }
 
-    // App-bound agent tools/skills follow this activation. Fire-and-forget so
-    // the install response never waits on the AI service.
+    // App-bound agent tools/skills follow this activation. One call is enough:
+    // the AI side clears the whole tenant cache (auto-installed apps included)
+    // and refreshes the catalog once. Fire-and-forget so install stays fast.
     try {
       appAiSyncService.notifyAppInstalled({ companyId, appSlug: app.slug });
-      for (const auto of installationResult.autoInstalledApps || []) {
-        const autoSlug = typeof auto === 'string' ? auto : (auto?.slug || auto?.appSlug);
-        if (autoSlug) appAiSyncService.notifyAppInstalled({ companyId, appSlug: autoSlug });
-      }
     } catch (syncErr) {
       console.warn('[marketplace] AI app sync skipped on install:', syncErr.message);
     }
