@@ -109,17 +109,31 @@ export const AGENT_CHANNEL_LABELS: Record<string, string> = {
   whatsapp: "واتساب",
   facebook: "فيسبوك",
   instagram: "إنستجرام",
-  telegram: "تيليجرام",
-  dashboard: "لوحة التحكم",
+  messenger: "ماسنجر",
+  store_chat: "محادثة المتجر",
+  storefront_chat: "محادثة المتجر",
   storefront: "المتجر",
+  website: "شات الموقع",
+  web_chat: "شات الموقع",
+  live_chat: "الدردشة المباشرة",
+  telegram: "تيليجرام",
+  tiktok: "تيك توك",
+  dashboard: "لوحة التحكم",
   browser: "المتصفح",
   voice: "مكالمات",
   email: "البريد",
   sms: "رسائل SMS",
 };
 
-export const getAgentChannelLabel = (channel: string): string =>
-  AGENT_CHANNEL_LABELS[String(channel).toLowerCase()] ?? String(channel);
+/**
+ * Never leak a raw snake_case channel id into the merchant UI — an unmapped
+ * id falls back to a neutral Arabic label, and the id stays in the tooltip.
+ */
+export const getAgentChannelLabel = (channel: string): string => {
+  const key = String(channel ?? "").trim().toLowerCase();
+  if (!key) return "";
+  return AGENT_CHANNEL_LABELS[key] ?? "قناة أخرى";
+};
 
 const MODEL_NAME_OVERRIDES: Record<string, string> = {
   deepseek: "DeepSeek",

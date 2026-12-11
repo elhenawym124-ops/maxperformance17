@@ -65,6 +65,13 @@ interface PendingApproval {
 
 const uid = () => `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
+/** Three entry points for an empty chat — filled into the composer, never auto-sent. */
+const CHAT_STARTERS = [
+  "ما أهم ما يحتاج انتباهي اليوم؟",
+  "لخّص أداء المتجر خلال آخر 7 أيام",
+  "أي المنتجات قاربت على النفاد؟",
+];
+
 const RELATIVE = new Intl.RelativeTimeFormat("ar", { numeric: "auto" });
 
 const relativeAr = (iso: string): string => {
@@ -150,6 +157,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
   const [historyReady, setHistoryReady] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const storageKey = `agent-chat-session:${agentId}`;
 
@@ -264,7 +272,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
         append(
           "error",
           data.error ||
-            t("agentProfiles.chat.emptyReply", "الوكيل مردّش هذه المرة — ابعت الرسالة تاني."),
+            t("agentProfiles.chat.emptyReply", "الوكيل لم يرد هذه المرة — أعد إرسال الرسالة."),
         );
       }
 
@@ -367,7 +375,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
     <div className="flex flex-col gap-0.5">
       {sessions.length === 0 ? (
         <p className="px-2 py-6 text-center text-[11px] text-muted-foreground">
-          {t("agentProfiles.chat.noHistory", "مفيش محادثات سابقة")}
+          {t("agentProfiles.chat.noHistory", "لا توجد محادثات سابقة")}
         </p>
       ) : (
         sessions.map((session) => (
@@ -395,22 +403,25 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
   );
 
   return (
-    <div className="grid max-w-5xl gap-3 lg:grid-cols-[230px_minmax(0,1fr)]">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-[230px_minmax(0,1fr)]">
       {/* ── History: its own column, always showing where you are ── */}
-      <aside className="hidden flex-col gap-2 rounded-xl border border-border/70 bg-card p-2 lg:flex">
+      <aside className="hidden min-h-0 flex-col gap-2 rounded-xl border border-border/70 bg-card p-2 lg:flex">
         <Button
           size="sm"
           variant="outline"
-          className="h-8 w-full justify-start gap-1.5 text-xs"
+          className="h-8 w-full shrink-0 justify-start gap-1.5 text-xs"
           onClick={() => applySession(null)}
         >
           <Plus className="size-3.5" />
           {t("agentProfiles.chat.newChat", "محادثة جديدة")}
         </Button>
-        <div className="max-h-[52vh] overflow-y-auto">{historyList}</div>
+        <p className="shrink-0 px-1 pt-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground/80">
+          {t("agentProfiles.chat.historyTitle", "المحادثات")}
+        </p>
+        <div className="min-h-0 flex-1 overflow-y-auto">{historyList}</div>
       </aside>
 
-      <div className="min-w-0 space-y-2">
+      <div className="flex min-h-0 min-w-0 flex-col gap-2">
         {/* Mobile: the same history behind one button */}
         <div className="flex items-center gap-2 lg:hidden">
           <DropdownMenu>
@@ -438,16 +449,16 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
           </DropdownMenu>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
-          <div className="flex items-center gap-2 border-b border-border/70 px-3 py-1.5">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/70 bg-card">
+          <div className="flex shrink-0 items-center gap-2 border-b border-border/70 px-3 py-1.5">
             <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
               <Hash className="size-3 shrink-0" />
               <span
-                className="truncate font-mono text-[10px] tabular-nums"
-                dir="ltr"
+                className="truncate text-[11px] font-medium text-foreground"
+                dir="auto"
                 title={activeId || undefined}
               >
-                {activeId || t("agentProfiles.chat.noConversation", "محادثة جديدة")}
+                {activeSession?.title || t("agentProfiles.chat.noConversation", "محادثة جديدة")}
               </span>
             </span>
             <Button
@@ -456,26 +467,41 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
               className="h-6 shrink-0 gap-1 px-1.5 text-[10px]"
               onClick={handleCopyLink}
               disabled={!activeId}
-              title={t("agentProfiles.chat.copyLinkHint", "انسخ الرابط وابعته للمتابعة")}
+              title={t("agentProfiles.chat.copyLinkHint", "انسخ الرابط لمتابعة المحادثة")}
             >
               {linkCopied ? <Check className="size-3" /> : <Link2 className="size-3" />}
               {linkCopied
-                ? t("agentProfiles.chat.linkCopiedShort", "اتنسخ")
+                ? t("agentProfiles.chat.linkCopiedShort", "تم النسخ")
                 : t("agentProfiles.chat.copyLink", "نسخ الرابط")}
             </Button>
           </div>
           <div
             ref={scrollRef}
-            className="max-h-[46vh] min-h-[220px] space-y-3 overflow-y-auto overflow-x-hidden p-3 sm:p-4"
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden p-3 sm:p-4"
           >
             {isEmpty && !sending ? (
-              <div className="flex h-full min-h-[180px] flex-col items-center justify-center gap-2.5 text-center">
+              <div className="flex h-full min-h-[180px] flex-col items-center justify-center gap-3 text-center">
                 <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
                   <MessageSquare className="size-5" />
                 </span>
                 <p className="text-sm font-semibold text-foreground">
                   {t("agentProfiles.chat.emptyTitle", "ابدأ محادثة مع {{name}}", { name: agentName })}
                 </p>
+                <div className="flex max-w-md flex-wrap items-center justify-center gap-1.5">
+                  {CHAT_STARTERS.map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => {
+                        setInput(prompt);
+                        inputRef.current?.focus();
+                      }}
+                      className="rounded-full border border-border/70 bg-card px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-[0.98]"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : (
               messages.map((message) => (
@@ -515,7 +541,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
             )}
           </div>
 
-          <div className="space-y-2 border-t border-border/70 p-2.5 sm:p-3">
+          <div className="shrink-0 space-y-2 border-t border-border/70 p-2.5 sm:p-3">
             {pending.length > 0 && (
               <div className="space-y-2">
                 {pending.map((approval) => (
@@ -577,6 +603,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
             )}
 
             <Textarea
+              ref={inputRef}
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={(event) => {

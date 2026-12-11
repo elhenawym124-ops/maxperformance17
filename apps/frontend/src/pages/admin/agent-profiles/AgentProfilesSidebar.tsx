@@ -257,7 +257,7 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
                         if (onCloseDrawer) onCloseDrawer();
                       }}
                       className={cn(
-                        "w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[44px] rounded-lg text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[44px] rounded-lg text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         isCurrentSelected
                           ? "bg-primary/10 border border-primary/20 text-primary font-semibold"
                           : "hover:bg-muted/50 border border-transparent text-foreground/80",
@@ -267,20 +267,16 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
                         {initialsOf(agent.name)}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="text-xs truncate font-medium">{agent.name}</p>
-                          <span
-                            className={cn(
-                              "inline-block size-2 rounded-full shrink-0",
-                              isAgentActive
-                                ? "bg-success"
-                                : "bg-muted-foreground/30",
-                            )}
-                            title={isAgentActive ? "نشط" : "متوقف"}
-                          />
-                        </div>
+                        <p className="text-xs truncate font-medium" dir="auto">
+                          {agent.name}
+                        </p>
+                        {/* Status as a word, not a colour-only dot: "active" is the
+                            default case and needs no decoration at all. */}
                         <p className="text-[10px] text-muted-foreground truncate">
                           {getAgentRoleLabel(agent.role)}
+                          {!isAgentActive && (
+                            <span className="ms-1 font-semibold">· متوقف</span>
+                          )}
                         </p>
                       </div>
                     </button>

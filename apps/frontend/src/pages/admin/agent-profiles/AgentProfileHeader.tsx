@@ -96,6 +96,11 @@ export default function AgentProfileHeader({
   const statusLabel = active
     ? t("agentProfiles.header.status.active", "نشط")
     : t("agentProfiles.header.status.paused", "متوقف");
+  // Role and category are often the same words ("دعم فني" / "خدمة العملاء" and
+  // sometimes literally identical) — render each fact once, with one separator.
+  const roleLabel = getAgentRoleLabel(agentRole);
+  const categoryLabel = agentCategory ? getAgentCategoryLabel(agentCategory) : "";
+  const showCategory = Boolean(categoryLabel) && categoryLabel !== roleLabel;
   const canArchive = agentRole !== "CEO";
 
   /* ── Secondary destinations + destructive actions live in one overflow menu ── */
@@ -291,20 +296,24 @@ export default function AgentProfileHeader({
             </div>
 
             <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
-              <span className="truncate">{getAgentRoleLabel(agentRole)}</span>
-              {agentCategory && (
+              <span className="truncate">{roleLabel}</span>
+              {showCategory && (
                 <>
                   <span className="size-0.5 shrink-0 rounded-full bg-muted-foreground/40" />
-                  <span className="shrink-0">{getAgentCategoryLabel(agentCategory)}</span>
+                  <span className="shrink-0">{categoryLabel}</span>
                 </>
               )}
               {channels.length > 0 && (
                 <>
-                  <span className="mx-0.5 h-3 w-px shrink-0 bg-border" aria-hidden="true" />
+                  <span
+                    className="size-0.5 shrink-0 rounded-full bg-muted-foreground/40"
+                    aria-hidden="true"
+                  />
                   <span className="flex min-w-0 items-center gap-1 overflow-hidden">
                     {channels.map((ch) => (
                       <span
                         key={ch}
+                        title={String(ch)}
                         className="whitespace-nowrap rounded bg-muted/70 px-1.5 py-px text-[10.5px] font-medium text-muted-foreground"
                       >
                         {t(`agentProfiles.channel.${String(ch).toLowerCase()}`, getAgentChannelLabel(ch))}

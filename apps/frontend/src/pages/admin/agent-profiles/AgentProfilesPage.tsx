@@ -266,8 +266,12 @@ export default function AgentProfilesPage() {
               profile={profile}
             />
 
-            {/* Tab Content */}
-            <div className="ap-body flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 lg:p-5 pb-24 sm:pb-6 min-h-0 min-w-0">
+            {/* Tab Content — the chat tab owns its own scrolling so the composer stays pinned */}
+            <div
+              className={`ap-body flex-1 p-3 sm:p-4 lg:p-5 pb-24 sm:pb-6 min-h-0 min-w-0 ${
+                tab === "chat" ? "flex flex-col overflow-hidden" : "overflow-y-auto overflow-x-hidden"
+              }`}
+            >
               {profileError && (
                 <div
                   role="alert"
