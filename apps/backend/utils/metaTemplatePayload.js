@@ -6,6 +6,19 @@
 const { isOrderCategory } = require('../services/whatsapp/notificationTypes');
 
 function buildMetaTemplatePayload(localTemplate, company = null) {
+  // 🚫 ميتا بترفض أي إيموجي/متغيّر/سطر جديد في نص الزر (subcode 2388060:
+  // "Buttons can't have any variables, newlines, emojis or formatting characters").
+  // قبل كده كانت الأزرار بتترمي بصمت والقالب بيتنشر من غيرها — بنظّف النص هنا.
+  const sanitizeButtonText = (value, fallback = 'فتح') => {
+    const cleaned = String(value || '')
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2B00}-\u{2BFF}\u{2190}-\u{21FF}]/gu, ' ')
+      .replace(/\{\{[^}]*\}\}|\{[^}]*\}/g, ' ')
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return (cleaned || fallback).slice(0, 20);
+  };
+
   // قوالب حالة الطلب (category ORDER/ORDERS أو eventType حالة طلب خام مثل "delivered")
   // لازم تتنشر UTILITY في ميتا — رسائل transactional مش تسويق. حتى لو اتحفظ
   // category = MARKETING على القالب المحلي، منمنعش إنها تطلع MARKETING في ميتا.
@@ -66,7 +79,7 @@ function buildMetaTemplatePayload(localTemplate, company = null) {
           const urlVariable = (rawUrl.match(/\{\{\s*1\s*\}\}/) || [])[0]
             ? (b.urlVariable || null)
             : null;
-          const metaButton = { type: 'URL', text: String(b.text || 'فتح الرابط').slice(0, 40), url: rawUrl };
+          const metaButton = { type: 'URL', text: sanitizeButtonText(b.text, 'فتح الرابط'), url: rawUrl };
           if (urlVariable) {
             const sample = b.exampleUrl
               || rawUrl.replace(/\{\{\s*1\s*\}\}/, b.exampleParam || 'demo_join');
@@ -83,12 +96,12 @@ function buildMetaTemplatePayload(localTemplate, company = null) {
               : `${String(company.slug || company.id).trim()}${baseDomain.startsWith('.') ? '' : '.'}${baseDomain}`;
             metaButtons.push({
               type: 'URL',
-              text: b.text || 'صفحتي على المتجر',
+              text: sanitizeButtonText(b.text, 'صفحتي على المتجر'),
               url: `https://${host}/api/v1/public/customers/magic-login?token={{1}}`
             });
           }
         } else {
-          metaButtons.push({ type: 'QUICK_REPLY', text: b.text });
+          metaButtons.push({ type: 'QUICK_REPLY', text: sanitizeButtonText(b.text) });
         }
       }
       if (metaButtons.length > 0) {

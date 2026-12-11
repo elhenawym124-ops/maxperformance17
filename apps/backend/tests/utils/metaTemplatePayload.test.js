@@ -131,6 +131,49 @@ describe('buildMetaTemplatePayload', () => {
     expect(out.headerComponent).toBeNull();
   });
 
+  test('ينظف نص الأزرار من الإيموجي والمتغيّرات (قاعدة ميتا 2388060)', () => {
+    const out = buildMetaTemplatePayload({
+      content: 'أهلاً {{parentName}}\nتم التسجيل.',
+      category: 'EDUCATION',
+      eventType: 'education_demo_day_registered',
+      hasButtons: true,
+      buttons: JSON.stringify([
+        { type: 'QUICK_REPLY', text: '✅ هحضر' },
+        { type: 'QUICK_REPLY', text: '🔁 موعد بديل' },
+      ]),
+    });
+    expect(out.buttonsComponent.buttons).toEqual([
+      { type: 'QUICK_REPLY', text: 'هحضر' },
+      { type: 'QUICK_REPLY', text: 'موعد بديل' },
+    ]);
+  });
+
+  test('يبني زر URL بمتغيّر واحد + مثال الميتا الإلزامي', () => {
+    const out = buildMetaTemplatePayload({
+      content: 'أهلاً {{parentName}}\nمكان الورشة من الزر.',
+      category: 'EDUCATION',
+      eventType: 'education_demo_day_registered',
+      hasButtons: true,
+      buttons: JSON.stringify([
+        {
+          type: 'URL',
+          text: '📍 الوصول للورشة',
+          url: 'https://maxp.online/api/v1/education/demo-day/public/join/{{1}}',
+          exampleUrl: 'https://maxp.online/api/v1/education/demo-day/public/join/demo_1',
+          urlVariable: 'demoDayId',
+        },
+        { type: 'QUICK_REPLY', text: 'تعديل الحجز' },
+      ]),
+    });
+    expect(out.buttonsComponent.buttons[0]).toEqual({
+      type: 'URL',
+      text: 'الوصول للورشة',
+      url: 'https://maxp.online/api/v1/education/demo-day/public/join/{{1}}',
+      example: ['https://maxp.online/api/v1/education/demo-day/public/join/demo_1'],
+    });
+    expect(out.buttonsComponent.buttons[1]).toEqual({ type: 'QUICK_REPLY', text: 'تعديل الحجز' });
+  });
+
   test('يبني headerComponent لوسائط (IMAGE) من headerFormat + headerMediaHandle', () => {
     const out = buildMetaTemplatePayload({
       content: 'رسالة بها صورة',
