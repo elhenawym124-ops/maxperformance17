@@ -281,6 +281,17 @@ function runPythonStdlibGuards() {
 
 runPythonStdlibGuards();
 
+// 2026 law: an agent reply is model text or an error — no canned templates.
+// This runs here (instead of a new workflow step) so every CI run enforces it.
+try {
+  const { execFileSync } = require("child_process");
+  execFileSync(process.execPath, [path.join(ROOT, "scripts/check-no-canned-agent-replies.mjs")], {
+    stdio: "inherit",
+  });
+} catch {
+  errors.push("canned agent reply detected — see scripts/check-no-canned-agent-replies.mjs");
+}
+
 if (errors.length === 0 && warnings.length === 0) {
   console.log(`? Agent skill integrity: ${agentDirs.length} agents, ${allSkillDirs.length} skills — all valid`);
   process.exit(0);
