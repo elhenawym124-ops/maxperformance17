@@ -1105,41 +1105,15 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
     response_attachments = payload.get("response_attachments")
 
     reply_text = sanitize_model_reply(payload.get("reply") or payload.get("summary") or "")
-    if not reply_text and tools:
-        for t in reversed(tools):
-            if isinstance(t, dict):
-                t_res = t.get("result") or {}
-                t_name = str(t.get("tool") or "").lower()
-                if isinstance(t_res, dict):
-                    if t_res.get("message"):
-                        reply_text = str(t_res.get("message"))
-                        break
-                    elif t_res.get("skill", {}).get("message"):
-                        reply_text = str(t_res.get("skill", {}).get("message"))
-                        break
-                    elif t_res.get("rule_added"):
-                        reply_text = f"تم تسجيل التفضيل بنجاح: {t_res.get('rule_added')}"
-                        break
-                    elif "order" in t_name:
-                        order = t_res.get("order") if isinstance(t_res.get("order"), dict) else t_res
-                        if isinstance(order, dict) and order.get("found"):
-                            status_ar = {
-                                "PENDING": "قيد المراجعة والتجهيز",
-                                "CONFIRMED": "تم تأكيد طلبك وجاري تجهيزه للشحن",
-                                "SHIPPED": "تم شحن طلبك وهو حالياً في الطريق لحضرتك مع مندوب الشحن",
-                                "DELIVERED": "تم تسليم طلبك بنجاح",
-                                "CANCELLED": "ملغي",
-                                "RETURNED": "مرتجع",
-                            }.get(str(order.get("status", "")).upper(), order.get("status", ""))
-                            num = order.get("orderNumber") or order.get("number") or ""
-                            reply_text = f"أهلاً بحضرتك يا فندم، راجعتلك الطلب رقم {num} وحالته حالياً: {status_ar}. لو حابب تستفسر عن أي تفاصيل تانية أنا معاك وتحت أمرك 😊"
-                            break
-                        elif isinstance(order, dict) and order.get("found") is False:
-                            num = order.get("orderNumber") or ""
-                            reply_text = f"أهلاً بحضرتك يا فندم، بحثت برقم الطلب {num} ومش ظاهر عندي في السيستم، ممكن تتأكد من رقم الطلب أو تبعتلي رقم الموبايل اللي سجلت بيه الأوردر وهراجعلك فوراً 🙏"
-                            break
-        if not reply_text:
-            reply_text = "أهلاً بحضرتك يا فندم، راجعت البيانات بالكامل وأنا معاك وتحت أمرك في أي استفسار 😊"
+
+    # 2026 law: never invent a reply. An empty model turn is a failure the caller
+    # must see (and retry) — not a template spoken in the agent's voice.
+    if not reply_text and status == "ok":
+        status = "error"
+        error_code = error_code or "EMPTY_REPLY"
+        error_message = error_message or "الوكيل رجّع رد فاضي من غير نص — أعد المحاولة."
+    if status == "error" and not error_message:
+        error_message = "تعذر توليد رد من الوكيل — أعد المحاولة."
 
     # Durable ledger recording for shipping agent executions (T26 §4.3)
     if agent.role == "SHIPPING" or getattr(agent, "template_slug", None) == "shipping-agent":

@@ -254,7 +254,19 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
       }
       setActiveId(data.sessionId);
       localStorage.setItem(storageKey, data.sessionId);
-      append("agent", String(data.reply || "…"));
+      const reply = String(data.reply || "").trim();
+      if (reply) {
+        append("agent", reply);
+      } else if (data.status === "awaiting_approval") {
+        append("note", t("agentProfiles.chat.awaitingApproval", "اقتراح تعديل مستني موافقتك"));
+      } else {
+        // No invented replies: an empty turn is a system error, not agent speech.
+        append(
+          "error",
+          data.error ||
+            t("agentProfiles.chat.emptyReply", "الوكيل مردّش هذه المرة — ابعت الرسالة تاني."),
+        );
+      }
 
       if (data.status === "awaiting_approval" && data.draftId) {
         const call = pickToolCall(data.toolCalls);

@@ -446,6 +446,8 @@ export const sandboxApi = {
     reply: string;
     toolCalls: unknown[];
     status: string;
+    error?: string | null;
+    errorCode?: string | null;
     draftId: string | null;
   }> {
     return request(`ai-sandbox/agents/${agentId}/chat`, {

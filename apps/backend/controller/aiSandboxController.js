@@ -2382,6 +2382,8 @@ async function sendAgentChatMessage(req, res) {
       reply,
       toolCalls,
       status: result?.status || 'ok',
+      error: result?.error || null,
+      errorCode: result?.error_code || null,
       draftId: result?.draft_id || null,
       manager,
     });
