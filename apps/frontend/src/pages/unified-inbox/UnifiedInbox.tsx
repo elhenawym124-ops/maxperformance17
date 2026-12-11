@@ -14,7 +14,7 @@ import { InboxTopBar } from './components/list/InboxTopBar';
 import { InboxStage } from './components/InboxStage';
 import { InboxCommentsPane } from './components/common/InboxCommentsPane';
 import { UnifiedInboxModalsHost } from './components/UnifiedInboxModalsHost';
-import { CatchUpSheet } from './components/catchup/CatchUpSheet';
+import { CatchUpSheet } from '../../../components/ai-reply/CatchUpSheet';
 
 import { useUnifiedInboxData } from './hooks/useUnifiedInboxData';
 import { useUnifiedInboxMessages } from './hooks/useUnifiedInboxMessages';
