@@ -43,7 +43,8 @@ const ALLOWED_MANIFEST_KEYS = new Set([
   'category',
   'icon',
   'logo',
-  'pricingModel'
+  'pricingModel',
+  'ai'
 ]);
 
 // ── Disallowed Secret Pattern ────────────────────────────────────────────────
@@ -131,6 +132,27 @@ class AppManifestService {
           if (!isValidPermission(perm)) {
             errors.push(`الصلاحية "${perm}" غير مسجلة في سجل صلاحيات المنصة (permissions registry)`);
           }
+        }
+      }
+    }
+
+    // 6b. Optional AI block: which agent roles/skills/capabilities the app
+    // declares, plus an optional knowledge card for store_capability(action=app).
+    if (parsed.ai !== undefined) {
+      const ai = parsed.ai;
+      if (!ai || typeof ai !== 'object' || Array.isArray(ai)) {
+        errors.push('حقل ai يجب أن يكون كائناً (Object)');
+      } else {
+        for (const listKey of ['roles', 'skills', 'capabilities']) {
+          if (ai[listKey] !== undefined && !Array.isArray(ai[listKey])) {
+            errors.push(`ai.${listKey} يجب أن يكون مصفوفة (Array)`);
+          }
+        }
+        if (ai.autoGrantReads !== undefined && typeof ai.autoGrantReads !== 'boolean') {
+          errors.push('ai.autoGrantReads يجب أن يكون boolean');
+        }
+        if (ai.card !== undefined && (!ai.card || typeof ai.card !== 'object' || Array.isArray(ai.card))) {
+          errors.push('ai.card يجب أن يكون كائناً (Object)');
         }
       }
     }

@@ -38,6 +38,43 @@ async def _company_app_slugs(company_id: str) -> set[str] | None:
     return await app_scope.get_company_app_slugs(company_id)
 
 
+async def _marketplace_card(company_id: str, app_slug: str) -> dict[str, Any] | None:
+    """Build a basic app card from the marketplace record/manifest.
+
+    Static cards in app_cards.py stay the curated default; a newly installed
+    app still answers ``action='app'`` instead of failing until someone edits
+    Python. The app manifest may carry an ``ai.card`` block with the full card.
+    """
+    try:
+        from src.tools.backend_client import get_backend_client
+
+        apps = await get_backend_client().list_company_apps(company_id)
+    except Exception:
+        return None
+
+    for entry in apps or []:
+        app = entry.get("app") if isinstance(entry, dict) else None
+        if not isinstance(app, dict):
+            continue
+        if str(app.get("slug") or "").strip().lower() != app_slug:
+            continue
+
+        manifest = app.get("manifest") if isinstance(app.get("manifest"), dict) else {}
+        ai_block = manifest.get("ai") if isinstance(manifest.get("ai"), dict) else {}
+        card = ai_block.get("card") if isinstance(ai_block.get("card"), dict) else {}
+        return {
+            "slug": app_slug,
+            "name_ar": card.get("name_ar") or app.get("name") or app_slug,
+            "name_en": card.get("name_en") or app.get("name") or app_slug,
+            "description": card.get("description") or app.get("description") or "",
+            "screens": card.get("screens") or [],
+            "top_questions": card.get("top_questions") or [],
+            "limits": card.get("limits") or [],
+            "source": "marketplace_manifest" if card else "marketplace",
+        }
+    return None
+
+
 def _role_policy(role: str | None) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """(forbidden prefixes, forbidden domains) from roles.manifest.yaml."""
     if not role:
@@ -128,6 +165,8 @@ async def store_capability(
             }
 
         card = get_app_card(app_slug)
+        if card is None:
+            card = await _marketplace_card(company_id, app_slug)
         if card is None:
             return {
                 "success": False,

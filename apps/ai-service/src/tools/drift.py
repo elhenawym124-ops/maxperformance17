@@ -32,12 +32,12 @@ DRIFT_INTERVAL_SECONDS = 60 * 60  # hourly
 _manifest_cache: dict[str, Any] = {"at": 0.0, "capabilities": []}
 
 
-async def fetch_capability_manifest() -> list[dict[str, Any]]:
+async def fetch_capability_manifest(force: bool = False) -> list[dict[str, Any]]:
     """Fetch the backend manifest with a 5-minute cache (matches the
-    backend-side cache TTL)."""
+    backend-side cache TTL). ``force`` is used by app install sync."""
     from src.tools.backend_client import get_backend_client
 
-    if time.monotonic() - _manifest_cache["at"] < 300 and _manifest_cache["capabilities"]:
+    if not force and time.monotonic() - _manifest_cache["at"] < 300 and _manifest_cache["capabilities"]:
         return _manifest_cache["capabilities"]
 
     client = get_backend_client()

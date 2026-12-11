@@ -584,6 +584,14 @@ async function notifyOrderCreated(data) {
   return request('POST', '/admin/orders/created', data);
 }
 
+async function syncApp({ companyId, appSlug, action = 'install' }) {
+  return request('POST', '/admin/apps/sync', {
+    company_id: companyId,
+    app_slug: appSlug || null,
+    action,
+  });
+}
+
 module.exports = {
   request,
   sanitizeAgentChatAttachments,
@@ -652,6 +660,7 @@ module.exports = {
   getSelfReviewSettings,
   updateSelfReviewSettings,
   notifyOrderCreated,
+  syncApp,
   reEvaluateConversation,
   listConversationReviews,
   coachConversation,

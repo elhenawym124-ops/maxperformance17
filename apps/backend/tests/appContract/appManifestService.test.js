@@ -239,4 +239,27 @@ describe('App Manifest Service & Publishing Gate', () => {
       assert.strictEqual(manifest.routes.prefix, '/api/v1/tools/custom-tool');
     });
   });
+
+  describe('AI capability block', () => {
+    it('accepts a valid ai block', () => {
+      const manifest = {
+        ...getValidManifest(),
+        ai: {
+          roles: ['EDUCATION_CENTER'],
+          skills: ['education-center-info'],
+          autoGrantReads: true,
+          card: { name_ar: 'التعليم', screens: ['/education'] }
+        }
+      };
+      const res = appManifestService.validateManifest(manifest);
+      assert.strictEqual(res.valid, true, res.errors.join('; '));
+    });
+
+    it('rejects a malformed ai block', () => {
+      const manifest = { ...getValidManifest(), ai: { skills: 'not-an-array' } };
+      const res = appManifestService.validateManifest(manifest);
+      assert.strictEqual(res.valid, false);
+      assert.ok(res.errors.some((e) => e.includes('ai.skills')));
+    });
+  });
 });

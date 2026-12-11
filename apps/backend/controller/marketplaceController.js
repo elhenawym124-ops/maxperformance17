@@ -7,6 +7,7 @@ const { buildInstalledMarketplaceAppSettings } = require('../utils/marketplaceAp
 const businessSpecialtyService = require('../services/businessSpecialtyService');
 const { buildBundleAvailability, describeBundleAvailability } = require('../services/bundleAvailability');
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
+const appAiSyncService = require('../services/appAiSyncService');
 const { getDefaultAgentTemplateSlug, buildDefaultAgentConfig } = require('../utils/getDefaultAgentTemplate');
 const { getCandidateAppSlugs, isCompanyAppInstallationValid } = require('../middleware/checkAppAccess');
 
@@ -1887,6 +1888,18 @@ exports.installApp = async (req, res) => {
       console.warn('[marketplace] failed to create ActivityLog for install:', logErr.message);
     }
 
+    // App-bound agent tools/skills follow this activation. Fire-and-forget so
+    // the install response never waits on the AI service.
+    try {
+      appAiSyncService.notifyAppInstalled({ companyId, appSlug: app.slug });
+      for (const auto of installationResult.autoInstalledApps || []) {
+        const autoSlug = typeof auto === 'string' ? auto : (auto?.slug || auto?.appSlug);
+        if (autoSlug) appAiSyncService.notifyAppInstalled({ companyId, appSlug: autoSlug });
+      }
+    } catch (syncErr) {
+      console.warn('[marketplace] AI app sync skipped on install:', syncErr.message);
+    }
+
     res.json({
       success: true,
       message: isTrialActive
@@ -2015,6 +2028,13 @@ exports.uninstallApp = async (req, res) => {
       }
     } catch (logErr) {
       console.warn('[marketplace] failed to create ActivityLog for uninstall:', logErr.message);
+    }
+
+    // Hide app-bound tools/skills immediately instead of waiting for the TTL.
+    try {
+      appAiSyncService.notifyAppUninstalled({ companyId, appSlug: app.slug });
+    } catch (syncErr) {
+      console.warn('[marketplace] AI app sync skipped on uninstall:', syncErr.message);
     }
 
     res.json({
