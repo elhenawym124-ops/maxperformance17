@@ -11,6 +11,19 @@ const { logEducationEvent } = require('../services/educationAuditService');
 
 const DISALLOWED_ROLES = new Set(['SHIPPING_CLIENT', 'STUDENT', 'CUSTOMER', 'COURIER']);
 
+// Latitude 0 / longitude 0 are real coordinates (Gulf of Guinea), so an empty
+// string means "not set" while 0 must survive as a value.
+const parseCoordinate = (value, limit, label) => {
+  if (value === undefined || value === null || String(value).trim() === '') {
+    return { ok: true, value: null };
+  }
+  const num = Number(value);
+  if (!Number.isFinite(num) || Math.abs(num) > limit) {
+    return { ok: false, error: `${label} غير صحيح — لازم رقم بين -${limit} و${limit}` };
+  }
+  return { ok: true, value: num };
+};
+
 const getCompanyId = (req) => {
   const userRole = String(req.user?.role || '').toUpperCase();
   if (DISALLOWED_ROLES.has(userRole)) return null;
@@ -124,6 +137,8 @@ const createBranch = async (req, res) => {
       googleMapsUrl,
       managerName,
       managerPhone,
+      latitude,
+      longitude,
       classrooms,
       isActive
     } = req.body;
@@ -131,6 +146,11 @@ const createBranch = async (req, res) => {
     if (!name || !name.trim()) {
       return res.status(400).json({ success: false, error: 'اسم الفرع مطلوب' });
     }
+
+    const lat = parseCoordinate(latitude, 90, 'خط العرض');
+    if (!lat.ok) return res.status(400).json({ success: false, error: lat.error });
+    const lng = parseCoordinate(longitude, 180, 'خط الطول');
+    if (!lng.ok) return res.status(400).json({ success: false, error: lng.error });
 
     const prisma = getSharedPrismaClient();
     await ensureTablesExist(prisma);
@@ -150,11 +170,11 @@ const createBranch = async (req, res) => {
       INSERT INTO "branches" (
         "id", "companyId", "name", "address", "city", "phone", "email",
         "workingHours", "googleMapsUrl", "managerName", "managerPhone",
-        "classrooms", "isActive", "createdAt", "updatedAt"
+        "latitude", "longitude", "classrooms", "isActive", "createdAt", "updatedAt"
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11,
-        $12::jsonb, $13, NOW(), NOW()
+        $12, $13, $14::jsonb, $15, NOW(), NOW()
       )
     `,
       id,
@@ -168,6 +188,8 @@ const createBranch = async (req, res) => {
       googleMapsUrl ? String(googleMapsUrl).trim() : null,
       managerName ? String(managerName).trim() : null,
       managerPhone ? String(managerPhone).trim() : null,
+      lat.value,
+      lng.value,
       JSON.stringify(parsedClassrooms),
       active
     );
@@ -211,6 +233,8 @@ const updateBranch = async (req, res) => {
       googleMapsUrl,
       managerName,
       managerPhone,
+      latitude,
+      longitude,
       classrooms,
       isActive
     } = req.body;
@@ -249,6 +273,13 @@ const updateBranch = async (req, res) => {
     const updatedManagerPhone = managerPhone !== undefined ? (managerPhone ? String(managerPhone).trim() : null) : current.managerPhone;
     const updatedIsActive = isActive !== undefined ? Boolean(isActive) : current.isActive;
 
+    const lat = parseCoordinate(latitude, 90, 'خط العرض');
+    if (!lat.ok) return res.status(400).json({ success: false, error: lat.error });
+    const lng = parseCoordinate(longitude, 180, 'خط الطول');
+    if (!lng.ok) return res.status(400).json({ success: false, error: lng.error });
+    const updatedLatitude = latitude !== undefined ? lat.value : current.latitude;
+    const updatedLongitude = longitude !== undefined ? lng.value : current.longitude;
+
     await prisma.$executeRawUnsafe(`
       UPDATE "branches" SET
         "name" = $1,
@@ -260,10 +291,12 @@ const updateBranch = async (req, res) => {
         "googleMapsUrl" = $7,
         "managerName" = $8,
         "managerPhone" = $9,
-        "classrooms" = $10::jsonb,
-        "isActive" = $11,
+        "latitude" = $10,
+        "longitude" = $11,
+        "classrooms" = $12::jsonb,
+        "isActive" = $13,
         "updatedAt" = NOW()
-      WHERE id = $12 AND "companyId" = $13
+      WHERE id = $14 AND "companyId" = $15
     `,
       updatedName,
       updatedAddress,
@@ -274,6 +307,8 @@ const updateBranch = async (req, res) => {
       updatedGoogleMapsUrl,
       updatedManagerName,
       updatedManagerPhone,
+      updatedLatitude,
+      updatedLongitude,
       finalClassroomsJson,
       updatedIsActive,
       id,

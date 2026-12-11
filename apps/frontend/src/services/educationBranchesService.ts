@@ -17,6 +17,8 @@ export interface EducationBranch {
   email?: string;
   workingHours?: string;
   googleMapsUrl?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   managerName?: string;
   managerPhone?: string;
   classrooms: Classroom[];

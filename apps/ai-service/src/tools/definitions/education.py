@@ -52,6 +52,13 @@ class BranchesInput(BaseModel):
     company_id: str = Field(default="", description="Tenant ID (auto-injected)")
 
 
+class BranchLocationInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    branch_id: str = Field(..., description="معرف الفرع من education_branches_list → branches[].id")
+    phone: str = Field(..., description="رقم موبايل العميل على واتساب")
+    message: str = Field(default="", description="جملة قصيرة تتبعت ورا اللوكيشن (اختياري)")
+
+
 class DemoDayListInput(BaseModel):
     company_id: str = Field(default="", description="Tenant ID (auto-injected)")
     status: str = Field(default="", description="تصفية بالحالة: SCHEDULED / IN_PROGRESS / COMPLETED / CANCELLED (اختياري)")
@@ -152,6 +159,16 @@ async def education_branches_list(input_data: BranchesInput) -> dict[str, Any]:
     return await education_tools.list_branches(company_id=input_data.company_id)
 
 
+async def education_branch_location(input_data: BranchLocationInput) -> dict[str, Any]:
+    """Sends a real WhatsApp location pin for one branch."""
+    return await education_tools.send_branch_location(
+        company_id=input_data.company_id,
+        branch_id=input_data.branch_id,
+        phone=input_data.phone,
+        message=input_data.message,
+    )
+
+
 async def education_demo_day_list(input_data: DemoDayListInput) -> dict[str, Any]:
     """Lists the center's demo days (any status) with ids, seats and branch ids — the merchant's board."""
     return await education_tools.list_demo_days(
@@ -206,10 +223,24 @@ education_branches_list_tool = FunctionTool(
         "ومعاه كل القاعات (id، الاسم، السعة، النوع، ومتاحة ولا لا) وإجمالي السعة، "
         "وكمان mapUrl — رابط لوكيشن الفرع على خرائط جوجل. "
         "استخدمها لأي سؤال عن فروع المركز أو القاعات أو سعة المكان، وقبل تحديد branch_id أو room لفعالية حضورية. "
-        "لو العميل طلب اللوكيشن ابعته زي ما هو من mapUrl بالحرف — ممنوع تألف رابط أو تقول إنك مش قادر تبعت اللوكيشن."
+        "لو العميل طلب اللوكيشن ابعته زي ما هو من mapUrl بالحرف — ممنوع تألف رابط أو تقول إنك مش قادر تبعت اللوكيشن. "
+        "ولو عايز تبعت لوكيشن بين حقيقي على واتساب استخدم education_branch_location."
     ),
     func=education_branches_list,
     input_model=BranchesInput,
+)
+
+education_branch_location_tool = FunctionTool(
+    name="education_branch_location",
+    description=(
+        "تبعث لوكيشن بين حقيقي على واتساب للعميل (مش لينك) لفرع المركز. "
+        "استخدمها لما العميل يقول «ابعتلي اللوكيشن» أو يسأل إزاي يوصل للفرع. "
+        "لازم branch_id من education_branches_list ورقم موبايل العميل. "
+        "لو رجعت missing_coordinates:true يبقى الفرع ناقصه خط عرض/طول — قول للفريق يكمّله من صفحة الفروع، "
+        "وممنوع تقول للعميل إنك بعت لوكيشن قبل success:true. وللينك العادي استخدم mapUrl من education_branches_list."
+    ),
+    func=education_branch_location,
+    input_model=BranchLocationInput,
 )
 
 demo_day_list_tool = FunctionTool(
@@ -298,6 +329,7 @@ __all_tools__ = [
     education_cancel_session_tool,
     education_demo_day_book_tool,
     education_branches_list_tool,
+    education_branch_location_tool,
     demo_day_list_tool,
     demo_day_create_tool,
     demo_day_update_tool,

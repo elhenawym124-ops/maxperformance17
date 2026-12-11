@@ -181,7 +181,7 @@ const requireLocalBridgeSecret = (req, res, next) => {
 
 router.post('/whatsapp', requireLocalBridgeSecret, async (req, res) => {
     try {
-        const { phone, message, mediaUrl, orderNumber, customerName, variables, eventType, buttons, companyId } = req.body;
+        const { phone, message, mediaUrl, location, orderNumber, customerName, variables, eventType, buttons, companyId } = req.body;
 
         console.log(`🔗 [LOCAL-BRIDGE] Received request:`, {
             phone,
@@ -193,13 +193,33 @@ router.post('/whatsapp', requireLocalBridgeSecret, async (req, res) => {
             hasVariables: !!variables,
             buttonsCount: buttons?.length || 0,
             hasMedia: !!mediaUrl,
+            hasLocation: !!location,
         });
 
-        if (!phone || (!message && !mediaUrl)) {
+        if (!phone || (!message && !mediaUrl && !location)) {
             return res.status(400).json({
                 success: false,
-                error: 'Phone and message (or mediaUrl) are required'
+                error: 'Phone and message (or mediaUrl/location) are required'
             });
+        }
+
+        // WhatsApp location pin: numbers only, stray strings would reach Baileys as NaN.
+        let locationPin = null;
+        if (location) {
+            const lat = Number(location.latitude ?? location.lat);
+            const lng = Number(location.longitude ?? location.lng ?? location.long);
+            if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'location.latitude/longitude غير صحيحين'
+                });
+            }
+            locationPin = {
+                latitude: lat,
+                longitude: lng,
+                name: location.name ? String(location.name).trim() : undefined,
+                address: location.address ? String(location.address).trim() : undefined,
+            };
         }
 
         if (!companyId || typeof companyId !== 'string') {
@@ -235,7 +255,20 @@ router.post('/whatsapp', requireLocalBridgeSecret, async (req, res) => {
         const jid = `${phone.replace(/\D/g, '')}@s.whatsapp.net`;
         let result;
 
-        if (mediaUrl) {
+        if (locationPin) {
+            console.log(`🔗 [LOCAL-BRIDGE] Sending location to ${jid}`, locationPin);
+            result = await WhatsAppMessageHandler.sendLocation(
+                session.id,
+                jid,
+                locationPin.latitude,
+                locationPin.longitude,
+                { name: locationPin.name, address: locationPin.address }
+            );
+            // The pin carries no text; a short caption after it keeps the chat readable.
+            if (message) {
+                await WhatsAppMessageHandler.sendText(session.id, jid, message);
+            }
+        } else if (mediaUrl) {
             console.log(`🔗 [LOCAL-BRIDGE] Sending image to ${jid}`);
             result = await WhatsAppMessageHandler.sendImage(session.id, jid, { url: mediaUrl }, message || '', { isAIResponse: true });
         } else if (buttons && Array.isArray(buttons) && buttons.length > 0) {

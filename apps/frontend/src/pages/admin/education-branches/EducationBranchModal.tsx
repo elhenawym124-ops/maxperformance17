@@ -31,6 +31,8 @@ export function EducationBranchModal({
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [googleMapsUrl, setGoogleMapsUrl] = useState("");
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
   const [workingHours, setWorkingHours] = useState("");
   const [managerName, setManagerName] = useState("");
   const [managerPhone, setManagerPhone] = useState("");
@@ -47,6 +49,8 @@ export function EducationBranchModal({
       setPhone(branch.phone || "");
       setEmail(branch.email || "");
       setGoogleMapsUrl(branch.googleMapsUrl || "");
+      setLatitude(branch.latitude != null ? String(branch.latitude) : "");
+      setLongitude(branch.longitude != null ? String(branch.longitude) : "");
       setWorkingHours(branch.workingHours || "");
       setManagerName(branch.managerName || "");
       setManagerPhone(branch.managerPhone || "");
@@ -69,6 +73,8 @@ export function EducationBranchModal({
       setPhone("");
       setEmail("");
       setGoogleMapsUrl("");
+      setLatitude("");
+      setLongitude("");
       setWorkingHours("");
       setManagerName("");
       setManagerPhone("");
@@ -117,6 +123,19 @@ export function EducationBranchModal({
       setError(isEn ? "Branch phone is required" : "رقم هاتف الفرع مطلوب");
       return;
     }
+    // A half-filled pin would send the customer to 0,0 — require both or neither.
+    if (Boolean(latitude.trim()) !== Boolean(longitude.trim())) {
+      setError(isEn ? "Fill both latitude and longitude" : "اكتب خط العرض وخط الطول مع بعض، أو سيبهما فاضيين");
+      return;
+    }
+    if (latitude.trim()) {
+      const latNum = Number(latitude);
+      const lngNum = Number(longitude);
+      if (!Number.isFinite(latNum) || Math.abs(latNum) > 90 || !Number.isFinite(lngNum) || Math.abs(lngNum) > 180) {
+        setError(isEn ? "Invalid coordinates" : "الإحداثيات غير صحيحة — خط العرض -90:90 وخط الطول -180:180");
+        return;
+      }
+    }
 
     setLoading(true);
     setError(null);
@@ -128,6 +147,8 @@ export function EducationBranchModal({
         phone: phone.trim(),
         email: email.trim() || undefined,
         googleMapsUrl: googleMapsUrl.trim() || undefined,
+        latitude: latitude.trim() ? Number(latitude) : null,
+        longitude: longitude.trim() ? Number(longitude) : null,
         workingHours: workingHours.trim() || undefined,
         managerName: managerName.trim() || undefined,
         managerPhone: managerPhone.trim() || undefined,
@@ -305,6 +326,38 @@ export function EducationBranchModal({
                   onChange={(e) => setWorkingHours(e.target.value)}
                   placeholder={isEn ? "Sat-Thu: 9AM - 9PM" : "السبت - الخميس: 9 ص - 9 م"}
                   className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-foreground">
+                  {isEn ? "Latitude (pin)" : "خط العرض (لوكيشن واتساب)"}
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={latitude}
+                  onChange={(e) => setLatitude(e.target.value)}
+                  placeholder="31.200123"
+                  dir="ltr"
+                  className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs font-mono tabular-nums focus:ring-1 focus:ring-primary focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-foreground">
+                  {isEn ? "Longitude (pin)" : "خط الطول (لوكيشن واتساب)"}
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={longitude}
+                  onChange={(e) => setLongitude(e.target.value)}
+                  placeholder="29.918745"
+                  dir="ltr"
+                  className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs font-mono tabular-nums focus:ring-1 focus:ring-primary focus:outline-none"
                 />
               </div>
             </div>

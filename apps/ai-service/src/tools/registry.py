@@ -268,6 +268,9 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     # messaging) — immediate execution; bulk message_broadcast stays gated.
     "whatsapp_send",
     "facebook_reply",
+    # "ابعتلي اللوكيشن": one pin in the live conversation, no merchant gate —
+    # same class as whatsapp_send (the customer asked for it).
+    "education_branch_location",
     # Customer explicitly asked to be contacted later / agreed on a time. The
     # follow-up row is per-conversation and customer-requested (never a
     # broadcast), so it executes immediately like whatsapp_send.

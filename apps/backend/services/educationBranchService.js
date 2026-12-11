@@ -26,6 +26,9 @@ const STATEMENTS = [
   `ALTER TABLE "branches" ADD COLUMN IF NOT EXISTS "classrooms" JSONB DEFAULT '[]'::jsonb;`,
   `ALTER TABLE "branches" ADD COLUMN IF NOT EXISTS "managerName" TEXT;`,
   `ALTER TABLE "branches" ADD COLUMN IF NOT EXISTS "managerPhone" TEXT;`,
+  // Exact pin for "ابعتلي اللوكيشن": the agent sends a real WhatsApp location.
+  `ALTER TABLE "branches" ADD COLUMN IF NOT EXISTS "latitude" DOUBLE PRECISION;`,
+  `ALTER TABLE "branches" ADD COLUMN IF NOT EXISTS "longitude" DOUBLE PRECISION;`,
 
   // 3. Add columns to education_demo_days
   `ALTER TABLE "education_demo_days" ADD COLUMN IF NOT EXISTS "branchId" TEXT;`,
@@ -163,6 +166,8 @@ async function getCompanyBranches(companyId, prisma = null) {
       "googleMapsUrl",
       "managerName",
       "managerPhone",
+      "latitude",
+      "longitude",
       "classrooms",
       "isActive",
       "createdAt",
@@ -206,6 +211,8 @@ async function getBranchById(branchId, companyId, prisma = null) {
       "googleMapsUrl",
       "managerName",
       "managerPhone",
+      "latitude",
+      "longitude",
       "classrooms",
       "isActive",
       "createdAt",

@@ -622,6 +622,38 @@ class BackendClient:
             json_body=body,
         )
 
+    async def send_whatsapp_location(
+        self,
+        company_id: str,
+        phone: str,
+        latitude: float,
+        longitude: float,
+        name: str = "",
+        address: str = "",
+        message: str = "",
+    ) -> dict[str, Any]:
+        """Send a real WhatsApp location pin through the local bridge.
+
+        Same auth/route as ``send_whatsapp_message``; the route accepts a
+        ``location`` object instead of text (an optional caption follows it).
+        """
+        body: dict[str, Any] = {
+            "phone": phone,
+            "companyId": company_id,
+            "location": {
+                "latitude": latitude,
+                "longitude": longitude,
+                "name": name,
+                "address": address,
+            },
+        }
+        if message:
+            body["message"] = message
+        return await self._request(
+            "POST", "/api/v1/whatsapp/whatsapp",
+            json_body=body,
+        )
+
     async def schedule_whatsapp_followup(
         self, company_id: str, payload: dict[str, Any]
     ) -> dict[str, Any]:

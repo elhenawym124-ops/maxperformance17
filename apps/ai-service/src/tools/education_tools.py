@@ -172,6 +172,16 @@ async def list_demo_days(
     }
 
 
+def _coord(value: Any) -> float | None:
+    """pg returns DOUBLE PRECISION as float, but JSON strings survive too."""
+    if value is None or value == "":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _maps_search_url(name: str, address: str, city: str) -> str:
     """Shareable Maps link built from the branch address (no pin needed)."""
     query = " ".join(part.strip() for part in (name, address, city) if part and part.strip())
@@ -231,6 +241,8 @@ async def list_branches(company_id: str) -> dict[str, Any]:
             "phone": row.get("phone") or "",
             "workingHours": row.get("workingHours") or "",
             "isActive": row.get("isActive") is not False,
+            "latitude": _coord(row.get("latitude")),
+            "longitude": _coord(row.get("longitude")),
             # The link the merchant saved on the branch wins; otherwise the
             # address still yields a link, so "ابعتلي اللوكيشن" never dead-ends.
             "mapUrl": _branch_map_url(
@@ -251,6 +263,80 @@ async def list_branches(company_id: str) -> dict[str, Any]:
         "branches": branches,
         "total_branches": len(branches),
         "total_active_rooms": sum(branch["activeRooms"] for branch in branches),
+    }
+
+
+async def send_branch_location(
+    company_id: str,
+    branch_id: str,
+    phone: str,
+    message: str = "",
+) -> dict[str, Any]:
+    """Send a real WhatsApp location pin for one branch to the customer.
+
+    A pin needs coordinates, so a branch without ``latitude``/``longitude``
+    fails with an actionable Arabic message (fill them in the branches page)
+    instead of silently sending text.
+    """
+    if not company_id:
+        return {"error": "no company_id"}
+    if not str(branch_id or "").strip() or not str(phone or "").strip():
+        return {"error": "لازم branch_id ورقم الموبايل عشان نبعت اللوكيشن"}
+
+    client = get_backend_client()
+    try:
+        rows = await client.get_education_branches(company_id)
+    except BackendAPIError as exc:
+        return {"error": exc.message, "error_code": exc.error_code}
+    except Exception as exc:
+        logger.warning("education_branches_fetch_failed", company_id=company_id, error=str(exc))
+        return {"error": "تعذر جلب فروع المركز، حاول تاني"}
+
+    branch = next((row for row in rows or [] if str(row.get("id")) == str(branch_id).strip()), None)
+    if branch is None:
+        return {
+            "error": "الفرع مش موجود — اختار branch_id من education_branches_list",
+            "available_branches": [{"id": row.get("id"), "name": row.get("name", "")} for row in rows or []],
+        }
+
+    latitude = _coord(branch.get("latitude"))
+    longitude = _coord(branch.get("longitude"))
+    if latitude is None or longitude is None:
+        return {
+            "error": (
+                f"فرع «{branch.get('name', '')}» ملوش إحداثيات محفوظة — "
+                "سجّل خط العرض وخط الطول من صفحة الفروع والقاعات، وبعدها ابعت اللوكيشن"
+            ),
+            "missing_coordinates": True,
+            "branch_id": branch.get("id"),
+            "branch_name": branch.get("name", ""),
+        }
+
+    try:
+        result = await client.send_whatsapp_location(
+            company_id=company_id,
+            phone=str(phone).strip(),
+            latitude=latitude,
+            longitude=longitude,
+            name=str(branch.get("name") or ""),
+            address=" ".join(
+                part for part in (str(branch.get("address") or ""), str(branch.get("city") or "")) if part.strip()
+            ),
+            message=message,
+        )
+    except BackendAPIError as exc:
+        return {"error": exc.message, "error_code": exc.error_code}
+    except Exception as exc:
+        logger.warning("education_branch_location_failed", company_id=company_id, error=str(exc))
+        return {"error": "تعذر إرسال اللوكيشن على واتساب، حاول تاني"}
+
+    return {
+        "success": True,
+        "sent": True,
+        "branch": {"id": branch.get("id"), "name": branch.get("name", "")},
+        "latitude": latitude,
+        "longitude": longitude,
+        "whatsapp": result.get("data", {}) if isinstance(result, dict) else {},
     }
 
 

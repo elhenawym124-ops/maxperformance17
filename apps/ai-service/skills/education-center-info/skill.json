@@ -6,7 +6,8 @@
   "appSlug": "education-app",
   "allowedTools": [
     "education_info",
-    "education_branches_list"
+    "education_branches_list",
+    "education_branch_location"
   ],
   "requiresHumanApproval": false,
   "maxToolCount": 1
