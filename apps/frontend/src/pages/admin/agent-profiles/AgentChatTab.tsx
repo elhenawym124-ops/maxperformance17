@@ -1,9 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import {
   AlertTriangle,
   Check,
+  Hash,
   History,
+  Link2,
   Loader2,
   MessageSquare,
   Plus,
@@ -132,6 +136,10 @@ function describeApproval(tool: string, args: Record<string, unknown>): string {
 
 export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentChatTabProps) {
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const chatFromUrl = searchParams.get("chat");
+  // The URL is only read once: later edits are mirrors of `activeId`, not inputs.
+  const initialChatRef = useRef(chatFromUrl);
   const [sessions, setSessions] = useState<AgentChatSessionSummary[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -139,6 +147,8 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [decidingId, setDecidingId] = useState<string | null>(null);
+  const [historyReady, setHistoryReady] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const storageKey = `agent-chat-session:${agentId}`;
@@ -156,28 +166,41 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
     else localStorage.removeItem(storageKey);
   }, [storageKey]);
 
-  const refreshSessions = useCallback(async () => {
+  const refreshSessions = useCallback(async (pinnedSessionId?: string) => {
     try {
-      const res = await sandboxApi.listAgentChatSessions(agentId);
+      const res = await sandboxApi.listAgentChatSessions(agentId, pinnedSessionId);
       return res.sessions || [];
     } catch {
       return [];
     }
   }, [agentId]);
 
-  // Restore the conversation the manager was last in, so a refresh loses nothing.
+  // Restore the conversation in the link first, then the one the manager was
+  // last in, so a refresh or a shared URL loses nothing.
   useEffect(() => {
     let alive = true;
-    refreshSessions().then((list) => {
+    refreshSessions(initialChatRef.current || undefined).then((list) => {
       if (!alive) return;
       setSessions(list);
-      const saved = localStorage.getItem(storageKey);
-      applySession(list.find((session) => session.id === saved) || list[0] || null);
+      const wanted = initialChatRef.current || localStorage.getItem(storageKey);
+      applySession(list.find((session) => session.id === wanted) || list[0] || null);
+      setHistoryReady(true);
     });
     return () => {
       alive = false;
     };
   }, [agentId, applySession, refreshSessions, storageKey]);
+
+  // Keep ?chat=<sessionId> in sync so the address bar always links here.
+  useEffect(() => {
+    if (!historyReady) return;
+    const wanted = activeId || "";
+    if ((chatFromUrl || "") === wanted) return;
+    const next = new URLSearchParams(searchParams);
+    if (wanted) next.set("chat", wanted);
+    else next.delete("chat");
+    setSearchParams(next, { replace: true });
+  }, [activeId, chatFromUrl, historyReady, searchParams, setSearchParams]);
 
   useEffect(() => {
     const node = scrollRef.current;
@@ -311,6 +334,23 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
   const isEmpty = useMemo(() => messages.length === 0, [messages.length]);
   const activeSession = sessions.find((session) => session.id === activeId) || null;
 
+  const handleCopyLink = async () => {
+    if (!activeId) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("agent", agentId);
+    url.searchParams.set("chat", activeId);
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setLinkCopied(true);
+      toast.success(t("agentProfiles.chat.linkCopied", "تم نسخ رابط المحادثة"));
+      window.setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      toast.error(
+        t("agentProfiles.chat.copyFailed", "تعذر النسخ — انسخ الرابط من شريط العنوان"),
+      );
+    }
+  };
+
   const historyList = (
     <div className="flex flex-col gap-0.5">
       {sessions.length === 0 ? (
@@ -387,6 +427,31 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
         </div>
 
         <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+          <div className="flex items-center gap-2 border-b border-border/70 px-3 py-1.5">
+            <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+              <Hash className="size-3 shrink-0" />
+              <span
+                className="truncate font-mono text-[10px] tabular-nums"
+                dir="ltr"
+                title={activeId || undefined}
+              >
+                {activeId || t("agentProfiles.chat.noConversation", "محادثة جديدة")}
+              </span>
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 shrink-0 gap-1 px-1.5 text-[10px]"
+              onClick={handleCopyLink}
+              disabled={!activeId}
+              title={t("agentProfiles.chat.copyLinkHint", "انسخ الرابط وابعته للمتابعة")}
+            >
+              {linkCopied ? <Check className="size-3" /> : <Link2 className="size-3" />}
+              {linkCopied
+                ? t("agentProfiles.chat.linkCopiedShort", "اتنسخ")
+                : t("agentProfiles.chat.copyLink", "نسخ الرابط")}
+            </Button>
+          </div>
           <div
             ref={scrollRef}
             className="max-h-[46vh] min-h-[220px] space-y-3 overflow-y-auto overflow-x-hidden p-3 sm:p-4"

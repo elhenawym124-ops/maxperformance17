@@ -429,8 +429,12 @@ export const sandboxApi = {
     return request(`ai-sandbox/agents/${agentId}/activity`);
   },
 
-  async listAgentChatSessions(agentId: string): Promise<{ success: boolean; sessions: AgentChatSessionSummary[] }> {
-    return request(`ai-sandbox/agents/${agentId}/chat/sessions`);
+  async listAgentChatSessions(
+    agentId: string,
+    sessionId?: string,
+  ): Promise<{ success: boolean; sessions: AgentChatSessionSummary[] }> {
+    const qs = sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : "";
+    return request(`ai-sandbox/agents/${agentId}/chat/sessions${qs}`);
   },
 
   async sendAgentChatMessage(

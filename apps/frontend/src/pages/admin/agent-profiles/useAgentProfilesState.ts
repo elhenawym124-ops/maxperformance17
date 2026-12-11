@@ -21,6 +21,21 @@ export function useIsMobile(breakpoint = 1024) {
   return isMobile;
 }
 
+const AGENT_PROFILE_TABS: AgentProfilesTab[] = [
+  "overview",
+  "chat",
+  "settings",
+  "skills",
+  "tools",
+  "guardrails",
+  "automation",
+  "history",
+];
+
+function isAgentProfilesTab(value: string | null): value is AgentProfilesTab {
+  return Boolean(value) && AGENT_PROFILE_TABS.includes(value as AgentProfilesTab);
+}
+
 export function useAgentProfilesState() {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -62,7 +77,12 @@ export function useAgentProfilesState() {
     "active",
   );
 
-  const [tab, setTab] = useState<AgentProfilesTab>("overview");
+  // Deep links: ?tab=<tab> wins, and a ?chat=<sessionId> link always opens the chat.
+  const [tab, setTab] = useState<AgentProfilesTab>(() => {
+    const requestedTab = searchParams.get("tab");
+    if (isAgentProfilesTab(requestedTab)) return requestedTab;
+    return searchParams.get("chat") ? "chat" : "overview";
+  });
   const [profile, setProfile] = useState<AgentProfileResponse | null>(null);
 
   const [actionConfirm, setActionConfirm] = useState<"archive" | "delete" | null>(
@@ -156,6 +176,26 @@ export function useAgentProfilesState() {
       setSearchParams(next, { replace: true });
     }
   }, [selectedId, searchParams, setSearchParams]);
+
+  /* ── URL carries the open tab + conversation so any view is shareable ── */
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams);
+    let changed = false;
+    if (tab === "overview") {
+      if (next.has("tab")) {
+        next.delete("tab");
+        changed = true;
+      }
+    } else if (next.get("tab") !== tab) {
+      next.set("tab", tab);
+      changed = true;
+    }
+    if (tab !== "chat" && next.has("chat")) {
+      next.delete("chat");
+      changed = true;
+    }
+    if (changed) setSearchParams(next, { replace: true });
+  }, [tab, searchParams, setSearchParams]);
 
   /* ── beforeunload warning ── */
   useEffect(() => {

@@ -2281,6 +2281,18 @@ async function listAgentChatSessions(req, res) {
     const agentStudioSessionService = require('../services/agentStudioSessionService');
     const sessions = await agentStudioSessionService.listSessions(companyId, agentChatDomain(agentId), 20);
 
+    // A shared ?chat=<id> link must open even when the conversation fell out of
+    // the recent-20 window — pull that one session explicitly (same tenant/domain).
+    const requestedId = String(req.query?.sessionId || '').trim();
+    if (requestedId && !sessions.some((session) => session.id === requestedId)) {
+      const requested = await agentStudioSessionService.getSession(
+        companyId,
+        requestedId,
+        agentChatDomain(agentId),
+      );
+      if (requested) sessions.unshift(requested);
+    }
+
     return res.json({
       success: true,
       sessions: sessions.map((session) => {
