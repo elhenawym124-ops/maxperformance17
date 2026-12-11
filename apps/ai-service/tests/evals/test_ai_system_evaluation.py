@@ -535,11 +535,12 @@ class TestHonestyAndLeakage:
     """اختبار بوابة الصدق ومكافحة تسريب التعليمات الداخلية"""
 
     def test_data_audit_blocked_without_executed_tools(self):
-        from src.pipeline.stages.validate_reply import _enforce_honesty_gate, _DATA_AUDIT_FALLBACK
+        from src.pipeline.stages.validate_reply import _enforce_honesty_gate
 
         claimed = "راجعت البيانات بالكامل وجميع المؤشرات ممتازة"
         result = _enforce_honesty_gate(claimed, executed_tools=[])
-        assert result == _DATA_AUDIT_FALLBACK
+        # Blocked claim is dropped, never replaced with canned text.
+        assert result == ""
 
     def test_data_audit_allowed_when_tools_succeeded(self):
         from src.pipeline.stages.validate_reply import _enforce_honesty_gate

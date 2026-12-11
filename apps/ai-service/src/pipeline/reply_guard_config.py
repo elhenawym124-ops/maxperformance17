@@ -27,8 +27,9 @@ DEFAULT_ROW_ID = "default"
 
 # JSON shape (also the shape stored in ai.reply_guard_patterns.patterns):
 #   {"proactiveFollowup": [regex...], "scheduling": [...], "toolCreation": [...],
-#    "dataAudit": [...], "hallucinationPhrases": [literal...],
-#    "fallbacks": {"proactiveFollowup": "...", ...}}
+#    "dataAudit": [...], "hallucinationPhrases": [literal...]}
+# There are deliberately NO canned reply texts here: a blocked claim is either
+# rewritten by the model or becomes a hard error — never a template sent to a user.
 _REGEX_KEYS = ("proactiveFollowup", "scheduling", "toolCreation", "dataAudit")
 
 DEFAULT_PATTERNS: dict[str, Any] = {
@@ -95,37 +96,18 @@ DEFAULT_PATTERNS: dict[str, Any] = {
         "تم تحويلك", "تم تحويل المحادثة", "تم تحويل حالتك", "تم التصعيد",
         "escalated to a human", "transferred to a human", "handed off to a human",
     ],
-    "fallbacks": {
-        "toolCreation": (
-            "مش قادر أعمل أداة جديدة بنفسي لأن ده بيحتاج كود وتطوير برمجي. "
-            "أقدر أشتغل بالأدوات المتاحة حاليًا، أو أسجّل مهارة/قاعدة تشغيلية محددة."
-        ),
-        "scheduling": (
-            "مش قادر أجدول المهمة دي بشكل تلقائي حاليًا، "
-            "لكن تقدر تطلب مني الملخص ده في أي وقت تحتاجه أو تضبط تذكير تشغيلي."
-        ),
-        "proactiveFollowup": (
-            "مش هقدر أبعتلك من نفسي يا فندم — كلّمنا هنا في أي وقت وأنا هقولك حالة الأوردر على طول."
-        ),
-        "dataAudit": (
-            "محتاج أفحص البيانات بالأدوات المتاحة الأول عشان أقدر أديك صورة دقيقة. "
-            "أكدلي وأنا أبدأ الفحص دلوقتي."
-        ),
-        "hallucination": "حاولت أعمل الخطوة دي بس مفيش استجابة من النظام، ممكن تجرب تاني بعد ثانية؟",
-    },
 }
 
 
 @dataclass(frozen=True)
 class GuardConfig:
-    """Compiled guard lists + fallbacks for one gate pass."""
+    """Compiled guard lists for one gate pass."""
 
     proactive_followup: tuple[re.Pattern[str], ...]
     scheduling: tuple[re.Pattern[str], ...]
     tool_creation: tuple[re.Pattern[str], ...]
     data_audit: tuple[re.Pattern[str], ...]
     hallucination_phrases: tuple[str, ...]
-    fallbacks: dict[str, str]
     patterns: dict[str, Any]
     updated_at: str | None = None
     is_default: bool = True
@@ -160,13 +142,6 @@ def _normalized_patterns(raw: Any) -> dict[str, Any]:
     value = stored.get("hallucinationPhrases")
     phrases = [p for p in value if isinstance(p, str) and p.strip()] if isinstance(value, list) else []
     normalized["hallucinationPhrases"] = phrases or list(DEFAULT_PATTERNS["hallucinationPhrases"])
-    fallbacks = dict(DEFAULT_PATTERNS["fallbacks"])
-    stored_fallbacks = stored.get("fallbacks")
-    if isinstance(stored_fallbacks, dict):
-        for key, value in stored_fallbacks.items():
-            if key in fallbacks and isinstance(value, str) and value.strip():
-                fallbacks[key] = value
-    normalized["fallbacks"] = fallbacks
     return normalized
 
 
@@ -184,7 +159,6 @@ def build_guard_config(
         tool_creation=compile_patterns(patterns["toolCreation"]),
         data_audit=compile_patterns(patterns["dataAudit"]),
         hallucination_phrases=tuple(patterns["hallucinationPhrases"]),
-        fallbacks=patterns["fallbacks"],
         patterns=patterns,
         updated_at=updated_at,
         is_default=is_default,

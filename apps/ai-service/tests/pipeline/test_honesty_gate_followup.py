@@ -1,20 +1,17 @@
 from __future__ import annotations
 
-from src.pipeline.stages.validate_reply import (
-    _PROACTIVE_FOLLOWUP_FALLBACK,
-    _enforce_honesty_gate,
-)
+from src.pipeline.stages.validate_reply import _enforce_honesty_gate
 from src.tools.definitions.order import _status_label
 
 
 def test_blocks_proactive_followup_promise():
     text = "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير."
-    assert _enforce_honesty_gate(text, []) == _PROACTIVE_FOLLOWUP_FALLBACK
+    assert _enforce_honesty_gate(text, []) == ""
 
 
 def test_blocks_third_person_followup_promise():
     text = "أول ما يتحرك من المخزن هقولك على طول."
-    assert _enforce_honesty_gate(text, []) == _PROACTIVE_FOLLOWUP_FALLBACK
+    assert _enforce_honesty_gate(text, []) == ""
 
 
 def test_keeps_a_reply_without_followup_promise():
@@ -25,7 +22,7 @@ def test_keeps_a_reply_without_followup_promise():
 def test_customer_channel_strips_followup_promise():
     text = "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير."
     assert (
-        _enforce_honesty_gate(text, [], channel="whatsapp") == _PROACTIVE_FOLLOWUP_FALLBACK
+        _enforce_honesty_gate(text, [], channel="whatsapp") == ""
     )
 
 
@@ -44,7 +41,7 @@ def test_scheduled_followup_legitimises_the_promise():
 def test_failed_scheduled_followup_does_not_legitimise_the_promise():
     text = "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير."
     tools = [{"tool": "schedule_followup", "status": "failed", "result": {"success": False}}]
-    assert _enforce_honesty_gate(text, tools) == _PROACTIVE_FOLLOWUP_FALLBACK
+    assert _enforce_honesty_gate(text, tools) == ""
 
 
 def test_status_labels_explain_hold_states():

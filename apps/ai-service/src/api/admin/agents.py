@@ -1105,6 +1105,9 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
     response_attachments = payload.get("response_attachments")
 
     reply_text = sanitize_model_reply(payload.get("reply") or payload.get("summary") or "")
+    # A pipeline template is not agent speech — never deliver it as the reply.
+    if str(payload.get("reply_source") or "model").lower() == "template":
+        reply_text = ""
 
     # 2026 law: never invent a reply. An empty model turn is a failure the caller
     # must see (and retry) — not a template spoken in the agent's voice.

@@ -1437,9 +1437,13 @@ async def _synthesize_fallback_reply(ctx: PipelineContext, executed: list[dict])
         response = await _raw_llm_call(ctx, messages, tools=[], tool_choice="none")
         text = (getattr(response, "text", "") or "").strip()
         if text:
+            ctx.reply_source = "synthesized"
             return text
     except Exception as exc:
         logger.warning("fallback_synthesis_failed", error=str(exc))
+    # Last resort: a fixed line is still a template. Mark it so the API refuses
+    # to deliver it as the agent's words (the turn becomes a visible error).
+    ctx.reply_source = "template"
     return _FALLBACK_NEUTRAL_LINE
 
 

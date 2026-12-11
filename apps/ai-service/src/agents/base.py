@@ -1431,6 +1431,9 @@ class BaseAgent:
             "result": {
                 "reply": reply,
                 "summary": reply,
+                # "template" means the text is a hardcoded line, not agent speech —
+                # downstream must not deliver it as the agent's answer.
+                "reply_source": getattr(ctx, "reply_source", "model"),
                 "response_attachments": list(getattr(ctx, "response_attachments", None) or []),
                 "error": early_result.get("error"),
                 "errorCode": early_result.get("error_code"),

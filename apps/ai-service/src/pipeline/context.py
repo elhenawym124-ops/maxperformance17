@@ -56,6 +56,9 @@ class PipelineContext:
     reasoning_content: str | None = None
     reasoning_effort: str | None = None
     final_reply: str | None = None
+    # Provenance of final_reply: "model" | "synthesized" (LLM rewrite) | "template".
+    # "template" is never delivered — the API turns it into an error instead.
+    reply_source: str = "model"
     response_attachments: list[dict[str, Any]] = field(default_factory=list)
     response_contract: Any = None  # AgentResponse Pydantic contract (SOTA 2026)
 

@@ -265,7 +265,7 @@ async function sendAgentMessage({
 
       if (agentChatResult && (agentChatResult.reply || agentChatResult.tool_calls || agentChatResult.status === 'ok')) {
         result = {
-          reply: agentChatResult.reply || 'تم استلام الرد بنجاح.',
+          reply: agentChatResult.reply || '',
           toolCalls: agentChatResult.tool_calls || [],
           status: agentChatResult.status || 'ok',
           model: agentChatResult.model || null,
@@ -291,9 +291,9 @@ async function sendAgentMessage({
       });
 
       result = {
-        reply: fallbackResult?.reply || 'تم استلام الرسالة بنجاح.',
+        reply: fallbackResult?.reply || '',
         toolCalls: fallbackResult?.toolCalls || fallbackResult?.tool_calls || [],
-        status: 'ok',
+        status: fallbackResult?.reply ? 'ok' : 'error',
         model: fallbackResult?.modelSelection?.model || null,
       };
     } catch (fallbackErr) {

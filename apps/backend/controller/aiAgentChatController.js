@@ -470,7 +470,7 @@ async function sendMessage(req, res) {
 
         if (agentChatResult && (agentChatResult.reply || agentChatResult.tool_calls || agentChatResult.status === 'ok')) {
           result = {
-            reply: agentChatResult.reply || 'تم استلام الرد بنجاح.',
+            reply: agentChatResult.reply || '',
             toolCalls: agentChatResult.tool_calls || [],
             threadId: activeSessionId,
             agentInfo: {

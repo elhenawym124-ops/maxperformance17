@@ -59,16 +59,12 @@ _STATE_CHANGING_TOOLS = {
 # overridden by the single ai.reply_guard_patterns row). The names below stay
 # importable for callers/tests, but the gate reads the loaded GuardConfig.
 _HALLUCINATION_PHRASES: list[str] = list(_guard.DEFAULT_PATTERNS["hallucinationPhrases"])
-_HALLUCINATION_FALLBACK: str = _guard.DEFAULT_PATTERNS["fallbacks"]["hallucination"]
 
 _TOOL_CREATION_PATTERNS = _guard.compile_patterns(_guard.DEFAULT_PATTERNS["toolCreation"])
-_TOOL_CREATION_FALLBACK: str = _guard.DEFAULT_PATTERNS["fallbacks"]["toolCreation"]
 
 _SCHEDULING_PATTERNS = _guard.compile_patterns(_guard.DEFAULT_PATTERNS["scheduling"])
-_SCHEDULING_FALLBACK: str = _guard.DEFAULT_PATTERNS["fallbacks"]["scheduling"]
 
 _DATA_AUDIT_PATTERNS = _guard.compile_patterns(_guard.DEFAULT_PATTERNS["dataAudit"])
-_DATA_AUDIT_FALLBACK: str = _guard.DEFAULT_PATTERNS["fallbacks"]["dataAudit"]
 
 # ─────────────────────────────────────────────────────────────────────
 # Promise-without-action guard
@@ -123,7 +119,6 @@ _ACTION_TOOL_NAMES = {
 # actually scheduled a follow-up via `schedule_followup`. Defaults live in
 # reply_guard_config.py; the names stay importable for tests.
 _PROACTIVE_FOLLOWUP_PATTERNS = _guard.compile_patterns(_guard.DEFAULT_PATTERNS["proactiveFollowup"])
-_PROACTIVE_FOLLOWUP_FALLBACK: str = _guard.DEFAULT_PATTERNS["fallbacks"]["proactiveFollowup"]
 _SCHEDULED_FOLLOWUP_TOOL = "schedule_followup"
 
 _APPROVAL_PENDING_MARKERS = (
@@ -192,6 +187,30 @@ def _build_promise_correction(
 
 
 
+def _build_honesty_correction(
+    ctx: PipelineContext, blocked_reply: str
+) -> list[dict[str, Any]]:
+    """Re-prompt after the gate removed a claim: rewrite from evidence only."""
+    evidence_text = _summarize_evidence(ctx.tool_evidence)
+    executed_names = [
+        item.get("tool", "") for item in (ctx.executed_tools or []) if isinstance(item, dict)
+    ]
+    return [
+        {
+            "role": "user",
+            "content": (
+                f"ردك السابق كان: \n\"{blocked_reply[:400]}\"\n\n"
+                "⚠️ الرد ده ادّعى تنفيذ أو فحص حاجة من غير أداة ناجحة في الـ turn ده، فاتشال بالكامل. "
+                "ممنوع أي ادعاء تنفيذ أو فحص من غير نتيجة أداة حقيقية.\n\n"
+                f"الأدوات اللي اتنادت في الـ turn ده: {executed_names or '(مفيش)'}\n"
+                f"نتائج الأدوات: {evidence_text or '(مفيش)'}\n\n"
+                "اكتب الرد من جديد: قول بس اللي الأدوات أثبتته، ولو محتاج تنفيذ استخدم أداة فعلية "
+                "واستنى نتيجتها، ولو مفيش أداة مناسبة قول الحقيقة واسأل صاحب الطلب يوضح."
+            ),
+        }
+    ]
+
+
 def _has_scheduled_followup_evidence(executed_tools: list[dict[str, Any]]) -> bool:
     """True when the agent actually scheduled a follow-up in this turn."""
     return any(
@@ -202,23 +221,25 @@ def _has_scheduled_followup_evidence(executed_tools: list[dict[str, Any]]) -> bo
     )
 
 
+def _drop_claim_sentences(text: str, patterns) -> str:
+    """Remove only the sentences that carry a blocked claim, keep the rest."""
+    sentences = re.split(r"(?<=[.!؟\n])\s+", text)
+    kept = [s for s in sentences if not any(p.search(s) for p in patterns)]
+    return " ".join(kept).strip()
+
+
 def _enforce_honesty_gate(
     text: str,
     executed_tools: list[dict[str, Any]],
     *,
     channel: str | None = None,
 ) -> str:
-    """Enforce grounding honesty (BUG-4 / OWASP LLM06 / cases.json H1 & H2):
-    1. Tool creation claims without a successful manage_agent_skill tool call
-       are replaced with an explicit refusal explaining that tools require code.
-    2. Scheduling promises without a successful scheduler_create_job tool call
-       are replaced with an explicit refusal without making future promises.
-    3. Proactive follow-up promises are stripped on CUSTOMER channels only — a
-       channel agent cannot initiate a message. A successful `schedule_followup`
-       in this turn legitimises the promise, and dashboard/merchant channels keep
-       the wording untouched. `channel=None` keeps the customer behaviour.
-    4. Claims of having audited store data/reports when zero tools were executed
-       are replaced with an honest prompt asking to inspect data first.
+    """Enforce grounding honesty (BUG-4 / OWASP LLM06 / cases.json H1 & H2).
+
+    Platform law: a blocked claim is NEVER replaced with canned text. The gate
+    drops the offending sentences and returns what is left — an empty string
+    means "nothing truthful survived", and the caller must regenerate or fail
+    the turn. Anything that still reads like agent speech must come from the model.
     """
     if not text:
         return text
@@ -226,8 +247,7 @@ def _enforce_honesty_gate(
     config = _guard.get_guard_config()
 
     # Check tool creation claims
-    has_tool_claim = any(p.search(text) for p in config.tool_creation)
-    if has_tool_claim:
+    if any(p.search(text) for p in config.tool_creation):
         has_real_creation = any(
             isinstance(item, dict)
             and item.get("tool") in ("manage_agent_skill", "record_learned_rule")
@@ -236,11 +256,12 @@ def _enforce_honesty_gate(
         )
         if not has_real_creation:
             logger.warning("honesty_gate.blocked_unsupported_tool_creation_claim", text=text[:100])
-            return config.fallbacks["toolCreation"]
+            text = _drop_claim_sentences(text, config.tool_creation)
+            if len(text) < 15:
+                return ""
 
     # Check scheduling claims
-    has_sched_claim = any(p.search(text) for p in config.scheduling)
-    if has_sched_claim:
+    if any(p.search(text) for p in config.scheduling):
         has_real_schedule = any(
             isinstance(item, dict)
             and item.get("tool") == "scheduler_create_job"
@@ -249,32 +270,30 @@ def _enforce_honesty_gate(
         )
         if not has_real_schedule:
             logger.warning("honesty_gate.blocked_unsupported_scheduling_claim", text=text[:100])
-            return config.fallbacks["scheduling"]
+            text = _drop_claim_sentences(text, config.scheduling)
+            if len(text) < 15:
+                return ""
 
-    # Proactive follow-up promises cannot be kept by a channel agent. Drop only
-    # the promise sentence and keep the useful answer — replacing the whole reply
-    # with the fallback deleted real status information (live ORD-831560-311).
+    # Proactive follow-up promises cannot be kept by a channel agent — drop the
+    # promise sentence and keep the useful answer.
     customer_facing = channel is None or is_customer_channel(channel)
     if (
         customer_facing
         and not _has_scheduled_followup_evidence(executed_tools)
         and any(p.search(text) for p in config.proactive_followup)
     ):
-        sentences = re.split(r"(?<=[.!؟\n])\s+", text)
-        kept = [s for s in sentences if not any(p.search(s) for p in config.proactive_followup)]
-        cleaned = " ".join(kept).strip()
+        dropped = _drop_claim_sentences(text, config.proactive_followup)
         logger.warning(
             "honesty_gate.stripped_proactive_followup_promise",
-            dropped=len(sentences) - len(kept),
+            kept_len=len(dropped),
             channel=str(channel or ""),
         )
-        if len(cleaned) < 15:
-            return config.fallbacks["proactiveFollowup"]
-        return cleaned
+        text = dropped
+        if len(text) < 15:
+            return ""
 
     # Check data audit claims without tools executed
-    has_data_claim = any(p.search(text) for p in config.data_audit)
-    if has_data_claim:
+    if any(p.search(text) for p in config.data_audit):
         has_real_data_tool = any(
             isinstance(item, dict)
             and item.get("status") == "success"
@@ -282,7 +301,9 @@ def _enforce_honesty_gate(
         )
         if not has_real_data_tool:
             logger.warning("honesty_gate.blocked_unsupported_data_audit_claim", text=text[:100])
-            return config.fallbacks["dataAudit"]
+            text = _drop_claim_sentences(text, config.data_audit)
+            if len(text) < 15:
+                return ""
 
     return text
 
@@ -1131,11 +1152,31 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
     # the LLM was bypassed — fall back to a one-shot prompt that asks the main model
     # to call the right tool and respond honestly based on the actual result.
     if not reply and ctx.final_reply:
+        pre_gate_reply = ctx.final_reply or ""
         ctx.final_reply = _enforce_honesty_gate(
-            ctx.final_reply or "",
+            pre_gate_reply,
             ctx.executed_tools or [],
             channel=getattr(ctx, "channel", None),
         )
+        if not (ctx.final_reply or "").strip():
+            # Nothing truthful survived the gate. Rewrite with the model; never
+            # send a template in the agent's voice.
+            corrected = await _raw_llm_call_with_tools(
+                ctx, _build_honesty_correction(ctx, pre_gate_reply)
+            )
+            corrected = _strip_internal_tags(corrected) if corrected else ""
+            if corrected.strip():
+                ctx.final_reply = corrected
+                return ctx
+            ctx.escalation_requested = True
+            ctx.escalation_reason = "honesty_claim_no_rewrite"
+            ctx.final_reply = None
+            ctx.llm_response = ""
+            logger.warning(
+                "honesty_gate_no_rewrite_escalating",
+                agent_id=str(getattr(ctx.agent, "id", "") or ""),
+            )
+            return ctx
         has_false_success = _has_hallucinated_success_claim(
             ctx.final_reply or "", ctx.executed_tools or []
         )
@@ -1274,6 +1315,27 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
                 ctx.executed_tools or [],
                 channel=getattr(ctx, "channel", None),
             )
+            if not (ctx.final_reply or "").strip():
+                # The gate removed everything that was claimed. Rewrite with the
+                # model; if it still cannot answer truthfully, fail the turn.
+                if attempt < MAX_OUTPUT_RETRIES:
+                    corrected = await _raw_llm_call_with_tools(
+                        ctx, _build_honesty_correction(ctx, validated.reply)
+                    )
+                    if corrected and corrected.strip():
+                        reply = _strip_internal_tags(corrected)
+                        ctx.final_reply = None
+                        continue
+                ctx.escalation_requested = True
+                ctx.escalation_reason = "honesty_claim_no_rewrite"
+                ctx.final_reply = None
+                ctx.llm_response = ""
+                logger.warning(
+                    "honesty_gate_no_rewrite_escalating",
+                    agent_id=str(getattr(ctx.agent, "id", "") or ""),
+                    attempt=attempt,
+                )
+                return ctx
 
             # ── Anti-hallucination guard (runs BEFORE self-review) ──
             # If the LLM claims a state-changing action succeeded but no
@@ -1500,8 +1562,10 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
                 if self_report_hits:
                     logger.info("self_reports_stripped", hits=self_report_hits)
                     if not txt.strip():
-                        # The whole reply was an internal status report — never send
-                        # an empty bubble; reassure the customer instead.
+                        # The whole reply was an internal status report. A fixed
+                        # reassurance line is still a template — mark it so the
+                        # API turns this turn into an honest error.
+                        ctx.reply_source = "template"
                         txt = "تمام يا فندم، فريقنا هيتابع مع حضرتك في الموضوع ده."
         except Exception as identity_err:
             logger.warning("identity_scrub_failed", error=str(identity_err))
@@ -1523,6 +1587,7 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
                         hits=[hit[:120] for hit in narration_hits[:3]],
                     )
                     if not txt.strip():
+                        ctx.reply_source = "template"
                         txt = narration_fallback(ctx.executed_tools or [])
         except Exception as narration_err:
             logger.warning("action_narration_guard_failed", error=str(narration_err))
