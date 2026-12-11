@@ -16,6 +16,7 @@ import {
 import { useCurrency } from "../../../hooks/useCurrency";
 import { ShipmentRowItem } from "./ShipmentStatementTable";
 import { ShipmentStatusBadgeResult } from "./shipmentStatusBadge";
+import { cleanCarrierNote } from "./shipmentNoteText";
 
 interface ShipmentStatementCardsProps {
   shipments: ShipmentRowItem[];
@@ -71,6 +72,8 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
         const customerName = s.order?.customerName || s.order?.customer?.name || "عميل غير محدد";
         const customerPhone = s.order?.customerPhone || s.order?.customer?.phone;
         const badge = getStatusBadge(s.status, s);
+        const delayNote = cleanCarrierNote(s.delayReason);
+        const returnNote = cleanCarrierNote(s.returnReason);
 
         return (
           <div
@@ -81,7 +84,7 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
           >
             {/* Row 1: Order # & Status Badge */}
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="checkbox"
                   checked={isSelected}
@@ -91,20 +94,20 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
                 {s.order?.id || s.orderId ? (
                   <Link
                     to={`/orders/${encodeURIComponent(String(s.order?.id || s.orderId))}`}
-                    className="font-bold text-xs text-primary hover:underline"
+                    className="whitespace-nowrap font-bold text-xs text-primary hover:underline"
                   >
                     #{s.order?.orderNumber || (s.order?.id || s.orderId || "").slice(0, 8)}
                   </Link>
                 ) : (
-                  <span className="text-xs text-muted-foreground">بدون طلب</span>
+                  <span className="whitespace-nowrap text-xs text-muted-foreground">بدون طلب</span>
                 )}
-                <span className="text-[10px] text-muted-foreground font-mono tabular-nums">
+                <span className="whitespace-nowrap font-mono text-[11px] tabular-nums text-muted-foreground">
                   • {formatDate(s.createdAt)}
                 </span>
               </div>
 
               <span
-                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badge.className}`}
+                className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badge.className}`}
               >
                 {badge.label}
               </span>
@@ -120,7 +123,7 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
                     className="inline-flex items-center gap-1 font-mono text-[11px] text-primary mt-0.5 hover:underline"
                   >
                     <PhoneIcon className="h-3 w-3" />
-                    <span>{customerPhone}</span>
+                    <bdi dir="ltr">{customerPhone}</bdi>
                   </a>
                 )}
                 <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -130,12 +133,12 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
                 </p>
               </div>
 
-              <div className="text-left shrink-0">
-                <span className="font-bold text-sm text-foreground font-mono tabular-nums block">
+              <div className="shrink-0 text-end">
+                <span className="block whitespace-nowrap font-mono text-sm font-bold tabular-nums text-foreground">
                   {formatPrice(Number(s.order?.total || s.cost || 0))}
                 </span>
                 {s.receivedAmount !== undefined && s.receivedAmount !== null && Number(s.receivedAmount) > 0 && (
-                  <span className="text-[10px] text-success dark:text-success font-mono block">
+                  <span className="block whitespace-nowrap font-mono text-[11px] tabular-nums text-success">
                     محصل: {formatPrice(Number(s.receivedAmount))}
                   </span>
                 )}
@@ -143,7 +146,7 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
             </div>
 
             {/* Row 3: Courier Captain & Branch Info */}
-            {(s.captainName || s.branchName || s.delayReason || s.returnReason) && (
+            {(s.captainName || s.branchName || delayNote || returnNote) && (
               <div className="pt-1 text-[11px] space-y-1">
                 {s.captainName && (
                   <div className="flex items-center justify-between text-foreground">
@@ -152,8 +155,8 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
                       <span>المندوب: {s.captainName}</span>
                     </div>
                     {s.captainPhone && (
-                      <a href={`tel:${s.captainPhone}`} className="text-success dark:text-success font-mono">
-                        {s.captainPhone}
+                      <a href={`tel:${s.captainPhone}`} className="font-mono text-success dark:text-success">
+                        <bdi dir="ltr">{s.captainPhone}</bdi>
                       </a>
                     )}
                   </div>
@@ -170,14 +173,22 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
                 )}
 
                 {/* Delay / Return reason badges */}
-                {s.delayReason && (
-                  <div className="p-1 px-1.5 rounded bg-warning/10 border border-warning/20 text-[10px] text-warning dark:text-warning">
-                    سبب التأجيل: {s.delayReason}
+                {delayNote && (
+                  <div
+                    className="rounded border border-warning/25 bg-warning/10 px-1.5 py-1 text-[11px] text-warning-foreground"
+                    title={delayNote}
+                  >
+                    <span className="font-semibold">سبب التأجيل: </span>
+                    <span className="line-clamp-2 inline">{delayNote}</span>
                   </div>
                 )}
-                {s.returnReason && (
-                  <div className="p-1 px-1.5 rounded bg-destructive/10 border border-destructive/20 text-[10px] text-destructive dark:text-destructive">
-                    سبب الإرجاع: {s.returnReason}
+                {returnNote && (
+                  <div
+                    className="rounded border border-destructive/20 bg-destructive/5 px-1.5 py-1 text-[11px] text-destructive"
+                    title={returnNote}
+                  >
+                    <span className="font-semibold">سبب الإرجاع: </span>
+                    <span className="line-clamp-2 inline">{returnNote}</span>
                   </div>
                 )}
               </div>
@@ -240,8 +251,9 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenChat(s)}
-                      className="p-1 text-primary hover:bg-primary/10 rounded"
+                      className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
                       title="شات الشحنة"
+                      aria-label="شات الشحنة"
                     >
                       <ChatBubbleLeftRightIcon className="h-4 w-4" />
                     </button>
@@ -250,8 +262,9 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenTicket(s)}
-                        className="p-1 text-warning hover:bg-warning/10 rounded"
+                        className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-warning/15 hover:text-warning-foreground"
                         title="فتح تذكرة دعم"
+                        aria-label="فتح تذكرة دعم"
                       >
                         <TicketIcon className="h-4 w-4" />
                       </button>
@@ -260,8 +273,9 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
                     <button
                       type="button"
                       onClick={() => onResendShipment(s)}
-                      className="p-1 text-info hover:bg-info/10 rounded"
+                      className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-info/10 hover:text-info"
                       title="إعادة إرسال"
+                      aria-label="إعادة إرسال"
                     >
                       <ArrowPathRoundedSquareIcon className="h-4 w-4" />
                     </button>
@@ -269,8 +283,9 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
                     <button
                       type="button"
                       onClick={() => onCancelShipment(s)}
-                      className="p-1 text-destructive hover:bg-destructive/10 rounded"
+                      className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                       title="إلغاء الشحنة"
+                      aria-label="إلغاء الشحنة"
                     >
                       <XCircleIcon className="h-4 w-4" />
                     </button>

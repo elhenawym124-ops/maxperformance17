@@ -13,7 +13,10 @@ import { ShipmentsHeader } from "./shipments/ShipmentsHeader";
 import { ShipmentFilterBar } from "./shipments/ShipmentFilterBar";
 import { ShipmentsBulkBar } from "./shipments/ShipmentsBulkBar";
 import { ShipmentsPagination } from "./shipments/ShipmentsPagination";
-import { exportShipmentsCsv, formatSafeShipmentDate } from "./shipments/exportShipmentsCsv";
+import {
+  exportShipmentsCsv,
+  formatShipmentDisplayDate,
+} from "./shipments/exportShipmentsCsv";
 import { getShipmentStatusBadge } from "./shipments/shipmentStatusBadge";
 
 const UnifiedShipmentsPage: React.FC = () => {
@@ -85,7 +88,10 @@ const UnifiedShipmentsPage: React.FC = () => {
             carrierType={activeCarrierType}
             selectedStage={selectedStatus}
             onSelectStage={(stageKey) => updateParams({ status: stageKey, page: 1 })}
-            stageCounts={summary.carrierStatusCounts || {}}
+            stageCounts={{
+              ...(summary.carrierStatusCounts || {}),
+              all: summary.totalShipments,
+            }}
             onOpenCreateShipment={() => setShowCreateModal(true)}
             onLiveSync={handleCarrierLiveSync}
             isLiveSyncing={carrierSyncing}
@@ -160,7 +166,7 @@ const UnifiedShipmentsPage: React.FC = () => {
                   onCancelShipment={handleCancelShipment}
                   onCopyTracking={copyTracking}
                   getStatusBadge={getShipmentStatusBadge}
-                  formatDate={formatSafeShipmentDate}
+                  formatDate={formatShipmentDisplayDate}
                 />
               </div>
 
@@ -179,7 +185,7 @@ const UnifiedShipmentsPage: React.FC = () => {
                   onCancelShipment={handleCancelShipment}
                   onCopyTracking={copyTracking}
                   getStatusBadge={getShipmentStatusBadge}
-                  formatDate={formatSafeShipmentDate}
+                  formatDate={formatShipmentDisplayDate}
                 />
               </div>
             </>

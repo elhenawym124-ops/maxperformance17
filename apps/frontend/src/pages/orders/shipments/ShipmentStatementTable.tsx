@@ -84,13 +84,30 @@ export const ShipmentStatementTable: React.FC<ShipmentStatementTableProps> = ({
 }) => {
   const { formatPrice } = useCurrency();
 
+  // The branch column is empty for every carrier we integrate with; keep it out
+  // of the grid instead of burning ~100px on a column full of dashes.
+  const showBranch = shipments.some((s) => Boolean(s.branchName || s.expectedBranch));
+
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-right text-xs">
+      <table className="w-full min-w-[1280px] table-fixed text-start text-xs">
+        <colgroup>
+          <col className="w-9" />
+          <col className="w-[140px]" />
+          <col className="w-[210px]" />
+          <col className="w-[200px]" />
+          <col className="w-[92px]" />
+          <col className="w-[118px]" />
+          <col className="w-[104px]" />
+          {showBranch && <col className="w-[88px]" />}
+          <col className="w-[112px]" />
+          <col className="w-[180px]" />
+        </colgroup>
+
         {/* Table Head */}
         <thead className="bg-muted/60 text-muted-foreground border-b border-border/70 font-medium">
           <tr>
-            <th className="px-3 py-3 w-10 text-center">
+            <th className="px-2 py-2.5 text-center">
               <input
                 type="checkbox"
                 checked={isAllSelected}
@@ -99,15 +116,15 @@ export const ShipmentStatementTable: React.FC<ShipmentStatementTableProps> = ({
                 title="تحديد الكل"
               />
             </th>
-            <th className="px-3 py-3 whitespace-nowrap">الطلب والتاريخ</th>
-            <th className="px-3 py-3 whitespace-nowrap">الحالة والملاحظات</th>
-            <th className="px-3 py-3 min-w-[180px]">العميل والوجهة</th>
-            <th className="px-3 py-3 whitespace-nowrap">شركة الشحن</th>
-            <th className="px-3 py-3 whitespace-nowrap">رقم التتبع (AWB)</th>
-            <th className="px-3 py-3 min-w-[160px]">مندوب الشحن</th>
-            <th className="px-3 py-3 min-w-[140px]">الفرع والمركز</th>
-            <th className="px-3 py-3 whitespace-nowrap text-left">قيمة التحصيل</th>
-            <th className="px-3 py-3 text-center whitespace-nowrap">إجراءات</th>
+            <th className="px-3 py-2.5 text-start whitespace-nowrap">الطلب والتاريخ</th>
+            <th className="px-3 py-2.5 text-start whitespace-nowrap">الحالة والملاحظات</th>
+            <th className="px-3 py-2.5 text-start whitespace-nowrap">العميل والوجهة</th>
+            <th className="px-3 py-2.5 text-start whitespace-nowrap">شركة الشحن</th>
+            <th className="px-3 py-2.5 text-start whitespace-nowrap">رقم التتبع (AWB)</th>
+            <th className="px-3 py-2.5 text-start whitespace-nowrap">مندوب الشحن</th>
+            {showBranch && <th className="px-3 py-2.5 text-start whitespace-nowrap">الفرع</th>}
+            <th className="px-3 py-2.5 text-end whitespace-nowrap">قيمة التحصيل</th>
+            <th className="px-3 py-2.5 text-center whitespace-nowrap">إجراءات</th>
           </tr>
         </thead>
 
@@ -117,6 +134,7 @@ export const ShipmentStatementTable: React.FC<ShipmentStatementTableProps> = ({
             <ShipmentStatementTableRow
               key={s.id}
               shipment={s}
+              showBranch={showBranch}
               isSelected={selectedIds.includes(s.id)}
               onToggleSelectOne={onToggleSelectOne}
               syncingId={syncingId}

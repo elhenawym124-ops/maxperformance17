@@ -42,6 +42,7 @@ describe("ShipmentStatementTableRow", () => {
 
   const defaultProps = {
     shipment: mockShipment,
+    showBranch: true,
     isSelected: false,
     onToggleSelectOne: vi.fn(),
     syncingId: null,
@@ -107,5 +108,46 @@ describe("ShipmentStatementTableRow", () => {
     const printBtn = screen.getByTitle("طباعة البوليصة");
     fireEvent.click(printBtn);
     expect(defaultProps.onPrintWaybill).toHaveBeenCalledWith(mockShipment);
+  });
+
+  it("strips carrier JSON payloads out of the delay reason", () => {
+    render(
+      <MemoryRouter>
+        <table>
+          <tbody>
+            <ShipmentStatementTableRow
+              {...defaultProps}
+              shipment={{
+                ...mockShipment,
+                delayReason:
+                  'المندوب لم يرد {"city":"Giza","street":"","addressLine1":"الجيزة","governorate":"Giza"}',
+              }}
+            />
+          </tbody>
+        </table>
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByText(/\{"city"/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/addressLine1/)).not.toBeInTheDocument();
+    expect(screen.getByText(/المندوب لم يرد/)).toBeInTheDocument();
+  });
+
+  it("hides the branch cell when no carrier reports a branch", () => {
+    render(
+      <MemoryRouter>
+        <table>
+          <tbody>
+            <ShipmentStatementTableRow
+              {...defaultProps}
+              showBranch={false}
+              shipment={{ ...mockShipment, branchName: "فرع الدقي" }}
+            />
+          </tbody>
+        </table>
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByText("فرع الدقي")).not.toBeInTheDocument();
   });
 });

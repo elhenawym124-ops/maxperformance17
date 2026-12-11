@@ -74,10 +74,10 @@ export const ShipmentStatsBar: React.FC<ShipmentStatsBarProps> = ({
       {/* 5. Pending Remittance */}
       <div className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-card border border-border/70 shadow-xs">
         <div className="flex items-center gap-1.5 text-muted-foreground text-xs font-medium">
-          <Banknote className="h-3.5 w-3.5 text-warning" />
+          <Banknote className="h-3.5 w-3.5 text-warning-foreground" />
           <span>معلق التحصيل</span>
         </div>
-        <p className="text-base sm:text-lg font-bold text-warning dark:text-warning mt-0.5 font-mono tabular-nums">
+        <p className="text-base sm:text-lg font-bold text-warning-foreground mt-0.5 font-mono tabular-nums">
           {formatPrice(pendingRemittanceAmount || 0)}
         </p>
       </div>
