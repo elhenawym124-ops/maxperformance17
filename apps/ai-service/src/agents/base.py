@@ -75,6 +75,7 @@ from src.pipeline.stages.skills_pipeline import process_with_skills
 from src.pipeline.stages.validate_reply import validate_reply
 from src.pipeline.stages.visual_match import match_product_by_image
 from src.prompts.template_registry import HydratedPrompt, get_prompt_registry
+from src.skills.scope import skill_scope
 from src.tools.names import canonical_tool_name, canonical_tool_set
 from src.tools.sdk_gateway import wrap_tools_for_gateway
 from src.agents._internals import (
@@ -567,7 +568,7 @@ class BaseAgent:
                 if st not in base_set:
                     base_set.append(st)
 
-        from src.tools.registry import get_all_tools, unlock_advanced_tools_tool
+        from src.tools.registry import get_all_tools, unlock_advanced_tools_tool, SELF_SERVICE_SKILL_ROLES
 
         effective_allowed = set(self.allowed_tools or [])
         if not effective_allowed:
@@ -650,9 +651,12 @@ class BaseAgent:
             for st_name in get_skill_tool_names():
                 allowed.add(st_name.lower())
 
-        # Hermes Universal Self-Learning & Asset Visibility: always permit self-learning and vital tools
+        # Hermes Universal Self-Learning: record_learned_rule is safe for every
+        # role. manage_agent_skill edits the agent's own capabilities (it can
+        # attach tools), so it stays scoped to roles that own the config.
         allowed.add("record_learned_rule")
-        allowed.add("manage_agent_skill")
+        if str(self.role).upper() in SELF_SERVICE_SKILL_ROLES:
+            allowed.add("manage_agent_skill")
         if str(self.role).upper() == "MEDIA_BUYER":
             allowed.add("facebook_ad_record_learned_rule")
             allowed.add("facebook_ad.record_learned_rule")
@@ -1001,7 +1005,7 @@ class BaseAgent:
 
         if self._should_use_sdk_runtime(task):
             try:
-                with agent_scope(self.id, self.role):
+                with skill_scope(self.company_id, self.allowed_skills), agent_scope(self.id, self.role):
                     return await self._run_with_sdk_agent(message, thread_id, task, run_id)
             except Exception as exc:
                 logger.warning(
@@ -1046,7 +1050,7 @@ class BaseAgent:
 
         # Bind the verified agent identity for tool calls (self-edit tools must
         # never guess which agent they are editing), then release the scope.
-        with agent_scope(self.id, self.role):
+        with skill_scope(self.company_id, self.allowed_skills), agent_scope(self.id, self.role):
             ctx = await execute_pipeline(
                 ctx,
                 [

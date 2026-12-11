@@ -12,51 +12,30 @@ tokens for 57 tools already). Instead agents get ONE compact index tool:
 """
 from __future__ import annotations
 
-import time
 from typing import Any
 
-import structlog
 from agent_framework import FunctionInvocationContext, FunctionTool
 from pydantic import BaseModel, Field
 
+from src.tools import app_scope
 from src.tools.capability_policy import (
     DEFAULT_FORBIDDEN_PREFIXES,
-    active_app_slugs_from,
     filter_exposed_rows,
 )
 from src.tools.names import canonical_tool_name
-
-logger = structlog.get_logger(__name__)
 
 # The only risk levels an LLM may invoke directly through the index tool;
 # write capabilities must go through their dedicated bridge tool + approval.
 _INDEX_EXECUTABLE_RISKS = {"read", "direct_write"}
 MAX_SEARCH_RESULTS = 15
 
-# Company app activation, cached per tenant. A search/execute pair costs one
-# backend round-trip, not one per call.
-_APPS_TTL_SECONDS = 300.0
-_apps_cache: dict[str, tuple[set[str] | None, float]] = {}
+# Company app activation is shared with tool/skill gating (src.tools.app_scope).
+_apps_cache = app_scope._cache
 
 
 async def _company_app_slugs(company_id: str) -> set[str] | None:
     """Active app slugs for the tenant, or None when the lookup fails."""
-    if not company_id:
-        return None
-    now = time.monotonic()
-    cached = _apps_cache.get(company_id)
-    if cached and cached[1] > now:
-        return cached[0]
-    try:
-        from src.tools.backend_client import get_backend_client
-
-        apps = await get_backend_client().list_company_apps(company_id)
-        slugs = active_app_slugs_from(apps)
-    except Exception as exc:  # noqa: BLE001 — never break chat on a failed lookup
-        logger.warning("store_capability_apps_lookup_failed", company_id=company_id, error=str(exc))
-        return None
-    _apps_cache[company_id] = (slugs, now + _APPS_TTL_SECONDS)
-    return slugs
+    return await app_scope.get_company_app_slugs(company_id)
 
 
 def _role_policy(role: str | None) -> tuple[tuple[str, ...], tuple[str, ...]]:

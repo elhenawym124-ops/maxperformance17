@@ -132,7 +132,7 @@ def _substitute_path(
 
 async def execute_catalog_tool(row: AgentToolCatalog, args: dict[str, Any]) -> dict[str, Any]:
     """Execute an active catalog capability against the backend."""
-    from src.tools.backend_client import get_backend_client
+    from src.tools.backend_client import get_backend_client, strict_capability_identity
 
     company_id = str(args.pop("company_id", "") or args.pop("companyId", "") or "")
     user_id = args.pop("user_id", None)
@@ -151,12 +151,13 @@ async def execute_catalog_tool(row: AgentToolCatalog, args: dict[str, Any]) -> d
     client = get_backend_client()
     method = row.http_method.upper()
     try:
-        if method == "GET":
-            result = await client.request_capability(method, path, params={**leftover, "companyId": company_id})
-        else:
-            result = await client.request_capability(
-                method, path, json_body={**leftover, "companyId": company_id},
-            )
+        with strict_capability_identity(bool(row.app_slug)):
+            if method == "GET":
+                result = await client.request_capability(method, path, params={**leftover, "companyId": company_id})
+            else:
+                result = await client.request_capability(
+                    method, path, json_body={**leftover, "companyId": company_id},
+                )
         return {
             "success": True,
             "capability": row.name,
@@ -259,6 +260,7 @@ async def register_catalog_tools(session: Any) -> dict[str, int]:
     )).scalars().all()
 
     grants: dict[str, list[str]] = {}
+    tool_apps: dict[str, str] = {}
     for row in rows:
         try:
             validate_states(exposure_state=row.exposure_state, risk_level=row.risk_level)
@@ -279,6 +281,8 @@ async def register_catalog_tools(session: Any) -> dict[str, int]:
 
         registry.register_tool(build_catalog_function_tool(row))
         stats["registered"] += 1
+        if row.app_slug:
+            tool_apps[canonical] = str(row.app_slug).strip().lower()
         for role in (row.roles or []):
             role_key = str(role).upper()
             names = grants.setdefault(role_key, [])
@@ -286,6 +290,7 @@ async def register_catalog_tools(session: Any) -> dict[str, int]:
                 names.append(canonical)
 
     set_catalog_role_grants(grants)
+    set_catalog_tool_apps(tool_apps)
 
     if stats["registered"] or stats["skipped_collisions"]:
         logger.info("catalog_tools_registered", **stats, granted_roles=sorted(grants.keys()))
@@ -307,6 +312,22 @@ def get_catalog_tools_for_role(role: str | None) -> list[str]:
     if not role:
         return []
     return list(_catalog_role_grants.get(str(role).upper(), []))
+
+
+# ── Tool → app map (bridge tools only) ─────────────────────────────────────
+
+_catalog_tool_apps: dict[str, str] = {}
+
+
+def set_catalog_tool_apps(mapping: dict[str, str]) -> None:
+    global _catalog_tool_apps
+    _catalog_tool_apps = {canonical_tool_name(k): str(v).strip().lower() for k, v in mapping.items() if v}
+
+
+def catalog_app_slug(name: str | None) -> str | None:
+    """Marketplace app that gates a bridge tool, or None for core tools."""
+    canonical = canonical_tool_name(name)
+    return _catalog_tool_apps.get(canonical) if canonical else None
 
 
 async def sync_tracked_tools(session: Any) -> dict[str, int]:

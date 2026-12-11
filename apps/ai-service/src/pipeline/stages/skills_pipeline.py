@@ -656,6 +656,16 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
     except Exception as e:
         logger.warning("catalog_grants_filter_failed", error=str(e))
 
+    # App entitlement: drop app-bound tools when the tenant lacks that app.
+    active_apps = getattr(ctx, "active_app_slugs", None)
+    if active_apps is not None and allowed_names:
+        from src.tools.app_bindings import app_slug_for_tool
+
+        for name in list(allowed_names):
+            app_slug = app_slug_for_tool(name)
+            if app_slug and app_slug not in active_apps:
+                allowed_names.discard(name)
+
     if not allowed_names:
         if getattr(ctx, "is_customer_channel", False):
             from src.tools.registry import CORE_TOOL_NAMES
@@ -705,6 +715,17 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
             return ctx
 
     # 2. Get skills (filtered by agent's allowed_skills and allowed_tools if present)
+    # App entitlement: app-bound tools/skills are hidden unless the tenant has
+    # the app active. Unknown lookup = empty set (fail-closed for app-bound
+    # items only; core tools/skills are unaffected).
+    if ctx.company_id:
+        from src.tools.app_scope import get_company_app_slugs
+
+        _apps = await get_company_app_slugs(ctx.company_id)
+        ctx.active_app_slugs = _apps if _apps is not None else set()
+    else:
+        ctx.active_app_slugs = set()
+
     registry = get_skill_registry()
     skills = _filter_skills_for_agent(ctx, registry)
     if not skills:

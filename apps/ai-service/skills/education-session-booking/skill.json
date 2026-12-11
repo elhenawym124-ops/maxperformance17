@@ -3,6 +3,7 @@
   "displayName": "Education Session Booking",
   "version": "1.0.0",
   "description": "Schedule, view, and cancel education sessions for enrolled students.",
+  "appSlug": "education-app",
   "allowedTools": [
     "education_schedule_session",
     "education_sessions",

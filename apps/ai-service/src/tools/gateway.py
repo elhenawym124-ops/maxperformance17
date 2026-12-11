@@ -7,6 +7,7 @@ import structlog
 from agent_framework import FunctionInvocationContext
 
 from src.mcp_integration.registry import get_mcp_registry
+from src.tools.app_bindings import app_slug_for_tool
 from src.tools.names import canonical_tool_name, canonical_tool_set
 from src.tools.registry import get_tool
 
@@ -175,6 +176,29 @@ class ToolGateway:
                 "status": ToolResultStatus.FORBIDDEN,
                 "error": f"Agent role '{agent_role}' is not permitted to use '{tool_name}'",
             }
+
+        # App entitlement gate. Backend app middleware trusts the shared
+        # service identity (AI_SERVICE bypass), so the tenant's activation
+        # must be checked here for every app-bound tool. Unknown lookup =
+        # deny (fail-closed).
+        app_slug = app_slug_for_tool(tool.name)
+        if app_slug:
+            from src.tools.app_scope import is_app_active
+
+            if not await is_app_active(company_id, app_slug):
+                self._log.warning(
+                    "tool app not active for company",
+                    tool_name=tool_name,
+                    company_id=company_id,
+                    app_slug=app_slug,
+                )
+                return {
+                    "status": ToolResultStatus.FORBIDDEN,
+                    "error": (
+                        f"Tool '{tool.name}' belongs to app '{app_slug}', "
+                        "which is not active for this company"
+                    ),
+                }
 
         # Approval may only be granted by the trusted caller (approval_granted,
         # set by the approval executor) — never by model-provided input data.

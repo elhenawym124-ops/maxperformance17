@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
 import httpx
@@ -10,6 +13,23 @@ import structlog
 from src.config import get_settings
 
 logger = structlog.get_logger(__name__)
+
+# App-bound capabilities must run as the permissioned AI_BRIDGE identity so the
+# backend's app/permission middleware applies. The shared service token is a
+# god-mode identity that bypasses both — falling back to it would silently
+# execute a capability for a tenant that does not own the app.
+_strict_capability_identity: ContextVar[bool] = ContextVar(
+    "maxp_strict_capability_identity", default=False
+)
+
+
+@contextmanager
+def strict_capability_identity(enabled: bool = True) -> Iterator[None]:
+    token = _strict_capability_identity.set(bool(enabled))
+    try:
+        yield
+    finally:
+        _strict_capability_identity.reset(token)
 
 
 class BackendAPIError(RuntimeError):
@@ -120,8 +140,9 @@ class BackendClient:
         Executes an arbitrary method+path against the backend — the path and
         method always come from a curated ``ai.agent_tool_catalog`` row, never
         from the LLM. ``companyId`` scoping is added by the caller. Auth uses
-        the permissioned AI_BRIDGE session; falls back to the service token
-        if minting fails.
+        the permissioned AI_BRIDGE session. Inside
+        ``strict_capability_identity()`` a minting failure is an error, not a
+        silent fallback to the god-mode service token.
         """
         if not hasattr(self, "_bridge_sessions"):
             self._bridge_sessions: dict[str, tuple[str, float]] = {}
@@ -135,6 +156,13 @@ class BackendClient:
             bridge_token = await self._get_bridge_session(company_id)
             if bridge_token:
                 headers = {"Authorization": f"Bearer {bridge_token}"}
+            elif _strict_capability_identity.get():
+                raise BackendAPIError(
+                    "Permissioned tenant session unavailable — refusing to run "
+                    "an app-bound capability as the shared service identity",
+                    status_code=503,
+                    error_code="CAPABILITY_IDENTITY_UNAVAILABLE",
+                )
         return await self._request(method.upper(), path, params=params, json_body=json_body, headers=headers)
 
     async def _request(

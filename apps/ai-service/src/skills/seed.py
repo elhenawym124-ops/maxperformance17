@@ -62,6 +62,7 @@ async def seed_skills(session: AsyncSession) -> list[Skill]:
             record.trigger_phrases = trigger_str
             record.instructions = instructions
             record.allowed_tools = config.get("allowedTools", [])
+            record.app_slug = config.get("appSlug")
             record.requires_human_approval = bool(config.get("requiresHumanApproval", False))
             record.max_tool_count = int(config.get("maxToolCount", 0))
             seeded.append(record)
@@ -75,6 +76,7 @@ async def seed_skills(session: AsyncSession) -> list[Skill]:
                 trigger_phrases=trigger_str,
                 instructions=instructions,
                 allowed_tools=config.get("allowedTools", []),
+                app_slug=config.get("appSlug"),
                 channels=[],
                 priority=0,
                 enabled=True,

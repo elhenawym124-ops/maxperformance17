@@ -142,6 +142,18 @@ GATED_CORE_TOOL_NAMES: set[str] = {
     "unlock_advanced_tools",
 }
 
+# Self-editing a skill grants the agent whatever tools that skill declares.
+# That is a privilege change, not learning: only roles that own the agent
+# configuration keep the tool. Every other role must propose the skill and let
+# the merchant/owner approve it (OWASP ASI03 / LLM03).
+SELF_SERVICE_SKILL_ROLES: set[str] = {
+    "EXECUTIVE_ASSISTANT",
+    "STORE_MANAGER",
+    "MEDIA_BUYER",
+    "AOV_SPECIALIST",
+    "CEO",
+}
+
 READ_TOOL_NAMES: set[str] = (CORE_TOOL_NAMES | ADVANCED_TOOL_NAMES | {
     "category_list",
     "offers_list_active",
@@ -564,13 +576,16 @@ def get_tools_for_role(role: str) -> list[FunctionTool]:
     else:
         tools = list(CORE_TOOLS)
 
-    # Hermes Universal Self-Learning: ensure record_learned_rule and manage_agent_skill are available to all agent roles
+    # Hermes Universal Self-Learning: record_learned_rule is learning (safe for
+    # every role). manage_agent_skill edits the agent's own capabilities, so it
+    # stays scoped to roles that own the agent configuration.
     universal_learner = _registry.resolve("record_learned_rule")
     if universal_learner and universal_learner not in tools:
         tools.append(universal_learner)
-    skill_manager = _registry.resolve("manage_agent_skill")
-    if skill_manager and skill_manager not in tools:
-        tools.append(skill_manager)
+    if role_upper in SELF_SERVICE_SKILL_ROLES:
+        skill_manager = _registry.resolve("manage_agent_skill")
+        if skill_manager and skill_manager not in tools:
+            tools.append(skill_manager)
     return tools
 
 
@@ -585,7 +600,7 @@ def get_tool_names_for_role(role: str) -> list[str]:
 
     if "record_learned_rule" not in names:
         names.append("record_learned_rule")
-    if "manage_agent_skill" not in names:
+    if role_upper in SELF_SERVICE_SKILL_ROLES and "manage_agent_skill" not in names:
         names.append("manage_agent_skill")
     return names
 

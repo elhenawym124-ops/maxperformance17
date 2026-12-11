@@ -16,6 +16,8 @@ class Skill(Base):
 
     id: Mapped[str] = mapped_column(String(100), primary_key=True)
     company_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    # Marketplace app that entitles the tenant to this skill. NULL = core skill.
+    app_slug: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     version: Mapped[str] = mapped_column(String(20), nullable=False, default="1.0.0")
     description: Mapped[str | None] = mapped_column(Text, nullable=True)

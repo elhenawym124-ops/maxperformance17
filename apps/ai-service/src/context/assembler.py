@@ -488,6 +488,16 @@ You are continuing an existing conversation on Facebook Messenger that was previ
         allowed_skills = getattr(agent, "allowed_skills", set()) if agent else set()
         agent_role = getattr(agent, "role", None) or getattr(agent, "name", None)
         user_msg = getattr(ctx, "user_message", None)
+
+        # App-bound skills follow the tenant's active apps. Unknown lookup ->
+        # empty set (hide app-bound, keep core skills).
+        active_app_slugs: set[str] | None = None
+        if company_id:
+            from src.tools.app_scope import get_company_app_slugs
+
+            _apps = await get_company_app_slugs(company_id)
+            active_app_slugs = _apps if _apps is not None else set()
+
         if allowed_skills or company_id:
             from src.skills.integration import get_skills_block
             full_skills_block = get_skills_block(
@@ -495,6 +505,7 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                 company_id=company_id,
                 agent_role=agent_role,
                 user_message=user_msg,
+                active_app_slugs=active_app_slugs,
             )
             if full_skills_block:
                 static_sections.append(("skills", full_skills_block))

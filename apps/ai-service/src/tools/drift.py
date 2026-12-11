@@ -241,6 +241,14 @@ async def drift_loop() -> None:
         try:
             async with sf() as session:
                 await run_drift_check(session)
+                # Newly discovered rows must become callable without a service
+                # restart: rebuild the bridge registry + role/app grants.
+                try:
+                    from src.tools.catalog import register_catalog_tools
+
+                    await register_catalog_tools(session)
+                except Exception as exc:  # noqa: BLE001 — drift must keep running
+                    logger.warning("drift_catalog_register_failed", error=str(exc))
         except Exception as exc:  # noqa: BLE001
             logger.warning("drift_loop_iteration_failed", error=str(exc))
 

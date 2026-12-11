@@ -3,6 +3,7 @@
   "displayName": "Education Center Info",
   "version": "1.0.0",
   "description": "Display education center information, subjects, and available packages with prices.",
+  "appSlug": "education-app",
   "allowedTools": [
     "education_info"
   ],

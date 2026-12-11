@@ -28,6 +28,9 @@ class PipelineContext:
     channel: str = "chat"
     channel_account_id: str | None = None
     is_customer_channel: bool = False
+    # Active marketplace apps for the tenant; app-bound tools/skills whose app
+    # is absent stay invisible. None = not resolved yet (legacy behaviour).
+    active_app_slugs: set[str] | None = None
     conversation_id: str | None = None
     attachments: list[dict[str, Any]] = field(default_factory=list)
     # Preview mode (merchant "generate reply"): no tools bound, nothing persisted.

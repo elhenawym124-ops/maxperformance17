@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from src.skills.scope import current_skill_scope
 from src.tools.names import canonical_tool_name
 
 import structlog
@@ -119,6 +120,7 @@ async def hydrate_tenant_skills_from_db(company_id: str, session: Any = None) ->
                 "trigger_phrases": skill.trigger_phrases or "",
                 "enabled": skill.enabled,
                 "priority": skill.priority,
+                "app_slug": getattr(skill, "app_slug", None),
                 "skill_metadata": skill.skill_metadata or {},
             })
         logger.info("tenant_skills_hydrated_from_db", company_id=company_id, count=len(skills))
@@ -160,6 +162,7 @@ async def preload_skills_from_db(session: Any) -> None:
             "trigger_phrases": trigger_list,
             "requires_human_approval": bool(skill.requires_human_approval),
             "max_tool_count": int(skill.max_tool_count or 0),
+            "app_slug": getattr(skill, "app_slug", None),
         }
     logger.info("skills_cache_loaded_from_db", count=len(_db_skills_cache))
 
@@ -230,6 +233,7 @@ def _skill_metadata_from_dir(skill_dir: Path) -> dict[str, Any] | None:
         "trigger_phrases": raw_triggers if isinstance(raw_triggers, list) else [],
         "requires_human_approval": bool(config.get("requiresHumanApproval", False)),
         "max_tool_count": int(config.get("maxToolCount", 0) or 0),
+        "app_slug": config.get("appSlug"),
     }
     _cache_set(_skill_meta_cache, skill_id, meta)
     return meta
@@ -302,15 +306,30 @@ ROLE_DOMAIN_MAP.update({
 
 
 
+def _visible_for_active_apps(app_slug: str | None, active_app_slugs: set[str] | None) -> bool:
+    """Hide app-bound skills unless the tenant has that app active.
+
+    ``None`` keeps legacy callers (no tenant context) unchanged; callers with a
+    tenant pass a set — an empty set (lookup failed or no apps) hides app-bound
+    skills, never core skills.
+    """
+    if not app_slug or active_app_slugs is None:
+        return True
+    return str(app_slug).strip().lower() in active_app_slugs
+
+
 def get_skills_block(
     allowed_skills: set[str] | None,
     company_id: str | None = None,
     agent_role: str | None = None,
     user_message: str | None = None,
+    active_app_slugs: set[str] | None = None,
 ) -> str:
     lines: list[str] = []
     if allowed_skills:
         for meta in _iter_allowed_skills_meta(allowed_skills):
+            if not _visible_for_active_apps(meta.get("app_slug"), active_app_slugs):
+                continue
             lines.append(f'<skill id="{meta["id"]}">')
             lines.append(f'<name>{meta["name"]}</name>')
             lines.append(f'<description>{meta["description"]}</description>')
@@ -334,6 +353,8 @@ def get_skills_block(
 
         for t_skill in tenant_skills:
             if not t_skill.get("enabled", True):
+                continue
+            if not _visible_for_active_apps(t_skill.get("app_slug"), active_app_slugs):
                 continue
 
             meta = t_skill.get("skill_metadata") or {}
@@ -434,9 +455,30 @@ async def _load_skill_handler(skill_id: str) -> str:
     if not skill_id or not skill_id.strip():
         return "Error: Skill ID cannot be empty."
     sid = skill_id.strip()
+
+    # A skill id supplied by the model is not an authorization: only skills
+    # bound to this agent/task (or created by this tenant) may be loaded.
+    scope = current_skill_scope()
+    if scope is not None:
+        allowed = sid in scope.allowed_skills
+        if not allowed and scope.company_id:
+            allowed = any(
+                str(s.get("id") or "") == sid
+                for s in get_tenant_skills_from_cache(scope.company_id)
+            )
+        if not allowed:
+            return f"Error: Skill '{sid}' is not available to this agent."
+
     meta = _get_skill_meta(sid)
     if meta is None:
         return f"Error: Skill '{sid}' not found."
+
+    if scope is not None and meta.get("app_slug"):
+        from src.tools.app_scope import is_app_active
+
+        if not await is_app_active(scope.company_id, meta.get("app_slug")):
+            return f"Error: Skill '{sid}' belongs to an app that is not active for this company."
+
     instructions = meta.get("instructions", "")
     header = f"# Skill: {meta['name']}\nDescription: {meta['description']}\n\n"
     allowed = meta.get("allowed_tools", [])
