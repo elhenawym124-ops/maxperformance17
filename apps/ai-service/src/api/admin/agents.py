@@ -1334,6 +1334,7 @@ async def get_manager_context(
                     "skillMd": meta.get("instructions", ""),
                     "version": row.version or "1.0.0",
                     "group": _skill_group(row.id),
+                    "appSlug": meta.get("app_slug"),
                 })
             else:
                 skills.append({
@@ -1346,6 +1347,7 @@ async def get_manager_context(
                     "skillMd": row.content or row.instructions or "",
                     "version": row.version or "1.0.0",
                     "group": _skill_group(row.id),
+                    "appSlug": getattr(row, "app_slug", None),
                 })
     except Exception:
         logger.warning("skills_db_query_failed", company_id=company_id)
@@ -1462,6 +1464,7 @@ async def list_skills(
                     "skillMd": meta.get("instructions", ""),
                     "version": row.version or "1.0.0",
                     "group": _skill_group(row.id),
+                    "appSlug": meta.get("app_slug"),
                 })
             else:
                 skills.append({
@@ -1474,6 +1477,7 @@ async def list_skills(
                     "skillMd": row.content or row.instructions or "",
                     "version": row.version or "1.0.0",
                     "group": _skill_group(row.id),
+                    "appSlug": getattr(row, "app_slug", None),
                 })
     except Exception:
         logger.warning("skills_query_failed")
