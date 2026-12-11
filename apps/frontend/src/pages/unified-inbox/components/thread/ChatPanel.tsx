@@ -33,6 +33,8 @@ export interface ChatPanelProps {
   setShowQuickReplies: (value: boolean) => void;
   onSelectQuickReply: (reply: any) => void;
   onSendMessage: () => void;
+  onGenerateAiReply: () => void;
+  generatingAiReply: boolean;
   onFileSelect: (file: File) => void;
   onOpenTextGallery: () => void;
   onOpenImageGallery: () => void;
@@ -84,6 +86,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   setShowQuickReplies,
   onSelectQuickReply,
   onSendMessage,
+  onGenerateAiReply,
+  generatingAiReply,
   onFileSelect,
   onOpenTextGallery,
   onOpenImageGallery,
@@ -167,6 +171,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         onSelectQuickReply={onSelectQuickReply}
         onOpenTextGallery={onOpenTextGallery}
         onOpenImageGallery={onOpenImageGallery}
+        onGenerateAiReply={onGenerateAiReply}
+        generatingAiReply={generatingAiReply}
         error={sendError}
         onDismissError={onDismissSendError}
       />

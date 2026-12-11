@@ -39,6 +39,8 @@ export interface ComposerProps {
   onSelectQuickReply: (q: any) => void;
   onOpenTextGallery: () => void;
   onOpenImageGallery: () => void;
+  onGenerateAiReply: () => void;
+  generatingAiReply: boolean;
   error: string | null;
   onDismissError: () => void;
 }
@@ -78,6 +80,8 @@ export const Composer: React.FC<ComposerProps> = ({
   onSelectQuickReply,
   onOpenTextGallery,
   onOpenImageGallery,
+  onGenerateAiReply,
+  generatingAiReply,
   error,
   onDismissError,
 }) => {
@@ -256,6 +260,8 @@ export const Composer: React.FC<ComposerProps> = ({
             showQuickReplies={quickRepliesOpen}
             quickRepliesCount={quickReplies.length}
             uploadingFile={uploadingFile}
+            onGenerateAiReply={onGenerateAiReply}
+            generatingAiReply={generatingAiReply}
           />
           <button
             type="button"

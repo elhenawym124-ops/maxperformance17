@@ -30,6 +30,8 @@ class PipelineContext:
     is_customer_channel: bool = False
     conversation_id: str | None = None
     attachments: list[dict[str, Any]] = field(default_factory=list)
+    # Preview mode (merchant "generate reply"): no tools bound, nothing persisted.
+    dry_run: bool = False
 
     # Context Assembly (SOTA 2026)
     rag_evidence: str = ""  # RAG evidence from company knowledge base

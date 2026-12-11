@@ -98,9 +98,11 @@ function normalizeDreamerResponse(payload = {}, conversations = []) {
  * @param {string} [params.channel="chat"] - Chat channel (e.g. FACEBOOK, INSTAGRAM, WHATSAPP)
  * @param {string|null} [params.agentId=null] - Optional specific agent ID to handle the conversation
  * @param {Object|null} [params.memoryContext=null] - Serialized working memory from Redis
+ * @param {boolean} [params.dryRun=false] - Preview only: agent pipeline with no tools
+ *   and no persistence (merchant reply drafts). Never used for customer replies.
  * @returns {Promise<{status: string, threadId: string, reply: string|null, draftId: string|null}>}
  */
-async function sendChatMessage({ companyId, customerId, message, threadId, channel = "chat", agentId = null, channelAccountId = null, memoryContext = null, attachments = null, requestId = null }) {
+async function sendChatMessage({ companyId, customerId, message, threadId, channel = "chat", agentId = null, channelAccountId = null, memoryContext = null, attachments = null, requestId = null, dryRun = false }) {
   const { enrichMemoryContextWithPostProduct } = require('../utils/postProductMappingHelper');
   const enrichedContext = await enrichMemoryContextWithPostProduct(companyId, threadId, memoryContext);
 
@@ -114,6 +116,7 @@ async function sendChatMessage({ companyId, customerId, message, threadId, chann
     memory_context: enrichedContext,
     attachments,
     request_id: requestId || null,
+    ...(dryRun ? { dry_run: true } : {}),
   });
   const token = getAiServiceToken();
 

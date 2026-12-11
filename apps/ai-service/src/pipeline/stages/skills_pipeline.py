@@ -1307,6 +1307,12 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
 
 
 def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
+    # Preview mode: the merchant is drafting a reply they may never send, so the
+    # model gets context (persona + RAG + history) but no tools — no order
+    # drafts, no writes, no approval rows.
+    if getattr(ctx, "dry_run", False):
+        return []
+
     tool_dicts: list[dict] = []
     seen_names: set[str] = set()
 

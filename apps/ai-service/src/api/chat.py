@@ -52,6 +52,11 @@ class ChatRequest(BaseModel):
     memory_context: dict[str, Any] | None = None
     attachments: list[dict[str, Any]] | None = None
     request_id: str | None = None
+    # Merchant-side preview (unified inbox "generate reply"): runs the same
+    # agent/persona/RAG pipeline but binds no tools and writes no memory, no
+    # checkpoints, no approval drafts. The text is a suggestion the merchant
+    # may edit before anything reaches the customer.
+    dry_run: bool = False
 
 
 class MerchantChatRequest(ChatRequest):
@@ -243,12 +248,13 @@ async def chat(
             memory_context=body.memory_context,
             conversation_id=body.thread_id,
             attachments=body.attachments or [],
+            dry_run=body.dry_run,
         )
 
         # Attribute the thread to the agent that answered, so per-agent volume is
         # measured instead of inferred. Best-effort: a failed stamp never costs a reply.
         resolved_agent_id = outcome.get("agent_id") if isinstance(outcome, dict) else None
-        if resolved_agent_id and thread is not None:
+        if resolved_agent_id and thread is not None and not body.dry_run:
             try:
                 meta = dict(thread.metadata_ or {})
                 if meta.get("agent_id") != resolved_agent_id:

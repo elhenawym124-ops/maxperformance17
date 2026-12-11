@@ -9,6 +9,7 @@ const verifyToken = require('../utils/verifyToken');
 const { checkAppAccess } = require('../middleware/checkAppAccess');
 const { conversationAccessGuard } = require('../middleware/numberAccessGuard');
 const unifiedInboxController = require('../controller/unifiedInboxController');
+const aiReplyAssistController = require('../controller/conversation/aiReplyAssistController');
 const whatsappInboxController = require('../controller/whatsappInboxController');
 
 // Auth stack shared by every unified-inbox route.
@@ -61,6 +62,9 @@ router.get('/conversations/:id/messages', ...auth, unifiedInboxController.getCon
 
 // Send a message to a conversation
 router.post('/conversations/:id/messages', ...auth, unifiedInboxController.sendUnifiedMessage);
+
+// AI reply draft — suggestion only, never sends (merchant edits, then sends above)
+router.post('/conversations/:id/ai/draft', ...auth, aiReplyAssistController.generateDraft);
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // ⭐ إجراءات الرسائل

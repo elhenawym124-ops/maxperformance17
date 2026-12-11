@@ -42,6 +42,7 @@ export const useUnifiedInboxComposer = (
 ) => {
   const { t } = useTranslation();
   const [sending, setSending] = useState(false);
+  const [generatingAiReply, setGeneratingAiReply] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [newMessage, setNewMessage] = useState('');
   const [attachments, setAttachments] = useState<
@@ -186,6 +187,48 @@ export const useUnifiedInboxComposer = (
     t,
   ]);
 
+  /**
+   * Ask the agent for a reply suggestion. Nothing is sent: the text lands in
+   * the composer so the merchant can edit it first.
+   */
+  const handleGenerateAiReply = useCallback(async () => {
+    if (!selectedConversation || generatingAiReply) return;
+    setGeneratingAiReply(true);
+    setSendError(null);
+    try {
+      const response = await apiClient.post<
+        ApiResponse<{ text: string }>
+      >(
+        `/api/v1/unified-inbox/conversations/${selectedConversation.id}/ai/draft`,
+        {},
+        { timeout: 45000 },
+      );
+      const text = response.data?.data?.text;
+      if (response.data?.success && text) {
+        setNewMessage(text);
+        setTimeout(() => scrollToBottom(), 60);
+      } else {
+        setSendError(
+          response.data?.message || t('unifiedInbox.aiDraftFailed'),
+        );
+        setTimeout(() => setSendError(null), 6000);
+      }
+    } catch (error: any) {
+      console.error('Error generating AI reply:', error);
+      setSendError(
+        error?.response?.data?.message || t('unifiedInbox.aiDraftFailed'),
+      );
+      setTimeout(() => setSendError(null), 6000);
+    } finally {
+      setGeneratingAiReply(false);
+    }
+  }, [
+    generatingAiReply,
+    scrollToBottom,
+    selectedConversation,
+    t,
+  ]);
+
   const uploadFile = useCallback(
     async (file: File) => {
       if (file.size > MAX_UPLOAD_BYTES) {
@@ -269,6 +312,7 @@ export const useUnifiedInboxComposer = (
 
   return {
     sending,
+    generatingAiReply,
     sendError,
     setSendError,
     newMessage,
@@ -283,6 +327,7 @@ export const useUnifiedInboxComposer = (
     setShowQuickReplies,
     loadQuickReplies,
     handleSendMessage,
+    handleGenerateAiReply,
     handleFileSelect,
     handleMsgReply,
     handleCancelReply,

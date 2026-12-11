@@ -262,6 +262,7 @@ async def run_orchestration(
     conversation_id: str | None = None,
     attachments: list[dict[str, Any]] | None = None,
     channel_account_id: str | None = None,
+    dry_run: bool = False,
 ) -> dict[str, Any]:
     effective_channel = channel or ("merchant" if is_merchant else "chat")
 
@@ -450,8 +451,10 @@ async def run_orchestration(
         logger.info("resuming from previous state", state_id=state_id, thread_id=thread_id)
 
     try:
-        # Restore from checkpoint if exact message retry (idempotency)
-        if checkpointer:
+        # Restore from checkpoint if exact message retry (idempotency).
+        # Preview calls never read or write checkpoints: a draft the merchant
+        # may discard must not poison the real reply cache.
+        if checkpointer and not dry_run:
             saved = await checkpointer.get_latest_checkpoint(thread_id)
             if saved and saved.final_reply and saved.message == message:
                 logger.info("using cached pipeline result for identical message retry", thread_id=thread_id)
@@ -497,6 +500,7 @@ async def run_orchestration(
             external_memory_context=external_context,
             llm_client=client,
             attachments=attachments or [],
+            dry_run=dry_run,
         )
 
         pipeline_stages = [
@@ -510,8 +514,8 @@ async def run_orchestration(
         final_ctx = await execute_pipeline(
             ctx,
             pipeline_stages,
-            checkpointer=checkpointer,
-            checkpoint_storage=checkpoint_storage,
+            checkpointer=None if dry_run else checkpointer,
+            checkpoint_storage=None if dry_run else checkpoint_storage,
         )
 
         feedback = AgentFeedbackTracker(
@@ -520,16 +524,17 @@ async def run_orchestration(
             agent_name="CEO Orchestrator",
             thread_id=thread_id,
         )
-        await feedback.record_outcome(
-            status=final_ctx.early_return.get("status", "SUCCESS") if final_ctx.early_return else "SUCCESS",
-            executed_tools=final_ctx.executed_tools,
-            context_message=message,
-        )
+        if not dry_run:
+            await feedback.record_outcome(
+                status=final_ctx.early_return.get("status", "SUCCESS") if final_ctx.early_return else "SUCCESS",
+                executed_tools=final_ctx.executed_tools,
+                context_message=message,
+            )
 
         # Save messages to working memory for conversation continuity
         # If escalation was requested, never record a hallucinated/rejected LLM text as the assistant reply
         reply_text = final_ctx.final_reply or ("" if final_ctx.escalation_requested else (final_ctx.llm_response or ""))
-        if session:
+        if session and not dry_run:
             try:
                 wm_key = conversation_id or thread_id
                 if wm_key and message:
@@ -545,7 +550,7 @@ async def run_orchestration(
             except Exception:
                 logger.warning("failed to save working memory", exc_info=True)
 
-        if state_manager:
+        if state_manager and not dry_run:
             state_id = f"state_{int(time.time())}"
             await state_manager.save_state(
                 thread_id=thread_id,

@@ -429,3 +429,24 @@ async def test_execute_one_tool_validation_error(ctx: PipelineContext) -> None:
     assert "required_field" in res["error"]
     assert "Field required" in res["error"]
 
+
+def test_dry_run_binds_no_tools(ctx: PipelineContext) -> None:
+    """Preview (merchant draft) must never hand the model a tool: a suggestion
+    the merchant may discard cannot create orders or approval drafts."""
+    from src.pipeline.stages.skills_pipeline import _build_skill_tool_dicts
+
+    skill = MagicMock()
+    skill.name = "order_create_draft"
+    skill.to_openai_tool.return_value = {
+        "type": "function",
+        "function": {"name": "order_create_draft", "parameters": {"type": "object", "properties": {}}},
+    }
+    agent = MagicMock()
+    agent.allowed_tools = ["order_create_draft", "order_confirm"]
+
+    ctx.agent = agent
+    assert _build_skill_tool_dicts([skill], ctx) != []
+
+    ctx.dry_run = True
+    assert _build_skill_tool_dicts([skill], ctx) == []
+

@@ -37,6 +37,7 @@ class PipelineWorkflowSnapshot:
     is_customer_channel: bool = False
     conversation_id: str | None = None
     attachments: list[dict[str, Any]] = field(default_factory=list)
+    dry_run: bool = False
     rag_evidence: str = ""
     episodic_memories: list[dict[str, Any]] = field(default_factory=list)
     token_budget: int = TOKEN_BUDGET_DEFAULT
@@ -76,6 +77,7 @@ class PipelineWorkflowSnapshot:
             is_customer_channel=ctx.is_customer_channel,
             conversation_id=ctx.conversation_id,
             attachments=list(ctx.attachments or []),
+            dry_run=bool(getattr(ctx, "dry_run", False)),
             rag_evidence=ctx.rag_evidence,
             episodic_memories=list(ctx.episodic_memories or []),
             token_budget=ctx.token_budget,
@@ -122,6 +124,7 @@ class PipelineWorkflowSnapshot:
             conversation_id=self.conversation_id,
             attachments=list(self.attachments or []),
             external_memory_context=dict(self.external_memory_context or {}),
+            dry_run=self.dry_run,
         )
         ctx.system_prompt = self.system_prompt
         ctx.relevance_plan = self.relevance_plan
