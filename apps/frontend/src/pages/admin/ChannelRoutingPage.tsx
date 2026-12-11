@@ -1,269 +1,272 @@
-import React, { useCallback, useEffect, useState } from "react";
+﻿import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Loader2, Save, GitFork, MessageSquareOff, MessageSquare, Undo2, Pause, Play, AlertCircle, Settings2 } from "lucide-react";
+import { AlertCircle, GitFork, Loader2, Save, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Input } from "@/components/ui/input";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { cn } from "@/lib/utils";
 import ChannelSettingsDialog, { type ChannelPolicy } from "./channel-routing/ChannelSettingsDialog";
-import tokenManager from "../../utils/tokenManager";
-import { buildApiUrl } from "../../utils/urlHelper";
+import { CHANNELS, MESSAGING_CHANNELS, WORKSPACE_CHANNELS, type ChannelDef } from "./channel-routing/catalog";
+import { ChannelGroupRow, ChannelRow, SessionRow } from "./channel-routing/ChannelRow";
+import { apiFetch, buildAgentChannelUpdates } from "./channel-routing/api";
+import type { AgentOption, AgentSummary, ChannelConfig, Snapshot, WhatsAppSessionRouting } from "./channel-routing/types";
 import { apiClient } from "../../services/apiClient";
 
-interface AgentSummary {
-  id: string;
-  slug?: string;
-  name: string;
-  role: string;
-  status: string;
-  allowedChannels: string[];
-  allowedTools: string[];
-}
-
-interface WhatsAppSessionRouting {
-  id: string;
-  name: string;
-  phoneNumber: string | null;
-  status: string;
-  agentId: string | null;
-  autoReply: boolean;
-  aiEnabled: boolean;
-  isDefault: boolean;
-  provider?: string;
-}
-
-interface ChannelConfig {
-  channel: string;
-  label: string;
-  labelAr?: string;
-  description?: string;
-  descriptionAr?: string;
-  icon: string;
-  agentId: string | null;
-  replyEnabled: boolean;
-}
-
-const CHANNELS: {
-  key: string;
-  label: string;
-  labelAr?: string;
-  description?: string;
-  descriptionAr?: string;
-  icon: string;
-  tool: string;
-}[] = [
-  { key: "MESSENGER", label: "Messenger", labelAr: "ماسنجر (Messenger)", icon: "💬", tool: "facebook.reply" },
-  { key: "WHATSAPP", label: "WhatsApp", labelAr: "واتساب (WhatsApp)", icon: "💚", tool: "whatsapp.send" },
-  { key: "INSTAGRAM", label: "Instagram", labelAr: "انستغرام (Instagram)", icon: "📸", tool: "" },
-  { key: "TELEGRAM", label: "Telegram", labelAr: "تيليجرام (Telegram)", icon: "✈️", tool: "" },
-  { key: "WEB_CHAT", label: "Web Chat", labelAr: "شات الموقع (Web Chat)", icon: "🌐", tool: "" },
-  {
-    key: "DASHBOARD",
-    label: "Executive Assistant (Dashboard)",
-    labelAr: "المساعد التنفيذي (لوحة التحكم)",
-    description: "The agent you link here is the one responding in Executive Assistant (Ctrl+J)",
-    descriptionAr: "الوكيل اللي بتربطه هنا هو نفسه اللي بيرد في المساعد التنفيذي (Ctrl+J)",
-    icon: "🖥️",
-    tool: "",
-  },
-  {
-    key: "MARKETING_STUDIO",
-    label: "Marketing Studio",
-    labelAr: "استوديو التسويق الذكي (Marketing Studio)",
-    icon: "🎯",
-    tool: "facebook_ad_create_full_draft",
-  },
-  {
-    key: "INVENTORY_STUDIO",
-    label: "Inventory & Products Studio",
-    labelAr: "استوديو المنتجات والمخزون الذكي (Inventory Studio)",
-    icon: "📦",
-    tool: "inventory_check",
-  },
-];
-
-async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(buildApiUrl(path), {
-    ...init,
-    headers: { ...tokenManager.createAuthHeaders(), "Content-Type": "application/json", ...(init.headers || {}) },
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.success === false) throw new Error(data.error || data.message || `Error ${res.status}`);
-  return data as T;
-}
+const CONTAINER = "mx-auto w-full max-w-[1200px] p-3 sm:p-5";
+const SURFACE = "overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs";
+const COLUMNS =
+  "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 border-t border-border/70 bg-muted/20 px-3 py-1.5 text-[10.5px] font-medium text-muted-foreground sm:grid-cols-[minmax(0,1fr)_248px_56px_32px] sm:px-4";
 
 export default function ChannelRoutingPage() {
   const { t, i18n } = useTranslation();
-  const isRtl = i18n.language === "ar";
+  const dir = String(i18n.language || "ar").startsWith("ar") ? "rtl" : "ltr";
+
+  // t() is typed string | null; attribute props need a plain string.
+  const tr = (key: string) => String(t(key));
+
   const [agents, setAgents] = useState<AgentSummary[]>([]);
-  const [channelConfigs, setChannelConfigs] = useState<ChannelConfig[]>([]);
-  const [whatsappSessions, setWhatsappSessions] = useState<WhatsAppSessionRouting[]>([]);
-  const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
+  const [configs, setConfigs] = useState<ChannelConfig[]>([]);
+  const [sessions, setSessions] = useState<WhatsAppSessionRouting[]>([]);
   const [channelReply, setChannelReply] = useState<Record<string, boolean>>({});
-  const [agentPaused, setAgentPaused] = useState(false);
+  const [autoReply, setAutoReply] = useState(true);
+  const [paused, setPaused] = useState(false);
   const [pauseReason, setPauseReason] = useState("");
-  const [channelsPolicy, setChannelsPolicy] = useState<Record<string, ChannelPolicy>>({});
-  const [settingsChannel, setSettingsChannel] = useState<string | null>(null);
-  const [savingChannel, setSavingChannel] = useState(false);
+  const [policy, setPolicy] = useState<Record<string, ChannelPolicy>>({});
+  const [baseline, setBaseline] = useState<Snapshot | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dirty, setDirty] = useState(false);
-  const [dirtyChannels, setDirtyChannels] = useState<Set<string>>(new Set());
-  const [dirtySessionIds, setDirtySessionIds] = useState<Set<string>>(new Set());
-  const initialConfigsRef = React.useRef<string | null>(null);
-  const initialSessionsRef = React.useRef<string | null>(null);
+  const [settingsChannel, setSettingsChannel] = useState<string | null>(null);
+  const [savingChannel, setSavingChannel] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // Stable reference so `load` never re-subscribes on unrelated re-renders.
+  const tRef = useRef(t);
+  tRef.current = t;
+
+  const activeAgents = useMemo<AgentOption[]>(
+    () => agents.filter((agent) => agent.status === "ACTIVE").map(({ id, name }) => ({ id, name })),
+    [agents],
+  );
+
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError(null);
     try {
-      const data = await apiFetch<{ agents: AgentSummary[] }>("/agent-manager/agents");
-      const agentsList = data.agents || [];
-      setAgents(agentsList);
+      // Fail closed: all four global flags must load together, otherwise the UI
+      // would show invented defaults and then persist them on the next save.
+      const [agentsRes, autoReplyRes, replyRes, pauseRes] = await Promise.all([
+        apiFetch<{ agents?: AgentSummary[] }>("/agent-manager/agents"),
+        apiFetch<{ autoReplyEnabled?: boolean }>("/agent-manager/auto-reply"),
+        apiFetch<{ channels?: Record<string, boolean> }>("/agent-manager/channel-reply"),
+        apiFetch<{ paused?: boolean; pauseReason?: string | null }>("/agent-manager/pause"),
+      ]);
 
-      const activeAgents = agentsList.filter((a) => a.status === "ACTIVE");
-      const autoReplyResp = await apiFetch<{ autoReplyEnabled: boolean }>("/agent-manager/auto-reply").catch(() => ({ autoReplyEnabled: false }));
-      setAutoReplyEnabled(autoReplyResp.autoReplyEnabled !== false);
-      const channelReplyResp = await apiFetch<{ channels: Record<string, boolean> }>("/agent-manager/channel-reply").catch(() => ({ channels: {} as Record<string, boolean> }));
-      const channelFlags = channelReplyResp.channels || {};
-      setChannelReply(channelFlags);
-      const pauseResp = await apiFetch<{ paused: boolean; pauseReason: string | null }>("/agent-manager/pause").catch(() => ({ paused: false, pauseReason: null }));
-      setAgentPaused(pauseResp.paused === true);
-      setPauseReason(pauseResp.pauseReason || "");
-      const policyResp = await apiFetch<{ policy: ChannelPolicy; channels: Record<string, ChannelPolicy> }>("/agent-manager/reply-policy").catch(() => null);
-      if (policyResp?.channels) setChannelsPolicy(policyResp.channels);
-      let defaultCopilotSlug = "executive-assistant-agent";
-      try {
-        const defRes = await apiClient.get<any>("/ai/chat/default-agent");
-        if (defRes.data?.defaultAgentSlug) {
-          defaultCopilotSlug = defRes.data.defaultAgentSlug;
-        }
-      } catch (_) {}
-
-      const configs: ChannelConfig[] = CHANNELS.map((ch) => {
-        let assigned = activeAgents.find((a) =>
-          (a.allowedChannels || []).map((c) => c.toUpperCase()).includes(ch.key)
-        );
-        // Fallback default for Dashboard / Copilot: company default copilot agent
-        if (!assigned && ch.key === "DASHBOARD") {
-          assigned = activeAgents.find((a) => a.slug === defaultCopilotSlug || a.id === defaultCopilotSlug || a.role === "EXECUTIVE_ASSISTANT");
-        }
-        // Fallback default for Marketing Studio: media buyer agent if not explicitly claimed
-        if (!assigned && ch.key === "MARKETING_STUDIO") {
-          assigned = activeAgents.find((a) => a.role === "MEDIA_BUYER");
-        }
-        // Fallback default for Inventory Studio: inventory agent if not explicitly claimed
-        if (!assigned && ch.key === "INVENTORY_STUDIO") {
-          assigned = activeAgents.find((a) => a.role === "INVENTORY" || a.role === "INVENTORY_PRICING");
-        }
-        return {
-          channel: ch.key,
-          label: ch.label,
-          labelAr: ch.labelAr,
-          description: ch.description,
-          descriptionAr: ch.descriptionAr,
-          icon: ch.icon,
-          agentId: assigned?.id || null,
-          replyEnabled: channelFlags[ch.key] !== false,
-        };
+      const agentList = agentsRes.agents || [];
+      const replyFlags = replyRes.channels || {};
+      const nextReply: Record<string, boolean> = {};
+      CHANNELS.forEach((channel) => {
+        nextReply[channel.key] = replyFlags[channel.key] !== false;
       });
-      setChannelConfigs(configs);
-      initialConfigsRef.current = JSON.stringify(configs);
-      setDirtyChannels(new Set());
 
-      // Load WhatsApp sessions with dedicated agent routing
-      try {
-        const sessionsResp = await apiFetch<{ sessions: WhatsAppSessionRouting[] }>("/agent-manager/whatsapp-sessions");
-        const waSessions = sessionsResp.sessions || [];
-        setWhatsappSessions(waSessions);
-        initialSessionsRef.current = JSON.stringify(waSessions);
-        setDirtySessionIds(new Set());
-      } catch (_) {
-        setWhatsappSessions([]);
-        initialSessionsRef.current = JSON.stringify([]);
-        setDirtySessionIds(new Set());
-      }
+      const nextConfigs: ChannelConfig[] = CHANNELS.map((channel) => {
+        const owner = agentList.find(
+          (agent) =>
+            agent.status === "ACTIVE" &&
+            (agent.allowedChannels || []).some((value) => value.toUpperCase() === channel.key),
+        );
+        return { channel: channel.key, agentId: owner?.id ?? null };
+      });
+
+      const nextAutoReply = autoReplyRes.autoReplyEnabled !== false;
+      const nextPaused = pauseRes.paused === true;
+      const nextReason = pauseRes.pauseReason || "";
+
+      const [sessionsRes, policyRes] = await Promise.allSettled([
+        apiFetch<{ sessions?: WhatsAppSessionRouting[] }>("/agent-manager/whatsapp-sessions"),
+        apiFetch<{ channels?: Record<string, ChannelPolicy> }>("/agent-manager/reply-policy"),
+      ]);
+      const nextSessions: WhatsAppSessionRouting[] =
+        sessionsRes.status === "fulfilled"
+          ? (sessionsRes.value.sessions || []).map((session) => ({ ...session, autoReply: session.autoReply !== false }))
+          : [];
+      const nextPolicy = policyRes.status === "fulfilled" ? policyRes.value.channels || {} : {};
+
+      setAgents(agentList);
+      setConfigs(nextConfigs);
+      setSessions(nextSessions);
+      setChannelReply(nextReply);
+      setAutoReply(nextAutoReply);
+      setPaused(nextPaused);
+      setPauseReason(nextReason);
+      setPolicy(nextPolicy);
+      setBaseline({
+        configs: nextConfigs,
+        sessions: nextSessions,
+        channelReply: nextReply,
+        autoReplyEnabled: nextAutoReply,
+        agentPaused: nextPaused,
+        pauseReason: nextReason,
+      });
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("aiHub.channelRouting.loadFailed"));
+      setError(e instanceof Error && e.message ? e.message : tRef.current("aiHub.channelRouting.loadFailed"));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  const handleAgentChange = (channel: string, agentId: string) => {
-    setChannelConfigs((prev) =>
-      prev.map((c) => (c.channel === channel ? { ...c, agentId: agentId || null } : c))
-    );
-    setDirtyChannels((prev) => new Set(prev).add(channel));
-    setDirty(true);
-  };
+  const current = useMemo<Snapshot>(
+    () => ({
+      configs,
+      sessions,
+      channelReply,
+      autoReplyEnabled: autoReply,
+      agentPaused: paused,
+      pauseReason,
+    }),
+    [configs, sessions, channelReply, autoReply, paused, pauseReason],
+  );
 
-  const handleSessionAgentChange = (sessionId: string, agentId: string) => {
-    setWhatsappSessions((prev) =>
-      prev.map((s) => (s.id === sessionId ? { ...s, agentId: agentId || null } : s))
-    );
-    setDirtySessionIds((prev) => new Set(prev).add(sessionId));
-    setDirty(true);
-  };
+  const dirty = useMemo(
+    () => Boolean(baseline) && JSON.stringify(current) !== JSON.stringify(baseline),
+    [baseline, current],
+  );
 
-  const handleSessionReplyToggle = (sessionId: string, autoReply: boolean) => {
-    setWhatsappSessions((prev) =>
-      prev.map((s) => (s.id === sessionId ? { ...s, autoReply } : s))
-    );
-    setDirtySessionIds((prev) => new Set(prev).add(sessionId));
-    setDirty(true);
-  };
+  const isChannelDirty = useCallback(
+    (config: ChannelConfig) => {
+      if (!baseline) return false;
+      const before = baseline.configs.find((item) => item.channel === config.channel);
+      return (
+        (before?.agentId ?? null) !== (config.agentId ?? null) ||
+        baseline.channelReply[config.channel] !== channelReply[config.channel]
+      );
+    },
+    [baseline, channelReply],
+  );
 
-  const handleAutoReplyToggle = (enabled: boolean) => {
-    setAutoReplyEnabled(enabled);
-    setDirty(true);
-  };
+  const isSessionDirty = useCallback(
+    (session: WhatsAppSessionRouting) => {
+      if (!baseline) return false;
+      const before = baseline.sessions.find((item) => item.id === session.id);
+      if (!before) return false;
+      return (
+        (before.agentId ?? null) !== (session.agentId ?? null) ||
+        (before.autoReply !== false) !== (session.autoReply !== false)
+      );
+    },
+    [baseline],
+  );
 
-  const handleChannelReplyToggle = (channel: string, enabled: boolean) => {
+  const setAgent = (channel: string, agentId: string | null) =>
+    setConfigs((prev) => prev.map((item) => (item.channel === channel ? { ...item, agentId } : item)));
+
+  const setSessionAgent = (sessionId: string, agentId: string | null) =>
+    setSessions((prev) => prev.map((item) => (item.id === sessionId ? { ...item, agentId } : item)));
+
+  const setSessionReply = (sessionId: string, enabled: boolean) =>
+    setSessions((prev) => prev.map((item) => (item.id === sessionId ? { ...item, autoReply: enabled } : item)));
+
+  const setChannelReplyEnabled = (channel: string, enabled: boolean) =>
     setChannelReply((prev) => ({ ...prev, [channel]: enabled }));
-    setDirty(true);
+
+  const assignAll = (agentId: string) => {
+    const next = agentId || null;
+    setConfigs((prev) => prev.map((item) => ({ ...item, agentId: next })));
+    setSessions((prev) => prev.map((item) => ({ ...item, agentId: next })));
   };
 
-  const handlePauseToggle = (paused: boolean) => {
-    setAgentPaused(paused);
-    setDirty(true);
+  const reset = () => {
+    if (!baseline) return;
+    setConfigs(baseline.configs.map((item) => ({ ...item })));
+    setSessions(baseline.sessions.map((item) => ({ ...item })));
+    setChannelReply({ ...baseline.channelReply });
+    setAutoReply(baseline.autoReplyEnabled);
+    setPaused(baseline.agentPaused);
+    setPauseReason(baseline.pauseReason);
   };
 
-  const handleAssignAll = (agentId: string) => {
-    setChannelConfigs((prev) => prev.map((c) => ({
-      ...c,
-      agentId: agentId || null,
-    })));
-    setDirtyChannels(new Set(CHANNELS.map((c) => c.key)));
-    setWhatsappSessions((prev) =>
-      prev.map((s) => ({
-        ...s,
-        agentId: agentId || null,
-      }))
-    );
-    setDirtySessionIds(new Set(whatsappSessions.map((s) => s.id)));
-    setDirty(true);
+  const save = async () => {
+    if (!baseline) return;
+    setSaving(true);
+    const tasks: Promise<unknown>[] = [];
+
+    // 1. Routing lives on the agent - one PUT per agent, never a racing loop.
+    const assignments = configs.map((config) => ({
+      channel: config.channel,
+      before: baseline.configs.find((item) => item.channel === config.channel)?.agentId ?? null,
+      after: config.agentId,
+    }));
+    buildAgentChannelUpdates(agents, assignments).forEach((update) => {
+      tasks.push(
+        apiFetch(`/agent-manager/agents/${update.agentId}`, {
+          method: "PUT",
+          body: JSON.stringify({ allowedChannels: update.allowedChannels }),
+        }),
+      );
+    });
+
+    // 2. Per-number WhatsApp routing.
+    sessions.filter(isSessionDirty).forEach((session) => {
+      tasks.push(
+        apiFetch(`/agent-manager/whatsapp-sessions/${session.id}`, {
+          method: "PUT",
+          body: JSON.stringify({ agentId: session.agentId ?? null, autoReply: session.autoReply !== false }),
+        }),
+      );
+    });
+
+    // 3. Global switches - only when they actually changed.
+    if (autoReply !== baseline.autoReplyEnabled) {
+      tasks.push(apiFetch("/agent-manager/auto-reply", { method: "PUT", body: JSON.stringify({ enabled: autoReply }) }));
+    }
+    if (paused !== baseline.agentPaused || pauseReason !== baseline.pauseReason) {
+      tasks.push(
+        apiFetch("/agent-manager/pause", {
+          method: "PUT",
+          body: JSON.stringify({ paused, reason: paused ? pauseReason : null }),
+        }),
+      );
+    }
+    if (CHANNELS.some((channel) => channelReply[channel.key] !== baseline.channelReply[channel.key])) {
+      tasks.push(
+        apiFetch("/agent-manager/channel-reply", { method: "PUT", body: JSON.stringify({ channels: channelReply }) }),
+      );
+    }
+
+    // 4. Executive assistant default agent.
+    const dashboard = configs.find((config) => config.channel === "DASHBOARD");
+    const dashboardBefore = baseline.configs.find((config) => config.channel === "DASHBOARD")?.agentId ?? null;
+    if (dashboard?.agentId && dashboard.agentId !== dashboardBefore) {
+      const target = agents.find((agent) => agent.id === dashboard.agentId);
+      if (target) {
+        tasks.push(apiClient.put("/ai/chat/default-agent", { agentSlug: target.slug || target.id }).catch(() => undefined));
+      }
+    }
+
+    try {
+      const results = await Promise.allSettled(tasks);
+      const failed = results.filter((result) => result.status === "rejected").length;
+      await load(true);
+      if (failed > 0) {
+        toast.error(t("aiHub.channelRouting.saveFailed"));
+      } else {
+        toast.success(t("aiHub.channelRouting.saved"));
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t("aiHub.channelRouting.saveFailed"));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleReset = () => {
-    if (initialConfigsRef.current) setChannelConfigs(JSON.parse(initialConfigsRef.current));
-    if (initialSessionsRef.current) setWhatsappSessions(JSON.parse(initialSessionsRef.current));
-    setChannelReply({});
-    setDirtyChannels(new Set());
-    setDirtySessionIds(new Set());
-    setDirty(false);
-  };
-
-  const handleSaveChannelSettings = async (settings: {
+  const saveChannelSettings = async (settings: {
     replyDelaySeconds: number;
     humanPauseMinutes: number;
     followUpMinutes: number;
@@ -277,8 +280,8 @@ export default function ChannelRoutingPage() {
         method: "PUT",
         body: JSON.stringify({ channel: settingsChannel, ...settings }),
       });
-      if (response.channels) setChannelsPolicy(response.channels);
-      toast.success(t("aiHub.channelRouting.channelSaved", "تم حفظ إعدادات القناة"));
+      if (response.channels) setPolicy(response.channels);
+      toast.success(t("aiHub.channelRouting.channelSaved"));
       setSettingsChannel(null);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("aiHub.channelRouting.saveFailed"));
@@ -287,414 +290,216 @@ export default function ChannelRoutingPage() {
     }
   };
 
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      const agentMap = new Map(agents.filter((a) => a.status === "ACTIVE").map((a) => [a.id, { ...a }]));
-      for (const config of channelConfigs) {
-        const prevAgent = [...agentMap.values()].find((a) =>
-          (a.allowedChannels || []).map((c) => c.toUpperCase()).includes(config.channel)
-        );
-        if (prevAgent && prevAgent.id !== config.agentId) {
-          const updated = (prevAgent.allowedChannels || []).filter(
-            (c) => c.toUpperCase() !== config.channel
-          );
-          await apiFetch(`/agent-manager/agents/${prevAgent.id}`, {
-            method: "PUT",
-            body: JSON.stringify({ allowedChannels: updated }),
-          });
-          agentMap.set(prevAgent.id, { ...prevAgent, allowedChannels: updated });
-        }
-        if (config.agentId) {
-          const target = agentMap.get(config.agentId);
-          if (target) {
-            const current = (target.allowedChannels || []).map((c) => c.toUpperCase());
-            if (!current.includes(config.channel)) {
-              const updated = [...(target.allowedChannels || []), config.channel];
-              await apiFetch(`/agent-manager/agents/${config.agentId}`, {
-                method: "PUT",
-                body: JSON.stringify({ allowedChannels: updated }),
-              });
-              agentMap.set(config.agentId, { ...target, allowedChannels: updated });
-            }
-          }
-        }
-      }
+  const settingsLabel = (() => {
+    if (!settingsChannel) return "";
+    const def = CHANNELS.find((channel) => channel.key === settingsChannel);
+    if (!def) return settingsChannel;
+    return dir === "rtl" ? def.labelAr : def.label;
+  })();
 
-      // Persist default copilot agent if DASHBOARD routing was set or updated
-      const dashboardConfig = channelConfigs.find((c) => c.channel === "DASHBOARD");
-      if (dashboardConfig?.agentId) {
-        const targetAgent = agents.find((a) => a.id === dashboardConfig.agentId);
-        const resolvedSlug = targetAgent?.slug || (targetAgent?.role ? `${targetAgent.role.toLowerCase().replace(/_/g, '-')}-agent` : dashboardConfig.agentId);
-        if (resolvedSlug) {
-          await apiClient.put("/ai/chat/default-agent", { agentSlug: resolvedSlug }).catch(() => {});
-        }
-      }
-
-      // Save individual WhatsApp sessions routing
-      for (const session of whatsappSessions) {
-        if (dirtySessionIds.has(session.id)) {
-          await apiFetch(`/agent-manager/whatsapp-sessions/${session.id}`, {
-            method: "PUT",
-            body: JSON.stringify({
-              agentId: session.agentId || null,
-              autoReply: session.autoReply !== false,
-            }),
-          });
-        }
-      }
-
-      await apiFetch("/agent-manager/auto-reply", {
-        method: "PUT",
-        body: JSON.stringify({ enabled: autoReplyEnabled }),
-      });
-      await apiFetch("/agent-manager/pause", {
-        method: "PUT",
-        body: JSON.stringify({ paused: agentPaused, reason: agentPaused ? pauseReason : null }),
-      });
-      const replyMap: Record<string, boolean> = {};
-      CHANNELS.forEach((ch) => {
-        replyMap[ch.key] = channelReply[ch.key] !== false;
-      });
-      await apiFetch("/agent-manager/channel-reply", {
-        method: "PUT",
-        body: JSON.stringify({ channels: replyMap }),
-      });
-      toast.success(t("aiHub.channelRouting.saved"));
-      setDirty(false);
-      setDirtyChannels(new Set());
-      setDirtySessionIds(new Set());
-      await load();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : t("aiHub.channelRouting.saveFailed"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (loading) {
+  if (loading && !baseline) {
     return (
-      <div className="flex h-[400px] items-center justify-center">
-        <LoadingSpinner />
+      <div dir={dir} className={CONTAINER}>
+        <div className="flex h-64 items-center justify-center rounded-xl border border-border/70 bg-card">
+          <LoadingSpinner />
+        </div>
       </div>
     );
   }
 
-  return (
-    <div dir={isRtl ? "rtl" : "ltr"} className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10">
-            <GitFork className="size-5 text-primary" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold tracking-tight">{t("aiHub.channelRouting.title")}</h2>
-            <p className="text-sm text-muted-foreground">{t("aiHub.channelRouting.subtitle")}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleReset} disabled={!dirty || saving} className="gap-1.5">
-            <Undo2 className="size-4" />
-            {t("aiHub.channelRouting.reset")}
-          </Button>
-          <Button onClick={handleSave} disabled={!dirty || saving} className="gap-2">
-            {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-            {t("aiHub.channelRouting.save")}
+  if (error && !baseline) {
+    return (
+      <div dir={dir} className={CONTAINER}>
+        <div className="rounded-xl border border-destructive/40 bg-card p-4">
+          <p className="flex items-start gap-2 text-[12.5px] text-destructive">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
+          </p>
+          <Button variant="outline" size="sm" className="mt-3 h-8 text-xs" onClick={() => load()}>
+            {t("aiHub.channelRouting.retry")}
           </Button>
         </div>
       </div>
+    );
+  }
 
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
+  const replyLabel = t("aiHub.channelRouting.reply");
+  const renderChannel = (def: ChannelDef) => {
+    const config = configs.find((item) => item.channel === def.key) ?? { channel: def.key, agentId: null };
+    const numberedWhatsApp = def.key === "WHATSAPP" && sessions.length > 0;
 
-      <Card className={agentPaused ? "border-warning" : ""}>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-base flex items-center gap-2">
-                {agentPaused ? <Pause className="size-4 text-warning" /> : <Play className="size-4 text-success" />}
-                {t("aiHub.channelRouting.agentPause")}
-              </CardTitle>
-              <CardDescription>
-                {agentPaused
-                  ? t("aiHub.channelRouting.pausedBody")
-                  : t("aiHub.channelRouting.resumeBody")}
-              </CardDescription>
-            </div>
-            <Switch checked={agentPaused} onCheckedChange={handlePauseToggle} />
+    return (
+      <Fragment key={def.key}>
+        {numberedWhatsApp ? (
+          <ChannelGroupRow def={def} count={sessions.length} />
+        ) : (
+          <ChannelRow
+            config={config}
+            def={def}
+            agents={activeAgents}
+            replyEnabled={channelReply[def.key] !== false}
+            modified={isChannelDirty(config)}
+            hasCustomPolicy={Boolean(policy[def.key]?.isCustom)}
+            onAgentChange={(agentId) => setAgent(def.key, agentId)}
+            onReplyToggle={(enabled) => setChannelReplyEnabled(def.key, enabled)}
+            onOpenSettings={() => setSettingsChannel(def.key)}
+          />
+        )}
+        {numberedWhatsApp &&
+          sessions.map((session) => (
+            <SessionRow
+              key={session.id}
+              session={session}
+              agents={activeAgents}
+              modified={isSessionDirty(session)}
+              onAgentChange={(agentId) => setSessionAgent(session.id, agentId)}
+              onReplyToggle={(enabled) => setSessionReply(session.id, enabled)}
+              onOpenSettings={() => setSettingsChannel("WHATSAPP")}
+            />
+          ))}
+      </Fragment>
+    );
+  };
+
+  return (
+    <div dir={dir} className={CONTAINER}>
+      <section data-surface="channel-routing" className={SURFACE}>
+        <header className="flex flex-wrap items-center gap-2 px-3 py-2.5 sm:gap-2.5 sm:px-4">
+          <span className="hidden size-8 shrink-0 place-items-center rounded-lg border border-border/70 bg-muted/40 text-foreground/70 sm:grid">
+            <GitFork className="size-4" aria-hidden="true" />
+          </span>
+          <h2 className="me-auto hidden min-w-0 truncate text-[15px] font-semibold tracking-tight text-foreground sm:block">
+            {t("aiHub.channelRouting.title")}
+          </h2>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={reset}
+            disabled={!dirty || saving}
+            className="h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <Undo2 className="size-3.5" aria-hidden="true" />
+            {t("aiHub.channelRouting.reset")}
+          </Button>
+          <Button size="sm" onClick={save} disabled={!dirty || saving} className="h-8 gap-1.5 px-3 text-xs">
+            {saving ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="size-3.5" aria-hidden="true" />
+            )}
+            {t("aiHub.channelRouting.save")}
+          </Button>
+        </header>
+
+        {error && (
+          <div className="flex items-center gap-2 border-t border-destructive/30 bg-destructive/5 px-3 py-1.5 text-[11.5px] text-destructive sm:px-4">
+            <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">{error}</span>
+            <button type="button" onClick={() => load()} className="shrink-0 text-[11px] font-medium underline">
+              {t("aiHub.channelRouting.retry")}
+            </button>
           </div>
-        </CardHeader>
-        {agentPaused && (
-          <CardContent>
+        )}
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 bg-muted/20 px-3 py-2 sm:px-4">
+          <div className="flex items-center gap-2">
+            <Switch
+              size="sm"
+              checked={autoReply}
+              onCheckedChange={setAutoReply}
+              aria-label={tr("aiHub.channelRouting.autoReply")}
+            />
+            <span className={cn("text-[11.5px] font-medium", autoReply ? "text-foreground" : "text-muted-foreground")}>
+              {t("aiHub.channelRouting.autoReply")}
+            </span>
+          </div>
+          <span className="hidden h-4 w-px bg-border/70 sm:block" aria-hidden="true" />
+          <div className="flex items-center gap-2">
+            <Switch
+              size="sm"
+              checked={paused}
+              onCheckedChange={setPaused}
+              aria-label={tr("aiHub.channelRouting.agentPause")}
+              className="data-checked:bg-warning"
+            />
+            <span className={cn("text-[11.5px] font-medium", paused ? "text-warning" : "text-foreground")}>
+              {t("aiHub.channelRouting.agentPause")}
+            </span>
+          </div>
+
+          {activeAgents.length > 0 && (
+            <div className="flex w-full items-center gap-2 sm:ms-auto sm:w-auto">
+              <span className="shrink-0 text-[11px] text-muted-foreground">{t("aiHub.channelRouting.assignAll")}</span>
+              <Select value="" onValueChange={(next: string | null) => assignAll(next ?? "")}>
+                <SelectTrigger
+                  size="sm"
+                  aria-label={tr("aiHub.channelRouting.assignAll")}
+                  className="h-7 w-full text-[11px] sm:w-36"
+                >
+                  <SelectValue placeholder={t("aiHub.channelRouting.assignAllPlaceholder")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">{t("aiHub.channelRouting.noRouting")}</SelectItem>
+                  {activeAgents.map((agent) => (
+                    <SelectItem key={agent.id} value={agent.id}>
+                      {agent.name || agent.id}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
+
+        {paused && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-warning/10 px-3 py-1.5 sm:px-4">
+            <AlertCircle className="size-3.5 shrink-0 text-warning" aria-hidden="true" />
             <Input
               value={pauseReason}
-              onChange={(e) => { setPauseReason(e.target.value); setDirty(true); }}
-              placeholder={t("aiHub.channelRouting.pauseReasonPlaceholder") as string}
-              className="max-w-md"
+              onChange={(event) => setPauseReason(event.target.value)}
+              placeholder={tr("aiHub.channelRouting.pauseReasonPlaceholder")}
+              aria-label={tr("aiHub.channelRouting.pauseReasonPlaceholder")}
+              className="h-7 max-w-xs flex-1 text-[11.5px]"
             />
-            <p className="text-xs text-muted-foreground mt-2">{t("aiHub.channelRouting.pauseReasonHint")}</p>
-          </CardContent>
-        )}
-      </Card>
-
-
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-base">{t("aiHub.channelRouting.cardTitle")}</CardTitle>
-              <CardDescription>{t("aiHub.channelRouting.cardDesc")}</CardDescription>
-            </div>
-            <div className="flex items-center gap-4">
-              {agents.filter((a) => a.status === "ACTIVE").length > 0 && (
-                <div className="flex items-center gap-2 max-sm:hidden">
-                  <span className="text-xs text-muted-foreground whitespace-nowrap">{t("aiHub.channelRouting.assignAll")}</span>
-                  <Select onValueChange={handleAssignAll}>
-                    <SelectTrigger className="w-[140px] h-8">
-                      <SelectValue placeholder={t("aiHub.channelRouting.assignAllPlaceholder")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="">{t("aiHub.channelRouting.noRouting")}</SelectItem>
-                      {agents.filter((a) => a.status === "ACTIVE").map((a) => (
-                        <SelectItem key={a.id} value={a.id}>{a.name || a.id}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-              <div className="flex items-center gap-2">
-                {autoReplyEnabled ? (
-                  <MessageSquare className="size-4 text-success" />
-                ) : (
-                  <MessageSquareOff className="size-4 text-muted-foreground" />
-                )}
-                <span className="text-sm text-muted-foreground">{t("aiHub.channelRouting.autoReply")}</span>
-                <Switch checked={autoReplyEnabled} onCheckedChange={handleAutoReplyToggle} />
-              </div>
-            </div>
+            <span className="text-[11px] text-muted-foreground">{t("aiHub.channelRouting.pauseReasonHint")}</span>
           </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="min-w-[280px]">{t("aiHub.channelRouting.channel")}</TableHead>
-                <TableHead>{t("aiHub.channelRouting.agent")}</TableHead>
-                <TableHead className="w-[140px]">{t("aiHub.channelRouting.reply")}</TableHead>
-                <TableHead className="w-[56px]">
-                  <span className="sr-only">{t("aiHub.channelRouting.channelSettings", "إعدادات القناة")}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {channelConfigs.map((config) => {
-                if (config.channel === "WHATSAPP" && whatsappSessions.length > 0) {
-                  return (
-                    <React.Fragment key="whatsapp-sessions-group">
-                      {whatsappSessions.map((session) => {
-                        const isDirty = dirtySessionIds.has(session.id);
-                        const isConnected = String(session.status).toUpperCase() === "CONNECTED";
+        )}
 
-                        return (
-                          <TableRow
-                            key={`wa-session-${session.id}`}
-                            className={isDirty ? "bg-warning/60 dark:bg-warning/20" : ""}
-                          >
-                            <TableCell className="font-medium">
-                              <div className="flex items-center gap-2.5">
-                                <span className="text-lg">💚</span>
-                                <div className="flex flex-col min-w-0">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="font-semibold text-sm">
-                                      {isRtl ? "واتساب" : "WhatsApp"}
-                                      {session.name ? ` - ${session.name}` : ""}
-                                    </span>
-                                    {session.isDefault && (
-                                      <Badge variant="outline" className="text-[10px] py-0 px-1.5 h-4 border-success/40 text-success dark:text-success">
-                                        {isRtl ? "افتراضي" : "Default"}
-                                      </Badge>
-                                    )}
-                                    <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                                      <span
-                                        className={`size-2 rounded-full ${
-                                          isConnected ? "bg-success shadow-[0_0_6px_rgba(16,185,129,0.5)]" : "bg-muted"
-                                        }`}
-                                      />
-                                      {isConnected ? (isRtl ? "متصل" : "Connected") : (isRtl ? "غير متصل" : "Disconnected")}
-                                    </span>
-                                  </div>
-                                  {session.phoneNumber && (
-                                    <span className="text-xs text-muted-foreground font-mono tracking-wider" dir="ltr">
-                                      {session.phoneNumber}
-                                    </span>
-                                  )}
-                                </div>
-                                {isDirty && (
-                                  <span className="size-1.5 rounded-full bg-warning" title={t("aiHub.channelRouting.modified")} />
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <Select
-                                value={session.agentId || ""}
-                                onValueChange={(val) => handleSessionAgentChange(session.id, val)}
-                              >
-                                <SelectTrigger className="w-[240px]">
-                                  <SelectValue placeholder={isRtl ? "اختر وكيلاً لهذا الرقم..." : "Select agent for this number..."}>
-                                    {session.agentId
-                                      ? (agents.find((a) => a.id === session.agentId)?.name || session.agentId)
-                                      : undefined}
-                                  </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="">{t("aiHub.channelRouting.noRouting")}</SelectItem>
-                                  {agents
-                                    .filter((a) => a.status === "ACTIVE")
-                                    .map((agent) => (
-                                      <SelectItem key={agent.id} value={agent.id}>
-                                        {agent.name || agent.id}
-                                      </SelectItem>
-                                    ))}
-                                </SelectContent>
-                              </Select>
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-2">
-                                <Switch
-                                  checked={session.autoReply !== false}
-                                  onCheckedChange={(val) => handleSessionReplyToggle(session.id, val)}
-                                />
-                                <span className={`text-xs ${session.autoReply !== false ? "text-success" : "text-muted-foreground"}`}>
-                                  {session.autoReply !== false ? t("aiHub.channelRouting.active") : t("aiHub.channelRouting.inactive")}
-                                </span>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={t("aiHub.channelRouting.channelSettings", "إعدادات القناة")}
-                                title={t("aiHub.channelRouting.channelSettings", "إعدادات القناة")}
-                                onClick={() => setSettingsChannel("WHATSAPP")}
-                                className={channelsPolicy.WHATSAPP?.isCustom ? "text-primary" : "text-muted-foreground"}
-                              >
-                                <Settings2 className="size-4" />
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </React.Fragment>
-                  );
-                }
+        {activeAgents.length === 0 && (
+          <p className="border-t border-border/70 bg-muted/20 px-3 py-2 text-[11.5px] text-muted-foreground sm:px-4">
+            {t("aiHub.channelRouting.emptyState")}
+          </p>
+        )}
 
-                const isModified = dirtyChannels.has(config.channel);
-                const desc = isRtl ? config.descriptionAr : (config.description || config.descriptionAr);
-                return (
-                  <TableRow key={config.channel} className={isModified ? "bg-warning/60 dark:bg-warning/20" : ""}>
-                    <TableCell className="font-medium">
-                      <div className="flex items-start gap-2.5">
-                        <span className="text-lg leading-tight mt-0.5">{config.icon}</span>
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-semibold text-sm">{isRtl ? (config.labelAr || config.label) : config.label}</span>
-                          {desc && (
-                            <span className="text-xs text-muted-foreground mt-0.5">
-                              {desc}
-                            </span>
-                          )}
-                          {config.channel === "DASHBOARD" && !config.agentId && (
-                            <span className="inline-flex items-center gap-1.5 text-[11px] text-warning dark:text-warning bg-warning/10 dark:bg-warning/40 border border-warning/60 dark:border-warning/40 rounded px-1.5 py-0.5 mt-1 font-normal w-fit">
-                              <AlertCircle className="size-3 shrink-0 text-warning dark:text-warning" />
-                              {isRtl
-                                ? "مفيش وكيل متعيّن - الرد الافتراضي: المساعد التنفيذي لإدارة المتجر (كريم)"
-                                : "No agent assigned - Default responder: Executive Store Assistant (Karim)"}
-                            </span>
-                          )}
-                          {config.channel === "WHATSAPP" && whatsappSessions.length === 0 && (
-                            <span className="text-xs text-muted-foreground mt-0.5">
-                              {isRtl ? "لا توجد أرقام واتساب مربوطة حالياً" : "No WhatsApp numbers connected yet"}
-                            </span>
-                          )}
-                        </div>
-                        {isModified && (
-                          <span className="size-1.5 rounded-full bg-warning mt-1" title={t("aiHub.channelRouting.modified")} />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Select
-                        value={config.agentId || ""}
-                        onValueChange={(val) => handleAgentChange(config.channel, val)}
-                      >
-                        <SelectTrigger className="w-[240px]">
-                          <SelectValue placeholder={t("aiHub.channelRouting.selectPlaceholder")}>
-                            {config.agentId ? (agents.find((a) => a.id === config.agentId)?.name || config.agentId) : undefined}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="">{t("aiHub.channelRouting.noRouting")}</SelectItem>
-                          {agents
-                            .filter((a) => a.status === "ACTIVE")
-                            .map((agent) => (
-                              <SelectItem key={agent.id} value={agent.id}>
-                                {agent.name || agent.id}
-                              </SelectItem>
-                            ))}
-                        </SelectContent>
-                      </Select>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={channelReply[config.channel] !== false}
-                          onCheckedChange={(val) => handleChannelReplyToggle(config.channel, val)}
-                        />
-                        <span className={`text-xs ${channelReply[config.channel] !== false ? "text-success" : "text-muted-foreground"}`}>
-                          {channelReply[config.channel] !== false ? t("aiHub.channelRouting.active") : t("aiHub.channelRouting.inactive")}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t("aiHub.channelRouting.channelSettings", "إعدادات القناة")}
-                        title={t("aiHub.channelRouting.channelSettings", "إعدادات القناة")}
-                        onClick={() => setSettingsChannel(config.channel)}
-                        className={channelsPolicy[config.channel]?.isCustom ? "text-primary" : "text-muted-foreground"}
-                      >
-                        <Settings2 className="size-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+        <div className={COLUMNS} aria-hidden="true">
+          <span>{t("aiHub.channelRouting.channel")}</span>
+          <span className="hidden text-start sm:block">{t("aiHub.channelRouting.agent")}</span>
+          <span className="hidden text-center sm:block">{replyLabel}</span>
+        </div>
+
+        <div className="border-t border-border/70">
+          <p className="border-b border-border/70 bg-muted/10 px-3 py-1 text-[10.5px] font-semibold text-muted-foreground sm:px-4">
+            {t("aiHub.channelRouting.groupMessaging")}
+          </p>
+          <div className="divide-y divide-border/70">{MESSAGING_CHANNELS.map(renderChannel)}</div>
+        </div>
+
+        <div className="border-t border-border/70">
+          <p className="border-b border-border/70 bg-muted/10 px-3 py-1 text-[10.5px] font-semibold text-muted-foreground sm:px-4">
+            {t("aiHub.channelRouting.groupWorkspace")}
+          </p>
+          <div className="divide-y divide-border/70">{WORKSPACE_CHANNELS.map(renderChannel)}</div>
+        </div>
+      </section>
 
       <ChannelSettingsDialog
         open={settingsChannel !== null}
-        channelLabel={
-          settingsChannel === "WHATSAPP"
-            ? (isRtl ? "واتساب (WhatsApp)" : "WhatsApp")
-            : settingsChannel
-              ? (() => {
-                  const channel = CHANNELS.find((item) => item.key === settingsChannel);
-                  return channel ? (isRtl ? (channel.labelAr || channel.label) : channel.label) : settingsChannel;
-                })()
-              : ""
-        }
-        policy={settingsChannel ? channelsPolicy[settingsChannel] || null : null}
+        channelLabel={settingsLabel}
+        policy={settingsChannel ? policy[settingsChannel] || null : null}
         saving={savingChannel}
         onClose={() => setSettingsChannel(null)}
-        onSave={handleSaveChannelSettings}
+        onSave={saveChannelSettings}
       />
-
     </div>
   );
 }

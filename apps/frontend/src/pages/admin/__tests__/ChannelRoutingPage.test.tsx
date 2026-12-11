@@ -13,23 +13,22 @@ vi.mock("react-i18next", () => ({
     t: (key: string) => {
       const translations: Record<string, string> = {
         "aiHub.channelRouting.title": "توجيه القنوات",
-        "aiHub.channelRouting.subtitle": "حدد الوكيل المسؤول عن الرد على كل قناة تواصل",
         "aiHub.channelRouting.save": "حفظ",
         "aiHub.channelRouting.reset": "تراجع",
+        "aiHub.channelRouting.retry": "إعادة المحاولة",
         "aiHub.channelRouting.agentPause": "إيقاف مؤقت",
-        "aiHub.channelRouting.resumeBody": "الوكيل يعمل",
         "aiHub.channelRouting.cardTitle": "القنوات",
-        "aiHub.channelRouting.cardDesc": "الوصف",
         "aiHub.channelRouting.channel": "القناة",
         "aiHub.channelRouting.agent": "الوكيل",
         "aiHub.channelRouting.reply": "الرد",
-        "aiHub.channelRouting.toolStatus": "الحالة",
         "aiHub.channelRouting.selectPlaceholder": "اختر وكيلاً...",
-        "aiHub.channelRouting.noRouting": "بدون توجيه",
-        "aiHub.channelRouting.active": "مفعل",
-        "aiHub.channelRouting.inactive": "معطل",
+        "aiHub.channelRouting.noRouting": "بدون وكيل",
         "aiHub.channelRouting.autoReply": "رد تلقائي",
-        "aiHub.channelRouting.comingSoon": "قريباً",
+        "aiHub.channelRouting.emptyState": "لا يوجد وكيل مفعّل بعد",
+        "aiHub.channelRouting.groupMessaging": "قنوات المحادثة",
+        "aiHub.channelRouting.groupWorkspace": "قنوات مساحة العمل",
+        "aiHub.channelRouting.channelSettings": "إعدادات القناة",
+        "aiHub.channelRouting.modified": "تم التعديل",
         "aiHub.channelRouting.saved": "تم الحفظ",
       };
       return translations[key] || key;
@@ -69,7 +68,7 @@ describe("ChannelRoutingPage - Executive Assistant (Dashboard) Channel", () => {
     cleanup();
   });
 
-  const setupFetchMock = (agents: any[] = []) => {
+  const setupFetchMock = (agents: Array<Record<string, unknown>> = []) => {
     global.fetch = vi.fn().mockImplementation(async (url: string) => {
       const urlStr = String(url);
       if (urlStr.includes("/agent-manager/agents")) {
@@ -102,11 +101,17 @@ describe("ChannelRoutingPage - Executive Assistant (Dashboard) Channel", () => {
           json: async () => ({ success: true, sessions: [] }),
         };
       }
+      if (urlStr.includes("/agent-manager/reply-policy")) {
+        return {
+          ok: true,
+          json: async () => ({ success: true, channels: {} }),
+        };
+      }
       return {
         ok: true,
         json: async () => ({ success: true }),
       };
-    }) as any;
+    }) as unknown as typeof fetch;
   };
 
   it("renders DASHBOARD row with Arabic label, description, and empty agent alert when no agent is assigned", async () => {
@@ -117,19 +122,16 @@ describe("ChannelRoutingPage - Executive Assistant (Dashboard) Channel", () => {
 
     render(<ChannelRoutingPage />);
 
-    // Wait for data to load
     await waitFor(() => {
-      expect(screen.getByText("المساعد التنفيذي (لوحة التحكم)")).toBeInTheDocument();
+      expect(screen.getByText("المساعد التنفيذي")).toBeInTheDocument();
     });
 
-    // Check description
     expect(
       screen.getByText("الوكيل اللي بتربطه هنا هو نفسه اللي بيرد في المساعد التنفيذي (Ctrl+J)")
     ).toBeInTheDocument();
 
-    // Check alert for empty agent
     expect(
-      screen.getByText("مفيش وكيل متعيّن — الرد الافتراضي: المساعد التنفيذي لإدارة المتجر (كريم)")
+      screen.getByText("مفيش وكيل متعيّن - الرد الافتراضي: المساعد التنفيذي لإدارة المتجر (كريم)")
     ).toBeInTheDocument();
   });
 
@@ -149,17 +151,15 @@ describe("ChannelRoutingPage - Executive Assistant (Dashboard) Channel", () => {
     render(<ChannelRoutingPage />);
 
     await waitFor(() => {
-      expect(screen.getByText("المساعد التنفيذي (لوحة التحكم)")).toBeInTheDocument();
+      expect(screen.getByText("المساعد التنفيذي")).toBeInTheDocument();
     });
 
-    // Description is still visible
     expect(
       screen.getByText("الوكيل اللي بتربطه هنا هو نفسه اللي بيرد في المساعد التنفيذي (Ctrl+J)")
     ).toBeInTheDocument();
 
-    // Alert should NOT be in the document
     expect(
-      screen.queryByText("مفيش وكيل متعيّن — الرد الافتراضي: المساعد التنفيذي لإدارة المتجر (كريم)")
+      screen.queryByText("مفيش وكيل متعيّن - الرد الافتراضي: المساعد التنفيذي لإدارة المتجر (كريم)")
     ).not.toBeInTheDocument();
   });
 
@@ -172,7 +172,7 @@ describe("ChannelRoutingPage - Executive Assistant (Dashboard) Channel", () => {
     render(<ChannelRoutingPage />);
 
     await waitFor(() => {
-      expect(screen.getByText("Executive Assistant (Dashboard)")).toBeInTheDocument();
+      expect(screen.getByText("Executive assistant")).toBeInTheDocument();
     });
 
     expect(
@@ -180,29 +180,28 @@ describe("ChannelRoutingPage - Executive Assistant (Dashboard) Channel", () => {
     ).toBeInTheDocument();
 
     expect(
-      screen.getByText("No agent assigned — Default responder: Executive Store Assistant (Karim)")
+      screen.getByText("No agent assigned - Default responder: Executive Store Assistant (Karim)")
     ).toBeInTheDocument();
   });
 
-  it("keeps all 8 channels in table", async () => {
+  it("keeps all 8 channels in the surface", async () => {
     mockLanguage.current = "ar";
     setupFetchMock([]);
 
-    render(<ChannelRoutingPage />);
+    const { container } = render(<ChannelRoutingPage />);
 
     await waitFor(() => {
-      expect(screen.getByText("المساعد التنفيذي (لوحة التحكم)")).toBeInTheDocument();
+      expect(container.querySelectorAll("[data-channel]").length).toBe(8);
     });
 
-    // All channels are present
-    expect(screen.getByText("ماسنجر (Messenger)")).toBeInTheDocument();
-    expect(screen.getByText("واتساب (WhatsApp)")).toBeInTheDocument();
-    expect(screen.getByText("انستغرام (Instagram)")).toBeInTheDocument();
-    expect(screen.getByText("تيليجرام (Telegram)")).toBeInTheDocument();
-    expect(screen.getByText("شات الموقع (Web Chat)")).toBeInTheDocument();
-    expect(screen.getByText("المساعد التنفيذي (لوحة التحكم)")).toBeInTheDocument();
-    expect(screen.getByText("استوديو التسويق الذكي (Marketing Studio)")).toBeInTheDocument();
-    expect(screen.getByText("استوديو المنتجات والمخزون الذكي (Inventory Studio)")).toBeInTheDocument();
+    expect(screen.getByText("ماسنجر")).toBeInTheDocument();
+    expect(screen.getByText("واتساب")).toBeInTheDocument();
+    expect(screen.getByText("انستغرام")).toBeInTheDocument();
+    expect(screen.getByText("تيليجرام")).toBeInTheDocument();
+    expect(screen.getByText("شات الموقع")).toBeInTheDocument();
+    expect(screen.getByText("المساعد التنفيذي")).toBeInTheDocument();
+    expect(screen.getByText("استوديو التسويق")).toBeInTheDocument();
+    expect(screen.getByText("استوديو المخزون")).toBeInTheDocument();
   });
 
   it("verifies the exact sequence order of the 8 channels", async () => {
@@ -212,24 +211,61 @@ describe("ChannelRoutingPage - Executive Assistant (Dashboard) Channel", () => {
     const { container } = render(<ChannelRoutingPage />);
 
     await waitFor(() => {
-      expect(screen.getByText("المساعد التنفيذي (لوحة التحكم)")).toBeInTheDocument();
+      expect(container.querySelectorAll("[data-channel]").length).toBe(8);
     });
 
-    const rows = container.querySelectorAll("tbody tr");
-    expect(rows.length).toBe(8);
+    const order = Array.from(container.querySelectorAll("[data-channel]")).map((row) =>
+      row.getAttribute("data-channel")
+    );
 
-    const channelTexts = Array.from(rows).map((row) => {
-      const cell = row.querySelector("td");
-      return cell?.textContent || "";
+    expect(order).toEqual([
+      "MESSENGER",
+      "WHATSAPP",
+      "INSTAGRAM",
+      "TELEGRAM",
+      "WEB_CHAT",
+      "DASHBOARD",
+      "MARKETING_STUDIO",
+      "INVENTORY_STUDIO",
+    ]);
+  });
+
+  it("shows the WhatsApp channel as a group with one row per connected number", async () => {
+    mockLanguage.current = "ar";
+    global.fetch = vi.fn().mockImplementation(async (url: string) => {
+      const urlStr = String(url);
+      if (urlStr.includes("/agent-manager/whatsapp-sessions")) {
+        return {
+          ok: true,
+          json: async () => ({
+            success: true,
+            sessions: [
+              { id: "s1", name: "01028656808", phoneNumber: "201028656808", status: "CONNECTED", agentId: null, autoReply: true, aiEnabled: true, isDefault: true },
+            ],
+          }),
+        };
+      }
+      if (urlStr.includes("/agent-manager/agents")) {
+        return { ok: true, json: async () => ({ success: true, agents: [] }) };
+      }
+      if (urlStr.includes("/agent-manager/pause")) {
+        return { ok: true, json: async () => ({ success: true, paused: false, pauseReason: null }) };
+      }
+      if (urlStr.includes("/agent-manager/channel-reply")) {
+        return { ok: true, json: async () => ({ success: true, channels: {} }) };
+      }
+      return { ok: true, json: async () => ({ success: true }) };
+    }) as unknown as typeof fetch;
+
+    const { container } = render(<ChannelRoutingPage />);
+
+    await waitFor(() => {
+      expect(container.querySelectorAll("[data-session]").length).toBe(1);
     });
 
-    expect(channelTexts[0]).toContain("ماسنجر");
-    expect(channelTexts[1]).toContain("واتساب");
-    expect(channelTexts[2]).toContain("انستغرام");
-    expect(channelTexts[3]).toContain("تيليجرام");
-    expect(channelTexts[4]).toContain("شات الموقع");
-    expect(channelTexts[5]).toContain("المساعد التنفيذي (لوحة التحكم)");
-    expect(channelTexts[6]).toContain("استوديو التسويق");
-    expect(channelTexts[7]).toContain("استوديو المنتجات والمخزون");
+    // The channel-level row is replaced by a group header, the number is printed once.
+    expect(container.querySelector('[data-channel="WHATSAPP"]')).toHaveAttribute("data-group", "true");
+    expect(screen.getAllByText("201028656808").length).toBe(1);
+    expect(screen.getByText("متصل")).toBeInTheDocument();
   });
 });

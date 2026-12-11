@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Clock, Loader2, Save, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,8 @@ export interface ChannelPolicy {
   workingHours: Record<string, { enabled: boolean; start: string | null; end: string | null } | string> | null;
   timezone: string;
   isOpenNow?: boolean;
+  /** API flag: the channel overrides the default reply timing. */
+  isCustom?: boolean;
 }
 
 export const POLICY_DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
@@ -82,10 +84,12 @@ export default function ChannelSettingsDialog({
 
   useEffect(() => {
     if (!open || !policy) return;
-    setDelay(policy.replyDelaySeconds);
-    setPause(policy.humanPauseMinutes);
-    setFollowUp(policy.followUpMinutes);
-    setHoursEnabled(policy.workingHoursEnabled);
+    // Older/partial policy rows omit fields - never hand `undefined` to the
+    // controlled inputs, it flips them to uncontrolled mid-session.
+    setDelay(policy.replyDelaySeconds ?? 0);
+    setPause(policy.humanPauseMinutes ?? 0);
+    setFollowUp(policy.followUpMinutes ?? 0);
+    setHoursEnabled(Boolean(policy.workingHoursEnabled));
     const window = readDayWindow(policy.workingHours);
     setDays(window.days);
     setWindow({ start: window.start, end: window.end });
