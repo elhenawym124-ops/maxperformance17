@@ -82,6 +82,7 @@ export default function AgentSkillsPage({
   const [tools, setTools] = useState<ToolDefinition[]>([]);
   const [agents, setAgents] = useState<AgentDefinition[]>([]);
   const [conflicts, setConflicts] = useState<AgentDataConflictItem[]>([]);
+  const [activeAppSlugs, setActiveAppSlugs] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,11 +107,23 @@ export default function AgentSkillsPage({
     return map;
   }, [agents]);
 
+  const isSkillAppActive = useCallback(
+    (skill: SkillDefinition) =>
+      !skill.appSlug || activeAppSlugs.has(String(skill.appSlug).toLowerCase()),
+    [activeAppSlugs]
+  );
+
+  const isSkillActive = useCallback(
+    (skill: SkillDefinition) =>
+      isSkillAppActive(skill) && (skillEquippedAgentsMap.get(skill.id) || []).length > 0,
+    [isSkillAppActive, skillEquippedAgentsMap]
+  );
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [sd, td, ad, cfl] = await Promise.all([
+      const [sd, td, ad, cfl, apps] = await Promise.all([
         apiRequest<{ success: true; skills: SkillDefinition[] }>("agent/skills", effectiveCompanyId),
         apiRequest<{ success: true; tools: ToolDefinition[] }>("agent/tools", effectiveCompanyId),
         effectiveCompanyId
@@ -123,12 +136,26 @@ export default function AgentSkillsPage({
           "agent/conflicts",
           effectiveCompanyId
         ).catch(() => ({ success: true as const, conflicts: [] })),
+        effectiveCompanyId
+          ? apiRequest<{
+              success: true;
+              data: Array<{ app?: { slug?: string }; status?: string }>;
+            }>("my-apps", effectiveCompanyId).catch(() => ({ success: true as const, data: [] }))
+          : { success: true as const, data: [] as Array<{ app?: { slug?: string }; status?: string }> },
       ]);
 
       setSkills(sd.skills || []);
       setTools(td.tools || []);
       setAgents(ad.agents || []);
       setConflicts(cfl.conflicts || []);
+      setActiveAppSlugs(
+        new Set(
+          (apps.data || [])
+            .filter((a) => ["ACTIVE", "TRIAL"].includes(String(a.status || "").toUpperCase()))
+            .map((a) => String(a.app?.slug || "").toLowerCase())
+            .filter(Boolean)
+        )
+      );
     } catch (err) {
       setError(getErrorMessage(err, t("common.loadError")));
     } finally {
@@ -168,10 +195,10 @@ export default function AgentSkillsPage({
   const equippedSkillsCount = useMemo(() => {
     let count = 0;
     for (const s of skills) {
-      if ((skillEquippedAgentsMap.get(s.id) || []).length > 0) count++;
+      if (isSkillActive(s)) count++;
     }
     return count;
-  }, [skills, skillEquippedAgentsMap]);
+  }, [skills, isSkillActive]);
 
   const uninstalledSkillsCount = Math.max(0, skills.length - equippedSkillsCount);
 
@@ -193,9 +220,9 @@ export default function AgentSkillsPage({
     }
 
     if (installFilter === "installed") {
-      list = list.filter((s) => (skillEquippedAgentsMap.get(s.id) || []).length > 0);
+      list = list.filter((s) => isSkillActive(s));
     } else if (installFilter === "uninstalled") {
-      list = list.filter((s) => (skillEquippedAgentsMap.get(s.id) || []).length === 0);
+      list = list.filter((s) => !isSkillActive(s));
     }
 
     return [...list].sort((a, b) => {
@@ -204,19 +231,23 @@ export default function AgentSkillsPage({
       if (ai !== bi) return ai - bi;
       return getSkillMeta(a).titleAr.localeCompare(getSkillMeta(b).titleAr, "ar");
     });
-  }, [skills, query, selectedVertical, installFilter, skillEquippedAgentsMap]);
+  }, [skills, query, selectedVertical, installFilter, isSkillActive]);
 
   const installedSkillsList = useMemo(
-    () => filteredSkills.filter((s) => (skillEquippedAgentsMap.get(s.id) || []).length > 0),
-    [filteredSkills, skillEquippedAgentsMap]
+    () => filteredSkills.filter((s) => isSkillActive(s)),
+    [filteredSkills, isSkillActive]
   );
 
   const uninstalledSkillsList = useMemo(
-    () => filteredSkills.filter((s) => (skillEquippedAgentsMap.get(s.id) || []).length === 0),
-    [filteredSkills, skillEquippedAgentsMap]
+    () => filteredSkills.filter((s) => !isSkillActive(s)),
+    [filteredSkills, isSkillActive]
   );
 
   const handleToggleSkill = async (skill: SkillDefinition, enabled: boolean) => {
+    if (!isSkillAppActive(skill)) {
+      toast.warning("المهارة تابعة لتطبيق غير مفعّل — فعّله من متجر التطبيقات أولاً");
+      return;
+    }
     if (agents.length === 0) {
       toast.info("أنشئ وكيلاً أولاً ثم فعّل المهارات من صفحة الوكلاء");
       return;
@@ -327,6 +358,7 @@ export default function AgentSkillsPage({
           equippedAgents={skillEquippedAgentsMap.get(skill.id) || []}
           showVertical={selectedVertical === "all"}
           canToggle={agents.length > 0}
+          appActive={isSkillAppActive(skill)}
           onInspect={(s) => setInspectedSkill(s)}
           onToggle={handleToggleSkill}
         />
@@ -441,6 +473,7 @@ export default function AgentSkillsPage({
         toolsMap={toolsMap}
         onAgentToggled={handleToggleAgentInDrawer}
         companyId={effectiveCompanyId}
+        appActive={inspectedSkill ? isSkillAppActive(inspectedSkill) : true}
       />
 
       <CreateSkillModal

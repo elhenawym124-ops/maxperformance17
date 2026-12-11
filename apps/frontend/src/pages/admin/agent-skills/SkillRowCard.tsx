@@ -14,6 +14,7 @@ interface SkillRowCardProps {
   equippedAgents: AgentDefinition[];
   showVertical?: boolean;
   canToggle?: boolean;
+  appActive?: boolean;
   onInspect: (skill: SkillDefinition) => void;
   onToggle: (skill: SkillDefinition, enabled: boolean) => Promise<void>;
 }
@@ -29,17 +30,20 @@ export const SkillRowCard: React.FC<SkillRowCardProps> = ({
   equippedAgents,
   showVertical = true,
   canToggle = true,
+  appActive = true,
   onInspect,
   onToggle,
 }) => {
   const meta = getSkillMeta(skill);
   const verticalCfg = VERTICAL_CONFIG[meta.vertical] || VERTICAL_CONFIG.other;
   const isSupervised = skill.requiresHumanApproval || meta.isApprovalRequired;
-  const isEquipped = equippedAgents.length > 0;
+  const isEquipped = equippedAgents.length > 0 && appActive;
   const allowedTools = skill.allowedTools || [];
   const [toggling, setToggling] = useState(false);
+  const toggleDisabled = toggling || !canToggle || !appActive;
 
   const handleSwitchChange = async (checked: boolean) => {
+    if (toggleDisabled) return;
     setToggling(true);
     try {
       await onToggle(skill, checked);
@@ -86,6 +90,19 @@ export const SkillRowCard: React.FC<SkillRowCardProps> = ({
               تحتاج موافقة
             </span>
           )}
+          {skill.appSlug && (
+            <span
+              className={cn(
+                "inline-flex items-center rounded border px-1.5 py-px text-[10px] font-medium",
+                appActive
+                  ? "border-border/60 bg-muted/40 text-muted-foreground"
+                  : "border-warning/30 bg-warning/10 text-warning"
+              )}
+              title={skill.appSlug}
+            >
+              {appActive ? "من تطبيق مفعّل" : "يتطلب تفعيل التطبيق"}
+            </span>
+          )}
         </div>
 
         <p className="mt-0.5 truncate text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
@@ -126,19 +143,23 @@ export const SkillRowCard: React.FC<SkillRowCardProps> = ({
         {toggling && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
         <Switch
           checked={isEquipped}
-          disabled={toggling || !canToggle}
+          disabled={toggleDisabled}
           onCheckedChange={handleSwitchChange}
           aria-label={
-            canToggle
-              ? `${isEquipped ? "إيقاف" : "تفعيل"} مهارة ${meta.titleAr}`
-              : "أضف وكيلاً أولاً لتفعيل المهارات"
+            !canToggle
+              ? "أضف وكيلاً أولاً لتفعيل المهارات"
+              : !appActive
+                ? "فعّل التطبيق أولاً من متجر التطبيقات"
+                : `${isEquipped ? "إيقاف" : "تفعيل"} مهارة ${meta.titleAr}`
           }
           title={
             !canToggle
               ? "أنشئ وكيلاً أولاً من صفحة الوكلاء"
-              : isEquipped
-                ? "مفعّلة — اضغط للإيقاف"
-                : "غير مفعّلة — اضغط للتفعيل"
+              : !appActive
+                ? "المهارة تابعة لتطبيق غير مفعّل — فعّله من متجر التطبيقات أولاً"
+                : isEquipped
+                  ? "مفعّلة — اضغط للإيقاف"
+                  : "غير مفعّلة — اضغط للتفعيل"
           }
         />
         <ChevronLeft

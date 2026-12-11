@@ -18,6 +18,7 @@ export interface SkillDefinition {
   maxToolCount?: number;
   skillMd?: string;
   group?: string;
+  appSlug?: string | null;
 }
 
 export interface AgentDefinition {

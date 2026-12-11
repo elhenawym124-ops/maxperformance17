@@ -36,6 +36,7 @@ interface SkillInspectorDrawerProps {
   toolsMap: Map<string, ToolDefinition>;
   onAgentToggled: (agentId: string, enabled: boolean) => Promise<void>;
   companyId?: string;
+  appActive?: boolean;
 }
 
 const toolsCountLabel = (n: number) =>
@@ -176,6 +177,7 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
   toolsMap,
   onAgentToggled,
   companyId,
+  appActive = true,
 }) => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"overview" | "tools" | "agents">("overview");
@@ -233,6 +235,14 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
                   >
                     <ShieldAlert className="size-2.5" />
                     تحتاج موافقة
+                  </Badge>
+                )}
+                {skill.appSlug && !appActive && (
+                  <Badge
+                    variant="outline"
+                    className="gap-1 border-warning/30 bg-warning/10 text-[10px] font-medium text-warning"
+                  >
+                    يتطلب تفعيل التطبيق
                   </Badge>
                 )}
               </div>
@@ -432,8 +442,9 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
                       <Button
                         size="sm"
                         variant={isEquipped ? "outline" : "default"}
-                        disabled={isBusy}
+                        disabled={isBusy || !appActive}
                         onClick={() => handleToggleAgent(agent)}
+                        title={!appActive ? "فعّل التطبيق أولاً من متجر التطبيقات" : undefined}
                         className={cn(
                           "h-7 shrink-0 cursor-pointer gap-1 rounded-lg text-xs",
                           isEquipped && "border-success/30 text-success"
