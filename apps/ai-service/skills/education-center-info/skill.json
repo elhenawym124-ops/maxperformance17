@@ -1,11 +1,12 @@
 {
   "id": "education-center-info",
   "displayName": "Education Center Info",
-  "version": "1.0.0",
-  "description": "Display education center information, subjects, and available packages with prices.",
+  "version": "1.1.0",
+  "description": "Display education center information: subjects, packages with prices, and the branches/halls list.",
   "appSlug": "education-app",
   "allowedTools": [
-    "education_info"
+    "education_info",
+    "education_branches_list"
   ],
   "requiresHumanApproval": false,
   "maxToolCount": 1

@@ -92,3 +92,22 @@ def test_education_agent_contract_and_docs_expose_the_tool():
     manifest = json.loads((AGENT_DIR / "agent.json").read_text(encoding="utf-8"))
     assert "education_branches_list" in manifest["allowedTools"]
     assert "education_branches_list" in (AGENT_DIR / "TOOLS.md").read_text(encoding="utf-8")
+
+
+def test_center_info_skill_carries_the_tool_for_existing_agents():
+    """Agents already in the DB get the tool through their allowed_skills.
+
+    ``skills/seed.py`` upserts this manifest into ``ai.skills`` at service
+    startup, and the pipeline unions skill tools with the agent's own list —
+    so the education agents do not need their row rewritten by hand.
+    """
+    skill = json.loads(
+        (
+            Path(__file__).resolve().parents[2]
+            / "skills"
+            / "education-center-info"
+            / "skill.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert "education_branches_list" in skill["allowedTools"]
+    assert skill["appSlug"] == "education-app"
