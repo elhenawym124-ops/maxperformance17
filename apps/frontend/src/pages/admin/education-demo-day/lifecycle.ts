@@ -130,3 +130,24 @@ export const useNow = (intervalMs: number = 30_000): number => {
   }, [intervalMs]);
   return now;
 };
+
+// Live first, then what is coming, then the untimed ones, dead ones last.
+const PHASE_RANK: Record<DemoDayPhase, number> = {
+  LIVE: 0,
+  SCHEDULED: 1,
+  UNSCHEDULED: 2,
+  ENDED: 3,
+  CANCELLED: 4,
+};
+
+/** Phase-first ordering so the list reads "live → next → past" instead of by raw date. */
+export const sortByPhase = <T extends Timing>(events: T[], now: number = Date.now()): T[] =>
+  [...events].sort((a, b) => {
+    const phaseA = resolveDemoDayPhase(a, now);
+    const phaseB = resolveDemoDayPhase(b, now);
+    if (phaseA !== phaseB) return PHASE_RANK[phaseA] - PHASE_RANK[phaseB];
+    const startA = startOf(a) || 0;
+    const startB = startOf(b) || 0;
+    // Ended sessions read newest-first, everything else soonest-first.
+    return phaseA === "ENDED" ? startB - startA : startA - startB;
+  });

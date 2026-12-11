@@ -42,7 +42,7 @@ import { DemoDayModal } from "./DemoDayModal";
 import { DemoDayReportModal } from "./DemoDayReportModal";
 import { AddAttendeeModal } from "./AddAttendeeModal";
 import { ConvertLeadModal } from "./ConvertLeadModal";
-import { demoDayTiming, phaseBadge, resolveDemoDayPhase, useNow } from "./lifecycle";
+import { demoDayTiming, phaseBadge, resolveDemoDayPhase, sortByPhase, useNow } from "./lifecycle";
 
 export default function EducationDemoDayPage() {
   const { t, i18n } = useTranslation();
@@ -93,12 +93,13 @@ export default function EducationDemoDayPage() {
     const parts: string[] = [];
     if (statusFilter !== "ALL") {
       const statusLabels: Record<string, string> = {
-        SCHEDULED: isEn ? "Scheduled" : "مجدول",
-        IN_PROGRESS: isEn ? "In progress" : "جاري الآن",
-        COMPLETED: isEn ? "Completed" : "مكتمل",
-        CANCELLED: isEn ? "Cancelled" : "ملغي",
+        SCHEDULED: isEn ? "Upcoming" : "قادمة",
+        LIVE: isEn ? "Live now" : "جارية الآن",
+        ENDED: isEn ? "Ended" : "منتهية",
+        UNSCHEDULED: isEn ? "No time set" : "بدون موعد",
+        CANCELLED: isEn ? "Cancelled" : "ملغاة",
       };
-      parts.push(`${isEn ? "Status" : "الحالة"}: ${statusLabels[statusFilter] || statusFilter}`);
+      parts.push(`${isEn ? "Phase" : "الحالة"}: ${statusLabels[statusFilter] || statusFilter}`);
     }
     if (debouncedSearch) parts.push(`${isEn ? "Search" : "بحث"}: ${debouncedSearch}`);
     return parts;
@@ -161,7 +162,9 @@ export default function EducationDemoDayPage() {
     setLoading(true);
     try {
       const [eventsData, allEventsData, lookups] = await Promise.all([
-        fetchDemoDays({ status: statusFilter, search: debouncedSearch }),
+        // Phase filtering is client-side: the stored status never advances, so
+        // "مجدول" on the server still returns sessions that already ended.
+        fetchDemoDays({ search: debouncedSearch }),
         fetchDemoDays({}).catch(() => []),
         fetchEducationLookup().catch(() => ({ subjects: [], teachers: [], packages: [], groups: [], branches: [] })),
       ]);
@@ -181,7 +184,7 @@ export default function EducationDemoDayPage() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, debouncedSearch, isEn]);
+  }, [debouncedSearch, isEn]);
 
   useEffect(() => {
     loadData();
@@ -208,24 +211,34 @@ export default function EducationDemoDayPage() {
     }
   }, [selectedEventId, loadEventDetail]);
 
+  // The list respects the filters; the KPI strip always reports the whole tenant.
+  const visibleEvents = useMemo(
+    () =>
+      sortByPhase(
+        events.filter((event) => statusFilter === "ALL" || resolveDemoDayPhase(event, now) === statusFilter),
+        now
+      ),
+    [events, statusFilter, now]
+  );
+
   // Telemetry KPIs
   const stats: DemoDayStats = useMemo(() => {
-    const totalEvents = events.length;
-    const upcomingEvents = events.filter((e) => resolveDemoDayPhase(e, now) === "SCHEDULED").length;
-    const totalAttendees = events.reduce((acc, e) => acc + (e.totalAttendees || 0), 0);
-    const attendedCount = events.reduce((acc, e) => acc + (e.attendedCount || 0), 0);
-    const convertedCount = events.reduce((acc, e) => acc + (e.convertedCount || 0), 0);
+    const source = allDemoDays.length ? allDemoDays : events;
+    const upcomingEvents = source.filter((e) => resolveDemoDayPhase(e, now) === "SCHEDULED").length;
+    const totalAttendees = source.reduce((acc, e) => acc + (e.totalAttendees || 0), 0);
+    const attendedCount = source.reduce((acc, e) => acc + (e.attendedCount || 0), 0);
+    const convertedCount = source.reduce((acc, e) => acc + (e.convertedCount || 0), 0);
     const conversionRate = totalAttendees > 0 ? Math.round((convertedCount / totalAttendees) * 100) : 0;
 
     return {
-      totalEvents,
+      totalEvents: source.length,
       upcomingEvents,
       totalAttendees,
       attendedCount,
       convertedCount,
       conversionRate,
     };
-  }, [events, now]);
+  }, [events, allDemoDays, now]);
 
   const selectedTiming = selectedEventDetail ? demoDayTiming(selectedEventDetail, now, isEn) : null;
   const selectedBadge = selectedTiming ? phaseBadge(selectedTiming.phase, isEn) : null;
@@ -377,56 +390,56 @@ export default function EducationDemoDayPage() {
         </div>
       </div>
 
-      {/* KPI Telemetry Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="p-3 sm:p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-1">
-          <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5 text-primary" />
-            {isEn ? "Total Events" : "إجمالي الفعاليات"}
+      {/* KPI Telemetry Bar — three numbers on phones, full strip from lg */}
+      <div className="grid grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
+        <div className="p-2.5 sm:p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-0.5 sm:space-y-1">
+          <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1 truncate">
+            <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
+            <span className="truncate">{isEn ? "Events" : "الفعاليات"}</span>
           </span>
-          <div className="text-lg sm:text-xl font-bold text-foreground font-mono tabular-nums">
+          <div className="text-base sm:text-xl font-bold text-foreground font-mono tabular-nums">
             {stats.totalEvents}
           </div>
         </div>
 
-        <div className="p-3 sm:p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-1">
-          <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-primary" />
-            {isEn ? "Upcoming Events" : "الفعاليات القادمة"}
+        <div className="p-2.5 sm:p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-0.5 sm:space-y-1">
+          <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1 truncate">
+            <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
+            <span className="truncate">{isEn ? "Upcoming" : "القادمة"}</span>
           </span>
-          <div className="text-lg sm:text-xl font-bold text-foreground font-mono tabular-nums">
+          <div className="text-base sm:text-xl font-bold text-foreground font-mono tabular-nums">
             {stats.upcomingEvents}
           </div>
         </div>
 
-        <div className="p-3 sm:p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-1">
-          <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
-            <Users className="w-3.5 h-3.5 text-primary" />
-            {isEn ? "Total Leads (Attendees)" : "إجمالي المسجلين (Leads)"}
+        <div className="p-2.5 sm:p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-0.5 sm:space-y-1">
+          <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1 truncate">
+            <Users className="w-3.5 h-3.5 text-primary shrink-0" />
+            <span className="truncate">{isEn ? "Registrants" : "المسجلين"}</span>
           </span>
-          <div className="text-lg sm:text-xl font-bold text-foreground font-mono tabular-nums">
+          <div className="text-base sm:text-xl font-bold text-foreground font-mono tabular-nums">
             {stats.totalAttendees}
           </div>
         </div>
 
-        <div className="p-3 sm:p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-1">
+        <div className="hidden lg:block p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-1">
           <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-success" />
             {isEn ? "Attended Session" : "حضروا الجلسة"}
           </span>
-          <div className="text-lg sm:text-xl font-bold text-foreground font-mono tabular-nums">
+          <div className="text-xl font-bold text-foreground font-mono tabular-nums">
             {stats.attendedCount}
           </div>
         </div>
 
-        <div className="col-span-2 sm:col-span-1 p-3 sm:p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-1">
+        <div className="hidden lg:block p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-1">
           <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
             <TrendingUp className="w-3.5 h-3.5 text-success dark:text-success" />
             {isEn ? "Conversion Rate" : "نسبة التحويل لاشتراكات"}
           </span>
-          <div className="text-lg sm:text-xl font-bold text-success dark:text-success font-mono tabular-nums flex items-baseline gap-1">
+          <div className="text-xl font-bold text-success dark:text-success font-mono tabular-nums flex items-baseline gap-1">
             <span>{stats.conversionRate}%</span>
-            <span className="text-[10px] text-muted-foreground font-normal">
+            <span className="text-[11px] text-muted-foreground font-normal">
               ({stats.convertedCount} {isEn ? "enrolled" : "مشترك"})
             </span>
           </div>
@@ -438,8 +451,11 @@ export default function EducationDemoDayPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-2">
           <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
             <Calendar className="w-3.5 h-3.5 text-primary" />
-            <span>{isEn ? "Scheduled Events" : "جدول فعاليات الديمو"}</span>
-            <span className="text-[10px] text-muted-foreground font-mono tabular-nums">({events.length})</span>
+            <span>{isEn ? "Demo schedule" : "جدول فعاليات الديمو"}</span>
+            <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
+              ({visibleEvents.length}
+              {statusFilter !== "ALL" || debouncedSearch ? ` / ${stats.totalEvents}` : ""})
+            </span>
           </div>
 
           {/* Search & Filter */}
@@ -451,7 +467,7 @@ export default function EducationDemoDayPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={isEn ? "Search events…" : "بحث في الفعاليات…"}
-                className="w-full bg-background border border-input rounded-xl ps-8 pe-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full bg-background border border-input rounded-xl ps-8 pe-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 aria-label={isEn ? "Search events" : "بحث في الفعاليات"}
               />
             </div>
@@ -459,14 +475,15 @@ export default function EducationDemoDayPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label={isEn ? "Filter by status" : "تصفية حسب الحالة"}
-              className="bg-background border border-input rounded-xl px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+              aria-label={isEn ? "Filter by phase" : "تصفية حسب حالة الجلسة"}
+              className="bg-background border border-input rounded-xl px-2.5 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
             >
-              <option value="ALL">{isEn ? "All Statuses" : "كل الحالات"}</option>
-              <option value="SCHEDULED">{isEn ? "Scheduled" : "مجدول"}</option>
-              <option value="IN_PROGRESS">{isEn ? "In Progress" : "جاري الآن"}</option>
-              <option value="COMPLETED">{isEn ? "Completed" : "مكتمل"}</option>
-              <option value="CANCELLED">{isEn ? "Cancelled" : "ملغي"}</option>
+              <option value="ALL">{isEn ? "All sessions" : "كل الجلسات"}</option>
+              <option value="SCHEDULED">{isEn ? "Upcoming" : "قادمة"}</option>
+              <option value="LIVE">{isEn ? "Live now" : "جارية الآن"}</option>
+              <option value="ENDED">{isEn ? "Ended" : "منتهية"}</option>
+              <option value="UNSCHEDULED">{isEn ? "No time set" : "بدون موعد"}</option>
+              <option value="CANCELLED">{isEn ? "Cancelled" : "ملغاة"}</option>
             </select>
           </div>
         </div>
@@ -476,8 +493,9 @@ export default function EducationDemoDayPage() {
       {viewTab === "EVENTS" ? (
         <div className="space-y-4">
           <DemoDayEventsList
-            events={events}
-            selectedEventId={selectedEventId}
+            events={visibleEvents}
+            // Selection only carries meaning inside the attendees view
+            selectedEventId={null}
             onSelectEvent={(id) => {
               setSelectedEventId(id);
               setViewTab("ATTENDEES");
@@ -490,6 +508,15 @@ export default function EducationDemoDayPage() {
             onAddAttendee={(evt) => {
               setTargetEventForAttendee(evt);
               setAddAttendeeModalOpen(true);
+            }}
+            hasFilters={statusFilter !== "ALL" || Boolean(debouncedSearch)}
+            onCreateEvent={() => {
+              setEditingEvent(null);
+              setEventModalOpen(true);
+            }}
+            onClearFilters={() => {
+              setStatusFilter("ALL");
+              setSearchQuery("");
             }}
             isEn={isEn}
           />
@@ -650,7 +677,7 @@ export default function EducationDemoDayPage() {
         onClose={() => setReportOpen(false)}
         isEn={isEn}
         view={viewTab}
-        events={events}
+        events={visibleEvents}
         eventsFilterSummary={eventsFilterSummary}
         attendees={viewTab === "ATTENDEES" ? reportAttendees : []}
         attendeeFilters={viewTab === "ATTENDEES" ? reportAttendeeFilters : null}

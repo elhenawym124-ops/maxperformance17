@@ -12,6 +12,7 @@ import {
   Trash2,
   UserCheck,
   Timer,
+  Filter,
 } from "lucide-react";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { DemoDayEvent } from "./types";
@@ -25,6 +26,9 @@ interface DemoDayEventsListProps {
   onEditEvent: (event: DemoDayEvent) => void;
   onDeleteEvent: (id: string) => void;
   onAddAttendee: (event: DemoDayEvent) => void;
+  onCreateEvent?: () => void;
+  onClearFilters?: () => void;
+  hasFilters?: boolean;
   isEn?: boolean;
 }
 
@@ -35,6 +39,9 @@ export function DemoDayEventsList({
   onEditEvent,
   onDeleteEvent,
   onAddAttendee,
+  onCreateEvent,
+  onClearFilters,
+  hasFilters = false,
   isEn = false,
 }: DemoDayEventsListProps) {
   const [pendingDelete, setPendingDelete] = useState<DemoDayEvent | null>(null);
@@ -48,19 +55,43 @@ export function DemoDayEventsList({
 
   if (!events.length) {
     return (
-      <div className="p-8 sm:p-12 text-center rounded-xl border border-dashed border-border bg-card/50 space-y-3">
+      <div className="p-8 sm:p-12 text-center rounded-xl border border-dashed border-border bg-card/50 space-y-4">
         <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center mx-auto">
           <Calendar className="w-6 h-6" />
         </div>
         <div className="space-y-1">
           <h4 className="text-sm font-bold text-foreground">
-            {isEn ? "No Demo Day events scheduled yet" : "لا توجد فعاليات ديمو داي مجدولة حالياً"}
+            {hasFilters
+              ? isEn ? "No events match these filters" : "مفيش فعاليات مطابقة للفلتر الحالي"
+              : isEn ? "No Demo Day events scheduled yet" : "لا توجد فعاليات ديمو داي مجدولة بعد"}
           </h4>
           <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            {isEn
-              ? "Schedule your first open day or trial workshop to start collecting student leads."
-              : "قم بجدولة أول يوم تجريبي أو ورشة عمل تعريفية لبدء استقبال تسجيلات الطلاب والعملاء المحتملين."}
+            {hasFilters
+              ? isEn ? "Clear the filters to see every session again." : "امسح الفلتر لعرض كل الجلسات تاني."
+              : isEn ? "Schedule your first open day or trial workshop to start collecting student leads." : "قم بجدولة أول يوم تجريبي أو ورشة عمل تعريفية لبدء استقبال تسجيلات الطلاب والعملاء المحتملين."}
           </p>
+        </div>
+        <div className="flex items-center justify-center gap-2 flex-wrap">
+          {hasFilters && onClearFilters && (
+            <button
+              type="button"
+              onClick={onClearFilters}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-border bg-background text-foreground hover:bg-muted active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Filter className="w-3.5 h-3.5" />
+              {isEn ? "Clear filters" : "مسح الفلتر"}
+            </button>
+          )}
+          {onCreateEvent && (
+            <button
+              type="button"
+              onClick={onCreateEvent}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {isEn ? "Schedule Demo Day" : "جدولة ديمو داي"}
+            </button>
+          )}
         </div>
       </div>
     );
@@ -114,7 +145,7 @@ export function DemoDayEventsList({
               isSelected
                 ? "border-primary ring-1 ring-primary bg-primary/2"
                 : isEnded
-                  ? "border-border/60 bg-muted/40 hover:border-border"
+                  ? "border-border/50 bg-card/60 hover:border-border"
                   : "border-border/80 bg-card hover:border-primary/40"
             }`}
           >
@@ -124,13 +155,13 @@ export function DemoDayEventsList({
                 {statusMeta.label}
               </span>
 
-              <div className="flex items-center gap-1 opacity-90 group-hover:opacity-100 transition-opacity">
+              <div className="flex items-center gap-0.5 opacity-90 group-hover:opacity-100 transition-opacity">
                 <button
                   type="button"
                   onClick={(e) => copyPublicLink(evt.id, e)}
                   title={isEn ? "Copy public registration link" : "نسخ رابط التسجيل الخارجي"}
                   aria-label={isEn ? "Copy public registration link" : "نسخ رابط التسجيل الخارجي"}
-                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="grid place-items-center w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </button>
@@ -142,7 +173,7 @@ export function DemoDayEventsList({
                   }}
                   title={isEn ? "Edit event" : "تعديل الفعالية"}
                   aria-label={isEn ? "Edit event" : "تعديل الفعالية"}
-                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="grid place-items-center w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                 </button>
@@ -154,7 +185,7 @@ export function DemoDayEventsList({
                   }}
                   title={isEn ? "Delete event" : "حذف الفعالية"}
                   aria-label={isEn ? "Delete event" : "حذف الفعالية"}
-                  className="p-1.5 rounded-lg text-destructive/80 hover:text-destructive hover:bg-destructive/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+                  className="grid place-items-center w-8 h-8 ms-1 ps-0 rounded-lg border-s border-border/60 text-destructive/80 hover:text-destructive hover:bg-destructive/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -235,23 +266,25 @@ export function DemoDayEventsList({
               <div className="flex items-center justify-between text-xs font-semibold">
                 <span className="flex items-center gap-1 text-muted-foreground text-[11px]">
                   <Users className="w-3.5 h-3.5" />
-                  {isEn ? "Registrants (Leads):" : "المسجلين (Leads):"}
+                  {isEn ? "Registrants:" : "المسجلين:"}
                 </span>
                 <span className="font-mono tabular-nums text-foreground">
                   {total} / {capacity}
-                  <span className="text-[10px] text-muted-foreground me-1">({fillPercent}%)</span>
+                  <span className="text-[11px] text-muted-foreground me-1">({fillPercent}%)</span>
                 </span>
               </div>
 
-              {/* Progress Bar */}
+              {/* Progress Bar — ended sessions must not compete with live ones */}
               <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
                 <div
                   className={`h-full transition-all duration-300 ${
-                    fillPercent >= 100
-                      ? "bg-destructive"
-                      : fillPercent >= 80
-                      ? "bg-warning"
-                      : "bg-primary"
+                    isEnded
+                      ? "bg-muted-foreground/40"
+                      : fillPercent >= 100
+                        ? "bg-destructive"
+                        : fillPercent >= 80
+                          ? "bg-warning"
+                          : "bg-primary"
                   }`}
                   style={{ width: `${fillPercent}%` }}
                 />
@@ -259,7 +292,11 @@ export function DemoDayEventsList({
 
               {/* Converted Leads Stats */}
               <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
-                <span className="flex items-center gap-1 text-success dark:text-success font-medium">
+                <span
+                  className={`flex items-center gap-1 font-medium ${
+                    converted > 0 ? "text-success dark:text-success" : "text-muted-foreground"
+                  }`}
+                >
                   <UserCheck className="w-3 h-3" />
                   {isEn ? `${converted} Converted Students` : `${converted} تم تحويلهم لطلاب`}
                 </span>
@@ -269,7 +306,7 @@ export function DemoDayEventsList({
                     e.stopPropagation();
                     onAddAttendee(evt);
                   }}
-                  className="inline-flex items-center gap-1 text-primary hover:underline font-semibold active:scale-[0.97] transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+                  className="inline-flex items-center justify-center gap-1 min-h-8 px-2 rounded-lg border border-border bg-background text-[11px] font-semibold text-foreground hover:bg-muted active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <Plus className="w-3 h-3" />
                   {isEn ? "Add Attendee" : "تسجيل حاضر"}

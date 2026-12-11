@@ -1,4 +1,4 @@
-import { demoDayTiming, phaseBadge, resolveDemoDayPhase } from "../lifecycle";
+import { demoDayTiming, phaseBadge, resolveDemoDayPhase, sortByPhase } from "../lifecycle";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -50,5 +50,24 @@ describe("demo day lifecycle", () => {
       text: "باقي 3 ساعات",
       urgent: true,
     });
+  });
+
+  it("orders the schedule live → upcoming → untimed → ended → cancelled", () => {
+    const list = [
+      { id: "ended-old", status: "SCHEDULED", scheduledAt: new Date(NOW - 5 * DAY).toISOString(), durationMinutes: 45 },
+      { id: "cancelled", status: "CANCELLED", scheduledAt: new Date(NOW + 5 * DAY).toISOString(), durationMinutes: 45 },
+      { id: "upcoming", status: "SCHEDULED", scheduledAt: new Date(NOW + 2 * DAY).toISOString(), durationMinutes: 45 },
+      { id: "live", status: "SCHEDULED", scheduledAt: new Date(NOW - 10 * 60_000).toISOString(), durationMinutes: 45 },
+      { id: "untimed", status: "SCHEDULED", scheduledAt: null, durationMinutes: 45 },
+      { id: "ended-new", status: "SCHEDULED", scheduledAt: new Date(NOW - 2 * HOUR).toISOString(), durationMinutes: 45 },
+    ] as any[];
+    expect(sortByPhase(list, NOW).map((e) => e.id)).toEqual([
+      "live",
+      "upcoming",
+      "untimed",
+      "ended-new",
+      "ended-old",
+      "cancelled",
+    ]);
   });
 });
