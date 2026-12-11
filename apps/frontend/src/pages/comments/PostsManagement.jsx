@@ -1,583 +1,408 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { AlertCircle, Facebook, MessageSquare, RefreshCw, Search } from "lucide-react";
 import CommentService from "../../services/commentService";
-import {
-  MessageSquare,
-  Search,
-  Settings,
-  Layers,
-  Rss,
-  MessageCircle,
-  Clock,
-  ChevronDown,
-  RefreshCw,
-  AlertCircle,
-} from "lucide-react";
+import PagesRail from "./components/PagesRail";
+import PostsList from "./components/PostsList";
 
+const PAGE_SIZE = 30;
+const FILTERS = [
+  { key: "all", labelKey: "filterAll" },
+  { key: "pending", labelKey: "filterPending" },
+  { key: "replied", labelKey: "filterReplied" },
+];
 
+/**
+ * Facebook comments workspace: pages -> posts -> comments.
+ * Pending counts come from the API so "what needs a reply" is visible without
+ * opening every page. Tokens only (no raw hex) and dark-mode aware.
+ */
 const PostsManagement = ({ embedded = false }) => {
-  const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [pages, setPages] = useState([]);
   const [posts, setPosts] = useState([]);
   const [selectedPage, setSelectedPage] = useState(null);
   const [pageSettings, setPageSettings] = useState(null);
 
-  const [loading, setLoading] = useState(false);
   const [loadingPages, setLoadingPages] = useState(true);
-  const [savingSettings, setSavingSettings] = useState(false);
-  const [error, setError] = useState(null);
-  const [errorType, setErrorType] = useState(null);
-
-  const [pagesSearch, setPagesSearch] = useState("");
-  const [postsSearch, setPostsSearch] = useState("");
-
-  const [enableDelayReply, setEnableDelayReply] = useState(true);
-  const [showMobilePages, setShowMobilePages] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [delayReply, setDelayReply] = useState(true);
+  const [error, setError] = useState(null);
+  const [errorType, setErrorType] = useState("pages");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [lastSyncAt, setLastSyncAt] = useState(null);
 
-  useEffect(() => {
-    fetchPages();
-  }, []);
+  const activePageRef = useRef(null);
+  const initialSyncRef = useRef(false);
 
-  useEffect(() => {
-    if (selectedPage) {
-      fetchPosts();
-      fetchPageSettings();
-      setSyncing(true);
-      CommentService.syncPagePosts(selectedPage).then(() => {
-        if (selectedPage) fetchPosts();
-      }).catch(() => {}).finally(() => setSyncing(false));
-      setShowMobilePages(false);
-    } else {
-      setPosts([]);
-      setPageSettings(null);
-    }
-  }, [selectedPage]);
+  const loadPosts = useCallback(
+    async (pageId) => {
+      if (!pageId) return;
+      setLoading(true);
+      try {
+        const response = await CommentService.getPostsByPageId(pageId);
+        if (activePageRef.current !== pageId) return;
+        setPosts(response?.data || []);
+        setLastSyncAt(new Date());
+        setError(null);
+      } catch (loadError) {
+        console.error("Error fetching posts:", loadError);
+        if (activePageRef.current !== pageId) return;
+        setError(t("postsManagement.postsLoadError"));
+        setErrorType("posts");
+        setPosts([]);
+      } finally {
+        if (activePageRef.current === pageId) setLoading(false);
+      }
+    },
+    [t],
+  );
 
-  const fetchPages = async () => {
+  const loadPages = useCallback(async () => {
     setLoadingPages(true);
     setError(null);
     try {
       const response = await CommentService.getFacebookPages();
-      if (response.success && response.data) {
-        setPages(response.data);
-        if (response.data.length > 0 && !selectedPage) {
-          const firstWithPosts = response.data.find(p => p.totalPosts > 0);
-          if (firstWithPosts) {
-            setSelectedPage(firstWithPosts.pageId);
-          }
-        }
-      }
-    } catch (error) {
-      console.error("Error fetching pages:", error);
+      const list = response?.data || [];
+      setPages(list);
+      setSelectedPage((current) => {
+        if (current && list.some((page) => page.pageId === current)) return current;
+        const withPosts = list.find((page) => (page.totalPosts || 0) > 0);
+        return withPosts?.pageId || list[0]?.pageId || null;
+      });
+    } catch (loadError) {
+      console.error("Error fetching pages:", loadError);
       setError(t("postsManagement.loadError"));
       setErrorType("pages");
     } finally {
       setLoadingPages(false);
     }
-  };
+  }, [t]);
 
-  const fetchPosts = async () => {
-    if (!selectedPage) return;
-    setLoading(true);
-    setError(null);
+  const loadSettings = useCallback(async (pageId) => {
+    if (!pageId) return;
     try {
-      const response = await CommentService.getPostsByPageId(selectedPage);
-      if (response.success) {
-        setPosts(response.data || []);
-      }
-    } catch (error) {
-      console.error("Error fetching posts:", error);
-      setError(t("postsManagement.postsLoadError"));
-      setErrorType("posts");
-    } finally {
-      setLoading(false);
+      const response = await CommentService.getPageResponseMethod(pageId);
+      const data = response?.data;
+      if (activePageRef.current !== pageId) return;
+      setPageSettings(data || null);
+      if (data && typeof data.delayReply === "boolean") setDelayReply(data.delayReply);
+    } catch (settingsError) {
+      // Page settings are optional; the workspace still works without them.
+      console.error("Error fetching page settings:", settingsError);
     }
-  };
+  }, []);
 
-  const fetchPageSettings = async () => {
-    if (!selectedPage) return;
-    try {
-      const response = await CommentService.getPageResponseMethod(selectedPage);
-      if (response.success && response.data) {
-        setPageSettings(response.data);
-        if (response.data.delayReply !== undefined) {
-          setEnableDelayReply(response.data.delayReply);
-        }
+  const runSync = useCallback(
+    async (pageId, { silent = false } = {}) => {
+      if (!pageId) return;
+      setSyncing(true);
+      try {
+        const result = await CommentService.syncPagePosts(pageId);
+        if (result && result.success === false) throw new Error(result.error || "sync failed");
+        await loadPosts(pageId);
+        if (!silent) toast.success(t("postsManagement.syncDone"));
+      } catch (syncError) {
+        console.error("Error syncing page posts:", syncError);
+        if (!silent) toast.error(t("postsManagement.syncFailed"));
+      } finally {
+        setSyncing(false);
       }
-    } catch (error) {
-      console.error("Error fetching page settings:", error);
+    },
+    [loadPosts, t],
+  );
+
+  useEffect(() => {
+    void loadPages();
+  }, [loadPages]);
+
+  useEffect(() => {
+    if (!selectedPage) {
+      setPosts([]);
+      setPageSettings(null);
+      return;
     }
-  };
+    activePageRef.current = selectedPage;
+    setFilter("all");
+    setSearch("");
+    setVisible(PAGE_SIZE);
+    void loadPosts(selectedPage);
+    void loadSettings(selectedPage);
+  }, [selectedPage, loadPosts, loadSettings]);
+
+  useEffect(() => {
+    if (!selectedPage || initialSyncRef.current) return;
+    initialSyncRef.current = true;
+    void runSync(selectedPage, { silent: true });
+  }, [selectedPage, runSync]);
 
   const toggleDelayReply = async () => {
-    const newValue = !enableDelayReply;
-    setEnableDelayReply(newValue);
+    if (!selectedPage) return;
+    const next = !delayReply;
+    const previous = pageSettings;
+    setDelayReply(next);
     setSavingSettings(true);
     try {
-      await CommentService.setPageResponseMethod(selectedPage, {
-        ...pageSettings,
-        delayReply: newValue,
+      const result = await CommentService.setPageResponseMethod(selectedPage, {
+        ...(pageSettings || {}),
+        delayReply: next,
       });
-    } catch (error) {
-      setEnableDelayReply(!newValue);
-      console.error("Error saving delay reply setting:", error);
+      if (result && result.success === false) throw new Error(result.error || "save failed");
+      setPageSettings((current) => ({ ...(current || {}), delayReply: next }));
+      toast.success(t("postsManagement.settingsSaved"));
+    } catch (saveError) {
+      console.error("Error saving delay reply setting:", saveError);
+      setDelayReply(!next);
+      setPageSettings(previous);
+      toast.error(t("postsManagement.settingsSaveFailed"));
     } finally {
       setSavingSettings(false);
     }
   };
 
-  const filteredPages = useMemo(() => {
-    if (!pagesSearch.trim()) return pages;
-    const q = pagesSearch.toLowerCase();
-    return pages.filter(
-      (p) =>
-        p.pageName?.toLowerCase().includes(q) || p.pageId?.includes(q),
-    );
-  }, [pages, pagesSearch]);
+  const pendingCount = useMemo(
+    () => posts.filter((post) => (post.pendingComments || 0) > 0).length,
+    [posts],
+  );
 
   const filteredPosts = useMemo(() => {
-    if (!postsSearch.trim()) return posts;
-    const q = postsSearch.toLowerCase();
-    return posts.filter(
-      (p) =>
-        (p.message && p.message.toLowerCase().includes(q)) ||
-        p.postId?.includes(q),
-    );
-  }, [posts, postsSearch]);
+    const query = search.trim().toLowerCase();
+    let list = posts;
+    if (filter === "pending") list = list.filter((post) => (post.pendingComments || 0) > 0);
+    else if (filter === "replied") list = list.filter((post) => (post.pendingComments || 0) === 0);
 
-  const selectedPageObj = pages.find((p) => p.pageId === selectedPage);
-
-  const timeAgo = (date) => {
-    if (!date) return "";
-    const seconds = Math.floor((new Date() - new Date(date)) / 1000);
-    const intervals = [
-      { s: 31536000, k: "year" },
-      { s: 2592000, k: "month" },
-      { s: 86400, k: "day" },
-      { s: 3600, k: "hour" },
-      { s: 60, k: "minute" },
-    ];
-    for (const i of intervals) {
-      const c = seconds / i.s;
-      if (c >= 2) return `${Math.floor(c)} ${t("postsManagement." + i.k + "s")} ${t("postsManagement.ago")}`;
-      if (c >= 1) return `${Math.floor(c)} ${t("postsManagement." + i.k)} ${t("postsManagement.ago")}`;
+    if (query) {
+      list = list.filter(
+        (post) =>
+          (post.message || "").toLowerCase().includes(query) ||
+          (post.latestComment?.message || "").toLowerCase().includes(query) ||
+          (post.latestComment?.senderName || "").toLowerCase().includes(query),
+      );
     }
-    return t("postsManagement.justNow");
-  };
-
-  const getResponseMethodLabel = (method) => {
-    switch (method) {
-      case "ai":
-        return t("postsManagement.autoReply");
-      case "fixed":
-        return t("postsManagement.fixedReply");
-      case "manual":
-        return t("postsManagement.manualReply");
-      default:
-        return t("postsManagement.unassigned");
+    // Oldest unanswered first: that is the reply queue order.
+    if (filter === "pending") {
+      list = [...list].sort(
+        (first, second) =>
+          new Date(first.lastCommentTime || 0).getTime() -
+          new Date(second.lastCommentTime || 0).getTime(),
+      );
     }
+    return list;
+  }, [posts, filter, search]);
+
+  const visiblePosts = useMemo(() => filteredPosts.slice(0, visible), [filteredPosts, visible]);
+
+  const selectedPageObj = useMemo(
+    () => pages.find((page) => page.pageId === selectedPage),
+    [pages, selectedPage],
+  );
+
+  const filterCount = (key) => {
+    if (key === "pending") return pendingCount;
+    if (key === "replied") return posts.length - pendingCount;
+    return posts.length;
   };
 
-  const getResponseMethodColor = (method) => {
-    switch (method) {
-      case "ai":
-        return "bg-blue-100 text-blue-800";
-      case "fixed":
-        return "bg-green-100 text-success";
-      case "manual":
-        return "bg-yellow-100 text-warning";
-      default:
-        return "bg-gray-100 text-foreground";
+  const syncTime = useMemo(() => {
+    if (!lastSyncAt) return "";
+    const locale = (i18n.language || "ar").toLowerCase().startsWith("ar") ? "ar" : "en";
+    try {
+      return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(
+        lastSyncAt,
+      );
+    } catch {
+      return lastSyncAt.toLocaleTimeString();
     }
-  };
+  }, [lastSyncAt, i18n.language]);
 
-  const imgErrorHandler = (e, name) => {
-    e.target.onerror = null;
-    e.target.src =
-      "https://ui-avatars.com/api/?name=" +
-      encodeURIComponent(name || "Page") +
-      "&background=random";
-  };
+  const hasPages = pages.length > 0;
 
   return (
     <div
-      className={`flex flex-col ${embedded ? "h-full" : "h-screen"} bg-[#f3f4f6] overflow-hidden`}
+      className={`flex min-h-0 flex-col bg-card ${
+        embedded ? "h-full" : "h-full overflow-hidden rounded-xl border border-border/70"
+      }`}
     >
-      {/* Top Header */}
-      <div className="bg-white m-2 md:m-4 rounded-xl shadow-sm border border-border flex flex-col md:flex-row items-start md:items-center justify-between px-4 md:px-6 py-3 md:py-4 flex-shrink-0 gap-2">
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <MessageSquare className="w-5 h-5 md:w-6 md:h-6 text-[#6b52a3] flex-shrink-0" />
-          <h1 className="text-base md:text-xl font-bold text-[#6b52a3]">
-            {t("postsManagement.pageTitle")}
-          </h1>
+      <header className="flex shrink-0 flex-col gap-2 border-b border-border/70 px-3 py-2.5 sm:px-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex min-w-0 items-center gap-2">
+          <Facebook className="h-4 w-4 shrink-0 text-petrol" aria-hidden="true" />
+          <h1 className="truncate text-sm font-semibold text-foreground">{t("postsManagement.pageTitle")}</h1>
+          {selectedPageObj && hasPages ? (
+            <span className="hidden truncate text-[11px] text-muted-foreground sm:inline">
+              · {selectedPageObj.pageName}
+            </span>
+          ) : null}
         </div>
-        <div className="text-[10px] md:text-xs text-blue-400 font-medium flex gap-1 md:gap-2 items-center">
-          <span className="hover:underline cursor-pointer">
-            {t("postsManagement.commentGrowthTools")}
-          </span>
-          <span className="text-gray-400">/</span>
-          <span className="text-[#6b52a3] whitespace-nowrap">
-            {t("postsManagement.pageTitle")}
-          </span>
-        </div>
-      </div>
 
-      {/* Settings Bar (replaces middle column - moved to top) */}
-      {selectedPageObj && (
-        <div className="bg-white mx-2 md:mx-4 mb-2 md:mb-4 rounded-xl shadow-sm border border-border p-3 md:p-4 flex-shrink-0">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-            <div className="flex items-center gap-3 w-full md:w-auto">
-              <div className="w-8 h-8 md:w-10 md:h-10 rounded-full overflow-hidden bg-muted flex-shrink-0">
-                <img
-                  src={`https://graph.facebook.com/${selectedPageObj.pageId}/picture?type=small`}
-                  alt={selectedPageObj.pageName}
-                  onError={(e) =>
-                    imgErrorHandler(e, selectedPageObj.pageName)
-                  }
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                />
-              </div>
-              <div>
-                <h2 className="font-bold text-sm md:text-base text-foreground">
-                  {selectedPageObj.pageName}
-                </h2>
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${getResponseMethodColor(pageSettings?.responseMethod)}`}
-                >
-                  {getResponseMethodLabel(pageSettings?.responseMethod)}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 md:gap-6 w-full md:w-auto">
-              {/* Delay Reply Toggle */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs md:text-sm font-bold text-foreground whitespace-nowrap">
-                  {t("postsManagement.delayReply")}
-                </span>
-                <button
-                  onClick={toggleDelayReply}
-                  disabled={savingSettings}
-                  className={`w-10 h-5 md:w-12 md:h-6 rounded-full relative transition-colors ${enableDelayReply ? "bg-[#6b52a3]" : "bg-gray-300"} ${savingSettings ? "opacity-50" : ""}`}
-                >
-                  <span
-                    className={`absolute top-0.5 md:top-1 w-3.5 h-3.5 md:w-4 md:h-4 bg-white rounded-full transition-all ${enableDelayReply ? "right-0.5 md:right-1" : "right-5 md:right-7"}`}
-                  ></span>
-                </button>
-                <span className="text-[10px] md:text-xs font-bold text-muted-foreground">
-                  {enableDelayReply ? t("postsManagement.enabled") : t("postsManagement.disabled")}
-                </span>
-              </div>
-
-              {/* Stats */}
-              <div className="flex items-center gap-2 md:gap-4">
-                <div className="flex items-center gap-1.5 bg-[#f8f9fa] px-2.5 py-1.5 rounded-lg border border-border">
-                  <MessageCircle className="w-3.5 h-3.5 text-[#6b52a3]" />
-                  <span className="text-[10px] md:text-xs font-bold text-foreground whitespace-nowrap">
-                    {t("postsManagement.autoReply")}
-                  </span>
-                  <span className="bg-gray-200 text-foreground text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
-                    {posts.filter(
-                      (p) =>
-                        p.responseMethod === "ai" ||
-                        p.responseMethod === "fixed",
-                    ).length}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 bg-[#eef8fc] px-2.5 py-1.5 rounded-lg border border-border">
-                  <MessageSquare className="w-3.5 h-3.5 text-[#3bb0d9]" />
-                  <span className="text-[10px] md:text-xs font-bold text-foreground whitespace-nowrap">
-                    {t("postsManagement.comments")}
-                  </span>
-                  <span className="bg-gray-200 text-foreground text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
-                    {posts.reduce((sum, p) => sum + (p.totalComments || 0), 0)}
-                  </span>
-                </div>
-              </div>
-
-
-            </div>
+        {hasPages ? (
+          <div className="flex items-center gap-1.5 md:justify-end">
+            <label className="relative flex min-w-0 flex-1 items-center md:w-52 md:flex-none">
+              <Search
+                className="pointer-events-none absolute start-2 h-3.5 w-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setVisible(PAGE_SIZE);
+                }}
+                placeholder={t("postsManagement.search")}
+                aria-label={t("postsManagement.search")}
+                className="h-9 w-full rounded-lg border border-border/70 bg-background ps-8 pe-2 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-petrol focus:ring-1 focus:ring-petrol"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => runSync(selectedPage)}
+              disabled={syncing || !selectedPage}
+              aria-label={t("postsManagement.refresh")}
+              title={t("postsManagement.refresh")}
+              className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border/70 px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted active:scale-[0.97] disabled:opacity-50 md:h-9 md:min-w-0"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} aria-hidden="true" />
+              <span className="hidden sm:inline">{t("postsManagement.refresh")}</span>
+            </button>
           </div>
-        </div>
-      )}
+        ) : null}
+      </header>
 
-      {/* Error Banner */}
-      {error && (
-        <div className="mx-2 md:mx-4 mb-2 bg-destructive/10 border border-destructive rounded-xl px-4 py-3 flex items-center gap-2 text-destructive text-sm flex-shrink-0">
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+      {error ? (
+        <div
+          role="alert"
+          className="flex shrink-0 items-center gap-2 border-b border-destructive/30 bg-destructive/10 px-3 py-2 text-[11px] text-foreground"
+        >
+          <AlertCircle className="h-3.5 w-3.5 shrink-0 text-destructive" aria-hidden="true" />
           <span className="flex-1">{error}</span>
           <button
-            onClick={() => errorType === "pages" ? fetchPages() : fetchPosts()}
-            className="text-red-600 hover:text-destructive font-bold ms-2 flex items-center gap-1"
+            type="button"
+            onClick={() => (errorType === "pages" ? loadPages() : loadPosts(selectedPage))}
+            className="shrink-0 font-semibold text-petrol hover:underline"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
             {t("postsManagement.retry")}
           </button>
           <button
+            type="button"
             onClick={() => setError(null)}
-            className="text-red-400 hover:text-destructive font-bold text-lg"
+            aria-label={t("postsManagement.close")}
+            className="shrink-0 text-muted-foreground hover:text-foreground"
           >
             ×
           </button>
         </div>
-      )}
+      ) : null}
 
-      {/* Main Content: 2 Columns (Pages | Posts) */}
-      <div className="flex-1 overflow-hidden flex flex-col md:flex-row gap-2 md:gap-4 px-2 md:px-4 pb-2 md:pb-4 min-h-0">
-        {/* Mobile: Pages Dropdown */}
-        <div className="md:hidden flex-shrink-0">
-          <div className="bg-white rounded-xl shadow-sm border border-border">
-            <button
-              onClick={() => setShowMobilePages(!showMobilePages)}
-              className="w-full flex items-center justify-between px-4 py-3 text-[#6b52a3] font-bold"
-            >
-              <div className="flex items-center gap-2">
-                <Layers className="w-5 h-5" />
-                <span>{t("postsManagement.pages")} ({filteredPages.length})</span>
-              </div>
-              <ChevronDown
-                className={`w-4 h-4 transition-transform ${showMobilePages ? "rotate-180" : ""}`}
-              />
-            </button>
-            {showMobilePages && (
-              <div className="border-t border-border max-h-48 overflow-y-auto">
-                {loadingPages ? (
-                  <div className="flex justify-center py-4">
-                    <div className="animate-spin rounded-full h-6 w-6 border-2 border-primary border-t-transparent"></div>
-                  </div>
-                ) : (
-                  filteredPages.map((page) => (
-                    <div
-                      key={page.pageId}
-                      onClick={() => setSelectedPage(page.pageId)}
-                      className={`flex items-center gap-3 px-4 py-3 cursor-pointer border-r-4 ${
-                        selectedPage === page.pageId
-                          ? "bg-[#6b52a3] text-white border-transparent"
-                          : "hover:bg-gray-50 text-foreground border-transparent"
-                      }`}
-                    >
-                      <div className="w-8 h-8 rounded-full overflow-hidden bg-muted flex-shrink-0">
-                        <img
-                          src={`https://graph.facebook.com/${page.pageId}/picture?type=small`}
-                          alt={page.pageName}
-                          onError={(e) => imgErrorHandler(e, page.pageName)}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
-                      </div>
-                      <div className="flex-1 min-w-0 text-right">
-                        <h3 className="font-bold text-sm truncate">
-                          {page.pageName}
-                        </h3>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
+      {!loadingPages && !hasPages ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-petrol-tint text-petrol">
+            <MessageSquare className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="space-y-1">
+            <p className="text-[13px] font-semibold text-foreground">{t("postsManagement.noPages")}</p>
+            <p className="max-w-[42ch] text-[11px] leading-5 text-muted-foreground">
+              {t("postsManagement.noPagesDesc")}
+            </p>
           </div>
+          <Link
+            to="/settings/facebook-oauth"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-petrol px-3.5 text-[11px] font-semibold text-on-petrol transition-colors hover:bg-petrol-hover active:scale-[0.97]"
+          >
+            <Facebook className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("postsManagement.connectPage")}
+          </Link>
         </div>
-
-        {/* Left Column: Pages (desktop) */}
-        <div className="hidden md:flex w-[260px] lg:w-[300px] bg-white rounded-xl shadow-sm border border-border flex-col flex-shrink-0">
-          <div className="p-3 md:p-4 border-b border-border flex items-center justify-between">
-            <div className="flex items-center gap-2 font-bold text-[#6b52a3] text-sm md:text-base">
-              <Layers className="w-4 h-4 md:w-5 md:h-5" />
-              <span>{t("postsManagement.pages")}</span>
-            </div>
-            <div className="relative w-24 md:w-32">
-              <Search className="w-3 h-3 md:w-3.5 md:h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder={t("postsManagement.search")}
-                className="w-full text-[10px] md:text-xs ps-6 md:ps-7 pe-1.5 md:pe-2 py-1 md:py-1.5 bg-muted border border-border rounded-full focus:outline-none focus:ring-1 focus:ring-primary"
-                value={pagesSearch}
-                onChange={(e) => setPagesSearch(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto">
-            {loadingPages ? (
-              <div className="flex justify-center py-10">
-                <div className="animate-spin rounded-full h-8 w-8 border-4 border-primary border-t-transparent"></div>
-              </div>
-            ) : filteredPages.length === 0 ? (
-              <div className="text-center py-10 text-muted-foreground font-medium text-sm">
-                {t("postsManagement.noPages")}
-              </div>
-            ) : (
-              filteredPages.map((page) => (
-                <div
-                  key={page.pageId}
-                  onClick={() => setSelectedPage(page.pageId)}
-                  className={`flex items-center gap-3 p-3 md:p-4 cursor-pointer transition-colors border-l-4 ${
-                    selectedPage === page.pageId
-                      ? "bg-[#6b52a3] text-white border-transparent"
-                      : "hover:bg-gray-50 text-foreground border-transparent"
+      ) : (
+        <>
+          <div className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-border/70 px-3 py-2 scrollbar-none sm:px-4">
+            {FILTERS.map(({ key, labelKey }) => {
+              const active = filter === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setFilter(key);
+                    setVisible(PAGE_SIZE);
+                  }}
+                  className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
+                    active
+                      ? "border-petrol bg-petrol/10 text-petrol"
+                      : "border-border/70 text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <div className="w-8 h-8 md:w-10 md:h-10 rounded-full overflow-hidden bg-muted flex-shrink-0">
-                    <img
-                      src={`https://graph.facebook.com/${page.pageId}/picture?type=small`}
-                      alt={page.pageName}
-                      onError={(e) => imgErrorHandler(e, page.pageName)}
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0 text-right">
-                    <h3 className="font-bold text-xs md:text-sm truncate">
-                      {page.pageName}
-                    </h3>
-                    <p
-                      className={`text-[9px] md:text-[10px] mt-0.5 ${selectedPage === page.pageId ? "text-indigo-100" : "text-gray-500"}`}
-                    >
-                      {page.pageId}
-                    </p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+                  {t(`postsManagement.${labelKey}`)}
+                  <span className="tabular-nums text-[10px] opacity-70">{filterCount(key)}</span>
+                </button>
+              );
+            })}
 
-        {/* Right Column: Latest Posts */}
-        <div className="flex-1 bg-white rounded-xl shadow-sm border border-border flex flex-col min-w-0 overflow-hidden">
-          <div className="bg-gradient-to-r from-[#6b52a3] via-[#ab5498] to-[#e84b5c] rounded-t-xl flex items-center justify-between px-3 md:px-6 py-2 md:py-3 flex-shrink-0">
-            <div className="flex items-center gap-1.5 md:gap-2 text-white font-bold text-sm md:text-lg">
-              <Rss className="w-4 h-4 md:w-5 md:h-5" />
-              <span>{t("postsManagement.latestPosts")}</span>
-              {syncing && <span className="text-white/70 text-xs me-2 animate-pulse">{t("postsManagement.syncing")}</span>}
-            </div>
-            <div className="flex items-center gap-2 md:gap-4">
+            <span className="mx-0.5 h-4 w-px shrink-0 bg-border" aria-hidden="true" />
 
-              <input
-                type="text"
-                placeholder={t("postsManagement.search")}
-                className="w-28 md:w-56 text-[10px] md:text-sm px-2 md:px-4 py-1 md:py-1.5 rounded-full bg-white text-foreground focus:outline-none shadow-sm"
-                value={postsSearch}
-                onChange={(e) => setPostsSearch(e.target.value)}
-              />
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span id="delay-reply-label" className="text-[11px] text-muted-foreground">
+                {t("postsManagement.delayReply")}
+              </span>
               <button
-                onClick={() => fetchPosts()}
-                className="p-1.5 md:p-2 text-white/80 hover:text-white transition-colors"
-                title={t("postsManagement.refresh")}
+                type="button"
+                role="switch"
+                aria-checked={delayReply}
+                aria-labelledby="delay-reply-label"
+                disabled={savingSettings || !selectedPage}
+                onClick={toggleDelayReply}
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
+                  delayReply ? "bg-petrol" : "bg-muted-foreground/30"
+                }`}
               >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 md:w-4 md:h-4 ${loading ? "animate-spin" : ""}`}
+                <span
+                  className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${
+                    delayReply ? "start-[18px]" : "start-[2px]"
+                  }`}
+                  aria-hidden="true"
                 />
               </button>
             </div>
+
+            {syncTime ? (
+              <span className="ms-auto hidden shrink-0 text-[10px] text-muted-foreground sm:block">
+                {t("postsManagement.lastUpdate")}{" "}
+                <span className="tabular-nums">{syncTime}</span>
+              </span>
+            ) : null}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3 md:p-6">
-            {loading ? (
-              <div className="flex justify-center py-10">
-                <div className="animate-spin rounded-full h-8 w-8 border-4 border-primary border-t-transparent"></div>
-              </div>
-            ) : !selectedPage ? (
-              <div className="text-center py-10 text-muted-foreground font-medium text-sm">
-                {t("postsManagement.selectPage")}
-              </div>
-            ) : filteredPosts.length === 0 ? (
-              <div className="text-center py-10 text-muted-foreground font-medium text-sm">
-                {posts.length > 0 ? t("postsManagement.noSearchResults") : t("postsManagement.noPosts")}
-              </div>
-            ) : (
-              <div className="flex flex-col gap-4 md:gap-6">
-                {filteredPosts.map((post) => (
-                  <div
-                    key={post.postId}
-                    className="flex flex-col md:flex-row gap-3 md:gap-4 p-3 md:p-0 bg-muted md:bg-transparent rounded-xl md:rounded-none"
-                  >
-                    <div className="flex items-center gap-3 md:block">
-                      <div className="relative w-12 h-12 md:w-[80px] md:h-[80px] flex-shrink-0">
-                        <div className="w-full h-full rounded-xl overflow-hidden bg-muted border-2 border-white shadow-md">
-                          {post.pictureUrl ? (
-                            <img
-                              src={post.pictureUrl}
-                              alt=""
-                              className="w-full h-full object-cover"
-                              loading="lazy"
-                              width={320}
-                              height={320}
-                              onError={(e) => {
-                                e.target.onerror = null;
-                                e.target.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><rect width="320" height="320" fill="url(#g)"/><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:%236b52a3"/><stop offset="100%" style="stop-color:%23e84b5c"/></linearGradient></defs><text x="160" y="160" text-anchor="middle" dominant-baseline="central" font-family="Arial" font-size="64" fill="white" opacity="0.6">📷</text></svg>');
-                              }}
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#6b52a3] to-[#e84b5c]">
-                              <MessageSquare className="w-4 h-4 md:w-6 md:h-6 text-white opacity-80" />
-                            </div>
-                          )}
-                        </div>
-                        <button
-                          onClick={() =>
-                            navigate(`/posts/${post.postId}/settings`)
-                          }
-                          className="absolute -bottom-1 -left-1 md:bottom-0 md:right-0 bg-white rounded-full p-0.5 md:p-1 shadow-md border border-border hover:bg-muted transition-colors"
-                        >
-                          <Settings className="w-3 h-3 md:w-4 md:h-4 text-blue-500" />
-                        </button>
-                      </div>
-                      {post.responseMethod && (
-                        <span
-                          className={`md:hidden px-1.5 py-0.5 text-[9px] font-bold rounded-full ${getResponseMethodColor(post.responseMethod)}`}
-                        >
-                          {getResponseMethodLabel(post.responseMethod)}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[12px] md:text-[13px] font-bold text-foreground line-clamp-2 leading-relaxed">
-                        {post.message || t("postsManagement.noText")}
-                      </p>
-                      <div className="flex flex-wrap items-center justify-between gap-1.5 mt-2">
-                        <div className="flex items-center gap-1.5 md:gap-2">
-                          <div className="text-[10px] md:text-[11px] font-bold text-[#145d8b] flex items-center gap-1">
-                            <Clock className="w-3 h-3 md:w-3.5 md:h-3.5" />
-                            {timeAgo(
-                              post.firstCommentTime || post.lastCommentTime,
-                            )}
-                          </div>
-                          <div className="hidden md:flex items-center gap-1 text-[10px] md:text-[11px] font-bold bg-[#1877f2] text-white px-1.5 md:px-2.5 py-0.5 md:py-1 rounded-md shadow-sm">
-                            <span>POST</span>
-                            <span>{post.postId?.substring(0, 8)}</span>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {post.responseMethod && (
-                            <span
-                              className={`hidden md:inline-flex px-1.5 py-0.5 text-[9px] md:text-[10px] font-bold rounded-full ${getResponseMethodColor(post.responseMethod)}`}
-                            >
-                              {getResponseMethodLabel(post.responseMethod)}
-                            </span>
-                          )}
-                          <button
-                            onClick={() =>
-                              navigate(`/posts/${post.postId}/comments`)
-                            }
-                            className="px-2 md:px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-[10px] md:text-xs rounded-lg font-medium transition-colors"
-                          >
-                            {t("postsManagement.comments")}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+          <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+            <PagesRail
+              pages={pages}
+              loading={loadingPages}
+              selectedPage={selectedPage}
+              onSelect={setSelectedPage}
+            />
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <PostsList
+                posts={visiblePosts}
+                totalPosts={posts.length}
+                selectedPage={selectedPage}
+                loading={loading || loadingPages}
+                search={search}
+                filter={filter}
+                hasMore={filteredPosts.length > visible}
+                onLoadMore={() => setVisible((current) => current + PAGE_SIZE)}
+                onSync={() => runSync(selectedPage)}
+                syncing={syncing}
+              />
+            </div>
           </div>
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 };
