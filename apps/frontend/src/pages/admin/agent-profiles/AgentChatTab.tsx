@@ -403,7 +403,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
   );
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-[230px_minmax(0,1fr)]">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:grid-rows-1">
       {/* ── History: its own column, always showing where you are ── */}
       <aside className="hidden min-h-0 flex-col gap-2 rounded-xl border border-border/70 bg-card p-2 lg:flex">
         <Button
