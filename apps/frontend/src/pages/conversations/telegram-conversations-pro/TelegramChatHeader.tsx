@@ -1,5 +1,6 @@
 import React from "react";
 import { Search, Image as ImageIcon, Phone, MoreVertical } from "lucide-react";
+import { CatchUpLauncher } from "@/components/ai-reply/CatchUpLauncher";
 import { Conversation } from "./types";
 
 interface TelegramChatHeaderProps {
@@ -61,6 +62,10 @@ export const TelegramChatHeader: React.FC<TelegramChatHeaderProps> = ({
           isRTL ? "flex-row-reverse" : ""
         }`}
       >
+        <CatchUpLauncher
+          className="p-2 business-hover-soft rounded-full transition-colors"
+        />
+
         <button
           onClick={onToggleAi}
           className={`p-2 business-hover-soft rounded-full transition-colors ${

@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowPathIcon,
   CheckCircleIcon,
-  ClockIcon,
   EnvelopeOpenIcon,
   QuestionMarkCircleIcon,
   UserCircleIcon,
 } from '@heroicons/react/24/outline';
+import { CatchUpLauncher } from '@/components/ai-reply/CatchUpLauncher';
 import type { InboxMode } from '../../types/unifiedInboxViewTypes';
 
 interface InboxTopBarProps {
@@ -23,7 +23,7 @@ interface InboxTopBarProps {
   showProfilePanel: boolean;
   hasSelection: boolean;
   onToggleProfilePanel: () => void;
-  onOpenCatchUp: () => void;
+  onCatchUpDone: () => void;
 }
 
 export const InboxTopBar: React.FC<InboxTopBarProps> = ({
@@ -39,7 +39,7 @@ export const InboxTopBar: React.FC<InboxTopBarProps> = ({
   showProfilePanel,
   hasSelection,
   onToggleProfilePanel,
-  onOpenCatchUp,
+  onCatchUpDone,
 }) => {
   const { t } = useTranslation() as unknown as {
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -88,15 +88,10 @@ export const InboxTopBar: React.FC<InboxTopBarProps> = ({
       </div>
 
       <div className="mp-list-topbar__actions mp-inbox__topbar-actions">
-        <button
-          type="button"
+        <CatchUpLauncher
+          onDone={onCatchUpDone}
           className="mp-icon-btn mp-list-topbar__btn"
-          aria-label="ردود الفائت"
-          title="ردود الفائت"
-          onClick={onOpenCatchUp}
-        >
-          <ClockIcon className="h-4 w-4" aria-hidden="true" />
-        </button>
+        />
 
         <button
           type="button"

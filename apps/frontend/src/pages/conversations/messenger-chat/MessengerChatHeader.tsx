@@ -5,6 +5,7 @@ import {
   PaperClipIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
+import { CatchUpLauncher } from "@/components/ai-reply/CatchUpLauncher";
 import type { Conversation } from "./types";
 
 export interface MessengerChatHeaderProps {
@@ -51,6 +52,9 @@ export const MessengerChatHeader: React.FC<MessengerChatHeaderProps> = ({
       </div>
 
       <div className="flex items-center space-x-2 space-x-reverse">
+        <CatchUpLauncher
+          className="p-2 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors"
+        />
         <button
           onClick={onToggleAi}
           className={`p-2 rounded-full transition-colors ${

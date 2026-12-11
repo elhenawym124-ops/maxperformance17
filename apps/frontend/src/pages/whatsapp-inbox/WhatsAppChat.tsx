@@ -117,6 +117,7 @@ const WhatsAppChat: React.FC<WhatsAppChatProps> = (props) => {
           showDetailsPanel={showDetailsPanel}
           backLabel={copy.chat.back}
           chatLabel={copy.chat.chatLabel}
+          onCatchUpDone={() => { void loadConversation(); }}
         />
 
         <WhatsAppChatMessageStream

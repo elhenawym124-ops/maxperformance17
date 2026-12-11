@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { formatQueueLabel } from '../queuePresentation';
+import { CatchUpLauncher } from '@/components/ai-reply/CatchUpLauncher';
 import type { ConversationDetail } from './types';
 
 interface WhatsAppChatHeaderProps {
@@ -23,6 +24,7 @@ interface WhatsAppChatHeaderProps {
   showDetailsPanel: boolean;
   backLabel: string;
   chatLabel: string;
+  onCatchUpDone?: () => void;
 }
 
 export const WhatsAppChatHeader: React.FC<WhatsAppChatHeaderProps> = ({
@@ -36,6 +38,7 @@ export const WhatsAppChatHeader: React.FC<WhatsAppChatHeaderProps> = ({
   showDetailsPanel,
   backLabel,
   chatLabel,
+  onCatchUpDone,
 }) => {
   return (
     <header className="border-b border-border/50 bg-card/60 px-4 py-3 md:px-5">
@@ -104,6 +107,12 @@ export const WhatsAppChatHeader: React.FC<WhatsAppChatHeaderProps> = ({
           ) : null}
 
           <div className="h-4 w-px bg-border/60 mx-1 hidden sm:block" />
+
+          <CatchUpLauncher
+            onDone={onCatchUpDone}
+            showLabel
+            className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-card px-2.5 py-1 text-xs font-medium text-foreground transition hover:bg-muted/60 active:scale-95"
+          />
 
           <button
             type="button"

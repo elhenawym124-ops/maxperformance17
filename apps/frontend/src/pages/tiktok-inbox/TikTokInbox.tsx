@@ -11,6 +11,7 @@ import ConversationItem from "../../components/facebook-inbox/ConversationList/C
 import MessageBubble from "../../components/facebook-inbox/MessageBubble/MessageBubble";
 import MessageInput from "../../components/facebook-inbox/MessageInput/MessageInput";
 import { useAiReplyAssist } from "@/components/ai-reply/useAiReplyAssist";
+import { CatchUpLauncher } from "@/components/ai-reply/CatchUpLauncher";
 import ConversationActionsBar from "../../components/facebook-inbox/ConversationActionsBar/ConversationActionsBar";
 import { NotesPanel } from "../../components/facebook-inbox/NotesPanel/NotesPanel";
 import CustomerProfile from "../../components/facebook-inbox/CustomerProfile/CustomerProfile";
@@ -474,6 +475,10 @@ const TikTokInbox: React.FC = () => {
                   showNotes={showNotes}
                 />
                 <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                  <CatchUpLauncher
+                    onDone={() => loadConversationsTT(1, false, activeTab)}
+                    className="p-1.5 rounded-md text-muted-foreground hover:bg-muted/60"
+                  />
                   <button
                     onClick={async () => {
                       if (!selectedConversation || !companyId) return;

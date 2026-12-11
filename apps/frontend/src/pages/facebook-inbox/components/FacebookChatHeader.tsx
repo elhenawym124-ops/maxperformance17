@@ -14,6 +14,7 @@ import {
   UserCircle2,
 } from 'lucide-react';
 import ConversationActionsBar from '@/components/facebook-inbox/ConversationActionsBar/ConversationActionsBar';
+import { CatchUpLauncher } from '@/components/ai-reply/CatchUpLauncher';
 import type { InboxConversation } from '@/types/inbox.types';
 import type {
   InboxVerticalAction,
@@ -306,6 +307,8 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
 
         {/* Action Controls */}
         <div className="business-inbox-chat-actions flex items-center gap-1.5 shrink-0">
+          <CatchUpLauncher className={iconBtnCls} />
+
           {isMobileViewport ? (
             <>
               {renderAiToggleButton()}
