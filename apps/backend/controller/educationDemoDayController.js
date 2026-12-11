@@ -818,7 +818,7 @@ const registerAttendee = async (req, res) => {
     let guardianExistingRows = [];
     if (phoneVariants.length) {
       guardianExistingRows = await prisma.$queryRawUnsafe(`
-        SELECT "id", "studentName" FROM "education_demo_attendees"
+        SELECT "id", "studentName", "createdAt" FROM "education_demo_attendees"
         WHERE "demoDayId" = $1 AND "companyId" = $2
           AND (
             regexp_replace(COALESCE("phone", ''), '\\D', '', 'g') = ANY($3::text[])
@@ -837,8 +837,17 @@ const registerAttendee = async (req, res) => {
         message: 'الطالب مسجل بالفعل في هذه الفعالية',
       });
     }
-    // فيه تسجيل سابق لنفس ولي الأمر في نفس الفعالية؟ (أشقاء) → التأكيد اتبعت خلاص
+    // فيه تسجيل سابق لنفس ولي الأمر في نفس الفعالية؟ (أشقاء)
     const guardianHasExistingRegistrations = (guardianExistingRows || []).length > 0;
+    // مرت أكتر من ١٠ دقايق على أول تسجيل؟ → نبعت تأكيد محدّث بأسماء كل الأطفال،
+    // وإلا (تسجيل أشقاء ورا بعض) نكتفي برسالة واحدة عشان مايبقاش تكرار.
+    const GUARDIAN_CONFIRM_UPDATE_MS = 10 * 60 * 1000;
+    const oldestRegistrationMs = (guardianExistingRows || [])
+      .map((row) => new Date(row.createdAt).getTime())
+      .filter((ms) => Number.isFinite(ms))
+      .sort((a, b) => a - b)[0];
+    const shouldSendConfirmation = !guardianHasExistingRegistrations
+      || (Number.isFinite(oldestRegistrationMs) && Date.now() - oldestRegistrationMs > GUARDIAN_CONFIRM_UPDATE_MS);
 
     // المحادثة اللي اتسجل منها الليد (لو جاي من الإنبوكس) — بنتحقق إنها لنفس الشركة
     let resolvedConversation = null;
@@ -1053,7 +1062,7 @@ const registerAttendee = async (req, res) => {
       } catch (_) {}
     }
 
-    const whatsappSent = guardianHasExistingRegistrations
+    const whatsappSent = !shouldSendConfirmation
       ? false
       : await sendDemoNotificationSafely({
           companyId,
@@ -1558,7 +1567,7 @@ const registerPublicAttendee = async (req, res) => {
     ));
     const existingAttendees = phoneVariants.length > 0
       ? await prisma.$queryRawUnsafe(`
-          SELECT "id", "studentName" FROM "education_demo_attendees"
+          SELECT "id", "studentName", "createdAt" FROM "education_demo_attendees"
           WHERE "demoDayId" = $1 AND "companyId" = $2
             AND (
               regexp_replace(COALESCE("phone", ''), '\\D', '', 'g') = ANY($3::text[])
@@ -1585,6 +1594,16 @@ const registerPublicAttendee = async (req, res) => {
         data: { existingAttendeeId: duplicatePublicAttendee.id }
       });
     }
+
+    // نفس قاعدة المسار الإداري: رسالة تأكيد واحدة لكل ولي أمر لكل فعالية،
+    // وبعد ١٠ دقايق من أول تسجيل نبعت تحديث بأسماء كل الأطفال.
+    const publicGuardianHasExisting = (existingAttendees || []).length > 0;
+    const publicOldestMs = (existingAttendees || [])
+      .map((row) => new Date(row.createdAt).getTime())
+      .filter((ms) => Number.isFinite(ms))
+      .sort((a, b) => a - b)[0];
+    const publicShouldSendConfirmation = !publicGuardianHasExisting
+      || (Number.isFinite(publicOldestMs) && Date.now() - publicOldestMs > 10 * 60 * 1000);
 
     // Attribution for public attendee (query + body + Referer)
     const query = req.query || {};
@@ -1775,18 +1794,30 @@ const registerPublicAttendee = async (req, res) => {
        sourceChannel, sourceRaw, resolvedCampaignName, adRef, postRef, landingUrl);
 
     // Auto WhatsApp confirmation for public registrant (نرجّع النتيجة للواجهة بدل ما نفشل بصمت)
-    const whatsappSent = await sendDemoNotificationSafely({
-      companyId,
-      demoDay: event,
-      attendee: {
-        id: attendeeId,
-        studentName: studentName.trim(),
-        guardianName: guardianName ? guardianName.trim() : null,
-        phone: cleanPhone,
-        age: parsedAge,
-        },
-      leadSource: sourceChannel,
-    });
+    let publicConfirmationName = studentName.trim();
+    if (publicGuardianHasExisting) {
+      const familyNames = [...new Set(
+        (existingAttendees || []).map((row) => String(row.studentName || '').trim()).filter(Boolean)
+      )];
+      if (familyNames.length) {
+        const merged = [...familyNames, publicConfirmationName].slice(0, 4);
+        publicConfirmationName = merged.join(' و ');
+      }
+    }
+    const whatsappSent = !publicShouldSendConfirmation
+      ? false
+      : await sendDemoNotificationSafely({
+          companyId,
+          demoDay: event,
+          attendee: {
+            id: attendeeId,
+            studentName: publicConfirmationName,
+            guardianName: guardianName ? guardianName.trim() : null,
+            phone: cleanPhone,
+            age: parsedAge,
+          },
+          leadSource: sourceChannel,
+        });
 
     await logEducationEvent({
       companyId,
