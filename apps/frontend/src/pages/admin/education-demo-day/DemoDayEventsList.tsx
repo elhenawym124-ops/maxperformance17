@@ -11,10 +11,12 @@ import {
   Edit2,
   Trash2,
   UserCheck,
+  Timer,
 } from "lucide-react";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { DemoDayEvent } from "./types";
 import { BUSINESS_TIMEZONE } from "./dates";
+import { demoDayTiming, phaseBadge, useNow } from "./lifecycle";
 
 interface DemoDayEventsListProps {
   events: DemoDayEvent[];
@@ -36,6 +38,7 @@ export function DemoDayEventsList({
   isEn = false,
 }: DemoDayEventsListProps) {
   const [pendingDelete, setPendingDelete] = useState<DemoDayEvent | null>(null);
+  const now = useNow(30_000);
   const copyPublicLink = (eventId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     const url = `${window.location.origin}/education/demo/${eventId}`;
@@ -64,6 +67,7 @@ export function DemoDayEventsList({
   }
 
   const formatDateTime = (dtStr: string) => {
+    if (!dtStr) return "—";
     try {
       const d = new Date(dtStr);
       // التوقيت بتوقيت المركز (Africa/Cairo) مش بتوقيت جهاز المستخدم
@@ -82,33 +86,6 @@ export function DemoDayEventsList({
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "SCHEDULED":
-        return {
-          label: isEn ? "Scheduled" : "مجدول",
-          cls: "bg-primary/10 text-primary dark:text-primary border-primary/20",
-        };
-      case "IN_PROGRESS":
-        return {
-          label: isEn ? "Live Now" : "جاري الآن",
-          cls: "bg-success/10 text-success dark:text-success border-success/20 animate-pulse",
-        };
-      case "COMPLETED":
-        return {
-          label: isEn ? "Completed" : "مكتمل",
-          cls: "bg-muted text-muted-foreground border-border",
-        };
-      case "CANCELLED":
-        return {
-          label: isEn ? "Cancelled" : "ملغي",
-          cls: "bg-destructive/10 text-destructive border-destructive/20",
-        };
-      default:
-        return { label: status, cls: "bg-muted text-muted-foreground border-border" };
-    }
-  };
-
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
       {events.map((evt) => {
@@ -116,7 +93,10 @@ export function DemoDayEventsList({
         const total = evt.totalAttendees || 0;
         const capacity = evt.capacity || 20;
         const fillPercent = Math.min(100, Math.round((total / capacity) * 100));
-        const statusMeta = getStatusBadge(evt.status);
+        const { phase, text: timingText, urgent } = demoDayTiming(evt, now, isEn);
+        const statusMeta = phaseBadge(phase, isEn);
+        const isEnded = phase === "ENDED";
+        const isUnscheduled = phase === "UNSCHEDULED";
         const converted = evt.convertedCount || 0;
         // القاعة بتتخزن أحيانًا نفس اسم الفرع → ما نكررش نفس الاسم مرتين
         const branchLabel = (evt.branchName || "").trim();
@@ -130,10 +110,12 @@ export function DemoDayEventsList({
           <div
             key={evt.id}
             onClick={() => onSelectEvent(evt.id)}
-            className={`group p-4 bg-card rounded-xl border transition-all cursor-pointer flex flex-col justify-between gap-3.5 shadow-2xs hover:shadow-xs relative overflow-hidden ${
+            className={`group p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between gap-3.5 shadow-2xs hover:shadow-xs relative overflow-hidden ${
               isSelected
                 ? "border-primary ring-1 ring-primary bg-primary/2"
-                : "border-border/80 hover:border-primary/40"
+                : isEnded
+                  ? "border-border/60 bg-muted/40 hover:border-border"
+                  : "border-border/80 bg-card hover:border-primary/40"
             }`}
           >
             {/* Top Bar: Status + Actions */}
@@ -190,7 +172,7 @@ export function DemoDayEventsList({
                 aria-label={`${evt.title}${isEn ? " - open attendees" : " - فتح قائمة الحضور"}`}
                 className="block w-full text-start text-sm font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
               >
-                {evt.title}
+                <span className={isEnded ? "text-muted-foreground" : undefined}>{evt.title}</span>
               </button>
               {evt.description && (
                 <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
@@ -201,13 +183,28 @@ export function DemoDayEventsList({
 
             {/* Time & Location */}
             <div className="space-y-1 text-xs text-muted-foreground border-t border-border/40 pt-2.5">
-              <div className="flex items-center gap-1.5 text-foreground font-medium">
+              <div className="flex items-center gap-1.5 font-medium text-foreground">
                 <Clock className="w-3.5 h-3.5 text-primary" />
-                <span>{formatDateTime(evt.scheduledAt)}</span>
-                <span className="text-[11px] text-muted-foreground font-normal">
-                  ({evt.durationMinutes} {isEn ? "min" : "دقيقة"})
+                <span className={isEnded || isUnscheduled ? "text-muted-foreground" : undefined}>
+                  {formatDateTime(evt.scheduledAt)}
                 </span>
+                {!isUnscheduled && (
+                  <span className="text-[11px] text-muted-foreground font-normal">
+                    ({evt.durationMinutes} {isEn ? "min" : "دقيقة"})
+                  </span>
+                )}
               </div>
+
+              {timingText && (
+                <div
+                  className={`flex items-center gap-1.5 text-[11px] font-semibold ${
+                    urgent ? "text-warning dark:text-warning" : "text-muted-foreground"
+                  }`}
+                >
+                  <Timer className="w-3 h-3" />
+                  <span className="tabular-nums">{timingText}</span>
+                </div>
+              )}
 
               <div className="flex items-center justify-between gap-2 text-[11px]">
                 <span className="inline-flex items-center gap-1">

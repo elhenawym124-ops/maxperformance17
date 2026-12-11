@@ -42,10 +42,12 @@ import { DemoDayModal } from "./DemoDayModal";
 import { DemoDayReportModal } from "./DemoDayReportModal";
 import { AddAttendeeModal } from "./AddAttendeeModal";
 import { ConvertLeadModal } from "./ConvertLeadModal";
+import { demoDayTiming, phaseBadge, resolveDemoDayPhase, useNow } from "./lifecycle";
 
 export default function EducationDemoDayPage() {
   const { t, i18n } = useTranslation();
   const isEn = i18n.language === "en";
+  const now = useNow(60_000);
 
   const [events, setEvents] = useState<DemoDayEvent[]>([]);
   const [allDemoDays, setAllDemoDays] = useState<DemoDayEvent[]>([]);
@@ -209,8 +211,7 @@ export default function EducationDemoDayPage() {
   // Telemetry KPIs
   const stats: DemoDayStats = useMemo(() => {
     const totalEvents = events.length;
-    const now = new Date();
-    const upcomingEvents = events.filter((e) => new Date(e.scheduledAt) >= now && e.status !== "CANCELLED").length;
+    const upcomingEvents = events.filter((e) => resolveDemoDayPhase(e, now) === "SCHEDULED").length;
     const totalAttendees = events.reduce((acc, e) => acc + (e.totalAttendees || 0), 0);
     const attendedCount = events.reduce((acc, e) => acc + (e.attendedCount || 0), 0);
     const convertedCount = events.reduce((acc, e) => acc + (e.convertedCount || 0), 0);
@@ -224,7 +225,10 @@ export default function EducationDemoDayPage() {
       convertedCount,
       conversionRate,
     };
-  }, [events]);
+  }, [events, now]);
+
+  const selectedTiming = selectedEventDetail ? demoDayTiming(selectedEventDetail, now, isEn) : null;
+  const selectedBadge = selectedTiming ? phaseBadge(selectedTiming.phase, isEn) : null;
 
   // Event handlers
   const handleSaveEvent = async (data: Partial<DemoDayEvent>) => {
@@ -510,6 +514,20 @@ export default function EducationDemoDayPage() {
                     <span className="text-sm font-bold text-foreground">
                       {selectedEventDetail.title}
                     </span>
+                    {selectedBadge && (
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${selectedBadge.cls}`}>
+                        {selectedBadge.label}
+                      </span>
+                    )}
+                    {selectedTiming?.text && (
+                      <span
+                        className={`text-[11px] font-semibold tabular-nums ${
+                          selectedTiming.urgent ? "text-warning dark:text-warning" : "text-muted-foreground"
+                        }`}
+                      >
+                        {selectedTiming.text}
+                      </span>
+                    )}
                     <span className="text-[11px] text-muted-foreground tabular-nums">
                       {selectedEventDetail.attendees.length} / {selectedEventDetail.capacity} {isEn ? "seats" : "مقعد"}
                     </span>
