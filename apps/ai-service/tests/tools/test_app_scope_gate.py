@@ -112,6 +112,43 @@ def test_get_skills_block_hides_app_skill_when_app_inactive(tmp_path, monkeypatc
     skills_integration.clear_skills_cache()
 
 
+def test_app_skills_are_discoverable_but_not_granted(tmp_path, monkeypatch):
+    app_skill = tmp_path / "education-center-info"
+    app_skill.mkdir()
+    (app_skill / "skill.json").write_text(
+        '{"id": "education-center-info", "displayName": "Education Center Info",'
+        ' "description": "Info.", "appSlug": "education-app", "allowedTools": []}',
+        encoding="utf-8",
+    )
+    (app_skill / "SKILL.md").write_text("# Education", encoding="utf-8")
+
+    core_skill = tmp_path / "sales-co-pilot"
+    core_skill.mkdir()
+    (core_skill / "skill.json").write_text(
+        '{"id": "sales-co-pilot", "displayName": "Sales Co-pilot",'
+        ' "description": "Core.", "allowedTools": []}',
+        encoding="utf-8",
+    )
+    (core_skill / "SKILL.md").write_text("# Sales", encoding="utf-8")
+
+    skills_integration.clear_skills_cache()
+    monkeypatch.setattr(skills_integration, "_SKILLS_ROOT", tmp_path)
+
+    enabled_app = skills_integration.get_skills_block(
+        {"some-other-skill"}, active_app_slugs={"education-app"}
+    )
+    disabled_app = skills_integration.get_skills_block(
+        {"some-other-skill"}, active_app_slugs=set()
+    )
+
+    assert "<available_app_skills>" in enabled_app
+    assert "education-center-info" in enabled_app
+    assert "Not enabled for this agent" in enabled_app
+    assert "education-center-info" not in disabled_app
+    assert "sales-co-pilot" not in enabled_app
+    skills_integration.clear_skills_cache()
+
+
 @pytest.mark.asyncio
 async def test_load_skill_rejects_id_outside_task_scope():
     from src.skills.integration import _load_skill_handler

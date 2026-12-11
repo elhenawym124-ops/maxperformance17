@@ -6,9 +6,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-from src.skills.scope import current_skill_scope
-from src.tools.names import canonical_tool_name
-
 import structlog
 from agent_framework import (
     FunctionTool,
@@ -18,6 +15,9 @@ from agent_framework import (
     SkillsProvider,
     SkillsSource,
 )
+
+from src.skills.scope import current_skill_scope
+from src.tools.names import canonical_tool_name
 
 _SKILLS_ROOT = Path(__file__).resolve().parent.parent.parent / "skills"
 _SKILL_CACHE_TTL: int = int(os.environ.get("MAXP_SKILL_CACHE_TTL", "300"))
@@ -37,6 +37,10 @@ _tenant_skills_cache: dict[str, dict[str, dict[str, Any]]] = {}
 _skill_meta_cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
 _skill_json_cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
 _skill_md_cache: dict[str, tuple[float, str | None]] = {}
+
+# Filesystem index of app-bound skills (metadata only) — lets an agent see
+# what an active app offers without granting it.
+_app_skill_index_cache: tuple[float, list[dict[str, Any]]] | None = None
 
 
 def _cache_get(cache: dict[str, tuple[float, Any]], key: str, ttl: int | None = None) -> Any | None:
@@ -70,6 +74,7 @@ def get_tenant_skills_from_cache(company_id: str) -> list[dict[str, Any]]:
 
 
 def clear_skills_cache(skill_id: str | None = None, company_id: str | None = None) -> None:
+    global _app_skill_index_cache
     if company_id:
         if skill_id and company_id in _tenant_skills_cache:
             _tenant_skills_cache[company_id].pop(skill_id, None)
@@ -86,6 +91,7 @@ def clear_skills_cache(skill_id: str | None = None, company_id: str | None = Non
         _skill_md_cache.clear()
         _db_skills_cache.clear()
         _tenant_skills_cache.clear()
+        _app_skill_index_cache = None
 
 
 async def hydrate_tenant_skills_from_db(company_id: str, session: Any = None) -> list[dict[str, Any]]:
@@ -306,6 +312,41 @@ ROLE_DOMAIN_MAP.update({
 
 
 
+def _get_app_skill_index() -> list[dict[str, Any]]:
+    """Metadata index of filesystem skills bound to a marketplace app.
+
+    Discovery only: the prompt lists these as available-but-not-enabled so the
+    agent can ask the merchant, never grant them itself. Cached for 5 minutes.
+    """
+    global _app_skill_index_cache
+    now = time.monotonic()
+    if _app_skill_index_cache is not None and now - _app_skill_index_cache[0] < _SKILL_CACHE_TTL:
+        return _app_skill_index_cache[1]
+
+    entries: list[dict[str, Any]] = []
+    try:
+        for skill_dir in sorted(_SKILLS_ROOT.iterdir()):
+            if not skill_dir.is_dir():
+                continue
+            config = _read_skill_json(skill_dir)
+            if not config:
+                continue
+            app_slug = str(config.get("appSlug") or "").strip().lower()
+            if not app_slug:
+                continue
+            entries.append({
+                "id": config.get("id", skill_dir.name),
+                "name": config.get("displayName", skill_dir.name),
+                "description": str(config.get("description") or "")[:70],
+                "app_slug": app_slug,
+            })
+    except OSError as exc:
+        logger.warning("app_skill_index_failed", error=str(exc))
+
+    _app_skill_index_cache = (now, entries)
+    return entries
+
+
 def _visible_for_active_apps(app_slug: str | None, active_app_slugs: set[str] | None) -> bool:
     """Hide app-bound skills unless the tenant has that app active.
 
@@ -406,7 +447,22 @@ def get_skills_block(
                     f'  <skill id="{skill_id}" name="{skill_name}" description="{desc_60}" triggers="{triggers_repr}" />'
                 )
 
-    if not lines and not l0_index_parts and not l1_active_parts:
+    # Discovery-only index: skills shipped by an active app but not enabled for
+    # this agent. Listing them is visibility, not a grant — load_skill/gateway
+    # still reject them.
+    available_app_parts: list[str] = []
+    if active_app_slugs is not None:
+        allowed_ids = {str(s) for s in (allowed_skills or ())}
+        for entry in _get_app_skill_index():
+            if entry["app_slug"] not in active_app_slugs or entry["id"] in allowed_ids:
+                continue
+            desc = str(entry.get("description") or "").replace('"', "&quot;")
+            available_app_parts.append(
+                f'  <skill id="{entry["id"]}" name="{entry["name"]}" '
+                f'app="{entry["app_slug"]}" description="{desc}" />'
+            )
+
+    if not lines and not l0_index_parts and not l1_active_parts and not available_app_parts:
         return ""
 
     result = []
@@ -425,6 +481,14 @@ def get_skills_block(
             f'<active_tenant_skills company_id="{company_id}">\n'
             + "\n".join(l1_active_parts)
             + "\n</active_tenant_skills>"
+        )
+
+    if available_app_parts:
+        result.append(
+            "<available_app_skills>\n"
+            "  <note>Not enabled for this agent — ask the merchant to enable before use.</note>\n"
+            + "\n".join(available_app_parts)
+            + "\n</available_app_skills>"
         )
 
     return "\n\n" + "\n\n".join(result)
