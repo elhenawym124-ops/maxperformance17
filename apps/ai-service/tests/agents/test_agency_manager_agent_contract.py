@@ -117,6 +117,21 @@ def test_agency_tools_are_pydantic_typed():
         assert getattr(tool, "input_model", None) is not None, name
 
 
+def test_every_agency_input_accepts_company_id():
+    """The approval executor injects company_id; a model without it breaks post-approval."""
+    checked = 0
+    for name in _manifest()["allowedTools"]:
+        tool = get_tool(canonical_tool_name(name))
+        if tool is None or getattr(tool, "input_model", None) is None:
+            continue
+        fields = getattr(tool.input_model, "model_fields", {})
+        if not fields:
+            continue
+        checked += 1
+        assert "company_id" in fields, f"{name} input model must accept company_id"
+    assert checked >= 6, "expected the agency tools to expose typed input models"
+
+
 def test_evals_are_well_formed():
     with open(EVALS_PATH, encoding="utf-8") as f:
         scenarios = json.load(f)["scenarios"]

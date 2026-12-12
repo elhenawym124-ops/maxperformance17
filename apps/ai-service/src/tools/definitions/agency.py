@@ -173,6 +173,7 @@ class AgencyPerformanceRecordInput(BaseModel):
     orders_count: int = Field(default=0, ge=0, description="Orders attributed to the client this period")
     units_sold: int = Field(default=0, ge=0, description="Units sold this period")
     notes: str | None = Field(default=None, description="Free-text note stored with the entry")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
 class AgencyPaymentRecordInput(BaseModel):
@@ -184,6 +185,7 @@ class AgencyPaymentRecordInput(BaseModel):
     date: str | None = Field(default=None, description="Payment date as YYYY-MM-DD")
     reference: str | None = Field(default=None, description="Receipt or transfer reference")
     note: str | None = Field(default=None, description="Free-text note")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
 class AgencyInvoiceShareLinkInput(BaseModel):
