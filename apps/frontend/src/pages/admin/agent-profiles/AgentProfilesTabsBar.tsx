@@ -44,44 +44,44 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
   }[] = [
     {
       key: "overview",
-      label: t("agentProfiles.tabs.overview", "Ù†Ø¸Ø±Ø© Ø¹Ø§Ù…Ø©"),
+      label: t("agentProfiles.tabs.overview", "نظرة عامة"),
       icon: <LayoutDashboard className="size-4" />,
     },
     {
       key: "chat",
-      label: t("agentProfiles.tabs.chat", "Ù…Ø­Ø§Ø¯Ø«Ø© Ø§Ù„ÙˆÙƒÙŠÙ„"),
+      label: t("agentProfiles.tabs.chat", "محادثة الوكيل"),
       icon: <MessageSquare className="size-4" />,
     },
     {
       key: "settings",
-      label: t("agentProfiles.tabs.identity", "Ø§Ù„Ù‡ÙˆÙŠØ© ÙˆØ§Ù„Ø¹Ù‚Ù„"),
+      label: t("agentProfiles.tabs.identity", "الهوية والعقل"),
       icon: <Shield className="size-4" />,
     },
     {
       key: "tools",
-      label: t("agentProfiles.tabs.tools", "Ø§Ù„Ø£Ø¯ÙˆØ§Øª"),
+      label: t("agentProfiles.tabs.tools", "الأدوات"),
       count: profile?.allowedTools?.length ?? 0,
       icon: <Wrench className="size-4" />,
     },
     {
       key: "skills",
-      label: t("agentProfiles.tabs.skills", "Ø§Ù„Ù…Ù‡Ø§Ø±Ø§Øª"),
+      label: t("agentProfiles.tabs.skills", "المهارات"),
       count: profile?.skills?.length ?? 0,
       icon: <Zap className="size-4" />,
     },
     {
       key: "guardrails",
-      label: t("agentProfiles.tabs.guardrails", "Ø§Ù„Ù…Ø¹Ø±ÙØ© ÙˆØ§Ù„Ù‚ÙˆØ§Ø¹Ø¯"),
+      label: t("agentProfiles.tabs.guardrails", "المعرفة والقواعد"),
       icon: <BookOpen className="size-4" />,
     },
     {
       key: "automation",
-      label: t("agentProfiles.tabs.automation", "Ø§Ù„ØªØ´ØºÙŠÙ„ Ø§Ù„ØªÙ„Ù‚Ø§Ø¦ÙŠ"),
+      label: t("agentProfiles.tabs.automation", "التشغيل التلقائي"),
       icon: <Play className="size-4" />,
     },
     {
       key: "history",
-      label: t("agentProfiles.tabs.history", "Ø³Ø¬Ù„ Ø§Ù„ØªØºÙŠÙŠØ±Ø§Øª"),
+      label: t("agentProfiles.tabs.history", "سجل التغييرات"),
       icon: <History className="size-4" />,
     },
   ];
@@ -95,14 +95,14 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
 
   return (
     <>
-      {/* â”€â”€ < xl: one compact selector â€” every destination reachable, nothing clipped â”€â”€ */}
+      {/* ── < xl: one compact selector — every destination reachable, nothing clipped ── */}
       <div className="xl:hidden shrink-0 border-b border-border/70 bg-card px-2 sm:px-4">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
               className="flex h-11 w-full items-center justify-between gap-2 text-start transition-transform active:scale-[0.99]"
-              aria-label={t("agentProfiles.tabs.select", "Ø§Ø®ØªØ± Ù‚Ø³Ù… Ø§Ù„ÙˆÙƒÙŠÙ„")}
+              aria-label={t("agentProfiles.tabs.select", "اختر قسم الوكيل")}
             >
               <span className="flex min-w-0 items-center gap-2">
                 <span className="shrink-0 text-primary">{current.icon}</span>
@@ -142,7 +142,7 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
         </DropdownMenu>
       </div>
 
-      {/* â”€â”€ >= xl: full tab strip. Labels only until 2xl so eight tabs still fit a laptop â”€â”€ */}
+      {/* ── >= xl: full tab strip. Labels only until 2xl so eight tabs still fit a laptop ── */}
       <div className="relative hidden shrink-0 border-b border-border/70 bg-card xl:block">
         <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto px-3 2xl:px-5">
           {tabs.map(({ key, label, count, icon }) => (
