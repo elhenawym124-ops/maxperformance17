@@ -1,13 +1,13 @@
 ---
 name: maxp-agent-builder
-description: المرجع الهندسي الموحد لبناء وتطوير وكلاء الذكاء الاصطناعي في منصة MaxP — عقود مقسمة (agent.json + SOUL + PERSONA + TOOLS + AGENTS + evals.json)، هندسة أدوات Pydantic، كاش برومبت، ذاكرة ثلاثية، بوابة موافقات، مهارات جاهزة (allowedSkills)، escalate_to_human، forbiddenTools، مستوى تفكير لكل قالب، وحارس تقادم آلي.
+description: المرجع الهندسي الموحد لبناء وتطوير وكلاء الذكاء الاصطناعي في منصة MaxP — عقود مقسمة (agent.json + SOUL + PERSONA + TOOLS + AGENTS + evals.json)، هندسة أدوات Pydantic، كاش برومبت، ذاكرة ثلاثية، بوابة موافقات، مهارات جاهزة (allowedSkills)، escalate_to_human، forbiddenTools، مستوى تفكير لكل قالب، طبقة ردود audience-aware، ربط القدرات بالتطبيق (app_slug)، وحارس تقادم آلي.
 ---
 
 # مهارة هندسة وبناء وكلاء MaxP الموحدة (MaxP Agent Builder)
 
 هذه المهارة هي **المرجع الإلزامي** لتصميم وبرمجة واختبار وكلاء MaxP. المحرك التنفيذي في `apps/ai-service` (Microsoft Agent Framework 1.8.1 — `apps/ai-service/pyproject.toml:39`) والعقود في `apps/backend/agents`.
 
-> **حداثة المرجع:** آخر تحقق مقابل الكود كان على `origin/main` في **2026-12-04**. أي جلسة تستخدم المهارة يجب أن تتحقق من التحديثات الأحدث: `git log --oneline -15 -- apps/ai-service apps/backend/agents` ثم `node docs/agent-builder/skill-integrity-check.cjs`.
+> **حداثة المرجع:** آخر تحقق مقابل الكود كان على `origin/main` في **2026-12-12**. أي جلسة تستخدم المهارة يجب أن تتحقق من التحديثات الأحدث: `git log --oneline -15 -- apps/ai-service apps/backend/agents` ثم `node docs/agent-builder/skill-integrity-check.cjs`.
 
 ## 🗺️ التقسيم والمراجع (Progressive Disclosure)
 
@@ -162,6 +162,7 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 6. **الإلغاء بشري فقط من قنوات العملاء:** درافت الموافقة غير قابل للتنفيذ من مسار واتساب — الضوابط حتمية على السيرفر (قبل الشحن، ≤1500ج، ≤5/يوم، دفع غير محصّل) عبر مهارة `order-cancellation` الجاهزة.
 7. **إيجنتات الموظفين:** كل استدعاء يمر عبر `agentRBACGate.js` + `dataMaskingService.js` (إخفاء PII حسب الدور).
 8. **أدوات الإجابة غير الموثقة:** `knowledge_ask_merchant` (سؤال التاجر) + `escalate_to_human` (تصعيد بشري موثق في الانبوكس) — بديل تخمين المعلومات.
+9. **ربط التطبيق شرط عرض وتنفيذ:** أي أداة/مهارة مربوطة بتطبيق (`appSlug` في `skill.json` — عمود `skill.app_slug`، migration `0034_skill_app_slug`) لا تظهر ولا تُنفَّذ إلا لو التطبيق مفعّل للشركة: `tools/app_scope.py` (`is_app_active` / `get_company_app_slugs` / `invalidate_company_apps`) + `tools/app_bindings.py` (`app_slug_for_tool`) + `skills/scope.py` (`skill_scope`). **`allowedSkills` وحدها لا تفعّل مهارة تطبيق غير مفعّل** — العقد لازم يذكر `requiredAppSlug`.
 
 ---
 
@@ -170,6 +171,7 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 - **الإطار:** Microsoft Agent Framework 1.8.1 (مثبت). أحدث متاح 1.26.0 — خطة الترقية في [references/2026-gap-register.md](references/2026-gap-register.md).
 - **التدفق:** `process_with_skills` → `validate_reply`، مع مراحل الحقن قبل الموديل: `match_product_by_image` (Stage 0) → `retrieve_knowledge` (`<company_knowledge>`) → `retrieve_episodic`.
 - **الحارس النهائي `validate_reply`:** `_strip_internal_tags` (يحجب تعليمات الحوكمة عن العرض) + `_scrub_output_risks` (أسرار مزودين/tracebacks) + كاشف هلوسة النجاح + بوابة الصدق (`toolCalls==0` يمنع ادعاء المراجعة) + بوابة الوعود المستقبلية المحصورة بقنوات العملاء فقط (قانون 31؛ قوائم العبارات من `ai.reply_guard_patterns` عبر `reply_guard_config.py` — لا تُدفن في الـpipeline المشترك، والوعد شرعي فقط عند نجاح `schedule_followup`).
+- **`reply_policy.py` — طبقة الردود الواحدة (audience-aware):** الـaudience مشتق من القناة (`AUDIENCE_CUSTOMER` / `AUDIENCE_MERCHANT` / `AUDIENCE_INTERNAL` عبر `audience_for_channel` / `is_customer_channel`) وكل قاعدة تعلن مَن تحمي؛ الأدلة (`ToolEvidence` / `normalize_evidence` / `succeeded_families` / `pending_families` / `has_evidence`) تغذي `verify_claims` (ادعاء بلا دليل = يُحذف) + `detect_unsupported_success` + `detect_unsupported_promise` + `detect_injection` / `detect_exfiltration`. **مش بديل لـ`validate_reply`:** `validate_reply` بيستدعيها (`ClaimRule` / `verify_claims` / `detect_unsupported_success`) وكذلك `guardrails/input.py` — اختبارها `tests/pipeline/test_reply_policy.py`. القاعدة الأساسية: إيجنت داشبورد = `merchant`، فأي رقم في رده محتاج `ToolEvidence` من أداة نُفِّذت فعلًا.
 - **`identity_sanitizer.py`:** تنظيف حتمي بعد الموديل لكلمات الآلة («مساعد آلي»/chatbot/AI) ولغة البحث/الكتالوج في ردود قنوات العملاء + حظر نفس اللغة من البرومبت (`template_registry`).
 - **مستوى التفكير:** 6 مستويات لكل قالب — يظهر في السوبر أدمن وبروفايل الوكيل ويُستهلك في الـpipeline (`thinking_level.py`).
 - **سلسلة النماذج:** fallback واعٍ بالتخصص لقنوات العملاء (شركة تعليم → قالب تعليمي) — ممنوع سقوط عميل على إيجنت مبيعات عام.
@@ -210,7 +212,7 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 
 **⚠️ فجوة معلنة:** لا يوجد تشغيل مجدول آلي لسيناريوهات `evals.json` ضد الموديل، و`must_contain` نصي هش — الخطة في [references/2026-gap-register.md](references/2026-gap-register.md).
 
-## ❽ سجل التحديثات المسجلة (2026-11-14 → 2026-12-03)
+## ❽ سجل التحديثات المسجلة (2026-11-14 → 2026-12-12)
 
 | التحديث | الكومتات | أثره على بناء الوكلاء |
 |:---|:---|:---|
@@ -229,6 +231,8 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 | web search + تقرير يومي مجدول | `f1b7c1fd6` | أدوات بحث + cron بتوقيت القاهرة |
 | محاكاة سوان (خطوط حمراء) | `a9b047406` | shadow worker + 20 سيناريو |
 | تقارير إيجنتس + guest_carts | `cba05933c` | منصة تقارير بـcron يومي + السلات الناقصة في التقرير اليومي |
+| طبقة الردود الواحدة (audience + evidence) | `11479139f` | `reply_policy.py` — قواعد معلنة بحسب الجمهور (`customer`/`merchant`/`internal`) + `verify_claims`/`detect_unsupported_success`؛ تُستهلك من `validate_reply` و`input.py` |
+| ربط القدرات بالتطبيق | `9bfdda8fb` `2e7a49cbf` `1cb3c166e` | `app_scope.py` + `app_bindings.py` + `skill.app_slug` (migration `0034_skill_app_slug`) + `appSlug` في كتالوج المهارات وapp cards |
 
 ## ❾ الحوكمة (Specialization & Ownership)
 
@@ -252,6 +256,8 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 - [ ] `AGENTS.md` يميز `escalate_to_human` عن `agent_handoff_to` ويحظر التحويل الأعمى
 - [ ] `evals.json` بسيناريوهات حقيقية (بنية تُفحص في اختبار العقد) — لا افتراض وجود runner
 - [ ] أسماء الأدوات dotted ↔ underscores متطابقة مع `role_tools.yaml`
+- [ ] كل أداة/مهارة تخدم تطبيقًا: `appSlug` في `skill.json` + `requiredAppSlug` في العقد + اختبار شركة **بلا** التطبيق (تختفي) و**معه** (تظهر)
+- [ ] القناة تحدد الـaudience: إيجنت الداشبورد = `merchant` — كل رقم في الرد له `ToolEvidence` من أداة نُفِّذت (لا حساب ذهني)
 - [ ] اختبار العقد أخضر + `node docs/agent-builder/skill-integrity-check.cjs` أخضر
 - [ ] seed مُشغّل + مزامنة النسخ الموظفة إن وُجدت + restart للكاش
 - [ ] اختبار لايف بطلب كتابة حقيقي (منع → draft → اعتماد → تنفيذ → استرجاع) وليس وحدوي فقط
