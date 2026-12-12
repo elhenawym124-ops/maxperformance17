@@ -1,4 +1,4 @@
-﻿import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { AlertCircle, GitFork, Loader2, Save, Undo2 } from "lucide-react";
@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { cn } from "@/lib/utils";
 import ChannelSettingsDialog, { type ChannelPolicy } from "./channel-routing/ChannelSettingsDialog";
+import { useUnsavedChanges } from "../../hooks/useUnsavedChanges";
 import { CHANNELS, MESSAGING_CHANNELS, WORKSPACE_CHANNELS, type ChannelDef } from "./channel-routing/catalog";
 import { ChannelGroupRow, ChannelRow, SessionRow } from "./channel-routing/ChannelRow";
 import { apiFetch, buildAgentChannelUpdates } from "./channel-routing/api";
@@ -266,6 +267,39 @@ export default function ChannelRoutingPage() {
     }
   };
 
+  // Pending edits must never vanish silently: browser unload + in-app links.
+  const saveRef = useRef(save);
+  saveRef.current = save;
+
+  useUnsavedChanges({ hasUnsavedChanges: dirty && !saving });
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s") return;
+      event.preventDefault();
+      if (dirty && !saving) saveRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [dirty, saving]);
+
+  useEffect(() => {
+    if (!dirty || saving) return;
+    const guardNavigation = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      const anchor = (event.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      const href = anchor.getAttribute("href") || "";
+      if (!href || href.startsWith("#") || /^https?:/i.test(href)) return;
+      if (window.confirm(String(tRef.current("aiHub.channelRouting.unsavedConfirm")))) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+    };
+    document.addEventListener("click", guardNavigation, true);
+    return () => document.removeEventListener("click", guardNavigation, true);
+  }, [dirty, saving]);
+
   const saveChannelSettings = async (settings: {
     replyDelaySeconds: number;
     humanPauseMinutes: number;
@@ -381,7 +415,7 @@ export default function ChannelRoutingPage() {
             <Undo2 className="size-3.5" aria-hidden="true" />
             {t("aiHub.channelRouting.reset")}
           </Button>
-          <Button size="sm" onClick={save} disabled={!dirty || saving} className="h-8 gap-1.5 px-3 text-xs">
+          <Button size="sm" onClick={save} disabled={!dirty || saving} className="h-8 gap-1.5 px-3 text-xs" title="Ctrl+S / ⌘S">
             {saving ? (
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (

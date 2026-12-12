@@ -22,13 +22,11 @@ export const useUnsavedChanges = ({
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (hasUnsavedChanges) {
-        e.preventDefault();
-        // Modern browsers ignore custom messages and show their own
-        // But we still need to set returnValue for the event to work
-        e.returnValue = messageRef.current;
-        return messageRef.current;
-      }
+      if (!hasUnsavedChanges) return;
+      e.preventDefault();
+      // Modern browsers ignore custom messages and show their own
+      // But we still need to set returnValue for the event to work
+      e.returnValue = messageRef.current;
     };
 
     window.addEventListener("beforeunload", handleBeforeUnload);

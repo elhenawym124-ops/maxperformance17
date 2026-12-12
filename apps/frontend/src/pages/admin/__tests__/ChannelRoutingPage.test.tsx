@@ -17,7 +17,6 @@ vi.mock("react-i18next", () => ({
         "aiHub.channelRouting.reset": "تراجع",
         "aiHub.channelRouting.retry": "إعادة المحاولة",
         "aiHub.channelRouting.agentPause": "إيقاف مؤقت",
-        "aiHub.channelRouting.cardTitle": "القنوات",
         "aiHub.channelRouting.channel": "القناة",
         "aiHub.channelRouting.agent": "الوكيل",
         "aiHub.channelRouting.reply": "الرد",

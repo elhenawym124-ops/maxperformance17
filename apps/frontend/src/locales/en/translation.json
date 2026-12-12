@@ -7743,7 +7743,7 @@
       "saved": "Changes saved successfully",
       "saveFailed": "Failed to save changes",
       "loadFailed": "Failed to load data",
-      "emptyState": "No active agent yet. Activate one from the Agent training tab.",
+      "emptyState": "No active agent yet. Activate one from the Agents page.",
       "assignAll": "Assign to all",
       "assignAllPlaceholder": "Select an agent",
       "reset": "Reset",
