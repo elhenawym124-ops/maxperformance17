@@ -10,7 +10,6 @@ import {
   Archive,
   Loader2,
   MessageSquare,
-  GraduationCap,
   GitFork,
   ChevronDown,
   Plus,
@@ -134,13 +133,6 @@ export default function AgentProfileHeader({
         >
           <MessageSquare className="size-3.5 text-muted-foreground" />
           {t("agentProfiles.header.chat", "محادثة الوكيل")}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => navigate("/admin/ai-hub?tab=train")}
-          className={MENU_ITEM}
-        >
-          <GraduationCap className="size-3.5 text-muted-foreground" />
-          {t("agentProfiles.header.training", "تدريب الوكيل")}
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => navigate("/admin/ai-hub?tab=routing")}

@@ -12,14 +12,12 @@ import AgentSkillsPage from "./AgentSkillsPage";
 import AgentToolsPage from "./AgentToolsPage";
 import AIIgnoreListPage from "./AIIgnoreListPage";
 const AgenticRAGLab = React.lazy(() => import("./AgenticRAGLab"));
-const AgentTrainingPage = React.lazy(() => import("./AgentTrainingPage"));
 const HandoverSettingsPage = React.lazy(() => import("./HandoverSettingsPage"));
 const SuperAdminAiIncidentsPage = React.lazy(() => import("../super-admin/ai-incidents/SuperAdminAiIncidentsPage"));
 const CapabilityCoveragePage = React.lazy(() => import("./CapabilityCoveragePage"));
 
 const TABS = [
   { key: "coverage", labelKey: "aiHub.tabs.coverage" },
-  { key: "train", labelKey: "aiHub.tabs.train" },
   { key: "skills", labelKey: "aiHub.tabs.skills" },
   { key: "tools", labelKey: "aiHub.tabs.tools" },
   { key: "incidents", labelKey: "aiHub.tabs.incidents" },
@@ -215,7 +213,6 @@ export default function AIHubLayout() {
           </div>
         }>
           {currentTab === "coverage" && <div className="h-full overflow-y-auto"><CapabilityCoveragePage /></div>}
-          {currentTab === "train" && <div className="h-full overflow-y-auto"><AgentTrainingPage /></div>}
           {currentTab === "skills" && <div className="h-full overflow-y-auto"><AgentSkillsPage companyId={isSuper ? selectedCompanyId || undefined : undefined} /></div>}
           {currentTab === "tools" && <div className="h-full overflow-y-auto"><AgentToolsPage companyId={isSuper ? selectedCompanyId || undefined : undefined} /></div>}
           {currentTab === "incidents" && <SuperAdminAiIncidentsPage />}
