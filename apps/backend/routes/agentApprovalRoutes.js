@@ -94,7 +94,12 @@ function buildApprovalNote({ approved, result, draftId }) {
     const summary = result?.result_summary ? ` — ${result.result_summary}` : '';
     return `[بوابة الموافقات] تم اعتماد وتنفيذ الإجراء «${toolLabel}» بنجاح${summary}. الإجراء اتنفذ فعليًا في النظام.`;
   }
-  return `[بوابة الموافقات] تم اعتماد «${toolLabel}» لكن التنفيذ فشل (${result?.reply || 'خطأ غير متوقع'}) — يُرجى إعادة المحاولة أو مراجعة السبب.`;
+  // The service already says WHY execution failed in result_summary; hiding it
+  // left owners with "حدث خطأ" and no way to act. Surface it, and never
+  // present a bare tool id.
+  const failureDetail = result?.result_summary || result?.reply || 'خطأ غير متوقع';
+  console.error('[AgentApprovals] execution failed:', tool, '::', failureDetail);
+  return `[بوابة الموافقات] تم اعتماد «${toolLabel}» لكن التنفيذ فشل (${failureDetail}) — يُرجى إعادة المحاولة أو مراجعة السبب.`;
 }
 
 async function mirrorApprovalOutcome(companyId, threadId, note) {
