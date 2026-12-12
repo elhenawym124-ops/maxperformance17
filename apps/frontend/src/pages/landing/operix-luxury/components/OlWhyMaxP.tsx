@@ -1,5 +1,5 @@
 import React from "react";
-import { Cloud, Layers, MessageSquare, Tag, Palette, RefreshCw } from "lucide-react";
+import { Cloud, Layers, MessageSquare, Wallet, Palette, RefreshCw } from "lucide-react";
 
 interface WhyItem {
   icon: React.ReactNode;
@@ -27,10 +27,10 @@ const WHY_LIST: WhyItem[] = [
       "تأكيد آلي فوري عبر واتساب يتحقق من المقاس والعنوان ويرفع نسب التسليم ويمنع المرتجع.",
   },
   {
-    icon: <Tag className="w-5 h-5 text-[#3fffba]" />,
-    title: "أسعار بسيطة و0% عمولة",
+    icon: <Wallet className="w-5 h-5 text-[#3fffba]" />,
+    title: "مطابقة مالية للتحصيل",
     description:
-      "اختر الباقة المناسبة لحجم طلباتك الشهري. أسعار بسيطة بلا رسوم مخفية وبدون أي عمولة على المبيعات.",
+      "كشوف تحصيل شركات الشحن بتتقابل مع الشحنات المسلّمة، والفروقات بتظهر قبل إقفال الحساب.",
   },
   {
     icon: <Palette className="w-5 h-5 text-[#3fffba]" />,

@@ -1,13 +1,5 @@
 import React, { useState } from "react";
-import {
-  Check,
-  Building2,
-  Clock,
-  ArrowUpRight,
-  ShieldCheck,
-  Truck,
-  Sparkles,
-} from "lucide-react";
+import { Check, Building2, Clock, Truck } from "lucide-react";
 
 type MaxPCockpitTab = "orders" | "inventory" | "shipping" | "financials";
 
@@ -25,10 +17,10 @@ const TABS: TabItem[] = [
   {
     id: "orders",
     label: "تأكيد الطلبات وواتساب",
-    badge: "تأكيد فوري 92%",
+    badge: "تأكيد فوري آلي",
     headline: "تأكيد آلي للطلب عبر واتساب يمنع المرتجع",
     caption:
-      "التحقق التلقائي من المقاس والعنوان فورياً، وخفض المرتجع بنسبة 40%+ قبل خروج الشحنة.",
+      "التحقق التلقائي من المقاس والعنوان فورياً قبل خروج الشحنة، لتقليل المرتجع.",
     imageSrc: "/operix-assets/maxp-screens/maxp-orders.webp",
     imageAlt: "لوحة تحكم وتأكيد الطلبات في MaxP OS",
   },
@@ -137,7 +129,7 @@ export const OlCockpitSurface: React.FC = () => {
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
                   </div>
                   <span className="font-bold text-[#013735] text-xs sm:text-sm">
-                    MaxP Business OS 3.0 · متجر سوان للأزياء (Swan Store)
+                    MaxP Business OS · شاشة توضيحية
                   </span>
                 </div>
 
@@ -224,7 +216,7 @@ export const OlCockpitSurface: React.FC = () => {
                     </span>
                   </div>
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">
-                    باقي 2 قطع
+                    مخزون منخفض
                   </span>
                 </div>
                 <div className="text-[11px] text-[#072524] space-y-1.5 leading-relaxed bg-[#fef9ee] p-2.5 rounded-xl border border-amber-200/60">
@@ -258,11 +250,11 @@ export const OlCockpitSurface: React.FC = () => {
                 </div>
                 <div className="text-[11px] text-[#072524] space-y-1.5 leading-relaxed bg-[#f0f5f3]/80 p-2.5 rounded-xl border border-[#013735]/5">
                   <p className="font-semibold text-[#013735]">
-                    تم تسليم 128 شحنة اليوم بنجاح في القاهرة والجيزة.
+                    تم تسليم شحنات اليوم في القاهرة والجيزة.
                   </p>
                   <div className="pt-1 flex items-center gap-1.5 text-emerald-800 font-bold">
                     <Truck className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>نسبة تسليم قياسية: 95.8%</span>
+                    <span>تسليم مؤكد لكل شحنة</span>
                   </div>
                 </div>
                 <div className="mt-2 text-[10px] text-emerald-700 font-bold flex items-center justify-between">
@@ -282,16 +274,16 @@ export const OlCockpitSurface: React.FC = () => {
                     </span>
                   </div>
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">
-                    مطابقة 100%
+                    مطابقة مكتملة
                   </span>
                 </div>
                 <div className="text-[11px] text-[#072524] space-y-1.5 leading-relaxed bg-[#f0f5f3]/80 p-2.5 rounded-xl border border-[#013735]/5">
                   <p className="font-semibold text-[#013735]">
-                    كشف حساب بوسطة الأخير: تم إيداع 214,000 ج.م في الخزينة.
+                    كشف حساب بوسطة الأخير: تم إيداع التحصيلات في الخزينة.
                   </p>
                   <div className="pt-1 flex items-center gap-1.5 text-emerald-800 font-bold">
                     <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>تمت مطابقة 142 طلباً دون عجز مالي واحد</span>
+                    <span>تمت مطابقة الطلبات المسلّمة دون عجز مالي</span>
                   </div>
                 </div>
                 <div className="mt-2 text-[10px] text-emerald-700 font-bold flex items-center justify-between">
@@ -317,8 +309,8 @@ export const OlCockpitSurface: React.FC = () => {
                 </span>
                 <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
                   <span className="text-zinc-300">التحصيل COD:</span>
-                  <span className="text-[#3fffba] font-bold tabular-nums text-xs">
-                    1,450 ج.م
+                  <span className="text-[#3fffba] font-bold text-xs">
+                    تحصيل مؤكد
                   </span>
                 </div>
                 <span className="mt-1 block text-[9px] text-zinc-300">
@@ -336,12 +328,12 @@ export const OlCockpitSurface: React.FC = () => {
                   <span className="w-2 h-2 rounded-full bg-[#3fffba] animate-ping" />
                 </div>
                 <span className="text-xs font-bold text-white block">
-                  3 فروع + المتجر الإلكتروني
+                  فروع متعددة + المتجر الإلكتروني
                 </span>
                 <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
                   <span className="text-zinc-300">تحديث الكاشير POS:</span>
                   <span className="text-[#3fffba] font-bold text-xs">
-                    لحظي (0 ثانية)
+                    لحظي
                   </span>
                 </div>
                 <span className="mt-1 block text-[9px] text-zinc-300">
@@ -359,12 +351,12 @@ export const OlCockpitSurface: React.FC = () => {
                   <span className="w-2 h-2 rounded-full bg-[#3fffba] animate-ping" />
                 </div>
                 <span className="text-xs font-bold text-white block">
-                  45 بوليصة بنقرة واحدة
+                  بوالص مجمعة بنقرة واحدة
                 </span>
                 <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
                   <span className="text-zinc-300">وقت التجهيز:</span>
                   <span className="text-[#3fffba] font-bold text-xs">
-                    -75% سرعة إنجاز
+                    تجهيز أسرع
                   </span>
                 </div>
                 <span className="mt-1 block text-[9px] text-zinc-300">
@@ -377,21 +369,21 @@ export const OlCockpitSurface: React.FC = () => {
               <>
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-[10px] text-[#3fffba] font-bold tracking-wider uppercase">
-                    وفر عمولات المنصة
+                    مطابقة الكشوف
                   </span>
                   <span className="w-2 h-2 rounded-full bg-[#3fffba] animate-ping" />
                 </div>
                 <span className="text-xs font-bold text-[#3fffba] block">
-                  0% عمولة على مبيعاتك
+                  الخزينة مطابقة للكشوف
                 </span>
                 <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
-                  <span className="text-zinc-300">الوفر الشهري:</span>
-                  <span className="text-[#3fffba] font-bold tabular-nums text-xs">
-                    18,400+ ج.م
+                  <span className="text-zinc-300">حالة المطابقة:</span>
+                  <span className="text-[#3fffba] font-bold text-xs">
+                    مكتملة
                   </span>
                 </div>
                 <span className="mt-1 block text-[9px] text-zinc-300">
-                  مقارنة بعمولات المنصات الأخرى
+                  صافي الربح بعد الشحن والإعلانات
                 </span>
               </>
             )}

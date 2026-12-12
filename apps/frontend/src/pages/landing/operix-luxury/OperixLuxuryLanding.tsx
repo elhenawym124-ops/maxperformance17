@@ -62,7 +62,7 @@ export const OperixLuxuryLanding: React.FC = () => {
           </div>
         </section>
 
-        {/* 3. Egyptian & Regional Merchant Brands Marquee */}
+        {/* 3. Merchant Segments Marquee (categories only, no store names) */}
         <OlMarquee />
 
         {/* 4. Core Modules Bento Showcase */}
@@ -74,10 +74,10 @@ export const OperixLuxuryLanding: React.FC = () => {
         {/* 6. Dual-Strip Moving Integrations Ecosystem */}
         <OlIntegrations />
 
-        {/* 7. Real Merchant Stories & Verified Case Studies */}
+        {/* 7. Workflow Walkthrough (no client stories, no metrics) */}
         <OlTestimonials />
 
-        {/* 8. Merchant Pricing Plans */}
+        {/* 8. Next-Step CTA (no plan prices) */}
         <OlPricing />
 
         {/* 9. Comprehensive Merchant FAQ */}

@@ -17,7 +17,7 @@ export const OlFooter: React.FC = () => {
           <div className="relative z-10 max-w-2xl mx-auto">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#3fffba]/15 text-[#3fffba] text-xs font-bold mb-6">
               <ShieldCheck className="w-4 h-4" />
-              <span>تجربة مجانية 14 يوماً بدون بطاقة ائتمان</span>
+              <span>تجربة مجانية بدون بطاقة ائتمان</span>
             </span>
 
             <h3 className="text-3xl sm:text-5xl font-bold text-white tracking-tight leading-tight">
@@ -25,7 +25,7 @@ export const OlFooter: React.FC = () => {
             </h3>
 
             <p className="mt-4 text-sm sm:text-base text-zinc-300 leading-relaxed font-normal">
-              انضم إلى مئات المتاجر التي تستخدم MaxP لإدارة الطلبات والشحن والنمو — كلها في نظام واحد.
+              نظام واحد لإدارة الطلبات والشحن والتحصيل، بدل شيتات وأدوات متفرقة.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, MessageCircle, CheckCircle2, ShieldCheck, Zap } from "lucide-react";
+import { ArrowLeft, MessageCircle, CheckCircle2 } from "lucide-react";
 
 const FLIP_WORDS = ["لأتمتة", "لتسريع", "للتحكم في"];
 
@@ -20,7 +20,7 @@ export const OlHero: React.FC = () => {
         {/* Top Eyebrow Badge */}
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-[#013735]/15 shadow-sm text-xs font-semibold text-[#013735] mb-8">
           <span className="w-2 h-2 rounded-full bg-[#22c790] shadow-[0_0_8px_rgba(34,199,144,0.6)]" />
-          <span className="font-bold text-[#013735]">MaxP Business OS 3.0</span>
+          <span className="font-bold text-[#013735]">MaxP Business OS</span>
           <span className="text-[#013735]/30">•</span>
           <span className="text-[#025956]">نظام تشغيل التجارة لعلامتك التجارية</span>
         </div>
@@ -84,7 +84,7 @@ export const OlHero: React.FC = () => {
           </span>
           <span className="inline-flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-[#22c790]" />
-            خفض المرتجع بنسبة 45%+
+            تأكيد الطلب قبل خروج الشحنة
           </span>
           <span className="inline-flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-[#22c790]" />
@@ -92,7 +92,7 @@ export const OlHero: React.FC = () => {
           </span>
           <span className="inline-flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-[#22c790]" />
-            0% عمولة على المبيعات
+            مطابقة كشوف التحصيل مع الخزينة
           </span>
         </div>
 
