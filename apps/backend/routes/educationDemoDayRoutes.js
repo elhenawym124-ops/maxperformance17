@@ -35,6 +35,7 @@ router.delete('/:id', requireDbPermission('education.demoday.manage'), controlle
 // Broadcast WhatsApp Reminder + حالة رسائل الواتساب
 router.post('/:id/broadcast-reminder', requireDbPermission('education.demoday.manage'), controller.broadcastReminder);
 router.get('/:id/whatsapp-status', requireDbPermission(['education.view', 'education.demoday.manage']), controller.getDemoDayWhatsappStatus);
+router.post('/:id/test-message', requireDbPermission('education.demoday.manage'), controller.sendDemoDayTestMessage);
 
 // Attendees & Lead Conversion
 router.post('/:id/attendees', requireDbPermission('education.demoday.manage'), controller.registerAttendee);

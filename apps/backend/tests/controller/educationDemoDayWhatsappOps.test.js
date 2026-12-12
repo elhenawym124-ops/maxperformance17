@@ -19,7 +19,11 @@ jest.mock('../../services/educationNotificationService', () => {
   const actual = jest.requireActual('../../services/educationNotificationService');
   return {
     ...actual,
+    notifyDemoDayRegistered: jest.fn(async () => ({ success: true, status: 'SENT' })),
     notifyDemoDayReminder: jest.fn(async () => ({ success: true })),
+    notifyDemoDayFeedback: jest.fn(async () => ({ success: true })),
+    notifyDemoDayNoShow: jest.fn(async () => ({ success: true })),
+    notifyDemoDayUpdated: jest.fn(async () => ({ success: true })),
     __esModule: true,
   };
 });
@@ -134,6 +138,66 @@ describe('broadcastReminder — one message per guardian + no duplicates', () =>
 
     expect(res.statusCode).toBe(400);
     expect(notificationService.notifyDemoDayReminder).not.toHaveBeenCalled();
+  });
+});
+
+describe('sendDemoDayTestMessage — real test send from the page', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.$queryRawUnsafe.mockImplementation(async (sql) => {
+      if (sql.includes('FROM "education_demo_days"')) return [{ ...futureEvent }];
+      if (sql.includes('FROM "branches"')) return [{ id: 'branch_1', name: 'فرع جليم', classrooms: null }];
+      return [];
+    });
+  });
+
+  test('sends the registration template with the real event data', async () => {
+    const res = mockRes();
+    await controller.sendDemoDayTestMessage(mockReq({ phone: '01041510027', type: 'registered' }), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data).toMatchObject({ sent: true, eventType: 'education_demo_day_registered', phone: '01041510027' });
+    expect(notificationService.notifyDemoDayRegistered).toHaveBeenCalledWith(
+      expect.objectContaining({
+        companyId: COMPANY_ID,
+        demoDay: expect.objectContaining({ id: DEMO_ID }),
+        attendee: expect.objectContaining({ phone: '01041510027' }),
+      })
+    );
+  });
+
+  test('supports the 2h reminder type', async () => {
+    const res = mockRes();
+    await controller.sendDemoDayTestMessage(mockReq({ phone: '01041510027', type: '2h' }), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.eventType).toBe('education_demo_day_reminder_2h');
+    expect(notificationService.notifyDemoDayReminder).toHaveBeenCalledWith(
+      expect.objectContaining({ type: '2h' })
+    );
+  });
+
+  test('rejects an invalid phone number without sending', async () => {
+    const res = mockRes();
+    await controller.sendDemoDayTestMessage(mockReq({ phone: '123' }), res);
+
+    expect(res.statusCode).toBe(400);
+    expect(notificationService.notifyDemoDayRegistered).not.toHaveBeenCalled();
+  });
+
+  test('surfaces Meta failure instead of claiming success', async () => {
+    notificationService.notifyDemoDayRegistered.mockResolvedValueOnce({
+      success: false,
+      reason: 'meta_template_not_approved',
+      message: 'القالب غير معتمد',
+    });
+    const res = mockRes();
+    await controller.sendDemoDayTestMessage(mockReq({ phone: '01041510027', type: 'registered' }), res);
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.error).toContain('القالب غير معتمد');
   });
 });
 

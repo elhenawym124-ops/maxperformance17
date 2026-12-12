@@ -198,6 +198,20 @@ export type DemoDayWhatsappStatus = {
   }>;
 };
 
+export const sendDemoDayTestMessage = async (
+  demoDayId: string,
+  payload: { phone: string; type?: string }
+): Promise<{ sent: boolean; eventType: string; message: string }> => {
+  const res = await fetch(demoDayApi(`${demoDayId}/test-message`), {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل إرسال الرسالة التجريبية");
+  return data.data;
+};
+
 export const fetchDemoDayWhatsappStatus = async (demoDayId: string): Promise<DemoDayWhatsappStatus> => {
   const res = await fetch(demoDayApi(`${demoDayId}/whatsapp-status`), { headers: getAuthHeaders() });
   const data = await res.json();

@@ -206,35 +206,72 @@ const sendTest = async (req, res) => {
     const template = educationNotificationService.NOTIFICATION_TEMPLATES[eventType];
     if (!template) return res.status(400).json({ success: false, error: 'القالب غير موجود' });
 
+    const variables = {
+      parentName: 'وليّ الأمر',
+      studentName: 'الطالب',
+      packageName: 'الباقة التجريبية',
+      subjectName: 'المادة التعليمية',
+      totalHours: '20',
+      amountPaid: '500',
+      currency: 'ج.م',
+      sessionDate: new Date().toLocaleDateString('ar-EG'),
+      sessionTime: '15:00',
+      duration: '60',
+      teacherName: 'المدرس',
+      actualDuration: '60',
+      remainingHours: '15',
+      expiryDate: new Date(Date.now() + 7 * 86400000).toLocaleDateString('ar-EG'),
+      eventTitle: 'ديمو داي وورشة الروبوتكس',
+      eventDate: new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+      eventTime: '04:00 م',
+      eventLocation: '68 شارع فؤاد - الإسكندرية (أو رابط أونلاين)',
+      meetLink: 'https://meet.google.com/demo-code',
+      discountCode: 'DEMO15',
+      surveyLink: 'https://maxp.online/survey/demo',
+      age: '12 سنة',
+      leadSource: 'إعلان فيسبوك / واتساب',
+    };
+
+    // قوالب الديمو داي فيها زر «مكان الورشة» بمتغيّر demoDayId (وكمان المدة/
+    // المكان الحقيقيين) — الاختبار بياخد أقرب فعالية قادمة عشان الرسالة تطلع
+    // مطابقة للشكل الحقيقي بدل ما تفشل بسبب بارامتر ناقص.
+    if (String(eventType).startsWith('education_demo_day')) {
+      try {
+        const prisma = getSharedPrismaClient();
+        const rows = await prisma.$queryRawUnsafe(`
+          SELECT id, title, "scheduledAt", "durationMinutes", "locationType", "meetingLink", room
+          FROM "education_demo_days"
+          WHERE "companyId" = $1 AND status != 'CANCELLED' AND "scheduledAt" >= NOW()
+          ORDER BY "scheduledAt" ASC
+          LIMIT 1
+        `, companyId);
+        const demoDay = rows?.[0];
+        if (demoDay) {
+          const dateObj = new Date(demoDay.scheduledAt);
+          variables.demoDayId = demoDay.id;
+          variables.eventTitle = demoDay.title || variables.eventTitle;
+          variables.duration = `${parseInt(demoDay.durationMinutes, 10) || 60} دقيقة`;
+          variables.eventDate = dateObj.toLocaleDateString('ar-EG', {
+            timeZone: 'Africa/Cairo', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+          });
+          variables.eventTime = dateObj.toLocaleTimeString('ar-EG', {
+            timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit',
+          });
+          variables.eventLocation = String(demoDay.locationType || '').toUpperCase() === 'ONLINE'
+            ? (demoDay.meetingLink || 'أونلاين')
+            : (demoDay.room || 'مقر المركز الرئيسي');
+          variables.changeSummary = `📅 الموعد الجديد: ${variables.eventDate} — ${variables.eventTime}`;
+        }
+      } catch (demoDayErr) {
+        console.warn('[TEST-NOTIFICATION] demo day lookup failed:', demoDayErr.message);
+      }
+    }
+
     const result = await educationNotificationService.sendEducationNotification({
       companyId,
       eventType,
       templates: template.parent || template,
-      variables: {
-        parentName: 'وليّ الأمر',
-        studentName: 'الطالب',
-        packageName: 'الباقة التجريبية',
-        subjectName: 'المادة التعليمية',
-        totalHours: '20',
-        amountPaid: '500',
-        currency: 'ج.م',
-        sessionDate: new Date().toLocaleDateString('ar-EG'),
-        sessionTime: '15:00',
-        duration: '60',
-        teacherName: 'المدرس',
-        actualDuration: '60',
-        remainingHours: '15',
-        expiryDate: new Date(Date.now() + 7 * 86400000).toLocaleDateString('ar-EG'),
-        eventTitle: 'ديمو داي وورشة الروبوتكس',
-        eventDate: new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
-        eventTime: '04:00 م',
-        eventLocation: '68 شارع فؤاد - الإسكندرية (أو رابط أونلاين)',
-        meetLink: 'https://meet.google.com/demo-code',
-        discountCode: 'DEMO15',
-        surveyLink: 'https://maxp.online/survey/demo',
-        age: '12 سنة',
-        leadSource: 'إعلان فيسبوك / واتساب',
-      },
+      variables,
       recipientPhone: cleanPhone,
       recipientName: 'اختبار',
     });

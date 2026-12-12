@@ -2024,6 +2024,23 @@ const getAttributionAnalytics = async (req, res) => {
   }
 };
 
+// يضيف اسم الفرع/القاعة على الفعالية عشان نص الرسائل يطلع صح
+const enrichDemoDayWithBranchLocation = async (prisma, demoDay) => {
+  if (!demoDay?.branchId) return demoDay;
+  try {
+    const branchRows = await prisma.$queryRawUnsafe(
+      `SELECT name, classrooms FROM "branches" WHERE id = $1 LIMIT 1`,
+      String(demoDay.branchId)
+    );
+    if (branchRows?.[0]) {
+      demoDay.branchName = branchRows[0].name || null;
+      const classroomName = resolveClassroomName(demoDay.classroomId, branchRows[0].classrooms, demoDay.room);
+      if (classroomName) demoDay.classroomName = classroomName;
+    }
+  } catch (_) {}
+  return demoDay;
+};
+
 // 13. Broadcast Reminder to all registered attendees of a Demo Day
 const broadcastReminder = async (req, res) => {
   try {
@@ -2043,27 +2060,12 @@ const broadcastReminder = async (req, res) => {
     if (!events.length) {
       return res.status(404).json({ success: false, error: 'الفعالية غير موجودة' });
     }
-    const demoDay = events[0];
+    const demoDay = await enrichDemoDayWithBranchLocation(prisma, events[0]);
 
     const endMs = new Date(demoDay.scheduledAt).getTime()
       + (parseInt(demoDay.durationMinutes, 10) || 60) * 60000;
     if (Number.isFinite(endMs) && endMs <= Date.now()) {
       return res.status(400).json({ success: false, error: 'الفعالية انتهت — مفيش تذكيرات جديدة' });
-    }
-
-    // اسم الفرع/القاعة في نص الرسالة (زي مسار التسجيل)
-    if (demoDay.branchId) {
-      try {
-        const branchRows = await prisma.$queryRawUnsafe(
-          `SELECT name, classrooms FROM "branches" WHERE id = $1 LIMIT 1`,
-          String(demoDay.branchId)
-        );
-        if (branchRows?.[0]) {
-          demoDay.branchName = branchRows[0].name || null;
-          const classroomName = resolveClassroomName(demoDay.classroomId, branchRows[0].classrooms, demoDay.room);
-          if (classroomName) demoDay.classroomName = classroomName;
-        }
-      } catch (_) {}
     }
 
     const attendees = await prisma.$queryRawUnsafe(`
@@ -2304,6 +2306,119 @@ const getDemoDayWhatsappStatus = async (req, res) => {
   }
 };
 
+// 11c. إرسال رسالة تجريبية حقيقية لرقم محدد (اختبار الإرسال من صفحة الديمو داي)
+// لا يكتب أي بيانات عملاء — بيستخدم بيانات الفعالية الحقيقية ويبعت قالب واحد.
+const DEMO_TEST_RATE = new Map();
+const DEMO_TEST_RATE_WINDOW_MS = 60 * 1000;
+const DEMO_TEST_RATE_LIMIT = 5;
+
+const sendDemoDayTestMessage = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+
+    const demoDayId = String(req.params?.id || '').trim();
+    const rawPhone = String(req.body?.phone || '').replace(/[^\d+]/g, '').trim();
+    const digits = rawPhone.replace(/\D/g, '');
+    if (!digits || digits.length < 8) {
+      return res.status(400).json({ success: false, error: 'رقم الهاتف غير صالح' });
+    }
+
+    // حد أقصى 5 رسائل اختبار/دقيقة لكل شركة
+    const rateKey = `${companyId}:${demoDayId}`;
+    const nowMs = Date.now();
+    const hits = (DEMO_TEST_RATE.get(rateKey) || []).filter((ts) => nowMs - ts < DEMO_TEST_RATE_WINDOW_MS);
+    if (hits.length >= DEMO_TEST_RATE_LIMIT) {
+      return res.status(429).json({ success: false, error: 'تم تجاوز الحد المسموح للرسائل التجريبية (5 في الدقيقة)' });
+    }
+    hits.push(nowMs);
+    DEMO_TEST_RATE.set(rateKey, hits);
+
+    const allowedTypes = new Set(['registered', '24h', '2h', 'feedback', 'no_show', 'updated']);
+    const requestedType = String(req.body?.type || 'registered');
+    const type = allowedTypes.has(requestedType) ? requestedType : 'registered';
+
+    const prisma = getSharedPrismaClient();
+    const events = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "education_demo_days" WHERE "id" = $1 AND "companyId" = $2`,
+      demoDayId,
+      companyId
+    );
+    if (!events.length) {
+      return res.status(404).json({ success: false, error: 'الفعالية غير موجودة' });
+    }
+    const demoDay = await enrichDemoDayWithBranchLocation(prisma, events[0]);
+
+    const attendee = {
+      id: 'test',
+      studentName: String(req.body?.studentName || 'طالب تجريبي').trim().slice(0, 60),
+      guardianName: String(req.body?.guardianName || 'ولي أمر تجريبي').trim().slice(0, 60),
+      phone: rawPhone,
+      age: 8,
+    };
+
+    const service = require('../services/educationNotificationService');
+    let eventType = 'education_demo_day_registered';
+    let result = null;
+
+    if (type === '24h' || type === '2h') {
+      eventType = type === '2h' ? 'education_demo_day_reminder_2h' : 'education_demo_day_reminder_24h';
+      result = await service.notifyDemoDayReminder({ companyId, demoDay, attendee, type });
+    } else if (type === 'feedback') {
+      eventType = 'education_demo_day_attended_feedback';
+      result = await service.notifyDemoDayFeedback({ companyId, demoDay, attendee });
+    } else if (type === 'no_show') {
+      eventType = 'education_demo_day_no_show';
+      result = await service.notifyDemoDayNoShow({ companyId, demoDay, attendee });
+    } else if (type === 'updated') {
+      eventType = 'education_demo_day_updated';
+      const newDate = new Date(demoDay.scheduledAt).toLocaleString('ar-EG', {
+        timeZone: 'Africa/Cairo',
+        dateStyle: 'full',
+        timeStyle: 'short',
+      });
+      result = await service.notifyDemoDayUpdated({
+        companyId,
+        demoDay,
+        attendee,
+        changes: {
+          changed: true,
+          cancelled: false,
+          timeChanged: true,
+          locationChanged: false,
+          lines: [`📅 الموعد الجديد: ${newDate}`],
+        },
+      });
+    } else {
+      result = await service.notifyDemoDayRegistered({ companyId, demoDay, attendee, leadSource: 'TEST' });
+    }
+
+    if (!result || result.success === false) {
+      return res.status(400).json({
+        success: false,
+        error: result?.message || result?.reason || 'فشل إرسال الرسالة التجريبية — راجع سجل الإرسال',
+        details: result || null,
+      });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        sent: true,
+        eventType,
+        type,
+        phone: rawPhone,
+        templateName: result?.metaTemplateName || result?.templateName || null,
+        status: result?.status || null,
+        message: 'تم إرسال الرسالة التجريبية على واتساب',
+      },
+    });
+  } catch (error) {
+    console.error('Error in sendDemoDayTestMessage:', error);
+    res.status(500).json({ success: false, error: 'فشل إرسال الرسالة التجريبية' });
+  }
+};
+
 // 12. Get age-to-levels configuration
 const getAgeLevels = async (req, res) => {
   try {
@@ -2502,6 +2617,7 @@ module.exports = {
   registerPublicAttendee,
   getAttributionAnalytics,
   broadcastReminder,
+  sendDemoDayTestMessage,
   getDemoDayWhatsappStatus,
   getAgeLevels,
   generateCredentialsEndpoint,

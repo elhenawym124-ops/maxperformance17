@@ -31,6 +31,7 @@ import {
   exportDemoDayAttendeesCsv,
   moveAttendeeToDemoDay,
   fetchDemoDayWhatsappStatus,
+  sendDemoDayTestMessage,
   type DemoDayWhatsappStatus,
 } from "./api";
 import { DemoDayEventsList } from "./DemoDayEventsList";
@@ -100,6 +101,10 @@ export default function EducationDemoDayPage() {
   const [waStatus, setWaStatus] = useState<DemoDayWhatsappStatus | null>(null);
   const [waLoading, setWaLoading] = useState<boolean>(false);
   const [waMessagesOpen, setWaMessagesOpen] = useState<boolean>(false);
+  const [waTestOpen, setWaTestOpen] = useState<boolean>(false);
+  const [waTestPhone, setWaTestPhone] = useState<string>("");
+  const [waTestType, setWaTestType] = useState<string>("registered");
+  const [waTestSending, setWaTestSending] = useState<boolean>(false);
 
   // Reports reflect exactly what the current filters display
   const [reportOpen, setReportOpen] = useState<boolean>(false);
@@ -186,6 +191,26 @@ export default function EducationDemoDayPage() {
     }
   }, []);
 
+  // A real WhatsApp message to a chosen number — proves templates + buttons + sending.
+  const handleSendTestMessage = async () => {
+    if (!selectedEventDetail) return;
+    const phone = waTestPhone.trim();
+    if (!phone) {
+      toast.error(isEn ? "Enter a phone number first" : "اكتب رقم الموبايل الأول");
+      return;
+    }
+    setWaTestSending(true);
+    try {
+      const res = await sendDemoDayTestMessage(selectedEventDetail.id, { phone, type: waTestType });
+      toast.success(res.message || (isEn ? "Test message sent" : "تم إرسال الرسالة التجريبية"));
+      loadWhatsappStatus(selectedEventDetail.id);
+    } catch (err: any) {
+      toast.error(err.message || (isEn ? "Test message failed" : "فشل إرسال الرسالة التجريبية"));
+    } finally {
+      setWaTestSending(false);
+    }
+  };
+
   // Debounce search so typing does not fire an API call per keystroke
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(searchQuery.trim()), 400);
@@ -253,6 +278,7 @@ export default function EducationDemoDayPage() {
       setWaStatus(null);
     }
     setWaMessagesOpen(false);
+    setWaTestOpen(false);
   }, [selectedEventId, loadWhatsappStatus]);
 
   const waTotals = useMemo(() => {
@@ -758,10 +784,25 @@ export default function EducationDemoDayPage() {
                 <div className="ms-auto flex items-center gap-2">
                   <button
                     type="button"
+                    onClick={() => navigate("/admin/education/funnel?tab=funnel")}
+                    className="text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 rounded"
+                  >
+                    {isEn ? "Funnel" : "الفانل"}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => navigate("/admin/education/funnel?tab=logs")}
                     className="text-[11px] font-semibold text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 rounded"
                   >
                     {isEn ? "View log" : "عرض السجل"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWaTestOpen((open) => !open)}
+                    aria-expanded={waTestOpen}
+                    className="text-[11px] font-semibold text-success hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 rounded"
+                  >
+                    {isEn ? "Test message" : "رسالة تجريبية"}
                   </button>
                   <button
                     type="button"
@@ -773,6 +814,45 @@ export default function EducationDemoDayPage() {
                   </button>
                 </div>
               </div>
+
+              {waTestOpen && (
+                <div className="flex flex-wrap items-center gap-2 border-t border-border/60 px-3.5 py-2.5">
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    dir="ltr"
+                    value={waTestPhone}
+                    onChange={(event) => setWaTestPhone(event.target.value)}
+                    placeholder="01xxxxxxxxx"
+                    aria-label={isEn ? "Test phone number" : "رقم الموبايل للاختبار"}
+                    className="h-8 w-36 rounded-lg border border-border bg-background px-2 text-[11px] font-mono tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                  <select
+                    value={waTestType}
+                    onChange={(event) => setWaTestType(event.target.value)}
+                    aria-label={isEn ? "Message type" : "نوع الرسالة"}
+                    className="h-8 rounded-lg border border-border bg-background px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="registered">{isEn ? "Registration" : "تأكيد التسجيل"}</option>
+                    <option value="24h">{isEn ? "24h reminder" : "تذكير 24 ساعة"}</option>
+                    <option value="2h">{isEn ? "2h reminder" : "تذكير ساعتين"}</option>
+                    <option value="feedback">{isEn ? "Attendance feedback" : "متابعة حضور"}</option>
+                    <option value="no_show">{isEn ? "No-show follow-up" : "متابعة غياب"}</option>
+                    <option value="updated">{isEn ? "Schedule change" : "تغيير موعد"}</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={waTestSending}
+                    onClick={handleSendTestMessage}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[11px] font-bold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+                  >
+                    {waTestSending ? (isEn ? "Sending…" : "جاري الإرسال…") : isEn ? "Send test" : "إرسال تجريبي"}
+                  </button>
+                  <span className="text-[10px] text-muted-foreground">
+                    {isEn ? "Sends a real WhatsApp message" : "بيبعت رسالة واتساب حقيقية"}
+                  </span>
+                </div>
+              )}
 
               {(waPendingTemplates.length > 0 || waDisabledSchedule.length > 0) && (
                 <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-warning/30 bg-warning/10 px-3.5 py-2 text-[11px] text-warning">
