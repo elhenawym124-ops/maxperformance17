@@ -20,7 +20,8 @@ const {
     createSession,
     deleteSession,
     connectSession,
-    getSessions
+    getSessions,
+    updateSession
 } = require('../../controller/whatsappController');
 
 describe('whatsappController session lifecycle retention and relink behavior', () => {
@@ -81,7 +82,8 @@ describe('whatsappController session lifecycle retention and relink behavior', (
                 companyId: 'company-1',
                 name: 'Sales WhatsApp',
                 phoneNumber: '201234567890',
-                status: 'QR_PENDING'
+                status: 'QR_PENDING',
+                aiEnabled: true
             })
         }));
 
@@ -95,6 +97,34 @@ describe('whatsappController session lifecycle retention and relink behavior', (
             syncFullHistory: true
         }));
         expect(res.json.mock.calls[0][0].session.qrCode).toBe('qr-code-value');
+    });
+
+    test('preserves aiEnabled when a session update omits the field', async () => {
+        prisma.whatsAppSession.findFirst.mockResolvedValue({
+            id: 'session-1',
+            companyId: 'company-1',
+            aiEnabled: true,
+            autoReply: true,
+            metadata: null
+        });
+        prisma.whatsAppSession.update.mockResolvedValue({
+            id: 'session-1',
+            companyId: 'company-1',
+            aiEnabled: true,
+            autoReply: true,
+            metadata: null
+        });
+        mockWhatsAppManager.getSession.mockReturnValue(null);
+
+        await updateSession({
+            user: { companyId: 'company-1' },
+            params: { id: 'session-1' },
+            body: { autoReply: true }
+        }, res);
+
+        expect(prisma.whatsAppSession.update).toHaveBeenCalledWith(expect.objectContaining({
+            data: expect.objectContaining({ aiEnabled: true })
+        }));
     });
 
     test('uses the saved delete-retention preference when the delete request has no explicit query override', async () => {

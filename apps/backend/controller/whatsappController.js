@@ -481,6 +481,7 @@ async function createSession(req, res) {
         const { companyId } = req.user;
         const {
             name,
+            aiEnabled = true,
             autoReply = false,
             loadBalanceWeight = 1,
             provider = 'BAILEYS',
@@ -603,7 +604,7 @@ async function createSession(req, res) {
             data: {
                 companyId,
                 name,
-                aiEnabled: false,
+                aiEnabled: toBooleanOption(aiEnabled),
                 autoReply,
                 aiMode: 'manual',
                 loadBalanceWeight,
@@ -668,6 +669,7 @@ async function createSessionWithPairingCode(req, res) {
         const {
             name,
             phoneNumber,
+            aiEnabled = true,
             autoReply = false,
             loadBalanceWeight = 1,
             provider = 'BAILEYS',
@@ -706,7 +708,7 @@ async function createSessionWithPairingCode(req, res) {
             data: {
                 companyId,
                 name,
-                aiEnabled: false,
+                aiEnabled: toBooleanOption(aiEnabled),
                 autoReply,
                 aiMode: 'manual',
                 loadBalanceWeight,
@@ -1329,7 +1331,7 @@ async function updateSession(req, res) {
             where: { id },
             data: {
                 name,
-                aiEnabled: aiEnabled !== undefined ? aiEnabled : false,
+                aiEnabled: aiEnabled !== undefined ? toBooleanOption(aiEnabled) : existingSession.aiEnabled,
                 autoReply,
                 aiMode: aiMode || 'manual',
                 welcomeMessage,
