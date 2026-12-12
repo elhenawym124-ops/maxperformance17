@@ -529,6 +529,12 @@ body.app-shell-mobile-open {
   .business-shell-main.business-shell-with-mobile-dock {
     padding-bottom: calc(4.5rem + max(env(safe-area-inset-bottom, 0px), var(--app-safe-bottom, 0px)));
   }
+
+  /* The agent studio hides the bottom nav (.admin-bottom-nav), so the reserved
+     dock padding above would leave a dead band under the composer. */
+  .business-shell-main.business-shell-with-mobile-dock:has(.agent-studio-root) {
+    padding-bottom: 0;
+  }
 }
 
 @media (max-width: 1023px) {

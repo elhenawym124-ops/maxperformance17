@@ -259,6 +259,7 @@ export const AgentStudioLayout: React.FC<AgentStudioLayoutProps> = ({
 
             {/* Mobile Session Actions */}
             <div className="flex items-center gap-1.5 flex-shrink-0">
+              {statusBadge}
               {onRewind && (
                 <button
                   type="button"
