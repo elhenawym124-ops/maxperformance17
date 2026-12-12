@@ -20,6 +20,8 @@ from typing import Any
 
 import structlog
 
+from src.pipeline import reply_policy
+
 logger = structlog.get_logger(__name__)
 
 CACHE_TTL_SECONDS = 300.0
@@ -33,68 +35,17 @@ DEFAULT_ROW_ID = "default"
 _REGEX_KEYS = ("proactiveFollowup", "scheduling", "toolCreation", "dataAudit")
 
 DEFAULT_PATTERNS: dict[str, Any] = {
-    "toolCreation": [
-        r"عملت(?:لك)?\s+(?:الأداة|أداة)",
-        r"أنشأت\s+(?:الأداة|أداة)",
-        r"خلّيتها\s+شغالة\s+ودائمة",
-        r"أداة\s+جديدة",
-        r"تم\s+إنشاء\s+(?:الأداة|أداة)",
-        r"أداة\s+تجيبلك",
-        r"عملت(?:لك)?\s+(?:المهارة|مهارة)",
-        r"أنشأت\s+(?:المهارة|مهارة)",
-    ],
-    "scheduling": [
-        r"من\s+بكرة(?:\s+الصبح)?(?:\s+الساعة)?",
-        r"هتلاقي\s+الملخص\s+جاهز",
-        r"جدولت(?:لك)?",
-        r"تمت?\s+الجدولة",
-        r"كل\s+يوم(?:\s+الساعة|\s+الصبح|\s+\d+)",
-        r"سأقوم\s+بإرسال.*يومياً",
-        r"هبعتلك\s+كل\s+يوم",
-        r"جدولة\s+المهمة",
-    ],
-    "dataAudit": [
-        r"راجعت\s+(?:البيانات|التقارير|المبيعات|الأرقام|الحسابات)(?:\s+بالكامل)?",
-        r"فحصت\s+(?:البيانات|التقارير|المبيعات|الأرقام|السجلات|السيستم)",
-        r"بناءً\s+على\s+فحص(?:ي)?\s+(?:للبيانات|للتقارير|للمبيعات|للسجلات)",
-    ],
-    # A channel agent cannot send a message on its own — promising "I'll text you
-    # the moment it moves" is a promise the architecture cannot keep (live Swan
-    # case, 2026-12-05: "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير").
-    "proactiveFollowup": [
-        r"(?:وأنا|و\s*أنا)\s*(?:[أه]بعت|[أه]كلم(?:ه)?|[أه]بلغ(?:ه)?|[أه]رتب|[أه]تابع|[أه]حاول)",
-        r"(?:هقولك|هبلغك|هبعتلك|هكلمك|هخبرك|هفكرك)\s+أول\s+ما",
-        r"أول\s+ما\s+(?:يتحرك|يتغير|يتحدّث|يتحدث|يوصل|يخرج|يتبعت)[^\n\.!]{0,40}(?:هقولك|هبلغك|هبعتلك|هكلمك)",
-    ],
-    # Literal phrases: claiming a state-changing action succeeded without the
-    # matching tool having actually run.
+    # Single source of truth for the phrase lists: src/pipeline/reply_policy.py.
+    # The DB row can still override them; the families used to verify claims are
+    # declared next to the phrases so the two can never drift apart.
+    "toolCreation": list(reply_policy.TOOL_CREATION_PATTERNS),
+    "scheduling": list(reply_policy.SCHEDULING_PATTERNS),
+    "dataAudit": list(reply_policy.DATA_AUDIT_PATTERNS),
+    "proactiveFollowup": list(reply_policy.PROACTIVE_FOLLOWUP_PATTERNS),
     "hallucinationPhrases": [
-        "تم تأكيد الطلب", "تم تأكيد الأوردر", "اتأكد الطلب", "اتأكد الأوردر", "تم تأكيد حجزك",
-        "تم تسجيل طلبك", "تم تسجيل الطلب", "تم تسجيل الأوردر", "تم تسجيل الاوردر",
-        "اتسجل الطلب", "اتسجل الأوردر", "اتسجل الاوردر", "اتعمل الطلب", "تم إنشاء الطلب",
-        "order placed successfully", "your order has been placed",
-        "اتلغى الطلب", "اتلغي الطلب", "تم إلغاء الطلب", "تم الغاء الطلب", "تم إلغاء الأوردر",
-        "اتشحن الطلب", "تم شحن الطلب", "اتنقل للشحن", "راح للشحن", "خرج للشحن",
-        "اترد للعميل", "اترجع المبلغ", "تم استرجاع المبلغ", "تم استرداد المبلغ",
-        "تم تسجيلك", "سجلتك في", "سجلتك ف", "سجلت حضرتك", "سجلنا حضرتك", "سجلتلك في", "سجلتلك ف",
-        # Phone-first capture (CodeTreps live case, 2026-12-08): the agent told
-        # the parent "رقم حضرتك اتسجل" while customers.phone stayed empty.
-        "الرقم اتسجل", "رقمك اتسجل", "رقم حضرتك اتسجل", "تم تسجيل الرقم", "تم حفظ الرقم",
-        "سجلت رقمك", "سجلت الرقم", "حفظت رقمك", "الرقم متسجل عندنا", "الرقم اتسجل عندنا",
-        "تم حجز موعدك", "تم تسجيل موعدك", "حجزتلك في", "حجزتلك ف", "حجزت لك في", "حجزت لحضرتك",
-        "booking confirmed", "appointment confirmed", "appointment scheduled", "booked successfully",
-        "order confirmed", "order has been confirmed", "order is confirmed",
-        "order cancelled", "order canceled", "order has been cancelled",
-        "order shipped", "order has been shipped",
-        "تم تسجيل طلب الإجازة", "تم تسجيل الإجازة", "تم تسجيل إجازتك", "تم رفع طلب الإجازة",
-        "تم تقديم طلب الإجازة", "تم اعتماد إجازتك", "تمت الموافقة على إجازتك",
-        "تمت الموافقة على طلب الإجازة", "اتوافق على إجازتك",
-        "تم تسجيل طلب الإذن", "تم تسجيل الإذن", "تم رفع طلب الإذن", "تم تسجيل الاستئذان",
-        "تم تسجيل طلب السلفة", "تم رفع طلب السلفة", "تم تسجيل السلفة", "تم صرف السلفة",
-        "leave request submitted", "leave request approved", "permission request submitted",
-        "advance request submitted", "advance request approved",
-        "تم تحويلك", "تم تحويل المحادثة", "تم تحويل حالتك", "تم التصعيد",
-        "escalated to a human", "transferred to a human", "handed off to a human",
+        phrase
+        for _family, phrases in reply_policy.SUCCESS_CLAIM_GROUPS
+        for phrase in phrases
     ],
 }
 

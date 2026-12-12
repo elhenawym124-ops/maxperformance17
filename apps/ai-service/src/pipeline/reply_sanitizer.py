@@ -28,6 +28,10 @@ INTERNAL_CHANNELS = frozenset(
         "sandbox",
         "agent-profile",
         "agent_profile",
+        "marketing",
+        "marketing_studio",
+        "inventory",
+        "inventory_studio",
     }
 )
 

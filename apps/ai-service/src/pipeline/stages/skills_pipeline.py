@@ -710,7 +710,10 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                 "reason": result.reason,
                 "violations": result.violations,
             }
-            ctx.final_reply = "عذراً، لا يمكنني معالجة هذا الطلب."
+            # No canned refusal: a blocked turn is a blocked turn. The API turns
+            # the empty reply into a visible error instead of speaking for the agent.
+            ctx.final_reply = None
+            ctx.reply_source = "template"
             logger.warning("input_guardrail_blocked", guardrail=guardrail.name, reason=result.reason)
             return ctx
 

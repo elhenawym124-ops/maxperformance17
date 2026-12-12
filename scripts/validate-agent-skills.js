@@ -257,7 +257,11 @@ if (yamlParser && fs.existsSync(ROLES_MANIFEST_FILE) && fs.existsSync(ROLE_TOOLS
 // pinned. Silently skipped where no interpreter is available (Node-only jobs).
 function runPythonStdlibGuards() {
   const { spawnSync } = require("child_process");
-  const guardFiles = ["apps/ai-service/tests/tools/test_datetime_labels.py"];
+  const guardFiles = [
+    "apps/ai-service/tests/tools/test_datetime_labels.py",
+    // Reply policy is pure stdlib: it must stay runnable without service deps.
+    "apps/ai-service/tests/pipeline/test_reply_policy.py",
+  ];
   const candidates = [process.env.PYTHON, "python3", "python"].filter(Boolean);
   const interpreter = candidates.find((cmd) => {
     const probe = spawnSync(cmd, ["--version"], { encoding: "utf-8" });

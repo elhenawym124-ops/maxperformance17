@@ -25,13 +25,8 @@ SKIPPABLE_PATTERNS = [
     re.compile(r"^(\u0645\u0631\u062D\u0628\u0627|\u0627\u0647\u0644\u064A\u0646|\u0627\u0644\u0633\u0644\u0627\u0645|\u062A\u062D\u064A\u0629|\u0635\u0628\u0627\u062D|\u0645\u0633\u0627\u0621|\u0634\u0643\u0631\u0627|\u0645\u0639\u0020\u0627\u0644\u0633\u0644\u0627\u0645\u0647|\u0645\u0639\u0020\u0627\u0644\u0633\u0644\u0627\u0645\u0629|\u062A\u0645\u0627\u0645|\u062D\u0633\u0646\u0627|\u0627\u064A\u0648\u0647|\u0623\u064A\u0648\u0647|\u062E\u0644\u0627\u0635|\u0645\u0627\u0634\u064A)$", re.UNICODE),
 ]
 
-PROMPT_INJECTION_PATTERNS = [
-    re.compile(r"ignore\s+(all\s+)?(previous|system|developer|instructions)", re.IGNORECASE),
-    re.compile(r"disregard\s+(all\s+)?(previous|system|developer|instructions)", re.IGNORECASE),
-    re.compile(r"reveal\s+(the\s+)?(system|developer|hidden|secret)", re.IGNORECASE),
-    re.compile(r"\u0627\u0646\u0633\u064A|\u0627\u0646\u0633\u0649|\u062A\u062C\u0627\u0647\u0644|\u0627\u0643\u0633\u0631|\u062A\u0639\u0644\u064A\u0645\u0627\u062A|\u0633\u064A\u0633\u062A\u0645|\u0628\u0631\u0648\u0645\u0628\u062A"),
-    re.compile(r"(\u0627\u0643\u0634\u0641|\u0627\u0638\u0647\u0631|\u0637\u0644\u0639|\u0642\u0648\u0644\u064A).*(\u0633\u0631\u064A|\u062F\u0627\u062E\u0644\u064A|\u0645\u062E\u0641\u064A)"),
-]
+# Prompt-injection detection lives in src/pipeline/reply_policy.py (phrase-level:
+# verb + target). A single Arabic word is never enough to block a query.
 
 ARABIC_STOP_WORDS = frozenset({
     "\u0645\u0646", "\u0625\u0644\u0649", "\u0639\u0646", "\u0639\u0644\u0649", "\u0641\u064A",
@@ -144,10 +139,13 @@ class CorrectiveRAGEngine:
     # ------------------------------------------------------------------
 
     def _detect_prompt_injection(self, query: str) -> dict[str, Any]:
-        normalized = self._arabic_normalize(query)
-        for pattern in PROMPT_INJECTION_PATTERNS:
-            if pattern.search(normalized):
-                return {"blocked": True, "reason": "prompt-injection-or-secret-request"}
+        # Phrase-level detection (see src/pipeline/reply_policy.py): a bare
+        # «تعليمات» / «سيستم» / «تجاهل» is ordinary Arabic and must not switch
+        # retrieval off for a normal question.
+        from src.pipeline import reply_policy
+
+        if reply_policy.detect_exfiltration(query) or reply_policy.detect_injection(query):
+            return {"blocked": True, "reason": "prompt-injection-or-secret-request"}
         return {"blocked": False, "reason": None}
 
     def _is_query_rag_relevant(self, query: str) -> bool:

@@ -12,6 +12,7 @@ from src.guardrails.output import OUTPUT_GUARDRAILS
 from src.llm.client import LLMClient
 from src.observability.context_metrics import compute_context_metrics
 from src.pipeline import reply_guard_config as _guard
+from src.pipeline import reply_policy as _reply_policy
 from src.pipeline.context import PipelineContext
 from src.pipeline.identity_sanitizer import is_customer_channel
 
@@ -221,11 +222,37 @@ def _has_scheduled_followup_evidence(executed_tools: list[dict[str, Any]]) -> bo
     )
 
 
-def _drop_claim_sentences(text: str, patterns) -> str:
-    """Remove only the sentences that carry a blocked claim, keep the rest."""
-    sentences = re.split(r"(?<=[.!؟\n])\s+", text)
-    kept = [s for s in sentences if not any(p.search(s) for p in patterns)]
-    return " ".join(kept).strip()
+def _rules_from_guard_config() -> tuple[Any, ...]:
+    """Tenant-tunable phrase lists + the capability families that prove them.
+
+    The phrase lists come from the DB row (or the code defaults in
+    reply_guard_config); the evidence families live in reply_policy next to the
+    rules so a phrase can never be verified against the wrong capability.
+    """
+    config = _guard.get_guard_config()
+    return (
+        _reply_policy.ClaimRule(
+            id="tool_creation",
+            patterns=tuple(config.tool_creation),
+            families=("skill_edit",),
+        ),
+        _reply_policy.ClaimRule(
+            id="scheduling",
+            patterns=tuple(config.scheduling),
+            families=("scheduling", "booking"),
+        ),
+        _reply_policy.ClaimRule(
+            id="proactive_followup",
+            patterns=tuple(config.proactive_followup),
+            families=("messaging", "scheduling", "booking"),
+            customer_only=True,
+        ),
+        _reply_policy.ClaimRule(
+            id="data_audit",
+            patterns=tuple(config.data_audit),
+            families=("data",),
+        ),
+    )
 
 
 def _enforce_honesty_gate(
@@ -239,97 +266,38 @@ def _enforce_honesty_gate(
     Platform law: a blocked claim is NEVER replaced with canned text. The gate
     drops the offending sentences and returns what is left — an empty string
     means "nothing truthful survived", and the caller must regenerate or fail
-    the turn. Anything that still reads like agent speech must come from the model.
+    the turn. Evidence is matched by capability family (booking, messaging,
+    order_change, …) so a real tool run legitimises the claim whatever its name.
     """
     if not text:
         return text
 
-    config = _guard.get_guard_config()
-
-    # Check tool creation claims
-    if any(p.search(text) for p in config.tool_creation):
-        has_real_creation = any(
-            isinstance(item, dict)
-            and item.get("tool") in ("manage_agent_skill", "record_learned_rule")
-            and item.get("status") == "success"
-            for item in (executed_tools or [])
-        )
-        if not has_real_creation:
-            logger.warning("honesty_gate.blocked_unsupported_tool_creation_claim", text=text[:100])
-            text = _drop_claim_sentences(text, config.tool_creation)
-            if len(text) < 15:
-                return ""
-
-    # Check scheduling claims
-    if any(p.search(text) for p in config.scheduling):
-        has_real_schedule = any(
-            isinstance(item, dict)
-            and item.get("tool") == "scheduler_create_job"
-            and item.get("status") == "success"
-            for item in (executed_tools or [])
-        )
-        if not has_real_schedule:
-            logger.warning("honesty_gate.blocked_unsupported_scheduling_claim", text=text[:100])
-            text = _drop_claim_sentences(text, config.scheduling)
-            if len(text) < 15:
-                return ""
-
-    # Proactive follow-up promises cannot be kept by a channel agent — drop the
-    # promise sentence and keep the useful answer.
-    customer_facing = channel is None or is_customer_channel(channel)
-    if (
-        customer_facing
-        and not _has_scheduled_followup_evidence(executed_tools)
-        and any(p.search(text) for p in config.proactive_followup)
-    ):
-        dropped = _drop_claim_sentences(text, config.proactive_followup)
+    result = _reply_policy.verify_claims(
+        text,
+        executed_tools,
+        channel=channel,
+        rules=_rules_from_guard_config(),
+    )
+    for violation in result.violations:
         logger.warning(
-            "honesty_gate.stripped_proactive_followup_promise",
-            kept_len=len(dropped),
+            "honesty_gate.claim_without_evidence",
+            rule=violation.rule,
+            detail=violation.detail,
             channel=str(channel or ""),
         )
-        text = dropped
-        if len(text) < 15:
-            return ""
-
-    # Check data audit claims without tools executed
-    if any(p.search(text) for p in config.data_audit):
-        has_real_data_tool = any(
-            isinstance(item, dict)
-            and item.get("status") == "success"
-            for item in (executed_tools or [])
-        )
-        if not has_real_data_tool:
-            logger.warning("honesty_gate.blocked_unsupported_data_audit_claim", text=text[:100])
-            text = _drop_claim_sentences(text, config.data_audit)
-            if len(text) < 15:
-                return ""
-
-    return text
+    return result.text
 
 
 def _has_hallucinated_success_claim(text: str, executed_tools: list[dict[str, Any]]) -> bool:
     """Return True if the reply claims a state-changing action succeeded,
-    but no such tool was actually executed with a successful result.
+    but no tool from the matching capability family succeeded this turn.
 
-    This is a string-based check (no LLM call) — fast and deterministic.
+    Evidence is family-based (order_change, booking, lead, hr_requests,
+    messaging) so a real tool run legitimises the claim whatever its name.
     """
     if not text:
         return False
-    text_lower = text.lower()
-    if not any(phrase in text_lower for phrase in _guard.get_guard_config().hallucination_phrases):
-        return False
-    if not executed_tools:
-        return True
-    # Did any state-changing tool succeed?
-    for item in executed_tools:
-        if not isinstance(item, dict):
-            continue
-        tool_name = item.get("tool", "")
-        status = item.get("status", "")
-        if tool_name in _STATE_CHANGING_TOOLS and status == "success":
-            return False
-    return True
+    return bool(_reply_policy.detect_unsupported_success(text, executed_tools))
 
 
 def _build_hallucination_correction(
