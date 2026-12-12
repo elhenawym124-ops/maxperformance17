@@ -214,6 +214,16 @@ const createTicket = async (req, res) => {
       await getPrisma().supportAttachment.createMany({ data: attachmentData });
     }
 
+    // إشعار واتساب لفريق الدعم (من غير تعطيل استجابة إنشاء التذكرة)
+    try {
+      const { sendSupportTicketWhatsAppAlert } = require('../services/supportTicketAlertService');
+      sendSupportTicketWhatsAppAlert({ ticket, user: ticket.user }).catch((alertErr) => {
+        console.warn('[supportTicketController] Failed to send ticket WhatsApp alert:', alertErr.message);
+      });
+    } catch (alertErr) {
+      console.warn('[supportTicketController] Ticket WhatsApp alert unavailable:', alertErr.message);
+    }
+
     res.status(201).json({
       success: true,
       message: 'تم إنشاء التذكرة بنجاح',
@@ -506,6 +516,23 @@ const addMessage = async (req, res) => {
           } catch (notifErr) {
             console.warn('[supportTicketController] Failed to send support notification:', notifErr.message);
           }
+        }
+      }
+
+      // إشعار واتساب لفريق الدعم عند رد العميل (حتى لو التذكرة مش مسندة)
+      if (!isAdmin && !isInternalMsg) {
+        try {
+          const { sendSupportTicketWhatsAppAlert } = require('../services/supportTicketAlertService');
+          sendSupportTicketWhatsAppAlert({
+            ticket,
+            user: req.user,
+            kind: 'reply',
+            messagePreview: content,
+          }).catch((alertErr) => {
+            console.warn('[supportTicketController] Failed to send reply WhatsApp alert:', alertErr.message);
+          });
+        } catch (alertErr) {
+          console.warn('[supportTicketController] Reply WhatsApp alert unavailable:', alertErr.message);
         }
       }
 
