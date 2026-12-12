@@ -124,7 +124,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
   const handleDownloadStatement = async (format: "pdf" | "xlsx") => {
     if (!statement) return;
     try {
-      await downloadInvoiceFile(statement, format);
+      await downloadInvoiceFile(statement, format, d.invoicePrefix);
       toast.success(format === "pdf" ? "تم تصدير كشف الحساب PDF" : "تم تصدير كشف الحساب Excel");
     } catch (err: any) {
       toast.error(err?.response?.data?.message || "فشل تصدير كشف الحساب");

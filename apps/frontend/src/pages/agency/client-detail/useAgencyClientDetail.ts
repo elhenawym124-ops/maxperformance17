@@ -58,6 +58,7 @@ export function useAgencyClientDetail(clientId: string | undefined) {
   const [invoicesData, setInvoicesData] = React.useState<InvoicesResponse | null>(null);
   const [selectedMonth, setSelectedMonth] = React.useState(currentMonth());
   const [currency, setCurrency] = React.useState<string>(AGENCY_CURRENCY);
+  const [invoicePrefix, setInvoicePrefix] = React.useState<string>("INV");
   const [perfOpen, setPerfOpen] = React.useState(false);
   const [extraOpen, setExtraOpen] = React.useState(false);
   const [extraForm, setExtraForm] = React.useState<ExtraForm>(blankExtraForm(currentMonth()));
@@ -92,10 +93,12 @@ export function useAgencyClientDetail(clientId: string | undefined) {
       // العملة من إعدادات الوكالة — نفس مصدر الفواتير والسيرفر، مش ثابت في الكود.
       try {
         const stRes = await apiClient.get<{
-          data?: { settings?: { billing?: { currency?: string } } };
+          data?: { settings?: { billing?: { currency?: string; invoicePrefix?: string } } };
         }>("/agency/settings", { _skipErrorToast: true } as any);
         const nextCurrency = stRes.data?.data?.settings?.billing?.currency;
         if (nextCurrency) setCurrency(String(nextCurrency));
+        const nextPrefix = stRes.data?.data?.settings?.billing?.invoicePrefix;
+        if (nextPrefix) setInvoicePrefix(String(nextPrefix).toUpperCase());
       } catch {
         /* الإعدادات مش متاحة — الباقي بيفضل شغال بالافتراضي */
       }
@@ -409,6 +412,7 @@ export function useAgencyClientDetail(clientId: string | undefined) {
     client,
     statement,
     currency,
+    invoicePrefix,
     agencyName: invoicesData?.agencyName || null,
     clientApprovals,
     selectedMonth,

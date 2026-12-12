@@ -675,7 +675,7 @@ export const useAgencyDashboardController = () => {
   const handleDownloadInvoice = useCallback(
     async (stmt: ClientInvoiceStatement, format: InvoiceExportFormat) => {
       try {
-        await downloadInvoiceFile(stmt, format);
+        await downloadInvoiceFile(stmt, format, settings.billing.invoicePrefix);
         toast.success(format === "pdf" ? "تم تصدير الفاتورة PDF" : "تم تصدير الفاتورة Excel");
       } catch (err: any) {
         toast.error(err?.response?.data?.message || "فشل تصدير الفاتورة");

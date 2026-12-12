@@ -185,15 +185,16 @@ describe('agency approvals · stages', () => {
   });
 
   it('refuses a public decision on an internal-review item', async () => {
-    mockPrisma.company.findMany.mockResolvedValue([
-      {
-        id: COMPANY_A,
-        settings: settingsWith({
-          clients: [],
-          approvals: [{ id: 'ap_1', title: 'Poster', status: 'INTERNAL_REVIEW', shareToken: 'apr_x' }],
-        }),
-      },
-    ]);
+    const company = {
+      id: COMPANY_A,
+      settings: settingsWith({
+        clients: [],
+        approvals: [{ id: 'ap_1', title: 'Poster', status: 'INTERNAL_REVIEW', shareToken: 'apr_x' }],
+      }),
+    };
+    mockPrisma.company.findMany.mockResolvedValue([company]);
+    // القرار بيتقرأ ويتكتب جوّه القفل — القراءة الطازة بترجع نفس صف الشركة.
+    mockPrisma.company.findUnique.mockResolvedValue(company);
 
     const res = mockRes();
     await agencyController.respondPublicApproval(

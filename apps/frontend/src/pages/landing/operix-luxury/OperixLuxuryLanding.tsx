@@ -7,7 +7,6 @@ import { OlMarquee } from "./components/OlMarquee";
 import { OlWhyMaxP } from "./components/OlWhyMaxP";
 import { OlModulesBento } from "./components/OlModulesBento";
 import { OlIntegrations } from "./components/OlIntegrations";
-import { OlTestimonials } from "./components/OlTestimonials";
 import { OlPricing } from "./components/OlPricing";
 import { OlFaq } from "./components/OlFaq";
 import { OlFooter } from "./components/OlFooter";
@@ -74,16 +73,13 @@ export const OperixLuxuryLanding: React.FC = () => {
         {/* 6. Dual-Strip Moving Integrations Ecosystem */}
         <OlIntegrations />
 
-        {/* 7. Workflow Walkthrough (no client stories, no metrics) */}
-        <OlTestimonials />
-
-        {/* 8. Next-Step CTA (no plan prices) */}
+        {/* 7. Merchant Pricing Plans */}
         <OlPricing />
 
-        {/* 9. Comprehensive Merchant FAQ */}
+        {/* 8. Comprehensive Merchant FAQ */}
         <OlFaq />
 
-        {/* 10. Pre-Footer Action Banner & Footer */}
+        {/* 9. Pre-Footer Action Banner & Footer */}
         <OlFooter />
       </main>
 

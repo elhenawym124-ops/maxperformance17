@@ -27,9 +27,9 @@ const money = (value) =>
         maximumFractionDigits: 2,
     });
 
-const invoiceNumber = (statement) =>
-    `INV-${String(statement.month || '').replace('-', '')}-${String(statement.clientId || '')
-        .slice(-4)
+const invoiceNumber = (statement, prefix = 'INV') =>
+    `${String(prefix || 'INV').trim().toUpperCase() || 'INV'}-${String(statement.month || '').replace('-', '')}-${String(statement.clientId || '')
+        .slice(-6)
         .toUpperCase()}`;
 
 const paymentLabel = (statement) => {
@@ -80,7 +80,7 @@ const serviceLines = (statement) => {
 };
 
 /** PDF — كل كشف حساب بيبدأ صفحة جديدة؛ التقسيم متظبط على A4 هامش 34. */
-const buildAgencyInvoicesPdf = ({ statements, agencyName, month, currency }) =>
+const buildAgencyInvoicesPdf = ({ statements, agencyName, month, currency, invoicePrefix }) =>
     new Promise((resolve, reject) => {
         const cur = currencyOf(currency);
         const doc = new PDFDocument({
@@ -132,7 +132,7 @@ const buildAgencyInvoicesPdf = ({ statements, agencyName, month, currency }) =>
             y += 17;
             doc.fillColor('#777777').fontSize(8).text(
                 label(
-                    `فاتورة رقم ${invoiceNumber(statement)}  •  شهر ${statement.month}  •  حالة السداد: ${paymentLabel(statement)}`
+                    `فاتورة رقم ${invoiceNumber(statement, invoicePrefix)}  •  شهر ${statement.month}  •  حالة السداد: ${paymentLabel(statement)}`
                 ),
                 left,
                 y,

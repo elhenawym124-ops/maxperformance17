@@ -13,6 +13,8 @@
 const cron = require('node-cron');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const notificationService = require('../services/notificationService');
+// نفس حاسبة الفواتير اللي الشاشة والتصدير بيستخدموها — مفيش معادلة موازية هنا.
+const { buildClientStatement } = require('../services/agencyStatementService');
 
 const APP_SLUG = 'marketing-agency-pro';
 const APPROVAL_STALE_DAYS = 3;
@@ -69,8 +71,12 @@ async function runAgencyOperations(now = new Date()) {
     const [cy, cm] = month.split('-').map(Number);
     const prevDate = new Date(Date.UTC(cy, cm - 2, 1));
     const prevMonth = `${prevDate.getUTCFullYear()}-${String(prevDate.getUTCMonth() + 1).padStart(2, '0')}`;
-    // فاتورة الشهر الحالي مستحقة بعد آخر الشهر + المدة، فأغلب المتأخرات في الشهر السابق
-    const monthsToCheck = [prevMonth, month];
+    // آخر 6 شهور: فاتورة قديمة ليها سجل أداء مايصحّ تتنسى لمجرد إنها عدّت شهرين.
+    const monthsToCheck = [];
+    for (let i = 0; i < 6; i += 1) {
+      const d = new Date(Date.UTC(cy, cm - 1 - i, 1));
+      monthsToCheck.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+    }
 
     for (const company of companies) {
       try {
@@ -83,26 +89,20 @@ async function runAgencyOperations(now = new Date()) {
         for (const client of agencyData.clients) {
           for (const targetMonth of monthsToCheck) {
           try {
-            const logs = Array.isArray(client.monthlyLogs) ? client.monthlyLogs : [];
-            const log = logs.find((l) => l && l.month === targetMonth);
-            const payments = Array.isArray(client.payments) ? client.payments : [];
-            const paid = payments
-              .filter((p) => p && p.month === targetMonth && p.kind !== 'AD_FUNDING')
-              .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-            const retainer = Number(client.baseRetainer ?? client.monthlyRetainer ?? 0) || 0;
             const due = dueDateForMonth(targetMonth, termsDays);
             if (!due || now.getTime() <= due.getTime()) continue;
 
-            const extras = (Array.isArray(client.extraServices) ? client.extraServices : [])
-              .filter((s) => !s.month || s.month === targetMonth)
-              .reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
-            const services = (Array.isArray(client.services) ? client.services : [])
-              .filter((s) => s && s.status !== 'paused' && s.billing !== 'ONE_TIME')
-              .reduce((sum, s) => sum + (Number(s.price) || 0), 0);
-            const total = retainer + extras + services;
-            const remaining = Math.max(0, total - paid);
+            // الشهور القديمة بنطاردها بس لو فعلاً ليها سجل أداء — مش بنخترع فواتير لعمر العميل.
+            const monthLogs = Array.isArray(client.monthlyLogs) ? client.monthlyLogs : [];
+            const monthHasLog = monthLogs.some((l) => l && l.month === targetMonth);
+            const isRecentMonth = targetMonth === month || targetMonth === prevMonth;
+            if (!monthHasLog && !isRecentMonth) continue;
+
+            // نفس أرقام الفاتورة بالقرش: الأتعاب حسب نموذج التسعير + الخدمات + البنود − الدفعات.
+            const statement = buildClientStatement(client, targetMonth, new Map(), currency);
+            if (statement.isPaid) continue;
+            const remaining = statement.remainingAmount;
             if (remaining <= 0) continue;
-            if (log && log.isPaid) continue;
 
             const daysLate = Math.floor((now.getTime() - due.getTime()) / DAY_MS);
             if (daysLate < 1) continue;
@@ -113,7 +113,8 @@ async function runAgencyOperations(now = new Date()) {
               body: `فاتورة ${targetMonth} بمتبقي ${remaining.toLocaleString()} ${currency} اتجاوزت مدة السداد (${termsDays} يوم).`,
               type: 'SYSTEM',
               dedupeKey: `agency_overdue_${client.id}_${targetMonth}`,
-              windowMinutes: 60 * 20,
+              // تذكير أسبوعي مش كل يوم — المتأخر مش هيتحل بالسبام.
+              windowMinutes: 60 * 24 * 7,
               metadata: {
                 kind: 'AGENCY_OVERDUE_INVOICE',
                 clientId: client.id,

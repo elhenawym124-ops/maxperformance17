@@ -23,15 +23,19 @@ function parseAgencyData(settingsRaw) {
 }
 
 /**
- * حفظ agencyData تحت قفل الشركة — نفس سبب النسخة اللي في agencyController:
- * المستند واحد لكل الشركة، والكتابة بدون قفل بتضيّع شغل العمليات المتزامنة.
+ * قراءة-تعديل-كتابة تحت قفل الشركة — نفس النسخة اللي في agencyController:
+ * لو قرأنا المستند قبل القفل، كتابة عملية تانية في النص بتتمسح (lost update).
  */
-async function saveAgencyData(prisma, companyId, agencyData, tx = null) {
-    const write = async (client) => {
-        const company = await client.company.findUnique({
+async function mutateAgencyData(prisma, companyId, mutate) {
+    let result;
+    await agencyFinanceBridge.withAgencyLock(prisma, companyId, async (tx) => {
+        const company = await tx.company.findUnique({
             where: { id: companyId },
             select: { settings: true },
         });
+        const agencyData = parseAgencyData(company?.settings);
+        result = await mutate(agencyData, tx);
+
         let currentSettings = {};
         try {
             currentSettings = typeof company?.settings === 'string' ? JSON.parse(company.settings) : (company?.settings || {});
@@ -39,16 +43,20 @@ async function saveAgencyData(prisma, companyId, agencyData, tx = null) {
             currentSettings = {};
         }
         currentSettings.agencyData = agencyData;
-        await client.company.update({
+        await tx.company.update({
             where: { id: companyId },
-            data: {
-                settings: JSON.stringify(currentSettings),
-            },
+            data: { settings: JSON.stringify(currentSettings) },
         });
-    };
+    });
+    return result;
+}
 
-    if (tx) return write(tx);
-    return agencyFinanceBridge.withAgencyLock(prisma, companyId, write);
+/** خطأ HTTP بسيط: الـ catch بيرد بالكود بدل 500. */
+function httpError(statusCode, message, code) {
+    const err = new Error(message);
+    err.statusCode = statusCode;
+    err.code = code;
+    return err;
 }
 
 // Pre-packaged CodeTreps Strategy Template
@@ -1491,19 +1499,24 @@ module.exports = {
             if (subdomain.startsWith('h2m')) subdomain = 'h2m';
 
             // Auto-seed CodeTreps if proposals is empty for current company
-            if (!agencyData.proposals || agencyData.proposals.length === 0) {
-                const autoTemplate = createCodeTrepsTemplate(companyId || 'h2m');
-                agencyData.proposals = [autoTemplate];
+            let proposals = agencyData.proposals || [];
+            if (proposals.length === 0) {
                 if (companyId) {
-                    saveAgencyData(prisma, companyId, agencyData).catch(e => console.warn('Could not auto-save template:', e.message));
+                    proposals = await mutateAgencyData(prisma, companyId, (fresh) => {
+                        if ((fresh.proposals || []).length > 0) return fresh.proposals;
+                        fresh.proposals = [createCodeTrepsTemplate(companyId)];
+                        return fresh.proposals;
+                    });
+                } else {
+                    proposals = [createCodeTrepsTemplate('h2m')];
                 }
             }
-            
+
             return res.json({
                 success: true,
                 data: {
-                    proposals: agencyData.proposals || [],
-                    totalCount: (agencyData.proposals || []).length,
+                    proposals,
+                    totalCount: proposals.length,
                     agencyInfo: {
                         name: company?.name || 'H2M Media Agency',
                         logo: company?.logo || null,
@@ -1523,11 +1536,6 @@ module.exports = {
         try {
             const companyId = req.user?.companyId;
             const prisma = getSharedPrismaClient();
-            const company = await prisma.company.findUnique({
-                where: { id: companyId },
-                select: { settings: true },
-            });
-            const agencyData = parseAgencyData(company?.settings);
 
             const payload = req.body || {};
             const id = payload.id || `prop_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -1551,8 +1559,9 @@ module.exports = {
                 lastViewedAt: null,
             };
 
-            agencyData.proposals = [newProposal, ...(agencyData.proposals || [])];
-            await saveAgencyData(prisma, companyId, agencyData);
+            await mutateAgencyData(prisma, companyId, (agencyData) => {
+                agencyData.proposals = [newProposal, ...(agencyData.proposals || [])];
+            });
 
             return res.status(201).json({
                 success: true,
@@ -1570,30 +1579,29 @@ module.exports = {
         try {
             const companyId = req.user?.companyId;
             const prisma = getSharedPrismaClient();
-            const company = await prisma.company.findUnique({
-                where: { id: companyId },
-                select: { settings: true },
-            });
-            const agencyData = parseAgencyData(company?.settings);
 
-            // Check if already exists
-            const existing = (agencyData.proposals || []).find(p => p.slug === 'codetreps-growth-os' || p.clientName?.includes('CodeTreps'));
-            if (existing) {
+            const result = await mutateAgencyData(prisma, companyId, (agencyData) => {
+                // Check if already exists
+                const existing = (agencyData.proposals || []).find(p => p.slug === 'codetreps-growth-os' || p.clientName?.includes('CodeTreps'));
+                if (existing) return { created: false, proposal: existing };
+
+                const template = createCodeTrepsTemplate(companyId);
+                agencyData.proposals = [template, ...(agencyData.proposals || [])];
+                return { created: true, proposal: template };
+            });
+
+            if (!result.created) {
                 return res.json({
                     success: true,
                     message: 'خطة CodeTreps موجودة بالفعل!',
-                    data: existing,
+                    data: result.proposal,
                 });
             }
-
-            const template = createCodeTrepsTemplate(companyId);
-            agencyData.proposals = [template, ...(agencyData.proposals || [])];
-            await saveAgencyData(prisma, companyId, agencyData);
 
             return res.status(201).json({
                 success: true,
                 message: 'تم توليد خطة كود تريبس التفاعلية بنجاح وبكافة الأرقام والمحاور التشغيلية',
-                data: template,
+                data: result.proposal,
             });
         } catch (error) {
             console.error('Error generating CodeTreps proposal:', error);
@@ -1631,29 +1639,27 @@ module.exports = {
             const companyId = req.user?.companyId;
             const { proposalId } = req.params;
             const prisma = getSharedPrismaClient();
-            const company = await prisma.company.findUnique({
-                where: { id: companyId },
-                select: { settings: true },
+
+            const updated = await mutateAgencyData(prisma, companyId, (agencyData) => {
+                const index = (agencyData.proposals || []).findIndex(p => p.id === proposalId);
+                if (index === -1) throw httpError(404, 'الخطة غير موجودة');
+
+                const next = {
+                    ...agencyData.proposals[index],
+                    ...req.body,
+                    id: proposalId,
+                    updatedAt: new Date().toISOString(),
+                };
+
+                agencyData.proposals[index] = next;
+                return next;
             });
-            const agencyData = parseAgencyData(company?.settings);
-            const index = (agencyData.proposals || []).findIndex(p => p.id === proposalId);
-
-            if (index === -1) {
-                return res.status(404).json({ success: false, message: 'الخطة غير موجودة' });
-            }
-
-            const updated = {
-                ...agencyData.proposals[index],
-                ...req.body,
-                id: proposalId,
-                updatedAt: new Date().toISOString(),
-            };
-
-            agencyData.proposals[index] = updated;
-            await saveAgencyData(prisma, companyId, agencyData);
 
             return res.json({ success: true, message: 'تم تحديث الخطة بنجاح', data: updated });
         } catch (error) {
+            if (error.statusCode) {
+                return res.status(error.statusCode).json({ success: false, message: error.message });
+            }
             console.error('Error updating proposal:', error);
             return res.status(500).json({ success: false, message: 'فشل تحديث الخطة', error: error.message });
         }
@@ -1665,21 +1671,16 @@ module.exports = {
             const companyId = req.user?.companyId;
             const { proposalId } = req.params;
             const prisma = getSharedPrismaClient();
-            const company = await prisma.company.findUnique({
-                where: { id: companyId },
-                select: { settings: true },
-            });
-            const agencyData = parseAgencyData(company?.settings);
 
             // حذف على خطوتين: أرشفة (استرجاع/حذف نهائي من شاشة الأرشيف).
-            const archived = agencyArchive.archiveTopLevel(agencyData, 'proposal', proposalId, {
-                userId: req.user?.id || req.user?.userId || null,
-                userName: [req.user?.firstName, req.user?.lastName].filter(Boolean).join(' ') || null,
+            const archived = await mutateAgencyData(prisma, companyId, (agencyData) => {
+                const result = agencyArchive.archiveTopLevel(agencyData, 'proposal', proposalId, {
+                    userId: req.user?.id || req.user?.userId || null,
+                    userName: [req.user?.firstName, req.user?.lastName].filter(Boolean).join(' ') || null,
+                });
+                if (!result) throw httpError(404, 'الخطة غير موجودة');
+                return result;
             });
-            if (!archived) {
-                return res.status(404).json({ success: false, message: 'الخطة غير موجودة' });
-            }
-            await saveAgencyData(prisma, companyId, agencyData);
 
             return res.json({
                 success: true,
@@ -1687,6 +1688,9 @@ module.exports = {
                 data: { archiveId: archived.entry.id },
             });
         } catch (error) {
+            if (error.statusCode) {
+                return res.status(error.statusCode).json({ success: false, message: error.message });
+            }
             console.error('Error deleting proposal:', error);
             return res.status(500).json({ success: false, message: 'فشل حذف الخطة', error: error.message });
         }
@@ -1813,16 +1817,16 @@ module.exports = {
             // Track view count asynchronously if matched in DB
             if (matchedCompany && foundProposal && prisma) {
                 try {
-                    const agencyData = parseAgencyData(matchedCompany.settings);
-                    const propIndex = (agencyData.proposals || []).findIndex(p => p.id === foundProposal.id);
-                    if (propIndex !== -1) {
-                        agencyData.proposals[propIndex].viewsCount = (agencyData.proposals[propIndex].viewsCount || 0) + 1;
-                        agencyData.proposals[propIndex].lastViewedAt = new Date().toISOString();
-                        if (agencyData.proposals[propIndex].status === 'SENT' || agencyData.proposals[propIndex].status === 'READY') {
-                            agencyData.proposals[propIndex].status = 'VIEWED';
+                    await mutateAgencyData(prisma, matchedCompany.id, (agencyData) => {
+                        const propIndex = (agencyData.proposals || []).findIndex(p => p.id === foundProposal.id);
+                        if (propIndex === -1) return;
+                        const target = agencyData.proposals[propIndex];
+                        target.viewsCount = (target.viewsCount || 0) + 1;
+                        target.lastViewedAt = new Date().toISOString();
+                        if (target.status === 'SENT' || target.status === 'READY') {
+                            target.status = 'VIEWED';
                         }
-                        saveAgencyData(prisma, matchedCompany.id, agencyData).catch(e => console.warn('Could not save view track:', e.message));
-                    }
+                    });
                 } catch (e) {
                     console.error('Error tracking proposal view:', e);
                 }
@@ -1847,8 +1851,7 @@ module.exports = {
             const { slugOrToken } = req.params;
             const { packageId, clientNotes, contactName, contactPhone } = req.body || {};
             let companies = [];
-            // العميل ده لازم يفضل في نطاق الدالة — قبل كده كان جوه try وبعدها
-            // `saveAgencyData(prisma, ...)` بيرمي ReferenceError فاعتماد أي عرض حقيقي كان بيرجع 500.
+            // العميل ده لازم يفضل في نطاق الدالة — الكتابة بتحصل بعده في mutateAgencyData.
             let prisma = null;
 
             try {
@@ -1896,15 +1899,27 @@ module.exports = {
                 });
             }
 
-            const agencyData = parseAgencyData(matchedCompany.settings);
-            const propIndex = agencyData.proposals.findIndex(p => p.id === foundProposal.id);
+            if (!prisma) throw new Error('DB unavailable while accepting proposal');
 
-            if (propIndex !== -1) {
-                agencyData.proposals[propIndex].status = 'ACCEPTED';
-                agencyData.proposals[propIndex].acceptedAt = new Date().toISOString();
-                agencyData.proposals[propIndex].acceptedPackageId = packageId || null;
-                agencyData.proposals[propIndex].acceptanceNotes = clientNotes || '';
-                agencyData.proposals[propIndex].acceptorContact = {
+            // الاعتماد بيتكتب على نسخة طازة جوّه قفل الشركة: العميل ممكن يدوس مرتين،
+            // والنسخة القديمة كانت بتمسح أي تعديل حصل في النص أو تعمل عميل مكرر.
+            const acceptedAt = await mutateAgencyData(prisma, matchedCompany.id, (agencyData) => {
+                const propIndex = agencyData.proposals.findIndex(p => p.id === foundProposal.id);
+                if (propIndex === -1) throw new Error('PROPOSAL_NOT_FOUND');
+
+                const proposal = agencyData.proposals[propIndex];
+                const nowIso = new Date().toISOString();
+
+                // اعتماد مكرر لنفس الخطة => نفس النتيجة بدون عميل مكرر ولا كتابة زيادة.
+                if (proposal.status === 'ACCEPTED') {
+                    return proposal.acceptedAt || nowIso;
+                }
+
+                proposal.status = 'ACCEPTED';
+                proposal.acceptedAt = nowIso;
+                proposal.acceptedPackageId = packageId || null;
+                proposal.acceptanceNotes = clientNotes || '';
+                proposal.acceptorContact = {
                     name: contactName || foundProposal.contactPerson || '',
                     phone: contactPhone || foundProposal.phone || '',
                 };
@@ -1937,7 +1952,7 @@ module.exports = {
                         pricingPending: baseRetainer <= 0,
                         acceptedProposalId: foundProposal.id,
                         acceptedPackageId: selectedPkg?.id || null,
-                        createdAt: new Date().toISOString(),
+                        createdAt: nowIso,
                         notes:
                             `تم تحويله تلقائياً من الخطة التفاعلية: ${foundProposal.title}` +
                             ` (الباقة: ${selectedPkg?.name || 'مخصصة'})` +
@@ -1946,16 +1961,15 @@ module.exports = {
                     agencyData.clients = [newClient, ...(agencyData.clients || [])];
                 }
 
-                if (!prisma) throw new Error('DB unavailable while accepting proposal');
-                await saveAgencyData(prisma, matchedCompany.id, agencyData);
-            }
+                return nowIso;
+            });
 
             return res.json({
                 success: true,
                 message: 'تم اعتماد الخطة بنجاح! تم تسجيل طلبكم وسيقوم فريق العمل بالتواصل فوراً لبدء خطوات التفعيل.',
                 data: {
                     status: 'ACCEPTED',
-                    acceptedAt: new Date().toISOString(),
+                    acceptedAt,
                 }
             });
         } catch (error) {

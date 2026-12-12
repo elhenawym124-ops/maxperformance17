@@ -25,7 +25,7 @@ export const OlFooter: React.FC = () => {
             </h3>
 
             <p className="mt-4 text-sm sm:text-base text-zinc-300 leading-relaxed font-normal">
-              نظام واحد لإدارة الطلبات والشحن والتحصيل، بدل شيتات وأدوات متفرقة.
+              انضم إلى المتاجر التي تدير عملياتها باستخدام MaxP لإدارة الطلبات والشحن والنمو — كلها في نظام واحد.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">

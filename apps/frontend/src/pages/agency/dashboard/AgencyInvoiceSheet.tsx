@@ -43,7 +43,7 @@ export const AgencyInvoiceSheet: React.FC<AgencyInvoiceSheetProps> = ({
     const paymentTermsDays = billing?.paymentTermsDays ?? 7;
     const invoiceFooter = billing?.invoiceFooter || "";
     const invoiceNumber = `#${invoicePrefix}-${statement.month.replace("-", "")}-${statement.clientId
-        .slice(-4)
+        .slice(-6)
         .toUpperCase()}`;
 
     return (

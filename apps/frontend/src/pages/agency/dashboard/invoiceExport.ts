@@ -6,10 +6,12 @@ export type InvoiceExportFormat = "pdf" | "xlsx";
 const sanitizeFilePart = (value: string) => String(value || "").replace(/[^\w-]/g, "");
 
 /** اسم الملف بنفس ترقيم الفاتورة الظاهر على الشاشة. */
-export const invoiceFileName = (statement: ClientInvoiceStatement) =>
-    `INV-${String(statement.month || "").replace("-", "")}-${sanitizeFilePart(
-        String(statement.clientId || "").slice(-4).toUpperCase()
+export const invoiceFileName = (statement: ClientInvoiceStatement, prefix = "INV") => {
+    const safePrefix = String(prefix || "INV").trim().toUpperCase() || "INV";
+    return `${safePrefix}-${String(statement.month || "").replace("-", "")}-${sanitizeFilePart(
+        String(statement.clientId || "").slice(-6).toUpperCase()
     )}`;
+};
 
 /**
  * طباعة عنصر معيّن في نافذة مستقلة.
@@ -88,14 +90,15 @@ const triggerDownload = (blob: Blob, fileName: string) => {
 /** تنزيل فاتورة عميل واحدة PDF أو Excel من السيرفر. */
 export const downloadInvoiceFile = async (
     statement: ClientInvoiceStatement,
-    format: InvoiceExportFormat
+    format: InvoiceExportFormat,
+    invoicePrefix?: string
 ) => {
     const month = statement.month;
     const response = await apiClient.get<Blob>(
         `/agency/invoices/${statement.clientId}/export/${format}?month=${month}`,
         { responseType: "blob" } as any
     );
-    triggerDownload(new Blob([response.data]), `${invoiceFileName(statement)}.${format}`);
+    triggerDownload(new Blob([response.data]), `${invoiceFileName(statement, invoicePrefix)}.${format}`);
 };
 
 /** تنزيل كل فواتير الشهر PDF أو Excel. */

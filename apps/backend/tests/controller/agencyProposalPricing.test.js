@@ -49,6 +49,12 @@ function companyWith(proposal) {
   };
 }
 
+/** نفس صف الشركة بيرجع من القراءة الطازة جوّه القفل ومن البحث بالتوكن. */
+function mockCompany(company) {
+  mockPrisma.company.findMany.mockResolvedValue([company]);
+  mockPrisma.company.findUnique.mockResolvedValue(company);
+}
+
 function savedClients() {
   const call = mockPrisma.company.update.mock.calls[0];
   return JSON.parse(call[0].data.settings).agencyData.clients;
@@ -82,7 +88,7 @@ describe('agency proposals · onboarding price', () => {
   };
 
   it('uses the accepted package price and the proposal budget — no hardcoded numbers', async () => {
-    mockPrisma.company.findMany.mockResolvedValue([companyWith(proposal)]);
+    mockCompany(companyWith(proposal));
 
     const res = mockRes();
     await agencyProposalController.acceptPublicProposal(
@@ -104,9 +110,9 @@ describe('agency proposals · onboarding price', () => {
   });
 
   it('falls back to 0 + pricingPending when the package has no price', async () => {
-    mockPrisma.company.findMany.mockResolvedValue([
+    mockCompany(
       companyWith({ ...proposal, packages: [{ id: 'pkg_free', name: 'مخصصة' }], funnelConfig: {} }),
-    ]);
+    );
 
     const res = mockRes();
     await agencyProposalController.acceptPublicProposal(
@@ -129,7 +135,7 @@ describe('agency proposals · onboarding price', () => {
         proposals: [proposal],
       },
     });
-    mockPrisma.company.findMany.mockResolvedValue([company]);
+    mockCompany(company);
 
     const res = mockRes();
     await agencyProposalController.acceptPublicProposal(

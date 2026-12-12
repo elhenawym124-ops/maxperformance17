@@ -84,7 +84,7 @@ export const OlHero: React.FC = () => {
           </span>
           <span className="inline-flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-[#22c790]" />
-            تأكيد الطلب قبل خروج الشحنة
+            تأكيد آلي للطلبات عبر واتساب
           </span>
           <span className="inline-flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-[#22c790]" />
