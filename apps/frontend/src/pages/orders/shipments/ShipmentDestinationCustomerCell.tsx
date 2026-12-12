@@ -1,6 +1,7 @@
 import React from "react";
 import { PhoneIcon, MapPinIcon } from "@heroicons/react/24/outline";
 import type { ShipmentRowItem } from "./ShipmentStatementTable";
+import { cleanCarrierAddress } from "./shipmentNoteText";
 
 export interface ShipmentDestinationCustomerCellProps {
   shipment: ShipmentRowItem;
@@ -11,14 +12,16 @@ export const ShipmentDestinationCustomerCell: React.FC<ShipmentDestinationCustom
     const customerName =
       s.order?.customerName || s.order?.customer?.name || "عميل غير محدد";
     const customerPhone = s.order?.customerPhone || s.order?.customer?.phone;
-    const address =
-      [
-        s.destinationGovernorate || s.order?.governorate,
-        s.destinationCity || s.order?.city,
-        s.destinationAddress,
-      ]
-        .filter(Boolean)
-        .join(" - ") || "بدون عنوان محدد";
+    // Destination fields can hold a serialized carrier payload, so every part is
+    // cleaned and de-duplicated before it is joined.
+    const addressParts = [
+      s.destinationGovernorate || s.order?.governorate,
+      s.destinationCity || s.order?.city,
+      s.destinationAddress,
+    ]
+      .map((part) => cleanCarrierAddress(part))
+      .filter((part): part is string => Boolean(part));
+    const address = Array.from(new Set(addressParts)).join(" - ") || "بدون عنوان محدد";
 
     return (
       <td className="px-3 py-2.5 align-top">
