@@ -1,19 +1,26 @@
-import React from "react";
-import { CheckCircle, Clock, MessageCircle, Plus, Printer, Trash2 } from "lucide-react";
-import { Badge } from "../../../components/ui/badge";
+import React, { useState } from "react";
+import {
+  ChevronDown,
+  MessageCircle,
+  Plus,
+  Printer,
+  Trash2,
+} from "lucide-react";
 import { Button } from "../../../components/ui/button";
-import { Card, CardContent } from "../../../components/ui/card";
+import { Input } from "../../../components/ui/input";
 import {
   AgencyClient,
   ClientInvoiceStatement,
   PRICING_MODEL_LABELS,
 } from "./types";
+import { AgencyToneChip, Money, ROW } from "./ui/AgencySurface";
 
 interface AgencyInvoiceCardProps {
   stmt: ClientInvoiceStatement;
   clientObj?: AgencyClient;
   currency: string;
-  selectedMonth: string;
+  expanded: boolean;
+  onToggleExpanded: () => void;
   getArabicMonthName: (m: string) => string;
   onToggleInvoicePaid: (clientId: string, isPaid: boolean) => void;
   onOpenFormalInvoice: (stmt: ClientInvoiceStatement) => void;
@@ -21,13 +28,22 @@ interface AgencyInvoiceCardProps {
   onOpenPerfModal: (client: AgencyClient) => void;
   onOpenExtraModal: (client: AgencyClient) => void;
   onDeleteExtraService: (clientId: string, serviceId: string) => void;
+  onRecordPayment: (clientId: string, paidAmount: number) => void;
 }
+
+const Cell: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
+  <div className="min-w-0">
+    <p className="text-[10px] font-bold text-muted-foreground">{label}</p>
+    <p className="font-mono tabular-nums text-xs font-black text-foreground truncate">{value}</p>
+  </div>
+);
 
 export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
   stmt,
   clientObj,
   currency,
-  selectedMonth,
+  expanded,
+  onToggleExpanded,
   getArabicMonthName,
   onToggleInvoicePaid,
   onOpenFormalInvoice,
@@ -35,225 +51,222 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
   onOpenPerfModal,
   onOpenExtraModal,
   onDeleteExtraService,
+  onRecordPayment,
 }) => {
+  const [paymentDraft, setPaymentDraft] = useState("");
+  const model = PRICING_MODEL_LABELS[stmt.pricingModel];
+  const paid = Number(stmt.paidAmount) || (stmt.isPaid ? stmt.totalAmount : 0);
+  const balance = Math.max(stmt.totalAmount - paid, 0);
+  const roas =
+    stmt.performance.roas ||
+    (stmt.performance.spend > 0
+      ? Number((stmt.performance.sales / stmt.performance.spend).toFixed(2))
+      : 0);
+
+  const submitPayment = () => {
+    const amount = Number(paymentDraft);
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    onRecordPayment(stmt.clientId, Math.min(paid + amount, stmt.totalAmount));
+    setPaymentDraft("");
+  };
+
   return (
-    <Card className="border-border/60 hover:border-primary/40 transition-all shadow-xs">
-      <CardContent className="p-3.5 sm:p-5 space-y-3.5 text-xs">
-        {/* Top row */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/40 pb-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-black text-base text-foreground">{stmt.clientName}</span>
-            <Badge
-              variant="outline"
-              className={`text-[10px] font-bold ${
-                PRICING_MODEL_LABELS[stmt.pricingModel]?.badgeColor
-              }`}
+    <li className={`${ROW} flex-col gap-0`}>
+      <div className="flex items-start sm:items-center gap-3 w-full">
+        <button
+          type="button"
+          onClick={onToggleExpanded}
+          aria-expanded={expanded}
+          className="flex-1 min-w-0 text-start space-y-0.5"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <span className="font-black text-sm text-foreground truncate">{stmt.clientName}</span>
+            <AgencyToneChip
+              tone={stmt.isPaid ? "success" : balance < stmt.totalAmount ? "warning" : "danger"}
             >
-              {PRICING_MODEL_LABELS[stmt.pricingModel]?.label || stmt.pricingModel}
-            </Badge>
+              {stmt.isPaid
+                ? "مسددة"
+                : paid > 0
+                  ? `دفعة ${Math.round((paid / Math.max(stmt.totalAmount, 1)) * 100)}%`
+                  : "غير مسددة"}
+            </AgencyToneChip>
+          </span>
+          <span className="flex items-center gap-2 text-[11px] text-muted-foreground truncate">
+            <span className="font-mono tabular-nums">{getArabicMonthName(stmt.month)}</span>
+            <span aria-hidden="true">·</span>
+            <span className="hidden sm:inline truncate">
+              {model?.label || stmt.pricingModel}
+            </span>
             {stmt.isOffPlatform && (
-              <Badge variant="secondary" className="text-[10px]">
-                خارج المنصة
-              </Badge>
+              <>
+                <span aria-hidden="true" className="hidden sm:inline">·</span>
+                <span className="hidden sm:inline">خارج المنصة</span>
+              </>
             )}
-          </div>
+            {stmt.extraServices.length > 0 && (
+              <span className="hidden sm:inline font-mono tabular-nums whitespace-nowrap">
+                {stmt.extraServices.length} بند
+              </span>
+            )}
+            {!stmt.isPaid && paid > 0 && (
+              <span className="font-mono tabular-nums whitespace-nowrap text-warning">
+                متبقي {balance.toLocaleString("en-US")}
+              </span>
+            )}
+          </span>
+        </button>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Paid Status Toggle */}
-            <button
-              type="button"
-              onClick={() => onToggleInvoicePaid(stmt.clientId, stmt.isPaid)}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
-                stmt.isPaid
-                  ? "bg-success/15 text-success border border-success/30 hover:bg-success/25"
-                  : "bg-warning/15 text-warning border border-warning/30 hover:bg-warning/25"
-              }`}
-            >
-              {stmt.isPaid ? (
-                <>
-                  <CheckCircle className="size-3.5 text-success" />
-                  <span>مسدد بالكامل</span>
-                </>
-              ) : (
-                <>
-                  <Clock className="size-3.5 text-warning" />
-                  <span>معلق السداد (اضغط للتأكيد)</span>
-                </>
-              )}
-            </button>
-
-            {/* Formal Invoice Preview & Print Button */}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="min-h-[36px] px-2.5 text-xs font-bold gap-1 border-border/80 hover:bg-muted"
-              onClick={() => onOpenFormalInvoice(stmt)}
-            >
-              <Printer className="size-3.5 ms-1 text-primary" />
-              معاينة الفاتورة
-            </Button>
-
-            {/* WhatsApp Share Button */}
-            <Button
-              type="button"
-              size="sm"
-              className="min-h-[36px] px-2.5 text-xs font-bold bg-success hover:bg-success text-white gap-1"
-              onClick={() => onShareInvoiceWhatsApp(stmt)}
-            >
-              <MessageCircle className="size-3.5 ms-1" />
-              مشاركة واتساب
-            </Button>
-          </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Money value={stmt.totalAmount} currency={currency} />
+          <button
+            type="button"
+            onClick={onToggleExpanded}
+            aria-label={expanded ? "إغلاق تفاصيل الفاتورة" : "عرض تفاصيل الفاتورة"}
+            aria-expanded={expanded}
+            className="inline-flex items-center justify-center size-10 sm:size-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60"
+          >
+            <ChevronDown className={`size-4 transition-transform ${expanded ? "rotate-180" : ""}`} />
+          </button>
         </div>
+      </div>
 
-        {/* Performance & Calculations Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {/* Box 1: Actual Performance */}
-          <div className="p-3 bg-muted/20 rounded-xl space-y-1.5 border border-border/30">
-            <p className="font-bold text-[11px] text-muted-foreground uppercase flex items-center justify-between">
-              <span>أرقام الأداء ({getArabicMonthName(selectedMonth)})</span>
-              {clientObj && (
-                <button
-                  type="button"
-                  onClick={() => onOpenPerfModal(clientObj)}
-                  className="text-primary hover:underline text-[10px] font-bold"
-                >
-                  تعديل الأرقام
-                </button>
-              )}
-            </p>
-            <div className="space-y-1 font-bold font-mono tabular-nums">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground font-sans">الإنفاق الإعلاني:</span>
-                <span className="text-primary font-black">
-                  {stmt.performance.spend.toLocaleString()} {currency}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground font-sans">المبيعات المحققة:</span>
-                <span>
-                  {stmt.performance.sales.toLocaleString()} {currency}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground font-sans">الطلبات / القطع:</span>
-                <span>
-                  {stmt.performance.orders} طلب / {stmt.performance.units} قطعة
-                </span>
-              </div>
-            </div>
-
-            {/* ROAS, CPA, AOV Badges */}
-            <div className="grid grid-cols-3 gap-1 pt-1.5 border-t border-border/30 text-[10px] text-center font-bold">
-              <div className="bg-background/80 p-1 rounded-sm border border-border/40">
-                <span className="text-muted-foreground block text-[9px]">عائد ROAS</span>
-                <span className="text-success font-black font-mono tabular-nums">
-                  {stmt.performance.roas ||
-                    (stmt.performance.spend > 0
-                      ? (stmt.performance.sales / stmt.performance.spend).toFixed(2)
-                      : 0)}
-                  x
-                </span>
-              </div>
-              <div className="bg-background/80 p-1 rounded-sm border border-border/40">
-                <span className="text-muted-foreground block text-[9px]">تكلفة CPA</span>
-                <span className="text-primary font-black font-mono tabular-nums">
-                  {stmt.performance.cpa ||
-                    (stmt.performance.orders > 0
-                      ? Math.round(stmt.performance.spend / stmt.performance.orders)
-                      : 0)}{" "}
-                  {currency}
-                </span>
-              </div>
-              <div className="bg-background/80 p-1 rounded-sm border border-border/40">
-                <span className="text-muted-foreground block text-[9px]">متوسط AOV</span>
-                <span className="text-foreground font-black font-mono tabular-nums">
-                  {stmt.performance.aov ||
-                    (stmt.performance.orders > 0
-                      ? Math.round(stmt.performance.sales / stmt.performance.orders)
-                      : 0)}{" "}
-                  {currency}
-                </span>
-              </div>
-            </div>
+      {expanded && (
+        <div className="w-full mt-3 border-t border-border/50 divide-y divide-border/50 text-xs">
+          <div className="py-2.5 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2">
+            <Cell label="الإنفاق" value={`${stmt.performance.spend.toLocaleString("en-US")} ${currency}`} />
+            <Cell label="المبيعات" value={`${stmt.performance.sales.toLocaleString("en-US")} ${currency}`} />
+            <Cell label="طلبات / قطع" value={`${stmt.performance.orders} / ${stmt.performance.units}`} />
+            <Cell label="ROAS / CPA" value={`${roas}x / ${stmt.performance.cpa || 0}`} />
           </div>
 
-          {/* Box 2: Core Agency Fee */}
-          <div className="p-3 bg-muted/20 rounded-xl space-y-1.5 border border-border/30">
-            <p className="font-bold text-[11px] text-muted-foreground uppercase">
-              أتعاب الوكالة الأساسية
-            </p>
-            <div className="space-y-1">
-              <div className="flex justify-between items-baseline font-mono tabular-nums">
-                <span className="text-muted-foreground font-bold font-sans">المستحق:</span>
-                <span className="text-base font-black text-success">
-                  {stmt.baseAgencyFee.toLocaleString()} {currency}
-                </span>
-              </div>
-              <p className="text-[11px] text-muted-foreground font-medium">
-                {stmt.calculationExplanation}
-              </p>
+          <div className="py-2.5 space-y-1">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[11px] font-bold text-muted-foreground">أتعاب الوكالة</span>
+              <Money value={stmt.baseAgencyFee} currency={currency} tone="success" />
             </div>
-          </div>
+            <p className="text-[11px] text-muted-foreground leading-5">{stmt.calculationExplanation}</p>
 
-          {/* Box 3: Extra Services & Total */}
-          <div className="p-3 bg-muted/20 rounded-xl space-y-1.5 border border-border/30">
-            <div className="flex items-center justify-between">
-              <p className="font-bold text-[11px] text-muted-foreground uppercase">
-                بنود إضافية ({stmt.extraServices.length})
-              </p>
-              {clientObj && (
-                <button
-                  type="button"
-                  onClick={() => onOpenExtraModal(clientObj)}
-                  className="text-success font-bold hover:underline text-[10px] flex items-center"
-                >
-                  <Plus className="size-3 ms-0.5" />
-                  إضافة بند
-                </button>
-              )}
-            </div>
-
-            {stmt.extraServices.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground italic">
-                لا توجد خدمات إضافية لهذا الشهر
-              </p>
-            ) : (
-              <div className="space-y-1 max-h-24 overflow-y-auto">
+            {stmt.extraServices.length > 0 && (
+              <ul className="divide-y divide-border/50">
                 {stmt.extraServices.map((extra) => (
-                  <div
-                    key={extra.id}
-                    className="flex items-center justify-between text-[11px] bg-background/60 p-1 rounded-sm"
-                  >
-                    <span className="font-medium truncate max-w-[140px]">{extra.title}</span>
-                    <div className="flex items-center gap-1 shrink-0 font-black text-primary font-mono tabular-nums">
-                      <span>
-                        {extra.amount.toLocaleString()} {currency}
+                  <li key={extra.id} className="flex items-center justify-between gap-2 py-1.5">
+                    <span className="text-[11px] font-medium truncate">{extra.title}</span>
+                    <span className="flex items-center gap-1 shrink-0">
+                      <span className="font-mono tabular-nums text-[11px] font-black">
+                        {extra.amount.toLocaleString("en-US")}
                       </span>
                       <button
                         type="button"
                         onClick={() => onDeleteExtraService(stmt.clientId, extra.id)}
-                        className="size-6 rounded-sm flex items-center justify-center text-destructive hover:text-destructive hover:bg-destructive/10 ms-1"
-                        title="حذف البند"
+                        aria-label={`حذف ${extra.title}`}
+                        className="inline-flex items-center justify-center size-7 rounded-md text-destructive hover:bg-destructive/10"
                       >
                         <Trash2 className="size-3" />
                       </button>
-                    </div>
-                  </div>
+                    </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
 
-            <div className="pt-2 border-t border-border/40 flex items-center justify-between font-mono tabular-nums">
-              <span className="font-black text-xs font-sans">إجمالي الفاتورة:</span>
-              <span className="font-black text-sm text-foreground">
-                {stmt.totalAmount.toLocaleString()} {currency}
-              </span>
+            {clientObj && (
+              <div className="flex items-center gap-3 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenExtraModal(clientObj)}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
+                >
+                  <Plus className="size-3" />
+                  إضافة بند
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenPerfModal(clientObj)}
+                  className="text-[11px] font-bold text-primary hover:underline"
+                >
+                  تعديل الأرقام
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="py-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-3 text-[11px] font-mono tabular-nums">
+                <span className="text-muted-foreground">
+                  مدفوع <span className="text-success font-black">{paid.toLocaleString("en-US")}</span>
+                </span>
+                <span className="text-muted-foreground">
+                  متبقي <span className="text-warning font-black">{balance.toLocaleString("en-US")}</span>
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {!stmt.isPaid && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onToggleInvoicePaid(stmt.clientId, stmt.isPaid)}
+                    className="h-9 text-[11px] font-bold"
+                  >
+                    تسجيل السداد الكامل
+                  </Button>
+                )}
+                {stmt.isPaid && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => onToggleInvoicePaid(stmt.clientId, stmt.isPaid)}
+                    className="h-9 text-[11px] font-bold text-muted-foreground"
+                  >
+                    إعادة إلى غير مسددة
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onOpenFormalInvoice(stmt)}
+                  className="h-9 text-[11px] font-bold gap-1"
+                >
+                  <Printer className="size-3.5" />
+                  الفاتورة
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => onShareInvoiceWhatsApp(stmt)}
+                  className="h-9 text-[11px] font-bold gap-1"
+                >
+                  <MessageCircle className="size-3.5" />
+                  واتساب
+                </Button>
+              </div>
             </div>
+
+            {!stmt.isPaid && (
+              <div className="flex items-center gap-1.5">
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  value={paymentDraft}
+                  onChange={(event) => setPaymentDraft(event.target.value)}
+                  placeholder="تسجيل دفعة جزئية"
+                  aria-label="تسجيل دفعة جزئية"
+                  className="h-9 text-xs font-mono max-w-[180px]"
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={submitPayment}
+                  disabled={!Number(paymentDraft)}
+                  className="h-9 text-[11px] font-bold"
+                >
+                  إضافة دفعة
+                </Button>
+              </div>
+            )}
           </div>
         </div>
-      </CardContent>
-    </Card>
+      )}
+    </li>
   );
 };

@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { AgencyPerformanceModal } from "./AgencyPerformanceModal";
 import { AgencyProposalsTab } from "./proposals/AgencyProposalsTab";
 import { AgencyVisualIdentityTab } from "./visual-identity/AgencyVisualIdentityTab";
+import { buildActivityFeed } from "./dashboard/activityFeed";
 import {
+  AgencyActivityTab,
   AgencyApprovalDialog,
   AgencyApprovalsTab,
   AgencyClientDialog,
@@ -18,22 +20,39 @@ import {
 
 export type { PricingModel, HybridType } from "./dashboard/types";
 
+const Panel: React.FC<{ id: string; children: React.ReactNode }> = ({ id, children }) => (
+  <div id={`agency-panel-${id}`} role="tabpanel">
+    {children}
+  </div>
+);
+
 export default function AgencyDashboard() {
   const c = useAgencyDashboardController();
 
+  const activityEvents = useMemo(
+    () =>
+      buildActivityFeed({
+        clients: c.clients,
+        approvals: c.approvals,
+        proposals: c.proposals,
+        statements: c.invoicesData?.statements,
+      }),
+    [c.clients, c.approvals, c.proposals, c.invoicesData?.statements],
+  );
+
   return (
-    <div
-      className="p-3 sm:p-6 space-y-4 sm:space-y-6 max-w-7xl mx-auto"
-      dir="rtl"
-    >
+    <div className="px-3 py-3 sm:px-6 sm:py-5 space-y-3 sm:space-y-4 max-w-7xl mx-auto" dir="rtl">
       <AgencyDashboardHeader
         appInactiveNotice={c.appInactiveNotice}
         loading={c.loading}
         activeTab={c.activeTab}
+        monthLabel={c.monthLabel}
         clientsCount={c.clients.length}
+        proposalsCount={c.proposals.length}
         approvalsCount={c.approvals.length}
         unpaidInvoicesCount={c.overview.unpaidInvoicesCount}
-        onRefresh={c.fetchData}
+        activityCount={activityEvents.length}
+        onRefresh={c.refreshAll}
         onOpenNewClient={c.handleOpenNewClient}
         onTabChange={c.handleTabChange}
         onNavigateToMarketplace={() =>
@@ -42,83 +61,123 @@ export default function AgencyDashboard() {
       />
 
       {c.activeTab === "overview" && (
-        <AgencyOverviewTab
-          overview={c.overview}
-          clients={c.clients}
-          currency={c.currency}
-          onNavigateToClients={() => c.handleTabChange("clients")}
-          onOpenNewClient={c.handleOpenNewClient}
-        />
+        <Panel id="overview">
+          <AgencyOverviewTab
+            overview={c.overview}
+            clients={c.clients}
+            currency={c.currency}
+            onNavigate={c.handleTabChange}
+            onOpenNewClient={c.handleOpenNewClient}
+          />
+        </Panel>
       )}
 
-      {c.activeTab === "proposals" && <AgencyProposalsTab />}
+      {c.activeTab === "proposals" && (
+        <Panel id="proposals">
+          <AgencyProposalsTab
+            proposals={c.proposals}
+            loading={c.proposalsLoading}
+            agencyInfo={c.agencyInfo}
+            onRefresh={c.fetchProposals}
+          />
+        </Panel>
+      )}
 
       {c.activeTab === "clients" && (
-        <AgencyClientsTab
-          searchTerm={c.searchTerm}
-          onSearchChange={c.setSearchTerm}
-          onOpenNewClient={c.handleOpenNewClient}
-          filteredClients={c.filteredClients}
-          paginatedClients={c.paginatedClients}
-          clientPage={c.clientPage}
-          totalClientPages={c.totalClientPages}
-          onPageChange={c.setClientPage}
-          currency={c.currency}
-          selectedMonth={c.selectedMonth}
-          onOpenPerfModal={c.handleOpenPerfModal}
-          onOpenExtraModal={c.handleOpenExtraModal}
-          onOpenFormalInvoiceFromClient={c.handleOpenFormalInvoiceFromClient}
-          onOpenEditClient={c.handleOpenEditClient}
-          onDeleteClient={c.handleDeleteClient}
-          onMetaSynced={c.fetchData}
-          onNavigateToMetaAds={(adAccountId) =>
-            c.navigate(
-              `/advertising/facebook-ads?adAccountId=${encodeURIComponent(adAccountId)}`,
-            )
-          }
-        />
+        <Panel id="clients">
+          <AgencyClientsTab
+            searchTerm={c.searchTerm}
+            onSearchChange={c.setSearchTerm}
+            statusFilter={c.clientStatusFilter}
+            onStatusFilterChange={c.setClientStatusFilter}
+            onOpenNewClient={c.handleOpenNewClient}
+            filteredClients={c.filteredClients}
+            paginatedClients={c.paginatedClients}
+            clientPage={c.clientPage}
+            totalClientPages={c.totalClientPages}
+            onPageChange={c.setClientPage}
+            currency={c.currency}
+            selectedMonth={c.selectedMonth}
+            onOpenPerfModal={c.handleOpenPerfModal}
+            onOpenExtraModal={c.handleOpenExtraModal}
+            onOpenFormalInvoiceFromClient={c.handleOpenFormalInvoiceFromClient}
+            onOpenEditClient={c.handleOpenEditClient}
+            onDeleteClient={c.handleDeleteClient}
+            onMetaSynced={c.fetchData}
+            onNavigateToMetaAds={(adAccountId) =>
+              c.navigate(
+                `/advertising/facebook-ads?adAccountId=${encodeURIComponent(adAccountId)}`,
+              )
+            }
+          />
+        </Panel>
       )}
 
       {c.activeTab === "invoices" && (
-        <AgencyInvoicesTab
-          selectedMonth={c.selectedMonth}
-          onMonthChange={c.setSelectedMonth}
-          invoicesLoading={c.invoicesLoading}
-          onRefreshInvoices={c.fetchInvoices}
-          invoicesData={c.invoicesData}
-          clients={c.clients}
-          currency={c.currency}
-          getArabicMonthName={c.getArabicMonthName}
-          onToggleInvoicePaid={c.handleToggleInvoicePaid}
-          onOpenFormalInvoice={c.handleOpenFormalInvoice}
-          onShareInvoiceWhatsApp={c.handleShareInvoiceWhatsApp}
-          onOpenPerfModal={c.handleOpenPerfModal}
-          onOpenExtraModal={c.handleOpenExtraModal}
-          onDeleteExtraService={c.handleDeleteExtraService}
-          onNavigateToClients={() => c.handleTabChange("clients")}
-        />
+        <Panel id="invoices">
+          <AgencyInvoicesTab
+            selectedMonth={c.selectedMonth}
+            onMonthChange={c.setSelectedMonth}
+            invoicesLoading={c.invoicesLoading}
+            onRefreshInvoices={c.fetchInvoices}
+            invoicesData={c.invoicesData}
+            clients={c.clients}
+            currency={c.currency}
+            getArabicMonthName={c.getArabicMonthName}
+            onToggleInvoicePaid={c.handleToggleInvoicePaid}
+            onRecordPayment={c.handleRecordPayment}
+            onOpenFormalInvoice={c.handleOpenFormalInvoice}
+            onShareInvoiceWhatsApp={c.handleShareInvoiceWhatsApp}
+            onOpenPerfModal={c.handleOpenPerfModal}
+            onOpenExtraModal={c.handleOpenExtraModal}
+            onDeleteExtraService={c.handleDeleteExtraService}
+            onNavigateToClients={() => c.handleTabChange("clients")}
+          />
+        </Panel>
       )}
 
       {c.activeTab === "approvals" && (
-        <AgencyApprovalsTab
-          approvals={c.approvals}
-          clients={c.clients}
-          onOpenNewApproval={c.handleOpenNewApproval}
-          onCopyApprovalLink={c.copyApprovalLink}
-          onShareApprovalWhatsApp={c.shareApprovalWhatsApp}
-          onDeleteApproval={c.handleDeleteApproval}
-        />
+        <Panel id="approvals">
+          <AgencyApprovalsTab
+            approvals={c.approvals}
+            clients={c.clients}
+            onOpenNewApproval={c.handleOpenNewApproval}
+            onCopyApprovalLink={c.copyApprovalLink}
+            onShareApprovalWhatsApp={c.shareApprovalWhatsApp}
+            onDeleteApproval={c.handleDeleteApproval}
+            onUpdateStatus={c.handleUpdateApprovalStatus}
+          />
+        </Panel>
+      )}
+
+      {c.activeTab === "activity" && (
+        <Panel id="activity">
+          <AgencyActivityTab
+            events={activityEvents}
+            currency={c.currency}
+            onNavigate={c.handleTabChange}
+          />
+        </Panel>
       )}
 
       {c.activeTab === "suite" && (
-        <AgencySuiteTab onNavigate={c.navigate} />
+        <Panel id="suite">
+          <AgencySuiteTab
+            suiteStatus={c.suiteStatus}
+            onNavigate={c.navigate}
+            onNavigateToMarketplace={(search) =>
+              c.navigate(`/marketplace?search=${encodeURIComponent(search)}`)
+            }
+          />
+        </Panel>
       )}
 
       {c.activeTab === "visual-identity" && (
-        <AgencyVisualIdentityTab />
+        <Panel id="visual-identity">
+          <AgencyVisualIdentityTab />
+        </Panel>
       )}
 
-      {/* MODALS */}
       <AgencyClientDialog
         open={c.clientModalOpen}
         onOpenChange={c.setClientModalOpen}
@@ -160,6 +219,7 @@ export default function AgencyDashboard() {
         onFormChange={c.setApprovalForm}
         fileInputRef={c.fileInputRef}
         isUploadingMedia={c.isUploadingMedia}
+        isSaving={c.isSavingApproval}
         onUploadMediaFile={c.handleUploadMediaFile}
         onSave={c.handleSaveApproval}
       />
