@@ -108,6 +108,16 @@ export function useAgentProfileLoaders({
         setAgents(list);
         if (initialTargetId && list.some((a) => a.id === initialTargetId)) {
           setSelectedId(initialTargetId);
+        } else if (initialTargetId && list.length > 0) {
+          // The URL named an agent this account cannot load. Say so instead of
+          // silently showing a different agent as if it were the requested one.
+          setProfileError(
+            t(
+              "agentProfiles.load.agentMissing",
+              "الوكيل المطلوب في الرابط غير موجود — تم فتح أول وكيل متاح",
+            ),
+          );
+          setSelectedId(list[0].id);
         } else if (list.length > 0) {
           setSelectedId((prev) =>
             list.some((a) => a.id === prev) ? prev : list[0].id,

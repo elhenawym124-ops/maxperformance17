@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import {
   AlertTriangle,
   Check,
-  Hash,
+  ChevronDown,
   History,
   Link2,
   Loader2,
@@ -190,8 +190,17 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
     refreshSessions(initialChatRef.current || undefined).then((list) => {
       if (!alive) return;
       setSessions(list);
-      const wanted = initialChatRef.current || localStorage.getItem(storageKey);
-      applySession(list.find((session) => session.id === wanted) || list[0] || null);
+      const fromUrl = initialChatRef.current;
+      const wanted = fromUrl || localStorage.getItem(storageKey);
+      const found = list.find((session) => session.id === wanted) || null;
+      // A shared link to a deleted thread must say so instead of silently
+      // dropping the reader into someone else's conversation.
+      if (fromUrl && !found) {
+        toast.error(
+          t("agentProfiles.chat.sessionMissing", "المحادثة المطلوبة في الرابط غير موجودة"),
+        );
+      }
+      applySession(found || list[0] || null);
       setHistoryReady(true);
     });
     return () => {
@@ -210,7 +219,22 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
     setSearchParams(next, { replace: true });
   }, [activeId, chatFromUrl, historyReady, searchParams, setSearchParams]);
 
+  // Follow new messages only while the reader is already at the bottom: a reply
+  // arriving mid-scroll must not yank them away from what they were reading.
+  const stickToBottomRef = useRef(true);
   useEffect(() => {
+    const node = scrollRef.current;
+    if (!node) return;
+    const onScroll = () => {
+      stickToBottomRef.current =
+        node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+    };
+    node.addEventListener("scroll", onScroll, { passive: true });
+    return () => node.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!stickToBottomRef.current) return;
     const node = scrollRef.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [messages, pending, sending]);
@@ -249,6 +273,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
   const handleSend = async () => {
     const text = input.trim();
     if (!text || sending) return;
+    stickToBottomRef.current = true; // sending is always an intent to follow
     append("user", text);
     setInput("");
     setSending(true);
@@ -371,100 +396,66 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
     }
   };
 
-  const historyList = (
-    <div className="flex flex-col gap-0.5">
-      {sessions.length === 0 ? (
-        <p className="px-2 py-6 text-center text-[11px] text-muted-foreground">
-          {t("agentProfiles.chat.noHistory", "لا توجد محادثات سابقة")}
-        </p>
-      ) : (
-        sessions.map((session) => (
-          <button
-            key={session.id}
-            type="button"
-            onClick={() => applySession(session)}
-            className={cn(
-              "rounded-lg border px-2.5 py-2 text-start transition-colors",
-              session.id === activeId
-                ? "border-primary/30 bg-primary/10"
-                : "border-transparent hover:bg-muted/50",
-            )}
-          >
-            <span className="block truncate text-xs font-medium text-foreground">
-              {session.title}
-            </span>
-            <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">
-              {relativeAr(session.updatedAt)} · {session.messageCount} رسالة
-            </span>
-          </button>
-        ))
-      )}
-    </div>
-  );
-
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 xl:grid xl:grid-cols-[230px_minmax(0,1fr)] xl:grid-rows-1">
-      {/* ── History: its own column, always showing where you are ── */}
-      <aside className="hidden min-h-0 flex-col gap-2 rounded-xl border border-border/70 bg-card p-2 xl:flex">
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-8 w-full shrink-0 justify-start gap-1.5 text-xs"
-          onClick={() => applySession(null)}
-        >
-          <Plus className="size-3.5" />
-          {t("agentProfiles.chat.newChat", "محادثة جديدة")}
-        </Button>
-        <p className="shrink-0 px-1 pt-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground/80">
-          {t("agentProfiles.chat.historyTitle", "المحادثات")}
-        </p>
-        <div className="min-h-0 flex-1 overflow-y-auto">{historyList}</div>
-      </aside>
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-        {/* Mobile: the same history behind one button */}
-        <div className="flex items-center gap-2 xl:hidden">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs">
-                <History className="size-3.5" />
-                <span className="max-w-[160px] truncate">
-                  {activeSession?.title || t("agentProfiles.chat.noTitle", "محادثة جديدة")}
-                </span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-64" dir="rtl">
-              {sessions.slice(0, 10).map((session) => (
-                <DropdownMenuItem key={session.id} onClick={() => applySession(session)} className="text-xs">
-                  <span className="flex-1 truncate">{session.title}</span>
-                  <span className="text-[10px] text-muted-foreground">{relativeAr(session.updatedAt)}</span>
-                </DropdownMenuItem>
-              ))}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => applySession(null)} className="text-xs">
-                <Plus className="size-3.5" />
-                {t("agentProfiles.chat.newChat", "محادثة جديدة")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/70 bg-card">
-          <div className="flex shrink-0 items-center gap-2 border-b border-border/70 px-3 py-1.5">
-            <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-              <Hash className="size-3 shrink-0" />
-              <span
-                className="truncate text-[11px] font-medium text-foreground"
-                dir="auto"
-                title={activeId || undefined}
-              >
-                {activeSession?.title || t("agentProfiles.chat.noConversation", "محادثة جديدة")}
-              </span>
-            </span>
+          {/* One header: where you are + how to move + how to share. */}
+          <div className="flex shrink-0 items-center gap-1 border-b border-border/70 px-1.5 py-1">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 min-w-0 max-w-[75%] justify-start gap-1.5 px-1.5"
+                  aria-label={t("agentProfiles.chat.historyTitle", "المحادثات")}
+                >
+                  <History className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span
+                    className="truncate text-[11px] font-semibold text-foreground"
+                    dir="auto"
+                    title={activeId || undefined}
+                  >
+                    {activeSession?.title || t("agentProfiles.chat.noConversation", "محادثة جديدة")}
+                  </span>
+                  <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-72" dir="rtl">
+                <DropdownMenuItem onClick={() => applySession(null)} className="gap-1.5 text-xs">
+                  <Plus className="size-3.5" />
+                  {t("agentProfiles.chat.newChat", "محادثة جديدة")}
+                </DropdownMenuItem>
+                {sessions.length > 0 && <DropdownMenuSeparator />}
+                <div className="max-h-64 overflow-y-auto">
+                  {sessions.length === 0 ? (
+                    <p className="px-2 py-3 text-center text-[11px] text-muted-foreground">
+                      {t("agentProfiles.chat.noHistory", "لا توجد محادثات سابقة")}
+                    </p>
+                  ) : (
+                    sessions.map((session) => (
+                      <DropdownMenuItem
+                        key={session.id}
+                        onClick={() => applySession(session)}
+                        className={cn(
+                          "gap-1.5 text-xs",
+                          session.id === activeId &&
+                            "bg-primary/10 font-semibold text-primary focus:bg-primary/15",
+                        )}
+                      >
+                        <span className="flex-1 truncate">{session.title}</span>
+                        <span className="shrink-0 text-[10px] text-muted-foreground">
+                          {relativeAr(session.updatedAt)} · {session.messageCount} رسالة
+                        </span>
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button
               size="sm"
               variant="ghost"
-              className="h-6 shrink-0 gap-1 px-1.5 text-[10px]"
+              className="ms-auto h-6 shrink-0 gap-1 px-1.5 text-[10px]"
               onClick={handleCopyLink}
               disabled={!activeId}
               title={t("agentProfiles.chat.copyLinkHint", "انسخ الرابط لمتابعة المحادثة")}
@@ -508,7 +499,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
                 <div
                   key={message.id}
                   className={cn(
-                    "flex",
+                    "mx-auto flex w-full max-w-[880px]",
                     message.role === "user" ? "justify-end" : "justify-start",
                     (message.role === "note" || message.role === "error") && "w-full",
                   )}
@@ -532,7 +523,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
             )}
 
             {sending && (
-              <div className="flex justify-start">
+              <div className="mx-auto flex w-full max-w-[880px] justify-start">
                 <span className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
                   <Loader2 className="size-3.5 animate-spin" />
                   {agentName}
@@ -607,7 +598,13 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
+                // Arabic/Chinese keyboards report Enter while composing; sending
+                // then would ship half a word.
+                if (
+                  event.key === "Enter" &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing
+                ) {
                   event.preventDefault();
                   handleSend();
                 }
@@ -615,8 +612,10 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
               placeholder={t("agentProfiles.chat.placeholder", "اكتب رسالة إلى {{name}}…", {
                 name: agentName,
               })}
+              aria-label={t("agentProfiles.chat.placeholder", "اكتب رسالة إلى {{name}}…", {
+                name: agentName,
+              })}
               className="min-h-[72px] resize-y text-base leading-relaxed sm:text-sm"
-              disabled={sending}
             />
 
             <div className="flex items-center justify-between gap-2">
@@ -640,7 +639,6 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
             </div>
           </div>
         </div>
-      </div>
     </div>
   );
 }
