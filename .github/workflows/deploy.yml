@@ -524,6 +524,72 @@ jobs:
           if-no-files-found: error
 
   # ═══════════════════════════════════════════════════════════════════
+  # PREFLIGHT job — بوابة "هل هذا الـcommit لسه هو رأس main؟"
+  #
+  # بتشتغل كـjob مستقل قبل الـdeploy job. لو لقيت commit أحدث على main،
+  # بتطلع proceed=false → الـdeploy job كله يبقى **skipped (رمادي)**،
+  # مش job أخضر وفيه خطوة نشر متخطية.
+  # السبب: 9 من 29 تشغيلة "ناجحة" كان الـjob فيها success و
+  # `Run Deployment Script on Server` = skipped — يعني صفر نشر
+  # مع نتيجة خضرا (false green).
+  #
+  # فشل الـAPI أو رد فاضي = fail-open (proceed=true): أي عطل في GitHub
+  # مايوقفش النشر، لأن مهمة البوابة تمنع الأخضر الكاذب مش تمنع النشر.
+  # ═══════════════════════════════════════════════════════════════════
+  preflight:
+    name: Preflight (still the head of main?)
+    runs-on: ubuntu-latest
+    needs: build
+    if: needs.build.outputs.is-latest == 'true'
+    timeout-minutes: 5
+    outputs:
+      proceed: ${{ steps.decide.outputs.proceed }}
+
+    steps:
+      - name: Re-check latest commit on main
+        id: decide
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+
+          if [ "$EVENT_NAME" == "workflow_dispatch" ]; then
+            echo "🔧 Manual dispatch — deploying the requested commit without a head-of-main check."
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          LATEST=$(curl -fsS --max-time 20 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${REPO}/commits/main" 2>/dev/null \
+            | python3 -c "import sys,json;print(json.load(sys.stdin).get('sha',''))" 2>/dev/null || true)
+
+          if [ -z "$LATEST" ]; then
+            echo "⚠️ Could not resolve the latest commit on main (GitHub API error or empty answer)."
+            echo "   Failing open: this run will deploy."
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "📍 head of main: $LATEST"
+          echo "📍 this run:     $COMMIT_SHA"
+
+          if [ "$LATEST" != "$COMMIT_SHA" ]; then
+            echo "⏭️ Superseded; newer commit $LATEST will deploy, this run will not report as a deployment."
+            echo "   The deploy job is skipped entirely (gray), so this run can never look like a successful deploy."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "✅ Still the head of main — proceeding to deploy."
+          echo "proceed=true" >> "$GITHUB_OUTPUT"
+
+  # ═══════════════════════════════════════════════════════════════════
   # DEPLOY job — ينفذ deploy-remote.sh على السيرفر فقط (never cancel)
   # cancel-in-progress: false — الديبلوي اللي شغال لازم يخلص من غير ما
   # يتقطع في النص (npm prune / prisma migrate / pm2 restart).
@@ -532,41 +598,21 @@ jobs:
   deploy:
     name: Deploy to Server (never cancel)
     runs-on: ubuntu-latest
-    needs: build
-    # مش هينضاف للطابور غير لما الـ build يكون هو الأحدث على main.
-    if: needs.build.outputs.is-latest == 'true'
+    # إصلاح false-green: الـpreflight job هو اللي بيقرر إذا كان هذا الكوميت
+    # لسه هو رأس main. لو رجع proceed=false الـjob ده كله يبقى skipped
+    # (رمادي) — مستحيل يطلع success من غير نشر.
+    needs: [build, preflight]
+    if: needs.build.outputs.is-latest == 'true' && needs.preflight.outputs.proceed == 'true'
     environment: production
     concurrency:
       group: production-deploy-apply
       cancel-in-progress: false
-    timeout-minutes: 45
+    # ميزانية داخلها: 3×10m scp (30) + 5m نسخة السكربت + 35m command_timeout
+    # + 10m التحقق من health + بوابات SSH (≈10m) = 90m. أي سقف أقل من كده
+    # بيقطع تشغيلة كاملة الميزانية ويطلعها cancelled (اللي حصل في 1051bc5e4).
+    timeout-minutes: 90
 
     steps:
-      - name: Skip deploy if superseded while waiting in queue
-        id: check-deploy-latest
-        shell: bash
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          EVENT_NAME: ${{ github.event_name }}
-          REPO: ${{ github.repository }}
-          COMMIT_SHA: ${{ github.sha }}
-        run: |
-          if [ "$EVENT_NAME" == "workflow_dispatch" ]; then
-            echo "proceed=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          LATEST=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
-            "https://api.github.com/repos/${REPO}/commits/main" \
-            | python3 -c "import sys,json; print(json.load(sys.stdin).get('sha',''))")
-          if [ -n "$LATEST" ] && [ "$LATEST" != "$COMMIT_SHA" ]; then
-            echo "⏭️ Skipping deploy: commit $COMMIT_SHA is superseded by $LATEST on main."
-            echo "   The newer commit's deploy will cover these changes."
-            echo "proceed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "✅ Still the latest commit on main. Proceeding with deploy."
-          echo "proceed=true" >> "$GITHUB_OUTPUT"
-
       - name: Checkout code
         uses: actions/checkout@v5
 
@@ -664,7 +710,7 @@ jobs:
           ssh-keyscan -4 -p "$SERVER_SSH_PORT" -H "$SERVER_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null || true
           for i in 1 2 3; do
             echo "🔄 SCP attempt $i/3..."
-            if timeout 30m scp -4 \
+            if timeout 10m scp -4 \
               -i "$SSH_KEY_PATH" \
               -P "$SERVER_SSH_PORT" \
               -o StrictHostKeyChecking=accept-new \
@@ -686,13 +732,14 @@ jobs:
           done
 
           echo "📋 Copying deployment script..."
-          scp -4 -i "$SSH_KEY_PATH" -P "$SERVER_SSH_PORT" \
+          # سقف 5 دقائق (300 ثانية): ملف ~10KB — أي تعليق هنا كان هيوصل لسقف
+          # الـjob ويطلع التشغيلة cancelled، وده نفس علة الـscp القديمة.
+          timeout 300 scp -4 -i "$SSH_KEY_PATH" -P "$SERVER_SSH_PORT" \
             -o StrictHostKeyChecking=accept-new \
             scripts/deploy-remote.sh \
             "$SERVER_USER@$SERVER_HOST:deploy_staging_${GITHUB_RUN_ID}/deploy-remote.sh"
 
       - name: Run Deployment Script on Server
-        if: steps.check-deploy-latest.outputs.proceed == 'true'
         uses: appleboy/ssh-action@v1.0.3
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
@@ -730,3 +777,43 @@ jobs:
               exit 1
             fi
             bash "$DEPLOY_STAGING/deploy-remote.sh"
+
+      # ─────────────────────────────────────────────────────────────────
+      # البوابة الأخيرة: نجاح الـjob يعني إن الـsha بقى فعلاً على الإنتاج.
+      # قبل كده كان الـjob يطلع success وفيه خطوة نشر متخطية (9 من 29)،
+      # ومفيش أي خطوة تتأكد إن الـcommit وصل maxp.online.
+      # ─────────────────────────────────────────────────────────────────
+      - name: Verify production received this commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          HEALTH_URL: https://maxp.online/api/v1/health
+        run: |
+          set -uo pipefail
+          EXPECTED="${EXPECTED_SHA:0:9}"
+          echo "🔎 Production must report build.gitSha = ${EXPECTED} (run commit ${EXPECTED_SHA})"
+
+          # maxp.online بيحجب UA بتاع curl الافتراضي أحيانًا — بنبعت UA متصفح عادي.
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+
+          LIVE=""
+          for i in $(seq 1 30); do
+            BODY=$(curl -fsS --max-time 10 -A "$UA" "$HEALTH_URL" 2>/dev/null || true)
+            LIVE=$(BODY="$BODY" python3 -c "import json,os;d=json.loads(os.environ.get('BODY') or '{}');b=d.get('build') if isinstance(d,dict) else None;print((b.get('gitSha') or '') if isinstance(b,dict) else '')" 2>/dev/null || true)
+
+            if [ "$LIVE" = "$EXPECTED" ]; then
+              echo "✅ Production is serving ${LIVE} — commit ${EXPECTED} is live (attempt ${i}/30)."
+              exit 0
+            fi
+
+            echo "⏳ Attempt ${i}/30: production reports '${LIVE:-<no build.gitSha>}' — expected ${EXPECTED}."
+            if [ "$i" -lt 30 ]; then
+              sleep 20
+            fi
+          done
+
+          echo "❌ Production still reports '${LIVE:-<no build.gitSha>}' after 30 attempts (~10 minutes)."
+          echo "   Expected ${EXPECTED}. This run did NOT deploy ${EXPECTED} on maxp.online —"
+          echo "   failing here instead of reporting a success that shipped nothing."
+          exit 1
+
