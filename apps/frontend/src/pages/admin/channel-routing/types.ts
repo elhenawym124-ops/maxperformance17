@@ -39,6 +39,13 @@ export interface ChannelTimingSettings {
   workingHours: Record<string, { enabled: boolean; start: string | null; end: string | null } | string> | null;
 }
 
+/** Server truth: does this channel have an account attached at all? */
+export interface ChannelConnection {
+  connected: boolean;
+  count?: number;
+  detail?: string | null;
+}
+
 /** Full page state used for dirty-detection and undo. */
 export interface Snapshot {
   configs: ChannelConfig[];

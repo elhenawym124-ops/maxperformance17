@@ -13,7 +13,7 @@ import { useUnsavedChanges } from "../../hooks/useUnsavedChanges";
 import { CHANNELS, MESSAGING_CHANNELS, WORKSPACE_CHANNELS, type ChannelDef } from "./channel-routing/catalog";
 import { ChannelGroupRow, ChannelRow, SessionRow } from "./channel-routing/ChannelRow";
 import { apiFetch, buildAgentChannelUpdates } from "./channel-routing/api";
-import type { AgentOption, AgentSummary, ChannelConfig, ChannelTimingSettings, Snapshot, WhatsAppSessionRouting } from "./channel-routing/types";
+import type { AgentOption, AgentSummary, ChannelConfig, ChannelConnection, ChannelTimingSettings, Snapshot, WhatsAppSessionRouting } from "./channel-routing/types";
 import { apiClient } from "../../services/apiClient";
 
 const CONTAINER = "mx-auto w-full max-w-[1200px] p-3 sm:p-5";
@@ -36,6 +36,8 @@ export default function ChannelRoutingPage() {
   const [paused, setPaused] = useState(false);
   const [pauseReason, setPauseReason] = useState("");
   const [policy, setPolicy] = useState<Record<string, ChannelPolicy>>({});
+  // Server truth about attached accounts - read only, never part of the save.
+  const [connections, setConnections] = useState<Record<string, ChannelConnection>>({});
   // Dialog edits wait for the page save - one save model, one dirty state.
   const [timingDrafts, setTimingDrafts] = useState<Record<string, ChannelTimingSettings>>({});
   const [baseline, setBaseline] = useState<Snapshot | null>(null);
@@ -87,15 +89,17 @@ export default function ChannelRoutingPage() {
       const nextPaused = pauseRes.paused === true;
       const nextReason = pauseRes.pauseReason || "";
 
-      const [sessionsRes, policyRes] = await Promise.allSettled([
+      const [sessionsRes, policyRes, connectionsRes] = await Promise.allSettled([
         apiFetch<{ sessions?: WhatsAppSessionRouting[] }>("/agent-manager/whatsapp-sessions"),
         apiFetch<{ channels?: Record<string, ChannelPolicy> }>("/agent-manager/reply-policy"),
+        apiFetch<{ channels?: Record<string, ChannelConnection> }>("/agent-manager/channel-connections"),
       ]);
       const nextSessions: WhatsAppSessionRouting[] =
         sessionsRes.status === "fulfilled"
           ? (sessionsRes.value.sessions || []).map((session) => ({ ...session, autoReply: session.autoReply !== false }))
           : [];
       const nextPolicy = policyRes.status === "fulfilled" ? policyRes.value.channels || {} : {};
+      const nextConnections = connectionsRes.status === "fulfilled" ? connectionsRes.value.channels || {} : {};
 
       setAgents(agentList);
       setConfigs(nextConfigs);
@@ -105,6 +109,7 @@ export default function ChannelRoutingPage() {
       setPaused(nextPaused);
       setPauseReason(nextReason);
       setPolicy(nextPolicy);
+      setConnections(nextConnections);
       setTimingDrafts({});
       setBaseline({
         configs: nextConfigs,
@@ -378,6 +383,7 @@ export default function ChannelRoutingPage() {
             config={config}
             def={def}
             agents={activeAgents}
+            connection={connections[def.key] ?? null}
             replyEnabled={channelReply[def.key] !== false}
             modified={isChannelDirty(config)}
             hasCustomPolicy={Boolean(policy[def.key]?.isCustom || timingDrafts[def.key])}

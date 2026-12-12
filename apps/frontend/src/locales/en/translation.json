@@ -7732,6 +7732,8 @@
       "retry": "Retry",
       "unsavedConfirm": "You have unsaved changes. Leave this page?",
       "apply": "Apply",
+      "connected": "Connected",
+      "notConnected": "Not connected",
       "channel": "Channel",
       "agent": "Agent",
       "autoReply": "Auto reply",

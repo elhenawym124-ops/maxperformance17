@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { ChannelDef } from "./catalog";
-import type { AgentOption, ChannelConfig, WhatsAppSessionRouting } from "./types";
+import type { AgentOption, ChannelConfig, ChannelConnection, WhatsAppSessionRouting } from "./types";
 
 /** Shared 4-column track: identity + agent + reply + settings (stacks on phones). */
 const ROW_GRID =
@@ -91,6 +91,7 @@ interface ChannelRowProps {
   config: ChannelConfig;
   def: ChannelDef;
   agents: AgentOption[];
+  connection?: ChannelConnection | null;
   replyEnabled: boolean;
   modified: boolean;
   hasCustomPolicy: boolean;
@@ -103,6 +104,7 @@ export function ChannelRow({
   config,
   def,
   agents,
+  connection,
   replyEnabled,
   modified,
   hasCustomPolicy,
@@ -125,6 +127,21 @@ export function ChannelRow({
             <span className="truncate text-[13px] leading-5 font-medium text-foreground">{label}</span>
             {modified && <DirtyDot title={t("aiHub.channelRouting.modified")} />}
           </div>
+          {connection && (
+            <p className="mt-0.5 flex items-center gap-1 text-[10.5px] leading-4 text-muted-foreground">
+              <span
+                className={cn("size-1.5 shrink-0 rounded-full", connection.connected ? "bg-success" : "bg-muted-foreground/40")}
+                aria-hidden="true"
+              />
+              <span className="truncate">
+                {connection.connected
+                  ? connection.detail
+                    ? `${t("aiHub.channelRouting.connected")} · ${connection.detail}`
+                    : t("aiHub.channelRouting.connected")
+                  : t("aiHub.channelRouting.notConnected")}
+              </span>
+            </p>
+          )}
           {caption && (
             <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">{caption}</p>
           )}

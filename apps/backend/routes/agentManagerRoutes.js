@@ -934,6 +934,64 @@ router.get('/whatsapp-sessions', async (req, res) => {
   }
 });
 
+// GET /channel-connections - which routable channels actually have an account attached.
+// Lets the routing UI say "not connected" instead of silently routing into the void.
+router.get('/channel-connections', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const db = prisma();
+
+    const [sessions, pages, telegram] = await Promise.all([
+      db.whatsAppSession
+        .findMany({ where: { companyId }, select: { status: true } })
+        .catch(() => []),
+      db.facebookPage
+        .findMany({
+          where: { companyId },
+          select: { pageName: true, status: true, instagramAccountId: true, instagramAccountName: true },
+        })
+        .catch(() => []),
+      db.telegramConfig
+        .findFirst({
+          where: { companyId, isActive: true, type: 'BOT' },
+          select: { botUsername: true, botToken: true },
+        })
+        .catch(() => null),
+    ]);
+
+    const livePages = (pages || []).filter((page) => String(page.status || '').toLowerCase() === 'connected');
+    const instagramPages = livePages.filter((page) => Boolean(page.instagramAccountId));
+    const connectedNumbers = (sessions || []).filter((session) => String(session.status || '').toUpperCase() === 'CONNECTED');
+    const telegramConnected = Boolean(telegram && telegram.botToken);
+
+    return res.json({
+      success: true,
+      channels: {
+        MESSENGER: {
+          connected: livePages.length > 0,
+          count: livePages.length,
+          detail: livePages[0] ? livePages[0].pageName : null,
+        },
+        INSTAGRAM: {
+          connected: instagramPages.length > 0,
+          count: instagramPages.length,
+          detail: instagramPages[0] ? (instagramPages[0].instagramAccountName || instagramPages[0].pageName) : null,
+        },
+        TELEGRAM: {
+          connected: telegramConnected,
+          count: telegramConnected ? 1 : 0,
+          detail: telegramConnected ? (telegram.botUsername || null) : null,
+        },
+        WHATSAPP: { connected: connectedNumbers.length > 0, count: connectedNumbers.length, detail: null },
+        WEB_CHAT: { connected: true, count: 1, detail: null },
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // PUT /whatsapp-sessions/:id — update a WhatsApp session's assigned agent and autoReply toggle
 router.put('/whatsapp-sessions/:id', async (req, res) => {
   try {
