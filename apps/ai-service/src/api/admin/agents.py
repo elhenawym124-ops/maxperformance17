@@ -53,6 +53,7 @@ from src.db.models.thread import Thread
 from src.db.session import get_session
 from src.llm.agent_client_factory import build_provider_client_async
 from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL
+from src.pipeline.agent_scope import agent_scope
 from src.tools.registry import get_all_tools
 from src.services.model_resolver import resolver as model_resolver
 from src.workflows.approval import create_approval_draft
@@ -1043,25 +1044,30 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
         requested_provider,
     )
     try:
-        result = await agent.process_task(
-            {
-                "current_message": body.message,
-                "description": body.message,
-                "intent_message": body.message,
-                "session_id": thread_id,
-                "conversation_id": body.conversation_id or thread_id,
-                "user_id": body.customer_id or "sandbox-user",
-                "customer_id": body.customer_id or "sandbox-user",
-                "channel": body.channel or "dashboard",
-                "source_channel": body.channel or "dashboard",
-                "memory_context": memory_context,
-                "attachments": [item.model_dump(exclude_none=True) for item in body.attachments],
-                "_db_session": session,
-                "force_pipeline": True,
-                "request_id": req_id,
-                "prompt_hash": prompt_hash,
-            }
-        )
+        # Bind the verified agent at the API boundary too: tools that write on
+        # the agent's behalf (record_learned_rule, skill/identity edits) must never
+        # fall back to the category the model guessed - that is how an
+        # education-center rule landed in the store's shipping playbook.
+        with agent_scope(agent.id, getattr(agent, "role", "") or ""):
+            result = await agent.process_task(
+                {
+                    "current_message": body.message,
+                    "description": body.message,
+                    "intent_message": body.message,
+                    "session_id": thread_id,
+                    "conversation_id": body.conversation_id or thread_id,
+                    "user_id": body.customer_id or "sandbox-user",
+                    "customer_id": body.customer_id or "sandbox-user",
+                    "channel": body.channel or "dashboard",
+                    "source_channel": body.channel or "dashboard",
+                    "memory_context": memory_context,
+                    "attachments": [item.model_dump(exclude_none=True) for item in body.attachments],
+                    "_db_session": session,
+                    "force_pipeline": True,
+                    "request_id": req_id,
+                    "prompt_hash": prompt_hash,
+                }
+            )
     except Exception as e:
         logger.error("Agent process_task failed", error=str(e))
         raise HTTPException(status_code=502, detail=f"Agent processing failed: {e}") from e

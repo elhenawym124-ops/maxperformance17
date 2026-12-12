@@ -3,6 +3,11 @@
 Scrubs leaked technical tool names, bridge capabilities, and raw identifiers
 from merchant/customer-facing replies, replacing them with natural Arabic phrasing
 ('هذه القدرة') without deleting or corrupting the surrounding sentence.
+
+Scope: customer channels only. On internal channels (agent-profile manager chat,
+admin/copilot dashboards) tool names are the *subject* of the conversation — the
+operator is asking "what tools and skills do you have?" — so scrubbing there
+deletes the answer and turns a capability audit into «هذه القدرة» soup.
 """
 
 from __future__ import annotations
@@ -12,22 +17,46 @@ from typing import Iterable
 
 REPLACEMENT_PHRASE = "هذه القدرة"
 
+# Channels where the reader is the platform operator, not a customer. Unknown /
+# missing channels stay customer-facing (scrubbed) so nothing leaks by default.
+INTERNAL_CHANNELS = frozenset(
+    {
+        "dashboard",
+        "copilot",
+        "admin",
+        "internal",
+        "sandbox",
+        "agent-profile",
+        "agent_profile",
+    }
+)
+
+
+def is_internal_channel(channel: str | None) -> bool:
+    """True when replies go to an operator surface where tool names are wanted."""
+    return str(channel or "").strip().lower() in INTERNAL_CHANNELS
+
 
 def scrub_tool_names(
     text: str,
     known_tool_names: Iterable[str] = (),
+    channel: str | None = None,
 ) -> tuple[str, list[str]]:
     """Scrub tool names and technical identifiers from agent reply text.
 
     Args:
         text: The agent reply text to sanitize.
         known_tool_names: An iterable of registered tool/capability names.
+        channel: Reply channel; internal channels bypass scrubbing entirely.
 
     Returns:
         tuple[str, list[str]]: (cleaned_text, list_of_scrubbed_tool_names)
     """
     if not text or not isinstance(text, str):
         return text or "", []
+
+    if is_internal_channel(channel):
+        return text, []
 
     valid_known: set[str] = set()
     if known_tool_names:

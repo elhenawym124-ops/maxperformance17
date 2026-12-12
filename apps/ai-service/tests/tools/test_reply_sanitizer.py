@@ -122,6 +122,47 @@ def test_empty_and_non_string_inputs_handled_safely() -> None:
     assert scrub_tool_names(None, ["returns_requests_list"]) == ("", [])  # type: ignore[arg-type]
 
 
+def test_internal_channel_keeps_tool_names() -> None:
+    """Agent-profile manager chat must see real tool names, not «هذه القدرة».
+
+    Live incident 2026-12-11: the manager asked "what tools and skills do you
+    have?" and every tool in the answer was replaced, making the capability
+    audit — and the dev-handoff prompt built from it — unusable.
+    """
+    raw = "الأدوات المتاحة (13): education_info, education_branches_list, handoff_to_agent."
+    for channel in ("dashboard", "copilot", "admin", "internal", "agent-profile"):
+        cleaned, scrubbed = scrub_tool_names(
+            raw,
+            known_tool_names=["education_info", "education_branches_list", "handoff_to_agent"],
+            channel=channel,
+        )
+        assert scrubbed == [], channel
+        assert cleaned == raw, channel
+
+
+def test_customer_channels_still_scrubbed() -> None:
+    """WhatsApp / messenger / storefront replies keep the original scrub behaviour."""
+    raw = "استخدم أداة education_info لمعرفة الأسعار."
+    for channel in ("whatsapp", "facebook", "messenger", "storefront", "chat"):
+        cleaned, scrubbed = scrub_tool_names(
+            raw,
+            known_tool_names=["education_info"],
+            channel=channel,
+        )
+        assert scrubbed == ["education_info"], channel
+        assert "education_info" not in cleaned, channel
+
+
+def test_unknown_or_missing_channel_is_scrubbed() -> None:
+    """No channel / unknown channel must fail closed (customer-facing default)."""
+    raw = "استخدم أداة education_info للمتابعة."
+    for channel in (None, "", "some_new_channel"):
+        cleaned, scrubbed = scrub_tool_names(raw, ["education_info"], channel=channel)
+        assert scrubbed == ["education_info"], channel
+        assert "education_info" not in cleaned, channel
+
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     failed = 0
