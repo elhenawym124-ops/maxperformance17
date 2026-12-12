@@ -157,8 +157,17 @@ async function sendSupportTicketWhatsAppAlert({
   const results = [];
   for (const phone of recipients) {
     try {
-      results.push(await send({ phone, text, deps }));
+      const result = await send({ phone, text, deps });
+      results.push(result);
+      if (result?.sent) {
+        console.log(`✅ [SUPPORT-TICKET] WhatsApp alert sent to ${phone} via ${result.via || 'unknown'}`);
+      } else {
+        console.warn(
+          `⚠️ [SUPPORT-TICKET] WhatsApp alert to ${phone} failed: ${result?.reason || result?.error || 'unknown'}`,
+        );
+      }
     } catch (error) {
+      console.warn(`⚠️ [SUPPORT-TICKET] WhatsApp alert to ${phone} threw: ${error?.message || error}`);
       results.push({ phone, sent: false, error: String(error?.message || error) });
     }
   }

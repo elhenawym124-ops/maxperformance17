@@ -298,11 +298,36 @@ describe('devUpdatesDigestService', () => {
       deps: {
         sessions: [{ id: 'sess-baileys', provider: 'BAILEYS' }],
         whatsAppManager: { sendMessage: async () => { throw new Error('socket not ready'); } },
+        whatsAppMessageHandler: { sendText: async () => { throw new Error('handler down'); } },
       },
     });
     assert.strictEqual(failed.sent, false);
     assert.strictEqual(failed.reason, 'send_failed');
     assert.ok(failed.errors[0].startsWith('baileys:sess-baileys:socket not ready'));
+    assert.ok(failed.errors[1].startsWith('handler:sess-baileys:handler down'));
+  });
+
+  test('deliverText falls back to WhatsAppMessageHandler when the worker does not own the socket', async () => {
+    const handlerCalls = [];
+    const result = await deliverText({
+      phone: '+20 155 525 6213',
+      text: 'hello from another worker',
+      deps: {
+        sessions: [{ id: 'sess-baileys', provider: 'BAILEYS' }],
+        whatsAppManager: { sendMessage: async () => { throw new Error('Session not connected'); } },
+        whatsAppMessageHandler: {
+          sendText: async (sessionId, to, text) => {
+            handlerCalls.push({ sessionId, to, text });
+            return { messageId: 'wamid-handler' };
+          },
+        },
+      },
+    });
+
+    assert.deepStrictEqual(result, { phone: '201555256213', sent: true, via: 'handler:sess-baileys' });
+    assert.deepStrictEqual(handlerCalls, [
+      { sessionId: 'sess-baileys', to: '201555256213', text: 'hello from another worker' },
+    ]);
   });
 
   test('deliverText reports no session instead of pretending to send', async () => {

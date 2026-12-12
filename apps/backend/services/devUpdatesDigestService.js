@@ -349,6 +349,26 @@ async function deliverText({ phone, text, deps = {} }) {
     } catch (error) {
       errors.push(`baileys:${session.id}:${String(error?.message || error).slice(0, 120)}`);
     }
+
+    // Fallback داخل PM2 cluster: الجلسة ممكن تكون متصلة في worker تاني.
+    // WhatsAppMessageHandler بيسترجع/يعيد توصيل الجلسة من الـ DB قبل الإرسال.
+    let handler = deps.whatsAppMessageHandler;
+    if (handler === undefined) {
+      try {
+        handler = require('./whatsapp/WhatsAppMessageHandler');
+      } catch (_) {
+        handler = null;
+      }
+    }
+    if (handler && typeof handler.sendText === 'function') {
+      try {
+        const saved = await handler.sendText(session.id, clean, text);
+        if (saved) return { phone: clean, sent: true, via: `handler:${session.id}` };
+        errors.push(`handler:${session.id}:no_result`);
+      } catch (error) {
+        errors.push(`handler:${session.id}:${String(error?.message || error).slice(0, 120)}`);
+      }
+    }
   }
 
   for (const session of metaSessions) {
