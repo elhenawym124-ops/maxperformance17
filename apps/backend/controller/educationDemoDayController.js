@@ -2036,11 +2036,12 @@ const enrichDemoDayWithBranchLocation = async (prisma, demoDay) => {
   if (!demoDay?.branchId) return demoDay;
   try {
     const branchRows = await prisma.$queryRawUnsafe(
-      `SELECT name, classrooms FROM "branches" WHERE id = $1 LIMIT 1`,
+      `SELECT name, classrooms, "googleMapsUrl" FROM "branches" WHERE id = $1 LIMIT 1`,
       String(demoDay.branchId)
     );
     if (branchRows?.[0]) {
       demoDay.branchName = branchRows[0].name || null;
+      demoDay.branchGoogleMapsUrl = branchRows[0].googleMapsUrl || null;
       const classroomName = resolveClassroomName(demoDay.classroomId, branchRows[0].classrooms, demoDay.room);
       if (classroomName) demoDay.classroomName = classroomName;
     }

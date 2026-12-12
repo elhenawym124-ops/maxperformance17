@@ -1481,13 +1481,41 @@ function buildDemoDayJoinLink(demoDayId) {
   return `${base}/api/v1/education/demo-day/public/join/${encodeURIComponent(demoDayId)}`;
 }
 
+/**
+ * اللينك اللي بيتبعت في رسالة اللوكيشن:
+ * - أونلاين → لينك الاجتماع (أو صفحة الفعالية لو مفيش لينك)
+ * - أوفلاين → لينك الخرائط المحفوظ على الديمو نفسه، وبعده لينك الفرع المربوط،
+ *   وبعده بحث جوجل ماب بعنوان الفرع/القاعة.
+ */
+function buildDemoDayLocationLink(demoDay) {
+  if (!demoDay) return '';
+  const isOnline = String(demoDay.locationType || '').toUpperCase() === 'ONLINE';
+  const meetingLink = String(demoDay.meetingLink || '').trim();
+  if (isOnline) {
+    return /^https?:\/\//i.test(meetingLink) ? meetingLink : buildDemoDayJoinLink(demoDay.id);
+  }
+
+  const savedMaps = [demoDay.googleMapsUrl, demoDay.branchGoogleMapsUrl]
+    .map((value) => String(value || '').trim())
+    .find((value) => /^https?:\/\//i.test(value));
+  if (savedMaps) return savedMaps;
+
+  const place = [demoDay.branchName, demoDay.branchAddress, demoDay.branchCity, demoDay.classroomName, demoDay.room]
+    .map((value) => String(value || '').trim())
+    .filter(Boolean)
+    .join(' ');
+  if (place) return `https://maps.google.com/?q=${encodeURIComponent(place)}`;
+
+  return buildDemoDayJoinLink(demoDay.id);
+}
+
 /** لينك اللوكيشن للحضور المؤكدين — إرسال يدوي من صفحة الديمو داي */
 async function notifyDemoDayLocation({ companyId, demoDay, attendee, bypassQuietHours = false }) {
   if (!demoDay || !attendee || !attendee.phone) return null;
 
   const vars = {
     ...buildDemoDayFollowUpVariables(demoDay, attendee),
-    locationLink: buildDemoDayJoinLink(demoDay.id),
+    locationLink: buildDemoDayLocationLink(demoDay),
   };
 
   return sendEducationNotification({
@@ -1716,6 +1744,7 @@ module.exports = {
   notifyDemoDayUpdated,
   notifyDemoDayLocation,
   buildDemoDayJoinLink,
+  buildDemoDayLocationLink,
   describeDemoDayChanges,
   buildDemoDayLocationLabel,
   getFunnelStats,

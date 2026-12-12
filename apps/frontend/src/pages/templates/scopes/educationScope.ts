@@ -50,7 +50,7 @@ export const EDUCATION_VARIABLES = [
   { var: "{{eventTime}}", desc: "توقيت الديمو داي" },
   { var: "{{eventLocation}}", desc: "عنوان الفرع أو رابط الاجتماع" },
   { var: "{{meetLink}}", desc: "رابط الحضور أونلاين (Google Meet)" },
-  { var: "{{locationLink}}", desc: "لينك اللوكيشن — يفتح خرائط الفرع أو رابط الأونلاين" },
+  { var: "{{locationLink}}", desc: "لينك خرائط الفرع المحفوظ في بيانات الفرع (أو رابط الأونلاين)" },
   { var: "{{discountCode}}", desc: "كود الخصم التشجيعي للحاضرين" },
   { var: "{{surveyLink}}", desc: "رابط استبيان التقييم" },
   { var: "{{changeSummary}}", desc: "ملخص التغيير (الموعد أو المكان أو الرابط الجديد)" },

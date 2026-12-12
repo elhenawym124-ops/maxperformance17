@@ -30,7 +30,8 @@ const broadcastLocationLink = async (req, res) => {
     const prisma = getSharedPrismaClient();
 
     const events = await prisma.$queryRawUnsafe(`
-      SELECT d.*, b.name AS "branchName", b.address AS "branchAddress", b.city AS "branchCity"
+      SELECT d.*, b.name AS "branchName", b.address AS "branchAddress", b.city AS "branchCity",
+             b."googleMapsUrl" AS "branchGoogleMapsUrl"
       FROM "education_demo_days" d
       LEFT JOIN "branches" b ON b.id = d."branchId"
       WHERE d."id" = $1 AND d."companyId" = $2
