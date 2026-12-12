@@ -23,8 +23,8 @@
       "ring": "74 100% 65%"
     },
     "typography": {
-      "headingFont": "Jost, Almarai, sans-serif",
-      "bodyFont": "Assistant, Almarai, sans-serif",
+      "headingFont": "Almarai, Jost, sans-serif",
+      "bodyFont": "Almarai, Assistant, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
