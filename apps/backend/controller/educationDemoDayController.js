@@ -837,6 +837,7 @@ const registerAttendee = async (req, res) => {
       guardianExistingRows = await prisma.$queryRawUnsafe(`
         SELECT "id", "studentName", "createdAt" FROM "education_demo_attendees"
         WHERE "demoDayId" = $1 AND "companyId" = $2
+          AND COALESCE("attendanceStatus", 'REGISTERED') <> 'CANCELLED'
           AND (
             regexp_replace(COALESCE("phone", ''), '\\D', '', 'g') = ANY($3::text[])
             OR regexp_replace(COALESCE("phone2", ''), '\\D', '', 'g') = ANY($3::text[])

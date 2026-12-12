@@ -57,7 +57,8 @@ const moveAttendee = async (req, res) => {
     const targetEvent = targetEvents[0];
 
     const targetCount = await prisma.$queryRawUnsafe(
-      `SELECT COUNT(*)::int AS total FROM "education_demo_attendees" WHERE "demoDayId" = $1`,
+      `SELECT COUNT(*)::int AS total FROM "education_demo_attendees"
+       WHERE "demoDayId" = $1 AND COALESCE("attendanceStatus", 'REGISTERED') <> 'CANCELLED'`,
       demoDayId
     );
     if (Number(targetCount[0]?.total || 0) >= Number(targetEvent.capacity || 0)) {
@@ -69,6 +70,7 @@ const moveAttendee = async (req, res) => {
       const duplicates = await prisma.$queryRawUnsafe(
         `SELECT id FROM "education_demo_attendees"
          WHERE "demoDayId" = $1 AND id <> $2
+           AND COALESCE("attendanceStatus", 'REGISTERED') <> 'CANCELLED'
            AND (
              regexp_replace(COALESCE("phone", ''), '\\D', '', 'g') = ANY($3::text[])
              OR regexp_replace(COALESCE("phone2", ''), '\\D', '', 'g') = ANY($3::text[])
