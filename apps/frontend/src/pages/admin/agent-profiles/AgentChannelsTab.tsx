@@ -175,10 +175,15 @@ export default function AgentChannelsTab({
     const isManager = key === "whatsapp_admin";
     return (
       <div key={key} className="flex items-center justify-between gap-3 px-4 py-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-foreground">
             {t(`agentProfiles.channel.${key}`, getAgentChannelLabel(key))}
           </p>
+          {owner && (
+            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+              {t("agentProfiles.channels.ownedBy", "عند {{name}}", { name: owner })}
+            </p>
+          )}
           {isManager && (
             <p className="mt-0.5 text-[11px] text-muted-foreground">
               {t(
@@ -197,24 +202,14 @@ export default function AgentChannelsTab({
             </p>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {owner && (
-            <span
-              className="max-w-[140px] truncate text-[10px] text-muted-foreground"
-              title={owner}
-            >
-              {t("agentProfiles.channels.ownedBy", "عند {{name}}", { name: owner })}
-            </span>
+        <Switch
+          checked={on}
+          disabled={saving}
+          onCheckedChange={() => toggle(key)}
+          aria-label={String(
+            t(`agentProfiles.channel.${key}`, getAgentChannelLabel(key)),
           )}
-          <Switch
-            checked={on}
-            disabled={saving}
-            onCheckedChange={() => toggle(key)}
-            aria-label={String(
-              t(`agentProfiles.channel.${key}`, getAgentChannelLabel(key)),
-            )}
-          />
-        </div>
+        />
       </div>
     );
   };
