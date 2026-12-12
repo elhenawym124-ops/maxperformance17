@@ -65,14 +65,35 @@ const loadScheduleMap = async (prisma, companyId, eventTypes) => {
   }
 };
 
+const { getPhoneVariants } = require('../utils/phoneNormalization');
+const { formatPhoneNumber } = require('../utils/phoneFormat');
+
+// سجل الإرسال بيخزّن الرقم بصيغة دولية (2012...) بينما صف الحاضر بيخزنه محلي
+// (012...) — المقارنة الحرفية كانت بتخلي منع التكرار مايشتغلش، فالتذكير كان
+// بيتكرر مع كل تشغيل للكرون خلال نافذة الإرسال.
+const phoneLogVariants = (phone) => {
+  const set = new Set();
+  const raw = String(phone || '').trim();
+  if (!raw) return [];
+  for (const variant of [...getPhoneVariants(raw), raw]) {
+    const digits = String(variant || '').replace(/\D/g, '');
+    if (digits) set.add(digits);
+    const formatted = formatPhoneNumber(variant);
+    if (formatted) set.add(String(formatted).replace(/\D/g, ''));
+  }
+  return [...set].filter(Boolean);
+};
+
 const alreadyNotified = async (prisma, { companyId, eventType, phone, since, until = null }) => {
   if (!phone) return false;
+  const variants = phoneLogVariants(phone);
+  if (!variants.length) return false;
   try {
     const row = await prisma.whatsAppNotificationLog.findFirst({
       where: {
         companyId,
         rawEventType: eventType,
-        recipientPhone: phone,
+        recipientPhone: { in: variants },
         createdAt: until ? { gte: since, lte: until } : { gte: since },
         status: { in: SENT_STATES },
       },

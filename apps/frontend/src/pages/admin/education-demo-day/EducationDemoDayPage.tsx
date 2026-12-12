@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import {
@@ -12,6 +13,8 @@ import {
   ArrowRight,
   ArrowLeft,
   BarChart3,
+  MessageCircle,
+  ScrollText,
 } from "lucide-react";
 import { DemoDayEvent, DemoDayAttendee, DemoDayStats, DemoDayAttendeeFilters } from "./types";
 import {
@@ -27,6 +30,8 @@ import {
   broadcastDemoDayReminder,
   exportDemoDayAttendeesCsv,
   moveAttendeeToDemoDay,
+  fetchDemoDayWhatsappStatus,
+  type DemoDayWhatsappStatus,
 } from "./api";
 import { DemoDayEventsList } from "./DemoDayEventsList";
 import { DemoDayAttendeesTable } from "./DemoDayAttendeesTable";
@@ -36,10 +41,29 @@ import { AddAttendeeModal } from "./AddAttendeeModal";
 import { ConvertLeadModal } from "./ConvertLeadModal";
 import { demoDayTiming, phaseBadge, resolveDemoDayPhase, sortByPhase, useNow } from "./lifecycle";
 
+// WhatsApp events of the demo-day flow — used by the delivery panel on this page.
+const WA_EVENT_LABELS: Record<string, { ar: string; en: string }> = {
+  education_demo_day_registered: { ar: "تأكيد التسجيل", en: "Registration" },
+  education_demo_day_reminder_24h: { ar: "تذكير 24 ساعة", en: "24h reminder" },
+  education_demo_day_reminder_2h: { ar: "تذكير ساعتين", en: "2h reminder" },
+  education_demo_day_attended_feedback: { ar: "متابعة الحضور", en: "Attendance follow-up" },
+  education_demo_day_no_show: { ar: "متابعة الغياب", en: "No-show follow-up" },
+  education_demo_day_updated: { ar: "تغيير الموعد", en: "Schedule change" },
+};
+
+const WA_STATUS_LABELS: Record<string, { ar: string; en: string; tone: string }> = {
+  READ: { ar: "اتقرأت", en: "Read", tone: "text-success" },
+  DELIVERED: { ar: "وصلت", en: "Delivered", tone: "text-foreground" },
+  SENT: { ar: "اتبعتت", en: "Sent", tone: "text-muted-foreground" },
+  FAILED: { ar: "فشلت", en: "Failed", tone: "text-destructive" },
+  PENDING: { ar: "قيد الانتظار", en: "Pending", tone: "text-warning" },
+};
+
 export default function EducationDemoDayPage() {
   const { t, i18n } = useTranslation();
   const isEn = i18n.language === "en";
   const now = useNow(60_000);
+  const navigate = useNavigate();
 
   const [events, setEvents] = useState<DemoDayEvent[]>([]);
   const [allDemoDays, setAllDemoDays] = useState<DemoDayEvent[]>([]);
@@ -69,7 +93,13 @@ export default function EducationDemoDayPage() {
   const [convertModalOpen, setConvertModalOpen] = useState<boolean>(false);
   const [targetAttendeeForConvert, setTargetAttendeeForConvert] = useState<DemoDayAttendee | null>(null);
   const [broadcasting, setBroadcasting] = useState<boolean>(false);
+  const [reminderType, setReminderType] = useState<"24h" | "2h">("24h");
   const [exporting, setExporting] = useState<boolean>(false);
+
+  // WhatsApp sending state for the selected event (templates + delivery + logs)
+  const [waStatus, setWaStatus] = useState<DemoDayWhatsappStatus | null>(null);
+  const [waLoading, setWaLoading] = useState<boolean>(false);
+  const [waMessagesOpen, setWaMessagesOpen] = useState<boolean>(false);
 
   // Reports reflect exactly what the current filters display
   const [reportOpen, setReportOpen] = useState<boolean>(false);
@@ -135,14 +165,26 @@ export default function EducationDemoDayPage() {
     }
     setBroadcasting(true);
     try {
-      const res = await broadcastDemoDayReminder(selectedEventDetail.id, "24h");
-      toast.success(res.message || (isEn ? `Reminders sent to ${res.sent} attendees` : `تم إرسال التذكيرات إلى ${res.sent} حاضر`));
+      const res = await broadcastDemoDayReminder(selectedEventDetail.id, reminderType);
+      toast.success(res.message || (isEn ? `Reminders sent to ${res.sent} guardians` : `تم إرسال التذكيرات إلى ${res.sent} ولي أمر`));
+      loadWhatsappStatus(selectedEventDetail.id);
     } catch (err: any) {
       toast.error(err.message || (isEn ? "Failed to send reminders" : "فشل إرسال التذكيرات"));
     } finally {
       setBroadcasting(false);
     }
   };
+
+  const loadWhatsappStatus = useCallback(async (demoDayId: string) => {
+    setWaLoading(true);
+    try {
+      setWaStatus(await fetchDemoDayWhatsappStatus(demoDayId));
+    } catch {
+      setWaStatus(null);
+    } finally {
+      setWaLoading(false);
+    }
+  }, []);
 
   // Debounce search so typing does not fire an API call per keystroke
   useEffect(() => {
@@ -202,6 +244,45 @@ export default function EducationDemoDayPage() {
       setSelectedEventDetail(null);
     }
   }, [selectedEventId, loadEventDetail]);
+
+  // WhatsApp delivery state follows the selected event
+  useEffect(() => {
+    if (selectedEventId) {
+      loadWhatsappStatus(selectedEventId);
+    } else {
+      setWaStatus(null);
+    }
+    setWaMessagesOpen(false);
+  }, [selectedEventId, loadWhatsappStatus]);
+
+  const waTotals = useMemo(() => {
+    const summary = waStatus?.summary || {};
+    const rows = Object.values(summary);
+    const lastAt = rows.map((row) => row.lastAt).filter(Boolean).sort().slice(-1)[0] || null;
+    return {
+      confirmations: summary["education_demo_day_registered"]?.sent || 0,
+      reminders:
+        (summary["education_demo_day_reminder_24h"]?.sent || 0) +
+        (summary["education_demo_day_reminder_2h"]?.sent || 0),
+      read: rows.reduce((acc, row) => acc + (row.read || 0), 0),
+      failed: rows.reduce((acc, row) => acc + (row.failed || 0), 0),
+      lastAt,
+      hasMessages: rows.some((row) => row.total > 0),
+    };
+  }, [waStatus]);
+
+  const waPendingTemplates = useMemo(
+    () =>
+      (waStatus?.templates || []).filter(
+        (tpl) => String(tpl.metaTemplateStatus || "").toUpperCase() !== "APPROVED"
+      ),
+    [waStatus]
+  );
+
+  const waDisabledSchedule = useMemo(
+    () => (waStatus?.schedule || []).filter((row) => row.enabled === false),
+    [waStatus]
+  );
 
   // The list respects the filters; the KPI strip always reports the whole tenant.
   const visibleEvents = useMemo(
@@ -331,6 +412,18 @@ export default function EducationDemoDayPage() {
     toast.success(isEn ? "Public registration link copied!" : "تم نسخ رابط التسجيل الخارجي للمشاركة بالإعلانات!");
   };
 
+  const formatWaTime = (value: string | null) =>
+    value
+      ? new Date(value).toLocaleString(isEn ? "en-GB" : "ar-EG", { dateStyle: "short", timeStyle: "short" })
+      : "";
+
+  const waStatusLabel = (status: string | null) =>
+    WA_STATUS_LABELS[String(status || "").toUpperCase()]?.[isEn ? "en" : "ar"] || status || "—";
+  const waStatusTone = (status: string | null) =>
+    WA_STATUS_LABELS[String(status || "").toUpperCase()]?.tone || "text-muted-foreground";
+  const waEventLabel = (eventType: string) =>
+    WA_EVENT_LABELS[eventType]?.[isEn ? "en" : "ar"] || eventType.replace("education_demo_day_", "");
+
   return (
     <div
       className={`w-full h-full min-h-0 flex-1 overflow-y-auto max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 sm:space-y-5 font-sans ${isEn ? "ltr" : "rtl"}`}
@@ -343,6 +436,26 @@ export default function EducationDemoDayPage() {
         </h1>
 
         <div className="flex items-center gap-2 self-start sm:self-center">
+          <button
+            type="button"
+            onClick={() => navigate("/admin/education/funnel?tab=templates")}
+            aria-label={isEn ? "Open demo day WhatsApp templates" : "فتح قوالب رسائل الديمو داي"}
+            title={isEn ? "WhatsApp templates & schedule" : "قوالب واتساب وجدول الإرسال"}
+            className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-card text-foreground hover:bg-muted active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+          >
+            <MessageCircle className="w-3.5 h-3.5 text-success" />
+            <span>{isEn ? "WhatsApp templates" : "قوالب واتساب"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/admin/education/funnel?tab=logs")}
+            aria-label={isEn ? "Open WhatsApp send log" : "فتح سجل إرسال الواتساب"}
+            title={isEn ? "WhatsApp send log" : "سجل إرسال رسائل الواتساب"}
+            className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-card text-foreground hover:bg-muted active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+          >
+            <ScrollText className="w-3.5 h-3.5 text-primary" />
+            <span>{isEn ? "Send log" : "سجل الإرسال"}</span>
+          </button>
           <button
             type="button"
             onClick={() => setReportOpen(true)}
@@ -521,6 +634,29 @@ export default function EducationDemoDayPage() {
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
+                <div
+                  role="group"
+                  aria-label={isEn ? "Reminder type" : "نوع التذكير"}
+                  className="inline-flex items-center rounded-xl border border-border bg-background p-0.5"
+                >
+                  {(["24h", "2h"] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setReminderType(option)}
+                      aria-pressed={reminderType === option}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+                        reminderType === option
+                          ? "bg-muted text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {option === "24h"
+                        ? isEn ? "24h" : "قبل 24 ساعة"
+                        : isEn ? "2h" : "قبل ساعتين"}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   disabled={broadcasting}
@@ -575,6 +711,110 @@ export default function EducationDemoDayPage() {
                 <span>{isEn ? "Back to events" : "العودة إلى فعاليات الديمو"}</span>
               </button>
             </div>
+          )}
+
+          {/* WhatsApp delivery — what actually went out for this session */}
+          {selectedEventDetail && (
+            <section className="rounded-xl border border-border/70 bg-card overflow-hidden">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 py-2.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                  <MessageCircle className="w-3.5 h-3.5 text-success" />
+                  {isEn ? "WhatsApp messages" : "رسائل واتساب"}
+                </span>
+                {waLoading ? (
+                  <span className="text-[11px] text-muted-foreground">{isEn ? "Loading…" : "جاري التحميل…"}</span>
+                ) : waStatus ? (
+                  <div className="flex items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground flex-wrap">
+                    <span>
+                      {isEn ? "Confirmed" : "تأكيدات"}{" "}
+                      <b className="font-mono tabular-nums text-foreground">{waTotals.confirmations}</b>
+                    </span>
+                    <span>
+                      {isEn ? "Reminders" : "تذكيرات"}{" "}
+                      <b className="font-mono tabular-nums text-foreground">{waTotals.reminders}</b>
+                    </span>
+                    <span>
+                      {isEn ? "Read" : "اتقرأت"}{" "}
+                      <b className="font-mono tabular-nums text-foreground">{waTotals.read}</b>
+                    </span>
+                    {waTotals.failed > 0 && (
+                      <span className="text-destructive">
+                        {isEn ? "Failed" : "فشلت"}{" "}
+                        <b className="font-mono tabular-nums">{waTotals.failed}</b>
+                      </span>
+                    )}
+                    {waTotals.lastAt && (
+                      <span className="tabular-nums">
+                        {isEn ? "Last" : "آخر رسالة"} {formatWaTime(waTotals.lastAt)}
+                      </span>
+                    )}
+                    <span className="tabular-nums">
+                      {waStatus.guardiansCount} {isEn ? "guardians" : "ولي أمر"}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-[11px] text-muted-foreground">{isEn ? "No data" : "لا توجد بيانات"}</span>
+                )}
+                <div className="ms-auto flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate("/admin/education/funnel?tab=logs")}
+                    className="text-[11px] font-semibold text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 rounded"
+                  >
+                    {isEn ? "View log" : "عرض السجل"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWaMessagesOpen((open) => !open)}
+                    aria-expanded={waMessagesOpen}
+                    className="text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 rounded"
+                  >
+                    {waMessagesOpen ? (isEn ? "Hide messages" : "إخفاء الرسائل") : isEn ? "Recent messages" : "آخر الرسائل"}
+                  </button>
+                </div>
+              </div>
+
+              {(waPendingTemplates.length > 0 || waDisabledSchedule.length > 0) && (
+                <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-warning/30 bg-warning/10 px-3.5 py-2 text-[11px] text-warning">
+                  {waPendingTemplates.length > 0 && (
+                    <span>
+                      {isEn ? "Not approved on Meta:" : "غير معتمد على ميتا:"}{" "}
+                      {waPendingTemplates.map((tpl) => waEventLabel(tpl.eventType)).join("، ")}
+                    </span>
+                  )}
+                  {waDisabledSchedule.length > 0 && (
+                    <span>
+                      {isEn ? "Auto notifications off:" : "إشعارات تلقائية متوقفة:"}{" "}
+                      {waDisabledSchedule.map((row) => waEventLabel(row.eventType)).join("، ")}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {waMessagesOpen && (
+                <ul className="border-t border-border/60 divide-y divide-border/60">
+                  {(waStatus?.recent || []).slice(0, 10).map((row) => (
+                    <li key={row.id} className="flex items-center justify-between gap-3 px-3.5 py-2 text-[11px]">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-medium text-foreground">{row.studentName || "—"}</span>
+                        <span className="shrink-0 text-muted-foreground">{waEventLabel(row.eventType)}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span className={waStatusTone(row.status)}>{waStatusLabel(row.status)}</span>
+                        {row.at && (
+                          <span className="font-mono tabular-nums text-muted-foreground">{formatWaTime(row.at)}</span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                  {!waStatus?.recent?.length && (
+                    <li className="px-3.5 py-3 text-[11px] text-muted-foreground">
+                      {isEn ? "No WhatsApp messages for this session yet." : "لسه مفيش رسائل واتساب اتبعتت للفعالية دي."}
+                    </li>
+                  )}
+                </ul>
+              )}
+            </section>
           )}
 
           {/* Attendees Table */}

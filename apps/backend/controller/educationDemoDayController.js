@@ -2031,7 +2031,10 @@ const broadcastReminder = async (req, res) => {
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
 
     const { id: demoDayId } = req.params;
-    const { type = '24h' } = req.body;
+    const type = String(req.body?.type || '24h').toLowerCase() === '2h' ? '2h' : '24h';
+    const eventType = type === '2h'
+      ? 'education_demo_day_reminder_2h'
+      : 'education_demo_day_reminder_24h';
     const prisma = getSharedPrismaClient();
 
     const events = await prisma.$queryRawUnsafe(`
@@ -2042,36 +2045,262 @@ const broadcastReminder = async (req, res) => {
     }
     const demoDay = events[0];
 
+    const endMs = new Date(demoDay.scheduledAt).getTime()
+      + (parseInt(demoDay.durationMinutes, 10) || 60) * 60000;
+    if (Number.isFinite(endMs) && endMs <= Date.now()) {
+      return res.status(400).json({ success: false, error: 'الفعالية انتهت — مفيش تذكيرات جديدة' });
+    }
+
+    // اسم الفرع/القاعة في نص الرسالة (زي مسار التسجيل)
+    if (demoDay.branchId) {
+      try {
+        const branchRows = await prisma.$queryRawUnsafe(
+          `SELECT name, classrooms FROM "branches" WHERE id = $1 LIMIT 1`,
+          String(demoDay.branchId)
+        );
+        if (branchRows?.[0]) {
+          demoDay.branchName = branchRows[0].name || null;
+          const classroomName = resolveClassroomName(demoDay.classroomId, branchRows[0].classrooms, demoDay.room);
+          if (classroomName) demoDay.classroomName = classroomName;
+        }
+      } catch (_) {}
+    }
+
     const attendees = await prisma.$queryRawUnsafe(`
       SELECT * FROM "education_demo_attendees"
       WHERE "demoDayId" = $1 AND "companyId" = $2 AND "attendanceStatus" IN ('REGISTERED', 'CONFIRMED')
     `, demoDayId, companyId);
 
-    let sentCount = 0;
-    const educationNotificationService = require('../services/educationNotificationService');
+    // رقم ولي الأمر بأشكاله المختلفة — السجل بيخزّن 2012... والحاضر بيخزّن 012...
+    const { getPhoneVariants } = require('../utils/phoneNormalization');
+    const { formatPhoneNumber } = require('../utils/phoneFormat');
+    const phoneVariantsOf = (phone) => {
+      const set = new Set();
+      for (const variant of [...getPhoneVariants(phone), phone]) {
+        const digits = String(variant || '').replace(/\D/g, '');
+        if (digits) set.add(digits);
+        const formatted = formatPhoneNumber(variant);
+        if (formatted) set.add(String(formatted).replace(/\D/g, ''));
+      }
+      return [...set].filter(Boolean);
+    };
+
+    // رسالة واحدة لكل ولي أمر (أسماء الأشقاء مدموجة) + منع تكرار الإرسال
+    // خلال 20 ساعة — زر الإرسال اليدوي كان بيسمح بضغطات متكررة تكرر الرسائل.
+    const guardianGroups = new Map();
     for (const attendee of attendees) {
+      const key = String(attendee.phone || '').replace(/\D/g, '').slice(-10) || attendee.id;
+      if (!guardianGroups.has(key)) guardianGroups.set(key, []);
+      guardianGroups.get(key).push(attendee);
+    }
+
+    const educationNotificationService = require('../services/educationNotificationService');
+    const since = new Date(Date.now() - 20 * 60 * 60 * 1000);
+    let sent = 0;
+    let skipped = 0;
+    let failed = 0;
+
+    for (const group of guardianGroups.values()) {
+      const primary = group[0];
+      const names = [...new Set(group.map((row) => String(row.studentName || '').trim()).filter(Boolean))];
+      const attendeePayload = {
+        ...primary,
+        studentName: names.length > 1
+          ? (names.length > 4 ? `${names.slice(0, 4).join(' و ')} (+${names.length - 4})` : names.join(' و '))
+          : (names[0] || primary.studentName),
+      };
       try {
-        await educationNotificationService.notifyDemoDayReminder({
+        const alreadySent = await prisma.whatsAppNotificationLog.findFirst({
+          where: {
+            companyId,
+            rawEventType: eventType,
+            recipientPhone: { in: phoneVariantsOf(primary.phone) },
+            createdAt: { gte: since },
+            status: { in: ['SENT', 'DELIVERED', 'READ'] },
+          },
+          select: { id: true },
+        });
+        if (alreadySent) { skipped++; continue; }
+
+        const result = await educationNotificationService.notifyDemoDayReminder({
           companyId,
           demoDay,
-          attendee,
-          type
+          attendee: attendeePayload,
+          type,
         });
-        sentCount++;
+        if (result && result.success === false) failed++; else sent++;
       } catch (err) {
-        console.warn(`[Broadcast] Failed for attendee ${attendee.id}:`, err.message);
+        failed++;
+        console.warn(`[Broadcast] Failed for guardian ${primary.id}:`, err.message);
       }
     }
 
+    const parts = [`تم إرسال تذكير الديمو داي إلى ${sent} من أولياء الأمور`];
+    if (skipped) parts.push(`وتم تخطي ${skipped} (اتبعثلهم تذكير خلال 20 ساعة)`);
+    if (failed) parts.push(`وفشل ${failed}`);
     res.json({
       success: true,
-      message: `تم إرسال تذكير الديمو داي بنجاح إلى ${sentCount} من المسجلين`,
+      message: parts.join(' — '),
+      type,
       total: attendees.length,
-      sent: sentCount
+      totalGuardians: guardianGroups.size,
+      sent,
+      skipped,
+      failed,
     });
   } catch (error) {
     console.error('Error in broadcastReminder:', error);
     res.status(500).json({ success: false, error: 'فشل إرسال التذكيرات' });
+  }
+};
+
+// 11b. حالة رسائل الواتساب للفعالية — صفحة الديمو داي بقت تعرض الإرسال
+// (القوالب المرتبطة + جدول التشغيل + ملخص المرسل/المقروء/الفاشل + آخر الرسائل).
+const DEMO_DAY_WHATSAPP_EVENTS = [
+  'education_demo_day_registered',
+  'education_demo_day_reminder_24h',
+  'education_demo_day_reminder_2h',
+  'education_demo_day_attended_feedback',
+  'education_demo_day_no_show',
+  'education_demo_day_updated',
+];
+
+const getDemoDayWhatsappStatus = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+
+    const { id: demoDayId } = req.params;
+    const prisma = getSharedPrismaClient();
+    await ensureTablesExist(prisma);
+
+    const events = await prisma.$queryRawUnsafe(
+      `SELECT id, title, "scheduledAt", "durationMinutes", "companyId" FROM "education_demo_days" WHERE id = $1 AND "companyId" = $2`,
+      demoDayId,
+      companyId
+    );
+    if (!events.length) {
+      return res.status(404).json({ success: false, error: 'الفعالية غير موجودة' });
+    }
+    const demoDay = events[0];
+
+    const attendees = await prisma.$queryRawUnsafe(
+      `SELECT id, phone, "studentName", "attendanceStatus" FROM "education_demo_attendees"
+       WHERE "demoDayId" = $1 AND "companyId" = $2`,
+      demoDayId,
+      companyId
+    );
+
+    const { getPhoneVariants } = require('../utils/phoneNormalization');
+    const { formatPhoneNumber } = require('../utils/phoneFormat');
+    const variantList = new Set();
+    const nameByPhone = new Map();
+    for (const attendee of attendees) {
+      const key = String(attendee.phone || '').replace(/\D/g, '').slice(-10);
+      if (key && attendee.studentName) {
+        const existing = nameByPhone.get(key);
+        nameByPhone.set(key, existing ? `${existing}، ${attendee.studentName}` : String(attendee.studentName));
+      }
+      for (const variant of [...getPhoneVariants(attendee.phone), attendee.phone]) {
+        const digits = String(variant || '').replace(/\D/g, '');
+        if (digits) variantList.add(digits);
+        const formatted = formatPhoneNumber(variant);
+        if (formatted) variantList.add(String(formatted).replace(/\D/g, ''));
+      }
+    }
+
+    const startMs = new Date(demoDay.scheduledAt).getTime() - 10 * 24 * 60 * 60 * 1000;
+    const endMs = new Date(demoDay.scheduledAt).getTime()
+      + ((parseInt(demoDay.durationMinutes, 10) || 60) + 5 * 24 * 60) * 60000;
+
+    let logs = [];
+    if (variantList.size) {
+      logs = await prisma.whatsAppNotificationLog.findMany({
+        where: {
+          companyId,
+          recipientPhone: { in: [...variantList] },
+          rawEventType: { in: DEMO_DAY_WHATSAPP_EVENTS },
+          createdAt: { gte: new Date(startMs), lte: new Date(endMs) },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 500,
+        select: {
+          id: true,
+          recipientPhone: true,
+          rawEventType: true,
+          status: true,
+          createdAt: true,
+          sentAt: true,
+          deliveredAt: true,
+          readAt: true,
+          failureReason: true,
+        },
+      }).catch(() => []);
+    }
+
+    const SUCCESS_STATES = new Set(['SENT', 'DELIVERED', 'READ']);
+    const summary = Object.fromEntries(DEMO_DAY_WHATSAPP_EVENTS.map((eventType) => [
+      eventType,
+      { total: 0, sent: 0, read: 0, failed: 0, lastAt: null },
+    ]));
+    for (const log of logs) {
+      const bucket = summary[log.rawEventType];
+      if (!bucket) continue;
+      bucket.total++;
+      if (SUCCESS_STATES.has(String(log.status || '').toUpperCase())) bucket.sent++;
+      if (String(log.status || '').toUpperCase() === 'READ') bucket.read++;
+      if (String(log.status || '').toUpperCase() === 'FAILED') bucket.failed++;
+      const at = log.sentAt || log.createdAt;
+      if (at && (!bucket.lastAt || new Date(at) > new Date(bucket.lastAt))) bucket.lastAt = at;
+    }
+
+    let templates = [];
+    let schedule = [];
+    try {
+      templates = await prisma.whatsAppNotificationTemplate.findMany({
+        where: { companyId, eventType: { in: DEMO_DAY_WHATSAPP_EVENTS }, isActive: true },
+        orderBy: { updatedAt: 'desc' },
+        select: {
+          id: true, eventType: true, channel: true, name: true,
+          metaTemplateName: true, metaTemplateStatus: true, hasButtons: true,
+        },
+      });
+    } catch (_) {}
+    try {
+      const scheduleRows = await prisma.customerNotificationSchedule.findMany({
+        where: { companyId, eventType: { in: DEMO_DAY_WHATSAPP_EVENTS } },
+        select: { eventType: true, enabled: true, delayValue: true, delayUnit: true, activeChannel: true },
+      });
+      schedule = scheduleRows || [];
+    } catch (_) {}
+
+    const recent = (logs || []).slice(0, 20).map((log) => {
+      const phoneKey = String(log.recipientPhone || '').replace(/\D/g, '').slice(-10);
+      return {
+        id: log.id,
+        studentName: nameByPhone.get(phoneKey) || null,
+        eventType: log.rawEventType,
+        status: log.status,
+        at: log.sentAt || log.createdAt,
+        failureReason: log.failureReason || null,
+      };
+    });
+
+    res.json({
+      success: true,
+      data: {
+        demoDayId: demoDay.id,
+        attendeesCount: attendees.length,
+        guardiansCount: new Set(attendees.map((a) => String(a.phone || '').replace(/\D/g, '').slice(-10)).filter(Boolean)).size,
+        summary,
+        recent,
+        templates,
+        schedule,
+      },
+    });
+  } catch (error) {
+    console.error('Error in getDemoDayWhatsappStatus:', error);
+    res.status(500).json({ success: false, error: 'فشل جلب حالة رسائل الواتساب' });
   }
 };
 
@@ -2273,6 +2502,7 @@ module.exports = {
   registerPublicAttendee,
   getAttributionAnalytics,
   broadcastReminder,
+  getDemoDayWhatsappStatus,
   getAgeLevels,
   generateCredentialsEndpoint,
   exportDemoDayAttendees

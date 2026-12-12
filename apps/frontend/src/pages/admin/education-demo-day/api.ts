@@ -159,7 +159,56 @@ export const deleteAttendee = async (attendeeId: string): Promise<void> => {
   if (!data.success) throw new Error(data.error || "فشل حذف الحاضر");
 };
 
-export const broadcastDemoDayReminder = async (demoDayId: string, type: "24h" | "2h" = "24h"): Promise<{ sent: number; total: number; message: string }> => {
+export type DemoDayWhatsappSummaryRow = {
+  total: number;
+  sent: number;
+  read: number;
+  failed: number;
+  lastAt: string | null;
+};
+
+export type DemoDayWhatsappStatus = {
+  demoDayId: string;
+  attendeesCount: number;
+  guardiansCount: number;
+  summary: Record<string, DemoDayWhatsappSummaryRow>;
+  recent: Array<{
+    id: string;
+    studentName: string | null;
+    eventType: string;
+    status: string | null;
+    at: string | null;
+    failureReason: string | null;
+  }>;
+  templates: Array<{
+    id: string;
+    eventType: string;
+    channel: string | null;
+    name: string | null;
+    metaTemplateName: string | null;
+    metaTemplateStatus: string | null;
+    hasButtons: boolean | null;
+  }>;
+  schedule: Array<{
+    eventType: string;
+    enabled: boolean;
+    delayValue: number | null;
+    delayUnit: string | null;
+    activeChannel: string | null;
+  }>;
+};
+
+export const fetchDemoDayWhatsappStatus = async (demoDayId: string): Promise<DemoDayWhatsappStatus> => {
+  const res = await fetch(demoDayApi(`${demoDayId}/whatsapp-status`), { headers: getAuthHeaders() });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل جلب حالة رسائل الواتساب");
+  return data.data;
+};
+
+export const broadcastDemoDayReminder = async (
+  demoDayId: string,
+  type: "24h" | "2h" = "24h"
+): Promise<{ sent: number; skipped?: number; failed?: number; total: number; totalGuardians?: number; message: string }> => {
   const res = await fetch(demoDayApi(`${demoDayId}/broadcast-reminder`), {
     method: "POST",
     headers: getAuthHeaders(),
