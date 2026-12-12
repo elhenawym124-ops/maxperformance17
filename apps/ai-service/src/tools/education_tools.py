@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import quote
@@ -558,8 +559,63 @@ async def update_demo_day(
     }
 
 
-async def get_center_info(company_id: str) -> dict[str, Any]:
-    """Returns subjects + packages + upcoming demo days for an education center."""
+_AGE_RANGE_RE = re.compile(r"(\d{1,2})\s*[-–]\s*(\d{1,2})")
+
+# One row per level is the whole point of the concise view; the cap only guards
+# a runaway catalog, it is not a normal-case limit.
+CONCISE_MAX_LEVELS = 60
+
+
+def _subject_age_range(description: str) -> str:
+    """`المستوى 1 — أعمار 6-9 سنة` → `6-9` (empty when there is no range)."""
+    match = _AGE_RANGE_RE.search(str(description or ""))
+    return f"{match.group(1)}-{match.group(2)}" if match else ""
+
+
+def _concise_levels(subject_list: list[dict[str, Any]], limit: int | None) -> list[dict[str, Any]]:
+    """Collapse subjects+packages into one compact row per level (cheapest price)."""
+    rows: list[dict[str, Any]] = []
+    for subject in subject_list:
+        priced = [
+            (int(package["price"]), package.get("hours"))
+            for package in (subject.get("packages") or [])
+            if isinstance(package.get("price"), (int, float)) and package["price"] > 0
+        ]
+        price, hours = min(priced, key=lambda item: item[0]) if priced else (None, None)
+        name = str(subject.get("name") or "").strip()
+        if not name:
+            continue
+        rows.append(
+            {
+                "level": name,
+                "ages": _subject_age_range(subject.get("description", "")),
+                "price": price,
+                "hours": hours,
+            }
+        )
+    try:
+        requested = int(limit) if limit else CONCISE_MAX_LEVELS
+    except (TypeError, ValueError):
+        requested = CONCISE_MAX_LEVELS
+    return rows[: max(1, min(requested, CONCISE_MAX_LEVELS))]
+
+
+async def get_center_info(
+    company_id: str,
+    response_format: str = "concise",
+    limit: int | None = None,
+) -> dict[str, Any]:
+    """Returns subjects + packages + upcoming demo days for an education center.
+
+    Two views, one source:
+      - ``concise`` (default): level → age band → price table. This is what an
+        agent needs to answer "الأسعار بتبدأ من كام" without dragging package
+        objects through the context window (2026-12-12 live incident: the
+        result compactor kept only 3 of 16 subjects, so the price question
+        became unanswerable while the data was there all along).
+      - ``detailed``: the full subjects/packages payload (package_id, hours,
+        session duration) for enrollment.
+    """
     if not company_id:
         return {"error": "no company_id"}
     client = get_backend_client()
@@ -635,12 +691,33 @@ async def get_center_info(company_id: str) -> dict[str, Any]:
             "packages": pkg_list,
         })
 
+    normalized = str(response_format or "concise").strip().lower()
+    if normalized == "detailed":
+        return {
+            "response_format": "detailed",
+            "subjects": subject_list,
+            "total_subjects": len(subjects),
+            "upcoming_demo_days": upcoming_demo_days,
+            # Authoritative "today" in Egypt — the platform prompt clock is UTC.
+            "now_cairo": now_cairo_label,
+        }
+
+    levels = _concise_levels(subject_list, limit)
+    prices = [row["price"] for row in levels if row.get("price")]
     return {
-        "subjects": subject_list,
-        "total_subjects": len(subjects),
-        "upcoming_demo_days": upcoming_demo_days,
-        # Authoritative "today" in Egypt — the platform prompt clock is UTC.
+        "response_format": "concise",
         "now_cairo": now_cairo_label,
+        "price_range": {
+            "from": min(prices) if prices else None,
+            "to": max(prices) if prices else None,
+            "currency": "EGP",
+        },
+        "levels": levels,
+        "upcoming_demo_days": upcoming_demo_days,
+        "note": (
+            "كل سعر هنا = أرخص باقة في المستوى. لتفاصيل الباقات "
+            "(package_id وعدد الحصص ومدة الحصة) نادي نفس الأداة بـ response_format='detailed'."
+        ),
     }
 
 

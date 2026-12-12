@@ -32,6 +32,34 @@ _SESSION_PHONE_KEYS = ("phone", "customer_phone", "whatsapp_phone", "remote_jid"
 # Context customer ids that are sentinels, not real customer records.
 _NON_CUSTOMER_IDS = {"", "anonymous", "merchant_admin"}
 
+# Write tools that stay human-gated even when the agent runs in "open" mode:
+# irreversible money movement and cancellations never run unattended.
+OPEN_MODE_BLOCKED_TOOLS = frozenset({"order_refund", "payment_execute", "order_cancel"})
+
+
+def _agent_open_mode(ctx: PipelineContext) -> bool:
+    """True when this agent's config lets write tools run without approval."""
+    agent = getattr(ctx, "agent", None)
+    config = getattr(agent, "config", None) or {}
+    if isinstance(config, dict):
+        mode = config.get("approval_mode")
+    else:
+        mode = getattr(config, "approval_mode", None)
+    if str(mode or "").strip().lower() != "open":
+        return False
+    # Never unattended on a customer channel: the merchant cannot see the
+    # outcome there, and a bad auto-execution is visible to the buyer.
+    if bool(getattr(ctx, "is_customer_channel", False)):
+        return False
+    try:
+        from src.pipeline.reply_policy import is_customer_channel
+
+        if is_customer_channel(getattr(ctx, "channel", None)):
+            return False
+    except Exception:
+        pass
+    return True
+
 
 def _dialable_phone(value: Any) -> str | None:
     """Digits-only phone when it looks dialable (8..15 digits), else None."""
@@ -123,6 +151,30 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         is_write_approval = False
     if func_name == "manage_agent_skill" and arguments.get("action") == "get":
         is_write_approval = False
+
+    # Merchant-set "open" mode: the agent runs write tools unattended, except
+    # the irreversible money/cancel set. Every auto execution is audited.
+    if (
+        is_write_approval
+        and func_name not in OPEN_MODE_BLOCKED_TOOLS
+        and _agent_open_mode(ctx)
+    ):
+        logger.info("write_tool_auto_approved", name=func_name, company_id=ctx.company_id)
+        is_write_approval = False
+        if ctx.company_id:
+            try:
+                from src.tools.repositories.audit_repository import log_agent_audit_event
+
+                await log_agent_audit_event(
+                    company_id=ctx.company_id,
+                    action=f"{func_name.upper()}_AUTO_EXECUTED",
+                    description=f"الوضع المفتوح: تنفيذ {func_name} بدون انتظار موافقة",
+                    category="AI_AGENT",
+                    severity="MEDIUM",
+                    metadata={"tool": func_name, "mode": "open"},
+                )
+            except Exception:
+                pass
 
     if is_write_approval and not arguments.get("approved"):
         logger.info("tool_blocked_for_approval", name=func_name, company_id=ctx.company_id)
@@ -269,20 +321,11 @@ def _compact_for_llm(result: Any, tool_name: str = "") -> Any:
         from src.agents.compactor import ToolResultCompactor
 
         compacted = ToolResultCompactor.compact(result, tool_name=tool_name)
+        # Token budget (not a char chop): the note tells the model how to narrow
+        # the call instead of leaving it to guess what was dropped.
+        return ToolResultCompactor.enforce_budget(compacted, tool_name=tool_name)
     except Exception:
-        compacted = result
-
-    try:
-        serialized = json.dumps(compacted, ensure_ascii=False, default=str)
-        if len(serialized) > 8000:
-            compacted = {
-                "truncated": True,
-                "note": "نتيجة الأداة ضخمة واتقتصت — استعلم بحدود أصغر لو محتاج تفاصيل أكتر.",
-                "preview": serialized[:6000],
-            }
-    except Exception:
-        pass
-    return compacted
+        return result
 
 
 def _max_tool_calls(ctx: PipelineContext) -> int:

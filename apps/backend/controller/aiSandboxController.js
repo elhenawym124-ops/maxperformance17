@@ -2276,16 +2276,16 @@ const agentChatDomain = (agentId) => `agent-profile:${agentId}`;
  *
  * Without it the model enumerates its own tools from memory and miscounts
  * (a live audit answered "12 أدوات" for an agent that has 13 and then listed
- * 14 lines). The list is read from the agent row, never from the LLM.
+ * 14 lines). The list comes from the ai-service that BINDS the tools, never
+ * from a second list maintained here: the local role table advertised
+ * `update_agent_instructions`/`update_agent_capabilities` (not bound on this
+ * path) and omitted `manage_agent_skill` (always bound), which made one agent
+ * contradict itself four times about its own capabilities (2026-12-12).
  */
 const CAPABILITY_CACHE_TTL_MS = 60 * 1000;
 const capabilityManifestCache = new Map();
 
-// Self-edit tools are bound by the runtime (base agent), not by the agent row.
-// Without them here the agent denies capabilities it actually has — the same
-// class of bug as the 12-vs-13 tool miscount.
-// Keep in sync with src/tools/registry.py (SELF_SERVICE_SKILL_ROLES / SELF_EDIT_ROLES);
-// this mirrors the runtime binding per role.
+// Fallback only — used when the runtime inventory endpoint is unreachable.
 const UNIVERSAL_SELF_EDIT_TOOLS = ['record_learned_rule'];
 const SKILL_MANAGER_ROLES = new Set([
   'EXECUTIVE_ASSISTANT',
@@ -2311,10 +2311,18 @@ async function agentCapabilityManifest(companyId, agentId) {
   if (cached && Date.now() - cached.at < CAPABILITY_CACHE_TTL_MS) return cached.line;
 
   try {
-    const agentData = await aiServiceAdminClient.getAgent(companyId, agentId);
-    const rowTools = normalizeStringList(agentData?.allowedTools || agentData?.allowed_tools);
-    const skills = normalizeStringList(agentData?.allowedSkills || agentData?.allowed_skills).slice(0, 20);
-    const tools = [...new Set([...rowTools, ...boundSelfEditTools(agentData?.role)])].slice(0, 60);
+    const runtime = await aiServiceAdminClient.getAgentRuntimeTools(companyId, agentId).catch(() => null);
+    let tools = normalizeStringList(runtime?.tools);
+    let skills = normalizeStringList(runtime?.skills).slice(0, 20);
+
+    if (tools.length === 0 && skills.length === 0) {
+      const agentData = await aiServiceAdminClient.getAgent(companyId, agentId);
+      const rowTools = normalizeStringList(agentData?.allowedTools || agentData?.allowed_tools);
+      tools = [...new Set([...rowTools, ...boundSelfEditTools(agentData?.role)])];
+      skills = normalizeStringList(agentData?.allowedSkills || agentData?.allowed_skills).slice(0, 20);
+    }
+
+    tools = [...new Set(tools)].slice(0, 60);
     if (tools.length === 0 && skills.length === 0) return null;
 
     const line = [
@@ -2431,6 +2439,16 @@ async function sendAgentChatMessage(req, res) {
 
     const reply = String(result?.reply || '');
     const toolCalls = Array.isArray(result?.tool_calls) ? result.tool_calls : [];
+    // Every blocked write now has its own draft. The chat used to expose only
+    // the first one, so two proposed skill edits vanished from the screen even
+    // when the service had queued them (2026-12-12).
+    const drafts = toolCalls
+      .filter((call) => call && call.draft_id)
+      .map((call) => ({
+        id: String(call.draft_id),
+        tool: String(call.tool || call.name || ''),
+        args: call.action_args || call.arguments || {},
+      }));
     if (reply) {
       await agentStudioSessionService.appendMessage(companyId, sessionId, {
         sender: 'agent',
@@ -2448,6 +2466,7 @@ async function sendAgentChatMessage(req, res) {
       error: result?.error || null,
       errorCode: result?.error_code || null,
       draftId: result?.draft_id || null,
+      drafts,
       manager,
     });
   } catch (error) {

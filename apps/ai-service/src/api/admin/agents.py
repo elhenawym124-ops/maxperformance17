@@ -460,10 +460,12 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
         except Exception as exc:
             logger.warning("role_tools_fallback_failed", role=cfg["role"], error=str(exc))
 
-    # Ensure Hermes self-learning and vital tools are always active
-    for required_t in ["record_learned_rule", "manage_agent_skill"]:
-        if required_t not in allowed_tools:
-            allowed_tools.append(required_t)
+    # Ensure Hermes self-learning and vital tools are always active.
+    # Single source of truth: the same helper feeds the runtime-tools endpoint
+    # the capability manifest reads, so what we bind is what we advertise.
+    from src.tools.runtime_inventory import manager_chat_binding
+
+    allowed_tools = manager_chat_binding(allowed_tools)
     if str(cfg.get("role")).upper() == "MEDIA_BUYER":
         for mb_tool in ["facebook_ad_record_learned_rule", "facebook_ad_account_info", "orders_campaign_attribution_report"]:
             if mb_tool not in allowed_tools:
@@ -1075,35 +1077,41 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
     result_data = result if isinstance(result, dict) else {}
     payload = result_data.get("result", {}) if isinstance(result_data, dict) else {}
     tools = payload.get("tools") or []
-    awaiting = next(
-        (
-            tool
-            for tool in tools
-            if isinstance(tool, dict)
-            and tool.get("status") in {"awaiting_approval", "AWAITING_APPROVAL"}
-        ),
-        None,
-    )
-    if awaiting and not awaiting.get("draft_id") and awaiting.get("action_type"):
-        approval_thread_id = await _ensure_approval_thread_id(
-            session=session,
-            company_id=body.company_id,
-            customer_id=body.customer_id or "sandbox-user",
-            channel=body.channel or "facebook",
-            requested_thread_id=thread_id,
-        )
-        draft_info = await create_approval_draft(
-            action_type=str(awaiting.get("action_type")),
-            action_args=dict(awaiting.get("action_args") or {}),
-            company_id=str(awaiting.get("company_id") or body.company_id),
-            customer_id=body.customer_id or "sandbox-user",
-            thread_id=approval_thread_id,
-            session=session,
-            sdk_approval_id=awaiting.get("sdk_approval_id"),
-            channel=body.channel or "facebook",
-        )
-        awaiting["draft_id"] = draft_info["draft_id"]
-    status = "awaiting_approval" if awaiting else "ok"
+    awaiting_tools = [
+        tool
+        for tool in tools
+        if isinstance(tool, dict)
+        and tool.get("status") in {"awaiting_approval", "AWAITING_APPROVAL"}
+    ]
+    # Every blocked action needs its own draft: taking only the first one
+    # silently dropped the other two skill edits in the 2026-12-12 incident
+    # (three manage_agent_skill calls, one draft, two actions vanished).
+    if awaiting_tools:
+        approval_thread_id = None
+        for awaiting in awaiting_tools:
+            if awaiting.get("draft_id") or not awaiting.get("action_type"):
+                continue
+            if approval_thread_id is None:
+                approval_thread_id = await _ensure_approval_thread_id(
+                    session=session,
+                    company_id=body.company_id,
+                    customer_id=body.customer_id or "sandbox-user",
+                    channel=body.channel or "facebook",
+                    requested_thread_id=thread_id,
+                )
+            draft_info = await create_approval_draft(
+                action_type=str(awaiting.get("action_type")),
+                action_args=dict(awaiting.get("action_args") or {}),
+                company_id=str(awaiting.get("company_id") or body.company_id),
+                customer_id=body.customer_id or "sandbox-user",
+                thread_id=approval_thread_id,
+                session=session,
+                sdk_approval_id=awaiting.get("sdk_approval_id"),
+                channel=body.channel or "facebook",
+            )
+            awaiting["draft_id"] = draft_info["draft_id"]
+    awaiting = awaiting_tools[0] if awaiting_tools else None
+    status = "awaiting_approval" if awaiting_tools else "ok"
     if result_data.get("status") == "ERROR":
         status = "error"
     error_code = payload.get("errorCode") or payload.get("error_code") or result_data.get("errorCode")
@@ -1515,6 +1523,41 @@ async def get_agent(agent_id: str, session: SessionDep) -> AgentRead:
     if not agent:
         raise HTTPException(status_code=404, detail=f"Agent not found: {agent_id}")
     return _agent_to_read(agent)
+
+
+@router.get("/agents/{agent_id}/runtime-tools")
+async def get_agent_runtime_tools(
+    agent_id: str,
+    session: SessionDep,
+    company_id: str = Query(..., min_length=1),
+) -> dict[str, Any]:
+    """The tools this agent can actually call in a chat turn.
+
+    Consumed by the manager-chat capability manifest (Node backend) so the
+    agent never describes itself from a hand-written list again.
+    """
+    from src.tools.runtime_inventory import effective_chat_tools
+
+    result = await session.execute(
+        select(AgentModel).where(
+            AgentModel.id == agent_id,
+            AgentModel.company_id == company_id,
+        )
+    )
+    db_agent = result.scalar_one_or_none()
+    if not db_agent:
+        raise HTTPException(status_code=404, detail=f"Agent not found: {agent_id}")
+
+    tools = effective_chat_tools(db_agent.allowed_tools, db_agent.role, db_agent.allowed_skills)
+    return {
+        "agent_id": db_agent.id,
+        "company_id": db_agent.company_id,
+        "role": db_agent.role,
+        "status": db_agent.status,
+        "tools": tools,
+        "skills": list(db_agent.allowed_skills or []),
+        "source": "runtime",
+    }
 
 
 @router.put("/agents/{agent_id}", response_model=AgentRead)

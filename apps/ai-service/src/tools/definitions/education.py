@@ -10,6 +10,17 @@ from src.tools import education_tools
 
 class InfoInput(BaseModel):
     company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    response_format: str = Field(
+        default="concise",
+        description=(
+            "concise (افتراضي) = جدول المستويات والسن والسعر — كافي لأي سؤال عن الأسعار أو الأعمار أو المواعيد. "
+            "detailed = تفاصيل الباقات والأايدي، استخدمه قبل education_enroll."
+        ),
+    )
+    limit: int | None = Field(
+        default=None,
+        description="أقصى عدد مستويات في عرض concise (اختياري — الافتراضي كل المستويات)",
+    )
 
 class EnrollInput(BaseModel):
     company_id: str = Field(default="", description="Tenant ID (auto-injected)")
@@ -98,8 +109,12 @@ class DemoDayUpdateInput(BaseModel):
 
 
 async def education_info(input_data: InfoInput) -> dict[str, Any]:
-    """Returns ALL education center info: subjects and their packages, plus upcoming demo days (dates, times, available seats) — ALWAYS call this for any question about programs, prices, levels, packages, or the demo day schedule."""
-    return await education_tools.get_center_info(input_data.company_id)
+    """Returns the education center catalog: a compact level/age/price table by default (concise), or full packages with ids (detailed), plus upcoming demo days with their Cairo date/time and available seats. ALWAYS call this for any question about programs, prices, levels, packages, or the demo day schedule."""
+    return await education_tools.get_center_info(
+        input_data.company_id,
+        response_format=input_data.response_format,
+        limit=input_data.limit,
+    )
 
 async def education_enroll(input_data: EnrollInput) -> dict[str, Any]:
     """Enrolls a student: finds or creates customer (parent) by phone, creates student, creates enrollment."""
@@ -278,7 +293,11 @@ demo_day_update_tool = FunctionTool(
 
 education_info_tool = FunctionTool(
     name="education_info",
-    description="معلومات المركز التعليمي: عرض المواد الدراسية والباقات المتاحة مع الأسعار وعدد الساعات.",
+    description=(
+        "معلومات المركز التعليمي: المستويات والأعمار والأسعار + فعاليات الديمو داي القادمة. "
+        "الافتراضي concise (جدول مضغوط فيه كل المستويات بأسعارها) — استخدمه لأي سؤال عن السعر أو السن أو المواعيد. "
+        "لو محتاج package_id أو تفاصيل باقة كاملة استخدم response_format='detailed'."
+    ),
     func=education_info,
     input_model=InfoInput,
 )

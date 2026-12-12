@@ -1,10 +1,17 @@
 /**
  * Regression guard for the agent-profile manager chat capability manifest.
  *
- * Live incident 2026-12-11 (agentchat_1797031294414_39gnp): the manager asked
- * "what tools and skills do you have?" and the agent answered "12 أدوات" for an
- * agent that has 13 while listing 14 lines — it was enumerating from memory.
- * The manifest now comes from the agent row, so counts cannot drift.
+ * Live incidents:
+ *  - 2026-12-11 (agentchat_1797031294414_39gnp): the manager asked "what tools
+ *    and skills do you have?" and the agent answered "12 أدوات" for an agent
+ *    that has 13 while listing 14 lines — it was enumerating from memory.
+ *  - 2026-12-12 (agentchat_1797113866907_5iyvw): the manifest advertised
+ *    update_agent_instructions/update_agent_capabilities (never bound on the
+ *    manager-chat path) and omitted manage_agent_skill (always bound), so the
+ *    agent contradicted itself four times in one conversation.
+ *
+ * The manifest now reads the runtime inventory from the service that binds the
+ * tools; the local role table is only a fallback.
  */
 
 jest.mock('../../services/sharedDatabase', () => ({
@@ -15,6 +22,7 @@ jest.mock('../../services/sharedDatabase', () => ({
 
 jest.mock('../../services/aiServiceAdminClient', () => ({
   getAgent: jest.fn(),
+  getAgentRuntimeTools: jest.fn(),
 }));
 
 const aiServiceAdminClient = require('../../services/aiServiceAdminClient');
@@ -23,69 +31,74 @@ const { __agentCapabilityManifest: agentCapabilityManifest } = require('../../co
 describe('agent capability manifest', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    aiServiceAdminClient.getAgentRuntimeTools.mockResolvedValue(null);
   });
 
-  test('lists the agent tools with the exact count from the agent row', async () => {
-    aiServiceAdminClient.getAgent.mockResolvedValue({
-      id: 'agent_cdtreps_nour_01',
+  test('advertises exactly the runtime inventory, including bound self-edit tools', async () => {
+    aiServiceAdminClient.getAgentRuntimeTools.mockResolvedValue({
       role: 'EDUCATION_CENTER',
-      allowedTools: ['education_info', 'education_branches_list', 'handoff_to_agent'],
-      allowedSkills: ['education-center-info', 'handoff-to-human'],
+      tools: ['education_info', 'education_branches_list', 'handoff_to_agent', 'record_learned_rule', 'manage_agent_skill'],
+      skills: ['education-center-info', 'handoff-to-human'],
     });
 
     const line = await agentCapabilityManifest('company_1', 'agent_cdtreps_nour_01');
 
-    // 3 row tools + the runtime-bound self-edit trio (learning, instructions,
-    // capabilities) — the manifest must not deny capabilities the agent has.
-    expect(line).toContain('(6)');
+    expect(line).toContain('(5)');
     expect(line).toContain('education_info');
-    expect(line).toContain('education_branches_list');
-    expect(line).toContain('handoff_to_agent');
+    expect(line).toContain('manage_agent_skill');
     expect(line).toContain('record_learned_rule');
-    expect(line).toContain('update_agent_instructions');
-    expect(line).toContain('update_agent_capabilities');
     expect(line).toContain('education-center-info');
-    expect(line).not.toContain('هذه القدرة');
+    // Never advertise tools the chat path does not bind.
+    expect(line).not.toContain('update_agent_instructions');
+    expect(line).not.toContain('update_agent_capabilities');
+    expect(aiServiceAdminClient.getAgent).not.toHaveBeenCalled();
   });
 
-  test('reports the self-edit tools the runtime binds, role by role', async () => {
+  test('falls back to the agent row when the runtime inventory is unavailable', async () => {
+    aiServiceAdminClient.getAgentRuntimeTools.mockResolvedValue(null);
     aiServiceAdminClient.getAgent.mockResolvedValue({
+      id: 'agent_cdtreps_nour_01',
       role: 'EDUCATION_CENTER',
-      allowedTools: [],
-      allowedSkills: [],
+      allowedTools: ['education_info', 'education_branches_list', 'handoff_to_agent'],
+      allowedSkills: ['education-center-info'],
     });
-    const education = await agentCapabilityManifest('company_roles', 'agent_edu');
 
-    aiServiceAdminClient.getAgent.mockResolvedValue({
-      role: 'EXECUTIVE_ASSISTANT',
-      allowedTools: [],
-      allowedSkills: [],
+    const line = await agentCapabilityManifest('company_fallback', 'agent_cdtreps_nour_01');
+
+    expect(line).toContain('education_info');
+    expect(line).toContain('record_learned_rule');
+  });
+
+  test('caches per agent so a chat turn does not refetch every message', async () => {
+    aiServiceAdminClient.getAgentRuntimeTools.mockResolvedValue({
+      tools: ['education_info'],
+      skills: [],
     });
+
+    await agentCapabilityManifest('company_cache', 'agent_cache');
+    await agentCapabilityManifest('company_cache', 'agent_cache');
+
+    expect(aiServiceAdminClient.getAgentRuntimeTools).toHaveBeenCalledTimes(1);
+  });
+
+  test('returns null instead of breaking the chat when both lookups fail', async () => {
+    aiServiceAdminClient.getAgentRuntimeTools.mockRejectedValue(new Error('ai-service down'));
+    aiServiceAdminClient.getAgent.mockRejectedValue(new Error('ai-service down'));
+
+    await expect(agentCapabilityManifest('company_2', 'agent_missing')).resolves.toBeNull();
+  });
+
+  test('the fallback role table still reports self-edit tools per role', async () => {
+    aiServiceAdminClient.getAgent
+      .mockResolvedValueOnce({ role: 'EDUCATION_CENTER', allowedTools: [], allowedSkills: [] })
+      .mockResolvedValueOnce({ role: 'EXECUTIVE_ASSISTANT', allowedTools: [], allowedSkills: [] });
+
+    const education = await agentCapabilityManifest('company_roles', 'agent_edu');
     const executive = await agentCapabilityManifest('company_roles', 'agent_exec');
 
     expect(education).toContain('record_learned_rule');
     expect(education).toContain('update_agent_instructions');
-    expect(education).toContain('update_agent_capabilities');
-    // Skill management stays scoped to the store roles that own the config.
     expect(education).not.toContain('manage_agent_skill');
     expect(executive).toContain('manage_agent_skill');
-  });
-
-  test('caches per agent so a chat turn does not refetch every message', async () => {
-    aiServiceAdminClient.getAgent.mockResolvedValue({
-      allowedTools: ['education_info'],
-      allowedSkills: [],
-    });
-
-    await agentCapabilityManifest('company_cache', 'agent_cache');
-    await agentCapabilityManifest('company_cache', 'agent_cache');
-
-    expect(aiServiceAdminClient.getAgent).toHaveBeenCalledTimes(1);
-  });
-
-  test('returns null instead of breaking the chat when the agent lookup fails', async () => {
-    aiServiceAdminClient.getAgent.mockRejectedValue(new Error('ai-service down'));
-
-    await expect(agentCapabilityManifest('company_2', 'agent_missing')).resolves.toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
 import structlog
 
@@ -9,12 +10,27 @@ logger = structlog.get_logger(__name__)
 DEFAULT_COMPACTION_THRESHOLD_CHARS = 1200
 DEFAULT_HEAD_ITEMS_TO_KEEP = 3
 
-# High-value keys to prioritize when compacting individual records
+# Hard ceiling for whatever still reaches the model, in tokens (not chars).
+# Claude Code ships 25k as its default; 8k is deliberately tighter for chat
+# agents on WhatsApp/Facebook and can be raised per deployment.
+DEFAULT_MAX_RESULT_TOKENS = int(os.getenv("MAXP_TOOL_RESULT_MAX_TOKENS", "8000"))
+PREVIEW_CHARS = 8000
+# Lists that fit inside this post-sanitisation budget are returned whole.
+DEFAULT_COMPACT_FIT_CHARS = 12000
+
+# High-value keys to prioritize when compacting individual records.
+# Anything here survives on EVERY item, not just the first three — a catalog
+# whose prices sit one level deep (education_info → packages[].price) is what
+# made an agent answer "مش عارف السعر" while the data was in the result.
 KEY_IDENTIFIER_FIELDS = {
-    "id", "campaign_id", "ad_id", "adset_id", "name", "title",
+    "id", "campaign_id", "ad_id", "adset_id", "name", "title", "level",
     "status", "effective_status", "roas", "cpa", "spend", "revenue",
     "price", "comparePrice", "discountSummary", "quantityOffers", "offersSummary",
-    "stock", "quantity", "sku", "phone", "currency"
+    "stock", "quantity", "sku", "phone", "currency",
+    # Dates/ages/capacities: dropping these for items 4+ turned real demo days
+    # into nameless slots and made schedule answers timezone-guesswork.
+    "ages", "date", "time", "scheduledAt", "scheduledAtCairo", "startsAt",
+    "weekday", "capacity", "spotsLeft", "registered", "total", "amount", "hours",
 }
 
 # Low-value / verbose keys that can be dropped during compaction
@@ -76,6 +92,44 @@ class ToolResultCompactor:
         return result
 
     @classmethod
+    def enforce_budget(
+        cls,
+        compacted: Any,
+        tool_name: str = "",
+        max_tokens: int | None = None,
+    ) -> Any:
+        """Cap whatever still reaches the model in TOKENS, and say how to narrow.
+
+        A silent chop is what turned a live price question into "مش عارف":
+        the truncation note must name the way back in (filters / limit).
+        """
+        limit = max_tokens or DEFAULT_MAX_RESULT_TOKENS
+        try:
+            serialized = json.dumps(compacted, ensure_ascii=False, default=str)
+        except Exception:
+            return compacted
+        approx_tokens = max(1, len(serialized) // 4)
+        if approx_tokens <= limit:
+            return compacted
+
+        logger.info(
+            "tool_result_budget_exceeded",
+            tool=tool_name,
+            approx_tokens=approx_tokens,
+            budget_tokens=limit,
+        )
+        return {
+            "truncated": True,
+            "approx_tokens": approx_tokens,
+            "budget_tokens": limit,
+            "note": (
+                f"النتيجة أكبر من ميزانية السياق ({approx_tokens} توكن تقديري) — اللي تحت جزء فقط. "
+                "نادي الأداة تاني بطلب أضيق (limit أو فرع/مستوى/فترة محددة) بدل الاعتماد على ده كمرجع كامل."
+            ),
+            "preview": serialized[:PREVIEW_CHARS],
+        }
+
+    @classmethod
     def _sanitize_record(cls, item: Any) -> Any:
         """Strip bloated nested fields from a single dictionary record."""
         if not isinstance(item, dict):
@@ -104,14 +158,21 @@ class ToolResultCompactor:
     @classmethod
     def _compact_list(cls, items: list[Any], tool_name: str) -> dict[str, Any]:
         total = len(items)
-        if total <= DEFAULT_HEAD_ITEMS_TO_KEEP:
-            return {
-                "_compacted": True,
-                "total_count": total,
-                "items": [cls._sanitize_record(it) for it in items],
-            }
+        sanitized = [cls._sanitize_record(it) for it in items]
+        # Fit-first: a small list is kept WHOLE even when the payload tripped the
+        # 1200-char compaction threshold. The head-3 cut exists to stop giant
+        # record dumps, not to chop a 16-row price table into 3 rows.
+        try:
+            if len(json.dumps(sanitized, ensure_ascii=False, default=str)) <= DEFAULT_COMPACT_FIT_CHARS:
+                return {
+                    "_compacted": True,
+                    "total_count": total,
+                    "items": sanitized,
+                }
+        except Exception:
+            pass
 
-        head = [cls._sanitize_record(it) for it in items[:DEFAULT_HEAD_ITEMS_TO_KEEP]]
+        head = sanitized[:DEFAULT_HEAD_ITEMS_TO_KEEP]
         identifiers = cls._extract_identifiers(items)
 
         logger.debug(

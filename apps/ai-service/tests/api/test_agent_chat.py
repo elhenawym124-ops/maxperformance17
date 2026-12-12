@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
 
@@ -46,7 +46,7 @@ def test_agent_chat_uses_selected_agent_config_when_db_agent_is_missing(monkeypa
             return {
                 "status": "SUCCESS",
                 "result": {
-                    "reply": "أنا شيرين",
+                    "reply": "Ø£Ù†Ø§ Ø´ÙŠØ±ÙŠÙ†",
                     "tools": [],
                     "draft_id": None,
                     "pipeline_trace": {
@@ -79,7 +79,7 @@ def test_agent_chat_uses_selected_agent_config_when_db_agent_is_missing(monkeypa
             json={
                 "company_id": "comp_test",
                 "agent_id": "agent_fb",
-                "message": "انت اسمك ايه؟",
+                "message": "Ø§Ù†Øª Ø§Ø³Ù…Ùƒ Ø§ÙŠÙ‡ØŸ",
                 "thread_id": "thread_1",
                 "customer_id": "customer_1",
                 "channel": "facebook",
@@ -93,7 +93,7 @@ def test_agent_chat_uses_selected_agent_config_when_db_agent_is_missing(monkeypa
                 ],
                 "agent_config": {
                     "id": "agent_fb",
-                    "name": "شيرين",
+                    "name": "Ø´ÙŠØ±ÙŠÙ†",
                     "role": "FACEBOOK_SALES_SUPPORT",
                     "templateSlug": "facebook-sales-support-agent",
                     "model": "llama-3.3-70b-versatile",
@@ -102,7 +102,7 @@ def test_agent_chat_uses_selected_agent_config_when_db_agent_is_missing(monkeypa
                     "allowedTools": ["product.search"],
                     "allowedSkills": [],
                     "persona": {
-                        "soulInstructions": "اتكلمي بالعامية المصرية. اسمك شيرين.",
+                        "soulInstructions": "Ø§ØªÙƒÙ„Ù…ÙŠ Ø¨Ø§Ù„Ø¹Ø§Ù…ÙŠØ© Ø§Ù„Ù…ØµØ±ÙŠØ©. Ø§Ø³Ù…Ùƒ Ø´ÙŠØ±ÙŠÙ†.",
                         "agentInstructions": "Rules",
                         "toolsInstructions": "Tools",
                         "personaInstructions": "Persona",
@@ -112,16 +112,16 @@ def test_agent_chat_uses_selected_agent_config_when_db_agent_is_missing(monkeypa
         )
 
     assert response.status_code == 200
-    assert response.json()["reply"] == "أنا شيرين"
+    assert response.json()["reply"] == "Ø£Ù†Ø§ Ø´ÙŠØ±ÙŠÙ†"
     assert response.json()["pipeline_trace"]["toolExecutions"][0]["name"] == "inventory_check"
     assert captured["template_slug"] == "facebook-sales-support-agent"
     overrides = captured["overrides"]
     assert overrides["id"] == "agent_fb"
-    assert overrides["name"] == "شيرين"
+    assert overrides["name"] == "Ø´ÙŠØ±ÙŠÙ†"
     assert overrides["role"] == "FACEBOOK_SALES_SUPPORT"
     assert overrides["provider"] == "NVIDIA"
     assert overrides["key_id"] == "selected-nvidia-key"
-    assert overrides["instructions"]["soul"] == "اتكلمي بالعامية المصرية. اسمك شيرين."
+    assert overrides["instructions"]["soul"] == "Ø§ØªÙƒÙ„Ù…ÙŠ Ø¨Ø§Ù„Ø¹Ø§Ù…ÙŠØ© Ø§Ù„Ù…ØµØ±ÙŠØ©. Ø§Ø³Ù…Ùƒ Ø´ÙŠØ±ÙŠÙ†."
     assert captured["task"]["channel"] == "facebook"
     assert captured["task"]["attachments"][0]["mime_type"] == "image/png"
     assert captured["task"]["attachments"][0]["detail"] == "low"
@@ -419,3 +419,100 @@ def test_sandbox_evaluate_response_uses_python_llm_client(monkeypatch):
     assert response.json()["scores"]["accuracy"] == 91
     assert response.json()["overall"] == 91
     assert response.json()["comment"] == "python evaluation"
+
+
+def test_agent_chat_creates_a_draft_for_every_awaiting_action(monkeypatch):
+    """Three blocked writes must yield three drafts, not one (2026-12-12 incident).
+
+    In agentchat_1797113866907_5iyvw the agent proposed three skills in one turn;
+    only the first got a draft id, the other two returned awaiting_approval with
+    no draft and were lost silently.
+    """
+    mock_session = AsyncMock(spec=AsyncSession)
+    mock_result = MagicMock()
+    mock_result.scalar_one_or_none.return_value = None
+    mock_result.mappings().one_or_none.return_value = None
+    mock_session.execute = AsyncMock(return_value=mock_result)
+
+    def _blocked(action_type: str, skill_id: str) -> dict:
+        return {
+            "tool": "manage_agent_skill",
+            "status": "awaiting_approval",
+            "success": False,
+            "action_type": action_type,
+            "action_args": {"action": "create", "skill_id": skill_id},
+            "company_id": "comp_test",
+        }
+
+    class _Agent:
+        id = "agent_cdtreps_nour_01"
+        role = "EDUCATION_CENTER"
+        _last_model_selection = None
+
+        async def ensure_client(self):
+            return object()
+
+        async def process_task(self, _task):
+            return {
+                "status": "SUCCESS",
+                "result": {
+                    "reply": "التعديلات جاهزة ومستنية موافقتك",
+                    "tools": [
+                        _blocked("manage_agent_skill", "demo-day-management"),
+                        _blocked("manage_agent_skill", "branches-and-location"),
+                        _blocked("manage_agent_skill", "knowledge-and-learning"),
+                    ],
+                    "pipeline_trace": {},
+                },
+            }
+
+    async def fake_from_template(cls, template_slug, company_id, overrides=None, session=None):
+        return _Agent()
+
+    drafts = [
+        {"draft_id": "draft_1", "status": "pending"},
+        {"draft_id": "draft_2", "status": "pending"},
+        {"draft_id": "draft_3", "status": "pending"},
+    ]
+    create_mock = AsyncMock(side_effect=drafts)
+    thread_mock = AsyncMock(return_value="00000000-0000-0000-0000-000000000123")
+    monkeypatch.setattr(
+        "src.api.admin.agents.BaseAgent.from_template",
+        classmethod(fake_from_template),
+    )
+    monkeypatch.setattr("src.api.admin.agents._ensure_approval_thread_id", thread_mock)
+    monkeypatch.setattr("src.api.admin.agents.create_approval_draft", create_mock)
+
+    app = _create_test_app(mock_session)
+    with TestClient(app) as client:
+        response = client.post(
+            "/admin/agents/chat",
+            headers={"Authorization": "Bearer test-service-token"},
+            json={
+                "company_id": "comp_test",
+                "agent_id": "agent_cdtreps_nour_01",
+                "message": "ضيف المهارات التلاتة",
+                "thread_id": "thread_multi",
+                "channel": "dashboard",
+                "agent_config": {
+                    "id": "agent_cdtreps_nour_01",
+                    "name": "نور",
+                    "role": "EDUCATION_CENTER",
+                    "allowedTools": ["education_info"],
+                    "allowedSkills": [],
+                },
+            },
+        )
+
+    body = response.json()
+    assert response.status_code == 200
+    assert body["status"] == "awaiting_approval"
+    assert create_mock.await_count == 3
+    assert [call.kwargs["action_args"]["skill_id"] for call in create_mock.await_args_list] == [
+        "demo-day-management",
+        "branches-and-location",
+        "knowledge-and-learning",
+    ]
+    assert [tool["draft_id"] for tool in body["tool_calls"]] == ["draft_1", "draft_2", "draft_3"]
+    # One thread, three drafts — the approval thread is resolved once.
+    assert thread_mock.await_count == 1
