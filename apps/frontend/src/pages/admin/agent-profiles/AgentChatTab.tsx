@@ -11,6 +11,7 @@ import {
   Loader2,
   MessageSquare,
   Plus,
+  RotateCcw,
   Send,
   Sparkles,
   X,
@@ -27,6 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { getAgentToolLabel } from "@/lib/agentLabels";
+import AgentChatMessageBody from "./AgentChatMessageBody";
 import tokenManager from "../../../utils/tokenManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
 import {
@@ -55,6 +57,8 @@ interface ChatMessage {
   id: string;
   role: ChatRole;
   text: string;
+  /** ISO time of the turn, when the server has one. */
+  at?: string | null;
 }
 
 interface PendingApproval {
@@ -73,6 +77,14 @@ const CHAT_STARTERS = [
 ];
 
 const RELATIVE = new Intl.RelativeTimeFormat("ar", { numeric: "auto" });
+
+/** Times are telemetry: LTR clock, tabular figures, never Arabic-lettered. */
+const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+const clockOf = (iso?: string | null): string => {
+  if (!iso) return "";
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : CLOCK.format(date);
+};
 
 const relativeAr = (iso: string): string => {
   const diff = Date.now() - new Date(iso).getTime();
@@ -156,6 +168,9 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
   const [decidingId, setDecidingId] = useState<string | null>(null);
   const [historyReady, setHistoryReady] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  /** Text of the turn that failed most recently, so it can be re-sent as-is. */
+  const [failedText, setFailedText] = useState<string | null>(null);
+  const [elapsed, setElapsed] = useState(0);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -168,6 +183,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
         id: message.id,
         role: message.role,
         text: message.text,
+        at: message.createdAt ?? null,
       })),
     );
     if (session?.id) localStorage.setItem(storageKey, session.id);
@@ -239,6 +255,19 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
     if (node) node.scrollTop = node.scrollHeight;
   }, [messages, pending, sending]);
 
+  // A turn can run for a while with tools; a bare spinner reads as "stuck".
+  useEffect(() => {
+    if (!sending) {
+      setElapsed(0);
+      return;
+    }
+    const startedAt = Date.now();
+    const id = window.setInterval(() => {
+      setElapsed(Math.round((Date.now() - startedAt) / 1000));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sending]);
+
   const loadPending = useCallback(async () => {
     try {
       const res = await fetch(buildApiUrl("agent-approvals?status=pending"), {
@@ -268,12 +297,22 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
   }, [loadPending]);
 
   const append = (role: ChatRole, text: string) =>
-    setMessages((prev) => [...prev, { id: uid(), role, text }]);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: uid(),
+        role,
+        text,
+        at: role === "user" || role === "agent" ? new Date().toISOString() : null,
+      },
+    ]);
 
-  const handleSend = async () => {
-    const text = input.trim();
+  /** The one turn-sender: the composer and the retry bar both use it. */
+  const sendText = async (raw: string) => {
+    const text = raw.trim();
     if (!text || sending) return;
     stickToBottomRef.current = true; // sending is always an intent to follow
+    setFailedText(null);
     append("user", text);
     setInput("");
     setSending(true);
@@ -299,6 +338,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
           data.error ||
             t("agentProfiles.chat.emptyReply", "الوكيل لم يرد هذه المرة — أعد إرسال الرسالة."),
         );
+        setFailedText(text);
       }
 
       if (data.status === "awaiting_approval" && data.draftId) {
@@ -321,9 +361,14 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
           ? error.message
           : t("agentProfiles.chat.sendFailed", "تعذر إرسال الرسالة"),
       );
+      setFailedText(text);
     } finally {
       setSending(false);
     }
+  };
+
+  const handleSend = () => {
+    void sendText(input);
   };
 
   const handleDecision = async (approval: PendingApproval, approved: boolean) => {
@@ -468,6 +513,9 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
           </div>
           <div
             ref={scrollRef}
+            role="log"
+            aria-live="polite"
+            aria-label={t("agentProfiles.chat.thread", "الرسائل")}
             className="min-h-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden p-3 sm:p-4"
           >
             {isEmpty && !sending ? (
@@ -506,7 +554,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
                 >
                   <div
                     className={cn(
-                      "whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-[13px] leading-relaxed",
+                      "break-words rounded-xl px-3 py-2 text-[13px] leading-relaxed",
                       message.role === "user" && "max-w-[75%] bg-primary text-primary-foreground",
                       message.role === "agent" &&
                         "max-w-[80%] border border-border/70 bg-muted/40 text-foreground",
@@ -516,7 +564,22 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
                         "w-full border border-destructive/30 bg-destructive/10 text-xs text-destructive",
                     )}
                   >
-                    {message.text}
+                    {message.role === "agent" ? (
+                      <AgentChatMessageBody text={message.text} />
+                    ) : (
+                      <span className="whitespace-pre-wrap">{message.text}</span>
+                    )}
+                    {message.at && (message.role === "user" || message.role === "agent") && (
+                      <span
+                        dir="ltr"
+                        className={cn(
+                          "mt-1 block text-end font-mono text-[9.5px] leading-none tabular-nums opacity-55",
+                          message.role === "user" ? "text-primary-foreground" : "text-muted-foreground",
+                        )}
+                      >
+                        {clockOf(message.at)}
+                      </span>
+                    )}
                   </div>
                 </div>
               ))
@@ -527,12 +590,46 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
                 <span className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
                   <Loader2 className="size-3.5 animate-spin" />
                   {agentName}
+                  {elapsed > 0 && (
+                    <span className="font-mono text-[10.5px] tabular-nums opacity-70" dir="ltr">
+                      {elapsed}s
+                    </span>
+                  )}
                 </span>
               </div>
             )}
           </div>
 
           <div className="shrink-0 space-y-2 border-t border-border/70 p-2.5 sm:p-3">
+            {failedText && !sending && (
+              <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive">
+                <AlertTriangle className="size-3.5 shrink-0" />
+                <span className="flex-1 truncate">
+                  {t("agentProfiles.chat.retryHint", "الرسالة لم تُرسل")}
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-6 gap-1 border-destructive/30 bg-card px-2 text-[11px] text-destructive hover:bg-destructive/10"
+                  onClick={() => {
+                    const retry = failedText;
+                    setFailedText(null);
+                    void sendText(retry);
+                  }}
+                >
+                  <RotateCcw className="size-3" />
+                  {t("agentProfiles.chat.retry", "إعادة المحاولة")}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setFailedText(null)}
+                  aria-label={t("agentProfiles.chat.dismiss", "تجاهل")}
+                  className="shrink-0 opacity-70 hover:opacity-100"
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            )}
             {pending.length > 0 && (
               <div className="space-y-2">
                 {pending.map((approval) => (

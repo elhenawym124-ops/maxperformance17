@@ -2342,6 +2342,7 @@ async function listAgentChatSessions(req, res) {
             id: message.id,
             role: message.role === 'assistant' ? 'agent' : 'user',
             text: message.text,
+            createdAt: message.timestamp || null,
           })),
         };
       }),

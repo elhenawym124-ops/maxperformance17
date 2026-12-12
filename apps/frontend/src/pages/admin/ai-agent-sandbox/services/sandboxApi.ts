@@ -116,7 +116,12 @@ export interface AgentChatSessionSummary {
   updatedAt: string;
   messageCount: number;
   preview: string;
-  messages: { id: string; role: "user" | "agent"; text: string }[];
+  messages: {
+    id: string;
+    role: "user" | "agent";
+    text: string;
+    createdAt?: string | null;
+  }[];
 }
 
 export interface AgentActivity {
