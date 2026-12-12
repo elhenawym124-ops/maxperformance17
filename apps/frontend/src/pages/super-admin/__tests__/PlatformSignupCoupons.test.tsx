@@ -101,7 +101,7 @@ describe("PlatformSignupCoupons page", () => {
 
     expect((await screen.findAllByText(/Welcome 14/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/WELCOME14/i).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: /إنشاء كوبون|Ø¥Ù†Ø´Ø§Ø¡ ÙƒÙˆØ¨ÙˆÙ†/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /إنشاء كوبون|إنشاء كوبون/i })).toBeInTheDocument();
   });
 
   test("opens create coupon dialog from the hero action", async () => {
@@ -110,13 +110,13 @@ describe("PlatformSignupCoupons page", () => {
     expect((await screen.findAllByText(/Welcome 14/i)).length).toBeGreaterThan(0);
 
     fireEvent.click(
-      screen.getByRole("button", { name: /إنشاء كوبون|Ø¥Ù†Ø´Ø§Ø¡ ÙƒÙˆØ¨ÙˆÙ†/i }),
+      screen.getByRole("button", { name: /إنشاء كوبون|إنشاء كوبون/i }),
     );
 
     expect(
-      await screen.findByText(/إنشاء كوبون تسجيل جديد|Ø¥Ù†Ø´Ø§Ø¡ ÙƒÙˆØ¨ÙˆÙ† ØªØ³Ø¬ÙŠÙ„ Ø¬Ø¯ÙŠØ¯/i),
+      await screen.findByText(/إنشاء كوبون تسجيل جديد|إنشاء كوبون تسجيل جديد/i),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(/اسم الكوبون|Ø§Ø³Ù… Ø§Ù„ÙƒÙˆØ¨ÙˆÙ†/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/اسم الكوبون|اسم الكوبون/i)).toBeInTheDocument();
   });
 
   test("opens delete confirmation for a coupon row", async () => {
@@ -126,12 +126,12 @@ describe("PlatformSignupCoupons page", () => {
 
     fireEvent.click(
       screen.getAllByRole("button", {
-        name: /حذف الكوبون WELCOME14|Ø­Ø°Ù Ø§Ù„ÙƒÙˆØ¨ÙˆÙ† WELCOME14/i,
+        name: /حذف الكوبون WELCOME14|حذف الكوبون WELCOME14/i,
       })[0]!,
     );
 
     expect(
-      await screen.findByText(/حذف كوبون التسجيل|Ø­Ø°Ù ÙƒÙˆØ¨ÙˆÙ† Ø§Ù„ØªØ³Ø¬ÙŠÙ„/i),
+      await screen.findByText(/حذف كوبون التسجيل|حذف كوبون التسجيل/i),
     ).toBeInTheDocument();
   });
 });

@@ -7565,7 +7565,11 @@ export const resolveMarketplacePreviewThemeId = (): string | null => {
     return null;
   }
 
-  return previewProductsByTheme[previewTheme] ? previewTheme : null;
+  // Requiring an entry in `previewProductsByTheme` silently disabled every
+  // preview data layer for themes that only have an archetype catalog, and the
+  // storefront then fell back to the real API. `getMarketplacePreviewProducts`
+  // already resolves an archetype catalog for any theme id, so the id is enough.
+  return /^[a-z0-9][a-z0-9-]{0,80}$/i.test(previewTheme) ? previewTheme : null;
 };
 
 export const hasMarketplacePreviewDataset = (

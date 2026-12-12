@@ -208,7 +208,7 @@ const AIIgnoreListPage: React.FC<AIIgnoreListPageProps> = ({ companyId: propComp
             <DialogTitle>{t("aiHub.ignoreList.confirmRemove")}</DialogTitle>
             <DialogDescription>
               {confirmDelete?.phoneNumber}
-              {confirmDelete?.label ? ` â€” ${confirmDelete.label}` : ""}
+              {confirmDelete?.label ? ` — ${confirmDelete.label}` : ""}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

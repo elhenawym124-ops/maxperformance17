@@ -1,5 +1,5 @@
 /*
- * Unified Inbox â€” chat thread surface (Wave 1).
+ * Unified Inbox — chat thread surface (Wave 1).
  * Owner: Builder C. Selectors: .mp-chat-*, .mp-thread-*, .mp-msg-*.
  * Tokens only (var(--mp-*) / platform tokens); logical properties only.
  * Compact one-rule-per-line to honor the <300 LOC file budget.

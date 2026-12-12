@@ -13,18 +13,6 @@ export interface OperixTabItem {
   description: string;
 }
 
-export interface OperixOrderSample {
-  id: string;
-  customerName: string;
-  city: string;
-  items: string;
-  total: number;
-  status: "confirmed" | "preparing" | "shipped" | "delivered";
-  statusText: string;
-  paymentMethod: "COD" | "InstaPay" | "Card";
-  channel: "WhatsApp" | "Instagram" | "WebStore";
-}
-
 export interface OperixModuleItem {
   id: string;
   title: string;

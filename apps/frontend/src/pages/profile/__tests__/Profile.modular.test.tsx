@@ -49,7 +49,7 @@ vi.mock("../../../hooks/useTheme", () => ({
 
 vi.mock("../../../hooks/useDateFormat", () => ({
   useDateFormat: () => ({
-    formatDate: (d: string) => (d ? `formatted-${d}` : "â€”"),
+    formatDate: (d: string) => (d ? `formatted-${d}` : "—"),
   }),
 }));
 
@@ -341,7 +341,7 @@ describe("Profile Subcomponents", () => {
     );
 
     expect(screen.queryByText("29206150100000")).not.toBeInTheDocument();
-    expect(screen.getByText(/â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢0000/)).toBeInTheDocument();
+    expect(screen.getByText(/••••••••••0000/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /common\.show/i }));
     expect(screen.getByText("29206150100000")).toBeInTheDocument();

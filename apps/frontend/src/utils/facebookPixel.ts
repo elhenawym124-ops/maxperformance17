@@ -606,7 +606,7 @@ export const trackViewContent = (product: {
   category?: string;
 }, currency = "EGP") => {
   const resolvedCurrency = resolveFacebookCurrency(currency);
-  console.log("Ã°Å¸â€Â [trackViewContent] Function called", {
+  console.log("🔍 [trackViewContent] Function called", {
     productId: product.id,
     productName: product.name,
     price: product.price,
@@ -625,7 +625,7 @@ export const trackViewContent = (product: {
     !pixelId
   ) {
     console.warn(
-      "Ã¢Å¡Â Ã¯Â¸Â [trackViewContent] Cannot track - Pixel not ready or Pixel ID missing, will retry",
+      "⚠️ [trackViewContent] Cannot track - Pixel not ready or Pixel ID missing, will retry",
       {
         isInitialized,
         hasWindow: typeof window !== "undefined",
@@ -636,7 +636,7 @@ export const trackViewContent = (product: {
     // Wait for Pixel to be ready (same as PageView)
     waitForPixel(() => {
       if (!pixelId) {
-        console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackViewContent] Pixel ID is missing after wait");
+        console.warn("⚠️ [trackViewContent] Pixel ID is missing after wait");
         return;
       }
 
@@ -664,7 +664,7 @@ export const trackViewContent = (product: {
           );
           const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=ViewContent`;
           console.log(
-            "Ã¢Å“â€¦ [Facebook Pixel] ViewContent tracked successfully (after retry)",
+            "✅ [Facebook Pixel] ViewContent tracked successfully (after retry)",
             {
               productId: product.id,
               productName: product.name,
@@ -680,7 +680,7 @@ export const trackViewContent = (product: {
         }, 50); // Small delay to ensure init completes
       } catch (error) {
         console.error(
-          "Ã¢ÂÅ’ [trackViewContent] Error calling fbq (after retry):",
+          "❌ [trackViewContent] Error calling fbq (after retry):",
           error,
         );
       }
@@ -689,7 +689,7 @@ export const trackViewContent = (product: {
   }
 
   if (!pixelId) {
-    console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackViewContent] Pixel ID is missing");
+    console.warn("⚠️ [trackViewContent] Pixel ID is missing");
     return;
   }
 
@@ -715,7 +715,7 @@ export const trackViewContent = (product: {
         "trackViewContent",
       );
       const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=ViewContent`;
-      console.log("Ã¢Å“â€¦ [Facebook Pixel] ViewContent tracked successfully", {
+      console.log("✅ [Facebook Pixel] ViewContent tracked successfully", {
         productId: product.id,
         productName: product.name,
         price: product.price,
@@ -728,7 +728,7 @@ export const trackViewContent = (product: {
 
     }, 50);
   } catch (error) {
-    console.error("Ã¢ÂÅ’ [trackViewContent] Error calling fbq:", error);
+    console.error("❌ [trackViewContent] Error calling fbq:", error);
     return;
   }
 
@@ -736,7 +736,7 @@ export const trackViewContent = (product: {
 };
 
 /**
- * Ã˜Â¥Ã˜Â±Ã˜Â³Ã˜Â§Ã™â€ž Ã˜Â­Ã˜Â¯Ã˜Â« AddToCart (Ã˜Â¥Ã˜Â¶Ã˜Â§Ã™ÂÃ˜Â© Ã™â€žÃ™â€žÃ˜Â³Ã™â€žÃ˜Â©)
+ * إرسال حدث AddToCart (إضافة للسلة)
  */
 export const trackAddToCart = (product: {
   id: string;
@@ -745,7 +745,7 @@ export const trackAddToCart = (product: {
   quantity?: number;
 }, currency = "EGP") => {
   const resolvedCurrency = resolveFacebookCurrency(currency);
-  console.log("Ã°Å¸â€Â [trackAddToCart] Function called", {
+  console.log("🔍 [trackAddToCart] Function called", {
     productId: product.id,
     productName: product.name,
     price: product.price,
@@ -764,7 +764,7 @@ export const trackAddToCart = (product: {
     !pixelId
   ) {
     console.warn(
-      "Ã¢Å¡Â Ã¯Â¸Â [trackAddToCart] Cannot track - Pixel not ready or Pixel ID missing, will retry",
+      "⚠️ [trackAddToCart] Cannot track - Pixel not ready or Pixel ID missing, will retry",
       {
         isInitialized,
         hasWindow: typeof window !== "undefined",
@@ -775,7 +775,7 @@ export const trackAddToCart = (product: {
     // Wait for Pixel to be ready (same as PageView)
     waitForPixel(() => {
       if (!pixelId) {
-        console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackAddToCart] Pixel ID is missing after wait");
+        console.warn("⚠️ [trackAddToCart] Pixel ID is missing after wait");
         return;
       }
 
@@ -811,7 +811,7 @@ export const trackAddToCart = (product: {
           );
           const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=AddToCart`;
           console.log(
-            "Ã¢Å“â€¦ [Facebook Pixel] AddToCart tracked successfully (after retry)",
+            "✅ [Facebook Pixel] AddToCart tracked successfully (after retry)",
             {
               productId: product.id,
               productName: product.name,
@@ -827,7 +827,7 @@ export const trackAddToCart = (product: {
         }, 50); // Small delay to ensure init completes
       } catch (error) {
         console.error(
-          "Ã¢ÂÅ’ [trackAddToCart] Error calling fbq (after retry):",
+          "❌ [trackAddToCart] Error calling fbq (after retry):",
           error,
         );
       }
@@ -837,14 +837,14 @@ export const trackAddToCart = (product: {
 
   const eventId = generateEventId();
   console.log(
-    "Ã°Å¸â€œÅ  [trackAddToCart] Calling fbq with eventId:",
+    "📊 [trackAddToCart] Calling fbq with eventId:",
     eventId,
     "Pixel ID:",
     pixelId,
   );
 
   if (!pixelId) {
-    console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackAddToCart] Pixel ID is missing");
+    console.warn("⚠️ [trackAddToCart] Pixel ID is missing");
     return;
   }
 
@@ -881,7 +881,7 @@ export const trackAddToCart = (product: {
       );
 
       const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=AddToCart`;
-      console.log("Ã¢Å“â€¦ [Facebook Pixel] AddToCart tracked successfully", {
+      console.log("✅ [Facebook Pixel] AddToCart tracked successfully", {
         productId: product.id,
         productName: product.name,
         quantity: quantity,
@@ -894,7 +894,7 @@ export const trackAddToCart = (product: {
 
     }, 50); // Small delay to ensure init completes
   } catch (error) {
-    console.error("Ã¢ÂÅ’ [trackAddToCart] Error calling fbq:", error);
+    console.error("❌ [trackAddToCart] Error calling fbq:", error);
     return;
   }
 
@@ -909,7 +909,7 @@ export const trackInitiateCheckout = (cart: {
   total: number;
 }, currency = "EGP") => {
   const resolvedCurrency = resolveFacebookCurrency(currency);
-  console.log("Ã°Å¸â€Â [trackInitiateCheckout] Function called", {
+  console.log("🔍 [trackInitiateCheckout] Function called", {
     itemCount: cart.items.length,
     total: cart.total,
     isInitialized,
@@ -921,7 +921,7 @@ export const trackInitiateCheckout = (cart: {
   // Check if Pixel is ready immediately (same check as PageView)
   if (!isInitialized || typeof window === "undefined" || !hasFbq()) {
     console.warn(
-      "Ã¢Å¡Â Ã¯Â¸Â [trackInitiateCheckout] Cannot track - Pixel not ready, will retry",
+      "⚠️ [trackInitiateCheckout] Cannot track - Pixel not ready, will retry",
       {
         isInitialized,
         hasWindow: typeof window !== "undefined",
@@ -931,7 +931,7 @@ export const trackInitiateCheckout = (cart: {
     // Wait for Pixel to be ready (same as PageView)
     waitForPixel(() => {
       if (!pixelId) {
-        console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackInitiateCheckout] Pixel ID is missing");
+        console.warn("⚠️ [trackInitiateCheckout] Pixel ID is missing");
         return;
       }
 
@@ -965,7 +965,7 @@ export const trackInitiateCheckout = (cart: {
           );
           const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=InitiateCheckout`;
           console.log(
-            "Ã¢Å“â€¦ [Facebook Pixel] InitiateCheckout tracked successfully",
+            "✅ [Facebook Pixel] InitiateCheckout tracked successfully",
             {
               itemCount: cart.items.length,
               total: cart.total,
@@ -978,14 +978,14 @@ export const trackInitiateCheckout = (cart: {
 
         }, 50);
       } catch (error) {
-        console.error("Ã¢ÂÅ’ [trackInitiateCheckout] Error calling fbq:", error);
+        console.error("❌ [trackInitiateCheckout] Error calling fbq:", error);
       }
     });
     return;
   }
 
   if (!pixelId) {
-    console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackInitiateCheckout] Pixel ID is missing");
+    console.warn("⚠️ [trackInitiateCheckout] Pixel ID is missing");
     return;
   }
 
@@ -1018,7 +1018,7 @@ export const trackInitiateCheckout = (cart: {
         "trackInitiateCheckout",
       );
       const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=InitiateCheckout`;
-      console.log("Ã¢Å“â€¦ [Facebook Pixel] InitiateCheckout tracked successfully", {
+      console.log("✅ [Facebook Pixel] InitiateCheckout tracked successfully", {
         itemCount: cart.items.length,
         total: cart.total,
         eventId,
@@ -1029,7 +1029,7 @@ export const trackInitiateCheckout = (cart: {
 
     }, 50);
   } catch (error) {
-    console.error("Ã¢ÂÅ’ [trackInitiateCheckout] Error calling fbq:", error);
+    console.error("❌ [trackInitiateCheckout] Error calling fbq:", error);
     return;
   }
 
@@ -1051,7 +1051,7 @@ export const trackPurchase = (
   currency = "EGP",
 ) => {
   const resolvedCurrency = resolveFacebookCurrency(currency);
-  console.log("Ã°Å¸â€Â [trackPurchase] Function called", {
+  console.log("🔍 [trackPurchase] Function called", {
     orderNumber: order.orderNumber,
     itemCount: order.items.length,
     total: order.total,
@@ -1065,7 +1065,7 @@ export const trackPurchase = (
   // Check if Pixel is ready immediately (same check as PageView)
   if (!isInitialized || typeof window === "undefined" || !hasFbq()) {
     console.warn(
-      "Ã¢Å¡Â Ã¯Â¸Â [trackPurchase] Cannot track - Pixel not ready, will retry",
+      "⚠️ [trackPurchase] Cannot track - Pixel not ready, will retry",
       {
         isInitialized,
         hasWindow: typeof window !== "undefined",
@@ -1075,7 +1075,7 @@ export const trackPurchase = (
     // Wait for Pixel to be ready (same as PageView)
     waitForPixel(() => {
       if (!pixelId) {
-        console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackPurchase] Pixel ID is missing");
+        console.warn("⚠️ [trackPurchase] Pixel ID is missing");
         return;
       }
 
@@ -1107,7 +1107,7 @@ export const trackPurchase = (
             resolvedCurrency,
           );
           const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=Purchase`;
-          console.log("Ã¢Å“â€¦ [Facebook Pixel] Purchase tracked successfully", {
+          console.log("✅ [Facebook Pixel] Purchase tracked successfully", {
             orderNumber: order.orderNumber,
             total: order.total,
             itemCount: order.items.length,
@@ -1122,14 +1122,14 @@ export const trackPurchase = (
 
         }, 50);
       } catch (error) {
-        console.error("Ã¢ÂÅ’ [trackPurchase] Error calling fbq:", error);
+        console.error("❌ [trackPurchase] Error calling fbq:", error);
       }
     });
     return;
   }
 
   if (!pixelId) {
-    console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackPurchase] Pixel ID is missing");
+    console.warn("⚠️ [trackPurchase] Pixel ID is missing");
     return;
   }
 
@@ -1161,7 +1161,7 @@ export const trackPurchase = (
         resolvedCurrency,
       );
       const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=Purchase`;
-      console.log("Ã¢Å“â€¦ [Facebook Pixel] Purchase tracked successfully", {
+      console.log("✅ [Facebook Pixel] Purchase tracked successfully", {
         orderNumber: order.orderNumber,
         total: order.total,
         itemCount: order.items.length,
@@ -1176,7 +1176,7 @@ export const trackPurchase = (
 
     }, 50);
   } catch (error) {
-    console.error("Ã¢ÂÅ’ [trackPurchase] Error calling fbq:", error);
+    console.error("❌ [trackPurchase] Error calling fbq:", error);
     return;
   }
 
@@ -1184,16 +1184,16 @@ export const trackPurchase = (
 };
 
 /**
- * Ã˜Â¥Ã˜Â±Ã˜Â³Ã˜Â§Ã™â€ž Ã˜Â­Ã˜Â¯Ã˜Â« Search (Ã˜Â§Ã™â€žÃ˜Â¨Ã˜Â­Ã˜Â«)
+ * إرسال حدث Search (البحث)
  */
 export const trackSearch = (searchQuery: string) => {
   // Check if Pixel is ready immediately (same check as PageView)
   if (!isInitialized || typeof window === "undefined" || !hasFbq()) {
-    console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackSearch] Cannot track - Pixel not ready, will retry");
+    console.warn("⚠️ [trackSearch] Cannot track - Pixel not ready, will retry");
     // Wait for Pixel to be ready (same as PageView)
     waitForPixel(() => {
       if (!pixelId) {
-        console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackSearch] Pixel ID is missing");
+        console.warn("⚠️ [trackSearch] Pixel ID is missing");
         return;
       }
 
@@ -1214,7 +1214,7 @@ export const trackSearch = (searchQuery: string) => {
             "trackSearch",
           );
           const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=Search`;
-          console.log("Ã¢Å“â€¦ [Facebook Pixel] Search tracked successfully", {
+          console.log("✅ [Facebook Pixel] Search tracked successfully", {
             query: searchQuery,
             queryLength: searchQuery.length,
             eventId,
@@ -1225,14 +1225,14 @@ export const trackSearch = (searchQuery: string) => {
 
         }, 50);
       } catch (error) {
-        console.error("Ã¢ÂÅ’ [trackSearch] Error calling fbq:", error);
+        console.error("❌ [trackSearch] Error calling fbq:", error);
       }
     });
     return;
   }
 
   if (!pixelId) {
-    console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackSearch] Pixel ID is missing");
+    console.warn("⚠️ [trackSearch] Pixel ID is missing");
     return;
   }
 
@@ -1253,7 +1253,7 @@ export const trackSearch = (searchQuery: string) => {
         "trackSearch",
       );
       const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=Search`;
-      console.log("Ã¢Å“â€¦ [Facebook Pixel] Search tracked successfully", {
+      console.log("✅ [Facebook Pixel] Search tracked successfully", {
         query: searchQuery,
         queryLength: searchQuery.length,
         eventId,
@@ -1264,7 +1264,7 @@ export const trackSearch = (searchQuery: string) => {
 
     }, 50);
   } catch (error) {
-    console.error("Ã¢ÂÅ’ [trackSearch] Error calling fbq:", error);
+    console.error("❌ [trackSearch] Error calling fbq:", error);
     return;
   }
 
@@ -1272,7 +1272,7 @@ export const trackSearch = (searchQuery: string) => {
 };
 
 /**
- * Ã˜Â¥Ã˜Â±Ã˜Â³Ã˜Â§Ã™â€ž Ã˜Â­Ã˜Â¯Ã˜Â« AddToWishlist (Ã˜Â¥Ã˜Â¶Ã˜Â§Ã™ÂÃ˜Â© Ã™â€žÃ™â€žÃ™â€¦Ã™ÂÃ˜Â¶Ã™â€žÃ˜Â©)
+ * إرسال حدث AddToWishlist (إضافة للمفضلة)
  */
 export const trackAddToWishlist = (product: {
   id: string;
@@ -1282,12 +1282,12 @@ export const trackAddToWishlist = (product: {
   // Check if Pixel is ready immediately (same check as PageView)
   if (!isInitialized || typeof window === "undefined" || !hasFbq()) {
     console.warn(
-      "Ã¢Å¡Â Ã¯Â¸Â [trackAddToWishlist] Cannot track - Pixel not ready, will retry",
+      "⚠️ [trackAddToWishlist] Cannot track - Pixel not ready, will retry",
     );
     // Wait for Pixel to be ready (same as PageView)
     waitForPixel(() => {
       if (!pixelId) {
-        console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackAddToWishlist] Pixel ID is missing");
+        console.warn("⚠️ [trackAddToWishlist] Pixel ID is missing");
         return;
       }
 
@@ -1313,7 +1313,7 @@ export const trackAddToWishlist = (product: {
           );
           const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=AddToWishlist`;
           console.log(
-            "Ã¢Å“â€¦ [Facebook Pixel] AddToWishlist tracked successfully",
+            "✅ [Facebook Pixel] AddToWishlist tracked successfully",
             {
               productId: product.id,
               productName: product.name,
@@ -1327,14 +1327,14 @@ export const trackAddToWishlist = (product: {
 
         }, 50);
       } catch (error) {
-        console.error("Ã¢ÂÅ’ [trackAddToWishlist] Error calling fbq:", error);
+        console.error("❌ [trackAddToWishlist] Error calling fbq:", error);
       }
     });
     return;
   }
 
   if (!pixelId) {
-    console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackAddToWishlist] Pixel ID is missing");
+    console.warn("⚠️ [trackAddToWishlist] Pixel ID is missing");
     return;
   }
 
@@ -1359,7 +1359,7 @@ export const trackAddToWishlist = (product: {
         "trackAddToWishlist",
       );
       const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=AddToWishlist`;
-      console.log("Ã¢Å“â€¦ [Facebook Pixel] AddToWishlist tracked successfully", {
+      console.log("✅ [Facebook Pixel] AddToWishlist tracked successfully", {
         productId: product.id,
         productName: product.name,
         price: product.price,
@@ -1371,7 +1371,7 @@ export const trackAddToWishlist = (product: {
 
     }, 50);
   } catch (error) {
-    console.error("Ã¢ÂÅ’ [trackAddToWishlist] Error calling fbq:", error);
+    console.error("❌ [trackAddToWishlist] Error calling fbq:", error);
     return;
   }
 
@@ -1379,7 +1379,7 @@ export const trackAddToWishlist = (product: {
 };
 
 /**
- * Ã˜Â¥Ã˜Â±Ã˜Â³Ã˜Â§Ã™â€ž Ã˜Â­Ã˜Â¯Ã˜Â« Ã™â€¦Ã˜Â®Ã˜ÂµÃ˜Âµ (Custom Event)
+ * إرسال حدث مخصص (Custom Event)
  */
 export const trackStandardEvent = (
   eventName: string,
@@ -1439,11 +1439,11 @@ export const trackCustom = (
 ) => {
   // Check if Pixel is ready immediately (same check as PageView)
   if (!isInitialized || typeof window === "undefined" || !hasFbq()) {
-    console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackCustom] Cannot track - Pixel not ready, will retry");
+    console.warn("⚠️ [trackCustom] Cannot track - Pixel not ready, will retry");
     // Wait for Pixel to be ready (same as PageView)
     waitForPixel(() => {
       if (!pixelId) {
-        console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackCustom] Pixel ID is missing");
+        console.warn("⚠️ [trackCustom] Pixel ID is missing");
         return;
       }
 
@@ -1458,7 +1458,7 @@ export const trackCustom = (
             eventID: eventId,
           });
           const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=${eventName}`;
-          console.log("Ã¢Å“â€¦ [Facebook Pixel] Custom event tracked successfully", {
+          console.log("✅ [Facebook Pixel] Custom event tracked successfully", {
             eventName,
             dataKeys: Object.keys(eventData),
             dataCount: Object.keys(eventData).length,
@@ -1470,14 +1470,14 @@ export const trackCustom = (
 
         }, 50);
       } catch (error) {
-        console.error("Ã¢ÂÅ’ [trackCustom] Error calling fbq:", error);
+        console.error("❌ [trackCustom] Error calling fbq:", error);
       }
     });
     return;
   }
 
   if (!pixelId) {
-    console.warn("Ã¢Å¡Â Ã¯Â¸Â [trackCustom] Pixel ID is missing");
+    console.warn("⚠️ [trackCustom] Pixel ID is missing");
     return;
   }
 
@@ -1492,7 +1492,7 @@ export const trackCustom = (
         eventID: eventId,
       });
       const trackingUrl = `https://www.facebook.com/tr?id=${pixelId}&ev=${eventName}`;
-      console.log("Ã¢Å“â€¦ [Facebook Pixel] Custom event tracked successfully", {
+      console.log("✅ [Facebook Pixel] Custom event tracked successfully", {
         eventName,
         dataKeys: Object.keys(eventData),
         dataCount: Object.keys(eventData).length,
@@ -1504,7 +1504,7 @@ export const trackCustom = (
 
     }, 50);
   } catch (error) {
-    console.error("Ã¢ÂÅ’ [trackCustom] Error calling fbq:", error);
+    console.error("❌ [trackCustom] Error calling fbq:", error);
     return;
   }
 
@@ -1521,7 +1521,7 @@ export const trackCompleteRegistration = (data?: FacebookPixelEventData) =>
   trackStandardEvent("CompleteRegistration", data || {});
 
 /**
- * Ø§Ù„ØªØ­Ù‚Ù‚ Ù…Ù† Ø£Ù† Pixel Ù…ÙØ¹Ù„
+ * التحقق من أن Pixel مفعل
  */
 export const isPixelInitialized = (): boolean => {
   return isInitialized;

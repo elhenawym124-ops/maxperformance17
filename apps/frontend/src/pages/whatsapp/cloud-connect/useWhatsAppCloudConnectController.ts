@@ -33,7 +33,7 @@ export function useWhatsAppCloudConnectController() {
       const response = await apiClient.get('/whatsapp/facebook/config');
       setFbConfig(response.data as FacebookConfig | null);
     } catch {
-      setErrorMessage('ØªØ¹Ø°Ø± ØªØ­Ù…ÙŠÙ„ Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Facebook');
+      setErrorMessage('تعذر تحميل إعدادات Facebook');
     }
   }, []);
 
@@ -105,7 +105,7 @@ export function useWhatsAppCloudConnectController() {
 
     if (error) {
       cleanUrl();
-      setErrorMessage('ØªÙ… Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø§ØªØµØ§Ù„ Ø¨Ø­Ø³Ø§Ø¨ Facebook');
+      setErrorMessage('تم إلغاء الاتصال بحساب Facebook');
       setStep('error');
       return;
     }
@@ -136,7 +136,7 @@ export function useWhatsAppCloudConnectController() {
         cleanUrl();
         const apiErr = err as { response?: { data?: { error?: string } } };
         setErrorMessage(
-          apiErr.response?.data?.error || 'ÙØ´Ù„ Ø§Ù„Ø§ØªØµØ§Ù„ Ø¨Ø­Ø³Ø§Ø¨ Facebook',
+          apiErr.response?.data?.error || 'فشل الاتصال بحساب Facebook',
         );
         setStep('error');
       } finally {
@@ -148,7 +148,7 @@ export function useWhatsAppCloudConnectController() {
 
   const handleFBLoginCallback = useCallback((response: { authResponse?: { code: string } }) => {
     if (!response.authResponse) {
-      setErrorMessage('ØªÙ… Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø§ØªØµØ§Ù„ Ø¨Ø­Ø³Ø§Ø¨ Facebook');
+      setErrorMessage('تم إلغاء الاتصال بحساب Facebook');
       setStep('error');
       return;
     }
@@ -171,7 +171,7 @@ export function useWhatsAppCloudConnectController() {
         setStep('success');
       } catch (err: unknown) {
         const apiErr = err as { response?: { data?: { error?: string } } };
-        setErrorMessage(apiErr.response?.data?.error || 'ÙØ´Ù„ Ø§Ù„Ø§ØªØµØ§Ù„ Ø¨Ø­Ø³Ø§Ø¨ Facebook');
+        setErrorMessage(apiErr.response?.data?.error || 'فشل الاتصال بحساب Facebook');
         setStep('error');
       } finally {
         setIsLoading(false);
@@ -182,7 +182,7 @@ export function useWhatsAppCloudConnectController() {
 
   const handleStartConnect = useCallback(() => {
     if (!fbConfig) {
-      setErrorMessage('Ù„Ù… ÙŠØªÙ… ØªØ­Ù…ÙŠÙ„ Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Facebook Ø¨Ø¹Ø¯');
+      setErrorMessage('لم يتم تحميل إعدادات Facebook بعد');
       setStep('error');
       return;
     }

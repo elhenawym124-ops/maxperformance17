@@ -150,6 +150,15 @@ const applyPreviewTheme = (
   );
 };
 
+const buildPreviewThemeDisplayName = (previewThemeId: string): string => {
+  const readable = previewThemeId
+    .replace(/^tpl-\d+-/i, '')
+    .replace(/[-_]+/g, ' ')
+    .trim();
+  if (!readable) return previewThemeId;
+  return readable.charAt(0).toUpperCase() + readable.slice(1);
+};
+
 const buildPreviewSettingsFallbackInternal = async (
   previewThemeId: string,
   previewSource: string,
@@ -164,18 +173,20 @@ const buildPreviewSettingsFallbackInternal = async (
       import('../preview/marketplaceSampleData'),
     ]);
 
-  if (
-    !hasStorefrontThemePreset(previewThemeId) ||
-    !hasMarketplacePreviewDataset(previewThemeId)
-  ) {
-    return null;
-  }
-
-  const presetTheme = getStorefrontThemePreset(previewThemeId);
+  // A missing dedicated preview dataset is NOT a reason to give up: every theme
+  // id ships a runtime JSON asset + a generated archetype dataset, so the preview
+  // can always render. Returning `null` here fell through to
+  // `/public/storefront/settings?companyId=company123` (400) and produced the
+  // "Error Loading Storefront" page for 200+ templates.
+  const previewDataFallback = !hasMarketplacePreviewDataset(previewThemeId);
+  const presetTheme = hasStorefrontThemePreset(previewThemeId)
+    ? getStorefrontThemePreset(previewThemeId)
+    : null;
+  const previewStoreName = presetTheme?.name || buildPreviewThemeDisplayName(previewThemeId);
   const fallbackSettings: StorefrontSettings = {
     company: {
       id: `preview-${previewThemeId}`,
-      name: presetTheme.name,
+      name: previewStoreName,
       slug: previewThemeId,
       logo: null,
       currency: 'EGP',
@@ -187,35 +198,48 @@ const buildPreviewSettingsFallbackInternal = async (
       designTokens: {},
       storefrontFeatures: DEFAULT_STOREFRONT_FEATURES,
       settings: {
-        storeName: presetTheme.name,
+        storeName: previewStoreName,
         currency: 'EGP',
       },
       isPreview: true,
     },
     storefrontSettings: {
-      storeName: presetTheme.name,
+      storeName: previewStoreName,
       currency: 'EGP',
       companySlug: previewThemeId,
       description:
-        presetTheme.seo?.description ||
+        presetTheme?.seo?.description ||
         'Preview storefront settings generated from the local theme preset.',
     } as PublicStorefrontSettings,
     templateId: null,
     lastUpdated: new Date().toISOString(),
   };
 
-  return applyPreviewTheme(fallbackSettings, previewThemeId, previewSource);
+  const previewSettings = applyPreviewTheme(
+    fallbackSettings,
+    previewThemeId,
+    previewSource,
+  );
+
+  // `applyPreviewTheme` rebuilds `storefront.settings`, so re-attach the flag
+  // after it runs (consumers use it to tell a generated dataset from a real one).
+  return {
+    ...previewSettings,
+    storefront: {
+      ...previewSettings.storefront,
+      settings: {
+        ...previewSettings.storefront.settings,
+        previewDataFallback,
+      },
+    },
+  };
 };
 
+// Both branches intentionally resolve to the same implementation. The previous
+// PROD-only allowlist (`tpl-025` / `tpl-123`) meant every other registered preset
+// preview hit the real settings API and rendered an error page.
 export const buildPreviewStorefrontSettingsFallback = import.meta.env.PROD
-  ? async (
-      previewThemeId: string,
-      previewSource: string,
-    ): Promise<StorefrontSettings | null> =>
-      previewThemeId === 'tpl-025-cinematic-fragrance-perfume' ||
-      previewThemeId === 'tpl-123-luxury-fashion'
-        ? buildPreviewSettingsFallbackInternal(previewThemeId, previewSource)
-        : null
+  ? buildPreviewSettingsFallbackInternal
   : buildPreviewSettingsFallbackInternal;
 
 export const getStorefrontSettingsQueryKey = (

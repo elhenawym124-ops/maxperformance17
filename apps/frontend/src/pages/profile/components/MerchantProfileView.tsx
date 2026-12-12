@@ -61,19 +61,19 @@ export const MerchantProfileView: React.FC<MerchantProfileViewProps> = ({
   const portalPath = isMerchantUser ? "/merchant-portal" : "/affiliates/dashboard";
 
   const accountTitle = isMerchantUser
-    ? t("employee.profile.merchantAccount", "Ø­Ø³Ø§Ø¨ ØªØ§Ø¬Ø± Ø¯Ø±ÙˆØ¨ Ø´ÙŠØ¨Ù†Ø¬")
-    : t("employee.profile.affiliateAccount", "Ø­Ø³Ø§Ø¨ Ù…Ø³ÙˆÙ‚ Ø£ÙÙ„ÙŠØª");
+    ? t("employee.profile.merchantAccount", "حساب تاجر دروب شيبنج")
+    : t("employee.profile.affiliateAccount", "حساب مسوق أفليت");
   const accountDescription = isMerchantUser
     ? t("employee.profile.merchantAccountDesc", { company: companyName })
     : t("employee.profile.affiliateAccountDesc", { company: companyName });
   const portalCta = isMerchantUser ? t("employee.profile.merchantPortal") : t("employee.profile.affiliateDashboard");
   const toolsHeading = isMerchantUser
-    ? t("employee.profile.merchantTools", "Ø§Ù„Ø£Ø¯ÙˆØ§Øª Ø§Ù„Ù…ØªØ§Ø­Ø© Ù„Ù„ØªØ§Ø¬Ø±")
-    : t("employee.profile.affiliateTools", "Ø§Ù„Ø£Ø¯ÙˆØ§Øª Ø§Ù„Ù…ØªØ§Ø­Ø© Ù„Ù„Ù…Ø³ÙˆÙ‚");
+    ? t("employee.profile.merchantTools", "الأدوات المتاحة للتاجر")
+    : t("employee.profile.affiliateTools", "الأدوات المتاحة للمسوق");
 
   const contactRows = [
-    { label: t("employee.profile.email"), value: formData.email || "â€”", icon: EnvelopeIcon, editable: false },
-    { label: t("employee.profile.phone"), value: formData.phone || externalUser?.phone || "â€”", icon: PhoneIcon, editable: true },
+    { label: t("employee.profile.email"), value: formData.email || "—", icon: EnvelopeIcon, editable: false },
+    { label: t("employee.profile.phone"), value: formData.phone || externalUser?.phone || "—", icon: PhoneIcon, editable: true },
     { label: t("employee.profile.noCompany"), value: companyName, icon: BuildingOfficeIcon, editable: false },
   ];
 

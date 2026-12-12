@@ -42,10 +42,10 @@ const normalizeStorefrontProduct = (
 });
 
 /**
- * ðŸ›ï¸ Hook to fetch and cache a single product using React Query.
+ * 🛍️ Hook to fetch and cache a single product using React Query.
  *
  * Returns a typed StorefrontProduct with normalized images.
- * This is the headless data layer â€” any PDP layout can consume it.
+ * This is the headless data layer — any PDP layout can consume it.
  */
 export const useProduct = (productId: string | undefined) => {
   return useQuery<StorefrontProduct>({
@@ -70,7 +70,7 @@ export const useProduct = (productId: string | undefined) => {
 };
 
 /**
- * ðŸ“‹ Hook to fetch and cache product listings with filtering and sorting.
+ * 📋 Hook to fetch and cache product listings with filtering and sorting.
  *
  * Usage:
  * const { products, total, isLoading } = useProducts({ categoryId: "123" }, "newest", 1, 20);
