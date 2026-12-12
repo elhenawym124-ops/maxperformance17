@@ -403,9 +403,9 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
   );
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:grid-rows-1">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 xl:grid xl:grid-cols-[230px_minmax(0,1fr)] xl:grid-rows-1">
       {/* ── History: its own column, always showing where you are ── */}
-      <aside className="hidden min-h-0 flex-col gap-2 rounded-xl border border-border/70 bg-card p-2 lg:flex">
+      <aside className="hidden min-h-0 flex-col gap-2 rounded-xl border border-border/70 bg-card p-2 xl:flex">
         <Button
           size="sm"
           variant="outline"
@@ -423,7 +423,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
         {/* Mobile: the same history behind one button */}
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex items-center gap-2 xl:hidden">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs">

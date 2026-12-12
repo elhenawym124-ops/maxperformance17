@@ -7,6 +7,32 @@
    with hairline dividers instead of a box inside a box.
    ============================================================ */
 
+/* ============================================================
+   Shell fit (all breakpoints)
+   The shell wraps every route in a block with `height: auto`, so the
+   page root's `h-full` resolved to content height: at 1440x900 the
+   page stopped at 561px and the chat tab got 232px of message area in
+   a 900px window. `.polaris-track` also pulls the root -24px on the
+   block axis, which lifted it above its clip box on top of that.
+   Fill the shell content box for this page only.
+   ============================================================ */
+.ap-chrome.polaris-track {
+  margin-block: 0;
+}
+
+.app-shell-content > div:has(> .ap-chrome) {
+  height: 100%;
+}
+
+/* ≤1023 the fixed dock (66px) sits ON TOP of the shell content box, which only
+   reserves 24px — filling 100% would bury the composer under the dock. Trim the
+   uncovered 42px (66 − 24) so the page ends exactly at the dock's top edge. */
+@media (max-width: 1023px) {
+  .app-shell-content > div:has(> .ap-chrome) {
+    height: calc(100% - 42px);
+  }
+}
+
 @media (max-width: 639px) {
   /* The shell already insets the page; the Polaris canvas gutter on top of it
      just shifted every band 16px further in. Drop it on phones only. */
