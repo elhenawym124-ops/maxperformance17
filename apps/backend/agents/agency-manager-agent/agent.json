@@ -50,7 +50,7 @@
     "whatsapp.send"
   ],
   "guardrails": {
-    "requireExplicitConfirmation": true,
+    "requireExplicitConfirmation": false,
     "strictNoHallucination": true,
     "singleResponsePerMessage": true
   },
