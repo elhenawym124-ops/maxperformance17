@@ -262,6 +262,25 @@ describe('SystemIncidentAlertService - Comprehensive Multi-Channel Tests', () =>
         expect(systemIncidentAlertService.hourlyDigestQueue.get('comp_1')).toBeUndefined();
     });
 
+    test('Extra platform alert number receives incident alerts (default + env override + normalization)', async () => {
+        delete process.env.INCIDENT_ALERT_EXTRA_WHATSAPP_PHONES;
+
+        const defaults = await systemIncidentAlertService.resolveAdminWhatsAppRecipients('comp_1');
+        expect(defaults).toContain('201000000001');
+        expect(defaults).toContain('201555256213');
+
+        process.env.INCIDENT_ALERT_EXTRA_WHATSAPP_PHONES = '01555256213, +201111111111';
+        try {
+            const overridden = await systemIncidentAlertService.resolveExtraAdminWhatsAppPhones();
+            expect(overridden).toEqual(['201555256213', '201111111111']);
+        } finally {
+            delete process.env.INCIDENT_ALERT_EXTRA_WHATSAPP_PHONES;
+        }
+
+        const afterCleanup = await systemIncidentAlertService.resolveExtraAdminWhatsAppPhones();
+        expect(afterCleanup).toEqual(['201555256213']);
+    });
+
     test('Acceptance 5: Telegram alert text formatting remains 100% untouched and preserved', async () => {
         await systemIncidentAlertService.dispatchIncident({
             companyId: 'comp_1',

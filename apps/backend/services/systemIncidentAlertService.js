@@ -25,6 +25,35 @@ const socketService = require('./socketService');
 const { sendBrowserPushToCompany } = require('./browserPushService');
 const telegramAlertService = require('./telegramAlertService');
 
+// رقم إضافي ثابت يستقبل كل تنبيهات النظام بجانب أرقام إدارة الشركة.
+// يمكن استبداله عبر INCIDENT_ALERT_EXTRA_WHATSAPP_PHONES أو إعداد
+// system_settings.incident_alert_whatsapp_phones بدون تعديل كود.
+const DEFAULT_EXTRA_ADMIN_PHONES = ['201555256213'];
+const EXTRA_ADMIN_PHONES_SETTING = 'incident_alert_whatsapp_phones';
+
+function normalizeAlertPhone(value) {
+    const digits = String(value || '').replace(/\D/g, '');
+    if (!digits) return '';
+    const bare = digits.startsWith('00') ? digits.slice(2) : digits;
+    // 01xxxxxxxxx المحلي → 201xxxxxxxxx الدولي
+    return /^01\d{9}$/.test(bare) ? `20${bare.slice(1)}` : bare;
+}
+
+function parseAlertPhoneList(value) {
+    if (!value) return [];
+    if (Array.isArray(value)) return value.map(normalizeAlertPhone).filter(Boolean);
+    const text = String(value).trim();
+    if (text.startsWith('[') || text.startsWith('{')) {
+        try {
+            const parsed = JSON.parse(text);
+            const list = Array.isArray(parsed) ? parsed : parsed?.phones;
+            if (Array.isArray(list)) return list.map(normalizeAlertPhone).filter(Boolean);
+            if (typeof list === 'string') return parseAlertPhoneList(list);
+        } catch (_) {}
+    }
+    return text.split(/[\n,;،؛]+/).map(normalizeAlertPhone).filter(Boolean);
+}
+
 let redisCacheService = null;
 try {
     redisCacheService = require('./redisCacheService');
@@ -295,6 +324,33 @@ class SystemIncidentAlertService {
     }
 
     /**
+     * أرقام إضافية تستقبل تنبيهات النظام بجانب أرقام إدارة الشركة.
+     * env: INCIDENT_ALERT_EXTRA_WHATSAPP_PHONES (CSV) → SystemSettings → الافتراضي.
+     */
+    async resolveExtraAdminWhatsAppPhones() {
+        const phones = new Set();
+        for (const phone of parseAlertPhoneList(process.env.INCIDENT_ALERT_EXTRA_WHATSAPP_PHONES)) {
+            phones.add(phone);
+        }
+
+        try {
+            const prisma = getSharedPrismaClient();
+            const row = await prisma?.systemSettings?.findUnique?.({
+                where: { systemName: EXTRA_ADMIN_PHONES_SETTING },
+                select: { config: true, isEnabled: true }
+            });
+            if (row && row.isEnabled !== false) {
+                for (const phone of parseAlertPhoneList(row.config)) phones.add(phone);
+            }
+        } catch (_) {}
+
+        if (phones.size === 0) {
+            for (const phone of DEFAULT_EXTRA_ADMIN_PHONES) phones.add(normalizeAlertPhone(phone));
+        }
+        return Array.from(phones).filter(Boolean);
+    }
+
+    /**
      * جلب أرقام هواتف الإدارة لاستلام تنبيهات الواتساب
      */
     async resolveAdminWhatsAppRecipients(companyId) {
@@ -380,6 +436,13 @@ class SystemIncidentAlertService {
                 phones.add(envPhone.trim());
             }
         }
+
+        // 5. أرقام إضافية لتنبيهات النظام — تُضاف دائمًا ولا تُلغي أرقام إدارة الشركة
+        try {
+            for (const phone of await this.resolveExtraAdminWhatsAppPhones()) {
+                phones.add(phone);
+            }
+        } catch (_) {}
 
         return Array.from(phones);
     }
