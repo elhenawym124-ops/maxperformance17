@@ -16,7 +16,7 @@ export const STUDIO_KEYMAP: StudioShortcutItem[] = [
     label: "حفظ التعديلات",
     keys: ["ctrl", "s"],
     displayKey: "Ctrl + S",
-    description: "حفظ ونشر التعديلات الحالية للمتجر",
+    description: "حفظ التعديلات الحالية للمتجر الآن",
   },
   {
     id: "undo",

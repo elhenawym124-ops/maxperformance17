@@ -18,6 +18,7 @@ import {
   ClockIcon,
   Cog6ToothIcon,
   ArrowDownTrayIcon,
+  EllipsisHorizontalIcon,
 } from "@heroicons/react/24/outline";
 import type { StudioDeviceMode, StudioZoomLevel, StudioPageDefinition, PageStyleScope } from "./StudioTypes";
 import { StudioPageSelector } from "./StudioPageSelector";
@@ -70,12 +71,12 @@ interface StudioTopBarProps {
   canEdit?: boolean;
   canPublish?: boolean;
   readOnly?: boolean;
+  /** Visible label of the primary (blue) action. Defaults to "حفظ". */
+  primaryActionLabel?: string;
   activeEditors?: Array<{ sessionId: string; userName: string; pageKey: string }>;
 }
 
 export const StudioTopBar: React.FC<StudioTopBarProps> = ({
-  storeName = "متجري",
-  themeName,
   activePageKey,
   customPages,
   onOpenCreatePageModal,
@@ -94,7 +95,6 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
   canUndo,
   canRedo,
   saving,
-  previewUrl,
   zoomLevel = 1,
   onZoomChange,
   onFitWidth,
@@ -109,10 +109,8 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
   onDeviceChange,
   onUndo,
   onRedo,
-  onDiscard,
   onSave,
   onOpenPreview,
-  isHistoryOpen = false,
   onToggleHistory,
   onPublish,
   onOpenExportImport,
@@ -120,14 +118,31 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
   canEdit = true,
   canPublish = true,
   readOnly = false,
+  primaryActionLabel = "حفظ",
   activeEditors = [],
-}) => {
-  const [isZoomMenuOpen, setIsZoomMenuOpen] = useState(false);
+}) => {  const [isZoomMenuOpen, setIsZoomMenuOpen] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+
+  const hasSecondaryActions = Boolean(
+    onToggleHistory || onOpenExportImport || onOpenPreview || onOpenThemeBuilder,
+  );
+  const primaryDisabled = saving || canPublish === false || canEdit === false || readOnly === true;
+  const primaryTitle =
+    canPublish === false
+      ? "ليس لديك صلاحية حفظ التعديلات"
+      : canEdit === false || readOnly === true
+        ? "وضع المشاهدة فقط"
+        : "حفظ التعديلات على المتجر الآن (الحفظ التلقائي مفعّل أيضًا)";
+
+  const secondaryBtnClass =
+    "flex h-7 sm:h-8 items-center gap-1 rounded-lg border border-[#32353b] bg-[#202226] px-2 sm:px-2.5 text-xs font-semibold text-[#e8eaee] hover:bg-[#282b30] hover:text-white transition-colors";
+
+  const closeMoreMenu = () => setIsMoreMenuOpen(false);
 
   return (
-    <header className="sticky top-0 z-50 flex h-[50px] sm:h-[52px] w-full items-center justify-between border-b border-[#0c0d0f] bg-[#17181c] px-2 sm:px-3 text-[#e8eaee] select-none gap-1 sm:gap-2">
-      {/* 1. Left Section (RTL Start): Back, Mark, Site, Autosave */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+    <header className="sticky top-0 z-50 flex h-[50px] sm:h-[52px] w-full shrink-0 items-center gap-1 border-b border-[#0c0d0f] bg-[#17181c] px-1.5 sm:px-2 text-[#e8eaee] select-none sm:gap-1.5">
+      {/* 1. Start cluster (RTL: right edge) — identity, page context, zoom */}
+      <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-1.5">
         <button
           type="button"
           onClick={onBack}
@@ -137,13 +152,12 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
           <ArrowLeftIcon className="h-4 w-4 rtl:rotate-180" />
         </button>
 
-        {/* Brand Mark (hidden on tiny screens) */}
-        <div className="hidden sm:flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] text-[13px] font-black text-white shadow-sm font-sans">
+        {/* Brand mark — only where there is room */}
+        <div className="hidden 2xl:flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] text-[13px] font-black text-white shadow-sm font-sans">
           م
         </div>
 
-        {/* Site / Page Selector & Page Style */}
-        <div className="flex items-center gap-1 sm:gap-1.5">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
           <StudioPageSelector
             activePageKey={activePageKey}
             onPageChange={onPageChange}
@@ -155,14 +169,15 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
             existingSlugs={existingSlugs}
           />
           {onApplyPageStylePreset && (
-            <StudioPageStylePopover
-              activePageKey={activePageKey}
-              customPages={customPages}
-              pageStyle={pageStyle}
-              onApplyPreset={onApplyPageStylePreset}
-              onUpdateStyle={onUpdatePageStyle || (() => {})}
-              onResetStyle={onResetPageStyle || (() => {})}
-            />
+            <div className="hidden xl:flex">
+              <StudioPageStylePopover
+                activePageKey={activePageKey}
+                pageStyle={pageStyle}
+                onApplyPreset={onApplyPageStylePreset}
+                onUpdateStyle={onUpdatePageStyle || (() => {})}
+                onResetStyle={onResetPageStyle || (() => {})}
+              />
+            </div>
           )}
           {onOpenPageSettings && (
             <button
@@ -178,153 +193,43 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
           )}
           <span
             data-testid="studio-page-status-badge"
-            className={`flex items-center gap-1 rounded-md px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold transition-all ${
+            className={`hidden xl:flex items-center gap-1 rounded-md px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold transition-all ${
               pageStatus === "draft"
                 ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
                 : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
             }`}
-            title={pageStatus === "draft" ? "مسودة — مستبعدة من المنيو" : "منشورة"}
+            title={pageStatus === "draft" ? "الصفحة مخفية من قوائم المتجر" : "الصفحة ظاهرة في قوائم المتجر"}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 pageStatus === "draft" ? "bg-amber-400" : "bg-emerald-400"
               }`}
             />
-            <span>{pageStatus === "draft" ? "مسودة" : "منشورة"}</span>
+            <span>{pageStatus === "draft" ? "مخفية" : "ظاهرة"}</span>
           </span>
         </div>
 
-        {/* Mobile Elements Button */}
+        {/* Mobile panels trigger — the only entry to panels below md */}
         {onToggleLeftDrawer && (
           <button
             type="button"
             onClick={onToggleLeftDrawer}
-            className={`flex md:hidden h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition-all ${
+            aria-label="إضافة عناصر وأقسام"
+            className={`flex md:hidden h-7 items-center gap-1 rounded-lg px-1.5 text-[11px] font-semibold transition-all ${
               isLeftDrawerOpen
                 ? "bg-[#2b6cf6] text-white"
                 : "bg-[#202226] text-[#9ba0a8] hover:text-white"
             }`}
             title="إضافة عناصر وأقسام"
           >
-            <span>+ عناصر</span>
+            <PlusIcon className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">عناصر</span>
           </button>
         )}
 
-        {/* Active Editors Heartbeat Indicator (PERM-1) */}
-        {activeEditors && activeEditors.length > 0 && (
-          <div
-            data-testid="studio-active-editors-indicator"
-            className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-2 sm:px-2.5 py-0.5 text-[10.5px] text-emerald-300"
-            title={`محررون نشطون على هذه الصفحة: ${activeEditors.map((e) => e.userName).join(", ")}`}
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span className="text-[10px] text-emerald-400/80">بيعدّل الآن:</span>
-            <span className="font-bold truncate max-w-[120px] sm:max-w-[200px]">
-              {activeEditors.map((e) => e.userName).join("، ")}
-            </span>
-          </div>
-        )}
-
-        {/* Autosave badge (Responsive - compact on mobile, full on desktop) */}
-        <div
-          className="flex items-center gap-1 sm:gap-1.5 rounded-lg bg-[#1e2430] px-1.5 sm:px-2.5 py-1 text-[11px] font-medium text-[#8fa4c8]"
-          title={
-            saving
-              ? "جاري الحفظ…"
-              : hasPendingChanges
-              ? "تعديلات غير منشورة"
-              : "تم الحفظ ✓"
-          }
-        >
-          {saving ? (
-            <>
-              <ArrowPathIcon className="h-3.5 w-3.5 animate-spin text-[#3b82f6]" />
-              <span className="hidden sm:inline">جاري الحفظ…</span>
-            </>
-          ) : hasPendingChanges ? (
-            <>
-              <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
-              <span className="hidden sm:inline text-amber-300">تعديلات غير منشورة</span>
-            </>
-          ) : (
-            <>
-              <CheckCircleIcon className="h-3.5 w-3.5 text-emerald-400" />
-              <span className="hidden sm:inline text-emerald-300">تم الحفظ ✓</span>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* 2. Center: Responsive Breakpoints with Pixel Badges */}
-      <div className="flex items-center rounded-xl bg-[#1d1f24] p-0.5 sm:p-1 gap-0.5 sm:gap-1 border border-[#2a2d33] shrink-0">
-        {/* Desktop 1200 */}
-        <button
-          type="button"
-          onClick={() => onDeviceChange("desktop")}
-          className={`flex h-6 sm:h-7 items-center gap-1 rounded-lg px-1.5 sm:px-2.5 text-xs font-semibold transition-all ${
-            deviceMode === "desktop"
-              ? "bg-[#34383f] text-white shadow-xs"
-              : "text-[#9ba0a8] hover:text-[#e8eaee]"
-          }`}
-          title="سطح المكتب (1200px)"
-        >
-          <ComputerDesktopIcon className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">سطح المكتب</span>
-          <span className={`hidden sm:inline rounded px-1.5 py-0.5 text-[9.5px] font-mono ${
-            deviceMode === "desktop" ? "bg-[#464b54] text-[#d5d9df]" : "bg-[#2a2d33] text-[#808791]"
-          }`}>
-            1200
-          </span>
-        </button>
-
-        {/* Tablet 768 */}
-        <button
-          type="button"
-          onClick={() => onDeviceChange("tablet")}
-          className={`flex h-6 sm:h-7 items-center gap-1 rounded-lg px-1.5 sm:px-2 text-xs font-semibold transition-all ${
-            deviceMode === "tablet"
-              ? "bg-[#34383f] text-white shadow-xs"
-              : "text-[#9ba0a8] hover:text-[#e8eaee]"
-          }`}
-          title="شاشة تابلت (768px)"
-        >
-          <DeviceTabletIcon className="h-3.5 w-3.5" />
-          <span className={`hidden sm:inline rounded px-1.5 py-0.5 text-[9.5px] font-mono ${
-            deviceMode === "tablet" ? "bg-[#464b54] text-[#d5d9df]" : "bg-[#2a2d33] text-[#808791]"
-          }`}>
-            768
-          </span>
-        </button>
-
-        {/* Mobile 375 */}
-        <button
-          type="button"
-          onClick={() => onDeviceChange("mobile")}
-          className={`flex h-6 sm:h-7 items-center gap-1 rounded-lg px-1.5 sm:px-2 text-xs font-semibold transition-all ${
-            deviceMode === "mobile"
-              ? "bg-[#34383f] text-white shadow-xs"
-              : "text-[#9ba0a8] hover:text-[#e8eaee]"
-          }`}
-          title="هاتف جوال (375px)"
-        >
-          <DevicePhoneMobileIcon className="h-3.5 w-3.5" />
-          <span className={`hidden sm:inline rounded px-1.5 py-0.5 text-[9.5px] font-mono ${
-            deviceMode === "mobile" ? "bg-[#464b54] text-[#d5d9df]" : "bg-[#2a2d33] text-[#808791]"
-          }`}>
-            375
-          </span>
-        </button>
-      </div>
-
-      {/* 3. Right: Zoom, Spacing Guides, Undo/Redo, Preview, Save */}
-      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        {/* Zoom Controls (25% - 200%) */}
+        {/* Zoom (large screens only) */}
         {onZoomChange && (
-          <div className="relative hidden lg:flex items-center gap-0.5 rounded-lg bg-[#202226] p-0.5 border border-[#2c2f35]">
-            {/* Minus 10% */}
+          <div className="relative hidden lg:flex items-center gap-0.5 rounded-lg bg-[#202226] p-0.5 border border-[#2c2f35] shrink-0">
             <button
               type="button"
               onClick={() => onZoomChange(Math.max(0.25, Math.round((zoomLevel - 0.1) * 10) / 10))}
@@ -335,26 +240,23 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
               <MinusIcon className="h-3 w-3" />
             </button>
 
-            {/* Percentage Display & Menu Trigger */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setIsZoomMenuOpen((prev) => !prev)}
                 onDoubleClick={() => onZoomChange(1)}
-                className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[10.5px] font-mono text-[#c3c7cd] hover:bg-[#2a2d33] hover:text-white transition-colors"
+                aria-haspopup="menu"
+                aria-expanded={isZoomMenuOpen}
+                className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[10.5px] font-mono tabular-nums text-[#c3c7cd] hover:bg-[#2a2d33] hover:text-white transition-colors"
                 title="خيارات الزوم (اضغط لعرض القائمة، أو انقر مزدوجاً لإعادة 100%)"
               >
                 <span>{Math.round(zoomLevel * 100)}%</span>
                 <ChevronDownIcon className="h-2.5 w-2.5 text-[#7e848d]" />
               </button>
 
-              {/* Presets Popover Menu */}
               {isZoomMenuOpen && (
                 <>
-                  <div
-                    className="fixed inset-0 z-50"
-                    onClick={() => setIsZoomMenuOpen(false)}
-                  />
+                  <div className="fixed inset-0 z-50" onClick={() => setIsZoomMenuOpen(false)} />
                   <div
                     className="absolute top-full start-0 mt-1 z-50 w-36 rounded-lg border border-[#32353b] bg-[#1d1f24] p-1 shadow-xl text-[11px]"
                     dir="rtl"
@@ -398,7 +300,7 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
                             : "text-[#c3c7cd] hover:bg-[#2a2d33] hover:text-white"
                         }`}
                       >
-                        <span className="font-mono">{Math.round(preset * 100)}%</span>
+                        <span className="font-mono tabular-nums">{Math.round(preset * 100)}%</span>
                         {Math.round(zoomLevel * 100) === Math.round(preset * 100) && (
                           <CheckIcon className="h-3 w-3 text-[#60a5fa]" />
                         )}
@@ -409,7 +311,6 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
               )}
             </div>
 
-            {/* Plus 10% */}
             <button
               type="button"
               onClick={() => onZoomChange(Math.min(2.0, Math.round((zoomLevel + 0.1) * 10) / 10))}
@@ -421,14 +322,142 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
             </button>
           </div>
         )}
+      </div>
 
-        {/* Spacing Overlay Toggle */}
+      {/* 2. Middle cluster — tools that never hide the primary action; scrolls on narrow screens */}
+      <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overflow-y-hidden pb-0.5 sm:gap-1.5">
+        {/* Active editors (other tabs/sessions only; your own session is filtered out) */}
+        {activeEditors && activeEditors.length > 0 && (
+          <div
+            data-testid="studio-active-editors-indicator"
+            className="flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-2 sm:px-2.5 py-0.5 text-[10.5px] text-emerald-300"
+            title={`محررون نشطون على هذه الصفحة: ${activeEditors.map((e) => e.userName).join(", ")}`}
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            <span className="text-[10px] text-emerald-400/80">بيعدّل الآن:</span>
+            <span className="font-bold truncate max-w-[120px] sm:max-w-[200px]">
+              {activeEditors.map((e) => e.userName).join("، ")}
+            </span>
+          </div>
+        )}
+
+        {/* Save state (announced to assistive tech) */}
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="flex shrink-0 items-center gap-1 sm:gap-1.5 rounded-lg bg-[#1e2430] px-1.5 sm:px-2.5 py-1 text-[11px] font-medium text-[#8fa4c8]"
+          title={
+            saving
+              ? "جارٍ الحفظ…"
+              : hasPendingChanges
+                ? "تعديلات لم تُحفظ بعد"
+                : "محفوظ تلقائيًا"
+          }
+        >
+          {saving ? (
+            <>
+              <ArrowPathIcon className="h-3.5 w-3.5 animate-spin text-[#3b82f6]" />
+              <span className="hidden xl:inline">جارٍ الحفظ…</span>
+            </>
+          ) : hasPendingChanges ? (
+            <>
+              <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+              <span className="hidden xl:inline text-amber-300">تعديلات غير محفوظة</span>
+            </>
+          ) : (
+            <>
+              <CheckCircleIcon className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="hidden xl:inline text-emerald-300">محفوظ تلقائيًا</span>
+            </>
+          )}
+          <span className="sr-only">
+            {saving
+              ? "جارٍ حفظ التعديلات"
+              : hasPendingChanges
+                ? "توجد تعديلات غير محفوظة"
+                : "جميع التعديلات محفوظة"}
+          </span>
+        </div>
+
+        {/* Responsive breakpoints */}
+        <div className="flex shrink-0 items-center gap-0.5 rounded-xl border border-[#2a2d33] bg-[#1d1f24] p-0.5 sm:gap-1 sm:p-1">
+          <button
+            type="button"
+            onClick={() => onDeviceChange("desktop")}
+            className={`flex h-6 sm:h-7 items-center gap-1 rounded-lg px-1.5 sm:px-2 text-xs font-semibold transition-all ${
+              deviceMode === "desktop"
+                ? "bg-[#34383f] text-white shadow-xs"
+                : "text-[#9ba0a8] hover:text-[#e8eaee]"
+            }`}
+            aria-pressed={deviceMode === "desktop"}
+            title="سطح المكتب (1200px)"
+          >
+            <ComputerDesktopIcon className="h-3.5 w-3.5" />
+            <span className="hidden 2xl:inline">سطح المكتب</span>
+            <span
+              className={`hidden 2xl:inline rounded px-1.5 py-0.5 text-[9.5px] font-mono tabular-nums ${
+                deviceMode === "desktop" ? "bg-[#464b54] text-[#d5d9df]" : "bg-[#2a2d33] text-[#808791]"
+              }`}
+            >
+              1200
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onDeviceChange("tablet")}
+            className={`flex h-6 sm:h-7 items-center gap-1 rounded-lg px-1.5 sm:px-2 text-xs font-semibold transition-all ${
+              deviceMode === "tablet"
+                ? "bg-[#34383f] text-white shadow-xs"
+                : "text-[#9ba0a8] hover:text-[#e8eaee]"
+            }`}
+            aria-pressed={deviceMode === "tablet"}
+            title="شاشة تابلت (768px)"
+          >
+            <DeviceTabletIcon className="h-3.5 w-3.5" />
+            <span
+              className={`hidden 2xl:inline rounded px-1.5 py-0.5 text-[9.5px] font-mono tabular-nums ${
+                deviceMode === "tablet" ? "bg-[#464b54] text-[#d5d9df]" : "bg-[#2a2d33] text-[#808791]"
+              }`}
+            >
+              768
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onDeviceChange("mobile")}
+            className={`flex h-6 sm:h-7 items-center gap-1 rounded-lg px-1.5 sm:px-2 text-xs font-semibold transition-all ${
+              deviceMode === "mobile"
+                ? "bg-[#34383f] text-white shadow-xs"
+                : "text-[#9ba0a8] hover:text-[#e8eaee]"
+            }`}
+            aria-pressed={deviceMode === "mobile"}
+            title="هاتف جوال (375px)"
+          >
+            <DevicePhoneMobileIcon className="h-3.5 w-3.5" />
+            <span
+              className={`hidden 2xl:inline rounded px-1.5 py-0.5 text-[9.5px] font-mono tabular-nums ${
+                deviceMode === "mobile" ? "bg-[#464b54] text-[#d5d9df]" : "bg-[#2a2d33] text-[#808791]"
+              }`}
+            >
+              375
+            </span>
+          </button>
+        </div>
+
+        {/* Spacing overlay toggle */}
         {onToggleSpacingOverlay && (
           <button
             type="button"
             data-testid="toggle-spacing-overlay-btn"
             onClick={onToggleSpacingOverlay}
-            className={`hidden sm:flex h-7 sm:h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-medium transition-colors ${
+            aria-pressed={showSpacingOverlay}
+            className={`hidden sm:flex shrink-0 h-7 sm:h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-medium transition-colors ${
               showSpacingOverlay
                 ? "bg-[#26312a] text-[#3faa6f] border border-[#3faa6f]/30"
                 : "text-[#9ba0a8] hover:bg-[#202226] hover:text-white"
@@ -436,16 +465,16 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
             title={showSpacingOverlay ? "إخفاء محدد المسافات الملوّن" : "إظهار محدد المسافات الملوّن"}
           >
             <span className="h-2 w-2 rounded-full bg-[#3faa6f]" />
-            <span className="hidden md:inline">المسافات</span>
+            <span className="hidden xl:inline">المسافات</span>
           </button>
         )}
 
-        {/* Undo / Redo (hidden on mobile to ensure Publish and Inspector fit) */}
+        {/* Undo / Redo */}
         <button
           type="button"
           onClick={onUndo}
           disabled={!canUndo || canEdit === false || readOnly === true}
-          className="hidden sm:flex h-7 sm:h-8 w-7 sm:w-8 items-center justify-center rounded-lg text-[#c3c7cd] hover:bg-[#202226] disabled:opacity-30 disabled:cursor-not-allowed"
+          className="hidden sm:flex shrink-0 h-7 sm:h-8 w-7 sm:w-8 items-center justify-center rounded-lg text-[#c3c7cd] hover:bg-[#202226] disabled:opacity-30 disabled:cursor-not-allowed"
           title="تراجع (Ctrl+Z)"
         >
           <ArrowUturnLeftIcon className="h-3.5 w-3.5" />
@@ -454,18 +483,19 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
           type="button"
           onClick={onRedo}
           disabled={!canRedo || canEdit === false || readOnly === true}
-          className="hidden sm:flex h-7 sm:h-8 w-7 sm:w-8 items-center justify-center rounded-lg text-[#c3c7cd] hover:bg-[#202226] disabled:opacity-30 disabled:cursor-not-allowed"
+          className="hidden sm:flex shrink-0 h-7 sm:h-8 w-7 sm:w-8 items-center justify-center rounded-lg text-[#c3c7cd] hover:bg-[#202226] disabled:opacity-30 disabled:cursor-not-allowed"
           title="إعادة (Ctrl+Y)"
         >
           <ArrowUturnRightIcon className="h-3.5 w-3.5" />
         </button>
 
-        {/* Inspector Toggle (Responsive - available on all viewports) */}
+        {/* Inspector toggle */}
         {onToggleInspector && (
           <button
             type="button"
             onClick={onToggleInspector}
-            className={`flex h-7 sm:h-8 items-center gap-1 rounded-lg px-1.5 sm:px-2 text-[11px] font-medium transition-colors ${
+            aria-pressed={isInspectorOpen}
+            className={`flex shrink-0 h-7 sm:h-8 items-center gap-1 rounded-lg px-1.5 sm:px-2 text-[11px] font-medium transition-colors ${
               isInspectorOpen
                 ? "bg-[#2b6cf6]/20 text-[#60a5fa] border border-[#2b6cf6]/40"
                 : "text-[#9ba0a8] hover:bg-[#202226] hover:text-white"
@@ -477,102 +507,209 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
           </button>
         )}
 
-        {/* Version History Button */}
-        {onToggleHistory && (
-          <button
-            type="button"
-            data-testid="studio-history-button"
-            onClick={onToggleHistory}
-            className={`flex h-7 sm:h-8 items-center gap-1 rounded-lg px-2 sm:px-2.5 text-xs font-semibold transition-colors ${
-              isHistoryOpen
-                ? "bg-[#2b6cf6]/20 text-[#60a5fa] border border-[#2b6cf6]/40"
-                : "border border-[#32353b] bg-[#202226] text-[#e8eaee] hover:bg-[#282b30] hover:text-white"
-            }`}
-            title="سجل الإصدارات والاسترجاع"
-          >
-            <ClockIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">السجل</span>
-          </button>
+        {/* Secondary actions stay inline only when the viewport can afford them */}
+        {hasSecondaryActions && (
+          <div className="hidden min-[1800px]:flex shrink-0 items-center gap-1 sm:gap-1.5">
+            {onToggleHistory && (
+              <button
+                type="button"
+                data-testid="studio-history-button"
+                onClick={onToggleHistory}
+                className={secondaryBtnClass}
+                title="سجل الإصدارات والاسترجاع"
+              >
+                <ClockIcon className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">السجل</span>
+              </button>
+            )}
+            {onOpenThemeBuilder && (
+              <button
+                type="button"
+                data-testid="studio-theme-builder-button"
+                onClick={onOpenThemeBuilder}
+                className={secondaryBtnClass}
+                title="محرر الهوية البصرية المتقدم"
+              >
+                <SparklesIcon className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">الهوية</span>
+              </button>
+            )}
+            {onOpenExportImport && (
+              <button
+                type="button"
+                data-testid="studio-export-import-button"
+                onClick={onOpenExportImport}
+                className={secondaryBtnClass}
+                title="تصدير واستيراد الصفحة"
+              >
+                <ArrowDownTrayIcon className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">تصدير/استيراد</span>
+              </button>
+            )}
+            {onOpenPreview && (
+              <button
+                type="button"
+                onClick={onOpenPreview}
+                className={secondaryBtnClass}
+                title="معاينة المتجر في تبويب مستقل"
+              >
+                <EyeIcon className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">معاينة</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 3. End cluster — overflow menu + primary action (never clipped) */}
+      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        {hasSecondaryActions && (
+          <div className="relative min-[1800px]:hidden">
+            <button
+              type="button"
+              data-testid="studio-more-actions"
+              onClick={() => setIsMoreMenuOpen((prev) => !prev)}
+              aria-haspopup="menu"
+              aria-expanded={isMoreMenuOpen}
+              className="flex h-7 sm:h-8 w-7 sm:w-8 items-center justify-center rounded-lg border border-[#32353b] bg-[#202226] text-[#c3c7cd] hover:bg-[#282b30] hover:text-white transition-colors"
+              title="أدوات إضافية"
+              aria-label="أدوات إضافية"
+            >
+              <EllipsisHorizontalIcon className="h-4 w-4" />
+            </button>
+            {isMoreMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-[55]" onClick={closeMoreMenu} />
+                <div
+                  role="menu"
+                  dir="rtl"
+                  className="absolute top-full end-0 mt-1 z-[60] w-56 rounded-lg border border-[#32353b] bg-[#1d1f24] p-1 shadow-2xl text-[11px]"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      closeMoreMenu();
+                      onUndo();
+                    }}
+                    disabled={!canUndo || canEdit === false || readOnly === true}
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[#e8eaee] hover:bg-[#2a2d33] disabled:opacity-40 sm:hidden"
+                  >
+                    <ArrowUturnLeftIcon className="h-3.5 w-3.5" />
+                    <span>تراجع</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      closeMoreMenu();
+                      onRedo();
+                    }}
+                    disabled={!canRedo || canEdit === false || readOnly === true}
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[#e8eaee] hover:bg-[#2a2d33] disabled:opacity-40 sm:hidden"
+                  >
+                    <ArrowUturnRightIcon className="h-3.5 w-3.5" />
+                    <span>إعادة</span>
+                  </button>
+                  {onToggleSpacingOverlay && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        closeMoreMenu();
+                        onToggleSpacingOverlay();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[#e8eaee] hover:bg-[#2a2d33] sm:hidden"
+                    >
+                      <AdjustmentsHorizontalIcon className="h-3.5 w-3.5" />
+                      <span>{showSpacingOverlay ? "إخفاء المسافات" : "إظهار المسافات"}</span>
+                    </button>
+                  )}
+                  {onToggleHistory && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="studio-more-history"
+                      onClick={() => {
+                        closeMoreMenu();
+                        onToggleHistory();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[#e8eaee] hover:bg-[#2a2d33]"
+                    >
+                      <ClockIcon className="h-3.5 w-3.5" />
+                      <span>سجل الإصدارات</span>
+                    </button>
+                  )}
+                  {onOpenThemeBuilder && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        closeMoreMenu();
+                        onOpenThemeBuilder();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[#e8eaee] hover:bg-[#2a2d33]"
+                    >
+                      <SparklesIcon className="h-3.5 w-3.5" />
+                      <span>الهوية البصرية المتقدمة</span>
+                    </button>
+                  )}
+                  {onOpenExportImport && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="studio-more-export-import"
+                      onClick={() => {
+                        closeMoreMenu();
+                        onOpenExportImport();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[#e8eaee] hover:bg-[#2a2d33]"
+                    >
+                      <ArrowDownTrayIcon className="h-3.5 w-3.5" />
+                      <span>تصدير / استيراد</span>
+                    </button>
+                  )}
+                  {onOpenPreview && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        closeMoreMenu();
+                        onOpenPreview();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[#e8eaee] hover:bg-[#2a2d33]"
+                    >
+                      <EyeIcon className="h-3.5 w-3.5" />
+                      <span>معاينة المتجر</span>
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         )}
 
-        {/* Theme Builder Button */}
-        {onOpenThemeBuilder && (
-          <button
-            type="button"
-            data-testid="studio-theme-builder-button"
-            onClick={onOpenThemeBuilder}
-            className="flex h-7 sm:h-8 items-center gap-1 rounded-lg border border-[#32353b] bg-[#202226] px-2 sm:px-2.5 text-xs font-semibold text-[#e8eaee] hover:bg-[#282b30] hover:text-white transition-colors"
-            title="Theme Builder (باني القوالب)"
-          >
-            <SparklesIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Theme Builder</span>
-          </button>
-        )}
-
-        {/* Export / Import Button */}
-        {onOpenExportImport && (
-          <button
-            type="button"
-            data-testid="studio-export-import-button"
-            onClick={onOpenExportImport}
-            className="flex h-7 sm:h-8 items-center gap-1 rounded-lg border border-[#32353b] bg-[#202226] px-2 sm:px-2.5 text-xs font-semibold text-[#e8eaee] hover:bg-[#282b30] hover:text-white transition-colors"
-            title="تصدير واستيراد الصفحة (JSON)"
-          >
-            <ArrowDownTrayIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">تصدير/استيراد</span>
-          </button>
-        )}
-
-        {/* Live Preview Button */}
-        <button
-          type="button"
-          onClick={onOpenPreview}
-          className="flex h-7 sm:h-8 items-center gap-1 rounded-lg border border-[#32353b] bg-[#202226] px-2 sm:px-3 text-xs font-semibold text-[#e8eaee] hover:bg-[#282b30] hover:text-white transition-colors"
-          title="معاينة المتجر في تبويب مستقل"
-        >
-          <EyeIcon className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">معاينة</span>
-        </button>
-
-        {/* Save Draft Button (PERM-1) */}
-        {onSave && (
-          <button
-            type="button"
-            data-testid="studio-save-button"
-            onClick={onSave}
-            disabled={saving || canEdit === false || readOnly === true || !hasPendingChanges}
-            className="hidden sm:flex h-7 sm:h-8 items-center gap-1 rounded-lg border border-[#32353b] bg-[#202226] px-2 sm:px-3 text-xs font-semibold text-[#e8eaee] hover:bg-[#282b30] hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            title={canEdit === false || readOnly === true ? "وضع المشاهدة فقط" : "حفظ التعديلات"}
-          >
-            <span>حفظ</span>
-          </button>
-        )}
-
-        {/* Publish / Save Button */}
         <button
           type="button"
           data-testid="studio-publish-button"
           onClick={onPublish || onSave}
-          disabled={saving || canPublish === false || canEdit === false || readOnly === true}
-          className="flex h-7 sm:h-8 items-center gap-1 rounded-lg bg-[#2b6cf6] px-2.5 sm:px-4 text-xs font-bold text-white shadow-md hover:bg-[#1d5ce6] active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          title={
-            canPublish === false
-              ? "ليس لديك صلاحية النشر"
-              : canEdit === false || readOnly === true
-              ? "وضع المشاهدة فقط"
-              : "نشر"
-          }
+          disabled={primaryDisabled}
+          aria-busy={saving}
+          className="flex h-7 sm:h-8 shrink-0 items-center gap-1 rounded-lg bg-[#2b6cf6] px-2.5 sm:px-4 text-xs font-bold text-white shadow-md hover:bg-[#1d5ce6] active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          title={primaryTitle}
         >
           {saving ? (
             <>
               <ArrowPathIcon className="h-3.5 w-3.5 animate-spin" />
-              <span className="hidden sm:inline">جاري النشر…</span>
+              <span className="hidden sm:inline">جارٍ الحفظ…</span>
             </>
           ) : (
-            <span>نشر</span>
+            <span>{primaryActionLabel}</span>
           )}
         </button>
       </div>
     </header>
   );
 };
+
+export default StudioTopBar;

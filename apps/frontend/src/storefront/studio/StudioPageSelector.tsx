@@ -192,7 +192,7 @@ export const StudioPageSelector: React.FC<StudioPageSelectorProps> = ({
         </span>
 
         {/* Page Prefix */}
-        <span className="hidden items-center text-[11px] font-medium text-muted-foreground sm:inline-flex">
+        <span className="hidden items-center text-[11px] font-medium text-muted-foreground 2xl:inline-flex">
           الصفحة:
         </span>
 
@@ -207,7 +207,7 @@ export const StudioPageSelector: React.FC<StudioPageSelectorProps> = ({
         </span>
 
         {/* Total Pages Counter Badge */}
-        <span className="hidden md:inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">
+        <span className="hidden 2xl:inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">
           {allPages.length}
         </span>
       </button>

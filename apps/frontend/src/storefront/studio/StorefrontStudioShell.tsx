@@ -132,6 +132,10 @@ interface StorefrontStudioShellProps {
   canPublish?: boolean;
   readOnly?: boolean;
   baseRevision?: number;
+  /** Optional viewport offset (px) used when another fixed bar sits above the studio (e.g. draft-theme banner). */
+  topOffsetPx?: number;
+  /** Visible label of the primary action button (defaults to "حفظ"). */
+  primaryActionLabel?: string;
 }
 
 export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
@@ -146,6 +150,8 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
   canPublish: propCanPublish,
   readOnly: propReadOnly,
   baseRevision: propBaseRevision,
+  topOffsetPx = 0,
+  primaryActionLabel = "حفظ",
 }) => {
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
   const [isExportImportModalOpen, setIsExportImportModalOpen] = useState<boolean>(false);
@@ -185,7 +191,7 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
   const companyId = propCompanyId || (effectiveUser as any)?.companyId || "";
   const [deviceMode, setDeviceMode] = useState<StudioDeviceMode>("desktop");
   const [zoomLevel, setZoomLevel] = useState<StudioZoomLevel>(1);
-  const [showSpacingOverlay, setShowSpacingOverlay] = useState<boolean>(true);
+  const [showSpacingOverlay, setShowSpacingOverlay] = useState<boolean>(false);
   const [leftRailTab, setLeftRailTab] = useState<StudioLeftRailActiveTab>("elements");
   const [layersPanelTab, setLayersPanelTab] = useState<StudioLeftPanelTab>("layers");
   const [isLeftDrawerOpen, setIsLeftDrawerOpen] = useState<boolean>(false);
@@ -259,10 +265,10 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
     }
   }, [propBaseRevision]);
 
-  const handleSafeSave = useCallback(async () => {
+  const handleSafeSave = useCallback(async (): Promise<boolean> => {
     if (!canEdit) {
       toast.error("أنت في وضع المشاهدة: ليس لديك صلاحية حفظ التعديلات");
-      return;
+      return false;
     }
 
     try {
@@ -283,9 +289,10 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
             serverRevision: resObj.serverRevision || currentBaseRevision + 1,
             serverTokens: resObj.serverTokens || null,
           });
-          return; // Zero write to state!
+          return false; // Zero write to state!
         }
       }
+      return true;
     } catch (err: unknown) {
       const errorObj = err as {
         status?: number;
@@ -321,7 +328,7 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
             errorObj?.response?.data?.designTokens ||
             null,
         });
-        return; // Zero write to state!
+        return false; // Zero write to state!
       }
       throw err;
     }
@@ -447,8 +454,6 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
     downloadPageJSON,
     importPage,
     createPrePublishSnapshot,
-    handleRestorePrePublishSnapshot,
-    handlePublish,
     variables,
     handleUpdateVariables,
     handleDeletePage,
@@ -467,7 +472,12 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
     const updateHeartbeat = () => {
       try {
         recordStudioHeartbeat(activePageKey || "home", effectiveUser, sessionIdRef.current);
-        const editors = getActiveStudioEditors(activePageKey || "home");
+        const editors = getActiveStudioEditors(
+          activePageKey || "home",
+          undefined,
+          undefined,
+          sessionIdRef.current,
+        );
         setActiveEditors((prev) => {
           if (
             prev.length === editors.length &&
@@ -1271,7 +1281,7 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
 
   const handlePublishWithTracking = useCallback(async () => {
     if (!canPublish || !canEdit) {
-      toast.error("ليس لديك صلاحية النشر");
+      toast.error("ليس لديك صلاحية حفظ التعديلات");
       return;
     }
     if (companyId) {
@@ -1281,32 +1291,18 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
       });
     }
     try {
-      await handlePublish();
-    } catch (err: unknown) {
-      const errorObj = err as {
-        status?: number;
-        code?: number | string;
-        message?: string;
-        serverRevision?: number;
-        response?: { status?: number };
-      };
-      if (
-        errorObj?.status === 409 ||
-        errorObj?.response?.status === 409 ||
-        errorObj?.code === 409 ||
-        String(errorObj?.message || "").includes("409")
-      ) {
-        setConflictState({
-          isOpen: true,
-          baseRevision: currentBaseRevision,
-          serverRevision: errorObj?.serverRevision || currentBaseRevision + 1,
-          serverTokens: null,
-        });
-        return;
+      const hadPendingChanges = hasPendingChanges;
+      const saved = await handleSafeSave();
+      // Keep a restore point only for successful saves that actually wrote changes
+      // (never on conflicts, and never as a no-op token mutation).
+      if (saved && hadPendingChanges) {
+        createPrePublishSnapshot();
       }
-      throw err;
+    } catch (err) {
+      console.error("Studio save failed:", err);
+      toast.error("تعذر حفظ التعديلات — تحقق من الاتصال وحاول مرة أخرى");
     }
-  }, [canPublish, canEdit, companyId, activePageKey, activeSections?.length, handlePublish, currentBaseRevision]);
+  }, [canPublish, canEdit, companyId, activePageKey, activeSections?.length, handleSafeSave, createPrePublishSnapshot, hasPendingChanges]);
 
 
   const pageSectionCounts = useMemo(() => {
@@ -1441,7 +1437,8 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
 
   const studioContent = (
     <div
-      className="fixed inset-0 z-[100] flex h-screen w-full flex-col overflow-hidden bg-[#17181c] text-[#e8eaee]"
+      className="fixed inset-x-0 bottom-0 z-[100] flex w-full flex-col overflow-hidden bg-[#17181c] text-[#e8eaee]"
+      style={{ top: topOffsetPx }}
       dir="rtl"
     >
       {/* 0. TOKENS-1 — page-level design variables (--sf-*) */}
@@ -1512,6 +1509,7 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
         onOpenPreview={onOpenPreview}
         isHistoryOpen={isHistoryOpen}
         onToggleHistory={() => setIsHistoryOpen((prev) => !prev)}
+        primaryActionLabel={primaryActionLabel}
         pageStatus={(activePageConfig?.status as StorefrontPageStatus) || "published"}
         onOpenPageSettings={() => {
           setPageSettingsDefaultTab("status");
@@ -1562,7 +1560,7 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
           setActiveDragId(null);
         }}
       >
-        <div className="relative flex flex-1 h-[calc(100vh-52px-30px)] w-full overflow-hidden">
+        <div className="relative flex min-h-0 flex-1 w-full overflow-hidden">
           {/* Leftmost Iconic Rail */}
           <StudioLeftRail
             activeTab={leftRailTab}

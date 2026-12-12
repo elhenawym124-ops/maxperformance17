@@ -209,7 +209,8 @@ export function recordStudioHeartbeat(
 export function getActiveStudioEditors(
   pageKey: string,
   storage?: Storage,
-  maxAgeMs = HEARTBEAT_EXPIRY_MS
+  maxAgeMs = HEARTBEAT_EXPIRY_MS,
+  excludeSessionId?: string
 ): StudioActiveEditor[] {
   const targetStorage = getSafeStorage(storage);
   if (!targetStorage) return [];
@@ -221,7 +222,10 @@ export function getActiveStudioEditors(
     if (!Array.isArray(parsed)) return [];
     const now = Date.now();
     return parsed.filter(
-      (e) => e.pageKey === pageKey && now - e.lastHeartbeat < maxAgeMs
+      (e) =>
+        e.pageKey === pageKey &&
+        now - e.lastHeartbeat < maxAgeMs &&
+        (!excludeSessionId || e.sessionId !== excludeSessionId)
     );
   } catch {
     return [];

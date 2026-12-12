@@ -72,6 +72,8 @@ const StorefrontVisualEditorPage: React.FC = () => {
   const [savedPageSignature, setSavedPageSignature] = useState("{}");
   const [themeDraft, setThemeDraft] = useState<StorefrontThemeDraftPayload | null>(null);
   const [publishingDraft, setPublishingDraft] = useState(false);
+  const draftBarRef = useRef<HTMLDivElement | null>(null);
+  const [draftBarHeight, setDraftBarHeight] = useState(0);
 
   const isInitialMountRef = useRef(true);
   const isInitializingRef = useRef(false);
@@ -148,6 +150,23 @@ const StorefrontVisualEditorPage: React.FC = () => {
 
   const queryThemeId = searchParams.get("theme")?.trim();
   const isDraftMode = searchParams.get("draft") === "1" && Boolean(queryThemeId || themeDraft?.draft?.themeId);
+
+  // Keep the fixed draft-theme banner and the studio shell from overlapping.
+  useEffect(() => {
+    if (!isDraftMode) {
+      setDraftBarHeight(0);
+      return;
+    }
+    const el = draftBarRef.current;
+    if (!el) return;
+    const update = () => setDraftBarHeight(Math.ceil(el.getBoundingClientRect().height));
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isDraftMode]);
+
   const activeStorefrontThemeId =
     selectedThemeId ||
     (isDraftMode
@@ -186,7 +205,11 @@ const StorefrontVisualEditorPage: React.FC = () => {
   ]);
 
   const performSave = useCallback(
-    async (options?: { silent?: boolean; baseRevision?: number; overrideTokens?: Record<string, unknown> }) => {
+    async (options?: { silent?: boolean; baseRevision?: number; overrideTokens?: Record<string, unknown> }): Promise<
+      | { status?: number; conflict?: boolean; serverRevision?: number; serverTokens?: Record<string, unknown> }
+      | null
+      | void
+    > => {
       if (isSavingRef.current) {
         needsResaveRef.current = true;
         return;
@@ -275,11 +298,34 @@ const StorefrontVisualEditorPage: React.FC = () => {
           toast.success("تم حفظ تعديلات المتجر بنجاح ✨");
         }
       } catch (error) {
+        // Surface optimistic-concurrency conflicts so the shell can open the
+        // conflict panel instead of silently showing a generic error toast.
+        const httpStatus =
+          typeof error === "object" && error !== null && "response" in error
+            ? (error as { response?: { status?: number } }).response?.status
+            : undefined;
+        if (httpStatus === 409) {
+          const data: { serverRevision?: number; designTokens?: Record<string, unknown> } =
+            typeof error === "object" && error !== null && "response" in error
+              ? ((error as { response?: { data?: { serverRevision?: number; designTokens?: Record<string, unknown> } } })
+                  .response?.data || {})
+              : {};
+          if (!options?.silent) {
+            toast.error("تم تعديل المتجر من جلسة أخرى — راجع التعارض قبل الحفظ");
+          }
+          return {
+            status: 409,
+            conflict: true,
+            serverRevision: data.serverRevision,
+            serverTokens: data.designTokens,
+          };
+        }
         if (!options?.silent) {
           toast.error(getErrorMessage(error, "حدث خطأ أثناء حفظ التعديلات"));
         } else {
           console.error("Storefront editor autosave error:", error);
         }
+        return null;
       } finally {
         isSavingRef.current = false;
         setSaving(false);
@@ -469,8 +515,9 @@ const StorefrontVisualEditorPage: React.FC = () => {
     <>
       {isDraftMode && (
         <div
+          ref={draftBarRef}
           dir="rtl"
-          className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-3 border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950"
+          className="fixed inset-x-0 top-0 z-[110] flex flex-wrap items-center justify-between gap-3 border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950"
         >
           <div>
             <strong>وضع المسودة التجريبية للقالب ({themeDraft?.theme?.name || activeStorefrontThemeId}):</strong>{" "}
@@ -508,6 +555,8 @@ const StorefrontVisualEditorPage: React.FC = () => {
         hasPendingChanges={hasPendingChanges}
         saving={saving}
         baseRevision={(storefrontSettings as any)?.baseRevision}
+        topOffsetPx={isDraftMode ? draftBarHeight : 0}
+        primaryActionLabel={isDraftMode ? "حفظ المسودة" : "حفظ"}
         previewUrl={storefrontPreviewUrl || undefined}
         onSave={handleSave}
         onDiscard={handleDiscard}

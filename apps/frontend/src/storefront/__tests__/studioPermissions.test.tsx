@@ -224,7 +224,7 @@ describe("Ticket PERM-1: Studio Permissions & Optimistic Concurrency Lock (#46)"
       expect(toast.info).toHaveBeenCalledWith("طلب الصلاحية");
     });
 
-    it("2.2 StudioTopBar in viewer mode disables both Save and Publish buttons", () => {
+    it("2.2 StudioTopBar in viewer mode disables the primary save action", () => {
       render(
         <StudioTopBar
           themeName=" مودرن"
@@ -249,9 +249,6 @@ describe("Ticket PERM-1: Studio Permissions & Optimistic Concurrency Lock (#46)"
 
       const publishBtn = screen.getByTestId("studio-publish-button");
       expect(publishBtn.hasAttribute("disabled")).toBe(true);
-
-      const saveBtn = screen.getByTestId("studio-save-button");
-      expect(saveBtn.hasAttribute("disabled")).toBe(true);
     });
 
     it("2.3 StorefrontStudioShell renders viewer banner when rendered with a viewer user", () => {
@@ -317,8 +314,8 @@ describe("Ticket PERM-1: Studio Permissions & Optimistic Concurrency Lock (#46)"
         />
       );
 
-      // Attempt to save draft
-      const saveBtn = screen.getByTestId("studio-save-button");
+      // Attempt to save via the primary action
+      const saveBtn = screen.getByTestId("studio-publish-button");
       fireEvent.click(saveBtn);
 
       await waitFor(() => {

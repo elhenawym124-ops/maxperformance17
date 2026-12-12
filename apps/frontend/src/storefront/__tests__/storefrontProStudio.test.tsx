@@ -220,7 +220,7 @@ describe("Storefront Pro Studio (Design 3 - Wix Studio 2026)", () => {
         .filter((button) => /\(\d+px\)/.test(button.getAttribute("title") || ""));
       expect(pixelButtons).toHaveLength(3);
 
-      expect(screen.getByTestId("studio-publish-button").textContent).toContain("نشر");
+      expect(screen.getByTestId("studio-publish-button").textContent).toContain("حفظ");
 
       fireEvent.click(mobileBtn);
       expect(onDeviceChange).toHaveBeenCalledWith("mobile");
