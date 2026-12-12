@@ -166,6 +166,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
   const walletMoves = walletMovements(clientWithFinance);
   const walletParts = [
     `دفعات ${formatNumber(walletMoves.paymentsIn)}`,
+    `فواتير −${formatNumber(walletMoves.feesBilled)}`,
     `إنفاق إعلاني −${formatNumber(walletMoves.adSpend)}`,
   ];
   if (walletMoves.clientFundedExpenses > 0) {
@@ -381,7 +382,8 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
           </div>
         </div>
         <p className="text-[10px] text-muted-foreground">
-          المحفظة تراكمية على كل الشهور: دفعات العميل ناقص الإنفاق الإعلاني والمصروفات المدفوعة من رصيده.
+          المحفظة تراكمية على كل الشهور: دفعات العميل − فواتير الشهور − الإنفاق الإعلاني − المصروفات المدفوعة من
+          رصيده.
         </p>
       </div>
 

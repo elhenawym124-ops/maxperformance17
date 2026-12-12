@@ -36,12 +36,16 @@ describe("isSidebarPathActive helper", () => {
   });
 
   it("does not activate every tab link on a page nested under the same base", () => {
-    // /agency/clients/:id كان بينوّر كل تابات الوكالة (?tab=…) في السايدبار
-    expect(isSidebarPathActive("/agency/clients/c1", "/agency?tab=clients")).toBe(false);
+    // صفحة العميل بقت تاب «العملاء» مش لوحة التحكم، ومفيش تنشيط مزدوج للتابات
+    expect(isSidebarPathActive("/agency/clients/c1", "/agency?tab=clients")).toBe(true);
     expect(isSidebarPathActive("/agency/clients/c1", "/agency?tab=invoices")).toBe(false);
-    // لكن رابط القسم نفسه (بدون تاب) يفضل نشط
-    expect(isSidebarPathActive("/agency/clients/c1", "/agency")).toBe(true);
-    // والتاب نفسه يفضل شغال على مساره الطبيعي
+    expect(isSidebarPathActive("/agency/clients/c1", "/agency")).toBe(false);
     expect(isSidebarPathActive("/agency?tab=clients", "/agency?tab=clients")).toBe(true);
+    expect(isSidebarPathActive("/agency?tab=clients", "/agency")).toBe(false);
+    expect(isSidebarPathActive("/agency?tab=overview", "/agency")).toBe(true);
+    // صيغة المسار القديمة /agency/:tab تتفهم كأنها ?tab=
+    expect(isSidebarPathActive("/agency/invoices", "/agency?tab=invoices")).toBe(true);
+    expect(isSidebarPathActive("/agency/invoices", "/agency")).toBe(false);
+    expect(isSidebarPathActive("/agency", "/agency")).toBe(true);
   });
 });

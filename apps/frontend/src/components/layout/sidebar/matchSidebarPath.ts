@@ -6,11 +6,34 @@ const normalizeSidebarPath = (value: string) => {
   return { pathname, search };
 };
 
+const AGENCY_ROOT = "/agency";
+
+/**
+ * الوكالة كلها بتعيش على /agency مع ?tab=، ما عدا صفحة العميل اللي ليها مسار
+ * مستقل. التوحيد هنا بيخلّي عنصر «العملاء» هو النشط في صفحة العميل، ولوحة
+ * التحكم ما تنوّرش على كل مسار تحتها.
+ */
+const normalizeAgencyRoute = (route: { pathname: string; search: string }) => {
+  if (
+    route.pathname === `${AGENCY_ROOT}/clients` ||
+    route.pathname.startsWith(`${AGENCY_ROOT}/clients/`)
+  ) {
+    return { pathname: AGENCY_ROOT, search: "?tab=clients" };
+  }
+  if (!route.search) {
+    const legacyTab = /^\/agency\/([^/]+)$/.exec(route.pathname);
+    if (legacyTab?.[1]) {
+      return { pathname: AGENCY_ROOT, search: `?tab=${legacyTab[1]}` };
+    }
+  }
+  return route;
+};
+
 export const isSidebarPathActive = (
   currentPath: string,
   targetPath: string,
 ): boolean => {
-  const current = normalizeSidebarPath(currentPath);
+  const current = normalizeAgencyRoute(normalizeSidebarPath(currentPath));
   const target = normalizeSidebarPath(targetPath);
   const taskStandalonePages = [
     "/tasks/projects",
@@ -45,6 +68,15 @@ export const isSidebarPathActive = (
   }
 
   const isBaseDashboard = baseDashboardPaths.includes(target.pathname);
+
+  // لوحة تحكم الوكالة: بتتفعّل على الجذر أو على تاب overview بس — مش على كل
+  // /agency/* (كانت بتنوّر مع «العملاء» في نفس الوقت).
+  if (target.pathname === AGENCY_ROOT && !target.search) {
+    return (
+      current.pathname === AGENCY_ROOT &&
+      (current.search === "" || current.search === "?tab=overview")
+    );
+  }
 
   // رابط بيفتح تاب معيّن (?tab=) مايتفعّلش بالبادئة، وإلا أي مسار أعمق
   // تحت /agency كان بينوّر كل تابات الوكالة مرة واحدة.

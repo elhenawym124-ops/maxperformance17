@@ -170,18 +170,30 @@ export function adCustodyTotals(client: AgencyClientWithExpenses): AdCustodyTota
 export interface WalletMovements {
   /** كل الدفعات الداخلة للمحفظة (أتعاب + تمويل/شحن إعلانات). */
   paymentsIn: number;
+  /** فواتير الشهور المستحقة — بتستهلك المحفظة. */
+  feesBilled: number;
   /** إنفاق إعلاني مسحوب من المحفظة. */
   adSpend: number;
   /** مصروفات مدفوعة من رصيد العميل. */
   clientFundedExpenses: number;
   /** ردود أمانة للعميل. */
   refunds: number;
-  /** المتوقع = الداخل − المسحوب (نفس معادلة دفتر السيرفر). */
+  /** المتوقع = الداخل − الفواتير − المسحوب (نفس معادلة دفتر السيرفر). */
   expected: number;
 }
 
+const monthsBetween = (startMonth: string, endMonth: string): number => {
+  const [startYear, startNumber] = startMonth.split("-").map(Number);
+  const [endYear, endNumber] = endMonth.split("-").map(Number);
+  if (!startYear || !startNumber || !endYear || !endNumber) return 0;
+  return Math.max(0, (endYear - startYear) * 12 + (endNumber - startNumber)) + 1;
+};
+
 /** حركة المحفظة الكلية — بتفسّر الرقم التراكمي بدل ما يتعرض لوحده. */
-export function walletMovements(client: AgencyClientWithExpenses): WalletMovements {
+export function walletMovements(
+  client: AgencyClientWithExpenses,
+  nowMonth: string = currentMonthKey(),
+): WalletMovements {
   const paymentsIn = (Array.isArray(client.payments) ? client.payments : []).reduce(
     (sum, p) => sum + num(p?.amount),
     0,
@@ -196,12 +208,20 @@ export function walletMovements(client: AgencyClientWithExpenses): WalletMovemen
   const refunds = clientMoves(client)
     .filter((e) => e.kind === "AD_REFUND")
     .reduce((sum, e) => sum + Math.abs(e.amount), 0);
+  // فواتير الشهور من نفس حاسبة كشف الحساب — نفس معادلة السيرفر بالظبط.
+  const startMonth = client.createdAt ? String(client.createdAt).slice(0, 7) : "";
+  const months =
+    startMonth && startMonth <= nowMonth
+      ? monthRange(Math.min(monthsBetween(startMonth, nowMonth), 60), nowMonth)
+      : [];
+  const feesBilled = months.reduce((sum, month) => sum + monthFinance(client, month).revenue, 0);
   return {
     paymentsIn,
+    feesBilled,
     adSpend,
     clientFundedExpenses,
     refunds,
-    expected: paymentsIn - adSpend - clientFundedExpenses - refunds,
+    expected: paymentsIn - feesBilled - adSpend - clientFundedExpenses - refunds,
   };
 }
 

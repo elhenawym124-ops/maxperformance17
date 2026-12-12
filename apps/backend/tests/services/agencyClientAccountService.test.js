@@ -242,3 +242,75 @@ describe('agencyClientAccountService · مزامنة ومطابقة', () => {
     });
     expect(service.summarizeExpected(service.buildExpectedEntries(fromAgency)).WALLET).toBe(10000);
   });
+describe('agencyClientAccountService · فواتير الشهور (FEE)', () => {
+  const withInvoice = (overrides = {}) =>
+    client({
+      createdAt: '2026-11-01T00:00:00.000Z',
+      pricingModel: 'RETAINER',
+      baseRetainer: 1000,
+      ...overrides,
+    });
+
+  test('فاتورة كل شهر بتتخصم من المحفظة، والدفع الزيادة يفضل رصيد دائن', () => {
+    const subject = withInvoice({
+      payments: [
+        { id: 'p_nov', amount: 1500, kind: 'INVOICE', month: '2026-11', createdAt: '2026-11-05T00:00:00.000Z' },
+        { id: 'p_dec', amount: 1500, kind: 'INVOICE', month: '2026-12', createdAt: '2026-12-05T00:00:00.000Z' },
+      ],
+    });
+    const entries = service.buildExpectedEntries(subject, 'EGP', { nowMonth: '2026-12' });
+    const fees = entries.filter((e) => e.kind === service.KINDS.FEE);
+    expect(fees).toHaveLength(2);
+    expect(fees.map((e) => e.amount)).toEqual([-1000, -1000]);
+    // 3,000 دفعات − 2,000 فواتير = 1,000
+    expect(service.summarizeExpected(entries).WALLET).toBe(1000);
+  });
+
+  test('قيد الفاتورة بتاريخ أول الشهر قبل الدفعة', () => {
+    const entries = service.buildExpectedEntries(withInvoice(), 'EGP', { nowMonth: '2026-11' });
+    const nov = entries.find((e) => e.idempotencyKey === 'fee:cli_1:2026-11');
+    expect(nov.occurredAt).toBe('2026-11-01T00:00:00.000Z');
+    expect(nov.sourceType).toBe('AGENCY_CLIENT_INVOICE');
+    expect(nov.amount).toBe(-1000);
+  });
+
+  test('دفعة كبيرة واحدة بتغطي فواتير كل الشهور = رصيد دائن', () => {
+    const subject = withInvoice({
+      payments: [{ id: 'p1', amount: 5000, kind: 'INVOICE', month: '2026-12', createdAt: '2026-12-05T00:00:00.000Z' }],
+    });
+    // 5,000 − (نوفمبر 1,000 + ديسمبر 1,000) = 3,000
+    expect(
+      service.summarizeExpected(service.buildExpectedEntries(subject, 'EGP', { nowMonth: '2026-12' })).WALLET,
+    ).toBe(3000);
+  });
+
+  test('عميل من غير createdAt: مفيش فواتير متخيّلة', () => {
+    const entries = service.buildExpectedEntries(
+      client({ payments: [{ id: 'p', amount: 500, kind: 'INVOICE' }] }),
+      'EGP',
+      { nowMonth: '2026-12' },
+    );
+    expect(entries.filter((e) => e.kind === service.KINDS.FEE)).toHaveLength(0);
+  });
+
+  test('الفاتورة بتشمل الخدمات الشهرية والبنود الإضافية', () => {
+    const subject = withInvoice({
+      services: [{ serviceId: 's1', name: 'SEO', price: 2000, billing: 'MONTHLY', status: 'active' }],
+      extraServices: [{ id: 'ex1', month: '2026-11', title: 'لوجو', amount: 500 }],
+    });
+    const entries = service.buildExpectedEntries(subject, 'EGP', { nowMonth: '2026-11' });
+    const fee = entries.find((e) => e.kind === service.KINDS.FEE);
+    // 1,000 اشتراك + 2,000 خدمات + 500 بند إضافي = 3,500
+    expect(fee.amount).toBe(-3500);
+  });
+
+  test('syncClientAccounts بيعمل قيود الفواتير مرة واحدة بس', async () => {
+    const prisma = fakePrisma();
+    const subject = withInvoice({ payments: [{ id: 'p1', amount: 2000, kind: 'INVOICE', month: '2026-12' }] });
+    const first = await service.syncClientAccounts(prisma, 'co_1', subject, 'EGP', { nowMonth: '2026-12' });
+    const firstCount = await prisma.agencyClientLedgerEntry.count();
+    const second = await service.syncClientAccounts(prisma, 'co_1', subject, 'EGP', { nowMonth: '2026-12' });
+    expect(second).toEqual(first);
+    expect(await prisma.agencyClientLedgerEntry.count()).toBe(firstCount);
+  });
+});

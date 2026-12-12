@@ -81,6 +81,12 @@ describe("client finance calc", () => {
 
   it("walletMovements يفسّر رصيد المحفظة التراكمي بنفس معادلة السيرفر", () => {
     const client = baseClient({
+      createdAt: "2026-12-01T00:00:00.000Z",
+      pricingModel: "RETAINER",
+      baseRetainer: 1000,
+      services: [],
+      extraServices: [],
+      payments: [{ id: "p1", month: "2026-12", amount: 5000, kind: "INVOICE" }],
       monthlyLogs: [{ month: "2026-12", adSpend: 2000, salesRevenue: 0, ordersCount: 0, unitsSold: 0 }],
       expenses: [
         { id: "exp1", month: "2026-12", date: "2026-12-05", category: "TOOLS", title: "أدوات", amount: 1000 },
@@ -106,13 +112,20 @@ describe("client finance calc", () => {
         },
       ] as ClientExpense[],
     });
-    expect(walletMovements(client)).toEqual({
-      paymentsIn: 9000,
+    // 5,000 دفعة − 1,000 فاتورة − 2,000 إنفاق − 700 مصروف رصيده − 300 رد = 1,000
+    expect(walletMovements(client, "2026-12")).toEqual({
+      paymentsIn: 5000,
+      feesBilled: 1000,
       adSpend: 2000,
       clientFundedExpenses: 700,
       refunds: 300,
-      expected: 6000,
+      expected: 1000,
     });
+  });
+
+  it("عميل من غير تاريخ انضمام: مفيش فواتير متخيّلة", () => {
+    const client = baseClient({ createdAt: undefined, services: [], extraServices: [] });
+    expect(walletMovements(client, "2026-12").feesBilled).toBe(0);
   });
 
   it("كشف الحساب يستبعد تمويل الإعلانات ويحسب الرصيد الجاري", () => {

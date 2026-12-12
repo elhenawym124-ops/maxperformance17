@@ -26,8 +26,14 @@ const KINDS = {
   REFUND: 'REFUND', // رد رصيد للعميل
   EXPENSE: 'EXPENSE', // مصروف مدفوع من فلوس العميل
   FEE_COLLECTION: 'FEE_COLLECTION', // تحصيل أتعاب (مرآة للدفعة — للتقرير)
+  FEE: 'FEE', // فاتورة الشهر (مدين) — بتستهلك المحفظة
   ADJUSTMENT: 'ADJUSTMENT', // تسوية يدوية
 };
+
+/** أقصى عدد شهور نراجعها لبناء فواتير — حماية من بيانات تاريخية مفتوحة. */
+const MAX_INVOICE_MONTHS = 60;
+
+const agencyStatementService = require('./agencyStatementService');
 
 const money = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
@@ -36,11 +42,54 @@ function entryKey(...parts) {
   return parts.map((p) => String(p)).join(':');
 }
 
+/** الشهر اللي بعده — حسابيًا على UTC عشان مانتأثرش بالتوقيت المحلي. */
+function nextMonth(month) {
+  const [year, monthNumber] = String(month).split('-').map(Number);
+  const date = new Date(Date.UTC(year, (monthNumber || 1) - 1 + 1, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+/**
+ * فواتير الشهور (مدين) من نفس حاسبة كشف الحساب.
+ *
+ * المحفظة = دفعات العميل − فواتير الشهور − الإنفاق الإعلاني − مصروفات مدفوعة
+ * من رصيده. قبل القيد ده كانت تحصيلات الأتعاب بتتضاف كدفعات ومافيش أي خصم
+ * للفاتورة، فالرصيد كان بيتضخم بقيمة الأتعاب كل شهر ويبان كأنه رصيد دائن.
+ */
+function buildInvoiceEntries(client, currency = 'EGP', nowMonth = new Date().toISOString().slice(0, 7)) {
+  const entries = [];
+  const clientId = String(client?.id || '');
+  const createdMonth = client?.createdAt ? String(client.createdAt).slice(0, 7) : '';
+  if (!clientId || !createdMonth) return entries;
+
+  let month = createdMonth;
+  let guard = 0;
+  while (month <= nowMonth && guard < MAX_INVOICE_MONTHS) {
+    const statement = agencyStatementService.buildClientStatement(client, month, new Map(), currency);
+    const amount = money(statement.totalAmount);
+    if (amount > 0) {
+      entries.push({
+        account: ACCOUNTS.WALLET,
+        kind: KINDS.FEE,
+        amount: -Math.abs(amount),
+        idempotencyKey: entryKey('fee', clientId, month),
+        sourceType: 'AGENCY_CLIENT_INVOICE',
+        sourceId: `${clientId}:${month}`,
+        occurredAt: `${month}-01T00:00:00.000Z`,
+        currency,
+      });
+    }
+    month = nextMonth(month);
+    guard += 1;
+  }
+  return entries;
+}
+
 /**
  * يبني الحركات المتوقعة من بيانات العميل الحالية (JSON) — الدالة نقية بدون DB.
  * دي كمان أداة المطابقة: أي فرق بينها وبين الدفتر معناه انحراف.
  */
-function buildExpectedEntries(client, currency = 'EGP') {
+function buildExpectedEntries(client, currency = 'EGP', options = {}) {
   const entries = [];
   const clientId = String(client?.id || '');
   if (!clientId) return entries;
@@ -116,6 +165,10 @@ function buildExpectedEntries(client, currency = 'EGP') {
     });
   }
 
+  // فواتير الشهور (مدين) — بتخصم الأتعاب من المحفظة عشان الرصيد يعبّر عن
+  // المتبقي فعليًا، مش عن مجموع التحصيلات.
+  entries.push(...buildInvoiceEntries(client, currency, options.nowMonth));
+
   return entries;
 }
 
@@ -141,11 +194,11 @@ function summarizeExpected(entries) {
  *
  * آمنة للتكرار (idempotent) وآمنة على بيانات قديمة (ما بتمسحش JSON).
  */
-async function syncClientAccounts(prisma, companyId, client, currency = 'EGP') {
+async function syncClientAccounts(prisma, companyId, client, currency = 'EGP', options = {}) {
   const clientId = String(client?.id || '');
   if (!companyId || !clientId) return null;
 
-  const entries = buildExpectedEntries(client, currency);
+  const entries = buildExpectedEntries(client, currency, options);
   const accountsInPlay = new Set([ACCOUNTS.WALLET]);
 
   // هجرة الحسابين القديمين (FEES / AD_CUSTODY) لمحفظة واحدة.
@@ -313,7 +366,7 @@ async function getClientWallet(prisma, companyId, clientId, limit = 20) {
  * drift = 0 معناه الدفتر والبيانات متسقين.
  */
 function reconcile(client, balances, options = {}) {
-  const entries = buildExpectedEntries(client, options.currency);
+  const entries = buildExpectedEntries(client, options.currency, { nowMonth: options.nowMonth });
   const expectedWallet = entries.reduce((sum, entry) => money(sum + entry.amount), 0);
 
   const ledgerWallet = balances?.[ACCOUNTS.WALLET];
@@ -334,6 +387,7 @@ module.exports = {
   LEGACY_ACCOUNTS,
   KINDS,
   buildExpectedEntries,
+  buildInvoiceEntries,
   summarizeExpected,
   syncClientAccounts,
   getBalancesMap,
