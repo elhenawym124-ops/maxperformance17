@@ -74,7 +74,7 @@ describe("Storefront Studio Onboarding (ONB-1)", () => {
       "الكشف عن العناصر",
       "إضافة قسم",
       "تحرير نص",
-      "نشر",
+      "حفظ التعديلات",
     ]);
 
     // Check zero emojis in all steps (Arabic and English)
@@ -182,9 +182,9 @@ describe("Storefront Studio Onboarding (ONB-1)", () => {
     expect(screen.getByTestId("onboarding-step-title").textContent).toContain("تحرير نص");
     expect(screen.getByTestId("onboarding-step-indicator").textContent).toContain("الخطوة 3 من 4");
 
-    // Next -> Step 4: نشر
+    // Next -> Step 4: حفظ التعديلات
     fireEvent.click(screen.getByTestId("onboarding-next-btn"));
-    expect(screen.getByTestId("onboarding-step-title").textContent).toContain("نشر");
+    expect(screen.getByTestId("onboarding-step-title").textContent).toContain("حفظ التعديلات");
     expect(screen.getByTestId("onboarding-step-indicator").textContent).toContain("الخطوة 4 من 4");
 
     // On step 4, the primary button is "إنهاء" (Finish)

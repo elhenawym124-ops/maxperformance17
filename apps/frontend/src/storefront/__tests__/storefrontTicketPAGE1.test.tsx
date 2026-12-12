@@ -412,7 +412,7 @@ describe("Ticket PAGE-1: Page Settings (SEO, Publish Status, Pre-publish Checks)
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
 
     const statusBadge = screen.getByTestId("studio-page-status-badge");
-    expect(statusBadge.textContent).toContain("مسودة");
+    expect(statusBadge.textContent).toContain("مخفية");
 
     // 2. StudioPageSettingsPanel test
     render(
@@ -502,7 +502,7 @@ describe("Ticket PAGE-1: Page Settings (SEO, Publish Status, Pre-publish Checks)
     const settingsButton = screen.getByTestId("studio-page-settings-button");
     expect(settingsButton).toBeTruthy();
     const statusBadge = screen.getByTestId("studio-page-status-badge");
-    expect(statusBadge.textContent).toContain("منشورة");
+    expect(statusBadge.textContent).toContain("ظاهرة");
 
     // Click to open StudioPageSettingsPanel
     fireEvent.click(settingsButton);
