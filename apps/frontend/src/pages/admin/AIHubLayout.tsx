@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState, useEffect, useCallback } from "react";
+import React, { useLayoutEffect, useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Bot, Building2, Send, Loader2, Sparkles, Layers } from "lucide-react";
@@ -118,7 +118,7 @@ function AgentTestTab({ companyId }: { companyId: string }) {
 }
 
 export default function AIHubLayout() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") || "coverage";
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -142,51 +142,6 @@ export default function AIHubLayout() {
 
   const availableTabs = TABS.filter((t) => !("superOnly" in t && t.superOnly) || isSuper);
   const currentTab = availableTabs.find((t) => t.key === activeTab) ? activeTab : availableTabs[0]?.key || "coverage";
-  const tabsBarRef = useRef<HTMLDivElement | null>(null);
-  const [tabEdges, setTabEdges] = useState({ start: false, end: false });
-
-  // Reveal scroll fades only when the tab strip actually overflows.
-  const updateTabEdges = useCallback(() => {
-    const el = tabsBarRef.current;
-    if (!el) return;
-    const max = el.scrollWidth - el.clientWidth;
-    if (max <= 1) {
-      setTabEdges((prev) => (prev.start || prev.end ? { start: false, end: false } : prev));
-      return;
-    }
-    // RTL browsers report scrollLeft as 0 (inline start) down to -max (inline end).
-    const pos = Math.abs(el.scrollLeft);
-    const next = { start: pos > 2, end: pos < max - 2 };
-    setTabEdges((prev) => (prev.start === next.start && prev.end === next.end ? prev : next));
-  }, []);
-
-  useEffect(() => {
-    const el = tabsBarRef.current;
-    if (!el) return;
-    updateTabEdges();
-    el.addEventListener("scroll", updateTabEdges, { passive: true });
-    const observer = new ResizeObserver(updateTabEdges);
-    observer.observe(el);
-    return () => {
-      el.removeEventListener("scroll", updateTabEdges);
-      observer.disconnect();
-    };
-  }, [updateTabEdges, isSuper, availableTabs.length]);
-
-  // Keep the active tab in view — the strip scrolls horizontally on narrow headers.
-  // Scroll the strip itself (scrollIntoView also scrolls the page shell).
-  useEffect(() => {
-    const strip = tabsBarRef.current;
-    if (!strip) return;
-    const node = strip.querySelector<HTMLElement>(`[data-aihub-tab="${currentTab}"]`);
-    if (!node) return;
-    const stripRect = strip.getBoundingClientRect();
-    const nodeRect = node.getBoundingClientRect();
-    const delta = nodeRect.left - stripRect.left - (stripRect.width - nodeRect.width) / 2;
-    if (!Number.isFinite(delta) || Math.abs(delta) < 2) { updateTabEdges(); return; }
-    strip.scrollLeft += delta;
-    updateTabEdges();
-  }, [currentTab, updateTabEdges]);
 
   useLayoutEffect(() => {
     const el = document.querySelector<HTMLElement>(".app-shell-content");
@@ -227,61 +182,6 @@ export default function AIHubLayout() {
                 </span>
               )}
             </div>
-          </div>
-
-          {/* Phone: compact section switcher — 9 tabs cannot be read in a 390px strip */}
-          <div className="mt-2 sm:hidden">
-            <select
-              value={currentTab}
-              onChange={(e) => setSearchParams({ tab: e.target.value })}
-              aria-label="القسم"
-              className="h-9 w-full rounded-lg border border-border/70 bg-background px-2.5 text-[16px] font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary sm:text-xs"
-            >
-              {availableTabs.map((tab) => (
-                <option key={tab.key} value={tab.key}>
-                  {t(tab.labelKey)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Desktop/tablet: full-width tab strip with overflow fades */}
-          <div className="relative mt-2 hidden sm:block">
-            <div
-              ref={tabsBarRef}
-              role="tablist"
-              aria-label="أقسام منظومة الوكلاء"
-              className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-1"
-            >
-              {availableTabs.map((tab) => (
-                <button
-                  key={tab.key}
-                  data-aihub-tab={tab.key}
-                  role="tab"
-                  aria-selected={currentTab === tab.key}
-                  onClick={() => setSearchParams({ tab: tab.key })}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 active:scale-97 cursor-pointer ${
-                    currentTab === tab.key
-                      ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                      : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                  }`}
-                >
-                  {t(tab.labelKey)}
-                </button>
-              ))}
-            </div>
-            {tabEdges.start && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 start-0 w-8 bg-gradient-to-l from-card to-transparent"
-              />
-            )}
-            {tabEdges.end && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-r from-card to-transparent"
-              />
-            )}
           </div>
         </div>
 

@@ -1208,6 +1208,7 @@ export const getSidebarConfig = (
                 { to: '/admin/agent-profiles', icon: Users, label: t('sidebar.agentProfiles') },
                 { to: '/admin/ai-catalog', icon: ShoppingBag, label: t('sidebar.aiCatalog') },
                 { to: '/admin/ai-knowledge-questions', icon: Lightbulb, label: t('sidebar.aiKnowledgeQuestions') },
+                { to: '/admin/ai-hub?tab=coverage', icon: Grid3x3, label: t('aiHub.tabs.coverage') },
                 { to: '/admin/ai-hub?tab=handover', icon: BellRing, label: t('sidebar.aiHandover', 'التصعيد والمتابعة'), requiredPermissions: [] },
                 { to: '/admin/ai-hub?tab=train', icon: GraduationCap, label: t('sidebar.agentTraining') },
                 { to: '/admin/ai-hub?tab=widget', icon: Globe, label: t('sidebar.webChatWidget') },
@@ -1216,6 +1217,8 @@ export const getSidebarConfig = (
                 { to: '/admin/ai-hub?tab=skills', icon: Palette, label: t('sidebar.aiAgentSkills'), hidden: !isFeatureEnabled('aiToolsEnabled') },
                 { to: '/admin/ai-hub?tab=tools', icon: Wrench, label: t('sidebar.aiAgentTools'), hidden: !isFeatureEnabled('aiToolsEnabled') },
                 { to: '/admin/ai-hub?tab=incidents', icon: ShieldAlert, label: isEn ? 'AI Tool Incidents' : 'رصد أعطال الأدوات', hidden: !isFeatureEnabled('aiToolsEnabled') },
+                { to: '/admin/ai-hub?tab=test', icon: FlaskConical, label: t('aiHub.tabs.test'), hidden: user?.role !== 'SUPER_ADMIN' },
+                { to: '/admin/ai-hub?tab=rag', icon: Network, label: t('aiHub.tabs.rag'), hidden: user?.role !== 'SUPER_ADMIN' },
             ]
         }] : []),
 
