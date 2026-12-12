@@ -73,6 +73,14 @@ const buildPhoneCandidates = (remoteJid) => {
   return [...out].filter(Boolean);
 };
 
+const normalizeNameKey = (value) => String(value || '')
+  .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+  .replace(/[أإآ]/g, 'ا')
+  .replace(/ى/g, 'ي')
+  .replace(/\s+/g, ' ')
+  .trim()
+  .toLowerCase();
+
 const formatEventDate = (value) => {
   const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return '';
@@ -240,8 +248,8 @@ const buildConfirmReply = ({ demoDay, students, changed, header = null }) => {
   ].filter(Boolean).join('\n');
 };
 
-const buildRescheduleReply = ({ demoDay, upcomingDays }) => {
-  const lines = [`وصلنا طلب حجز موعد بديل لـ ${demoDay?.title || 'الديمو داي'} ✅`];
+const buildRescheduleReply = ({ demoDay, upcomingDays, header = null }) => {
+  const lines = [header || `وصلنا طلب حجز موعد بديل لـ ${demoDay?.title || 'الديمو داي'} ✅`];
   const options = (upcomingDays || []).slice(0, 3);
   if (options.length) {
     lines.push('أقرب المواعيد المتاحة:');
@@ -249,11 +257,12 @@ const buildRescheduleReply = ({ demoDay, upcomingDays }) => {
       const sitting = [formatEventDate(day.scheduledAt), formatEventTime(day.scheduledAt)]
         .filter(Boolean)
         .join(' — ');
-      lines.push(`• ${sitting}${day.room ? ` — ${day.room}` : ''}`);
+      const seats = day.spotsLeft !== null && day.spotsLeft !== undefined ? ` — متبقي ${day.spotsLeft} مقعد` : '';
+      lines.push(`• ${sitting}${day.room ? ` — ${day.room}` : ''}${seats}`);
     }
-    lines.push('رد بأقرب موعد يناسبك وفريقنا يثبّته لك.');
+    lines.push('اضغط على الموعد المناسب والحجز هيتحول على طول.');
   } else {
-    lines.push('فريق المركز هيتواصل معاك لتحديد الموعد المناسب.');
+    lines.push('مفيش مواعيد جديدة متاحة حاليًا، وفريق المركز هيتواصل معاك خلال ٢٤ ساعة لتحديد الموعد المناسب.');
   }
   return lines.join('\n');
 };
@@ -300,10 +309,124 @@ const auditDemoDayButton = ({ companyId, action, demoDayId, description, details
   } catch (_) {}
 };
 
+// عنوان زر ميتا أقصاه 20 حرف — التاريخ الطويل بيتقص في نص الشهر/الوقت.
 const formatSlotLabel = (day) => {
-  const date = formatEventDate(day?.scheduledAt);
-  const time = formatEventTime(day?.scheduledAt);
-  return [date, time].filter(Boolean).join(' — ').slice(0, 20) || 'موعد بديل';
+  const value = day?.scheduledAt ? new Date(day.scheduledAt) : null;
+  if (value && !Number.isNaN(value.getTime())) {
+    try {
+      const date = value.toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short' });
+      const time = value.toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' });
+      return `${date} — ${time}`.slice(0, 20);
+    } catch (_) {}
+  }
+  return [formatEventDate(day?.scheduledAt), formatEventTime(day?.scheduledAt)]
+    .filter(Boolean)
+    .join(' — ')
+    .slice(0, 20) || 'موعد بديل';
+};
+
+// عدد الحاضرين الفعليين لكل فعالية (المقاعد الملغية بتتحرر).
+const countActiveAttendeesByDay = async (prisma, { companyId, demoDayIds }) => {
+  const counts = new Map();
+  const model = prisma?.educationDemoAttendee;
+  const ids = [...new Set((demoDayIds || []).filter(Boolean))];
+  if (!model || !ids.length || typeof model.groupBy !== 'function') return counts;
+  const rows = await model.groupBy({
+    by: ['demoDayId'],
+    where: { companyId, demoDayId: { in: ids }, attendanceStatus: { not: 'CANCELLED' } },
+    _count: { _all: true },
+  }).catch(() => []);
+  for (const row of rows || []) counts.set(row.demoDayId, Number(row?._count?._all || 0));
+  return counts;
+};
+
+// المواعيد القادمة اللي لسه فيها مقاعد — عشان مانعرضش موعد مقفول.
+const loadAvailableUpcomingDays = async (prisma, { companyId, excludeId = null, excludeIds = [], limit = 3 }) => {
+  const model = prisma?.educationDemoDay;
+  if (!model || typeof model.findMany !== 'function') return [];
+  const where = { companyId, status: 'SCHEDULED', scheduledAt: { gte: new Date() } };
+  if (excludeId) where.id = { not: excludeId };
+  const candidates = await model.findMany({
+    where,
+    select: { id: true, title: true, scheduledAt: true, capacity: true, room: true, locationType: true },
+    orderBy: { scheduledAt: 'asc' },
+    take: Math.max(6, limit * 2),
+  }).catch(() => []);
+  if (!Array.isArray(candidates) || !candidates.length) return [];
+
+  const counts = await countActiveAttendeesByDay(prisma, {
+    companyId,
+    demoDayIds: candidates.map((day) => day.id),
+  });
+  const skip = new Set([excludeId, ...excludeIds].filter(Boolean));
+  return candidates
+    .filter((day) => {
+      if (skip.has(day.id)) return false;
+      const capacity = Number(day.capacity || 0);
+      return !capacity || (counts.get(day.id) || 0) < capacity;
+    })
+    .slice(0, limit)
+    .map((day) => {
+      const capacity = Number(day.capacity || 0);
+      return { ...day, spotsLeft: capacity ? Math.max(0, capacity - (counts.get(day.id) || 0)) : null };
+    });
+};
+
+// لو مفيش مواعيد تلقائية متاحة، لازم الفريق يعرف إن فيه طلب مستني متابعة.
+const notifyStaffRescheduleRequest = async ({ prisma, companyId, day, attendees }) => {
+  try {
+    if (typeof prisma?.notification?.create !== 'function') return false;
+    const names = [...new Set((attendees || []).map((row) => row.studentName).filter(Boolean))]
+      .slice(0, 4)
+      .join('، ');
+    const phone = (attendees || []).map((row) => row.phone).filter(Boolean)[0] || '';
+    const title = day?.title || 'الديمو داي';
+    const date = formatEventDate(day?.scheduledAt);
+    const eventLabel = date ? `${title} (${date})` : title;
+    await prisma.notification.create({
+      data: {
+        companyId,
+        type: 'EDUCATION_DEMO_RESCHEDULE',
+        title: 'طلب موعد بديل — ديمو داي',
+        message: `${names || 'ولي أمر'} طلب موعد بديل لـ ${eventLabel}${phone ? ` — ${phone}` : ''}. مفيش مواعيد متاحة تلقائيًا، محتاج متابعة من الفريق.`,
+        data: {
+          demoDayId: day?.id || null,
+          attendeeIds: (attendees || []).map((row) => row.id),
+          phone,
+        },
+      },
+    });
+    return true;
+  } catch (_) {
+    return false;
+  }
+};
+
+const offerRescheduleSlots = async (prisma, {
+  companyId, sessionId, remoteJid, day, attendees, header = null, requestNote = false, excludeDayIds = [],
+}) => {
+  if (requestNote) {
+    await appendNoteMarker(prisma, attendees, `[طلب إعادة جدولة من واتساب] ${new Date().toISOString()}`);
+  }
+  const upcomingDays = await loadAvailableUpcomingDays(prisma, {
+    companyId,
+    excludeId: day?.id || null,
+    excludeIds: excludeDayIds,
+  });
+  if (!upcomingDays.length) {
+    await notifyStaffRescheduleRequest({ prisma, companyId, day, attendees });
+  }
+  const slotButtons = upcomingDays.map((candidate) => ({
+    id: `slot_${candidate.id}`,
+    text: formatSlotLabel(candidate),
+  }));
+  await sendReply(
+    sessionId,
+    remoteJid,
+    buildRescheduleReply({ demoDay: day, upcomingDays, header }),
+    slotButtons.length ? slotButtons : null
+  );
+  return upcomingDays;
 };
 
 /**
@@ -348,25 +471,108 @@ async function handleDemoDayButton({
     });
     if (!attendees.length) return { handled: false };
 
-    // ── اختيار الموعد البديل: نقل الحجز لفعالية تانية + تأكيد فوري ─────────────
+    const demoDaysById = await loadDemoDays(prisma, {
+      companyId,
+      ids: [...new Set(attendees.map((row) => row.demoDayId).filter(Boolean))],
+    });
+    const target = pickTargetEvent(attendees, demoDaysById);
+    // مسار اختيار الموعد مايتوقفش على وجود الفعالية الأصلية (ممكن تكون اتحذفت
+    // بعد ما الأزرار اتبعتت) — باقي الأزرار بتحتاج سياق فعالية مسجلة.
+    const { day = null, attendees: eventAttendees = attendees } = target || {};
+    const scoped = (eventAttendees || attendees).slice(0, MAX_ATTENDEES);
+    const ids = scoped.map((row) => row.id);
+    const students = scoped.map((row) => row.studentName).filter(Boolean);
+    const studentsLabel = students.length > 1 ? students.slice(0, 4).join(' و ') : (students[0] || '');
+
+    // ── اختيار الموعد البديل: تحقق من السعة + منع التكرار + نقل فوري ─────────
     if (action === 'slot') {
       const nextDay = await prisma.educationDemoDay.findFirst({
         where: { id: slotMatch[1], companyId, status: 'SCHEDULED' },
-        select: { id: true, title: true, scheduledAt: true, durationMinutes: true, locationType: true, meetingLink: true, room: true },
+        select: {
+          id: true, title: true, scheduledAt: true, durationMinutes: true,
+          locationType: true, meetingLink: true, room: true, capacity: true,
+        },
       });
-      if (!nextDay || new Date(nextDay.scheduledAt).getTime() < Date.now()) return { handled: false };
 
-      const scoped = attendees.slice(0, MAX_ATTENDEES);
+      // الزر بقى قديم (الفعالية اتقفلت أو الموعد عدا): منسيبهوش من غير رد —
+      // بنعتذر ونعرض المواعيد المتاحة حاليًا بدل ما الرسالة تروح لمسار تاني.
+      if (!nextDay || new Date(nextDay.scheduledAt).getTime() < Date.now()) {
+        const offered = await offerRescheduleSlots(prisma, {
+          companyId,
+          sessionId,
+          remoteJid,
+          day,
+          attendees: scoped,
+          header: `الموعد ده مش متاح دلوقتي 🙏 — ${day?.title || 'الديمو داي'}`,
+          excludeDayIds: nextDay?.id ? [nextDay.id] : [],
+        });
+        auditDemoDayButton({
+          companyId, action: 'UPDATE_DEMO_ATTENDEE', demoDayId: day?.id || slotMatch[1],
+          description: `محاولة اختيار موعد غير متاح من واتساب — ${slotMatch[1]}`,
+          details: { source: 'WHATSAPP_BUTTON', requestedDayId: slotMatch[1], offeredDays: offered.map((d) => d.id) },
+        });
+        return { handled: true, action: 'slot_unavailable', demoDayId: day?.id || slotMatch[1] };
+      }
+
+      // منع تكرار نفس الطالب في نفس الفعالية (مثلاً ضغط مرتين أو أخ مسجل قبل كده).
+      const existingOnTarget = await prisma.educationDemoAttendee.findMany({
+        where: {
+          companyId,
+          demoDayId: nextDay.id,
+          attendanceStatus: { not: 'CANCELLED' },
+          phone: { in: phones },
+        },
+        select: { studentName: true },
+        take: 100,
+      }).catch(() => []);
+      const existingNames = new Set((existingOnTarget || []).map((row) => normalizeNameKey(row.studentName)));
+      const alreadyThere = scoped.filter((row) => existingNames.has(normalizeNameKey(row.studentName)));
+      const toMove = scoped.filter((row) => !existingNames.has(normalizeNameKey(row.studentName)));
+
+      if (!toMove.length) {
+        await sendReply(sessionId, remoteJid, buildConfirmReply({
+          demoDay: nextDay,
+          students: scoped.map((row) => row.studentName),
+          changed: false,
+          header: 'الحجز مسجل بالفعل في الموعد ده ✅',
+        }));
+        return { handled: true, action: 'slot', demoDayId: nextDay.id, changed: 0 };
+      }
+
+      // السعة محسوبة على غير الملغي، وبنحسب المقاعد اللي هتتحجز مرة واحدة.
+      const capacity = Number(nextDay.capacity || 0);
+      if (capacity > 0) {
+        const counts = await countActiveAttendeesByDay(prisma, { companyId, demoDayIds: [nextDay.id] });
+        if ((counts.get(nextDay.id) || 0) + toMove.length > capacity) {
+          const offered = await offerRescheduleSlots(prisma, {
+            companyId,
+            sessionId,
+            remoteJid,
+            day,
+            attendees: scoped,
+            header: `الموعد ده اكتمل 🙏 — ${day?.title || 'الديمو داي'}`,
+            excludeDayIds: [nextDay.id],
+          });
+          auditDemoDayButton({
+            companyId, action: 'UPDATE_DEMO_ATTENDEE', demoDayId: day?.id || nextDay.id,
+            description: `محاولة اختيار موعد مكتمل من واتساب — ${nextDay.title || nextDay.id}`,
+            details: { source: 'WHATSAPP_BUTTON', requestedDayId: nextDay.id, offeredDays: offered.map((d) => d.id) },
+          });
+          return { handled: true, action: 'slot_full', demoDayId: day?.id || nextDay.id };
+        }
+      }
+
+      let changed = 0;
       if (typeof prisma.educationDemoAttendee?.updateMany === 'function') {
-        await prisma.educationDemoAttendee.updateMany({
-          where: { companyId, id: { in: scoped.map((row) => row.id) } },
+        const result = await prisma.educationDemoAttendee.updateMany({
+          where: { companyId, id: { in: toMove.map((row) => row.id) } },
           data: { demoDayId: nextDay.id, attendanceStatus: 'REGISTERED' },
         }).catch(() => null);
+        changed = Number(result?.count || 0);
       }
-      const students = scoped.map((row) => row.studentName).filter(Boolean);
       await sendReply(sessionId, remoteJid, buildConfirmReply({
         demoDay: nextDay,
-        students,
+        students: toMove.map((row) => row.studentName).filter(Boolean),
         changed: true,
         header: 'تم تحويل حجزكم للموعد الجديد ✅',
       }));
@@ -375,23 +581,17 @@ async function handleDemoDayButton({
         action: 'MOVE_DEMO_ATTENDEE',
         demoDayId: nextDay.id,
         description: `تحويل موعد من واتساب — ${nextDay.title || nextDay.id}`,
-        details: { source: 'WHATSAPP_BUTTON', attendeeIds: scoped.map((r) => r.id) },
+        details: {
+          source: 'WHATSAPP_BUTTON',
+          attendeeIds: toMove.map((r) => r.id),
+          alreadyRegistered: alreadyThere.map((r) => r.id),
+          changed,
+        },
       });
-      return { handled: true, action: 'slot', demoDayId: nextDay.id };
+      return { handled: true, action: 'slot', demoDayId: nextDay.id, changed };
     }
 
-    const demoDaysById = await loadDemoDays(prisma, {
-      companyId,
-      ids: [...new Set(attendees.map((row) => row.demoDayId).filter(Boolean))],
-    });
-    const target = pickTargetEvent(attendees, demoDaysById);
     if (!target?.day) return { handled: false };
-
-    const { day, attendees: eventAttendees } = target;
-    const scoped = eventAttendees.slice(0, MAX_ATTENDEES);
-    const ids = scoped.map((row) => row.id);
-    const students = scoped.map((row) => row.studentName).filter(Boolean);
-    const studentsLabel = students.length > 1 ? students.slice(0, 4).join(' و ') : (students[0] || '');
 
     if (action === 'confirm') {
       const pending = scoped.filter((row) => String(row.attendanceStatus || '').toUpperCase() !== 'CONFIRMED');
@@ -481,41 +681,21 @@ async function handleDemoDayButton({
       return { handled: true, action, demoDayId: day.id };
     }
 
-    // ── reschedule: نسجّل الطلب ونعرض المواعيد البديلة كأزرار قابلة للضغط ────
-    await appendNoteMarker(prisma, scoped, `[طلب إعادة جدولة من واتساب] ${new Date().toISOString()}`);
-
-    let upcomingDays = [];
-    const dayModel = prisma?.educationDemoDay;
-    if (dayModel && typeof dayModel.findMany === 'function') {
-      upcomingDays = await dayModel.findMany({
-        where: {
-          companyId,
-          status: 'SCHEDULED',
-          scheduledAt: { gte: new Date() },
-          id: { not: day.id },
-        },
-        select: { id: true, title: true, scheduledAt: true, room: true, locationType: true },
-        orderBy: { scheduledAt: 'asc' },
-        take: 3,
-      }).catch(() => []);
-    }
-
-    const slotButtons = (upcomingDays || []).map((candidate) => ({
-      id: `slot_${candidate.id}`,
-      text: formatSlotLabel(candidate),
-    }));
-    await sendReply(
+    // ── reschedule: نسجّل الطلب ونعرض المواعيد المتاحة (سعة + أزرار فورية) ──
+    const offeredDays = await offerRescheduleSlots(prisma, {
+      companyId,
       sessionId,
       remoteJid,
-      buildRescheduleReply({ demoDay: day, upcomingDays }),
-      slotButtons.length ? slotButtons : null
-    );
+      day,
+      attendees: scoped,
+      requestNote: true,
+    });
     auditDemoDayButton({
       companyId,
       action: 'UPDATE_DEMO_ATTENDEE',
       demoDayId: day.id,
       description: `طلب إعادة جدولة من واتساب — ${day.title || day.id}`,
-      details: { source: 'WHATSAPP_BUTTON', attendeeIds: ids, offeredDays: (upcomingDays || []).map((d) => d.id) },
+      details: { source: 'WHATSAPP_BUTTON', attendeeIds: ids, offeredDays: offeredDays.map((d) => d.id) },
     });
     return { handled: true, action, demoDayId: day.id };
   } catch (error) {

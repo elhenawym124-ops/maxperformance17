@@ -8,8 +8,9 @@
 
 const mockPrisma = {
   whatsAppNotificationLog: { findFirst: jest.fn() },
-  educationDemoAttendee: { findMany: jest.fn(), updateMany: jest.fn(), update: jest.fn() },
+  educationDemoAttendee: { findMany: jest.fn(), groupBy: jest.fn(), updateMany: jest.fn(), update: jest.fn() },
   educationDemoDay: { findMany: jest.fn(), findFirst: jest.fn() },
+  notification: { create: jest.fn() },
   whatsAppMessage: { findFirst: jest.fn() },
   order: { findFirst: jest.fn() },
   guestCart: { findMany: jest.fn() },
@@ -60,7 +61,14 @@ describe('educationDemoDayButtonService', () => {
       eventType: 'ANNOUNCEMENT',
       recipientPhone: '201004433046',
     });
-    mockPrisma.educationDemoAttendee.findMany.mockResolvedValue([{ ...ATTENDEE }]);
+    mockPrisma.educationDemoAttendee.findMany.mockImplementation(async (args = {}) => {
+      const where = args.where || {};
+      // استعلام «الموجودين بالفعل في الفعالية الهدف» — افتراضيًا مفيش تكرار.
+      if (where.demoDayId) return [];
+      return [{ ...ATTENDEE }];
+    });
+    mockPrisma.educationDemoAttendee.groupBy.mockResolvedValue([]);
+    mockPrisma.notification.create.mockResolvedValue({ id: 'notif_1' });
     mockPrisma.educationDemoAttendee.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.educationDemoAttendee.update.mockResolvedValue({});
     mockPrisma.educationDemoDay.findMany.mockImplementation(async (args = {}) => {
@@ -230,9 +238,11 @@ describe('educationDemoDayButtonService', () => {
   });
 
   it('lets a recently cancelled guardian request a new slot from the apology reply', async () => {
-    mockPrisma.educationDemoAttendee.findMany.mockResolvedValue([
-      { ...ATTENDEE, attendanceStatus: 'CANCELLED' },
-    ]);
+    mockPrisma.educationDemoAttendee.findMany.mockImplementation(async (args = {}) => {
+      const where = args.where || {};
+      if (where.demoDayId) return [];
+      return [{ ...ATTENDEE, attendanceStatus: 'CANCELLED' }];
+    });
 
     const result = await demoDayButtonService.handleDemoDayButton({
       companyId: 'comp_1',
@@ -252,9 +262,11 @@ describe('educationDemoDayButtonService', () => {
   });
 
   it('moves a cancelled attendee back to REGISTERED when a new slot is selected', async () => {
-    mockPrisma.educationDemoAttendee.findMany.mockResolvedValue([
-      { ...ATTENDEE, attendanceStatus: 'CANCELLED' },
-    ]);
+    mockPrisma.educationDemoAttendee.findMany.mockImplementation(async (args = {}) => {
+      const where = args.where || {};
+      if (where.demoDayId) return [];
+      return [{ ...ATTENDEE, attendanceStatus: 'CANCELLED' }];
+    });
     mockPrisma.educationDemoDay.findFirst.mockResolvedValue({
       id: 'demo_2',
       title: 'ديمو داي الأحد',
@@ -284,6 +296,133 @@ describe('educationDemoDayButtonService', () => {
     );
   });
 
+  it('re-offers fresh slots instead of staying silent when the selected slot is full', async () => {
+    mockPrisma.educationDemoDay.findFirst.mockResolvedValue({
+      id: 'demo_2',
+      title: 'ديمو داي الأحد',
+      scheduledAt: '2099-12-13T17:00:00.000Z',
+      durationMinutes: 45,
+      locationType: 'OFFLINE',
+      meetingLink: null,
+      room: 'قاعة 2',
+      capacity: 10,
+    });
+    mockPrisma.educationDemoDay.findMany.mockImplementation(async (args = {}) => {
+      const where = args.where || {};
+      if (where.id && Array.isArray(where.id.in)) return [DAY];
+      return [
+        { id: 'demo_2', title: 'ديمو داي الأحد', scheduledAt: '2099-12-13T17:00:00.000Z', room: 'قاعة 2', capacity: 10 },
+        { id: 'demo_3', title: 'ديمو داي الاثنين', scheduledAt: '2099-12-14T17:00:00.000Z', room: 'قاعة 3', capacity: 10 },
+      ];
+    });
+    mockPrisma.educationDemoAttendee.groupBy.mockResolvedValue([
+      { demoDayId: 'demo_2', _count: { _all: 10 } },
+    ]);
+
+    const result = await demoDayButtonService.handleDemoDayButton({
+      companyId: 'comp_1',
+      sessionId: 'sess_1',
+      remoteJid: REMOTE_JID,
+      payload: 'slot_demo_2',
+      text: 'موعد بديل',
+      contextMessageId: 'wamid.demo.1',
+    });
+
+    expect(result.handled).toBe(true);
+    expect(result.action).toBe('slot_full');
+    expect(mockPrisma.educationDemoAttendee.updateMany).not.toHaveBeenCalled();
+    const replyText = mockSendText.mock.calls[0][2];
+    expect(replyText).toContain('اكتمل');
+    // الموعد المكتمل ميتعرضش تاني — بنعرض اللي بعده بس.
+    expect(replyText).toContain('١٤ ديسمبر');
+    expect(replyText).not.toContain('١٣ ديسمبر');
+  });
+
+  it('re-offers fresh slots when the selected slot is stale', async () => {
+    mockPrisma.educationDemoDay.findFirst.mockResolvedValue(null);
+    mockPrisma.educationDemoDay.findMany.mockImplementation(async (args = {}) => {
+      const where = args.where || {};
+      if (where.id && Array.isArray(where.id.in)) return [DAY];
+      return [];
+    });
+
+    const result = await demoDayButtonService.handleDemoDayButton({
+      companyId: 'comp_1',
+      sessionId: 'sess_1',
+      remoteJid: REMOTE_JID,
+      payload: 'slot_missing',
+      text: 'موعد بديل',
+      contextMessageId: 'wamid.demo.1',
+    });
+
+    expect(result.handled).toBe(true);
+    expect(result.action).toBe('slot_unavailable');
+    expect(mockPrisma.educationDemoAttendee.updateMany).not.toHaveBeenCalled();
+    expect(mockSendText.mock.calls[0][2]).toContain('مش متاح');
+  });
+
+  it('does not duplicate a student already registered on the selected slot', async () => {
+    mockPrisma.educationDemoAttendee.findMany.mockImplementation(async (args = {}) => {
+      const where = args.where || {};
+      if (where.demoDayId) return [{ studentName: 'عمر كريم' }];
+      return [{ ...ATTENDEE }];
+    });
+    mockPrisma.educationDemoDay.findFirst.mockResolvedValue({
+      id: 'demo_2',
+      title: 'ديمو داي الأحد',
+      scheduledAt: '2099-12-13T17:00:00.000Z',
+      durationMinutes: 45,
+      locationType: 'OFFLINE',
+      meetingLink: null,
+      room: 'قاعة 2',
+      capacity: 10,
+    });
+
+    const result = await demoDayButtonService.handleDemoDayButton({
+      companyId: 'comp_1',
+      sessionId: 'sess_1',
+      remoteJid: REMOTE_JID,
+      payload: 'slot_demo_2',
+      text: 'موعد بديل',
+      contextMessageId: 'wamid.demo.1',
+    });
+
+    expect(result.handled).toBe(true);
+    expect(result.action).toBe('slot');
+    expect(result.changed).toBe(0);
+    expect(mockPrisma.educationDemoAttendee.updateMany).not.toHaveBeenCalled();
+    expect(mockSendText.mock.calls[0][2]).toContain('مسجل بالفعل');
+  });
+
+  it('alerts the staff when no upcoming demo day has open seats', async () => {
+    mockPrisma.educationDemoDay.findMany.mockImplementation(async (args = {}) => {
+      const where = args.where || {};
+      if (where.id && Array.isArray(where.id.in)) return [DAY];
+      return [{ id: 'demo_2', title: 'ديمو داي الأحد', scheduledAt: '2026-12-13T17:00:00.000Z', room: 'قاعة 2', capacity: 10 }];
+    });
+    mockPrisma.educationDemoAttendee.groupBy.mockResolvedValue([
+      { demoDayId: 'demo_2', _count: { _all: 10 } },
+    ]);
+
+    const result = await demoDayButtonService.handleDemoDayButton({
+      companyId: 'comp_1',
+      sessionId: 'sess_1',
+      remoteJid: REMOTE_JID,
+      payload: 'reschedule',
+      text: 'طلب موعد بديل',
+      contextMessageId: 'wamid.demo.1',
+    });
+
+    expect(result.handled).toBe(true);
+    expect(result.action).toBe('reschedule');
+    expect(mockPrisma.notification.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ companyId: 'comp_1', type: 'EDUCATION_DEMO_RESCHEDULE' }),
+      })
+    );
+    expect(mockSendText.mock.calls[0][2]).toContain('هيتواصل معاك');
+  });
+
   it('does nothing when the sender has no demo-day registration', async () => {
     mockPrisma.educationDemoAttendee.findMany.mockResolvedValue([]);
 
@@ -311,7 +450,14 @@ describe('WhatsAppInteractionService demo-day routing', () => {
       eventType: 'ANNOUNCEMENT',
       recipientPhone: '201004433046',
     });
-    mockPrisma.educationDemoAttendee.findMany.mockResolvedValue([{ ...ATTENDEE }]);
+    mockPrisma.educationDemoAttendee.findMany.mockImplementation(async (args = {}) => {
+      const where = args.where || {};
+      // استعلام «الموجودين بالفعل في الفعالية الهدف» — افتراضيًا مفيش تكرار.
+      if (where.demoDayId) return [];
+      return [{ ...ATTENDEE }];
+    });
+    mockPrisma.educationDemoAttendee.groupBy.mockResolvedValue([]);
+    mockPrisma.notification.create.mockResolvedValue({ id: 'notif_1' });
     mockPrisma.educationDemoAttendee.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.educationDemoDay.findMany.mockResolvedValue([DAY]);
     mockPrisma.order.findFirst.mockResolvedValue(null);
