@@ -21,9 +21,14 @@ android {
             def keystoreFile = file("maxp-customer.keystore")
             if (keystoreFile.exists()) {
                 storeFile keystoreFile
-                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "maxp2026"
+                def storePass = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                def keyPass = System.getenv("ANDROID_KEY_PASSWORD")
+                if (!storePass || !keyPass) {
+                    throw new GradleException("ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD are required for release signing")
+                }
+                storePassword storePass
                 keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "maxp"
-                keyPassword System.getenv("ANDROID_KEY_PASSWORD") ?: "maxp2026"
+                keyPassword keyPass
             }
         }
     }
