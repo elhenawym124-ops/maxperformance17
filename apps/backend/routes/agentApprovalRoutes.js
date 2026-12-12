@@ -28,6 +28,8 @@ const SENSITIVE_APPROVAL_TOOLS = new Set([
   'manage_agent_skill',
   'update_agent_identity',
   'record_learned_rule',
+  'update_agent_instructions',
+  'update_agent_capabilities',
 ]);
 
 const APPROVER_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'ADMIN', 'MANAGER', 'SUPER_ADMIN']);
@@ -322,6 +324,8 @@ const APPROVAL_ACTION_LABELS = {
   record_learned_rule: 'تثبيت قاعدة تشغيلية',
   manage_agent_skill: 'تعديل مهارة الوكيل',
   update_agent_identity: 'تعديل هوية الوكيل',
+  update_agent_instructions: 'تعديل ملفات تعليمات الوكيل',
+  update_agent_capabilities: 'تعديل قدرات الوكيل',
   unlock_advanced_tools: 'فتح أدوات متقدمة',
 };
 
@@ -339,6 +343,12 @@ function summarizeApprovalArgs(actionType, args = {}) {
   }
   if (actionType === 'product_create') return args.name ? `«${args.name}»` : '';
   if (actionType === 'record_learned_rule') return args.rule_title ? `«${args.rule_title}»` : '';
+  if (actionType === 'update_agent_instructions') return args.target ? `ملف «${args.target}»` : '';
+  if (actionType === 'update_agent_capabilities') {
+    const tools = Array.isArray(args.tools) ? args.tools.length : 0;
+    const skills = Array.isArray(args.skills) ? args.skills.length : 0;
+    return [tools ? `${tools} أداة` : '', skills ? `${skills} مهارة` : ''].filter(Boolean).join(' · ');
+  }
   if (actionType === 'inventory_adjust' || actionType === 'product_configure_conversion') {
     return args.product_id || args.productId || '';
   }

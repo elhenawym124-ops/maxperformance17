@@ -2281,6 +2281,30 @@ const agentChatDomain = (agentId) => `agent-profile:${agentId}`;
 const CAPABILITY_CACHE_TTL_MS = 60 * 1000;
 const capabilityManifestCache = new Map();
 
+// Self-edit tools are bound by the runtime (base agent), not by the agent row.
+// Without them here the agent denies capabilities it actually has — the same
+// class of bug as the 12-vs-13 tool miscount.
+// Keep in sync with src/tools/registry.py (SELF_SERVICE_SKILL_ROLES / SELF_EDIT_ROLES);
+// this mirrors the runtime binding per role.
+const UNIVERSAL_SELF_EDIT_TOOLS = ['record_learned_rule'];
+const SKILL_MANAGER_ROLES = new Set([
+  'EXECUTIVE_ASSISTANT',
+  'STORE_MANAGER',
+  'MEDIA_BUYER',
+  'AOV_SPECIALIST',
+  'CEO',
+]);
+const SELF_EDIT_ROLES = new Set([...SKILL_MANAGER_ROLES, 'EDUCATION_CENTER']);
+const SELF_EDIT_TOOLS = ['update_agent_instructions', 'update_agent_capabilities'];
+
+function boundSelfEditTools(role) {
+  const roleUpper = String(role || '').toUpperCase();
+  const bound = [...UNIVERSAL_SELF_EDIT_TOOLS];
+  if (SKILL_MANAGER_ROLES.has(roleUpper)) bound.push('manage_agent_skill');
+  if (SELF_EDIT_ROLES.has(roleUpper)) bound.push(...SELF_EDIT_TOOLS);
+  return bound;
+}
+
 async function agentCapabilityManifest(companyId, agentId) {
   const key = `${companyId}:${agentId}`;
   const cached = capabilityManifestCache.get(key);
@@ -2288,8 +2312,9 @@ async function agentCapabilityManifest(companyId, agentId) {
 
   try {
     const agentData = await aiServiceAdminClient.getAgent(companyId, agentId);
-    const tools = normalizeStringList(agentData?.allowedTools || agentData?.allowed_tools).slice(0, 40);
+    const rowTools = normalizeStringList(agentData?.allowedTools || agentData?.allowed_tools);
     const skills = normalizeStringList(agentData?.allowedSkills || agentData?.allowed_skills).slice(0, 20);
+    const tools = [...new Set([...rowTools, ...boundSelfEditTools(agentData?.role)])].slice(0, 60);
     if (tools.length === 0 && skills.length === 0) return null;
 
     const line = [

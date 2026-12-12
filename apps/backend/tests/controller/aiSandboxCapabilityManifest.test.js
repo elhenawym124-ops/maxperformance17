@@ -28,18 +28,47 @@ describe('agent capability manifest', () => {
   test('lists the agent tools with the exact count from the agent row', async () => {
     aiServiceAdminClient.getAgent.mockResolvedValue({
       id: 'agent_cdtreps_nour_01',
+      role: 'EDUCATION_CENTER',
       allowedTools: ['education_info', 'education_branches_list', 'handoff_to_agent'],
       allowedSkills: ['education-center-info', 'handoff-to-human'],
     });
 
     const line = await agentCapabilityManifest('company_1', 'agent_cdtreps_nour_01');
 
-    expect(line).toContain('(3)');
+    // 3 row tools + the runtime-bound self-edit trio (learning, instructions,
+    // capabilities) — the manifest must not deny capabilities the agent has.
+    expect(line).toContain('(6)');
     expect(line).toContain('education_info');
     expect(line).toContain('education_branches_list');
     expect(line).toContain('handoff_to_agent');
+    expect(line).toContain('record_learned_rule');
+    expect(line).toContain('update_agent_instructions');
+    expect(line).toContain('update_agent_capabilities');
     expect(line).toContain('education-center-info');
     expect(line).not.toContain('هذه القدرة');
+  });
+
+  test('reports the self-edit tools the runtime binds, role by role', async () => {
+    aiServiceAdminClient.getAgent.mockResolvedValue({
+      role: 'EDUCATION_CENTER',
+      allowedTools: [],
+      allowedSkills: [],
+    });
+    const education = await agentCapabilityManifest('company_roles', 'agent_edu');
+
+    aiServiceAdminClient.getAgent.mockResolvedValue({
+      role: 'EXECUTIVE_ASSISTANT',
+      allowedTools: [],
+      allowedSkills: [],
+    });
+    const executive = await agentCapabilityManifest('company_roles', 'agent_exec');
+
+    expect(education).toContain('record_learned_rule');
+    expect(education).toContain('update_agent_instructions');
+    expect(education).toContain('update_agent_capabilities');
+    // Skill management stays scoped to the store roles that own the config.
+    expect(education).not.toContain('manage_agent_skill');
+    expect(executive).toContain('manage_agent_skill');
   });
 
   test('caches per agent so a chat turn does not refetch every message', async () => {

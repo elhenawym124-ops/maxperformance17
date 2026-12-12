@@ -735,9 +735,443 @@ update_agent_identity_tool = FunctionTool(
 )
 
 
+# ---------------------------------------------------------------------------
+# Self-edit: instruction files + capability grants
+# ---------------------------------------------------------------------------
+# The runtime reads instructions from `persona` JSONB (soulInstructions /
+# agentInstructions / toolsInstructions / personaInstructions). The legacy
+# `soul` column is a spawn-time snapshot that `_build_runtime_agent_from_db`
+# only falls back to, so a write that touches the column alone changes nothing
+# in production. Both tools below write `persona`, then evict the cached
+# runtime so the next turn rebuilds its prompt and tool list.
+
+INSTRUCTION_TARGETS: dict[str, str] = {
+    "SOUL": "soulInstructions",
+    "AGENTS": "agentInstructions",
+    "TOOLS": "toolsInstructions",
+    "PERSONA": "personaInstructions",
+}
+MAX_INSTRUCTION_CHARS = 20_000
+MAX_INSTRUCTION_TOTAL_CHARS = 60_000
+MAX_ALLOWED_TOOLS = 60
+MAX_ALLOWED_SKILLS = 30
+
+# Capabilities an agent may never hand itself, even with owner approval: they
+# either create other agents or reopen the skill/tool escalation the role gate
+# closed (OWASP ASI03). The owner can still grant them from the profile UI.
+SELF_GRANT_DENYLIST: frozenset[str] = frozenset({"agent_spawn", "manage_agent_skill"})
+
+
+def _self_edit_target(agent_id: str | None) -> tuple[str, str]:
+    """Resolve the agent to edit, refusing anything but the running agent.
+
+    During a live turn `agent_scope` binds the verified agent, so a model that
+    invents another id is rejected. Approval re-execution runs outside the
+    pipeline scope: there the id comes from the approved draft, which was
+    already validated when it was created.
+    """
+    bound = current_agent_id()
+    requested = str(agent_id or "").strip()
+    if bound and requested and requested != bound:
+        return "", "التعديل الذاتي مسموح للوكيل الشغّال فقط — ممنوع تعديل وكيل تاني في نفس الشركة."
+    resolved = requested or bound
+    if not resolved:
+        return "", "تعذر تحديد الوكيل الشغّال — افتح التعديل من محادثة الوكيل."
+    return resolved, ""
+
+
+def _evict_agent_runtime(company_id: str, agent_id: str) -> None:
+    """Drop the cached runtime so the edit lands on the next turn, not in 5 min."""
+    try:
+        from src.services.agent_registry import get_agent_registry
+
+        get_agent_registry().remove(company_id, agent_id)
+    except Exception as exc:  # never fail a committed edit on cache eviction
+        logger.warning("agent_runtime_evict_failed", agent_id=agent_id, error=str(exc)[:200])
+
+
+class UpdateAgentInstructionsInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+    target: str = Field(description="Instruction file to edit: 'SOUL', 'AGENTS', 'TOOLS', or 'PERSONA'")
+    mode: str = Field(default="append", description="'append' adds a section to the file, 'replace' rewrites it")
+    content: str = Field(description="Markdown content to add or write into the instruction file")
+    rationale: str | None = Field(default=None, description="Why the instruction is changing (shown on the approval card)")
+    approved: bool = Field(default=False, description="Whether owner approval was granted")
+    agent_id: str | None = Field(default=None, description="Target agent id (platform-injected; the running agent)")
+
+
+async def update_agent_instructions(input_data: UpdateAgentInstructionsInput) -> dict[str, Any]:
+    """Edit one of the agent's own instruction files (SOUL / AGENTS / TOOLS / PERSONA) with owner approval."""
+    company_id = (input_data.company_id or "").strip()
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    target = (input_data.target or "").strip().upper()
+    mode = (input_data.mode or "append").strip().lower()
+    content = (input_data.content or "").strip()
+    persona_key = INSTRUCTION_TARGETS.get(target)
+    if not persona_key:
+        return {"success": False, "error": "target must be one of SOUL, AGENTS, TOOLS, PERSONA"}
+    if mode not in ("append", "replace"):
+        return {"success": False, "error": "mode must be 'append' or 'replace'"}
+    if not content:
+        return {"success": False, "error": "content is required"}
+    if len(content) > MAX_INSTRUCTION_CHARS:
+        return {"success": False, "error": f"content is too long (max {MAX_INSTRUCTION_CHARS} chars)"}
+
+    agent_ref, scope_error = _self_edit_target(input_data.agent_id)
+    if scope_error:
+        return {"success": False, "error": scope_error}
+
+    from sqlalchemy import select
+
+    from src.db.models.agent import Agent as AgentModel
+    from src.db.session import async_session
+    from src.tools.repositories.audit_repository import log_agent_audit_event
+
+    async with async_session() as session:
+        result = await session.execute(
+            select(AgentModel).where(
+                AgentModel.id == agent_ref,
+                AgentModel.company_id == company_id,
+            )
+        )
+        agent = result.scalar_one_or_none()
+        if not agent:
+            return {"success": False, "error": f"Agent not found: {agent_ref}"}
+
+        persona = dict(agent.persona or {})
+        previous = str(
+            persona.get(persona_key)
+            or (agent.soul if target == "SOUL" else "")
+            or ""
+        )
+
+        if not input_data.approved:
+            await log_agent_audit_event(
+                company_id=company_id,
+                action="AGENT_INSTRUCTIONS_UPDATE_REQUESTED",
+                description=(
+                    f"طلب {'إضافة إلى' if mode == 'append' else 'استبدال'} ملف التعليمات «{target}» "
+                    f"({len(content)} حرف) ينتظر موافقة المالك"
+                ),
+                category="AI_AGENT",
+                severity="MEDIUM",
+                metadata={
+                    "agent_id": agent.id,
+                    "agent_role": agent.role,
+                    "target": target,
+                    "mode": mode,
+                    "chars": len(content),
+                    "rationale": input_data.rationale,
+                },
+            )
+            return {
+                "status": "awaiting_approval",
+                "action_type": "update_agent_instructions",
+                "action_args": {
+                    "company_id": company_id,
+                    "agent_id": agent.id,
+                    "target": target,
+                    "mode": mode,
+                    "content": content,
+                    "rationale": input_data.rationale,
+                    # Excerpt only: the approval row is a snapshot, not a backup.
+                    "previous_excerpt": previous[-1200:],
+                    "approved": True,
+                },
+                "company_id": company_id,
+                "message": (
+                    f"طلب {'إضافة إلى' if mode == 'append' else 'استبدال'} ملف «{target}» "
+                    f"({len(content)} حرف) مستني اعتمادك. اضغط اعتماد لتطبيقه."
+                ),
+            }
+
+        next_text = (
+            f"{previous.rstrip()}\n\n{content}"
+            if mode == "append" and previous.strip()
+            else content
+        )
+        if len(next_text) > MAX_INSTRUCTION_TOTAL_CHARS:
+            return {
+                "success": False,
+                "error": f"الملف الناتج كبير جداً (max {MAX_INSTRUCTION_TOTAL_CHARS} chars)",
+            }
+
+        persona[persona_key] = next_text
+        agent.persona = persona
+        if target == "SOUL":
+            # Keep the legacy snapshot aligned; the runtime still prefers persona.
+            agent.soul = next_text
+        session.add(agent)
+        await session.commit()
+
+    _evict_agent_runtime(company_id, agent_ref)
+    await log_agent_audit_event(
+        company_id=company_id,
+        action="AGENT_INSTRUCTIONS_UPDATED",
+        description=f"تم تعديل ملف التعليمات «{target}» ({mode}) للوكيل {agent_ref}",
+        category="AI_AGENT",
+        severity="MEDIUM",
+        metadata={
+            "agent_id": agent_ref,
+            "target": target,
+            "mode": mode,
+            "chars": len(next_text),
+            "rationale": input_data.rationale,
+        },
+    )
+    logger.info(
+        "agent_instructions_updated",
+        company_id=company_id,
+        agent_id=agent_ref,
+        target=target,
+        mode=mode,
+        chars=len(next_text),
+    )
+    return {
+        "success": True,
+        "agent_id": agent_ref,
+        "target": target,
+        "mode": mode,
+        "chars": len(next_text),
+        "message": f"تم تحديث ملف «{target}» بنجاح — هيتطبق من أول رد بعد كده.",
+    }
+
+
+def _format_update_agent_instructions(result: dict) -> str:
+    if result.get("status") == "awaiting_approval":
+        return result.get("message", "طلب تعديل التعليمات بانتظار الاعتماد.")
+    if not result.get("success"):
+        return f"تعذر تعديل التعليمات: {result.get('error', 'خطأ غير معروف')}"
+    return result.get("message", "تم تحديث التعليمات.")
+
+
+class UpdateAgentCapabilitiesInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+    action: str = Field(default="add", description="'add' grants capabilities, 'remove' revokes them")
+    tools: list[str] | None = Field(default=None, description="Tool names to add to (or remove from) this agent's allowed tools")
+    skills: list[str] | None = Field(default=None, description="Skill ids to add to (or remove from) this agent's allowed skills")
+    approved: bool = Field(default=False, description="Whether owner approval was granted")
+    agent_id: str | None = Field(default=None, description="Target agent id (platform-injected; the running agent)")
+
+
+async def update_agent_capabilities(input_data: UpdateAgentCapabilitiesInput) -> dict[str, Any]:
+    """Grant or revoke tools/skills on the agent's own profile — the capability list the manager chat reports."""
+    company_id = (input_data.company_id or "").strip()
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    action = (input_data.action or "add").strip().lower()
+    if action not in ("add", "remove"):
+        return {"success": False, "error": "action must be 'add' or 'remove'"}
+
+    from src.tools.names import canonical_tool_name
+    from src.tools.registry import get_tool
+
+    tools: list[str] = []
+    for raw in input_data.tools or []:
+        name = canonical_tool_name(str(raw))
+        if name and name not in tools:
+            tools.append(name)
+    skills: list[str] = []
+    for raw in input_data.skills or []:
+        name = str(raw).strip()
+        if name and name not in skills:
+            skills.append(name)
+    if not tools and not skills:
+        return {"success": False, "error": "tools or skills is required"}
+    if len(tools) > MAX_ALLOWED_TOOLS or len(skills) > MAX_ALLOWED_SKILLS:
+        return {"success": False, "error": "too many items in one request"}
+    if action == "add":
+        # Only registered tools can be granted: manager-only tools (agent_spawn,
+        # agent.update_profile) are intentionally absent from the registry so a
+        # specialist can never hand itself manager powers.
+        unknown = [name for name in tools if get_tool(name) is None]
+        if unknown:
+            return {
+                "success": False,
+                "error": f"أدوات غير معروفة: {', '.join(unknown[:5])}",
+            }
+        blocked = [name for name in tools if name in SELF_GRANT_DENYLIST]
+        if blocked:
+            return {
+                "success": False,
+                "error": (
+                    "الأدوات دي مش مسموح الوكيل يمنحها لنفسه — المالك يمنحها من لوحة الصلاحيات: "
+                    + ", ".join(blocked[:5])
+                ),
+            }
+
+    agent_ref, scope_error = _self_edit_target(input_data.agent_id)
+    if scope_error:
+        return {"success": False, "error": scope_error}
+
+    from sqlalchemy import select
+
+    from src.db.models.agent import Agent as AgentModel
+    from src.db.session import async_session
+    from src.tools.repositories.audit_repository import log_agent_audit_event
+
+    async with async_session() as session:
+        result = await session.execute(
+            select(AgentModel).where(
+                AgentModel.id == agent_ref,
+                AgentModel.company_id == company_id,
+            )
+        )
+        agent = result.scalar_one_or_none()
+        if not agent:
+            return {"success": False, "error": f"Agent not found: {agent_ref}"}
+
+        current_tools = [
+            canonical_tool_name(str(name))
+            for name in (agent.allowed_tools or [])
+            if str(name).strip()
+        ]
+        current_skills = [
+            str(name).strip()
+            for name in (agent.allowed_skills or [])
+            if str(name).strip()
+        ]
+
+        if action == "add":
+            next_tools = current_tools + [name for name in tools if name not in current_tools]
+            next_skills = current_skills + [name for name in skills if name not in current_skills]
+        else:
+            drop_tools = set(tools)
+            drop_skills = set(skills)
+            next_tools = [name for name in current_tools if name not in drop_tools]
+            next_skills = [name for name in current_skills if name not in drop_skills]
+
+        if len(next_tools) > MAX_ALLOWED_TOOLS or len(next_skills) > MAX_ALLOWED_SKILLS:
+            return {"success": False, "error": "قائمة القدرات هتتعدى الحد المسموح"}
+
+        added_tools = [name for name in next_tools if name not in current_tools]
+        removed_tools = [name for name in current_tools if name not in next_tools]
+        added_skills = [name for name in next_skills if name not in current_skills]
+        removed_skills = [name for name in current_skills if name not in next_skills]
+        summary_parts = []
+        if added_tools or added_skills:
+            summary_parts.append(f"+{len(added_tools)} أداة، +{len(added_skills)} مهارة")
+        if removed_tools or removed_skills:
+            summary_parts.append(f"−{len(removed_tools)} أداة، −{len(removed_skills)} مهارة")
+        summary = " · ".join(summary_parts) or "بدون تغيير"
+
+        if not input_data.approved:
+            await log_agent_audit_event(
+                company_id=company_id,
+                action="AGENT_CAPABILITIES_UPDATE_REQUESTED",
+                description=(
+                    f"طلب {'إضافة' if action == 'add' else 'إزالة'} قدرات للوكيل {agent.name} "
+                    f"({summary}) ينتظر موافقة المالك"
+                ),
+                category="AI_AGENT",
+                severity="MEDIUM",
+                metadata={
+                    "agent_id": agent.id,
+                    "agent_role": agent.role,
+                    "action": action,
+                    "added_tools": added_tools,
+                    "removed_tools": removed_tools,
+                    "added_skills": added_skills,
+                    "removed_skills": removed_skills,
+                },
+            )
+            return {
+                "status": "awaiting_approval",
+                "action_type": "update_agent_capabilities",
+                "action_args": {
+                    "company_id": company_id,
+                    "agent_id": agent.id,
+                    "action": action,
+                    "tools": tools,
+                    "skills": skills,
+                    "previous_state": {
+                        "tools": current_tools,
+                        "skills": current_skills,
+                    },
+                    "approved": True,
+                },
+                "company_id": company_id,
+                "message": f"طلب تعديل قدراتك ({summary}) مستني اعتمادك. اضغط اعتماد لتطبيقه.",
+            }
+
+        agent.allowed_tools = next_tools
+        agent.allowed_skills = next_skills
+        session.add(agent)
+        await session.commit()
+
+    _evict_agent_runtime(company_id, agent_ref)
+    await log_agent_audit_event(
+        company_id=company_id,
+        action="AGENT_CAPABILITIES_UPDATED",
+        description=f"تم تعديل قدرات الوكيل {agent_ref} ({summary})",
+        category="AI_AGENT",
+        severity="MEDIUM",
+        metadata={
+            "agent_id": agent_ref,
+            "action": action,
+            "added_tools": added_tools,
+            "removed_tools": removed_tools,
+            "added_skills": added_skills,
+            "removed_skills": removed_skills,
+        },
+    )
+    logger.info(
+        "agent_capabilities_updated",
+        company_id=company_id,
+        agent_id=agent_ref,
+        action=action,
+        added_tools=added_tools,
+        removed_tools=removed_tools,
+    )
+    return {
+        "success": True,
+        "agent_id": agent_ref,
+        "tools": next_tools,
+        "skills": next_skills,
+        "summary": summary,
+        "message": f"تم تحديث قدراتي ({summary}) — هتظهر في أول رد بعد كده.",
+    }
+
+
+def _format_update_agent_capabilities(result: dict) -> str:
+    if result.get("status") == "awaiting_approval":
+        return result.get("message", "طلب تعديل القدرات بانتظار الاعتماد.")
+    if not result.get("success"):
+        return f"تعذر تعديل القدرات: {result.get('error', 'خطأ غير معروف')}"
+    return result.get("message", "تم تحديث القدرات.")
+
+
+update_agent_instructions_tool = FunctionTool(
+    name="update_agent_instructions",
+    description=(
+        "Edit one of your own instruction files (SOUL / AGENTS / TOOLS / PERSONA) when your manager asks you "
+        "to add or change how you work. Writes the runtime persona and waits for owner approval."
+    ),
+    func=update_agent_instructions,
+    input_model=UpdateAgentInstructionsInput,
+    format_result=_format_update_agent_instructions,
+)
+
+update_agent_capabilities_tool = FunctionTool(
+    name="update_agent_capabilities",
+    description=(
+        "Add or remove tools and skills on your own capability list when your manager asks you to gain a "
+        "capability (e.g. 'خد أداة المتابعة'). Validates tool names and waits for owner approval."
+    ),
+    func=update_agent_capabilities,
+    input_model=UpdateAgentCapabilitiesInput,
+    format_result=_format_update_agent_capabilities,
+)
+
+
 __all_tools__ = [
     record_learned_rule_tool,
     manage_agent_skill_tool,
     update_agent_identity_tool,
+    update_agent_instructions_tool,
+    update_agent_capabilities_tool,
 ]
 

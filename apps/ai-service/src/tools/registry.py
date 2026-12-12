@@ -154,6 +154,12 @@ SELF_SERVICE_SKILL_ROLES: set[str] = {
     "CEO",
 }
 
+# Editing your own instruction files / capability list is a behaviour and
+# privilege change too, but it stays self-scoped (the verified running agent
+# only) and owner-approved. Education front desks run their own knowledge and
+# need it; the store roles above already own their configuration.
+SELF_EDIT_ROLES: set[str] = SELF_SERVICE_SKILL_ROLES | {"EDUCATION_CENTER"}
+
 READ_TOOL_NAMES: set[str] = (CORE_TOOL_NAMES | ADVANCED_TOOL_NAMES | {
     "category_list",
     "offers_list_active",
@@ -209,6 +215,8 @@ WRITE_TOOL_NAMES: set[str] = {
     "manage_agent_skill",
     "record_learned_rule",
     "update_agent_identity",
+    "update_agent_instructions",
+    "update_agent_capabilities",
     "unlock_advanced_tools",
     # Scheduled agent jobs persist company state — require merchant approval
     "scheduler_create_job",
@@ -589,6 +597,11 @@ def get_tools_for_role(role: str) -> list[FunctionTool]:
         skill_manager = _registry.resolve("manage_agent_skill")
         if skill_manager and skill_manager not in tools:
             tools.append(skill_manager)
+    if role_upper in SELF_EDIT_ROLES:
+        for self_edit_name in ("update_agent_instructions", "update_agent_capabilities"):
+            self_edit_tool = _registry.resolve(self_edit_name)
+            if self_edit_tool and self_edit_tool not in tools:
+                tools.append(self_edit_tool)
     return tools
 
 
@@ -605,6 +618,10 @@ def get_tool_names_for_role(role: str) -> list[str]:
         names.append("record_learned_rule")
     if role_upper in SELF_SERVICE_SKILL_ROLES and "manage_agent_skill" not in names:
         names.append("manage_agent_skill")
+    if role_upper in SELF_EDIT_ROLES:
+        for self_edit_name in ("update_agent_instructions", "update_agent_capabilities"):
+            if self_edit_name not in names:
+                names.append(self_edit_name)
     return names
 
 

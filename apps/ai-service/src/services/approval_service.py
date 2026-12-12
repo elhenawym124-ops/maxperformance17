@@ -22,6 +22,8 @@ _ACTION_LABELS = {
     "record_learned_rule": "تثبيت قاعدة تشغيلية",
     "manage_agent_skill": "تعديل مهارة الوكيل",
     "update_agent_identity": "تعديل هوية الوكيل",
+    "update_agent_instructions": "تعديل ملفات تعليمات الوكيل",
+    "update_agent_capabilities": "تعديل قدرات الوكيل",
     "unlock_advanced_tools": "فتح أدوات متقدمة",
 }
 

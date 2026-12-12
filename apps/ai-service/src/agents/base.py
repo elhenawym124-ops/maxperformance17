@@ -568,7 +568,12 @@ class BaseAgent:
                 if st not in base_set:
                     base_set.append(st)
 
-        from src.tools.registry import get_all_tools, unlock_advanced_tools_tool, SELF_SERVICE_SKILL_ROLES
+        from src.tools.registry import (
+            SELF_EDIT_ROLES,
+            SELF_SERVICE_SKILL_ROLES,
+            get_all_tools,
+            unlock_advanced_tools_tool,
+        )
 
         effective_allowed = set(self.allowed_tools or [])
         if not effective_allowed:
@@ -654,9 +659,14 @@ class BaseAgent:
         # Hermes Universal Self-Learning: record_learned_rule is safe for every
         # role. manage_agent_skill edits the agent's own capabilities (it can
         # attach tools), so it stays scoped to roles that own the config.
+        # Instruction/capability self-edits are owner-approved and self-scoped,
+        # so the education front desk keeps them next to the store roles.
         allowed.add("record_learned_rule")
         if str(self.role).upper() in SELF_SERVICE_SKILL_ROLES:
             allowed.add("manage_agent_skill")
+        if str(self.role).upper() in SELF_EDIT_ROLES:
+            allowed.add("update_agent_instructions")
+            allowed.add("update_agent_capabilities")
         if str(self.role).upper() == "MEDIA_BUYER":
             allowed.add("facebook_ad_record_learned_rule")
             allowed.add("facebook_ad.record_learned_rule")
