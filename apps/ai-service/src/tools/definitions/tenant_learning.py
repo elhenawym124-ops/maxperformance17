@@ -32,6 +32,32 @@ class RecordLearnedRuleInput(BaseModel):
     supporting_evidence: dict[str, Any] | None = Field(default=None, description="Optional metrics, customer dialogue snippet, or context that proved this rule works")
     trigger_keywords: str | None = Field(default=None, description="Optional comma-separated keywords that should trigger this rule")
     approved: bool = Field(default=False, description="Whether merchant approval was granted")
+    agent_role: str | None = Field(default=None, description="Target agent role (platform-injected; survives approval re-execution)")
+
+
+async def _role_from_agent_id(agent_id: str, company_id: str) -> str:
+    """Resolve the agent's own role from the DB when the task scope was lost.
+
+    Approval re-execution and background tasks run outside the pipeline
+    context var, and a lost scope used to fall back to the category the model
+    guessed — which sent an education-center rule into the store's shipping
+    playbook. The agent row is the only trustworthy source.
+    """
+    if not agent_id or not company_id:
+        return ""
+    try:
+        import src.db.session as _db_mod
+        from src.db.repo.agent_repo import AgentRepository
+
+        sf = _db_mod.async_session
+        if not sf:
+            return ""
+        async with sf() as session:
+            agent = await AgentRepository(session).get_agent(agent_id, company_id)
+            return str(getattr(agent, "role", "") or "").strip()
+    except Exception as exc:  # never block a rule write on a lookup failure
+        logger.warning("learned_rule_role_lookup_failed", agent_id=agent_id, error=str(exc))
+        return ""
 
 
 async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, Any]:
@@ -40,18 +66,39 @@ async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, A
     if not company_id:
         return {"success": False, "error": "company_id is required"}
 
+    rule_title = str(input_data.rule_title or "").strip()
+    rule_instructions = str(input_data.rule_instructions or "").strip()
+    if not rule_title or not rule_instructions:
+        # An empty body used to be written as «القاعدة ''» — a silent no-op rule
+        # the agent then reported as "saved successfully".
+        return {
+            "success": False,
+            "error": "rule_title and rule_instructions are required",
+        }
+
     from src.tools.repositories.audit_repository import log_agent_audit_event
 
     # The playbook a rule lands in must be a domain the *learning* agent can read
     # back (skills are injected per domain), so the verified agent role wins over
     # the category the model guessed. Fallback keeps the legacy behaviour.
     agent_ref = _verified_agent_ref()
-    agent_role = str(current_agent_role() or "").strip()
+    agent_role = str(
+        input_data.agent_role or current_agent_role() or ""
+    ).strip()
+    if not agent_role and agent_ref:
+        agent_role = await _role_from_agent_id(agent_ref, company_id)
     effective_category = agent_role or input_data.rule_category
+    if agent_role and str(input_data.rule_category or "").strip() not in {"", agent_role}:
+        logger.info(
+            "learned_rule_category_overridden",
+            agent_id=agent_ref or None,
+            agent_role=agent_role,
+            model_category=input_data.rule_category,
+        )
     rule_metadata = {
-        "rule_title": input_data.rule_title,
+        "rule_title": rule_title,
         "category": effective_category,
-        "instructions": input_data.rule_instructions,
+        "instructions": rule_instructions,
         "agent_id": agent_ref or None,
         "agent_role": agent_role or None,
     }
@@ -61,7 +108,7 @@ async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, A
             await log_agent_audit_event(
                 company_id=company_id,
                 action="LEARNED_RULE_REQUESTED",
-                description=f"طلب تسجيل وتثبيت قاعدة تشغيلية في الذاكرة ينتظر موافقة التاجر: '{input_data.rule_title}' (فئة: {effective_category})",
+                description=f"طلب تسجيل وتثبيت قاعدة تشغيلية في الذاكرة ينتظر موافقة التاجر: '{rule_title}' (فئة: {effective_category})",
                 category="AI_AGENT",
                 severity="LOW",
                 metadata=rule_metadata,
@@ -72,8 +119,8 @@ async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, A
             "action_args": {
                 "company_id": company_id,
                 "rule_category": effective_category,
-                "rule_title": input_data.rule_title,
-                "rule_instructions": input_data.rule_instructions,
+                "rule_title": rule_title,
+                "rule_instructions": rule_instructions,
                 "supporting_evidence": input_data.supporting_evidence,
                 "trigger_keywords": input_data.trigger_keywords,
                 # Extra keys are ignored by the input model; they keep the draft
@@ -83,7 +130,7 @@ async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, A
                 "approved": True,
             },
             "company_id": company_id,
-            "message": f"طلب حفظ وتثبيت القاعدة «{input_data.rule_title}» في كتيب استراتيجيات المتجر مستني اعتمادك. اضغط اعتماد لتطبيقها.",
+            "message": f"طلب حفظ وتثبيت القاعدة «{rule_title}» في كتيب استراتيجيات المتجر مستني اعتمادك. اضغط اعتماد لتطبيقها.",
         }
 
     from src.skills.learner import autonomous_skill_learner
@@ -91,8 +138,8 @@ async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, A
     res = await autonomous_skill_learner.record_universal_rule(
         company_id=company_id,
         rule_category=effective_category,
-        rule_title=input_data.rule_title,
-        rule_instructions=input_data.rule_instructions,
+        rule_title=rule_title,
+        rule_instructions=rule_instructions,
         supporting_evidence=input_data.supporting_evidence,
         trigger_keywords=input_data.trigger_keywords,
     )
@@ -101,7 +148,7 @@ async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, A
         await log_agent_audit_event(
             company_id=company_id,
             action="LEARNED_RULE_RECORDED",
-            description=f"تم تسجيل وتثبيت قاعدة تشغيلية في الذاكرة: '{input_data.rule_title}' (فئة: {effective_category})",
+            description=f"تم تسجيل وتثبيت قاعدة تشغيلية في الذاكرة: '{rule_title}' (فئة: {effective_category})",
             category="AI_AGENT",
             severity="INFO",
             metadata={**rule_metadata, "playbook_id": res.get("skill_id")},

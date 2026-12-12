@@ -1536,7 +1536,11 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
             from src.pipeline.reply_sanitizer import scrub_tool_names
 
             known_tools = _collect_known_tool_names(ctx)
-            txt, scrubbed_tools = scrub_tool_names(txt, known_tools)
+            txt, scrubbed_tools = scrub_tool_names(
+                txt,
+                known_tools,
+                channel=getattr(ctx, "channel", None),
+            )
             if scrubbed_tools:
                 logger.info("reply_tool_names_scrubbed", names=scrubbed_tools)
         except Exception as scrub_err:

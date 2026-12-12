@@ -42,6 +42,17 @@ CATEGORY_DOMAIN_ALIASES: dict[str, str] = {
     "عيادات": "CLINIC",
     "مركز طبي": "CLINIC",
     "طبي": "CLINIC",
+    # Education was the last vertical without an alias: a rule tagged
+    # "EDUCATION"/"المركز التعليمي" fell through to GENERAL and landed in a
+    # store playbook (shipping / order confirmation) instead of the center's.
+    "EDUCATION": "EDUCATION_CENTER",
+    "EDUCATION_CENTER": "EDUCATION_CENTER",
+    "المركز التعليمي": "EDUCATION_CENTER",
+    "مركز تعليمي": "EDUCATION_CENTER",
+    "أكاديمية": "EDUCATION_CENTER",
+    "اكاديمية": "EDUCATION_CENTER",
+    "التعليم": "EDUCATION_CENTER",
+    "التعليم والتدريب": "EDUCATION_CENTER",
     "حجوزات الفنادق": "HOTEL",
     "فنادق": "HOTEL",
     "فندق": "HOTEL",

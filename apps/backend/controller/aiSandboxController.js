@@ -2271,6 +2271,41 @@ async function buildManagerContext(req, companyId) {
 /** Domain keeps each agent's chat history separate inside the shared session store. */
 const agentChatDomain = (agentId) => `agent-profile:${agentId}`;
 
+/**
+ * Ground-truth capability inventory for the manager chat.
+ *
+ * Without it the model enumerates its own tools from memory and miscounts
+ * (a live audit answered "12 أدوات" for an agent that has 13 and then listed
+ * 14 lines). The list is read from the agent row, never from the LLM.
+ */
+const CAPABILITY_CACHE_TTL_MS = 60 * 1000;
+const capabilityManifestCache = new Map();
+
+async function agentCapabilityManifest(companyId, agentId) {
+  const key = `${companyId}:${agentId}`;
+  const cached = capabilityManifestCache.get(key);
+  if (cached && Date.now() - cached.at < CAPABILITY_CACHE_TTL_MS) return cached.line;
+
+  try {
+    const agentData = await aiServiceAdminClient.getAgent(companyId, agentId);
+    const tools = normalizeStringList(agentData?.allowedTools || agentData?.allowed_tools).slice(0, 40);
+    const skills = normalizeStringList(agentData?.allowedSkills || agentData?.allowed_skills).slice(0, 20);
+    if (tools.length === 0 && skills.length === 0) return null;
+
+    const line = [
+      `[جرد القدرات — من النظام مش من ذاكرتك: الأدوات المتاحة لك الآن (${tools.length})${tools.length ? `: ${tools.join(', ')}` : ''}`,
+      `المهارات المفعّلة (${skills.length})${skills.length ? `: ${skills.join(', ')}` : ''}.`,
+      ' لو اتسألت عن قدراتك اذكر الأسماء دي بالحرف والعدد الصح، ومتقولش اسم أداة مش في القائمة.]',
+    ].join(' | ');
+
+    capabilityManifestCache.set(key, { line, at: Date.now() });
+    return line;
+  } catch (error) {
+    console.warn('[AI-SANDBOX] capability manifest unavailable:', error?.message);
+    return null;
+  }
+}
+
 async function listAgentChatSessions(req, res) {
   try {
     const { agentId } = req.params;
@@ -2350,9 +2385,11 @@ async function sendAgentChatMessage(req, res) {
     }, domain);
 
     // The transcript stays clean; only the model sees who is speaking.
+    const capabilityLine = await agentCapabilityManifest(companyId, agentId);
     const framedMessage = [
       `[سياق داخلي: المتحدث ${manager.name} — ${manager.roleLabel}${manager.companyName ? ` في «${manager.companyName}»` : ''}.`,
       ' دي شاشة إدارة الوكيل مش عميل، فكلّمِه كمديرك واعرض عليه التعديلات بوضوح.]',
+      ...(capabilityLine ? [capabilityLine] : []),
       message,
     ].join('\n');
 
@@ -2401,6 +2438,8 @@ module.exports = {
   listAgents,
   getAgentProfile,
   getAgentActivity,
+  // Exported for the capability-manifest regression test (manager chat ground truth).
+  __agentCapabilityManifest: agentCapabilityManifest,
   listAgentChatSessions,
   sendAgentChatMessage,
   reconcileAgentInstance,
