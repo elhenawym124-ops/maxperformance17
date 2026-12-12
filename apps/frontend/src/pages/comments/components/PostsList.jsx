@@ -1,7 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Check, Clock, MessageSquare, RefreshCw, SearchX, Settings } from "lucide-react";
+import { toast } from "sonner";
+import { Check, Clock, MessageSquare, RefreshCw, SearchX, Settings, Zap } from "lucide-react";
+import CommentService from "../../../services/commentService";
+import { Button } from "../../../components/ui/button";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../../components/ui/dialog";
 
 function PostThumb({ src }) {
   const [broken, setBroken] = useState(false);
@@ -90,13 +94,40 @@ function SyncAction({ onSync, syncing }) {
   );
 }
 
-function PostRow({ post }) {
+function PostRow({ post, onApplied }) {
   const { t } = useTranslation();
   const ago = useRelativeTime();
   const pending = post.pendingComments || 0;
   const total = post.totalComments || 0;
   const lastComment = post.lastCommentTime || post.firstCommentTime;
   const lastCommentLabel = ago(lastComment);
+  const [applying, setApplying] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const applyReplyToPending = async () => {
+    setApplying(true);
+    try {
+      const result = await CommentService.applyPostResponseMethod(post.postId);
+      if (result && result.success === false) throw new Error(result.error || "apply failed");
+      const processed = result?.data?.processedComments ?? 0;
+      if (processed > 0) {
+        toast.success(`${t("postsManagement.applyReplySuccess")} ${processed}`);
+        onApplied?.();
+      } else {
+        toast.warning(t("postsManagement.applyReplyNothing"));
+      }
+    } catch (applyError) {
+      const message = String(applyError?.message || "");
+      console.error("Error applying post reply:", applyError);
+      toast.error(
+        message.toLowerCase().includes("not found")
+          ? t("postsManagement.applyReplyNoSettings")
+          : t("postsManagement.applyReplyFailed"),
+      );
+    } finally {
+      setApplying(false);
+    }
+  };
 
   return (
     <li className="flex items-center gap-1 border-b border-border/70 transition-colors last:border-0 hover:bg-muted/40 focus-within:bg-muted/40">
@@ -143,7 +174,60 @@ function PostRow({ post }) {
           </span>
         </span>
       </Link>
-      <span className="flex shrink-0 items-center pe-2">
+      <span className="flex shrink-0 items-center gap-0.5 pe-2">
+        {pending > 0 ? (
+          <>
+            <button
+              type="button"
+              disabled={applying}
+              onClick={() => setConfirmOpen(true)}
+              aria-label={t("postsManagement.applyReply")}
+              title={t("postsManagement.applyReply")}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-petrol transition-colors hover:bg-petrol/10 disabled:opacity-50 md:h-8 md:w-8"
+            >
+              {applying ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+            <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle className="text-sm">
+                    {t("postsManagement.applyReplyTitle", { count: pending })}
+                  </DialogTitle>
+                  <p className="text-[11px] leading-5 text-muted-foreground">
+                    {t("postsManagement.applyReplyDesc")}
+                  </p>
+                </DialogHeader>
+                <DialogFooter className="gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="md"
+                    onClick={() => setConfirmOpen(false)}
+                    disabled={applying}
+                  >
+                    {t("postsManagement.cancel")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="md"
+                    disabled={applying}
+                    onClick={async () => {
+                      await applyReplyToPending();
+                      setConfirmOpen(false);
+                    }}
+                    className="bg-petrol text-on-petrol hover:bg-petrol-hover"
+                  >
+                    {t("postsManagement.apply")}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </>
+        ) : null}
         <Link
           to={`/posts/${post.postId}/settings`}
           aria-label={t("postsManagement.settings")}
@@ -168,6 +252,7 @@ export default function PostsList({
   onLoadMore,
   onSync,
   syncing,
+  onApplied,
 }) {
   const { t } = useTranslation();
 
@@ -213,7 +298,7 @@ export default function PostsList({
     <div className="min-h-0 flex-1 overflow-y-auto">
       <ul>
         {posts.map((post) => (
-          <PostRow key={post.postId} post={post} />
+          <PostRow key={post.postId} post={post} onApplied={onApplied} />
         ))}
       </ul>
       {hasMore ? (

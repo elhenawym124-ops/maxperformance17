@@ -6,6 +6,7 @@ const axios = require('axios');
 const postResponseSettingsMemory = new Map();
 const pageResponseSettingsMemory = new Map();
 const LEGACY_RESPONSE_PROMPT_FIELD = 'ai' + 'Prompt';
+const { parseVariations, pickVariation } = require('../utils/commentReplyVariations');
 
 // Periodic cleanup to prevent unbounded memory growth
 const MAP_MAX_SIZE = 500;
@@ -1106,12 +1107,16 @@ const applyPostResponseMethod = async (req, res) => {
     }
 
     let processedComments = 0;
+    // Settings store replies as `commentMessages` (a JSON array of variations),
+    // so read those; `fixedMessage` only exists on legacy rows.
+    const fixedVariations = parseVariations(postSettings.commentMessages);
 
     // Process each comment based on the response method
     for (const comment of pendingComments) {
       if (postSettings.responseMethod === 'fixed') {
-        if (postSettings.fixedMessage) {
-          await sendFixedResponse(comment, postSettings.fixedMessage);
+        const message = pickVariation(fixedVariations, processedComments) || postSettings.fixedMessage;
+        if (message) {
+          await sendFixedResponse(comment, message);
           processedComments++;
         }
       } else if (postSettings.responseMethod === 'ai') {

@@ -429,6 +429,7 @@ const PostsManagement = ({ embedded = false }) => {
                 onLoadMore={() => setVisible((current) => current + PAGE_SIZE)}
                 onSync={() => runSync(selectedPage)}
                 syncing={syncing}
+                onApplied={() => loadPosts(selectedPage, { silent: true })}
               />
             </div>
           </div>
