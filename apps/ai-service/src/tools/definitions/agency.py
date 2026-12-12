@@ -164,6 +164,137 @@ agency_activity_list_tool = FunctionTool(
     format_result=_panel_formatter("سجل نشاط الوكالة"),
 )
 
+class AgencyPerformanceRecordInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list)")
+    month: str | None = Field(default=None, description="Month as YYYY-MM (defaults to current month)")
+    date: str | None = Field(default=None, description="Day as YYYY-MM-DD for a daily log entry")
+    ad_spend: float = Field(default=0, ge=0, description="Ad spend for the period in EGP")
+    sales_revenue: float = Field(default=0, ge=0, description="Sales revenue generated for the client in EGP")
+    orders_count: int = Field(default=0, ge=0, description="Orders attributed to the client this period")
+    units_sold: int = Field(default=0, ge=0, description="Units sold this period")
+    notes: str | None = Field(default=None, description="Free-text note stored with the entry")
+
+
+class AgencyPaymentRecordInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list)")
+    amount: float = Field(gt=0, description="Amount received in EGP")
+    month: str | None = Field(default=None, description="Month the payment settles, YYYY-MM")
+    method: str = Field(default="CASH", description="CASH, BANK_TRANSFER, WALLET or CARD")
+    kind: str = Field(default="INVOICE", description="INVOICE for fees, AD_CUSTODY for ad budget")
+    date: str | None = Field(default=None, description="Payment date as YYYY-MM-DD")
+    reference: str | None = Field(default=None, description="Receipt or transfer reference")
+    note: str | None = Field(default=None, description="Free-text note")
+
+
+class AgencyInvoiceShareLinkInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list)")
+    month: str | None = Field(default=None, description="Invoice month as YYYY-MM (defaults to current month)")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def _agency_post(company_id: str, path: str, body: dict[str, Any]) -> dict[str, Any]:
+    """POST to an agency endpoint as the AI_SERVICE identity scoped to one tenant."""
+    if not company_id:
+        return {"success": False, "error": "MISSING_COMPANY_ID", "endpoint": path}
+    client = get_backend_client()
+    try:
+        return await client._request(
+            "POST",
+            f"{_AGENCY_BASE}{path}",
+            json_body=body,
+            headers={"x-company-id": company_id},
+        )
+    except Exception as exc:
+        return {"success": False, "error": str(exc), "endpoint": path}
+
+
+async def agency_performance_record(input_data: AgencyPerformanceRecordInput) -> dict[str, Any]:
+    client_id = (input_data.client_id or "").strip()
+    if not client_id:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    body: dict[str, Any] = {
+        "adSpend": input_data.ad_spend,
+        "salesRevenue": input_data.sales_revenue,
+        "ordersCount": input_data.orders_count,
+        "unitsSold": input_data.units_sold,
+    }
+    if input_data.month:
+        body["month"] = input_data.month
+    if input_data.date:
+        body["date"] = input_data.date
+        body["type"] = "daily"
+    if input_data.notes:
+        body["notes"] = input_data.notes
+    return await _agency_post(
+        input_data.company_id or "", f"/clients/{client_id}/performance", body
+    )
+
+
+async def agency_payment_record(input_data: AgencyPaymentRecordInput) -> dict[str, Any]:
+    client_id = (input_data.client_id or "").strip()
+    if not client_id:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    body: dict[str, Any] = {
+        "amount": input_data.amount,
+        "method": (input_data.method or "CASH").upper(),
+        "kind": (input_data.kind or "INVOICE").upper(),
+    }
+    for key, value in (
+        ("month", input_data.month),
+        ("date", input_data.date),
+        ("reference", input_data.reference),
+        ("note", input_data.note),
+    ):
+        if value:
+            body[key] = value
+    return await _agency_post(
+        input_data.company_id or "", f"/clients/{client_id}/payments", body
+    )
+
+
+async def agency_invoice_share_link(input_data: AgencyInvoiceShareLinkInput) -> dict[str, Any]:
+    client_id = (input_data.client_id or "").strip()
+    if not client_id:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    body: dict[str, Any] = {"clientId": client_id}
+    if input_data.month:
+        body["month"] = input_data.month
+    return await _agency_post(input_data.company_id or "", "/invoices/share-link", body)
+
+
+# -- Phase 2: write tools. Every one of these is classified in
+# WRITE_TOOL_NAMES, so the gateway forces merchant approval before execution.
+
+agency_performance_record_tool = FunctionTool(
+    name="agency_performance_record",
+    description=(
+        "Log a client's ad spend / revenue / orders for a month or a single day. "
+        "REQUIRES MERCHANT APPROVAL."
+    ),
+    func=agency_performance_record,
+    input_model=AgencyPerformanceRecordInput,
+    format_result=_panel_formatter("تسجيل أداء العميل"),
+)
+
+agency_payment_record_tool = FunctionTool(
+    name="agency_payment_record",
+    description=(
+        "Record a payment received from an agency client (fees or ad custody). "
+        "REQUIRES MERCHANT APPROVAL."
+    ),
+    func=agency_payment_record,
+    input_model=AgencyPaymentRecordInput,
+    format_result=_panel_formatter("تسجيل دفعة العميل"),
+)
+
+agency_invoice_share_link_tool = FunctionTool(
+    name="agency_invoice_share_link",
+    description="Create a shareable public link for one client's invoice of a given month.",
+    func=agency_invoice_share_link,
+    input_model=AgencyInvoiceShareLinkInput,
+    format_result=_panel_formatter("رابط فاتورة العميل"),
+)
+
 __all_tools__ = [
     agency_overview_tool,
     agency_clients_list_tool,
@@ -171,4 +302,7 @@ __all_tools__ = [
     agency_invoices_list_tool,
     agency_collections_tool,
     agency_activity_list_tool,
+    agency_performance_record_tool,
+    agency_payment_record_tool,
+    agency_invoice_share_link_tool,
 ]

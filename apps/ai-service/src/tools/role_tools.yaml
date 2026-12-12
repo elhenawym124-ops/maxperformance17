@@ -714,3 +714,6 @@ roles:
     - escalate_to_human
     - handoff_to_agent
     - delegate_task
+    - agency_performance_record
+    - agency_payment_record
+    - agency_invoice_share_link

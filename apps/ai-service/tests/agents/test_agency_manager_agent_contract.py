@@ -98,6 +98,17 @@ def test_money_and_destructive_tools_are_forbidden():
     assert missing == set(), f"forbiddenTools must deny: {sorted(missing)}"
 
 
+def test_agency_write_tools_are_classified_for_approval():
+    allowed = {canonical_tool_name(n) for n in _manifest()["allowedTools"]}
+    # Phase 2 writes exist, but only behind the merchant-approval gate.
+    for name in ("agency_performance_record", "agency_payment_record"):
+        assert name in allowed, f"{name} must be granted to the agency agent"
+        assert name in WRITE_TOOL_NAMES, f"{name} must be classified as a write tool"
+        assert name not in DIRECT_WRITE_TOOL_NAMES, f"{name} must never bypass approval"
+    # Generating a share link touches no money and no ledger row.
+    assert "agency_invoice_share_link" not in WRITE_TOOL_NAMES
+
+
 def test_agency_tools_are_pydantic_typed():
     for name in _manifest()["allowedTools"]:
         tool = get_tool(canonical_tool_name(name))

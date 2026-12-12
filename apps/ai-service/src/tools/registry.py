@@ -187,6 +187,9 @@ WRITE_TOOL_NAMES: set[str] = {
     "order_create_draft",
     "order_cancel",
     "order_refund",
+    # Agency money/performance writes: owner-approved, never silent.
+    "agency_performance_record",
+    "agency_payment_record",
     "inventory_adjust",
     "discount_create",
     "discount_create_draft",
