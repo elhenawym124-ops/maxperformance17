@@ -287,6 +287,7 @@ describe('devUpdatesDigestService', () => {
       text: 'hello',
       deps: {
         sessions: [{ id: 'sess-meta', provider: 'META_CLOUD' }],
+        whatsAppMessageHandler: null,
         metaCloudProvider: { sendText: async () => ({ messageId: 'wamid-1' }) },
       },
     });
@@ -328,6 +329,27 @@ describe('devUpdatesDigestService', () => {
     assert.deepStrictEqual(handlerCalls, [
       { sessionId: 'sess-baileys', to: '201555256213', text: 'hello from another worker' },
     ]);
+  });
+
+  test('deliverText prefers WhatsAppMessageHandler for Meta Cloud so sends are auditable', async () => {
+    let providerCalled = false;
+    const result = await deliverText({
+      phone: '201555256213',
+      text: 'meta hello',
+      deps: {
+        sessions: [{ id: 'sess-meta', provider: 'META_CLOUD' }],
+        whatsAppMessageHandler: { sendText: async () => ({ messageId: 'wamid-handler' }) },
+        metaCloudProvider: {
+          sendText: async () => {
+            providerCalled = true;
+            return { messageId: 'wamid-provider' };
+          },
+        },
+      },
+    });
+
+    assert.deepStrictEqual(result, { phone: '201555256213', sent: true, via: 'handler:sess-meta' });
+    assert.strictEqual(providerCalled, false);
   });
 
   test('deliverText reports no session instead of pretending to send', async () => {

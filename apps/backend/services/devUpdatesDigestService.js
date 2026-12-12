@@ -378,6 +378,24 @@ async function deliverTextUnscoped({ phone, text, deps = {} }) {
   }
 
   for (const session of metaSessions) {
+    let metaHandler = deps.whatsAppMessageHandler;
+    if (metaHandler === undefined) {
+      try {
+        metaHandler = require('./whatsapp/WhatsAppMessageHandler');
+      } catch (_) {
+        metaHandler = null;
+      }
+    }
+    if (metaHandler && typeof metaHandler.sendText === 'function') {
+      try {
+        const saved = await metaHandler.sendText(session.id, clean, text);
+        if (saved) return { phone: clean, sent: true, via: `handler:${session.id}` };
+        errors.push(`handler:${session.id}:no_result`);
+      } catch (error) {
+        errors.push(`handler:${session.id}:${String(error?.message || error).slice(0, 120)}`);
+      }
+    }
+
     try {
       const MetaCloudProvider = deps.metaCloudProvider || require('./whatsapp/providers/MetaCloudProvider');
       const result = await MetaCloudProvider.sendText(session.id, clean, text);
