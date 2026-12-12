@@ -13,7 +13,7 @@ import { useUnsavedChanges } from "../../hooks/useUnsavedChanges";
 import { CHANNELS, MESSAGING_CHANNELS, WORKSPACE_CHANNELS, type ChannelDef } from "./channel-routing/catalog";
 import { ChannelGroupRow, ChannelRow, SessionRow } from "./channel-routing/ChannelRow";
 import { apiFetch, buildAgentChannelUpdates } from "./channel-routing/api";
-import type { AgentOption, AgentSummary, ChannelConfig, Snapshot, WhatsAppSessionRouting } from "./channel-routing/types";
+import type { AgentOption, AgentSummary, ChannelConfig, ChannelTimingSettings, Snapshot, WhatsAppSessionRouting } from "./channel-routing/types";
 import { apiClient } from "../../services/apiClient";
 
 const CONTAINER = "mx-auto w-full max-w-[1200px] p-3 sm:p-5";
@@ -36,13 +36,14 @@ export default function ChannelRoutingPage() {
   const [paused, setPaused] = useState(false);
   const [pauseReason, setPauseReason] = useState("");
   const [policy, setPolicy] = useState<Record<string, ChannelPolicy>>({});
+  // Dialog edits wait for the page save - one save model, one dirty state.
+  const [timingDrafts, setTimingDrafts] = useState<Record<string, ChannelTimingSettings>>({});
   const [baseline, setBaseline] = useState<Snapshot | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [settingsChannel, setSettingsChannel] = useState<string | null>(null);
-  const [savingChannel, setSavingChannel] = useState(false);
 
   // Stable reference so `load` never re-subscribes on unrelated re-renders.
   const tRef = useRef(t);
@@ -104,6 +105,7 @@ export default function ChannelRoutingPage() {
       setPaused(nextPaused);
       setPauseReason(nextReason);
       setPolicy(nextPolicy);
+      setTimingDrafts({});
       setBaseline({
         configs: nextConfigs,
         sessions: nextSessions,
@@ -111,6 +113,7 @@ export default function ChannelRoutingPage() {
         autoReplyEnabled: nextAutoReply,
         agentPaused: nextPaused,
         pauseReason: nextReason,
+        timingDrafts: {},
       });
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : tRef.current("aiHub.channelRouting.loadFailed"));
@@ -131,8 +134,9 @@ export default function ChannelRoutingPage() {
       autoReplyEnabled: autoReply,
       agentPaused: paused,
       pauseReason,
+      timingDrafts,
     }),
-    [configs, sessions, channelReply, autoReply, paused, pauseReason],
+    [configs, sessions, channelReply, autoReply, paused, pauseReason, timingDrafts],
   );
 
   const dirty = useMemo(
@@ -146,10 +150,12 @@ export default function ChannelRoutingPage() {
       const before = baseline.configs.find((item) => item.channel === config.channel);
       return (
         (before?.agentId ?? null) !== (config.agentId ?? null) ||
-        baseline.channelReply[config.channel] !== channelReply[config.channel]
+        baseline.channelReply[config.channel] !== channelReply[config.channel] ||
+        JSON.stringify(timingDrafts[config.channel] ?? null) !==
+          JSON.stringify(baseline.timingDrafts[config.channel] ?? null)
       );
     },
-    [baseline, channelReply],
+    [baseline, channelReply, timingDrafts],
   );
 
   const isSessionDirty = useCallback(
@@ -191,6 +197,7 @@ export default function ChannelRoutingPage() {
     setAutoReply(baseline.autoReplyEnabled);
     setPaused(baseline.agentPaused);
     setPauseReason(baseline.pauseReason);
+    setTimingDrafts({ ...baseline.timingDrafts });
   };
 
   const save = async () => {
@@ -219,6 +226,16 @@ export default function ChannelRoutingPage() {
         apiFetch(`/agent-manager/whatsapp-sessions/${session.id}`, {
           method: "PUT",
           body: JSON.stringify({ agentId: session.agentId ?? null, autoReply: session.autoReply !== false }),
+        }),
+      );
+    });
+
+    // 2b. Reply timing staged from the per-channel dialog.
+    Object.entries(timingDrafts).forEach(([channel, settings]) => {
+      tasks.push(
+        apiFetch("/agent-manager/reply-policy", {
+          method: "PUT",
+          body: JSON.stringify({ channel, ...settings }),
         }),
       );
     });
@@ -300,28 +317,10 @@ export default function ChannelRoutingPage() {
     return () => document.removeEventListener("click", guardNavigation, true);
   }, [dirty, saving]);
 
-  const saveChannelSettings = async (settings: {
-    replyDelaySeconds: number;
-    humanPauseMinutes: number;
-    followUpMinutes: number;
-    workingHoursEnabled: boolean;
-    workingHours: ChannelPolicy["workingHours"];
-  }) => {
+  const applyChannelTiming = (settings: ChannelTimingSettings) => {
     if (!settingsChannel) return;
-    setSavingChannel(true);
-    try {
-      const response = await apiFetch<{ channels: Record<string, ChannelPolicy> }>("/agent-manager/reply-policy", {
-        method: "PUT",
-        body: JSON.stringify({ channel: settingsChannel, ...settings }),
-      });
-      if (response.channels) setPolicy(response.channels);
-      toast.success(t("aiHub.channelRouting.channelSaved"));
-      setSettingsChannel(null);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : t("aiHub.channelRouting.saveFailed"));
-    } finally {
-      setSavingChannel(false);
-    }
+    setTimingDrafts((prev) => ({ ...prev, [settingsChannel]: settings }));
+    setSettingsChannel(null);
   };
 
   const settingsLabel = (() => {
@@ -329,6 +328,14 @@ export default function ChannelRoutingPage() {
     const def = CHANNELS.find((channel) => channel.key === settingsChannel);
     if (!def) return settingsChannel;
     return dir === "rtl" ? def.labelAr : def.label;
+  })();
+
+  const dialogPolicy = (() => {
+    if (!settingsChannel) return null;
+    const draft = timingDrafts[settingsChannel];
+    const saved = policy[settingsChannel];
+    if (!draft) return saved ?? null;
+    return { ...(saved ?? {}), ...draft, channel: settingsChannel, isCustom: true } as ChannelPolicy;
   })();
 
   if (loading && !baseline) {
@@ -373,7 +380,7 @@ export default function ChannelRoutingPage() {
             agents={activeAgents}
             replyEnabled={channelReply[def.key] !== false}
             modified={isChannelDirty(config)}
-            hasCustomPolicy={Boolean(policy[def.key]?.isCustom)}
+            hasCustomPolicy={Boolean(policy[def.key]?.isCustom || timingDrafts[def.key])}
             onAgentChange={(agentId) => setAgent(def.key, agentId)}
             onReplyToggle={(enabled) => setChannelReplyEnabled(def.key, enabled)}
             onOpenSettings={() => setSettingsChannel(def.key)}
@@ -529,10 +536,9 @@ export default function ChannelRoutingPage() {
       <ChannelSettingsDialog
         open={settingsChannel !== null}
         channelLabel={settingsLabel}
-        policy={settingsChannel ? policy[settingsChannel] || null : null}
-        saving={savingChannel}
+        policy={dialogPolicy}
         onClose={() => setSettingsChannel(null)}
-        onSave={saveChannelSettings}
+        onSave={applyChannelTiming}
       />
     </div>
   );

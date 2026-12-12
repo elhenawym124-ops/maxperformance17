@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clock, Loader2, Save, Timer } from "lucide-react";
+import { Check, Clock, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -54,7 +54,6 @@ interface ChannelSettingsDialogProps {
   open: boolean;
   channelLabel: string;
   policy: ChannelPolicy | null;
-  saving: boolean;
   onClose: () => void;
   onSave: (payload: {
     replyDelaySeconds: number;
@@ -69,7 +68,6 @@ export default function ChannelSettingsDialog({
   open,
   channelLabel,
   policy,
-  saving,
   onClose,
   onSave,
 }: ChannelSettingsDialogProps) {
@@ -257,12 +255,12 @@ export default function ChannelSettingsDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>
+          <Button variant="outline" size="sm" onClick={onClose}>
             {t("common.cancel", "إلغاء")}
           </Button>
-          <Button size="sm" onClick={handleSave} disabled={saving} className="gap-2">
-            {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-            {t("aiHub.channelRouting.save", "حفظ")}
+          <Button size="sm" onClick={handleSave} className="gap-2">
+            <Check className="size-4" aria-hidden="true" />
+            {t("aiHub.channelRouting.apply", "تطبيق")}
           </Button>
         </DialogFooter>
       </DialogContent>

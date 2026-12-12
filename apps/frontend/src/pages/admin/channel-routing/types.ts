@@ -30,6 +30,15 @@ export interface ChannelConfig {
   agentId: string | null;
 }
 
+/** Reply-timing values edited in the per-channel dialog, staged for the page save. */
+export interface ChannelTimingSettings {
+  replyDelaySeconds: number;
+  humanPauseMinutes: number;
+  followUpMinutes: number;
+  workingHoursEnabled: boolean;
+  workingHours: Record<string, { enabled: boolean; start: string | null; end: string | null } | string> | null;
+}
+
 /** Full page state used for dirty-detection and undo. */
 export interface Snapshot {
   configs: ChannelConfig[];
@@ -38,4 +47,5 @@ export interface Snapshot {
   autoReplyEnabled: boolean;
   agentPaused: boolean;
   pauseReason: string;
+  timingDrafts: Record<string, ChannelTimingSettings>;
 }
