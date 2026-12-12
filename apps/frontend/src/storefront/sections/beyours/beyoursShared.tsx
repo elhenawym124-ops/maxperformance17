@@ -124,15 +124,17 @@ export const ByPrice: React.FC<{
   const [intPart, decPart] = whole.toFixed(2).split(".");
   const symbol = currency === "EGP" ? (locale === "en" ? "EGP" : "ج.م") : currency;
   return (
-    <span className={`by-price ${className || ""}`} dir={locale === "en" ? "ltr" : "rtl"}>
-      <span className="by-price__symbol">{symbol}</span>
+    <span className={`by-price ${className || ""}`} dir="ltr">
+      {locale === "en" ? <span className="by-price__symbol">{symbol}</span> : null}
       <span className="by-price__int">{Number(intPart).toLocaleString("en-US")}</span>
       <sup className="by-price__dec">.{decPart}</sup>
+      {locale === "ar" ? <span className="by-price__symbol">{symbol}</span> : null}
       {compare && compare > amount ? (
         <span className="by-price__compare">
-          <span className="by-price__symbol">{symbol}</span>
+          {locale === "en" ? <span className="by-price__symbol">{symbol}</span> : null}
           {Math.round(compare).toLocaleString("en-US")}
           <sup>.00</sup>
+          {locale === "ar" ? <span className="by-price__symbol">{symbol}</span> : null}
         </span>
       ) : null}
     </span>

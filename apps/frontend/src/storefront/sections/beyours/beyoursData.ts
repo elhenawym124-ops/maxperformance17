@@ -15,6 +15,21 @@ export type ByLocale = "ar" | "en";
 export const byPick = <T,>(value: { ar: T; en: T }, locale: ByLocale): T =>
   locale === "en" ? value.en : value.ar;
 
+export const localizeCartItemName = (
+  item: { name: string; productId?: string; productSlug?: string },
+  locale: ByLocale,
+): string => {
+  const key = item.productSlug || item.productId || "";
+  const data = BY_PRODUCTS.find(
+    (product) =>
+      product.slug === key ||
+      product.name === item.name ||
+      product.nameAr === item.name,
+  );
+  if (!data) return item.name;
+  return locale === "en" ? data.name : data.nameAr;
+};
+
 export interface ByProduct {
   slug: string;
   name: string;

@@ -1,6 +1,7 @@
 import React from 'react';
 import { fieldIds, governorates } from './checkoutFormHelpers';
 import type { useCheckoutStore } from '../../store/useCheckoutStore';
+import { useStorefrontLocale } from '../../i18n/useStorefrontLocale';
 import {
   CustomerLocationPicker,
   type AutoFillAddressPatch,
@@ -65,6 +66,9 @@ export const CheckoutShippingSection: React.FC<CheckoutShippingSectionProps> = (
   onLocationAddressAutoFill,
   prefersArabic = true,
 }) => {
+  const { locale } = useStorefrontLocale();
+  const governorateDisplayLabel = (governorate: { value: string; label: string }) =>
+    locale === 'en' ? governorate.value : governorate.label;
   return (
     <div className={stepWrapperClassName}>
       <h2 className={stepHeadingClassName}>
@@ -128,7 +132,7 @@ export const CheckoutShippingSection: React.FC<CheckoutShippingSectionProps> = (
               <option value="">{governoratePlaceholder}</option>
               {governorates.map((governorate) => (
                 <option key={governorate.value} value={governorate.value}>
-                  {governorate.label}
+                  {governorateDisplayLabel(governorate)}
                 </option>
               ))}
             </select>

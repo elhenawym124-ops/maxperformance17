@@ -5,6 +5,7 @@ import PaymentSection from "../PaymentSection";
 import { useCartStore } from "../../store/useCartStore";
 import { useStorefrontSettings } from "../../hooks/useStorefrontSettings";
 import { buildStorefrontPath } from "../../utils/paths";
+import { localizeCartItemName } from "./beyoursData";
 import { ByIcon, ByPrice, useByLocale } from "./beyoursShared";
 import "./beyours.css";
 
@@ -25,7 +26,9 @@ export const BeyoursCheckout: React.FC = () => {
     shippingDescription: "",
     notesTitle: isAr ? "ملاحظات الطلب" : "Order notes",
     notesOptionalLabel: isAr ? "اختياري" : "Optional",
-    notesDescription: "",
+    notesDescription: isAr
+      ? "أي تفاصيل إضافية تساعد المندوب في التوصيل."
+      : "Anything else that helps the courier deliver your order.",
     fullNameLabel: isAr ? "الاسم بالكامل" : "Full name",
     fullNamePlaceholder: isAr ? "الاسم بالكامل" : "Full name",
     emailLabel: isAr ? "البريد الإلكتروني" : "Email address",
@@ -45,8 +48,10 @@ export const BeyoursCheckout: React.FC = () => {
   };
 
   const paymentLabels = {
-    title: "",
-    subtitle: "",
+    title: isAr ? "طريقة الدفع" : "Payment method",
+    subtitle: isAr
+      ? "اختاري طريقة الدفع المناسبة وأكملي الطلب بعد مراجعة الشحن والإجمالي."
+      : "Choose how you'd like to pay, then review shipping and total before placing the order.",
     summaryTitle: isAr ? "ملخص الطلب" : "Order summary",
     summaryDescription: "",
     subtotalLabel: isAr ? "المجموع الفرعي" : "Subtotal",
@@ -56,6 +61,21 @@ export const BeyoursCheckout: React.FC = () => {
     processingText: isAr ? "جارٍ تأكيد الطلب…" : "Placing order…",
     shippingPromptText: isAr ? "اختاري المحافظة لحساب الشحن." : "Select your governorate to calculate shipping.",
     enterGovernorateText: isAr ? "اختاري المحافظة" : "Select governorate",
+    securityText: isAr ? "دفع آمن ومشفّر" : "Secure encrypted checkout",
+    codLabel: isAr ? "الدفع عند الاستلام" : "Cash on delivery",
+    codDesc: isAr ? "ادفعي كاش عند وصول الطلب لباب البيت" : "Pay cash when your order arrives.",
+    cardLabel: isAr ? "بطاقة بنكية / فيزا" : "Credit / debit card",
+    cardDesc: isAr ? "دفع آمن عبر البطاقة البنكية" : "Secure card payment.",
+    walletLabel: isAr ? "محفظة إلكترونية" : "Mobile wallet",
+    walletDesc: isAr ? "تحويل آمن من محفظتك الإلكترونية" : "Secure wallet transfer.",
+    payButtonPrefix: isAr ? "تأكيد الطلب" : "Place order",
+    governorateRequiredText: isAr ? "اختاري المحافظة أولاً." : "Select your governorate first.",
+    invalidEmailText: isAr ? "اكتبي بريداً إلكترونياً صحيحاً." : "Enter a valid email address.",
+    invalidPhoneText: isAr ? "اكتبي رقم موبايل صحيح." : "Enter a valid phone number.",
+    calculatingText: isAr ? "جاري حساب الشحن…" : "Calculating shipping…",
+    noShippingChargeText: isAr ? "بدون رسوم شحن" : "No shipping charge",
+    showSummaryCard: false,
+    showHeaderBadge: false,
     showAssuranceCard: false,
     showNextStepsCard: false,
   };
@@ -104,7 +124,7 @@ export const BeyoursCheckout: React.FC = () => {
                     {item.imageUrl ? <img src={item.imageUrl} alt={item.name} /> : <span />}
                   </div>
                   <div className="by-checkout__lineinfo">
-                    <p>{item.name}</p>
+                    <p>{localizeCartItemName(item, locale)}</p>
                     <span>{item.quantity} × <ByPrice amount={Number(item.price)} currency={currency} locale={locale} /></span>
                   </div>
                   <ByPrice amount={Number(item.price) * item.quantity} currency={currency} locale={locale} />

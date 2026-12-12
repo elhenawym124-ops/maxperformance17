@@ -6,6 +6,7 @@ import {
 } from "./marketplaceSampleData";
 import { ELESSI_PACK_CART_SEEDS } from "./elessiPackMarketplaceData";
 import { GARDEROBE_PREVIEW_PRODUCTS } from "../sections/garderobe/garderobeData";
+import { BEYOURS_PREVIEW_PRODUCTS } from "../sections/beyours/beyoursPreviewData";
 import { getStorefrontLocale } from "../i18n";
 
 type PreviewCartSeed = {
@@ -469,6 +470,24 @@ export const getMarketplacePreviewCartItems = (
       imageUrl: product.image,
       attributes: {},
     }));
+  }
+
+  if (previewThemeId === "tpl-033-skincare-derme-editorial") {
+    const locale = getStorefrontLocale();
+    return BEYOURS_PREVIEW_PRODUCTS.slice(0, 3).map((product) => {
+      const localized = product as typeof product & { nameAr?: string };
+      return {
+        id: buildCartItemId({ productId: product.id, attributes: {} }),
+        productId: product.id,
+        productSlug: product.slug,
+        name: locale === "ar" ? localized.nameAr || product.name : product.name,
+        price: Number(product.price) || 0,
+        comparePrice: Number(product.comparePrice) || undefined,
+        quantity: 1,
+        imageUrl: product.images?.[0],
+        attributes: {},
+      };
+    });
   }
 
   const explicitSeeds = previewCartSeedsByTheme[previewThemeId] || [];

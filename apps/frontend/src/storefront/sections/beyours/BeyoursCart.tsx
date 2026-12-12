@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useCartStore } from "../../store/useCartStore";
 import { useStorefrontSettings } from "../../hooks/useStorefrontSettings";
 import { buildStorefrontPath } from "../../utils/paths";
+import { localizeCartItemName } from "./beyoursData";
 import { ByIcon, ByPrice, useByLocale } from "./beyoursShared";
 import "./beyours.css";
 
@@ -62,7 +63,7 @@ export const BeyoursCart: React.FC = () => {
                 {item.imageUrl ? <img src={item.imageUrl} alt={item.name} /> : <span />}
               </div>
               <div className="by-cartline__info">
-                <h2>{item.name}</h2>
+                <h2>{localizeCartItemName(item, locale)}</h2>
                 <span className="by-cartline__meta">{isAr ? "عناية بالبشرة · 30 مل" : "Skincare · 30 ml"}</span>
                 <div className="by-qty">
                   <button type="button" onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))} aria-label={isAr ? "تقليل" : "Decrease"}>
