@@ -248,7 +248,7 @@ async def _log_audit_call(
 # so prompt-injection attempts inside a page can never be mistaken for policy.
 _FETCH_CACHE: dict[str, tuple[dict[str, Any], float]] = {}
 _FETCH_CACHE_MAX_ENTRIES = 200
-MAX_FETCH_CHARS = 15000
+MAX_FETCH_CHARS = 7000
 MIN_READABLE_CHARS = 400
 READER_ENDPOINT = "https://r.jina.ai/"
 
