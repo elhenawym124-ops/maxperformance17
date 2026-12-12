@@ -1211,7 +1211,6 @@ export const getSidebarConfig = (
                 { to: '/admin/ai-hub?tab=coverage', icon: Grid3x3, label: t('aiHub.tabs.coverage') },
                 { to: '/admin/ai-hub?tab=handover', icon: BellRing, label: t('sidebar.aiHandover', 'التصعيد والمتابعة'), requiredPermissions: [] },
                 { to: '/admin/ai-hub?tab=train', icon: GraduationCap, label: t('sidebar.agentTraining') },
-                { to: '/admin/ai-hub?tab=widget', icon: Globe, label: t('sidebar.webChatWidget') },
                 { to: '/admin/ai-hub?tab=routing', icon: RefreshCcw, label: t('sidebar.channelRouting') },
                 { to: '/admin/ai-hub?tab=ignoreList', icon: Ban, label: t('sidebar.aiIgnoreList') },
                 { to: '/admin/ai-hub?tab=skills', icon: Palette, label: t('sidebar.aiAgentSkills'), hidden: !isFeatureEnabled('aiToolsEnabled') },
