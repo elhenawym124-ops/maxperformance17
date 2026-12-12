@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import {
   CheckCircle2,
   Copy,
@@ -9,10 +9,17 @@ import {
   Send,
   Trash2,
 } from "lucide-react";
-import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
 import { AgencyApproval, AgencyClient } from "./types";
+import {
+  AgencyEmptyState,
+  AgencyFilterBar,
+  AgencySurface,
+  AgencySurfaceHeader,
+  AgencyToneChip,
+  ROW,
+  Tone,
+} from "./ui/AgencySurface";
 
 interface AgencyApprovalsTabProps {
   approvals: AgencyApproval[];
@@ -25,6 +32,34 @@ interface AgencyApprovalsTabProps {
   onDeleteApproval: (id: string) => void;
 }
 
+const CHANNELS: Record<string, string> = {
+  facebook: "فيسبوك",
+  instagram: "إنستجرام",
+  tiktok: "تيك توك",
+  snapchat: "سناب شات",
+  google: "جوجل",
+  whatsapp: "واتساب",
+};
+
+type Stage = "internal" | "changes" | "approved" | "client";
+
+const stageOf = (status: AgencyApproval["status"]): Stage => {
+  const value = String(status).toLowerCase();
+  if (value === "internal_review") return "internal";
+  if (value === "changes_requested") return "changes";
+  if (value === "approved") return "approved";
+  return "client";
+};
+
+const STAGE_META: Record<Stage, { label: string; tone: Tone }> = {
+  internal: { label: "مراجعة داخلية", tone: "primary" },
+  client: { label: "بانتظار العميل", tone: "warning" },
+  changes: { label: "مطلوب تعديلات", tone: "danger" },
+  approved: { label: "معتمد", tone: "success" },
+};
+
+const isVideo = (url?: string) => Boolean(url && /\.(mp4|webm|mov|ogg)($|\?)/i.test(url));
+
 export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
   approvals,
   clients,
@@ -35,201 +70,248 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
   onNewRound,
   onDeleteApproval,
 }) => {
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-black text-foreground">موافقات المحتوى والتصاميم</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            شارك رابطاً عاماً مع العميل لمراجعة بوستات وتصاميم الحملة واعتمادها بنقرة واحدة
-          </p>
-        </div>
-        <Button
-          type="button"
-          onClick={onOpenNewApproval}
-          className="h-10 sm:h-9 text-xs font-bold w-full sm:w-auto"
-        >
-          <Plus className="size-4 ms-1.5" />
-          إنشاء طلب موافقة
-        </Button>
-      </div>
+  const [filter, setFilter] = useState("all");
+  const [expanded, setExpanded] = useState<string | null>(null);
 
-      {approvals.length === 0 ? (
-        <div className="text-center py-12 px-4 border border-dashed rounded-2xl bg-muted/10 space-y-3">
-          <CheckCircle2 className="size-10 mx-auto text-muted-foreground/40" />
-          <p className="text-sm font-bold text-foreground">لا توجد طلبات موافقة حالياً</p>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            أنشئ مسودة تصميم أو إعلان وشارك رابطه مع العميل للاعتماد بنقرة واحدة عبر واتساب.
-          </p>
+  const counts = useMemo(() => {
+    const base = { all: approvals.length, internal: 0, client: 0, changes: 0, approved: 0 };
+    approvals.forEach((item) => {
+      base[stageOf(item.status)] += 1;
+    });
+    return base;
+  }, [approvals]);
+
+  const visible = useMemo(
+    () => (filter === "all" ? approvals : approvals.filter((item) => stageOf(item.status) === filter)),
+    [approvals, filter],
+  );
+
+  return (
+    <AgencySurface aria-label="موافقات المحتوى">
+      <AgencySurfaceHeader
+        icon={<CheckCircle2 className="size-4" />}
+        title="موافقات المحتوى"
+        count={approvals.length}
+        actions={
           <Button
-            type="button"
             size="sm"
             onClick={onOpenNewApproval}
-            className="mt-1 h-10 text-xs font-bold"
+            className="h-9 text-xs font-black active:scale-[0.97]"
           >
-            <Plus className="size-4 ms-1.5" />
-            إنشاء أول طلب موافقة
+            <Plus className="size-4 ms-1" />
+            طلب موافقة
           </Button>
-        </div>
+        }
+      >
+        {approvals.length > 0 && (
+          <AgencyFilterBar
+            aria-label="تصفية الموافقات بالمرحلة"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: "all", label: "الكل", count: counts.all },
+              { value: "internal", label: "مراجعة داخلية", count: counts.internal },
+              { value: "client", label: "بانتظار العميل", count: counts.client },
+              { value: "changes", label: "تعديلات", count: counts.changes },
+              { value: "approved", label: "معتمد", count: counts.approved },
+            ]}
+          />
+        )}
+      </AgencySurfaceHeader>
+
+      {visible.length === 0 ? (
+        <AgencyEmptyState
+          icon={<CheckCircle2 className="size-9" />}
+          title={approvals.length === 0 ? "لا توجد طلبات موافقة" : "لا يوجد طلب في هذه المرحلة"}
+          action={
+            approvals.length === 0 ? (
+              <Button onClick={onOpenNewApproval} className="h-10 text-xs font-black">
+                <Plus className="size-4 ms-1" />
+                إنشاء أول طلب
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={() => setFilter("all")} className="h-10 text-xs font-bold">
+                عرض الكل
+              </Button>
+            )
+          }
+        />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          {approvals.map((item) => {
-            const client = clients.find((c) => c.id === item.clientId);
-            const isInternal = item.status === "INTERNAL_REVIEW" || item.status === "internal_review";
-            const isApproved = item.status === "APPROVED" || item.status === "approved";
-            const isChanges =
-              item.status === "CHANGES_REQUESTED" || item.status === "changes_requested";
+        <ul role="list" className="divide-y divide-border/60">
+          {visible.map((item) => {
+            const client = clients.find((entry) => entry.id === item.clientId);
+            const stage = stageOf(item.status);
+            const meta = STAGE_META[stage];
             const token = item.shareToken || item.publicToken;
+            const media = item.mediaUrl;
+            const round = Number((item as { round?: number }).round) || 0;
+            const open = expanded === item.id;
 
             return (
-              <Card
-                key={item.id}
-                className="border-border/60 hover:border-primary/40 transition-all shadow-xs flex flex-col justify-between"
-              >
-                <CardHeader className="p-3.5 sm:p-5 pb-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <Badge variant="secondary" className="text-[12px] font-bold mb-1">
-                        {client?.name || item.clientName || "عميل"}
-                      </Badge>
-                      <CardTitle className="text-sm font-black text-foreground">
-                        {item.title}
-                        {Number((item as { round?: number }).round) > 1 && (
-                          <span className="ms-1 text-[11px] font-semibold text-muted-foreground">
-                            · جولة {Number((item as { round?: number }).round)}
-                          </span>
-                        )}
-                      </CardTitle>
-                    </div>
-                    <Badge
-                      className={`text-[12px] font-bold shrink-0 ${
-                        isInternal
-                          ? "border-info/30 bg-info/10 text-info"
-                          : isApproved
-                          ? "bg-success text-white"
-                          : isChanges
-                          ? "bg-destructive text-white"
-                          : "bg-warning text-white"
-                      }`}
-                    >
-                      {isInternal
-                        ? "مراجعة داخلية"
-                        : isApproved
-                        ? "معتمد"
-                        : isChanges
-                        ? "مطلوب تعديلات"
-                        : "بانتظار العميل"}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="p-3.5 sm:p-5 pt-0 space-y-2.5 text-xs flex-1">
-                  {item.mediaUrl && (
-                    <div className="rounded-xl overflow-hidden border border-border/40 max-h-48 bg-muted/20">
-                      {item.mediaUrl.match(/\.(mp4|webm|mov|ogg)($|\?)/i) ? (
+              <li key={item.id} className={`${ROW} flex-col gap-0`}>
+                <div className="flex items-center gap-3 w-full">
+                  <button
+                    type="button"
+                    onClick={() => setExpanded(open ? null : item.id)}
+                    aria-expanded={open}
+                    aria-label={open ? "إغلاق التفاصيل" : "عرض التفاصيل"}
+                    className="shrink-0"
+                  >
+                    {media ? (
+                      isVideo(media) ? (
                         <video
-                          src={item.mediaUrl}
-                          controls
-                          className="w-full h-full max-h-48 object-cover"
+                          src={media}
+                          muted
+                          playsInline
+                          className="size-12 rounded-lg object-cover bg-muted"
                         />
                       ) : (
                         <img
-                          src={item.mediaUrl}
-                          alt={item.title}
-                          className="w-full h-full max-h-48 object-cover"
-                          onError={(e) => {
-                            (e.target as HTMLElement).style.display = "none";
-                          }}
+                          src={media}
+                          alt=""
+                          loading="lazy"
+                          className="size-12 rounded-lg object-cover bg-muted"
                         />
-                      )}
-                    </div>
-                  )}
-                  {item.copyText && (
-                    <div className="p-2.5 bg-muted/20 rounded-xl text-xs leading-relaxed font-medium">
-                      <p className="font-bold text-[12px] text-muted-foreground mb-0.5 uppercase">
-                        نص الإعلان (Copy):
-                      </p>
-                      <p className="line-clamp-3 whitespace-pre-line">{item.copyText}</p>
-                    </div>
-                  )}
-                  {item.clientFeedback && (
-                    <div className="p-2.5 bg-destructive/10 border border-destructive/20 text-destructive rounded-xl text-xs">
-                      <p className="font-bold text-[12px] mb-0.5">ملاحظات العميل:</p>
-                      <p>{item.clientFeedback}</p>
-                    </div>
-                  )}
-                </CardContent>
-                <div className="p-3 sm:p-4 pt-2 border-t border-border/40 flex flex-wrap items-center justify-between gap-1.5">
-                  {isInternal ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="h-9 text-xs font-bold flex-1 min-w-[120px] gap-1"
-                      onClick={() => onSendToClient(item.id)}
-                    >
-                      <Send className="size-3.5 ms-1" />
-                      إرسال للعميل
-                    </Button>
-                  ) : isChanges ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="h-9 text-xs font-bold flex-1 min-w-[120px] gap-1"
-                      onClick={() => onNewRound(item.id)}
-                      title="نسخة معدّلة ترجع للمراجعة الداخلية"
-                    >
-                      <RefreshCw className="size-3.5 ms-1" />
-                      جولة جديدة
-                    </Button>
-                  ) : (
-                    <>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-9 text-xs font-bold flex-1 min-w-[95px]"
-                        onClick={() => onCopyApprovalLink(token)}
-                      >
-                        <Copy className="size-3.5 ms-1" />
-                        نسخ الرابط
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        className="h-9 px-3 text-xs font-bold bg-success hover:bg-success text-white gap-1"
-                        onClick={() => onShareApprovalWhatsApp(item)}
-                        title="مشاركة عبر واتساب"
-                      >
-                        <MessageCircle className="size-3.5 ms-1" />
-                        واتساب
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="size-9 rounded-lg text-primary hover:bg-primary/10"
-                        onClick={() => window.open(`/agency/client-portal/${token}`, "_blank")}
-                        title="معاينة البوابة"
-                      >
-                        <Eye className="size-4" />
-                      </Button>
-                    </>
-                  )}
-                  <Button
+                      )
+                    ) : (
+                      <span className="grid place-items-center size-12 rounded-lg bg-muted/60 text-muted-foreground">
+                        <Eye className="size-4" aria-hidden="true" />
+                      </span>
+                    )}
+                  </button>
+
+                  <button
                     type="button"
-                    size="icon"
-                    variant="ghost"
-                    className="size-9 rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10"
-                    onClick={() => onDeleteApproval(item.id)}
-                    title="أرشفة طلب الموافقة"
+                    onClick={() => setExpanded(open ? null : item.id)}
+                    aria-expanded={open}
+                    className="flex-1 min-w-0 text-start space-y-1"
                   >
-                    <Trash2 className="size-3.5" />
-                  </Button>
+                    <span className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-black text-foreground truncate">
+                        {item.title}
+                      </span>
+                      <AgencyToneChip tone={meta.tone}>{meta.label}</AgencyToneChip>
+                      {round > 1 && (
+                        <span className="text-[10px] font-bold text-muted-foreground">
+                          جولة {round}
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
+                      <span className="max-w-[45%] truncate">
+                        {client?.name || item.clientName || "عميل"}
+                      </span>
+                      {item.channel && (
+                        <>
+                          <span aria-hidden="true" className="hidden sm:inline">·</span>
+                          <span className="whitespace-nowrap">
+                            {CHANNELS[item.channel] || item.channel}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </button>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onCopyApprovalLink(token)}
+                      aria-label="نسخ رابط الموافقة"
+                      className="h-10 sm:h-8 w-10 sm:w-8 px-0"
+                    >
+                      <Copy className="size-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onShareApprovalWhatsApp(item)}
+                      aria-label="مشاركة عبر واتساب"
+                      className="h-10 sm:h-8 w-10 sm:w-8 px-0 text-success"
+                    >
+                      <MessageCircle className="size-4" />
+                    </Button>
+                  </div>
                 </div>
-              </Card>
+
+                {open && (
+                  <div className="w-full pt-3 mt-2 border-t border-border/50 space-y-3">
+                    {item.copyText && (
+                      <p className="text-xs leading-6 text-foreground/90 whitespace-pre-line line-clamp-4">
+                        {item.copyText}
+                      </p>
+                    )}
+                    {item.clientFeedback && (
+                      <p className="text-xs leading-6 text-destructive bg-destructive/5 rounded-lg px-2.5 py-2">
+                        {item.clientFeedback}
+                      </p>
+                    )}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {stage === "internal" && (
+                        <Button
+                          size="sm"
+                          onClick={() => onSendToClient(item.id)}
+                          className="h-9 text-[11px] font-bold gap-1"
+                        >
+                          <Send className="size-3.5" />
+                          إرسال للعميل
+                        </Button>
+                      )}
+                      {stage === "changes" && (
+                        <Button
+                          size="sm"
+                          onClick={() => onNewRound(item.id)}
+                          className="h-9 text-[11px] font-bold gap-1"
+                        >
+                          <RefreshCw className="size-3.5" />
+                          جولة جديدة
+                        </Button>
+                      )}
+                      {stage !== "internal" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => onCopyApprovalLink(token)}
+                          className="h-9 text-[11px] font-bold gap-1"
+                        >
+                          <Copy className="size-3.5" />
+                          نسخ رابط العميل
+                        </Button>
+                      )}
+                      {token && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            window.open(
+                              `/agency/client-portal/${token}`,
+                              "_blank",
+                              "noopener,noreferrer",
+                            )
+                          }
+                          className="h-9 text-[11px] font-bold gap-1"
+                        >
+                          <Eye className="size-3.5" />
+                          بوابة العميل
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => onDeleteApproval(item.id)}
+                        aria-label="أرشفة طلب الموافقة"
+                        className="h-9 ms-auto w-9 px-0 text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </div>
+    </AgencySurface>
   );
 };

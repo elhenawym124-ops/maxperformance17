@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { FileSpreadsheet, FileText, Landmark, Receipt, RefreshCw } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { AgencyInvoiceCard } from "./AgencyInvoiceCard";
 import { AGING_BUCKETS, computeAging } from "./aging";
 import { MonthPicker } from "./MonthPicker";
 import { formatNumber } from "./money";
+import { AgencyFilterBar } from "./ui/AgencySurface";
 import type { InvoiceExportFormat } from "./invoiceExport";
 import {
   AgencyClient,
@@ -72,6 +73,35 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
   const financeMode = financePolicyState?.modeEffective || financePolicyState?.policy?.mode || "OFF";
   const pendingCount = collections?.summary?.pendingCount || 0;
   const termsDays = Number(invoicesData?.billing?.paymentTermsDays ?? 7);
+  const [payFilter, setPayFilter] = useState("all");
+
+  const statements = invoicesData?.statements || [];
+  const payCounts = useMemo(() => {
+    let paid = 0;
+    let partial = 0;
+    let open = 0;
+    statements.forEach((stmt) => {
+      const paidAmount = Number(stmt.paidAmount) || 0;
+      const remaining = Number(stmt.remainingAmount) || 0;
+      if (stmt.isPaid || stmt.paymentStatus === "paid") paid += 1;
+      else if (paidAmount > 0 && remaining > 0) partial += 1;
+      else open += 1;
+    });
+    return { all: statements.length, paid, partial, open };
+  }, [statements]);
+
+  const visibleStatements = useMemo(() => {
+    if (payFilter === "all") return statements;
+    return statements.filter((stmt) => {
+      const paidAmount = Number(stmt.paidAmount) || 0;
+      const remaining = Number(stmt.remainingAmount) || 0;
+      const isPaid = stmt.isPaid || stmt.paymentStatus === "paid";
+      if (payFilter === "paid") return isPaid;
+      if (payFilter === "partial") return !isPaid && paidAmount > 0 && remaining > 0;
+      if (payFilter === "open") return !isPaid && paidAmount === 0;
+      return true;
+    });
+  }, [statements, payFilter]);
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -241,9 +271,24 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
       )}
 
       {/* Detailed Client Invoice Cards / Table */}
-      {invoicesData?.statements && invoicesData.statements.length > 0 ? (
+      {statements.length > 0 && (
+        <AgencyFilterBar
+          aria-label="تصفية الفواتير بحالة السداد"
+          value={payFilter}
+          onChange={setPayFilter}
+          variant="bar"
+          options={[
+            { value: "all", label: "الكل", count: payCounts.all },
+            { value: "open", label: "غير مسددة", count: payCounts.open },
+            { value: "partial", label: "دفعة جزئية", count: payCounts.partial },
+            { value: "paid", label: "مسددة", count: payCounts.paid },
+          ]}
+        />
+      )}
+
+      {visibleStatements.length > 0 ? (
         <div className="space-y-3 sm:space-y-4">
-          {invoicesData.statements.map((stmt) => (
+          {visibleStatements.map((stmt) => (
             <AgencyInvoiceCard
               key={stmt.clientId}
               stmt={stmt}
@@ -268,18 +313,22 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
         <div className="text-center py-12 px-4 border border-dashed rounded-2xl bg-muted/10 space-y-3">
           <Receipt className="size-10 mx-auto text-muted-foreground/40" />
           <p className="text-sm font-bold text-foreground">
-            لا توجد فواتير مسجلة لشهر {getArabicMonthName(selectedMonth)}
+            {statements.length === 0
+              ? `لا توجد فواتير مسجلة لشهر ${getArabicMonthName(selectedMonth)}`
+              : "لا توجد فواتير في هذه الحالة"}
           </p>
           <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            أضف عملاءك أو سجل أداء الشهر لتوليد كشوف الحساب تلقائياً.
+            {statements.length === 0
+              ? "أضف عملاءك أو سجل أداء الشهر لتوليد كشوف الحساب تلقائياً."
+              : "اختر حالة سداد أخرى من التصفية بالأعلى."}
           </p>
           <Button
             type="button"
             size="sm"
-            onClick={onNavigateToClients}
+            onClick={statements.length === 0 ? onNavigateToClients : () => setPayFilter("all")}
             className="mt-1 h-9 text-xs font-bold"
           >
-            الانتقال لإدارة العملاء
+            {statements.length === 0 ? "الانتقال لإدارة العملاء" : "عرض كل الفواتير"}
           </Button>
         </div>
       )}
