@@ -10,6 +10,7 @@
 
 const express = require('express');
 const request = require('supertest');
+const crypto = require('crypto');
 
 // In-memory test store
 const store = {
@@ -489,6 +490,7 @@ describe('SHIP-T5: Employee Profile, Remittance Policy, and WooCommerce/Shopify 
           consumerSecret: 'cs_test_456',
         });
       const integrationId = createRes.body.integration.id;
+      const webhookSecret = createRes.body.integration.webhookSecret;
 
       const orderPayload = {
         externalOrderId: 'ORD-WOO-778899',
@@ -501,10 +503,15 @@ describe('SHIP-T5: Employee Profile, Remittance Policy, and WooCommerce/Shopify 
         codAmount: 850,
         notes: 'يرجى الاتصال قبل التسليم',
       };
+      const webhookSignature = crypto
+        .createHmac('sha256', webhookSecret)
+        .update(JSON.stringify(orderPayload), 'utf8')
+        .digest('base64');
 
       // Call 1 -> 201 (Created)
       const res1 = await request(app)
         .post(`/api/v1/webhooks/store/${integrationId}/order`)
+        .set('x-wc-webhook-signature', webhookSignature)
         .send(orderPayload);
 
       expect(res1.status).toBe(201);
@@ -520,6 +527,7 @@ describe('SHIP-T5: Employee Profile, Remittance Policy, and WooCommerce/Shopify 
       // Call 2 with identical externalOrderId -> 200 (Idempotent duplicate)
       const res2 = await request(app)
         .post(`/api/v1/webhooks/store/${integrationId}/order`)
+        .set('x-wc-webhook-signature', webhookSignature)
         .send(orderPayload);
 
       expect(res2.status).toBe(200);

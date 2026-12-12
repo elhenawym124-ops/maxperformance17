@@ -22,6 +22,15 @@ router.post('/webhook', async (req, res) => {
         return res.status(401).json({ error: 'Invalid token', code: 'INVALID_TOKEN' });
       }
       companyId = company.id;
+    } else {
+      // 🔐 بدون توكن لا نعرف المستأجر — في الإنتاج نرفض بدل تعديل شحنة أي شركة (CWE-306/639).
+      // في التطوير/الاختبار نسمح مع تحذير عشان ما نكسرش اختبارات التكامل.
+      const isProduction = String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production';
+      if (isProduction) {
+        console.warn('[BOSTA-WEBHOOK] Rejected unsigned webhook in production (missing Authorization token).');
+        return res.status(401).json({ error: 'Webhook token required', code: 'TOKEN_REQUIRED' });
+      }
+      console.warn('[BOSTA-WEBHOOK] Unsigned webhook accepted in non-production — tenant unknown.');
     }
 
     res.status(200).json({ success: true, received: true });

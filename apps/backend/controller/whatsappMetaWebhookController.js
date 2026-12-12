@@ -324,11 +324,10 @@ async function postWebhook(req, res) {
 
     if (!signatureOk) {
       const isProduction = String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production';
-      // في الإنتاج: الفرض صارم بمجرد إن فيه سر متاح (عام أو جلسة) — نفس معيار Facebook webhook.
-      // لسه مفيش سر متظبط خالص؟ بنكمل بمعالجة بدون تحقق (تحذير صاخب) عشان الواتساب مايوقفش.
+      // في الإنتاج: الفرض صارم دايماً — حتى لو مفيش سر متظبط، بنرفض بدل ما نقبل أحداث موقّعة من مهاجم (CWE-345).
+      // عدم وجود السر مش مبرر لقبول أي POST على المسار العام؛ الحل الصح إن المالك يظبط META_WA_APP_SECRET.
       const strictEnforced =
-        shouldStrictlyEnforceMetaWebhookSignature() ||
-        (isProduction && (Boolean(globalSecret) || hasSessionSecrets));
+        isProduction || shouldStrictlyEnforceMetaWebhookSignature();
 
       if (globalSecret) {
         console.warn('⚠️ [Meta Webhook] Signature verification failed with all available secrets.');

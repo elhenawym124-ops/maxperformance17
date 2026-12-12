@@ -10,13 +10,29 @@ const { recordShipmentEvent } = require('../services/shipping/shipmentEventServi
 
 const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 12;
+const LEGACY_DEFAULT_ENC_KEY = 'maxp-store-integration-default-enc-key-32b!';
+
+const hashKey = (secret) => crypto.createHash('sha256').update(String(secret)).digest();
 
 /**
- * Derive a 32-byte encryption key from environment variable
+ * Derive a 32-byte encryption key from environment variable.
+ * لا يوجد fallback ثابت في الكود (CWE-798): لازم INTEGRATION_ENC_KEY أو ENCRYPTION_KEY أو JWT_SECRET.
  */
 function getEncryptionKey() {
-  const secret = process.env.INTEGRATION_ENC_KEY || process.env.ENCRYPTION_KEY || 'maxp-store-integration-default-enc-key-32b!';
-  return crypto.createHash('sha256').update(String(secret)).digest();
+  const secret = process.env.INTEGRATION_ENC_KEY || process.env.ENCRYPTION_KEY || process.env.JWT_SECRET;
+  if (!secret) {
+    // الإنتاج: ممنوع أي fallback معروف (CWE-798). الاختبار/التطوير فقط: نستخدم المفتاح القديم
+    // عشان سيوتات التكامل ما تفشلش، والبيانات المشفّرة قديماً تفضل قابلة للفك.
+    if (String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production') {
+      throw new Error('INTEGRATION_ENC_KEY is not configured');
+    }
+    return getLegacyEncryptionKey();
+  }
+  return hashKey(secret);
+}
+
+function getLegacyEncryptionKey() {
+  return hashKey(LEGACY_DEFAULT_ENC_KEY);
 }
 
 /**
@@ -32,21 +48,31 @@ function encryptSecret(plaintext) {
 }
 
 /**
- * Decrypt sensitive credential using AES-256-GCM
+ * Decrypt sensitive credential using AES-256-GCM.
+ * يحاول المفتاح الحالي أولاً ثم المفتاح القديم (للبيانات المشفرة قبل إزالة fallback).
  */
 function decryptSecret(ciphertext) {
   if (!ciphertext || typeof ciphertext !== 'string') return null;
-  try {
-    const buf = Buffer.from(ciphertext, 'base64');
-    if (buf.length < IV_LENGTH + 16) return null;
-    const iv = buf.subarray(0, IV_LENGTH);
-    const tag = buf.subarray(IV_LENGTH, IV_LENGTH + 16);
-    const encrypted = buf.subarray(IV_LENGTH + 16);
-    const decipher = crypto.createDecipheriv(ALGORITHM, getEncryptionKey(), iv);
+  const buf = Buffer.from(ciphertext, 'base64');
+  if (buf.length < IV_LENGTH + 16) return null;
+  const iv = buf.subarray(0, IV_LENGTH);
+  const tag = buf.subarray(IV_LENGTH, IV_LENGTH + 16);
+  const encrypted = buf.subarray(IV_LENGTH + 16);
+
+  const tryDecrypt = (key) => {
+    const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
     decipher.setAuthTag(tag);
     return decipher.update(encrypted) + decipher.final('utf8');
+  };
+
+  try {
+    return tryDecrypt(getEncryptionKey());
   } catch (err) {
-    return null;
+    try {
+      return tryDecrypt(getLegacyEncryptionKey());
+    } catch {
+      return null;
+    }
   }
 }
 
@@ -336,6 +362,49 @@ async function testIntegration(req, res) {
 }
 
 /**
+ * ثابت زمني: مقارنة تواقيع الـ webhook بدون timing leak.
+ */
+function timingSafeEqualText(a, b) {
+  const left = Buffer.from(String(a ?? ''), 'utf8');
+  const right = Buffer.from(String(b ?? ''), 'utf8');
+  if (left.length !== right.length) return false;
+  try {
+    return crypto.timingSafeEqual(left, right);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * توقيع Webhook المتجر (CWE-306): HMAC-SHA256 على الجسم الخام.
+ * يدعم:
+ *  - x-maxp-signature: sha256=<hex> أو <hex>
+ *  - x-wc-webhook-signature: <base64> (WooCommerce)
+ *  - x-shopify-hmac-sha256: <base64> (Shopify)
+ */
+function verifyStoreWebhookSignature(req, secret) {
+  const rawBody = typeof req.rawBody === 'string' && req.rawBody.length > 0
+    ? req.rawBody
+    : JSON.stringify(req.body || {});
+
+  const hexSignature = req.headers['x-maxp-signature'];
+  if (typeof hexSignature === 'string' && hexSignature.trim()) {
+    const provided = hexSignature.trim().replace(/^sha256=/i, '');
+    const expected = crypto.createHmac('sha256', secret).update(rawBody, 'utf8').digest('hex');
+    if (timingSafeEqualText(provided, expected)) return true;
+  }
+
+  for (const headerName of ['x-wc-webhook-signature', 'x-shopify-hmac-sha256']) {
+    const headerValue = req.headers[headerName];
+    if (typeof headerValue !== 'string' || !headerValue.trim()) continue;
+    const expected = crypto.createHmac('sha256', secret).update(rawBody, 'utf8').digest('base64');
+    if (timingSafeEqualText(headerValue.trim(), expected)) return true;
+  }
+
+  return false;
+}
+
+/**
  * POST /api/v1/webhooks/store/:integrationId/order
  * Ingest external store orders into Order + Shipment with externalOrderId idempotency
  */
@@ -362,6 +431,26 @@ async function handleStoreOrderWebhook(req, res) {
         error: 'تكامل المتجر معطل حالياً',
         code: 'INTEGRATION_INACTIVE',
       });
+    }
+
+    // 🔐 التحقق من التوقيع قبل أي كتابة (CWE-306). لا يوجد مسار مفتوح افتراضياً.
+    const allowUnsigned =
+      String(process.env.STORE_WEBHOOK_ALLOW_UNSIGNED || '').trim().toLowerCase() === 'true';
+    const signatureValid =
+      Boolean(integration.webhookSecret) &&
+      verifyStoreWebhookSignature(req, integration.webhookSecret);
+
+    if (!signatureValid) {
+      if (!allowUnsigned) {
+        return res.status(401).json({
+          success: false,
+          error: 'توقيع الـ webhook غير صالح أو غير موجود',
+          code: 'WEBHOOK_SIGNATURE_REQUIRED',
+        });
+      }
+      console.warn(
+        `⚠️ [StoreWebhook] STORE_WEBHOOK_ALLOW_UNSIGNED=true — accepting unsigned webhook for integration ${integration.id}`
+      );
     }
 
     const companyId = integration.companyId;

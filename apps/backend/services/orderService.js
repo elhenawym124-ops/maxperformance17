@@ -3106,9 +3106,9 @@ class OrderService {
         });
 
         status = normalizeOrderStatusCode(lastStatus ? lastStatus.status : 'PENDING');
-        if (!notes) notes = 'ØªÙ… Ø§Ø³ØªØ¹Ø§Ø¯Ø© Ø§Ù„Ø·Ù„Ø¨ Ù…Ù† Ø³Ù„Ø© Ø§Ù„Ù…Ø­Ø°ÙˆÙØ§Øª';
+        if (!notes) notes = 'تم استعادة الطلب من سلة المحذوفات';
       } else if (status === 'TRASH') {
-        if (!notes) notes = 'ØªÙ… Ù†Ù‚Ù„ Ø§Ù„Ø·Ù„Ø¨ Ø¥Ù„Ù‰ Ø³Ù„Ø© Ø§Ù„Ù…Ø­Ø°ÙˆÙØ§Øª';
+        if (!notes) notes = 'تم نقل الطلب إلى سلة المحذوفات';
       }
 
       if (!skipCallAttemptGuard) {

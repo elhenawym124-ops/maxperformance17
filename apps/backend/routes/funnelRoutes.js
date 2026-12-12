@@ -19,6 +19,7 @@
  */
 
 const express = require("express");
+const crypto = require("crypto");
 const { getSharedPrismaClientAsync } = require("../services/sharedDatabase");
 const {
   extractSubdomainMiddleware,
@@ -613,7 +614,19 @@ function parseImagesField(value) {
  *
  * Body: { productId, slug?, designNotes?, companyId? }
  */
-const ADMIN_SECRET = process.env.MAXP_ADMIN_SECRET || "maxp-admin-fallback-secret";
+// لا قيمة افتراضية سرية في الكود (CWE-798) — بدون MAXP_ADMIN_SECRET لا يعمل مسار السر إطلاقاً.
+const ADMIN_SECRET = String(process.env.MAXP_ADMIN_SECRET || "").trim();
+
+const timingSafeEqualText = (a, b) => {
+  const left = Buffer.from(String(a ?? ""), "utf8");
+  const right = Buffer.from(String(b ?? ""), "utf8");
+  if (left.length !== right.length) return false;
+  try {
+    return crypto.timingSafeEqual(left, right);
+  } catch {
+    return false;
+  }
+};
 
 router.post(
   "/admin/publish-by-product",
@@ -628,7 +641,7 @@ router.post(
       authenticateToken(req, res, (err) => resolve(!err && req.user ? true : false));
     }) : false;
 
-    if (!validBearer && adminSecret !== ADMIN_SECRET) {
+    if (!validBearer && (!ADMIN_SECRET || !timingSafeEqualText(adminSecret, ADMIN_SECRET))) {
       return res.status(401).json({ error: "Unauthorized: provide Bearer token or x-admin-secret" });
     }
 

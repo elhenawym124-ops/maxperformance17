@@ -7,6 +7,7 @@ const { extractSubdomainMiddleware, requireCompany } = require('../middleware/su
 const { resolvePublicShippingQuote } = require('../controller/shippingZoneController');
 const { toCanonicalE164 } = require('../utils/phoneNormalization');
 const { findCustomerByPhone, safeCreateCustomer, buildPhoneWhere } = require('../utils/customerIdentity');
+const { verifyWebhookSecret, warnIfUnconfiguredInProduction } = require('../utils/webhookGuard');
 const {
   resolveCheckoutPricing,
   safeParseJson,
@@ -493,6 +494,18 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
 
 router.post('/kashier/webhook', async (req, res) => {
   try {
+    // 🔐 Webhook مصادقة (CWE-306/345): سر مشترك KASHIER_WEBHOOK_TOKEN عبر هيدر أو ?token.
+    // بدون ضبطه في الإنتاج بنسجّل CRITICAL ونكمل (حتى لا نوقف مدفوعات قائمة)؛ بمجرد ضبطه الرفض إجباري.
+    const webhookGuard = verifyWebhookSecret(req, 'KASHIER_WEBHOOK_TOKEN', {
+      headerNames: ['x-kashier-webhook-token', 'x-webhook-token'],
+      queryNames: ['token', 'webhook_token'],
+    });
+    if (webhookGuard.configured && !webhookGuard.ok) {
+      console.warn('[KASHIER-WEBHOOK] Rejected: invalid or missing shared secret.');
+      return res.status(401).json({ success: false, error: 'Invalid webhook secret' });
+    }
+    warnIfUnconfiguredInProduction('KASHIER_WEBHOOK_TOKEN', 'Kashier payment webhook');
+
     const rawBody = req.body || {};
     console.log('[KASHIER-WEBHOOK] Received:', JSON.stringify(rawBody));
 

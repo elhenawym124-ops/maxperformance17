@@ -57,6 +57,12 @@ const HEALTH_CHECK_INTERVAL = 30000; // 30 seconds
 const CONNECTION_TIMEOUT = 60000; // 60 seconds
 const MAX_RETRY_ATTEMPTS = 3;
 
+// /health is a probe, not a repair hook: it must answer within a fixed budget
+// even when the Prisma pool is saturated. These bound the DB round-trip and
+// absorb probe storms (LB + uptime monitors) without extra pool connections.
+const HEALTH_PROBE_TIMEOUT_MS = Math.max(250, Number(process.env.HEALTH_PROBE_TIMEOUT_MS) || 2500);
+const HEALTH_PROBE_CACHE_TTL_MS = Math.max(0, Number(process.env.HEALTH_PROBE_CACHE_MS) || 2000);
+
 // Initialization tracking
 let initializationPromise = null;
 let isShuttingDown = false;
@@ -519,6 +525,17 @@ async function guaranteeConnection() {
       connectionManager.lastSuccessfulQuery = Date.now();
       return;
     } catch (error) {
+      // A 2s probe timeout under load means "pool busy", not "connection dead".
+      // Tearing down the shared client here disconnected a healthy pool while
+      // in-flight queries were still using it — the reconnect storm that stalled
+      // /api/v1/health and starved /marketplace/apps. Extend the grace window
+      // instead, otherwise EVERY model call pays another 2s probe while the
+      // pool is saturated (one request with several queries → 15s+). Genuine
+      // connection errors are still handled by executeQuerySafely's retry path.
+      if (error && error.message === 'Timeout') {
+        connectionManager.lastSuccessfulQuery = Date.now();
+        return;
+      }
       isInitialized = false;
       isWarmupComplete = false;
     }
@@ -661,12 +678,17 @@ function processQueue() {
 /**
  * Checks for critical models at startup
  */
-async function checkModelIntegrity(prisma) {
+async function checkModelIntegrity(prisma, options = {}) {
   const criticalModels = ['telegramConfig', 'telegramScheduledMessage', 'user', 'company'];
   const missing = [];
 
   let client = prisma || sharedPrismaInstance;
   if (!client) {
+    // Health probes must not kick off a reconnect/ensureLocalPostgres cycle;
+    // they only report the current state.
+    if (options.skipConnect) {
+      return { status: 'unknown', message: 'Prisma not initialized' };
+    }
     await guaranteeConnection().catch(() => {});
     client = sharedPrismaInstance;
   }
@@ -939,26 +961,89 @@ async function executeWithRetry(operation, maxRetries = 3, initialDelay = 500) {
 /**
  * Monitoring endpoint check
  */
-async function healthCheck() {
+const healthCacheByClient = new WeakMap();
+const healthProbesByClient = new WeakMap();
+
+function runHealthProbe(client) {
+  let probe = healthProbesByClient.get(client);
+  if (!probe) {
+    probe = Promise.resolve().then(() => client.$queryRaw`SELECT 1`);
+    healthProbesByClient.set(client, probe);
+    // One in-flight probe per client: a burst of health requests can never
+    // consume one pool connection each.
+    const clear = () => healthProbesByClient.delete(client);
+    probe.then(clear, clear);
+  }
+  return probe;
+}
+
+function withProbeTimeout(promise, timeoutMs) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error(`Health probe exceeded ${timeoutMs}ms`);
+      error.code = 'HEALTH_TIMEOUT';
+      reject(error);
+    }, timeoutMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Monitoring endpoint check — read-only and bounded by design.
+ *
+ *  - never calls guaranteeConnection()/ensureLocalPostgres(): a probe must not
+ *    rebuild the shared pool (that 5–50s reconnect cycle is what stalled
+ *    /api/v1/health and starved /marketplace/apps);
+ *  - races the SELECT 1 against HEALTH_PROBE_TIMEOUT_MS so a saturated pool
+ *    returns DEGRADED quickly instead of hanging for pool_timeout (30s);
+ *  - single-flight probe + short verdict cache absorb probe storms.
+ *
+ * @param {{ client?: object, timeoutMs?: number, force?: boolean }} options
+ */
+async function healthCheck(options = {}) {
+  const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : HEALTH_PROBE_TIMEOUT_MS;
+  const client = options.client || sharedPrismaInstance;
+  const stats = {
+    queries: queryCount,
+    queryCount: queryCount,
+    queue: queryQueue.length,
+    active: activeQueries
+  };
+
+  if (!client) {
+    return { status: 'error', message: 'Not initialized', latency: 0, ...stats };
+  }
+
+  const cached = healthCacheByClient.get(client);
+  if (!options.force && cached && Date.now() - cached.at < HEALTH_PROBE_CACHE_TTL_MS) {
+    return { ...cached.result, ...stats, cached: true, checkedAt: cached.at };
+  }
+
+  const startedAt = Date.now();
   try {
-    if (!sharedPrismaInstance) {
-      await guaranteeConnection().catch(() => {});
-    }
-    if (!sharedPrismaInstance) {
-      return { status: 'error', message: 'Not initialized' };
-    }
-    const start = Date.now();
-    await sharedPrismaInstance.$queryRaw`SELECT 1`;
-    return {
-      status: 'ok',
-      latency: Date.now() - start,
-      queries: queryCount,
-      queryCount: queryCount,
-      queue: queryQueue.length,
-      active: activeQueries
-    };
+    await withProbeTimeout(runHealthProbe(client), timeoutMs);
+    connectionManager.lastSuccessfulQuery = Date.now();
+    const result = { status: 'ok', latency: Date.now() - startedAt, ...stats };
+    healthCacheByClient.set(client, { at: Date.now(), result });
+    return result;
   } catch (error) {
-    return { status: 'error', message: error.message };
+    const latency = Date.now() - startedAt;
+    if (error && error.code === 'HEALTH_TIMEOUT') {
+      const result = {
+        status: 'degraded',
+        timedOut: true,
+        latency,
+        message: error.message,
+        ...stats
+      };
+      // Cache the degraded verdict briefly so the next probes do not queue more
+      // connection waiters while the in-flight probe is still pending.
+      healthCacheByClient.set(client, { at: Date.now(), result });
+      return result;
+    }
+    healthCacheByClient.delete(client);
+    return { status: 'error', message: error.message, latency, ...stats };
   }
 }
 

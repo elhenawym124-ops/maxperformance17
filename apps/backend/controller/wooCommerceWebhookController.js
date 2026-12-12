@@ -21,7 +21,15 @@ const verifyWebhookSignature = (payload, signature, secret) => {
     .update(payload, 'utf8')
     .digest('base64');
 
-  return signature === expectedSignature;
+  const provided = Buffer.from(String(signature), 'utf8');
+  const expected = Buffer.from(expectedSignature, 'utf8');
+  if (provided.length !== expected.length) return false;
+
+  try {
+    return crypto.timingSafeEqual(provided, expected);
+  } catch {
+    return false;
+  }
 };
 
 // Redundant mapWooStatusToLocal removed, using shared service.
@@ -118,47 +126,28 @@ const handleWooCommerceWebhook = async (req, res) => {
 
     const companyId = settings.companyId;
 
-    // التحقق من الـ Signature (مفعل بشكل صارم للأمان)
-    if (settings.webhookSecret && signature) {
-      const isValid = verifyWebhookSignature(rawBody, signature, settings.webhookSecret);
-
-      if (!isValid) {
-        console.warn(`❌ [WEBHOOK] Signature mismatch! Request rejected.`);
-        console.warn(`   Order ID: ${req.body?.id || 'N/A'}`);
-        console.warn(`   Topic: ${topic}`);
-
-        // Detailed signature log (Careful with secret, so we only log the HMAC result)
-        const expectedSignature = crypto
-          .createHmac('sha256', settings.webhookSecret)
-          .update(rawBody, 'utf8')
-          .digest('base64');
-        console.log(`   Received Signature: ${signature}`);
-        console.log(`   Expected Signature: ${expectedSignature}`);
-        console.log(`   Method used for rawBody: ${req.rawBody ? 'middleware (buf)' : 'JSON.stringify fallback'}`);
-
-        // ⚠️ TEMPORARY: Return 200 even on mismatch but log massive error
-        console.error(`🚨 [WEBHOOK] CRITICAL: Signature mismatch detected!`);
-        console.error(`   Received: ${signature}`);
-        console.error(`   Expected: ${expectedSignature}`);
-
-        // Check for common reasons
-        if (!req.rawBody) {
-          console.error(`   Reason: rawBody is MISSING. Signature cannot be verified.`);
-        }
-
-        // Proceed anyway for now to see if data arrives
-        console.warn(`⚠️ [WEBHOOK] PROCEEDING DESPITE MISMATCH (DEBUG MODE)`);
-      } else {
-        console.log(`✅ [WEBHOOK] Signature verified successfully`);
+    // التحقق من الـ Signature — إجباري بمجرد وجود سر (بدون تجاوز DEBUG، CWE-345).
+    if (!settings.webhookSecret) {
+      if (String(process.env.NODE_ENV || '').toLowerCase() === 'production') {
+        console.error(`🚫 [WEBHOOK] No webhookSecret configured for settings ${settings.id} — rejected.`);
+        return res.status(403).json({
+          success: false,
+          message: 'Webhook secret not configured. Re-save WooCommerce settings to generate it.'
+        });
       }
-    } else if (settings.webhookSecret && !signature) {
-      // ⚠️ TEMPORARY BYPASS/WARNING: allow missing signature for debugging if topic is valid
-      if (topic && (topic.includes('order') || topic.includes('test'))) {
-        console.warn(`⚠️ [WEBHOOK] Signature missing but Topic (${topic}) found. PROCEEDING FOR DEBUGGING.`);
-      } else {
-        console.warn(`⚠️ [WEBHOOK] Signature missing and no valid topic. Request rejected.`);
-        return res.status(200).json({ message: 'Signature missing' }); // Return 200 to stop retries while debugging
+      console.warn(`⚠️ [WEBHOOK] No webhookSecret configured (non-production) — skipping verification.`);
+    } else {
+      if (!signature) {
+        console.warn(`🚫 [WEBHOOK] Missing X-WC-Webhook-Signature — rejected.`);
+        return res.status(401).json({ success: false, message: 'Missing webhook signature' });
       }
+
+      if (!verifyWebhookSignature(rawBody, signature, settings.webhookSecret)) {
+        console.warn(`🚫 [WEBHOOK] Signature mismatch — rejected.`);
+        return res.status(401).json({ success: false, message: 'Invalid webhook signature' });
+      }
+
+      console.log(`✅ [WEBHOOK] Signature verified successfully`);
     }
 
     // Wrap the processing in tenantContext to ensure RLS (Row Level Security) works correctly

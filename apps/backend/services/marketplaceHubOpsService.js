@@ -35,9 +35,18 @@ const VENDOR_CATEGORIES = [
 
 const memoryConnections = new Map();
 
+const LEGACY_MARKETPLACE_HUB_KEY = 'maxp-marketplace-hub-local-key';
+
 function deriveAesKey() {
-  const secretSeed = process.env.JWT_SECRET || process.env.ENCRYPTION_KEY || 'maxp-marketplace-hub-local-key';
+  const secretSeed = process.env.JWT_SECRET || process.env.ENCRYPTION_KEY;
+  if (!secretSeed) {
+    throw new Error('JWT_SECRET is not configured');
+  }
   return crypto.createHash('sha256').update(secretSeed).digest();
+}
+
+function deriveLegacyAesKey() {
+  return crypto.createHash('sha256').update(LEGACY_MARKETPLACE_HUB_KEY).digest();
 }
 
 function encryptConfig(obj) {
@@ -55,10 +64,19 @@ function decryptConfig(payload) {
   const parts = payload.split(':');
   if (parts.length !== 3) return {};
   const [ivHex, tagHex, encHex] = parts;
-  const decipher = crypto.createDecipheriv('aes-256-gcm', deriveAesKey(), Buffer.from(ivHex, 'hex'));
-  decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
-  const plain = Buffer.concat([decipher.update(Buffer.from(encHex, 'hex')), decipher.final()]).toString('utf8');
-  return JSON.parse(plain);
+
+  const tryDecrypt = (key) => {
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivHex, 'hex'));
+    decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+    const plain = Buffer.concat([decipher.update(Buffer.from(encHex, 'hex')), decipher.final()]).toString('utf8');
+    return JSON.parse(plain);
+  };
+
+  try {
+    return tryDecrypt(deriveAesKey());
+  } catch {
+    return tryDecrypt(deriveLegacyAesKey());
+  }
 }
 
 function getVendors({ country = 'EGY', category = '', search = '' }) {

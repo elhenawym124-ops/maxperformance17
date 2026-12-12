@@ -1,15 +1,15 @@
 ﻿/**
- * ðŸ”Ž ØªÙ‚Ø±ÙŠØ± ÙˆØªÙ†Ø¸ÙŠÙ ØµÙÙˆÙ Ø§Ù„Ù‚ÙˆØ§Ù„Ø¨ Ø§Ù„Ù…ÙƒØ±Ø±Ø© (Read-Only Ø§ÙØªØ±Ø§Ø¶ÙŠÙ‹Ø§).
+ * 🔎 تقرير وتنظيف صفوف القوالب المكررة (Read-Only افتراضيًا).
  *
- * Ø§Ù„Ø®Ù„ÙÙŠØ©: `seedDefaultOrderTemplates` ÙƒØ§Ù† Ø¨ÙŠØ¹Ù…Ù„ ØµÙ Ø¬Ø¯ÙŠØ¯ ÙƒÙ„ Ù…Ø±Ø© Ø§Ù„ØµÙØ­Ø© ØªÙØªØ­
- * (Ø§ØªØµÙ„Ø­)ØŒ Ù„ÙƒÙ† Ø§Ù„ØµÙÙˆÙ Ø§Ù„Ù‚Ø¯ÙŠÙ…Ø© Ù„Ø³Ù‡ Ù…ÙˆØ¬ÙˆØ¯Ø© ÙˆØ¨ØªØ¸Ù‡Ø± ÙÙŠ Ø§Ù„ÙˆØ§Ø¬Ù‡Ø© ÙˆØ¨ØªÙ†Ø§ÙØ³ Ø¹Ù„Ù‰ Ø§Ù„Ø§Ø®ØªÙŠØ§Ø±.
+ * الخلفية: `seedDefaultOrderTemplates` كان بيعمل صف جديد كل مرة الصفحة تفتح
+ * (اتصلح)، لكن الصفوف القديمة لسه موجودة وبتظهر في الواجهة وبتنافس على الاختيار.
  *
- * Ù‚Ø§Ø¹Ø¯Ø© Ø§Ù„Ø£Ù…Ø§Ù†: Ø¨Ù†Ø¹Ø·Ù‘Ù„ (Ù…Ø´ Ø¨Ù†Ø­Ø°Ù) Ø§Ù„ØµÙÙˆÙ Ø§Ù„Ø²ÙŠØ§Ø¯Ø© **Ø¬ÙˆÙ‡ Ù…Ø¬Ù…ÙˆØ¹Ø© Ù…ØªØ·Ø§Ø¨Ù‚Ø©** ÙÙ‚Ø· â€”
- * Ù†ÙØ³ metaTemplateName + Ù†ÙØ³ Ø§Ù„Ù…Ø­ØªÙˆÙ‰ Ø¨Ø¹Ø¯ Ø§Ù„ØªØ·Ø¨ÙŠØ¹ + Ù†ÙØ³ Ø®Ø±ÙŠØ·Ø© Ø§Ù„Ù…ØªØºÙŠØ±Ø§Øª.
- * Ø§Ù„ØµÙÙˆÙ Ø§Ù„Ù„ÙŠ Ø¨ØªØ®ØªÙ„Ù (Ù†Øµ/Ù…ØªØºÙŠØ±Ø§Øª Ù…Ø®ØªÙ„ÙØ©) Ø¨ØªØ¸Ù‡Ø± ÙÙŠ Ø§Ù„ØªÙ‚Ø±ÙŠØ± ÙˆÙ…Ø§Ø¨ØªØªØ¹Ø·Ù„Ø´ ØªÙ„Ù‚Ø§Ø¦ÙŠÙ‹Ø§ØŒ
- * Ù„Ø£Ù† ØªØ¹Ø·ÙŠÙ„Ù‡Ø§ Ù…Ù…ÙƒÙ† ÙŠØºÙŠÙ‘Ø± Ø§Ù„Ù‚Ø§Ù„Ø¨ Ø§Ù„Ù„ÙŠ Ø¨ÙŠØªØ­Ù‚Ù‚ Ù…Ù†Ù‡ Ø£Ùˆ ÙŠØ³Ø¨Ø¨ ØªØ¹Ø§Ø±Ø¶ Ù…ØªØºÙŠØ±Ø§Øª.
+ * قاعدة الأمان: بنعطّل (مش بنحذف) الصفوف الزيادة **جوه مجموعة متطابقة** فقط —
+ * نفس metaTemplateName + نفس المحتوى بعد التطبيع + نفس خريطة المتغيرات.
+ * الصفوف اللي بتختلف (نص/متغيرات مختلفة) بتظهر في التقرير ومابتتعطلش تلقائيًا،
+ * لأن تعطيلها ممكن يغيّر القالب اللي بيتحقق منه أو يسبب تعارض متغيرات.
  *
- * Ø§Ù„Ø­Ø°Ù Ù…Ù…Ù†ÙˆØ¹: Ø³Ø¬Ù„ Ø§Ù„Ø±Ø³Ø§ÙŠÙ„ Ø§Ù„Ù‚Ø¯ÙŠÙ…Ø© (whatsappNotificationLogs.templateId) Ø¨ÙŠÙØ¶Ù„ Ù…Ø±Ø¬Ø¹Ù‡.
+ * الحذف ممنوع: سجل الرسايل القديمة (whatsappNotificationLogs.templateId) بيفضل مرجعه.
  */
 const { getSharedPrismaClient } = require('../sharedDatabase');
 
@@ -34,8 +34,8 @@ function normalizeContent(content) {
 }
 
 /**
- * ØªØ±ØªÙŠØ¨ Ø§Ù„Ù…ØªØºÙŠØ±Ø§Øª Ø¨Ø¹Ø¯ Ø§Ù„ØªØ·Ø¨ÙŠØ¹ (Ø§Ù„Ù…ÙˆØ¶Ø¹ + Ø§Ù„Ø§Ø³Ù…) â€” Ø¹Ø´Ø§Ù† JSON Ù…Ø®ØªÙ„Ù ÙÙŠ Ø§Ù„ØªÙ†Ø³ÙŠÙ‚
- * (Ù…Ø³Ø§ÙØ§Øª/ØªØ±ØªÙŠØ¨ Ø§Ù„Ù…ÙØ§ØªÙŠØ­) Ù…Ø§ÙŠØªØ¹Ø§Ù…Ù„Ø´ ÙƒØ¥Ù†Ù‡ Ù…Ø®ØªÙ„Ù.
+ * ترتيب المتغيرات بعد التطبيع (الموضع + الاسم) — عشان JSON مختلف في التنسيق
+ * (مسافات/ترتيب المفاتيح) مايتعاملش كإنه مختلف.
  */
 function normalizeVariables(rawVariables) {
   let parsed = rawVariables;
@@ -58,7 +58,7 @@ function normalizeVariables(rawVariables) {
 }
 
 /**
- * ØªÙˆÙ‚ÙŠØ¹ Ø§Ù„ØªØ·Ø§Ø¨Ù‚: Ù†ÙØ³ Ø§Ù„ØªÙˆÙ‚ÙŠØ¹ = Ù†ÙØ³ Ø§Ù„Ø³Ù„ÙˆÙƒ ØªÙ…Ø§Ù…Ù‹Ø§ Ù„Ùˆ Ø§ØªØ¨Ø¹Øª Ù„Ù„Ù…Ø±Ø³Ù„.
+ * توقيع التطابق: نفس التوقيع = نفس السلوك تمامًا لو اتبعت للمرسل.
  */
 function buildRowSignature(row) {
   const meta = String(row.metaTemplateName || 'REGULAR');
@@ -76,7 +76,7 @@ function rankRows(rows) {
 }
 
 /**
- * ÙŠØ¨Ù†ÙŠ ØªÙ‚Ø±ÙŠØ± Ø§Ù„ØªÙƒØ±Ø§Ø± Ù„Ù…Ø¬Ù…ÙˆØ¹Ø© ØµÙÙˆÙ (Ø¯Ø§Ù„Ø© Ù†Ù‚ÙŠØ© â€” Ù‚Ø§Ø¨Ù„Ø© Ù„Ù„Ø§Ø®ØªØ¨Ø§Ø±).
+ * يبني تقرير التكرار لمجموعة صفوف (دالة نقية — قابلة للاختبار).
  * @returns {{ events: object[], summary: object }}
  */
 function buildDuplicatesReport(rows) {
@@ -164,7 +164,7 @@ function buildDuplicatesReport(rows) {
 }
 
 /**
- * Ø§Ù„ØµÙÙˆÙ Ø§Ù„Ø¢Ù…Ù†Ø© Ù„Ù„ØªØ¹Ø·ÙŠÙ„: ÙƒÙ„ Ø§Ù„ØµÙÙˆÙ ÙÙŠ Ù…Ø¬Ù…ÙˆØ¹Ø© Ù…ØªØ·Ø§Ø¨Ù‚Ø© Ø¹Ø¯Ø§ Ø§Ù„ØµÙ Ø§Ù„Ø£Ø¹Ù„Ù‰ ØªØ±ØªÙŠØ¨Ù‹Ø§.
+ * الصفوف الآمنة للتعطيل: كل الصفوف في مجموعة متطابقة عدا الصف الأعلى ترتيبًا.
  */
 function collectIdenticalDuplicates(rows) {
   const report = buildDuplicatesReport(rows);
@@ -194,7 +194,7 @@ async function buildCompanyDuplicatesReport(companyId, prisma = getSharedPrismaC
 }
 
 /**
- * ØªØ¹Ø·ÙŠÙ„ Ø§Ù„ØµÙÙˆÙ Ø§Ù„Ù…ÙƒØ±Ø±Ø© Ø§Ù„Ù…ØªØ·Ø§Ø¨Ù‚Ø©. dryRun Ø§ÙØªØ±Ø§Ø¶ÙŠÙ‹Ø§.
+ * تعطيل الصفوف المكررة المتطابقة. dryRun افتراضيًا.
  */
 async function cleanupCompanyDuplicateTemplates(companyId, { apply = false, prisma = getSharedPrismaClient() } = {}) {
   const rows = await loadActiveTemplates(companyId, prisma);
@@ -215,7 +215,7 @@ async function cleanupCompanyDuplicateTemplates(companyId, { apply = false, pris
   });
 
   console.log(
-    `ðŸ§¹ [TEMPLATE-DEDUPE] company=${companyId} deactivated=${result?.count || 0} rows=${ids.slice(0, 10).join(',')}${ids.length > 10 ? 'â€¦' : ''}`
+    `🧹 [TEMPLATE-DEDUPE] company=${companyId} deactivated=${result?.count || 0} rows=${ids.slice(0, 10).join(',')}${ids.length > 10 ? '…' : ''}`
   );
 
   return { dryRun: false, applied: result?.count || 0, report, toDeactivate };

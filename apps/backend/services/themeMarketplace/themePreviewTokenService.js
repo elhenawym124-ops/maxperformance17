@@ -1,17 +1,19 @@
 'use strict';
 
 const crypto = require('crypto');
+const { getJwtSecret } = require('../../utils/jwtSecret');
 
-const SECRET =
-  process.env.THEME_PREVIEW_SECRET ||
-  process.env.JWT_SECRET ||
-  'maxp-theme-preview-v1';
+// لا مفتاح احتياطي ثابت (CWE-798): سر صريح أو JWT_SECRET الإلزامي.
+const getSecret = () => {
+  const explicit = String(process.env.THEME_PREVIEW_SECRET || '').trim();
+  return explicit || getJwtSecret();
+};
 const DEFAULT_TTL_MS = 30 * 60 * 1000;
 
 const base64url = (value) => Buffer.from(value).toString('base64url');
 
 const sign = (payload) =>
-  crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
+  crypto.createHmac('sha256', getSecret()).update(payload).digest('base64url');
 
 const createPreviewToken = ({
   releaseId,

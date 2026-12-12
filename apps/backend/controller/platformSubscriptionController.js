@@ -7,6 +7,7 @@ const KashierService = require("../services/kashierService");
 const { marketplaceCatalogService } = require("../services/catalog/marketplaceCatalogService");
 const aiServiceAdminClient = require("../services/aiServiceAdminClient");
 const { getDefaultAgentTemplateSlug, buildDefaultAgentConfig } = require("../utils/getDefaultAgentTemplate");
+const { verifyWebhookSecret, warnIfUnconfiguredInProduction } = require("../utils/webhookGuard");
 const { v4: uuidv4 } = require("uuid");
 
 const getNextBillingDate = () => {
@@ -729,6 +730,24 @@ exports.lpCheckout = async (req, res) => {
  */
 exports.handleWebhook = async (req, res) => {
   try {
+    // 🔐 مصادقة الويب هوك (CWE-306/345): نفس نمط Kashier webhook — سر مشترك اختياري يتحول لإجباري بمجرد ضبطه.
+    const webhookGuard = verifyWebhookSecret(
+      req,
+      ['KASHIER_PLATFORM_WEBHOOK_TOKEN', 'KASHIER_WEBHOOK_TOKEN'],
+      {
+        headerNames: ['x-kashier-webhook-token', 'x-webhook-token'],
+        queryNames: ['token', 'webhook_token'],
+      }
+    );
+    if (webhookGuard.configured && !webhookGuard.ok) {
+      console.warn("[KASHIER-PLATFORM-WEBHOOK] Rejected: invalid or missing shared secret.");
+      return res.status(401).json({ success: false, error: "Invalid webhook secret" });
+    }
+    warnIfUnconfiguredInProduction(
+      ['KASHIER_PLATFORM_WEBHOOK_TOKEN', 'KASHIER_WEBHOOK_TOKEN'],
+      "Platform subscription webhook"
+    );
+
     const payload = req.body;
     console.log("[KASHIER-PLATFORM-WEBHOOK] Received payload:", JSON.stringify(payload));
 

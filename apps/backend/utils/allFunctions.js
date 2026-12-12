@@ -2598,13 +2598,18 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
                   try {
                     const convMeta = typeof conversation.metadata === 'string' ? JSON.parse(conversation.metadata) : conversation.metadata;
                     if (convMeta?.aiPausedUntil) {
-                      if (new Date(convMeta.aiPausedUntil) > new Date()) {
-                        console.log(`🤖 [AI-AUTOREPLY] AI agent is paused until ${convMeta.aiPausedUntil} due to human handover on conversation ${first.conversationId}`);
+                      const { resolveChannelPolicy, evaluateHumanPause } = require('../services/aiReplyPolicy');
+                      const channelPolicy = resolveChannelPolicy(aiSetting, 'MESSENGER');
+                      const pause = evaluateHumanPause({ meta: convMeta, policy: channelPolicy });
+                      if (pause.blocked) {
+                        console.log(`🤖 [AI-AUTOREPLY] AI agent is paused until ${pause.pausedUntil} due to human handover on conversation ${first.conversationId}`);
                         return;
-                      } else {
-                        // Handover pause expired: auto-resume AI
-                        console.log(`🤖 [AI-AUTOREPLY] Handover pause expired for conversation ${first.conversationId}. Auto-resuming AI.`);
+                      }
+                      if (pause.clearPause) {
+                        // Pause expired or the customer came back after the follow-up window: resume
+                        console.log(`🤖 [AI-AUTOREPLY] ${pause.reason === 'follow_up_due' ? 'Follow-up due' : 'Handover pause expired'} on conversation ${first.conversationId}. Auto-resuming AI.`);
                         delete convMeta.aiPausedUntil;
+                        delete convMeta.aiPauseSource;
                         await prisma.conversation.update({
                           where: { id: first.conversationId },
                           data: {

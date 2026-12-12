@@ -20,10 +20,25 @@ const TIKTOK_LEAD_STAGE = 'NEW_LEAD';
 
 /* ----------------------------- token vault ----------------------------- */
 
+const LEGACY_TIKTOK_ENC_KEY = 'maxp-tiktok-mcp';
+const deriveTikTokKey = (secret) => crypto.createHash('sha256').update(String(secret)).digest();
+
 const keyFromEnv = () => {
-  const secret = process.env.TIKTOK_TOKEN_ENC_KEY || process.env.JWT_SECRET || 'maxp-tiktok-mcp';
-  return crypto.createHash('sha256').update(String(secret)).digest();
+  // الإنتاج: مفتاح صريح أو JWT_SECRET إلزامي — ممنوع fallback معروف (CWE-798).
+  // الاختبار/التطوير: نسمح بالمفتاح القديم عشان البيانات والتستات ما تتعطلش.
+  const explicit = String(process.env.TIKTOK_TOKEN_ENC_KEY || '').trim();
+  if (explicit) return deriveTikTokKey(explicit);
+
+  const jwtSecret = String(process.env.JWT_SECRET || '').trim();
+  if (jwtSecret) return deriveTikTokKey(jwtSecret);
+
+  if (String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production') {
+    throw new Error('TIKTOK_TOKEN_ENC_KEY is not configured');
+  }
+  return legacyKey();
 };
+
+const legacyKey = () => deriveTikTokKey(LEGACY_TIKTOK_ENC_KEY);
 
 const encryptToken = (plain) => {
   if (!plain) return '';
@@ -37,9 +52,18 @@ const decryptToken = (stored) => {
   if (!stored) return '';
   if (!String(stored).startsWith('v1:')) return String(stored);
   const [, ivB64, tagB64, dataB64] = String(stored).split(':');
-  const decipher = crypto.createDecipheriv('aes-256-gcm', keyFromEnv(), Buffer.from(ivB64, 'base64'));
-  decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
-  return Buffer.concat([decipher.update(Buffer.from(dataB64, 'base64')), decipher.final()]).toString('utf8');
+
+  const tryDecrypt = (key) => {
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivB64, 'base64'));
+    decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
+    return Buffer.concat([decipher.update(Buffer.from(dataB64, 'base64')), decipher.final()]).toString('utf8');
+  };
+
+  try {
+    return tryDecrypt(keyFromEnv());
+  } catch {
+    return tryDecrypt(legacyKey());
+  }
 };
 
 /* ------------------------------- helpers ------------------------------- */

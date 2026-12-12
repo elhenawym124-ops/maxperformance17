@@ -48,7 +48,9 @@ router.get("/", async (req, res) => {
   };
 
   try {
-    // Use lightweight database health check (SELECT 1) instead of heavy query
+    // Read-only, bounded DB probe (max ~2.5s). It must never reconnect or
+    // rebuild the shared pool: under load that turned /health into a 5–50s
+    // stall and starved /marketplace/apps.
     const dbStatus = await dbHealthCheck();
 
     if (dbStatus.status === 'ok') {
@@ -57,7 +59,19 @@ router.get("/", async (req, res) => {
         queryCount: dbStatus.queries || dbStatus.queryCount || 0,
         latency: dbStatus.latency,
         queue: dbStatus.queue,
-        active: dbStatus.active
+        active: dbStatus.active,
+        cached: dbStatus.cached === true
+      };
+    } else if (dbStatus.status === 'degraded') {
+      healthCheck.database = "Slow";
+      healthCheck.status = "DEGRADED";
+      healthCheck.warning = "Database probe timed out; connection pool may be saturated";
+      healthCheck.dbStats = {
+        latency: dbStatus.latency,
+        timedOut: dbStatus.timedOut === true,
+        queue: dbStatus.queue,
+        active: dbStatus.active,
+        cached: dbStatus.cached === true
       };
     } else if (dbStatus.status === 'connection_limit') {
       healthCheck.database = "Limited";
@@ -73,12 +87,21 @@ router.get("/", async (req, res) => {
       healthCheck.error = dbStatus.error || dbStatus.message;
     }
 
-    // Check Model Integrity
-    const integrityStatus = await checkModelIntegrity();
-    healthCheck.integrity = integrityStatus.status === 'ok' ? 'OK' : 'ERROR';
-    if (integrityStatus.status !== 'ok') {
-      healthCheck.status = "ERROR";
-      healthCheck.missingModels = integrityStatus.missing;
+    // Integrity is a static check on the already-loaded client. Only run it
+    // when the DB answered; skipConnect guarantees it cannot reconnect either.
+    if (dbStatus.status === 'ok' || dbStatus.status === 'degraded') {
+      const integrityStatus = await checkModelIntegrity(undefined, { skipConnect: true });
+      if (integrityStatus.status === 'unknown') {
+        healthCheck.integrity = 'UNKNOWN';
+      } else {
+        healthCheck.integrity = integrityStatus.status === 'ok' ? 'OK' : 'ERROR';
+        if (integrityStatus.status !== 'ok') {
+          healthCheck.status = "ERROR";
+          healthCheck.missingModels = integrityStatus.missing;
+        }
+      }
+    } else {
+      healthCheck.integrity = 'UNKNOWN';
     }
   } catch (error) {
     healthCheck.database = "Disconnected";

@@ -3,7 +3,11 @@ const path = require("path");
 const http = require("http");
 
 const AGENTS_DIR = "/var/www/backend2/agents";
-const TOKEN = process.env.AI_SERVICE_TOKEN || "f0b49b31cf42dd8d15a2e250e47588adadac6ca805a38f0d01ad6a61835eac97";
+const TOKEN = process.env.AI_SERVICE_TOKEN || process.env.MAXP_SERVICE_TOKEN;
+if (!TOKEN) {
+  console.error("AI_SERVICE_TOKEN is required (no hardcoded credentials in source).");
+  process.exit(1);
+}
 const SLUGS = ["aesthetic-advisor","physio-coordinator","dental-care-specialist","medical-lab-analyst","mental-health-counselor"];
 
 function readMd(dir, name) {

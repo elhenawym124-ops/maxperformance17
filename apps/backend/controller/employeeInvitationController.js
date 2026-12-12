@@ -8,6 +8,7 @@ const staffSyncService = require('../services/hr/staffSyncService');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
+const { getJwtSecret } = require('../utils/jwtSecret');
 
 /**
  * إنشاء رابط دعوة جديد لموظف (Admin)
@@ -668,8 +669,8 @@ const acceptEmployeeInvitation = async (req, res) => {
       });
     }
 
-    // إصدار JWT Token لتسجيل الدخول التلقائي
-    const jwtSecret = process.env.JWT_SECRET || 'maxp_super_jwt_secret_2026';
+    // إصدار JWT Token لتسجيل الدخول التلقائي — بدون سر احتياطي ثابت (CWE-798)
+    const jwtSecret = getJwtSecret();
     const tokenPayload = {
       userId: user.id,
       email: user.email,

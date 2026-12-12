@@ -26,6 +26,7 @@ describe('Health Route Tests (OBS-1: gitSha + buildTime)', () => {
   const buildInfoPath = path.resolve(__dirname, '../../build-info.json');
 
   beforeEach(() => {
+    jest.clearAllMocks();
     delete process.env.GIT_SHA;
     delete process.env.BUILD_TIME;
     if (fs.existsSync(buildInfoPath)) {
@@ -148,5 +149,68 @@ describe('Health Route Tests (OBS-1: gitSha + buildTime)', () => {
       gitSha: 'shut-sha',
       buildTime: '2026-11-11T14:00:00Z',
     });
+  });
+
+  // API-HEALTH-STALL-1: a saturated pool must yield a fast 200 DEGRADED answer,
+  // never a hanging request.
+  test('maps a timed-out DB probe to 200 DEGRADED with timeout stats', async () => {
+    sharedDatabase.healthCheck.mockResolvedValue({
+      status: 'degraded',
+      timedOut: true,
+      latency: 2501,
+      queue: 7,
+      active: 40,
+      cached: false,
+    });
+
+    const res = await request(app).get('/api/v1/health');
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('DEGRADED');
+    expect(res.body.database).toBe('Slow');
+    expect(res.body.warning).toMatch(/saturated/i);
+    expect(res.body.dbStats).toEqual({
+      latency: 2501,
+      timedOut: true,
+      queue: 7,
+      active: 40,
+      cached: false,
+    });
+    expect(res.body.integrity).toBe('OK');
+  });
+
+  test('does not run the integrity check when the database probe fails (no reconnect path)', async () => {
+    sharedDatabase.healthCheck.mockResolvedValue({
+      status: 'error',
+      message: 'Not initialized',
+      latency: 0,
+    });
+
+    const res = await request(app).get('/api/v1/health');
+
+    expect(res.status).toBe(503);
+    expect(res.body.status).toBe('ERROR');
+    expect(res.body.database).toBe('Disconnected');
+    expect(res.body.integrity).toBe('UNKNOWN');
+    expect(sharedDatabase.checkModelIntegrity).not.toHaveBeenCalled();
+    expect(sharedDatabase.checkModelIntegrity).toHaveBeenCalledTimes(0);
+  });
+
+  test('reports UNKNOWN integrity when the client is not initialized', async () => {
+    sharedDatabase.healthCheck.mockResolvedValue({
+      status: 'degraded',
+      timedOut: true,
+      latency: 2500,
+      queue: 0,
+      active: 0,
+    });
+    sharedDatabase.checkModelIntegrity.mockResolvedValue({ status: 'unknown' });
+
+    const res = await request(app).get('/api/health');
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('DEGRADED');
+    expect(res.body.integrity).toBe('UNKNOWN');
+    expect(sharedDatabase.checkModelIntegrity).toHaveBeenCalledWith(undefined, { skipConnect: true });
   });
 });
