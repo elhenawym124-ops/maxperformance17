@@ -43,7 +43,7 @@ export const ChantillyFooter: React.FC<{ controller: StorefrontFooterController 
 
   const linkFor = (to: string) => buildStorefrontPath(location.pathname, to, location.search);
 
-  const columns = footerLinksData?.length
+  const columns = locale === "en" && footerLinksData?.length
     ? footerLinksData
     : [
         {
@@ -73,7 +73,7 @@ export const ChantillyFooter: React.FC<{ controller: StorefrontFooterController 
     ? socials
     : fallbackSocials.map((name) => [name, `https://${name}.com`] as [string, string]);
 
-  const legalItems: Array<{ label: string; to: string }> = legalLinks?.length
+  const legalItems: Array<{ label: string; to: string }> = locale === "en" && legalLinks?.length
     ? legalLinks
     : [
         { label: locale === "ar" ? "الخصوصية" : "Privacy Policy", to: linkFor("/privacy") },

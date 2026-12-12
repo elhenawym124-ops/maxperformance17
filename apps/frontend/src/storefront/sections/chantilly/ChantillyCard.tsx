@@ -38,7 +38,9 @@ export const ChantillyCard: React.FC<Props> = ({ product, locale, price, href })
     badge === "new"
       ? locale === "ar" ? "وصل حديثًا" : "New arrival"
       : badge === "sale" && compare
-        ? `${Math.round(((compare - Number(product.price)) / compare) * 100)}% off`
+        ? locale === "ar"
+          ? `خصم ${Math.round(((compare - Number(product.price)) / compare) * 100)}%`
+          : `${Math.round(((compare - Number(product.price)) / compare) * 100)}% off`
         : badge === "soldout"
           ? locale === "ar" ? "نفد" : "Sold out"
           : badge === "preorder"
@@ -83,7 +85,7 @@ export const ChantillyCard: React.FC<Props> = ({ product, locale, price, href })
                 title={color.name}
               />
             ))}
-            {more > 0 ? <span className="ch-card__more">+ {more} more</span> : null}
+            {more > 0 ? <span className="ch-card__more">+ {more} {locale === "ar" ? "المزيد" : "more"}</span> : null}
           </div>
         ) : null}
         <div className="ch-card__rating">
