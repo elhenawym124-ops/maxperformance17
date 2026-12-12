@@ -67,3 +67,37 @@ When executing user tasks:
 4. **Implementation & Zero Blast-Radius:** Implement each task following project rules (`strict-change-isolation`, modular components < 400 lines).
 5. **Live Verification & Proof:** Verify using the test scenario / browser before advancing task status to `COMPLETED`.
 6. **Status Sync:** Update status via the API: `update-status <task_id> COMPLETED`.
+
+---
+
+## One Writer per Worktree (concurrency law)
+
+Adopted from `obra/superpowers` (`using-git-worktrees`) — MIT. Trimmed to what MaxP needs.
+
+1. **One task = one branch = one worktree = one writer.** Never let two agents edit the same working tree for the same task. Parallel writers on one checkout produce lost edits and unreviewable diffs.
+2. **Before editing**, isolate:
+   ```bash
+   node scripts/agent-coord/coord.cjs status                 # lock must be free or yours
+   node scripts/agent-coord/coord.cjs claim --agent <name> --task "<task>" --scope "<paths>"
+   git worktree add ../maxp-<task-id> -b task/<task-id>      # optional isolation
+   ```
+3. **Before handing off / stopping**, release the lock:
+   ```bash
+   node scripts/agent-coord/coord.cjs release --agent <name> --commit <hash> --note "<summary>"
+   ```
+4. **Never** run `git add -A` / `git add .` in a shared tree, and never push another agent's worktree.
+5. If the task is a single atomic file edit, the coordination lock is enough — a worktree is optional (Ponytail: don't add ceremony you don't need).
+
+## Verification Gate (definition of done)
+
+A task is **not** `COMPLETED` until all applicable gates pass and the exact command + result are pasted into the report:
+
+| Change type | Gate |
+|---|---|
+| Backend / API | `node --check <file>` on every touched file + targeted jest suite (`npx jest <path> --runInBand`) green |
+| DB / Prisma | `npx prisma validate` + migration dry-run review |
+| Frontend / UI | `npm run build` (or vite build) + browser check at 390px and desktop, zero console errors |
+| Docs / skill | Markdown links resolve, frontmatter intact, no secrets in examples |
+| Any | `git diff --stat` reviewed; no out-of-scope files; no `.env` or key material in the diff |
+
+Failure handling: if a gate cannot run (missing credentials, no DB), record it as **BLOCKED** with the exact error — never mark the task completed on unverified work.

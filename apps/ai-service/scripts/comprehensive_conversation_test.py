@@ -8,7 +8,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 COMPANY_ID = "cmleybpf70028juo2wwpmp8rt"
 BASE_URL = "http://localhost:8000"
-SERVICE_TOKEN = os.environ.get("MAXP_SERVICE_TOKEN", "f0b49b31cf42dd8d15a2e250e47588adadac6ca805a38f0d01ad6a61835eac97")
+SERVICE_TOKEN = os.environ.get("MAXP_SERVICE_TOKEN") or os.environ.get("AI_SERVICE_TOKEN")
+if not SERVICE_TOKEN:
+    raise SystemExit("AI_SERVICE_TOKEN is required (no hardcoded credentials in source).")
 
 passed = 0
 failed = 0
