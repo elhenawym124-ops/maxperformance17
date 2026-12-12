@@ -7,6 +7,43 @@ import React from "react";
  */
 const INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`)/g;
 
+/**
+ * Latin/digit runs inside Arabic prose. A phone number or `WhatsApp Business API`
+ * left un-isolated gets re-ordered by the RTL paragraph ("+20 10 93806676" used to
+ * render as "10 20+ 93806676"), which makes the value uncopyable.
+ */
+const LTR_RUN =
+  /[A-Za-z0-9+][A-Za-z0-9+._:/@#%&()[\]]*(?:[ \u00A0]+[A-Za-z0-9+][A-Za-z0-9+._:/@#%&()[\]]*)*/g;
+
+/** Pure figure/punctuation runs are telemetry: mono + tabular, never Arabic-lettered. */
+const TELEMETRY = /^[\d+().:\-\s%]+$/;
+
+function Bidi({ text }: { text: string }) {
+  if (!text) return null;
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
+  for (const match of text.matchAll(LTR_RUN)) {
+    const start = match.index ?? 0;
+    if (start > cursor) nodes.push(text.slice(cursor, start));
+    const raw = match[0];
+    const core = raw.trimEnd();
+    const trailing = raw.slice(core.length);
+    nodes.push(
+      <bdi
+        key={`bdi-${start}`}
+        dir="ltr"
+        className={TELEMETRY.test(core) ? "font-mono tabular-nums" : undefined}
+      >
+        {core}
+      </bdi>,
+    );
+    if (trailing) nodes.push(trailing);
+    cursor = start + raw.length;
+  }
+  if (cursor < text.length) nodes.push(text.slice(cursor));
+  return <>{nodes}</>;
+}
+
 function Inline({ text }: { text: string }) {
   return (
     <>
@@ -17,7 +54,7 @@ function Inline({ text }: { text: string }) {
           if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
             return (
               <strong key={index} className="font-semibold">
-                {part.slice(2, -2)}
+                <Bidi text={part.slice(2, -2)} />
               </strong>
             );
           }
@@ -32,7 +69,7 @@ function Inline({ text }: { text: string }) {
               </code>
             );
           }
-          return <React.Fragment key={index}>{part}</React.Fragment>;
+          return <Bidi key={index} text={part} />;
         })}
     </>
   );
@@ -78,7 +115,7 @@ export default function AgentChatMessageBody({ text }: { text: string }) {
       return;
     }
     blocks.push(
-      <p key={index} className="whitespace-pre-wrap">
+      <p key={index} className="whitespace-pre-wrap text-pretty">
         <Inline text={line} />
       </p>,
     );

@@ -10,6 +10,7 @@ import {
   Link2,
   Loader2,
   MessageSquare,
+  Monitor,
   Plus,
   RotateCcw,
   Send,
@@ -28,7 +29,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { getAgentToolLabel } from "@/lib/agentLabels";
-import AgentChatMessageBody from "./AgentChatMessageBody";
+import AgentChatBubble, {
+  type AgentChatMessage,
+  type AgentChatRole,
+} from "./AgentChatBubble";
 import tokenManager from "../../../utils/tokenManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
 import {
@@ -51,15 +55,8 @@ interface AgentChatTabProps {
   onRefresh?: () => void;
 }
 
-type ChatRole = "user" | "agent" | "note" | "error";
-
-interface ChatMessage {
-  id: string;
-  role: ChatRole;
-  text: string;
-  /** ISO time of the turn, when the server has one. */
-  at?: string | null;
-}
+type ChatRole = AgentChatRole;
+type ChatMessage = AgentChatMessage;
 
 interface PendingApproval {
   id: string;
@@ -77,14 +74,6 @@ const CHAT_STARTERS = [
 ];
 
 const RELATIVE = new Intl.RelativeTimeFormat("ar", { numeric: "auto" });
-
-/** Times are telemetry: LTR clock, tabular figures, never Arabic-lettered. */
-const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
-const clockOf = (iso?: string | null): string => {
-  if (!iso) return "";
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "" : CLOCK.format(date);
-};
 
 const relativeAr = (iso: string): string => {
   const diff = Date.now() - new Date(iso).getTime();
@@ -513,6 +502,36 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
                 : t("agentProfiles.chat.copyLink", "نسخ الرابط")}
             </Button>
           </div>
+          {/* Where this thread actually lives. The agent has no WhatsApp transport,
+              so the reader must not assume a customer is on the other end. */}
+          <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border/70 bg-muted/20 px-2.5 py-1 text-[10px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1 rounded border border-border/70 bg-card px-1.5 py-px font-medium">
+              <Monitor className="size-2.5" />
+              {t("agentProfiles.chat.channelDashboard", "لوحة التحكم")}
+            </span>
+            {activeSession && (
+              <>
+                <span>
+                  {t("agentProfiles.chat.turnCount", "{{count}} رسالة", {
+                    count: activeSession.messageCount,
+                  })}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {t("agentProfiles.chat.lastUpdate", "آخر تحديث {{when}}", {
+                    when: relativeAr(activeSession.updatedAt),
+                  })}
+                </span>
+                <bdi
+                  dir="ltr"
+                  title={activeSession.id}
+                  className="ms-auto max-w-[45%] truncate font-mono text-[9.5px] tabular-nums opacity-70"
+                >
+                  {activeSession.id}
+                </bdi>
+              </>
+            )}
+          </div>
           <div
             ref={scrollRef}
             role="log"
@@ -546,44 +565,15 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
               </div>
             ) : (
               messages.map((message) => (
-                <div
+                <AgentChatBubble
                   key={message.id}
-                  className={cn(
-                    "mx-auto flex w-full max-w-[880px]",
-                    message.role === "user" ? "justify-end" : "justify-start",
-                    (message.role === "note" || message.role === "error") && "w-full",
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "break-words rounded-xl px-3 py-2 text-[13px] leading-relaxed",
-                      message.role === "user" && "max-w-[75%] bg-primary text-primary-foreground",
-                      message.role === "agent" &&
-                        "max-w-[80%] border border-border/70 bg-muted/40 text-foreground",
-                      message.role === "note" &&
-                        "w-full border border-success/30 bg-success/10 text-xs text-foreground",
-                      message.role === "error" &&
-                        "w-full border border-destructive/30 bg-destructive/10 text-xs text-destructive",
-                    )}
-                  >
-                    {message.role === "agent" ? (
-                      <AgentChatMessageBody text={message.text} />
-                    ) : (
-                      <span className="whitespace-pre-wrap">{message.text}</span>
-                    )}
-                    {message.at && (message.role === "user" || message.role === "agent") && (
-                      <span
-                        dir="ltr"
-                        className={cn(
-                          "mt-1 block text-end font-mono text-[9.5px] leading-none tabular-nums opacity-55",
-                          message.role === "user" ? "text-primary-foreground" : "text-muted-foreground",
-                        )}
-                      >
-                        {clockOf(message.at)}
-                      </span>
-                    )}
-                  </div>
-                </div>
+                  message={message}
+                  agentName={agentName}
+                  labels={{
+                    you: t("agentProfiles.chat.you", "أنت") || "أنت",
+                    system: t("agentProfiles.chat.system", "النظام") || "النظام",
+                  }}
+                />
               ))
             )}
 
