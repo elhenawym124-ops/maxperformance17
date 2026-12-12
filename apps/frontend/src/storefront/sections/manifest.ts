@@ -4257,6 +4257,31 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "beyours-checkout",
     note: "Two-column checkout with order summary and Be Yours styling.",
   },
+  "chantilly-home": {
+    label: "Chantilly Home (Symmetry 1:1)",
+    component: "chantilly-home",
+    note: "الصفحة الرئيسية لقالب Chantilly / Symmetry: هيدر شفاف مع عدّاد، هيرو ثلاثي، معرض أقسام، شريط فلاش سيل، فيديو، Trending Styles، لوك بوك، بلوكات تحريرية، تخفيضات الصيف، آراء، نقاط تفاعلية، مدونة، وإنستجرام.",
+  },
+  "chantilly-shop": {
+    label: "Chantilly Shop (Symmetry 1:1)",
+    component: "chantilly-shop",
+    note: "صفحة متجر Chantilly: عنوان تحريري، أربع بطاقات أقسام، فلترة وترتيب، شبكة منتجات بأربعة أعمدة، ترقيم صفحات، وبانر قصة المتجر.",
+  },
+  "chantilly-product": {
+    label: "Chantilly Product (Symmetry 1:1)",
+    component: "chantilly-product",
+    note: "صفحة منتج Chantilly: جاليري وصور مصغرة، ألوان ومقاسات، دليل مقاس، كمية، أضف للسلة وشراء فوري، شارات ثقة، أكورديونات، منتجات مشابهة، وبلوكات تحريرية.",
+  },
+  "chantilly-cart": {
+    label: "Chantilly Cart (Symmetry 1:1)",
+    component: "chantilly-cart",
+    note: "صفحة سلة Chantilly: جدول منتجات بصور، كميات، إزالة، ملخص الإجمالي، إتمام الطلب، ومنتجات مقترحة.",
+  },
+  "chantilly-checkout": {
+    label: "Chantilly Checkout (Symmetry 1:1)",
+    component: "chantilly-checkout",
+    note: "صفحة إتمام طلب Chantilly: بانر شانتيللي، نموذج بيانات في بطاقة بيضاء، ملخص طلب على اليمين، وأسلوب Shopify Checkout.",
+  },
   "kadence-home": {
     label: "Kadence Leather Home (1:1 Reference Clone)",
     component: "kadence-home",

@@ -3992,10 +3992,10 @@
     "pageStats": {
       "homeSections": 1,
       "shopSections": 1,
-      "checkoutSections": 2,
+      "checkoutSections": 3,
       "pdpSections": 1,
       "cartSections": 2,
-      "totalSections": 7
+      "totalSections": 8
     }
   },
   {
@@ -4316,7 +4316,7 @@
     "categoryMeta": {
       "primary": {
         "id": "beauty",
-        "label": "جمال"
+        "label": "عطور وتجميل"
       },
       "secondary": {
         "id": "skincare",
@@ -4325,9 +4325,9 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "74 100% 65%",
       "0 0% 4%",
-      "0 0% 100%"
+      "0 0% 96%",
+      "74 100% 65%"
     ],
     "previewImage": "/assets/themes/tpl-033-skincare-derme-editorial/preview.png",
     "pageStats": {
@@ -7275,6 +7275,37 @@
       "0 99% 66%"
     ],
     "previewImage": "/assets/themes/tpl-124-oceanwp-store/preview.png?v=20261210",
+    "pageStats": {
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 1,
+      "pdpSections": 1,
+      "cartSections": 1,
+      "totalSections": 5
+    }
+  },
+  {
+    "id": "tpl-125-chantilly-swimwear",
+    "name": "Chantilly — Swimwear Editorial",
+    "description": "قالب سباحة تحريري مستوحى من Chantilly / Symmetry: هيدر شفاف مع عدّاد إعلان، هيرو ثلاثي، معرض أقسام، شريط فلاش سيل، فيديو بعرض كامل، Trending Styles، لوك بوك ببطاقة بولارويد، بلوكات تحريرية، تخفيضات صيف بعدّاد، آراء وصور، نقاط تفاعلية، مدونة، موزاييك إنستجرام، شريط صحافة، وفوتر داكن — بالإضافة لصفحات المتجر والمنتج والسلة والشيك أوت بالعربية والإنجليزية وعملة اليورو في المعاينة.",
+    "category": "fashion",
+    "categoryMeta": {
+      "primary": {
+        "id": "fashion",
+        "label": "أزياء"
+      },
+      "secondary": {
+        "id": "luxury-fashion",
+        "label": "أزياء فاخرة"
+      }
+    },
+    "direction": "ltr",
+    "previewColors": [
+      "0 0% 14%",
+      "0 0% 97%",
+      "27 90% 39%"
+    ],
+    "previewImage": "/assets/themes/tpl-125-chantilly-swimwear/preview.png?v=20261212",
     "pageStats": {
       "homeSections": 1,
       "shopSections": 1,

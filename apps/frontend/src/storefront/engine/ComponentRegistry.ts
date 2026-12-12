@@ -74,6 +74,11 @@ const BeyoursShopPage = React.lazy(() => import('../sections/beyours/BeyoursShop
 const BeyoursProductPage = React.lazy(() => import('../sections/beyours/BeyoursProduct'));
 const BeyoursCartPage = React.lazy(() => import('../sections/beyours/BeyoursCart'));
 const BeyoursCheckoutPage = React.lazy(() => import('../sections/beyours/BeyoursCheckout'));
+const ChantillyHome = React.lazy(() => import('../sections/chantilly/ChantillyHome'));
+const ChantillyShopPage = React.lazy(() => import('../sections/chantilly/ChantillyShop'));
+const ChantillyProductPage = React.lazy(() => import('../sections/chantilly/ChantillyProduct'));
+const ChantillyCartPage = React.lazy(() => import('../sections/chantilly/ChantillyCart'));
+const ChantillyCheckoutPage = React.lazy(() => import('../sections/chantilly/ChantillyCheckout'));
 const KadenceHome = React.lazy(() => import('../sections/kadence/KadenceHome'));
 const KadenceShopPage = React.lazy(() => import('../sections/kadence/KadenceShop'));
 const KadenceProductPage = React.lazy(() => import('../sections/kadence/KadenceProduct'));
@@ -383,6 +388,11 @@ const baseComponentRegistry: Record<
   'beyours-product': BeyoursProductPage,
   'beyours-cart': BeyoursCartPage,
   'beyours-checkout': BeyoursCheckoutPage,
+  'chantilly-home': ChantillyHome,
+  'chantilly-shop': ChantillyShopPage,
+  'chantilly-product': ChantillyProductPage,
+  'chantilly-cart': ChantillyCartPage,
+  'chantilly-checkout': ChantillyCheckoutPage,
   'kadence-home': KadenceHome,
   'kadence-shop': KadenceShopPage,
   'kadence-product': KadenceProductPage,

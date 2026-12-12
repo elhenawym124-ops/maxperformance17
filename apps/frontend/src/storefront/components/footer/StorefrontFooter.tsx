@@ -38,6 +38,7 @@ const BeyoursFooter = React.lazy(() =>
     default: module.BeyoursFooter,
   })),
 );
+const ChantillyFooter = React.lazy(() => import('../../sections/chantilly/ChantillyFooter'));
 const KadenceFooter = React.lazy(() =>
   import('../../sections/kadence/KadenceFooter').then((module) => ({
     default: module.KadenceFooter,
@@ -152,6 +153,14 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
     return (
       <React.Suspense fallback={null}>
         <BeyoursFooter controller={controller} />
+      </React.Suspense>
+    );
+  }
+
+  if (theme.footer?.variant === 'chantilly') {
+    return (
+      <React.Suspense fallback={null}>
+        <ChantillyFooter controller={controller} />
       </React.Suspense>
     );
   }

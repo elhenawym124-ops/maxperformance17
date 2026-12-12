@@ -150,7 +150,8 @@ export interface StorefrontHeaderConfig {
     | 'expanse-furniture'
     | 'luxury-fashion'
     | 'beyours'
-    | 'oceanwp-store';
+    | 'oceanwp-store'
+    | 'chantilly';
   transparentOnHome?: boolean;
   logoUrl?: string;
   brandName?: string;
@@ -227,7 +228,8 @@ export interface StorefrontFooterConfig {
     | 'expanse-furniture'
     | 'luxury-fashion'
     | 'beyours'
-    | 'oceanwp-store';
+    | 'oceanwp-store'
+    | 'chantilly';
   backgroundImage?: string;
   description?: string;
   copyrightText?: string;

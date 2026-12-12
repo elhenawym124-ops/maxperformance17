@@ -16,6 +16,13 @@ type PreviewCartSeed = {
 };
 
 const previewCartSeedsByTheme: Record<string, PreviewCartSeed[]> = {
+  "tpl-125-chantilly-swimwear": [
+    {
+      productIdOrSlug: "sunsets-seaaq-77-forever-tankini",
+      quantity: 1,
+      attributes: { Color: "Ipanema", Size: "32D/34C" },
+    },
+  ],
   "tpl-124-oceanwp-store": [
     {
       productIdOrSlug: "casual-dress",

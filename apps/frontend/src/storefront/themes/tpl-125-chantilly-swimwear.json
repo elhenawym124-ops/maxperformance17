@@ -1,0 +1,157 @@
+{
+  "id": "tpl-125-chantilly-swimwear",
+  "name": "Chantilly — Swimwear Editorial",
+  "description": "A one-to-one recreation of the Chantilly / Symmetry swimwear storefront: transparent editorial header with announcement countdown, three-slide hero, category gallery, flash-sale strip, full-bleed video story, Trending Styles rail, shop-the-look polaroid, editorial image pairs, summer-sale countdown, testimonials, hotspot story, journal cards, Instagram mosaics, press marquee and a dark boutique footer. Includes matching shop, product, cart and checkout pages, bilingual Arabic / English and EUR-formatted preview pricing.",
+  "direction": "ltr",
+  "defaultLocale": "en",
+  "supportedLocales": ["en", "ar"],
+  "tokens": {
+    "colors": {
+      "primary": "0 0% 14%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "0 0% 97%",
+      "secondaryForeground": "0 0% 14%",
+      "accent": "27 90% 39%",
+      "accentForeground": "0 0% 100%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 14%",
+      "muted": "0 0% 97%",
+      "mutedForeground": "0 0% 42%",
+      "border": "0 0% 93%",
+      "card": "0 0% 100%",
+      "cardForeground": "0 0% 14%",
+      "ring": "27 90% 39%"
+    },
+    "typography": {
+      "headingFont": "\"Chantilly Montserrat\", Montserrat, sans-serif",
+      "bodyFont": "\"Chantilly Montserrat\", Montserrat, sans-serif",
+      "baseSize": "14px",
+      "direction": "ltr"
+    },
+    "shape": {
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
+    },
+    "productCard": {
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "0px",
+      "buttonRadius": "0px",
+      "surfaceOpacity": "1"
+    },
+    "layout": {
+      "contentAlign": "start"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | Chantilly Swimwear",
+    "description": "Luxury swimwear that fits: supportive bra-sized separates, flattering one pieces and effortless cover-ups for long days in the sun."
+  },
+  "preview": {
+    "colors": ["0 0% 14%", "0 0% 100%", "27 90% 39%"],
+    "imageUrl": "/assets/themes/tpl-125-chantilly-swimwear/preview.png"
+  },
+  "header": {
+    "variant": "chantilly",
+    "brandName": "SYMMETRY",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "Free shipping on orders over $50",
+    "announcementLinkText": "Shop the capsule.",
+    "announcementLinkTo": "/shop",
+    "navigation": [
+      { "label": "SHOP", "to": "/shop" },
+      { "label": "BRANDS", "to": "/shop" },
+      { "label": "OUR WORLD", "to": "/shop?category=one-pieces" },
+      { "label": "PRESETS", "to": "/shop?category=bikinis" },
+      { "label": "FEATURES", "to": "/shop?category=beachwear" }
+    ]
+  },
+  "footer": {
+    "variant": "chantilly",
+    "description": "Best Swimwear is a bikini boutique, in sunny Hermosa Beach, California. A warm environment where instead of feeling self-conscious she feels secure in her own body, not limited by age, size or shape, wearing swimwear that fits and feels good.",
+    "copyrightText": "© 2026 Symmetry Theme Symmetry.",
+    "socialLinks": {
+      "facebook": "https://www.facebook.com/cleancanvasuk/",
+      "youtube": "https://www.youtube.com/channel/UCnVpu_yDsWYwkn8T1HVaBUw",
+      "instagram": "https://www.instagram.com/cleancanvas/",
+      "tiktok": "https://tiktok.com/@shopify",
+      "x": "https://x.com/shopify"
+    },
+    "navigation": [
+      {
+        "title": "About",
+        "links": [
+          { "label": "Our blog", "to": "/shop" },
+          { "label": "About Us", "to": "/shop" },
+          { "label": "Contact Us", "to": "/contact" },
+          { "label": "FAQs", "to": "/contact" },
+          { "label": "Search", "to": "/shop" }
+        ]
+      },
+      {
+        "title": "Shop",
+        "links": [
+          { "label": "Swim Tops", "to": "/shop?category=swim-tops" },
+          { "label": "Swim Bottoms", "to": "/shop?category=bikinis" },
+          { "label": "One Pieces", "to": "/shop?category=one-pieces" },
+          { "label": "Cover-ups", "to": "/shop?category=beachwear" }
+        ]
+      }
+    ],
+    "legalLinks": [
+      { "label": "Privacy Policy", "to": "/privacy" },
+      { "label": "Shipping Policy", "to": "/shipping" },
+      { "label": "FAQs", "to": "/contact" },
+      { "label": "Returns Policy", "to": "/returns" }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "layoutHint": "stack",
+      "sections": [{ "type": "chantilly-home" }]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "stack",
+      "sections": [{ "type": "chantilly-shop" }]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "layoutHint": "stack",
+      "sections": [{ "type": "chantilly-shop" }]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "stack",
+      "sections": [{ "type": "chantilly-product" }]
+    },
+    "cart": {
+      "pageGoal": "conversion",
+      "layoutHint": "stack",
+      "sections": [{ "type": "chantilly-cart" }]
+    },
+    "checkout": {
+      "pageGoal": "conversion",
+      "layoutHint": "stack",
+      "settings": { "injectCartItems": false },
+      "sections": [{ "type": "chantilly-checkout" }]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "layoutHint": "stack",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "Contact Us",
+            "subtitle": "Sizing, shipping and collection questions — we reply the same working day."
+          }
+        }
+      ]
+    }
+  }
+}

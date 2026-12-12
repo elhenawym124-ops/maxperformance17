@@ -855,6 +855,12 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "classic-fashion",
     "أزياء كلاسيكية",
   ),
+  "tpl-125-chantilly-swimwear": createThemeCategoryMeta(
+    "fashion",
+    "أزياء",
+    "luxury-fashion",
+    "أزياء فاخرة",
+  ),
   "tpl-026-paper-fragrance-perfume": createThemeCategoryMeta(
     "beauty",
     "عطور وتجميل",
@@ -1605,6 +1611,8 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "قالب أزياء تحريري مستوحى من Luxury Fashion: شريط إعلانات متحرك، هيدر شفاف، هيرو ثلاثي، وصل حديثًا، فئات، قصة ONSON، شبكات رجال ونساء، مقارنة قبل/بعد، لوك بوك، ماركي، نشرة، وصفحة منتج كاملة.",
   "tpl-124-oceanwp-store":
     "قالب متجر أزياء كلاسيكي مستوحى من OceanWP Store: توب بار اجتماعي، هيدر مركزي، هيرو Season Sale، الأكثر مبيعًا، بانر صيف، وصل حديثًا، نشرة، كاتيجوري 50/25/25، بلوج، فوتر داكن، وصفحات متجر ومنتج وسلة وشيك أوت بنفس الهوية.",
+  "tpl-125-chantilly-swimwear":
+    "قالب سباحة تحريري مستوحى من Chantilly / Symmetry: هيدر شفاف مع عدّاد إعلان، هيرو ثلاثي، معرض أقسام، شريط فلاش سيل، فيديو بعرض كامل، Trending Styles، لوك بوك ببطاقة بولارويد، بلوكات تحريرية، تخفيضات صيف بعدّاد، آراء وصور، نقاط تفاعلية، مدونة، موزاييك إنستجرام، شريط صحافة، وفوتر داكن — بالإضافة لصفحات المتجر والمنتج والسلة والشيك أوت بالعربية والإنجليزية وعملة اليورو في المعاينة.",
   "tpl-026-paper-fragrance-perfume":
     "قالب عطور تحريري فاتح: ورق عاجي وحبر غامق ولمسة طيني، هيرو هادئ بمحاذاة يسار، فئات تحريرية بأعمدة، بانر عرض مزدوج، دفتر عطور، وشريط خدمة واضح. إيقاع المجلة الورقية بدل اللمعان المعدني.",
   "tpl-027-attar-market-perfume":
@@ -2018,6 +2026,8 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
     "/assets/themes/tpl-123-luxury-fashion/preview.png?v=20261210",
   "tpl-124-oceanwp-store":
     "/assets/themes/tpl-124-oceanwp-store/preview.png?v=20261210",
+  "tpl-125-chantilly-swimwear":
+    "/assets/themes/tpl-125-chantilly-swimwear/preview.png?v=20261212",
   "tpl-025-cinematic-fragrance-perfume":
     "/assets/themes/tpl-025-cinematic-fragrance-perfume/preview.png?v=20261209",
   "tpl-026-paper-fragrance-perfume":

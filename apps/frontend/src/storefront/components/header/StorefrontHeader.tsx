@@ -53,6 +53,11 @@ const BeyoursHeader = React.lazy(() =>
     default: module.BeyoursHeader,
   })),
 );
+const ChantillyHeader = React.lazy(() =>
+  import("../../sections/chantilly/ChantillyHeader").then((module) => ({
+    default: module.ChantillyHeader,
+  })),
+);
 import { AzimuthHeader } from "./AzimuthHeader";
 import { RuffHeader } from "./RuffHeader";
 import { OceanwpHeader } from "./OceanwpHeader";
@@ -152,6 +157,15 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
     return (
       <React.Suspense fallback={null}>
         <BeyoursHeader controller={controller} />
+      </React.Suspense>
+    );
+  }
+
+  // Chantilly / Symmetry swimwear editorial header
+  if (controller.theme?.header?.variant === "chantilly") {
+    return (
+      <React.Suspense fallback={<div className="min-h-[101px]" />}>
+        <ChantillyHeader controller={controller} />
       </React.Suspense>
     );
   }
