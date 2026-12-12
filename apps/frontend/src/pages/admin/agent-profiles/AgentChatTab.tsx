@@ -355,11 +355,13 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
 
       refreshSessions().then((list) => setSessions(list));
     } catch (error) {
+      // Fetch failures surface as English ("Failed to fetch") — an Arabic-first
+      // screen must not inherit the browser's wording.
+      const raw = error instanceof Error ? error.message : "";
+      const readable = raw && !/failed to fetch|network ?error|load failed/i.test(raw);
       append(
         "error",
-        error instanceof Error
-          ? error.message
-          : t("agentProfiles.chat.sendFailed", "تعذر إرسال الرسالة"),
+        readable ? raw : t("agentProfiles.chat.sendFailed", "تعذر إرسال الرسالة"),
       );
       setFailedText(text);
     } finally {
@@ -610,7 +612,7 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-6 gap-1 border-destructive/30 bg-card px-2 text-[11px] text-destructive hover:bg-destructive/10"
+                  className="h-6 gap-1 border-destructive/40 bg-card px-2 text-[11px] text-destructive hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => {
                     const retry = failedText;
                     setFailedText(null);
