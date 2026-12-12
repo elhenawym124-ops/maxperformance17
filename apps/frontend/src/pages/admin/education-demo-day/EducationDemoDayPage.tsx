@@ -9,6 +9,7 @@ import {
   Filter,
   Copy,
   Bell,
+  MapPin,
   Download,
   ArrowRight,
   ArrowLeft,
@@ -28,6 +29,7 @@ import {
   deleteAttendee,
   fetchEducationLookup,
   broadcastDemoDayReminder,
+  broadcastDemoDayLocationLink,
   exportDemoDayAttendeesCsv,
   moveAttendeeToDemoDay,
   fetchDemoDayWhatsappStatus,
@@ -50,6 +52,7 @@ const WA_EVENT_LABELS: Record<string, { ar: string; en: string }> = {
   education_demo_day_attended_feedback: { ar: "متابعة الحضور", en: "Attendance follow-up" },
   education_demo_day_no_show: { ar: "متابعة الغياب", en: "No-show follow-up" },
   education_demo_day_updated: { ar: "تغيير الموعد", en: "Schedule change" },
+  education_demo_day_location: { ar: "لينك اللوكيشن", en: "Location link" },
 };
 
 const WA_STATUS_LABELS: Record<string, { ar: string; en: string; tone: string }> = {
@@ -94,6 +97,7 @@ export default function EducationDemoDayPage() {
   const [convertModalOpen, setConvertModalOpen] = useState<boolean>(false);
   const [targetAttendeeForConvert, setTargetAttendeeForConvert] = useState<DemoDayAttendee | null>(null);
   const [broadcasting, setBroadcasting] = useState<boolean>(false);
+  const [sendingLocation, setSendingLocation] = useState<boolean>(false);
   const [reminderType, setReminderType] = useState<"24h" | "2h">("24h");
   const [exporting, setExporting] = useState<boolean>(false);
 
@@ -177,6 +181,30 @@ export default function EducationDemoDayPage() {
       toast.error(err.message || (isEn ? "Failed to send reminders" : "فشل إرسال التذكيرات"));
     } finally {
       setBroadcasting(false);
+    }
+  };
+
+  // لينك اللوكيشن للحضور المؤكدين فقط — يدوي من هنا
+  const handleBroadcastLocation = async () => {
+    if (!selectedEventDetail) return;
+    const confirmed =
+      selectedEventDetail.attendees?.filter((a) => a.attendanceStatus === "CONFIRMED").length || 0;
+    if (!confirmed) {
+      toast.error(isEn ? "No confirmed attendees yet" : "مفيش حضور مؤكدين لسه — ابعت التذكير وخلّيهم يأكدوا الأول");
+      return;
+    }
+    setSendingLocation(true);
+    try {
+      const res = await broadcastDemoDayLocationLink(selectedEventDetail.id);
+      toast.success(
+        res.message ||
+          (isEn ? `Location link sent to ${res.sent} guardians` : `تم إرسال لينك اللوكيشن إلى ${res.sent} ولي أمر`)
+      );
+      loadWhatsappStatus(selectedEventDetail.id);
+    } catch (err) {
+      toast.error((err as Error)?.message || (isEn ? "Failed to send location link" : "فشل إرسال لينك اللوكيشن"));
+    } finally {
+      setSendingLocation(false);
     }
   };
 
@@ -695,6 +723,16 @@ export default function EducationDemoDayPage() {
                 </button>
                 <button
                   type="button"
+                  disabled={sendingLocation}
+                  onClick={handleBroadcastLocation}
+                  aria-label={isEn ? "Send location link to confirmed attendees" : "إرسال لينك اللوكيشن للحضور المؤكدين"}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-border bg-background hover:bg-muted text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
+                >
+                  <MapPin className={`w-3.5 h-3.5 ${sendingLocation ? "animate-pulse" : ""}`} />
+                  <span>{sendingLocation ? (isEn ? "Sending…" : "جاري الإرسال…") : (isEn ? "Location link" : "لينك اللوكيشن للمؤكدين")}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => copyPublicLink(selectedEventDetail.id)}
                   aria-label={isEn ? "Copy public registration link" : "نسخ رابط التسجيل الخارجي"}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-border bg-background hover:bg-muted text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
@@ -839,6 +877,7 @@ export default function EducationDemoDayPage() {
                     <option value="feedback">{isEn ? "Attendance feedback" : "متابعة حضور"}</option>
                     <option value="no_show">{isEn ? "No-show follow-up" : "متابعة غياب"}</option>
                     <option value="updated">{isEn ? "Schedule change" : "تغيير موعد"}</option>
+                    <option value="location">{isEn ? "Location link" : "لينك اللوكيشن"}</option>
                   </select>
                   <button
                     type="button"

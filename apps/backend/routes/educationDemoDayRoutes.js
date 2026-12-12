@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const controller = require('../controller/educationDemoDayController');
 const moveController = require('../controller/educationDemoDayMoveController');
+const locationController = require('../controller/educationDemoDayLocationController');
 const verifyToken = require('../utils/verifyToken');
 const requireEducationAppInstalled = require('../middleware/requireEducationAppInstalled');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
@@ -34,6 +35,7 @@ router.delete('/:id', requireDbPermission('education.demoday.manage'), controlle
 
 // Broadcast WhatsApp Reminder + حالة رسائل الواتساب
 router.post('/:id/broadcast-reminder', requireDbPermission('education.demoday.manage'), controller.broadcastReminder);
+router.post('/:id/broadcast-location', requireDbPermission('education.demoday.manage'), locationController.broadcastLocationLink);
 router.get('/:id/whatsapp-status', requireDbPermission(['education.view', 'education.demoday.manage']), controller.getDemoDayWhatsappStatus);
 router.post('/:id/test-message', requireDbPermission('education.demoday.manage'), controller.sendDemoDayTestMessage);
 

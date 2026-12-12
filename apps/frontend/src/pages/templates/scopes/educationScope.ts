@@ -26,6 +26,7 @@ export const ALL_EDUCATION_EVENTS = [
   "education_demo_day_attended_feedback",
   "education_demo_day_no_show",
   "education_demo_day_updated",
+  "education_demo_day_location",
 ];
 
 export const EDUCATION_VARIABLES = [
@@ -49,6 +50,7 @@ export const EDUCATION_VARIABLES = [
   { var: "{{eventTime}}", desc: "توقيت الديمو داي" },
   { var: "{{eventLocation}}", desc: "عنوان الفرع أو رابط الاجتماع" },
   { var: "{{meetLink}}", desc: "رابط الحضور أونلاين (Google Meet)" },
+  { var: "{{locationLink}}", desc: "لينك اللوكيشن — يفتح خرائط الفرع أو رابط الأونلاين" },
   { var: "{{discountCode}}", desc: "كود الخصم التشجيعي للحاضرين" },
   { var: "{{surveyLink}}", desc: "رابط استبيان التقييم" },
   { var: "{{changeSummary}}", desc: "ملخص التغيير (الموعد أو المكان أو الرابط الجديد)" },
@@ -94,6 +96,7 @@ export const EVENT_LABELS: Record<string, string> = {
   education_demo_day_attended_feedback: "متابعة وتقييم حضور الديمو داي",
   education_demo_day_no_show: "متابعة الغائبين عن الديمو داي",
   education_demo_day_updated: "تغيير موعد/مكان الديمو داي",
+  education_demo_day_location: "لينك موقع الديمو داي",
 };
 
 export const EVENT_TRIGGERS: Record<string, string> = {
@@ -116,6 +119,7 @@ export const EVENT_TRIGGERS: Record<string, string> = {
   education_demo_day_attended_feedback: "إرسال استبيان وكود خصم للحاضرين بعد انتهاء الورشة",
   education_demo_day_no_show: "إرسال دعوة لإعادة الجدولة لمن لم يحضروا الورشة",
   education_demo_day_updated: "عند تغيير موعد أو مكان أو رابط الفعالية (أو إلغائها) للمسجلين فيها",
+  education_demo_day_location: "إرسال رابط الموقع (خرائط الفرع أو لينك الأونلاين) يدويًا للحضور المؤكدين",
 };
 
 export const EVENT_COLORS: Record<string, string> = {
@@ -138,6 +142,7 @@ export const EVENT_COLORS: Record<string, string> = {
   education_demo_day_attended_feedback: "#10B981",
   education_demo_day_no_show: "#EF4444",
   education_demo_day_updated: "#0EA5E9",
+  education_demo_day_location: "#6366F1",
 };
 
 export const DEFAULT_TEMPLATES: Record<string, string> = {
@@ -281,6 +286,15 @@ export const DEFAULT_TEMPLATES: Record<string, string> = {
 {{changeSummary}}
 
 لو محتاج أي مساعدة، كلمنا من الأزرار.`,
+
+  education_demo_day_location: `📍 مكان حضور {{eventTitle}}
+
+{{studentName}} — {{eventDate}} الساعة {{eventTime}}
+
+{{eventLocation}}
+
+لينك اللوكيشن (بيفتح الخريطة أو رابط الأونلاين):
+{{locationLink}}`,
 };
 
 const DEFAULT_EDUCATION_TEMPLATE = DEFAULT_TEMPLATES.education_enrollment_created;

@@ -25,6 +25,7 @@ const EDUCATION_NOTIFICATION_EVENTS = {
   DEMO_DAY_ATTENDED_FEEDBACK: 'education_demo_day_attended_feedback',
   DEMO_DAY_NO_SHOW: 'education_demo_day_no_show',
   DEMO_DAY_UPDATED: 'education_demo_day_updated',
+  DEMO_DAY_LOCATION: 'education_demo_day_location',
 };
 
 const NOTIFICATION_TEMPLATES = {
@@ -272,6 +273,16 @@ const NOTIFICATION_TEMPLATES = {
 {changeSummary}
 
 لو محتاج أي مساعدة، كلمنا من الأزرار.`,
+  },
+  [EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_LOCATION]: {
+    parent: `📍 مكان حضور {eventTitle}
+
+{studentName} — {eventDate} الساعة {eventTime}
+
+{eventLocation}
+
+لينك اللوكيشن (بيفتح الخريطة أو رابط الأونلاين):
+{locationLink}`,
   },
 };
 
@@ -1460,6 +1471,38 @@ async function notifyDemoDayNoShow({ companyId, demoDay, attendee, bypassQuietHo
   });
 }
 
+/**
+ * رابط «مكان الورشة» — بيفتح خرائط الفرع للفعالية الأوفلاين أو لينك الأونلاين
+ * تلقائياً (GET /education/demo-day/public/join/:id).
+ */
+function buildDemoDayJoinLink(demoDayId) {
+  if (!demoDayId) return '';
+  const base = String(process.env.APP_URL || 'https://maxp.online').replace(/\/+$/, '');
+  return `${base}/api/v1/education/demo-day/public/join/${encodeURIComponent(demoDayId)}`;
+}
+
+/** لينك اللوكيشن للحضور المؤكدين — إرسال يدوي من صفحة الديمو داي */
+async function notifyDemoDayLocation({ companyId, demoDay, attendee, bypassQuietHours = false }) {
+  if (!demoDay || !attendee || !attendee.phone) return null;
+
+  const vars = {
+    ...buildDemoDayFollowUpVariables(demoDay, attendee),
+    locationLink: buildDemoDayJoinLink(demoDay.id),
+  };
+
+  return sendEducationNotification({
+    companyId,
+    eventType: EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_LOCATION,
+    templates: NOTIFICATION_TEMPLATES[EDUCATION_NOTIFICATION_EVENTS.DEMO_DAY_LOCATION].parent,
+    variables: vars,
+    recipientPhone: attendee.phone,
+    recipientName: vars.parentName,
+    recipientType: 'CUSTOMER',
+    pruneEmptyVariables: true,
+    bypassQuietHours,
+  });
+}
+
 function formatDemoDayDateTime(value) {
   const dateObj = new Date(value);
   if (!dateObj || Number.isNaN(dateObj.getTime())) return '';
@@ -1671,6 +1714,8 @@ module.exports = {
   notifyDemoDayFeedback,
   notifyDemoDayNoShow,
   notifyDemoDayUpdated,
+  notifyDemoDayLocation,
+  buildDemoDayJoinLink,
   describeDemoDayChanges,
   buildDemoDayLocationLabel,
   getFunnelStats,

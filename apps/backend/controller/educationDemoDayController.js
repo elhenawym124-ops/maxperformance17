@@ -2172,6 +2172,7 @@ const DEMO_DAY_WHATSAPP_EVENTS = [
   'education_demo_day_attended_feedback',
   'education_demo_day_no_show',
   'education_demo_day_updated',
+  'education_demo_day_location',
 ];
 
 const getDemoDayWhatsappStatus = async (req, res) => {
@@ -2341,7 +2342,7 @@ const sendDemoDayTestMessage = async (req, res) => {
     hits.push(nowMs);
     DEMO_TEST_RATE.set(rateKey, hits);
 
-    const allowedTypes = new Set(['registered', '24h', '2h', 'feedback', 'no_show', 'updated']);
+    const allowedTypes = new Set(['registered', '24h', '2h', 'feedback', 'no_show', 'updated', 'location']);
     const requestedType = String(req.body?.type || 'registered');
     const type = allowedTypes.has(requestedType) ? requestedType : 'registered';
 
@@ -2399,6 +2400,9 @@ const sendDemoDayTestMessage = async (req, res) => {
           lines: [`📅 الموعد الجديد: ${newDate}`],
         },
       });
+    } else if (type === 'location') {
+      eventType = 'education_demo_day_location';
+      result = await service.notifyDemoDayLocation({ companyId, demoDay, attendee, bypassQuietHours });
     } else {
       result = await service.notifyDemoDayRegistered({ companyId, demoDay, attendee, leadSource: 'TEST', bypassQuietHours });
     }

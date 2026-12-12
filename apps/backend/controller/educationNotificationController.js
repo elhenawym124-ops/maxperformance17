@@ -230,6 +230,7 @@ const sendTest = async (req, res) => {
       surveyLink: 'https://maxp.online/survey/demo',
       age: '12 سنة',
       leadSource: 'إعلان فيسبوك / واتساب',
+      locationLink: 'https://maxp.online/api/v1/education/demo-day/public/join/demo_1',
     };
 
     // قوالب الديمو داي فيها زر «مكان الورشة» بمتغيّر demoDayId (وكمان المدة/
@@ -261,6 +262,7 @@ const sendTest = async (req, res) => {
             ? (demoDay.meetingLink || 'أونلاين')
             : (demoDay.room || 'مقر المركز الرئيسي');
           variables.changeSummary = `📅 الموعد الجديد: ${variables.eventDate} — ${variables.eventTime}`;
+          variables.locationLink = educationNotificationService.buildDemoDayJoinLink(demoDay.id);
         }
       } catch (demoDayErr) {
         console.warn('[TEST-NOTIFICATION] demo day lookup failed:', demoDayErr.message);
@@ -463,6 +465,15 @@ const ALL_EDUCATION_EVENTS = [
     trigger: 'عند تعديل موعد أو مكان أو رابط فعالية الديمو داي (أو إلغائها) — للمسجلين فيها',
     category: 'demoday',
     color: '#0EA5E9',
+    defaultDelay: 0,
+    defaultDelayUnit: 'HOURS',
+  },
+  {
+    eventType: 'education_demo_day_location',
+    label: 'لينك موقع الديمو داي',
+    trigger: 'إرسال رابط الموقع (خرائط الفرع أو لينك الأونلاين) يدويًا للحضور المؤكدين',
+    category: 'demoday',
+    color: '#6366F1',
     defaultDelay: 0,
     defaultDelayUnit: 'HOURS',
   },

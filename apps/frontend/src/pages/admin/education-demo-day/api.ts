@@ -233,6 +233,18 @@ export const broadcastDemoDayReminder = async (
   return data;
 };
 
+export const broadcastDemoDayLocationLink = async (
+  demoDayId: string
+): Promise<{ sent: number; failed?: number; total: number; totalGuardians?: number; message: string }> => {
+  const res = await fetch(demoDayApi(`${demoDayId}/broadcast-location`), {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل إرسال لينك اللوكيشن");
+  return data;
+};
+
 export const fetchAttributionAnalytics = async (period: string = "all"): Promise<any> => {
   const res = await fetch(demoDayApi(`analytics/attribution?period=${encodeURIComponent(period)}`), {
     headers: getAuthHeaders(),
