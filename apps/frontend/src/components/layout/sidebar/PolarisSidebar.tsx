@@ -78,7 +78,10 @@ const PolarisNavItem: React.FC<PolarisNavItemProps> = ({
       </div>
 
       {!isCollapsed && item.badge && (
-        <span className="ms-2 px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-muted text-muted-foreground tabular-nums">
+        <span
+          dir="ltr"
+          className="ms-2 px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-muted text-muted-foreground tabular-nums"
+        >
           {item.badge}
         </span>
       )}
@@ -185,7 +188,7 @@ export const PolarisSidebar: React.FC<PolarisSidebarProps> = ({
       )}
 
       {/* Navigation Sections */}
-      <div className="flex-1 overflow-y-auto px-2 py-3 space-y-4 scrollbar-thin">
+      <div className="flex-1 overflow-y-auto px-2 pt-3 pb-20 space-y-4 scrollbar-thin">
         {sections.map((section) => {
           if (section.hidden) return null;
           const isSectionCollapsed = collapsedSections[section.id];
