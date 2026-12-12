@@ -235,4 +235,15 @@ describe('CorrectiveRAGEngine knowledge grounding', () => {
       blocked: true,
     });
   });
+
+  test('WEB source never fabricates evidence', async () => {
+    // Regression: WEB used to return a synthetic "Web Search Results" doc built
+    // from AiSetting rows, which passed grading and entered merchant replies.
+    const result = await correctiveRAGEngine.query('company-1', 'سياسة الاستبدال', {
+      sourceOrder: ['WEB'],
+    });
+
+    expect(result.sources).toHaveLength(0);
+    expect(result.finalSource).not.toBe('WEB');
+  });
 });

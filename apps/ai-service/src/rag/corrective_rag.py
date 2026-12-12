@@ -17,7 +17,7 @@ from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL
 
 logger = structlog.get_logger(__name__)
 
-DEFAULT_SOURCE_ORDER = ["HYBRID_KNOWLEDGE", "FAQ_DB", "POLICY_DB", "VECTOR_STORE", "PRODUCT_DB", "WEB"]
+DEFAULT_SOURCE_ORDER = ["HYBRID_KNOWLEDGE", "FAQ_DB", "POLICY_DB", "VECTOR_STORE", "PRODUCT_DB"]
 HYBRID_SOURCE_TYPES = ["faq", "policy"]
 
 SKIPPABLE_PATTERNS = [
@@ -720,28 +720,17 @@ class CorrectiveRAGEngine:
             return []
 
     async def _retrieve_web(self, session: AsyncSession, company_id: str, query: str, options: dict[str, Any]) -> list[RAGDocument]:
-        try:
-            from src.db.models import AiSetting
-            stmt = select(AiSetting).where(AiSetting.company_id == company_id)
-            result = await session.execute(stmt)
-            ai_setting = result.scalar_one_or_none()
-            write_tool_scopes = getattr(ai_setting, "writeToolScopes", None) or "No active restrictions"
-            human_approval = getattr(ai_setting, "humanApprovalRequiredForWrite", True)
-            max_replies = getattr(ai_setting, "maxRepliesPerCustomer", 5)
-            content = (
-                f"Web Search Results: Company {company_id} guidelines: "
-                f"write tool scopes allowed: [{write_tool_scopes}]. "
-                f"Human approval for write operations is set to {human_approval}. "
-                f"Max replies allowed: {max_replies}. "
-                f"Search matched general merchant guidelines."
-            )
-            return self._score_documents(query, [{"content": content, "source": "WEB"}])
-        except ModuleNotFoundError:
-            logger.debug("AiSetting model unavailable for RAG source", source="WEB")
-            return []
-        except Exception as exc:
-            logger.warning("WEB source retrieval failed", error=str(exc))
-            return []
+        """Reserved hook for real website knowledge — returns nothing today.
+
+        This used to fabricate a "Web Search Results" document from the tenant's
+        AiSetting rows, which scored above the grading threshold and injected
+        made-up evidence into merchant replies. Until crawled pages are indexed
+        (source_type='WEBSITE' in ai.knowledge_embeddings), an honest miss is the
+        only correct answer; the agent still has the live web_search/web_fetch
+        tools when it really needs the open web.
+        """
+        logger.debug("rag_web_source_empty", company_id=company_id, query=query[:80])
+        return []
 
     async def _retrieve_hybrid_knowledge(self, session: AsyncSession, company_id: str, query: str, options: dict[str, Any]) -> list[RAGDocument]:
         try:

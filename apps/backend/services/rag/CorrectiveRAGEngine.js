@@ -15,7 +15,7 @@ const episodicMemoryService = {
 };
 const unifiedOrchestrator = { search: async () => ({ products: [], totalCount: 0 }) };
 
-const DEFAULT_SOURCE_ORDER = ['HYBRID_KNOWLEDGE', 'FAQ_DB', 'POLICY_DB', 'VECTOR_STORE', 'PRODUCT_DB', 'WEB'];
+const DEFAULT_SOURCE_ORDER = ['HYBRID_KNOWLEDGE', 'FAQ_DB', 'POLICY_DB', 'VECTOR_STORE', 'PRODUCT_DB'];
 const HYBRID_SOURCE_TYPES = ['faq', 'policy'];
 const TRACE_FAILED_STATUS = 'failed';
 const TRACE_ANSWERED_STATUS = 'answered';
@@ -447,21 +447,12 @@ Return a JSON object with keys being the document numbers (1-${candidates.length
       }
     }
 
-    // 4. WEB: try real database aiSettings for simulated crawling guidelines
+    // WEB stays a reserved hook: crawled pages are not indexed yet
+    // (source_type='WEBSITE' in ai.knowledge_embeddings), and the old branch
+    // fabricated a "Web Search Results" doc from AiSetting rows — fake evidence
+    // that passed grading and leaked into merchant replies. Honest miss wins.
     if (source === 'WEB') {
-      try {
-        const prisma = getSharedPrismaClient();
-        const aiSetting = await prisma.aiSetting.findUnique({
-          where: { companyId }
-        });
-        const writeToolScopes = aiSetting?.writeToolScopes || 'No active restrictions';
-        const docContent = `Web Search Results: Company ${companyId} guidelines: write tool scopes allowed: [${writeToolScopes}]. Human approval for write operations is set to ${aiSetting?.humanApprovalRequiredForWrite !== false}. Max replies allowed: ${aiSetting?.maxRepliesPerCustomer || 5}. Search matched general merchant guidelines.`;
-        
-        return this._scoreDocuments(query, [{
-          content: docContent,
-          source: 'WEB'
-        }]);
-      } catch (_) {}
+      return [];
     }
 
     return [];
