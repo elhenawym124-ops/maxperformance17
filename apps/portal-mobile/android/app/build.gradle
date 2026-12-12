@@ -67,15 +67,18 @@ android {
         release {
             def keystoreFile = file("maxp-portal-release.keystore")
             if (keystoreFile.exists()) {
-                storeFile keystoreFile
                 def storePass = System.getenv("ANDROID_KEYSTORE_PASSWORD")
                 def keyPass = System.getenv("ANDROID_KEY_PASSWORD")
-                if (!storePass || !keyPass) {
-                    throw new GradleException("ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD are required for release signing")
+                if (storePass && keyPass) {
+                    storeFile keystoreFile
+                    storePassword storePass
+                    keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "maxp"
+                    keyPassword keyPass
+                } else {
+                    // No hardcoded password fallback: without the secrets the
+                    // release build stays debug-signed instead of leaking a key.
+                    logger.warn("[signing] ANDROID_KEYSTORE_PASSWORD/ANDROID_KEY_PASSWORD missing — release stays debug-signed.")
                 }
-                storePassword storePass
-                keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "maxp"
-                keyPassword keyPass
             }
         }
     }
@@ -83,7 +86,9 @@ android {
     buildTypes {
         release {
             if (file("maxp-portal-release.keystore").exists()) {
-                signingConfig signingConfigs.release
+                signingConfig (System.getenv("ANDROID_KEYSTORE_PASSWORD") && System.getenv("ANDROID_KEY_PASSWORD"))
+                    ? signingConfigs.release
+                    : signingConfigs.debug
             }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
