@@ -2102,7 +2102,17 @@
       "minFontSize": 10.9,
       "firstProductScreen": null,
       "updatedAt": "2026-12-10"
+    },
+    "tpl-125-chantilly-swimwear": {
+      "cls": 0.019,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 31,
+      "minFontSize": 9,
+      "firstProductScreen": 2.42,
+      "updatedAt": "2026-12-12"
     }
   },
-  "updatedAt": "2026-12-10"
+  "updatedAt": "2026-12-12"
 }
