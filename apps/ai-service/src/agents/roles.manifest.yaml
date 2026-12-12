@@ -655,3 +655,24 @@ roles:
     memory_policy:
       retain_days: 90
       auto_embed: true
+
+  AGENCY_MANAGER:
+    label: "ريم — مديرة الوكالة"
+    domain: "AGENCY"
+    playbook_id: "agency_ops_playbook"
+    playbook_title: "كتيب إدارة وكالة التسويق: العملاء، الفواتير، التحصيل، والتقارير"
+    judge_profile: "merchant_ops"
+    capabilities:
+      episodic_memory: true
+      knowledge_retrieval: true
+      learning: true
+      approvals: true
+    approval_policy:
+      # Agency money movements are human-approved in phase 2 — the deny-list
+      # in `apps/backend/agents/agency-manager-agent/agent.json` is the
+      # binding authority, this scope list is only the capability index hint.
+      allowed_scopes: ["AGENCY", "FINANCE"]
+      forbidden_prefixes: ["hr_", "payroll_", "internal_"]
+    memory_policy:
+      retain_days: 120
+      auto_embed: true

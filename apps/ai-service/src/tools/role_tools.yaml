@@ -702,3 +702,13 @@ roles:
     - company_snapshot
     - whatsapp_send
     - handoff_to_agent
+
+  AGENCY_MANAGER:
+    - agency_overview
+    - agency_clients_list
+    - agency_client_report
+    - agency_invoices_list
+    - agency_collections
+    - agency_activity_list
+    - knowledge_search
+    - escalate_to_human
