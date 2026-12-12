@@ -243,6 +243,12 @@ export const getSectionSkeletonClassName = (
     return 'min-h-[420rem] md:min-h-[420rem]';
   }
 
+  if (key.includes('chantilly-home')) {
+    // Chantilly single-section home: ~13,873px mobile / ~12,239px desktop.
+    // Reserve its real height so the lazy section swap does not move the footer.
+    return 'min-h-[867rem] md:min-h-[765rem]';
+  }
+
   if (key.includes('layali-product')) {
     return 'min-h-[68rem] md:min-h-[56rem]';
   }
