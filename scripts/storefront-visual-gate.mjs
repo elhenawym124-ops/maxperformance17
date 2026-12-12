@@ -11,6 +11,9 @@
  *     - horizontal overflow on mobile
  *     - mobile CLS > 0.5 (Google "poor" band)
  *     - RTL theme whose rendered h1 uses no Arabic-capable font (runtime proof)
+ *     - blank render (fail-closed): "Error Loading Storefront" boundary visible,
+ *       body text < 40 chars, no visible <h1>, or no product link at all
+ *       (a storefront template must render at least one product).
  *   REGRESSION FAIL (vs scripts/storefront-visual-baselines.json):
  *     - CLS worse by > 0.05
  *     - tap targets under 24px increased by > 3
@@ -24,6 +27,9 @@
  * Env:
  *   BASE_URL (default http://127.0.0.1:5199) — a running `vite dev` for apps/frontend.
  *   CHROME_PATH — explicit Chromium executable (otherwise auto-detected).
+ *   GATE_TARGET_URL — full URL to measure instead of `${BASE_URL}/store?…`.
+ *     Only for gate self-checks against a static fixture page (no server needed);
+ *     never set in CI.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -49,6 +55,7 @@ const ARABIC_FONT_HINTS = /cairo|ibm plex sans arabic|tajawal|noto naskh arabic|
 const CLS_HARD_CAP = 0.5;
 const CLS_REGRESSION_TOLERANCE = 0.05;
 const TAPS_REGRESSION_TOLERANCE = 3;
+const MIN_CONTENT_TEXT_LEN = 40;
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');
@@ -96,7 +103,14 @@ const pageMetrics = () => {
   const texts = q('h1,h2,h3,h4,p,span,a,li,button,label,div').filter(
     (el) => vis(el) && Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim().length > 1),
   );
-  const h1 = q('h1').filter(vis)[0] || null;
+  const h1s = q('h1').filter(vis);
+  const h1 = h1s[0] || null;
+  const bodyText = (document.body && document.body.innerText ? document.body.innerText : '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const productLinks = q('a[href]')
+    .filter(vis)
+    .filter((x) => /\/product/i.test(x.getAttribute('href') || ''));
   const brokenList = imgs.filter((i) => i.complete && i.naturalWidth === 0);
   const isProxy = (i) => /\/api\/proxy-image/.test(i.currentSrc || i.src || '');
   return {
@@ -109,10 +123,17 @@ const pageMetrics = () => {
     overflowX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
     cls: +(window.__cls || 0).toFixed(3),
     tapsUnder24: taps.filter((el) => el.getBoundingClientRect().width < 24 || el.getBoundingClientRect().height < 24).length,
-    minFontSize: texts.length ? +Math.min(...texts.map((el) => parseFloat(getComputedStyle(el).fontSize))).toFixed(1) : 16,
+    // Real minimum font size; `null` when the page rendered no text at all.
+    // The old `: 16` fallback made an empty page look identical to a healthy one.
+    minFontSize: texts.length ? +Math.min(...texts.map((el) => parseFloat(getComputedStyle(el).fontSize))).toFixed(1) : null,
     h1Text: h1 ? h1.innerText.replace(/\s+/g, ' ').slice(0, 60) : null,
+    h1Count: h1s.length,
+    contentTextLen: bodyText.length,
+    bodyTextSample: bodyText.slice(0, 120),
+    errorBoundary: /Error Loading Storefront|couldn't load the storefront settings|Try Again/i.test(bodyText),
+    productLinks: productLinks.length,
     firstProductScreen: (() => {
-      const a = q('a[href]').filter(vis).find((x) => /\/product/i.test(x.getAttribute('href') || ''));
+      const a = productLinks.find((x) => vis(x)) || productLinks[0];
       return a ? +(((a.getBoundingClientRect().top + scrollY) / window.innerHeight).toFixed(2)) : null;
     })(),
   };
@@ -151,7 +172,8 @@ const collect = async (browser, themeId, direction, shotsPrefix, shifts) => {
       }).observe({ type: 'layout-shift', buffered: true });
     } catch { /* older chromium */ }
   });
-  const url = `${BASE_URL}/store?companyId=company123&previewTheme=${themeId}&previewSource=marketplace&preview=1`;
+  const url = process.env.GATE_TARGET_URL ||
+    `${BASE_URL}/store?companyId=company123&previewTheme=${themeId}&previewSource=marketplace&preview=1`;
   const result = { url };
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -244,42 +266,69 @@ for (const file of files) {
     }
     const fail = (msg) => { entry.ok = false; entry.failures.push(msg); };
     const warn = (msg) => entry.warnings.push(msg);
+    // Absolute render failures only. A regression against a stale baseline must
+    // NOT set this — otherwise a poisoned baseline could never be refreshed and
+    // `--update-baseline` (P3) would be impossible.
+    let renderBroken = false;
+    const broken = (msg) => { renderBroken = true; fail(msg); };
 
-    if (mobile.pageErrors > 0) fail(`pageErrors=${mobile.pageErrors} (uncaught JS exceptions)`);
-    if (mobile.brokenImages > 0) fail(`brokenImages=${mobile.brokenImages} (direct)`);
+    if (mobile.pageErrors > 0) broken(`pageErrors=${mobile.pageErrors} (uncaught JS exceptions)`);
+    if (mobile.brokenImages > 0) broken(`brokenImages=${mobile.brokenImages} (direct)`);
     if (mobile.proxyBrokenImages > 0) warn(`proxyBrokenImages=${mobile.proxyBrokenImages} (environment-dependent /api/proxy-image)`);
-    if (mobile.bannedImageHosts > 0) fail(`bannedImageHosts=${mobile.bannedImageHosts} (third-party store CDN hotlinks)`);
-    if (mobile.overflowX > 0) fail(`overflowX=${mobile.overflowX}px on mobile`);
-    if (mobile.cls > CLS_HARD_CAP) fail(`mobile CLS=${mobile.cls} > ${CLS_HARD_CAP}`);
+    if (mobile.bannedImageHosts > 0) broken(`bannedImageHosts=${mobile.bannedImageHosts} (third-party store CDN hotlinks)`);
+    if (mobile.overflowX > 0) broken(`overflowX=${mobile.overflowX}px on mobile`);
+    if (mobile.cls > CLS_HARD_CAP) broken(`mobile CLS=${mobile.cls} > ${CLS_HARD_CAP}`);
     if (direction === 'rtl' && mobile.h1RenderedFonts && !mobile.h1RenderedFonts.includes('(no heading)') && !ARABIC_FONT_HINTS.test(mobile.h1RenderedFonts)) {
-      fail(`RTL headings rendered without any Arabic-capable font (got: ${mobile.h1RenderedFonts})`);
+      broken(`RTL headings rendered without any Arabic-capable font (got: ${mobile.h1RenderedFonts})`);
     }
+    // Fail-closed: an error boundary or an empty render is not a storefront.
+    if (mobile.errorBoundary) {
+      broken(`errorBoundary: "${mobile.bodyTextSample || '(empty body)'}"`);
+    }
+    const blankReasons = [];
+    if (!(mobile.contentTextLen >= MIN_CONTENT_TEXT_LEN)) blankReasons.push(`bodyText ${mobile.contentTextLen} chars`);
+    if (mobile.h1Count === 0) blankReasons.push('h1 0');
+    // No text element at all => the old `: 16` fallback was masking a blank page.
+    if (mobile.minFontSize === null) blankReasons.push('minFontSize null');
+    if (mobile.firstProductScreen === null) blankReasons.push('firstProduct null');
+    if (blankReasons.length) broken(`blank-render: ${blankReasons.join(', ')}`);
     if (mobile.tapsUnder24 > 0) warn(`tapsUnder24=${mobile.tapsUnder24}`);
-    if (mobile.minFontSize < 12) warn(`minFontSize=${mobile.minFontSize}px`);
+    if (typeof mobile.minFontSize === 'number' && mobile.minFontSize < 12) warn(`minFontSize=${mobile.minFontSize}px`);
 
     const base = baseline.themes[themeId];
     if (updateBaseline) {
-      baselineWrites[themeId] = {
-        cls: mobile.cls,
-        brokenImages: mobile.brokenImages,
-        proxyBrokenImages: mobile.proxyBrokenImages ?? 0,
-        overflowX: mobile.overflowX,
-        tapsUnder24: mobile.tapsUnder24,
-        minFontSize: mobile.minFontSize,
-        firstProductScreen: mobile.firstProductScreen,
-        updatedAt: new Date().toISOString().slice(0, 10),
-      };
+      // Never record a fingerprint for a render that actually broke the gate.
+      // Regression failures are not "broken": they only mean the stored
+      // baseline is stale, which is exactly what --update-baseline refreshes.
+      if (renderBroken) {
+        warn('baseline not written: render is broken');
+      } else {
+        baselineWrites[themeId] = {
+          cls: mobile.cls,
+          brokenImages: mobile.brokenImages,
+          proxyBrokenImages: mobile.proxyBrokenImages ?? 0,
+          overflowX: mobile.overflowX,
+          tapsUnder24: mobile.tapsUnder24,
+          minFontSize: mobile.minFontSize,
+          firstProductScreen: mobile.firstProductScreen,
+          updatedAt: new Date().toISOString().slice(0, 10),
+        };
+      }
     } else if (!base) {
       fail('no visual baseline — run with --update-baseline to create one');
     } else {
       if (mobile.cls > base.cls + CLS_REGRESSION_TOLERANCE) fail(`mobile CLS=${mobile.cls} regressed vs baseline ${base.cls}`);
       if (mobile.brokenImages > base.brokenImages) fail(`brokenImages=${mobile.brokenImages} vs baseline ${base.brokenImages}`);
       if (mobile.tapsUnder24 > base.tapsUnder24 + TAPS_REGRESSION_TOLERANCE) fail(`tapsUnder24=${mobile.tapsUnder24} regressed vs baseline ${base.tapsUnder24}`);
-      if (base.minFontSize >= 12 && mobile.minFontSize < base.minFontSize - 1) fail(`minFontSize=${mobile.minFontSize} regressed vs baseline ${base.minFontSize}`);
+      if (
+        base.minFontSize >= 12 &&
+        typeof mobile.minFontSize === 'number' &&
+        mobile.minFontSize < base.minFontSize - 1
+      ) fail(`minFontSize=${mobile.minFontSize} regressed vs baseline ${base.minFontSize}`);
     }
     results.push(entry);
     const status = entry.ok ? (entry.warnings.length ? 'PASS*' : 'PASS') : 'FAIL';
-    console.log(`${status} ${themeId} · CLS ${mobile.cls} · broken ${mobile.brokenImages} · taps<24 ${mobile.tapsUnder24} · min ${mobile.minFontSize}px · h1 ${mobile.h1RenderedFonts || '-'}${entry.failures.length ? ' · ' + entry.failures.join(' | ') : ''}`);
+    console.log(`${status} ${themeId} · CLS ${mobile.cls} · broken ${mobile.brokenImages} · taps<24 ${mobile.tapsUnder24} · min ${mobile.minFontSize ?? 'null'}px · h1 ${mobile.h1RenderedFonts || '-'} · text ${mobile.contentTextLen} · products ${mobile.productLinks}${entry.failures.length ? ' · ' + entry.failures.join(' | ') : ''}`);
   } catch (err) {
     entry.ok = false;
     entry.failures.push(`gate error: ${String(err).slice(0, 160)}`);

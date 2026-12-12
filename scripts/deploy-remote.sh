@@ -1374,6 +1374,33 @@ if [ -n "$PM2_BIN" ]; then
   HEALTH_PAYLOAD=$(curl -s --max-time 5 "http://127.0.0.1:${ACTIVE_HEALTH_PORT}/health" 2>/dev/null || echo "")
   echo "🏷️ [OBS-1] Health check payload: ${HEALTH_PAYLOAD}"
 
+  # 🛡️ [DEPLOY-FALSE-GREEN-2] A deploy only succeeds if the RUNNING backend
+  # reports the commit we just shipped. Copying files + reloading PM2 can exit 0
+  # while the old process/build-info is still live — that must fail the deploy,
+  # not print a payload and move on.
+  if [ -z "${GIT_SHA:-}" ]; then
+    echo "❌ [FATAL] OBS-1: GIT_SHA is empty — cannot verify the running commit"
+    false
+  fi
+  LIVE_GIT_SHA="$(printf '%s' "$HEALTH_PAYLOAD" | node -e '
+    let raw = "";
+    process.stdin.on("data", (chunk) => { raw += chunk; });
+    process.stdin.on("end", () => {
+      try { console.log((JSON.parse(raw).build || {}).gitSha || ""); }
+      catch (_) { console.log(""); }
+    });
+  ' 2>/dev/null || true)"
+  case "$LIVE_GIT_SHA" in
+    "$GIT_SHA"*)
+      echo "✅ [OBS-1] Running backend reports GIT_SHA=$LIVE_GIT_SHA (expected $GIT_SHA)"
+      ;;
+    *)
+      echo "❌ [FATAL] OBS-1: running backend reports GIT_SHA='${LIVE_GIT_SHA:-<none>}' but this deploy shipped '$GIT_SHA'."
+      echo "   Refusing to report success for a deploy that is not actually live."
+      false
+      ;;
+  esac
+
   echo "🧹 Purging in-memory HTML caches on the running backend..."
   PURGE_SECRET="$(grep '^DEPLOY_SECRET=' /var/www/backend2/.env 2>/dev/null | cut -d= -f2- | tr -d '\"'\')"
   if [ -z "$PURGE_SECRET" ]; then
