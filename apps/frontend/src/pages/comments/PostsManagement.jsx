@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { AlertCircle, Facebook, MessageSquare, RefreshCw, Search } from "lucide-react";
+import { AlertCircle, Bot, Facebook, MessageSquare, RefreshCw, Search } from "lucide-react";
 import CommentService from "../../services/commentService";
+import PageReplySettings from "./components/PageReplySettings";
 import PagesRail from "./components/PagesRail";
 import PostsList from "./components/PostsList";
 
@@ -38,14 +39,15 @@ const PostsManagement = ({ embedded = false }) => {
   const [filter, setFilter] = useState("all");
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [lastSyncAt, setLastSyncAt] = useState(null);
+  const [replyOpen, setReplyOpen] = useState(false);
 
   const activePageRef = useRef(null);
   const initialSyncRef = useRef(false);
 
   const loadPosts = useCallback(
-    async (pageId) => {
+    async (pageId, { silent = false } = {}) => {
       if (!pageId) return;
-      setLoading(true);
+      if (!silent) setLoading(true);
       try {
         const response = await CommentService.getPostsByPageId(pageId);
         if (activePageRef.current !== pageId) return;
@@ -55,11 +57,13 @@ const PostsManagement = ({ embedded = false }) => {
       } catch (loadError) {
         console.error("Error fetching posts:", loadError);
         if (activePageRef.current !== pageId) return;
-        setError(t("postsManagement.postsLoadError"));
-        setErrorType("posts");
-        setPosts([]);
+        if (!silent) {
+          setError(t("postsManagement.postsLoadError"));
+          setErrorType("posts");
+          setPosts([]);
+        }
       } finally {
-        if (activePageRef.current === pageId) setLoading(false);
+        if (!silent && activePageRef.current === pageId) setLoading(false);
       }
     },
     [t],
@@ -143,6 +147,16 @@ const PostsManagement = ({ embedded = false }) => {
     void runSync(selectedPage, { silent: true });
   }, [selectedPage, runSync]);
 
+  // Keep the inbox fresh without flashing skeletons; paused when the tab is hidden.
+  useEffect(() => {
+    if (!selectedPage) return undefined;
+    const interval = setInterval(() => {
+      if (document.visibilityState !== "visible" || syncing || replyOpen) return;
+      void loadPosts(selectedPage, { silent: true });
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [selectedPage, loadPosts, syncing, replyOpen]);
+
   const toggleDelayReply = async () => {
     if (!selectedPage) return;
     const next = !delayReply;
@@ -223,6 +237,12 @@ const PostsManagement = ({ embedded = false }) => {
   }, [lastSyncAt, i18n.language]);
 
   const hasPages = pages.length > 0;
+
+  const methodLabel = useMemo(() => {
+    const method = pageSettings?.responseMethod;
+    const key = method === "ai" ? "methodAi" : method === "fixed" ? "methodFixed" : "methodManual";
+    return t(`postsManagement.${key}`);
+  }, [pageSettings, t]);
 
   return (
     <div
@@ -371,6 +391,17 @@ const PostsManagement = ({ embedded = false }) => {
               </button>
             </div>
 
+            <button
+              type="button"
+              onClick={() => setReplyOpen(true)}
+              disabled={!selectedPage}
+              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-border/70 px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+            >
+              <Bot className="h-3.5 w-3.5 text-petrol" aria-hidden="true" />
+              {t("postsManagement.replyMethod")}
+              <span className="font-semibold text-petrol">{methodLabel}</span>
+            </button>
+
             {syncTime ? (
               <span className="ms-auto hidden shrink-0 text-[10px] text-muted-foreground sm:block">
                 {t("postsManagement.lastUpdate")}{" "}
@@ -403,6 +434,17 @@ const PostsManagement = ({ embedded = false }) => {
           </div>
         </>
       )}
+
+      {replyOpen && selectedPage ? (
+        <PageReplySettings
+          open={replyOpen}
+          onOpenChange={setReplyOpen}
+          pageId={selectedPage}
+          pageName={selectedPageObj?.pageName}
+          settings={pageSettings}
+          onSaved={(next) => setPageSettings(next)}
+        />
+      ) : null}
     </div>
   );
 };

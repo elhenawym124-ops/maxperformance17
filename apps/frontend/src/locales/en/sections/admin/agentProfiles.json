@@ -39,7 +39,13 @@
     "guardrails": "Guardrails",
     "automation": "Automation",
     "advanced": "Advanced",
-    "advancedFile": "Advanced file"
+    "advancedFile": "Advanced file",
+    "overview": "Overview",
+    "chat": "Agent chat",
+    "identity": "Identity & mind",
+    "skills": "Skills",
+    "history": "Change log",
+    "select": "Choose an agent section"
   },
   "help": {
     "model": "Determines the AI engine powering this assistant. Stronger models understand nuance but are slower",
