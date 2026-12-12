@@ -712,3 +712,5 @@ roles:
     - agency_activity_list
     - knowledge_search
     - escalate_to_human
+    - handoff_to_agent
+    - delegate_task

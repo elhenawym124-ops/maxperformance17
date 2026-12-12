@@ -17,6 +17,7 @@ from src.tools.names import canonical_tool_name
 # covered without a per-tool list that drifts.
 _APP_PREFIXES: tuple[tuple[str, str], ...] = (
     ("education_", "education-app"),
+    ("agency_", "marketing-agency-pro"),
 )
 
 

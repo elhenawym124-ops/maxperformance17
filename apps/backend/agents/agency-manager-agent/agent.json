@@ -30,6 +30,8 @@
     "agency.activity.list",
     "knowledge.search",
     "escalate.to.human",
+    "handoff.to.agent",
+    "delegate.task",
     "record.learned.rule"
   ],
   "allowedSkills": [],
