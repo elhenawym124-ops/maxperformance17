@@ -14,6 +14,7 @@
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const tenantContext = require('./tenantContext');
 
 const DEFAULT_HOURS = 24;
 const DEFAULT_PHONES = ['201555256213'];
@@ -310,8 +311,13 @@ function formatDigest({
 /**
  * إرسال النص: جلسات Baileys المتصلة أولاً (نص حر بدون قوالب)، وإلا Meta Cloud.
  * `deps` للاختبار فقط — الافتراضي بيحمّل الخدمات الحقيقية.
+ * بيتنفذ دائمًا خارج نطاق الشركة (bypass) لأن تنبيهات المنصة عابرة للتينانت.
  */
-async function deliverText({ phone, text, deps = {} }) {
+async function deliverText(options = {}) {
+  return tenantContext.bypass(() => deliverTextUnscoped(options));
+}
+
+async function deliverTextUnscoped({ phone, text, deps = {} }) {
   const clean = digitsOnly(phone);
   if (!clean) return { phone, sent: false, reason: 'invalid_phone' };
 

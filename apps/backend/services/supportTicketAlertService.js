@@ -12,6 +12,7 @@
 
 const { deliverText } = require('./devUpdatesDigestService');
 const sharedDatabase = require('./sharedDatabase');
+const tenantContext = require('./tenantContext');
 
 const SUPPORT_PHONES_ENV = 'SUPPORT_TICKET_WHATSAPP_PHONES';
 const SUPPORT_PHONES_SETTING = 'support_ticket_whatsapp_phones';
@@ -137,7 +138,11 @@ async function resolveCompanyName(companyId) {
   }
 }
 
-async function sendSupportTicketWhatsAppAlert({
+async function sendSupportTicketWhatsAppAlert(options = {}) {
+  return tenantContext.bypass(() => sendSupportTicketWhatsAppAlertUnscoped(options));
+}
+
+async function sendSupportTicketWhatsAppAlertUnscoped({
   ticket = {},
   user = null,
   companyName = '',
