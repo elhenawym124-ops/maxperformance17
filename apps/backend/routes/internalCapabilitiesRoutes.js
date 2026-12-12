@@ -259,6 +259,7 @@ router.post('/education/demo-day/:id/attendee', requireServiceToken, async (req,
     const existing = await prisma.$queryRawUnsafe(
       `SELECT "id", "studentName" FROM "education_demo_attendees"
         WHERE "demoDayId" = $1 AND "companyId" = $2
+          AND COALESCE("attendanceStatus", 'REGISTERED') <> 'CANCELLED'
           AND (
             regexp_replace("phone", '[^0-9]', '', 'g') = regexp_replace($3, '[^0-9]', '', 'g')
             OR regexp_replace(COALESCE("phone2", ''), '[^0-9]', '', 'g') = regexp_replace($3, '[^0-9]', '', 'g')
@@ -279,7 +280,9 @@ router.post('/education/demo-day/:id/attendee', requireServiceToken, async (req,
     }
 
     const [{ count } = { count: 0 }] = await prisma.$queryRawUnsafe(
-      'SELECT COUNT(*)::int AS count FROM "education_demo_attendees" WHERE "demoDayId" = $1 AND "companyId" = $2',
+      `SELECT COUNT(*)::int AS count FROM "education_demo_attendees"
+       WHERE "demoDayId" = $1 AND "companyId" = $2
+         AND COALESCE("attendanceStatus", 'REGISTERED') <> 'CANCELLED'`,
       demoDayId,
       companyId,
     );

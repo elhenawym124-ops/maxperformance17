@@ -125,6 +125,7 @@ const getPublicUpcomingDemoDays = async (req, res) => {
       LEFT JOIN (
         SELECT "demoDayId", COUNT(*)::integer AS total
         FROM "education_demo_attendees"
+        WHERE COALESCE("attendanceStatus", 'REGISTERED') <> 'CANCELLED'
         GROUP BY "demoDayId"
       ) x ON x."demoDayId" = d.id
       WHERE d."companyId" = $1
@@ -191,6 +192,7 @@ const getAllDemoDays = async (req, res) => {
           COUNT(*) FILTER (WHERE "conversionStatus" = 'CONVERTED')::integer AS converted_count
         FROM "education_demo_attendees"
         WHERE "companyId" = $1
+          AND COALESCE("attendanceStatus", 'REGISTERED') <> 'CANCELLED'
         GROUP BY "demoDayId"
       ) a ON a."demoDayId" = d.id
       WHERE d."companyId" = $1
@@ -1453,7 +1455,8 @@ const getPublicDemoDay = async (req, res) => {
     const classroomName = resolveClassroomName(event.classroomId, event.branchClassrooms, event.room);
 
     const counts = await prisma.$queryRawUnsafe(`
-      SELECT COUNT(*) AS total FROM "education_demo_attendees" WHERE "demoDayId" = $1
+      SELECT COUNT(*) AS total FROM "education_demo_attendees"
+      WHERE "demoDayId" = $1 AND COALESCE("attendanceStatus", 'REGISTERED') <> 'CANCELLED'
     `, id);
 
     const registered = parseInt(counts[0]?.total || 0, 10);
@@ -1580,7 +1583,8 @@ const registerPublicAttendee = async (req, res) => {
 
     // Check capacity
     const counts = await prisma.$queryRawUnsafe(`
-      SELECT COUNT(*) AS total FROM "education_demo_attendees" WHERE "demoDayId" = $1
+      SELECT COUNT(*) AS total FROM "education_demo_attendees"
+      WHERE "demoDayId" = $1 AND COALESCE("attendanceStatus", 'REGISTERED') <> 'CANCELLED'
     `, demoDayId);
     const registeredCount = parseInt(counts[0]?.total || 0, 10);
     if (registeredCount >= event.capacity) {
@@ -1599,6 +1603,7 @@ const registerPublicAttendee = async (req, res) => {
       ? await prisma.$queryRawUnsafe(`
           SELECT "id", "studentName", "createdAt" FROM "education_demo_attendees"
           WHERE "demoDayId" = $1 AND "companyId" = $2
+            AND COALESCE("attendanceStatus", 'REGISTERED') <> 'CANCELLED'
             AND (
               regexp_replace(COALESCE("phone", ''), '\\D', '', 'g') = ANY($3::text[])
               OR regexp_replace(COALESCE("phone2", ''), '\\D', '', 'g') = ANY($3::text[])
@@ -1866,7 +1871,8 @@ const registerPublicAttendee = async (req, res) => {
 
     // Recalculate spots left
     const countsAfter = await prisma.$queryRawUnsafe(`
-      SELECT COUNT(*) AS total FROM "education_demo_attendees" WHERE "demoDayId" = $1
+      SELECT COUNT(*) AS total FROM "education_demo_attendees"
+      WHERE "demoDayId" = $1 AND COALESCE("attendanceStatus", 'REGISTERED') <> 'CANCELLED'
     `, demoDayId);
     const newTotal = parseInt(countsAfter[0]?.total || 0, 10);
     const spotsLeft = Math.max(0, event.capacity - newTotal);

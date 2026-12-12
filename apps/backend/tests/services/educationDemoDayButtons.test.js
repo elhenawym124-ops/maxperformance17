@@ -9,7 +9,7 @@
 const mockPrisma = {
   whatsAppNotificationLog: { findFirst: jest.fn() },
   educationDemoAttendee: { findMany: jest.fn(), updateMany: jest.fn(), update: jest.fn() },
-  educationDemoDay: { findMany: jest.fn() },
+  educationDemoDay: { findMany: jest.fn(), findFirst: jest.fn() },
   whatsAppMessage: { findFirst: jest.fn() },
   order: { findFirst: jest.fn() },
   guestCart: { findMany: jest.fn() },
@@ -199,6 +199,89 @@ describe('educationDemoDayButtonService', () => {
     expect(savedNotes).toContain('طلب إعادة جدولة من واتساب');
     const replyText = mockSendText.mock.calls[0][2];
     expect(replyText).toContain('موعد بديل');
+  });
+
+  it('cancels the attendee and frees the seat when the guardian apologizes', async () => {
+    const result = await demoDayButtonService.handleDemoDayButton({
+      companyId: 'comp_1',
+      sessionId: 'sess_1',
+      remoteJid: REMOTE_JID,
+      payload: 'cancel',
+      text: 'مش هحضر',
+      contextMessageId: 'wamid.demo.1',
+    });
+
+    expect(result.handled).toBe(true);
+    expect(result.action).toBe('cancel');
+    expect(result.changed).toBe(1);
+    expect(mockPrisma.educationDemoAttendee.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          companyId: 'comp_1',
+          id: { in: ['att_1'] },
+          attendanceStatus: { in: ['REGISTERED', 'CONFIRMED'] },
+        }),
+        data: expect.objectContaining({ attendanceStatus: 'CANCELLED' }),
+      })
+    );
+    const replyText = mockSendText.mock.calls[0][2];
+    expect(replyText).toContain('تم إلغاء حضور');
+    expect(replyText).toContain('موعد بديل');
+  });
+
+  it('lets a recently cancelled guardian request a new slot from the apology reply', async () => {
+    mockPrisma.educationDemoAttendee.findMany.mockResolvedValue([
+      { ...ATTENDEE, attendanceStatus: 'CANCELLED' },
+    ]);
+
+    const result = await demoDayButtonService.handleDemoDayButton({
+      companyId: 'comp_1',
+      sessionId: 'sess_1',
+      remoteJid: REMOTE_JID,
+      payload: 'reschedule',
+      text: 'موعد بديل',
+      contextMessageId: 'wamid.demo.1',
+    });
+
+    expect(result.handled).toBe(true);
+    expect(result.action).toBe('reschedule');
+    const where = mockPrisma.educationDemoAttendee.findMany.mock.calls[0][0].where;
+    expect(JSON.stringify(where)).toContain('CANCELLED');
+    const replyText = mockSendText.mock.calls[0][2];
+    expect(replyText).toContain('موعد بديل');
+  });
+
+  it('moves a cancelled attendee back to REGISTERED when a new slot is selected', async () => {
+    mockPrisma.educationDemoAttendee.findMany.mockResolvedValue([
+      { ...ATTENDEE, attendanceStatus: 'CANCELLED' },
+    ]);
+    mockPrisma.educationDemoDay.findFirst.mockResolvedValue({
+      id: 'demo_2',
+      title: 'ديمو داي الأحد',
+      scheduledAt: '2099-12-13T17:00:00.000Z',
+      durationMinutes: 45,
+      locationType: 'OFFLINE',
+      meetingLink: null,
+      room: 'قاعة 2',
+    });
+
+    const result = await demoDayButtonService.handleDemoDayButton({
+      companyId: 'comp_1',
+      sessionId: 'sess_1',
+      remoteJid: REMOTE_JID,
+      payload: 'slot_demo_2',
+      text: 'موعد بديل',
+      contextMessageId: 'wamid.demo.1',
+    });
+
+    expect(result.handled).toBe(true);
+    expect(result.action).toBe('slot');
+    expect(mockPrisma.educationDemoAttendee.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ companyId: 'comp_1', id: { in: ['att_1'] } }),
+        data: { demoDayId: 'demo_2', attendanceStatus: 'REGISTERED' },
+      })
+    );
   });
 
   it('does nothing when the sender has no demo-day registration', async () => {

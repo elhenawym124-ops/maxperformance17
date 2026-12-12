@@ -650,7 +650,7 @@ export default function EducationDemoDayPage() {
                       </span>
                     )}
                     <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {selectedEventDetail.attendees.length} / {selectedEventDetail.capacity} {isEn ? "seats" : "مقعد"}
+                      {selectedEventDetail.attendees.filter((a) => a.attendanceStatus !== "CANCELLED").length} / {selectedEventDetail.capacity} {isEn ? "seats" : "مقعد"}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground line-clamp-1">

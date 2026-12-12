@@ -141,15 +141,31 @@ const findEducationContextLog = async (prisma, { companyId, contextMessageId, ph
   return { ...recent, isEducationDemoDay: true };
 };
 
-const loadOpenAttendees = async (prisma, { companyId, phones }) => {
+const OPEN_ATTENDANCE_STATUSES = ['REGISTERED', 'CONFIRMED'];
+
+const loadOpenAttendees = async (prisma, { companyId, phones, includeCancelled = false }) => {
   const model = prisma?.educationDemoAttendee;
   if (!model || typeof model.findMany !== 'function' || !phones?.length) return [];
+  // الملغي بيظهر تاني في مسار إعادة الجدولة/التأكيد خلال آخر أسبوع بس، عشان
+  // زر «موعد بديل» اللي اتبعت في رسالة الاعتذار يفضل شغال من غير ما نحيي
+  // حجوزات قديمة اتلغت من شهور.
+  const cancelledSince = new Date(Date.now() - LOOKBACK_DAYS * 24 * 60 * 60 * 1000);
+  const where = includeCancelled
+    ? {
+        companyId,
+        phone: { in: phones },
+        OR: [
+          { attendanceStatus: { in: OPEN_ATTENDANCE_STATUSES } },
+          { attendanceStatus: 'CANCELLED', updatedAt: { gte: cancelledSince } },
+        ],
+      }
+    : {
+        companyId,
+        phone: { in: phones },
+        attendanceStatus: { in: OPEN_ATTENDANCE_STATUSES },
+      };
   const rows = await model.findMany({
-    where: {
-      companyId,
-      phone: { in: phones },
-      attendanceStatus: { in: ['REGISTERED', 'CONFIRMED'] },
-    },
+    where,
     select: {
       id: true,
       demoDayId: true,
@@ -323,7 +339,13 @@ async function handleDemoDayButton({
     });
     if (requireEducationContext && !contextLog?.isEducationDemoDay) return { handled: false };
 
-    const attendees = await loadOpenAttendees(prisma, { companyId, phones });
+    const attendees = await loadOpenAttendees(prisma, {
+      companyId,
+      phones,
+      // التأكيد ممكن يرجّع ملغي قرر يحضر تاني، وإعادة الجدولة لازم تشتغل
+      // من زر «موعد بديل» اللي اتبعت مع رسالة الاعتذار نفسها.
+      includeCancelled: action === 'confirm' || action === 'reschedule' || action === 'slot',
+    });
     if (!attendees.length) return { handled: false };
 
     // ── اختيار الموعد البديل: نقل الحجز لفعالية تانية + تأكيد فوري ─────────────
@@ -394,20 +416,34 @@ async function handleDemoDayButton({
 
     // ── اعتذار / تأخير / اهتمام بالتسجيل / طلب اتصال / إقرار ──────────────────
     if (action === 'cancel') {
+      // الاعتذار مش مجرد Note: الحالة لازم تتحول CANCELLED عشان المقعد يتحرر،
+      // التذكيرات تتوقف، والكرون ميحوّلوش NO_SHOW ويبعتله رسالة غياب بعد كده.
+      let cancelled = 0;
+      if (typeof prisma.educationDemoAttendee?.updateMany === 'function') {
+        const result = await prisma.educationDemoAttendee.updateMany({
+          where: {
+            companyId,
+            id: { in: ids },
+            attendanceStatus: { in: OPEN_ATTENDANCE_STATUSES },
+          },
+          data: { attendanceStatus: 'CANCELLED', updatedAt: new Date() },
+        }).catch(() => null);
+        cancelled = Number(result?.count || 0);
+      }
       await appendNoteMarker(prisma, scoped, `[اعتذار عن الحضور من واتساب] ${new Date().toISOString()}`);
       await sendReply(sessionId, remoteJid, [
-        `وصلنا اعتذاركم عن حضور ${studentsLabel || 'الورشة'} 🤍`,
+        `تم إلغاء حضور ${studentsLabel || 'الحجز'} وتسجيل اعتذاركم 🤍`,
         `${day.title || 'الديمو داي'} — ${formatEventDate(day.scheduledAt)}`,
-        'لو تحبوا نجدول لكم موعد تاني، اضغط «طلب موعد بديل» في أي وقت.',
+        'المقعد اتحرر خلاص. لو تحبوا نجدول لكم موعد تاني، اضغط «موعد بديل».',
       ].join('\n'), [
         { id: 'reschedule', text: '🔄 موعد بديل' },
       ]);
       auditDemoDayButton({
         companyId, action: 'UPDATE_DEMO_ATTENDEE', demoDayId: day.id,
-        description: `اعتذار عن الحضور من واتساب — ${day.title || day.id}`,
-        details: { source: 'WHATSAPP_BUTTON', attendeeIds: ids, status: 'APOLOGY' },
+        description: `اعتذار عن الحضور من واتساب (${cancelled} ملغي) — ${day.title || day.id}`,
+        details: { source: 'WHATSAPP_BUTTON', attendeeIds: ids, status: 'CANCELLED', changed: cancelled },
       });
-      return { handled: true, action, demoDayId: day.id };
+      return { handled: true, action, demoDayId: day.id, changed: cancelled };
     }
 
     if (action === 'late') {
