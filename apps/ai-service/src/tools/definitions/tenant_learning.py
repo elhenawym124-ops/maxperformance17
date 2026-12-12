@@ -32,6 +32,7 @@ class RecordLearnedRuleInput(BaseModel):
     supporting_evidence: dict[str, Any] | None = Field(default=None, description="Optional metrics, customer dialogue snippet, or context that proved this rule works")
     trigger_keywords: str | None = Field(default=None, description="Optional comma-separated keywords that should trigger this rule")
     approved: bool = Field(default=False, description="Whether merchant approval was granted")
+    agent_id: str | None = Field(default=None, description="Target agent id (platform-injected; the running agent)")
     agent_role: str | None = Field(default=None, description="Target agent role (platform-injected; survives approval re-execution)")
 
 
@@ -81,7 +82,7 @@ async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, A
     # The playbook a rule lands in must be a domain the *learning* agent can read
     # back (skills are injected per domain), so the verified agent role wins over
     # the category the model guessed. Fallback keeps the legacy behaviour.
-    agent_ref = _verified_agent_ref()
+    agent_ref = _verified_agent_ref(input_data.agent_id)
     agent_role = str(
         input_data.agent_role or current_agent_role() or ""
     ).strip()

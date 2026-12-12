@@ -929,6 +929,20 @@ class BackendClient:
         except RuntimeError:
             return None
 
+    async def update_education_package(
+        self,
+        company_id: str,
+        package_id: str,
+        data: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Update a package (price/hours/name). Owner-approved action only."""
+        return await self._request(
+            "PUT",
+            f"/api/v1/education/packages/{package_id}",
+            params={"companyId": company_id},
+            json_body={**data, "companyId": company_id},
+        )
+
     async def get_education_teachers(self, company_id: str) -> list[dict[str, Any]]:
         result = await self._request("GET", "/api/v1/education/teachers", params={"companyId": company_id})
         return result.get("data", [])

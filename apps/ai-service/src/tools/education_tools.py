@@ -565,6 +565,10 @@ _AGE_RANGE_RE = re.compile(r"(\d{1,2})\s*[-–]\s*(\d{1,2})")
 # a runaway catalog, it is not a normal-case limit.
 CONCISE_MAX_LEVELS = 60
 
+# A package price outside this band is a typo or an attack, not a decision.
+MIN_PACKAGE_PRICE = 50
+MAX_PACKAGE_PRICE = 100_000
+
 
 def _subject_age_range(description: str) -> str:
     """`المستوى 1 — أعمار 6-9 سنة` → `6-9` (empty when there is no range)."""
@@ -598,6 +602,100 @@ def _concise_levels(subject_list: list[dict[str, Any]], limit: int | None) -> li
     except (TypeError, ValueError):
         requested = CONCISE_MAX_LEVELS
     return rows[: max(1, min(requested, CONCISE_MAX_LEVELS))]
+
+
+async def update_package_price(
+    company_id: str,
+    package_id: str,
+    new_price: int,
+    reason: str = "",
+    approved: bool = False,
+) -> dict[str, Any]:
+    """Change one package's monthly price — owner-approved, never free-running.
+
+    The owner asked for a 800 → 900 change and the agent could only answer
+    "عدّلها من صفحة الباقات". This closes that loop without letting a model
+    move money on its own: the pipeline gates the call, and a direct execution
+    returns an awaiting-approval payload instead of writing.
+    """
+    if not company_id:
+        return {"success": False, "error": "no company_id"}
+    if not package_id:
+        return {"success": False, "error": "package_id مطلوب"}
+    try:
+        price = int(new_price)
+    except (TypeError, ValueError):
+        return {"success": False, "error": "السعر لازم يكون رقم صحيح"}
+    if price < MIN_PACKAGE_PRICE or price > MAX_PACKAGE_PRICE:
+        return {
+            "success": False,
+            "error": f"السعر خارج النطاق المسموح ({MIN_PACKAGE_PRICE}–{MAX_PACKAGE_PRICE} جنيه)",
+        }
+
+    client = get_backend_client()
+    package = await client.get_education_package(company_id, package_id)
+    if not package:
+        return {"success": False, "error": "الباقة غير موجودة — راجع package_id من education_info (detailed)"}
+
+    old_price = package.get("price")
+    try:
+        old_value = int(old_price)
+    except (TypeError, ValueError):
+        old_value = None
+
+    if old_value == price:
+        return {
+            "success": True,
+            "unchanged": True,
+            "package_id": package_id,
+            "name": package.get("name", ""),
+            "price": price,
+            "message": f"سعر الباقة مسجل بالفعل {price} جنيه — مفيش تغيير.",
+        }
+
+    payload = {
+        "company_id": company_id,
+        "package_id": package_id,
+        "name": str(package.get("name") or ""),
+        "old_price": old_value,
+        "new_price": price,
+        "reason": reason,
+        "approved": True,
+    }
+    if not approved:
+        return {
+            "status": "awaiting_approval",
+            "action_type": "education_package_update_price",
+            "action_args": payload,
+            "company_id": company_id,
+            "message": (
+                f"تغيير سعر «{package.get('name', '')}» من {old_value} لـ {price} جنيه مستني اعتمادك."
+            ),
+        }
+
+    await client.update_education_package(company_id, package_id, {"price": price})
+
+    try:
+        from src.tools.repositories.audit_repository import log_agent_audit_event
+
+        await log_agent_audit_event(
+            company_id=company_id,
+            action="EDUCATION_PACKAGE_PRICE_UPDATED",
+            description=f"تغيير سعر الباقة '{package.get('name', '')}' من {old_value} لـ {price} جنيه",
+            category="AI_AGENT",
+            severity="MEDIUM",
+            metadata={"package_id": package_id, "old_price": old_value, "new_price": price, "reason": reason},
+        )
+    except Exception as exc:  # never fail the price write on an audit hiccup
+        logger.warning("package_price_audit_failed", error=str(exc))
+
+    return {
+        "success": True,
+        "package_id": package_id,
+        "name": package.get("name", ""),
+        "old_price": old_value,
+        "new_price": price,
+    }
 
 
 async def get_center_info(

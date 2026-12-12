@@ -36,6 +36,18 @@ _NON_CUSTOMER_IDS = {"", "anonymous", "merchant_admin"}
 # irreversible money movement and cancellations never run unattended.
 OPEN_MODE_BLOCKED_TOOLS = frozenset({"order_refund", "payment_execute", "order_cancel"})
 
+# Tools that edit the running agent itself: they receive the verified agent id
+# (and role, for the playbook category) from the pipeline context, overwriting
+# anything the model supplied.
+_SELF_EDIT_ARG_TOOLS = frozenset(
+    {
+        "record_learned_rule",
+        "manage_agent_skill",
+        "update_agent_instructions",
+        "update_agent_capabilities",
+    }
+)
+
 
 def _agent_open_mode(ctx: PipelineContext) -> bool:
     """True when this agent's config lets write tools run without approval."""
@@ -109,6 +121,22 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     effective_user_id = ctx.customer_id if (ctx.customer_id and ctx.customer_id != "anonymous") else None
     if effective_user_id and "user_id" not in arguments:
         arguments = {**arguments, "user_id": str(effective_user_id)}
+
+    # Self-edit tools must know WHICH agent is running, and the model must never
+    # decide it: a lost scope let the model's guessed category decide where a
+    # rule lands — an education-center rule went into the store's sales playbook
+    # (2026-12-12, agentchat_1797113866907_5iyvw). The verified agent from the
+    # pipeline context overwrites any value the model supplied.
+    from src.tools.names import canonical_tool_name as _canonical_name
+
+    if _canonical_name(func_name) in _SELF_EDIT_ARG_TOOLS:
+        agent_obj = getattr(ctx, "agent", None)
+        agent_ref_val = str(getattr(agent_obj, "id", "") or "").strip()
+        agent_role_val = str(getattr(agent_obj, "role", "") or "").strip()
+        if agent_ref_val:
+            arguments = {**arguments, "agent_id": agent_ref_val}
+        if agent_role_val and _canonical_name(func_name) == "record_learned_rule":
+            arguments = {**arguments, "agent_role": agent_role_val}
 
     # `schedule_followup` only: the model cannot know the conversation's customer
     # record or phone, so inject them from verified context. Narrow on purpose —

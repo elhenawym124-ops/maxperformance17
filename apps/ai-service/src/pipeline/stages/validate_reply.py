@@ -347,6 +347,103 @@ def _build_hallucination_correction(
     ]
 
 
+# ──────────────────────────────────────────────────────────────────────────
+# Currency grounding (2026-12-12): a price the agent says out loud must exist
+# in a tool result from THIS turn. The live price incident was data loss, not a
+# lie — but the same sentence can be produced by a model that never called the
+# tool, and the customer has no way to tell the difference.
+# ──────────────────────────────────────────────────────────────────────────
+_ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+_CURRENCY_WORD = (
+    r"(?:جنيه|جنيهاً|جنيها|ج\.?\s?م|EGP|ريال|درهم|دينار|SAR|AED)"
+)
+_CURRENCY_SUFFIX_RE = re.compile(
+    rf"(\d[\d,.]{{0,9}})\s*{_CURRENCY_WORD}", re.IGNORECASE
+)
+_CURRENCY_PREFIX_RE = re.compile(
+    rf"{_CURRENCY_WORD}\s*(\d[\d,.]{{0,9}})", re.IGNORECASE
+)
+
+
+def _normalize_digits(text: str) -> str:
+    return (text or "").translate(_ARABIC_DIGITS).replace("\u200f", "").replace("\u200e", "")
+
+
+def _currency_amounts(text: str) -> set[int]:
+    """Amounts the reply states WITH a currency marker (bare numbers are ignored)."""
+    cleaned = _normalize_digits(text)
+    amounts: set[int] = set()
+    for pattern in (_CURRENCY_SUFFIX_RE, _CURRENCY_PREFIX_RE):
+        for raw in pattern.findall(cleaned):
+            digits = re.sub(r"[^\d]", "", raw)
+            if digits and len(digits) <= 7:
+                amounts.add(int(digits))
+    return amounts
+
+
+def _evidence_numbers(executed_tools: list[dict[str, Any]]) -> set[int]:
+    if not executed_tools:
+        return set()
+    try:
+        blob = json.dumps(executed_tools, ensure_ascii=False, default=str)
+    except Exception:
+        return set()
+    return {int(token) for token in re.findall(r"\d{2,7}", _normalize_digits(blob))}
+
+
+def _unsupported_currency_amounts(
+    reply: str, executed_tools: list[dict[str, Any]]
+) -> list[int]:
+    """Amounts in the reply that no executed tool returned this turn.
+
+    Conservative by design: only runs when a tool actually returned numbers, so
+    greetings and rule-only answers are never touched.
+    """
+    amounts = _currency_amounts(reply)
+    if not amounts:
+        return []
+    evidence = _evidence_numbers(executed_tools)
+    if not evidence:
+        return []
+    return sorted(amount for amount in amounts if amount not in evidence)
+
+
+def _build_price_correction(
+    ctx: PipelineContext, reply: str, amounts: list[int]
+) -> list[dict[str, Any]]:
+    evidence = _numbers_in_currency_range(ctx.executed_tools or [])
+    return [
+        {
+            "role": "user",
+            "content": (
+                f"ردك السابق كان:\n\"{reply[:400]}\"\n\n"
+                f"⚠️ فيه مبالغ مش موجودة في نتائج الأدوات اللي نُفذت في الدورة دي: {amounts}.\n"
+                f"المبالغ المسموح ذكرها (من نتائج الأدوات): {evidence[:20] or '(مافيش)'}\n\n"
+                "أعد كتابة الرد بمبالغ من نتائج الأدوات حرفياً. لو مش قادر تأكد الرقم، "
+                "قول للمدير إنك هتأكد السعر من صفحة الباقات بدل ما تخترع رقم."
+            ),
+        }
+    ]
+
+
+def _numbers_in_currency_range(executed_tools: list[dict[str, Any]]) -> list[int]:
+    numbers = sorted(_evidence_numbers(executed_tools))
+    return [number for number in numbers if 50 <= number <= 1_000_000]
+
+
+def _scrub_unsupported_amounts(reply: str, amounts: list[int]) -> str:
+    """Drop the sentences that carry an unverified amount; keep the truthful rest."""
+    if not reply:
+        return reply
+    blocked = set(amounts)
+    kept = [
+        sentence
+        for sentence in re.split(r"(?<=[.!؟\n])\s+", reply)
+        if not (_currency_amounts(sentence) & blocked)
+    ]
+    return " ".join(part.strip() for part in kept if part.strip()).strip()
+
+
 def _try_parse_json_object(text: str) -> dict[str, Any] | None:
     """Try multiple strategies to extract a JSON object from text."""
     if not text:
@@ -1304,6 +1401,44 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
                     attempt=attempt,
                 )
                 return ctx
+
+            # ── Currency grounding: a spoken price must come from a tool result ──
+            unsupported_amounts = _unsupported_currency_amounts(
+                ctx.final_reply or "", ctx.executed_tools or []
+            )
+            if unsupported_amounts:
+                logger.warning(
+                    "price_grounding_reprompt",
+                    amounts=unsupported_amounts,
+                    attempt=attempt,
+                )
+                if attempt < MAX_OUTPUT_RETRIES:
+                    corrected = await _raw_llm_call_with_tools(
+                        ctx,
+                        _build_price_correction(
+                            ctx, ctx.final_reply or "", unsupported_amounts
+                        ),
+                    )
+                    if corrected and corrected.strip():
+                        reply = _strip_internal_tags(corrected)
+                        ctx.final_reply = None
+                        continue
+                # No retry left: keep the truthful sentences, never the invented number.
+                scrubbed = _scrub_unsupported_amounts(
+                    ctx.final_reply or "", unsupported_amounts
+                )
+                if scrubbed and scrubbed != (ctx.final_reply or ""):
+                    ctx.final_reply = scrubbed
+                else:
+                    ctx.escalation_requested = True
+                    ctx.escalation_reason = "price_grounding_failed"
+                    ctx.final_reply = None
+                    ctx.llm_response = ""
+                    logger.warning(
+                        "price_grounding_escalating",
+                        amounts=unsupported_amounts,
+                    )
+                    return ctx
 
             # ── Anti-hallucination guard (runs BEFORE self-review) ──
             # If the LLM claims a state-changing action succeeded but no

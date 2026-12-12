@@ -231,6 +231,8 @@ WRITE_TOOL_NAMES: set[str] = {
     "education_enroll",
     "education_schedule_session",
     "education_cancel_session",
+    # Pricing is money: a package price change always waits for the owner.
+    "education_package_update_price",
     # Demo-day management (merchant-level): creating or moving an event sends
     # WhatsApp notices to every registered parent, so it waits for approval.
     "education_demo_day_create",

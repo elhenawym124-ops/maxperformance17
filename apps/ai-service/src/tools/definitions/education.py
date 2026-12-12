@@ -302,6 +302,16 @@ education_info_tool = FunctionTool(
     input_model=InfoInput,
 )
 
+education_package_update_price_tool = FunctionTool(
+    name="education_package_update_price",
+    description=(
+        "تغيير سعر باقة شهرية (سعر واحد محدد). إجراء مالي — بيتنفذ بعد اعتماد المالك فقط. "
+        "استخدمها لما المالك يقول «خلي سعر الفئة X كذا» بدل ما تطلب منه يعدّلها بنفسه."
+    ),
+    func=education_package_update_price,
+    input_model=UpdatePackagePriceInput,
+)
+
 education_enroll_tool = FunctionTool(
     name="education_enroll",
     description="تسجيل طالب جديد في باقة دراسية: البحث عن ولي الأمر بالهاتف أو إنشائه، إنشاء الطالب، والتسجيل في الباقة.",
@@ -340,8 +350,28 @@ education_demo_day_book_tool = FunctionTool(
     input_model=DemoDayBookInput,
 )
 
+class UpdatePackagePriceInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    package_id: str = Field(..., description="معرف الباقة من education_info بـ response_format='detailed' → subjects[].packages[].id")
+    new_price: int = Field(..., description="السعر الشهري الجديد بالجنيه (رقم صحيح)")
+    reason: str = Field(default="", description="سبب التغيير (اختياري — بيتسجل في التدقيق)")
+    approved: bool = Field(default=False, description="موافقة المالك (platform-injected عند تنفيذ الاعتماد)")
+
+
+async def education_package_update_price(input_data: UpdatePackagePriceInput) -> dict[str, Any]:
+    """Change one education package's monthly price. Always owner-approved; never free-running."""
+    return await education_tools.update_package_price(
+        company_id=input_data.company_id,
+        package_id=input_data.package_id,
+        new_price=input_data.new_price,
+        reason=input_data.reason,
+        approved=input_data.approved,
+    )
+
+
 __all_tools__ = [
     education_info_tool,
+    education_package_update_price_tool,
     education_enroll_tool,
     education_schedule_session_tool,
     education_sessions_tool,
