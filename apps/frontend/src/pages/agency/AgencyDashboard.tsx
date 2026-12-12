@@ -179,7 +179,7 @@ export default function AgencyDashboard() {
 
       {c.activeTab === "suite" && (
         <React.Suspense fallback={<LazyFallback />}>
-          <AgencySuiteTab onNavigate={c.navigate} />
+          <AgencySuiteTab onNavigate={c.navigate} suiteStatus={c.suiteStatus} />
         </React.Suspense>
       )}
 

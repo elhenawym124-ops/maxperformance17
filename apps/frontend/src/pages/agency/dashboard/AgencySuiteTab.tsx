@@ -2,100 +2,176 @@ import React from "react";
 import {
   BarChart3,
   Calculator,
-  ExternalLink,
+  ChevronLeft,
   Kanban,
+  LayoutGrid,
+  Lock,
   Megaphone,
   MessageCircle,
   Search,
 } from "lucide-react";
-import { Card, CardContent } from "../../../components/ui/card";
+import {
+  AgencyIconBadge,
+  AgencyList,
+  AgencySurface,
+  AgencySurfaceHeader,
+  AgencyToneChip,
+  ROW,
+  Tone,
+} from "./ui/AgencySurface";
+
+export interface SuiteStatus {
+  hasAgencyPro?: boolean;
+  hasFacebookAds?: boolean;
+  hasUnifiedInbox?: boolean;
+  hasSmartScheduler?: boolean;
+  hasMindmap?: boolean;
+  hasAnalytics?: boolean;
+  hasUgc?: boolean;
+  hasPixel?: boolean;
+  hasPages?: boolean;
+  hasAdBudgetPlanner?: boolean;
+  hasMonthlyPnl?: boolean;
+  hasWhatsappBusiness?: boolean;
+  hasStorePro?: boolean;
+}
 
 interface AgencySuiteTabProps {
   onNavigate: (path: string) => void;
+  suiteStatus?: SuiteStatus;
 }
 
-export const AgencySuiteTab: React.FC<AgencySuiteTabProps> = ({ onNavigate }) => {
-  const tools = [
-    {
-      title: "إعلانات ميتا (Facebook Ads Pro)",
-      desc: "إطلاق الحملات وتتبع النتائج والـ ROAS لحسابات عملائك.",
-      icon: Megaphone,
-      color: "bg-blue-500/10 text-info",
-      path: "/advertising/facebook-ads",
+interface SuiteTool {
+  key: string;
+  title: string;
+  path: string;
+  icon: React.ComponentType<{ className?: string }>;
+  tone: Tone;
+  unlock?: { appSlug: string; ready: (status: SuiteStatus) => boolean };
+}
+
+const TOOLS: SuiteTool[] = [
+  {
+    key: "facebook-ads",
+    title: "إعلانات فيسبوك",
+    path: "/advertising/facebook-ads",
+    icon: Megaphone,
+    tone: "primary",
+    unlock: {
+      appSlug: "facebook-ads-pro",
+      ready: (status) => Boolean(status.hasFacebookAds),
     },
-    {
-      title: "الإنبوكس الموحد (Unified Inbox)",
-      desc: "إدارة محادثات واتساب وفيسبوك وإنستجرام وتليجرام في شاشة واحدة.",
-      icon: MessageCircle,
-      color: "bg-emerald-500/10 text-success",
-      path: "/unified-inbox",
+  },
+  {
+    key: "unified-inbox",
+    title: "الإنبوكس الموحد",
+    path: "/unified-inbox",
+    icon: MessageCircle,
+    tone: "success",
+    unlock: {
+      appSlug: "unified-inbox",
+      ready: (status) => Boolean(status.hasUnifiedInbox || status.hasWhatsappBusiness),
     },
-    {
-      title: "لوحة مهام الفريق (Kanban OS)",
-      desc: "توزيع مهام الميديا بايينج والتصميم على أعضاء الفريق ومتابعة التنفيذ.",
-      icon: Kanban,
-      color: "bg-amber-500/10 text-warning",
-      path: "/tasks/kanban",
+  },
+  {
+    key: "kanban",
+    title: "مهام الفريق",
+    path: "/tasks/kanban",
+    icon: Kanban,
+    tone: "warning",
+  },
+  {
+    key: "pnl",
+    title: "الأرباح والخسائر",
+    path: "/tools/monthly-pnl",
+    icon: Calculator,
+    tone: "warning",
+    unlock: {
+      appSlug: "monthly-pnl",
+      ready: (status) => Boolean(status.hasMonthlyPnl || status.hasStorePro),
     },
-    {
-      title: "الأرباح والخسائر (P&L Engine)",
-      desc: "حساب صافي ربح الوكالة ومصاريف التشغيل والرواتب.",
-      icon: Calculator,
-      color: "bg-indigo-500/10 text-indigo-600",
-      path: "/tools/monthly-pnl",
+  },
+  {
+    key: "budget",
+    title: "مخطط ميزانيات الإعلانات",
+    path: "/tools/ad-budget-planner",
+    icon: BarChart3,
+    tone: "primary",
+    unlock: {
+      appSlug: "ad-budget-planner",
+      ready: (status) => Boolean(status.hasAdBudgetPlanner || status.hasAgencyPro),
     },
-    {
-      title: "مخطط ميزانيات الإعلانات",
-      desc: "تقدير تكاليف الحملات وتوزيع الميزانية على القنوات المختلفة.",
-      icon: BarChart3,
-      color: "bg-purple-500/10 text-primary",
-      path: "/tools/ad-budget-planner",
-    },
-    {
-      title: "تحليل المنافسين",
-      desc: "مراقبة إعلانات المنافسين ومكتبة الإعلانات لاقتناص الأفكار.",
-      icon: Search,
-      color: "bg-teal-500/10 text-teal-600",
-      path: "/competitors",
-    },
-  ];
+  },
+  {
+    key: "competitors",
+    title: "تحليل المنافسين",
+    path: "/competitors",
+    icon: Search,
+    tone: "neutral",
+  },
+];
+
+/**
+ * الأدوات مبنية على التفعيل الفعلي للتطبيقات: الأداة اللي تطبيقها مش مفعّل
+ * بتظهر مقفولة مع مسار تفعيل، بدل رابط ميت يرجّع 403.
+ */
+export const AgencySuiteTab: React.FC<AgencySuiteTabProps> = ({ onNavigate, suiteStatus }) => {
+  const status = suiteStatus || {};
+  // Unknown entitlement (overview failed or app flag missing) must not lock the workspace.
+  const known = Object.keys(status).length > 0;
+  const ready = (tool: SuiteTool) => !tool.unlock || !known || tool.unlock.ready(status);
+  const readyCount = TOOLS.filter(ready).length;
 
   return (
-    <div className="space-y-4">
-      <div className="p-3.5 sm:p-4 bg-primary/5 rounded-2xl border border-primary/20 space-y-1">
-        <h3 className="font-black text-sm text-primary">الأدوات المتكاملة لوكالة التسويق</h3>
-        <p className="text-xs text-muted-foreground">
-          تكامل سلس ومباشر بين إدارة العملاء وباقي منظومة MaxP للإعلانات، المحادثات، والمهام.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        {tools.map((tool) => {
+    <AgencySurface aria-label="أدوات الوكالة">
+      <AgencySurfaceHeader
+        icon={<LayoutGrid className="size-4" />}
+        title="أدوات الوكالة"
+        count={`${readyCount}/${TOOLS.length}`}
+      />
+      <AgencyList>
+        {TOOLS.map((tool) => {
+          const unlocked = ready(tool);
           const Icon = tool.icon;
           return (
-            <Card
-              key={tool.title}
-              className="hover:border-primary/50 transition-all cursor-pointer active:scale-[0.99] touch-manipulation shadow-xs"
-              onClick={() => onNavigate(tool.path)}
-            >
-              <CardContent className="p-4 flex items-start gap-3">
-                <div className={`p-2.5 rounded-xl shrink-0 ${tool.color}`}>
-                  <Icon className="size-5" />
+            <li key={tool.key} className={ROW}>
+              <AgencyIconBadge tone={unlocked ? tool.tone : "neutral"}>
+                <Icon className="size-4" />
+              </AgencyIconBadge>
+
+              {unlocked ? (
+                <button
+                  type="button"
+                  onClick={() => onNavigate(tool.path)}
+                  className="flex-1 min-w-0 flex items-center justify-between gap-2 text-start min-h-[28px]"
+                >
+                  <span className="text-sm font-bold text-foreground truncate">{tool.title}</span>
+                  <ChevronLeft className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                </button>
+              ) : (
+                <div className="flex-1 min-w-0 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="text-sm font-bold text-muted-foreground truncate">
+                      {tool.title}
+                    </span>
+                    <AgencyToneChip tone="neutral" dot={false}>
+                      <Lock className="size-3" aria-hidden="true" />
+                      مقفل
+                    </AgencyToneChip>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(`/marketplace?search=${encodeURIComponent(tool.unlock!.appSlug)}`)}
+                    className="shrink-0 text-[11px] font-black text-primary hover:underline min-h-[36px] px-1"
+                  >
+                    تفعيل
+                  </button>
                 </div>
-                <div className="space-y-0.5">
-                  <h4 className="font-black text-xs text-foreground flex items-center gap-1">
-                    {tool.title}
-                    <ExternalLink className="size-3 text-muted-foreground" />
-                  </h4>
-                  <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    {tool.desc}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+              )}
+            </li>
           );
         })}
-      </div>
-    </div>
+      </AgencyList>
+    </AgencySurface>
   );
 };

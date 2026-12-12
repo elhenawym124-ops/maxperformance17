@@ -29,12 +29,33 @@ import {
   InvoicesResponse,
   PricingModel,
 } from "./types";
+import type { SuiteStatus } from "./AgencySuiteTab";
+
+export const AGENCY_TAB_IDS = [
+  "overview",
+  "proposals",
+  "clients",
+  "invoices",
+  "approvals",
+  "activity",
+  "archive",
+  "suite",
+  "visual-identity",
+  "settings",
+] as const;
+
+const isAgencyTab = (value: string | null | undefined): boolean =>
+  Boolean(value) && (AGENCY_TAB_IDS as readonly string[]).includes(value as string);
 
 export const useAgencyDashboardController = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { tab: paramTab } = useParams<{ tab?: string }>();
-  const activeTab = paramTab || searchParams.get("tab") || "overview";
+  const requestedTab = paramTab || searchParams.get("tab") || "overview";
+  // A stale or unknown ?tab= must never render an empty workspace.
+  const activeTab = isAgencyTab(requestedTab) ? requestedTab : "overview";
+  // App entitlements for the tools surface, straight from /agency/overview.
+  const [suiteStatus, setSuiteStatus] = useState<SuiteStatus>({});
   const auth = useOptionalAuth();
   const authUser = auth?.user || null;
   const currentUserName = useMemo(() => {
@@ -199,6 +220,7 @@ export const useAgencyDashboardController = () => {
 
       if (ovRes.data?.success) {
         setAppInactiveNotice(null);
+        setSuiteStatus((ovRes.data.data?.suiteStatus as SuiteStatus) || {});
         const m = ovRes.data.data?.metrics || {};
         setOverview({
           totalClients: Number(m.totalClients) || 0,
@@ -919,6 +941,7 @@ export const useAgencyDashboardController = () => {
 
   return {
     activeTab,
+    suiteStatus,
     loading,
     currency,
     settings,

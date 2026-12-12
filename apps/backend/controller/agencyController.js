@@ -528,6 +528,10 @@ const getAgencyOverview = async (req, res) => {
             hasUgc: installedSlugs.includes('ugc-reviews-pro'),
             hasPixel: installedSlugs.includes('facebook-pixel-capi'),
             hasPages: installedSlugs.includes('facebook-pages-connect'),
+            hasAdBudgetPlanner: installedSlugs.includes('ad-budget-planner'),
+            hasMonthlyPnl: installedSlugs.includes('monthly-pnl'),
+            hasWhatsappBusiness: installedSlugs.includes('whatsapp-business'),
+            hasStorePro: installedSlugs.includes('store-pro'),
         };
 
         // Calculate days left in month for pacing

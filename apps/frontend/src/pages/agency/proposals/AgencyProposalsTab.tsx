@@ -1,43 +1,56 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   Calendar,
-  CheckCircle2,
   Copy,
-  ExternalLink,
   Eye,
+  ExternalLink,
   FileEdit,
   FileText,
   MessageCircle,
   Plus,
   RefreshCw,
-  Sparkles,
   Trash2,
 } from "lucide-react";
-import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
+import { Input } from "../../../components/ui/input";
 import { apiClient } from "../../../services/apiClient";
 import { AgencyProposal } from "./types";
+import { formatDate } from "../dashboard/format";
 import { AgencyProposalEditorModal } from "./components/AgencyProposalEditorModal";
+import { AgencyProposalCreateDialog } from "./components/AgencyProposalCreateDialog";
+import {
+  AgencyEmptyState,
+  AgencyFilterBar,
+  AgencyList,
+  AgencySurface,
+  AgencySurfaceHeader,
+  AgencyToneChip,
+  ROW,
+  Tone,
+} from "../dashboard/ui/AgencySurface";
 
-interface AgencyProposalsTabProps {
-  onNavigateToPreview?: (slug: string) => void;
-}
+const STATUS_META: Record<AgencyProposal["status"], { label: string; tone: Tone }> = {
+  DRAFT: { label: "مسودة", tone: "neutral" },
+  READY: { label: "جاهزة", tone: "primary" },
+  SENT: { label: "مُرسلة", tone: "warning" },
+  VIEWED: { label: "تمت المشاهدة", tone: "primary" },
+  ACCEPTED: { label: "معتمدة", tone: "success" },
+};
 
-export const AgencyProposalsTab: React.FC<AgencyProposalsTabProps> = () => {
+export const AgencyProposalsTab: React.FC = () => {
   const [proposals, setProposals] = useState<AgencyProposal[]>([]);
   const [loading, setLoading] = useState(true);
-  const [seeding, setSeeding] = useState(false);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [editingProposal, setEditingProposal] = useState<AgencyProposal | null>(null);
-  const [editorModalOpen, setEditorModalOpen] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [agencyInfo, setAgencyInfo] = useState<{
     name: string;
     subdomain: string;
     customDomain?: string | null;
-  }>({
-    name: "H2M Media Agency",
-    subdomain: "h2m",
-  });
+  }>({ name: "", subdomain: "" });
 
   const fetchProposals = async () => {
     setLoading(true);
@@ -51,12 +64,9 @@ export const AgencyProposalsTab: React.FC<AgencyProposalsTabProps> = () => {
       }>("/agency/proposals");
       if (res.data?.success) {
         setProposals(res.data.data?.proposals || []);
-        if (res.data.data?.agencyInfo) {
-          setAgencyInfo(res.data.data.agencyInfo);
-        }
+        if (res.data.data?.agencyInfo) setAgencyInfo(res.data.data.agencyInfo);
       }
     } catch (err: any) {
-      console.error("Error fetching proposals:", err);
       toast.error(err?.response?.data?.message || "فشل تحميل قائمة العروض والخطط.");
     } finally {
       setLoading(false);
@@ -67,279 +77,263 @@ export const AgencyProposalsTab: React.FC<AgencyProposalsTabProps> = () => {
     fetchProposals();
   }, []);
 
-  const handleSeedCodeTreps = async () => {
-    setSeeding(true);
-    try {
-      const res = await apiClient.post<{ success: boolean; message: string; data: AgencyProposal }>(
-        "/agency/proposals/seed-codetreps"
-      );
-      if (res.data?.success) {
-        toast.success(res.data.message || "تم توليد خطة كود تريبس بنجاح!");
-        fetchProposals();
-      }
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || "فشل توليد خطة كود تريبس.");
-    } finally {
-      setSeeding(false);
-    }
-  };
-
-  const handleDeleteProposal = async (id: string, name: string) => {
-    if (
-      !window.confirm(
-        `أرشفة خطة "${name}"؟\nهتتنقل للأرشيف وتتحذف نهائيًا تلقائيًا بعد 30 يوم، وتقدر ترجّعها من تاب الأرشيف.`,
-      )
-    )
-      return;
-    try {
-      const res = await apiClient.delete<{ success: boolean; message?: string }>(`/agency/proposals/${id}`);
-      if (res.data?.success) {
-        toast.success(res.data.message || "تمت أرشفة الخطة");
-        setProposals((prev) => prev.filter((p) => p.id !== id));
-      }
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || "فشل أرشفة الخطة.");
-    }
-  };
-
   const getPublicUrl = (slug: string) => {
-    let sub = agencyInfo.subdomain || "h2m";
-    if (sub === "h2m-1" || sub.startsWith("h2m")) sub = "h2m";
-    const hostname = window.location.hostname;
-    if (hostname.includes("localhost") || hostname.includes("127.0.0.1")) {
-      return `${window.location.origin}/proposal/${slug}?subdomain=${sub}`;
+    const { hostname, origin } = window.location;
+    if (hostname === "localhost" || hostname === "127.0.0.1") {
+      return `${origin}/proposal/${slug}?subdomain=${agencyInfo.subdomain || hostname.split(".")[0]}`;
     }
-    // Always resolve to the official SSL-secured wildcard subdomain on maxp.online
-    return `https://${sub}.maxp.online/proposal/${slug}`;
+    const customDomain = agencyInfo.customDomain?.replace(/^https?:\/\//, "").replace(/\/$/, "");
+    const host = customDomain || `${agencyInfo.subdomain || hostname.split(".")[0]}.maxp.online`;
+    return `https://${host}/proposal/${slug}`;
   };
 
-  const copyProposalLink = (slug: string) => {
-    const url = getPublicUrl(slug);
-    navigator.clipboard.writeText(url);
-    toast.success("تم نسخ رابط الخطة إلى الحافظة!");
+  const copyLink = (slug: string) => {
+    navigator.clipboard.writeText(getPublicUrl(slug));
+    toast.success("تم نسخ رابط الخطة");
   };
 
-  const shareWhatsApp = (p: AgencyProposal) => {
-    const url = getPublicUrl(p.slug);
-    const text = `تحياتي م. ${p.contactPerson || p.clientName}،\nتم إعداد خطة النمو والتشغيل الاستراتيجية لأكاديمية ${p.clientName} على منصة MaxP:\n${url}\nيمكنكم معاينة الأرقام وحاسبة العائد وخريطة التنفيذ التفاعلية مباشرة عبر الرابط.`;
-    const targetPhone = p.phone ? `20${p.phone.replace(/^0+/, "")}` : "";
+  const shareWhatsApp = (proposal: AgencyProposal) => {
+    const url = getPublicUrl(proposal.slug);
+    const text = `تحياتي ${proposal.contactPerson || proposal.clientName}،\nخطة النمو والتشغيل لـ ${proposal.clientName} جاهزة للمعاينة:\n${url}`;
+    const targetPhone = proposal.phone ? `20${proposal.phone.replace(/^0+/, "")}` : "";
     const waUrl = targetPhone
       ? `https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`
       : `https://wa.me/?text=${encodeURIComponent(text)}`;
     window.open(waUrl, "_blank");
   };
 
-  const getStatusBadge = (status: AgencyProposal["status"]) => {
-    switch (status) {
-      case "ACCEPTED":
-        return <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-bold text-[11px]">معتمدة من العميل</Badge>;
-      case "VIEWED":
-        return <Badge className="bg-primary/20 text-primary border border-primary/30 font-bold text-[11px]">تمت المشاهدة</Badge>;
-      case "SENT":
-        return <Badge variant="secondary" className="font-bold text-[11px]">تم الإرسال</Badge>;
-      case "READY":
-        return <Badge variant="outline" className="text-primary font-bold text-[11px]">جاهزة للإرسال</Badge>;
-      default:
-        return <Badge variant="outline" className="font-bold text-[11px]">مسودة</Badge>;
+  const deleteProposal = async (proposal: AgencyProposal) => {
+    if (!window.confirm(`حذف خطة "${proposal.clientName}"؟`)) return;
+    try {
+      const res = await apiClient.delete<{ success: boolean }>(`/agency/proposals/${proposal.id}`);
+      if (res.data?.success) {
+        toast.success("تم حذف الخطة");
+        setProposals((prev) => prev.filter((item) => item.id !== proposal.id));
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "فشل حذف الخطة");
     }
   };
 
+  const counts = useMemo(
+    () => ({
+      all: proposals.length,
+      accepted: proposals.filter((item) => item.status === "ACCEPTED").length,
+      active: proposals.filter((item) => item.status === "SENT" || item.status === "VIEWED").length,
+      draft: proposals.filter((item) => item.status === "DRAFT" || item.status === "READY").length,
+    }),
+    [proposals],
+  );
+
+  const visible = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    return proposals.filter((proposal) => {
+      const matchesQuery =
+        !normalized ||
+        proposal.clientName?.toLowerCase().includes(normalized) ||
+        proposal.title?.toLowerCase().includes(normalized) ||
+        proposal.contactPerson?.toLowerCase().includes(normalized);
+      const matchesStatus =
+        statusFilter === "all" ||
+        (statusFilter === "accepted" && proposal.status === "ACCEPTED") ||
+        (statusFilter === "active" &&
+          (proposal.status === "SENT" || proposal.status === "VIEWED")) ||
+        (statusFilter === "draft" &&
+          (proposal.status === "DRAFT" || proposal.status === "READY"));
+      return matchesQuery && matchesStatus;
+    });
+  }, [proposals, query, statusFilter]);
+
   return (
-    <div className="space-y-4">
-      {/* Tab Control Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card p-4 rounded-2xl border border-border/70 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-base sm:text-lg font-black text-foreground">
-              عروض وخطط النمو التفاعلية (Growth Proposals)
-            </h2>
-            <Badge variant="secondary" className="font-bold text-xs tabular-nums">
-              {proposals.length} خطة
-            </Badge>
-          </div>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            صناعة روابط تفاعلية لعملائك تتضمن فحص الثغرات، حاسبة العائد المالي، وباقات التعاقد مع اعتماد بضغطة زر
-          </p>
-          <div className="flex items-center gap-2 mt-2">
-            <span className="text-[11px] font-bold text-muted-foreground">النطاق والشركة:</span>
-            <span className="text-[11px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md flex items-center gap-1">
-              <span>{agencyInfo.name}</span>
-              <span className="font-mono text-primary/80" dir="ltr">({agencyInfo.subdomain || "h2m"}.maxp.online)</span>
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchProposals}
-            disabled={loading}
-            className="h-9 font-bold text-xs"
-          >
-            <RefreshCw className={`size-3.5 ml-1.5 ${loading ? "animate-spin" : ""}`} />
-            تحديث
-          </Button>
-
-          <Button
-            size="sm"
-            onClick={handleSeedCodeTreps}
-            disabled={seeding}
-            className="h-9 font-black text-xs bg-primary/10 text-primary hover:bg-primary/20 border border-primary/30"
-          >
-            <Sparkles className="size-3.5 ml-1.5" />
-            {seeding ? "جاري التوليد..." : "توليد خطة CodeTreps"}
-          </Button>
-        </div>
-      </div>
-
-      {/* Proposals Grid */}
-      {loading ? (
-        <div className="py-16 text-center text-xs text-muted-foreground">
-          <div className="size-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-          جاري تحميل الخطط...
-        </div>
-      ) : proposals.length === 0 ? (
-        <div className="py-16 text-center rounded-2xl border border-dashed border-border/70 bg-card p-8 space-y-3">
-          <div className="p-3 bg-primary/10 text-primary rounded-2xl w-fit mx-auto">
-            <FileText className="size-8" />
-          </div>
-          <h3 className="font-black text-base">لا توجد عروض أو خطط حتى الآن</h3>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            يمكنك توليد خطة تفاعلية مخصصة لأكاديمية كود تريبس اليوم بنقرة واحدة وإرسالها لهم فوراً.
-          </p>
-          <Button onClick={handleSeedCodeTreps} disabled={seeding} className="font-bold text-xs">
-            <Sparkles className="size-4 ml-1.5" />
-            توليد خطة CodeTreps الآن
-          </Button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {proposals.map((p) => (
-            <div
-              key={p.id}
-              className="rounded-2xl border border-border/70 bg-card p-5 space-y-4 hover:border-primary/40 transition-colors shadow-xs flex flex-col justify-between"
+    <AgencySurface aria-label="عروض وخطط النمو">
+      <AgencySurfaceHeader
+        icon={<FileText className="size-4" />}
+        title="عروض وخطط النمو"
+        count={proposals.length}
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchProposals}
+              disabled={loading}
+              aria-label="تحديث العروض"
+              className="h-9 w-9 px-0"
             >
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-bold text-primary">{p.industry}</span>
-                    <h3 className="font-black text-sm sm:text-base text-foreground leading-snug">
-                      {p.title}
-                    </h3>
-                  </div>
-                  {getStatusBadge(p.status)}
-                </div>
+              <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setCreateOpen(true)}
+              className="h-9 text-xs font-black active:scale-[0.97]"
+            >
+              <Plus className="size-4 ms-1" />
+              خطة جديدة
+            </Button>
+          </>
+        }
+      >
+        {proposals.length > 0 && (
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 px-3.5 sm:px-5 py-2.5 border-b border-border/60">
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="بحث بالعميل أو اسم الخطة"
+              aria-label="بحث في العروض"
+              className="h-9 text-xs w-full sm:max-w-[260px]"
+            />
+            <AgencyFilterBar
+              aria-label="تصفية العروض بالحالة"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              variant="inline"
+              options={[
+                { value: "all", label: "الكل", count: counts.all },
+                { value: "active", label: "قيد التفاوض", count: counts.active },
+                { value: "accepted", label: "معتمدة", count: counts.accepted },
+                { value: "draft", label: "مسودات", count: counts.draft },
+              ]}
+            />
+          </div>
+        )}
+      </AgencySurfaceHeader>
 
-                <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground font-medium pt-1">
-                  <span>العميل: <strong className="text-foreground">{p.clientName}</strong></span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1">
-                    <Calendar className="size-3 text-primary" />
-                    <span>{new Date(p.createdAt).toLocaleDateString("ar-EG")}</span>
-                  </span>
-                  {p.viewsCount ? (
-                    <>
-                      <span>•</span>
-                      <span className="flex items-center gap-1 text-primary font-bold">
-                        <Eye className="size-3" />
-                        <span className="tabular-nums">{p.viewsCount}</span> مشاهدات
-                      </span>
-                    </>
-                  ) : null}
-                </div>
-
-                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                  {p.executiveSummary}
-                </p>
-
-                {/* Audit preview count */}
-                <div className="p-2.5 rounded-xl bg-muted/40 border border-border/50 text-xs flex items-center justify-between">
-                  <span className="text-muted-foreground">ثغرات الرصد (Audit):</span>
-                  <span className="font-bold text-foreground">
-                    <span className="tabular-nums">{p.auditItems?.length || 0}</span> فجوات
-                  </span>
-                  <span className="text-muted-foreground">خيارات التعاقد:</span>
-                  <span className="font-bold text-foreground">
-                    <span className="tabular-nums">{p.packages?.length || 0}</span> باقات
-                  </span>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="pt-3 border-t border-border/50 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setEditingProposal(p);
-                      setEditorModalOpen(true);
-                    }}
-                    className="h-8 text-xs font-bold gap-1 px-2.5 bg-primary/10 text-primary hover:bg-primary/20 border-primary/30"
-                    title="تعديل الخطة"
-                  >
-                    <FileEdit className="size-3" />
-                    <span>تعديل</span>
-                  </Button>
-
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => copyProposalLink(p.slug)}
-                    className="h-8 text-xs font-bold gap-1 px-2.5"
-                    title="نسخ الرابط"
-                  >
-                    <Copy className="size-3" />
-                    <span>نسخ الرابط</span>
-                  </Button>
-
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => shareWhatsApp(p)}
-                    className="h-8 text-xs font-bold gap-1 px-2.5 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
-                    title="مشاركة واتساب"
-                  >
-                    <MessageCircle className="size-3" />
-                    <span>واتساب</span>
-                  </Button>
-
-                  <a href={getPublicUrl(p.slug)} target="_blank" rel="noreferrer">
-                    <Button size="sm" variant="ghost" className="h-8 text-xs font-bold gap-1 px-2.5">
-                      <ExternalLink className="size-3" />
-                      <span>فتح</span>
-                    </Button>
-                  </a>
-                </div>
-
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => handleDeleteProposal(p.id, p.clientName)}
-                  className="h-8 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 px-2"
-                  title="حذف الخطة"
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
-              </div>
-            </div>
-          ))}
+      {loading ? (
+        <div className="py-16 text-center">
+          <div className="size-7 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
         </div>
+      ) : visible.length === 0 ? (
+        <AgencyEmptyState
+          icon={<FileText className="size-9" />}
+          title={proposals.length === 0 ? "لا توجد عروض بعد" : "لا يوجد عرض مطابق للبحث أو التصفية"}
+          action={
+            proposals.length === 0 ? (
+              <Button onClick={() => setCreateOpen(true)} className="h-10 text-xs font-black">
+                <Plus className="size-4 ms-1" />
+                خطة جديدة
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setQuery("");
+                  setStatusFilter("all");
+                }}
+                className="h-10 text-xs font-bold"
+              >
+                مسح التصفية
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <AgencyList>
+          {visible.map((proposal) => {
+            const meta = STATUS_META[proposal.status] || STATUS_META.DRAFT;
+            return (
+              <li key={proposal.id} className={`${ROW} flex-col sm:flex-row sm:items-center`}>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-black text-sm text-foreground truncate">
+                      {proposal.clientName}
+                    </span>
+                    <AgencyToneChip tone={meta.tone}>{meta.label}</AgencyToneChip>
+                    {proposal.industry && (
+                      <span className="text-[11px] text-muted-foreground truncate">
+                        {proposal.industry}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground truncate">{proposal.title}</p>
+                  <div className="flex items-center gap-2 text-[11px] text-muted-foreground font-mono tabular-nums truncate">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="size-3" aria-hidden="true" />
+                      {formatDate(proposal.createdAt)}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Eye className="size-3" aria-hidden="true" />
+                      {proposal.viewsCount || 0}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{proposal.packages?.length || 0} باقات</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{proposal.auditItems?.length || 0} فجوات</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0 w-full sm:w-auto">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setEditingProposal(proposal);
+                      setEditorOpen(true);
+                    }}
+                    className="h-10 sm:h-8 px-2 text-xs font-bold gap-1"
+                  >
+                    <FileEdit className="size-3.5" aria-hidden="true" />
+                    تعديل
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => copyLink(proposal.slug)}
+                    className="h-10 sm:h-8 px-2 text-xs font-bold gap-1"
+                  >
+                    <Copy className="size-3.5" aria-hidden="true" />
+                    نسخ
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => shareWhatsApp(proposal)}
+                    aria-label="مشاركة عبر واتساب"
+                    className="h-10 sm:h-8 w-10 sm:w-8 px-0 text-success"
+                  >
+                    <MessageCircle className="size-4" />
+                  </Button>
+                  <a
+                    href={getPublicUrl(proposal.slug)}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="فتح الخطة"
+                    className="inline-flex items-center justify-center size-10 sm:size-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                  >
+                    <ExternalLink className="size-4" />
+                  </a>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => deleteProposal(proposal)}
+                    aria-label="حذف الخطة"
+                    className="h-10 sm:h-8 w-10 sm:w-8 px-0 text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </AgencyList>
       )}
 
-      {/* Live In-App Proposal Editor Modal */}
       <AgencyProposalEditorModal
-        open={editorModalOpen}
-        onOpenChange={setEditorModalOpen}
+        open={editorOpen}
+        onOpenChange={setEditorOpen}
         proposal={editingProposal}
         onSaved={(updated) => {
           setProposals((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-          if (editingProposal?.id === updated.id) {
-            setEditingProposal(updated);
-          }
+          if (editingProposal?.id === updated.id) setEditingProposal(updated);
         }}
       />
-    </div>
+
+      <AgencyProposalCreateDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        templates={proposals}
+        onCreated={fetchProposals}
+      />
+    </AgencySurface>
   );
 };
