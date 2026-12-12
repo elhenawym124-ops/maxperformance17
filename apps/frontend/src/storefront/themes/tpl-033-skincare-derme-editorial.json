@@ -1,457 +1,276 @@
 {
   "id": "tpl-033-skincare-derme-editorial",
-  "name": "Dermé — عناية بالبشرة",
-  "description": "قالب عناية بالبشرة بمنطق تحريري: هيرو نباتي فل-بليد، فئات حسب نوع البشرة، شبكة منتجات، قصة عن المكوّنات الفعّالة، آراء بأسلوب مجلة، وشريط نشرة هادي. مبني لمتجر بيبيع بالعلم مش بالوعود.",
+  "name": "Be Yours — جمال وعناية بالبشرة",
+  "description": "قالب Be Yours بمنطق تحريري جريء: هيرو فل-بليد، لمسات نيون ليموني، هيدر شفاف مع شريط عدّ تنازلي، أقسام منتجات وروتين وبيلد-يور-ست، صفحة منتج بتخطيط مجلة مع تايم لاين 30 يوم، وصفحة دفع متكاملة — عربي وإنجليزي.",
   "direction": "rtl",
+  "defaultLocale": "ar",
+  "supportedLocales": ["ar", "en"],
   "tokens": {
     "colors": {
-      "primary": "150 22% 24%",
-      "primaryForeground": "60 40% 97%",
-      "secondary": "150 14% 91%",
-      "secondaryForeground": "150 24% 20%",
-      "accent": "35 45% 62%",
-      "accentForeground": "30 40% 12%",
-      "background": "60 30% 98%",
-      "foreground": "160 18% 13%",
-      "muted": "150 12% 93%",
-      "mutedForeground": "150 8% 42%",
-      "border": "150 12% 86%",
+      "primary": "0 0% 4%",
+      "primaryForeground": "74 100% 65%",
+      "secondary": "0 0% 96%",
+      "secondaryForeground": "0 0% 6%",
+      "accent": "74 100% 65%",
+      "accentForeground": "0 0% 4%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 4%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "0 0% 42%",
+      "border": "0 0% 88%",
       "card": "0 0% 100%",
-      "cardForeground": "160 18% 13%",
-      "ring": "150 22% 24%"
+      "cardForeground": "0 0% 4%",
+      "ring": "74 100% 65%"
     },
     "typography": {
-      "headingFont": "El Messiri, Cormorant Garamond, Georgia, serif",
-      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
+      "headingFont": "Jost, Almarai, sans-serif",
+      "bodyFont": "Assistant, Almarai, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.25rem",
-      "buttonRadius": "999px"
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
     },
     "productCard": {
-      "borderRadius": "0.4rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .08)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .28)"
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "0px",
+      "buttonRadius": "0px",
+      "surfaceOpacity": "1"
     },
     "layout": {
       "contentAlign": "start"
     }
   },
   "seo": {
-    "titleTemplate": "%s | DERMÉ",
-    "description": "قالب عناية بالبشرة بمنطق تحريري: هيرو نباتي فل-بليد، فئات حسب نوع البشرة، شبكة منتجات، قصة عن المكوّنات الفعّالة، آراء بأسلوب مجلة، وشريط نشرة هادي. مبني لمتجر بيبيع بالعلم مش بالوعود."
+    "titleTemplate": "%s | BE YOURS",
+    "description": "Be Yours — عناية بالبشرة بتركيبات نظيفة ومكوّنات شفافة. سيرومات ومرطبات وروتين مدروس، بشحن سريع ودفع عند الاستلام."
   },
   "preview": {
-    "colors": [
-      "150 22% 24%",
-      "35 45% 62%",
-      "60 30% 98%"
-    ],
+    "colors": ["74 100% 65%", "0 0% 4%", "0 0% 100%"],
     "imageUrl": "/assets/themes/tpl-033-skincare-derme-editorial/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
-    "brandName": "DERMÉ",
+    "variant": "beyours",
+    "brandName": "BE YOURS",
+    "logoUrl": "/assets/themes/tpl-033-skincare-derme-editorial/media/logo.png",
+    "logoUrlLight": "/assets/themes/tpl-033-skincare-derme-editorial/media/logo-white.png",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "شحن مجاني فوق 750 ج.م · استبدال خلال 14 يوم",
+    "announcementText": "شحن مجاني للطلبات فوق 1,500 ج.م",
     "announcementLinkText": "اعرفي أكتر",
-    "announcementLinkTo": "/collections",
+    "announcementLinkTo": "/shipping",
     "navigation": [
-      {
-        "label": "المكوّنات",
-        "to": "/collections"
-      },
-      {
-        "label": "بشرة جافة",
-        "to": "/shop?category=dry"
-      },
-      {
-        "label": "بشرة دهنية",
-        "to": "/shop?category=oily"
-      },
-      {
-        "label": "سيرومات",
-        "to": "/shop?category=serum"
-      },
-      {
-        "label": "كلمنا",
-        "to": "/contact"
-      }
+      { "label": "العناية بالبشرة", "to": "/shop" },
+      { "label": "الماركات", "to": "/shop" },
+      { "label": "الأطفال", "to": "/shop?collection=baby" },
+      { "label": "العناية بالشعر", "to": "/shop?collection=hair" },
+      { "label": "فروعنا", "to": "/contact" },
+      { "label": "استكشفي", "to": "/shop" },
+      { "label": "عن العلامة", "to": "/about" }
     ],
     "dropdowns": [
       {
-        "label": "غسول وتونر يومي",
-        "to": "/shop?category=cleansers",
+        "label": "العناية بالبشرة",
+        "to": "/shop",
         "items": [
-          {
-            "label": "غسول رغوي للبشرة الدهنية",
-            "to": "/shop?category=foaming-cleanser"
-          },
-          {
-            "label": "غسول مرطب للبشرة الجافة",
-            "to": "/shop?category=hydrating-cleanser"
-          },
-          {
-            "label": "تونر لتقليص المسام",
-            "to": "/shop?category=toner"
-          }
+          { "label": "غسولات وتونرات", "to": "/shop?category=cleanse" },
+          { "label": "سيرومات وإيسنس", "to": "/shop?category=treat" },
+          { "label": "كريمات الوجه", "to": "/shop?category=protect" },
+          { "label": "واقيات الشمس", "to": "/shop?category=protect" }
         ]
       },
       {
-        "label": "سيرومات العناية الفعالة",
-        "to": "/shop?category=serums",
+        "label": "الماركات",
+        "to": "/shop",
         "items": [
-          {
-            "label": "سيروم هيالورونيك للترطيب العميق",
-            "to": "/shop?category=hyaluronic"
-          },
-          {
-            "label": "سيروم فيتامين C للنضارة",
-            "to": "/shop?category=vitamin-c"
-          },
-          {
-            "label": "سيروم ريتينول لمقاومة التجاعيد",
-            "to": "/shop?category=retinol"
-          },
-          {
-            "label": "نياسيناميد للتحكم في الدهون",
-            "to": "/shop?category=niacinamide"
-          }
-        ]
-      },
-      {
-        "label": "مرطبات وواقيات شمس",
-        "to": "/shop?category=moisturizers",
-        "items": [
-          {
-            "label": "كريمات ترطيب وحاجز البشرة",
-            "to": "/shop?category=barrier-cream"
-          },
-          {
-            "label": "صن بلوك SPF 50+ خفيف",
-            "to": "/shop?category=sunscreen"
-          },
-          {
-            "label": "كريم تحت العين للهالات",
-            "to": "/shop?category=eye-cream"
-          }
-        ]
-      },
-      {
-        "label": "روتين متكامل حسب نوع البشرة",
-        "to": "/collections",
-        "items": [
-          {
-            "label": "روتين البشرة المعرضة للحبوب",
-            "to": "/collections/acne-routine"
-          },
-          {
-            "label": "روتين النضارة والإشراقة",
-            "to": "/collections/glow-routine"
-          }
+          { "label": "د. إلوين ليز", "to": "/shop" },
+          { "label": "أوفيليا", "to": "/shop" },
+          { "label": "بوتيجور", "to": "/shop" },
+          { "label": "فيسبير", "to": "/shop" }
         ]
       }
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "DERMÉ — عناية بالبشرة بتركيز فعّال ومكوّنات مكتوبة.",
-    "copyrightText": "© 2026 DERMÉ",
+    "variant": "beyours",
+    "description": "Be Yours — عناية بالبشرة بتركيز فعّال ومكوّنات مكتوبة بوضوح.",
+    "copyrightText": "© 2026، بي يورز. جميع الحقوق محفوظة.",
     "socialLinks": {
+      "facebook": "https://facebook.com",
       "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
+      "twitter": "https://x.com",
+      "tiktok": "https://tiktok.com"
     },
     "navigation": [
       {
         "title": "المتجر",
         "links": [
-          {
-            "label": "الكل",
-            "to": "/collections"
-          },
-          {
-            "label": "سيرومات",
-            "to": "/shop?category=serum"
-          },
-          {
-            "label": "مرطّبات",
-            "to": "/shop?category=moisturizer"
-          }
+          { "label": "د. إلوين ليز", "to": "/shop" },
+          { "label": "أوفيليا", "to": "/shop" },
+          { "label": "بوتيجور", "to": "/shop" },
+          { "label": "كل المنتجات", "to": "/shop" }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "استكشفي",
         "links": [
-          {
-            "label": "الشحن",
-            "to": "/shipping"
-          },
-          {
-            "label": "الاستبدال",
-            "to": "/returns"
-          },
-          {
-            "label": "كلمنا",
-            "to": "/contact"
-          }
+          { "label": "من نحن", "to": "/about" },
+          { "label": "الشروط والأحكام", "to": "/terms" },
+          { "label": "سياسة الخصوصية", "to": "/privacy" },
+          { "label": "الشحن والاسترجاع", "to": "/shipping" }
+        ]
+      },
+      {
+        "title": "المزيد",
+        "links": [
+          { "label": "حسابي", "to": "/account" },
+          { "label": "اتصلي بنا", "to": "/contact" },
+          { "label": "الأسئلة الشائعة", "to": "/contact" },
+          { "label": "فروعنا", "to": "/contact" }
         ]
       }
     ],
     "legalLinks": [
-      {
-        "label": "الخصوصية",
-        "to": "/privacy"
-      },
-      {
-        "label": "الشروط",
-        "to": "/terms"
-      }
+      { "label": "الخصوصية", "to": "/privacy" },
+      { "label": "الشروط", "to": "/terms" }
     ]
+  },
+  "i18n": {
+    "en": {
+      "header": {
+        "brandName": "BE YOURS",
+        "announcementText": "Complimentary shipping on orders over EGP 1,500"
+      },
+      "footer": {
+        "copyrightText": "© 2026, Be Yours. All rights reserved."
+      }
+    }
   },
   "pages": {
     "home": {
       "pageGoal": "discovery",
-      "sections": [
-        {
-          "type": "hero-banner",
-          "variant": "boutique-muse",
-          "settings": {
-            "eyebrow": "DERMÉ · روتين علمي",
-            "title": "بشرة أهدى بخطوات مدروسة",
-            "subtitle": "تركيبات بتركيز فعّال ومكوّنات مكتوبة بوضوح — بدون وعود فارغة.",
-            "ctaText": "تسوّقي الروتين",
-            "ctaLink": "/shop",
-            "secondaryCtaText": "اعرفي نوع بشرتك",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-033-skincare-derme-editorial/preview.png",
-            "panelImage": "/assets/themes/tpl-033-skincare-derme-editorial/preview.png"
-          }
-        },
-        {
-          "type": "collection-tab",
-          "variant": "pills",
-          "settings": {
-            "title": "اختاري حسب نوع بشرتك",
-            "subtitle": "دهنية · جافة · مختلطة · حساسة"
-          }
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "الأكثر مبيعًا"
-          },
-          "variant": "boutique-shelf"
-        },
-        {
-          "type": "story-parallax",
-          "variant": "split-editorial",
-          "settings": {
-            "eyebrow": "المكوّنات",
-            "title": "كل مكوّن بنسبة مكتوبة",
-            "subtitle": "نياسيناميد وهيالورونيك وزنك بأرقام واضحة على العلبة، مش شعارات."
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "editorial",
-          "settings": {
-            "title": "آراء بعد 4 أسابيع"
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "trust-strip"
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "minimal",
-          "settings": {
-            "title": "دليلك للروتين",
-            "subtitle": "رسالة كل أسبوعين: خطوات مرتبة ونصائح من غير إعلانات."
-          }
-        }
-      ]
+      "layoutHint": "stack",
+      "sections": [{ "type": "beyours-home" }]
     },
     "shop": {
       "pageGoal": "discovery",
-      "layoutHint": "sidebar-right",
-      "sections": [
-        {
-          "type": "shop-hero",
-          "settings": {
-            "title": "عناية البشرة والروتين اليومي",
-            "subtitle": "تركيبات معتمدة من أطباء الجلدية · مستخلصات طبيعية خالية من البارابين",
-            "ctaText": "الأحدث",
-            "ctaLink": "/shop?sort=new"
-          }
-        },
-        {
-          "type": "shop-command-bar",
-          "variant": "soft-sort-bar"
-        },
-        {
-          "type": "filters-sidebar"
-        },
-        {
-          "type": "shop-product-grid"
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "campaign-rail"
-        }
-      ]
-    },
-    "pdp": {
-      "layoutHint": "product-detail",
-      "pageGoal": "trust",
-      "compositionPolicy": {
-        "pageGoal": "trust",
-        "preserveManualOrder": true,
-        "enforceTrustSignals": true
-      },
-      "sections": [
-        {
-          "type": "product-gallery",
-          "variant": "elessi-showroom"
-        },
-        {
-          "type": "product-info",
-          "variant": "atelier-buybox",
-          "settings": {
-            "addToCartText": "ضيفيه للروتين",
-            "buyNowText": "اطلبي المنتج الآن",
-            "descriptionTitle": "المواد الفعالة وطريقة الاستخدام الصحيحة",
-            "shippingTitle": "الشحن المبرد وحفظ فاعلية السيروم",
-            "shippingText": "حفظ آمن في بيئة مكيفة لحماية السيرومات والفيتامينات من الأكسدة أو التلف الحراري.",
-            "guaranteesTitle": "مرخص ومختبر سريرياً 100%",
-            "guaranteesSubtitle": "خالي من العطور القوية والمواد المسببة للتهيج، مناسب لجميع أنواع البشرة حتى الحساسة.",
-            "guaranteeItems": "[{\"title\": \"تركيزات مثبتة علمياً\", \"description\": \"مكونات نشطة معتمدة تعطي نتائج ملحوظة خلال أسابيع.\"}, {\"title\": \"حفظ ضد الأكسدة\", \"description\": \"عبوات عاتمة محكمة تمنع دخول الهواء والضوء.\"}, {\"title\": \"آمن على البشرة الحساسة\", \"description\": \"خالي من الكحول والبارابين والكبريتات.\"}]"
-          }
-        },
-        {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "عروض الروتين المتكامل والتوفير",
-            "subtitle": "احصلي على كورس العناية المتكامل بوفر يصل إلى 25% مع شحن مجاني.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكملي بيانات الشحن",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "تأكيد حجز كورس العناية",
-            "subtitle": "اكتبي بياناتك وسيتواصل معكِ فريقنا لتأكيد الشحن — الدفع عند الاستلام.",
-            "emptyStateText": "اختاري العرض أولاً.",
-            "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد طلب العناية بالبشرة الآن",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
-              }
-            }
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "elessi-story-grid",
-          "settings": {
-            "title": "نتائج وتجارب حقيقية قبل وبعد",
-            "listTitle": "كل التقييمات",
-            "writeReviewText": "شاركي رأيك",
-            "emptyText": "لسه ما فيش تقييمات على المنتج ده. كوني أول واحدة تشاركي رأيك.",
-            "verifiedLabel": "شراء موثق",
-            "reviewsLabel": "تقييمات",
-            "reviewLimit": 4,
-            "showMediaFeed": true
-          }
-        },
-        {
-          "type": "related-products",
-          "variant": "elessi-complete-set",
-          "settings": {
-            "title": "منتجات عناية متكاملة لروتينكِ",
-            "subtitle": "سيرومات وكريمات وغسول متناسق لتغذية وحماية بشرتكِ يومياً.",
-            "limit": 4
-          }
-        }
-      ]
-    },
-    "cart": {
-      "layoutHint": "sidebar-right",
-      "sections": [
-        {
-          "type": "cart-items",
-          "variant": "standard",
-          "settings": {
-            "title": "سلة الطلب",
-            "subtitle": "راجعي القطع قبل الدفع.",
-            "emptyText": "لسه ما اخترتيش حاجة.",
-            "continueLabel": "كمّلي تسوّق"
-          }
-        },
-        {
-          "type": "order-summary",
-          "variant": "market-summary"
-        }
-      ]
+      "layoutHint": "stack",
+      "sections": [{ "type": "beyours-shop" }]
     },
     "collections": {
       "pageGoal": "discovery",
-      "sections": [
-        {
-          "type": "collection-tab",
-          "variant": "pills"
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "كل المنتجات"
-          }
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "trust-rail"
-        }
-      ]
+      "layoutHint": "stack",
+      "sections": [{ "type": "beyours-shop" }]
+    },
+    "pdp": {
+      "pageGoal": "trust",
+      "layoutHint": "product-detail",
+      "sections": [{ "type": "beyours-product" }]
+    },
+    "cart": {
+      "layoutHint": "stack",
+      "sections": [{ "type": "beyours-cart" }]
+    },
+    "checkout": {
+      "layoutHint": "stack",
+      "settings": { "injectCartItems": false },
+      "sections": [{ "type": "beyours-checkout" }]
+    },
+    "thank-you": {
+      "sections": [{ "type": "order-confirmation" }]
     },
     "contact": {
       "pageGoal": "support",
+      "title": "كلمنا",
       "sections": [
         {
           "type": "contact-form",
           "settings": {
             "title": "كلمنا",
-            "subtitle": "اسألي عن المقاس أو المقارنة — بنرد في نفس اليوم."
+            "subtitle": "اسألي عن المنتج المناسب لبشرتك — بنرد في نفس اليوم."
           }
-        },
+        }
+      ]
+    },
+    "about": {
+      "pageGoal": "trust",
+      "title": "من نحن",
+      "sections": [
         {
-          "type": "whatsapp-cta",
-          "variant": "green"
+          "type": "info-content",
+          "settings": {
+            "badge": "BE YOURS",
+            "title": "البشرة أولاً. المكياج ثانياً.",
+            "subtitle": "تركيبات نظيفة، مكوّنات مكتوبة، وروتين يستحق وقته.",
+            "body": "بدأنا Be Yours بفكرة بسيطة: العناية بالبشرة يجب أن تكون واضحة، بلا وعود فارغة ولا مكوّنات مخفية. نختار تركيبات مدروسة، نكتب التركيزات على العبوة، ونصمم روتيناً يمكنك الالتزام به فعلاً.",
+            "contentAlign": "start"
+          }
+        }
+      ]
+    },
+    "shipping": {
+      "pageGoal": "trust",
+      "title": "الشحن والاسترجاع",
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الشحن والاسترجاع",
+            "title": "توصيل سريع لكل المحافظات",
+            "subtitle": "شحن مجاني للطلبات فوق 1,500 ج.م، والدفع عند الاستلام متاح.",
+            "body": "التوصيل داخل القاهرة والجيزة خلال 2-4 أيام عمل، وباقي المحافظات خلال 3-6 أيام عمل. يمكنك استبدال أو إرجاع المنتج خلال 14 يوماً من الاستلام بشرط أن يكون بحالته الأصلية وغير مفتوح.",
+            "contentAlign": "start"
+          }
+        }
+      ]
+    },
+    "returns": {
+      "pageGoal": "trust",
+      "title": "الاستبدال",
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الاستبدال",
+            "title": "استبدال خلال 14 يوماً",
+            "subtitle": "راحتك أولاً — لو المنتج مش مناسب، بنساعده.",
+            "body": "يمكنك طلب الاستبدال خلال 14 يوماً من الاستلام. المنتج يجب أن يكون بحالته الأصلية وغير مفتوح. تواصلي معنا وسنساعدك في ترتيب الشحن.",
+            "contentAlign": "start"
+          }
+        }
+      ]
+    },
+    "privacy": {
+      "pageGoal": "trust",
+      "title": "الخصوصية",
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الخصوصية",
+            "title": "بياناتك عندنا أمانة",
+            "body": "نستخدم بياناتك لتأكيد الطلب والشحن فقط. لا نشارك بياناتك مع أي طرف ثالث غير شركات الشحن. يمكنك طلب حذف بياناتك في أي وقت عبر التواصل معنا.",
+            "contentAlign": "start"
+          }
+        }
+      ]
+    },
+    "terms": {
+      "pageGoal": "trust",
+      "title": "الشروط",
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الشروط",
+            "title": "شروط الاستخدام",
+            "body": "باستخدامك الموقع فإنك توافقين على سياسة الشحن والاستبدال وسياسة الخصوصية. الأسعار قابلة للتغيير، ويتم تأكيد الطلب هاتفياً قبل الشحن.",
+            "contentAlign": "start"
+          }
         }
       ]
     }

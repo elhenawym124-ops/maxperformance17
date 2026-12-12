@@ -149,6 +149,7 @@ export interface StorefrontHeaderConfig {
     | 'zid-elegant'
     | 'expanse-furniture'
     | 'luxury-fashion'
+    | 'beyours'
     | 'oceanwp-store';
   transparentOnHome?: boolean;
   logoUrl?: string;
@@ -225,6 +226,7 @@ export interface StorefrontFooterConfig {
     | 'zid-elegant'
     | 'expanse-furniture'
     | 'luxury-fashion'
+    | 'beyours'
     | 'oceanwp-store';
   backgroundImage?: string;
   description?: string;

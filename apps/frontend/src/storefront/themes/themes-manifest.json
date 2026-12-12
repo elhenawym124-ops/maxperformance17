@@ -4310,13 +4310,13 @@
   },
   {
     "id": "tpl-033-skincare-derme-editorial",
-    "name": "Dermé — عناية بالبشرة",
-    "description": "قالب عناية بالبشرة بمنطق تحريري: هيرو نباتي فل-بليد، فئات حسب نوع البشرة، شبكة منتجات، قصة عن المكوّنات الفعّالة، آراء بأسلوب مجلة، وشريط نشرة هادي. مبني لمتجر بيبيع بالعلم مش بالوعود.",
+    "name": "Be Yours — جمال وعناية بالبشرة",
+    "description": "قالب Be Yours بمنطق تحريري جريء: هيرو فل-بليد، لمسات نيون ليموني، هيدر شفاف مع شريط عدّ تنازلي، أقسام منتجات وروتين وبيلد-يور-ست، صفحة منتج بتخطيط مجلة مع تايم لاين 30 يوم، وصفحة دفع متكاملة — عربي وإنجليزي.",
     "category": "beauty",
     "categoryMeta": {
       "primary": {
         "id": "beauty",
-        "label": "عطور وتجميل"
+        "label": "جمال"
       },
       "secondary": {
         "id": "skincare",
@@ -4325,18 +4325,18 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "150 22% 24%",
-      "150 14% 91%",
-      "35 45% 62%"
+      "74 100% 65%",
+      "0 0% 4%",
+      "0 0% 100%"
     ],
     "previewImage": "/assets/themes/tpl-033-skincare-derme-editorial/preview.png",
     "pageStats": {
-      "homeSections": 8,
-      "shopSections": 5,
-      "checkoutSections": 0,
-      "pdpSections": 6,
-      "cartSections": 2,
-      "totalSections": 21
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 1,
+      "pdpSections": 1,
+      "cartSections": 1,
+      "totalSections": 5
     }
   },
   {

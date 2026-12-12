@@ -33,6 +33,11 @@ const OceanwpStoreFooter = React.lazy(() =>
   })),
 );
 const GarderobeFooter = React.lazy(() => import('../../sections/garderobe/GarderobeFooter'));
+const BeyoursFooter = React.lazy(() =>
+  import('../../sections/beyours/BeyoursFooter').then((module) => ({
+    default: module.BeyoursFooter,
+  })),
+);
 const KadenceFooter = React.lazy(() =>
   import('../../sections/kadence/KadenceFooter').then((module) => ({
     default: module.KadenceFooter,
@@ -139,6 +144,14 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
     return (
       <React.Suspense fallback={null}>
         <GarderobeFooter controller={controller} />
+      </React.Suspense>
+    );
+  }
+
+  if (theme.footer?.variant === 'beyours') {
+    return (
+      <React.Suspense fallback={null}>
+        <BeyoursFooter controller={controller} />
       </React.Suspense>
     );
   }

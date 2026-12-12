@@ -4232,6 +4232,31 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "streamline-shop",
     note: "صفحة متجر Streamline: هيرو كولكشن ٥٥٠px، فلتر مقاسات وترتيب، شبكة منتجات ٣ أعمدة بصور ٢:٣، وعداد عروض.",
   },
+  "beyours-home": {
+    label: "Be Yours Beauty Home (1:1 Reference Clone)",
+    component: "beyours-home",
+    note: "Be Yours beauty theme clone: editorial black/cream skin-first home, neon lime accent, full-bleed hero, bestsellers, comparison, dual-scroll story and community.",
+  },
+  "beyours-shop": {
+    label: "Be Yours Beauty Shop (1:1 Reference Clone)",
+    component: "beyours-shop",
+    note: "Collection landing with editorial hero, brand tiles and filterable product grid.",
+  },
+  "beyours-product": {
+    label: "Be Yours Beauty Product (1:1 Reference Clone)",
+    component: "beyours-product",
+    note: "PDP with scrollspy tabs, formula story, before/after, 30-day timeline, UGC and FAQ.",
+  },
+  "beyours-cart": {
+    label: "Be Yours Beauty Cart (1:1 Reference Clone)",
+    component: "beyours-cart",
+    note: "Editorial cart with free-shipping bar and sticky summary.",
+  },
+  "beyours-checkout": {
+    label: "Be Yours Beauty Checkout (1:1 Reference Clone)",
+    component: "beyours-checkout",
+    note: "Two-column checkout with order summary and Be Yours styling.",
+  },
   "kadence-home": {
     label: "Kadence Leather Home (1:1 Reference Clone)",
     component: "kadence-home",

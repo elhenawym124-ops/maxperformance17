@@ -48,6 +48,11 @@ const KadenceHeader = React.lazy(() =>
     default: module.KadenceHeader,
   })),
 );
+const BeyoursHeader = React.lazy(() =>
+  import("../../sections/beyours/BeyoursHeader").then((module) => ({
+    default: module.BeyoursHeader,
+  })),
+);
 import { AzimuthHeader } from "./AzimuthHeader";
 import { RuffHeader } from "./RuffHeader";
 import { OceanwpHeader } from "./OceanwpHeader";
@@ -138,6 +143,15 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
     return (
       <React.Suspense fallback={null}>
         <GarderobeHeader controller={controller} />
+      </React.Suspense>
+    );
+  }
+
+  // Be Yours beauty editorial header
+  if (controller.theme?.header?.variant === "beyours") {
+    return (
+      <React.Suspense fallback={null}>
+        <BeyoursHeader controller={controller} />
       </React.Suspense>
     );
   }
