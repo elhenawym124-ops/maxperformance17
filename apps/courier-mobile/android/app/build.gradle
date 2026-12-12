@@ -39,9 +39,11 @@ android {
     buildTypes {
         release {
             if (file("maxp-courier.keystore").exists()) {
-                signingConfig (System.getenv("ANDROID_KEYSTORE_PASSWORD") && System.getenv("ANDROID_KEY_PASSWORD"))
-                    ? signingConfigs.release
-                    : signingConfigs.debug
+                if (System.getenv("ANDROID_KEYSTORE_PASSWORD") && System.getenv("ANDROID_KEY_PASSWORD")) {
+                    signingConfig signingConfigs.release
+                } else {
+                    signingConfig signingConfigs.debug
+                }
             }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
