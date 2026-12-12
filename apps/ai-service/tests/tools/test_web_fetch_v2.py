@@ -180,6 +180,24 @@ async def test_private_host_and_robots_gates_still_win(monkeypatch):
     assert denied["error"] == "ROBOTS_TXT_DISALLOWED"
 
 
+@pytest.mark.asyncio
+async def test_cache_keeps_full_doc_for_bigger_budgets(monkeypatch):
+    long_page = "<html><body><article><p>" + ("كلمة " * 2000) + "</p></article></body></html>"
+    calls = _install_page(monkeypatch, long_page)
+    url = "https://shop.example/cache-cap"
+
+    small = await web.web_fetch(web.WebFetchInput(url=url, render="never", max_chars=1000))
+    big = await web.web_fetch(web.WebFetchInput(url=url, render="never", max_chars=4000))
+
+    assert small["length"] == 1000
+    assert small["truncated"] is True
+    assert big["cached"] is True
+    assert big["length"] == 4000
+    assert big["truncated"] is True
+    assert big["source_length"] == small["source_length"] > 4000
+    assert calls["fetches"] == 1
+
+
 def test_reader_header_block_is_stripped():
     raw = (
         "Title: Example Domain\n\nURL Source: https://example.com/\n\n"

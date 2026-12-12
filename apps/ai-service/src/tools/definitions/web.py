@@ -420,6 +420,31 @@ def _wrap_untrusted(url: str, text: str) -> str:
     return f'<untrusted_web_content url="{url}">\n{text}\n</untrusted_web_content>'
 
 
+def _build_fetch_payload(
+    doc: dict[str, Any], max_chars: int, latency_ms: int, cached: bool = False
+) -> dict[str, Any]:
+    """Cap a (cached) document to this caller's budget and shape the tool result."""
+    full = str(doc.get("content") or "")
+    capped = full[:max_chars]
+    url = str(doc.get("url") or "")
+    return {
+        "success": True,
+        "url": url,
+        "title": doc.get("title", ""),
+        "content": _wrap_untrusted(url, capped),
+        "untrusted": True,
+        "extractor": doc.get("extractor", "stdlib"),
+        "render": doc.get("render", "static"),
+        "cached": cached,
+        "truncated": len(full) > len(capped),
+        "length": len(capped),
+        "source_length": len(full),
+        "word_count": len(capped.split()),
+        "meta": doc.get("meta") or {},
+        "latency_ms": latency_ms,
+    }
+
+
 class WebSearchInput(BaseModel):
     query: str = Field(description="Search query in Arabic or English")
     limit: int = Field(default=5, ge=1, le=10, description="Max search results to return (1-10)")
@@ -714,10 +739,9 @@ async def web_fetch(input_data: WebFetchInput) -> dict[str, Any]:
 
     hit = _FETCH_CACHE.get(cache_key)
     if hit and time.time() < hit[1]:
-        payload = dict(hit[0])
-        payload["cached"] = True
-        payload["latency_ms"] = int((time.time() - start_ts) * 1000)
-        return payload
+        return _build_fetch_payload(
+            hit[0], max_chars, int((time.time() - start_ts) * 1000), cached=True
+        )
 
     try:
         loop = asyncio.get_running_loop()
@@ -753,34 +777,26 @@ async def web_fetch(input_data: WebFetchInput) -> dict[str, Any]:
             if len(reader_text) > len(content):
                 content, extractor, rendered_via = reader_text, "reader", "jina"
 
-        source_length = len(content)
-        truncated = source_length > max_chars
-        content = content[:max_chars]
         latency_ms = int((time.time() - start_ts) * 1000)
+
+        doc: dict[str, Any] = {
+            "url": raw_url,
+            "title": title,
+            "content": content,
+            "extractor": extractor,
+            "render": rendered_via or "static",
+            "meta": meta,
+        }
+
+        # The cache stores the full document; truncation is applied per call so a
+        # small max_chars request can never poison the default-sized one.
+        if len(_FETCH_CACHE) >= _FETCH_CACHE_MAX_ENTRIES:
+            _FETCH_CACHE.pop(next(iter(_FETCH_CACHE)), None)
+        _FETCH_CACHE[cache_key] = (doc, time.time() + CACHE_TTL_SECONDS)
 
         await _log_audit_call("web.fetch", raw_url, company_id, task_id, 1, latency_ms, "SUCCESS")
 
-        payload: dict[str, Any] = {
-            "success": True,
-            "url": raw_url,
-            "title": title,
-            "content": _wrap_untrusted(raw_url, content),
-            "untrusted": True,
-            "extractor": extractor,
-            "render": rendered_via or "static",
-            "truncated": truncated,
-            "length": len(content),
-            "source_length": source_length,
-            "word_count": len(content.split()),
-            "meta": meta,
-            "latency_ms": latency_ms,
-        }
-
-        if len(_FETCH_CACHE) >= _FETCH_CACHE_MAX_ENTRIES:
-            _FETCH_CACHE.pop(next(iter(_FETCH_CACHE)), None)
-        _FETCH_CACHE[cache_key] = (payload, time.time() + CACHE_TTL_SECONDS)
-
-        return payload
+        return _build_fetch_payload(doc, max_chars, latency_ms)
     except Exception as e:
         latency_ms = int((time.time() - start_ts) * 1000)
         err_str = str(e)
