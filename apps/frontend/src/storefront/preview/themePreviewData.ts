@@ -1129,6 +1129,7 @@ const THEME_PREVIEW_DATASETS: Record<string, ThemePreviewDataset> = {
     ],
   },
   'tpl-121-classic': DAWN_DATASET,
+  'tpl-126-dawn-classic': { ...DAWN_DATASET, themeId: 'tpl-126-dawn-classic' },
 };
 
 const isRecord = (value: unknown): value is Record<string, any> =>
