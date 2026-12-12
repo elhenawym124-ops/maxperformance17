@@ -110,9 +110,16 @@ export function clientMoves(client: AgencyClientWithExpenses): ClientExpense[] {
     .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 }
 
-/** تكلفة على الوكالة بس (EXPENSE) — حركات الأمانة مش مصروفات. */
+/** مصروف مدفوع من فلوس العميل — بيخصم من محفظته ومش تكلفة على الوكالة. */
+export function isClientFundedExpense(expense: ClientExpense): boolean {
+  return String(expense.fundType || "") === "AD_CUSTODY";
+}
+
+/** تكلفة على الوكالة بس (EXPENSE) — حركات الأمانة ومصروف فلوس العميل مش تكلفة. */
 export function clientExpenses(client: AgencyClientWithExpenses): ClientExpense[] {
-  return clientMoves(client).filter((e) => (e.kind || "EXPENSE") === "EXPENSE");
+  return clientMoves(client).filter(
+    (e) => (e.kind || "EXPENSE") === "EXPENSE" && !isClientFundedExpense(e),
+  );
 }
 
 /** شحن حسابات إعلانية + رد أمانة — حركات فلوس مش تكلفة. */
@@ -157,6 +164,44 @@ export function adCustodyTotals(client: AgencyClientWithExpenses): AdCustodyTota
     refunded,
     balance: funded - spent - refunded,
     adCredit: toppedUp - spent,
+  };
+}
+
+export interface WalletMovements {
+  /** كل الدفعات الداخلة للمحفظة (أتعاب + تمويل/شحن إعلانات). */
+  paymentsIn: number;
+  /** إنفاق إعلاني مسحوب من المحفظة. */
+  adSpend: number;
+  /** مصروفات مدفوعة من رصيد العميل. */
+  clientFundedExpenses: number;
+  /** ردود أمانة للعميل. */
+  refunds: number;
+  /** المتوقع = الداخل − المسحوب (نفس معادلة دفتر السيرفر). */
+  expected: number;
+}
+
+/** حركة المحفظة الكلية — بتفسّر الرقم التراكمي بدل ما يتعرض لوحده. */
+export function walletMovements(client: AgencyClientWithExpenses): WalletMovements {
+  const paymentsIn = (Array.isArray(client.payments) ? client.payments : []).reduce(
+    (sum, p) => sum + num(p?.amount),
+    0,
+  );
+  const adSpend = (Array.isArray(client.monthlyLogs) ? client.monthlyLogs : []).reduce(
+    (sum, log) => sum + num((log as { adSpend?: number })?.adSpend),
+    0,
+  );
+  const clientFundedExpenses = clientMoves(client)
+    .filter((e) => (e.kind || "EXPENSE") === "EXPENSE" && isClientFundedExpense(e))
+    .reduce((sum, e) => sum + Math.abs(e.amount), 0);
+  const refunds = clientMoves(client)
+    .filter((e) => e.kind === "AD_REFUND")
+    .reduce((sum, e) => sum + Math.abs(e.amount), 0);
+  return {
+    paymentsIn,
+    adSpend,
+    clientFundedExpenses,
+    refunds,
+    expected: paymentsIn - adSpend - clientFundedExpenses - refunds,
   };
 }
 
