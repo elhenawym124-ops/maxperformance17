@@ -1,4 +1,4 @@
-import { Bot, Globe, Instagram, Megaphone, MessagesSquare, Package, Phone, Send } from "lucide-react";
+import { Bot, Globe, Instagram, Megaphone, MessagesSquare, Package, Phone, Send, ShieldCheck } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export type ChannelGroup = "messaging" | "workspace";
@@ -31,6 +31,16 @@ export const CHANNELS: ChannelDef[] = [
     caption: "The agent you link here is the one responding in Executive Assistant (Ctrl+J)",
     captionAr: "الوكيل اللي بتربطه هنا هو نفسه اللي بيرد في المساعد التنفيذي (Ctrl+J)",
     icon: Bot,
+    group: "workspace",
+    tool: "",
+  },
+  {
+    key: "WHATSAPP_ADMIN",
+    label: "Manager WhatsApp",
+    labelAr: "واتساب المدير",
+    caption: "Answers the admin numbers registered under Users — not customers",
+    captionAr: "يرد على أرقام الإدارة المسجلة في المستخدمين — مش العملاء",
+    icon: ShieldCheck,
     group: "workspace",
     tool: "",
   },

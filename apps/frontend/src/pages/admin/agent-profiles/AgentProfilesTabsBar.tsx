@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Check,
   MessageSquare,
+  MessagesSquare,
   History,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,11 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
       key: "settings",
       label: t("agentProfiles.tabs.identity", "الهوية والعقل"),
       icon: <Shield className="size-4" />,
+    },
+    {
+      key: "channels",
+      label: t("agentProfiles.tabs.channels", "القنوات"),
+      icon: <MessagesSquare className="size-4" />,
     },
     {
       key: "tools",

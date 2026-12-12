@@ -7,6 +7,7 @@ import "./agent-profiles.css";
 import { apiClient } from "../../../services/apiClient";
 import AgentProfileHeader from "./AgentProfileHeader";
 import AgentSettingsTab from "./AgentSettingsTab";
+import AgentChannelsTab from "./AgentChannelsTab";
 import AgentOverviewTab from "./AgentOverviewTab";
 import { AgentUpdateBanner } from "./AgentUpdateBanner";
 import AgentSkillsTab from "./AgentSkillsTab";
@@ -347,6 +348,15 @@ export default function AgentProfilesPage() {
                       draftFiles={draftFiles}
                       setDraftFiles={setDraftFiles}
                       personaIsCustom={Boolean(profile.personaIsCustom)}
+                    />
+                  )}
+
+                  {tab === "channels" && (
+                    <AgentChannelsTab
+                      profile={profile}
+                      agentId={selectedAgent.id}
+                      companyId={companyId}
+                      onSaved={() => refreshProfileData(selectedAgent.id)}
                     />
                   )}
 

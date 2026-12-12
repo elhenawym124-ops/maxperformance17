@@ -25,6 +25,7 @@ const AGENT_PROFILE_TABS: AgentProfilesTab[] = [
   "overview",
   "chat",
   "settings",
+  "channels",
   "skills",
   "tools",
   "guardrails",

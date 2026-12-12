@@ -5,6 +5,7 @@ export type AgentProfilesTab =
   | "overview"
   | "chat"
   | "settings"
+  | "channels"
   | "skills"
   | "tools"
   | "guardrails"

@@ -43,6 +43,7 @@
     "overview": "Overview",
     "chat": "Agent chat",
     "identity": "Identity & mind",
+    "channels": "Channels",
     "skills": "Skills",
     "history": "Change log",
     "select": "Choose an agent section"
@@ -97,6 +98,9 @@
   "channel": {
     "facebook": "Facebook",
     "whatsapp": "WhatsApp",
+    "whatsapp_admin": "Manager WhatsApp",
+    "messenger": "Messenger",
+    "web_chat": "Website chat",
     "instagram": "Instagram",
     "telegram": "Telegram",
     "dashboard": "Dashboard",
@@ -105,6 +109,23 @@
     "voice": "Calls",
     "email": "Email",
     "sms": "SMS"
+  },
+  "channels": {
+    "hint": "A channel already assigned to another agent moves here when you save.",
+    "customerGroup": "Customer channels",
+    "adminGroup": "Manager channel",
+    "managerHint": "Replies to admin numbers registered under Users",
+    "addNumber": "Add your number",
+    "ownedBy": "on {{name}}",
+    "noAdminPhone": "No admin number yet — this channel stays idle until one is registered.",
+    "reset": "Discard",
+    "save": "Save",
+    "saved": "Channels saved",
+    "saveFailed": "Could not save channels",
+    "moveTitle": "Channel is assigned to another agent",
+    "moveBody": "“{{channel}}” belongs to “{{name}}” — it moves to this agent on save.",
+    "cancel": "Cancel",
+    "confirmMove": "Move it here"
   },
   "create": {
     "title": "Create New Agent",

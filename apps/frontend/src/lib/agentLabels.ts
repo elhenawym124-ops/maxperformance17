@@ -107,6 +107,7 @@ export const getAgentToolDescription = (toolName: string): string | null =>
 /** Channel id → Arabic label. Keys are lower-cased (the API mixes cases). */
 export const AGENT_CHANNEL_LABELS: Record<string, string> = {
   whatsapp: "واتساب",
+  whatsapp_admin: "واتساب المدير",
   facebook: "فيسبوك",
   instagram: "إنستجرام",
   messenger: "ماسنجر",
