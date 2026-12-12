@@ -111,7 +111,6 @@ export const ClientFinanceTab: React.FC<Props> = ({
   const refundedMonth = adMoves
     .filter((m) => m.kind === "AD_REFUND")
     .reduce((sum, m) => sum + m.amount, 0);
-  const collectRate = month.revenue > 0 ? Math.min(100, Math.round((month.collected / month.revenue) * 100)) : 0;
 
   const handleExport = () => {
     const csv = buildFinanceCsv(client.name, series, currency);
@@ -135,29 +134,6 @@ export const ClientFinanceTab: React.FC<Props> = ({
       {/* محفظة العميل — الأرصدة من دفتر الحسابات */}
       <ClientWalletCard clientId={client.id} currency={currency} />
 
-      {/* مؤشرات الشهر */}
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border/70 bg-border/70 lg:grid-cols-4">
-        <FinancialCell label="إيراد الشهر" value={month.revenue} sub={`أتعاب ${formatNumber(month.fee)}`} />
-        <FinancialCell
-          label="مصروفات الشهر"
-          value={month.expenses}
-          sub={`${expenses.length} بند مسجل`}
-          tone={month.expenses > 0 ? "danger" : "default"}
-        />
-        <FinancialCell
-          label="صافي الربح"
-          value={month.profit}
-          sub={month.revenue > 0 ? `هامش ${month.margin.toFixed(0)}%` : "مفيش إيراد مسجل"}
-          tone={month.profit >= 0 ? "success" : "danger"}
-        />
-        <FinancialCell
-          label="مستحق على العميل"
-          value={month.outstanding}
-          sub={`محصّل ${formatNumber(month.collected)}`}
-          tone={month.outstanding > 0 ? "warning" : "success"}
-        />
-      </div>
-
       {/* أمانة الإعلانات */}
       {hasCustody && (
         <div className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-border/70 bg-border/70">
@@ -180,23 +156,6 @@ export const ClientFinanceTab: React.FC<Props> = ({
           />
         </div>
       )}
-
-      {/* شريط التحصيل */}
-      <div className="space-y-1.5 rounded-lg border border-border/70 bg-card px-3 py-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
-          <span className="text-muted-foreground">
-            التحصيل: <span className="font-semibold text-foreground tabular-nums">{formatNumber(month.collected)}</span>{" "}
-            من <span className="font-semibold text-foreground tabular-nums">{formatNumber(month.revenue)}</span> {currency}
-          </span>
-          <span className="font-bold text-foreground tabular-nums">{collectRate}%</span>
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-          <div
-            className={`h-full rounded-full ${collectRate >= 100 ? "bg-success" : collectRate > 0 ? "bg-primary" : "bg-muted-foreground/40"}`}
-            style={{ width: `${collectRate}%` }}
-          />
-        </div>
-      </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* تفصيل الإيراد */}
@@ -228,7 +187,10 @@ export const ClientFinanceTab: React.FC<Props> = ({
         {/* مصروفات الشهر */}
         <section className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[13px] font-bold text-foreground">مصروفات الشهر</h3>
+            <div className="min-w-0">
+              <h3 className="text-[13px] font-bold text-foreground">مصروفات الوكالة المباشرة</h3>
+              <p className="text-[11px] text-muted-foreground">الإعلانات ومصروفات رصيد العميل مش من ضمنها</p>
+            </div>
             <Button size="sm" variant="outline" className="h-7 px-2 text-[12px] font-semibold" onClick={onAddExpense}>
               <Plus className="me-1 size-3.5" />
               حركة
@@ -237,7 +199,7 @@ export const ClientFinanceTab: React.FC<Props> = ({
 
           {expenses.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-[12px] text-muted-foreground">
-              مفيش مصروفات مسجلة على العميل في {monthLabel(selectedMonth)}
+              مفيش مصروف مباشر على الوكالة في {monthLabel(selectedMonth)}
             </p>
           ) : (
             <div className="space-y-2">

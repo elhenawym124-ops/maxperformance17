@@ -4,9 +4,11 @@ import {
 } from "../types";
 import {
   clientLedger,
+  clientExpenses,
   financeTotals,
   monthFinance,
   monthRange,
+  walletMovements,
 } from "../calc";
 
 const baseClient = (overrides: Partial<AgencyClientWithExpenses> = {}): AgencyClientWithExpenses => ({
@@ -52,6 +54,65 @@ describe("client finance calc", () => {
     expect(month.expenses).toBe(1000);
     expect(month.profit).toBe(14000);
     expect(month.margin).toBeCloseTo(93.33, 1);
+  });
+
+  it("مصروف مدفوع من فلوس العميل (AD_CUSTODY) مش تكلفة على الوكالة", () => {
+    const client = baseClient({
+      expenses: [
+        { id: "exp1", month: "2026-12", date: "2026-12-05", category: "TOOLS", title: "أدوات", amount: 1000 },
+        {
+          id: "expCustody",
+          month: "2026-12",
+          date: "2026-12-06",
+          category: "ADS",
+          title: "إعلانات من رصيد العميل",
+          amount: 1500,
+          kind: "EXPENSE",
+          fundType: "AD_CUSTODY",
+          paidFromTreasury: true,
+        },
+      ] as ClientExpense[],
+    });
+    const month = monthFinance(client, "2026-12");
+    expect(month.expenses).toBe(1000);
+    expect(month.profit).toBe(14000);
+    expect(clientExpenses(client)).toHaveLength(1);
+  });
+
+  it("walletMovements يفسّر رصيد المحفظة التراكمي بنفس معادلة السيرفر", () => {
+    const client = baseClient({
+      monthlyLogs: [{ month: "2026-12", adSpend: 2000, salesRevenue: 0, ordersCount: 0, unitsSold: 0 }],
+      expenses: [
+        { id: "exp1", month: "2026-12", date: "2026-12-05", category: "TOOLS", title: "أدوات", amount: 1000 },
+        {
+          id: "expCustody",
+          month: "2026-12",
+          date: "2026-12-06",
+          category: "ADS",
+          title: "إعلانات من رصيد العميل",
+          amount: 700,
+          kind: "EXPENSE",
+          fundType: "AD_CUSTODY",
+          paidFromTreasury: true,
+        },
+        {
+          id: "expRefund",
+          month: "2026-12",
+          date: "2026-12-07",
+          category: "OTHER",
+          title: "رد أمانة",
+          amount: 300,
+          kind: "AD_REFUND",
+        },
+      ] as ClientExpense[],
+    });
+    expect(walletMovements(client)).toEqual({
+      paymentsIn: 9000,
+      adSpend: 2000,
+      clientFundedExpenses: 700,
+      refunds: 300,
+      expected: 6000,
+    });
   });
 
   it("كشف الحساب يستبعد تمويل الإعلانات ويحسب الرصيد الجاري", () => {

@@ -146,7 +146,10 @@ export function useAgencyClientDetail(clientId: string | undefined) {
   /** من واجهة الفواتير لو موجودة، وإلا من نفس دالة الحساب. */
   const statement: ClientInvoiceStatement | null = React.useMemo(() => {
     if (!client) return null;
-    const fromApi = invoicesData?.statements?.find((s) => s.clientId === client.id);
+    // لازم نفس الشهر المختار — قبل كده كان بيلقط أي كشف للعميل فيبان رقم شهر تاني
+    const fromApi = invoicesData?.statements?.find(
+      (s) => s.clientId === client.id && s.month === selectedMonth,
+    );
     return fromApi || calculateClientStatement(client, selectedMonth, currency);
   }, [client, invoicesData, selectedMonth, currency]);
 
