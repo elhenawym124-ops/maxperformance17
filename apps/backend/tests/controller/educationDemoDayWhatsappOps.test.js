@@ -163,6 +163,7 @@ describe('sendDemoDayTestMessage — real test send from the page', () => {
         companyId: COMPANY_ID,
         demoDay: expect.objectContaining({ id: DEMO_ID }),
         attendee: expect.objectContaining({ phone: '01041510027' }),
+        bypassQuietHours: true,
       })
     );
   });

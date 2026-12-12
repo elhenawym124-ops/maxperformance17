@@ -2360,16 +2360,18 @@ const sendDemoDayTestMessage = async (req, res) => {
     const service = require('../services/educationNotificationService');
     let eventType = 'education_demo_day_registered';
     let result = null;
+    // رسالة اختبار = تتبعت فورًا حتى لو الشركة مفعّلة ساعات هدوء
+    const bypassQuietHours = true;
 
     if (type === '24h' || type === '2h') {
       eventType = type === '2h' ? 'education_demo_day_reminder_2h' : 'education_demo_day_reminder_24h';
-      result = await service.notifyDemoDayReminder({ companyId, demoDay, attendee, type });
+      result = await service.notifyDemoDayReminder({ companyId, demoDay, attendee, type, bypassQuietHours });
     } else if (type === 'feedback') {
       eventType = 'education_demo_day_attended_feedback';
-      result = await service.notifyDemoDayFeedback({ companyId, demoDay, attendee });
+      result = await service.notifyDemoDayFeedback({ companyId, demoDay, attendee, bypassQuietHours });
     } else if (type === 'no_show') {
       eventType = 'education_demo_day_no_show';
-      result = await service.notifyDemoDayNoShow({ companyId, demoDay, attendee });
+      result = await service.notifyDemoDayNoShow({ companyId, demoDay, attendee, bypassQuietHours });
     } else if (type === 'updated') {
       eventType = 'education_demo_day_updated';
       const newDate = new Date(demoDay.scheduledAt).toLocaleString('ar-EG', {
@@ -2381,6 +2383,7 @@ const sendDemoDayTestMessage = async (req, res) => {
         companyId,
         demoDay,
         attendee,
+        bypassQuietHours,
         changes: {
           changed: true,
           cancelled: false,
@@ -2390,7 +2393,7 @@ const sendDemoDayTestMessage = async (req, res) => {
         },
       });
     } else {
-      result = await service.notifyDemoDayRegistered({ companyId, demoDay, attendee, leadSource: 'TEST' });
+      result = await service.notifyDemoDayRegistered({ companyId, demoDay, attendee, leadSource: 'TEST', bypassQuietHours });
     }
 
     if (!result || result.success === false) {

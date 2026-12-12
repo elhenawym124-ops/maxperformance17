@@ -274,6 +274,8 @@ const sendTest = async (req, res) => {
       variables,
       recipientPhone: cleanPhone,
       recipientName: 'اختبار',
+      // الاختبار لازم يتبعت فورًا مش يتحجز في ساعات الهدوء
+      bypassQuietHours: true,
     });
 
     if (!result || result.success === false) {

@@ -350,6 +350,7 @@ async function sendEducationNotification({
   recipientType = 'CUSTOMER',
   deliveryStrategy = 'platform-fallback',
   pruneEmptyVariables = false,
+  bypassQuietHours = false,
 }) {
   try {
     const prisma = getSharedPrismaClient();
@@ -412,6 +413,7 @@ async function sendEducationNotification({
       variables: { ...variables, contentOverride: content },
       priority: 4,
       deliveryStrategy,
+      bypassQuietHours,
     });
 
     try {
@@ -1311,7 +1313,7 @@ async function notifySessionReminder(companyId, sessionOrId) {
   }
 }
 
-async function notifyDemoDayRegistered({ companyId, demoDay, attendee, leadSource = 'WHATSAPP' }) {
+async function notifyDemoDayRegistered({ companyId, demoDay, attendee, leadSource = 'WHATSAPP', bypassQuietHours = false }) {
   if (!demoDay || !attendee || !attendee.phone) return null;
 
   const dateObj = new Date(demoDay.scheduledAt);
@@ -1334,7 +1336,7 @@ async function notifyDemoDayRegistered({ companyId, demoDay, attendee, leadSourc
     parentPhone: attendee.phone,
     age: attendee.age ? `${attendee.age} سنة` : 'غير محدد',
     leadSource: leadSource || 'محادثة',
-    duration: `${parseInt(demoDay.durationMinutes, 10) || 60} دقيقة`,
+    duration: `${(parseInt(demoDay.durationMinutes, 10) || 60).toLocaleString('ar-EG')} دقيقة`,
     // قيمة زر «مكان الورشة / لينك الأونلاين» — الرابط الفعلي يُحسب في
     // /education/demo-day/public/join/:id حسب نوع الفعالية (OFFLINE/ONLINE).
     demoDayId: demoDay.id,
@@ -1349,12 +1351,13 @@ async function notifyDemoDayRegistered({ companyId, demoDay, attendee, leadSourc
     recipientPhone: attendee.phone,
     recipientName: vars.parentName,
     recipientType: 'CUSTOMER',
+    bypassQuietHours,
   }).catch((e) => console.warn('[DemoDayNotify] Parent error:', e.message));
 
   return parentResult;
 }
 
-async function notifyDemoDayReminder({ companyId, demoDay, attendee, type = '24h' }) {
+async function notifyDemoDayReminder({ companyId, demoDay, attendee, type = '24h', bypassQuietHours = false }) {
   if (!demoDay || !attendee || !attendee.phone) return null;
 
   const eventType = type === '2h'
@@ -1379,7 +1382,7 @@ async function notifyDemoDayReminder({ companyId, demoDay, attendee, type = '24h
     eventLocation: location,
     meetLink: demoDay.meetingLink || location,
     parentPhone: attendee.phone,
-    duration: `${parseInt(demoDay.durationMinutes, 10) || 60} دقيقة`,
+    duration: `${(parseInt(demoDay.durationMinutes, 10) || 60).toLocaleString('ar-EG')} دقيقة`,
     demoDayId: demoDay.id,
   };
 
@@ -1391,6 +1394,7 @@ async function notifyDemoDayReminder({ companyId, demoDay, attendee, type = '24h
     recipientPhone: attendee.phone,
     recipientName: vars.parentName,
     recipientType: 'CUSTOMER',
+    bypassQuietHours,
   });
 }
 
@@ -1414,13 +1418,13 @@ function buildDemoDayFollowUpVariables(demoDay, attendee) {
     eventLocation: location,
     meetLink: demoDay.meetingLink || location,
     parentPhone: attendee.phone,
-    duration: `${parseInt(demoDay.durationMinutes, 10) || 60} دقيقة`,
+    duration: `${(parseInt(demoDay.durationMinutes, 10) || 60).toLocaleString('ar-EG')} دقيقة`,
     demoDayId: demoDay.id,
   };
 }
 
 /** متابعة الحاضرين: استبيان + كود خصم (المتغيّرات غير المتاحة بتتشال من الرسالة) */
-async function notifyDemoDayFeedback({ companyId, demoDay, attendee, discountCode = '', surveyLink = '' }) {
+async function notifyDemoDayFeedback({ companyId, demoDay, attendee, discountCode = '', surveyLink = '', bypassQuietHours = false }) {
   if (!demoDay || !attendee || !attendee.phone) return null;
 
   const vars = { ...buildDemoDayFollowUpVariables(demoDay, attendee), discountCode, surveyLink };
@@ -1434,11 +1438,12 @@ async function notifyDemoDayFeedback({ companyId, demoDay, attendee, discountCod
     recipientName: vars.parentName,
     recipientType: 'CUSTOMER',
     pruneEmptyVariables: true,
+    bypassQuietHours,
   });
 }
 
 /** متابعة الغائبين: دعوة لإعادة جدولة ديمو الأسبوع القادم */
-async function notifyDemoDayNoShow({ companyId, demoDay, attendee }) {
+async function notifyDemoDayNoShow({ companyId, demoDay, attendee, bypassQuietHours = false }) {
   if (!demoDay || !attendee || !attendee.phone) return null;
 
   const vars = buildDemoDayFollowUpVariables(demoDay, attendee);
@@ -1451,6 +1456,7 @@ async function notifyDemoDayNoShow({ companyId, demoDay, attendee }) {
     recipientPhone: attendee.phone,
     recipientName: vars.parentName,
     recipientType: 'CUSTOMER',
+    bypassQuietHours,
   });
 }
 
@@ -1514,7 +1520,7 @@ function describeDemoDayChanges(previous, next) {
 }
 
 /** إشعار المسجلين بتغيير موعد/مكان/رابط الفعالية أو إلغائها */
-async function notifyDemoDayUpdated({ companyId, demoDay, attendee, previous, changes }) {
+async function notifyDemoDayUpdated({ companyId, demoDay, attendee, previous, changes, bypassQuietHours = false }) {
   if (!demoDay || !attendee || !attendee.phone) return null;
 
   const resolution = changes || describeDemoDayChanges(previous, demoDay);
@@ -1535,6 +1541,7 @@ async function notifyDemoDayUpdated({ companyId, demoDay, attendee, previous, ch
     recipientName: vars.parentName,
     recipientType: 'CUSTOMER',
     pruneEmptyVariables: true,
+    bypassQuietHours,
   });
 }
 
