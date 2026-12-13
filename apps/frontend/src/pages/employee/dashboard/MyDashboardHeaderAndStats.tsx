@@ -17,13 +17,21 @@ interface MyDashboardHeaderAndStatsProps {
   t: TFunction;
   employee: EmployeeInfo;
   todayAttendance: TodayAttendance | null;
+  attendanceTimezone?: string;
   lastPayroll: LastPayroll | null;
   onNavigate: (path: string) => void;
 }
 
 export const MyDashboardHeaderAndStats: React.FC<
   MyDashboardHeaderAndStatsProps
-> = ({ t, employee, todayAttendance, lastPayroll, onNavigate }) => {
+> = ({
+  t,
+  employee,
+  todayAttendance,
+  attendanceTimezone = "Africa/Cairo",
+  lastPayroll,
+  onNavigate,
+}) => {
   return (
     <>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -96,7 +104,11 @@ export const MyDashboardHeaderAndStats: React.FC<
                   <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums mb-1 text-foreground">
                     {new Date(todayAttendance.checkIn).toLocaleTimeString(
                       "ar-EG",
-                      { hour: "2-digit", minute: "2-digit" },
+                      {
+                        timeZone: attendanceTimezone,
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      },
                     )}
                   </span>
                   <span className="text-xs text-muted-foreground font-medium">

@@ -38,6 +38,7 @@ const {
 const {
   getEffectiveShiftAssignmentForDate,
   getEffectiveShiftForDate,
+  getEffectiveShiftForDateOrDefault,
 } = require("./shiftAssignmentResolver");
 // تفعيل بعد تحويل autoDeductionService لاستخدام Prisma
 const autoDeductionService = require("./autoDeductionService");
@@ -452,7 +453,7 @@ class AttendanceService {
     try {
       const targetTimezone =
         timezone || (await this.getCompanyTimezone(companyId));
-      return await getEffectiveShiftForDate(
+      return await getEffectiveShiftForDateOrDefault(
         this.prisma,
         companyId,
         employeeId,
@@ -1236,7 +1237,7 @@ class AttendanceService {
                 employeeName,
                 actionId: "ATTENDANCE",
                 actionName: "مشكلة حضور",
-                details: `الحدث: تسجيل حضور متأخر\nوقت الحضور: ${now.toLocaleTimeString("ar-EG")}\nالتأخير: ${lateMinutes} دقيقة${attendance.autoDeduction?.calculation?.totalDeduction ? `\nخصم: ${attendance.autoDeduction.calculation.totalDeduction} EGP` : ""}`,
+                details: `الحدث: تسجيل حضور متأخر\nوقت الحضور: ${now.toLocaleTimeString("ar-EG", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: true })}\nالتأخير: ${lateMinutes} دقيقة${attendance.autoDeduction?.calculation?.totalDeduction ? `\nخصم: ${attendance.autoDeduction.calculation.totalDeduction} EGP` : ""}`,
                 requiresApproval: false,
               },
             });
@@ -1679,7 +1680,7 @@ class AttendanceService {
                 employeeName,
                 actionId: "ATTENDANCE",
                 actionName: "مشكلة حضور",
-                details: `الحدث: انصراف مبكر\nالوقت: ${now.toLocaleTimeString("ar-EG")}\nالانصراف المبكر: ${earlyLeaveMinutes} دقيقة\nساعات العمل: ${workHours.toFixed(2)} ساعة${overtimeHours > 0 ? `\nساعات إضافية: ${overtimeHours.toFixed(2)} ساعة` : ""}${checkoutDeduction > 0 ? `\nخصم: ${checkoutDeduction} EGP` : ""}`,
+                details: `الحدث: انصراف مبكر\nالوقت: ${now.toLocaleTimeString("ar-EG", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: true })}\nالانصراف المبكر: ${earlyLeaveMinutes} دقيقة\nساعات العمل: ${workHours.toFixed(2)} ساعة${overtimeHours > 0 ? `\nساعات إضافية: ${overtimeHours.toFixed(2)} ساعة` : ""}${checkoutDeduction > 0 ? `\nخصم: ${checkoutDeduction} EGP` : ""}`,
                 requiresApproval: false,
               },
             });
@@ -2149,6 +2150,7 @@ class AttendanceService {
 
       return {
         date: today,
+        timezone,
         totalEmployees,
         present,
         late,

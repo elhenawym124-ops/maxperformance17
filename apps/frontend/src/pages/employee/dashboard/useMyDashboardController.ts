@@ -38,6 +38,7 @@ export const useMyDashboardController = () => {
   );
   const [todayAttendance, setTodayAttendance] =
     useState<TodayAttendance | null>(null);
+  const [attendanceTimezone, setAttendanceTimezone] = useState("Africa/Cairo");
   const [recentLeaves, setRecentLeaves] = useState<RecentLeave[]>([]);
   const [permissions, setPermissions] = useState<PermissionRequest[]>([]);
   const [advances, setAdvances] = useState<AdvanceRequest[]>([]);
@@ -55,6 +56,9 @@ export const useMyDashboardController = () => {
       if (!payload) return;
       setEmployee(payload.employee ?? null);
       setTodayAttendance(payload.todayAttendance ?? null);
+      if (payload.attendanceTimezone) {
+        setAttendanceTimezone(payload.attendanceTimezone);
+      }
       setRecentLeaves(payload.recentLeaves ?? []);
       setPermissions(payload.permissions ?? []);
       setAdvances(payload.advances ?? []);
@@ -129,6 +133,7 @@ export const useMyDashboardController = () => {
         const payload: DashboardCachePayload = {
           employee: empData?.employee ?? null,
           todayAttendance: attData?.attendance ?? null,
+          attendanceTimezone: attData?.timezone || "Africa/Cairo",
           recentLeaves: leavesData?.leaves || [],
           permissions: permissionsData?.requests || [],
           advances: advancesData?.data || [],
@@ -202,6 +207,7 @@ export const useMyDashboardController = () => {
     employee,
     employeeErrorStatus,
     todayAttendance,
+    attendanceTimezone,
     recentLeaves,
     permissions,
     advances,

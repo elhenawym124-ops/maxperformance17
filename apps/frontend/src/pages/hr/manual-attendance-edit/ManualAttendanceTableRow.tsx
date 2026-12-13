@@ -17,6 +17,7 @@ import { calculateWorkHours, getStatusColor, getStatusLabel } from "./helpers";
 
 interface ManualAttendanceTableRowProps {
   record: AttendanceRecord;
+  attendanceTimezone?: string;
   editing: boolean;
   editData?: EditingRecord;
   saving: boolean;
@@ -34,6 +35,7 @@ interface ManualAttendanceTableRowProps {
 
 export const ManualAttendanceTableRow: React.FC<ManualAttendanceTableRowProps> = ({
   record,
+  attendanceTimezone = "Africa/Cairo",
   editing,
   editData,
   saving,
@@ -105,6 +107,7 @@ export const ManualAttendanceTableRow: React.FC<ManualAttendanceTableRowProps> =
           <span className="text-success font-medium text-sm font-mono tabular-nums">
             {record.checkIn
               ? new Date(record.checkIn).toLocaleTimeString("ar-EG", {
+                  timeZone: attendanceTimezone,
                   hour: "2-digit",
                   minute: "2-digit",
                   hour12: true,
@@ -139,6 +142,7 @@ export const ManualAttendanceTableRow: React.FC<ManualAttendanceTableRowProps> =
           <span className="text-primary font-medium text-sm font-mono tabular-nums">
             {record.checkOut
               ? new Date(record.checkOut).toLocaleTimeString("ar-EG", {
+                  timeZone: attendanceTimezone,
                   hour: "2-digit",
                   minute: "2-digit",
                   hour12: true,

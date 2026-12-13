@@ -43,10 +43,10 @@ export const isValidTimezone = (timezone: string): boolean => {
 
 /**
  * يعيد المنطقة الزمنية الافتراضية
- * @returns {string} المنطقة الزمنية الافتراضية (Asia/Riyadh)
+ * @returns {string} المنطقة الزمنية الافتراضية (Africa/Cairo)
  */
 export const getDefaultTimezone = (): string => {
-  return "Asia/Riyadh";
+  return "Africa/Cairo";
 };
 
 /**

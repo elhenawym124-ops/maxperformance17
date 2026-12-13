@@ -13,11 +13,13 @@ import { Employee } from "./types";
 
 interface EmployeeOverviewTabProps {
   employee: Employee;
+  attendanceTimezone?: string;
   onNavigateToSubordinate: (subordinateId: string) => void;
 }
 
 export const EmployeeOverviewTab: React.FC<EmployeeOverviewTabProps> = ({
   employee,
+  attendanceTimezone = "Africa/Cairo",
   onNavigateToSubordinate,
 }) => {
   const attendanceDaysThisMonth =
@@ -117,6 +119,7 @@ export const EmployeeOverviewTab: React.FC<EmployeeOverviewTabProps> = ({
                       {att.checkIn && (
                         <span className="text-sm text-success">
                           {new Date(att.checkIn).toLocaleTimeString("ar-EG", {
+                            timeZone: attendanceTimezone,
                             hour: "2-digit",
                             minute: "2-digit",
                           })}
@@ -127,6 +130,7 @@ export const EmployeeOverviewTab: React.FC<EmployeeOverviewTabProps> = ({
                           <span className="text-muted-foreground">-</span>
                           <span className="text-sm text-primary">
                             {new Date(att.checkOut).toLocaleTimeString("ar-EG", {
+                              timeZone: attendanceTimezone,
                               hour: "2-digit",
                               minute: "2-digit",
                             })}

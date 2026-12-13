@@ -72,6 +72,7 @@ export interface DashboardData {
   };
   attendance: {
     date: string;
+    timezone?: string;
     totalEmployees: number;
     present: number;
     late: number;

@@ -192,6 +192,7 @@ export const PolarisAttendanceView: React.FC<PolarisAttendanceViewProps> = ({
           }}
         />
         <AttendanceMissingPunchesSection
+          attendanceTimezone={attendanceTimezone}
           onResolveSuccess={() => {
             fetchAttendance();
             fetchTodayStats();
