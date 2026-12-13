@@ -3,32 +3,35 @@
 /**
  * 🩹 إصلاح زر «الوصول للورشة» في قوالب الديمو داي.
  *
- * المشكلة: القالب المعتمد في ميتا اتنشر وفي رابط الزرار `{{1}}` بالحرف
+ * المشكلة: القالب المعتمد في ميتا اتنشر والرابط جواه `{{1}}` بالحرف
  * (ميتا خزّنته static → %7B%7B1%7D%7D → 404 لكل ولي أمر).
  * الحل: قالب ميتا جديد بزرار URL متغيّر (urlVariable = demoDayId) + زر
- * «تعديل الحجز»، وبعد ما يتعتمد نربطه بالصف.
+ * «تعديل الحجز»، ثم ربط الصف بالقالب الجديد بعد ما يتعتمد.
  *
- * الاستخدام (على السيرفر، من /var/www/backend2):
+ * آمن للتشغيل المتكرر:
+ *  - لو زرار الرابط متغيّر بالفعل → تخطي.
+ *  - لو فيه قالب سابق معتمد بنفس الإصلاح → يربطه بدل إنشاء واحد جديد.
+ *  - لو فيه قالب قيد المراجعة → يستنى (أو يخرج) بدل ما يعمل نسخة تانية.
+ *
+ * الاستخدام (على السيرفر من /var/www/backend2):
  *   node scripts/one-off/repair_demo_day_url_button.js --dry
- *   node scripts/one-off/repair_demo_day_url_button.js --apply [--company <slug|id>]
+ *   node scripts/one-off/repair_demo_day_url_button.js --apply [--company <slug|id>] [--wait-bind 300]
  *   node scripts/one-off/repair_demo_day_url_button.js --status --template <metaName>
- *   node scripts/one-off/repair_demo_day_url_button.js --bind --template <metaName> [--company ...]
- *
- * بدون أي وسم = dry-run (قراءة فقط).
+ *   node scripts/one-off/repair_demo_day_url_button.js --bind --template <metaName>
  */
 const { getSharedPrismaClient } = require('../../services/sharedDatabase');
 const { createMetaTemplateFromLocal } = require('../../controller/whatsappNotificationController');
 const { buildMetaTemplatePayload } = require('../../utils/metaTemplatePayload');
+const MetaCloudProvider = require('../../services/whatsapp/providers/MetaCloudProvider');
 
-const EVENT = process.argv.includes('--event')
-  ? process.argv[process.argv.indexOf('--event') + 1]
-  : 'education_demo_day_registered';
 const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);
 const flag = (name) => process.argv.includes(name);
 
+const EVENT = arg('--event') || 'education_demo_day_registered';
 const MODE = flag('--apply') ? 'apply' : flag('--bind') ? 'bind' : flag('--status') ? 'status' : 'dry';
 const COMPANY = arg('--company');
 const TEMPLATE_NAME = arg('--template');
+const WAIT_BIND = Math.max(0, parseInt(arg('--wait-bind') || '0', 10) || 0);
 const BASE = String(process.env.APP_URL || 'https://maxp.online').replace(/\/+$/, '');
 const JOIN_URL = `${BASE}/api/v1/education/demo-day/public/join/{{1}}`;
 
@@ -38,16 +41,20 @@ const parseButtons = (raw) => {
     return Array.isArray(arr) ? arr : [];
   } catch { return []; }
 };
+const typeOf = (b) => String(b?.type || b?.action || '').toUpperCase();
+const isDynamicUrlButton = (b) => typeOf(b) === 'URL' && /\{\{\s*1\s*\}\}/.test(String(b?.url || ''));
+const hasDynamicUrl = (metaTemplate) => {
+  const buttons = ((metaTemplate?.components || []).find((c) => String(c.type || '').toUpperCase() === 'BUTTONS')?.buttons) || [];
+  return (Array.isArray(buttons) ? buttons : []).some(isDynamicUrlButton);
+};
+const isPending = (t) => ['PENDING', 'IN_APPEAL', 'PENDING_DELETION'].includes(String(t?.status || '').toUpperCase());
 
-const isDynamicUrlButton = (b) =>
-  String(b?.type || b?.action || '').toUpperCase() === 'URL' && /\{\{\s*1\s*\}\}/.test(String(b?.url || ''));
-
-/** أزرار القالب الصح: زرار رابط متغيّر + «تعديل الحجز» + أي أزرار سريعة موجودة (حد أقصى 3). */
+/** زرار رابط متغيّر + «تعديل الحجز» + أي أزرار سريعة موجودة (حد أقصى 3). */
 function buildRepairedButtons(existingRaw) {
-  const existing = parseButtons(existingRaw).filter((b) => String(b?.type || b?.action || '').toUpperCase() !== 'URL');
-  const quick = existing.filter((b) => String(b?.text || '').trim());
+  const quick = parseButtons(existingRaw)
+    .filter((b) => typeOf(b) !== 'URL' && String(b?.text || '').trim());
   const hasEdit = quick.some((b) => String(b.text || '').includes('تعديل'));
-  const buttons = [
+  return [
     {
       id: 'url_workshop',
       text: 'الوصول للورشة',
@@ -59,13 +66,15 @@ function buildRepairedButtons(existingRaw) {
     },
     ...(hasEdit ? [] : [{ id: 'edit_booking', text: 'تعديل الحجز', action: 'RESCHEDULE', type: 'QUICK_REPLY' }]),
     ...quick,
-  ];
-  return buttons.slice(0, 3);
+  ].slice(0, 3);
 }
 
 async function resolveCompany(prisma, raw) {
   if (!raw) return null;
-  return prisma.company.findFirst({ where: { OR: [{ id: String(raw) }, { slug: String(raw) }] }, select: { id: true, slug: true, name: true } });
+  return prisma.company.findFirst({
+    where: { OR: [{ id: String(raw) }, { slug: String(raw) }] },
+    select: { id: true, slug: true, name: true },
+  });
 }
 
 async function findSession(prisma, companyId) {
@@ -75,21 +84,59 @@ async function findSession(prisma, companyId) {
   });
 }
 
+async function bindRow(prisma, row, metaTemplate, buttons) {
+  const canonicalTemplate = require('../../services/educationNotificationService').NOTIFICATION_TEMPLATES?.[EVENT];
+  const canonicalContent = typeof canonicalTemplate === 'string'
+    ? canonicalTemplate
+    : (canonicalTemplate?.parent || '');
+  const content = String(row.content || '').trim() || canonicalContent;
+  const built = buildMetaTemplatePayload({ ...row, content, hasButtons: true, buttons: JSON.stringify(buttons) });
+  await prisma.whatsAppNotificationTemplate.update({
+    where: { id: row.id },
+    data: {
+      content,
+      hasButtons: true,
+      buttons: JSON.stringify(buttons),
+      metaTemplateName: metaTemplate.name,
+      metaTemplateId: metaTemplate.id || row.metaTemplateId,
+      metaTemplateLanguage: metaTemplate.language || 'ar',
+      metaTemplateStatus: 'APPROVED',
+      variables: built.variableOrder || row.variables,
+      updatedAt: new Date(),
+    },
+  });
+  console.log(`  ↳ ✅ اتربط الصف ${row.id} بالقالب المعتمد ${metaTemplate.name}`);
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitForApproval(sessionId, name, seconds) {
+  const deadline = Date.now() + seconds * 1000;
+  while (Date.now() < deadline) {
+    const templates = await MetaCloudProvider.listTemplates(sessionId).catch(() => []);
+    const found = (templates || []).find((t) => t.name === name);
+    const status = String(found?.status || '').toUpperCase();
+    if (status === 'APPROVED') return found;
+    if (status === 'REJECTED') {
+      console.log(`  ↳ ❌ ميتا رفضت القالب ${name}`);
+      return null;
+    }
+    await sleep(20000);
+  }
+  return null;
+}
+
 async function main() {
   const prisma = getSharedPrismaClient();
   const company = await resolveCompany(prisma, COMPANY);
 
   const rows = await prisma.whatsAppNotificationTemplate.findMany({
-    where: {
-      eventType: EVENT,
-      isActive: true,
-      ...(company ? { companyId: company.id } : {}),
-    },
+    where: { eventType: EVENT, isActive: true, ...(company ? { companyId: company.id } : {}) },
     orderBy: { updatedAt: 'desc' },
     take: 50,
   });
 
-  console.log(`[REPAIR] event=${EVENT} mode=${MODE} company=${company ? company.slug || company.id : 'ALL'} rows=${rows.length}`);
+  console.log(`[REPAIR] event=${EVENT} mode=${MODE} company=${company ? company.slug || company.id : 'ALL'} rows=${rows.length} wait=${WAIT_BIND}s`);
 
   if (!rows.length) {
     console.log('لا يوجد صف قالب مطابق.');
@@ -101,9 +148,7 @@ async function main() {
     const alreadyDynamic = buttons.some(isDynamicUrlButton);
     console.log(`- ${row.id} | ${row.metaTemplateName || '(غير مربوط)'} | ${row.metaTemplateStatus || '-'} | buttons=${buttons.length} | dynamic=${alreadyDynamic}`);
 
-    if (MODE === 'dry') continue;
-    if (MODE === 'status' || MODE === 'bind') continue;
-
+    if (MODE === 'dry' || MODE === 'status' || MODE === 'bind') continue;
     if (alreadyDynamic) {
       console.log('  ↳ سليم بالفعل — تخطي.');
       continue;
@@ -116,13 +161,45 @@ async function main() {
     }
 
     const repaired = buildRepairedButtons(row.buttons);
-    if (!repaired.length || !repaired.some(isDynamicUrlButton)) {
-      console.log('  ↳ تعذّر بناء زرار الرابط — تخطي.');
+    // الصفوف اللي اتزامنت من ميتا بتكون content فاضي — نستخدم النص المعتمد
+    // من خدمة إشعارات التعليم بدل ما نبعت body فاضي لميتا (مرفوض).
+    const canonicalTemplate = require('../../services/educationNotificationService').NOTIFICATION_TEMPLATES?.[EVENT];
+    const canonicalContent = typeof canonicalTemplate === 'string'
+      ? canonicalTemplate
+      : (canonicalTemplate?.parent || '');
+    const content = String(row.content || '').trim() || canonicalContent;
+    if (!content) {
+      console.log('  ↳ مفيش نص للقالب (content فاضي) — تخطي.');
+      continue;
+    }
+    const baseName = String(row.metaTemplateName || row.eventType || row.name || '')
+      .toLowerCase().replace(/[^a-z0-9_]/g, '_');
+
+    const templates = await MetaCloudProvider.listTemplates(session.id).catch(() => []);
+    const candidates = (templates || []).filter((t) => baseName && String(t.name || '').startsWith(baseName));
+
+    const approved = candidates.find((t) => String(t.status || '').toUpperCase() === 'APPROVED' && hasDynamicUrl(t));
+    if (approved) {
+      console.log(`  ↳ لقيت قالب معتمد بنفس الإصلاح: ${approved.name} — بربطه.`);
+      await bindRow(prisma, row, approved, repaired);
       continue;
     }
 
+    const pending = candidates.find((t) => isPending(t) && hasDynamicUrl(t));
+    if (pending) {
+      console.log(`  ↳ فيه قالب قيد المراجعة: ${pending.name} (${pending.status}) — مفيش إنشاء جديد.`);
+      if (WAIT_BIND > 0) {
+        const approvedLater = await waitForApproval(session.id, pending.name, WAIT_BIND);
+        if (approvedLater) await bindRow(prisma, row, approvedLater, repaired);
+        else console.log('  ↳ لسه مش معتمد — هيت bind في تشغيل تاني.');
+      }
+      continue;
+    }
+
+    console.log(`  ↳ إنشاء قالب جديد بزرار URL متغيّر (${JOIN_URL})`);
     const created = await createMetaTemplateFromLocal(session.id, {
       ...row,
+      content,
       hasButtons: true,
       buttons: JSON.stringify(repaired),
     }, 'UTILITY');
@@ -134,9 +211,14 @@ async function main() {
       metaId: created.result?.id || null,
       variant: created.selectedVariant,
       buttons: repaired.map((b) => ({ type: b.type, text: b.text })),
-      variableOrder: created.variableOrder,
       variantErrors: created.variantErrors,
     }, null, 2));
+
+    if (WAIT_BIND > 0 && created.metaName) {
+      const approvedLater = await waitForApproval(session.id, created.metaName, WAIT_BIND);
+      if (approvedLater) await bindRow(prisma, row, approvedLater, repaired);
+      else console.log('  ↳ القالب اتعمل بس لسه قيد المراجعة — الـ bind في تشغيل تاني.');
+    }
   }
 
   if (MODE !== 'status' && MODE !== 'bind') return;
@@ -146,7 +228,6 @@ async function main() {
     return;
   }
 
-  const MetaCloudProvider = require('../../services/whatsapp/providers/MetaCloudProvider');
   for (const row of rows) {
     const session = await findSession(prisma, row.companyId);
     if (!session) continue;
@@ -154,24 +235,8 @@ async function main() {
     const found = (templates || []).find((t) => t.name === TEMPLATE_NAME);
     const status = found ? String(found.status || '').toUpperCase() : null;
     console.log(`- row ${row.id} (${row.metaTemplateName}) → ${TEMPLATE_NAME}: ${status || 'NOT_FOUND'}`);
-
     if (MODE === 'bind' && status === 'APPROVED') {
-      const repaired = buildRepairedButtons(row.buttons);
-      const built = buildMetaTemplatePayload({ ...row, hasButtons: true, buttons: JSON.stringify(repaired) });
-      await prisma.whatsAppNotificationTemplate.update({
-        where: { id: row.id },
-        data: {
-          hasButtons: true,
-          buttons: JSON.stringify(repaired),
-          metaTemplateName: TEMPLATE_NAME,
-          metaTemplateId: found.id || row.metaTemplateId,
-          metaTemplateLanguage: found.language || 'ar',
-          metaTemplateStatus: 'APPROVED',
-          variables: built.variableOrder || row.variables,
-          updatedAt: new Date(),
-        },
-      });
-      console.log(`  ↳ تم ربط الصف بالقالب المعتمد ${TEMPLATE_NAME}.`);
+      await bindRow(prisma, row, found, buildRepairedButtons(row.buttons));
     }
   }
 }

@@ -1672,5 +1672,21 @@ if [ -n "$ROLLBACK_BACKEND_DIR" ] && [ -d "$ROLLBACK_BACKEND_DIR" ]; then
 fi
 rm -f /tmp/maxp_deploy_expected_entry
 
+# 🩹 self-healing (2026-12-13): قالب «تسجيل في الديمو داي» اتنشر في ميتا بزرار رابط
+# ثابت {{1}} → اللينك بيرجع 404 لكل ولي أمر. لو لسه بايظ، بنعمل قالب جديد بزرار
+# متغيّر (demoDayId) ونربطه لما يتعتمد. بعد الإصلاح البلوك بيتخطى نفسه (dynamic=true).
+if [ -f /var/www/backend2/scripts/one-off/repair_demo_day_url_button.js ]; then
+  REPAIR_DIAG="$( (cd /var/www/backend2 && node scripts/one-off/repair_demo_day_url_button.js --dry 2>/dev/null) || true )"
+  case "$REPAIR_DIAG" in
+    *'dynamic=false'*)
+      echo "🩹 [REPAIR] demo-day URL button is static — repairing (non-fatal)..."
+      (cd /var/www/backend2 && node scripts/one-off/repair_demo_day_url_button.js --apply --wait-bind 300) || echo "⚠️ [REPAIR] failed — deploy continues"
+      ;;
+    *)
+      echo "✅ [REPAIR] demo-day URL buttons OK — nothing to do."
+      ;;
+  esac
+fi
+
 echo "✅ Deployment completed successfully with zero-downtime integrity!"
 rm -rf "$DEPLOY_STAGING"
