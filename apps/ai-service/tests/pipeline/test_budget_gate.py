@@ -6,6 +6,7 @@ once per agent-day; customers never see internal budget state.
 """
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -107,7 +108,9 @@ async def test_customer_channel_detected_from_channel_name_alone():
 
 
 @pytest.mark.asyncio
-async def test_merchant_is_told_why_and_how_to_lift_the_cap():
+async def test_merchant_is_told_why_without_a_setting_they_do_not_have():
+    """The cap is the template's budget (Super Admin → AI templates) — merchants
+    cannot raise it from agent settings, so the refusal must not send them there."""
     context = _context(daily_usd=2.0, channel="dashboard")
     await budget_ledger.record_agent_spend("c1", "SUPPORT", 2.0)
 
@@ -115,7 +118,7 @@ async def test_merchant_is_told_why_and_how_to_lift_the_cap():
         result = await execute_pipeline_workflow(context, stages=[object()])
 
     assert "2.0$" in result.final_reply
-    assert "إعدادات الوكيل" in result.final_reply
+    assert "إعدادات الوكيل" not in result.final_reply
 
 
 @pytest.mark.asyncio
@@ -128,6 +131,15 @@ async def test_merchant_is_notified_once_per_agent_day():
 
     fake_db.execute.assert_awaited_once()
     fake_db.commit.assert_awaited_once()
+    params = fake_db.execute.await_args.args[1]
+    assert params["company_id"] == "c1"
+    assert params["id"].startswith("bud_")
+    assert json.loads(params["metadata"]) == {
+        "reason": "AGENT_DAILY_BUDGET_EXCEEDED",
+        "agentRole": "SUPPORT",
+        "limit": 2,
+        "current": 2.1,
+    }
 
 
 @pytest.mark.asyncio

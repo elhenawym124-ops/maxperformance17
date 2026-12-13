@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
+import secrets
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -570,7 +572,13 @@ class BudgetLedgerService:
         spent: Any = None,
         now_ms: int | None = None,
     ) -> None:
-        """Merchant alert when an agent hits its contract daily cap — once per agent-day."""
+        """Record a cap event when an agent hits its contract daily cap — once per agent-day.
+
+        Writes to ``public.ai_notifications`` (Prisma ``AiNotification``): camelCase
+        columns, and ``id`` / ``updatedAt`` have no DB default because Prisma fills
+        them client-side. No dashboard list reads ``BUDGET_EXCEEDED`` rows yet, so
+        this is the durable record, not a merchant-facing alert.
+        """
         try:
             key, ttl = self._agent_day_key(company_id, agent_role, now_ms)
             lock_key = f"{key}:notified"
@@ -586,20 +594,22 @@ class BudgetLedgerService:
                 async with factory() as db:
                     await db.execute(
                         text("""
-                            INSERT INTO ai.ai_notification
-                            (company_id, type, severity, title, message, metadata, created_at)
-                            VALUES (:company_id, :type, :severity, :title, :message, :metadata, NOW())
+                            INSERT INTO public.ai_notifications
+                            (id, "companyId", type, severity, title, message, metadata, "createdAt", "updatedAt")
+                            VALUES (:id, :company_id, :type, :severity, :title, :message, :metadata,
+                                    NOW() AT TIME ZONE 'UTC', NOW() AT TIME ZONE 'UTC')
                         """),
                         {
+                            "id": f"bud_{secrets.token_urlsafe(16)}",
                             "company_id": company_id,
                             "type": BUDGET_EXCEEDED_NOTIFICATION_TYPE,
                             "severity": "high",
                             "title": "وكيل وصل للحد اليومي لميزانيته",
                             "message": (
                                 f"توقف الوكيل اليوم بعد ما وصل الحد اليومي لميزانيته ({limit}$). "
-                                "يكمّل أول اليوم الجديد — أو زوّد السقف من إعدادات الوكيل."
+                                "يكمّل أول اليوم الجديد."
                             ),
-                            "metadata": __import__("json").dumps({
+                            "metadata": json.dumps({
                                 "reason": "AGENT_DAILY_BUDGET_EXCEEDED",
                                 "agentRole": agent_role,
                                 "limit": limit,
@@ -610,7 +620,7 @@ class BudgetLedgerService:
                     await db.commit()
 
             await self._write_cache(lock_key, True, ttl)
-            self._log.info("agent budget notification sent", company_id=company_id, agent_role=agent_role)
+            self._log.info("agent budget notification recorded", company_id=company_id, agent_role=agent_role)
         except Exception as exc:
             self._log.warning("agent budget notification failed", company_id=company_id, error=str(exc))
 

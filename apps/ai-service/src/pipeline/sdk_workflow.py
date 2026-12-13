@@ -367,9 +367,12 @@ async def execute_pipeline_workflow(
                         "شكرًا لتواصلك معانا — سيرد عليك واحد من فريقنا في أقرب وقت إن شاء الله."
                     )
                 else:
+                    # The cap is the template's budget (Super Admin → AI
+                    # templates); merchants have no setting for it, so the
+                    # refusal must not send them to one.
                     context.final_reply = (
                         f"الوكيل وصل الحد اليومي لميزانيته ({decision.get('limit')}$) "
-                        "ووقف لحد بداية اليوم الجديد. تقدر تزوّد السقف من إعدادات الوكيل."
+                        "ووقف لحد بداية اليوم الجديد."
                     )
                 context.reply_source = "template"
                 await budget_ledger.notify_agent_budget_exhausted(
