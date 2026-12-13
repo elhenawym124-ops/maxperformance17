@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   MessageCircle, Bot, Users, BarChart3, Check, ChevronDown,
   ArrowLeft, Smartphone, Headphones, LayoutDashboard, X,
-  SendHorizontal, Sparkles, Zap, Shield, Globe, Clock, Menu, Star,
+  SendHorizontal, Sparkles, Zap, Shield, Globe, Clock, Menu,
 } from "lucide-react";
 import { usePlatformSiteMetaPixel } from "../../hooks/usePlatformSiteMetaPixel";
 import { buildSignupHref } from "./landingSignup";
@@ -69,10 +69,25 @@ const stepsData = [
   { num: "٠٣", title: "فعل الـ AI", desc: "الـ AI بيبدأ يرد على الاستفسارات، يعمل طلبات، ويحجز مواعيد — أوتوماتيك بدون تدخل.", icon: <Bot className="w-6 h-6" /> },
 ];
 
-const testimonials = [
-  { name: "أحمد الشريف", role: "صاحب متجر إلكتروني — القاهرة", text: "كنت بخسر عملاء كتير بسبب تأخير الرد على الواتساب. بعد Max P، الـ AI بيرد فوراً والطلبات بتتسجل تلقائياً. مبيعاتي زادت ٤٠٪ في شهرين.", rating: 5 },
-  { name: "سارة السعيد", role: "مدير تسويق — جدة", text: "كنا محتاجين حل يلم كل المنصات في مكان واحد. Max P وفر علينا ٣ موظفين وكانت التجربة مع الـ AI Agent مذهلة — بيفهم اللهجة الخليجية ويرد بدقة.", rating: 5 },
-  { name: "مصطفى كامل", role: "صاحب وكالة دعاية — الإسكندرية", text: "تقارير الأداء وتحليلات الرضا بتخليني أعرف مين الأكفأ في فريقي. والـ AI بيحول المحادثات المعقدة للموظف الصح من أول مرة.", rating: 5 },
+const orderFlowSteps = [
+  {
+    label: "وصول الرسالة",
+    title: "رسالة العميل توصل في الصندوق الموحد",
+    desc: "كل محادثات واتساب وتلجرام بتظهر في نفس الشاشة مع سجل المحادثة وبيانات العميل.",
+    icon: <MessageCircle className="w-5 h-5" />,
+  },
+  {
+    label: "الرد والتسجيل",
+    title: "الـ AI يرد ويسجل الطلب",
+    desc: "المساعد الذكي يرد على الاستفسار ويعرض تفاصيل المنتج ويسجل الطلب داخل النظام.",
+    icon: <Bot className="w-5 h-5" />,
+  },
+  {
+    label: "المتابعة",
+    title: "متابعة مباشرة من فريقك",
+    desc: "لو المحادثة محتاجة تدخل بشري، بتتحول للموظف المختص مع كامل سياق المحادثة والملاحظات الداخلية.",
+    icon: <Users className="w-5 h-5" />,
+  },
 ];
 
 const faqs = [
@@ -502,27 +517,25 @@ const MessagingLanding: React.FC = () => {
         </div>
       </section>
 
-      {/* Testimonials */}
+      {/* Order Flow */}
       <section className="msg-section" style={{ background: "var(--msg-bg-deep)" }}>
         <div className="msg-container">
           <motion.div className="text-center mb-12" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true, margin: "-80px" }}>
-            <span className="msg-kicker"><Star className="w-4 h-4" /> آراء العملاء</span>
-            <h2 className="msg-title" style={{ fontSize: "clamp(1.6rem, 3vw, 2.4rem)" }}>ماذا يقول عملاؤنا عن Max P Inbox</h2>
+            <span className="msg-kicker"><MessageCircle className="w-4 h-4" /> مسار الطلب</span>
+            <h2 className="msg-title" style={{ fontSize: "clamp(1.6rem, 3vw, 2.4rem)" }}>من وصول الرسالة لحد متابعة فريقك</h2>
           </motion.div>
           <div className="grid md:grid-cols-3 gap-5">
-            {testimonials.map((t, i) => (
-              <motion.div key={i} className="msg-card" style={{ padding: "1.8rem" }}
+            {orderFlowSteps.map((step, i) => (
+              <motion.div key={step.label} className="msg-card" style={{ padding: "1.8rem" }}
                 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }} transition={{ delay: i * 0.1 }}
               >
-                <div className="flex gap-1 mb-3" style={{ color: "var(--msg-accent-light)" }}>
-                  {Array.from({ length: t.rating }).map((_, si) => <Star key={si} className="w-4 h-4 fill-current" />)}
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <span className="msg-badge msg-badge-save">{step.label}</span>
+                  <span style={{ color: "var(--msg-accent-light)" }}>{step.icon}</span>
                 </div>
-                <p className="text-sm mb-4" style={{ color: "var(--msg-text-muted)", lineHeight: 1.7 }}>"{t.text}"</p>
-                <div>
-                  <div className="font-bold text-sm">{t.name}</div>
-                  <div className="text-xs" style={{ color: "var(--msg-text-muted)" }}>{t.role}</div>
-                </div>
+                <h3 className="font-bold text-base mb-2">{step.title}</h3>
+                <p className="text-sm" style={{ color: "var(--msg-text-muted)", lineHeight: 1.7 }}>{step.desc}</p>
               </motion.div>
             ))}
           </div>
