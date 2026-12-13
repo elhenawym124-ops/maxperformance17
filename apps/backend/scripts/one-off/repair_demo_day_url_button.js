@@ -42,10 +42,13 @@ const parseButtons = (raw) => {
   } catch { return []; }
 };
 const typeOf = (b) => String(b?.type || b?.action || '').toUpperCase();
-const isDynamicUrlButton = (b) => typeOf(b) === 'URL' && /\{\{\s*1\s*\}\}/.test(String(b?.url || ''));
+const hasUrlPattern = (b) => typeOf(b) === 'URL' && /\{\{\s*1\s*\}\}/.test(String(b?.url || ''));
+// الصف سليم فقط لو الرابط فيه {{1}} ومعاه urlVariable — من غير اسم المتغيّر
+// المُرسِل مش بيبعت قيمة الزرار وميتا كانت خزّنته static (ده أصل المشكلة).
+const isDynamicUrlButton = (b) => hasUrlPattern(b) && Boolean(String(b?.urlVariable || '').trim());
 const hasDynamicUrl = (metaTemplate) => {
   const buttons = ((metaTemplate?.components || []).find((c) => String(c.type || '').toUpperCase() === 'BUTTONS')?.buttons) || [];
-  return (Array.isArray(buttons) ? buttons : []).some(isDynamicUrlButton);
+  return (Array.isArray(buttons) ? buttons : []).some(hasUrlPattern);
 };
 const isPending = (t) => ['PENDING', 'IN_APPEAL', 'PENDING_DELETION'].includes(String(t?.status || '').toUpperCase());
 
