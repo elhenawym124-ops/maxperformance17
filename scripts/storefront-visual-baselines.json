@@ -2112,7 +2112,17 @@
       "minFontSize": 9,
       "firstProductScreen": 2.42,
       "updatedAt": "2026-12-12"
+    },
+    "tpl-126-classic-clean": {
+      "cls": 0.45,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 10,
+      "minFontSize": 9,
+      "firstProductScreen": 0.72,
+      "updatedAt": "2026-12-13"
     }
   },
-  "updatedAt": "2026-12-12"
+  "updatedAt": "2026-12-13"
 }

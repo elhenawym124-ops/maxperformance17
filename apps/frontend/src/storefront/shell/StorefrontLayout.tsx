@@ -185,6 +185,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
           '--accent': 'var(--store-accent)',
           '--radius': 'var(--store-radius)',
           ...(pageStyleVars['--store-bg'] ? { backgroundColor: pageStyleVars['--store-bg'] } : {}),
+          ...(previewThemeId ? { minHeight: '100vh' } : {}),
         } as React.CSSProperties}
       >
         <StorefrontRoutes
