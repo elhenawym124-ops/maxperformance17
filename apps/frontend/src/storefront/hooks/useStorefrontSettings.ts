@@ -167,9 +167,9 @@ const buildPreviewSettingsFallbackInternal = async (
     return null;
   }
 
-  const [{ hasStorefrontThemePreset, getStorefrontThemePreset }, { hasMarketplacePreviewDataset }] =
+  const [{ loadStorefrontThemeAsync }, { hasMarketplacePreviewDataset }] =
     await Promise.all([
-      import('../themes'),
+      import('../themes/themeLoaders'),
       import('../preview/marketplaceSampleData'),
     ]);
 
@@ -179,10 +179,13 @@ const buildPreviewSettingsFallbackInternal = async (
   // `/public/storefront/settings?companyId=company123` (400) and produced the
   // "Error Loading Storefront" page for 200+ templates.
   const previewDataFallback = !hasMarketplacePreviewDataset(previewThemeId);
-  const presetTheme = hasStorefrontThemePreset(previewThemeId)
-    ? getStorefrontThemePreset(previewThemeId)
-    : null;
-  const previewStoreName = presetTheme?.name || buildPreviewThemeDisplayName(previewThemeId);
+  const loadedTheme = await loadStorefrontThemeAsync(previewThemeId);
+  const presetTheme =
+    loadedTheme && !loadedTheme.name.startsWith('Unregistered Storefront Theme')
+      ? loadedTheme
+      : null;
+  const previewStoreName =
+    presetTheme?.name || buildPreviewThemeDisplayName(previewThemeId);
   const fallbackSettings: StorefrontSettings = {
     company: {
       id: `preview-${previewThemeId}`,
