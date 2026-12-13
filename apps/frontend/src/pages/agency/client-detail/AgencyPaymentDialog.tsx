@@ -19,7 +19,8 @@ import {
 } from "../../../components/ui/select";
 import uploadService from "../../../services/uploadService";
 import { AGENCY_CURRENCY } from "./useAgencyClientDetail";
-import { formatDayMonth, formatNumber } from "../dashboard/money";
+import { formatMonth } from "../dashboard/format";
+import { formatNumber } from "../dashboard/money";
 
 export interface PaymentForm {
   month: string;
@@ -139,7 +140,7 @@ export const AgencyPaymentDialog: React.FC<Props> = ({
             />
             {over && (
               <p className="mt-1 text-[12px] font-semibold text-warning">
-                المبلغ أكبر من المتبقي — هيبقى دفعة مقدمة للشهر التالي
+                المبلغ أكبر من المتبقي — سيُسجّل الفارق دفعة مقدمة للشهر التالي
               </p>
             )}
             {remaining > 0 && !isAdFunding && (
@@ -153,7 +154,7 @@ export const AgencyPaymentDialog: React.FC<Props> = ({
             )}
             {isAdFunding && (
               <p className="mt-1 text-[12px] font-semibold text-muted-foreground">
-                مش سداد فاتورة — بتترحّل على خزينة أمانات الإعلانات
+                ليست سدادًا للفاتورة — تُرحَّل إلى خزينة أمانات الإعلانات
               </p>
             )}
           </div>
@@ -257,9 +258,7 @@ export const AgencyPaymentDialog: React.FC<Props> = ({
           </div>
 
           <p className="text-[12px] text-muted-foreground">
-            الدفعة بتتسجل على شهر <span className="tabular-nums font-semibold">{form.month}</span>
-            {" · "}
-            {formatDayMonth(form.date)}
+            تُسجّل الدفعة على {formatMonth(form.month)}
           </p>
         </div>
 

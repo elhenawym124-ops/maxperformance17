@@ -20,13 +20,13 @@ export const ConfirmDelete: React.FC<Props> = ({ onConfirm, label }) => {
     <button
       type="button"
       onClick={() => (armed ? onConfirm() : setArmed(true))}
-      className={`flex items-center gap-1 rounded-md px-1.5 py-1 text-[12px] font-semibold ${
+      className={`flex min-h-7 min-w-7 items-center justify-center gap-1 rounded-md px-1.5 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
         armed ? "bg-destructive/10 text-destructive" : "text-muted-foreground hover:text-destructive"
       }`}
       aria-label={label}
     >
       <Trash2 className="size-3.5" />
-      {armed ? "تأكيد?" : ""}
+      {armed ? "تأكيد الحذف" : ""}
     </button>
   );
 };

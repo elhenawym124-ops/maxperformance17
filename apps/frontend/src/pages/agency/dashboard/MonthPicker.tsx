@@ -36,7 +36,10 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({ value, onChange, class
       {/* العرض بيتحدد على الغلاف: SelectTrigger عنده w-full افتراضي بيلغي أي عرض عليه */}
       <div className="min-w-0 flex-1">
         <Select value={month} onValueChange={setMonth}>
-          <SelectTrigger className="h-9 w-full rounded-lg bg-card text-[13px] font-semibold">
+          <SelectTrigger
+            aria-label="الشهر"
+            className="min-h-11 w-full rounded-lg bg-card text-[13px] font-semibold sm:min-h-0"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -50,7 +53,10 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({ value, onChange, class
       </div>
       <div className="w-[92px] shrink-0">
         <Select value={year} onValueChange={setYear}>
-          <SelectTrigger className="h-9 w-full rounded-lg bg-card text-[13px] font-semibold tabular-nums">
+          <SelectTrigger
+            aria-label="السنة"
+            className="min-h-11 w-full rounded-lg bg-card text-[13px] font-semibold tabular-nums sm:min-h-0"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

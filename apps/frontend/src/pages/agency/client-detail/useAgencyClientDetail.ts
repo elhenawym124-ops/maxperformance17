@@ -51,12 +51,16 @@ const blankExtraForm = (month: string): ExtraForm => ({
   notes: "",
 });
 
-export function useAgencyClientDetail(clientId: string | undefined) {
+/** initialMonth: الشهر من الرابط (?month=YYYY-MM) — لو مش موجود نبدأ بالشهر الحالي. */
+export function useAgencyClientDetail(
+  clientId: string | undefined,
+  initialMonth?: string,
+) {
   const [loading, setLoading] = React.useState(true);
   const [clients, setClients] = React.useState<AgencyClient[]>([]);
   const [approvals, setApprovals] = React.useState<AgencyApproval[]>([]);
   const [invoicesData, setInvoicesData] = React.useState<InvoicesResponse | null>(null);
-  const [selectedMonth, setSelectedMonth] = React.useState(currentMonth());
+  const [selectedMonth, setSelectedMonth] = React.useState(initialMonth || currentMonth());
   const [currency, setCurrency] = React.useState<string>(AGENCY_CURRENCY);
   const [invoicePrefix, setInvoicePrefix] = React.useState<string>("INV");
   const [perfOpen, setPerfOpen] = React.useState(false);
@@ -271,11 +275,13 @@ export function useAgencyClientDetail(clientId: string | undefined) {
 
   const openPaymentDialog = React.useCallback(() => {
     const remaining = statement?.remainingAmount ?? statement?.totalAmount ?? 0;
+    // الفاتورة مسددة بالكامل؟ أي مبلغ جديد يبقى دفعة مقدمة — مش تحصيل فاتورة بصفر.
+    const isSettled = remaining <= 0;
     setPaymentForm({
       month: selectedMonth,
-      amount: remaining,
+      amount: isSettled ? 0 : remaining,
       method: 'CASH',
-      kind: 'INVOICE',
+      kind: isSettled ? 'ADVANCE' : 'INVOICE',
       date: new Date().toISOString().slice(0, 10),
       reference: '',
       note: '',

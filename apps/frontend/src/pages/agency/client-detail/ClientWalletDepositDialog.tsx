@@ -27,9 +27,9 @@ import {
  */
 
 const METHOD_OPTIONS = [
-  { value: "CASH", label: "كاش" },
+  { value: "CASH", label: "نقدي" },
   { value: "BANK", label: "تحويل بنكي" },
-  { value: "WALLET", label: "محفظة / إنستاباي" },
+  { value: "WALLET", label: "محفظة إلكترونية" },
   { value: "OTHER", label: "أخرى" },
 ];
 
@@ -125,7 +125,7 @@ export const ClientWalletDepositDialog: React.FC<Props> = ({
       } else if (treasury.guard === "AD_MODEL_CLIENT_DIRECT") {
         toast.warning("سُجّل في المحفظة — النموذج «العميل بيدفع» فمفيش ترحيل خزينة");
       } else {
-        toast.warning("تم الشحن وسُجّل في المحفظة — الترحيل للخزينة متوقف (سياسة OFF)");
+        toast.warning("تم الشحن وسُجّل في المحفظة — الترحيل إلى الخزينة متوقف");
       }
 
       onDone();
@@ -224,19 +224,27 @@ export const ClientWalletDepositDialog: React.FC<Props> = ({
 
           {policy?.mode === "OFF" && (
             <p className="rounded-lg border border-border/70 bg-muted/40 px-3 py-2 text-[12px] text-muted-foreground">
-              سياسة المالية OFF — المبلغ هيتسجل في المحفظة بس، ومش هيترحّل للخزينة.
+              هذا المبلغ لا يُرحَّل إلى الخزينة — يُسجّل في محفظة العميل فقط.
             </p>
           )}
         </div>
 
-        <DialogFooter className="shrink-0 border-t border-border/70 p-4 sm:p-5">
+        <DialogFooter className="flex shrink-0 flex-col-reverse gap-2 border-t border-border/70 p-3.5 sm:flex-row sm:justify-start sm:p-4">
           <Button
             type="button"
-            className="h-10 w-full text-[13px] font-bold sm:h-9"
+            className="h-11 w-full text-[13px] font-bold sm:h-9 sm:w-auto"
             onClick={() => void submit()}
             disabled={saving || Number(amount) <= 0}
           >
             {saving ? "جاري الشحن…" : "شحن المحفظة"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            className="h-11 w-full text-[13px] font-semibold sm:h-9 sm:w-auto"
+          >
+            إلغاء
           </Button>
         </DialogFooter>
       </DialogContent>
