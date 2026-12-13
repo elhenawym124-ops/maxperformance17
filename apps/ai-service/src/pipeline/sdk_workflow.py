@@ -430,6 +430,10 @@ async def execute_pipeline_workflow(
             final_policies = getattr(final_agent, "policies", None)
             if isinstance(final_policies, dict) and final_policies.get("daily_usd"):
                 price = get_model_cost(getattr(final_agent, "model", "") or "")
+                # MODEL_COSTS prices are USD per 1K tokens for models >= 1e-5,
+                # per-token for the micro-scaled entries — same rule the
+                # company ledger uses (else estimates land 1000x off).
+                scale = 1000.0 if price["input"] >= 1e-5 else 1.0
                 prompt_tokens = sum(
                     count_tokens(str(m.get("content") or m.get("text") or ""))
                     for m in (getattr(final_ctx, "messages", None) or [])
@@ -437,7 +441,8 @@ async def execute_pipeline_workflow(
                 )
                 completion_tokens = count_tokens(str(getattr(final_ctx, "final_reply", None) or ""))
                 estimate = round(
-                    prompt_tokens * price["input"] + completion_tokens * price["output"],
+                    (prompt_tokens / scale) * price["input"]
+                    + (completion_tokens / scale) * price.get("output", price["input"]),
                     6,
                 )
                 await budget_ledger.record_agent_spend(
