@@ -106,4 +106,5 @@
 - Security: اختبار يثبت 403 لأداة app غير مفعّل بعد الموافقة + اختبار يثبت رفض الكتابة للـdeny-list.
 
 ## 6) الملفات
+**[02-PLAN.md](02-PLAN.md) — الخطة الكاملة + التصور (لماذا هذا أفضل) + الجدول الزمني + Rollback + أول 48 ساعة.**
 `00-MAXP-BRIEF.md` · `_FACTS.md` (تصحيحات موثقة) · `_DIGEST.md` · 10 ملفات `<repo>.md` · `ALT-memory-sandbox.md` · `ALT-evals-observability.md` · `ALT-orchestration.md`.
