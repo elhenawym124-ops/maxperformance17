@@ -302,16 +302,6 @@ education_info_tool = FunctionTool(
     input_model=InfoInput,
 )
 
-education_package_update_price_tool = FunctionTool(
-    name="education_package_update_price",
-    description=(
-        "تغيير سعر باقة شهرية (سعر واحد محدد). إجراء مالي — بيتنفذ بعد اعتماد المالك فقط. "
-        "استخدمها لما المالك يقول «خلي سعر الفئة X كذا» بدل ما تطلب منه يعدّلها بنفسه."
-    ),
-    func=education_package_update_price,
-    input_model=UpdatePackagePriceInput,
-)
-
 education_enroll_tool = FunctionTool(
     name="education_enroll",
     description="تسجيل طالب جديد في باقة دراسية: البحث عن ولي الأمر بالهاتف أو إنشائه، إنشاء الطالب، والتسجيل في الباقة.",
@@ -367,6 +357,20 @@ async def education_package_update_price(input_data: UpdatePackagePriceInput) ->
         reason=input_data.reason,
         approved=input_data.approved,
     )
+
+
+# Declared after the handler: a FunctionTool that references a name defined
+# further down raises NameError at import, and the registry's module discovery
+# swallows it — which drops EVERY education tool, not just this one.
+education_package_update_price_tool = FunctionTool(
+    name="education_package_update_price",
+    description=(
+        "تغيير سعر باقة شهرية (سعر واحد محدد). إجراء مالي — بيتنفذ بعد اعتماد المالك فقط. "
+        "استخدمها لما المالك يقول «خلي سعر الفئة X كذا» بدل ما تطلب منه يعدّلها بنفسه."
+    ),
+    func=education_package_update_price,
+    input_model=UpdatePackagePriceInput,
+)
 
 
 __all_tools__ = [

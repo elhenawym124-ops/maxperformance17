@@ -24,6 +24,10 @@ from src.skills.integration import SKILL_TOOLS, get_skill_tool_names
 from src.skills.registry import get_skill_registry
 from src.tools.names import canonical_tool_name
 
+import structlog
+
+logger = structlog.get_logger(__name__)
+
 # -- Auto-discovery ----------------------------------------------------------
 # Scan src.tools.definitions for modules exposing __all_tools__ and collect
 # every FunctionTool instance automatically. Adding a new domain is now just
@@ -47,7 +51,14 @@ def _discover_domain_tools() -> list[FunctionTool]:
             continue
         try:
             module = importlib.import_module(f"src.tools.definitions.{module_name}")
-        except Exception:
+        except Exception as exc:
+            # Silent skips hide a whole module's tools (a FunctionTool declared
+            # before its handler took every education tool offline in prod).
+            logger.error(
+                "tool_module_import_failed",
+                module=f"src.tools.definitions.{module_name}",
+                error=str(exc),
+            )
             continue
         module_tools = getattr(module, "__all_tools__", None)
         if module_tools is None:
