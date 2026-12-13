@@ -156,7 +156,13 @@ async function main() {
     const boundTemplate = (templates || []).find((t) => t.name === row.metaTemplateName);
     const metaOk = boundTemplate ? hasDynamicUrl(boundTemplate) : false;
     const healthy = localOk && metaOk;
+    const boundUrlButton = ((boundTemplate?.components || [])
+      .find((c) => String(c.type || '').toUpperCase() === 'BUTTONS')?.buttons || [])
+      .find((b) => typeOf(b) === 'URL');
     console.log(`- ${row.id} | ${row.metaTemplateName || '(غير مربوط)'} | ${row.metaTemplateStatus || '-'} | buttons=${buttons.length} | localDynamic=${localOk} | metaDynamic=${metaOk} | dynamic=${healthy}`);
+    if (boundUrlButton) {
+      console.log(`  ↳ meta-url=${String(boundUrlButton.url || '').slice(-48)} | sample=${JSON.stringify(boundUrlButton.example || null).slice(0, 80)}`);
+    }
 
     if (MODE === 'dry' || MODE === 'status' || MODE === 'bind') continue;
     if (healthy) {
