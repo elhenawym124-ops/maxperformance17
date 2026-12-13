@@ -70,7 +70,7 @@ export const GoalsStockSection: React.FC<{ slug?: string }> = ({
     setErrorMessage(null);
     try {
       const data = await tryApiFetch<{ success: boolean; settings: GoalsStockSettings }>(
-        `/api/v1/agent-automation/${slug}`
+        `/agent-automation/${slug}`
       );
       if (data?.success && data.settings) {
         setSettings({
@@ -149,7 +149,7 @@ export const GoalsStockSection: React.FC<{ slug?: string }> = ({
       };
 
       const res = await tryApiFetch<{ success: boolean; settings: GoalsStockSettings }>(
-        `/api/v1/agent-automation/${slug}`,
+        `/agent-automation/${slug}`,
         {
           method: "PUT",
           body: JSON.stringify(payload),
@@ -184,7 +184,7 @@ export const GoalsStockSection: React.FC<{ slug?: string }> = ({
 
     try {
       const res = await tryApiFetch<{ success: boolean; summary?: any; error?: string }>(
-        `/api/v1/agent-automation/${slug}/run`,
+        `/agent-automation/${slug}/run`,
         {
           method: "POST",
           body: JSON.stringify({ force: true }),

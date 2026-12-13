@@ -72,7 +72,7 @@ export const AgentAutomationTab: React.FC<AgentAutomationTabProps> = ({ agent })
 
   const loadRuntime = async () => {
     try {
-      const res = await tryApiFetch<RuntimeResponse>('/api/v1/agent-manager/runtime');
+      const res = await tryApiFetch<RuntimeResponse>('/agent-manager/runtime');
       if (res?.success) {
         setRuntimeTotals({ running: res.running || 0, queued: res.queued || 0 });
         if (Array.isArray(res.agents)) {
@@ -90,22 +90,29 @@ export const AgentAutomationTab: React.FC<AgentAutomationTabProps> = ({ agent })
     return () => clearInterval(interval);
   }, []);
 
-  // Determine slug from templateSlug or fallback
+  // Automation engines are template-scoped: only these two templates ship a
+  // backend run engine. Name-based heuristics used to map unrelated agents onto
+  // the shipping engine (which fires a real delayed-orders scan for the tenant).
+  const declaredSlug = agent?.templateSlug || (agent as any)?.slug || null;
   const isStockTarget =
-    agent?.templateSlug === "stock-target-monitor-agent" ||
-    (agent as any)?.slug === "stock-target-monitor-agent" ||
-    agent?.role?.toUpperCase() === "STOCK_TARGET_MONITOR" ||
-    Boolean(agent?.name && (agent.name.includes("متابعة") || agent.name.includes("أهداف") || agent.name.includes("المخزون والتارجت") || agent.name.includes("مستهدفات")));
+    declaredSlug === "stock-target-monitor-agent" ||
+    agent?.role?.toUpperCase() === "STOCK_TARGET_MONITOR";
 
-  const slug = isStockTarget
+  const engineSlug = isStockTarget
     ? "stock-target-monitor-agent"
-    : (agent?.templateSlug || "shipping-agent");
+    : declaredSlug === "shipping-agent"
+      ? "shipping-agent"
+      : null;
 
   const loadAlerts = async () => {
+    if (!engineSlug) {
+      setAlerts([]);
+      return;
+    }
     setLoadingAlerts(true);
     try {
       const res = await tryApiFetch<{ success: boolean; alerts: AlertItem[] }>(
-        `/api/v1/agent-automation/${slug}/alerts?limit=20`
+        `/agent-automation/${engineSlug}/alerts?limit=20`
       );
       if (res?.success && Array.isArray(res.alerts)) {
         setAlerts(res.alerts);
@@ -119,16 +126,17 @@ export const AgentAutomationTab: React.FC<AgentAutomationTabProps> = ({ agent })
 
   useEffect(() => {
     loadAlerts();
-  }, [slug]);
+  }, [engineSlug]);
 
   const handleRunNow = async () => {
+    if (!engineSlug) return;
     setRunning(true);
     setRunError(null);
     setRunSummary(null);
 
     try {
       const res = await tryApiFetch<{ success: boolean; summary: RunSummary; error?: string }>(
-        `/api/v1/agent-automation/${slug}/run`,
+        `/agent-automation/${engineSlug}/run`,
         {
           method: "POST",
           body: JSON.stringify({}),
@@ -219,7 +227,8 @@ export const AgentAutomationTab: React.FC<AgentAutomationTabProps> = ({ agent })
         )}
       </div>
 
-      {/* Run Now Control Header */}
+      {/* Run Now Control Header — only templates with a backend run engine */}
+      {engineSlug && (
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-border/70 bg-card shadow-sm">
         <div className="flex items-center gap-3">
           <div className="size-10 rounded-lg bg-success/10 text-success dark:text-success flex items-center justify-center shrink-0">
@@ -253,6 +262,7 @@ export const AgentAutomationTab: React.FC<AgentAutomationTabProps> = ({ agent })
           )}
         </button>
       </div>
+      )}
 
       {/* Run Now Result Alert */}
       {runSummary && (
@@ -291,9 +301,9 @@ export const AgentAutomationTab: React.FC<AgentAutomationTabProps> = ({ agent })
       />
 
       {/* Dynamic Section Based on Agent Template */}
-      {slug === "shipping-agent" && <ShippingFollowUpSection slug={slug} />}
-      {slug === "stock-target-monitor-agent" && <GoalsStockSection slug={slug} />}
-      {slug !== "shipping-agent" && slug !== "stock-target-monitor-agent" && (
+      {engineSlug === "shipping-agent" && <ShippingFollowUpSection slug={engineSlug} />}
+      {engineSlug === "stock-target-monitor-agent" && <GoalsStockSection slug={engineSlug} />}
+      {!engineSlug && (
         <div className="p-8 text-center border border-dashed rounded-xl text-muted-foreground text-sm space-y-2 bg-card/40">
           <Layers className="size-8 mx-auto text-muted-foreground/60" />
           <div className="font-medium text-foreground">قسم التشغيل التلقائي لهذا الوكيل</div>
@@ -303,7 +313,8 @@ export const AgentAutomationTab: React.FC<AgentAutomationTabProps> = ({ agent })
         </div>
       )}
 
-      {/* Recent Alerts Audit Log */}
+      {/* Recent Alerts Audit Log — templates with a run engine only */}
+      {engineSlug && (
       <div className="rounded-xl border border-border/70 bg-card p-4 sm:p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -359,6 +370,7 @@ export const AgentAutomationTab: React.FC<AgentAutomationTabProps> = ({ agent })
           </div>
         )}
       </div>
+      )}
     </div>
   );
 };

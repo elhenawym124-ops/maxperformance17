@@ -83,7 +83,7 @@ export const ShippingFollowUpSection: React.FC<{ slug: string }> = ({ slug }) =>
     setErrorMessage(null);
     try {
       const data = await tryApiFetch<{ success: boolean; settings: ShippingSettings }>(
-        `/api/v1/agent-automation/${slug}`
+        `/agent-automation/${slug}`
       );
       if (data?.success && data.settings) {
         setSettings({
@@ -103,7 +103,7 @@ export const ShippingFollowUpSection: React.FC<{ slug: string }> = ({ slug }) =>
     try {
       const statusesParam = settings.statuses.join(",");
       const data = await tryApiFetch<{ success: boolean; items: DelayedOrder[] }>(
-        `/api/v1/agent-automation/shipping/delayed?minDays=${settings.minDays}&status=${encodeURIComponent(statusesParam)}&limit=10`
+        `/agent-automation/shipping/delayed?minDays=${settings.minDays}&status=${encodeURIComponent(statusesParam)}&limit=10`
       );
       if (data?.success && Array.isArray(data.items)) {
         setDelayedOrders(data.items);
@@ -143,7 +143,7 @@ export const ShippingFollowUpSection: React.FC<{ slug: string }> = ({ slug }) =>
       };
 
       const res = await tryApiFetch<{ success: boolean; settings: ShippingSettings }>(
-        `/api/v1/agent-automation/${slug}`,
+        `/agent-automation/${slug}`,
         {
           method: "PUT",
           body: JSON.stringify(payload),
