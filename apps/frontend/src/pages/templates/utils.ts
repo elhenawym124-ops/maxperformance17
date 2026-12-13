@@ -145,6 +145,11 @@ export function parseTemplateButtons(raw?: string): TemplateButton[] {
         id: String(b?.id || ""),
         text: String(b?.text || ""),
         action: b?.action ? String(b.action).toUpperCase() : inferButtonAction(b?.id),
+        // 🔗 أزرار الرابط بتفاصيلها — من غير كده أي حفظ للقالب بيحوّلها لإجراء سريع
+        type: b?.type ? String(b.type).toUpperCase() as TemplateButton["type"] : undefined,
+        url: b?.url ? String(b.url) : undefined,
+        urlVariable: b?.urlVariable ? String(b.urlVariable) : undefined,
+        exampleParam: b?.exampleParam ? String(b.exampleParam) : undefined,
       }))
       .filter((b) => b.id || b.text);
   } catch (e) {

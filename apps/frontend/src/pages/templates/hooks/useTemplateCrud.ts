@@ -172,15 +172,24 @@ export function useTemplateCrud({
       return null;
     }
     const enableButtons = config.features.enableButtons;
-    const saveButtons = enableButtons && templateForm.hasButtons
+    type SaveButton = { id: string; text: string; action: string; type?: string; url?: string; urlVariable?: string; exampleParam?: string };
+    const saveButtons: SaveButton[] = enableButtons && templateForm.hasButtons
       ? templateForm.buttons
           .filter((b) => b.text.trim())
-          .map((b) => ({
-            id: b.id,
-            text: b.text.trim(),
-            action: b.type === "LINK" ? "LINK" : b.action.toUpperCase(),
-            type: b.type || "QUICK_REPLY",
-          }))
+          .map((b): SaveButton => {
+            const base: SaveButton = {
+              id: b.id,
+              text: b.text.trim(),
+              action: b.type === "LINK" || b.type === "URL" ? String(b.type) : b.action.toUpperCase(),
+              type: b.type || "QUICK_REPLY",
+            };
+            if (b.type === "URL") {
+              base.url = (b.url || "").trim();
+              base.urlVariable = (b.urlVariable || "").trim();
+              base.exampleParam = (b.exampleParam || "").trim();
+            }
+            return base;
+          })
       : [];
     setSaving(true);
     try {
@@ -200,7 +209,7 @@ export function useTemplateCrud({
         content: string;
         isActive: boolean;
         hasButtons: boolean;
-        buttons: { id: string; text: string; action: string; type?: string }[];
+        buttons: { id: string; text: string; action: string; type?: string; url?: string; urlVariable?: string; exampleParam?: string }[];
         channel?: string;
         headerFormat?: string;
         headerMediaHandle?: string;
@@ -326,6 +335,17 @@ export function useTemplateCrud({
     });
   };
 
+  // 🔗 زر رابط عام (مكان الورشة / لينك أونلاين) — الرابط ممكن يكون متغيّر بـ {{1}}
+  const addUrlButton = () => {
+    setTemplateForm((p) => {
+      if (p.buttons.length >= 3) return p;
+      return {
+        ...p,
+        buttons: [...p.buttons, { id: `url_${Date.now()}`, text: "الوصول للورشة", action: "URL", type: "URL", url: "", urlVariable: "", exampleParam: "" }],
+      };
+    });
+  };
+
   const metaBindingChanged = dialogSlot === "meta" && templateForm.metaTemplateName !== originalMetaTemplateName;
   const buttonsSignature = (btns: TemplateButton[]): string =>
     JSON.stringify(
@@ -334,8 +354,10 @@ export function useTemplateCrud({
         .map((b) => ({
           id: b.id,
           text: b.text.trim(),
-          action: b.type === "LINK" ? "LINK" : String(b.action || "").toUpperCase(),
+          action: b.type === "LINK" || b.type === "URL" ? String(b.type) : String(b.action || "").toUpperCase(),
           type: b.type || "QUICK_REPLY",
+          url: (b.url || "").trim(),
+          urlVariable: (b.urlVariable || "").trim(),
         }))
     );
   const metaContentChanged =
@@ -439,6 +461,7 @@ export function useTemplateCrud({
     removeButton,
     addButton,
     addLinkButton,
+    addUrlButton,
     metaBindingChanged,
     metaContentChanged,
     isMetaBound,

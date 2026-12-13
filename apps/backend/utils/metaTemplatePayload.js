@@ -76,9 +76,18 @@ function buildMetaTemplatePayload(localTemplate, company = null) {
           // في نهاية الرابط + مثال إلزامي عند الإنشاء (#132018).
           const rawUrl = String(b.url || '').trim();
           if (!/^https:\/\//i.test(rawUrl)) continue;
-          const urlVariable = (rawUrl.match(/\{\{\s*1\s*\}\}/) || [])[0]
-            ? (b.urlVariable || null)
-            : null;
+          const hasUrlVariable = /\{\{\s*1\s*\}\}/.test(rawUrl);
+          const urlVariable = hasUrlVariable ? String(b.urlVariable || '').trim() : '';
+          // 🚫 ممنوع ننشر رابط فيه {{1}} من غير اسم متغيّر: ميتا بتخزنه رابط ثابت
+          // بالحرف ({{1}} يتحوّل %7B%7B1%7D%7D) والرسالة توصل بزرار ميت (404)
+          // بدل ما يتعوّض برقم الفعالية وقت الإرسال. نفشل بوضوح بدل النشر الأعمى.
+          if (hasUrlVariable && !urlVariable) {
+            const err = new Error(
+              `زر الرابط "${sanitizeButtonText(b.text, 'فتح الرابط')}" فيه متغيّر {{1}} بدون urlVariable — حدّد اسم المتغيّر (مثال: demoDayId) قبل النشر`
+            );
+            err.code = 'URL_BUTTON_VARIABLE_REQUIRED';
+            throw err;
+          }
           const metaButton = { type: 'URL', text: sanitizeButtonText(b.text, 'فتح الرابط'), url: rawUrl };
           if (urlVariable) {
             const sample = b.exampleUrl
@@ -108,7 +117,11 @@ function buildMetaTemplatePayload(localTemplate, company = null) {
         // ميتا: 3 أزرار كحد أقصى للقالب
         buttonsComponent = { type: 'BUTTONS', buttons: metaButtons.slice(0, 3) };
       }
-    } catch (e) { /* skip invalid buttons */ }
+    } catch (e) {
+      // أخطاء الأزرار اللي لازم توقف النشر (مش أزرار تالفة نتجاهلها)
+      if (e && e.code) throw e;
+      /* skip invalid buttons */
+    }
   }
 
   // تجهيز HEADER وسائط (IMAGE/VIDEO/DOCUMENT) — إن وجد.

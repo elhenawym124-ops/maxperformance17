@@ -72,7 +72,13 @@ export interface TemplateButton {
   id: string;
   text: string;
   action: string;
-  type?: "QUICK_REPLY" | "LINK";
+  type?: "QUICK_REPLY" | "LINK" | "URL";
+  /** زر رابط عام: الرابط الكامل، وآخر جزء فيه {{1}} لو الرابط متغيّر حسب الرسالة */
+  url?: string;
+  /** اسم المتغيّر اللي بيتحط مكان {{1}} (مثال: demoDayId) */
+  urlVariable?: string;
+  /** قيمة تجريبية للمتغيّر — ميتا بتطلب مثال للرابط عند النشر */
+  exampleParam?: string;
 }
 
 export interface MetaAvailableTemplate {

@@ -1493,6 +1493,10 @@ async function publishTemplateToMeta(req, res) {
           : 'تم إرسال القالب لميتا للمراجعة. سيتم تفعيله بعد الموافقة.'
     });
   } catch (error) {
+    // زر رابط بمتغيّر بدون urlVariable — خطأ إعداد من المستخدم مش خطأ ميتا
+    if (error?.code === 'URL_BUTTON_VARIABLE_REQUIRED') {
+      return res.status(400).json({ error: error.message, code: error.code });
+    }
     const requestDebug = {
       name: metaName,
       language: 'ar',
@@ -1695,7 +1699,25 @@ async function resubmitMetaTemplate(req, res) {
 
     // 2) الحالات التي تقبل التعديل المباشر: APPROVED / REJECTED / PAUSED
     const EDITABLE_STATUSES = ['APPROVED', 'REJECTED', 'PAUSED'];
-    const canEditInPlace = EDITABLE_STATUSES.includes(String(boundStatus || '').toUpperCase());
+    // 🔗 تحويل زر رابط من ثابت لمتغيّر (مكان الورشة) ميتا مش بتقبله في تعديل
+    // القالب المعتمد — لازم قالب جديد، وإلا يفضل الرابط ميت زي ما هو.
+    const parseButtons = (raw) => {
+      try {
+        const arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        return Array.isArray(arr) ? arr : [];
+      } catch { return []; }
+    };
+    const isDynamicUrl = (url) => /\{\{\s*1\s*\}\}/.test(String(url || ''));
+    const localHasDynamicUrl = Boolean(localTemplate.hasButtons) && parseButtons(localTemplate.buttons)
+      .some((b) => String(b.type || b.action || '').toUpperCase() === 'URL' && isDynamicUrl(b.url));
+    const metaButtons = ((found?.components || []).find((c) => String(c.type || '').toUpperCase() === 'BUTTONS')?.buttons) || [];
+    const metaHasDynamicUrl = (Array.isArray(metaButtons) ? metaButtons : [])
+      .some((b) => String(b.type || '').toUpperCase() === 'URL' && isDynamicUrl(b.url));
+    const needsNewTemplate = localHasDynamicUrl && !metaHasDynamicUrl;
+    const canEditInPlace = EDITABLE_STATUSES.includes(String(boundStatus || '').toUpperCase()) && !needsNewTemplate;
+    if (needsNewTemplate) {
+      console.log(`☁️ [RESUBMIT-META] URL button is dynamic locally but static on Meta — creating a new template instead of editing "${localTemplate.metaTemplateName}" in place.`);
+    }
 
     let result = null;
     let finalName = localTemplate.metaTemplateName;
@@ -1762,6 +1784,9 @@ async function resubmitMetaTemplate(req, res) {
     });
   } catch (error) {
     console.error('❌ Error resubmitting Meta template:', error);
+    if (error?.code === 'URL_BUTTON_VARIABLE_REQUIRED') {
+      return res.status(400).json({ error: error.message, code: error.code });
+    }
     if (error.metaError) {
       const e = error.metaError;
       const details = [

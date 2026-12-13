@@ -65,6 +65,7 @@ export interface TemplateEditDialogProps {
   onSelectMetaTemplate: (name: string) => void;
   addButton: () => void;
   addLinkButton: () => void;
+  addUrlButton: () => void;
   updateButton: (index: number, patch: Partial<TemplateButton>) => void;
   removeButton: (index: number) => void;
   onSelectStatus?: (status: StatusWithTemplate) => void;
@@ -111,6 +112,7 @@ export default function TemplateEditDialog({
   onSelectMetaTemplate,
   addButton,
   addLinkButton,
+  addUrlButton,
   updateButton,
   removeButton,
   onSelectStatus,
@@ -302,6 +304,7 @@ export default function TemplateEditDialog({
                 statusOptions={statusOptions}
                 addButton={addButton}
                 addLinkButton={addLinkButton}
+                addUrlButton={addUrlButton}
                 updateButton={updateButton}
                 removeButton={removeButton}
               />

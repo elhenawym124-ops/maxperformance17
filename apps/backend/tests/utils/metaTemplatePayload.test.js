@@ -174,6 +174,18 @@ describe('buildMetaTemplatePayload', () => {
     expect(out.buttonsComponent.buttons[1]).toEqual({ type: 'QUICK_REPLY', text: 'تعديل الحجز' });
   });
 
+  test('يرفض نشر زر رابط فيه {{1}} بدون urlVariable (بدل ما ميتا تخزنه رابط ثابت ميت)', () => {
+    expect(() => buildMetaTemplatePayload({
+      content: 'أهلاً {{parentName}}\nمكان الورشة من الزر.',
+      category: 'EDUCATION',
+      eventType: 'education_demo_day_registered',
+      hasButtons: true,
+      buttons: JSON.stringify([
+        { type: 'URL', text: 'الوصول للورشة', url: 'https://maxp.online/api/v1/education/demo-day/public/join/{{1}}' },
+      ]),
+    })).toThrow(/urlVariable/);
+  });
+
   test('يبني headerComponent لوسائط (IMAGE) من headerFormat + headerMediaHandle', () => {
     const out = buildMetaTemplatePayload({
       content: 'رسالة بها صورة',

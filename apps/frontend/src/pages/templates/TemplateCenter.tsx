@@ -369,6 +369,7 @@ export default function TemplateCenter({ config }: { config: TemplateScopeConfig
         onSelectMetaTemplate={d.crud.handleMetaTemplateSelect}
         addButton={d.crud.addButton}
         addLinkButton={d.crud.addLinkButton}
+        addUrlButton={d.crud.addUrlButton}
         updateButton={d.crud.updateButton}
         removeButton={d.crud.removeButton}
         onSelectStatus={d.crud.setSelectedStatus}
