@@ -1968,7 +1968,8 @@ async function sendNotification(options) {
           : [];
         templateUrlButtons = (Array.isArray(rawUrlBtns) ? rawUrlBtns : [])
           .map((btn, index) => ({ btn, index }))
-          .filter(({ btn }) => String(btn.type || '').toUpperCase() === 'URL' && btn.urlVariable);
+          // بعض الصفوف القديمة بتخزّن النوع في action بدل type — لازم نقبل الاتنين
+          .filter(({ btn }) => String(btn.type || btn.action || '').toUpperCase() === 'URL' && btn.urlVariable);
       } catch (_) { templateUrlButtons = []; }
 
       // ☁️ [META-CLOUD] إرسال عبر قالب ميتا المعتمد (Approved Template) بدلاً من free text

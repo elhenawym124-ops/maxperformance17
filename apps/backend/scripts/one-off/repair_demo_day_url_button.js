@@ -148,16 +148,21 @@ async function main() {
 
   for (const row of rows) {
     const buttons = parseButtons(row.buttons);
-    const alreadyDynamic = buttons.some(isDynamicUrlButton);
-    console.log(`- ${row.id} | ${row.metaTemplateName || '(غير مربوط)'} | ${row.metaTemplateStatus || '-'} | buttons=${buttons.length} | dynamic=${alreadyDynamic}`);
+    const localOk = buttons.some(isDynamicUrlButton);
+    const session = await findSession(prisma, row.companyId);
+    const templates = session ? await MetaCloudProvider.listTemplates(session.id).catch(() => []) : [];
+    // 🔑 الحكم على القالب المعتمد نفسه مش على JSON المحلي: الصف ممكن يكون فيه
+    // urlVariable لكن ميتا خزّنت الرابط static (اللي حصل فعلًا) — ووقتها الزرار ميت.
+    const boundTemplate = (templates || []).find((t) => t.name === row.metaTemplateName);
+    const metaOk = boundTemplate ? hasDynamicUrl(boundTemplate) : false;
+    const healthy = localOk && metaOk;
+    console.log(`- ${row.id} | ${row.metaTemplateName || '(غير مربوط)'} | ${row.metaTemplateStatus || '-'} | buttons=${buttons.length} | localDynamic=${localOk} | metaDynamic=${metaOk} | dynamic=${healthy}`);
 
     if (MODE === 'dry' || MODE === 'status' || MODE === 'bind') continue;
-    if (alreadyDynamic) {
+    if (healthy) {
       console.log('  ↳ سليم بالفعل — تخطي.');
       continue;
     }
-
-    const session = await findSession(prisma, row.companyId);
     if (!session) {
       console.log('  ↳ مفيش جلسة META_CLOUD متصلة — تخطي.');
       continue;
@@ -178,7 +183,6 @@ async function main() {
     const baseName = String(row.metaTemplateName || row.eventType || row.name || '')
       .toLowerCase().replace(/[^a-z0-9_]/g, '_');
 
-    const templates = await MetaCloudProvider.listTemplates(session.id).catch(() => []);
     const candidates = (templates || []).filter((t) => baseName && String(t.name || '').startsWith(baseName));
 
     const approved = candidates.find((t) => String(t.status || '').toUpperCase() === 'APPROVED' && hasDynamicUrl(t));
