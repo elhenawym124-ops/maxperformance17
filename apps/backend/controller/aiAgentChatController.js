@@ -477,6 +477,7 @@ async function sendMessage(req, res) {
               id: targetAgentId,
               status: agentChatResult.status,
             },
+            usage: agentChatResult.usage || agentChatResult.usage_metadata || null,
             modelSelection: agentChatResult.model ? { model: agentChatResult.model } : null,
             session: { id: activeSessionId },
           };
@@ -1598,8 +1599,99 @@ async function setDefaultCopilotAgent(req, res) {
   }
 }
 
+/**
+ * POST /api/v1/ai/chat/stream
+ * Proxies AG-UI Server-Sent Events (SSE) from Python ai-service /chat/stream.
+ */
+async function streamMessage(req, res) {
+  const companyId = resolveCompanyId(req);
+  const userId = req.user?.id;
+  if (!companyId || !userId) {
+    return res.status(401).json({ success: false, error: 'Authentication required' });
+  }
+
+  const { message, sessionId, agentId, agentSlug, memoryContext, memory_context } = req.body || {};
+  const rawAttachments = req.body?.attachments || req.body?.images || [];
+  const attachments = Array.isArray(rawAttachments) ? rawAttachments : (rawAttachments ? [rawAttachments] : []);
+  const trimmedMessage = typeof message === 'string' ? message.trim() : '';
+
+  if (!trimmedMessage && attachments.length === 0) {
+    return res.status(400).json({ success: false, error: 'message is required' });
+  }
+
+  const effectiveMessage = trimmedMessage || 'يرجى مراجعة المرفق والإفادة بالتحليل والإجراء المقترح.';
+  const requestId =
+    (req.headers && (req.headers['x-request-id'] || req.headers['X-Request-Id'])) ||
+    `req_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+
+  const abortController = new AbortController();
+  req.on('close', () => {
+    if (!res.writableEnded) {
+      abortController.abort();
+    }
+  });
+
+  try {
+    const resolvedAgent = agentId || agentSlug || (await resolveDefaultCopilotAgent(companyId));
+    const upstream = await aiSdkClient.streamChatMessage({
+      companyId,
+      customerId: String(userId),
+      message: effectiveMessage,
+      threadId: sessionId || null,
+      channel: 'merchant',
+      agentId: resolvedAgent || null,
+      memoryContext: memoryContext || memory_context || null,
+      attachments: attachments.length > 0 ? attachments : null,
+      requestId,
+      signal: abortController.signal,
+    });
+
+    if (!upstream.ok || !upstream.body) {
+      const errText = await upstream.text().catch(() => '');
+      return res.status(upstream.status || 502).json({
+        success: false,
+        error: `AI stream error ${upstream.status}: ${errText.slice(0, 300)}`,
+      });
+    }
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+    const reader = upstream.body.getReader();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value && !res.writableEnded) {
+          res.write(Buffer.from(value));
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    if (!res.writableEnded) res.end();
+  } catch (err) {
+    if (abortController.signal.aborted) {
+      if (!res.writableEnded) res.end();
+      return;
+    }
+    console.error('[AI-CHAT-CTRL] streamMessage error:', err.message);
+    if (!res.headersSent) {
+      return res.status(502).json({ success: false, error: err.message });
+    }
+    if (!res.writableEnded) {
+      res.write(`event: run_error\ndata: ${JSON.stringify({ type: 'run_error', error: err.message })}\n\n`);
+      res.end();
+    }
+  }
+}
+
 module.exports = {
   sendMessage,
+  streamMessage,
   getDefaultCopilotAgent,
   setDefaultCopilotAgent,
   getSpecialists,

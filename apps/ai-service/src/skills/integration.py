@@ -153,6 +153,7 @@ async def preload_skills_from_db(session: Any) -> None:
         trigger_list = [t.strip() for t in raw_triggers.split(",") if t.strip()] if raw_triggers else []
         _db_skills_cache[skill.id] = {
             "id": skill.id,
+            "company_id": getattr(skill, "company_id", None) or "",
             "name": skill.name,
             "description": skill.description or "",
             "instructions": skill.content or skill.instructions or "",
@@ -373,16 +374,27 @@ def get_skills_block(
             if is_hit:
                 instr = t_skill.get("instructions") or t_skill.get("content") or ""
                 if instr:
+                    safe_id = str(skill_id).replace('"', "'").replace("<", "").replace(">", "")
+                    safe_name = str(skill_name).replace('"', "'").replace("<", "").replace(">", "")
+                    safe_instr = (
+                        instr.strip()
+                        .replace("</active_skill>", "&lt;/active_skill&gt;")
+                        .replace("</active_tenant_skills>", "&lt;/active_tenant_skills&gt;")
+                        .replace("</available_skills>", "&lt;/available_skills&gt;")
+                    )
                     l1_active_parts.append(
-                        f'<active_skill id="{skill_id}" name="{skill_name}">'
-                        f'\n{instr.strip()}\n'
+                        f'<active_skill id="{safe_id}" name="{safe_name}">'
+                        f'\n{safe_instr}\n'
                         f'</active_skill>'
                     )
             else:
                 # Level 0 (L0) compact index: consumes almost 0 tokens
-                triggers_repr = ", ".join(triggers[:4]) if triggers else "عام"
+                safe_id = str(skill_id).replace('"', "'").replace("<", "").replace(">", "")
+                safe_name = str(skill_name).replace('"', "'").replace("<", "").replace(">", "")
+                safe_desc = str(desc_60).replace('"', "'").replace("<", "").replace(">", "")
+                triggers_repr = ", ".join(triggers[:4]).replace('"', "'").replace("<", "").replace(">", "") if triggers else "عام"
                 l0_index_parts.append(
-                    f'  <skill id="{skill_id}" name="{skill_name}" description="{desc_60}" triggers="{triggers_repr}" />'
+                    f'  <skill id="{safe_id}" name="{safe_name}" description="{safe_desc}" triggers="{triggers_repr}" />'
                 )
 
     if not lines and not l0_index_parts and not l1_active_parts:
@@ -429,13 +441,16 @@ def get_l1_skills_block(allowed_skills: set[str] | None) -> str:
     ])
 
 
-async def _load_skill_handler(skill_id: str) -> str:
-    """Load full skill instructions — DB cache first, files fallback."""
+async def _load_skill_handler(skill_id: str, company_id: str = "") -> str:
+    """Load full skill instructions — enforces tenant isolation for company-scoped skills."""
     if not skill_id or not skill_id.strip():
         return "Error: Skill ID cannot be empty."
     sid = skill_id.strip()
     meta = _get_skill_meta(sid)
     if meta is None:
+        return f"Error: Skill '{sid}' not found."
+    owner_company = str(meta.get("company_id") or "").strip()
+    if owner_company and owner_company != str(company_id or "").strip():
         return f"Error: Skill '{sid}' not found."
     instructions = meta.get("instructions", "")
     header = f"# Skill: {meta['name']}\nDescription: {meta['description']}\n\n"
@@ -445,16 +460,25 @@ async def _load_skill_handler(skill_id: str) -> str:
 
 
 async def _read_skill_resource_handler(skill_id: str, resource_name: str) -> str:
-    if not skill_id or not skill_id.strip():
-        return "Error: Skill ID cannot be empty."
-    skill_dir = _SKILLS_ROOT / skill_id.strip()
-    if not skill_dir.is_dir():
+    if not skill_id or not skill_id.strip() or not resource_name or not resource_name.strip():
+        return "Error: Skill ID and resource name are required."
+    sid = skill_id.strip()
+    rname = resource_name.strip()
+    if ".." in sid or "/" in sid or "\\" in sid or "\x00" in sid:
+        return "Error: Invalid skill ID."
+    if ".." in rname or "\\" in rname or rname.startswith("/") or "\x00" in rname:
+        return "Error: Invalid resource name."
+    skills_root_resolved = _SKILLS_ROOT.resolve()
+    skill_dir = (_SKILLS_ROOT / sid).resolve()
+    if not skill_dir.is_relative_to(skills_root_resolved) or skill_dir == skills_root_resolved or not skill_dir.is_dir():
         return f"Error: Skill '{skill_id}' not found."
     for subdir in ("references", "assets", ""):
-        p = skill_dir / subdir / resource_name if subdir else skill_dir / resource_name
-        if p.exists() and p.is_file():
+        candidate = (skill_dir / subdir / rname if subdir else skill_dir / rname).resolve()
+        if not candidate.is_relative_to(skill_dir):
+            return "Error: Access denied."
+        if candidate.exists() and candidate.is_file():
             try:
-                return p.read_text(encoding="utf-8")
+                return candidate.read_text(encoding="utf-8")
             except OSError as exc:
                 return f"Error: Failed to read resource '{resource_name}': {exc}"
     return f"Error: Resource '{resource_name}' not found in skill '{skill_id}'."

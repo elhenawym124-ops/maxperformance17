@@ -39,10 +39,11 @@ async def _run_knowledge_backfill(company_id: str | None = None) -> None:
     from src.memory.episodic_memory import EpisodicMemoryService
     svc = EpisodicMemoryService()
 
-    try:
-        await _db_mod.init_db()
-    except Exception:
-        pass
+    if _db_mod.async_session is None:
+        try:
+            await _db_mod.init_db()
+        except Exception:
+            pass
 
     try:
         where = ""
@@ -97,13 +98,15 @@ async def _run_knowledge_backfill(company_id: str | None = None) -> None:
             retries = 0
             vec = None
             import math
+            is_pseudo = True
             while retries < 3:
                 try:
                     res = await svc.generate_embedding_with_provider(text=embed_text)
                     vec = res.get("vector")
+                    is_pseudo = bool(res.get("is_pseudo"))
                     if not vec or len(vec) != 768:
                         break
-                    if math.sqrt(sum(x * x for x in vec)) < 0.01:
+                    if is_pseudo or math.sqrt(sum(x * x for x in vec)) < 0.01:
                         await asyncio.sleep(35)
                         retries += 1
                         continue
@@ -115,7 +118,7 @@ async def _run_knowledge_backfill(company_id: str | None = None) -> None:
                         continue
                     break
 
-            if vec and len(vec) == 768 and math.sqrt(sum(x * x for x in vec)) >= 0.01:
+            if not is_pseudo and vec and len(vec) == 768 and math.sqrt(sum(x * x for x in vec)) >= 0.01:
                 vec_str = "[" + ",".join(str(x) for x in vec) + "]"
                 try:
                     async with _db_mod.async_session() as sess2:
@@ -290,10 +293,11 @@ async def embed_knowledge_item(body: EmbedItemRequest) -> dict:
         raise HTTPException(status_code=503, detail="Could not generate a valid embedding (rate limit or quota)")
 
     vec_str = "[" + ",".join(str(x) for x in vec) + "]"
-    try:
-        await _db_mod.init_db()
-    except Exception:
-        pass
+    if _db_mod.async_session is None:
+        try:
+            await _db_mod.init_db()
+        except Exception:
+            pass
 
     async with _db_mod.async_session() as sess:
         await sess.execute(text("""
@@ -333,10 +337,11 @@ class DeleteItemRequest(BaseModel):
 
 @router.delete("/knowledge-embeddings/item")
 async def delete_knowledge_item(body: DeleteItemRequest) -> dict:
-    try:
-        await _db_mod.init_db()
-    except Exception:
-        pass
+    if _db_mod.async_session is None:
+        try:
+            await _db_mod.init_db()
+        except Exception:
+            pass
 
     async with _db_mod.async_session() as sess:
         result = await sess.execute(text("""

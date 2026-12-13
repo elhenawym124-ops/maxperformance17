@@ -643,10 +643,32 @@ class BaseAgent:
             for st_name in get_skill_tool_names():
                 allowed.add(st_name.lower())
 
-        # Hermes Universal Self-Learning & Asset Visibility: always permit self-learning and vital tools
-        allowed.add("record_learned_rule")
-        allowed.add("manage_agent_skill")
-        if str(self.role).upper() == "MEDIA_BUYER":
+        # Hermes Self-Learning & Asset Visibility: restrict auto-injected meta-tools
+        # strictly to internal merchant/manager roles (never customer-facing bots).
+        _role_upper = str(self.role or "").upper()
+        _INTERNAL_MERCHANT_ROLES = {
+            "CEO",
+            "MANAGER",
+            "STORE_MANAGER",
+            "EXECUTIVE_ASSISTANT",
+            "MEDIA_BUYER",
+            "MARKETING",
+            "INVENTORY",
+            "HR_ASSISTANT",
+            "COMPETITOR",
+            "AOV_SPECIALIST",
+            "AOV_ANALYST",
+            "AOV_AUDITOR",
+            "AOV_EXECUTOR",
+            "STOCK_MONITOR",
+            "PRODUCT_CREATOR",
+            "SOCIAL_MEDIA_IMAGE",
+            "MEDICAL_CENTER_MANAGER",
+        }
+        if _role_upper in _INTERNAL_MERCHANT_ROLES:
+            allowed.add("record_learned_rule")
+            allowed.add("manage_agent_skill")
+        if _role_upper == "MEDIA_BUYER":
             allowed.add("facebook_ad_record_learned_rule")
             allowed.add("facebook_ad.record_learned_rule")
             allowed.add("facebook_ad_account_info")
@@ -659,7 +681,7 @@ class BaseAgent:
             if _tool_name(t).lower() in allowed or _tool_name(t).replace("_", ".").lower() in allowed
         ]
 
-        # Ensure unlock_advanced_tools is always available for agents that can unlock them
+        # Ensure unlock_advanced_tools is always available (approval-gated)
         if unlock_advanced_tools_tool not in scoped:
             scoped.append(unlock_advanced_tools_tool)
 

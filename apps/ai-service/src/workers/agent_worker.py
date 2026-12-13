@@ -736,13 +736,13 @@ async def handle_whatsapp_message(job: dict[str, Any]) -> None:
 
         # 5. AI Process — try DB channel agent first, fall back to template
         from src.agents.base import BaseAgent
+        from src.services.agent_registry import get_agent_registry
         from src.workflows.orchestration_flow import _resolve_channel_agent
-        from src.skills.registry import get_skill_registry
         agent = None
         try:
             _id, channel_agent, _src = await _resolve_channel_agent(
                 company_id=company_id, channel="whatsapp",
-                registry=get_skill_registry(), session=session,
+                registry=get_agent_registry(), session=session,
             )
             if channel_agent:
                 agent = channel_agent
@@ -847,13 +847,13 @@ async def handle_telegram_message(job: dict[str, Any]) -> None:
 
         # 4. AI Process — try DB channel agent first, fall back to template
         from src.agents.base import BaseAgent
+        from src.services.agent_registry import get_agent_registry
         from src.workflows.orchestration_flow import _resolve_channel_agent
-        from src.skills.registry import get_skill_registry
         agent = None
         try:
             _id, channel_agent, _src = await _resolve_channel_agent(
                 company_id=company_id, channel="telegram",
-                registry=get_skill_registry(), session=session,
+                registry=get_agent_registry(), session=session,
             )
             if channel_agent:
                 agent = channel_agent
@@ -984,6 +984,7 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
         if db_agent and db_agent.template_slug:
             slug = db_agent.template_slug
         else:
+            from src.db.models.agent import AgentTemplate
             trow = await session.execute(
                 select(AgentTemplate).where(AgentTemplate.role == role).limit(1)
             )
@@ -1179,7 +1180,8 @@ async def _resolve_order_confirmation_agent(
                             "agents": tmpl.instructions_agents or "",
                             "tools": tmpl.instructions_tools or "",
                         }
-            registry = get_skill_registry()
+            from src.services.agent_registry import get_agent_registry
+            registry = get_agent_registry()
             runtime_agent = registry.get(company_id, db_agent.id)
             if runtime_agent:
                 await _sync_agent_config_from_db(runtime_agent, db_agent, session)
@@ -1194,9 +1196,10 @@ async def _resolve_order_confirmation_agent(
 
     # 2) Fall back to the whatsapp channel agent (registry/DB) or template agent.
     try:
+        from src.services.agent_registry import get_agent_registry
         _id, channel_agent, _src = await _resolve_channel_agent(
             company_id=company_id, channel="whatsapp",
-            registry=get_skill_registry(), session=session,
+            registry=get_agent_registry(), session=session,
         )
         if channel_agent:
             return _id, channel_agent
@@ -1277,7 +1280,7 @@ async def handle_order_created(job: dict[str, Any]) -> None:
             task_result = await agent.process_task(task)
             result_data = task_result.get("result", {}) or {}
             reply = result_data.get("reply") or ""
-            tool_results = result_data.get("tool_results") or task_result.get("tool_results") or []
+            tool_results = result_data.get("tools") or result_data.get("tool_results") or task_result.get("tool_results") or []
             logger.info(
                 "order_created_agent_done",
                 company_id=company_id,

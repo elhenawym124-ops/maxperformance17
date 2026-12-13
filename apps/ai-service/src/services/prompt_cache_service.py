@@ -1,21 +1,24 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import time
+from typing import Any
 
 import structlog
 
 from src.config import get_settings
+from src.context.compressor import count_tokens
 
 logger = structlog.get_logger(__name__)
 
 
 class PromptCacheService:
-    """Manages prompt caching for LLM providers.
+    """Manages explicit prompt caching for Google Gemini (google.genai).
 
-    Handles Google Gemini cachedContent API for system prompts
-    and prefix caching for repeated instruction blocks.
-    Reduces costs by 75-90% on cached input tokens.
+    Caches invariant system_instruction (+ optional tool declarations) per
+    (company_id, model, prompt_type, content_hash) so repeated turns and
+    customers reuse precomputed KV state via ``GenerateContentConfig.cached_content``.
     """
 
     def __init__(self) -> None:
@@ -23,9 +26,18 @@ class PromptCacheService:
         self._settings = get_settings()
         self._default_ttl = 1800
 
-    def _hash_key(self, company_id: str, prompt_type: str, instructions: str) -> str:
-        raw = f"{company_id}:{prompt_type}:{instructions}"
-        return hashlib.sha256(raw.encode()).hexdigest()[:32]
+    def _hash_key(
+        self,
+        company_id: str,
+        prompt_type: str,
+        instructions: str,
+        model: str = "",
+        tools_signature: str = "",
+    ) -> str:
+        digest = hashlib.sha256(
+            f"{model}:{instructions}:{tools_signature}".encode()
+        ).hexdigest()[:32]
+        return f"{company_id}:{prompt_type}:{digest}"
 
     async def get_or_create_cached_prompt(
         self,
@@ -33,12 +45,34 @@ class PromptCacheService:
         prompt_type: str,
         instructions: str,
         ttl: int | None = None,
+        *,
+        model: str | None = None,
+        api_key: str | None = None,
+        tools: list[Any] | None = None,
+        tools_signature: str = "",
     ) -> CachedPrompt:
-        cache_key = self._hash_key(company_id, prompt_type, instructions)
-        now = int(time.time())
+        resolved_model = (model or self._settings.google_gemini_model or "gemini-2.5-flash").strip()
+        cache_key = self._hash_key(
+            company_id,
+            prompt_type,
+            instructions,
+            model=resolved_model,
+            tools_signature=tools_signature,
+        )
 
+        # Skip explicit cache API for small prefixes (implicit caching handles them without 400 errors)
+        min_tokens = getattr(self._settings, "prompt_cache_min_tokens", 2048)
+        if count_tokens(instructions) < min_tokens:
+            return CachedPrompt(
+                cache_key=cache_key,
+                cached_content_name="",
+                is_fresh=False,
+                instructions=instructions,
+            )
+
+        now = int(time.time())
         existing = self._cache.get(cache_key)
-        if existing and now < existing.expires_at:
+        if existing and existing.cached_content_name and now < existing.expires_at:
             logger.debug("prompt cache hit", cache_key=cache_key)
             return CachedPrompt(
                 cache_key=cache_key,
@@ -47,18 +81,23 @@ class PromptCacheService:
                 instructions=instructions,
             )
 
+        effective_ttl = ttl or self._default_ttl
         cached_name = await self._create_cached_content(
-            instructions,
-            ttl or self._default_ttl,
+            instructions=instructions,
+            ttl=effective_ttl,
+            model=resolved_model,
+            api_key=api_key,
+            tools=tools,
         )
 
-        self._cache[cache_key] = CachedEntry(
-            cached_content_name=cached_name,
-            expires_at=now + (ttl or self._default_ttl),
-            created_at=now,
-        )
+        if cached_name:
+            self._cache[cache_key] = CachedEntry(
+                cached_content_name=cached_name,
+                expires_at=now + effective_ttl,
+                created_at=now,
+            )
+            logger.info("prompt cache created", cache_key=cache_key, name=cached_name, model=resolved_model)
 
-        logger.info("prompt cache created", cache_key=cache_key, name=cached_name)
         return CachedPrompt(
             cache_key=cache_key,
             cached_content_name=cached_name,
@@ -66,37 +105,67 @@ class PromptCacheService:
             instructions=instructions,
         )
 
-    async def _create_cached_content(self, instructions: str, ttl: int) -> str:
-        from src.llm.key_resolver import get_active_key
+    async def _create_cached_content(
+        self,
+        instructions: str,
+        ttl: int,
+        *,
+        model: str | None = None,
+        api_key: str | None = None,
+        tools: list[Any] | None = None,
+    ) -> str:
+        resolved_key = api_key
+        if not resolved_key:
+            from src.llm.key_resolver import get_active_key
 
-        api_key = await get_active_key("GOOGLE")
-        if not api_key:
+            resolved_key = await get_active_key("GOOGLE")
+        if not resolved_key:
             return ""
 
-        import google.generativeai as genai
-
-        genai.configure(api_key=api_key)
+        target_model = (model or self._settings.google_gemini_model or "gemini-2.5-flash").strip()
+        if not target_model.startswith("models/"):
+            target_model = f"models/{target_model}"
 
         try:
-            cached = genai.cached_content(
-                model="models/gemini-2.5-flash",
-                system_instruction=instructions,
-                ttl=f"{ttl}s",
-            )
-            return cached.name
+            import google.genai as genai
+            from google.genai import types
+
+            client = genai.Client(api_key=resolved_key)
+            cfg_kwargs: dict[str, Any] = {
+                "system_instruction": instructions,
+                "ttl": f"{ttl}s",
+            }
+            if tools:
+                cfg_kwargs["tools"] = tools
+
+            def _create() -> str:
+                cached = client.caches.create(
+                    model=target_model,
+                    config=types.CreateCachedContentConfig(**cfg_kwargs),
+                )
+                return str(getattr(cached, "name", "") or "")
+
+            return await asyncio.to_thread(_create)
         except Exception as exc:
-            logger.warning("failed to create cached content", error=str(exc))
+            logger.warning("failed to create cached content", model=target_model, error=str(exc))
             return ""
 
-    def invalidate(self, company_id: str, prompt_type: str) -> None:
-        keys_to_remove = [
-            k for k in self._cache if k.startswith(
-                hashlib.sha256(f"{company_id}:{prompt_type}".encode()).hexdigest()[:8]
-            )
-        ]
+    def invalidate(self, company_id: str, prompt_type: str | None = None) -> None:
+        prefix = f"{company_id}:{prompt_type}:" if prompt_type else f"{company_id}:"
+        keys_to_remove = [k for k in self._cache if k.startswith(prefix)]
         for k in keys_to_remove:
             self._cache.pop(k, None)
         logger.info("prompt cache invalidated", company_id=company_id, prompt_type=prompt_type)
+
+    def invalidate_by_name(self, cached_content_name: str) -> None:
+        if not cached_content_name:
+            return
+        keys_to_remove = [
+            k for k, entry in self._cache.items()
+            if entry.cached_content_name == cached_content_name
+        ]
+        for k in keys_to_remove:
+            self._cache.pop(k, None)
 
 
 class CachedPrompt:

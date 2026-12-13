@@ -15,6 +15,7 @@ const express = require('express');
 const router = express.Router();
 const verifyToken = require('../utils/verifyToken');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
+const aiServiceAdminClient = require('../services/aiServiceAdminClient');
 const { TOOLS } = { TOOLS: {} };
 const { clearCache } = { clearCache: async () => {} };
 const { t } = require('../services/i18n');
@@ -91,32 +92,43 @@ router.put('/', async (req, res) => {
     const { soul, rules, enabledSkills } = req.body || {};
     const prisma = getSharedPrismaClient();
 
-    // 2026: Delegate soul/rules/skills to ai-service AgentTemplate
-    try {
-      const templates = await aiServiceAdminClient.listAgentTemplates();
-      const ceoSlug = Array.isArray(templates) && templates.find(t => t.role === 'CEO')?.slug || 'manager-ceo';
-      await aiServiceAdminClient.updateAgentTemplate(ceoSlug, {
-        soulInstructions: soul?.trim() || '',
-        rules: Array.isArray(rules) ? rules.map(r => String(r).trim()).filter(Boolean) : [],
-        allowedSkills: Array.isArray(enabledSkills) ? enabledSkills : [],
-      });
-    } catch (apiErr) {
-      console.error('[AGENT-CONFIG] Failed to sync to ai-service:', apiErr.message);
+    // Only SUPER_ADMIN may update global templates; merchants save to company AiSetting
+    if (String(req.user?.role || '').toUpperCase() === 'SUPER_ADMIN') {
+      try {
+        const templates = await aiServiceAdminClient.listAgentTemplates();
+        const ceoSlug = Array.isArray(templates) && templates.find(t => t.role === 'CEO')?.slug || 'manager-ceo';
+        await aiServiceAdminClient.updateAgentTemplate(ceoSlug, {
+          soulInstructions: soul?.trim() || '',
+          rules: Array.isArray(rules) ? rules.map(r => String(r).trim()).filter(Boolean) : [],
+          allowedSkills: Array.isArray(enabledSkills) ? enabledSkills : [],
+        });
+      } catch (apiErr) {
+        console.error('[AGENT-CONFIG] Failed to sync to ai-service:', apiErr.message);
+      }
     }
 
-    // Keep AiSetting for backward-compatible company settings
+    // Keep AiSetting for company-scoped settings (never wipe enabledSkills against empty stub TOOLS)
     const existing = await prisma.aiSetting.findUnique({ where: { companyId } });
     const currentModelSettings = parseJson(existing?.modelSettings, {});
-    const allToolNames = getAllToolNames();
     const skillsToSave = Array.isArray(enabledSkills)
-      ? enabledSkills.filter(s => allToolNames.includes(s))
-      : allToolNames;
+      ? enabledSkills.map(s => String(s).trim()).filter(Boolean)
+      : (Array.isArray(currentModelSettings.agentSkills) ? currentModelSettings.agentSkills : []);
     const updatedModelSettings = { ...currentModelSettings, agentSkills: skillsToSave };
+    const cleanRules = Array.isArray(rules) ? rules.map(r => String(r).trim()).filter(Boolean) : undefined;
 
     await prisma.aiSetting.upsert({
       where: { companyId },
-      update: { modelSettings: JSON.stringify(updatedModelSettings) },
-      create: { companyId, modelSettings: JSON.stringify(updatedModelSettings) },
+      update: {
+        ...(typeof soul === 'string' ? { promptTemplate: soul.trim() } : {}),
+        ...(cleanRules ? { responseRules: JSON.stringify(cleanRules) } : {}),
+        modelSettings: JSON.stringify(updatedModelSettings),
+      },
+      create: {
+        companyId,
+        ...(typeof soul === 'string' ? { promptTemplate: soul.trim() } : {}),
+        ...(cleanRules ? { responseRules: JSON.stringify(cleanRules) } : {}),
+        modelSettings: JSON.stringify(updatedModelSettings),
+      },
     });
 
     clearCache(companyId);

@@ -1,12 +1,69 @@
 from __future__ import annotations
 
+import ipaddress
 import re
+import socket
 from typing import Any
+from urllib.parse import urlparse
 
 DATA_URL_RE = re.compile(r"^data:(?P<mime>[^;,]+);base64,(?P<data>.+)$", re.IGNORECASE | re.DOTALL)
 IMAGE_MIME_PREFIX = "image/"
 DEFAULT_IMAGE_MIME = "image/jpeg"
 SUPPORTED_DETAIL = {"low", "high", "auto", "original"}
+MAX_REMOTE_MEDIA_BYTES = 10 * 1024 * 1024  # 10 MB safety cap
+
+
+def _is_safe_public_url(url: str) -> bool:
+    """Validate URL scheme and resolved IPs to block SSRF against internal/private networks."""
+    try:
+        parsed = urlparse(url)
+        if parsed.scheme not in ("http", "https"):
+            return False
+        host = (parsed.hostname or "").strip().lower()
+        if not host or host in {"localhost", "metadata.google.internal"} or host.endswith((".local", ".internal")):
+            return False
+        try:
+            ip = ipaddress.ip_address(host)
+            return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified)
+        except ValueError:
+            pass
+        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
+        if not infos:
+            return False
+        for _, _, _, _, sockaddr in infos:
+            ip = ipaddress.ip_address(sockaddr[0])
+            if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+                ip = ip.ipv4_mapped
+            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+                return False
+        return True
+    except Exception:
+        return False
+
+
+def _safe_fetch_public_bytes(url: str, timeout: float = 10.0) -> tuple[str, bytes] | None:
+    """Fetch remote media safely with SSRF guard, TLS verification, redirect check, and size limit."""
+    if not _is_safe_public_url(url):
+        return None
+    import httpx
+    try:
+        with httpx.Client(timeout=timeout, verify=True, follow_redirects=False) as client:
+            current = url
+            for _ in range(3):
+                resp = client.get(current)
+                if resp.status_code in (301, 302, 303, 307, 308):
+                    loc = resp.headers.get("location", "").strip()
+                    if not loc or not _is_safe_public_url(loc):
+                        return None
+                    current = loc
+                    continue
+                if resp.status_code == 200 and resp.content and len(resp.content) <= MAX_REMOTE_MEDIA_BYTES:
+                    ct = resp.headers.get("content-type", DEFAULT_IMAGE_MIME).split(";")[0].strip()
+                    return ct, resp.content
+                return None
+    except Exception:
+        return None
+    return None
 
 
 def build_user_content(message: str, attachments: list[dict[str, Any]] | None) -> str | list[dict[str, Any]]:
@@ -102,23 +159,17 @@ def _image_url(attachment: dict[str, Any]) -> str | None:
         return url
 
     if url.startswith(("http://", "https://")):
-        # Auto-convert external HTTP/CDN URLs to inline Base64 data URLs!
-        # This prevents DeepSeek and other vision models from failing with 400 Bad Request
-        # (e.g. .messages[X].image[0]: Failed to download image from https://...)
+        # Auto-convert external HTTP/CDN URLs to inline Base64 data URLs with SSRF & TLS checks!
         import base64
-        import httpx
-        try:
-            resp = httpx.get(url, timeout=10.0, verify=False)
-            if resp.status_code == 200 and resp.content:
-                ct = resp.headers.get("content-type", DEFAULT_IMAGE_MIME).split(";")[0].strip()
-                if not ct.startswith("image/"):
-                    ct = DEFAULT_IMAGE_MIME
-                b64_str = base64.b64encode(resp.content).decode("utf-8")
-                b64_url = f"data:{ct};base64,{b64_str}"
-                attachment["data_url"] = b64_url
-                return b64_url
-        except Exception:
-            pass
+        fetched = _safe_fetch_public_bytes(url, timeout=10.0)
+        if fetched:
+            ct, raw_bytes = fetched
+            if not ct.startswith("image/"):
+                ct = DEFAULT_IMAGE_MIME
+            b64_str = base64.b64encode(raw_bytes).decode("utf-8")
+            b64_url = f"data:{ct};base64,{b64_str}"
+            attachment["data_url"] = b64_url
+            return b64_url
         return url
 
     return None
@@ -129,13 +180,162 @@ def data_url_to_inline_data(url: str) -> tuple[str, str] | None:
     if match:
         return match.group("mime"), match.group("data")
     if url.startswith(("http://", "https://")):
-        import httpx
-        try:
-            resp = httpx.get(url, timeout=10, verify=False)
-            if resp.status_code == 200:
-                import base64
-                ct = resp.headers.get("content-type", "image/jpeg")
-                return ct, base64.b64encode(resp.content).decode()
-        except Exception:
-            pass
+        import base64
+        fetched = _safe_fetch_public_bytes(url, timeout=10.0)
+        if fetched:
+            ct, raw_bytes = fetched
+            return ct, base64.b64encode(raw_bytes).decode()
     return None
+
+
+def _is_audio_attachment(attachment: dict[str, Any]) -> bool:
+    kind = str(attachment.get("type") or attachment.get("kind") or "").strip().lower()
+    mime = str(
+        attachment.get("mime_type")
+        or attachment.get("mimeType")
+        or attachment.get("content_type")
+        or attachment.get("contentType")
+        or ""
+    ).strip().lower()
+    return kind in {"audio", "voice", "voice_note"} or mime.startswith("audio/")
+
+
+def _is_pdf_attachment(attachment: dict[str, Any]) -> bool:
+    kind = str(attachment.get("type") or attachment.get("kind") or "").strip().lower()
+    mime = str(
+        attachment.get("mime_type")
+        or attachment.get("mimeType")
+        or attachment.get("content_type")
+        or attachment.get("contentType")
+        or ""
+    ).strip().lower()
+    filename = str(attachment.get("filename") or attachment.get("name") or "").strip().lower()
+    return kind in {"pdf", "document"} or mime == "application/pdf" or filename.endswith(".pdf")
+
+
+def _extract_raw_media(attachment: dict[str, Any], default_mime: str) -> tuple[str, str] | None:
+    """Resolve an attachment to (mime_type, base64_data) using safe inline/SSRF-checked fetch."""
+    import base64
+
+    data_url = str(attachment.get("data_url") or attachment.get("dataUrl") or "").strip()
+    if data_url:
+        m = DATA_URL_RE.match(data_url)
+        if m:
+            return m.group("mime"), m.group("data")
+
+    b64 = str(attachment.get("base64_data") or attachment.get("base64Data") or "").strip()
+    if b64:
+        mime = str(
+            attachment.get("mime_type")
+            or attachment.get("mimeType")
+            or attachment.get("content_type")
+            or default_mime
+        ).strip() or default_mime
+        return mime, b64
+
+    url = str(attachment.get("url") or attachment.get("file_url") or attachment.get("fileUrl") or "").strip()
+    if url.startswith(("http://", "https://")):
+        fetched = _safe_fetch_public_bytes(url, timeout=15.0)
+        if fetched:
+            ct, raw_bytes = fetched
+            return ct or default_mime, base64.b64encode(raw_bytes).decode("utf-8")
+    return None
+
+
+async def _transcribe_or_parse_via_gemini(mime_type: str, b64_data: str, instruction: str) -> str | None:
+    """Use Gemini 2.5 Flash via public.ai_keys to transcribe audio or extract PDF text."""
+    from src.llm.key_resolver import get_active_key
+    import httpx
+
+    api_key = await get_active_key("GOOGLE")
+    if not api_key:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.post(
+                "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                json={
+                    "contents": [{
+                        "role": "user",
+                        "parts": [
+                            {"inlineData": {"mimeType": mime_type, "data": b64_data}},
+                            {"text": instruction},
+                        ],
+                    }],
+                    "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1024},
+                },
+            )
+            if not resp.is_success:
+                return None
+            data = resp.json()
+            parts = (data.get("candidates") or [{}])[0].get("content", {}).get("parts") or []
+            text = "".join(str(p.get("text") or "") for p in parts).strip()
+            return text or None
+    except Exception:
+        return None
+
+
+async def ingest_audio_and_pdf_attachments(
+    message: str,
+    attachments: list[dict[str, Any]] | None,
+) -> tuple[str, list[dict[str, Any]]]:
+    """Transcribe voice notes (audio/*) and extract text from PDF attachments.
+
+    Returns (enriched_message, remaining_attachments) so customer voice notes
+    and merchant PDFs/invoices work seamlessly across WhatsApp and chat studios.
+    """
+    if not attachments:
+        return message, []
+
+    enriched_blocks: list[str] = []
+    remaining: list[dict[str, Any]] = []
+
+    for att in attachments:
+        if not isinstance(att, dict):
+            continue
+        if _is_audio_attachment(att):
+            # Support pre-transcribed text if upstream channel already transcribed
+            pre = str(att.get("transcript") or att.get("transcription") or "").strip()
+            if pre:
+                enriched_blocks.append(f"[رسالة صوتية مفرّغة]: {pre}")
+                continue
+            media = _extract_raw_media(att, "audio/ogg")
+            if media:
+                mime, b64 = media
+                transcript = await _transcribe_or_parse_via_gemini(
+                    mime,
+                    b64,
+                    "فرّغ هذه الرسالة الصوتية حرفياً بنفس اللهجة (عربي مصري/خليجي/إنجليزي) بدون أي مقدمات أو تعليقات إضافية.",
+                )
+                if transcript:
+                    enriched_blocks.append(f"[رسالة صوتية مفرّغة]: {transcript}")
+                    continue
+            remaining.append(att)
+        elif _is_pdf_attachment(att):
+            filename = str(att.get("filename") or att.get("name") or "document.pdf")
+            pre_text = str(att.get("extracted_text") or att.get("text") or "").strip()
+            if pre_text:
+                enriched_blocks.append(f"[محتوى ملف PDF ({filename})]:\n{pre_text[:3000]}")
+                continue
+            media = _extract_raw_media(att, "application/pdf")
+            if media:
+                mime, b64 = media
+                extracted = await _transcribe_or_parse_via_gemini(
+                    mime,
+                    b64,
+                    "استخرج النصوص والأرقام والبنود الأساسية من ملف الـ PDF هذا بدقة وإيجاز (أسماء، أرقام طلبات، أسعار، كميات، تواريخ).",
+                )
+                if extracted:
+                    enriched_blocks.append(f"[محتوى ملف PDF ({filename})]:\n{extracted[:3000]}")
+                    continue
+            remaining.append(att)
+        else:
+            remaining.append(att)
+
+    if not enriched_blocks:
+        return message, remaining
+
+    prefix = "\n\n".join(enriched_blocks)
+    combined = f"{message}\n\n{prefix}".strip() if (message or "").strip() else prefix
+    return combined, remaining
