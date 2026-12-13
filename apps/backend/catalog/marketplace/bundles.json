@@ -60,7 +60,9 @@
     "isFeatured": true,
     "appSlugs": [
       "crm-basic",
+      "instagram-business",
       "telegram-business",
+      "unified-inbox",
       "whatsapp-business"
     ]
   },

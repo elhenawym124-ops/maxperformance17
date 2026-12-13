@@ -1608,7 +1608,7 @@ async function seedMarketplace() {
         "name": "باقة المراسلة",
         "nameEn": "Messaging Bundle",
         "description": "كل أدوات المحادثات: واتساب + تلجرام + انستجرام + ماسنجر في صندوق واحد مع AI Agent",
-        "appIds": ["crm-basic", "whatsapp-business", "telegram-business"],
+        "appIds": ["crm-basic", "instagram-business", "telegram-business", "unified-inbox", "whatsapp-business"],
         "monthlyPrice": 999,
         "yearlyPrice": 9990,
         "discount": 69,

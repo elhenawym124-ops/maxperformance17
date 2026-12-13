@@ -16,8 +16,11 @@ const getNextBillingDate = () => {
   return nextBillingDate;
 };
 
-const MESSAGING_APPS_DIRECT = ['ai-chat-basic', 'unified-inbox', 'whatsapp-business'];
-const MESSAGING_APPS_UPGRADE = ['crm-basic', 'whatsapp-business', 'telegram-business'];
+// باقة المراسلة 999 (MESSAGING-BUNDLE-COMPONENTS-1): التفعيل المدفوع لازم يطابق
+// appSlugs في catalog/marketplace/bundles.json — وإلا دفع التاجر ٩٩٩ من غير
+// الصندوق الموحد (unified-inbox) أو انستجرام (instagram-business).
+const MESSAGING_APPS_DIRECT = ['ai-chat-basic', 'unified-inbox', 'whatsapp-business', 'instagram-business'];
+const MESSAGING_APPS_UPGRADE = ['crm-basic', 'whatsapp-business', 'telegram-business', 'unified-inbox', 'instagram-business'];
 
 /**
  * دفع اشتراك باقة من رصيد المحفظة إذا كان كافياً.
