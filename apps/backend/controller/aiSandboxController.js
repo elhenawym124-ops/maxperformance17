@@ -2286,7 +2286,10 @@ const CAPABILITY_CACHE_TTL_MS = 60 * 1000;
 const capabilityManifestCache = new Map();
 
 // Fallback only — used when the runtime inventory endpoint is unreachable.
-const UNIVERSAL_SELF_EDIT_TOOLS = ['record_learned_rule'];
+// Mirrors ai-service `runtime_inventory.MANAGER_CHAT_SELF_TOOLS` (2026-12-13:
+// the owner wants an agent on this chat to propose edits to its own instruction
+// files; the write still waits for the owner's approval).
+const UNIVERSAL_SELF_EDIT_TOOLS = ['record_learned_rule', 'update_agent_instructions'];
 const SKILL_MANAGER_ROLES = new Set([
   'EXECUTIVE_ASSISTANT',
   'STORE_MANAGER',
@@ -2295,7 +2298,7 @@ const SKILL_MANAGER_ROLES = new Set([
   'CEO',
 ]);
 const SELF_EDIT_ROLES = new Set([...SKILL_MANAGER_ROLES, 'EDUCATION_CENTER']);
-const SELF_EDIT_TOOLS = ['update_agent_instructions', 'update_agent_capabilities'];
+const SELF_EDIT_TOOLS = ['update_agent_capabilities'];
 
 function boundSelfEditTools(role) {
   const roleUpper = String(role || '').toUpperCase();

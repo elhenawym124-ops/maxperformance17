@@ -44,6 +44,7 @@ import {
 const SELF_EDIT_TOOLS = new Set([
   "manage_agent_skill",
   "update_agent_identity",
+  "update_agent_instructions",
   "record_learned_rule",
 ]);
 
@@ -123,6 +124,14 @@ function pickToolCall(toolCalls: unknown): { tool: string; args: Record<string, 
   return calls.filter((call) => SELF_EDIT_TOOLS.has(call.tool)).pop() || calls[calls.length - 1];
 }
 
+/** Instruction files an agent may rewrite about itself. */
+const INSTRUCTION_FILE_LABELS: Record<string, string> = {
+  SOUL: "الهوية (SOUL)",
+  AGENTS: "قواعد التنسيق (AGENTS)",
+  TOOLS: "الأدوات (TOOLS)",
+  PERSONA: "تعليمات المتجر (PERSONA)",
+};
+
 function describeApproval(tool: string, args: Record<string, unknown>): string {
   const name = String(args.name || args.skill_id || args.rule_title || "").trim();
   const action = String(args.action || "").trim().toLowerCase();
@@ -135,6 +144,12 @@ function describeApproval(tool: string, args: Record<string, unknown>): string {
   }
   if (tool === "update_agent_identity") {
     return `تغيير اسم الوكيل${name ? ` إلى «${name}»` : ""}`;
+  }
+  if (tool === "update_agent_instructions") {
+    const target = String(args.target || "").toUpperCase();
+    const mode = String(args.mode || "append").toLowerCase();
+    const file = INSTRUCTION_FILE_LABELS[target] || target;
+    return `${mode === "replace" ? "استبدال" : "إضافة إلى"} ملف ${file}`;
   }
   if (tool === "record_learned_rule") {
     return `تثبيت قاعدة تشغيلية${name ? `: «${name}»` : ""}`;

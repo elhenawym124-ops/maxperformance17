@@ -8,6 +8,14 @@ hand-written list. It advertised `update_agent_instructions` and
 in one conversation ("مش متاحة" → "موجودة والغلط مني" → "مش متاحة" → "مفيش
 مسار تنفيذ") and the owner could not tell what the agent can actually do.
 
+2026-12-13: the owner wanted the opposite behaviour on purpose — an agent in the
+agent-profile chat must be able to propose an edit to its own instruction files.
+`update_agent_instructions` is bound here for every role: the pipeline strips
+`approved` from model arguments, so the turn can only produce an approval draft
+the owner clicks, and `_self_edit_target` pins the write to the running agent in
+that tenant. `update_agent_capabilities` stays out — granting tools is a
+privilege change, not an instruction edit.
+
 The inventory is derived here, once, and consumed both by the chat loader
 (what gets bound) and by the admin endpoint (what gets advertised).
 """
@@ -17,7 +25,11 @@ from __future__ import annotations
 from typing import Any
 
 # Bound for every role on the manager-chat path — see `_load_chat_agent`.
-MANAGER_CHAT_SELF_TOOLS: tuple[str, ...] = ("record_learned_rule", "manage_agent_skill")
+MANAGER_CHAT_SELF_TOOLS: tuple[str, ...] = (
+    "record_learned_rule",
+    "manage_agent_skill",
+    "update_agent_instructions",
+)
 
 
 def _add(names: list[str], value: Any) -> None:
