@@ -164,11 +164,9 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
   const wallet = Number(client.ledger?.ledger?.WALLET ?? 0);
   const drift = Number(client.ledger?.drift?.WALLET ?? 0);
   const walletMoves = walletMovements(clientWithFinance);
-  const walletParts = [
-    `دفعات ${formatNumber(walletMoves.paymentsIn)}`,
-    `فواتير −${formatNumber(walletMoves.feesBilled)}`,
-    `إنفاق إعلاني −${formatNumber(walletMoves.adSpend)}`,
-  ];
+  const walletParts = [`دفعات ${formatNumber(walletMoves.paymentsIn)}`];
+  if (walletMoves.feesBilled > 0) walletParts.push(`فواتير −${formatNumber(walletMoves.feesBilled)}`);
+  if (walletMoves.adSpend > 0) walletParts.push(`إعلانات −${formatNumber(walletMoves.adSpend)}`);
   if (walletMoves.clientFundedExpenses > 0) {
     walletParts.push(`مصروفات من رصيده −${formatNumber(walletMoves.clientFundedExpenses)}`);
   }
@@ -334,7 +332,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
       {/* أرصدة العميل (المحفظة) — فوق التابات عشان تبان من أول نظرة */}
       <div className="space-y-1.5">
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/70 sm:grid-cols-3">
-          <div className="bg-card px-3 py-2">
+          <div className="bg-card px-3 py-2.5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] text-muted-foreground">رصيد المحفظة</p>
               <span
@@ -346,44 +344,43 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
               </span>
             </div>
             <p
-              className={`mt-0.5 text-[15px] font-bold tabular-nums ${wallet < 0 ? "text-warning" : "text-foreground"}`}
+              className={`mt-0.5 text-[18px] font-bold tabular-nums ${wallet < 0 ? "text-warning" : "text-foreground"}`}
             >
               <bdi dir="ltr">{formatNumber(Math.abs(wallet))}</bdi>
-              <span className="ms-1 font-sans text-[10px] font-normal text-muted-foreground">{d.currency}</span>
+              <span className="ms-1 font-sans text-[11px] font-normal text-muted-foreground">{d.currency}</span>
             </p>
-            <p className="mt-0.5 text-[10px] text-muted-foreground tabular-nums">{walletParts.join(" · ")}</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">{walletParts.join(" · ")}</p>
             {Math.abs(drift) > 0.009 && (
-              <p className="text-[10px] font-semibold text-warning tabular-nums">انحراف {formatNumber(drift)}</p>
+              <p className="text-[11px] font-semibold text-warning tabular-nums">انحراف {formatNumber(drift)}</p>
             )}
           </div>
-          <div className="bg-card px-3 py-2">
+          <div className="bg-card px-3 py-2.5">
             <p className="text-[11px] text-muted-foreground">عليه الشهر</p>
             <p
-              className={`mt-0.5 text-[15px] font-bold tabular-nums ${
+              className={`mt-0.5 text-[18px] font-bold tabular-nums ${
                 remainingAmount > 0 ? "text-warning" : "text-success"
               }`}
             >
               <bdi dir="ltr">{formatNumber(remainingAmount)}</bdi>
-              <span className="ms-1 font-sans text-[10px] font-normal text-muted-foreground">{d.currency}</span>
+              <span className="ms-1 font-sans text-[11px] font-normal text-muted-foreground">{d.currency}</span>
             </p>
-            <p className="mt-0.5 text-[10px] text-muted-foreground tabular-nums">
+            <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
               من فاتورة {formatNumber(totalAmount)} · {PAYMENT_STATUS_LABEL[paymentStatus] || paymentStatus}
             </p>
           </div>
-          <div className="col-span-2 bg-card px-3 py-2 sm:col-span-1">
+          <div className="col-span-2 bg-card px-3 py-2.5 sm:col-span-1">
             <p className="text-[11px] text-muted-foreground">دفع الشهر</p>
-            <p className="mt-0.5 text-[15px] font-bold tabular-nums text-foreground">
+            <p className="mt-0.5 text-[18px] font-bold tabular-nums text-foreground">
               <bdi dir="ltr">{formatNumber(paidAmount)}</bdi>
-              <span className="ms-1 font-sans text-[10px] font-normal text-muted-foreground">{d.currency}</span>
+              <span className="ms-1 font-sans text-[11px] font-normal text-muted-foreground">{d.currency}</span>
             </p>
-            <p className={`mt-0.5 text-[10px] tabular-nums ${advance > 0 ? "font-semibold text-success" : "text-muted-foreground"}`}>
+            <p className={`mt-0.5 text-[11px] tabular-nums ${advance > 0 ? "font-semibold text-success" : "text-muted-foreground"}`}>
               {advance > 0 ? `زيادة دائنة ${formatNumber(advance)} تترحّل للشهر الجاي` : "مفيش زيادة على الفاتورة"}
             </p>
           </div>
         </div>
-        <p className="text-[10px] text-muted-foreground">
-          المحفظة تراكمية على كل الشهور: دفعات العميل − فواتير الشهور − الإنفاق الإعلاني − المصروفات المدفوعة من
-          رصيده.
+        <p className="text-[11px] text-muted-foreground">
+          المحفظة تراكمية: دفعات العميل − فواتير الشهور − الإعلانات − المصروفات المدفوعة من رصيده.
         </p>
       </div>
 
@@ -392,7 +389,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
         <div
           role="tablist"
           aria-label="أقسام حساب العميل"
-          className="flex min-w-0 items-center gap-1 overflow-x-auto border-b border-border/70 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-xl border border-border/70 bg-muted/40 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {TABS.map((tab, index) => {
             const isActive = tab.key === activeTab;
@@ -410,10 +407,10 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => setTab(tab.key)}
                 onKeyDown={(event) => onTabKeyDown(event, index)}
-                className={`relative -mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   isActive
-                    ? "border-primary text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-card/60 hover:text-foreground"
                 }`}
               >
                 {tab.label}

@@ -1,6 +1,12 @@
 import React from "react";
-import { FileSpreadsheet, FileText, Link2, Plus, Printer } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, Link2, Plus, Printer } from "lucide-react";
 import { Button } from "../../../../components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../../../../components/ui/dropdown-menu";
 import { formatDayMonth, formatNumber } from "../../dashboard/money";
 import { AGENCY_CURRENCY } from "../useAgencyClientDetail";
 import {
@@ -73,49 +79,32 @@ export const ClientAccountTab: React.FC<Props> = ({
             <Plus className="me-1 size-3.5" />
             تسجيل دفعة
           </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-8 px-2.5 text-[12px] font-semibold"
-            onClick={onPrint}
-            disabled={!hasStatement}
-          >
-            <Printer className="me-1 size-3.5" />
-            طباعة
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-8 px-2.5 text-[12px] font-semibold"
-            onClick={() => onDownload("pdf")}
-            disabled={!hasStatement}
-            title="تصدير كشف الحساب PDF"
-          >
-            <FileText className="me-1 size-3.5 text-destructive" />
-            PDF
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-8 px-2.5 text-[12px] font-semibold"
-            onClick={() => onDownload("xlsx")}
-            disabled={!hasStatement}
-            title="تصدير كشف الحساب Excel"
-          >
-            <FileSpreadsheet className="me-1 size-3.5 text-success" />
-            Excel
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-8 px-2.5 text-[12px] font-semibold"
-            onClick={onCopyLink}
-            disabled={!hasStatement}
-            title="نسخ رابط عام لكشف الحساب"
-          >
-            <Link2 className="me-1 size-3.5" />
-            رابط العميل
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="outline" className="h-8 px-2.5 text-[12px] font-semibold" disabled={!hasStatement}>
+                <Download className="me-1 size-3.5" />
+                تصدير
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuItem onSelect={onPrint} disabled={!hasStatement}>
+                <Printer className="size-4" />
+                طباعة
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onDownload("pdf")} disabled={!hasStatement}>
+                <FileText className="size-4 text-destructive" />
+                PDF
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onDownload("xlsx")} disabled={!hasStatement}>
+                <FileSpreadsheet className="size-4 text-success" />
+                Excel
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={onCopyLink} disabled={!hasStatement}>
+                <Link2 className="size-4" />
+                رابط العميل
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
