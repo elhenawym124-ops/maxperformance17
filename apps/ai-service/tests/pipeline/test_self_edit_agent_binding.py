@@ -69,6 +69,8 @@ async def test_rule_category_follows_the_verified_agent_role():
     assert result["status"] == "awaiting_approval"
     assert args["agent_id"] == "agent_cdtreps_nour_01"
     assert args["agent_role"] == "EDUCATION_CENTER"
+    # The draft must not keep the model's guess: the role decides the playbook.
+    assert args["rule_category"] == "EDUCATION_CENTER"
 
 
 @pytest.mark.asyncio
@@ -89,3 +91,4 @@ async def test_a_model_supplied_agent_id_cannot_hijack_the_edit():
     args = result["action_args"]
     assert args["agent_id"] == "agent_cdtreps_nour_01"
     assert args["agent_role"] == "EDUCATION_CENTER"
+    assert args["rule_category"] == "EDUCATION_CENTER"

@@ -149,7 +149,13 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         if agent_ref_val:
             arguments = {**arguments, "agent_id": agent_ref_val}
         if agent_role_val and _canonical_name(func_name) == "record_learned_rule":
-            arguments = {**arguments, "agent_role": agent_role_val}
+            # Both keys, so the approval card and the executed write agree: the
+            # role decides the playbook, the model's guessed category does not.
+            arguments = {
+                **arguments,
+                "agent_role": agent_role_val,
+                "rule_category": agent_role_val,
+            }
 
     # `schedule_followup` only: the model cannot know the conversation's customer
     # record or phone, so inject them from verified context. Narrow on purpose —
