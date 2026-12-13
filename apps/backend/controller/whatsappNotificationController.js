@@ -2326,6 +2326,7 @@ module.exports = {
   getCustomerPreferences,
   updateCustomerPreferences,
   publishTemplateToMeta,
+  createMetaTemplateFromLocal,
   batchPublishOrderTemplatesToMeta,
   resubmitMetaTemplate,
   syncTemplateStatuses,

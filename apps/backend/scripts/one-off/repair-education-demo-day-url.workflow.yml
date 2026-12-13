@@ -1,0 +1,68 @@
+name: Repair Education Demo Day URL Button
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry (قراءة فقط) | apply (إنشاء قالب ميتا جديد) | status (حالة قالب) | bind (ربط بعد الاعتماد)'
+        required: true
+        default: 'dry'
+        type: choice
+        options: [dry, apply, status, bind]
+      company:
+        description: 'Company id أو slug (فاضي = كل الشركات)'
+        required: false
+        type: string
+      template:
+        description: 'اسم قالب ميتا (لـ status / bind فقط)'
+        required: false
+        type: string
+      event:
+        description: 'Event type'
+        required: false
+        default: 'education_demo_day_registered'
+        type: string
+
+jobs:
+  repair:
+    name: Repair demo-day URL button
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup SSH Key
+        uses: ./.github/actions/setup-ssh
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+
+      - name: Run repair script on server
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          MODE: ${{ inputs.mode }}
+          COMPANY: ${{ inputs.company }}
+          TEMPLATE: ${{ inputs.template }}
+          EVENT: ${{ inputs.event }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          command_timeout: 10m
+          script_stop: true
+          envs: MODE,COMPANY,TEMPLATE,EVENT
+          script: |
+            set -euo pipefail
+            cd /var/www/backend2
+            ARGS="--${MODE}"
+            if [ -n "${COMPANY:-}" ]; then ARGS="$ARGS --company ${COMPANY}"; fi
+            if [ -n "${TEMPLATE:-}" ]; then ARGS="$ARGS --template ${TEMPLATE}"; fi
+            if [ -n "${EVENT:-}" ]; then ARGS="$ARGS --event ${EVENT}"; fi
+            echo "▶ node scripts/one-off/repair_demo_day_url_button.js ${ARGS}"
+            node scripts/one-off/repair_demo_day_url_button.js ${ARGS}
