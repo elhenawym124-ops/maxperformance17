@@ -71,6 +71,7 @@ from src.pipeline.agent_scope import agent_scope
 from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL, PipelineContext
 from src.pipeline.runner import execute_pipeline
 from src.pipeline.stages.retrieve_knowledge import retrieve_knowledge
+from src.pipeline.stages.retrieve_web_evidence import retrieve_web_evidence
 from src.pipeline.stages.skills_pipeline import process_with_skills
 from src.pipeline.stages.validate_reply import validate_reply
 from src.pipeline.stages.visual_match import match_product_by_image
@@ -1099,6 +1100,7 @@ class BaseAgent:
                 [
                     match_product_by_image,
                     retrieve_knowledge,
+                    retrieve_web_evidence,
                     process_with_skills,
                     validate_reply,
                 ],
@@ -1343,6 +1345,7 @@ class BaseAgent:
             for stage in (
                 match_product_by_image,
                 retrieve_knowledge,
+                retrieve_web_evidence,
                 process_with_skills,
                 validate_reply,
             ):

@@ -50,11 +50,10 @@ def test_web_fetch_is_registered_and_read_only():
     assert "web_fetch" not in DIRECT_WRITE_TOOL_NAMES
 
 
-def test_tools_md_documents_the_trust_boundary():
+def test_tools_md_stays_free_of_per_agent_web_rules():
+    """Web rules live in the shared pipeline policy block, not in one agent's file."""
     tools_md = (AGENT_DIR / "TOOLS.md").read_text(encoding="utf-8")
-    assert "web_fetch" in tools_md
-    assert "untrusted_web_content" in tools_md
-    assert "success: true" in tools_md
+    assert "untrusted_web_content" not in tools_md
 
 
 def test_web_fetch_is_not_a_write_approval_tool():
