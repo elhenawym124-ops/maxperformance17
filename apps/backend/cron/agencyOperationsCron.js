@@ -15,6 +15,8 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const notificationService = require('../services/notificationService');
 // نفس حاسبة الفواتير اللي الشاشة والتصدير بيستخدموها — مفيش معادلة موازية هنا.
 const { buildClientStatement } = require('../services/agencyStatementService');
+// محفظة العميل: لازم قيد فاتورة كل شهر يدخل الدفتر وإلا الرصيد يفضل قديم.
+const agencyClientAccount = require('../services/agencyClientAccountService');
 
 const APP_SLUG = 'marketing-agency-pro';
 const APPROVAL_STALE_DAYS = 3;
@@ -52,7 +54,7 @@ async function runAgencyOperations(now = new Date()) {
   if (isRunning) return { skipped: true, reason: 'already_running' };
   isRunning = true;
 
-  const stats = { companies: 0, overdueNotified: 0, staleApprovalsNotified: 0, failed: 0 };
+  const stats = { companies: 0, walletsSynced: 0, overdueNotified: 0, staleApprovalsNotified: 0, failed: 0 };
   const prisma = getSharedPrismaClient();
 
   try {
@@ -84,6 +86,20 @@ async function runAgencyOperations(now = new Date()) {
         const billing = agencyData.settings.billing || {};
         const termsDays = Number(billing.paymentTermsDays) || 0;
         const currency = billing.currency || 'ج.م';
+
+        // 0) محافظ العملاء: قيد فاتورة الشهر لازم يدخل الدفتر. بنعملها أول
+        // يومين في الشهر بس — إعادة حساب كاملة كل يوم حمل مش لازم.
+        if (now.getUTCDate() <= 2) {
+          for (const client of agencyData.clients) {
+            try {
+              await agencyClientAccount.syncClientAccounts(prisma, company.id, client, currency);
+              stats.walletsSynced += 1;
+            } catch (walletErr) {
+              stats.failed += 1;
+              console.warn(`⚠️ [AGENCY-CRON] wallet ${client?.id} failed: ${walletErr.message}`);
+            }
+          }
+        }
 
         // 1) مستحقات متأخرة
         for (const client of agencyData.clients) {
@@ -168,7 +184,7 @@ async function runAgencyOperations(now = new Date()) {
     }
 
     console.log(
-      `✅ [AGENCY-CRON] companies=${stats.companies} overdue=${stats.overdueNotified} staleApprovals=${stats.staleApprovalsNotified} failed=${stats.failed}`,
+      `✅ [AGENCY-CRON] companies=${stats.companies} wallets=${stats.walletsSynced} overdue=${stats.overdueNotified} staleApprovals=${stats.staleApprovalsNotified} failed=${stats.failed}`,
     );
     return stats;
   } finally {

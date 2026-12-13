@@ -1160,6 +1160,12 @@ if [ -n "$PM2_BIN" ]; then
     echo "🎓 Backfilling Course 1 Lesson Sort Order..."
     NODE_ENV=production timeout 60 node scripts/backfill-academy-lesson-order.js || echo "⚠️ backfill-academy-lesson-order skipped, continuing..."
   fi
+  # محافظ عملاء الوكالة: قيود فواتير الشهور الناقصة (idempotent — آمنة تتكرر).
+  # من غيرها أرصدة المحفظة تفضل على المعادلة القديمة وتظهر انحرافات.
+  if [ -f "scripts/agency-wallet-backfill.js" ]; then
+    echo "💼 Backfilling agency client wallets (invoice debits)..."
+    NODE_ENV=production timeout 900 node scripts/agency-wallet-backfill.js || echo "⚠️ agency-wallet-backfill skipped, continuing..."
+  fi
   if [ -f "scripts/seed_hashtag_all_companies.js" ]; then
     echo "📦 Seeding Hashtag Express shipping company for all accounts..."
     NODE_ENV=production timeout 60 node scripts/seed_hashtag_all_companies.js || {
