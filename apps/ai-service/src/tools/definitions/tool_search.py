@@ -88,4 +88,120 @@ search_tools_tool = FunctionTool(
     approval_mode="never_require",
 )
 
-TOOLS = [search_tools_tool]
+
+class ListCompanySkillsInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    query: str = Field(default="", description="Optional Arabic or English filter keyword")
+    include_catalog: bool = Field(default=True, description="Include platform catalog skills available to attach")
+
+
+async def list_company_skills(input_data: ListCompanySkillsInput) -> dict[str, Any]:
+    """List skills created for this company and available platform catalog skills."""
+    from sqlalchemy import text as _sa_text
+    from src.db import session as _db_session
+    from src.skills.integration import (
+        get_all_skills_metadata,
+        get_tenant_skills_from_cache,
+    )
+
+    company_id = str(input_data.company_id or "").strip()
+    q = (input_data.query or "").strip().lower()
+
+    company_skills: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+
+    # 1. Read live DB skills scoped to this company
+    if company_id and _db_session.async_session is not None:
+        try:
+            async with _db_session.async_session() as sess:
+                res = await sess.execute(
+                    _sa_text(
+                        """
+                        SELECT id, name, description, enabled, priority, allowed_tools
+                        FROM ai.skills
+                        WHERE company_id = :cid
+                        ORDER BY priority DESC, updated_at DESC
+                        LIMIT 60
+                        """
+                    ),
+                    {"cid": company_id},
+                )
+                for row in res.mappings().all():
+                    sid = str(row.get("id") or "")
+                    if not sid or sid in seen_ids:
+                        continue
+                    name = str(row.get("name") or sid)
+                    desc = str(row.get("description") or "")
+                    if q and q not in f"{sid} {name} {desc}".lower():
+                        continue
+                    seen_ids.add(sid)
+                    company_skills.append({
+                        "id": sid,
+                        "name": name,
+                        "description": desc[:180],
+                        "enabled": bool(row.get("enabled", True)),
+                        "source": "company",
+                    })
+        except Exception:
+            pass
+
+    # 2. Merge cached tenant skills if DB was unavailable
+    if company_id:
+        for meta in get_tenant_skills_from_cache(company_id):
+            sid = str(meta.get("id") or "")
+            if not sid or sid in seen_ids:
+                continue
+            name = str(meta.get("name") or sid)
+            desc = str(meta.get("description") or "")
+            if q and q not in f"{sid} {name} {desc}".lower():
+                continue
+            seen_ids.add(sid)
+            company_skills.append({
+                "id": sid,
+                "name": name,
+                "description": desc[:180],
+                "enabled": True,
+                "source": "company",
+            })
+
+    # 3. Built-in / platform catalog skills (never leak other companies' private skills)
+    catalog_skills: list[dict[str, Any]] = []
+    if input_data.include_catalog:
+        for meta in get_all_skills_metadata():
+            owner = str(meta.get("company_id") or "").strip()
+            if owner and owner != company_id:
+                continue
+            sid = str(meta.get("id") or "")
+            if not sid or sid in seen_ids:
+                continue
+            name = str(meta.get("name") or sid)
+            desc = str(meta.get("description") or "")
+            if q and q not in f"{sid} {name} {desc}".lower():
+                continue
+            seen_ids.add(sid)
+            catalog_skills.append({
+                "id": sid,
+                "name": name,
+                "description": desc[:180],
+                "source": "catalog",
+            })
+
+    return {
+        "success": True,
+        "company_skills_count": len(company_skills),
+        "company_skills": company_skills[:30],
+        "catalog_skills_count": len(catalog_skills),
+        "catalog_skills": catalog_skills[:30],
+    }
+
+
+list_company_skills_tool = FunctionTool(
+    name="list_company_skills",
+    description="List existing skills for this company and available platform catalog skills so the agent can inspect what skills exist before proposing a new one.",
+    func=list_company_skills,
+    input_model=ListCompanySkillsInput,
+    approval_mode="never_require",
+)
+
+TOOLS = [search_tools_tool, list_company_skills_tool]
+__all_tools__ = TOOLS

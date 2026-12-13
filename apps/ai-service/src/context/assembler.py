@@ -720,6 +720,36 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                 )
                 working_memory_lines.append("  </merchant_past_sessions>")
 
+            # Anchor Manager / Workbench Framing in System Context (keeps user prompt clean & cache-friendly)
+            manager_ctx = session_state.get("managerContext")
+            runtime_instr = session_state.get("runtimeInstructions")
+            chat_mode = str(session_state.get("chatMode") or "").strip().lower()
+            if chat_mode == "customer_preview":
+                working_memory_lines.append("  <simulation_mode>")
+                working_memory_lines.append(
+                    "    Mode: customer_preview — Treat the user strictly as an external customer messaging your store/agency. "
+                    "Reply naturally in your customer-facing persona. Do NOT mention internal dashboards, tools, or manager workflows."
+                )
+                working_memory_lines.append("  </simulation_mode>")
+            elif isinstance(manager_ctx, dict) and manager_ctx.get("isManager"):
+                working_memory_lines.append("  <manager_chat_context>")
+                mgr_name = str(manager_ctx.get("name") or "المدير")
+                mgr_role = str(manager_ctx.get("roleLabel") or "مدير")
+                mgr_company = str(manager_ctx.get("companyName") or "")
+                working_memory_lines.append(
+                    f"    Speaker: {mgr_name} ({mgr_role}"
+                    + (f" في «{mgr_company}»" if mgr_company else "")
+                    + "). This is the internal agent management workspace — address them directly as your manager, NOT as a customer."
+                )
+                working_memory_lines.append(
+                    "    Communication Style: Speak in clear, executive Arabic. Translate capabilities into human Arabic names "
+                    "(e.g. 'ملخص الوكالة', 'متابعة التحصيل', 'إدارة المهارات') and NEVER expose raw snake_case/dotted tool codes "
+                    "(like agency.overview, AGENCY_MANAGER, manage_agent_skill) unless the manager explicitly asks for technical IDs."
+                )
+                if isinstance(runtime_instr, str) and runtime_instr.strip():
+                    working_memory_lines.append(f"    Capability Inventory: {self._sanitize_content(runtime_instr.strip())}")
+                working_memory_lines.append("  </manager_chat_context>")
+
             working_memory_lines.append("</session_working_memory>")
 
             scratchpad_xml = "\n" + "\n".join(working_memory_lines)

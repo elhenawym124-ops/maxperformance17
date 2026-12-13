@@ -2331,7 +2331,7 @@ async function agentCapabilityManifest(companyId, agentId) {
     const line = [
       `[جرد القدرات — من النظام مش من ذاكرتك: الأدوات المتاحة لك الآن (${tools.length})${tools.length ? `: ${tools.join(', ')}` : ''}`,
       `المهارات المفعّلة (${skills.length})${skills.length ? `: ${skills.join(', ')}` : ''}.`,
-      ' لو اتسألت عن قدراتك اذكر الأسماء دي بالحرف والعدد الصح، ومتقولش اسم أداة مش في القائمة.]',
+      ' لو اتسألت عن قدراتك اذكر العدد الصح والقدرات الفعلية فقط بدون اختراع؛ عند مخاطبة المدير استخدم أسماء عربية طبيعية واضحة (مثل: ملخص الوكالة، متابعة التحصيل، إدارة المهارات) وتجنب ذكر أكواد الأدوات أو الأدوار البرمجية بالإنجليزية مثل agency.overview أو AGENCY_MANAGER إلا إذا طلبها المدير صراحة.]',
     ].join(' | ');
 
     capabilityManifestCache.set(key, { line, at: Date.now() });
@@ -2378,6 +2378,7 @@ async function listAgentChatSessions(req, res) {
             id: message.id,
             role: message.role === 'assistant' ? 'agent' : 'user',
             text: message.text,
+            toolCalls: Array.isArray(message.toolCalls) ? message.toolCalls : [],
             createdAt: message.timestamp || null,
           })),
         };
@@ -2393,7 +2394,15 @@ async function sendAgentChatMessage(req, res) {
   try {
     const { agentId } = req.params;
     const message = String(req.body?.message || '').trim();
-    if (!agentId || !message) return res.status(400).json({ success: false, error: 'agentId and message required' });
+    const attachments = normalizeSandboxAttachments(req.body?.attachments);
+    const mode = String(req.body?.mode || 'manager').trim().toLowerCase() === 'customer_preview'
+      ? 'customer_preview'
+      : 'manager';
+
+    if (!agentId || (!message && attachments.length === 0)) {
+      return res.status(400).json({ success: false, error: 'agentId and message or attachments required' });
+    }
+    const effectiveMessage = message || 'يرجى مراجعة المرفق المرسل والإفادة بالملخص والإجراء المقترح.';
 
     const companyId = await resolveEffectiveCompanyId(req, agentId);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
@@ -2411,40 +2420,39 @@ async function sendAgentChatMessage(req, res) {
       sessionId = `agentchat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       await agentStudioSessionService.saveSession(companyId, req.user?.id || null, domain, {
         id: sessionId,
-        title: message.slice(0, 70),
-        context: { agentId, managerName: manager.name },
+        title: effectiveMessage.slice(0, 70),
+        context: { agentId, managerName: manager.name, mode },
       });
     }
 
     await agentStudioSessionService.appendMessage(companyId, sessionId, {
       sender: 'user',
-      text: message,
+      text: effectiveMessage,
     }, domain);
 
-    // The transcript stays clean; only the model sees who is speaking.
-    const capabilityLine = await agentCapabilityManifest(companyId, agentId);
-    const framedMessage = [
-      `[سياق داخلي: المتحدث ${manager.name} — ${manager.roleLabel}${manager.companyName ? ` في «${manager.companyName}»` : ''}.`,
-      ' دي شاشة إدارة الوكيل مش عميل، فكلّمِه كمديرك واعرض عليه التعديلات بوضوح.]',
-      ...(capabilityLine ? [capabilityLine] : []),
-      message,
-    ].join('\n');
+    // Keep user message clean & cache-friendly: manager framing + capability inventory live in system runtime context.
+    const capabilityLine = mode === 'manager' ? await agentCapabilityManifest(companyId, agentId) : null;
+    const memoryContext = mode === 'customer_preview'
+      ? { chatMode: 'customer_preview' }
+      : {
+          chatMode: 'manager',
+          managerContext: manager,
+          ...(capabilityLine ? { runtimeInstructions: capabilityLine } : {}),
+        };
 
     const result = await aiServiceAdminClient.chatWithAgent({
       companyId,
       agentId,
-      message: framedMessage,
+      message: effectiveMessage,
       threadId: sessionId,
-      customerId: req.user?.id || undefined,
-      channel: 'dashboard',
-      memoryContext: { managerContext: manager },
+      customerId: mode === 'customer_preview' ? `preview_${req.user?.id || 'guest'}` : (req.user?.id || undefined),
+      channel: mode === 'customer_preview' ? 'store_chat' : 'dashboard',
+      memoryContext,
+      attachments: attachments.length > 0 ? attachments : undefined,
     });
 
     const reply = String(result?.reply || '');
     const toolCalls = Array.isArray(result?.tool_calls) ? result.tool_calls : [];
-    // Every blocked write now has its own draft. The chat used to expose only
-    // the first one, so two proposed skill edits vanished from the screen even
-    // when the service had queued them (2026-12-12).
     const drafts = toolCalls
       .filter((call) => call && call.draft_id)
       .map((call) => ({
@@ -2471,14 +2479,252 @@ async function sendAgentChatMessage(req, res) {
       draftId: result?.draft_id || null,
       drafts,
       manager,
+      mode,
     });
   } catch (error) {
     console.error('[AI-SANDBOX] sendAgentChatMessage error:', error);
-    return res.status(502).json({
+    return res.status(error?.statusCode || 502).json({
       success: false,
-      error: 'AGENT_CHAT_FAILED',
+      error: error?.code || 'AGENT_CHAT_FAILED',
       message: error?.message || 'تعذر إرسال الرسالة للوكيل',
     });
+  }
+}
+
+/**
+ * POST /api/v1/ai-sandbox/agents/:agentId/chat/stream
+ * AG-UI SSE streaming proxy for Unified Agent Chat (supports Stop, attachments & manager/customer_preview modes).
+ */
+async function streamAgentChatMessage(req, res) {
+  const abortController = new AbortController();
+  req.on('close', () => {
+    if (!res.writableEnded) abortController.abort();
+  });
+
+  try {
+    const { agentId } = req.params;
+    const message = String(req.body?.message || '').trim();
+    const attachments = normalizeSandboxAttachments(req.body?.attachments);
+    const mode = String(req.body?.mode || 'manager').trim().toLowerCase() === 'customer_preview'
+      ? 'customer_preview'
+      : 'manager';
+
+    if (!agentId || (!message && attachments.length === 0)) {
+      return res.status(400).json({ success: false, error: 'agentId and message or attachments required' });
+    }
+    const effectiveMessage = message || 'يرجى مراجعة المرفق المرسل والإفادة بالملخص والإجراء المقترح.';
+
+    const companyId = await resolveEffectiveCompanyId(req, agentId);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+
+    const domain = agentChatDomain(agentId);
+    const agentStudioSessionService = require('../services/agentStudioSessionService');
+    const manager = await buildManagerContext(req, companyId);
+
+    let sessionId = String(req.body?.sessionId || '').trim();
+    if (sessionId) {
+      const existing = await agentStudioSessionService.getSession(companyId, sessionId, domain);
+      if (!existing) sessionId = '';
+    }
+    if (!sessionId) {
+      sessionId = `agentchat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      await agentStudioSessionService.saveSession(companyId, req.user?.id || null, domain, {
+        id: sessionId,
+        title: effectiveMessage.slice(0, 70),
+        context: { agentId, managerName: manager.name, mode },
+      });
+    }
+
+    await agentStudioSessionService.appendMessage(companyId, sessionId, {
+      sender: 'user',
+      text: effectiveMessage,
+    }, domain);
+
+    const capabilityLine = mode === 'manager' ? await agentCapabilityManifest(companyId, agentId) : null;
+    const memoryContext = mode === 'customer_preview'
+      ? { chatMode: 'customer_preview' }
+      : {
+          chatMode: 'manager',
+          managerContext: manager,
+          ...(capabilityLine ? { runtimeInstructions: capabilityLine } : {}),
+        };
+
+    const upstream = await aiServiceAdminClient.streamChatWithAgent({
+      companyId,
+      agentId,
+      message: effectiveMessage,
+      threadId: sessionId,
+      customerId: mode === 'customer_preview' ? `preview_${req.user?.id || 'guest'}` : (req.user?.id || undefined),
+      channel: mode === 'customer_preview' ? 'store_chat' : 'dashboard',
+      memoryContext,
+      attachments: attachments.length > 0 ? attachments : undefined,
+      signal: abortController.signal,
+    });
+
+    if (!upstream.ok || !upstream.body) {
+      const errText = await upstream.text().catch(() => '');
+      return res.status(upstream.status || 502).json({
+        success: false,
+        error: 'AGENT_CHAT_STREAM_FAILED',
+        message: errText.slice(0, 300) || 'تعذر فتح البث الحي مع الوكيل',
+      });
+    }
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+    // Send session metadata event immediately so the client pins sessionId & ?chat= URL before first token
+    res.write(`event: session_ready\ndata: ${JSON.stringify({ type: 'session_ready', sessionId, mode })}\n\n`);
+
+    const reader = upstream.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let persisted = false;
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value && !res.writableEnded) {
+          res.write(Buffer.from(value));
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split('\n\n');
+          buffer = frames.pop() || '';
+          for (const frame of frames) {
+            const dataLine = frame.split('\n').find((l) => l.startsWith('data: '));
+            if (!dataLine) continue;
+            try {
+              const evt = JSON.parse(dataLine.slice(6));
+              if (evt.type === 'run_finished' && !persisted) {
+                persisted = true;
+                const finalReply = String(evt.reply || '').trim();
+                const finalTools = Array.isArray(evt.tool_calls) ? evt.tool_calls : [];
+                if (finalReply) {
+                  await agentStudioSessionService.appendMessage(companyId, sessionId, {
+                    sender: 'agent',
+                    text: finalReply,
+                    toolCalls: finalTools,
+                  }, domain).catch(() => {});
+                }
+              }
+            } catch {
+              // ignore non-JSON SSE comments
+            }
+          }
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+
+    if (!res.writableEnded) res.end();
+  } catch (error) {
+    if (abortController.signal.aborted) {
+      if (!res.writableEnded) res.end();
+      return;
+    }
+    console.error('[AI-SANDBOX] streamAgentChatMessage error:', error);
+    if (!res.headersSent) {
+      return res.status(error?.statusCode || 502).json({
+        success: false,
+        error: error?.code || 'AGENT_CHAT_STREAM_FAILED',
+        message: error?.message || 'تعذر إرسال الرسالة للوكيل',
+      });
+    }
+    if (!res.writableEnded) {
+      res.write(`event: run_error\ndata: ${JSON.stringify({ type: 'run_error', error: error?.message || 'stream_failed' })}\n\n`);
+      res.end();
+    }
+  }
+}
+
+async function renameAgentChatSession(req, res) {
+  try {
+    const { agentId, sessionId } = req.params;
+    const title = String(req.body?.title || '').trim().slice(0, 100);
+    if (!agentId || !sessionId || !title) {
+      return res.status(400).json({ success: false, error: 'agentId, sessionId, and title required' });
+    }
+    const companyId = await resolveEffectiveCompanyId(req, agentId);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+
+    const domain = agentChatDomain(agentId);
+    const agentStudioSessionService = require('../services/agentStudioSessionService');
+    const existing = await agentStudioSessionService.getSession(companyId, sessionId, domain);
+    if (!existing) return res.status(404).json({ success: false, error: 'SESSION_NOT_FOUND' });
+
+    await agentStudioSessionService.saveSession(companyId, req.user?.id || null, domain, {
+      id: sessionId,
+      title,
+      context: existing.context || { agentId },
+    });
+    return res.json({ success: true, sessionId, title });
+  } catch (error) {
+    console.error('[AI-SANDBOX] renameAgentChatSession error:', error);
+    return res.status(500).json({ success: false, error: 'SESSION_RENAME_FAILED' });
+  }
+}
+
+async function deleteAgentChatSession(req, res) {
+  try {
+    const { agentId, sessionId } = req.params;
+    if (!agentId || !sessionId) {
+      return res.status(400).json({ success: false, error: 'agentId and sessionId required' });
+    }
+    const companyId = await resolveEffectiveCompanyId(req, agentId);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+
+    const domain = agentChatDomain(agentId);
+    const agentStudioSessionService = require('../services/agentStudioSessionService');
+    await agentStudioSessionService.deleteSession(companyId, sessionId, domain);
+    return res.json({ success: true, sessionId });
+  } catch (error) {
+    console.error('[AI-SANDBOX] deleteAgentChatSession error:', error);
+    return res.status(500).json({ success: false, error: 'SESSION_DELETE_FAILED' });
+  }
+}
+
+async function submitAgentChatFeedback(req, res) {
+  try {
+    const { agentId } = req.params;
+    const rating = String(req.body?.rating || '').toLowerCase();
+    const userPrompt = String(req.body?.userPrompt || '').trim().slice(0, 400);
+    const agentReply = String(req.body?.agentReply || '').trim().slice(0, 600);
+    const correction = String(req.body?.correction || '').trim().slice(0, 800);
+
+    if (!agentId || !['up', 'down'].includes(rating)) {
+      return res.status(400).json({ success: false, error: 'agentId and rating (up|down) required' });
+    }
+    const companyId = await resolveEffectiveCompanyId(req, agentId);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+
+    let guardrail = null;
+    if (rating === 'down' && correction) {
+      guardrail = await aiServiceAdminClient.createAgentGuardrail(agentId, {
+        company_id: companyId,
+        excuse: userPrompt || agentReply.slice(0, 200) || 'رد غير مناسب من الوكيل',
+        rebuttal: correction,
+        action: 'التزم بتوجيه المدير بدقة ولا تكرر الرد السابق.',
+        source: 'merchant_chat_feedback',
+        is_active: true,
+      }).catch((err) => {
+        console.warn('[AI-SANDBOX] guardrail save from feedback failed:', err.message);
+        return null;
+      });
+    }
+
+    return res.json({
+      success: true,
+      rating,
+      guardrailSaved: Boolean(guardrail),
+      guardrail,
+    });
+  } catch (error) {
+    console.error('[AI-SANDBOX] submitAgentChatFeedback error:', error);
+    return res.status(500).json({ success: false, error: 'FEEDBACK_FAILED' });
   }
 }
 
@@ -2490,6 +2736,10 @@ module.exports = {
   __agentCapabilityManifest: agentCapabilityManifest,
   listAgentChatSessions,
   sendAgentChatMessage,
+  streamAgentChatMessage,
+  renameAgentChatSession,
+  deleteAgentChatSession,
+  submitAgentChatFeedback,
   reconcileAgentInstance,
   listModels,
   listSessions,

@@ -17,6 +17,7 @@ import AgentGuardrailsTab from "./AgentGuardrailsTab";
 import { AgentAutomationTab } from "./AgentAutomationTab";
 import AgentChatTab from "./AgentChatTab";
 import AgentHistoryTab from "./AgentHistoryTab";
+import { UnifiedAgentChat } from "@/components/unified-agent-chat/UnifiedAgentChat";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useAgentProfilesState } from "./useAgentProfilesState";
@@ -39,6 +40,24 @@ export interface AgentSubscriptionInfo {
 export default function AgentProfilesPage() {
   const navigate = useNavigate();
   const [subscriptions, setSubscriptions] = useState<AgentSubscriptionInfo[]>([]);
+  const [splitChatOpen, setSplitChatOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("agentProfiles.splitChatOpen") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleSplitChat = () => {
+    setSplitChatOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("agentProfiles.splitChatOpen", next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     let active = true;
@@ -272,9 +291,16 @@ export default function AgentProfilesPage() {
               activeTab={tab}
               onSelectTab={setTab}
               profile={profile}
+              splitChatOpen={splitChatOpen}
+              onToggleSplitChat={
+                profile.agent.status?.toUpperCase() !== "ARCHIVED"
+                  ? toggleSplitChat
+                  : undefined
+              }
             />
 
-            {/* Tab Content — the chat tab owns its own scrolling so the composer stays pinned */}
+            {/* Live Split-Pane Workbench: active config tab + optional docked UnifiedAgentChat on xl+ */}
+            <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
             <div
               className={`ap-body flex-1 p-3 sm:p-4 lg:p-5 min-h-0 min-w-0 ${
                 tab === "chat"
@@ -332,6 +358,12 @@ export default function AgentProfilesPage() {
                       agentId={selectedAgent.id}
                       agentName={selectedAgent.name}
                       agentRole={selectedAgent.role}
+                      currentInstructions={{
+                        SOUL: draftFiles["SOUL.md"] || draftFiles.SOUL || draftFiles.soul || "",
+                        AGENTS: draftFiles["AGENTS.md"] || draftFiles.AGENTS || draftFiles.agents || "",
+                        TOOLS: draftFiles["TOOLS.md"] || draftFiles.TOOLS || draftFiles.tools || "",
+                        PERSONA: draftFiles["PERSONA.md"] || draftFiles.PERSONA || draftFiles.persona || "",
+                      }}
                       onRefresh={() => refreshProfileData(selectedAgent.id)}
                     />
                   )}
@@ -405,6 +437,28 @@ export default function AgentProfilesPage() {
                     <AgentAutomationTab agent={selectedAgent} />
                   )}
                 </>
+              )}
+            </div>
+
+            {splitChatOpen &&
+              tab !== "chat" &&
+              profile.agent.status?.toUpperCase() !== "ARCHIVED" && (
+                <aside className="hidden xl:flex w-[410px] 2xl:w-[460px] shrink-0 flex-col border-s border-border/70 bg-card min-h-0 overflow-hidden">
+                  <UnifiedAgentChat
+                    agentId={selectedAgent.id}
+                    agentName={selectedAgent.name}
+                    agentRole={selectedAgent.role}
+                    compact
+                    currentInstructions={{
+                      SOUL: draftFiles["SOUL.md"] || draftFiles.SOUL || draftFiles.soul || "",
+                      AGENTS: draftFiles["AGENTS.md"] || draftFiles.AGENTS || draftFiles.agents || "",
+                      TOOLS: draftFiles["TOOLS.md"] || draftFiles.TOOLS || draftFiles.tools || "",
+                      PERSONA: draftFiles["PERSONA.md"] || draftFiles.PERSONA || draftFiles.persona || "",
+                    }}
+                    onRefresh={() => refreshProfileData(selectedAgent.id)}
+                    onClosePane={toggleSplitChat}
+                  />
+                </aside>
               )}
             </div>
           </>

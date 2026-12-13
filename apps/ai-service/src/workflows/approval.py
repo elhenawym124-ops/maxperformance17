@@ -140,6 +140,7 @@ async def create_approval_draft(
     session: AsyncSession,
     sdk_approval_id: str | None = None,
     channel: str = "chat",
+    agent_id: str | None = None,
 ) -> dict[str, Any]:
     """Create an approval draft in ai.approvals directly.
 
@@ -196,6 +197,10 @@ async def create_approval_draft(
     metadata: dict[str, Any] = {"fingerprint": fingerprint}
     if sdk_approval_id:
         metadata["sdk_approval_id"] = sdk_approval_id
+    if agent_id:
+        metadata["agentId"] = str(agent_id)
+    elif action_args and (action_args.get("agent_id") or action_args.get("agentId")):
+        metadata["agentId"] = str(action_args.get("agent_id") or action_args.get("agentId"))
 
     approval = await repo.create(
         company_id=company_id,

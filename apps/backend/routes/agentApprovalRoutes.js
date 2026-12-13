@@ -98,6 +98,7 @@ function mapApprovalRow(row) {
     status: (row.status || 'PENDING').toLowerCase(),
     channel: row.channel || 'dashboard',
     source: row.source || 'ai_agent',
+    agentId: meta.agentId || meta.agent_id || params.agent_id || params.agentId || null,
     created_at: row.createdAt ? row.createdAt.toISOString() : null,
     createdAt: row.createdAt ? row.createdAt.toISOString() : null,
     expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,

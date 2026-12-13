@@ -12,6 +12,7 @@ import {
   MessageSquare,
   MessagesSquare,
   History,
+  PanelLeft,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -27,12 +28,16 @@ interface AgentProfilesTabsBarProps {
   activeTab: AgentProfilesTab;
   onSelectTab: (tab: AgentProfilesTab) => void;
   profile: AgentProfileResponse | null;
+  splitChatOpen?: boolean;
+  onToggleSplitChat?: () => void;
 }
 
 export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
   activeTab,
   onSelectTab,
   profile,
+  splitChatOpen = false,
+  onToggleSplitChat,
 }) => {
   const { t } = useTranslation();
   const activeRef = useRef<HTMLButtonElement | null>(null);
@@ -96,7 +101,7 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
 
   // Keep the active tab visible when the strip is narrow enough to scroll.
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ inline: "nearest", block: "nearest" });
+    activeRef.current?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
   }, [activeTab]);
 
   return (
@@ -148,9 +153,9 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
         </DropdownMenu>
       </div>
 
-      {/* ── >= xl: full tab strip. Labels only until 2xl so eight tabs still fit a laptop ── */}
-      <div className="relative hidden shrink-0 border-b border-border/70 bg-card xl:block">
-        <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto px-3 2xl:px-5">
+      {/* ── >= xl: full tab strip + Live Split-Pane Chat toggle ── */}
+      <div className="relative hidden shrink-0 border-b border-border/70 bg-card xl:flex xl:items-center">
+        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-3 2xl:px-5">
           {tabs.map(({ key, label, count, icon }) => (
             <button
               key={key}
@@ -180,8 +185,24 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
             </button>
           ))}
         </div>
-        {/* Fade only where the strip can actually scroll past the edge. */}
-        <div className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-r from-card to-transparent" />
+        {onToggleSplitChat && activeTab !== "chat" && (
+          <div className="shrink-0 border-s border-border/70 px-2.5">
+            <button
+              type="button"
+              onClick={onToggleSplitChat}
+              className={cn(
+                "inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition-all active:scale-[0.97] cursor-pointer",
+                splitChatOpen
+                  ? "border-primary/40 bg-primary/10 text-primary"
+                  : "border-border/70 bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+              title="فتح محادثة الوكيل بجانب الإعدادات"
+            >
+              <PanelLeft className="size-3.5" />
+              <span>محادثة جانبية</span>
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

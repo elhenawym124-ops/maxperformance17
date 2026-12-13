@@ -7,6 +7,10 @@ const {
   getAgentActivity,
   listAgentChatSessions,
   sendAgentChatMessage,
+  streamAgentChatMessage,
+  renameAgentChatSession,
+  deleteAgentChatSession,
+  submitAgentChatFeedback,
   reconcileAgentInstance,
   listModels,
   listSessions,
@@ -31,7 +35,11 @@ router.get('/agents', listAgents);
 router.get('/agents/:agentId/profile', getAgentProfile);
 router.get('/agents/:agentId/activity', getAgentActivity);
 router.get('/agents/:agentId/chat/sessions', listAgentChatSessions);
+router.patch('/agents/:agentId/chat/sessions/:sessionId', renameAgentChatSession);
+router.delete('/agents/:agentId/chat/sessions/:sessionId', deleteAgentChatSession);
 router.post('/agents/:agentId/chat', sendAgentChatMessage);
+router.post('/agents/:agentId/chat/stream', streamAgentChatMessage);
+router.post('/agents/:agentId/chat/feedback', submitAgentChatFeedback);
 router.post('/agents/:agentId/reconcile', reconcileAgentInstance);
 router.get('/models', listModels);
 router.get('/tools', listSandboxTools);

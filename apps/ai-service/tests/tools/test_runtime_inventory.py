@@ -16,18 +16,20 @@ def test_manager_binding_adds_the_tools_the_chat_actually_binds():
         "record_learned_rule",
         "manage_agent_skill",
         "update_agent_instructions",
+        "list_company_skills",
     ]
 
 
 def test_manager_binding_never_duplicates_an_existing_tool():
     tools = manager_chat_binding(
-        ["education_info", "record_learned_rule", "manage_agent_skill", "update_agent_instructions"]
+        ["education_info", "record_learned_rule", "manage_agent_skill", "update_agent_instructions", "list_company_skills"]
     )
     assert tools == [
         "education_info",
         "record_learned_rule",
         "manage_agent_skill",
         "update_agent_instructions",
+        "list_company_skills",
     ]
 
 
@@ -36,6 +38,7 @@ def test_manager_binding_tolerates_an_empty_row():
         "record_learned_rule",
         "manage_agent_skill",
         "update_agent_instructions",
+        "list_company_skills",
     ]
 
 

@@ -1,0 +1,559 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import tokenManager from "../../utils/tokenManager";
+import { buildApiUrl } from "../../utils/urlHelper";
+import { sandboxApi } from "../../pages/admin/ai-agent-sandbox/services/sandboxApi";
+import type {
+  UnifiedApprovalDraft,
+  UnifiedAttachment,
+  UnifiedChatMessage,
+  UnifiedChatMode,
+  UnifiedChatSession,
+  UnifiedToolExecution,
+} from "./types";
+
+const SELF_EDIT_TOOLS = new Set([
+  "manage_agent_skill",
+  "update_agent_identity",
+  "update_agent_instructions",
+  "record_learned_rule",
+]);
+
+const uid = () => `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+}
+
+function parseArgs(raw: unknown): Record<string, unknown> {
+  if (typeof raw === "string") {
+    try {
+      return asRecord(JSON.parse(raw));
+    } catch {
+      return {};
+    }
+  }
+  return asRecord(raw);
+}
+
+function normalizeToolCalls(raw: unknown): UnifiedToolExecution[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => {
+      const rec = asRecord(item);
+      const fn = asRecord(rec.function);
+      const name = String(fn.name || rec.tool || rec.name || rec.action_type || "").trim();
+      if (!name) return null;
+      const rawStatus = String(rec.status || "success").toLowerCase();
+      const status: UnifiedToolExecution["status"] =
+        rawStatus === "awaiting_approval" || rawStatus === "pending_approval"
+          ? "awaiting_approval"
+          : rawStatus === "failed"
+            ? "failed"
+            : rawStatus === "error" || rawStatus === "parse_error"
+              ? "error"
+              : "success";
+      return {
+        name,
+        status,
+        draftId: rec.draft_id ? String(rec.draft_id) : undefined,
+      } as UnifiedToolExecution;
+    })
+    .filter((item): item is UnifiedToolExecution => item !== null);
+}
+
+interface UseUnifiedAgentChatOptions {
+  agentId: string;
+  syncUrl?: boolean;
+  onRefresh?: () => void;
+}
+
+export function useUnifiedAgentChat({
+  agentId,
+  syncUrl = true,
+  onRefresh,
+}: UseUnifiedAgentChatOptions) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const chatFromUrl = syncUrl ? searchParams.get("chat") : null;
+  const initialChatRef = useRef(chatFromUrl);
+
+  const [sessions, setSessions] = useState<UnifiedChatSession[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<UnifiedChatMessage[]>([]);
+  const [pending, setPending] = useState<UnifiedApprovalDraft[]>([]);
+  const [mode, setMode] = useState<UnifiedChatMode>("manager");
+  const [input, setInput] = useState("");
+  const [attachments, setAttachments] = useState<UnifiedAttachment[]>([]);
+  const [sending, setSending] = useState(false);
+  const [activeToolName, setActiveToolName] = useState<string | null>(null);
+  const [decidingId, setDecidingId] = useState<string | null>(null);
+  const [historyReady, setHistoryReady] = useState(false);
+  const [failedText, setFailedText] = useState<string | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const storageKey = `agent-chat-session:${agentId}`;
+
+  const applySession = useCallback(
+    (session: UnifiedChatSession | null) => {
+      setActiveId(session?.id ?? null);
+      setMessages(
+        (session?.messages ?? []).map((msg) => ({
+          id: msg.id,
+          role: msg.role,
+          text: msg.text,
+          at: msg.createdAt ?? null,
+          toolCalls: normalizeToolCalls(msg.toolCalls),
+        })),
+      );
+      if (session?.id) localStorage.setItem(storageKey, session.id);
+      else localStorage.removeItem(storageKey);
+    },
+    [storageKey],
+  );
+
+  const refreshSessions = useCallback(
+    async (pinnedSessionId?: string): Promise<UnifiedChatSession[]> => {
+      try {
+        const res = await sandboxApi.listAgentChatSessions(agentId, pinnedSessionId);
+        return (res.sessions || []) as unknown as UnifiedChatSession[];
+      } catch {
+        return [];
+      }
+    },
+    [agentId],
+  );
+
+  // Restore session on agent switch
+  useEffect(() => {
+    let alive = true;
+    setHistoryReady(false);
+    setPending([]);
+    setFailedText(null);
+    refreshSessions(initialChatRef.current || undefined).then((list) => {
+      if (!alive) return;
+      setSessions(list);
+      const fromUrl = initialChatRef.current;
+      const wanted = fromUrl || localStorage.getItem(storageKey);
+      const found = list.find((s) => s.id === wanted) || null;
+      if (fromUrl && !found) {
+        toast.error("المحادثة المطلوبة في الرابط غير موجودة");
+      }
+      applySession(found || list[0] || null);
+      setHistoryReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [agentId, applySession, refreshSessions, storageKey]);
+
+  // Sync ?chat= URL param when full tab mode
+  useEffect(() => {
+    if (!syncUrl || !historyReady) return;
+    const wanted = activeId || "";
+    if ((chatFromUrl || "") === wanted) return;
+    const next = new URLSearchParams(searchParams);
+    if (wanted) next.set("chat", wanted);
+    else next.delete("chat");
+    setSearchParams(next, { replace: true });
+  }, [activeId, chatFromUrl, historyReady, searchParams, setSearchParams, syncUrl]);
+
+  // Turn elapsed timer
+  useEffect(() => {
+    if (!sending) {
+      setElapsed(0);
+      return;
+    }
+    const t0 = Date.now();
+    const id = window.setInterval(() => setElapsed(Math.round((Date.now() - t0) / 1000)), 1000);
+    return () => window.clearInterval(id);
+  }, [sending]);
+
+  // Load pending approvals scoped to this agent (now survives reload for ALL write tools via agentId!)
+  const loadPending = useCallback(async () => {
+    try {
+      const res = await fetch(buildApiUrl("agent-approvals?status=pending"), {
+        headers: tokenManager.createAuthHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      const rows = Array.isArray(data?.approvals) ? data.approvals : [];
+      const forAgent: UnifiedApprovalDraft[] = rows
+        .map((row: Record<string, unknown>) => ({
+          id: String(row.id || row.draft_id || ""),
+          tool: String(row.action_type || row.toolName || "").toLowerCase(),
+          args: asRecord(row.action_args || row.params),
+          ownerAgent: String(row.agentId || row.agent_id || asRecord(row.action_args).agent_id || asRecord(row.params).agent_id || "").trim(),
+        }))
+        .filter((row: { id: string; tool: string; ownerAgent: string }) => {
+          if (!row.id) return false;
+          if (row.ownerAgent) return row.ownerAgent === agentId;
+          return SELF_EDIT_TOOLS.has(row.tool);
+        })
+        .map(({ id, tool, args }: { id: string; tool: string; args: Record<string, unknown> }) => ({
+          id,
+          tool,
+          args,
+        }));
+      setPending(forAgent);
+    } catch {
+      // best-effort
+    }
+  }, [agentId]);
+
+  useEffect(() => {
+    loadPending();
+  }, [loadPending]);
+
+  const stopGeneration = useCallback(() => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+    setSending(false);
+    setActiveToolName(null);
+    setMessages((prev) =>
+      prev.map((m) => (m.streaming ? { ...m, streaming: false, text: m.text || "تم إيقاف الرد." } : m)),
+    );
+    toast.info("تم إيقاف تنفيذ الطلب");
+  }, []);
+
+  const mergeApprovals = useCallback((fresh: UnifiedApprovalDraft[]) => {
+    if (!fresh.length) return;
+    setPending((prev) => {
+      const unique = fresh.filter((a) => !prev.some((p) => p.id === a.id));
+      return unique.length ? [...prev, ...unique] : prev;
+    });
+  }, []);
+
+  const sendMessage = useCallback(
+    async (rawText?: string) => {
+      const text = String(rawText ?? input).trim();
+      if ((!text && attachments.length === 0) || sending) return;
+
+      const currentAttachments = [...attachments];
+      setAttachments([]);
+      setFailedText(null);
+      setInput("");
+      setSending(true);
+      setActiveToolName(null);
+
+      const userMsgId = uid();
+      const agentMsgId = uid();
+      const nowIso = new Date().toISOString();
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: userMsgId,
+          role: "user",
+          text: text || "مرفق للمراجعة",
+          at: nowIso,
+          attachments: currentAttachments.length ? currentAttachments : undefined,
+        },
+        {
+          id: agentMsgId,
+          role: "agent",
+          text: "",
+          at: nowIso,
+          streaming: true,
+          toolCalls: [],
+        },
+      ]);
+
+      const ac = new AbortController();
+      abortRef.current = ac;
+
+      const payload = {
+        sessionId: activeId || undefined,
+        message: text,
+        mode,
+        attachments: currentAttachments.length
+          ? currentAttachments.map((a) => ({
+              type: a.type,
+              mimeType: a.mimeType,
+              dataUrl: a.dataUrl,
+              name: a.name,
+            }))
+          : undefined,
+      };
+
+      try {
+        const res = await fetch(buildApiUrl(`ai-sandbox/agents/${encodeURIComponent(agentId)}/chat/stream`), {
+          method: "POST",
+          headers: {
+            ...tokenManager.createAuthHeaders(),
+            "Content-Type": "application/json",
+            Accept: "text/event-stream",
+          },
+          body: JSON.stringify(payload),
+          signal: ac.signal,
+        });
+
+        const contentType = res.headers.get("content-type") || "";
+        if (!res.ok || !res.body || !contentType.includes("text/event-stream")) {
+          // Graceful fallback to non-streaming endpoint if proxy/older backend returned JSON
+          const fallback = await sandboxApi.sendAgentChatMessage(agentId, payload, ac.signal);
+          if (!fallback?.success) {
+            throw new Error(String((fallback as { message?: string })?.message || "تعذر إرسال الرسالة"));
+          }
+          setActiveId(fallback.sessionId);
+          localStorage.setItem(storageKey, fallback.sessionId);
+          const reply = String(fallback.reply || "").trim();
+          const tools = normalizeToolCalls(fallback.toolCalls);
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === agentMsgId
+                ? {
+                    ...m,
+                    role: reply ? "agent" : fallback.status === "awaiting_approval" ? "note" : "error",
+                    text: reply || (fallback.status === "awaiting_approval" ? "اقتراح تعديل مستني موافقتك" : fallback.error || "الوكيل لم يرد هذه المرة — أعد المحاولة."),
+                    streaming: false,
+                    toolCalls: tools,
+                  }
+                : m,
+            ),
+          );
+          if (!reply && fallback.status !== "awaiting_approval") setFailedText(text);
+          const drafts: UnifiedApprovalDraft[] = Array.isArray(fallback.drafts)
+            ? fallback.drafts.map((d) => ({ id: String(d.id), tool: String(d.tool || ""), args: parseArgs(d.args) }))
+            : [];
+          mergeApprovals(drafts);
+          refreshSessions().then(setSessions);
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let streamedText = "";
+        let finalTools: UnifiedToolExecution[] = [];
+        const turnApprovals: UnifiedApprovalDraft[] = [];
+        let gotFinished = false;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split("\n\n");
+          buffer = frames.pop() || "";
+
+          for (const frame of frames) {
+            const dataLine = frame.split("\n").find((l) => l.startsWith("data: "));
+            if (!dataLine) continue;
+            let evt: Record<string, unknown>;
+            try {
+              evt = JSON.parse(dataLine.slice(6));
+            } catch {
+              continue;
+            }
+            const type = String(evt.type || "");
+            if (type === "session_ready" && evt.sessionId) {
+              const sid = String(evt.sessionId);
+              setActiveId(sid);
+              localStorage.setItem(storageKey, sid);
+            } else if (type === "tool_call_start" && evt.tool) {
+              setActiveToolName(String(evt.tool));
+            } else if (type === "tool_call_end") {
+              setActiveToolName(null);
+            } else if (type === "approval_required" && evt.draft_id) {
+              turnApprovals.push({
+                id: String(evt.draft_id),
+                tool: String(evt.action_type || "").toLowerCase(),
+                args: parseArgs(evt.action_args),
+              });
+            } else if (type === "text_delta" && typeof evt.delta === "string") {
+              streamedText += evt.delta;
+              setMessages((prev) =>
+                prev.map((m) => (m.id === agentMsgId ? { ...m, text: streamedText } : m)),
+              );
+            } else if (type === "run_finished") {
+              gotFinished = true;
+              const finalReply = String(evt.reply || streamedText || "").trim();
+              finalTools = normalizeToolCalls(evt.tool_calls);
+              const status = String(evt.status || "ok");
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === agentMsgId
+                    ? {
+                        ...m,
+                        role: finalReply ? "agent" : status === "awaiting_approval" ? "note" : "error",
+                        text:
+                          finalReply ||
+                          (status === "awaiting_approval"
+                            ? "اقتراح تعديل مستني موافقتك"
+                            : String(evt.error || "الوكيل لم يرد هذه المرة — أعد المحاولة.")),
+                        streaming: false,
+                        toolCalls: finalTools,
+                      }
+                    : m,
+                ),
+              );
+              if (!finalReply && status !== "awaiting_approval") setFailedText(text);
+            } else if (type === "run_error") {
+              gotFinished = true;
+              const errMsg = String(evt.error || "تعذر إرسال الرسالة للوكيل");
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === agentMsgId ? { ...m, role: "error", text: errMsg, streaming: false } : m,
+                ),
+              );
+              setFailedText(text);
+            }
+          }
+        }
+
+        if (!gotFinished) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === agentMsgId
+                ? { ...m, streaming: false, text: streamedText || "الوكيل لم يُكمل الرد — أعد المحاولة." }
+                : m,
+            ),
+          );
+        }
+        mergeApprovals(turnApprovals);
+        refreshSessions().then(setSessions);
+      } catch (err: unknown) {
+        if ((err as { name?: string })?.name === "AbortError") return;
+        const raw = err instanceof Error ? err.message : "";
+        const readable = raw && !/failed to fetch|network ?error|load failed/i.test(raw);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === agentMsgId
+              ? { ...m, role: "error", text: readable ? raw : "تعذر إرسال الرسالة للوكيل", streaming: false }
+              : m,
+          ),
+        );
+        setFailedText(text);
+      } finally {
+        abortRef.current = null;
+        setActiveToolName(null);
+        setSending(false);
+      }
+    },
+    [activeId, agentId, attachments, input, mergeApprovals, mode, refreshSessions, sending, storageKey],
+  );
+
+  const decideApproval = useCallback(
+    async (approval: UnifiedApprovalDraft, approved: boolean, customReason?: string) => {
+      setDecidingId(approval.id);
+      try {
+        const res = await fetch(
+          buildApiUrl(`agent-approvals/${encodeURIComponent(approval.id)}/${approved ? "approve" : "reject"}`),
+          {
+            method: "POST",
+            headers: {
+              ...tokenManager.createAuthHeaders(),
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              threadId: activeId,
+              tool: approval.tool,
+              agentId,
+              reason:
+                customReason?.trim() ||
+                (approved ? "اعتماد من محادثة الوكيل" : "رفض من محادثة الوكيل"),
+            }),
+          },
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data?.success === false) {
+          throw new Error(String(data?.message || data?.error || `HTTP ${res.status}`));
+        }
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: uid(),
+            role: "note",
+            text: String(
+              data?.note || (approved ? "تم اعتماد التعديل وتطبيقه" : "تم رفض التعديل ولم يُطبَّق"),
+            ),
+            at: new Date().toISOString(),
+          },
+        ]);
+        setPending((prev) => prev.filter((item) => item.id !== approval.id));
+        if (approved) onRefresh?.();
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "تعذر تنفيذ القرار";
+        toast.error(msg);
+      } finally {
+        setDecidingId(null);
+      }
+    },
+    [activeId, agentId, onRefresh],
+  );
+
+  const renameSession = useCallback(
+    async (sessionId: string, title: string) => {
+      const clean = title.trim();
+      if (!clean) return;
+      await sandboxApi.renameAgentChatSession(agentId, sessionId, clean);
+      setSessions((prev) => prev.map((s) => (s.id === sessionId ? { ...s, title: clean } : s)));
+      toast.success("تم تحديث عنوان المحادثة");
+    },
+    [agentId],
+  );
+
+  const deleteSession = useCallback(
+    async (sessionId: string) => {
+      await sandboxApi.deleteAgentChatSession(agentId, sessionId);
+      setSessions((prev) => {
+        const next = prev.filter((s) => s.id !== sessionId);
+        if (activeId === sessionId) applySession(next[0] || null);
+        return next;
+      });
+      toast.success("تم حذف المحادثة");
+    },
+    [activeId, agentId, applySession],
+  );
+
+  const submitFeedback = useCallback(
+    async (messageId: string, rating: "up" | "down", correction?: string) => {
+      const idx = messages.findIndex((m) => m.id === messageId);
+      const target = idx >= 0 ? messages[idx] : null;
+      const prevUser = idx > 0 ? [...messages.slice(0, idx)].reverse().find((m) => m.role === "user") : null;
+      const res = await sandboxApi.submitAgentChatFeedback(agentId, {
+        rating,
+        userPrompt: prevUser?.text,
+        agentReply: target?.text,
+        correction,
+      });
+      setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, feedback: rating } : m)));
+      if (rating === "down" && res.guardrailSaved) {
+        toast.success("تم حفظ التصحيح كقاعدة دائمة في تبويب قواعد الرد");
+        onRefresh?.();
+      } else if (rating === "up") {
+        toast.success("تم تسجيل التقييم");
+      }
+    },
+    [agentId, messages, onRefresh],
+  );
+
+  return {
+    sessions,
+    activeId,
+    activeSession: sessions.find((s) => s.id === activeId) || null,
+    messages,
+    pending,
+    mode,
+    setMode,
+    input,
+    setInput,
+    attachments,
+    setAttachments,
+    sending,
+    activeToolName,
+    decidingId,
+    historyReady,
+    failedText,
+    elapsed,
+    applySession,
+    sendMessage,
+    stopGeneration,
+    decideApproval,
+    renameSession,
+    deleteSession,
+    submitFeedback,
+  };
+}

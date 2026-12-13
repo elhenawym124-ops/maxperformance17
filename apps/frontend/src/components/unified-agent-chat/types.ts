@@ -1,0 +1,56 @@
+export type UnifiedChatRole = "user" | "agent" | "note" | "error";
+
+export type UnifiedChatMode = "manager" | "customer_preview";
+
+export interface UnifiedToolExecution {
+  name: string;
+  status: "running" | "success" | "failed" | "awaiting_approval" | "error";
+  draftId?: string;
+}
+
+export interface UnifiedAttachment {
+  id: string;
+  type: "image" | "audio" | "pdf";
+  mimeType: string;
+  name: string;
+  dataUrl: string;
+}
+
+export interface UnifiedChatMessage {
+  id: string;
+  role: UnifiedChatRole;
+  text: string;
+  at?: string | null;
+  streaming?: boolean;
+  toolCalls?: UnifiedToolExecution[];
+  attachments?: UnifiedAttachment[];
+  feedback?: "up" | "down" | null;
+}
+
+export interface UnifiedApprovalDraft {
+  id: string;
+  tool: string;
+  args: Record<string, unknown>;
+}
+
+export interface UnifiedInstructionSnapshot {
+  SOUL?: string;
+  AGENTS?: string;
+  TOOLS?: string;
+  PERSONA?: string;
+}
+
+export interface UnifiedChatSession {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messageCount: number;
+  preview: string;
+  messages: Array<{
+    id: string;
+    role: "user" | "agent";
+    text: string;
+    toolCalls?: unknown[];
+    createdAt?: string | null;
+  }>;
+}

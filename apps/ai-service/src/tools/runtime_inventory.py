@@ -29,6 +29,7 @@ MANAGER_CHAT_SELF_TOOLS: tuple[str, ...] = (
     "record_learned_rule",
     "manage_agent_skill",
     "update_agent_instructions",
+    "list_company_skills",
 )
 
 

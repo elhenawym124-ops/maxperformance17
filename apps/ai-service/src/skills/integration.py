@@ -313,6 +313,21 @@ ROLE_DOMAIN_MAP.update({
 
 
 
+def get_all_skills_metadata() -> list[dict[str, Any]]:
+    """Return metadata for all filesystem catalog skills (company-agnostic discovery)."""
+    entries: list[dict[str, Any]] = []
+    try:
+        for skill_dir in sorted(_SKILLS_ROOT.iterdir()):
+            if not skill_dir.is_dir():
+                continue
+            meta = _skill_metadata_from_dir(skill_dir)
+            if meta:
+                entries.append(meta)
+    except OSError as exc:
+        logger.warning("catalog_skills_metadata_failed", error=str(exc))
+    return entries
+
+
 def _get_app_skill_index() -> list[dict[str, Any]]:
     """Metadata index of filesystem skills bound to a marketplace app.
 

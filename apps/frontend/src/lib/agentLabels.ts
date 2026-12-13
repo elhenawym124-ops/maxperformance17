@@ -81,7 +81,7 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
     label: "التحقق من كوبون",
     description: "تتأكد من صلاحية كوبون الخصم وقيمته.",
   },
-  // ── Self-edit tools: the agent asks the merchant to change its own behaviour ──
+  // ── Self-edit & discovery tools ──
   manage_agent_skill: {
     label: "إدارة مهارة",
     description: "تضيف أو تعدّل مهارة على الوكيل بعد موافقة التاجر.",
@@ -90,19 +90,88 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
     label: "تعديل الهوية",
     description: "تغيّر اسم الوكيل أو هويته بعد موافقة التاجر.",
   },
+  update_agent_instructions: {
+    label: "تعديل التعليمات",
+    description: "تقترح تحديثاً على ملفات الهوية أو قواعد العمل بعد موافقتك.",
+  },
   record_learned_rule: {
     label: "تثبيت قاعدة",
     description: "تسجّل قاعدة تشغيل جديدة من ملاحظة التاجر.",
   },
+  list_company_skills: {
+    label: "استعراض مهارات الشركة",
+    description: "تعرض المهارات المسجلة للشركة والكتالوج المتاح للربط.",
+  },
+  search_tools: {
+    label: "البحث في الأدوات",
+    description: "تبحث عن الأدوات المتاحة في المنصة حسب الحاجة.",
+  },
+  // ── Agency, HR & Operations tools ──
+  agency_overview: {
+    label: "ملخص الوكالة",
+    description: "تعرض نظرة شاملة على العملاء والإيرادات والمتأخرات.",
+  },
+  agency_collections: {
+    label: "متابعة التحصيل",
+    description: "تعرض الفواتير المستحقة والمتأخرة لكل عميل.",
+  },
+  agency_clients: {
+    label: "قائمة عملاء الوكالة",
+    description: "تسرد عملاء الوكالة وحالة حساباتهم.",
+  },
+  agency_invoices: {
+    label: "فواتير الوكالة",
+    description: "تستعرض تفاصيل الفواتير والمدفوعات.",
+  },
+  agency_margins: {
+    label: "هوامش الربح",
+    description: "تحلل هامش الربح والأداء المالي لعملاء الوكالة.",
+  },
+  hr_attendance_today: {
+    label: "حضور اليوم",
+    description: "تقرأ سجل حضور وانصراف الفريق اليوم.",
+  },
+  hr_team_attendance: {
+    label: "حضور الفريق",
+    description: "تستعرض تقارير حضور وتأخير الموظفين.",
+  },
+  hr_leave_balance: {
+    label: "رصيد الإجازات",
+    description: "تفحص أرصدة الإجازات والطلبات.",
+  },
+  shipment_track: {
+    label: "تتبع الشحنة",
+    description: "تتتبع حالة الشحنة ومكان المندوب.",
+  },
+  delayed_orders_check: {
+    label: "الطلبات المتأخرة",
+    description: "ترصد الطلبات المتأخرة عن موعد التسليم.",
+  },
+  sales_revenue: {
+    label: "تقرير المبيعات",
+    description: "تحلل إيرادات المتجر والطلبات خلال الفترة.",
+  },
+  order_summary: {
+    label: "ملخص الطلبات",
+    description: "تعرض توزيع الطلبات حسب الحالة.",
+  },
+  company_snapshot: {
+    label: "لقطة أداء الشركة",
+    description: "تجمع أهم المؤشرات اليومية للمتجر أو الشركة.",
+  },
 };
 
-/** Arabic label for a tool id, falling back to a spaced-out id (never an empty cell). */
-export const getAgentToolLabel = (toolName: string): string =>
-  AGENT_TOOL_CATALOG[toolName]?.label ?? toolName.replace(/_/g, " ");
+/** Arabic label for a tool id (normalizing dotted/underscored forms), never returning empty. */
+export const getAgentToolLabel = (toolName: string): string => {
+  const normalized = String(toolName || "").trim().toLowerCase().replace(/[.-]/g, "_");
+  return AGENT_TOOL_CATALOG[normalized]?.label ?? AGENT_TOOL_CATALOG[toolName]?.label ?? normalized.replace(/_/g, " ");
+};
 
 /** Arabic one-liner for a tool id, or null when the catalogue has nothing better to say. */
-export const getAgentToolDescription = (toolName: string): string | null =>
-  AGENT_TOOL_CATALOG[toolName]?.description ?? null;
+export const getAgentToolDescription = (toolName: string): string | null => {
+  const normalized = String(toolName || "").trim().toLowerCase().replace(/[.-]/g, "_");
+  return AGENT_TOOL_CATALOG[normalized]?.description ?? AGENT_TOOL_CATALOG[toolName]?.description ?? null;
+};
 
 /** Channel id → Arabic label. Keys are lower-cased (the API mixes cases). */
 export const AGENT_CHANNEL_LABELS: Record<string, string> = {

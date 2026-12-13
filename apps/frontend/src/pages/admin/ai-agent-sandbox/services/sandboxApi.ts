@@ -444,7 +444,18 @@ export const sandboxApi = {
 
   async sendAgentChatMessage(
     agentId: string,
-    payload: { sessionId?: string; message: string },
+    payload: {
+      sessionId?: string;
+      message: string;
+      mode?: "manager" | "customer_preview";
+      attachments?: Array<{
+        type: string;
+        mimeType?: string;
+        dataUrl?: string;
+        name?: string;
+      }>;
+    },
+    signal?: AbortSignal,
   ): Promise<{
     success: boolean;
     sessionId: string;
@@ -458,6 +469,42 @@ export const sandboxApi = {
     drafts?: { id: string; tool: string; args: Record<string, unknown> }[] | null;
   }> {
     return request(`ai-sandbox/agents/${agentId}/chat`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+    });
+  },
+
+  async renameAgentChatSession(
+    agentId: string,
+    sessionId: string,
+    title: string,
+  ): Promise<{ success: boolean; sessionId: string; title: string }> {
+    return request(`ai-sandbox/agents/${agentId}/chat/sessions/${encodeURIComponent(sessionId)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ title }),
+    });
+  },
+
+  async deleteAgentChatSession(
+    agentId: string,
+    sessionId: string,
+  ): Promise<{ success: boolean; sessionId: string }> {
+    return request(`ai-sandbox/agents/${agentId}/chat/sessions/${encodeURIComponent(sessionId)}`, {
+      method: "DELETE",
+    });
+  },
+
+  async submitAgentChatFeedback(
+    agentId: string,
+    payload: {
+      rating: "up" | "down";
+      userPrompt?: string;
+      agentReply?: string;
+      correction?: string;
+    },
+  ): Promise<{ success: boolean; guardrailSaved: boolean }> {
+    return request(`ai-sandbox/agents/${agentId}/chat/feedback`, {
       method: "POST",
       body: JSON.stringify(payload),
     });

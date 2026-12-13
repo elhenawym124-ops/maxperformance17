@@ -197,6 +197,51 @@ async function chatWithAgent({ companyId, agentId, message, threadId, conversati
 }
 
 /**
+ * Stream an agent chat turn via Python /admin/agents/chat/stream (AG-UI SSE).
+ */
+async function streamChatWithAgent({
+  companyId,
+  agentId,
+  message,
+  threadId,
+  conversationId,
+  customerId,
+  channel,
+  agentConfig,
+  memoryContext,
+  memory_context,
+  attachments,
+  requestId,
+  signal,
+}) {
+  const incomingMemoryContext = memoryContext || memory_context || null;
+  const { enrichMemoryContextWithPostProduct } = require('../utils/postProductMappingHelper');
+  const enrichedContext = await enrichMemoryContextWithPostProduct(companyId, threadId || conversationId, incomingMemoryContext);
+  const body = buildAgentChatRequestBody({
+    companyId, agentId, message, threadId, conversationId, customerId,
+    channel, agentConfig, memoryContext: enrichedContext, attachments, requestId,
+  });
+  const url = `${getBaseUrl()}/admin/agents/chat/stream`;
+  const timeoutSignal = AbortSignal.timeout(180000);
+  const combinedSignal =
+    signal && typeof AbortSignal.any === 'function'
+      ? AbortSignal.any([signal, timeoutSignal])
+      : signal || timeoutSignal;
+
+  return fetch(url, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${getToken()}`,
+      'Content-Type': 'application/json',
+      'Accept': 'text/event-stream',
+      ...(requestId ? { 'X-Request-Id': requestId } : {}),
+    },
+    body: JSON.stringify(body),
+    signal: combinedSignal,
+  });
+}
+
+/**
  * Post-action conversation re-evaluation for the orders agent chat.
  * Non-blocking: the caller fires it after the action already succeeded.
  */
@@ -685,6 +730,7 @@ module.exports = {
   listDepartments,
   listAgents,
   chatWithAgent,
+  streamChatWithAgent,
   evaluateSandboxResponse,
   updateGlobalConfig,
   setProviderPriority,

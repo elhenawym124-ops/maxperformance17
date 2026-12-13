@@ -1046,6 +1046,17 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
         requested_provider,
     )
     try:
+        raw_attachments = [item.model_dump(exclude_none=True) for item in body.attachments]
+        effective_message = body.message
+        if raw_attachments:
+            try:
+                from src.context.multimodal import ingest_audio_and_pdf_attachments
+                effective_message, raw_attachments = await ingest_audio_and_pdf_attachments(
+                    body.message, raw_attachments
+                )
+            except Exception as mm_err:
+                logger.warning("agent_chat_multimodal_ingest_skipped", error=str(mm_err))
+
         # Bind the verified agent at the API boundary too: tools that write on
         # the agent's behalf (record_learned_rule, skill/identity edits) must never
         # fall back to the category the model guessed - that is how an
@@ -1053,9 +1064,9 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
         with agent_scope(agent.id, getattr(agent, "role", "") or ""):
             result = await agent.process_task(
                 {
-                    "current_message": body.message,
-                    "description": body.message,
-                    "intent_message": body.message,
+                    "current_message": effective_message,
+                    "description": effective_message,
+                    "intent_message": effective_message,
                     "session_id": thread_id,
                     "conversation_id": body.conversation_id or thread_id,
                     "user_id": body.customer_id or "sandbox-user",
@@ -1063,7 +1074,7 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
                     "channel": body.channel or "dashboard",
                     "source_channel": body.channel or "dashboard",
                     "memory_context": memory_context,
-                    "attachments": [item.model_dump(exclude_none=True) for item in body.attachments],
+                    "attachments": raw_attachments,
                     "_db_session": session,
                     "force_pipeline": True,
                     "request_id": req_id,
@@ -1108,6 +1119,7 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
                 session=session,
                 sdk_approval_id=awaiting.get("sdk_approval_id"),
                 channel=body.channel or "facebook",
+                agent_id=agent.id,
             )
             awaiting["draft_id"] = draft_info["draft_id"]
     awaiting = awaiting_tools[0] if awaiting_tools else None
@@ -1160,6 +1172,72 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
         tool_calls=list(tools) if isinstance(tools, list) else [],
         pipeline_trace=payload.get("pipeline_trace") if isinstance(payload.get("pipeline_trace"), dict) else None,
         compiled_system_prompt=payload.get("compiled_system_prompt") or None,
+    )
+
+
+@router.post("/agents/chat/stream")
+async def chat_with_agent_stream(body: AgentChatRequest, session: SessionDep):
+    """AG-UI SSE streaming endpoint for agent-profile & studio unified chat."""
+    from fastapi.responses import StreamingResponse
+
+    thread_id = body.thread_id or f"agent-chat-{uuid.uuid4()}"
+
+    def _sse(event_type: str, data: dict[str, Any]) -> str:
+        payload = {"type": event_type, "thread_id": thread_id, **data}
+        return f"event: {event_type}\ndata: {json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
+
+    async def _gen():
+        yield _sse("run_started", {"agent_id": body.agent_id, "channel": body.channel or "dashboard"})
+        try:
+            resp = await chat_with_agent(body, session)
+            tool_calls = resp.tool_calls or []
+            for idx, tc in enumerate(tool_calls):
+                if not isinstance(tc, dict):
+                    continue
+                t_name = str(tc.get("tool") or tc.get("name") or tc.get("action_type") or f"tool_{idx}")
+                yield _sse("tool_call_start", {"tool": t_name, "index": idx})
+                yield _sse("tool_call_end", {
+                    "tool": t_name,
+                    "index": idx,
+                    "status": tc.get("status", "success"),
+                })
+                if tc.get("draft_id"):
+                    yield _sse("approval_required", {
+                        "draft_id": tc.get("draft_id"),
+                        "action_type": tc.get("action_type") or t_name,
+                        "action_args": tc.get("action_args") or tc.get("arguments") or {},
+                    })
+
+            reply = resp.reply or ""
+            chunk_size = 48
+            for pos in range(0, len(reply), chunk_size):
+                yield _sse("text_delta", {"delta": reply[pos : pos + chunk_size]})
+
+            yield _sse("run_finished", {
+                "status": resp.status,
+                "reply": reply,
+                "error": resp.error,
+                "error_code": resp.error_code,
+                "draft_id": resp.draft_id,
+                "agent_id": resp.agent_id,
+                "agent_role": resp.agent_role,
+                "tool_calls": tool_calls,
+                "response_attachments": resp.response_attachments,
+            })
+        except HTTPException as http_exc:
+            yield _sse("run_error", {"error": str(http_exc.detail), "status_code": http_exc.status_code})
+        except Exception as exc:
+            logger.error("agent_chat_stream_failed", error=str(exc), agent_id=body.agent_id)
+            yield _sse("run_error", {"error": "تعذر توليد رد من الوكيل — أعد المحاولة."})
+
+    return StreamingResponse(
+        _gen(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
     )
 
 
