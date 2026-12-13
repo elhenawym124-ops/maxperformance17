@@ -61,7 +61,9 @@ describe('whatsappMetaWebhookController', () => {
         status: 'CONNECTED',
         OR: [
           { metaPhoneNumberId: '1165821659950962' },
-          { metaDisplayPhoneNumber: '+201033316739' }
+          { metaDisplayPhoneNumber: '+201033316739' },
+          { phoneNumber: '201033316739' },
+          { metaDisplayPhoneNumber: { contains: '201033316739' } }
         ],
         AND: [
           {
@@ -300,7 +302,7 @@ describe('whatsappMetaWebhookController', () => {
     const req = {
       query: {
         'hub.mode': 'subscribe',
-        'hub.verify_token': 'maxwhats_2026',
+        'hub.verify_token': 'custom_session_verify_token_2026',
         'hub.challenge': 'challenge-ok'
       }
     };
@@ -315,7 +317,7 @@ describe('whatsappMetaWebhookController', () => {
     expect(prisma.whatsAppSession.findFirst).toHaveBeenCalledWith({
       where: {
         provider: 'META_CLOUD',
-        metaWebhookVerifyToken: 'maxwhats_2026',
+        metaWebhookVerifyToken: 'custom_session_verify_token_2026',
         AND: [
           {
             OR: [
@@ -334,5 +336,134 @@ describe('whatsappMetaWebhookController', () => {
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.send).toHaveBeenCalledWith('challenge-ok');
     expect(res.sendStatus).not.toHaveBeenCalled();
+  });
+
+  test('processes inbound message in production when no global or session secret is configured (multi-tenant fail-open)', async () => {
+    process.env.NODE_ENV = 'production';
+    shouldStrictlyEnforceMetaWebhookSignature.mockReturnValue(false);
+    verifyMetaWebhookSignature.mockReturnValue({ ok: false, reason: 'invalid_signature' });
+
+    const req = {
+      body: {
+        object: 'whatsapp_business_account',
+        entry: [{
+          changes: [{
+            field: 'messages',
+            value: {
+              metadata: { phone_number_id: '1205816832614429', display_phone_number: '201505129931' },
+              messages: [{
+                id: 'wamid.prod.unconfigured',
+                from: '201123087745',
+                timestamp: '1782165000',
+                type: 'text',
+                text: { body: 'السلام عليكم' }
+              }]
+            }
+          }]
+        }]
+      }
+    };
+    const res = {
+      sendStatus: jest.fn(),
+      status: jest.fn(function status() { return this; }),
+      json: jest.fn()
+    };
+
+    await postWebhook(req, res);
+
+    expect(saveIncomingMessage).toHaveBeenCalledWith(expect.objectContaining({
+      messageId: 'wamid.prod.unconfigured',
+      content: 'السلام عليكم'
+    }));
+    expect(res.sendStatus).toHaveBeenCalledWith(200);
+  });
+
+  test('rejects with 403 when matched session has metaWebhookSecret configured and signature fails', async () => {
+    process.env.NODE_ENV = 'production';
+    shouldStrictlyEnforceMetaWebhookSignature.mockReturnValue(false);
+    verifyMetaWebhookSignature.mockReturnValue({ ok: false, reason: 'invalid_signature' });
+    prisma.whatsAppSession.findMany.mockResolvedValue([{ metaWebhookSecret: 'tenant-secret-a' }]);
+    prisma.whatsAppSession.findFirst.mockResolvedValue({
+      id: 'session-with-secret',
+      companyId: 'company-a',
+      metaWebhookSecret: 'tenant-secret-a'
+    });
+
+    const req = {
+      body: {
+        object: 'whatsapp_business_account',
+        entry: [{
+          changes: [{
+            field: 'messages',
+            value: {
+              metadata: { phone_number_id: '1205816832614429', display_phone_number: '201505129931' },
+              messages: [{
+                id: 'wamid.forged',
+                from: '201123087745',
+                timestamp: '1782165000',
+                type: 'text',
+                text: { body: 'forged' }
+              }]
+            }
+          }]
+        }]
+      }
+    };
+    const res = {
+      sendStatus: jest.fn(),
+      status: jest.fn(function status() { return this; }),
+      json: jest.fn()
+    };
+
+    await postWebhook(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(saveIncomingMessage).not.toHaveBeenCalled();
+  });
+
+  test('allows unconfigured tenant session even when another tenant has metaWebhookSecret configured', async () => {
+    process.env.NODE_ENV = 'production';
+    shouldStrictlyEnforceMetaWebhookSignature.mockReturnValue(false);
+    verifyMetaWebhookSignature.mockReturnValue({ ok: false, reason: 'invalid_signature' });
+    prisma.whatsAppSession.findMany.mockResolvedValue([{ metaWebhookSecret: 'tenant-secret-a' }]);
+    prisma.whatsAppSession.findFirst.mockResolvedValue({
+      id: 'session-without-secret',
+      companyId: 'company-b',
+      metaWebhookSecret: null
+    });
+
+    const req = {
+      body: {
+        object: 'whatsapp_business_account',
+        entry: [{
+          changes: [{
+            field: 'messages',
+            value: {
+              metadata: { phone_number_id: '1394647050388077', display_phone_number: '+20 15 00073277' },
+              messages: [{
+                id: 'wamid.tenant.b',
+                from: '201123087745',
+                timestamp: '1782165000',
+                type: 'text',
+                text: { body: 'مرحبا' }
+              }]
+            }
+          }]
+        }]
+      }
+    };
+    const res = {
+      sendStatus: jest.fn(),
+      status: jest.fn(function status() { return this; }),
+      json: jest.fn()
+    };
+
+    await postWebhook(req, res);
+
+    expect(saveIncomingMessage).toHaveBeenCalledWith(expect.objectContaining({
+      sessionId: 'session-without-secret',
+      messageId: 'wamid.tenant.b'
+    }));
+    expect(res.sendStatus).toHaveBeenCalledWith(200);
   });
 });

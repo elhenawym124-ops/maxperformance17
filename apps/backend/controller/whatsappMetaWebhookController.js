@@ -252,7 +252,7 @@ async function getWebhook(req, res) {
 
 async function postWebhook(req, res) {
   try {
-    // ── Signature verification with per-session fallback ──────────────
+    // ── Signature verification (env global + Meta app config + per-session) ──
     const globalSecret = String(
       process.env.META_WA_APP_SECRET || process.env.META_WA_WEBHOOK_SECRET || ''
     ).trim();
@@ -261,42 +261,48 @@ async function postWebhook(req, res) {
     let hasSessionSecrets = false;
 
     if (globalSecret) {
-      // Try global secret first
       const check = verifyMetaWebhookSignature(req, globalSecret);
       signatureOk = check.ok;
       if (!check.ok && check.reason !== 'missing_raw_body') {
-        console.warn('⚠️ [Meta Webhook] Global secret signature mismatch, trying per-session secrets...');
+        console.warn('⚠️ [Meta Webhook] Global secret signature mismatch, trying fallback secrets...');
       }
       if (check.reason === 'missing_raw_body') {
         return res.status(500).json({ success: false, error: 'Invalid signature', reason: 'missing_raw_body' });
       }
     }
 
-    if (!signatureOk && globalSecret) {
-      // Fallback: try per-session secrets stored in the DB
-      const sessionsWithSecret = await getSharedPrismaClient().whatsAppSession.findMany({
-        where: {
-          provider: 'META_CLOUD',
-          metaWebhookSecret: { not: null },
-          AND: [ACTIVE_METADATA_FILTER]
-        },
-        select: { metaWebhookSecret: true }
-      });
-      hasSessionSecrets = sessionsWithSecret.length > 0;
-
-      for (const s of sessionsWithSecret) {
-        const secret = String(s.metaWebhookSecret || '').trim();
-        if (!secret) continue;
-        const check = verifyMetaWebhookSignature(req, secret);
-        if (check.ok) {
-          signatureOk = true;
-          break;
+    if (!signatureOk) {
+      // Try platform Meta App secrets (Embedded Signup / primary & growth apps)
+      try {
+        const candidateSecrets = new Set();
+        const oauthCfg = typeof facebookAppConfig.getFacebookOAuthConfig === 'function'
+          ? facebookAppConfig.getFacebookOAuthConfig()
+          : null;
+        if (oauthCfg?.whatsappAppSecret && String(oauthCfg.whatsappAppSecret).trim()) {
+          candidateSecrets.add(String(oauthCfg.whatsappAppSecret).trim());
         }
+        const appSecrets = typeof facebookAppConfig.getAllFacebookAppSecrets === 'function'
+          ? facebookAppConfig.getAllFacebookAppSecrets()
+          : [];
+        for (const app of appSecrets) {
+          const s = String(app?.appSecret || '').trim();
+          if (s) candidateSecrets.add(s);
+        }
+        for (const secret of candidateSecrets) {
+          if (secret === globalSecret) continue;
+          const check = verifyMetaWebhookSignature(req, secret);
+          if (check.ok) {
+            signatureOk = true;
+            break;
+          }
+        }
+      } catch (cfgError) {
+        console.warn('⚠️ [Meta Webhook] Platform Meta app secret lookup failed:', cfgError.message);
       }
     }
 
-    if (!signatureOk && !globalSecret) {
-      // مفيش سر عام متظبط — بنجرب أسرار الجلسات (بيتخلق معرفتهم يأثر على قرار الفرض الصارم تحت)
+    if (!signatureOk) {
+      // Try per-session secrets stored in DB (each tenant may connect its own Meta Developer App)
       try {
         const sessionsWithSecret = await getSharedPrismaClient().whatsAppSession.findMany({
           where: {
@@ -306,7 +312,7 @@ async function postWebhook(req, res) {
           },
           select: { metaWebhookSecret: true }
         });
-        hasSessionSecrets = sessionsWithSecret.length > 0;
+        hasSessionSecrets = sessionsWithSecret.some((s) => Boolean(String(s.metaWebhookSecret || '').trim()));
 
         for (const s of sessionsWithSecret) {
           const secret = String(s.metaWebhookSecret || '').trim();
@@ -324,15 +330,19 @@ async function postWebhook(req, res) {
 
     if (!signatureOk) {
       const isProduction = String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production';
-      // في الإنتاج: الفرض صارم دايماً — حتى لو مفيش سر متظبط، بنرفض بدل ما نقبل أحداث موقّعة من مهاجم (CWE-345).
-      // عدم وجود السر مش مبرر لقبول أي POST على المسار العام؛ الحل الصح إن المالك يظبط META_WA_APP_SECRET.
+      // Multi-tenant safe enforcement:
+      // - If META_WA_WEBHOOK_STRICT=true → always reject unverified webhooks.
+      // - If META_WA_APP_SECRET / META_WA_WEBHOOK_SECRET is configured in production → reject unverified webhooks.
+      // - Per-session metaWebhookSecret is enforced per matched session below so configuring one tenant
+      //   never breaks other tenants using separate Meta Developer Apps without a secret yet.
       const strictEnforced =
-        isProduction || shouldStrictlyEnforceMetaWebhookSignature();
+        shouldStrictlyEnforceMetaWebhookSignature() ||
+        (isProduction && Boolean(globalSecret));
 
       if (globalSecret) {
         console.warn('⚠️ [Meta Webhook] Signature verification failed with all available secrets.');
       } else if (hasSessionSecrets) {
-        console.warn('⚠️ [Meta Webhook] Signature verification failed with per-session secrets.');
+        console.warn('⚠️ [Meta Webhook] Signature verification failed against configured session secrets (will enforce per matched session).');
       } else {
         console.warn('⚠️ [Meta Webhook] No webhook secret configured (env or session).');
       }
@@ -342,7 +352,7 @@ async function postWebhook(req, res) {
         return res.status(403).json({ success: false, error: 'Invalid signature' });
       }
 
-      console.warn('⚠️ [Meta Webhook] Processing without verification — ظبط META_WA_APP_SECRET (أو metaWebhookSecret للجلسة) في الإنتاج لتفعيل الرفض التلقائي.');
+      console.warn('⚠️ [Meta Webhook] Processing without verification — configure session metaWebhookSecret or META_WA_APP_SECRET to enforce signature checks.');
     }
 
     const body = req.body;
@@ -403,6 +413,13 @@ async function postWebhook(req, res) {
             console.warn(`⚠️ [حالة-واتساب-ميتا] استلام تحديث حالة (${statusesCount}) ولكن لا توجد جلسة META_CLOUD مطابقة لرقم الهاتف ${phoneNumberId || displayPhoneNumber || 'غير معروف'}`);
           }
           continue;
+        }
+
+        // Enforce signature strictly if this specific session has its own metaWebhookSecret configured
+        const sessionSecret = String(session.metaWebhookSecret || '').trim();
+        if (!signatureOk && sessionSecret) {
+          console.warn(`🚫 [Meta Webhook] Session ${session.id} requires valid signature (metaWebhookSecret configured) — rejecting.`);
+          return res.status(403).json({ success: false, error: 'Invalid signature' });
         }
 
         const companyId = session.companyId;

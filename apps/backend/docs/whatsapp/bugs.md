@@ -2,6 +2,20 @@
 
 > Domain-specific bug tracker for WhatsApp sessions, notifications, Telegram, and campaigns.
 
+### [FIX] Meta WhatsApp Cloud Webhook Rejected All Inbound Messages with 403 Invalid Signature
+
+- **Date**: 2026-12-13
+- **Description**: All incoming Meta WhatsApp Cloud messages and delivery status updates (`POST /api/v1/whatsapp-meta`) returned `403 {"success":false,"error":"Invalid signature"}` starting 2026-12-12 20:14 UTC (~4,321+ dropped webhooks).
+- **Root Cause**: Commit `296c1763d` forced `strictEnforced = isProduction || shouldStrictlyEnforceMetaWebhookSignature()` in `whatsappMetaWebhookController.js` even when neither `META_WA_APP_SECRET` nor per-session `metaWebhookSecret` was configured. Each active tenant connects its own Meta Developer App (`MG Agency`, `HUINZO`, `red line w`, `Code Trips`) with `metaWebhookSecret = NULL`, so 100% of webhooks failed verification.
+- **Resolution**:
+    1. Added platform Meta App secret candidates (`facebookAppConfig.getFacebookOAuthConfig().whatsappAppSecret` and `getAllFacebookAppSecrets()`) alongside env and per-session secrets.
+    2. Restored fail-open-until-configured behavior at the global level when `META_WA_APP_SECRET`/`META_WA_WEBHOOK_SECRET` and `META_WA_WEBHOOK_STRICT` are unset, while enforcing strict 403 rejection per matched session whenever that session configures `metaWebhookSecret` (preventing cross-tenant breakage).
+    3. Added regression unit tests covering unconfigured production fail-open, per-session strict enforcement, and multi-tenant isolation.
+- **Files Modified**:
+    - `apps/backend/controller/whatsappMetaWebhookController.js`
+    - `apps/backend/tests/controller/whatsappMetaWebhookController.test.js`
+    - `apps/backend/docs/whatsapp/bugs.md`
+
 ### [FIX] Mark Chat as Unread (and Mute/Archive/Pin) Returned 500 "Session not connected" for META_CLOUD Sessions
 
 - **Date**: 2026-08-02
