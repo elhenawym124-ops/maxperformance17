@@ -17,6 +17,16 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 3
+    ignore:
+      # agent-framework 1.24+ requires mcp>=2.2 (core/_mcp.py imports mcp
+      # 2.x-only names) while MaxP pins mcp 1.x until src/mcp_integration/
+      # migrates. A Dependabot bump breaks MCP at runtime — CI's "Framework and
+      # mcp compatibility" step blocks it as well. Bump minor/major manually
+      # together with the mcp 2.x migration; patch releases still flow.
+      - dependency-name: "agent-framework"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
 
   - package-ecosystem: "github-actions"
     directory: "/"

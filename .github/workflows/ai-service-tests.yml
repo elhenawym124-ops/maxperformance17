@@ -51,6 +51,15 @@ jobs:
           # module that stopped importing — blocking gate.
           uv run pytest --collect-only -q
 
+      - name: Framework and mcp compatibility (blocking)
+        working-directory: apps/ai-service
+        # agent-framework-core 1.24+ imports mcp 2.x-only names while MaxP
+        # pins mcp 1.x (until src/mcp_integration/ migrates). A dependency
+        # bump that breaks this fails here instead of at runtime in production.
+        run: |
+          uv run pytest tests/mcp -q
+          uv run pytest "tests/agents/test_base.py::TestBuild::test_build_attaches_sdk_mcp_skills_provider" -q
+
       - name: Full suite (non-db, timed) — advisory until deterministic debt lands
         working-directory: apps/ai-service
         continue-on-error: true
