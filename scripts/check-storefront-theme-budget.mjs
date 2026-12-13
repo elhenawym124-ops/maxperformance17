@@ -10,7 +10,7 @@
  *   - pages                                 >= 4      (home/shop/pdp/cart are mandatory)
  *   - sections per page                     <= 20     (a page that needs 20+ sections is a page with no story)
  *   - external asset hosts                  = 0       (no cdn.shopify.com / *.wp.com / envato etc.)
- *   - competitor brand names in id/slug      = 0       (IP hygiene; only checked on the files you pass)
+ *   - competitor brand names in id/slug/copy = 0      (IP hygiene; only checked on the files you pass)
  *
  * It cannot measure LCP — that needs a rendered page. Lighthouse stays a deploy-time check (see
  * the report); this gate is the part CI can fail fast on for every template.
@@ -68,6 +68,145 @@ const BRAND_TOKEN_ALLOWED_IDS = new Set([
   'tpl-078-lean-astra-bakery',
   'tpl-118-lean-astra-general-market',
 ]);
+
+// Legacy themes that shipped before the copy-level brand check was added and still
+// contain third-party brand mentions in merchant/visitor copy. These represent
+// tracked cleanup debt — never add new themes here, and note that this exemption
+// applies ONLY to the copy check (the id check above still runs on all themes).
+const LEGACY_BRAND_COPY_EXEMPT = new Set([
+  'fastly-eg',
+  'tpl-001-bulk-commerce-women-fashion',
+  'tpl-002-marketplace-multi-women-fashion',
+  'tpl-042-depot-grid-mobiles',
+  'tpl-064-mazra3a-produce',
+  'tpl-074-sabah-cafe',
+  'tpl-118-marsa-department',
+  'tpl-124-oceanwp-store',
+]);
+
+// Structural, routing, styling, and media keys are excluded from the copy brand
+// scan because they reference shared engine component names, variants, CSS tokens,
+// or asset paths (for example header.variant="dawn" or type="dawn-home" shared
+// across themes) rather than text rendered to merchants or shoppers.
+const NON_COPY_EXACT_KEYS = new Set([
+  'id',
+  'type',
+  'variant',
+  'key',
+  'slug',
+  'to',
+  'href',
+  'url',
+  'src',
+  'link',
+  'pagegoal',
+  'layouthint',
+  'contentalign',
+  'direction',
+  'defaultlocale',
+  'supportedlocales',
+  'basesize',
+  'headingfont',
+  'bodyfont',
+  'primary',
+  'primaryforeground',
+  'secondary',
+  'secondaryforeground',
+  'accent',
+  'accentforeground',
+  'background',
+  'foreground',
+  'muted',
+  'mutedforeground',
+  'border',
+  'card',
+  'cardforeground',
+  'ring',
+  'boxshadow',
+  'hovershadow',
+  'borderradius',
+  'buttonradius',
+]);
+
+const NON_COPY_KEY_SUFFIXES = new Set([
+  'id',
+  'type',
+  'variant',
+  'key',
+  'slug',
+  'to',
+  'href',
+  'url',
+  'src',
+  'link',
+  'image',
+  'images',
+  'video',
+  'poster',
+  'font',
+  'size',
+  'radius',
+  'shadow',
+  'color',
+  'colors',
+  'foreground',
+  'background',
+  'layout',
+  'style',
+  'mode',
+  'icon',
+  'anchor',
+  'handle',
+  'preset',
+  'theme',
+  'reviews',
+]);
+
+function isNonCopyKey(key) {
+  const lower = String(key).toLowerCase();
+  if (NON_COPY_EXACT_KEYS.has(lower)) return true;
+  const lastSegment = String(key)
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .split(/[_-]+/)
+    .pop()
+    .toLowerCase();
+  return NON_COPY_KEY_SUFFIXES.has(lastSegment);
+}
+
+function isNonCopyValue(value) {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  // Ignore URLs, relative paths, anchors, and social handles.
+  if (/^(\/|https?:|#|@)/i.test(trimmed)) return true;
+  // Ignore lowercase Latin identifiers with no whitespace (e.g. "oceanwp" in settings).
+  if (/^[a-z0-9][a-z0-9._:-]*$/.test(trimmed)) return true;
+  return false;
+}
+
+function collectCopyBrandHits(node, fieldPath, hits) {
+  if (typeof node === 'string') {
+    if (isNonCopyValue(node)) return;
+    const lower = node.toLowerCase();
+    const matched = BRAND_TOKENS.filter((token) => lower.includes(token));
+    if (matched.length > 0) {
+      hits.push({ fieldPath, tokens: matched });
+    }
+    return;
+  }
+  if (Array.isArray(node)) {
+    for (let i = 0; i < node.length; i += 1) {
+      collectCopyBrandHits(node[i], `${fieldPath}[${i}]`, hits);
+    }
+    return;
+  }
+  if (node && typeof node === 'object') {
+    for (const [key, value] of Object.entries(node)) {
+      if (isNonCopyKey(key)) continue;
+      const nextPath = fieldPath ? `${fieldPath}.${key}` : key;
+      collectCopyBrandHits(value, nextPath, hits);
+    }
+  }
+}
 
 const args = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 const all = process.argv.includes('--all');
@@ -145,6 +284,30 @@ for (const file of targets) {
     : BRAND_TOKENS.filter((token) => idText.includes(token));
   if (brands.length > 0) {
     errors.push(`competitor brand token in id: ${brands.join(', ')}`);
+  }
+
+  // Widen IP hygiene beyond theme.id to all merchant/visitor-visible copy fields.
+  // Structural keys (variant/type/layout/urls/etc.) are skipped via isNonCopyKey/isNonCopyValue
+  // because themes share internal component identifiers; legacy themes with pre-existing copy
+  // debt are exempt via LEGACY_BRAND_COPY_EXEMPT (never for id, and never for new themes).
+  if (!LEGACY_BRAND_COPY_EXEMPT.has(idText)) {
+    const copyHits = [];
+    const copyRoots = [
+      ['name', theme.name],
+      ['description', theme.description],
+      ['seo', theme.seo],
+      ['header', theme.header],
+      ['footer', theme.footer],
+      ['pages', theme.pages],
+    ];
+    for (const [rootPath, rootValue] of copyRoots) {
+      if (rootValue !== undefined) {
+        collectCopyBrandHits(rootValue, rootPath, copyHits);
+      }
+    }
+    for (const hit of copyHits) {
+      errors.push(`competitor brand token in copy (${hit.fieldPath}): ${hit.tokens.join(', ')}`);
+    }
   }
 
   results.push({

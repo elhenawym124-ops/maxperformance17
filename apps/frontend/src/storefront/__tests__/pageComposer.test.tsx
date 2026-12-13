@@ -101,6 +101,7 @@ describe('PageComposer layouts', () => {
     expect(getSectionSkeletonClassName('order-confirmation', 'order-confirmation')).toContain('min-h-[88rem]');
     expect(getSectionSkeletonClassName('order-summary', 'order-summary')).toContain('min-h-[46rem]');
     expect(getSectionSkeletonClassName('newsletter', 'newsletter')).toContain('md:min-h-[20rem]');
+    expect(getSectionSkeletonClassName('dawn-home', 'dawn-home-0')).toContain('min-h-[170rem]');
     expect(getSectionSkeletonClassName('filters-sidebar', 'filters-sidebar')).toContain('min-h-11');
     expect(
       getSectionSkeletonClassName('shop-command-bar', 'shop-command-bar', {

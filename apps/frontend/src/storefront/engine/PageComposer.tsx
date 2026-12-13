@@ -249,6 +249,13 @@ export const getSectionSkeletonClassName = (
     return 'min-h-[867rem] md:min-h-[765rem]';
   }
 
+  if (key.includes('dawn-home')) {
+    // Dawn classic family (tpl-121/tpl-126) single-section home measured at
+    // 2,721px mobile / 3,283px desktop — reserve it so the lazy section swap
+    // does not shift the footer (mobile CLS was 0.507 > 0.5).
+    return 'min-h-[170rem] md:min-h-[205rem]';
+  }
+
   if (key.includes('layali-product')) {
     return 'min-h-[68rem] md:min-h-[56rem]';
   }
