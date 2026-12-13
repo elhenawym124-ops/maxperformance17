@@ -173,17 +173,24 @@ class BackendClient:
         json_body: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
     ) -> dict[str, Any]:
-        """Make an HTTP request with error extraction and retry logic."""
+        """Make an HTTP request with error extraction, idempotency protection, and retry logic."""
         client = await self._get_client()
+        method_upper = method.upper()
+        req_headers = dict(headers or {})
+        is_mutating = method_upper in ("POST", "PUT", "PATCH", "DELETE")
+        if is_mutating and "Idempotency-Key" not in req_headers:
+            import uuid as _uuid
+            req_headers["Idempotency-Key"] = f"ai-{_uuid.uuid4().hex}"
+        max_attempts = 1 if (is_mutating and not req_headers.get("Idempotency-Key")) else 3
         last_error: Exception | None = None
-        for attempt in range(3):
+        for attempt in range(max_attempts):
             try:
                 response = await client.request(
                     method,
                     path,
                     params=params,
                     json=json_body,
-                    headers=headers,
+                    headers=req_headers,
                 )
                 if response.is_success:
                     return response.json()  # type: ignore[no-any-return]

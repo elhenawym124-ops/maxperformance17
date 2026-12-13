@@ -120,7 +120,10 @@ class LLMClient:
         self._key_id: str | None = kwargs.get("key_id")
 
         if self.provider == "OLLAMA":
-            self.base_url = base_url or "http://localhost:11434"
+            raw_url = (base_url or "http://localhost:11434").rstrip("/")
+            self.base_url = raw_url if raw_url.endswith("/v1") else f"{raw_url}/v1"
+        elif self.provider == "ANTHROPIC":
+            self.base_url = (base_url or "https://api.anthropic.com").rstrip("/")
         elif self.provider in OPENAI_COMPAT_PROVIDERS:
             self.base_url = base_url or OPENAI_COMPAT_PROVIDERS[self.provider]
 
@@ -182,6 +185,20 @@ class LLMClient:
         **options: Any,
     ) -> ProviderResponse:
         _t0 = time.monotonic()
+        _otel_span = None
+        _otel_cm = None
+        try:
+            from opentelemetry import trace as _otel_trace
+            _tracer = _otel_trace.get_tracer("maxp.ai.llm")
+            _otel_cm = _tracer.start_as_current_span("gen_ai.chat")
+            _otel_span = _otel_cm.__enter__()
+            _otel_span.set_attribute("gen_ai.system", str(self.provider or "unknown").lower())
+            _otel_span.set_attribute("gen_ai.request.model", str(self.model or ""))
+            if self._company_id:
+                _otel_span.set_attribute("maxp.company_id", str(self._company_id))
+        except Exception:
+            _otel_span = None
+            _otel_cm = None
         try:
             settings = get_settings()
             parser = None
@@ -213,6 +230,8 @@ class LLMClient:
 
             if self.provider == "GOOGLE":
                 response = await self._generate_google(messages, tools, options, parser=parser)
+            elif self.provider == "ANTHROPIC":
+                response = await self._generate_anthropic(messages, tools, options)
             else:
                 response = await self._generate_openai_compat(messages, tools, options)
 
@@ -230,10 +249,11 @@ class LLMClient:
                         ).inc()
                         logger.warning("tool_parser.output_validation_error", error=err)
 
-                # A/B comparison: try parsing text for missed/mismatched calls
+                # A/B comparison: recover text-encoded tool calls; never penalize normal text replies
                 if settings.log_parser_a_b_comparison and response.text:
                     parsed = parser.parse_calls(response.text)
                     if parsed and not response.tool_calls:
+                        response.tool_calls = self._normalize_parsed_tool_calls(parsed)
                         PARSER_PARSE_ATTEMPTS.labels(parser=parser_key, provider=self.provider).inc()
                         PARSER_PARSE_SUCCESS.labels(parser=parser_key, provider=self.provider).inc()
                         record_success(parser_key, self.provider)
@@ -243,8 +263,10 @@ class LLMClient:
                             count=len(parsed),
                         )
                     elif not parsed and not response.tool_calls and tools:
-                        PARSER_PARSE_FAILURE.labels(parser=parser_key, provider=self.provider).inc()
-                        record_failure(parser_key, self.provider)
+                        # Only record parse failure when response actually attempted raw tool markup
+                        if any(tok in response.text for tok in ("<|tool_call>", "<｜DSML｜", "CALL_TOOL:")):
+                            PARSER_PARSE_FAILURE.labels(parser=parser_key, provider=self.provider).inc()
+                            record_failure(parser_key, self.provider)
                     elif response.tool_calls and not parsed:
                         logger.info(
                             "tool_parser.api_returned_calls",
@@ -259,6 +281,46 @@ class LLMClient:
                             api_calls=len(response.tool_calls),
                             parser_calls=len(parsed),
                         )
+
+            if self._key_id:
+                try:
+                    from src.llm.model_manager import model_manager
+                    await model_manager.record_success(
+                        self._key_id,
+                        response.usage or {},
+                        response_time_ms=int((time.monotonic() - _t0) * 1000),
+                    )
+                except Exception:
+                    pass
+
+            # Record live Prometheus LLM metrics & tenant budget ledger usage
+            try:
+                from src.observability.metrics import LLM_CALLS_TOTAL, LLM_TOKEN_USAGE
+                LLM_CALLS_TOTAL.labels(provider=self.provider, model=self.model, status="success").inc()
+                _u = response.usage or {}
+                _in_t = int(_u.get("prompt_tokens") or _u.get("input_tokens") or 0)
+                _out_t = int(_u.get("completion_tokens") or _u.get("output_tokens") or 0)
+                if _in_t:
+                    LLM_TOKEN_USAGE.labels(provider=self.provider, model=self.model, type="input").inc(_in_t)
+                if _out_t:
+                    LLM_TOKEN_USAGE.labels(provider=self.provider, model=self.model, type="output").inc(_out_t)
+                if _otel_span is not None:
+                    _otel_span.set_attribute("gen_ai.usage.input_tokens", _in_t)
+                    _otel_span.set_attribute("gen_ai.usage.output_tokens", _out_t)
+                if self._company_id and (_in_t + _out_t) > 0:
+                    from src.billing.ledger import budget_ledger
+                    await budget_ledger._increment_company_usage(
+                        self._company_id,
+                        {
+                            "requests": 1,
+                            "tokens": _in_t + _out_t,
+                            "output_tokens": _out_t,
+                            "cached_tokens": int(_u.get("prompt_cache_hit_tokens") or 0),
+                        },
+                        {"provider": self.provider, "model": self.model},
+                    )
+            except Exception:
+                pass
 
             _latency_ms = int((time.monotonic() - _t0) * 1000)
             meta: dict = {"parser": parser_key}
@@ -276,7 +338,8 @@ class LLMClient:
                         hit_ratio=response.usage.get("cache_hit_ratio", 0.0),
                     )
             if response.text:
-                meta["response"] = response.text[:5000]
+                from src.observability.pii import redact_pii_deep
+                meta["response"] = str(redact_pii_deep(response.text[:5000]))
             await self._write_provider_log(
                 action="generation_success",
                 status="success",
@@ -286,6 +349,29 @@ class LLMClient:
             return response
         except Exception as exc:
             _latency_ms = int((time.monotonic() - _t0) * 1000)
+            try:
+                from src.observability.metrics import LLM_CALLS_TOTAL
+                LLM_CALLS_TOTAL.labels(provider=self.provider, model=self.model, status="error").inc()
+            except Exception:
+                pass
+            if _otel_span is not None:
+                try:
+                    _otel_span.record_exception(exc)
+                except Exception:
+                    pass
+            try:
+                import sentry_sdk
+                sentry_sdk.capture_exception(exc)
+            except Exception:
+                pass
+            if self._key_id:
+                try:
+                    from src.llm.model_manager import model_manager
+                    err_str = str(exc)
+                    err_type = "429" if ("429" in err_str or "rate" in err_str.lower()) else ("401" if "401" in err_str else "5xx")
+                    await model_manager.record_failure(self._key_id, err_type)
+                except Exception:
+                    pass
             logger.error("generation_failed_details", error=str(exc), exc_info=True)
             await self._write_provider_log(
                 action="generation_failed",
@@ -294,6 +380,12 @@ class LLMClient:
                 metadata={"error": str(exc)[:300]},
             )
             raise
+        finally:
+            if _otel_cm is not None:
+                try:
+                    _otel_cm.__exit__(None, None, None)
+                except Exception:
+                    pass
 
     # ------------------------------------------------------------------
     # OpenAI-compatible providers
@@ -410,13 +502,20 @@ class LLMClient:
         reasoning_effort = opts.get("reasoning_effort")
         if reasoning_effort is not None:
             r_str = str(reasoning_effort).lower()
-            extra_params["reasoning_effort"] = r_str
-            # Configure thinking payload for DeepSeek models and OpenAI-compatible gateways
+            prov_upper = (self.provider or "").upper()
+            model_lower = (self.model or "").lower()
             is_deepseek = (
-                (self.provider or "").upper() == "DEEPSEEK"
+                prov_upper == "DEEPSEEK"
                 or (self.base_url and "api.deepseek.com" in self.base_url)
-                or "deepseek" in (self.model or "").lower()
+                or "deepseek" in model_lower
             )
+            supports_reasoning_effort = (
+                prov_upper in ("OPENAI", "OPENROUTER", "DEEPSEEK")
+                or any(tok in model_lower for tok in ("o1", "o3", "o4", "gpt-5", "gpt-oss", "qwq", "r1", "reasoner", "thinking"))
+            )
+            if supports_reasoning_effort:
+                extra_params["reasoning_effort"] = r_str
+            # Configure thinking payload for DeepSeek models and OpenAI-compatible gateways
             if is_deepseek:
                 if "extra_body" not in extra_params:
                     extra_params["extra_body"] = {}
@@ -452,7 +551,13 @@ class LLMClient:
             elif target_lower in ("deepseek-chat", "deepseek-v3"):
                 target_model = "deepseek-chat"
 
-        logger.info("openai_compat_request", model=target_model, messages=body_messages, extra_params=extra_params)
+        logger.debug(
+            "openai_compat_request",
+            model=target_model,
+            message_count=len(body_messages),
+            has_tools=bool(extra_params.get("tools")),
+            tool_count=len(extra_params.get("tools") or []),
+        )
 
         response = await client.chat.completions.create(
             model=target_model,
@@ -587,10 +692,17 @@ class LLMClient:
                     tc_id = _message_value(tc, "id", "") or ""
                     if tc_id:
                         tool_call_names[str(tc_id)] = str(tc_name)
+                    raw_args = _message_value(func, "arguments", {}) or {}
+                    if isinstance(raw_args, str):
+                        try:
+                            parsed_args = json.loads(raw_args)
+                            raw_args = parsed_args if isinstance(parsed_args, dict) else {}
+                        except Exception:
+                            raw_args = {}
                     parts.append({
                         "functionCall": {
                             "name": tc_name,
-                            "args": _message_value(func, "arguments", {}) or {},
+                            "args": raw_args,
                         },
                     })
                 contents.append({"role": "model", "parts": parts})
@@ -698,6 +810,16 @@ class LLMClient:
                         },
                     })
         usage = data.get("usageMetadata")
+        if isinstance(usage, dict):
+            prompt_tokens = usage.get("promptTokenCount") or usage.get("prompt_tokens") or 0
+            cached_tokens = usage.get("cachedContentTokenCount") or usage.get("prompt_cache_hit_tokens") or 0
+            if cached_tokens and prompt_tokens:
+                usage = {
+                    **usage,
+                    "prompt_tokens": prompt_tokens,
+                    "prompt_cache_hit_tokens": cached_tokens,
+                    "cache_hit_ratio": round(cached_tokens / prompt_tokens, 4),
+                }
         return ProviderResponse(
             text=text,
             tool_calls=tool_calls,
@@ -707,6 +829,25 @@ class LLMClient:
             provider="GOOGLE",
             raw=data,
         )
+
+    @staticmethod
+    def _normalize_parsed_tool_calls(raw_calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Normalize flat parser dicts ({name, arguments}) into OpenAI tool_calls schema."""
+        normalized: list[dict[str, Any]] = []
+        for tc in raw_calls:
+            if isinstance(tc, dict) and isinstance(tc.get("function"), dict):
+                normalized.append(tc)
+            elif isinstance(tc, dict) and tc.get("name"):
+                args = tc.get("arguments") or {}
+                normalized.append({
+                    "id": str(tc.get("id") or f"parsed_{uuid.uuid4().hex[:8]}"),
+                    "type": "function",
+                    "function": {
+                        "name": str(tc["name"]),
+                        "arguments": json.dumps(args, ensure_ascii=False) if isinstance(args, dict) else str(args),
+                    },
+                })
+        return normalized
 
     async def _generate_google(
         self,
@@ -746,10 +887,14 @@ class LLMClient:
             config_kwargs["thinking_config"] = types.ThinkingConfig(**tc) if isinstance(tc, dict) else tc
         elif "gemini-2" in self.model.lower():
             config_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
-        if system_instruction:
-            config_kwargs["system_instruction"] = system_instruction
-        if gemini_tools:
-            config_kwargs["tools"] = genai_tools_from_dicts(gemini_tools)
+        cached_content = options.get("cached_content")
+        if cached_content and not is_gemma4_parser:
+            config_kwargs["cached_content"] = cached_content
+        else:
+            if system_instruction:
+                config_kwargs["system_instruction"] = system_instruction
+            if gemini_tools:
+                config_kwargs["tools"] = genai_tools_from_dicts(gemini_tools)
 
         output_schema = options.get("output_schema")
         if output_schema is not None:
@@ -763,11 +908,34 @@ class LLMClient:
 
         config = types.GenerateContentConfig(**config_kwargs)
 
-        response = client.models.generate_content(
-            model=self.model,
-            contents=contents,
-            config=config,
-        )
+        async def _call_google(cfg: Any) -> Any:
+            import asyncio
+            return await asyncio.to_thread(
+                client.models.generate_content,
+                model=self.model,
+                contents=contents,
+                config=cfg,
+            )
+
+        try:
+            response = await _call_google(config)
+        except Exception as exc:
+            if not (cached_content and not is_gemma4_parser):
+                raise
+            logger.warning("gemini_cached_content_fallback", cached_content=cached_content, error=str(exc))
+            try:
+                from src.services.prompt_cache_service import prompt_cache_service
+
+                prompt_cache_service.invalidate_by_name(str(cached_content))
+            except Exception:
+                pass
+            fallback_kwargs = dict(config_kwargs)
+            fallback_kwargs.pop("cached_content", None)
+            if system_instruction:
+                fallback_kwargs["system_instruction"] = system_instruction
+            if gemini_tools:
+                fallback_kwargs["tools"] = genai_tools_from_dicts(gemini_tools)
+            response = await _call_google(types.GenerateContentConfig(**fallback_kwargs))
 
         raw = response.model_dump() if hasattr(response, "model_dump") else {}
         result = self._parse_gemini_response(raw)
@@ -775,10 +943,229 @@ class LLMClient:
         if is_gemma4_parser and not result.tool_calls and result.text:
             tool_calls = parser.parse_calls(result.text)
             if tool_calls:
-                result.tool_calls = tool_calls
+                result.tool_calls = self._normalize_parsed_tool_calls(tool_calls)
                 result.text = ""
 
         return result
+
+    async def _generate_anthropic(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None,
+        options: dict[str, Any],
+    ) -> ProviderResponse:
+        """Native Anthropic Messages API (/v1/messages) with prompt caching & tool use."""
+        opts = dict(options)
+        if "options" in opts and isinstance(opts["options"], dict):
+            opts.update(opts.pop("options"))
+
+        system_blocks: list[dict[str, Any]] = []
+        anth_messages: list[dict[str, Any]] = []
+        for msg in messages:
+            role = str(_message_value(msg, "role", "") or "")
+            content = _message_content(msg)
+            if role == "system":
+                if content:
+                    system_blocks.append({
+                        "type": "text",
+                        "text": str(content),
+                        "cache_control": {"type": "ephemeral"},
+                    })
+                continue
+            if role == "tool":
+                tc_id = str(_message_value(msg, "tool_call_id", "") or "tool_call")
+                anth_messages.append({
+                    "role": "user",
+                    "content": [{
+                        "type": "tool_result",
+                        "tool_use_id": tc_id,
+                        "content": str(content or ""),
+                    }],
+                })
+                continue
+            if role == "assistant":
+                blocks: list[dict[str, Any]] = []
+                if content:
+                    blocks.append({"type": "text", "text": str(content)})
+                for tc in (_message_value(msg, "tool_calls", []) or []):
+                    fn = _message_value(tc, "function", {}) or {}
+                    raw_args = _message_value(fn, "arguments", {}) or {}
+                    if isinstance(raw_args, str):
+                        try:
+                            raw_args = json.loads(raw_args)
+                        except Exception:
+                            raw_args = {}
+                    blocks.append({
+                        "type": "tool_use",
+                        "id": str(_message_value(tc, "id", "") or f"toolu_{uuid.uuid4().hex[:8]}"),
+                        "name": str(_message_value(fn, "name", "") or ""),
+                        "input": raw_args if isinstance(raw_args, dict) else {},
+                    })
+                anth_messages.append({"role": "assistant", "content": blocks or [{"type": "text", "text": ""}]})
+                continue
+            anth_messages.append({"role": "user", "content": str(content or "")})
+
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "max_tokens": int(opts.get("max_tokens") or 2048),
+            "messages": anth_messages,
+        }
+        if system_blocks:
+            payload["system"] = system_blocks
+        if opts.get("temperature") is not None:
+            payload["temperature"] = opts["temperature"]
+        if tools:
+            anth_tools = []
+            for t in tools:
+                fn = t.get("function", t) if isinstance(t, dict) else {}
+                name = str(fn.get("name") or "").strip()
+                if not name:
+                    continue
+                schema = fn.get("parameters", fn.get("input_schema", {"type": "object", "properties": {}}))
+                if hasattr(schema, "model_json_schema"):
+                    schema = schema.model_json_schema()
+                anth_tools.append({
+                    "name": name,
+                    "description": str(fn.get("description") or ""),
+                    "input_schema": schema if isinstance(schema, dict) else {"type": "object", "properties": {}},
+                })
+            if anth_tools:
+                anth_tools[-1]["cache_control"] = {"type": "ephemeral"}
+                payload["tools"] = anth_tools
+
+        import httpx
+
+        endpoint = f"{(self.base_url or 'https://api.anthropic.com').rstrip('/')}/v1/messages"
+        if endpoint.endswith("/v1/v1/messages"):
+            endpoint = endpoint.replace("/v1/v1/messages", "/v1/messages")
+
+        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0)) as hc:
+            resp = await hc.post(
+                endpoint,
+                headers={
+                    "x-api-key": self.api_key or "",
+                    "anthropic-version": "2023-06-01",
+                    "content-type": "application/json",
+                },
+                json=payload,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+
+        text_parts: list[str] = []
+        tool_calls: list[dict[str, Any]] = []
+        for block in data.get("content", []) or []:
+            btype = block.get("type")
+            if btype == "text":
+                text_parts.append(str(block.get("text") or ""))
+            elif btype == "tool_use":
+                tool_calls.append({
+                    "id": str(block.get("id") or f"toolu_{uuid.uuid4().hex[:8]}"),
+                    "type": "function",
+                    "function": {
+                        "name": str(block.get("name") or ""),
+                        "arguments": json.dumps(block.get("input") or {}, ensure_ascii=False),
+                    },
+                })
+        raw_usage = data.get("usage") or {}
+        in_tok = int(raw_usage.get("input_tokens") or 0)
+        out_tok = int(raw_usage.get("output_tokens") or 0)
+        cache_hit = int(raw_usage.get("cache_read_input_tokens") or 0)
+        usage = {
+            "prompt_tokens": in_tok,
+            "completion_tokens": out_tok,
+            "total_tokens": in_tok + out_tok,
+            "prompt_cache_hit_tokens": cache_hit,
+            "cache_hit_ratio": round(cache_hit / max(in_tok + cache_hit, 1), 4) if cache_hit else 0.0,
+        }
+        return ProviderResponse(
+            text="".join(text_parts),
+            tool_calls=tool_calls,
+            usage=usage,
+            model=str(data.get("model") or self.model),
+            provider="ANTHROPIC",
+            finish_reason=data.get("stop_reason"),
+            raw=data,
+        )
+
+    async def generate_stream(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None = None,
+        **options: Any,
+    ):
+        """Yield incremental text deltas and a final ProviderResponse event.
+
+        Yields dicts:
+          {"type": "text_delta", "delta": str}
+          {"type": "done", "response": ProviderResponse}
+        """
+        if self.provider not in ("GOOGLE", "ANTHROPIC"):
+            import httpx
+            import openai
+
+            opts = dict(options)
+            client = openai.AsyncOpenAI(
+                base_url=self.base_url,
+                api_key=self.api_key,
+                timeout=httpx.Timeout(60.0, connect=10.0),
+            )
+            body_messages = self._normalize_openai_messages(messages)
+            openai_tools = self._sanitize_tools(tools) if tools else None
+            extra: dict[str, Any] = {"stream": True}
+            if openai_tools:
+                extra["tools"] = openai_tools
+            target_model = self.model
+            if (self.provider or "").upper() == "DEEPSEEK" and (target_model or "").lower() in (
+                "deepseek-flash", "deepseek-v4-flash", "deepseek-v4.1-flash", "deepseek-v4"
+            ):
+                target_model = "deepseek-flash"
+            text_chunks: list[str] = []
+            tc_acc: dict[int, dict[str, Any]] = {}
+            finish_reason = None
+            stream = await client.chat.completions.create(
+                model=target_model,
+                messages=body_messages,
+                temperature=opts.get("temperature"),
+                max_tokens=opts.get("max_tokens"),
+                **extra,
+            )
+            async for chunk in stream:
+                if not chunk.choices:
+                    continue
+                choice = chunk.choices[0]
+                if choice.finish_reason:
+                    finish_reason = choice.finish_reason
+                delta = choice.delta
+                if getattr(delta, "content", None):
+                    text_chunks.append(delta.content)
+                    yield {"type": "text_delta", "delta": delta.content}
+                for tc_delta in (getattr(delta, "tool_calls", None) or []):
+                    idx = getattr(tc_delta, "index", 0) or 0
+                    slot = tc_acc.setdefault(idx, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
+                    if getattr(tc_delta, "id", None):
+                        slot["id"] = tc_delta.id
+                    fn_d = getattr(tc_delta, "function", None)
+                    if fn_d:
+                        if getattr(fn_d, "name", None):
+                            slot["function"]["name"] += fn_d.name
+                        if getattr(fn_d, "arguments", None):
+                            slot["function"]["arguments"] += fn_d.arguments
+            final_resp = ProviderResponse(
+                text="".join(text_chunks),
+                tool_calls=[tc_acc[i] for i in sorted(tc_acc)],
+                model=target_model,
+                provider=self.provider,
+                finish_reason=finish_reason,
+            )
+            yield {"type": "done", "response": final_resp}
+            return
+
+        # Fallback for providers without native chunk streaming implemented above
+        resp = await self.generate(messages, tools=tools, **options)
+        if resp.text:
+            yield {"type": "text_delta", "delta": resp.text}
+        yield {"type": "done", "response": resp}
 
 
 def genai_tools_from_dicts(tool_list: list[dict[str, Any]]) -> list[Any]:

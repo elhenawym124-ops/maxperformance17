@@ -1632,13 +1632,18 @@ async def update_agent(
 
 @router.patch("/agents/{agent_id}/status", response_model=AgentRead)
 async def patch_agent_status(
-    agent_id: str, body: AgentStatusUpdate, session: SessionDep
+    agent_id: str,
+    body: AgentStatusUpdate,
+    session: SessionDep,
+    company_id: str | None = None,
 ) -> AgentRead:
     """Update an agent's active status (ACTIVE / INACTIVE)."""
     if body.status not in ("ACTIVE", "INACTIVE"):
         raise HTTPException(status_code=422, detail="Status must be ACTIVE or INACTIVE")
     agent = await _ensure_agent_in_db(agent_id, session)
     if not agent:
+        raise HTTPException(status_code=404, detail=f"Agent not found: {agent_id}")
+    if company_id and agent.company_id != company_id:
         raise HTTPException(status_code=404, detail=f"Agent not found: {agent_id}")
     if agent.role == "CEO" and body.status == "INACTIVE":
         raise HTTPException(status_code=400, detail="Cannot deactivate the CEO agent")

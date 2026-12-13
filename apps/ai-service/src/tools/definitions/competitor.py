@@ -90,14 +90,14 @@ async def competitor_get_ads(input_data: CompetitorGetAdsInput) -> dict[str, Any
 
         # 1. Direct competitor_id query
         if input_data.competitor_id:
-            ads = await repo.get_competitor_ads(input_data.competitor_id, input_data.limit)
+            ads = await repo.get_competitor_ads(input_data.competitor_id, input_data.limit, company_id=company_id)
             if ads:
                 return {"success": True, "source": "competitor_database", "ads": ads}
 
             # If ID was not found, check if it's a competitor name
             matching = await repo.search_competitors(company_id, input_data.competitor_id, limit=3)
             if matching:
-                ads = await repo.get_competitor_ads(matching[0]["id"], input_data.limit)
+                ads = await repo.get_competitor_ads(matching[0]["id"], input_data.limit, company_id=company_id)
                 if ads:
                     return {"success": True, "source": "competitor_database", "competitor": matching[0]["name"], "ads": ads}
 
@@ -107,45 +107,13 @@ async def competitor_get_ads(input_data: CompetitorGetAdsInput) -> dict[str, Any
         if ads:
             return {"success": True, "source": "competitor_database", "ads": ads}
 
-        # 3. Market intelligence & benchmark insights for footwear niche in Egypt
+        # 3. Domain-neutral empty state (never fabricate niche-specific data for unrelated verticals)
         return {
             "success": True,
-            "source": "market_benchmark",
+            "source": "competitor_database",
             "competitors_tracked_count": 0,
-            "message": "لا توجد إعلانات منافسين مخزنة محلياً لهذا المتجر. تم توليد التقرير من واقع مؤشرات السوق المصري الأكثر تحويلاً لفئة الأحذية الكاجوال والطبية.",
-            "footwear_market_insights_egypt": {
-                "top_performing_angles": [
-                    {
-                        "angle": "Comfort & Daily Walking (الراحة والمشي اليومي)",
-                        "hook": "لو بتتحرك كتير أو بتقف في شغلك طول اليوم، رجلك مش لازم تدفع الثمن 👟",
-                        "cta": "ORDER_NOW",
-                        "proven_benefits": ["نعل طبي ممتص للصدمات", "خامات بتهوي القدم لمنع التعرق", "خفيف في الوزن"]
-                    },
-                    {
-                        "angle": "Risk Reversal (إزالة المخاطرة والمعاينة)",
-                        "hook": "متدفعش ولا جنيه غير لما تقيس وتتأكد بنفسك! معاينة مجانية عند الاستلام 🛡️",
-                        "cta": "SHOP_NOW",
-                        "proven_benefits": ["معاينة قبل الدفع", "تبديل المقاس مجاناً حتى باب البيت"]
-                    },
-                    {
-                        "angle": "Bundle / Direct Value (عرض التوفير للقطعتين)",
-                        "hook": "شياكة الكاجوال مع أي لبس! وفر 200 جنيه لما تطلب قطعتين وشحن مجاني 🚀",
-                        "cta": "ORDER_NOW",
-                        "proven_benefits": ["خصم القطعة الإضافية", "ألوان متعددة (أبيض/أسود/بيج) تناسب كل الأطقم"]
-                    }
-                ],
-                "recommended_creative_formats": [
-                    "UGC Video: تصوير عفوي لاختبار مرونة النعل وضغط القدم في الشارع أو السلم.",
-                    "Carousel: استعراض الألوان الـ 3 على بنطلون جينز وكاجوال لتسهيل قرار العميل."
-                ],
-                "ad_longevity_intelligence_2026": {
-                    "rule": "معيار 2026 الذهبي لفحص المنافسين هو مدة تشغيل الإعلان (Ad Longevity): أي إعلان مستمر لأكثر من 25 يوماً في مصر يعتبر إعلاناً رابحاً يضخ فيه صاحبه الميزانية، بينما الإعلانات المتوقفة في أول 5-7 أيام هي زوايا خاسرة تم إيقافها.",
-                    "proven_winner_benchmarks": [
-                        "إعلانات زاوية المعاينة قبل الدفع تستمر أطول بنسبة 3.4x من إعلانات الخصم المباشر في فئة الأحذية.",
-                        "فيديوهات الـ UGC التي توضح مرونة النعل واختبار ضغط الكعب تحقق أدنى تكلفة نقرة (CPC) وأعلى معدل اكتمال مشاهدة (Hook-rate)."
-                    ]
-                }
-            }
+            "ads": [],
+            "status": "NO_TRACKED_COMPETITOR_ADS",
         }
 
 
@@ -157,7 +125,7 @@ async def competitor_generate_report(input_data: CompetitorGenerateReportInput) 
     sf = _db_mod.async_session
     async with sf() as sess:
         repo = CompetitorRepository(sess)
-        result = await repo.generate_report(input_data.competitor_id, input_data.report_type)
+        result = await repo.generate_report(input_data.competitor_id, input_data.report_type, company_id=company_id)
     return _executed_result("COMPETITOR_REPORT_GENERATED", result)
 
 

@@ -8,8 +8,18 @@ const verifyToken = require('../utils/verifyToken');
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
 
 const router = express.Router();
+const agentMarketplaceCatalogService = require('../services/agentMarketplaceCatalogService');
 
 router.use(verifyToken.authenticateToken);
+
+const FORBIDDEN_CONSUMER_ROLES = new Set(['CUSTOMER', 'COURIER', 'STUDENT', 'PATIENT', 'PARENT']);
+router.use((req, res, next) => {
+  const role = String(req.user?.role || '').toUpperCase();
+  if (role && FORBIDDEN_CONSUMER_ROLES.has(role)) {
+    return res.status(403).json({ success: false, error: 'FORBIDDEN_ROLE' });
+  }
+  next();
+});
 
 const getCompanyId = (req) => req.user?.companyId || req.companyId;
 
@@ -547,23 +557,33 @@ router.post('/agents/re-evaluate/learn', async (req, res) => {
   }
 });
 
-// POST /seed-template — re-seed medical-center-agent template from filesystem
+// POST /seed-template — Super Admin only; re-seed an agent template from filesystem safely
 router.post('/seed-template', async (req, res) => {
   try {
+    if (String(req.user?.role || '').toUpperCase() !== 'SUPER_ADMIN') {
+      return res.status(403).json({ success: false, error: 'SUPER_ADMIN required' });
+    }
     const { slug } = req.body || {};
-    if (!slug) return res.status(400).json({ success: false, error: 'slug is required' });
+    if (!slug || typeof slug !== 'string' || !/^[a-z0-9-]+$/i.test(slug)) {
+      return res.status(400).json({ success: false, error: 'Valid slug is required' });
+    }
 
     const { readFileSync, existsSync } = require('fs');
-    const { join } = require('path');
+    const { join, resolve, sep } = require('path');
 
-    const agentsDir = join(__dirname, '..', 'agents', slug);
+    const agentsRoot = resolve(__dirname, '..', 'agents');
+    const agentsDir = resolve(agentsRoot, slug);
+    if (!agentsDir.startsWith(agentsRoot + sep)) {
+      return res.status(400).json({ success: false, error: 'Invalid template path' });
+    }
     const agentJsonPath = join(agentsDir, 'agent.json');
     if (!existsSync(agentJsonPath)) return res.status(404).json({ success: false, error: `Agent ${slug} not found` });
 
     const config = JSON.parse(readFileSync(agentJsonPath, 'utf8'));
     const readMd = (name) => {
-      if (!name) return '';
-      const p = join(agentsDir, name);
+      if (!name || typeof name !== 'string') return '';
+      const p = resolve(agentsDir, name);
+      if (!p.startsWith(agentsDir + sep)) return '';
       return existsSync(p) ? readFileSync(p, 'utf8') : '';
     };
 
@@ -589,7 +609,7 @@ router.post('/seed-template', async (req, res) => {
   }
 });
 
-// POST /agents/spawn — spawn an agent instance from a template for the company
+// POST /agents/spawn — governed spawn (enforces Pro billing & marketplace allowlist)
 router.post('/agents/spawn', async (req, res) => {
   try {
     const companyId = getCompanyId(req);
@@ -599,14 +619,19 @@ router.post('/agents/spawn', async (req, res) => {
     if (!template_slug) return res.status(400).json({ success: false, error: 'template_slug is required' });
     if (!name) return res.status(400).json({ success: false, error: 'name is required' });
 
-    const result = await aiServiceAdminClient.spawnAgent({
-      companyId, role: role || undefined, template_slug, name, ...rest,
+    const result = await agentMarketplaceCatalogService.executeGovernedAgentHire({
+      companyId,
+      userId: req.user?.id || null,
+      templateSlug: template_slug,
+      spawnFn: () => aiServiceAdminClient.spawnAgent({
+        companyId, role: role || undefined, template_slug, name, ...rest,
+      }),
     });
     if (!result) return res.status(502).json({ success: false, error: 'ai-service unreachable or returned an error' });
     return res.json({ success: true, agent: result });
   } catch (error) {
     console.error('[ai-proxy] agent spawn failed:', error.message);
-    return res.status(502).json({ success: false, error: error.message });
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
   }
 });
 

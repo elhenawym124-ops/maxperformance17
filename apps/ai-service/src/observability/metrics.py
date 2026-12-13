@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -102,11 +103,15 @@ PARSER_OUTPUT_VALIDATION_ERROR = Counter(
 class MetricsMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: Callable[..., Any]) -> Response:
         method = request.method
-        endpoint = request.url.path
+        t0 = time.monotonic()
+        response = await call_next(request)
+        duration = time.monotonic() - t0
 
-        with HTTP_REQUEST_DURATION.labels(method=method, endpoint=endpoint).time():
-            response = await call_next(request)
+        # Resolve matched FastAPI route template to avoid unbounded cardinality from raw IDs
+        route = request.scope.get("route")
+        endpoint = getattr(route, "path", None) or "/unmatched"
 
+        HTTP_REQUEST_DURATION.labels(method=method, endpoint=endpoint).observe(duration)
         HTTP_REQUESTS_TOTAL.labels(
             method=method,
             endpoint=endpoint,

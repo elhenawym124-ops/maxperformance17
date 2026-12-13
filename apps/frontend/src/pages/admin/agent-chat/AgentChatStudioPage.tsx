@@ -199,6 +199,7 @@ export const AgentChatStudioPage: React.FC = () => {
 
       appendUserMessage(text, images);
       setLoading(true);
+      const reqStartMs = Date.now();
 
       try {
         const isMarketing =
@@ -226,6 +227,8 @@ export const AgentChatStudioPage: React.FC = () => {
           appendAgentResponse(reply, { toolCalls });
           if (res.data?.telemetry) {
             setTelemetry(res.data.telemetry);
+          } else {
+            setTelemetry({ model: selectedAgent.model, latency_ms: Date.now() - reqStartMs });
           }
         } else {
           const res = await apiClient.post("/ai/chat/message", {
@@ -239,12 +242,10 @@ export const AgentChatStudioPage: React.FC = () => {
           const reply = res.data?.reply || res.data?.message || "تم استلام الرد بنجاح.";
           const toolCalls = res.data?.toolCalls || res.data?.tool_calls || [];
           appendAgentResponse(reply, { toolCalls });
-          if (res.data?.telemetry || res.data?.modelSelection) {
-            setTelemetry({
-              model: res.data?.modelSelection?.model || selectedAgent.model,
-              latency_ms: res.data?.telemetry?.latency_ms || 340,
-            });
-          }
+          setTelemetry({
+            model: res.data?.modelSelection?.model || selectedAgent.model,
+            latency_ms: res.data?.telemetry?.latency_ms ?? (Date.now() - reqStartMs),
+          });
         }
       } catch (err: any) {
         const errorMsg = err.response?.data?.error || err.message || "تعذر تلقي رد الوكيل.";

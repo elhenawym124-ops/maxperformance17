@@ -48,11 +48,12 @@ async def knowledge_search(
         svc = EpisodicMemoryService()
         res = await svc.generate_embedding_with_provider(text=query)
         q_emb = res.get("vector")
-        if not q_emb or len(q_emb) != 768:
+        if res.get("is_pseudo") or not q_emb or len(q_emb) != 768:
+            logger.warning("knowledge_search: pseudo or invalid embedding, skipping", query=query)
             return []
         norm = math.sqrt(sum(x * x for x in q_emb))
         if norm < 0.01:
-            logger.warning("knowledge_search: pseudo embedding, skipping", query=query)
+            logger.warning("knowledge_search: zero-norm embedding, skipping", query=query)
             return []
     except Exception as exc:
         logger.warning("knowledge_search: embedding generation failed", error=str(exc))

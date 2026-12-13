@@ -3,10 +3,13 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import html as html_lib
+import ipaddress
 import json
 import re
+import socket
 import ssl
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import urllib.robotparser
@@ -17,21 +20,32 @@ import structlog
 
 logger = structlog.get_logger(__name__)
 
+MAX_WEB_RESPONSE_BYTES = 2 * 1024 * 1024  # 2 MB cap against OOM DoS
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Reject HTTP 3xx redirects targeting private/internal hosts or non-HTTP(S) schemes."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urlparse(newurl)
+        if parsed.scheme not in ("http", "https") or _is_private_host(parsed.hostname or ""):
+            raise urllib.error.URLError("Blocked redirect to private or unsupported URL")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
 
 def _get_ssl_context() -> ssl.SSLContext:
-    try:
-        ctx = ssl.create_default_context()
-        return ctx
-    except Exception:
-        return ssl._create_unverified_context()
+    return ssl.create_default_context()
+
 
 def _safe_urlopen(req: urllib.request.Request, timeout: float = 8.0):
-    try:
-        return urllib.request.urlopen(req, timeout=timeout, context=_get_ssl_context())
-    except urllib.error.URLError as e:
-        if "CERTIFICATE_VERIFY_FAILED" in str(e):
-            return urllib.request.urlopen(req, timeout=timeout, context=ssl._create_unverified_context())
-        raise
+    parsed = urlparse(req.full_url)
+    if parsed.scheme not in ("http", "https") or _is_private_host(parsed.hostname or ""):
+        raise urllib.error.URLError("Blocked access to private or unsupported URL")
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=_get_ssl_context()),
+        _SafeRedirectHandler(),
+    )
+    return opener.open(req, timeout=timeout)
 
 try:
     from agent_framework import FunctionTool
@@ -87,25 +101,39 @@ PAYWALLED_DOMAINS = (
 )
 
 
+def _is_ip_private(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped:
+        ip_obj = ip_obj.ipv4_mapped
+    return bool(
+        ip_obj.is_private
+        or ip_obj.is_loopback
+        or ip_obj.is_link_local
+        or ip_obj.is_reserved
+        or ip_obj.is_multicast
+        or ip_obj.is_unspecified
+    )
+
+
 def _is_private_host(hostname: str) -> bool:
     if not hostname:
         return True
-    host = hostname.lower().strip()
+    host = hostname.lower().strip().strip("[]")
     if host in {"localhost", "127.0.0.1", "0.0.0.0", "::1", "169.254.169.254", "metadata.google.internal"}:
         return True
     if host.endswith(".local") or host.endswith(".internal"):
         return True
-    parts = host.split(".")
-    if len(parts) == 4 and all(p.isdigit() for p in parts):
-        a, b = int(parts[0]), int(parts[1])
-        if a == 10 or a == 127 or a == 0:
-            return True
-        if a == 172 and 16 <= b <= 31:
-            return True
-        if a == 192 and b == 168:
-            return True
-        if a == 169 and b == 254:
-            return True
+    try:
+        return _is_ip_private(ipaddress.ip_address(host))
+    except ValueError:
+        pass
+    try:
+        infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+        for _, _, _, _, sockaddr in infos:
+            if _is_ip_private(ipaddress.ip_address(sockaddr[0])):
+                return True
+    except OSError:
+        # Unresolvable external hostnames fall back to lexical checks above
+        return False
     return False
 
 
@@ -139,7 +167,7 @@ def _http_get_sync(url: str, headers: dict[str, str] | None = None, timeout: flo
     req = urllib.request.Request(url, headers=req_headers)
     with _safe_urlopen(req, timeout=timeout) as response:
         status = response.status
-        content = response.read().decode("utf-8", errors="ignore")
+        content = response.read(MAX_WEB_RESPONSE_BYTES).decode("utf-8", errors="ignore")
         return status, content
 
 
@@ -155,7 +183,7 @@ def _http_post_sync(url: str, data: dict[str, Any], headers: dict[str, str] | No
     req = urllib.request.Request(url, data=encoded_data, headers=req_headers)
     with _safe_urlopen(req, timeout=timeout) as response:
         status = response.status
-        content = response.read().decode("utf-8", errors="ignore")
+        content = response.read(MAX_WEB_RESPONSE_BYTES).decode("utf-8", errors="ignore")
         return status, content
 
 
@@ -748,7 +776,7 @@ async def web_fetch(input_data: WebFetchInput) -> dict[str, Any]:
         def _fetch_page():
             req = urllib.request.Request(raw_url, headers={"User-Agent": BOT_USER_AGENT})
             with _safe_urlopen(req, timeout=8.0) as resp:
-                return resp.status, resp.read().decode("utf-8", errors="ignore")
+                return resp.status, resp.read(MAX_WEB_RESPONSE_BYTES).decode("utf-8", errors="ignore")
 
         try:
             status_code, html = await loop.run_in_executor(None, _fetch_page)

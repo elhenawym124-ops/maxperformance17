@@ -13,6 +13,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.config import get_settings
 from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL
 
 logger = structlog.get_logger(__name__)
@@ -426,13 +427,14 @@ class CorrectiveRAGEngine:
 
         bm25 = self._bm25_scores(query, docs)
         query_intent = self._detect_knowledge_intent(query)
+        # Compare local hash vectors ONLY with local hash vectors (never against
+        # incompatible Gemini neural embeddings which live in a different vector space).
         query_vec = self._local_embedding(query)
 
         vec_scores: dict[int, float] = {}
         max_vec = 0.0
         for idx, doc in enumerate(docs):
-            stored = self._parse_embedding(doc.metadata.get("embedding"))
-            doc_vec = stored or self._local_embedding(doc.content)
+            doc_vec = self._local_embedding(doc.content)
             raw_sim = max(0.0, self._cosine_similarity(query_vec, doc_vec))
             sim = raw_sim if raw_sim >= 0.18 else 0.0
             vec_scores[idx] = sim
@@ -543,7 +545,8 @@ class CorrectiveRAGEngine:
                 f'Example: {{"1": 0.95, "2": 0.32}}'
             )
 
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key={api_key}"
+            rerank_model = get_settings().google_gemini_model or "gemini-2.5-flash"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{rerank_model}:generateContent?key={api_key}"
             async with httpx.AsyncClient(timeout=15) as client:
                 response = await client.post(
                     url,
@@ -875,6 +878,17 @@ class CorrectiveRAGEngine:
 
     @staticmethod
     def _reformulate_query(query: str, grading: RAGGrading) -> str:
+        # Preserve query language: normalize Arabic variants instead of appending English tokens
+        has_arabic = any("\u0600" <= ch <= "\u06ff" for ch in query)
+        if has_arabic:
+            normalized = (
+                query.replace("أ", "ا")
+                .replace("إ", "ا")
+                .replace("آ", "ا")
+                .replace("ة", "ه")
+                .replace("ى", "ي")
+            )
+            return normalized.strip()
         additions = ["details", "specific", "exact"]
         addition = additions[hash(str(grading)) % len(additions)]
         return f"{query} {addition}".strip()

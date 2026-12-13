@@ -498,9 +498,10 @@ class BudgetLedgerService:
                     {"company_id": company_id},
                 )
                 row = result.fetchone()
-                if row and row.model_settings:
+                raw_ms = row._mapping.get("modelSettings") if (row and hasattr(row, "_mapping")) else (getattr(row, "model_settings", None) if row else None)
+                if raw_ms:
                     import json
-                    parsed = json.loads(row.model_settings) if isinstance(row.model_settings, str) else row.model_settings
+                    parsed = json.loads(raw_ms) if isinstance(raw_ms, str) else raw_ms
                     if parsed:
                         daily_token_limit = int(parsed.get("dailyTokenLimit", 500000))
                         daily_cost_limit = float(parsed.get("dailyCostLimit", 50.0))
@@ -662,9 +663,17 @@ class BudgetLedgerService:
         model = str((options or {}).get("model") or "default")
         price = get_model_cost(model)
         cached_tokens = max(0, int(increments.get("cached_tokens") or increments.get("prompt_cache_hit_tokens") or 0))
-        standard_tokens = max(0, token_increment - cached_tokens)
+        output_tokens = max(0, int(increments.get("output_tokens") or increments.get("completion_tokens") or 0))
+        input_tokens = max(0, token_increment - output_tokens)
+        standard_input = max(0, input_tokens - cached_tokens)
+        # Prices in MODEL_COSTS are USD per 1K tokens for models >= 1e-5, or per-token for micro-scaled entries
+        scale = 1000.0 if price["input"] >= 1e-5 else 1.0
         cache_price = price.get("cache_input", price["input"] * 0.1)
-        estimated_cost = (standard_tokens * price["input"]) + (cached_tokens * cache_price)
+        estimated_cost = (
+            (standard_input / scale) * price["input"]
+            + (cached_tokens / scale) * cache_price
+            + (output_tokens / scale) * price.get("output", price["input"])
+        )
 
         now = int((options or {}).get("now") or time.time() * 1000)
         windows = self._get_window_keys(BudgetIdentity(provider="", model="", key_id="", hash=f"company:{company_id}", raw=""), now)

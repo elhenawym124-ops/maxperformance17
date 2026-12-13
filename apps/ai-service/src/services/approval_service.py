@@ -175,10 +175,19 @@ class ApprovalService:
         """
         expires_at = datetime.now(UTC) + timedelta(hours=self._approval_ttl_hours)
 
+        import hashlib
+        import json as _json
+        import uuid as _uuid
+
+        args_digest = hashlib.sha256(
+            _json.dumps(action_args or {}, sort_keys=True, default=str).encode("utf-8")
+        ).hexdigest()[:8]
+        unique_draft_id = f"{company_id}:{thread_id}:{canonical_tool_name(action_type)}:{args_digest}:{_uuid.uuid4().hex[:6]}"
+
         approval = await self._repo.create(
             company_id=company_id,
             thread_id=thread_id,
-            draft_id=f"{company_id}:{thread_id}:{canonical_tool_name(action_type)}",
+            draft_id=unique_draft_id,
             action_type=action_type,
             action_args=action_args,
             channel=channel,
@@ -314,11 +323,12 @@ class ApprovalService:
 
     async def _execute_action(self, approval: Any) -> dict[str, Any]:
         """Execute an approved action via the tool registry."""
-        # Atomically transition: approved → executing
+        # Atomically transition: approved → executing (preserve decided_by)
         executing = await self._repo.transition_status(
             draft_id=approval.draft_id,
             current_status="approved",
             next_status="executing",
+            decided_by=getattr(approval, "decided_by", None),
         )
         if not executing:
             logger.error("could not transition to executing", draft_id=approval.draft_id)
@@ -468,7 +478,10 @@ class ApprovalService:
         for cid in target_companies:
             approvals = await self._repo.list_by_company(cid, status="pending")
             for approval in approvals:
-                if approval.expires_at and approval.expires_at <= now:
+                exp = approval.expires_at
+                if exp is not None and exp.tzinfo is None:
+                    exp = exp.replace(tzinfo=UTC)
+                if exp and exp <= now:
                     await self._repo.transition_status(
                         draft_id=approval.draft_id,
                         current_status="pending",

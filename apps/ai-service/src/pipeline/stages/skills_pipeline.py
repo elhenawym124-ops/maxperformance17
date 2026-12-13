@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import time
 from decimal import Decimal
 from typing import Any
 
@@ -105,16 +106,50 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     else:
         arguments = arguments_str
 
+    if not isinstance(arguments, dict):
+        return {"tool": func_name, "status": "parse_error", "error": "Tool arguments must be a JSON object"}
+
     tool = registry.resolve(func_name)
     if not tool:
         logger.warning("unknown_tool_called", name=func_name)
         return {"tool": func_name, "status": "unknown"}
 
+    # Strict tool authorization: enforce agent's resolved allowlist on live chat
+    # execution so prompt injection cannot invoke tools outside the agent scope.
+    from src.tools.names import canonical_tool_name
+    _allowed_runtime_tools: set[str] | None = None
+    if getattr(ctx, "native_tools", None):
+        _allowed_runtime_tools = set()
+        for _nt in ctx.native_tools:
+            if isinstance(_nt, dict):
+                _nt_name = (_nt.get("function") or {}).get("name") or _nt.get("name")
+                if _nt_name:
+                    _allowed_runtime_tools.add(canonical_tool_name(str(_nt_name)).lower())
+    elif getattr(ctx, "agent", None) is not None and getattr(ctx.agent, "allowed_tools", None):
+        _allowed_runtime_tools = {
+            canonical_tool_name(str(t)).lower() for t in ctx.agent.allowed_tools
+        }
+    if _allowed_runtime_tools is not None:
+        _canon_call = canonical_tool_name(func_name).lower()
+        if _canon_call not in _allowed_runtime_tools and func_name.lower() not in _allowed_runtime_tools:
+            logger.warning(
+                "tool_execution_forbidden_for_agent",
+                name=func_name,
+                company_id=ctx.company_id,
+                agent=str(getattr(ctx.agent, "id", "") or ""),
+            )
+            return {
+                "tool": func_name,
+                "status": "forbidden",
+                "error": f"Tool '{func_name}' is not permitted for this agent",
+                "result": {"success": False, "error": "TOOL_NOT_PERMITTED"},
+            }
+
     # Approval signals may never originate from the model: strip `approved`
     # from LLM-provided arguments. The only legitimate source is
     # approval_service._execute_action, which calls tool.func directly and
     # never re-enters this pipeline.
-    if isinstance(arguments, dict) and "approved" in arguments:
+    if "approved" in arguments:
         logger.warning("approval_flag_stripped_from_llm_args", name=func_name)
         arguments = {k: v for k, v in arguments.items() if k != "approved"}
 
@@ -132,7 +167,8 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             arguments = {**arguments, "conversation_id": str(thread_ref)}
 
     effective_user_id = ctx.customer_id if (ctx.customer_id and ctx.customer_id != "anonymous") else None
-    if effective_user_id and "user_id" not in arguments:
+    if effective_user_id:
+        # Actor isolation: verified user/customer ID always overrides any model-supplied user_id
         arguments = {**arguments, "user_id": str(effective_user_id)}
 
     # Self-edit tools must know WHICH agent is running, and the model must never
@@ -287,6 +323,8 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         }
         return {"tool": func_name, **awaiting, "result": awaiting}
 
+    _tool_t0 = time.monotonic()
+    _recorded_status = "error"
     try:
         validated = tool.input_model(**arguments)
         result = await tool.func(validated)
@@ -297,6 +335,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             or result.get("status") in ("DELEGATION_FAILED", "failed", "error")
         ):
             tool_status = "failed"
+        _recorded_status = tool_status
         return {"tool": func_name, "status": tool_status, "result": result}
     except ValidationError as e:
         error_details = []
@@ -306,10 +345,19 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             error_details.append(f"- Parameter '{loc}': {msg}")
         error_msg = "Validation failed for tool arguments:\n" + "\n".join(error_details)
         logger.warning("tool_validation_failed", name=func_name, error=error_msg)
+        _recorded_status = "validation_error"
         return {"tool": func_name, "status": "error", "error": error_msg}
     except Exception as e:
         logger.error("tool_execution_failed", name=func_name, error=str(e))
+        _recorded_status = "error"
         return {"tool": func_name, "status": "error", "error": str(e)}
+    finally:
+        try:
+            from src.observability.metrics import TOOL_CALL_DURATION, TOOL_CALLS_TOTAL
+            TOOL_CALL_DURATION.labels(tool_name=func_name).observe(max(0.0, time.monotonic() - _tool_t0))
+            TOOL_CALLS_TOTAL.labels(tool_name=func_name, status=_recorded_status).inc()
+        except Exception:
+            pass
 
 
 
@@ -398,11 +446,13 @@ def _compact_history_for_budget(
     """Hierarchical budget compaction: dropped history becomes a short
     <conversation_summary> block instead of vanishing (preserves entity
     facts — sizes, addresses, agreements — that blind FIFO deletes)."""
+    from src.context.compressor import count_tokens
+
     dropped: list[dict] = []
     while total_tokens > token_budget and len(messages) > 2:
         dropped_msg = messages.pop(1)
-        dropped.insert(0, dropped_msg)
-        total_tokens -= len(str(dropped_msg.get("content", ""))) // 4
+        dropped.append(dropped_msg)
+        total_tokens -= count_tokens(str(dropped_msg.get("content", "")))
 
     if not dropped:
         return messages, total_tokens
@@ -1000,6 +1050,7 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
             call_cap = _max_tool_calls(ctx)
             while current_round < max_rounds:
                 current_round += 1
+                ctx.rounds = current_round
                 if len(executed) >= call_cap:
                     logger.warning("tool_call_budget_exhausted", executed=len(executed), cap=call_cap)
                     followup_messages.append({
@@ -1060,6 +1111,12 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                         logger.info("all_followup_tool_calls_were_failed_duplicates_breaking")
                         break
 
+                    # Enforce per-run tool call cap across the batch
+                    remaining_calls = max(0, call_cap - len(executed))
+                    if remaining_calls <= 0:
+                        break
+                    valid_tool_calls = valid_tool_calls[:remaining_calls]
+
                     extra_results = await _execute_tool_calls(ctx, registry, valid_tool_calls)
                     executed.extend(extra_results)
                     for item in extra_results:
@@ -1074,8 +1131,8 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                     if getattr(final_response, "reasoning_content", None):
                         asst_msg["reasoning_content"] = final_response.reasoning_content
                     followup_messages.append(asst_msg)
-                    # Append matching tool results
-                    for idx, tc in enumerate(final_response.tool_calls):
+                    # Append matching tool results (aligned 1:1 with valid_tool_calls)
+                    for idx, tc in enumerate(valid_tool_calls):
                         res_item = extra_results[idx] if idx < len(extra_results) else {}
                         status = res_item.get("status", "unknown")
                         if status == "success" or status == "awaiting_approval":
@@ -1244,6 +1301,88 @@ def _resolve_reasoning_effort(ctx: PipelineContext) -> str | None:
     return None
 
 
+def _inject_dynamic_tail_into_messages(
+    messages: list[dict],
+    dynamic_tail: str,
+) -> list[dict]:
+    """Attach dynamic prompt sections to the current user turn when explicit cached_content is used.
+
+    Keeps the system message intact in ``messages`` so uncached fallback still works seamlessly.
+    """
+    tail = (dynamic_tail or "").strip()
+    if not tail:
+        return messages
+
+    updated = [dict(m) for m in messages]
+    for idx in range(len(updated) - 1, -1, -1):
+        if updated[idx].get("role") == "user":
+            content = updated[idx].get("content")
+            if isinstance(content, str):
+                updated[idx]["content"] = f"{tail}\n\n{content}"
+            elif isinstance(content, list):
+                new_parts = [dict(p) if isinstance(p, dict) else p for p in content]
+                for part in new_parts:
+                    if isinstance(part, dict) and part.get("type") == "text":
+                        part["text"] = f"{tail}\n\n{part.get('text', '')}"
+                        break
+                else:
+                    new_parts.insert(0, {"type": "text", "text": tail})
+                updated[idx]["content"] = new_parts
+            break
+    return updated
+
+
+async def _prepare_google_cached_call(
+    ctx: PipelineContext,
+    client: Any,
+    messages: list[dict],
+    tool_dicts: list[dict] | None,
+    static_prefix: str,
+    dynamic_tail: str,
+) -> tuple[str | None, list[dict]]:
+    """Create or reuse an explicit Gemini CachedContent for the invariant static prefix + tools."""
+    provider = (getattr(client, "provider", None) or "").upper()
+    model = str(getattr(client, "model", "") or "")
+    api_key = getattr(client, "api_key", None)
+    if provider != "GOOGLE" or not api_key or "gemma" in model.lower():
+        return None, messages
+    if not hasattr(client, "_gemini_tools"):
+        return None, messages
+
+    try:
+        import hashlib
+        from src.config import get_settings
+        from src.llm.client import genai_tools_from_dicts
+        from src.services.prompt_cache_service import prompt_cache_service
+
+        tool_names = sorted(
+            str((t.get("function") or t).get("name") or "")
+            for t in (tool_dicts or [])
+            if isinstance(t, dict)
+        )
+        tools_sig = hashlib.sha256(json.dumps(tool_names).encode()).hexdigest()[:16]
+        gemini_tools = genai_tools_from_dicts(client._gemini_tools(tool_dicts)) if tool_dicts else None
+
+        cached = await prompt_cache_service.get_or_create_cached_prompt(
+            company_id=ctx.company_id or "default",
+            prompt_type="agent_static",
+            instructions=static_prefix,
+            ttl=get_settings().prompt_cache_ttl,
+            model=model,
+            api_key=api_key,
+            tools=gemini_tools,
+            tools_signature=tools_sig,
+        )
+        if cached.cached_content_name:
+            ctx.cached_content_name = cached.cached_content_name
+            ctx.dynamic_prompt_tail = dynamic_tail
+            return cached.cached_content_name, _inject_dynamic_tail_into_messages(messages, dynamic_tail)
+    except Exception as exc:
+        logger.debug("google_prompt_cache_prepare_skipped", error=str(exc))
+
+    return None, messages
+
+
 async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> ProviderResponse:
     """Make the primary LLM call with skills as available tools.
 
@@ -1254,8 +1393,10 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
     assembler = ContextAssembler()
 
     ctx.system_prompt = system_prompt
-    enriched_prompt = await assembler.build_system_prompt(ctx)
+    static_prefix, dynamic_tail = await assembler.build_system_prompt_parts(ctx)
+    enriched_prompt = static_prefix + dynamic_tail
     ctx.system_prompt = enriched_prompt
+    ctx.dynamic_prompt_tail = dynamic_tail
 
     messages = [
         {"role": "system", "content": enriched_prompt},
@@ -1325,12 +1466,19 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
     if reasoning_effort:
         ctx.reasoning_effort = reasoning_effort
 
+    call_messages = messages
+    cached_content_name, call_messages = await _prepare_google_cached_call(
+        ctx, client, messages, tool_dicts, static_prefix, dynamic_tail
+    )
+
     gen_kwargs: dict[str, Any] = {
-        "messages": messages,
+        "messages": call_messages,
         "tools": tool_dicts,
         "temperature": temperature,
         "tool_choice": tool_choice,
     }
+    if cached_content_name:
+        gen_kwargs["cached_content"] = cached_content_name
     if reasoning_effort:
         gen_kwargs["reasoning_effort"] = reasoning_effort
 
@@ -1405,12 +1553,30 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
     if reasoning_effort:
         ctx.reasoning_effort = reasoning_effort
 
+    call_messages = messages
+    cached_content_name = getattr(ctx, "cached_content_name", "") or ""
+    if (
+        cached_content_name
+        and provider == "GOOGLE"
+        and "gemma" not in str(getattr(client, "model", "")).lower()
+        and effective_tool_choice != "none"
+        and tools is not None
+        and len(tools) > 0
+    ):
+        call_messages = _inject_dynamic_tail_into_messages(
+            messages, getattr(ctx, "dynamic_prompt_tail", "") or ""
+        )
+    else:
+        cached_content_name = ""
+
     gen_kwargs: dict[str, Any] = {
-        "messages": messages,
+        "messages": call_messages,
         "tools": tool_dicts,
         "temperature": temperature,
         "tool_choice": effective_tool_choice,
     }
+    if cached_content_name:
+        gen_kwargs["cached_content"] = cached_content_name
     if reasoning_effort:
         gen_kwargs["reasoning_effort"] = reasoning_effort
 

@@ -32,43 +32,9 @@ type Summary = {
   periodDays: number;
 };
 
-const FALLBACK_SUMMARY: Summary = {
-  totalCost: 142.85, totalRequests: 48920, activeCompanies: 28, failedCount: 142, errorRate: 0.29, periodDays: 30,
+const EMPTY_SUMMARY: Summary = {
+  totalCost: 0, totalRequests: 0, activeCompanies: 0, failedCount: 0, errorRate: 0, periodDays: 30,
 };
-
-const FALLBACK_MODELS = [
-  { model: "gemini-2.5-flash", count: 28400, pct: 58.1 },
-  { model: "gpt-4o-mini", count: 12100, pct: 24.7 },
-  { model: "deepseek-v3", count: 5200, pct: 10.6 },
-  { model: "claude-3-5-sonnet", count: 3220, pct: 6.6 },
-];
-
-const FALLBACK_COMPANIES: CompanyConsumption[] = [
-  {
-    id: "comp-01", name: "مؤسسة الأناقة للأزياء والملابس", totalRequests: 14200, successCount: 14160,
-    failedCount: 40, totalTokens: 4850000, totalCost: 48.20, totalLatency: 380,
-    models: { "gemini-2.5-flash": 12000, "gpt-4o-mini": 2200 }, providers: { GOOGLE: 12000, OPENAI: 2200 },
-    lastActivity: new Date(Date.now() - 300000).toISOString(),
-  },
-  {
-    id: "comp-02", name: "معمل الدقة الرقمي لطب الأسنان", totalRequests: 9800, successCount: 9760,
-    failedCount: 40, totalTokens: 3200000, totalCost: 32.50, totalLatency: 420,
-    models: { "gemini-2.5-flash": 8000, "deepseek-v3": 1800 }, providers: { GOOGLE: 8000, DEEPSEEK: 1800 },
-    lastActivity: new Date(Date.now() - 900000).toISOString(),
-  },
-  {
-    id: "comp-03", name: "سلسلة فروع الأوائل للتجزئة", totalRequests: 8400, successCount: 8370,
-    failedCount: 30, totalTokens: 2900000, totalCost: 28.15, totalLatency: 350,
-    models: { "gpt-4o-mini": 6000, "gemini-2.5-flash": 2400 }, providers: { OPENAI: 6000, GOOGLE: 2400 },
-    lastActivity: new Date(Date.now() - 1800000).toISOString(),
-  },
-  {
-    id: "comp-04", name: "أكاديمية المستقبل للغات والتدريب", totalRequests: 6200, successCount: 6180,
-    failedCount: 20, totalTokens: 2100000, totalCost: 19.80, totalLatency: 410,
-    models: { "gemini-2.5-flash": 4500, "claude-3-5-sonnet": 1700 }, providers: { GOOGLE: 4500, ANTHROPIC: 1700 },
-    lastActivity: new Date(Date.now() - 3600000).toISOString(),
-  },
-];
 
 function CostBar({ cost, max }: { cost: number; max: number }) {
   const pct = max > 0 ? (cost / max) * 100 : 0;
@@ -106,9 +72,9 @@ const SuperAdminAIConsumption: React.FC = () => {
     staleTime: 60_000,
   });
 
-  const summary: Summary = data?.summary || FALLBACK_SUMMARY;
-  const modelDistribution = data?.modelDistribution || FALLBACK_MODELS;
-  const companies: CompanyConsumption[] = data?.companies?.length ? data.companies : FALLBACK_COMPANIES;
+  const summary: Summary = data?.summary || { ...EMPTY_SUMMARY, periodDays: Number(days) || 30 };
+  const modelDistribution: Array<{ model: string; count: number; pct: number }> = Array.isArray(data?.modelDistribution) ? data.modelDistribution : [];
+  const companies: CompanyConsumption[] = Array.isArray(data?.companies) ? data.companies : [];
 
   const filtered = useMemo(() => {
     if (!searchTerm) return companies;

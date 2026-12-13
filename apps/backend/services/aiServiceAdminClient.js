@@ -72,6 +72,47 @@ async function request(method, path, body, extraHeaders = {}) {
   });
 }
 
+async function requestText(method, path, extraHeaders = {}) {
+  return new Promise((resolve, reject) => {
+    const base = getBaseUrl();
+    const url = new URL(`${base}${path}`);
+    const isHttps = url.protocol === 'https:';
+    const lib = isHttps ? https : http;
+
+    const options = {
+      hostname: url.hostname,
+      port: url.port || (isHttps ? 443 : 80),
+      path: url.pathname + url.search,
+      method,
+      headers: {
+        'Authorization': `Bearer ${getToken()}`,
+        ...(extraHeaders || {}),
+      },
+    };
+
+    const req = lib.request(options, (res) => {
+      let data = '';
+      res.on('data', (chunk) => { data += chunk; });
+      res.on('end', () => {
+        if (res.statusCode >= 400) {
+          const err = new Error(`AI service error (${res.statusCode})`);
+          err.statusCode = res.statusCode;
+          return reject(err);
+        }
+        resolve(data);
+      });
+    });
+
+    req.on('error', reject);
+    const responseTimeoutMs = parseInt(process.env.AI_RESPONSE_TIMEOUT || '600000', 10) || 600000;
+    req.setTimeout(responseTimeoutMs, () => {
+      req.destroy();
+      reject(new Error('Request timeout'));
+    });
+    req.end();
+  });
+}
+
 async function listTools() {
   return request('GET', '/admin/tools') || [];
 }
@@ -310,8 +351,9 @@ async function getAgentThreadStats(companyId, agentId) {
   return request('GET', `/admin/agents/${encodeURIComponent(agentId)}/threads/stats${qs}`);
 }
 
-async function updateAgentStatus(agentId, status) {
-  return request('PATCH', `/admin/agents/${encodeURIComponent(agentId)}/status`, { status });
+async function updateAgentStatus(agentId, status, companyId = null) {
+  const qs = companyId ? `?company_id=${encodeURIComponent(companyId)}` : '';
+  return request('PATCH', `/admin/agents/${encodeURIComponent(agentId)}/status${qs}`, { status });
 }
 
 /**
@@ -579,7 +621,27 @@ async function exportSelfReviewCsv({ days, agent_id, status }) {
   if (agent_id) params.agent_id = agent_id;
   if (status) params.status = status;
   const qs = Object.entries(params).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
-  return request('GET', `/admin/self-review/logs/export?${qs}`);
+  return requestText('GET', `/admin/self-review/logs/export?${qs}`);
+}
+
+async function listAgentGuardrails(agentId) {
+  return request('GET', `/admin/agents/${encodeURIComponent(agentId)}/guardrails`);
+}
+
+async function checkAgentGuardrailConflict(agentId, payload) {
+  return request('POST', `/admin/agents/${encodeURIComponent(agentId)}/guardrails/conflict-check`, payload);
+}
+
+async function createAgentGuardrail(agentId, payload) {
+  return request('POST', `/admin/agents/${encodeURIComponent(agentId)}/guardrails`, payload);
+}
+
+async function updateAgentGuardrail(agentId, ruleId, payload) {
+  return request('PUT', `/admin/agents/${encodeURIComponent(agentId)}/guardrails/${encodeURIComponent(ruleId)}`, payload);
+}
+
+async function deleteAgentGuardrail(agentId, ruleId) {
+  return request('DELETE', `/admin/agents/${encodeURIComponent(agentId)}/guardrails/${encodeURIComponent(ruleId)}`);
 }
 
 async function updateReviewModel(agentId, modelName) {
@@ -671,6 +733,11 @@ module.exports = {
   getSelfReviewStats,
   listSelfReviewLogs,
   exportSelfReviewCsv,
+  listAgentGuardrails,
+  checkAgentGuardrailConflict,
+  createAgentGuardrail,
+  updateAgentGuardrail,
+  deleteAgentGuardrail,
   updateReviewModel,
   getSelfReviewSettings,
   updateSelfReviewSettings,

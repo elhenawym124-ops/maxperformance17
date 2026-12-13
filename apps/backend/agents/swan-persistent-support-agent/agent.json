@@ -61,7 +61,7 @@
     }
   },
   "guardrails": {
-    "readOnlyOnly": true,
+    "readOnly": true,
     "strictNoDiscount": true,
     "strictNoHallucination": true,
     "singleResponsePerMessage": true,

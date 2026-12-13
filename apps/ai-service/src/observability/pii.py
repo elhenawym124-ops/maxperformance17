@@ -11,13 +11,18 @@ PII_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r'\b[\w\.-]+@[\w\.-]+\.\w+\b'), '[EMAIL]'),
     (re.compile(r'\b(\+?20|٠٢)?0?1[0-9]{9}\b'), '[PHONE]'),
     (re.compile(r'\b(\+?20|٠٢)?0?1[0-9]{2}\s[0-9]{7}\b'), '[PHONE]'),
-    (re.compile(r'\b(?:ش|ال)[^،\.]{5,50}(?:ة|تان|ون|ين)\b'), '[ADDRESS_AR]'),
+    (re.compile(r'\b(?:شارع|ش\.)\s+[^\n،\.]{4,60}'), '[ADDRESS_AR]'),
     (re.compile(r'\b\d{1,5}\s+[A-Za-z0-9\s,]+(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane)\b'), '[ADDRESS_EN]'),
     (re.compile(r'\b(010|011|012|015)\d{8}\b'), '[PHONE_EG]'),
     (re.compile(r'\b\d{14,16}\b'), '[CREDIT_CARD]'),
 ]
 
-PII_FIELD_NAMES = {"phone", "mobile", "tel", "telephone", "email", "address", "location", "full_name", "national_id", "ssn", "passport"}
+PII_FIELD_NAMES = {
+    "phone", "mobile", "tel", "telephone", "email", "address", "location",
+    "full_name", "national_id", "ssn", "passport",
+    "customerphone", "customer_phone", "customer_name", "customername",
+    "iban", "card_number", "cardnumber", "password", "apipassword",
+}
 
 
 def redact_pii_deep(data: dict[str, Any] | list[Any] | str) -> dict[str, Any] | list[Any] | str:

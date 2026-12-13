@@ -35,8 +35,10 @@ router.get('/logs', async (req, res) => {
 
 router.get('/logs/export', async (req, res) => {
   try {
-    const result = await aiServiceAdminClient.exportSelfReviewCsv(req.query);
-    res.json(result);
+    const csv = await aiServiceAdminClient.exportSelfReviewCsv(req.query);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="self-review-logs.csv"');
+    res.send(csv);
   } catch (error) {
     res.status(502).json({ success: false, error: error.message });
   }

@@ -1280,18 +1280,6 @@ async function executeGovernedAgentHire(
 
     const result = await spawnFn();
     if (!result || result.success === false) {
-      if (walletCharge?.charged) {
-        await refundCompanyWalletForFailedHire(
-          {
-            companyId,
-            walletId: walletCharge.walletId,
-            amount: walletCharge.amount,
-            agentName: catalogEntry?.name || templateSlug || 'agent',
-            refCode: walletCharge.refCode,
-          },
-          prisma
-        );
-      }
       const err = new Error(result?.error || 'فشل تعيين الوكيل');
       err.statusCode = 400;
       throw err;
@@ -1343,7 +1331,8 @@ async function executeGovernedAgentHire(
       ...(squadSpawned.length > 0 ? { squadSpawned } : {}),
     };
   } catch (error) {
-    if (walletCharge?.charged) {
+    if (walletCharge?.charged && !walletCharge._refunded) {
+      walletCharge._refunded = true;
       await refundCompanyWalletForFailedHire(
         {
           companyId,

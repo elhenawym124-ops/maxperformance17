@@ -117,6 +117,14 @@ class Settings(BaseSettings):
         default=1800,
         description="TTL in seconds for cached prompts (default 30 min)",
     )
+    prompt_cache_min_tokens: int = Field(
+        default=2048,
+        description="Minimum static prefix tokens required for explicit Gemini CachedContent",
+    )
+    cag_token_threshold: int = Field(
+        default=16_000,
+        description="Max company FAQ+Policy tokens to inject via static CAG prefix before falling back to RAG",
+    )
 
     enable_pgvector: bool = Field(
         default=True,

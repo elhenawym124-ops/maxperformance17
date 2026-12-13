@@ -1350,6 +1350,9 @@ const AgentProfilesPage = React.lazy(
 const AgentChatStudioPage = React.lazy(
   () => import("./pages/admin/agent-chat/AgentChatStudioPage"),
 );
+const AgentApprovalsInboxPage = React.lazy(
+  () => import("./pages/admin/agent-approvals/AgentApprovalsInboxPage"),
+);
 const BookingManagementPage = React.lazy(
   () => import("./pages/admin/BookingManagementPage"),
 );
@@ -10003,6 +10006,14 @@ const AppContent = () => {
                   element={
                     <Layout fullWidth>
                       <AgentChatStudioPage />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/admin/agent-approvals"
+                  element={
+                    <Layout fullWidth>
+                      <AgentApprovalsInboxPage />
                     </Layout>
                   }
                 />

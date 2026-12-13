@@ -166,15 +166,15 @@ class ToolGateway:
             requires_approval = False
 
         allowed_tool_names = canonical_tool_set(allowed_tools)
-        if allowed_tools is not None and agent_role and tool.name not in allowed_tool_names:
+        if allowed_tools is not None and tool.name not in allowed_tool_names:
             self._log.warning(
                 "tool not permitted for agent",
                 tool_name=tool_name,
-                agent_role=agent_role,
+                agent_role=agent_role or "",
             )
             return {
                 "status": ToolResultStatus.FORBIDDEN,
-                "error": f"Agent role '{agent_role}' is not permitted to use '{tool_name}'",
+                "error": f"Agent role '{agent_role or 'unknown'}' is not permitted to use '{tool_name}'",
             }
 
         # App entitlement gate. Backend app middleware trusts the shared
@@ -238,14 +238,14 @@ class ToolGateway:
             # tools that gate their own logic on the field.
             if approval_granted and "approved" in getattr(tool.input_model, "model_fields", {}):
                 model_data["approved"] = True
-            if "user_id" not in model_data or not model_data["user_id"]:
-                uid = None
-                if ctx and hasattr(ctx, "metadata") and isinstance(ctx.metadata, dict):
-                    uid = ctx.metadata.get("user_id") or ctx.metadata.get("customer_id")
-                if not uid and ctx and hasattr(ctx, "agent_context") and hasattr(ctx.agent_context, "metadata"):
-                    uid = ctx.agent_context.metadata.get("user_id") or ctx.agent_context.metadata.get("customer_id")
-                if uid and uid != "anonymous":
-                    model_data["user_id"] = str(uid)
+            uid = None
+            if ctx and hasattr(ctx, "metadata") and isinstance(ctx.metadata, dict):
+                uid = ctx.metadata.get("user_id") or ctx.metadata.get("customer_id")
+            if not uid and ctx and hasattr(ctx, "agent_context") and hasattr(ctx.agent_context, "metadata"):
+                uid = ctx.agent_context.metadata.get("user_id") or ctx.agent_context.metadata.get("customer_id")
+            if uid and uid != "anonymous":
+                # Authoritative actor identity overrides any LLM-supplied user_id
+                model_data["user_id"] = str(uid)
             tool_input = tool.input_model(**model_data)
 
             import inspect

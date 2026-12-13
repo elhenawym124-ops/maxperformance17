@@ -38,6 +38,7 @@ class LLMFallbackProvider:
                 prompt_type="system",
                 instructions=system_prompt,
                 ttl=settings.prompt_cache_ttl,
+                model=model,
             )
             if cached.cached_content_name:
                 self._log.info("prompt cache active", name=cached.cached_content_name)

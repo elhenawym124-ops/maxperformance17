@@ -43,25 +43,17 @@ class CompetitorRepository(BaseRepository):
     async def get_competitor_products(
         self, competitor_id: str, limit: int = 20, company_id: str | None = None
     ) -> list[dict[str, Any]]:
-        if company_id:
-            sql = text("""
-                SELECT cp.id, cp.name, cp.price, cp.currency, cp.image, cp.url, cp.sku, cp."isAvailable", cp.category, cp.description
-                FROM competitor_products cp
-                JOIN competitors c ON c.id = cp."competitorId"
-                WHERE cp."competitorId" = :comp_id AND c."companyId" = :cid
-                ORDER BY cp."lastSeen" DESC
-                LIMIT :lim
-            """)
-            rows = await self._session.execute(sql, {"comp_id": competitor_id, "cid": company_id, "lim": limit})
-        else:
-            sql = text("""
-                SELECT id, name, price, currency, image, url, sku, "isAvailable", category, description
-                FROM competitor_products
-                WHERE "competitorId" = :comp_id
-                ORDER BY "lastSeen" DESC
-                LIMIT :lim
-            """)
-            rows = await self._session.execute(sql, {"comp_id": competitor_id, "lim": limit})
+        if not company_id:
+            return []
+        sql = text("""
+            SELECT cp.id, cp.name, cp.price, cp.currency, cp.image, cp.url, cp.sku, cp."isAvailable", cp.category, cp.description
+            FROM competitor_products cp
+            JOIN competitors c ON c.id = cp."competitorId"
+            WHERE cp."competitorId" = :comp_id AND c."companyId" = :cid
+            ORDER BY cp."lastSeen" DESC
+            LIMIT :lim
+        """)
+        rows = await self._session.execute(sql, {"comp_id": competitor_id, "cid": company_id, "lim": limit})
         return [dict(r._mapping) for r in rows]
 
     async def get_price_comparison(self, company_id: str, competitor_id: str) -> dict[str, Any]:
@@ -97,17 +89,20 @@ class CompetitorRepository(BaseRepository):
         }
 
     async def get_competitor_ads(
-        self, competitor_id: str, limit: int = 10
+        self, competitor_id: str, limit: int = 10, company_id: str | None = None
     ) -> list[dict[str, Any]]:
+        if not company_id:
+            return []
         sql = text("""
-            SELECT id, platform, "adId", "creativeUrl", copy, headline, cta, 
-                   "destinationUrl", status, "firstSeen", "lastSeen", metadata
-            FROM competitor_ads
-            WHERE "competitorId" = :cid
-            ORDER BY "createdAt" DESC
+            SELECT a.id, a.platform, a."adId", a."creativeUrl", a.copy, a.headline, a.cta,
+                   a."destinationUrl", a.status, a."firstSeen", a."lastSeen", a.metadata
+            FROM competitor_ads a
+            JOIN competitors c ON c.id = a."competitorId"
+            WHERE a."competitorId" = :cid AND c."companyId" = :coid
+            ORDER BY a."createdAt" DESC
             LIMIT :lim
         """)
-        rows = await self._session.execute(sql, {"cid": competitor_id, "lim": limit})
+        rows = await self._session.execute(sql, {"cid": competitor_id, "coid": company_id, "lim": limit})
         res = []
         now = datetime.utcnow()
         for r in rows:
@@ -214,11 +209,13 @@ class CompetitorRepository(BaseRepository):
         return res
 
     async def generate_report(
-        self, competitor_id: str, report_type: str = "weekly"
+        self, competitor_id: str, report_type: str = "weekly", company_id: str | None = None
     ) -> dict[str, Any]:
+        if not company_id:
+            return {"success": False, "error": "company_id is required"}
         comp_row = await self._session.execute(text("""
-            SELECT id, name, url, description FROM competitors WHERE id = :cid LIMIT 1
-        """), {"cid": competitor_id})
+            SELECT id, name, url, description FROM competitors WHERE id = :cid AND "companyId" = :coid LIMIT 1
+        """), {"cid": competitor_id, "coid": company_id})
         comp = comp_row.first()
         if not comp:
             return {"success": False, "error": "Competitor not found"}

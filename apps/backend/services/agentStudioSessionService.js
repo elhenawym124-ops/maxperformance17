@@ -286,14 +286,22 @@ class AgentStudioSessionService {
       const safeTitle = typeof title === 'string' && title.trim() ? title.trim().slice(0, 80) : 'جلسة جديدة';
       const now = new Date();
 
-      await this.prisma.$executeRawUnsafe(`
+      const upserted = await this.prisma.$queryRawUnsafe(`
         INSERT INTO public.agent_studio_sessions (id, "companyId", domain, "userId", title, status, context, "createdAt", "updatedAt")
         VALUES ($1, $2, $3, $4, $5, 'ACTIVE', $6::jsonb, $7, $7)
         ON CONFLICT (id) DO UPDATE SET
             title = EXCLUDED.title,
             context = COALESCE(EXCLUDED.context, agent_studio_sessions.context),
             "updatedAt" = EXCLUDED."updatedAt"
+        WHERE agent_studio_sessions."companyId" = EXCLUDED."companyId"
+        RETURNING id
       `, id, companyId, domain, userId || null, safeTitle, JSON.stringify(context || {}), now);
+
+      if (!Array.isArray(upserted) || upserted.length === 0) {
+        const err = new Error('Forbidden: session belongs to another company');
+        err.statusCode = 403;
+        throw err;
+      }
 
       if (Array.isArray(messages) && messages.length > 0) {
         for (const msg of messages) {
@@ -336,12 +344,20 @@ class AgentStudioSessionService {
       const rawImages = messageData.images || messageData.attachments;
       const imagesJson = rawImages && Array.isArray(rawImages) && rawImages.length > 0 ? JSON.stringify(rawImages) : null;
 
-      // Ensure parent session exists
-      await this.prisma.$executeRawUnsafe(`
+      // Ensure parent session exists and belongs to this company
+      const owned = await this.prisma.$queryRawUnsafe(`
         INSERT INTO public.agent_studio_sessions (id, "companyId", domain, title, status, "createdAt", "updatedAt")
         VALUES ($1, $2, $3, 'جلسة جديدة', 'ACTIVE', $4, $4)
         ON CONFLICT (id) DO UPDATE SET "updatedAt" = EXCLUDED."updatedAt"
+        WHERE agent_studio_sessions."companyId" = EXCLUDED."companyId"
+        RETURNING id
       `, sessionId, companyId, domain, now);
+
+      if (!Array.isArray(owned) || owned.length === 0) {
+        const err = new Error('Forbidden: session belongs to another company');
+        err.statusCode = 403;
+        throw err;
+      }
 
       await this.prisma.$executeRawUnsafe(`
         INSERT INTO public.agent_studio_messages (id, "sessionId", role, content, "toolCalls", images, "createdAt", "isDeleted")
@@ -364,18 +380,23 @@ class AgentStudioSessionService {
     if (!companyId || !sessionId) return false;
 
     return this._executeWithRetry(async () => {
+      let updatedCount = 0;
       if (domain) {
-        await this.prisma.$executeRawUnsafe(`
+        updatedCount = await this.prisma.$executeRawUnsafe(`
           UPDATE public.agent_studio_sessions
           SET status = 'DELETED', "updatedAt" = CURRENT_TIMESTAMP
           WHERE "companyId" = $1 AND id = $2 AND domain = $3
         `, companyId, sessionId, domain);
       } else {
-        await this.prisma.$executeRawUnsafe(`
+        updatedCount = await this.prisma.$executeRawUnsafe(`
           UPDATE public.agent_studio_sessions
           SET status = 'DELETED', "updatedAt" = CURRENT_TIMESTAMP
           WHERE "companyId" = $1 AND id = $2
         `, companyId, sessionId);
+      }
+
+      if (!updatedCount) {
+        return false;
       }
 
       await this.prisma.$executeRawUnsafe(`
@@ -395,6 +416,25 @@ class AgentStudioSessionService {
     if (!companyId || !sessionId) throw new Error('companyId and sessionId are required');
 
     return this._executeWithRetry(async () => {
+      // Verify session belongs to companyId BEFORE reading or modifying messages
+      const ownedRows = domain
+        ? await this.prisma.$queryRawUnsafe(`
+            SELECT id FROM public.agent_studio_sessions
+            WHERE id = $1 AND "companyId" = $2 AND domain = $3
+            LIMIT 1
+          `, sessionId, companyId, domain)
+        : await this.prisma.$queryRawUnsafe(`
+            SELECT id FROM public.agent_studio_sessions
+            WHERE id = $1 AND "companyId" = $2
+            LIMIT 1
+          `, sessionId, companyId);
+
+      if (!Array.isArray(ownedRows) || ownedRows.length === 0) {
+        const err = new Error('Session not found or access denied');
+        err.statusCode = 404;
+        throw err;
+      }
+
       const lastMessages = await this.prisma.$queryRawUnsafe(`
         SELECT id, role, content FROM public.agent_studio_messages
         WHERE "sessionId" = $1 AND ("isDeleted" IS FALSE OR "isDeleted" IS NULL)

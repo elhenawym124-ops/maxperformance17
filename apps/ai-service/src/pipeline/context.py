@@ -37,7 +37,11 @@ class PipelineContext:
     dry_run: bool = False
 
     # Context Assembly (SOTA 2026)
-    rag_evidence: str = ""  # RAG evidence from company knowledge base
+    rag_evidence: str = ""  # Dynamic RAG evidence from company knowledge base
+    static_company_knowledge: str = ""  # Static CAG knowledge corpus for cacheable prefix
+    knowledge_mode: str = ""  # 'cag' | 'rag' | ''
+    cached_content_name: str = ""  # Provider explicit prompt cache resource name (e.g. Gemini cachedContents/...)
+    dynamic_prompt_tail: str = ""  # Non-cached dynamic tail when explicit cached_content is active
     episodic_memories: list[dict[str, Any]] = field(default_factory=list)  # Retrieved episodic memories
     token_budget: int = TOKEN_BUDGET_DEFAULT  # Max tokens for context window
     original_history_tokens: int = 0  # Token count before compression

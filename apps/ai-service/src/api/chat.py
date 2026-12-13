@@ -226,18 +226,25 @@ async def chat(
             logger.warning("thread_create_failed", error=str(exc))
             await session.rollback()
 
-    thread_id = str(thread.id)
+    thread_id = str(thread.id) if thread is not None else str(
+        _safe_thread_uuid(body.thread_id or f"{company_id}:{customer_id}:{channel}")
+    )
+    from src.observability.pii import redact_pii_deep
     logger.info(
         "chat_request_received",
         request_id=req_id,
         session_id=thread_id,
         prompt_hash=prompt_hash,
-        message=(body.message or "")[:80],
+        message=str(redact_pii_deep((body.message or "")[:80])),
     )
 
     try:
+        from src.context.multimodal import ingest_audio_and_pdf_attachments
+        effective_msg, remaining_atts = await ingest_audio_and_pdf_attachments(
+            body.message, body.attachments or []
+        )
         outcome = await run_orchestration(
-            message=body.message,
+            message=effective_msg,
             thread_id=thread_id,
             company_id=company_id,
             customer_id=customer_id,
@@ -247,7 +254,7 @@ async def chat(
             channel_account_id=body.channel_account_id,
             memory_context=body.memory_context,
             conversation_id=body.thread_id,
-            attachments=body.attachments or [],
+            attachments=remaining_atts,
             dry_run=body.dry_run,
         )
 
@@ -417,15 +424,31 @@ async def chat_merchant(
     thread_id = str(thread.id)
 
     try:
+        from src.context.multimodal import ingest_audio_and_pdf_attachments
+        effective_msg, remaining_atts = await ingest_audio_and_pdf_attachments(
+            body.message, body.attachments or []
+        )
         outcome = await run_orchestration(
-            message=body.message,
+            message=effective_msg,
             thread_id=thread_id,
             company_id=company_id,
             customer_id=customer_id,
             session=session,
             is_merchant=True,
+            channel=body.channel or "merchant",
+            agent_id=body.agent_id,
+            memory_context=body.memory_context,
             conversation_id=body.thread_id,
+            attachments=remaining_atts,
         )
+
+        if outcome.get("escalation_requested"):
+            return ChatResponse(
+                status="escalated",
+                thread_id=thread_id,
+                reply=None,
+                escalation=outcome.get("escalation_meta") or {"reason": "agent_escalated"},
+            )
 
         reply = sanitize_model_reply(outcome.get("reply", ""))
         tool_results = outcome.get("tool_results") or []
@@ -442,6 +465,10 @@ async def chat_merchant(
             status="ok",
             thread_id=thread_id,
             reply=reply,
+            tool_calls=tool_results,
+            response_attachments=outcome.get("response_attachments") or [],
+            reasoning_content=outcome.get("reasoning_content"),
+            reasoning_effort=outcome.get("reasoning_effort"),
         )
     except Exception as e:
         logger.error("merchant chat failed", error=str(e), thread_id=thread_id)
@@ -452,3 +479,95 @@ async def chat_merchant(
             reply=None,
             escalation={"reason": f"merchant_unhandled_exception: {str(e)}"},
         )
+
+
+@router.post("/chat/stream")
+async def chat_stream(
+    body: ChatRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_session),  # noqa: B008
+):
+    """AG-UI compatible Server-Sent Events (SSE) chat endpoint.
+
+    Emits structured lifecycle events:
+      run_started -> tool_call_start/tool_call_end -> text_delta -> approval_required -> run_finished
+    """
+    import json as _json
+    from fastapi.responses import StreamingResponse
+    from src.context.multimodal import ingest_audio_and_pdf_attachments
+
+    company_id = get_company_id(request)
+    customer_id = getattr(request.state, "customer_id", None) or "anonymous"
+    channel = body.channel or "chat"
+    thread_uuid = _safe_thread_uuid(body.thread_id or f"{company_id}:{customer_id}:{channel}")
+    thread_id = str(thread_uuid)
+
+    def _sse(event_type: str, data: dict) -> str:
+        payload = {"type": event_type, "thread_id": thread_id, **data}
+        return f"event: {event_type}\ndata: {_json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
+
+    async def _event_generator():
+        yield _sse("run_started", {"channel": channel, "agent_id": body.agent_id})
+        try:
+            effective_msg, remaining_atts = await ingest_audio_and_pdf_attachments(
+                body.message, body.attachments or []
+            )
+            is_merchant_stream = channel.lower() in ("merchant", "dashboard", "admin", "studio", "copilot")
+            outcome = await run_orchestration(
+                message=effective_msg,
+                thread_id=thread_id,
+                company_id=company_id,
+                customer_id=customer_id,
+                session=session,
+                is_merchant=is_merchant_stream,
+                channel=channel,
+                agent_id=body.agent_id,
+                memory_context=body.memory_context,
+                conversation_id=body.thread_id,
+                attachments=remaining_atts,
+            )
+            tool_results = outcome.get("tool_results") or []
+            for idx, tr in enumerate(tool_results):
+                t_name = str(tr.get("tool") or tr.get("action_type") or f"tool_{idx}")
+                yield _sse("tool_call_start", {"tool": t_name, "index": idx})
+                yield _sse("tool_call_end", {
+                    "tool": t_name,
+                    "index": idx,
+                    "status": tr.get("status", "success"),
+                })
+                if tr.get("status") == "awaiting_approval":
+                    approval_resp = await _handle_approval(
+                        tr, company_id, customer_id, thread_id, session, channel
+                    )
+                    if approval_resp:
+                        yield _sse("approval_required", {
+                            "draft_id": approval_resp.draft_id,
+                            "action_type": approval_resp.action_type,
+                            "action_args": approval_resp.action_args,
+                        })
+
+            reply = sanitize_model_reply(outcome.get("reply") or "")
+            # Stream incremental text chunks for responsive UI rendering
+            chunk_size = 48
+            for pos in range(0, len(reply), chunk_size):
+                yield _sse("text_delta", {"delta": reply[pos : pos + chunk_size]})
+
+            yield _sse("run_finished", {
+                "reply": reply,
+                "status": "escalated" if outcome.get("escalation_requested") else "ok",
+                "tool_calls": tool_results,
+                "response_attachments": outcome.get("response_attachments") or [],
+            })
+        except Exception as exc:
+            logger.error("chat_stream_failed", error=str(exc), thread_id=thread_id)
+            yield _sse("run_error", {"error": "stream_execution_failed"})
+
+    return StreamingResponse(
+        _event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )

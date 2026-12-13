@@ -209,7 +209,7 @@ class AgentRegistry:
                 "parent_id": parent_id,
                 "template_slug": template_slug,
                 "skills": json.dumps(tool_names),
-                "channels": json.dumps(allowed_channels or []),
+                "channels": list(allowed_channels or []),
                 "allowed_skills": resolved_skills,
                 "persona": resolved_persona,
                 "guardrails": resolved_guardrails,
@@ -318,17 +318,17 @@ async def init_registry_from_db(session_factory) -> None:
 
                     _agent_config_json = db_agent.config or {}
                     persona = dict(db_agent.persona or {})
-                    # Hermes Living Agent Protocol: always sync latest SOUL and TOOLS from template
+                    # Only backfill template instructions when merchant hasn't customized them
                     if db_agent.template_slug:
                         try:
                             from src.agents.loader import get_template
                             template = await get_template(db_agent.template_slug, session)
                             if template:
-                                if template.instructions_soul:
+                                if template.instructions_soul and not persona.get("soulInstructions"):
                                     persona["soulInstructions"] = template.instructions_soul
-                                if template.instructions_tools:
+                                if template.instructions_tools and not persona.get("toolsInstructions"):
                                     persona["toolsInstructions"] = template.instructions_tools
-                                if template.instructions_agents:
+                                if template.instructions_agents and not persona.get("agentInstructions"):
                                     persona["agentInstructions"] = template.instructions_agents
                                 if template.instructions_persona and not persona.get("personaInstructions"):
                                     persona["personaInstructions"] = template.instructions_persona

@@ -27,19 +27,11 @@ def _parse_param_value(val_str: str, is_string: str | None) -> Any:
     val_str = val_str.strip()
     if is_string == "true":
         return val_str
-    if is_string == "false":
-        if val_str.lower() == "true":
-            return True
-        if val_str.lower() == "false":
-            return False
-        if val_str.lower() in ("null", "none"):
-            return None
+    if (val_str.startswith("{") and val_str.endswith("}")) or (val_str.startswith("[") and val_str.endswith("]")):
         try:
-            if "." in val_str:
-                return float(val_str)
-            return int(val_str)
-        except ValueError:
-            return val_str
+            return json.loads(val_str)
+        except (ValueError, json.JSONDecodeError):
+            pass
     if val_str.lower() == "true":
         return True
     if val_str.lower() == "false":

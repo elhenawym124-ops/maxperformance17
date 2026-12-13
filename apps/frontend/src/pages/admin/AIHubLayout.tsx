@@ -68,13 +68,13 @@ function AgentTestTab({ companyId }: { companyId: string }) {
         method: "POST",
         headers: { ...tokenManager.createAuthHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({
-          agentId: selectedAgent, message: message.trim(),
-          sessionId: `super-admin-test-${companyId}-${Date.now()}`,
+          agentId: selectedAgent,
+          message: message.trim(),
           companyId,
         }),
       });
       const data = await res.json();
-      setResponse(data.response || data.message || JSON.stringify(data, null, 2));
+      setResponse(data.reply || data.response || data.message || JSON.stringify(data, null, 2));
     } catch (err) { setResponse("Error: " + (err instanceof Error ? err.message : String(err))); }
     finally { setLoading(false); }
   };

@@ -357,7 +357,19 @@ async def run_orchestration(
         except Exception as exc:
             logger.warning("direct_agent_lookup_failed", agent_id=agent_id, error=str(exc))
 
-    is_customer = _channel_normalized in ("whatsapp", "facebook", "messenger", "telegram", "instagram", "web_chat", "site")
+    is_customer = _channel_normalized in (
+        "whatsapp",
+        "facebook",
+        "facebook_messenger",
+        "messenger",
+        "telegram",
+        "instagram",
+        "instagram_dm",
+        "web_chat",
+        "site",
+        "store_chat",
+        "storefront",
+    )
 
     # If no direct agent was assigned or found, fall back to channel routing —
     # but only when no agent was explicitly requested. A pinned-but-inactive
@@ -442,9 +454,9 @@ async def run_orchestration(
         # Internal channels only (e.g. dashboard). Customer channels never
         # reach this line — the assigned-agent-only policy above returns an
         # escalation instead of substituting a generic template.
-        # (2026-11-14 owner decision: NO template fallback for customers —
-        # the assigned agent replies or NO ONE does.)
-        _channel_agent = await BaseAgent.from_template("manager-ceo", company_id, session=session)
+        # Non-merchant fallback uses customer-ceo rather than admin manager-ceo.
+        _fallback_slug = "manager-ceo" if is_merchant else "customer-ceo"
+        _channel_agent = await BaseAgent.from_template(_fallback_slug, company_id, session=session)
 
     if previous_state:
         state_id, _state_data = previous_state
@@ -475,14 +487,16 @@ async def run_orchestration(
             existing = external_context.get("ceo_lessons", "")
             external_context["ceo_lessons"] = existing + ceo_lessons
 
-        # Load recent messages from working memory for conversation continuity
+        # Load full working memory (history, rolling summary, cart, filters) for continuity
         if session:
             try:
                 wm_key = conversation_id or thread_id
                 if wm_key:
                     wm_ctx = await working_memory_service.get_context(company_id, wm_key)
-                    if wm_ctx and wm_ctx.get("recentMessages"):
-                        external_context.setdefault("recentMessages", wm_ctx["recentMessages"])
+                    if wm_ctx:
+                        for _wm_field in ("recentMessages", "summary", "cart", "queriedProducts", "lastShownProductIds", "activeSearchFilters"):
+                            if wm_ctx.get(_wm_field):
+                                external_context.setdefault(_wm_field, wm_ctx[_wm_field])
             except Exception:
                 logger.warning("failed to load working memory", exc_info=True)
 
@@ -503,8 +517,11 @@ async def run_orchestration(
             dry_run=dry_run,
         )
 
+        from src.pipeline.stages.retrieve_episodic import retrieve_episodic_memory
+
         pipeline_stages = [
             match_product_by_image,
+            retrieve_episodic_memory,
             retrieve_knowledge,
             process_with_skills,
             validate_reply,

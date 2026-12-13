@@ -34,6 +34,17 @@ def _presented_value(request: Request) -> str:
     return auth.removeprefix("Bearer ").strip()
 
 
+def _canonical_mcp_tool(name: str) -> str:
+    return (name or "").strip().replace(".", "_")
+
+
+def _merchant_allowed_tools(scopes: list[str]) -> list[str]:
+    allowed: list[str] = []
+    for scope in scopes:
+        allowed.extend(SCOPE_TO_TOOLS.get(scope, ()))
+    return allowed
+
+
 async def _verify_merchant_key(presented: str, *, tool: str, request: Request) -> dict:
     """Verify a merchant MCP key via the Node Developer Hub bridge.
 
@@ -122,13 +133,12 @@ async def execute_mcp_tool(
         if not company_id:
             raise HTTPException(status_code=401, detail="merchant_key_without_tenant")
 
-        allowed_tools: list[str] | None = []
-        for scope in verified["scopes"]:
-            allowed_tools.extend(SCOPE_TO_TOOLS.get(scope, ()))
-        if tool_name not in allowed_tools:
+        allowed_tools: list[str] | None = _merchant_allowed_tools(verified["scopes"])
+        allowed_canonical = {_canonical_mcp_tool(t) for t in allowed_tools}
+        if tool_name not in allowed_tools and _canonical_mcp_tool(tool_name) not in allowed_canonical:
             raise HTTPException(status_code=403, detail="tool_not_allowed_for_key")
     else:
-        company_id = body.company_id or get_company_id(request)
+        company_id = get_company_id(request) or body.company_id
         if not company_id:
             raise HTTPException(status_code=400, detail="company_id is required")
         allowed_tools = None
@@ -166,8 +176,22 @@ async def execute_mcp_tool(
 
 @router.get("/tools/list")
 async def list_mcp_tools(request: Request) -> dict:
-    """List available MCP tools."""
+    """List available MCP tools (enforces merchant key verification & scope filtering)."""
     from src.tools.registry import get_all_tools
+
+    presented = _presented_value(request)
+    allowed_canonical: set[str] | None = None
+    if presented.startswith(MERCHANT_KEY_PREFIX):
+        verified = await _verify_merchant_key(presented, tool="tools.list", request=request)
+        if not verified["ok"]:
+            status_map = {"invalid": 401, "inactive": 403, "expired": 403, "rate_limited": 429}
+            raise HTTPException(
+                status_code=status_map.get(verified["reason"], 401),
+                detail=f"merchant_key_{verified['reason'] or 'invalid'}",
+            )
+        if not verified["company_id"]:
+            raise HTTPException(status_code=401, detail="merchant_key_without_tenant")
+        allowed_canonical = {_canonical_mcp_tool(t) for t in _merchant_allowed_tools(verified["scopes"])}
 
     tools = get_all_tools()
     mcp_tools = [
@@ -177,5 +201,6 @@ async def list_mcp_tools(request: Request) -> dict:
             "input_schema": tool.input_model.model_json_schema() if tool.input_model else {},
         }
         for tool in tools
+        if allowed_canonical is None or _canonical_mcp_tool(tool.name) in allowed_canonical
     ]
     return {"tools": mcp_tools}

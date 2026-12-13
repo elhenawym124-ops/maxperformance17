@@ -27,12 +27,14 @@ router.use((req, res, next) => {
   }
   next();
 });
-const getCompanyId = (req) =>
-  req.user?.companyId ||
-  req.companyId ||
-  req.headers?.['x-company-id'] ||
-  req.headers?.['X-Company-Id'] ||
-  req.query?.companyId;
+const getCompanyId = (req) => {
+  if (req.user?.companyId) return req.user.companyId;
+  if (req.companyId) return req.companyId;
+  if (String(req.user?.role || '').toUpperCase() === 'SUPER_ADMIN') {
+    return req.headers?.['x-company-id'] || req.headers?.['X-Company-Id'] || req.query?.companyId || null;
+  }
+  return null;
+};
 const parseJson = (value, fallback = {}) => {
   if (!value) return fallback;
   try { return JSON.parse(value); } catch (_) { return fallback; }
@@ -127,6 +129,9 @@ router.get('/tools', async (req, res) => {
 
 router.put('/tools/:name', async (req, res) => {
   try {
+    if (String(req.user?.role || '').toUpperCase() !== 'SUPER_ADMIN') {
+      return res.status(403).json({ success: false, error: 'SUPER_ADMIN required to modify global tool metadata' });
+    }
     const { name } = req.params;
     const { description } = req.body;
     if (!description || !description.trim()) {
@@ -160,10 +165,12 @@ router.get('/skills/company', async (req, res) => {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
     const prisma = getSharedPrismaClient();
-    const rows = await prisma.companySkill.findMany({
+    const allRows = await prisma.companySkill.findMany({
       where: { companyId },
       orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
     });
+    // Exclude internal cron schedule records stored in company_skills
+    const rows = allRows.filter((r) => !String(r.name || '').startsWith('[CRON]'));
 
     let aiSkills = [];
     try {
@@ -334,8 +341,14 @@ router.patch('/agents/:id/status', async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
+    // Enforce tenant ownership before mutating agent status
+    const ownedAgents = await aiServiceAdminClient.listAgents(companyId);
+    const ownsAgent = Array.isArray(ownedAgents) && ownedAgents.some((a) => a && a.id === req.params.id);
+    if (!ownsAgent && String(req.user?.role || '').toUpperCase() !== 'SUPER_ADMIN') {
+      return res.status(404).json({ success: false, error: 'Agent not found for this company' });
+    }
     const nextStatus = req.body?.status === 'PAUSED' || req.body?.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    const pyResult = await aiServiceAdminClient.updateAgentStatus(req.params.id, nextStatus);
+    const pyResult = await aiServiceAdminClient.updateAgentStatus(req.params.id, nextStatus, companyId);
     if (!pyResult) return res.status(502).json({ success: false, error: 'AI service unreachable' });
     await agentChangeLogService.recordAgentEvent({
       prisma: getSharedPrismaClient(),
@@ -369,6 +382,89 @@ router.patch('/agents/:id/status', async (req, res) => {
     });
   } catch (error) {
     return res.status(502).json({ success: false, error: 'AI service unreachable: ' + (error.message || 'connection failed') });
+  }
+});
+
+// ── Merchant-scoped Agent Guardrails proxy routes (fixes 403 for merchants) ──
+async function assertAgentBelongsToCompany(req, companyId, agentId) {
+  if (String(req.user?.role || '').toUpperCase() === 'SUPER_ADMIN') return true;
+  const owned = await aiServiceAdminClient.listAgents(companyId);
+  return Array.isArray(owned) && owned.some((a) => a && a.id === agentId);
+}
+
+router.get('/agents/:id/guardrails', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ error: 'companyId is required' });
+    if (!(await assertAgentBelongsToCompany(req, companyId, req.params.id))) {
+      return res.status(404).json({ success: false, error: 'Agent not found for this company' });
+    }
+    const rules = await aiServiceAdminClient.listAgentGuardrails(req.params.id);
+    return res.json(rules || []);
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/agents/:id/guardrails/conflict-check', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ error: 'companyId is required' });
+    if (!(await assertAgentBelongsToCompany(req, companyId, req.params.id))) {
+      return res.status(404).json({ success: false, error: 'Agent not found for this company' });
+    }
+    const result = await aiServiceAdminClient.checkAgentGuardrailConflict(req.params.id, {
+      ...(req.body || {}),
+      companyId,
+    });
+    return res.json(result);
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/agents/:id/guardrails', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ error: 'companyId is required' });
+    if (!(await assertAgentBelongsToCompany(req, companyId, req.params.id))) {
+      return res.status(404).json({ success: false, error: 'Agent not found for this company' });
+    }
+    const result = await aiServiceAdminClient.createAgentGuardrail(req.params.id, {
+      ...(req.body || {}),
+      companyId,
+    });
+    return res.status(201).json(result);
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
+  }
+});
+
+router.put('/agents/:id/guardrails/:ruleId', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ error: 'companyId is required' });
+    if (!(await assertAgentBelongsToCompany(req, companyId, req.params.id))) {
+      return res.status(404).json({ success: false, error: 'Agent not found for this company' });
+    }
+    const result = await aiServiceAdminClient.updateAgentGuardrail(req.params.id, req.params.ruleId, req.body || {});
+    return res.json(result);
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
+  }
+});
+
+router.delete('/agents/:id/guardrails/:ruleId', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ error: 'companyId is required' });
+    if (!(await assertAgentBelongsToCompany(req, companyId, req.params.id))) {
+      return res.status(404).json({ success: false, error: 'Agent not found for this company' });
+    }
+    const result = await aiServiceAdminClient.deleteAgentGuardrail(req.params.id, req.params.ruleId);
+    return res.json(result);
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
   }
 });
 
@@ -607,24 +703,34 @@ router.put('/settings', async (req, res) => {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
     const inc = req.body || {};
+    const numOr = (val, fallback) => {
+      if (val === undefined || val === null || val === '') return fallback;
+      const n = Number(val);
+      return Number.isFinite(n) ? n : fallback;
+    };
+    const dailyBudgetUSD = numOr(inc.dailyBudgetUSD, 5);
+    const maxPriceIncreasePercent = numOr(inc.maxPriceIncreasePercent, 15);
+    const maxPriceDecreasePercent = numOr(inc.maxPriceDecreasePercent, 25);
+    const maxDiscountPercent = numOr(inc.maxDiscountPercent, 20);
+    const maxRepliesPerCustomer = numOr(inc.maxRepliesPerCustomer, 5);
     const result = await aiServiceAdminClient.updateGuardrails(companyId, {
       modelSettings: {
-        dailyCostLimit: Number(inc.dailyBudgetUSD) || 5,
+        dailyCostLimit: dailyBudgetUSD,
         agenticPolicies: {
-          maxPriceIncreasePercent: Number(inc.maxPriceIncreasePercent) || 15,
-          maxPriceDecreasePercent: Number(inc.maxPriceDecreasePercent) || 25,
-          dailyBudgetUSD: Number(inc.dailyBudgetUSD) || 5,
+          maxPriceIncreasePercent,
+          maxPriceDecreasePercent,
+          dailyBudgetUSD,
           emergencyStopActive: Boolean(inc.emergencyStopActive),
         },
       },
       writeToolScopes: {
-        maxDiscountPercent: Number(inc.maxDiscountPercent) || 20,
-        maxPriceChangePercent: Math.max(Number(inc.maxPriceIncreasePercent) || 0, Number(inc.maxPriceDecreasePercent) || 0) || 30,
+        maxDiscountPercent,
+        maxPriceChangePercent: Math.max(maxPriceIncreasePercent, maxPriceDecreasePercent),
         blockedProducts: Array.isArray(inc.blockedProducts) ? inc.blockedProducts : [],
         blockedActions: Array.isArray(inc.blockedActions) ? inc.blockedActions : [],
       },
       humanApprovalRequiredForWrite: inc.requireApprovalForWrite !== false,
-      maxRepliesPerCustomer: Number(inc.maxRepliesPerCustomer) || 5,
+      maxRepliesPerCustomer,
     });
     return res.json({ success: true, settings: req.body });
   } catch (error) {
@@ -703,13 +809,18 @@ router.get('/conflicts', async (req, res) => {
           where: whereClause,
           orderBy: { createdAt: 'desc' },
         });
-      } else {
-        const statusFilter = status !== 'ALL' ? `AND status = '${status.replace(/'/g, '')}'` : '';
-        conflicts = await prisma.$queryRawUnsafe(`
+      } else if (status !== 'ALL') {
+        conflicts = await prisma.$queryRaw`
           SELECT * FROM public.agent_data_conflicts
-          WHERE "companyId" = '${companyId.replace(/'/g, '')}' ${statusFilter}
+          WHERE "companyId" = ${companyId} AND status = ${String(status)}
           ORDER BY "createdAt" DESC
-        `);
+        `;
+      } else {
+        conflicts = await prisma.$queryRaw`
+          SELECT * FROM public.agent_data_conflicts
+          WHERE "companyId" = ${companyId}
+          ORDER BY "createdAt" DESC
+        `;
       }
     } catch (dbErr) {
       console.warn('[agentControl] Could not query agent_data_conflicts:', dbErr.message);

@@ -142,8 +142,14 @@ router.all("/:path(*)", allowMerchantOrSystemAdmin, async (req, res) => {
 
   try {
     const aiServiceBase = getAiServiceUrl();
-    const targetPath = req.params.path;
+    const targetPath = String(req.params.path || "");
+    if (!targetPath || targetPath.includes("..") || targetPath.includes("\\") || /%2e/i.test(targetPath)) {
+      return res.status(400).json({ success: false, error: "Invalid proxy path" });
+    }
     const url = new URL(`${aiServiceBase}/admin/${targetPath}`);
+    if (!url.pathname.startsWith("/admin/")) {
+      return res.status(400).json({ success: false, error: "Proxy path escape blocked" });
+    }
     
     // Forward query params
     Object.entries(req.query).forEach(([k, v]) => url.searchParams.set(k, v));
@@ -187,12 +193,16 @@ router.all("/:path(*)", allowMerchantOrSystemAdmin, async (req, res) => {
 
     proxyReq.on("error", (err) => {
       console.error("[ai-admin-proxy] Error:", err.message);
-      res.status(502).json({ success: false, error: `AI service proxy error: ${err.message}` });
+      if (!res.headersSent) {
+        res.status(502).json({ success: false, error: `AI service proxy error: ${err.message}` });
+      }
     });
 
     proxyReq.on("timeout", () => {
       proxyReq.destroy();
-      res.status(504).json({ success: false, error: "AI service timeout" });
+      if (!res.headersSent) {
+        res.status(504).json({ success: false, error: "AI service timeout" });
+      }
     });
 
     if (payload) proxyReq.write(payload);

@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ArrowUp, Paperclip, Undo2, X } from 'lucide-react';
+import { ArrowUp, FileText, Mic, Paperclip, Square, Undo2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface CopilotInputFooterProps {
@@ -11,6 +11,7 @@ interface CopilotInputFooterProps {
   onFileUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onPasteImage?: (files: File[]) => void;
   onSendMessage: () => void;
+  onStop?: () => void;
   onRewind?: () => void;
   canRewind?: boolean;
   telemetry: { model?: string; latency_ms?: number } | null;
@@ -26,6 +27,7 @@ export const CopilotInputFooter: React.FC<CopilotInputFooterProps> = ({
   onFileUpload,
   onPasteImage,
   onSendMessage,
+  onStop,
   onRewind,
   canRewind = false,
   telemetry,
@@ -39,25 +41,45 @@ export const CopilotInputFooter: React.FC<CopilotInputFooterProps> = ({
     <footer className="px-3 sm:px-4 pb-3.5 pt-1 bg-card border-t border-border/60 text-foreground">
       {/* Seamless Input Chassis */}
       <div className="rounded-xl border border-border/70 bg-muted/20 focus-within:border-primary/80 focus-within:bg-card focus-within:ring-1 focus-within:ring-primary/20 p-2.5 sm:p-3 shadow-2xs transition-all">
-        {/* Attached Images Carousel/Thumbnails */}
+        {/* Attached Media Carousel/Thumbnails */}
         {attachedImages.length > 0 && (
           <div className="flex items-center gap-2 pb-2 mb-2 border-b border-border/50 overflow-x-auto no-scrollbar">
-            {attachedImages.map((img, idx) => (
-              <div
-                key={idx}
-                className="relative size-13 rounded-lg border border-border/70 overflow-hidden shrink-0 group shadow-2xs"
-              >
-                <img src={img} alt="attached" className="size-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => onRemoveImage(idx)}
-                  className="absolute top-1 right-1 rounded-full bg-black/70 p-0.5 text-white hover:bg-destructive transition-colors"
-                  aria-label="إزالة الصورة"
+            {attachedImages.map((att, idx) => {
+              const isAudio = att.startsWith('data:audio/');
+              const isPdf = att.startsWith('data:application/pdf');
+              const isImage = !isAudio && !isPdf;
+              return (
+                <div
+                  key={idx}
+                  className={cn(
+                    'relative rounded-lg border border-border/70 overflow-hidden shrink-0 group shadow-2xs',
+                    isImage ? 'size-13' : 'h-10 px-2.5 pe-6 bg-muted/60 flex items-center gap-1.5'
+                  )}
                 >
-                  <X className="size-3" />
-                </button>
-              </div>
-            ))}
+                  {isImage ? (
+                    <img src={att} alt="مرفق" className="size-full object-cover" />
+                  ) : isAudio ? (
+                    <>
+                      <Mic className="size-3.5 text-primary shrink-0" />
+                      <span className="text-[11px] font-medium text-foreground">ملف صوتي</span>
+                    </>
+                  ) : (
+                    <>
+                      <FileText className="size-3.5 text-primary shrink-0" />
+                      <span className="text-[11px] font-mono text-foreground">PDF</span>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onRemoveImage(idx)}
+                    className="absolute top-1 end-1 rounded-full bg-black/70 p-0.5 text-white hover:bg-destructive transition-colors"
+                    aria-label="إزالة المرفق"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -98,7 +120,7 @@ export const CopilotInputFooter: React.FC<CopilotInputFooterProps> = ({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*,audio/*,application/pdf"
               className="hidden"
               onChange={onFileUpload}
             />
@@ -106,11 +128,11 @@ export const CopilotInputFooter: React.FC<CopilotInputFooterProps> = ({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded-md hover:bg-muted transition-colors cursor-pointer"
-              title="إرفاق صورة أو لقطة شاشة"
-              aria-label="إرفاق صورة أو لقطة شاشة"
+              title="إرفاق صورة أو ملف صوتي أو PDF"
+              aria-label="إرفاق صورة أو ملف صوتي أو PDF"
             >
               <Paperclip className="size-3.5" />
-              <span className="hidden sm:inline">إرفاق صورة</span>
+              <span className="hidden sm:inline">إرفاق ملف</span>
             </button>
 
             {onRewind && (
@@ -134,16 +156,28 @@ export const CopilotInputFooter: React.FC<CopilotInputFooterProps> = ({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => onSendMessage()}
-            disabled={!canSubmit}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 active:scale-[0.98] text-primary-foreground font-semibold text-xs shadow-2xs transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-            aria-label="إرسال الطلب"
-          >
-            <span>إرسال</span>
-            <ArrowUp className="size-3.5" />
-          </button>
+          {loading && onStop ? (
+            <button
+              type="button"
+              onClick={onStop}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-destructive hover:bg-destructive/90 active:scale-[0.97] text-destructive-foreground font-semibold text-xs shadow-2xs transition-all duration-150 cursor-pointer"
+              aria-label="إيقاف التنفيذ"
+            >
+              <Square className="size-3 fill-current" />
+              <span>إيقاف</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onSendMessage()}
+              disabled={!canSubmit}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 active:scale-[0.97] text-primary-foreground font-semibold text-xs shadow-2xs transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              aria-label="إرسال الطلب"
+            >
+              <span>إرسال</span>
+              <ArrowUp className="size-3.5" />
+            </button>
+          )}
         </div>
       </div>
 

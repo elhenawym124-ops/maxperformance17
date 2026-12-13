@@ -71,7 +71,7 @@ export default function AgentGuardrailsTab({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(buildApiUrl(`ai-admin/agents/${agentId}/guardrails`), {
+      const res = await fetch(buildApiUrl(`agent/agents/${agentId}/guardrails`), {
         headers: {
           ...tokenManager.createAuthHeaders(),
           "Content-Type": "application/json"
@@ -103,7 +103,7 @@ export default function AgentGuardrailsTab({
     try {
       // Step A: Run conflict check unless bypassed
       if (!bypassConflict && !editingRule) {
-        const checkRes = await fetch(buildApiUrl(`ai-admin/agents/${agentId}/guardrails/conflict-check`), {
+        const checkRes = await fetch(buildApiUrl(`agent/agents/${agentId}/guardrails/conflict-check`), {
           method: "POST",
           headers: {
             ...tokenManager.createAuthHeaders(),
@@ -125,7 +125,7 @@ export default function AgentGuardrailsTab({
       }
 
       // Step B: Submit rule creation
-      const res = await fetch(buildApiUrl(`ai-admin/agents/${agentId}/guardrails`), {
+      const res = await fetch(buildApiUrl(`agent/agents/${agentId}/guardrails`), {
         method: "POST",
         headers: {
           ...tokenManager.createAuthHeaders(),
@@ -154,7 +154,7 @@ export default function AgentGuardrailsTab({
     setSavingRule(true);
 
     try {
-      const res = await fetch(buildApiUrl(`ai-admin/agents/${agentId}/guardrails/${editingRule.id}`), {
+      const res = await fetch(buildApiUrl(`agent/agents/${agentId}/guardrails/${editingRule.id}`), {
         method: "PUT",
         headers: {
           ...tokenManager.createAuthHeaders(),
@@ -188,7 +188,7 @@ export default function AgentGuardrailsTab({
       // Optimistic UI update
       setRules(prev => prev.map(r => r.id === rule.id ? { ...r, isActive: newStatus } : r));
 
-      const res = await fetch(buildApiUrl(`ai-admin/agents/${agentId}/guardrails/${rule.id}`), {
+      const res = await fetch(buildApiUrl(`agent/agents/${agentId}/guardrails/${rule.id}`), {
         method: "PUT",
         headers: {
           ...tokenManager.createAuthHeaders(),
@@ -215,7 +215,7 @@ export default function AgentGuardrailsTab({
     if (!ruleToDelete) return;
     setDeletingRule(true);
     try {
-      const res = await fetch(buildApiUrl(`ai-admin/agents/${agentId}/guardrails/${ruleToDelete}`), {
+      const res = await fetch(buildApiUrl(`agent/agents/${agentId}/guardrails/${ruleToDelete}`), {
         method: "DELETE",
         headers: {
           ...tokenManager.createAuthHeaders(),
@@ -256,6 +256,15 @@ export default function AgentGuardrailsTab({
             <span>{t("agentProfiles.guardrails.refresh")}</span>
           </Button>
         </div>
+
+        {error && (
+          <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs text-destructive flex items-center justify-between gap-2">
+            <span>{error}</span>
+            <Button variant="outline" size="sm" onClick={fetchRules} className="h-7 text-xs">
+              {t("agentProfiles.guardrails.refresh")}
+            </Button>
+          </div>
+        )}
 
         {/* Add Rule Form */}
         <div className="bg-card p-3 sm:p-4 rounded-xl border border-border">

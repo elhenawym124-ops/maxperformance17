@@ -415,12 +415,12 @@ async function executeToolWithGate({
     };
   }
 
-  // Handle Unimplemented Permission (501)
-  if (!access.allowed && access.status === 501) {
+  // Handle Unimplemented Permission (501) or any other non-allowed status (e.g. 404 TOOL_NOT_FOUND)
+  if (!access.allowed) {
     return {
       success: false,
-      status: 501,
-      error: access.error,
+      status: access.status || 403,
+      error: access.error || 'ACCESS_DENIED',
       reason: access.reason,
     };
   }

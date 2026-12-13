@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 import time
 from collections.abc import Callable
 from threading import Lock
@@ -16,7 +17,7 @@ logger = structlog.get_logger(__name__)
 
 
 class TenantMiddleware(BaseHTTPMiddleware):
-    PUBLIC_PATHS: ClassVar[set[str]] = {"/health", "/ready", "/metrics", "/docs", "/openapi.json", "/"}
+    PUBLIC_PATHS: ClassVar[set[str]] = {"/health", "/ready", "/metrics", "/docs", "/openapi.json", "/", "/whatsapp", "/whatsapp/"}
     TENANT_EXEMPT_PREFIXES: ClassVar[tuple[str, ...]] = ("/admin",)
 
     async def dispatch(self, request: Request, call_next):
@@ -49,7 +50,7 @@ class TenantMiddleware(BaseHTTPMiddleware):
 
 
 class ServiceAuthMiddleware(BaseHTTPMiddleware):
-    PUBLIC_PATHS: ClassVar[set[str]] = {"/health", "/ready", "/metrics", "/docs", "/openapi.json", "/"}
+    PUBLIC_PATHS: ClassVar[set[str]] = {"/health", "/ready", "/metrics", "/docs", "/openapi.json", "/", "/whatsapp", "/whatsapp/"}
 
     async def dispatch(self, request: Request, call_next):
         if request.url.path in self.PUBLIC_PATHS:
@@ -66,7 +67,7 @@ class ServiceAuthMiddleware(BaseHTTPMiddleware):
 
         settings = get_settings()
         logger.debug("Service auth check", token_present=bool(token))
-        if not token or token != settings.maxp_service_token:
+        if not token or not hmac.compare_digest(token, settings.maxp_service_token):
             return JSONResponse(
                 status_code=401,
                 content={"error": "Invalid or missing Authorization token"},
@@ -95,7 +96,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if any(request.url.path.startswith(p) for p in self.TENANT_EXEMPT_PREFIXES):
             return await call_next(request)
 
-        company_id = getattr(request.state, "company_id", "unknown")
+        company_id = getattr(request.state, "company_id", "") or request.headers.get("X-Company-Id") or "unknown"
         now = time.monotonic()
 
         with self._lock:
@@ -133,13 +134,15 @@ class ThreadConcurrencyMiddleware(BaseHTTPMiddleware):
         if request.url.path in self.PUBLIC_PATHS:
             return await call_next(request)
 
-        if request.url.path != "/chat":
+        if request.url.path not in ("/chat", "/chat/merchant"):
             return await call_next(request)
 
         thread_id = None
         try:
             body = await request.json()
-            thread_id = body.get("thread_id") or f"{getattr(request.state, 'company_id', '?')}:{getattr(request.state, 'customer_id', '?')}:chat"
+            cid = getattr(request.state, "company_id", "") or request.headers.get("X-Company-Id") or "?"
+            uid = getattr(request.state, "customer_id", "") or request.headers.get("X-Customer-Id") or "?"
+            thread_id = body.get("thread_id") or f"{cid}:{uid}:{request.url.path.strip('/')}"
         except Exception:
             pass
 

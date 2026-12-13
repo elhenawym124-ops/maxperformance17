@@ -188,6 +188,7 @@ READ_TOOL_NAMES: set[str] = (CORE_TOOL_NAMES | ADVANCED_TOOL_NAMES | {
     "courier_status",
     "web_search",
     "web_fetch",
+    "search_tools",
 }) - GATED_CORE_TOOL_NAMES
 
 

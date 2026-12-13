@@ -392,14 +392,15 @@ class ContextAssembler:
     # ─── System Prompt Builder ────────────────────────────────────
 
     async def build_system_prompt(self, ctx: PipelineContext) -> str:
-        """Assemble the system prompt by injecting structured XML sections.
+        """Assemble the full system prompt (static cacheable prefix + dynamic tail)."""
+        static_prefix, dynamic_tail = await self.build_system_prompt_parts(ctx)
+        return static_prefix + dynamic_tail
 
-        Sections injected (in order):
-        1. Base agent instructions
-        2. <customer_profile> — customer details
-        3. <session_state> — cart, filters, last shown products
-        4. <company_knowledge> — RAG evidence from knowledge base
-        5. <relevant_memories> — episodic memories for this customer
+    async def build_system_prompt_parts(self, ctx: PipelineContext) -> tuple[str, str]:
+        """Assemble the system prompt split into (static_prefix, dynamic_tail).
+
+        Static prefix sections are invariant across turns (maximizing KV/Prompt Cache hits).
+        Dynamic tail sections are query/turn-dependent.
         """
         from src.pipeline.stages.skills_pipeline import get_agent_instructions
         base_prompt = ctx.system_prompt or (get_agent_instructions(ctx.agent) if ctx.agent else "") or ""
@@ -514,6 +515,15 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                     skill_count=len(allowed_skills) if allowed_skills else 0,
                     company_id=company_id,
                 )
+
+        # 1b. Static Company Knowledge (CAG — invariant across turns & customers of the tenant)
+        static_knowledge = getattr(ctx, "static_company_knowledge", "")
+        if isinstance(static_knowledge, str) and static_knowledge.strip():
+            sanitized_static_k = self._sanitize_content(static_knowledge)
+            static_sections.append((
+                "company_knowledge_static",
+                f'\n<company_knowledge mode="cag">\n{sanitized_static_k}\n</company_knowledge>',
+            ))
 
         # 2. Current Date (Prefix-stable: date only, avoids minute-by-minute cache
         #    invalidation). Rendered in the COMPANY's timezone: a UTC clock reads
@@ -793,14 +803,10 @@ You are continuing an existing conversation on Facebook Messenger that was previ
             except Exception as ell_err:
                 logger.warning("elliptical_resolution_failed", error=str(ell_err))
 
-        # Combine base + static prefix + dynamic tail
-        full_prompt = base_prompt
-        for _name, xml_content in static_sections:
-            full_prompt += xml_content
-        for _name, xml_content in dynamic_sections:
-            full_prompt += xml_content
-
-        return full_prompt
+        # Combine base + static prefix and dynamic tail separately for prompt caching
+        static_prefix = base_prompt + "".join(xml_content for _name, xml_content in static_sections)
+        dynamic_tail = "".join(xml_content for _name, xml_content in dynamic_sections)
+        return static_prefix, dynamic_tail
 
     # ─── Token Budget Enforcement ─────────────────────────────────
 
@@ -847,7 +853,7 @@ You are continuing an existing conversation on Facebook Messenger that was previ
         droppable_tags = [
             ("session_state", "<session_state>", "</session_state>"),
             ("conversation_summary", "<conversation_summary>", "</conversation_summary>"),
-            ("company_knowledge", "<company_knowledge>", "</company_knowledge>"),
+            ("company_knowledge", "<company_knowledge", "</company_knowledge>"),
             ("relevant_memories", "<relevant_memories>", "</relevant_memories>"),
         ]
 
@@ -857,7 +863,7 @@ You are continuing an existing conversation on Facebook Messenger that was previ
             start_idx = system_prompt.find(open_tag)
             if start_idx == -1:
                 continue
-            end_idx = system_prompt.find(close_tag)
+            end_idx = system_prompt.find(close_tag, start_idx)
             if end_idx == -1:
                 continue
             end_idx += len(close_tag)

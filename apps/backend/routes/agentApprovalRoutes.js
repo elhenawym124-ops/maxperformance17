@@ -34,6 +34,28 @@ const SENSITIVE_APPROVAL_TOOLS = new Set([
 
 const APPROVER_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'ADMIN', 'MANAGER', 'SUPER_ADMIN']);
 
+const FORBIDDEN_CONSUMER_ROLES = new Set(['CUSTOMER', 'COURIER', 'STUDENT', 'PATIENT', 'PARENT']);
+router.use((req, res, next) => {
+  const role = String(req.user?.role || '').toUpperCase();
+  if (role && FORBIDDEN_CONSUMER_ROLES.has(role)) {
+    return res.status(403).json({
+      success: false,
+      error: 'FORBIDDEN_ROLE',
+      message: 'غير مصرح لهذا الدور بالوصول إلى بوابة موافقات الوكلاء',
+    });
+  }
+  next();
+});
+
+function resolveTenantCompanyId(req) {
+  if (req.user?.companyId) return req.user.companyId;
+  if (req.companyId) return req.companyId;
+  if (String(req.user?.role || '').toUpperCase() === 'SUPER_ADMIN') {
+    return req.headers['x-company-id'] || req.query?.companyId || req.body?.companyId || null;
+  }
+  return null;
+}
+
 function isAiServiceEnabled(companyId) {
   const mode = String(process.env.AI_SERVICE_MODE || '').trim().toLowerCase();
   if (mode === 'off') return false;
@@ -124,7 +146,7 @@ async function mirrorApprovalOutcome(companyId, threadId, note) {
 
 router.get('/', async (req, res) => {
   try {
-    const companyId = req.user?.companyId || req.headers['x-company-id'] || req.query.companyId;
+    const companyId = resolveTenantCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
     const status = String(req.query.status || 'pending');
 
@@ -152,7 +174,7 @@ router.get('/', async (req, res) => {
 
 router.post('/:id/approve', async (req, res) => {
   try {
-    const companyId = req.user?.companyId || req.headers['x-company-id'] || req.body?.companyId;
+    const companyId = resolveTenantCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
 
     if (!isAiServiceEnabled(companyId)) {
@@ -255,7 +277,7 @@ router.post('/:id/approve', async (req, res) => {
 
 router.post('/:id/reject', async (req, res) => {
   try {
-    const companyId = req.user?.companyId || req.headers['x-company-id'] || req.body?.companyId;
+    const companyId = resolveTenantCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
 
     if (!isAiServiceEnabled(companyId)) {
@@ -388,7 +410,7 @@ router.post('/internal/notify', async (req, res) => {
       `الإجراء: ${label}${detail ? ` — ${detail}` : ''}`,
       '',
       'اعتماده أو رفضه من مركز الموافقات في الداشبورد:',
-      'https://maxp.online/dashboard',
+      'https://maxp.online/admin/agent-approvals',
     ].join('\n');
 
     const whatsappNotificationService = require('../services/whatsapp/WhatsAppNotificationService');

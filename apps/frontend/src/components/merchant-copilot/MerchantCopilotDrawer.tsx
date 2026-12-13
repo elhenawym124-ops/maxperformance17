@@ -75,6 +75,16 @@ export const MerchantCopilotDrawer: React.FC<MerchantCopilotDrawerProps> = ({
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const handleStop = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setLoading(false);
+    toast.info('تم إيقاف تنفيذ الطلب');
+  }, []);
 
   // Handle Escape key to close drawer
   useEffect(() => {
@@ -182,6 +192,8 @@ export const MerchantCopilotDrawer: React.FC<MerchantCopilotDrawerProps> = ({
           ]);
         }
       } catch (err: any) {
+        const errMsg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'تعذر تنفيذ قرار الاعتماد';
+        toast.error(errMsg);
         console.error('[Copilot] Approval error:', err);
       }
     },
@@ -226,19 +238,37 @@ const compressImageFile = (file: File): Promise<string> => {
   });
 };
 
-  // File upload handler
+  // File upload handler (images, audio, PDF up to 8MB)
+  const readRawDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => resolve((ev.target?.result as string) || '');
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-    const fileList = Array.from(files).filter((f) => f.type.startsWith('image/'));
-    for (const file of fileList) {
+    const MAX_BYTES = 8 * 1024 * 1024;
+    for (const file of Array.from(files)) {
+      if (file.size > MAX_BYTES) {
+        toast.error(`الملف ${file.name} أكبر من 8 ميجابايت`);
+        continue;
+      }
       try {
-        const dataUrl = await compressImageFile(file);
-        if (dataUrl) {
-          setAttachedImages((prev) => [...prev, dataUrl]);
+        if (file.type.startsWith('image/')) {
+          const dataUrl = await compressImageFile(file);
+          if (dataUrl) setAttachedImages((prev) => [...prev, dataUrl]);
+        } else if (file.type.startsWith('audio/') || file.type === 'application/pdf') {
+          const dataUrl = await readRawDataUrl(file);
+          if (dataUrl) setAttachedImages((prev) => [...prev, dataUrl]);
+        } else {
+          toast.error('نوع الملف غير مدعوم (صور، صوت، PDF فقط)');
         }
       } catch (err) {
-        console.error('[Copilot] Image compress error:', err);
+        console.error('[Copilot] Attachment encode error:', err);
+        toast.error('تعذر قراءة الملف المرفق');
       }
     }
     e.target.value = '';
@@ -296,7 +326,9 @@ const compressImageFile = (file: File): Promise<string> => {
     setLoading(true);
 
     const startTime = Date.now();
-    const promptToSend = text || (currentImages.length > 0 ? 'يرجى مراجعة وفحص الصورة المرفقة والإفادة بالتحليل والإجراء المقترح.' : '');
+    const promptToSend = text || (currentImages.length > 0 ? 'يرجى مراجعة وفحص المرفق والإفادة بالتحليل والإجراء المقترح.' : '');
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     try {
       const res = await apiClient.post<any>(
@@ -307,9 +339,10 @@ const compressImageFile = (file: File): Promise<string> => {
           agentId: selectedAgent.id || selectedAgent.slug,
           agentSlug: selectedAgent.slug || selectedAgent.id,
           images: currentImages.length > 0 ? currentImages : undefined,
+          attachments: currentImages.length > 0 ? currentImages : undefined,
           executiveContext: context,
         },
-        { timeout: 120000 }
+        { timeout: 120000, signal: controller.signal }
       );
 
       const replyText = res.data?.reply || res.data?.message || 'تمت معالجة طلبك بنجاح.';
@@ -338,15 +371,8 @@ const compressImageFile = (file: File): Promise<string> => {
           tc.status === 'pending_approval' ||
           tc.output?.status === 'awaiting_approval' ||
           tc.output?.status === 'PENDING_APPROVAL' ||
-          Boolean(tc.draft_id) ||
-          tc.arguments?.requireConfirmation ||
-          toolName.includes('price') ||
-          toolName.includes('cancel') ||
-          toolName.includes('discount') ||
-          toolName.includes('learned_rule') ||
-          toolName.includes('agent_skill') ||
-          toolName.includes('agent_spawn') ||
-          toolName.includes('agent.spawn');
+          Boolean(tc.draft_id || tc.output?.draft_id) ||
+          Boolean(tc.arguments?.requireConfirmation);
 
         if (isAwaiting) {
           const cardId = tc.draft_id || tc.id || `action-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -392,6 +418,9 @@ const compressImageFile = (file: File): Promise<string> => {
         latency_ms: assistantMsg.telemetry?.latency_ms,
       });
     } catch (err: any) {
+      if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError' || err?.name === 'AbortError') {
+        return;
+      }
       const errorText = err.response?.data?.error || err.message || 'تعذر الاتصال بالمساعد التنفيذي.';
       setMessages((prev) => [
         ...prev,
@@ -403,6 +432,7 @@ const compressImageFile = (file: File): Promise<string> => {
         },
       ]);
     } finally {
+      abortControllerRef.current = null;
       setLoading(false);
     }
   };
@@ -676,6 +706,7 @@ const compressImageFile = (file: File): Promise<string> => {
                 onFileUpload={handleFileUpload}
                 onPasteImage={handlePasteImage}
                 onSendMessage={() => handleSendMessage()}
+                onStop={handleStop}
                 onRewind={handleRewind}
                 canRewind={messages.length > 0 && !loading}
                 telemetry={telemetry}

@@ -46,13 +46,13 @@ const SuperAdminAIPlayground: React.FC = () => {
 
   useEffect(() => { setModel(DEFAULT_MODELS[provider] || ""); }, [provider]);
 
-  const simulateStream = useCallback(() => {
-    const fallbackReply = `تم معالجة الطلب بنجاح عبر نموذج ${model} (${provider}).\n\n- الاستجابة: يعمل النموذج بكفاءة ومعدل تأخير منخفض.\n- التوكنز المقدرة: ~${Math.round(prompt.length / 3)} tokens.\n- درجة الحرارة: ${temperature}`;
-    setStreamContent(fallbackReply);
-    setStreamMeta({ latencyMs: 340, provider, model });
-    setResult({ reply: fallbackReply, totalTokens: Math.round(prompt.length / 3) + 45 });
+  const handleApiError = useCallback((message: string) => {
+    toast.error(message);
+    setStreamContent("");
+    setStreamMeta(null);
+    setResult({ error: message });
     setLoading(false);
-  }, [model, provider, prompt, temperature]);
+  }, []);
 
   const handleSendStream = useCallback(async () => {
     if (!prompt.trim()) return;
@@ -76,11 +76,18 @@ const SuperAdminAIPlayground: React.FC = () => {
         signal: controller.signal,
       });
 
-      if (!response.ok) { simulateStream(); return; }
+      if (!response.ok) {
+        const errBody = await response.text().catch(() => "");
+        handleApiError(`فشل الاتصال بنموذج ${model || provider} (HTTP ${response.status})${errBody ? `: ${errBody.slice(0, 120)}` : ""}`);
+        return;
+      }
 
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
-      if (!reader) { simulateStream(); return; }
+      if (!reader) {
+        handleApiError("تعذر قراءة تدفق الاستجابة من الخادم.");
+        return;
+      }
 
       let accumulated = "";
       while (true) {
@@ -96,18 +103,23 @@ const SuperAdminAIPlayground: React.FC = () => {
               setStreamContent(accumulated);
             }
             if (data.done) {
-              setStreamMeta({ latencyMs: data.latencyMs || 420, provider: data.provider || provider, model: data.model || model });
-              setResult({ reply: accumulated, ...data, totalTokens: data.totalTokens || Math.round(accumulated.length / 4) });
+              setStreamMeta({ latencyMs: data.latencyMs || 0, provider: data.provider || provider, model: data.model || model });
+              setResult({ reply: accumulated, ...data, totalTokens: data.totalTokens || 0 });
               setLoading(false);
               return;
             }
           } catch {}
         }
       }
+      setLoading(false);
     } catch (err: any) {
-      if (err.name !== "AbortError") simulateStream();
+      if (err.name !== "AbortError") {
+        handleApiError(err?.message || "تعذر الاتصال بخدمة الذكاء الاصطناعي.");
+      } else {
+        setLoading(false);
+      }
     }
-  }, [provider, model, prompt, systemPrompt, temperature, maxTokens, simulateStream]);
+  }, [provider, model, prompt, systemPrompt, temperature, maxTokens, handleApiError]);
 
   const handleSendBatch = async () => {
     if (!prompt.trim()) return;
@@ -123,12 +135,15 @@ const SuperAdminAIPlayground: React.FC = () => {
           systemPrompt: systemPrompt.trim() || undefined, temperature, maxTokens: Number(maxTokens),
         }),
       });
-      if (!response.ok) { simulateStream(); return; }
+      if (!response.ok) {
+        handleApiError(`فشل الاختبار (HTTP ${response.status})`);
+        return;
+      }
       const data = await response.json();
-      if (!data.success) simulateStream();
+      if (!data.success) handleApiError(data.error || "فشل تشغيل النموذج.");
       else setResult(data.data);
-    } catch {
-      simulateStream();
+    } catch (err: any) {
+      handleApiError(err?.message || "تعذر الاتصال بخدمة الذكاء الاصطناعي.");
     } finally {
       setLoading(false);
     }

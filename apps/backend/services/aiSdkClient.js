@@ -130,6 +130,7 @@ async function sendChatMessage({ companyId, customerId, message, threadId, chann
       ...(requestId ? { 'X-Request-Id': requestId } : {}),
     },
     body,
+    signal: AbortSignal.timeout(120000),
   });
 
   if (!response.ok) {
@@ -138,6 +139,57 @@ async function sendChatMessage({ companyId, customerId, message, threadId, chann
   }
 
   return normalizeAiServiceResponse(await response.json());
+}
+
+/**
+ * Stream a chat message from Python AG-UI SSE endpoint (/chat/stream).
+ * Returns the raw fetch Response whose body is a ReadableStream of text/event-stream chunks.
+ */
+async function streamChatMessage({
+  companyId,
+  customerId,
+  message,
+  threadId,
+  channel = 'merchant',
+  agentId = null,
+  memoryContext = null,
+  attachments = null,
+  requestId = null,
+  signal = null,
+}) {
+  const { enrichMemoryContextWithPostProduct } = require('../utils/postProductMappingHelper');
+  const enrichedContext = await enrichMemoryContextWithPostProduct(companyId, threadId, memoryContext);
+
+  const url = new URL('/chat/stream', getAiServiceUrl());
+  const body = JSON.stringify({
+    message,
+    thread_id: threadId || null,
+    channel,
+    agent_id: agentId || null,
+    memory_context: enrichedContext,
+    attachments,
+    request_id: requestId || null,
+  });
+  const token = getAiServiceToken();
+  const timeoutSignal = AbortSignal.timeout(180000);
+  const combinedSignal =
+    signal && typeof AbortSignal.any === 'function'
+      ? AbortSignal.any([signal, timeoutSignal])
+      : signal || timeoutSignal;
+
+  return fetch(url.toString(), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'text/event-stream',
+      'X-Company-Id': companyId,
+      'X-Customer-Id': customerId,
+      'Authorization': `Bearer ${token}`,
+      ...(requestId ? { 'X-Request-Id': requestId } : {}),
+    },
+    body,
+    signal: combinedSignal,
+  });
 }
 
 /**
@@ -170,6 +222,7 @@ async function resumeWorkflow({ companyId, threadId, draftId, approved, reason, 
       'Authorization': `Bearer ${token}`,
     },
     body,
+    signal: AbortSignal.timeout(60000),
   });
 
   if (!response.ok) {
@@ -228,6 +281,7 @@ async function listApprovals({ companyId, status = "pending" }) {
       'X-Company-Id': companyId,
       'Authorization': `Bearer ${token}`,
     },
+    signal: AbortSignal.timeout(20000),
   });
 
   if (!response.ok) {
@@ -263,6 +317,7 @@ async function consolidateDreamer({ companyId, conversations, consolidationType 
       'Authorization': `Bearer ${token}`,
     },
     body,
+    signal: AbortSignal.timeout(60000),
   });
   if (!response.ok) {
     const text = await response.text();
@@ -288,6 +343,7 @@ async function listKnowledgeQuestions({ companyId, status = "pending" }) {
       'X-Company-Id': companyId,
       'Authorization': `Bearer ${token}`,
     },
+    signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) {
     const text = await response.text();
@@ -313,6 +369,7 @@ async function countPendingKnowledgeQuestions({ companyId }) {
       'X-Company-Id': companyId,
       'Authorization': `Bearer ${token}`,
     },
+    signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) {
     const text = await response.text();
@@ -341,6 +398,7 @@ async function answerKnowledgeQuestion({ companyId, questionId, answer }) {
       'Authorization': `Bearer ${token}`,
     },
     body: JSON.stringify({ answer }),
+    signal: AbortSignal.timeout(30000),
   });
   if (!response.ok) {
     const text = await response.text();
@@ -367,6 +425,7 @@ async function rejectKnowledgeQuestion({ companyId, questionId }) {
       'X-Company-Id': companyId,
       'Authorization': `Bearer ${token}`,
     },
+    signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) {
     const text = await response.text();
@@ -394,6 +453,7 @@ async function trainKnowledge({ companyId, text, topic }) {
       'Authorization': `Bearer ${token}`,
     },
     body: JSON.stringify({ text, topic }),
+    signal: AbortSignal.timeout(60000),
   });
   if (!response.ok) {
     const body = await response.text();
@@ -404,6 +464,7 @@ async function trainKnowledge({ companyId, text, topic }) {
 
 module.exports = {
   sendChatMessage,
+  streamChatMessage,
   resumeWorkflow,
   healthCheck,
   listApprovals,

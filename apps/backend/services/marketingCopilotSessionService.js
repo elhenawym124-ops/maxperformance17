@@ -213,15 +213,23 @@ class MarketingCopilotSessionService {
     const safeTitle = typeof title === 'string' && title.trim() ? title.trim() : 'جلسة جديدة';
 
     try {
-      // 1. Upsert session header
-      await this.prisma.$executeRawUnsafe(`
+      // 1. Upsert session header scoped strictly to companyId
+      const upserted = await this.prisma.$queryRawUnsafe(`
         INSERT INTO public.facebook_ads_ai_chat_sessions (id, "companyId", "userId", title, status, context, "updatedAt")
         VALUES ($1, $2, $3, $4, 'ACTIVE', $5::jsonb, CURRENT_TIMESTAMP)
         ON CONFLICT (id) DO UPDATE
         SET title = EXCLUDED.title,
             context = EXCLUDED.context,
             "updatedAt" = CURRENT_TIMESTAMP
+        WHERE public.facebook_ads_ai_chat_sessions."companyId" = EXCLUDED."companyId"
+        RETURNING id
       `, sessionId, companyId, userId, safeTitle, JSON.stringify(context));
+
+      if (!Array.isArray(upserted) || upserted.length === 0) {
+        const err = new Error('Forbidden: session belongs to another company');
+        err.statusCode = 403;
+        throw err;
+      }
 
       // 2. Insert messages if provided
       if (Array.isArray(messages) && messages.length > 0) {
@@ -265,11 +273,19 @@ class MarketingCopilotSessionService {
       `, companyId, sessionId);
 
       let currentTitle = existing && existing[0]?.title ? existing[0].title : 'جلسة جديدة';
-      await this.prisma.$executeRawUnsafe(`
+      const owned = await this.prisma.$queryRawUnsafe(`
         INSERT INTO public.facebook_ads_ai_chat_sessions (id, "companyId", title, status, "updatedAt")
         VALUES ($1, $2, $3, 'ACTIVE', CURRENT_TIMESTAMP)
         ON CONFLICT (id) DO UPDATE SET "updatedAt" = CURRENT_TIMESTAMP
+        WHERE public.facebook_ads_ai_chat_sessions."companyId" = EXCLUDED."companyId"
+        RETURNING id
       `, sessionId, companyId, currentTitle);
+
+      if (!Array.isArray(owned) || owned.length === 0) {
+        const err = new Error('Forbidden: session belongs to another company');
+        err.statusCode = 403;
+        throw err;
+      }
 
       const msgId = msg.id || `msg_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
       const role = msg.sender === 'user' ? 'user' : 'agent';
@@ -323,11 +339,15 @@ class MarketingCopilotSessionService {
     await this.ensureTables();
 
     try {
-      await this.prisma.$executeRawUnsafe(`
+      const deletedCount = await this.prisma.$executeRawUnsafe(`
         UPDATE public.facebook_ads_ai_chat_sessions
         SET status = 'DELETED', "updatedAt" = CURRENT_TIMESTAMP
         WHERE id = $1 AND "companyId" = $2
       `, sessionId, companyId);
+
+      if (!deletedCount) {
+        return false;
+      }
 
       await this.prisma.$executeRawUnsafe(`
         UPDATE public.facebook_ads_ai_chat_messages
@@ -355,6 +375,7 @@ class MarketingCopilotSessionService {
         ON CONFLICT (id) DO UPDATE
         SET context = coalesce(public.facebook_ads_ai_chat_sessions.context, '{}'::jsonb) || EXCLUDED.context,
             "updatedAt" = CURRENT_TIMESTAMP
+        WHERE public.facebook_ads_ai_chat_sessions."companyId" = EXCLUDED."companyId"
       `, sessionId, companyId, JSON.stringify(newContext));
     } catch (err) {
       console.warn('⚠️ [MarketingCopilotSessionService] updateContext error:', err.message);
@@ -369,6 +390,18 @@ class MarketingCopilotSessionService {
     await this.ensureTables();
 
     try {
+      // Verify session belongs to companyId BEFORE reading or modifying messages
+      const ownedRows = await this.prisma.$queryRawUnsafe(`
+        SELECT id FROM public.facebook_ads_ai_chat_sessions
+        WHERE id = $1 AND "companyId" = $2
+        LIMIT 1
+      `, sessionId, companyId);
+      if (!Array.isArray(ownedRows) || ownedRows.length === 0) {
+        const err = new Error('Session not found or access denied');
+        err.statusCode = 404;
+        throw err;
+      }
+
       const lastMessages = await this.prisma.$queryRawUnsafe(`
         SELECT id, role, content FROM public.facebook_ads_ai_chat_messages
         WHERE "sessionId" = $1 AND ("isDeleted" IS FALSE OR "isDeleted" IS NULL)

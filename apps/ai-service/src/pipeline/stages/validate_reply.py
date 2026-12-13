@@ -540,11 +540,12 @@ async def _raw_llm_call_with_tools(ctx: PipelineContext, messages: list[dict]) -
     followup = list(messages) + [
         {"role": "assistant", "content": response.text or "", "tool_calls": response.tool_calls},
     ]
-    for item in executed:
+    for idx, (tc, item) in enumerate(zip(response.tool_calls, executed)):
+        tc_id = (tc.get("id") if isinstance(tc, dict) else None) or item.get("tool_call_id") or f"retry_call_{idx}"
         followup.append({
             "role": "tool",
-            "tool_call_id": item.get("tool_call_id", ""),
-            "content": json.dumps(item.get("result", {}), ensure_ascii=False)[:2000],
+            "tool_call_id": str(tc_id),
+            "content": json.dumps(item.get("result", {}), ensure_ascii=False, default=str)[:2000],
         })
     final = await client.generate(messages=followup, tools=None, temperature=0.2)
     return final.text or ""
@@ -950,6 +951,8 @@ async def _self_review(ctx: PipelineContext, reply: str) -> str | None:
     ]
 
     t0 = time.monotonic()
+    latency = 0
+    response = None
     try:
         response = await client.generate(messages=messages, tools=None, temperature=0.1)
         latency = int((time.monotonic() - t0) * 1000)
@@ -1276,6 +1279,8 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
             corrected = await _raw_llm_call_with_tools(ctx, correction_messages)
             if corrected and corrected.strip():
                 ctx.final_reply = _strip_internal_tags(corrected)
+                ctx.final_reply = scrub_tool_names(ctx.final_reply)
+                ctx.final_reply = scrub_ai_identity(ctx.final_reply, channel=ctx.channel)
                 logger.info(
                     "hallucination_reprompt_succeeded",
                     agent_slug=agent_slug,
@@ -1292,6 +1297,9 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
                 agent_slug=agent_slug,
             )
             return ctx
+        if ctx.final_reply:
+            ctx.final_reply = scrub_tool_names(ctx.final_reply)
+            ctx.final_reply = scrub_ai_identity(ctx.final_reply, channel=ctx.channel)
         return ctx
 
     validated = None
@@ -1369,7 +1377,8 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
             if parsed is not None:
                 response_data = parsed
             else:
-                if "{" in reply or "```json" in reply:
+                stripped_reply = reply.lstrip()
+                if stripped_reply.startswith("{") or "```json" in reply:
                     raise ValueError("Failed to parse JSON from response that resembles JSON format.")
                 response_data = {"reply": reply}
 

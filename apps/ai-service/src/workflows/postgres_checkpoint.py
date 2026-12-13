@@ -85,23 +85,40 @@ class PostgresCheckpointStorage(CheckpointStorage):
             stmt = stmt.where(CheckpointModel.thread_id == _safe_thread_uuid(thread_id))
         result = await self._session.execute(stmt)
         for cp in result.scalars().all():
-            checkpoint = WorkflowCheckpoint.from_dict(decode_checkpoint_value(cp.state))
+            try:
+                checkpoint = WorkflowCheckpoint.from_dict(decode_checkpoint_value(cp.state))
+            except Exception:
+                # Ignore non-SDK checkpoint rows (e.g. RunStateManager / PipelineCheckpointer)
+                continue
             if checkpoint.workflow_name == workflow_name:
                 return checkpoint
         return None
 
     async def list_checkpoint_ids(self, *, workflow_name: str) -> list[str]:
-        stmt = select(CheckpointModel.checkpoint_id)
+        stmt = select(CheckpointModel)
         result = await self._session.execute(stmt)
-        return [row[0] for row in result.all()]
+        matched: list[str] = []
+        for cp in result.scalars().all():
+            try:
+                checkpoint = WorkflowCheckpoint.from_dict(decode_checkpoint_value(cp.state))
+            except Exception:
+                continue
+            if checkpoint.workflow_name == workflow_name:
+                matched.append(cp.checkpoint_id)
+        return matched
 
     async def list_checkpoints(self, *, workflow_name: str) -> list[WorkflowCheckpoint]:
         stmt = select(CheckpointModel).order_by(CheckpointModel.created_at)
         result = await self._session.execute(stmt)
-        return [
-            WorkflowCheckpoint.from_dict(decode_checkpoint_value(cp.state))
-            for cp in result.scalars().all()
-        ]
+        matched: list[WorkflowCheckpoint] = []
+        for cp in result.scalars().all():
+            try:
+                checkpoint = WorkflowCheckpoint.from_dict(decode_checkpoint_value(cp.state))
+            except Exception:
+                continue
+            if checkpoint.workflow_name == workflow_name:
+                matched.append(checkpoint)
+        return matched
 
     async def delete(self, checkpoint_id: str) -> bool:
         stmt = select(CheckpointModel).where(
