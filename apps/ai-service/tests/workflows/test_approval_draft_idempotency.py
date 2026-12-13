@@ -17,7 +17,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.db.repo.approval_repo import APPROVAL_TTL_HOURS
 from src.workflows import approval as approval_workflow
 from src.workflows.approval import (
     _stable_fingerprint,
@@ -183,8 +182,9 @@ async def test_new_draft_carries_fingerprint_ttl_and_notification(monkeypatch, c
     assert kwargs["metadata"]["fingerprint"].startswith("c1:product_create:")
     assert kwargs["expires_at"] is not None
     expires = kwargs["expires_at"] if kwargs["expires_at"].tzinfo else kwargs["expires_at"].replace(tzinfo=UTC)
-    expected_low = before + timedelta(hours=APPROVAL_TTL_HOURS, seconds=-5)
-    expected_high = before + timedelta(hours=APPROVAL_TTL_HOURS, seconds=5)
+    # 7 days is the product value the expiry copy promises merchants («7 أيام»).
+    expected_low = before + timedelta(days=7, seconds=-5)
+    expected_high = before + timedelta(days=7, seconds=5)
     assert expected_low <= expires <= expected_high
 
     # notification fired exactly once for the NEW draft only

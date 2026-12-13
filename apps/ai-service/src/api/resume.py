@@ -115,8 +115,10 @@ async def resume(
             decided_by=body.decided_by or "merchant",
         )
 
-        # Try SDK workflow resume first (for checkpointed agent workflows)
-        if result.get("status") != "error":
+        # Try SDK workflow resume first (for checkpointed agent workflows).
+        # "error" = nothing executed (transient); "blocked" = the entitlement
+        # gate refused the action terminally — neither has anything to resume.
+        if result.get("status") not in ("error", "blocked"):
             try:
                 sdk_response = await create_sdk_approval_response(
                     draft_id=body.draft_id,

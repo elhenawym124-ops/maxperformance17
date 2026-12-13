@@ -378,13 +378,30 @@ class ApprovalService:
             gateway_status = gateway_result.get("status")
 
             if gateway_status != ToolResultStatus.SUCCESS:
+                terminal = "blocked" if gateway_status == ToolResultStatus.FORBIDDEN else "failed"
                 message = str(
                     gateway_result.get("error")
                     or gateway_result.get("message")
                     or "Execution failed."
                 )
-                terminal = "blocked" if gateway_status == ToolResultStatus.FORBIDDEN else "failed"
-                await self._repo.update_status(approval.draft_id, status=terminal)
+                if gateway_status == ToolResultStatus.FORBIDDEN:
+                    from src.tools.app_scope import (
+                        APP_INACTIVE_MESSAGE,
+                        APP_LOOKUP_UNAVAILABLE_MESSAGE,
+                        app_gate_refusal,
+                    )
+
+                    if await app_gate_refusal(approval.company_id, approval.action_type) == "unknown":
+                        # The activation lookup itself failed — a transient
+                        # condition, not a licensing decision. Re-open the draft
+                        # instead of burying an action the merchant approved.
+                        terminal = "error"
+                        message = APP_LOOKUP_UNAVAILABLE_MESSAGE
+                        await self._repo.update_status(approval.draft_id, status="pending")
+                    else:
+                        message = APP_INACTIVE_MESSAGE
+                if terminal != "error":
+                    await self._repo.update_status(approval.draft_id, status=terminal)
                 logger.warning(
                     "approval execution refused by gateway",
                     draft_id=approval.draft_id,

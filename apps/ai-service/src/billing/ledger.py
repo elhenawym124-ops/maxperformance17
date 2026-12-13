@@ -561,6 +561,59 @@ class BudgetLedgerService:
             }
         return {"allowed": True, "limit": limit, "spent": round(spent, 4)}
 
+    async def notify_agent_budget_exhausted(
+        self,
+        company_id: str,
+        agent_role: str,
+        *,
+        limit: Any = None,
+        spent: Any = None,
+        now_ms: int | None = None,
+    ) -> None:
+        """Merchant alert when an agent hits its contract daily cap — once per agent-day."""
+        try:
+            key, ttl = self._agent_day_key(company_id, agent_role, now_ms)
+            lock_key = f"{key}:notified"
+            if await self._read_cache(lock_key):
+                return
+
+            from src.db import session as db_session
+
+            factory = getattr(db_session, "async_session", None)
+            if factory is not None:
+                from sqlalchemy import text
+
+                async with factory() as db:
+                    await db.execute(
+                        text("""
+                            INSERT INTO ai.ai_notification
+                            (company_id, type, severity, title, message, metadata, created_at)
+                            VALUES (:company_id, :type, :severity, :title, :message, :metadata, NOW())
+                        """),
+                        {
+                            "company_id": company_id,
+                            "type": BUDGET_EXCEEDED_NOTIFICATION_TYPE,
+                            "severity": "high",
+                            "title": "وكيل وصل للحد اليومي لميزانيته",
+                            "message": (
+                                f"توقف الوكيل اليوم بعد ما وصل الحد اليومي لميزانيته ({limit}$). "
+                                "يكمّل أول اليوم الجديد — أو زوّد السقف من إعدادات الوكيل."
+                            ),
+                            "metadata": __import__("json").dumps({
+                                "reason": "AGENT_DAILY_BUDGET_EXCEEDED",
+                                "agentRole": agent_role,
+                                "limit": limit,
+                                "current": spent,
+                            }),
+                        },
+                    )
+                    await db.commit()
+
+            await self._write_cache(lock_key, True, ttl)
+            self._log.info("agent budget notification sent", company_id=company_id, agent_role=agent_role)
+        except Exception as exc:
+            self._log.warning("agent budget notification failed", company_id=company_id, error=str(exc))
+
     async def record_agent_spend(
         self,
         company_id: str,

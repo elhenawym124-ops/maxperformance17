@@ -357,11 +357,27 @@ async def execute_pipeline_workflow(
                     spent=decision.get("spent"),
                     limit=decision.get("limit"),
                 )
-                context.final_reply = (
-                    f"وصلنا الحد اليومي لميزانية الوكيل ({decision.get('limit')}$). "
-                    "الوكيل متجمد لحد بداية اليوم الجديد أو لما يترفع السقف من إعدادات الوكيل."
-                )
+                from src.pipeline.reply_policy import is_customer_channel as _is_customer_audience
+
+                if getattr(context, "is_customer_channel", False) or _is_customer_audience(
+                    getattr(context, "channel", None)
+                ):
+                    # Customers never see internal budget state.
+                    context.final_reply = (
+                        "شكرًا لتواصلك معانا — سيرد عليك واحد من فريقنا في أقرب وقت إن شاء الله."
+                    )
+                else:
+                    context.final_reply = (
+                        f"الوكيل وصل الحد اليومي لميزانيته ({decision.get('limit')}$) "
+                        "ووقف لحد بداية اليوم الجديد. تقدر تزوّد السقف من إعدادات الوكيل."
+                    )
                 context.reply_source = "template"
+                await budget_ledger.notify_agent_budget_exhausted(
+                    company_ref,
+                    getattr(agent_obj, "role", ""),
+                    limit=decision.get("limit"),
+                    spent=decision.get("spent"),
+                )
                 return context
         except Exception as exc:
             logger.warning("agent budget check skipped", error=str(exc))

@@ -21,6 +21,16 @@ logger = structlog.get_logger(__name__)
 
 _APPS_TTL_SECONDS = 60.0
 
+# Merchant-facing reasons for an entitlement refusal. Approval execution
+# surfaces these verbatim in the approvals inbox — never a tool id.
+APP_INACTIVE_MESSAGE = (
+    "هذا الإجراء تابع لتطبيق غير مفعّل لشركتك. "
+    "فعّل التطبيق من إدارة التطبيقات ثم اطلب الإجراء من جديد."
+)
+APP_LOOKUP_UNAVAILABLE_MESSAGE = (
+    "تعذر التحقق من صلاحية تنفيذ الإجراء حاليًا — الموافقة لسه قائمة، أعد المحاولة بعد قليل."
+)
+
 # company_id -> (active slugs | None, expiry)
 _cache: dict[str, tuple[set[str] | None, float]] = {}
 
@@ -65,6 +75,27 @@ async def is_app_active(company_id: str, app_slug: str | None) -> bool:
         return False
     slugs = await get_company_app_slugs(company_id)
     return slugs is not None and str(app_slug).strip().lower() in slugs
+
+
+async def app_gate_refusal(company_id: str, tool_name: str) -> str | None:
+    """Classify why the entitlement gate refuses ``tool_name``.
+
+    Returns ``"inactive"`` when the owning app is definitively not active for
+    the tenant, ``"unknown"`` when the activation lookup itself failed (a
+    transient condition callers must not mistake for a licensing decision), or
+    ``None`` when the gate would allow the call.
+    """
+    from src.tools.app_bindings import app_slug_for_tool
+
+    app_slug = app_slug_for_tool(tool_name)
+    if not app_slug:
+        return None
+    slugs = await get_company_app_slugs(company_id)
+    if slugs is None:
+        return "unknown"
+    if str(app_slug).strip().lower() not in slugs:
+        return "inactive"
+    return None
 
 
 def cached_company_app_slugs(company_id: str) -> set[str] | None:

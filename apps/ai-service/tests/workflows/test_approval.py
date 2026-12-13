@@ -310,14 +310,53 @@ async def test_execute_approved_action_blocked_when_app_inactive(mock_session):
     with patch("src.services.approval_service.get_tool", return_value=tool), \
          patch("src.tools.gateway.get_tool", return_value=tool), \
          patch("src.tools.gateway.app_slug_for_tool", return_value="storefront"), \
-         patch("src.tools.app_scope.is_app_active", new_callable=AsyncMock, return_value=False):
-        with pytest.raises(ValueError, match="not active"):
+         patch("src.tools.app_scope.is_app_active", new_callable=AsyncMock, return_value=False), \
+         patch("src.tools.app_scope.get_company_app_slugs", new_callable=AsyncMock, return_value=set()):
+        with pytest.raises(ValueError, match="غير مفعّل"):
             await execute_approved_action(
                 draft_id="draft_123",
                 session=mock_session,
             )
 
         tool.func.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_execute_approved_action_transient_failure_reopens_draft(mock_session):
+    """A failed activation lookup re-opens the draft instead of burying it."""
+    approval = MagicMock()
+    approval.draft_id = "draft_123"
+    approval.status = "approved"
+    approval.company_id = "comp1"
+    approval.action_type = "product.update"
+    approval.action_args = {"product_id": "prod_1"}
+    approval.thread_id = uuid.uuid4()
+
+    mock_session.execute.return_value = MagicMock(
+        scalar_one_or_none=MagicMock(return_value=approval)
+    )
+
+    tool = MagicMock()
+    tool.name = "product_update"
+    tool.approval_mode = "never_require"
+    tool.input_model = MagicMock(return_value=MagicMock())
+    tool.input_model.model_fields = {}
+
+    with patch("src.services.approval_service.get_tool", return_value=tool), \
+         patch("src.tools.gateway.get_tool", return_value=tool), \
+         patch("src.tools.gateway.app_slug_for_tool", return_value="storefront"), \
+         patch("src.tools.app_bindings.app_slug_for_tool", return_value="storefront"), \
+         patch("src.tools.app_scope.is_app_active", new_callable=AsyncMock, return_value=False), \
+         patch("src.tools.app_scope.get_company_app_slugs", new_callable=AsyncMock, return_value=None), \
+         patch("src.workflows.approval.ApprovalRepository") as repo_cls:
+        repo_cls.return_value.transition_status = AsyncMock(return_value=approval)
+        repo_cls.return_value.update_status = AsyncMock()
+        with pytest.raises(ValueError, match="أعد المحاولة"):
+            await execute_approved_action(draft_id="draft_123", session=mock_session)
+
+        repo_cls.return_value.update_status.assert_awaited_once_with("draft_123", status="pending")
+
+    tool.func.assert_not_called()
 
 
 @pytest.mark.asyncio

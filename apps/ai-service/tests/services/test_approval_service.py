@@ -182,6 +182,7 @@ async def test_approve_blocked_when_app_inactive(mock_session):
          patch("src.tools.gateway.get_tool", return_value=tool), \
          patch("src.tools.gateway.app_slug_for_tool", return_value="storefront"), \
          patch("src.tools.app_scope.is_app_active", new_callable=AsyncMock, return_value=False), \
+         patch("src.tools.app_scope.get_company_app_slugs", new_callable=AsyncMock, return_value=set()), \
          patch.object(svc, "_notify", new_callable=AsyncMock):
         mock_transition.side_effect = [approved_approval, executing_approval]
         result = await svc.approve(draft_id="draft_123", decided_by="merchant")
@@ -189,11 +190,16 @@ async def test_approve_blocked_when_app_inactive(mock_session):
     assert result["status"] == "blocked"
     assert "blocked" in updates
     tool.func.assert_not_called()
+    # Merchant-facing reason in Arabic — never the gateway's tool/app identifiers.
+    assert "غير مفعّل" in result["message"]
+    assert "Tool '" not in result["message"] and "storefront" not in result["message"]
 
 
 @pytest.mark.asyncio
-async def test_approve_blocked_message_is_surfaceable(mock_session):
-    """The refusal carries the gateway's Arabic-safe error for the UI card."""
+async def test_approve_transient_lookup_failure_reopens_draft(mock_session):
+    """A failed activation lookup is not a licensing decision: the draft goes
+    back to pending (the merchant can approve again) instead of being buried
+    as blocked."""
     svc = ApprovalService(mock_session, approval_ttl_hours=24)
 
     approval_row = MagicMock()
@@ -208,18 +214,55 @@ async def test_approve_blocked_message_is_surfaceable(mock_session):
     tool.input_model = MagicMock(return_value=MagicMock())
     tool.input_model.model_fields = {}
 
+    updates: list[str] = []
+
+    async def _update_status(draft_id, status):
+        updates.append(status)
+        return MagicMock()
+
     with patch.object(svc._repo, "transition_status", new_callable=AsyncMock) as mock_transition, \
-         patch.object(svc._repo, "update_status", new_callable=AsyncMock), \
+         patch.object(svc._repo, "update_status", side_effect=_update_status), \
          patch("src.services.approval_service.get_tool", return_value=tool), \
          patch("src.tools.gateway.get_tool", return_value=tool), \
          patch("src.tools.gateway.app_slug_for_tool", return_value="storefront"), \
+         patch("src.tools.app_bindings.app_slug_for_tool", return_value="storefront"), \
          patch("src.tools.app_scope.is_app_active", new_callable=AsyncMock, return_value=False), \
+         patch("src.tools.app_scope.get_company_app_slugs", new_callable=AsyncMock, return_value=None), \
          patch.object(svc, "_notify", new_callable=AsyncMock):
         mock_transition.side_effect = [approval_row, approval_row]
         result = await svc.approve(draft_id="draft_123", decided_by="merchant")
 
-    assert result["status"] == "blocked"
-    assert "storefront" in result["message"]
+    # "error" = nothing terminal happened; the API layer skips the SDK resume.
+    assert result["status"] == "error"
+    assert updates == ["pending"]
+    assert "أعد المحاولة" in result["message"]
+    tool.func.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_default_approval_lifetime_is_seven_days(mock_session):
+    """7 days is the product value (the expiry copy tells merchants «7 أيام»).
+    A same-day regression shortened it to 24h and expired 18 live drafts —
+    pin it so the value cannot drift silently again."""
+    svc = ApprovalService(mock_session)
+    thread_uuid = uuid.uuid4()
+    mock_session.execute.return_value = MagicMock(
+        scalar_one_or_none=MagicMock(return_value=thread_uuid)
+    )
+
+    await svc.request_approval(
+        action_type="order.cancel",
+        action_args={"order_id": "o1"},
+        company_id="comp1",
+        customer_id="cust1",
+        thread_id="comp1:cust1:chat",
+    )
+
+    approval_obj = mock_session.add.call_args.args[0]
+    now = datetime.now(UTC)
+    assert approval_obj.expires_at is not None
+    assert approval_obj.expires_at > now + timedelta(days=6, hours=23)
+    assert approval_obj.expires_at < now + timedelta(days=7, hours=1)
 
 
 @pytest.mark.asyncio

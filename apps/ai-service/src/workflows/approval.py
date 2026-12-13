@@ -421,6 +421,19 @@ async def execute_approved_action(
         or "Execution failed."
     )
     terminal = "blocked" if gateway_status == ToolResultStatus.FORBIDDEN else "failed"
+    if gateway_status == ToolResultStatus.FORBIDDEN:
+        from src.tools.app_scope import (
+            APP_INACTIVE_MESSAGE,
+            APP_LOOKUP_UNAVAILABLE_MESSAGE,
+            app_gate_refusal,
+        )
+
+        if await app_gate_refusal(approval.company_id, approval.action_type) == "unknown":
+            # Transient lookup failure: re-open the draft so the merchant can
+            # approve again once the activation lookup is back.
+            await repo.update_status(draft_id, status="pending")
+            raise ValueError(APP_LOOKUP_UNAVAILABLE_MESSAGE)
+        message = APP_INACTIVE_MESSAGE
     await repo.update_status(draft_id, status=terminal)
     logger.error(
         "approval execution refused by gateway",

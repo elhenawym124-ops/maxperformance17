@@ -145,6 +145,31 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 "result": {"success": False, "error": "TOOL_NOT_PERMITTED"},
             }
 
+    # Contract deny-list is the hard floor under the allowlist: it also wins
+    # over skill-provided tools, so a read-only agent keeps a shared skill
+    # read-only (order-support carries order_cancel into browser-copilot).
+    _contract_denied = getattr(getattr(ctx, "agent", None), "forbidden_tools", None)
+    if _contract_denied:
+        _denied_canon = {canonical_tool_name(str(t)).lower() for t in _contract_denied}
+        _canon_call = canonical_tool_name(func_name).lower()
+        if _canon_call in _denied_canon or func_name.lower() in _denied_canon:
+            logger.warning(
+                "forbidden_tool_blocked",
+                tool=func_name,
+                company_id=ctx.company_id,
+                agent=str(getattr(ctx.agent, "id", "") or ""),
+                path="pipeline",
+            )
+            return {
+                "tool": func_name,
+                "status": "forbidden",
+                "error": (
+                    f"الأداة '{func_name}' ممنوعة لهذا الوكيل بالعقد — ممنوع منعًا باتًا "
+                    "استدعاؤها أو الادعاء بأنها اتنفذت."
+                ),
+                "result": {"success": False, "error": "TOOL_FORBIDDEN_BY_CONTRACT"},
+            }
+
     # Approval signals may never originate from the model: strip `approved`
     # from LLM-provided arguments. The only legitimate source is
     # approval_service._execute_action, which calls tool.func directly and
