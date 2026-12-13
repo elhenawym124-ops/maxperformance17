@@ -7,9 +7,19 @@ import respx
 from httpx import Response
 
 try:
-    from agent_framework import MCPSkillsSource  # type: ignore[attr-defined]
+    from agent_framework import (  # type: ignore[attr-defined]
+        MCPSkillsSource,
+        SkillsSourceContext,
+    )
 except ImportError:
     from src.agents.base import MCPSkillsSource  # type: ignore[attr-defined]
+
+    class SkillsSourceContext:  # type: ignore[no-redef]
+        """Era fallback for agent-framework < 1.22 where get_skills took no context."""
+
+        def __init__(self, agent=None, session=None):
+            self.agent = agent
+            self.session = session
 from src.mcp_integration.client import MCPClient
 from src.mcp_integration.registry import MCPRegistry
 
@@ -164,7 +174,7 @@ async def test_mcp_client_can_feed_agent_framework_mcp_skills_source():
     client = MCPClient("https://mcp.example.test/mcp", "catalog", api_key="secret")
     source = MCPSkillsSource(client=client)
 
-    skills = await source.get_skills()
+    skills = await source.get_skills(SkillsSourceContext(agent=object()))
     content = await skills[0].get_content()
 
     assert skills[0].frontmatter.name == "catalog-search"
