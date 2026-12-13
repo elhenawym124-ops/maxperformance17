@@ -1677,6 +1677,7 @@ rm -f /tmp/maxp_deploy_expected_entry
 # متغيّر (demoDayId) ونربطه لما يتعتمد. بعد الإصلاح البلوك بيتخطى نفسه (dynamic=true).
 if [ -f /var/www/backend2/scripts/one-off/repair_demo_day_url_button.js ]; then
   REPAIR_DIAG="$( (cd /var/www/backend2 && node scripts/one-off/repair_demo_day_url_button.js --dry 2>/dev/null) || true )"
+  echo "$REPAIR_DIAG" | sed 's/^/  [DIAG] /' || true
   case "$REPAIR_DIAG" in
     *'dynamic=false'*)
       echo "🩹 [REPAIR] demo-day URL button is static — repairing (non-fatal)..."
