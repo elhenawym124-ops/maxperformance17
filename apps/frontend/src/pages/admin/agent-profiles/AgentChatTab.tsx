@@ -370,15 +370,31 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
         setFailedText(text);
       }
 
-      if (data.status === "awaiting_approval" && data.draftId) {
-        const call = pickToolCall(data.toolCalls);
+      // One card per blocked write in this turn. The API returns the whole
+      // `drafts` list; falling back to `draftId` keeps older responses working.
+      const queued = Array.isArray(data.drafts) ? data.drafts : [];
+      const turnApprovals: PendingApproval[] = queued.length
+        ? queued.map((draft) => ({
+            id: String(draft.id),
+            tool: String(draft.tool || ""),
+            args: asRecord(draft.args),
+          }))
+        : data.status === "awaiting_approval" && data.draftId
+          ? [
+              {
+                id: String(data.draftId),
+                tool: pickToolCall(data.toolCalls)?.tool || "",
+                args: pickToolCall(data.toolCalls)?.args || {},
+              },
+            ]
+          : [];
+
+      if (turnApprovals.length) {
         setPending((prev) => {
-          const next: PendingApproval = {
-            id: String(data.draftId),
-            tool: call?.tool || "",
-            args: call?.args || {},
-          };
-          return prev.some((item) => item.id === next.id) ? prev : [...prev, next];
+          const fresh = turnApprovals.filter(
+            (approval) => !prev.some((item) => item.id === approval.id),
+          );
+          return fresh.length ? [...prev, ...fresh] : prev;
         });
       }
 
