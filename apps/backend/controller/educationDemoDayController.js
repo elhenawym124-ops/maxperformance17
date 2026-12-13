@@ -1514,7 +1514,9 @@ const redirectDemoDayJoin = async (req, res) => {
     const savedMaps = String(event.googleMapsUrl || '').trim();
     if (/^https?:\/\//i.test(savedMaps)) return res.redirect(302, savedMaps);
 
-    const place = [event.branchName, event.branchAddress, event.city, event.room]
+    // 🔎 بحث خرائط جوجل لازم يشيل المدينة: الاستعلام aliased كـ branchCity،
+    // ولو سقطت المدينة ممكن يفتح مكان تاني بنفس اسم الشارع.
+    const place = [event.branchName, event.branchAddress, event.branchCity || event.city, event.room]
       .map((v) => String(v || '').trim())
       .filter(Boolean)
       .join(' ');
