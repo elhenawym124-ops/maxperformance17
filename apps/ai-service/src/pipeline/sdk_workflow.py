@@ -309,6 +309,39 @@ async def execute_pipeline_workflow(
     if not stages:
         return context
 
+    # Contract budget gate (budget.dailyUsd → policies.daily_usd): refuse the
+    # run when this agent's day spend reached its declared cap. Fail-open on
+    # infra errors; the deny itself is authoritative and merchant-facing.
+    agent_obj = getattr(context, "agent", None)
+    if agent_obj is not None:
+        try:
+            from src.billing.ledger import budget_ledger
+
+            policies = getattr(agent_obj, "policies", None)
+            limit = policies.get("daily_usd") if isinstance(policies, dict) else None
+            company_ref = getattr(agent_obj, "company_id", None) or getattr(context, "company_id", "")
+            decision = await budget_ledger.check_agent_daily_budget(
+                company_ref,
+                getattr(agent_obj, "role", ""),
+                limit,
+            )
+            if not decision.get("allowed", True):
+                logger.warning(
+                    "agent daily budget exceeded — run refused",
+                    company_id=company_ref,
+                    role=getattr(agent_obj, "role", ""),
+                    spent=decision.get("spent"),
+                    limit=decision.get("limit"),
+                )
+                context.final_reply = (
+                    f"وصلنا الحد اليومي لميزانية الوكيل ({decision.get('limit')}$). "
+                    "الوكيل متجمد لحد بداية اليوم الجديد أو لما يترفع السقف من إعدادات الوكيل."
+                )
+                context.reply_source = "template"
+                return context
+        except Exception as exc:
+            logger.warning("agent budget check skipped", error=str(exc))
+
     runtime_refs = _WorkflowRuntimeRefs(
         agent=context.agent,
         session=context.session,
@@ -360,5 +393,35 @@ async def execute_pipeline_workflow(
 
     if checkpointer:
         await checkpointer.save_checkpoint(final_ctx, "pipeline_done", status="completed")
+
+    # Record estimated spend against the contract budget (best effort — the
+    # cap is a guardrail, not billing). Tokens are estimated from the final
+    # context messages + reply at the resolved model's price table.
+    final_agent = getattr(final_ctx, "agent", None)
+    if final_agent is not None:
+        try:
+            from src.billing.ledger import budget_ledger, get_model_cost
+            from src.context.compressor import count_tokens
+
+            final_policies = getattr(final_agent, "policies", None)
+            if isinstance(final_policies, dict) and final_policies.get("daily_usd"):
+                price = get_model_cost(getattr(final_agent, "model", "") or "")
+                prompt_tokens = sum(
+                    count_tokens(str(m.get("content") or m.get("text") or ""))
+                    for m in (getattr(final_ctx, "messages", None) or [])
+                    if isinstance(m, dict)
+                )
+                completion_tokens = count_tokens(str(getattr(final_ctx, "final_reply", None) or ""))
+                estimate = round(
+                    prompt_tokens * price["input"] + completion_tokens * price["output"],
+                    6,
+                )
+                await budget_ledger.record_agent_spend(
+                    getattr(final_agent, "company_id", None) or getattr(final_ctx, "company_id", ""),
+                    getattr(final_agent, "role", ""),
+                    estimate,
+                )
+        except Exception as exc:
+            logger.warning("agent spend record skipped", error=str(exc))
 
     return final_ctx

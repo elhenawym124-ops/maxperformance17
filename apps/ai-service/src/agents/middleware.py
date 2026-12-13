@@ -13,6 +13,7 @@ from agent_framework import (
 )
 
 from src.context.compressor import count_tokens
+from src.tools.names import canonical_tool_name
 
 logger = structlog.get_logger(__name__)
 
@@ -89,6 +90,38 @@ class MaxPAgentRuntimeMiddleware(AgentMiddleware):
         return dropped
 
 
+class MaxPForbiddenToolsMiddleware(FunctionMiddleware):
+    """Fail-closed deny-list from the agent contract (`forbiddenTools`).
+
+    Runs before execution: a forbidden tool never reaches ``tool.func`` even
+    if it slipped into the allowed set, and the model receives a structured
+    refusal it must relay instead of fabricating success.
+    """
+
+    def __init__(self, *, forbidden_tools: set[str] | list[str]) -> None:
+        self._forbidden = {
+            canonical_tool_name(t) for t in (forbidden_tools or []) if t
+        }
+
+    async def process(
+        self,
+        context: FunctionInvocationContext,
+        call_next: Callable[[], Awaitable[None]],
+    ) -> None:
+        tool_name = canonical_tool_name(getattr(context.function, "name", "") or "")
+        if tool_name and tool_name in self._forbidden:
+            logger.warning("forbidden_tool_blocked", tool=tool_name)
+            context.result = {
+                "status": "forbidden",
+                "error": (
+                    f"الأداة '{tool_name}' ممنوعة لهذا الوكيل بالعقد — ممنوع منعًا باتًا "
+                    "استدعاؤها أو الادعاء بأنها اتنفذت. أكمل بالمعلومات المتاحة أو اعرض تأجيل الإجراء."
+                ),
+            }
+            return
+        await call_next()
+
+
 class MaxPFunctionAuditMiddleware(FunctionMiddleware):
     """SDK function middleware for MaxP tool-call observability metadata."""
 
@@ -137,11 +170,21 @@ class MaxPFunctionAuditMiddleware(FunctionMiddleware):
 
 
 
-def build_maxp_function_middleware(company_id: str, agent_role: str, agent_name: str | None = None) -> list[Any]:
-    return [
+def build_maxp_function_middleware(
+    company_id: str,
+    agent_role: str,
+    agent_name: str | None = None,
+    forbidden_tools: set[str] | list[str] | None = None,
+) -> list[Any]:
+    middleware: list[Any] = [
         MaxPAgentRuntimeMiddleware(company_id=company_id, agent_role=agent_role),
-        MaxPFunctionAuditMiddleware(company_id=company_id, agent_role=agent_role, agent_name=agent_name),
     ]
+    if forbidden_tools:
+        middleware.append(MaxPForbiddenToolsMiddleware(forbidden_tools=forbidden_tools))
+    middleware.append(
+        MaxPFunctionAuditMiddleware(company_id=company_id, agent_role=agent_role, agent_name=agent_name)
+    )
+    return middleware
 
 
 

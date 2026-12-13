@@ -26,6 +26,12 @@ class AgentTemplate(Base):
     version: Mapped[str] = mapped_column(String(20), nullable=False, default="1.0.0")
     model_policy: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     allowed_tools: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    forbidden_tools: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'::jsonb"),
+    )
     allowed_skills: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     channels: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     guardrails: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)

@@ -110,6 +110,7 @@ class BaseAgentConfig:
     company_id: str
 
     allowed_tools: list[str] = field(default_factory=list)
+    forbidden_tools: list[str] = field(default_factory=list)
     allowed_skills: list[str] = field(default_factory=list)
     allowed_channels: list[str] = field(default_factory=list)
 
@@ -170,6 +171,9 @@ class BaseAgent:
         self.company_id = config.company_id
 
         self.allowed_tools: set[str] = set(config.allowed_tools or [])
+        self.forbidden_tools: set[str] = {
+            canonical_tool_name(t) for t in (config.forbidden_tools or []) if t
+        }
         self.allowed_skills: set[str] = set(config.allowed_skills or [])
 
         self.template_slug = config.template_slug
@@ -255,6 +259,7 @@ class BaseAgent:
             role=overrides.get("role") or profile.role,
             company_id=company_id,
             allowed_tools=overrides.get("allowed_tools") or profile.allowed_tools,
+            forbidden_tools=overrides.get("forbidden_tools") or profile.forbidden_tools,
             tool_choice=overrides.get("tool_choice") or profile.tool_choice,
             allowed_skills=overrides.get("allowed_skills") or profile.allowed_skills,
             template_slug=template_slug,
@@ -272,6 +277,7 @@ class BaseAgent:
             },
             policies={
                 "max_tool_calls_per_run": profile.budget.get("maxToolCallsPerRun", 10),
+                "daily_usd": profile.budget.get("dailyUsd"),
                 "model_policy": profile.model_policy,
                 "guardrails": profile.guardrails,
                 **(overrides.get("policies") or {}),
@@ -355,7 +361,12 @@ class BaseAgent:
             instructions=instructions,
             tools=tools,
             context_providers=context_providers,
-            middleware=build_maxp_function_middleware(self.company_id, self.role, agent_name=self.name),
+            middleware=build_maxp_function_middleware(
+                self.company_id,
+                self.role,
+                agent_name=self.name,
+                forbidden_tools=self.forbidden_tools,
+            ),
             default_options=default_options,
         )
         self.client = client
@@ -716,7 +727,12 @@ class BaseAgent:
     @property
     def middleware(self) -> list[Any]:
         """Expose the function and agent middleware."""
-        return build_maxp_function_middleware(self.company_id, self.role, agent_name=self.name)
+        return build_maxp_function_middleware(
+            self.company_id,
+            self.role,
+            agent_name=self.name,
+            forbidden_tools=self.forbidden_tools,
+        )
 
     def _load_skills_block(self) -> str:
         """Read SKILL.md from disk for each allowed skill and return a <skills> block."""

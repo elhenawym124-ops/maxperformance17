@@ -178,6 +178,7 @@ class BudgetLedgerService:
     def __init__(self) -> None:
         self._local_cache = LocalCache()
         self._redis_client = None
+        self._agent_local_lock: asyncio.Lock | None = None
         self._log = logger
 
     def _get_redis(self) -> Any | None:
@@ -507,6 +508,103 @@ class BudgetLedgerService:
                 self._log.warning("failed to read company limits", company_id=company_id, error=str(exc))
 
         return CompanyBudgetLimits(daily_token_limit=daily_token_limit, daily_cost_limit=daily_cost_limit)
+
+    # ── Per-agent daily budget (contract budget.dailyUsd) ──────────────
+
+    def _agent_day_key(
+        self, company_id: str, agent_role: str, now_ms: int | None = None
+    ) -> tuple[str, int]:
+        now = int(now_ms or time.time() * 1000)
+        windows = self._get_window_keys(
+            BudgetIdentity(provider="", model="", key_id="", hash=f"agent:{company_id}:{agent_role}", raw=""),
+            now,
+        )
+        key = f"{PREFIX}:agent:{company_id}:{agent_role}:day:{windows.day_bucket}"
+        ttl_seconds = max(60, int((windows.day_reset_at - now) / 1000) + 60)
+        return key, ttl_seconds
+
+    async def read_agent_daily_spend(
+        self, company_id: str, agent_role: str, now_ms: int | None = None
+    ) -> float:
+        key, _ = self._agent_day_key(company_id, agent_role, now_ms)
+        raw = await self._read_cache(key)
+        return round(float((raw or {}).get("cost") or 0.0), 6)
+
+    async def check_agent_daily_budget(
+        self,
+        company_id: str,
+        agent_role: str,
+        daily_usd_limit: Any = None,
+        now_ms: int | None = None,
+    ) -> dict[str, Any]:
+        """Gate an agent run on its contract budget (``budget.dailyUsd``).
+
+        Fail-open when no limit is declared or inputs are missing; deny with
+        a merchant-facing Arabic reason when the day's spend reached the cap.
+        """
+        if not company_id or not agent_role or daily_usd_limit in (None, "", 0, "0"):
+            return {"allowed": True}
+        try:
+            limit = float(daily_usd_limit)
+        except (TypeError, ValueError):
+            return {"allowed": True}
+        if limit <= 0:
+            return {"allowed": True}
+        spent = await self.read_agent_daily_spend(company_id, agent_role, now_ms)
+        if spent >= limit:
+            return {
+                "allowed": False,
+                "reason": "AGENT_DAILY_BUDGET_EXCEEDED",
+                "limit": limit,
+                "spent": round(spent, 4),
+            }
+        return {"allowed": True, "limit": limit, "spent": round(spent, 4)}
+
+    async def record_agent_spend(
+        self,
+        company_id: str,
+        agent_role: str,
+        cost_usd: float,
+        now_ms: int | None = None,
+    ) -> None:
+        """Add estimated spend to the agent-day counter, atomically per key:
+        a short distributed lock serializes Redis writers; an in-process
+        ``asyncio.Lock`` serializes the local fallback (single-service mode).
+        """
+        if not company_id or not agent_role:
+            return
+        try:
+            cost = float(cost_usd)
+        except (TypeError, ValueError):
+            return
+        if cost <= 0:
+            return
+        key, ttl = self._agent_day_key(company_id, agent_role, now_ms)
+
+        async def _merge() -> None:
+            current = await self._read_cache(key) or {}
+            merged = {
+                "cost": round(float(current.get("cost") or 0.0) + cost, 6),
+                "requests": int(current.get("requests") or 0) + 1,
+            }
+            await self._write_cache(key, merged, ttl)
+
+        redis = self._get_redis()
+        if redis and redis.available:
+            lock_key = f"{key}:lock"
+            if await redis.acquire_lock(lock_key, ttl=5):
+                try:
+                    await _merge()
+                finally:
+                    await redis.release_lock(lock_key)
+            else:
+                self._log.warning("agent spend lock busy — sample dropped", key=key)
+            return
+
+        if self._agent_local_lock is None:
+            self._agent_local_lock = asyncio.Lock()
+        async with self._agent_local_lock:
+            await _merge()
 
     async def _is_within_daily_budget(
         self,

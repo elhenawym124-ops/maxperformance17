@@ -84,6 +84,7 @@ def _discover_templates(agents_root: Path | None = None) -> list[dict[str, Any]]
             "version": manifest.get("version", "1.0.0"),
             "model_policy": manifest.get("modelPolicy", {}),
             "allowed_tools": manifest.get("allowedTools", []),
+            "forbidden_tools": manifest.get("forbiddenTools", []),
             "allowed_skills": manifest.get("allowedSkills", []),
             "channels": manifest.get("channels", []),
             "guardrails": manifest.get("guardrails", {}),
@@ -127,6 +128,7 @@ async def seed_templates(session: AsyncSession) -> list[AgentTemplate]:
             template.version = data["version"]
             template.model_policy = data["model_policy"]
             template.allowed_tools = data["allowed_tools"]
+            template.forbidden_tools = data.get("forbidden_tools") or []
             template.allowed_skills = data["allowed_skills"]
             template.channels = data["channels"]
             template.guardrails = data["guardrails"]

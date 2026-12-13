@@ -32,6 +32,7 @@ class _TemplateAdapter:
     version: str
     model_policy: dict[str, Any]
     allowed_tools: list[str]
+    forbidden_tools: list[str]
     allowed_skills: list[str]
     guardrails: dict[str, Any]
     persona_meta: dict[str, Any]
@@ -62,6 +63,7 @@ class _TemplateAdapter:
                 version="0.0.0",
                 model_policy={},
                 allowed_tools=fallback_tools,
+                forbidden_tools=[],
                 allowed_skills=[],
                 guardrails={},
                 persona_meta={"language": "arabic"},
@@ -91,6 +93,7 @@ class _TemplateAdapter:
             version=getattr(template, "version", "1.0.0"),
             model_policy=raw_policy,
             allowed_tools=list(getattr(template, "allowed_tools", []) or []),
+            forbidden_tools=list(getattr(template, "forbidden_tools", []) or []),
             allowed_skills=list(getattr(template, "allowed_skills", []) or []),
             guardrails=getattr(template, "guardrails", {}) or {},
             persona_meta=getattr(template, "persona_meta", {}) or {},
