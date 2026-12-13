@@ -14,6 +14,25 @@ from fastapi.testclient import TestClient
 
 from src.config import Settings, get_settings
 
+# Directories/files that require live PostgreSQL or Redis. CI deselection keys
+# on these markers (-m "not db and not redis"); locally nothing is skipped —
+# the markers only document the dependency.
+_DB_BOUND_DIRS = ("tests/db/", "tests/integration/")
+_DB_BOUND_FILES = (
+    "tests/context/test_context_assembly.py",
+    "tests/services/test_queue_lease.py",
+    "tests/rag/test_rag_pipeline.py",
+)
+
+
+def pytest_collection_modifyitems(config, items):
+    for item in items:
+        path = str(item.fspath).replace("\\", "/")
+        if any(d in path for d in _DB_BOUND_DIRS) or any(f in path for f in _DB_BOUND_FILES):
+            item.add_marker(pytest.mark.db)
+        if "redis" in path:
+            item.add_marker(pytest.mark.redis)
+
 
 @pytest.fixture
 def settings() -> Settings:

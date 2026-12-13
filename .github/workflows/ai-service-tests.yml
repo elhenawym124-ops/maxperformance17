@@ -40,6 +40,25 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Install uv
+        run: pip install uv
+
+      - name: Full suite import health (uv sync + collection gate)
+        working-directory: apps/ai-service
+        run: |
+          uv sync --frozen
+          # Catches undeclared imports (the jinja2 class of breakage) and any
+          # module that stopped importing — blocking gate.
+          uv run pytest --collect-only -q
+
+      - name: Full suite (non-db, timed) — advisory until deterministic debt lands
+        working-directory: apps/ai-service
+        continue-on-error: true
+        # db/redis-marked tests need live services the runner doesn't have;
+        # `live` calls real LLM APIs. Flip continue-on-error off once the
+        # known deterministic failures are fixed.
+        run: uv run pytest -m "not db and not live" --timeout=90 -q
+
       - name: Capability Policy Tests
         run: python apps/ai-service/tests/tools/test_capability_policy.py
 
