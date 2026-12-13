@@ -561,7 +561,7 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "bags",
     "شنط وأحذية",
   ),
-  "tpl-126-dawn-classic": createThemeCategoryMeta(
+  "tpl-126-classic-clean": createThemeCategoryMeta(
     "fashion",
     "أزياء",
     "bags",
@@ -1583,7 +1583,7 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "قالب ورشة صناعي أصلي بمنطق «اختار على حسب الشغل»: هيرو سرعة، مخطّط شغل، موزايك استخدامات، فئات سريعة، شبكة مواصفات، عروض يومية، تقييمات وشريط نظام. جرافيت وبرتقالي أمان على رمادي فاتح — مبني لورشة بتبيع للمحترفين.",
   "tpl-121-classic":
     "قالب كلاسيكي أحادي اللون بمنطق «أقل تفاصيل، قرار أسرع»: شريط إعلان، هيدر كلاسيكي بشعار MONO وقوائم منسدلة، بانر صورة كامل بعنوان أبيض، نص تحريري، شبكة منتجات 4 أعمدة بشارات خصم ونفاد، كولاج «رجعت للمخزن» ببطاقة منتج وفئتين، فيديو، اقتباسين، وفوتر بنشرة بريدية ووسائل دفع. أبيض وأسود، خط Assistant، وحواف حادة — القالب العام الذي يصلح لأي متجر أزياء أو منتجات.",
-  "tpl-126-dawn-classic":
+  "tpl-126-classic-clean":
     "نسخة نظيفة من قالب Dawn الكلاسيكي (Dawn demo 1:1) جاهزة كبداية عمل: شريط إعلان، هيدر DAWN وقوائم منسدلة، بانر صورة كامل، نص تحريري، شبكة منتجات 4 أعمدة بشارات خصم ونفاد، كولاج «رجعت للمخزن» ببطاقة منتج وفئتين، فيديو، اقتباسين، وفوتر بنشرة بريدية ووسائل دفع. أبيض وأسود، خط Assistant، وحواف حادة — القالب العام الذي يصلح لأي متجر أزياء أو منتجات.",
   "tpl-122-layan-beauty":
     "قالب ليان للتجميل: نسخة كاملة من ديمو Layan — هيدر ذكي، هيرو مقوّس، تصنيفات، الأكثر مبيعاً، عروض فلاش، باقات، روتين من خطوات، آراء عملاء، إنستجرام، وأسئلة شائعة، مع صفحات منتج وسلة بكل تفاصيلها.",
@@ -2002,8 +2002,8 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
     "/assets/themes/tpl-116-original-tools/preview.png",
   "tpl-121-classic":
     "/assets/themes/tpl-121-classic/preview.png",
-  "tpl-126-dawn-classic":
-    "/assets/themes/tpl-126-dawn-classic/preview.png",
+  "tpl-126-classic-clean":
+    "/assets/themes/tpl-126-classic-clean/preview.png",
   "tpl-122-layan-beauty":
     "/assets/themes/tpl-122-layan-beauty/preview.png",
   "tpl-085-nileline-parts":

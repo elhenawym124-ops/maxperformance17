@@ -1675,14 +1675,14 @@
   display: none !important;
 }
 
-.storefront-shell[data-storefront-theme="tpl-126-dawn-classic"] [role="region"][aria-label="شريط الشحن المجاني"],
-.storefront-shell[data-storefront-theme="tpl-126-dawn-classic"] [role="region"][aria-label="Free shipping progress bar"],
-.storefront-shell[data-storefront-theme="tpl-126-dawn-classic"] [role="region"][aria-label="عرض المتجر الشامل"],
-.storefront-shell[data-storefront-theme="tpl-126-dawn-classic"] > section.animate-conversion-card,
-.storefront-shell[data-storefront-theme="tpl-126-dawn-classic"] [data-testid="floating-contact-widget"],
-.storefront-shell[data-storefront-theme="tpl-126-dawn-classic"] nav[class*="z-[88]"],
-.storefront-shell[data-storefront-theme="tpl-126-dawn-classic"] nav[class*="z-[80]"],
-.storefront-shell[data-storefront-theme="tpl-126-dawn-classic"] div[class*="z-[75]"] {
+.storefront-shell[data-storefront-theme="tpl-126-classic-clean"] [role="region"][aria-label="شريط الشحن المجاني"],
+.storefront-shell[data-storefront-theme="tpl-126-classic-clean"] [role="region"][aria-label="Free shipping progress bar"],
+.storefront-shell[data-storefront-theme="tpl-126-classic-clean"] [role="region"][aria-label="عرض المتجر الشامل"],
+.storefront-shell[data-storefront-theme="tpl-126-classic-clean"] > section.animate-conversion-card,
+.storefront-shell[data-storefront-theme="tpl-126-classic-clean"] [data-testid="floating-contact-widget"],
+.storefront-shell[data-storefront-theme="tpl-126-classic-clean"] nav[class*="z-[88]"],
+.storefront-shell[data-storefront-theme="tpl-126-classic-clean"] nav[class*="z-[80]"],
+.storefront-shell[data-storefront-theme="tpl-126-classic-clean"] div[class*="z-[75]"] {
   display: none !important;
 }
 

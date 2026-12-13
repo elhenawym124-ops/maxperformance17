@@ -67,7 +67,7 @@ export const StandardStorefrontHeader: React.FC<StandardStorefrontHeaderProps> =
     return <CraftHeader controller={controller} />;
   }
 
-  if (theme.id === "tpl-121-classic" || theme.id === "tpl-126-dawn-classic") {
+  if (theme.id === "tpl-121-classic" || theme.id === "tpl-126-classic-clean") {
     return <DawnHeader controller={controller} />;
   }
 

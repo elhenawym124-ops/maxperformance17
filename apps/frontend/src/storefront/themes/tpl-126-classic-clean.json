@@ -1,5 +1,5 @@
 {
-  "id": "tpl-126-dawn-classic",
+  "id": "tpl-126-classic-clean",
   "name": "Dawn — نسخة كلاسيكية نظيفة",
   "description": "نسخة نظيفة من قالب Dawn الكلاسيكي (Dawn demo 1:1) جاهزة كبداية عمل: شريط إعلان، هيدر DAWN وقوائم منسدلة، بانر صورة كامل، نص تحريري، شبكة منتجات 4 أعمدة بشارات خصم ونفاد، كولاج «رجعت للمخزن» ببطاقة منتج وفئتين، فيديو، اقتباسين، وفوتر بنشرة بريدية ووسائل دفع. أبيض وأسود، خط Assistant، وحواف حادة — القالب العام الذي يصلح لأي متجر أزياء أو منتجات.",
   "direction": "rtl",
@@ -56,7 +56,7 @@
       "0 0% 100%",
       "0 0% 96%"
     ],
-    "imageUrl": "/assets/themes/tpl-126-dawn-classic/preview.png"
+    "imageUrl": "/assets/themes/tpl-126-classic-clean/preview.png"
   },
   "header": {
     "variant": "dawn",
@@ -196,17 +196,17 @@
             "heroSubtitle": "منتجات جلدية غير تقليدية",
             "heroCtaText": "تسوق الآن",
             "heroCtaLink": "/shop",
-            "heroImage": "/assets/themes/tpl-126-dawn-classic/hero.jpg",
-            "heroImageMobile": "/assets/themes/tpl-126-dawn-classic/hero-secondary.jpg",
+            "heroImage": "/assets/themes/tpl-126-classic-clean/hero.jpg",
+            "heroImageMobile": "/assets/themes/tpl-126-classic-clean/hero-secondary.jpg",
             "richTitle": "اهتمام مبالغ فيه. مجهود ذكي.",
             "richText": "حقائب عملية من خامات فاخرة تخلي حياة الناس أحلى في تفاصيل صغيرة لكن مؤثرة.",
             "collageTitle": "رجعت للمخزن!",
             "collageProductSlug": "mini-eddy-cappuccino",
-            "collageBagsImage": "/assets/themes/tpl-126-dawn-classic/collage-bags.jpg",
-            "collageShoesImage": "/assets/themes/tpl-126-dawn-classic/collage-shoes.jpg",
+            "collageBagsImage": "/assets/themes/tpl-126-classic-clean/collage-bags.jpg",
+            "collageShoesImage": "/assets/themes/tpl-126-classic-clean/collage-shoes.jpg",
             "collageBagsLabel": "شنط",
             "collageShoesLabel": "أحذية",
-            "videoPoster": "/assets/themes/tpl-126-dawn-classic/video-poster.jpg",
+            "videoPoster": "/assets/themes/tpl-126-classic-clean/video-poster.jpg",
             "videoUrl": "https://www.youtube.com/watch?v=yXWXFzjVnt8",
             "featuredProducts": 8,
             "quotes": [
@@ -350,7 +350,7 @@
             "subtitle": "تنسيقات جاهزة من الشارع للشغل، بقطع واحدة أو اتنين بس.",
             "ctaText": "شوف كل الشنط",
             "ctaLink": "/shop?category=bags",
-            "categoryCards": "bags|أزرق صناعي|شنطة فليكس + صندل لويز|يومي|/assets/themes/tpl-126-dawn-classic/hero.jpg|/shop?category=bags\nbags|يوم كامل|شنطة كتف عملية للشغل|عمل|/assets/themes/tpl-126-dawn-classic/collage-bags.jpg|/shop?category=bags\nshoes|خطوة خفيفة|صنادل وبوت بخطوط نظيفة|سفر|/assets/themes/tpl-126-dawn-classic/collage-shoes.jpg|/shop?category=shoes"
+            "categoryCards": "bags|أزرق صناعي|شنطة فليكس + صندل لويز|يومي|/assets/themes/tpl-126-classic-clean/hero.jpg|/shop?category=bags\nbags|يوم كامل|شنطة كتف عملية للشغل|عمل|/assets/themes/tpl-126-classic-clean/collage-bags.jpg|/shop?category=bags\nshoes|خطوة خفيفة|صنادل وبوت بخطوط نظيفة|سفر|/assets/themes/tpl-126-classic-clean/collage-shoes.jpg|/shop?category=shoes"
           }
         }
       ]

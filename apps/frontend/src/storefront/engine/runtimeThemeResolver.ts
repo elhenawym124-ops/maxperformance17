@@ -30,8 +30,8 @@ const RUNTIME_THEME_ASSET_LOADERS: Record<string, () => Promise<string>> = {
     import('../themes/redline-auto.json?url').then((module) => module.default),
   'tpl-121-classic': () =>
     import('../themes/tpl-121-classic.json?url').then((module) => module.default),
-  'tpl-126-dawn-classic': () =>
-    import('../themes/tpl-126-dawn-classic.json?url').then((module) => module.default),
+  'tpl-126-classic-clean': () =>
+    import('../themes/tpl-126-classic-clean.json?url').then((module) => module.default),
 };
 
 const ALL_THEME_URL_LOADERS = import.meta.glob<string>('../themes/*.json', {

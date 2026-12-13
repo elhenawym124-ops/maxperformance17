@@ -7316,7 +7316,7 @@
     }
   },
   {
-    "id": "tpl-126-dawn-classic",
+    "id": "tpl-126-classic-clean",
     "name": "Dawn — نسخة كلاسيكية نظيفة",
     "description": "نسخة نظيفة من قالب Dawn الكلاسيكي (Dawn demo 1:1) جاهزة كبداية عمل: شريط إعلان، هيدر DAWN وقوائم منسدلة، بانر صورة كامل، نص تحريري، شبكة منتجات 4 أعمدة بشارات خصم ونفاد، كولاج «رجعت للمخزن» ببطاقة منتج وفئتين، فيديو، اقتباسين، وفوتر بنشرة بريدية ووسائل دفع. أبيض وأسود، خط Assistant، وحواف حادة — القالب العام الذي يصلح لأي متجر أزياء أو منتجات.",
     "category": "fashion",
@@ -7336,7 +7336,7 @@
       "0 0% 96%",
       "0 0% 7%"
     ],
-    "previewImage": "/assets/themes/tpl-126-dawn-classic/preview.png",
+    "previewImage": "/assets/themes/tpl-126-classic-clean/preview.png",
     "pageStats": {
       "homeSections": 1,
       "shopSections": 1,

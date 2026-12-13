@@ -34,7 +34,7 @@ export const StandardStorefrontFooter: React.FC<{ controller: StorefrontFooterCo
     return <CraftFooter controller={controller} />;
   }
 
-  if (theme.id === 'tpl-121-classic' || theme.id === 'tpl-126-dawn-classic') {
+  if (theme.id === 'tpl-121-classic' || theme.id === 'tpl-126-classic-clean') {
     return <DawnFooter controller={controller} />;
   }
 
