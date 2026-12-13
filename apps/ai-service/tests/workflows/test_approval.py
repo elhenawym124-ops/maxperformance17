@@ -228,13 +228,18 @@ async def test_execute_approved_action_success(mock_session):
         scalar_one_or_none=MagicMock(return_value=approval)
     )
 
-    with patch("src.tools.registry.get_tool") as mock_get_tool:
+    with patch("src.services.approval_service.get_tool") as mock_get_tool, \
+         patch("src.tools.gateway.get_tool") as mock_gateway_get_tool:
         mock_tool = MagicMock()
+        mock_tool.name = "discount_create"
+        mock_tool.approval_mode = "never_require"
         mock_tool.input_model = MagicMock(return_value=MagicMock())
+        mock_tool.input_model.model_fields = {}
         mock_tool.func = AsyncMock(
             return_value={"status": "awaiting_approval"}
         )
         mock_get_tool.return_value = mock_tool
+        mock_gateway_get_tool.return_value = mock_tool
 
         result = await execute_approved_action(
             draft_id="draft_123",
@@ -262,11 +267,15 @@ async def test_execute_approved_action_resolves_dotted_action_name(mock_session)
         scalar_one_or_none=MagicMock(return_value=approval)
     )
 
-    with patch("src.tools.registry.get_tool") as mock_get_tool:
+    with patch("src.services.approval_service.get_tool"), \
+         patch("src.tools.gateway.get_tool") as mock_gateway_get_tool:
         mock_tool = MagicMock()
+        mock_tool.name = "discount_create"
+        mock_tool.approval_mode = "never_require"
         mock_tool.input_model = MagicMock(return_value=MagicMock())
+        mock_tool.input_model.model_fields = {}
         mock_tool.func = AsyncMock(return_value={"status": "ok"})
-        mock_get_tool.return_value = mock_tool
+        mock_gateway_get_tool.return_value = mock_tool
 
         result = await execute_approved_action(
             draft_id="draft_123",
@@ -274,7 +283,41 @@ async def test_execute_approved_action_resolves_dotted_action_name(mock_session)
         )
 
     assert result["status"] == "ok"
-    mock_get_tool.assert_called_once_with("discount_create")
+    mock_gateway_get_tool.assert_called_once_with("discount_create")
+
+
+@pytest.mark.asyncio
+async def test_execute_approved_action_blocked_when_app_inactive(mock_session):
+    """A0.5: gateway entitlement gate applies to approval execution too."""
+    approval = MagicMock()
+    approval.draft_id = "draft_123"
+    approval.status = "approved"
+    approval.company_id = "comp1"
+    approval.action_type = "product.update"
+    approval.action_args = {"product_id": "prod_1"}
+    approval.thread_id = uuid.uuid4()
+
+    mock_session.execute.return_value = MagicMock(
+        scalar_one_or_none=MagicMock(return_value=approval)
+    )
+
+    tool = MagicMock()
+    tool.name = "product_update"
+    tool.approval_mode = "never_require"
+    tool.input_model = MagicMock(return_value=MagicMock())
+    tool.input_model.model_fields = {}
+
+    with patch("src.services.approval_service.get_tool", return_value=tool), \
+         patch("src.tools.gateway.get_tool", return_value=tool), \
+         patch("src.tools.gateway.app_slug_for_tool", return_value="storefront"), \
+         patch("src.tools.app_scope.is_app_active", new_callable=AsyncMock, return_value=False):
+        with pytest.raises(ValueError, match="not active"):
+            await execute_approved_action(
+                draft_id="draft_123",
+                session=mock_session,
+            )
+
+        tool.func.assert_not_called()
 
 
 @pytest.mark.asyncio

@@ -13,9 +13,11 @@ from src.db.models.thread import Thread
 
 logger = structlog.get_logger(__name__)
 
-# Belt-and-suspenders default: every draft must carry an expiry so the queue can
-# never accumulate immortal pending rows again.
-DEFAULT_APPROVAL_TTL_DAYS = 7
+# Single source of truth for approval lifetime (A0.5, 2026-12-13): every
+# creator (ApprovalService, create_approval_draft) derives expiry from this
+# constant. 24h matches the merchant-approval window; the old 7d drift let
+# sensitive write drafts linger for a week.
+APPROVAL_TTL_HOURS = 24
 
 
 class ApprovalRepository:
@@ -78,7 +80,7 @@ class ApprovalRepository:
             source=source,
             side_effects=side_effects,
             approval_mode=approval_mode,
-            expires_at=expires_at or datetime.now(UTC) + timedelta(days=DEFAULT_APPROVAL_TTL_DAYS),
+            expires_at=expires_at or datetime.now(UTC) + timedelta(hours=APPROVAL_TTL_HOURS),
             input_snapshot=input_snapshot,
             preview_snapshot=preview_snapshot,
             approval_metadata=metadata,

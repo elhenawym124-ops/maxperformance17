@@ -12,7 +12,7 @@ import structlog
 from agent_framework import Content, WorkflowCheckpoint
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.db.repo.approval_repo import ApprovalRepository
+from src.db.repo.approval_repo import APPROVAL_TTL_HOURS, ApprovalRepository
 from src.pipeline.context import PipelineContext
 from src.pipeline.sdk_workflow import execute_pipeline_workflow
 from src.tools.names import canonical_tool_name
@@ -21,8 +21,9 @@ from src.workflows.postgres_checkpoint import PostgresCheckpointStorage
 logger = structlog.get_logger(__name__)
 PIPELINE_WORKFLOW_NAME = "maxp-orchestration-pipeline"
 
-# How long a pending approval draft stays actionable before it auto-expires.
-APPROVAL_TTL_DAYS = 7
+# Pending-approval lifetime: the canonical constant is imported from
+# approval_repo (A0.5 unification) — 24h everywhere; the old 7d drift let
+# sensitive write drafts linger a week.
 
 # Fields that vary between retries of the SAME business intent (actor identity,
 # session/bookkeeping ids, timestamps). Excluded from the dedup fingerprint so a
@@ -191,7 +192,7 @@ async def create_approval_draft(
         )
         return {"draft_id": twin_draft_id, "status": "pending"}
 
-    expires_at = datetime.now(UTC) + timedelta(days=APPROVAL_TTL_DAYS)
+    expires_at = datetime.now(UTC) + timedelta(hours=APPROVAL_TTL_HOURS)
     metadata: dict[str, Any] = {"fingerprint": fingerprint}
     if sdk_approval_id:
         metadata["sdk_approval_id"] = sdk_approval_id
@@ -385,24 +386,41 @@ async def execute_approved_action(
         msg = f"Approval {draft_id} is not approved (current: {actual_approval.status})"
         raise ValueError(msg)
 
-    from src.tools.registry import get_tool
-
-    tool = get_tool(canonical_tool_name(approval.action_type))
-    if not tool:
-        # Transition back to approved if tool not found so it's not stuck in 'executing'
+    if canonical_tool_name(approval.action_type).startswith("mcp_"):
         await repo.update_status(draft_id, status="approved")
-        msg = f"No Python tool handler found for {approval.action_type}"
+        msg = f"MCP tool '{approval.action_type}' cannot run through approvals"
         raise ValueError(msg)
 
-    try:
-        input_obj = tool.input_model(**approval.action_args)
-        result = await tool.func(input_obj)
+    from src.tools.gateway import ToolResultStatus, gateway
 
+    # A0.5 (2026-12-13): the gateway re-checks app entitlements before
+    # execution and injects `approved` from the trusted grant — an approval
+    # never bypasses the licensing gate, and company_id comes from the
+    # verified approval row, not stored args.
+    gateway_result = await gateway.execute(
+        approval.action_type,
+        approval.company_id,
+        input_data=dict(approval.action_args or {}),
+        approval_granted=True,
+    )
+    gateway_status = gateway_result.get("status")
+
+    if gateway_status == ToolResultStatus.SUCCESS:
         # 2. Successfully completed
         await repo.update_status(draft_id, status="completed")
-        return result
-    except Exception as e:
-        # 3. Failed execution
-        await repo.update_status(draft_id, status="failed")
-        logger.error("tool execution failed", draft_id=draft_id, error=str(e))
-        raise e
+        return gateway_result.get("result")
+
+    message = str(
+        gateway_result.get("error")
+        or gateway_result.get("message")
+        or "Execution failed."
+    )
+    terminal = "blocked" if gateway_status == ToolResultStatus.FORBIDDEN else "failed"
+    await repo.update_status(draft_id, status=terminal)
+    logger.error(
+        "approval execution refused by gateway",
+        draft_id=draft_id,
+        gateway_status=str(gateway_status),
+        error=message,
+    )
+    raise ValueError(message)

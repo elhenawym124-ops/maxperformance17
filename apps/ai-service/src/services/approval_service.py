@@ -7,14 +7,15 @@ from typing import Any
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.db.repo.approval_repo import ApprovalRepository
+from src.db.repo.approval_repo import APPROVAL_TTL_HOURS, ApprovalRepository
 from src.tools.names import canonical_tool_name
 from src.tools.registry import get_tool
 
 logger = structlog.get_logger(__name__)
 
-# Default approval expiry: 24 hours
-DEFAULT_APPROVAL_TTL_HOURS = 24
+# Kept as the public alias; the canonical constant lives in approval_repo so
+# service and workflow can never drift again.
+DEFAULT_APPROVAL_TTL_HOURS = APPROVAL_TTL_HOURS
 
 # Arabic labels for self-edit approvals — the agent-profile change log shows
 # exactly what ran, so an approval without a follow-up execution trace is a bug.
@@ -338,13 +339,69 @@ class ApprovalService:
                 "message": f"No tool handler found for '{approval.action_type}'.",
             }
 
+        # A0.5 (2026-12-13): execution goes through the ToolGateway so an
+        # approval can never bypass the app-entitlement gate the live path
+        # enforces. `approved` is re-injected by the gateway from
+        # approval_granted — never from stored args.
+        if canonical_tool_name(approval.action_type).startswith("mcp_"):
+            await self._repo.update_status(approval.draft_id, status="approved")
+            logger.warning(
+                "approval mcp action not executable",
+                action_type=approval.action_type,
+                draft_id=approval.draft_id,
+            )
+            return {
+                "draft_id": approval.draft_id,
+                "status": "error",
+                "message": f"MCP tool '{approval.action_type}' cannot run through approvals.",
+            }
+
+        from src.tools.gateway import ToolResultStatus, gateway
+
         try:
-            model_data = {k.replace("-", "_"): v for k, v in approval.action_args.items()}
-            model_data["company_id"] = approval.company_id
-            if hasattr(tool, "input_model") and "approved" in getattr(tool.input_model, "model_fields", {}):
-                model_data["approved"] = True
-            tool_input = tool.input_model(**model_data)
-            result = await tool.func(tool_input)
+            gateway_result = await gateway.execute(
+                approval.action_type,
+                approval.company_id,
+                input_data=dict(approval.action_args or {}),
+                approval_granted=True,
+            )
+            gateway_status = gateway_result.get("status")
+
+            if gateway_status != ToolResultStatus.SUCCESS:
+                message = str(
+                    gateway_result.get("error")
+                    or gateway_result.get("message")
+                    or "Execution failed."
+                )
+                terminal = "blocked" if gateway_status == ToolResultStatus.FORBIDDEN else "failed"
+                await self._repo.update_status(approval.draft_id, status=terminal)
+                logger.warning(
+                    "approval execution refused by gateway",
+                    draft_id=approval.draft_id,
+                    gateway_status=str(gateway_status),
+                )
+
+                await _log_approval_execution(
+                    approval,
+                    company_id=approval.company_id,
+                    executed=False,
+                    error=message,
+                )
+
+                await self._notify("approval.execution_failed", {
+                    "draft_id": approval.draft_id,
+                    "action_type": approval.action_type,
+                    "company_id": approval.company_id,
+                    "error": message,
+                })
+
+                return {
+                    "draft_id": approval.draft_id,
+                    "status": terminal,
+                    "message": message,
+                }
+
+            result = gateway_result.get("result")
 
             await self._repo.update_status(approval.draft_id, status="completed")
             logger.info("approval executed successfully", draft_id=approval.draft_id)

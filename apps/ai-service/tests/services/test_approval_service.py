@@ -127,17 +127,99 @@ async def test_approve_transitions_and_executes(mock_session):
         with patch.object(svc._repo, "update_status", new_callable=AsyncMock) as mock_update:
             mock_update.return_value = MagicMock()
 
-            with patch("src.services.approval_service.get_tool") as mock_get_tool:
-                mock_tool = MagicMock()
-                mock_tool.input_model = MagicMock(return_value=MagicMock())
-                mock_tool.func = AsyncMock(return_value={"status": "ok", "result": "done"})
-                mock_get_tool.return_value = mock_tool
+            # Execution is routed through the ToolGateway (A0.5): patch the
+            # gateway's registry binding with a gateway-friendly mock.
+            mock_tool = MagicMock()
+            mock_tool.name = "discount_create"
+            mock_tool.approval_mode = "never_require"
+            mock_tool.input_model = MagicMock(return_value=MagicMock())
+            mock_tool.input_model.model_fields = {}
+            mock_tool.func = AsyncMock(return_value={"status": "ok", "result": "done"})
+
+            with patch("src.services.approval_service.get_tool", return_value=mock_tool) as mock_get_tool, \
+                 patch("src.tools.gateway.get_tool", return_value=mock_tool):
 
                 with patch.object(svc, "_notify", new_callable=AsyncMock):
                     result = await svc.approve(draft_id="draft_123", decided_by="merchant_admin")
 
     assert result["status"] == "completed"
     mock_get_tool.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_approve_blocked_when_app_inactive(mock_session):
+    """A0.5: an approval must never bypass the app-entitlement gate — a tool
+    bound to an inactive app is blocked even after explicit approval."""
+    svc = ApprovalService(mock_session, approval_ttl_hours=24)
+
+    approved_approval = MagicMock()
+    approved_approval.draft_id = "draft_123"
+    approved_approval.action_type = "product.update"
+    approved_approval.action_args = {"product_id": "p1"}
+    approved_approval.company_id = "comp1"
+
+    executing_approval = MagicMock()
+    executing_approval.draft_id = "draft_123"
+    executing_approval.action_type = "product.update"
+    executing_approval.action_args = {"product_id": "p1"}
+    executing_approval.company_id = "comp1"
+
+    tool = MagicMock()
+    tool.name = "product_update"
+    tool.approval_mode = "never_require"
+    tool.input_model = MagicMock(return_value=MagicMock())
+    tool.input_model.model_fields = {}
+
+    updates: list[str] = []
+
+    async def _update_status(draft_id, status):
+        updates.append(status)
+        return MagicMock()
+
+    with patch.object(svc._repo, "transition_status", new_callable=AsyncMock) as mock_transition, \
+         patch.object(svc._repo, "update_status", side_effect=_update_status), \
+         patch("src.services.approval_service.get_tool", return_value=tool), \
+         patch("src.tools.gateway.get_tool", return_value=tool), \
+         patch("src.tools.gateway.app_slug_for_tool", return_value="storefront"), \
+         patch("src.tools.app_scope.is_app_active", new_callable=AsyncMock, return_value=False), \
+         patch.object(svc, "_notify", new_callable=AsyncMock):
+        mock_transition.side_effect = [approved_approval, executing_approval]
+        result = await svc.approve(draft_id="draft_123", decided_by="merchant")
+
+    assert result["status"] == "blocked"
+    assert "blocked" in updates
+    tool.func.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_approve_blocked_message_is_surfaceable(mock_session):
+    """The refusal carries the gateway's Arabic-safe error for the UI card."""
+    svc = ApprovalService(mock_session, approval_ttl_hours=24)
+
+    approval_row = MagicMock()
+    approval_row.draft_id = "draft_123"
+    approval_row.action_type = "product.update"
+    approval_row.action_args = {"product_id": "p1"}
+    approval_row.company_id = "comp1"
+
+    tool = MagicMock()
+    tool.name = "product_update"
+    tool.approval_mode = "never_require"
+    tool.input_model = MagicMock(return_value=MagicMock())
+    tool.input_model.model_fields = {}
+
+    with patch.object(svc._repo, "transition_status", new_callable=AsyncMock) as mock_transition, \
+         patch.object(svc._repo, "update_status", new_callable=AsyncMock), \
+         patch("src.services.approval_service.get_tool", return_value=tool), \
+         patch("src.tools.gateway.get_tool", return_value=tool), \
+         patch("src.tools.gateway.app_slug_for_tool", return_value="storefront"), \
+         patch("src.tools.app_scope.is_app_active", new_callable=AsyncMock, return_value=False), \
+         patch.object(svc, "_notify", new_callable=AsyncMock):
+        mock_transition.side_effect = [approval_row, approval_row]
+        result = await svc.approve(draft_id="draft_123", decided_by="merchant")
+
+    assert result["status"] == "blocked"
+    assert "storefront" in result["message"]
 
 
 @pytest.mark.asyncio

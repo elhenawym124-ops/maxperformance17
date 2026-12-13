@@ -233,6 +233,11 @@ class ToolGateway:
         try:
             model_data = {k.replace("-", "_"): v for k, v in input_data.items()}
             model_data["company_id"] = company_id
+            # The approval executor is the only trusted source of `approved`
+            # (model-supplied copies were stripped above): re-inject it for
+            # tools that gate their own logic on the field.
+            if approval_granted and "approved" in getattr(tool.input_model, "model_fields", {}):
+                model_data["approved"] = True
             if "user_id" not in model_data or not model_data["user_id"]:
                 uid = None
                 if ctx and hasattr(ctx, "metadata") and isinstance(ctx.metadata, dict):
