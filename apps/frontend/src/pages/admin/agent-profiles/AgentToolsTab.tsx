@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
   FileCode,
   Layers,
+  Unlock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,10 @@ interface AgentToolsTabProps {
   agentName: string;
   companyId?: string;
   onRefresh?: () => void;
+  /** "open" = write tools run without asking; "required" is the default. */
+  approvalMode?: string;
+  onSetApprovalMode?: (mode: "required" | "open") => void;
+  approvalSaving?: boolean;
 }
 
 interface ToolMeta {
@@ -50,9 +55,13 @@ export default function AgentToolsTab({
   allowedTools,
   agentName,
   companyId,
+  approvalMode = "required",
+  onSetApprovalMode,
+  approvalSaving = false,
 }: AgentToolsTabProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const isOpenMode = String(approvalMode || "").toLowerCase() === "open";
 
   const [toolMetadata, setToolMetadata] = useState<Map<string, ToolMeta>>(new Map());
   const [searchQuery, setSearchQuery] = useState("");
@@ -160,6 +169,53 @@ export default function AgentToolsTab({
 
   return (
     <div className="max-w-4xl space-y-4 sm:space-y-5">
+      {/* ── Execution policy: who approves write tools ── */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-card px-3 py-2">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+          {isOpenMode ? (
+            <Unlock className="size-3.5 text-warning" />
+          ) : (
+            <ShieldCheck className="size-3.5 text-primary" />
+          )}
+          {t("agentProfiles.tools.execution", "التنفيذ")}
+        </span>
+        <div className="flex items-center rounded-lg border border-border/40 bg-muted/50 p-0.5">
+          <button
+            type="button"
+            aria-pressed={!isOpenMode}
+            disabled={approvalSaving}
+            onClick={() => onSetApprovalMode?.("required")}
+            className={cn(
+              "rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-60",
+              !isOpenMode
+                ? "bg-card text-primary font-semibold shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {t("agentProfiles.tools.modeRequired", "موافقة قبل التنفيذ")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={isOpenMode}
+            disabled={approvalSaving}
+            onClick={() => onSetApprovalMode?.("open")}
+            title={
+              t(
+                "agentProfiles.tools.modeOpenHint",
+                "أدوات الكتابة تتنفذ فورًا — ما عدا الدفع والاسترجاع والإلغاء وتعديل الوكيل",
+              ) || undefined
+            }
+            className={cn(
+              "rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-60",
+              isOpenMode
+                ? "bg-warning/15 text-warning font-semibold shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {t("agentProfiles.tools.modeOpen", "مفتوح")}
+          </button>
+        </div>
+      </div>
       {/* ── Summary Stats Banner (Compact on Mobile) ── */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <div className="rounded-xl border border-border/70 bg-card p-2 sm:p-3.5 flex flex-col sm:flex-row items-center sm:items-center text-center sm:text-start gap-1 sm:gap-3">

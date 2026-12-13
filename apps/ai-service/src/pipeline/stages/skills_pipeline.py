@@ -16,6 +16,7 @@ from src.pipeline.context import PipelineContext
 from src.pipeline.provider_errors import provider_error_result
 from src.skills.integration import _iter_allowed_skills_meta as _iter_skill_meta, get_skills_block
 from src.skills.registry import get_skill_registry
+from src.tools.names import canonical_tool_name
 
 logger = structlog.get_logger(__name__)
 
@@ -33,8 +34,20 @@ _SESSION_PHONE_KEYS = ("phone", "customer_phone", "whatsapp_phone", "remote_jid"
 _NON_CUSTOMER_IDS = {"", "anonymous", "merchant_admin"}
 
 # Write tools that stay human-gated even when the agent runs in "open" mode:
-# irreversible money movement and cancellations never run unattended.
-OPEN_MODE_BLOCKED_TOOLS = frozenset({"order_refund", "payment_execute", "order_cancel"})
+# irreversible money movement, cancellations, and self-edits (an agent that can
+# rewrite its own skills unattended has left its own boundaries).
+OPEN_MODE_BLOCKED_TOOLS = frozenset(
+    {
+        "order_refund",
+        "payment_execute",
+        "order_cancel",
+        "manage_agent_skill",
+        "update_agent_identity",
+        "update_agent_instructions",
+        "update_agent_capabilities",
+        "record_learned_rule",
+    }
+)
 
 # Tools that edit the running agent itself: they receive the verified agent id
 # (and role, for the playbook category) from the pipeline context, overwriting
@@ -184,7 +197,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     # the irreversible money/cancel set. Every auto execution is audited.
     if (
         is_write_approval
-        and func_name not in OPEN_MODE_BLOCKED_TOOLS
+        and canonical_tool_name(func_name) not in OPEN_MODE_BLOCKED_TOOLS
         and _agent_open_mode(ctx)
     ):
         logger.info("write_tool_auto_approved", name=func_name, company_id=ctx.company_id)

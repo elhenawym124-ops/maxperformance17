@@ -96,6 +96,8 @@ export default function AgentProfilesPage() {
     draftConfig,
     setDraftConfig,
     profileSaving,
+    approvalSaving,
+    setApprovalMode,
     createOpen,
     setCreateOpen,
     templates,
@@ -230,6 +232,11 @@ export default function AgentProfilesPage() {
               agentRole={selectedAgent.role}
               agentCategory={selectedAgent.category || profile.agent.category}
               agentStatus={profile.agent.status}
+              approvalMode={
+                (profile.agent as { config?: Record<string, string> }).config?.[
+                  "approval_mode"
+                ]
+              }
               canEdit={tab === "settings"}
               channels={channels}
               subscription={selectedSubscription}
@@ -376,6 +383,12 @@ export default function AgentProfilesPage() {
                       agentName={selectedAgent.name}
                       companyId={companyId}
                       onRefresh={loadAgents}
+                      approvalMode={
+                        (profile.agent as { config?: Record<string, string> })
+                          .config?.["approval_mode"]
+                      }
+                      onSetApprovalMode={setApprovalMode}
+                      approvalSaving={approvalSaving}
                     />
                   )}
 

@@ -454,6 +454,8 @@ export const sandboxApi = {
     error?: string | null;
     errorCode?: string | null;
     draftId: string | null;
+    /** Every blocked write in this turn — one card each, not just the first. */
+    drafts?: { id: string; tool: string; args: Record<string, unknown> }[] | null;
   }> {
     return request(`ai-sandbox/agents/${agentId}/chat`, {
       method: "POST",

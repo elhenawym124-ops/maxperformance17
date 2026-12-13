@@ -103,7 +103,9 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
           role: a.role,
           icon: a.icon,
           status: a.status,
-          autonomy: a.toolAutonomy?.[tn] || "auto",
+          // Truth comes from the agent's own policy: only "open" agents run
+          // writes unattended, everything else is supervised.
+          autonomy: a.config?.approval_mode === "open" ? "auto" : "approval",
         });
       }
     }

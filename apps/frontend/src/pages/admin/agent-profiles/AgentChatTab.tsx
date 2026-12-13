@@ -139,7 +139,43 @@ function describeApproval(tool: string, args: Record<string, unknown>): string {
   if (tool === "record_learned_rule") {
     return `تثبيت قاعدة تشغيلية${name ? `: «${name}»` : ""}`;
   }
-  return getAgentToolLabel(tool) || tool;
+  return describeGenericWrite(tool, args);
+}
+
+/** Arabic labels for the arguments the write tools actually carry. */
+const ARG_LABELS: Record<string, string> = {
+  name: "الاسم",
+  title: "العنوان",
+  product_name: "المنتج",
+  order_number: "الطلب",
+  new_price: "السعر الجديد",
+  price: "السعر",
+  quantity: "الكمية",
+  status: "الحالة",
+  reason: "السبب",
+  discount_value: "قيمة الخصم",
+  skill_id: "المهارة",
+  rule_title: "القاعدة",
+  instructions: "التعليمات",
+};
+
+/**
+ * Any other write tool: name the label the merchant knows plus the few
+ * arguments that carry the decision. Never echo ids, company scope, or
+ * injected context back as "the change".
+ */
+function describeGenericWrite(tool: string, args: Record<string, unknown>): string {
+  const label = getAgentToolLabel(tool) || tool;
+  const details = Object.entries(ARG_LABELS)
+    .map(([key, ar]) => {
+      const value = args[key];
+      if (value === undefined || value === null || value === "") return "";
+      const text = String(value).slice(0, 80);
+      return `${ar}: ${text}`;
+    })
+    .filter(Boolean)
+    .slice(0, 3);
+  return details.length ? `${label} — ${details.join(" · ")}` : label;
 }
 
 export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentChatTabProps) {
@@ -270,10 +306,14 @@ export default function AgentChatTab({ agentId, agentName, onRefresh }: AgentCha
           const args = asRecord(row.action_args || row.params);
           return { id: String(row.id || row.draft_id || ""), tool, args };
         })
-        .filter((row: PendingApproval) => row.id && SELF_EDIT_TOOLS.has(row.tool))
+        .filter((row: PendingApproval) => row.id)
+        // Approval rows carry no agent id for ordinary write tools, so a reload
+        // restores only self-edits. Every other write surfaced by a turn stays
+        // on screen from that turn's `drafts` — never another agent's queue.
         .filter((row: PendingApproval) => {
           const owner = String(row.args.agent_id || row.args.agentId || "").trim();
-          return !owner || owner === agentId;
+          if (owner) return owner === agentId;
+          return SELF_EDIT_TOOLS.has(row.tool);
         });
       setPending(forThisAgent);
     } catch {

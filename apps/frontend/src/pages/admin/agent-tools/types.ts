@@ -21,6 +21,8 @@ export interface AgentDefinition {
   status: string;
   allowedTools: string[];
   toolAutonomy?: Record<string, string>;
+  /** ai.agents.config — `approval_mode: "open"` means no per-write approval. */
+  config?: { approval_mode?: string } & Record<string, unknown>;
 }
 
 export interface AgentToolInfo {

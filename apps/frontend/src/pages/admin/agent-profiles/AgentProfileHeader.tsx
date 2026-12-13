@@ -16,6 +16,7 @@ import {
   CreditCard,
   MoreHorizontal,
   Store,
+  Unlock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -39,6 +40,8 @@ interface AgentProfileHeaderProps {
   agentRole: string;
   agentCategory?: string;
   agentStatus: string;
+  /** "open" means write tools execute without asking (set in the tools tab). */
+  approvalMode?: string;
   /** The inline edit toggle belongs to the identity tab only (no duplicate entry point). */
   canEdit?: boolean;
   channels: string[];
@@ -70,6 +73,7 @@ export default function AgentProfileHeader({
   agentRole,
   agentCategory,
   agentStatus,
+  approvalMode,
   canEdit = true,
   channels,
   subscription = null,
@@ -101,6 +105,19 @@ export default function AgentProfileHeader({
   const categoryLabel = agentCategory ? getAgentCategoryLabel(agentCategory) : "";
   const showCategory = Boolean(categoryLabel) && categoryLabel !== roleLabel;
   const canArchive = agentRole !== "CEO";
+  const isOpenMode = String(approvalMode || "").toLowerCase() === "open";
+  const openModeChip = isOpenMode ? (
+    <span
+      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-warning"
+      title={t(
+        "agentProfiles.header.openModeHint",
+        "أدوات الكتابة تتنفذ فورًا — ما عدا الدفع والاسترجاع والإلغاء وتعديل الوكيل",
+      )}
+    >
+      <Unlock className="size-3 stroke-[1.5]" />
+      <span>{t("agentProfiles.header.openMode", "مفتوح")}</span>
+    </span>
+  ) : null;
 
   /* ── Secondary destinations + destructive actions live in one overflow menu ── */
   const actionsMenu = (withCreate: boolean) => (
@@ -218,11 +235,11 @@ export default function AgentProfileHeader({
           <span className="truncate">{getAgentCategoryLabel(agentCategory)}</span>
           <span className="inline-block size-1 shrink-0 rounded-full bg-border" />
           <span className="shrink-0">{statusLabel}</span>
+          {openModeChip}
         </span>
       </span>
     </>
   );
-
   return (
     <div className="shrink-0 border-b border-border/70 bg-card">
       {/* ── Compact (< xl): identity, live status, overflow — one row ── */}
@@ -261,6 +278,7 @@ export default function AgentProfileHeader({
               </h2>
 
               {statusToggle(true)}
+              {openModeChip}
 
               {subscription && (
                 <span

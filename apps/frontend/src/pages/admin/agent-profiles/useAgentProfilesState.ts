@@ -313,6 +313,8 @@ export function useAgentProfilesState() {
     draftConfig,
     setDraftConfig,
     profileSaving: mutations.profileSaving,
+    approvalSaving: mutations.approvalSaving,
+    setApprovalMode: mutations.setApprovalMode,
     createOpen,
     setCreateOpen,
     templates: loaders.templates,

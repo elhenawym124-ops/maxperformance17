@@ -60,6 +60,7 @@ export function useAgentMutations({
   const { t } = useTranslation();
   const [statusSaving, setStatusSaving] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
+  const [approvalSaving, setApprovalSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   /* ── Toggle Status ── */
@@ -178,6 +179,48 @@ export function useAgentMutations({
     });
   };
 
+  /* ── Approval mode (open = write tools run without asking) ── */
+  const setApprovalMode = async (mode: "required" | "open") => {
+    if (!selectedId || !profile) return;
+    setApprovalSaving(true);
+    const base =
+      (profile.agent as { config?: Record<string, string> }).config || {};
+    const nextConfig = { ...base, approval_mode: mode };
+    // Config only: sending files here would rewrite the persona surface too.
+    const data = await tryApiFetch<Record<string, unknown>>(
+      `/agent/agents/${selectedId}/files`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          name: profile.agent.name,
+          role: profile.agent.role,
+          config: nextConfig,
+        }),
+      },
+    );
+    if (data) {
+      setProfile((prev) =>
+        prev
+          ? ({
+              ...prev,
+              agent: { ...prev.agent, config: nextConfig },
+            } as typeof prev)
+          : prev,
+      );
+      setDraftConfig(nextConfig);
+      toast.success(
+        mode === "open"
+          ? t("agentProfiles.tools.openModeOn", "تم تفعيل الوضع المفتوح")
+          : t("agentProfiles.tools.openModeOff", "تم تفعيل الموافقة قبل التنفيذ"),
+      );
+    } else {
+      toast.error(
+        t("agentProfiles.tools.openModeFailed", "تعذر حفظ سياسة التنفيذ"),
+      );
+    }
+    setApprovalSaving(false);
+  };
+
   /* ── Archive Agent ── */
   const handleArchiveAgent = async () => {
     if (!actionConfirm || !selectedId) return;
@@ -241,10 +284,12 @@ export function useAgentMutations({
   return {
     statusSaving,
     profileSaving,
+    approvalSaving,
     deleting,
     toggleStatus,
     saveProfile,
     discardChanges,
+    setApprovalMode,
     handleArchiveAgent,
     handleDeleteAgent,
   };

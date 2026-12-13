@@ -218,3 +218,112 @@ def test_max_tool_calls_reads_agent_budget():
     assert _max_tool_calls(ctx) == 6
     ctx.agent = SimpleNamespace(config=SimpleNamespace(budget={"maxToolCallsPerRun": "bad"}))
     assert _max_tool_calls(ctx) == 10
+
+
+# ── "Open" mode: merchant-set autonomy per agent ────────────────────────────
+
+
+def _open_ctx(channel: str = "dashboard", agent_config: dict | None = None) -> PipelineContext:
+    ctx = _ctx()
+    ctx.channel = channel
+    ctx.is_customer_channel = channel in {"whatsapp", "messenger", "facebook", "instagram"}
+    ctx.agent = SimpleNamespace(
+        id="agent_open_1",
+        config=agent_config if agent_config is not None else {"approval_mode": "open"},
+    )
+    return ctx
+
+
+def _write_registry(func: AsyncMock, name: str) -> SimpleNamespace:
+    return SimpleNamespace(
+        resolve=lambda _name: SimpleNamespace(
+            name=name,
+            func=func,
+            input_model=lambda **kw: SimpleNamespace(**kw),
+            approval_mode="always_require",
+        )
+    )
+
+
+@pytest.mark.asyncio
+async def test_open_mode_executes_write_tool_without_approval():
+    func = AsyncMock(return_value={"success": True})
+    ctx = _open_ctx()
+
+    result = await _execute_one_tool(
+        ctx, _write_registry(func, "product_update_price"), _tool_call("product_update_price", {"product_id": "p1", "new_price": 950})
+    )
+
+    func.assert_awaited_once()
+    assert result["status"] == "success"
+
+
+@pytest.mark.asyncio
+async def test_open_mode_never_runs_on_customer_channels():
+    func = AsyncMock(return_value={"success": True})
+    ctx = _open_ctx(channel="whatsapp")
+
+    result = await _execute_one_tool(
+        ctx, _write_registry(func, "product_update_price"), _tool_call("product_update_price", {"product_id": "p1", "new_price": 950})
+    )
+
+    func.assert_not_awaited()
+    assert result["status"] == "awaiting_approval"
+
+
+@pytest.mark.asyncio
+async def test_open_mode_keeps_irreversible_money_tools_gated():
+    func = AsyncMock(return_value={"success": True})
+    ctx = _open_ctx()
+
+    result = await _execute_one_tool(
+        ctx, _write_registry(func, "order_refund"), _tool_call("order_refund", {"order_id": "o1"})
+    )
+
+    func.assert_not_awaited()
+    assert result["status"] == "awaiting_approval"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "tool", ["manage_agent_skill", "record_learned_rule", "update_agent_identity"]
+)
+async def test_open_mode_keeps_self_edits_gated(tool):
+    """An agent that can rewrite itself unattended has left its own boundaries."""
+    func = AsyncMock(return_value={"success": True})
+    ctx = _open_ctx()
+
+    result = await _execute_one_tool(
+        ctx, _write_registry(func, tool), _tool_call(tool, {"name": "x"})
+    )
+
+    func.assert_not_awaited()
+    assert result["status"] == "awaiting_approval"
+
+
+@pytest.mark.asyncio
+async def test_default_mode_still_gates_write_tools():
+    func = AsyncMock(return_value={"success": True})
+    ctx = _open_ctx(agent_config={})
+
+    result = await _execute_one_tool(
+        ctx, _write_registry(func, "product_update_price"), _tool_call("product_update_price", {"product_id": "p1", "new_price": 950})
+    )
+
+    func.assert_not_awaited()
+    assert result["status"] == "awaiting_approval"
+
+
+@pytest.mark.asyncio
+async def test_model_supplied_approved_flag_cannot_open_the_gate():
+    """Open mode must not become a second path for model-smuggled approvals."""
+    func = AsyncMock(return_value={"success": True})
+    ctx = _open_ctx(channel="dashboard", agent_config={})
+
+    await _execute_one_tool(
+        ctx,
+        _write_registry(func, "product_update_price"),
+        _tool_call("product_update_price", {"product_id": "p1", "new_price": 950, "approved": True}),
+    )
+
+    func.assert_not_awaited()
