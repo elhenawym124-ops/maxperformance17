@@ -360,13 +360,19 @@ def _visible_for_active_apps(app_slug: str | None, active_app_slugs: set[str] | 
     return str(app_slug).strip().lower() in active_app_slugs
 
 
-def get_skills_block(
+def get_skills_block_parts(
     allowed_skills: set[str] | None,
     company_id: str | None = None,
     agent_role: str | None = None,
     user_message: str | None = None,
     active_app_slugs: set[str] | None = None,
-) -> str:
+) -> tuple[str, str]:
+    """Return ``(static_skills_block, dynamic_jit_skills_block)``.
+
+    Keeping static agent skills, L0 index, invariant playbooks, and available app
+    skills separate from message-triggered JIT tenant skills prevents per-turn
+    prefix invalidation for DeepSeek / OpenAI / Gemini KV caches.
+    """
     lines: list[str] = []
     if allowed_skills:
         for meta in _iter_allowed_skills_meta(allowed_skills):
@@ -386,11 +392,15 @@ def get_skills_block(
 
     # Hermes Multi-Tenant Progressive Disclosure (L0 Index vs L1 Active Skills)
     l0_index_parts: list[str] = []
-    l1_active_parts: list[str] = []
+    l1_static_playbooks: list[str] = []
+    l1_dynamic_jit_parts: list[str] = []
 
     if company_id:
         allowed_domains = ROLE_DOMAIN_MAP.get(agent_role.upper(), {get_role(agent_role).domain, "GENERAL"}) if agent_role else None
-        tenant_skills = get_tenant_skills_from_cache(company_id)
+        tenant_skills = sorted(
+            get_tenant_skills_from_cache(company_id),
+            key=lambda s: str(s.get("id") or s.get("name") or ""),
+        )
         lower_user_msg = (user_message or "").lower()
 
         for t_skill in tenant_skills:
@@ -425,39 +435,55 @@ def get_skills_block(
             else:
                 triggers = []
 
-            # Check for JIT L1 match against incoming message or active domain playbook
+            # Separate invariant playbooks (cache-safe) from message-triggered JIT skills (dynamic)
             is_playbook = (
                 "playbook" in skill_id.lower()
                 or meta.get("skill_type") == "PLAYBOOK"
                 or (allowed_domains and skill_domain in allowed_domains and "playbook" in skill_name.lower())
             )
-            is_hit = is_playbook or (any(trig in lower_user_msg for trig in triggers) if (lower_user_msg and triggers) else False)
+            is_jit_hit = (
+                not is_playbook
+                and bool(lower_user_msg and triggers and any(trig in lower_user_msg for trig in triggers))
+            )
 
-            if is_hit:
+            safe_id = str(skill_id).replace('"', "'").replace("<", "").replace(">", "")
+            safe_name = str(skill_name).replace('"', "'").replace("<", "").replace(">", "")
+
+            if is_playbook:
                 instr = t_skill.get("instructions") or t_skill.get("content") or ""
                 if instr:
-                    safe_id = str(skill_id).replace('"', "'").replace("<", "").replace(">", "")
-                    safe_name = str(skill_name).replace('"', "'").replace("<", "").replace(">", "")
                     safe_instr = (
                         instr.strip()
                         .replace("</active_skill>", "&lt;/active_skill&gt;")
                         .replace("</active_tenant_skills>", "&lt;/active_tenant_skills&gt;")
                         .replace("</available_skills>", "&lt;/available_skills&gt;")
                     )
-                    l1_active_parts.append(
+                    l1_static_playbooks.append(
                         f'<active_skill id="{safe_id}" name="{safe_name}">'
                         f'\n{safe_instr}\n'
                         f'</active_skill>'
                     )
             else:
-                # Level 0 (L0) compact index: consumes almost 0 tokens
-                safe_id = str(skill_id).replace('"', "'").replace("<", "").replace(">", "")
-                safe_name = str(skill_name).replace('"', "'").replace("<", "").replace(">", "")
+                # Always keep non-playbook skills in the invariant L0 index so static prefix never shifts
                 safe_desc = str(desc_60).replace('"', "'").replace("<", "").replace(">", "")
                 triggers_repr = ", ".join(triggers[:4]).replace('"', "'").replace("<", "").replace(">", "") if triggers else "عام"
                 l0_index_parts.append(
                     f'  <skill id="{safe_id}" name="{safe_name}" description="{safe_desc}" triggers="{triggers_repr}" />'
                 )
+                if is_jit_hit:
+                    instr = t_skill.get("instructions") or t_skill.get("content") or ""
+                    if instr:
+                        safe_instr = (
+                            instr.strip()
+                            .replace("</active_skill>", "&lt;/active_skill&gt;")
+                            .replace("</active_tenant_skills>", "&lt;/active_tenant_skills&gt;")
+                            .replace("</available_skills>", "&lt;/available_skills&gt;")
+                        )
+                        l1_dynamic_jit_parts.append(
+                            f'<active_skill id="{safe_id}" name="{safe_name}">'
+                            f'\n{safe_instr}\n'
+                            f'</active_skill>'
+                        )
 
     # Discovery-only index: skills shipped by an active app but not enabled for
     # this agent. Listing them is visibility, not a grant — load_skill/gateway
@@ -474,36 +500,60 @@ def get_skills_block(
                 f'app="{entry["app_slug"]}" description="{desc}" />'
             )
 
-    if not lines and not l0_index_parts and not l1_active_parts and not available_app_parts:
-        return ""
-
-    result = []
+    static_result: list[str] = []
     if lines:
-        result.append("<skills>\n" + "\n".join(lines) + "\n</skills>")
+        static_result.append("<skills>\n" + "\n".join(lines) + "\n</skills>")
 
     if l0_index_parts:
-        result.append(
+        static_result.append(
             f'<available_skills company_id="{company_id}">\n'
             + "\n".join(l0_index_parts)
             + "\n</available_skills>"
         )
 
-    if l1_active_parts:
-        result.append(
+    if l1_static_playbooks:
+        static_result.append(
             f'<active_tenant_skills company_id="{company_id}">\n'
-            + "\n".join(l1_active_parts)
+            + "\n".join(l1_static_playbooks)
             + "\n</active_tenant_skills>"
         )
 
     if available_app_parts:
-        result.append(
+        static_result.append(
             "<available_app_skills>\n"
             "  <note>Not enabled for this agent — ask the merchant to enable before use.</note>\n"
             + "\n".join(available_app_parts)
             + "\n</available_app_skills>"
         )
 
-    return "\n\n" + "\n\n".join(result)
+    dynamic_result = ""
+    if l1_dynamic_jit_parts:
+        dynamic_result = (
+            "\n\n"
+            + f'<active_tenant_skills company_id="{company_id}" mode="jit">\n'
+            + "\n".join(l1_dynamic_jit_parts)
+            + "\n</active_tenant_skills>"
+        )
+
+    static_block = ("\n\n" + "\n\n".join(static_result)) if static_result else ""
+    return static_block, dynamic_result
+
+
+def get_skills_block(
+    allowed_skills: set[str] | None,
+    company_id: str | None = None,
+    agent_role: str | None = None,
+    user_message: str | None = None,
+    active_app_slugs: set[str] | None = None,
+) -> str:
+    static_block, dynamic_block = get_skills_block_parts(
+        allowed_skills=allowed_skills,
+        company_id=company_id,
+        agent_role=agent_role,
+        user_message=user_message,
+        active_app_slugs=active_app_slugs,
+    )
+    return static_block + dynamic_block
 
 
 

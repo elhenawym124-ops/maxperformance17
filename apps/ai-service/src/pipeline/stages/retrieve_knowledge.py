@@ -36,7 +36,13 @@ async def retrieve_knowledge(ctx: PipelineContext) -> PipelineContext:
 
     if not disable_cag and ctx.company_id:
         try:
-            threshold = get_settings().cag_token_threshold
+            configured_threshold = get_settings().cag_token_threshold
+            budget = getattr(ctx, "token_budget", 0) or 0
+            threshold = (
+                min(configured_threshold, max(1_000, int(budget * 0.5)))
+                if budget > 0
+                else configured_threshold
+            )
             corpus = await load_company_knowledge_corpus(
                 ctx.session,
                 ctx.company_id,

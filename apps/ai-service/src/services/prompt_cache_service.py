@@ -13,12 +13,15 @@ from src.context.compressor import count_tokens
 logger = structlog.get_logger(__name__)
 
 
+MAX_CACHE_ENTRIES = 500
+
+
 class PromptCacheService:
     """Manages explicit prompt caching for Google Gemini (google.genai).
 
     Caches invariant system_instruction (+ optional tool declarations) per
-    (company_id, model, prompt_type, content_hash) so repeated turns and
-    customers reuse precomputed KV state via ``GenerateContentConfig.cached_content``.
+    (company_id, model, api_key_fingerprint, prompt_type, content_hash) so repeated
+    turns and customers reuse precomputed KV state via ``GenerateContentConfig.cached_content``.
     """
 
     def __init__(self) -> None:
@@ -33,11 +36,23 @@ class PromptCacheService:
         instructions: str,
         model: str = "",
         tools_signature: str = "",
+        api_key: str = "",
     ) -> str:
+        key_fp = hashlib.sha256(api_key.encode()).hexdigest()[:12] if api_key else "default"
         digest = hashlib.sha256(
-            f"{model}:{instructions}:{tools_signature}".encode()
+            f"{model}:{key_fp}:{instructions}:{tools_signature}".encode()
         ).hexdigest()[:32]
         return f"{company_id}:{prompt_type}:{digest}"
+
+    def _prune_cache(self, now: int) -> None:
+        expired = [k for k, entry in self._cache.items() if now >= entry.expires_at or not entry.cached_content_name]
+        for k in expired:
+            self._cache.pop(k, None)
+        if len(self._cache) >= MAX_CACHE_ENTRIES:
+            overflow = len(self._cache) - MAX_CACHE_ENTRIES + 1
+            oldest = sorted(self._cache.items(), key=lambda kv: kv[1].created_at)[:overflow]
+            for k, _ in oldest:
+                self._cache.pop(k, None)
 
     async def get_or_create_cached_prompt(
         self,
@@ -58,6 +73,7 @@ class PromptCacheService:
             instructions,
             model=resolved_model,
             tools_signature=tools_signature,
+            api_key=api_key or "",
         )
 
         # Skip explicit cache API for small prefixes (implicit caching handles them without 400 errors)
@@ -91,6 +107,7 @@ class PromptCacheService:
         )
 
         if cached_name:
+            self._prune_cache(now)
             self._cache[cache_key] = CachedEntry(
                 cached_content_name=cached_name,
                 expires_at=now + effective_ttl,
@@ -166,6 +183,15 @@ class PromptCacheService:
         ]
         for k in keys_to_remove:
             self._cache.pop(k, None)
+
+    def is_valid_name(self, cached_content_name: str) -> bool:
+        if not cached_content_name:
+            return False
+        now = int(time.time())
+        return any(
+            entry.cached_content_name == cached_content_name and now < entry.expires_at
+            for entry in self._cache.values()
+        )
 
 
 class CachedPrompt:

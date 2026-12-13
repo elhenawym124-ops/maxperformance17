@@ -1355,12 +1355,8 @@ async def _prepare_google_cached_call(
         from src.llm.client import genai_tools_from_dicts
         from src.services.prompt_cache_service import prompt_cache_service
 
-        tool_names = sorted(
-            str((t.get("function") or t).get("name") or "")
-            for t in (tool_dicts or [])
-            if isinstance(t, dict)
-        )
-        tools_sig = hashlib.sha256(json.dumps(tool_names).encode()).hexdigest()[:16]
+        tools_payload = json.dumps(tool_dicts or [], sort_keys=True, ensure_ascii=False, default=str)
+        tools_sig = hashlib.sha256(tools_payload.encode()).hexdigest()[:16]
         gemini_tools = genai_tools_from_dicts(client._gemini_tools(tool_dicts)) if tool_dicts else None
 
         cached = await prompt_cache_service.get_or_create_cached_prompt(
@@ -1414,6 +1410,8 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
     active_order_ctx = getattr(ctx, "active_order_block", "") or ""
     if active_order_ctx:
         time_ctx = f"{time_ctx}\n\n{active_order_ctx}"
+    # Pin exact turn time suffix so follow-up tool rounds stay byte-identical for DeepSeek KV Cache
+    ctx._turn_time_ctx = time_ctx
     if isinstance(user_content, str):
         user_content = f"{user_content}\n\n{time_ctx}"
     elif isinstance(user_content, list):
@@ -1425,10 +1423,21 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
             user_content.insert(0, {"type": "text", "text": time_ctx})
     messages.append({"role": "user", "content": user_content})
 
-    # Token budget: compact oldest history into a summary instead of blind
-    # FIFO drops (2026 review fix — dropped messages used to erase entity
-    # facts like sizes/addresses mid-conversation).
-    total_tokens = sum(len(str(m.get("content", ""))) // 4 for m in messages)
+    # Token budget: use Arabic-aware count_tokens (skipping raw base64 image payloads)
+    from src.context.compressor import count_tokens as _count_tokens
+
+    def _msg_tokens(msg: dict) -> int:
+        c = msg.get("content", "")
+        if isinstance(c, str):
+            return _count_tokens(c)
+        if isinstance(c, list):
+            return sum(
+                _count_tokens(p.get("text", "")) if isinstance(p, dict) and p.get("type") == "text" else 85
+                for p in c
+            )
+        return _count_tokens(str(c))
+
+    total_tokens = sum(_msg_tokens(m) for m in messages)
     if total_tokens > ctx.token_budget:
         logger.warning("token_budget_exceeded", total=total_tokens, budget=ctx.token_budget)
         messages, total_tokens = _compact_history_for_budget(messages, ctx.token_budget, total_tokens)
@@ -1563,9 +1572,15 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
         and tools is not None
         and len(tools) > 0
     ):
-        call_messages = _inject_dynamic_tail_into_messages(
-            messages, getattr(ctx, "dynamic_prompt_tail", "") or ""
-        )
+        from src.services.prompt_cache_service import prompt_cache_service
+
+        if prompt_cache_service.is_valid_name(cached_content_name):
+            call_messages = _inject_dynamic_tail_into_messages(
+                messages, getattr(ctx, "dynamic_prompt_tail", "") or ""
+            )
+        else:
+            ctx.cached_content_name = ""
+            cached_content_name = ""
     else:
         cached_content_name = ""
 
@@ -1654,6 +1669,9 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
             approx_tokens=tools_tokens,
             hint="reduce role tool grants or rely on the store_capability index tool",
         )
+
+    # Deterministic sort by tool name so DeepSeek / OpenAI KV cache prefix stays identical
+    tool_dicts.sort(key=lambda t: str((t.get("function") or t).get("name") or "").lower())
 
     return tool_dicts
 
@@ -1751,15 +1769,19 @@ async def _build_followup_messages(
     for msg in history:
         messages.append({"role": msg["role"], "content": msg.get("content", "")})
 
-    # Current user message — matches primary _llm_call exactly
+    # Current user message — matches primary _llm_call byte-for-byte for DeepSeek KV Cache
     from src.context.multimodal import build_user_content
     user_content = build_user_content(ctx.message, ctx.attachments)
-    from datetime import datetime as _dt_now
-    _now = _dt_now.now()
-    time_ctx = f"[Time: {_now.strftime('%H:%M')} UTC]"
-    active_order_ctx = getattr(ctx, "active_order_block", "") or ""
-    if active_order_ctx:
-        time_ctx = f"{time_ctx}\n\n{active_order_ctx}"
+    pinned_time_ctx = getattr(ctx, "_turn_time_ctx", None)
+    if isinstance(pinned_time_ctx, str) and pinned_time_ctx:
+        time_ctx = pinned_time_ctx
+    else:
+        from datetime import datetime as _dt_now
+        _now = _dt_now.now()
+        time_ctx = f"[Time: {_now.strftime('%H:%M')} UTC]"
+        active_order_ctx = getattr(ctx, "active_order_block", "") or ""
+        if active_order_ctx:
+            time_ctx = f"{time_ctx}\n\n{active_order_ctx}"
     if isinstance(user_content, str):
         user_content = f"{user_content}\n\n{time_ctx}"
     elif isinstance(user_content, list):

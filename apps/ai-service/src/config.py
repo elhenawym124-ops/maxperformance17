@@ -122,7 +122,7 @@ class Settings(BaseSettings):
         description="Minimum static prefix tokens required for explicit Gemini CachedContent",
     )
     cag_token_threshold: int = Field(
-        default=16_000,
+        default=6_000,
         description="Max company FAQ+Policy tokens to inject via static CAG prefix before falling back to RAG",
     )
 

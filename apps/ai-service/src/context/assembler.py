@@ -488,7 +488,10 @@ You are continuing an existing conversation on Facebook Messenger that was previ
         agent = ctx.agent
         allowed_skills = getattr(agent, "allowed_skills", set()) if agent else set()
         agent_role = getattr(agent, "role", None) or getattr(agent, "name", None)
-        user_msg = getattr(ctx, "user_message", None)
+        raw_user_msg = getattr(ctx, "user_message", None)
+        if not isinstance(raw_user_msg, str):
+            raw_user_msg = getattr(ctx, "message", None)
+        user_msg = raw_user_msg if isinstance(raw_user_msg, str) else None
 
         # App-bound skills follow the tenant's active apps. Unknown lookup ->
         # empty set (hide app-bound, keep core skills).
@@ -499,17 +502,18 @@ You are continuing an existing conversation on Facebook Messenger that was previ
             _apps = await get_company_app_slugs(company_id)
             active_app_slugs = _apps if _apps is not None else set()
 
+        jit_tenant_skills_block = ""
         if allowed_skills or company_id:
-            from src.skills.integration import get_skills_block
-            full_skills_block = get_skills_block(
+            from src.skills.integration import get_skills_block_parts
+            static_skills_block, jit_tenant_skills_block = get_skills_block_parts(
                 allowed_skills=allowed_skills,
                 company_id=company_id,
                 agent_role=agent_role,
                 user_message=user_msg,
                 active_app_slugs=active_app_slugs,
             )
-            if full_skills_block:
-                static_sections.append(("skills", full_skills_block))
+            if static_skills_block:
+                static_sections.append(("skills", static_skills_block))
                 logger.info(
                     "injected_full_skills",
                     skill_count=len(allowed_skills) if allowed_skills else 0,
@@ -539,7 +543,13 @@ You are continuing an existing conversation on Facebook Messenger that was previ
             f"</current_datetime>"
         ))
 
-        # 3. Customer Profile (Static per customer conversation)
+        # ─── Per-Customer / Dynamic Sections (Tail) ───
+        # Placed AFTER tenant-invariant static_sections so ALL customers of the same
+        # company share 100% of the company-level KV cache prefix (DeepSeek & Gemini),
+        # while multi-turn chats of the same customer also reuse <customer_profile>
+        # and <conversation_context>.
+
+        # 3. Customer Profile (Static per customer conversation, dynamic across customers)
         customer = await self.fetch_customer_profile(ctx)
         if customer:
             full_name = f"{customer['first_name']} {customer['last_name']}".strip()
@@ -550,14 +560,14 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                 f"  Email: {customer['email'] or 'N/A'}\n"
                 "</customer_profile>"
             )
-            static_sections.append(("customer_profile", profile_xml))
+            dynamic_sections.append(("customer_profile", profile_xml))
 
         # 3b. Conversation identity — which channel/account reached the agent,
         #     and whether this person is known from another channel too.
         try:
             account_label = await self.fetch_channel_account_label(ctx)
             known_channels = await self.fetch_customer_channels(ctx)
-            static_sections.append((
+            dynamic_sections.append((
                 "conversation_context",
                 build_conversation_context_block(
                     channel=ctx.channel,
@@ -569,7 +579,8 @@ You are continuing an existing conversation on Facebook Messenger that was previ
         except Exception as exc:
             logger.warning("conversation_context_build_failed", error=str(exc))
 
-        # ─── Dynamic Sections (Tail) ───
+        if jit_tenant_skills_block:
+            dynamic_sections.append(("jit_tenant_skills", jit_tenant_skills_block))
 
         # 4. Session State (Working Memory — Cart, active filters, last shown products)
         # Note: recentMessages is omitted here because message history is already passed

@@ -353,3 +353,155 @@ async def test_skills_pipeline_llm_call_wires_google_cached_content():
     assert "<session_working_memory>" in sent_user
     assert "السعر كام؟" in sent_user
 
+
+@pytest.mark.asyncio
+async def test_cag_respects_dynamic_half_token_budget_cap():
+    # Corpus ~ 1500 tokens: under 6000 setting, but exceeds 50% of token_budget=2000 (cap=1000)
+    medium_faq = SimpleNamespace(
+        id="faq_med",
+        question="تفاصيل الشحن",
+        answer="تفاصيل الشحن لكل المحافظات " * 120,
+        category="shipping",
+    )
+    session = AsyncMock(spec=AsyncSession)
+    session.execute.side_effect = [
+        _FakeExecuteResult([medium_faq]),
+        _FakeExecuteResult([]),
+    ]
+    ctx = PipelineContext(
+        message="الشحن بكام؟",
+        thread_id="t_cap",
+        company_id="comp_1",
+        customer_id="cust_1",
+        session=session,
+        token_budget=2_000,
+    )
+
+    with patch(
+        "src.pipeline.stages.retrieve_knowledge.get_knowledge_evidence",
+        new_callable=AsyncMock,
+        return_value="Source [HYBRID_KNOWLEDGE] (Rel: 0.90): الشحن 50 جنيه",
+    ) as mock_rag:
+        out = await retrieve_knowledge(ctx)
+
+    assert out.knowledge_mode == "rag"
+    assert out.static_company_knowledge == ""
+    mock_rag.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_deepseek_cross_customer_and_jit_skill_prefix_invariance():
+    from src.skills.integration import clear_skills_cache, register_tenant_skill_in_cache
+
+    clear_skills_cache(company_id="comp_ds")
+    register_tenant_skill_in_cache("comp_ds", {
+        "id": "discount_jit",
+        "name": "قواعد الخصومات",
+        "description": "تعليمات الخصم.",
+        "instructions": "أقصى خصم 10%",
+        "trigger_phrases": ["خصم", "كوبون"],
+        "enabled": True,
+        "skill_metadata": {"status": "ACTIVE", "skill_type": "GENERAL"},
+    })
+
+    assembler = ContextAssembler()
+
+    async def _fake_profile(ctx):
+        if ctx.customer_id == "c_a":
+            return {"first_name": "Ahmed", "last_name": "Ali", "phone": "0101", "email": "a@x.com", "metadata": ""}
+        return {"first_name": "Mona", "last_name": "Said", "phone": "0102", "email": "m@x.com", "metadata": ""}
+
+    ctx_a = PipelineContext(
+        message="الشحن بكام؟",
+        thread_id="ta",
+        company_id="comp_ds",
+        customer_id="c_a",
+        system_prompt="You are a sales assistant.",
+        static_company_knowledge="[FAQs]\n- Q: الشحن؟\n  A: 50 جنيه",
+    )
+    ctx_b = PipelineContext(
+        message="عايز خصم على الطلب",
+        thread_id="tb",
+        company_id="comp_ds",
+        customer_id="c_b",
+        system_prompt="You are a sales assistant.",
+        static_company_knowledge="[FAQs]\n- Q: الشحن؟\n  A: 50 جنيه",
+    )
+
+    with (
+        patch.object(assembler, "fetch_customer_profile", side_effect=_fake_profile),
+        patch("src.tools.app_scope.get_company_app_slugs", new_callable=AsyncMock, return_value=set()),
+    ):
+        static_a, dyn_a = await assembler.build_system_prompt_parts(ctx_a)
+        static_b, dyn_b = await assembler.build_system_prompt_parts(ctx_b)
+
+    clear_skills_cache(company_id="comp_ds")
+
+    # 100% identical tenant static prefix across DIFFERENT customers and DIFFERENT JIT triggers
+    assert static_a == static_b
+    assert '<company_knowledge mode="cag">' in static_a
+    assert "<customer_profile>" not in static_a
+    assert "<customer_profile>" in dyn_a and "Ahmed Ali" in dyn_a
+    assert "<customer_profile>" in dyn_b and "Mona Said" in dyn_b
+    assert 'mode="jit"' not in dyn_a
+    assert 'mode="jit"' in dyn_b and "أقصى خصم 10%" in dyn_b
+
+
+@pytest.mark.asyncio
+async def test_followup_messages_pin_turn_time_for_deepseek_kv_cache():
+    from src.pipeline.stages.skills_pipeline import _build_followup_messages
+
+    ctx = PipelineContext(
+        message="عايز سعر الجزمة",
+        thread_id="t1",
+        company_id="comp_1",
+        customer_id="cust_1",
+        system_prompt="static system",
+    )
+    ctx._turn_time_ctx = "[Time: 10:45 UTC]"
+
+    fake_resp = MagicMock(text="", tool_calls=[], reasoning_content=None)
+    msgs = await _build_followup_messages(ctx, fake_resp, [])
+    user_msg = [m for m in msgs if m["role"] == "user"][-1]["content"]
+    assert "[Time: 10:45 UTC]" in user_msg
+
+
+def test_build_skill_tool_dicts_is_deterministically_sorted():
+    from src.pipeline.stages.skills_pipeline import _build_skill_tool_dicts
+
+    s_z = SimpleNamespace(name="zeta_tool", description="z", parameters={"type": "object", "properties": {}})
+    s_a = SimpleNamespace(name="alpha_tool", description="a", parameters={"type": "object", "properties": {}})
+    s_m = SimpleNamespace(name="mid_tool", description="m", parameters={"type": "object", "properties": {}})
+    ctx = PipelineContext(message="hi", thread_id="t1", company_id="c1", customer_id="u1")
+
+    names_1 = [t["function"]["name"] for t in _build_skill_tool_dicts([s_z, s_a, s_m], ctx)]
+    names_2 = [t["function"]["name"] for t in _build_skill_tool_dicts([s_m, s_z, s_a], ctx)]
+    assert names_1 == ["alpha_tool", "mid_tool", "zeta_tool"]
+    assert names_1 == names_2
+
+
+@pytest.mark.asyncio
+async def test_prompt_cache_service_isolates_api_keys_and_tracks_validity():
+    svc = PromptCacheService()
+    svc._settings = SimpleNamespace(google_gemini_model="gemini-2.5-flash", prompt_cache_min_tokens=50)
+    large_text = "static policy instructions " * 60
+
+    with patch.object(
+        svc,
+        "_create_cached_content",
+        new_callable=AsyncMock,
+        side_effect=["cachedContents/keyA_1", "cachedContents/keyB_2"],
+    ) as mock_create:
+        r_a = await svc.get_or_create_cached_prompt("comp_1", "agent_static", large_text, api_key="AIza_KEY_A")
+        r_b = await svc.get_or_create_cached_prompt("comp_1", "agent_static", large_text, api_key="AIza_KEY_B")
+
+    assert r_a.cached_content_name == "cachedContents/keyA_1"
+    assert r_b.cached_content_name == "cachedContents/keyB_2"
+    assert mock_create.await_count == 2
+    assert svc.is_valid_name("cachedContents/keyA_1") is True
+
+    svc.invalidate_by_name("cachedContents/keyA_1")
+    assert svc.is_valid_name("cachedContents/keyA_1") is False
+    assert svc.is_valid_name("cachedContents/keyB_2") is True
+
+
