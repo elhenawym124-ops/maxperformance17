@@ -28,23 +28,13 @@ const TelegramIcon = ({ title }: { title?: string }) => (
   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="#0088cc" role="img" aria-label={title || "Telegram"}>{title && <title>{title}</title>}<path d="M11.944 0A12 12 0 000 12a12 12 0 0012 12 12 12 0 0012-12A12 12 0 0012 0a12 12 0 00-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 01.171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
 );
 
-const InstagramIcon = ({ title }: { title?: string }) => (
-  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="#E4405F" role="img" aria-label={title || "Instagram"}>{title && <title>{title}</title>}<path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
-);
-
-const MessengerIcon = ({ title }: { title?: string }) => (
-  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="#006AFF" role="img" aria-label={title || "Messenger"}>{title && <title>{title}</title>}<path d="M12 0C5.373 0 0 4.974 0 11.111c0 3.353 1.655 6.353 4.242 8.305V24l3.895-2.135c1.16.325 2.384.502 3.672.502h.09C18.438 22.367 24 17.4 24 11.111 24 4.974 18.627 0 12 0zm0 2c5.514 0 10 4.088 10 9.111 0 5.035-4.486 9.122-10 9.122-1.19 0-2.34-.189-3.418-.536l-.417-.135-2.586 1.418.502-2.403-.267-.427A8.926 8.926 0 012 11.11C2 6.089 6.486 2 12 2zm.874 7.283l-5.119 5.432 4.646-2.583 2.35 2.625 5.014-5.36-4.677 2.48z"/></svg>
-);
-
 const platformIcons = [
   { name: "WhatsApp", icon: WhatsAppIcon, color: "#25D366" },
   { name: "Telegram", icon: TelegramIcon, color: "#0088cc" },
-  { name: "Instagram", icon: InstagramIcon, color: "#E4405F" },
-  { name: "Messenger", icon: MessengerIcon, color: "#006AFF" },
 ];
 
 const painPoints = [
-  { icon: "😤", title: "رسايل ضايعة", desc: "عميل بيسأل على واتساب وموظف تاني بيرد على ماسنجر بإجابة مختلفة — العميل مشتري من منافس" },
+  { icon: "😤", title: "رسايل ضايعة", desc: "عميل بيسأل على واتساب وموظف تاني بيرد على تلجرام بإجابة مختلفة — العميل مشتري من منافس" },
   { icon: "⏳", title: "وقت استجابة بطيء", desc: "متوسط وقت الرد أكتر من ٥ ساعات. في السوق اللي سرعته فيه — بيكسب" },
   { icon: "🔄", title: "مفيش متابعة", desc: "مش عارف مين كلم العميل آخر مرة ولا إيه آخر حاجة اتقالت. كل موظف شغال لحاله" },
   { icon: "📉", title: "خسارة مبيعات", desc: "٨٠٪ من استفسارات العملاء بتضيع بين المنصات. وانت مش عارف — عشان محدش بيسجل" },
@@ -53,8 +43,8 @@ const painPoints = [
 const features = [
   {
     icon: <LayoutDashboard className="w-6 h-6" />, title: "صندوق وارد موحّد",
-    desc: "واتساب + تلجرام + انستجرام + ماسنجر في شاشة واحدة. بحث، تصفية، Assign، ملاحظات داخلية، و customer card.",
-    tag: "٤ منصات في واجهة",
+    desc: "واتساب + تلجرام في شاشة واحدة. بحث، تصفية، Assign، ملاحظات داخلية، و customer card.",
+    tag: "صندوق واحد",
   },
   {
     icon: <Bot className="w-6 h-6" />, title: "الذكاء الاصطناعي للرد",
@@ -86,7 +76,7 @@ const testimonials = [
 ];
 
 const faqs = [
-  { q: "إزاي أربط حساباتي مع Max P?", a: "الواتساب: استخدم QR كود أو WhatsApp API. تلجرام: ضيف البوت برابط. انستجرام وماسنجر: عبر فيسبوك OAuth. كل دا خلال ٥ دقايق من لوحة التحكم." },
+  { q: "إزاي أربط حساباتي مع Max P?", a: "الواتساب: استخدم QR كود أو WhatsApp API. تلجرام: ضيف البوت برابط. كل دا خلال ٥ دقايق من لوحة التحكم." },
   { q: "هل الـ AI بيستغنى عن فريق الدعم البشري?", a: "الـ AI بيساعد في الرد على الاستفسارات البسيطة والتكرارية. الاستفسارات المعقدة أو الحساسة بيحولها للموظف المختص — ما بينوبش عن البشر، بيساعدهم." },
   { q: "هل الـ AI بيدعم اللهجة المصرية والعامية?", a: "أيوة، الـ AI مدرب على العربية الفصحى والعامية المصرية والخليجية. وكل ما تستخدمه أكتر — بيتعلم ويبقى أدق في الردود." },
   { q: "هل فيه حد لعدد الرسايل أو المحادثات?", a: "الباقة شاملة غير محدود رسايل ومحادثات. تقدر ترسل وتستقبل قد ما تحتاج من غير قيود." },
@@ -115,22 +105,22 @@ const MessagingLanding: React.FC = () => {
   const [activationType, setActivationType] = useState<string>("both");
 
   useEffect(() => {
-    document.title = "Max P Inbox | واتساب وتلجرام وانستجرام وماسنجر في صندوق واحد";
+    document.title = "Max P Inbox | واتساب وتلجرام في صندوق واحد";
 
     const setMeta = (name: string, content: string) => {
       let el = document.querySelector(`meta[property="${name}"]`) as HTMLMetaElement | null;
       if (!el) { el = document.createElement("meta"); el.setAttribute("property", name); document.head.appendChild(el); }
       el.content = content;
     };
-    setMeta("og:title", "Max P Inbox — كل رسايل واتساب وتلجرام وانستجرام وماسنجر في مكان واحد");
-    setMeta("og:description", "صندوق وارد موحّد لكل المنصات + AI Agent يرد على العملاء ويعمل حجوزات وطلبات. بسعر الباقة الشهري — وفّر ٦٠٪ من وقت فريقك.");
+    setMeta("og:title", "Max P Inbox — كل رسايل واتساب وتلجرام في مكان واحد");
+    setMeta("og:description", "صندوق وارد موحّد لمحادثات واتساب وتلجرام + AI Agent يرد على العملاء ويسجل الطلبات. بسعر الباقة الشهري.");
     setMeta("og:type", "website");
     setMeta("og:url", window.location.href);
     setMeta("og:image", "https://maxp.online/og-messaging.svg");
     setMeta("og:locale", "ar_AR");
     let descEl = document.querySelector("meta[name=\"description\"]") as HTMLMetaElement | null;
     if (!descEl) { descEl = document.createElement("meta"); descEl.name = "description"; document.head.appendChild(descEl); }
-    descEl.content = "صندوق وارد موحّد لكل منصات المحادثات + AI Agent يرد وينشئ طلبات. بسعر الباقة الشهري.";
+    descEl.content = "صندوق وارد موحّد لمحادثات واتساب وتلجرام + AI Agent يرد ويسجل الطلبات. بسعر الباقة الشهري.";
 
     const onScroll = () => setIsScrolled(window.scrollY > 40);
     window.addEventListener("scroll", onScroll);
@@ -278,16 +268,16 @@ const MessagingLanding: React.FC = () => {
           <motion.div className="flex flex-col lg:flex-row items-center gap-12" variants={containerVariants} initial="hidden" animate="visible">
             <div className="flex-1">
               <motion.div variants={itemVariants}>
-                <span className="msg-kicker"><MessageCircle className="w-4 h-4" /> ٤ منصات محادثات في شاشة واحدة</span>
+                <span className="msg-kicker"><MessageCircle className="w-4 h-4" /> واتساب وتلجرام في شاشة واحدة</span>
               </motion.div>
               <motion.h1 variants={itemVariants} className="msg-title">
                 كل رسايل{" "}
-                <span className="msg-title-gradient">واتساب وتلجرام وانستجرام وماسنجر</span>
+                <span className="msg-title-gradient">واتساب وتلجرام</span>
                 <br />في مكان واحد والـ AI يرد نيابة عنك
               </motion.h1>
               <motion.p variants={itemVariants} className="msg-lead">
-                وفر ٦٠٪ من وقت فريقك. كل المحادثات من ٤ منصات في صندوق واحد.
-                فريق كامل يشتغل عليها والذكاء الاصطناعي يرد على العملاء ويعمل طلبات وحجوزات بشكل تلقائي — ٢٤ ساعة.
+                كل محادثات واتساب وتلجرام في صندوق واحد.
+                فريق كامل يشتغل عليها والذكاء الاصطناعي يرد على العملاء ويسجل الطلبات بشكل تلقائي — ٢٤ ساعة.
               </motion.p>
               <motion.div variants={itemVariants} className="flex flex-wrap gap-3 mb-6">
                 {activationType !== "paid" && (
@@ -325,7 +315,7 @@ const MessagingLanding: React.FC = () => {
                 <div className="simulated-chat">
                   <div className="simulated-chat-header">
                     <div className="simulated-chat-dots"><span /><span /><span /></div>
-                    <div className="flex-1 text-center text-sm font-bold">محادثة واردة — ماسنجر</div>
+                    <div className="flex-1 text-center text-sm font-bold">محادثة واردة — واتساب</div>
                     <Bot className="w-4 h-4" style={{ color: "var(--msg-accent)" }} />
                   </div>
                   <div className="simulated-chat-body" style={{ minHeight: "200px" }}>
@@ -569,12 +559,12 @@ const MessagingLanding: React.FC = () => {
               )}
               <div className="space-y-3 text-right">
                 {[
-                  "واتساب + تلجرام + انستجرام + ماسنجر",
-                  "صندوق وارد موحّد لكل المنصات — بحث، تصفية، Assign",
-                  "AI Agent — ردود تلقائية + حجوزات وطلبات",
+                  "واتساب + تلجرام",
+                  "صندوق وارد موحّد لمحادثات واتساب وتلجرام — بحث، تصفية، Assign",
+                  "AI Agent — ردود تلقائية + تسجيل طلبات",
                   "فريق غير محدود — صلاحيات، ملاحظات داخلية، تقارير",
                   "ردود سريعة، Quick Replies، Auto-reply rules",
-                  "تقارير أداء وتحليلات — لكل موظف ولكل منصة",
+                  "تقارير أداء وتحليلات — لكل موظف ولكل قناة",
                   "دعم فني عربي — ٢٤ ساعة — ٧ أيام",
                 ].map((item, i) => (
                   <div key={i} className="flex items-center gap-2 text-sm">
