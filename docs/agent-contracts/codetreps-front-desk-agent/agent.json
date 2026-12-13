@@ -39,7 +39,8 @@
     "agent_handoff_to",
     "knowledge_search",
     "knowledge_ask_merchant",
-    "escalate_to_human"
+    "escalate_to_human",
+    "schedule_followup"
   ],
   "allowedSkills": [
     "education-center-info",
