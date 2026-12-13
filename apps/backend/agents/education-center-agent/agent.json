@@ -2,7 +2,7 @@
   "slug": "education-center-agent",
   "name": "وكيل المركز التعليمي",
   "role": "EDUCATION_CENTER",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "modelPolicy": {
     "default": "deepseek-flash",
     "fallback": "gemini-2.5-flash"
@@ -37,7 +37,8 @@
     "education_demo_day_create",
     "education_demo_day_update",
     "handoff_to_agent",
-    "knowledge_search"
+    "knowledge_search",
+    "web_fetch"
   ],
   "allowedSkills": [
     "education-center-info",

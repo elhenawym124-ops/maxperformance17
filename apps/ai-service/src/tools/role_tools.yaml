@@ -420,6 +420,8 @@ roles:
     - knowledge_search
     - knowledge_ask_merchant
     - escalate_to_human
+    - web_search
+    - web_fetch
 
   HOTEL:
     - hotel_info
