@@ -276,7 +276,7 @@ describe("AgentProfilesPage — Active / Archived tabs navigation", () => {
     });
 
     // Click Guardrails Tab
-    const guardrailsTab = screen.getByRole("button", { name: /المعرفة والقواعد/ });
+    const guardrailsTab = screen.getByRole("button", { name: /قواعد الرد/ });
     await user.click(guardrailsTab);
     await waitFor(() => {
       expect(screen.getByTestId("agent-guardrails-tab")).toBeInTheDocument();

@@ -55,8 +55,8 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
   const channels = profile.agent.channels || [];
   const toolCount = profile.allowedTools?.length ?? 0;
   const skillCount = profile.skills?.length ?? 0;
-  const approvalCount =
-    profile.skills?.filter((s) => s.requiresHumanApproval).length ?? 0;
+  const isOpenMode =
+    String(config["approval_mode"] || "").toLowerCase() === "open";
   const guardrails = (profile.guardrails || {}) as Record<string, unknown>;
 
   const boundaries: string[] = [];
@@ -139,9 +139,9 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
             tools: toolCount,
             skills: skillCount,
           })}
-          {approvalCount > 0
-            ? ` · ${t("agentProfiles.overview.withApproval", "{{count}} بموافقة", { count: approvalCount })}`
-            : ""}
+          {isOpenMode
+            ? ` · ${t("agentProfiles.overview.openMode", "مفتوح")}`
+            : ` · ${t("agentProfiles.overview.approvalRequired", "موافقة قبل التنفيذ")}`}
         </span>
       ),
       tab: "tools",
@@ -149,10 +149,8 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
     {
       key: "knowledge",
       icon: <BookOpen className="size-4 stroke-[1.5]" />,
-      label: t("agentProfiles.overview.knowledge", "المعرفة"),
-      value: profile.files["AGENTS.md"]
-        ? t("agentProfiles.overview.knowledgeOn", "قواعد التشغيل والتعلّم مفعّلة")
-        : t("agentProfiles.overview.knowledgeOff", "بلا قواعد تشغيل"),
+      label: t("agentProfiles.overview.replyRules", "قواعد الرد"),
+      value: t("agentProfiles.overview.replyRulesValue", "اعتراضات وردود جاهزة"),
       tab: "guardrails",
     },
     {

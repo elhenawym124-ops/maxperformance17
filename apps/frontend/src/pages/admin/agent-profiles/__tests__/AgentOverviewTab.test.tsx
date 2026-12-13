@@ -80,13 +80,14 @@ describe("AgentOverviewTab — anatomy sheet", () => {
       </MemoryRouter>,
     );
 
-    for (const label of ["الهوية", "العقل", "القدرات", "المعرفة", "الحدود", "القنوات", "التصعيد"]) {
+    for (const label of ["الهوية", "العقل", "القدرات", "قواعد الرد", "الحدود", "القنوات", "التصعيد"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
 
-    // Instance truth: 3 tools · 1 skill — not the template's 4
+    // Instance truth: 3 tools · 1 skill — not the template's 4. The approval
+    // word comes from the agent's own policy, not from skill flags.
     const capabilities = screen.getAllByText(
-      (_, el) => el?.textContent === "3 أداة · 1 مهارة · 1 بموافقة",
+      (_, el) => el?.textContent === "3 أداة · 1 مهارة · موافقة قبل التنفيذ",
     );
     expect(capabilities.length).toBeGreaterThan(0);
     expect(screen.getByText("واتساب · فيسبوك")).toBeInTheDocument();

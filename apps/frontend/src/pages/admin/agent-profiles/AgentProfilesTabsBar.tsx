@@ -77,7 +77,7 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
     },
     {
       key: "guardrails",
-      label: t("agentProfiles.tabs.guardrails", "المعرفة والقواعد"),
+      label: t("agentProfiles.tabs.guardrails", "قواعد الرد"),
       icon: <BookOpen className="size-4" />,
     },
     {

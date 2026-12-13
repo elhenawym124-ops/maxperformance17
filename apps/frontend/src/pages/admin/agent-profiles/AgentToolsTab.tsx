@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useCallback, useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import {
@@ -11,6 +11,7 @@ import {
   FileCode,
   Layers,
   Unlock,
+  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +38,20 @@ interface ToolMeta {
   sideEffects?: "read" | "write";
   group?: string;
 }
+
+/** Mirrors the server gate: these stay behind approval even in open mode. */
+const ALWAYS_APPROVAL_TOOLS = new Set([
+  "order_refund",
+  "payment_execute",
+  "order_cancel",
+  "manage_agent_skill",
+  "update_agent_identity",
+  "update_agent_instructions",
+  "update_agent_capabilities",
+  "record_learned_rule",
+]);
+
+const canonicalTool = (name: string) => name.replace(/\./g, "_");
 
 const KNOWN_GROUP_LABELS: Record<string, string> = {
   order: "طلبات ومبيعات",
@@ -65,7 +80,17 @@ export default function AgentToolsTab({
 
   const [toolMetadata, setToolMetadata] = useState<Map<string, ToolMeta>>(new Map());
   const [searchQuery, setSearchQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState<"all" | "read" | "write">("all");
+  const [typeFilter, setTypeFilter] = useState<"all" | "read" | "write" | "approval">("all");
+
+  /** A write tool needs the merchant only when the policy says so. */
+  const needsApproval = useCallback(
+    (item: { name: string; sideEffects: "read" | "write" }): boolean => {
+      if (item.sideEffects !== "write") return false;
+      if (!isOpenMode) return true;
+      return ALWAYS_APPROVAL_TOOLS.has(canonicalTool(item.name));
+    },
+    [isOpenMode],
+  );
 
   /* ── Load tools metadata ── */
   useEffect(() => {
@@ -152,6 +177,8 @@ export default function AgentToolsTab({
       list = list.filter((tItem) => tItem.sideEffects === "read");
     } else if (typeFilter === "write") {
       list = list.filter((tItem) => tItem.sideEffects === "write");
+    } else if (typeFilter === "approval") {
+      list = list.filter((tItem) => needsApproval(tItem));
     }
 
     const q = searchQuery.trim().toLowerCase();
@@ -165,7 +192,7 @@ export default function AgentToolsTab({
       );
     }
     return list;
-  }, [enrichedTools, typeFilter, searchQuery]);
+  }, [enrichedTools, typeFilter, searchQuery, needsApproval]);
 
   return (
     <div className="max-w-4xl space-y-4 sm:space-y-5">
@@ -296,6 +323,17 @@ export default function AgentToolsTab({
             >
               {t("agentProfiles.tools.filterWrite", "تنفيذ")}
             </button>
+            <button
+              onClick={() => setTypeFilter("approval")}
+              className={cn(
+                "flex-1 sm:flex-initial px-3 py-1.5 min-h-[34px] sm:min-h-[28px] text-xs rounded-md font-medium transition-all text-center",
+                typeFilter === "approval"
+                  ? "bg-card text-warning dark:text-warning shadow-sm font-semibold"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {t("agentProfiles.tools.filterApproval", "بموافقة")}
+            </button>
           </div>
         </div>
 
@@ -340,10 +378,17 @@ export default function AgentToolsTab({
                     </div>
 
                     {isWrite ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-warning dark:text-warning bg-warning/10 border border-warning/20 px-2 py-0.5 rounded-full shrink-0">
-                        <ShieldAlert className="size-2.5" />
-                        {t("agentProfiles.tools.sideEffectWrite", "تنفيذ وتعديل")}
-                      </span>
+                      needsApproval(tItem) ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-warning dark:text-warning bg-warning/10 border border-warning/20 px-2 py-0.5 rounded-full shrink-0">
+                          <ShieldAlert className="size-2.5" />
+                          {t("agentProfiles.tools.needsApproval", "بموافقة")}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-success bg-success/10 border border-success/20 px-2 py-0.5 rounded-full shrink-0">
+                          <Zap className="size-2.5" />
+                          {t("agentProfiles.tools.autoExecute", "تنفيذ فوري")}
+                        </span>
+                      )
                     ) : (
                       <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary dark:text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full shrink-0">
                         <ShieldCheck className="size-2.5" />
