@@ -237,6 +237,7 @@ const AttendanceBoard: React.FC = () => {
 
       {/* تقرير ومطابقة البصمات المفقودة من أجهزة الشركة */}
       <AttendanceMissingPunchesSection
+        attendanceTimezone={attendanceTimezone}
         onResolveSuccess={() => {
           fetchAttendance();
           fetchTodayStats();

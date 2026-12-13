@@ -10,6 +10,7 @@ const ManualAttendanceEdit: React.FC = () => {
   const {
     loading,
     saving,
+    attendanceTimezone,
     displayedRecords,
     editingRecords,
     pagination,
@@ -64,6 +65,7 @@ const ManualAttendanceEdit: React.FC = () => {
       <ManualAttendanceTable
         loading={loading}
         records={displayedRecords}
+        attendanceTimezone={attendanceTimezone}
         saving={saving}
         editingRecords={editingRecords}
         isEditing={isEditing}

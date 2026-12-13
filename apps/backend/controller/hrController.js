@@ -1862,7 +1862,8 @@ async function getEmployeeById(req, res) {
     if (!employee) {
       return res.status(404).json({ error: "الموظف غير موجود" });
     }
-    res.json({ success: true, employee });
+    const timezone = await attendanceService.getCompanyTimezone(companyId);
+    res.json({ success: true, employee, timezone });
   } catch (error) {
     console.error("❌ Error getting employee:", error);
     res.status(500).json({ error: "حدث خطأ أثناء جلب الموظف" });

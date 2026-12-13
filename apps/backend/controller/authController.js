@@ -303,7 +303,7 @@ const register = async (req, res) => {
       });
     }
 
-    const userTimezone = timezone || 'Asia/Riyadh';
+    const userTimezone = timezone || 'Africa/Cairo';
     console.log('[REGISTER] Using timezone:', userTimezone);
 
     const existingUser = await prisma.user.findFirst({
