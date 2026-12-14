@@ -1611,8 +1611,26 @@ fi
 # ── حراس التحديث/التحميل — إجباري خارج شرط أرشيف nginx (fail-closed) ──
 echo "🔎 Running downloads & auto-updater smoke tests..."
   DOWNLOADS_YML_STATUS="$(curl -ksS --max-time 15 --resolve "maxp.online:443:127.0.0.1" -o /tmp/smoke_latest.yml -w '%{http_code}' "https://maxp.online/downloads/latest.yml" 2>/dev/null || echo "000")"
-  DOWNLOAD_APK_STATUS="$(curl -ksS --max-time 15 --resolve "maxp.online:443:127.0.0.1" -s -o /dev/null -w '%{http_code}' "https://maxp.online/download/maxp.apk" 2>/dev/null || echo "000")"
-  DOWNLOADS_APK_STATUS="$(curl -ksS --max-time 15 --resolve "maxp.online:443:127.0.0.1" -s -o /dev/null -w '%{http_code}' "https://maxp.online/downloads/maxp.apk" 2>/dev/null || echo "000")"
+  # ── APK availability probes: HEAD only ──
+  # The published APK is ~713MB, so a full GET gets killed by --max-time mid-body (curl exits
+  # non-zero) and the old `$(curl ... || echo "000")` appended the fallback to the already-printed
+  # code -> "200000" -> false CI failure. Rules: HEAD only; the "000" fallback stays OUTSIDE the
+  # command substitution; the captured value must be exactly 3 digits (anything else -> "000").
+  DOWNLOAD_APK_STATUS="$(curl -ksSI --max-time 30 --resolve "maxp.online:443:127.0.0.1" -D /tmp/smoke_apk_download.hdr -o /dev/null -w '%{http_code}' "https://maxp.online/download/maxp.apk" 2>/dev/null)" || DOWNLOAD_APK_STATUS="000"
+  DOWNLOADS_APK_STATUS="$(curl -ksSI --max-time 30 --resolve "maxp.online:443:127.0.0.1" -D /tmp/smoke_apk_downloads.hdr -o /dev/null -w '%{http_code}' "https://maxp.online/downloads/maxp.apk" 2>/dev/null)" || DOWNLOADS_APK_STATUS="000"
+  case "$DOWNLOAD_APK_STATUS" in [0-9][0-9][0-9]) ;; *) DOWNLOAD_APK_STATUS="000" ;; esac
+  case "$DOWNLOADS_APK_STATUS" in [0-9][0-9][0-9]) ;; *) DOWNLOADS_APK_STATUS="000" ;; esac
+  # A 200 whose HEAD response carries no/zero Content-Length (empty or missing file) fails too.
+  if [ "$DOWNLOAD_APK_STATUS" = "200" ]; then
+    DOWNLOAD_APK_BYTES="$(grep -i '^content-length:' /tmp/smoke_apk_download.hdr 2>/dev/null | tail -n1 | tr -d '\r' | awk -F: '{gsub(/[[:space:]]/, "", $2); print $2}')"
+    case "$DOWNLOAD_APK_BYTES" in ''|*[!0-9]*) DOWNLOAD_APK_BYTES="0" ;; esac
+    [ "$DOWNLOAD_APK_BYTES" -gt 0 ] 2>/dev/null || DOWNLOAD_APK_STATUS="000"
+  fi
+  if [ "$DOWNLOADS_APK_STATUS" = "200" ]; then
+    DOWNLOADS_APK_BYTES="$(grep -i '^content-length:' /tmp/smoke_apk_downloads.hdr 2>/dev/null | tail -n1 | tr -d '\r' | awk -F: '{gsub(/[[:space:]]/, "", $2); print $2}')"
+    case "$DOWNLOADS_APK_BYTES" in ''|*[!0-9]*) DOWNLOADS_APK_BYTES="0" ;; esac
+    [ "$DOWNLOADS_APK_BYTES" -gt 0 ] 2>/dev/null || DOWNLOADS_APK_STATUS="000"
+  fi
 
   echo "   - /downloads/latest.yml status: $DOWNLOADS_YML_STATUS"
   echo "   - /download/maxp.apk status: ${DOWNLOAD_APK_STATUS:-000}"
