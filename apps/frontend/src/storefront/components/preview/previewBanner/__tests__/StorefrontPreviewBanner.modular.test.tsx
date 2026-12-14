@@ -90,7 +90,7 @@ describe('StorefrontPreviewBanner Modular Suite', () => {
     expect(screen.getByText(/تخصيص/i)).toBeDefined();
   });
 
-  it('renders null when theme is vela-fashion-eg or saree-eg', () => {
+  it('renders null when theme is vela-fashion-eg or fastly-eg', () => {
     mockTheme = { id: 'vela-fashion-eg', name: 'Vela Fashion' };
 
     const { container } = render(

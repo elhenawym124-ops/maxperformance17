@@ -160,7 +160,7 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
   const isDistrictMarket = theme.id === 'district-market';
   const isPerfumeEg = theme.id === 'perfume-eg';
   const isVelaFashion = theme.id === 'vela-fashion-eg';
-  const isSareeTheme = theme.id === 'saree-eg';
+  const isFastlyTheme = theme.id === 'fastly-eg';
   const isGracefulTheme = theme.id === 'soft-graceful';
   const isMarketplaceAvenue =
     theme.id === 'marketplace-avenue' ||
@@ -214,7 +214,7 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
   const isWomenFitCatalog = isWomenFashion && variant === 'fit-catalog';
   const isWomenDealEdit = isWomenFashion && variant === 'deal-edit';
   const isVelaQuickViewFashionGrid = isVelaFashion && variant === 'quick-view-fashion-grid';
-  const isSareeOfferWall = isSareeTheme && variant === 'saree-offer-wall';
+  const isFastlyOfferWall = isFastlyTheme && variant === 'fastly-offer-wall';
   const isPerfumeCabinet = isPerfumeEg && variant === 'perfume-cabinet';
   const isPerfumeShelf = isPerfumeEg && variant === 'perfume-shelf';
 
@@ -611,7 +611,7 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
     isDistrictMarket,
     isPerfumeEg,
     isVelaFashion,
-    isSareeTheme,
+    isFastlyTheme,
     isGracefulTheme,
     isButcherAtelierGrid,
     isFarmisonGrid,
@@ -632,7 +632,7 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
     isElessiPlantNurseryGrid,
     isPerfumeCabinet,
     isPerfumeShelf,
-    isSareeOfferWall,
+    isFastlyOfferWall,
     isVelaQuickViewFashionGrid,
 
     // Layout & Classes

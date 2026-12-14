@@ -31,7 +31,7 @@ export type ProductGridVariant =
   | 'retail-air-grid'
   | 'retail-direct-grid'
   | 'quick-view-fashion-grid'
-  | 'saree-offer-wall'
+  | 'fastly-offer-wall'
   | 'spec-rack'
   | 'elessi-bag-grid'
   | 'elessi-bag-shop-grid'

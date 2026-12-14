@@ -259,7 +259,7 @@ export const useStorefrontLayoutController = ({
     searchParams.get('productPreview') === '1' ||
     searchParams.get('preview') === '1';
   const previewProductId = searchParams.get('previewProductId');
-  const isSareeTheme = theme.id === 'saree-eg';
+  const isFastlyTheme = theme.id === 'fastly-eg';
   const isGracefulTheme = theme.id === 'soft-graceful';
   const isAcademyStageTheme =
     theme.id === 'academy-stage-3d' || theme.id === 'edu-academy-pro';
@@ -342,7 +342,7 @@ export const useStorefrontLayoutController = ({
     !isProductDetailPage &&
     !isDistrictMarketShopRoute &&
     !isElessiPackTheme &&
-    !isSareeTheme &&
+    !isFastlyTheme &&
     !isGracefulTheme &&
     !isAcademyStageTheme &&
     !isFlorilTheme &&
@@ -403,7 +403,7 @@ export const useStorefrontLayoutController = ({
     isElessiPackTheme,
     isProductPreview,
     previewProductId,
-    isSareeTheme,
+    isFastlyTheme,
     isGracefulTheme,
     isAcademyStageTheme,
     legacyProductSlugAliasTarget,

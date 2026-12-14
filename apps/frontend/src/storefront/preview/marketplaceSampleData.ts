@@ -54,10 +54,10 @@ import { LUXURY_FASHION_PREVIEW_PRODUCTS } from "./luxuryFashionPreviewData";
 import { OCEANWP_STORE_PREVIEW_PRODUCTS } from "./oceanwpStorePreviewData";
 import { CHANTILLY_PREVIEW_PRODUCTS } from "./chantillyPreviewData";
 import {
-  SAREE_EG_PRODUCTS,
-  SAREE_EG_RECOMMENDATIONS,
-  SAREE_EG_REVIEWS,
-} from "./sareeEgMarketplaceData";
+  FASTLY_EG_PRODUCTS,
+  FASTLY_EG_RECOMMENDATIONS,
+  FASTLY_EG_REVIEWS,
+} from "./fastlyEgMarketplaceData";
 import {
   SOFT_GRACEFUL_PRODUCTS,
   SOFT_GRACEFUL_RECOMMENDATIONS,
@@ -70,7 +70,6 @@ import {
 } from "./legacyDefaultOldMarketplaceData";
 import { STOREFRONT_THEME_PRESETS } from "../themes";
 import { buildStorefrontThemePresetCatalog } from "../themes/catalog";
-import { resolveLegacyThemeId } from "../themes/legacyBrandAliases";
 
 const MARKETPLACE_PREVIEW_SOURCE = "marketplace";
 
@@ -4754,12 +4753,12 @@ previewRecommendationIdsByTheme["vela-fashion-eg"] = {
   boughtTogether: { ...VELA_FASHION_EG_RECOMMENDATIONS.boughtTogether },
 };
 previewProductReviewsByTheme["vela-fashion-eg"] = { ...VELA_FASHION_EG_REVIEWS };
-previewProductsByTheme["saree-eg"] = SAREE_EG_PRODUCTS;
-previewRecommendationIdsByTheme["saree-eg"] = {
-  related: { ...SAREE_EG_RECOMMENDATIONS.related },
-  boughtTogether: { ...SAREE_EG_RECOMMENDATIONS.boughtTogether },
+previewProductsByTheme["fastly-eg"] = FASTLY_EG_PRODUCTS;
+previewRecommendationIdsByTheme["fastly-eg"] = {
+  related: { ...FASTLY_EG_RECOMMENDATIONS.related },
+  boughtTogether: { ...FASTLY_EG_RECOMMENDATIONS.boughtTogether },
 };
-previewProductReviewsByTheme["saree-eg"] = { ...SAREE_EG_REVIEWS };
+previewProductReviewsByTheme["fastly-eg"] = { ...FASTLY_EG_REVIEWS };
 previewProductsByTheme["soft-graceful"] = SOFT_GRACEFUL_PRODUCTS;
 previewRecommendationIdsByTheme["soft-graceful"] = {
   related: { ...SOFT_GRACEFUL_RECOMMENDATIONS.related },
@@ -7570,30 +7569,19 @@ export const resolveMarketplacePreviewThemeId = (): string | null => {
   // preview data layer for themes that only have an archetype catalog, and the
   // storefront then fell back to the real API. `getMarketplacePreviewProducts`
   // already resolves an archetype catalog for any theme id, so the id is enough.
-  return /^[a-z0-9][a-z0-9-]{0,80}$/i.test(previewTheme)
-    ? resolveLegacyThemeId(previewTheme)
-    : null;
+  return /^[a-z0-9][a-z0-9-]{0,80}$/i.test(previewTheme) ? previewTheme : null;
 };
 
 export const hasMarketplacePreviewDataset = (
-  rawPreviewThemeId = resolveMarketplacePreviewThemeId(),
-): boolean => {
-  const previewThemeId = rawPreviewThemeId
-    ? resolveLegacyThemeId(rawPreviewThemeId)
-    : null;
-  return Boolean(previewThemeId && previewProductsByTheme[previewThemeId]);
-};
+  previewThemeId = resolveMarketplacePreviewThemeId(),
+): boolean => Boolean(previewThemeId && previewProductsByTheme[previewThemeId]);
 
 export const getMarketplacePreviewThemeDisplayName = (
-  rawPreviewThemeId = resolveMarketplacePreviewThemeId(),
-): string => {
-  const previewThemeId = rawPreviewThemeId
-    ? resolveLegacyThemeId(rawPreviewThemeId)
-    : null;
-  return previewThemeId
+  previewThemeId = resolveMarketplacePreviewThemeId(),
+): string =>
+  previewThemeId
     ? getMarketplacePreviewThemeDisplayNameInternal(previewThemeId)
     : "المتجر";
-};
 
 const resolvePreviewArchetypeCatalog = (previewThemeId: string) =>
   localizeArchetypeCatalog(
@@ -7607,14 +7595,11 @@ const resolvePreviewArchetypeCatalog = (previewThemeId: string) =>
 
 export const getMarketplacePreviewProducts = (
   params: ProductsParams = {},
-  rawPreviewThemeId = resolveMarketplacePreviewThemeId(),
+  previewThemeId = resolveMarketplacePreviewThemeId(),
 ): {
   data: Product[];
   pagination: { total: number; page: number; limit: number; pages: number };
 } | null => {
-  const previewThemeId = rawPreviewThemeId
-    ? resolveLegacyThemeId(rawPreviewThemeId)
-    : null;
   if (!previewThemeId) {
     return null;
   }
@@ -7687,11 +7672,8 @@ export const getMarketplacePreviewProducts = (
 
 export const getMarketplacePreviewProduct = (
   idOrSlug: string,
-  rawPreviewThemeId = resolveMarketplacePreviewThemeId(),
+  previewThemeId = resolveMarketplacePreviewThemeId(),
 ): Product | null => {
-  const previewThemeId = rawPreviewThemeId
-    ? resolveLegacyThemeId(rawPreviewThemeId)
-    : null;
   if (!previewThemeId || !idOrSlug) {
     return null;
   }
@@ -7715,11 +7697,8 @@ export const getMarketplacePreviewProduct = (
 };
 
 export const getMarketplacePreviewCategories = (
-  rawPreviewThemeId = resolveMarketplacePreviewThemeId(),
+  previewThemeId = resolveMarketplacePreviewThemeId(),
 ): Category[] | null => {
-  const previewThemeId = rawPreviewThemeId
-    ? resolveLegacyThemeId(rawPreviewThemeId)
-    : null;
   if (!previewThemeId) {
     return null;
   }
@@ -7765,11 +7744,8 @@ export const getMarketplacePreviewCategories = (
 export const getMarketplacePreviewRecommendations = (
   sourceIdOrSlug: string,
   kind: "related" | "boughtTogether",
-  rawPreviewThemeId = resolveMarketplacePreviewThemeId(),
+  previewThemeId = resolveMarketplacePreviewThemeId(),
 ): Product[] | null => {
-  const previewThemeId = rawPreviewThemeId
-    ? resolveLegacyThemeId(rawPreviewThemeId)
-    : null;
   if (!previewThemeId || !sourceIdOrSlug) {
     return null;
   }
@@ -7829,11 +7805,8 @@ export const getMarketplacePreviewRecommendations = (
 
 export const getMarketplacePreviewProductReviews = (
   productIdOrSlug: string,
-  rawPreviewThemeId = resolveMarketplacePreviewThemeId(),
+  previewThemeId = resolveMarketplacePreviewThemeId(),
 ): MarketplacePreviewProductReviewsResponse | null => {
-  const previewThemeId = rawPreviewThemeId
-    ? resolveLegacyThemeId(rawPreviewThemeId)
-    : null;
   if (!previewThemeId || !productIdOrSlug) {
     return null;
   }

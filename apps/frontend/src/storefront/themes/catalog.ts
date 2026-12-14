@@ -1011,7 +1011,7 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "mobile-fashion",
     "Mobile-first fashion store",
   ),
-  "saree-eg": createThemeCategoryMeta(
+  "fastly-eg": createThemeCategoryMeta(
     "general",
     "عام",
     "offers-store",
@@ -1735,7 +1735,7 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "قالب أزياء LTR بنَفَس تحريري: صور موسمية، أقسام واضحة، شبكة منتجات quick view، وفوتر غني بالمعلومات وروابط الدعم.",
   "fitting-room-studio":
     "Mobile-first fashion template with fitting-app energy: quick discovery, soft imagery, and a native-style bag/checkout card with a dark CTA.",
-  "saree-eg":
+  "fastly-eg":
     "قالب عروض عربي سريع: بانرات مباشرة، بطاقات أقسام مرتبطة بالعروض، وشبكة منتجات واضحة تدفع للحسم السريع.",
   "nile-bistro":
     "قالب مطعم مصري يفتح النفس ويقفل الطلب: منيو واضح، كومبوهات جاهزة، وعروض توصيل تشجع الإضافة للسلة.",
@@ -2106,7 +2106,7 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
   "vela-fashion-eg": "/assets/themes/vela-fashion-eg/preview.png",
   "fitting-room-studio":
     "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&q=80&w=1600",
-  "saree-eg": "/assets/themes/saree-eg/preview.png",
+  "fastly-eg": "/assets/themes/fastly-eg/preview.png",
   "airlume-ai": "/assets/themes/airlume-ai/preview.png",
   "elessi-carry-lane": "/assets/themes/elessi-carry-lane/preview.svg",
   "elessi-pedal-lab": "/assets/themes/elessi-pedal-lab/preview.svg",

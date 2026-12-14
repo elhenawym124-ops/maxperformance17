@@ -48,7 +48,7 @@ const CollectionCategoryPage: React.FC = () => {
   const collectionsPage = theme.pages.collections;
   const isLegacyDefaultOldTheme = theme.id === "legacy-default-old";
   const isVelaFashionTheme = theme.id === "vela-fashion-eg";
-  const isSareeCollectionTheme = theme.id === "saree-eg";
+  const isFastlyCollectionTheme = theme.id === "fastly-eg";
   const [legacySortOpen, setLegacySortOpen] = useState(false);
   const categoryTitleOverrides =
     collectionsPage?.settings &&
@@ -196,10 +196,10 @@ const CollectionCategoryPage: React.FC = () => {
         };
       }
 
-      if (isSareeCollectionTheme) {
+      if (isFastlyCollectionTheme) {
         return {
           type: "product-grid",
-          variant: "saree-offer-wall",
+          variant: "fastly-offer-wall",
           settings: {
             defaultCategorySlug: categorySlug,
             hideHeader: true,
@@ -216,7 +216,7 @@ const CollectionCategoryPage: React.FC = () => {
       return null;
     }, [
       categorySlug,
-      isSareeCollectionTheme,
+      isFastlyCollectionTheme,
       isLegacyDefaultOldTheme,
       isVelaFashionTheme,
       theme.direction,
@@ -331,7 +331,7 @@ const CollectionCategoryPage: React.FC = () => {
   }
 
   if (
-    (isLegacyDefaultOldTheme || isVelaFashionTheme || isSareeCollectionTheme) &&
+    (isLegacyDefaultOldTheme || isVelaFashionTheme || isFastlyCollectionTheme) &&
     simpleCollectionGridSection
   ) {
     const applyLegacySort = (sortKey: string) => {
@@ -376,7 +376,7 @@ const CollectionCategoryPage: React.FC = () => {
             className={
               isVelaFashionTheme
                 ? "flex flex-col gap-4 border-b border-[#eadfd9] pb-4 md:flex-row md:items-center md:justify-between"
-                : isSareeCollectionTheme
+                : isFastlyCollectionTheme
                   ? "flex flex-col gap-4 border-b border-[#111111]/12 pb-4 md:flex-row md:items-center md:justify-between"
                   : "flex flex-col gap-4 border-b border-[#111111]/10 pb-4 md:flex-row md:items-center md:justify-between"
             }
@@ -385,7 +385,7 @@ const CollectionCategoryPage: React.FC = () => {
               className={
                 isVelaFashionTheme
                   ? "font-heading text-[1.95rem] font-black text-[#171717] md:text-[2.2rem]"
-                  : isSareeCollectionTheme
+                  : isFastlyCollectionTheme
                     ? "font-heading text-[1.85rem] font-black text-[#111111] md:text-[2.15rem]"
                     : "font-heading text-[1.85rem] font-black uppercase tracking-[0.08em] text-[#111111] md:text-[2.1rem]"
               }
@@ -400,7 +400,7 @@ const CollectionCategoryPage: React.FC = () => {
                 className={
                   isVelaFashionTheme
                     ? "inline-flex items-center gap-2 rounded-full border border-[#e6d8d1] bg-white px-4 py-2 text-sm font-semibold text-[#171717] transition-colors hover:border-[#c8b2aa] hover:bg-[#fffaf8]"
-                    : isSareeCollectionTheme
+                    : isFastlyCollectionTheme
                       ? "inline-flex items-center gap-2 rounded-full border border-[#111111]/16 bg-white px-4 py-2 text-sm font-semibold text-[#111111] transition-colors hover:border-[#111111]/30 hover:bg-[#fafafa]"
                       : "inline-flex items-center gap-2 rounded-sm border border-[#111111]/18 bg-white px-4 py-2 text-sm font-semibold text-[#111111] transition-colors hover:border-[#111111]/30 hover:bg-[#fafafa]"
                 }
@@ -429,7 +429,7 @@ const CollectionCategoryPage: React.FC = () => {
                   className={
                     isVelaFashionTheme
                       ? "absolute right-0 top-[calc(100%+0.5rem)] z-20 min-w-[13rem] overflow-hidden rounded-[1rem] border border-[#eadfd9] bg-white shadow-[0_24px_64px_-44px_rgba(23,23,23,0.24)]"
-                      : isSareeCollectionTheme
+                      : isFastlyCollectionTheme
                         ? "absolute right-0 top-[calc(100%+0.5rem)] z-20 min-w-[13rem] overflow-hidden rounded-[1rem] border border-[#111111]/12 bg-white shadow-[0_24px_64px_-44px_rgba(17,17,17,0.28)]"
                         : "absolute right-0 top-[calc(100%+0.5rem)] z-20 min-w-[13rem] overflow-hidden rounded-sm border border-[#111111]/12 bg-white shadow-[0_24px_64px_-44px_rgba(17,17,17,0.45)]"
                   }
@@ -443,19 +443,19 @@ const CollectionCategoryPage: React.FC = () => {
                         option.key === activeLegacySortKey
                           ? isVelaFashionTheme
                             ? "bg-[#fcf4f1] font-semibold text-[#171717]"
-                            : isSareeCollectionTheme
+                            : isFastlyCollectionTheme
                               ? "bg-[#f5f5f5] font-semibold text-[#111111]"
                               : "bg-[#f5f5f5] font-semibold text-[#111111]"
                           : isVelaFashionTheme
                             ? "text-[#6d5a57] hover:bg-[#fff8f4] hover:text-[#171717]"
-                            : isSareeCollectionTheme
+                            : isFastlyCollectionTheme
                               ? "text-[#555555] hover:bg-[#fafafa] hover:text-[#111111]"
                               : "text-[#555555] hover:bg-[#fafafa] hover:text-[#111111]"
                       }`}
                     >
                       <span>{option.label}</span>
                       {option.key === activeLegacySortKey &&
-                      !isSareeCollectionTheme ? (
+                      !isFastlyCollectionTheme ? (
                         <span className="text-xs font-black uppercase tracking-[0.16em] text-[#111111]">
                           {theme.direction === "rtl" ? "نشط" : "Active"}
                         </span>

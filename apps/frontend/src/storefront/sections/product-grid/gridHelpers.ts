@@ -76,7 +76,7 @@ export const resolveDefaultGridClass = (variant: ProductGridVariant): string => 
     return 'grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4';
   }
 
-  if (variant === 'saree-offer-wall') {
+  if (variant === 'fastly-offer-wall') {
     return 'grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5';
   }
 
@@ -182,7 +182,7 @@ export const resolveCardVariant = (
   if (variant === 'retail-air-grid') return 'retail-air';
   if (variant === 'retail-direct-grid') return 'retail-direct';
   if (variant === 'quick-view-fashion-grid') return 'pastel-fashion';
-  if (variant === 'saree-offer-wall') return 'saree-offer';
+  if (variant === 'fastly-offer-wall') return 'fastly-offer';
   if (variant === 'spec-rack') return 'retail-air';
   if (variant === 'pharmacy-clinical-grid' || variant === 'pharmacy-carousel') return 'pharmacy-clinical';
   if (variant === 'grocery-stepper-grid') return 'grocery-stepper';

@@ -4,13 +4,13 @@ import StorefrontProductImage from '../../StorefrontProductImage';
 import { ProductCardController } from '../productCardTypes';
 import { formatNumber } from '../../../utils/localeFormat';
 
-export const SareeProductCard: React.FC<{ ctrl: ProductCardController }> = ({ ctrl }) => {
+export const FastlyProductCard: React.FC<{ ctrl: ProductCardController }> = ({ ctrl }) => {
   const {
     CardShell,
     numericPrice,
     formattedPrice,
     features,
-    isSareeTheme,
+    isFastlyTheme,
     handleWishlist,
     finalWishlistLabel,
     isWishlisted,
@@ -30,7 +30,7 @@ export const SareeProductCard: React.FC<{ ctrl: ProductCardController }> = ({ ct
   return (
     <CardShell className="group relative flex h-full flex-col overflow-hidden rounded-[0.55rem] border-2 border-[#111111] bg-white text-card-foreground shadow-none transition-all duration-200 hover:-translate-y-0.5">
       <div className="relative border-b-2 border-[#111111] bg-white p-2.5">
-        {features.wishlistEnabled && !isSareeTheme ? (
+        {features.wishlistEnabled && !isFastlyTheme ? (
           <button
             onClick={handleWishlist}
             className={`absolute end-2.5 top-2.5 z-20 inline-flex h-9 w-9 items-center justify-center rounded-[0.45rem] border-2 border-[#111111] bg-white text-[#111111] transition-colors hover:bg-[#111111] hover:text-white ${
@@ -66,7 +66,7 @@ export const SareeProductCard: React.FC<{ ctrl: ProductCardController }> = ({ ct
           {displayNumericPrice}
         </p>
 
-        {isSareeTheme ? (
+        {isFastlyTheme ? (
           <div className="flex items-center gap-2">
             {features.wishlistEnabled ? (
               <button

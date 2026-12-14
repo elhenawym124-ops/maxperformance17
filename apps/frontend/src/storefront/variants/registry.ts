@@ -765,7 +765,7 @@ export const storefrontVariantRegistry = {
       status: 'implemented-now',
     },
     {
-      id: 'saree-offer-wall',
+      id: 'fastly-offer-wall',
       section: 'ProductGrid',
       purpose: 'Offer-first Arabic wall that recreates fast-selling marketplace blocks with strong black framing, centered section chrome, and direct add-to-cart emphasis without a hero dependency',
       bestPages: ['home', 'shop', 'collections', 'sale'],
@@ -1978,9 +1978,9 @@ export const storefrontVariantRegistry = {
       status: 'implemented-now',
     },
     {
-      id: 'saree-offer-wall',
+      id: 'fastly-offer-wall',
       section: 'RelatedProducts',
-      purpose: 'Saree-style related shelf that mirrors the dense offer-wall cards used on the home page and keeps the same simple title-plus-more framing.',
+      purpose: 'Fastly-style related shelf that mirrors the dense offer-wall cards used on the home page and keeps the same simple title-plus-more framing.',
       bestPages: ['pdp'],
       bestArchetypes: ['deals', 'rtl-general-store', 'sales-led-general-store'],
       rtlSuitability: 'high',

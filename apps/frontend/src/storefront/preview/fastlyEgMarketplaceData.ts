@@ -58,9 +58,9 @@ const buildMarketplacePreviewReviewsResponse = (
   };
 };
 
-const buildThemeAssetImage = (file: string) => `/assets/themes/saree-eg/${file}`;
+const buildThemeAssetImage = (file: string) => `/assets/themes/fastly-eg/${file}`;
 
-const sareeCategories = {
+const fastlyCategories = {
   featuredDeals: {
     id: "featured-deals",
     name: "عروض المتجر",
@@ -68,7 +68,7 @@ const sareeCategories = {
   },
 } as const;
 
-const SAREE_GALLERIES = {
+const FASTLY_GALLERIES = {
   "moon-prayer-rug-speaker": [
     buildThemeAssetImage("products/offer-prayer-rug-moon-speaker.png"),
   ],
@@ -110,7 +110,7 @@ const buildProduct = ({
   stock = 20,
   relatedProductIds = [],
 }: {
-  id: keyof typeof SAREE_GALLERIES;
+  id: keyof typeof FASTLY_GALLERIES;
   slug: string;
   name: string;
   description: string;
@@ -118,8 +118,8 @@ const buildProduct = ({
   stock?: number;
   relatedProductIds?: string[];
 }): Product => {
-  const category = sareeCategories.featuredDeals;
-  const images = SAREE_GALLERIES[id] || [];
+  const category = fastlyCategories.featuredDeals;
+  const images = FASTLY_GALLERIES[id] || [];
 
   return {
     id,
@@ -137,13 +137,13 @@ const buildProduct = ({
       slug: category.slug,
     },
     stock,
-    tags: ["Saree", "عروض", "جاهز للطلب"],
+    tags: ["Fastly", "عروض", "جاهز للطلب"],
     relatedProductIds,
     createdAt: "2026-04-27T10:00:00.000Z",
   };
 };
 
-export const SAREE_EG_PRODUCTS: Product[] = [
+export const FASTLY_EG_PRODUCTS: Product[] = [
   buildProduct({
     id: "moon-prayer-rug-speaker",
     slug: "ardh-sjadh-slah-btkayh-mkbr-swt-ltlawh-alqraan-wmsbah-ala-hyeh-qmr",
@@ -276,9 +276,9 @@ export const SAREE_EG_PRODUCTS: Product[] = [
   }),
 ];
 
-export const SAREE_EG_RECOMMENDATIONS = {
+export const FASTLY_EG_RECOMMENDATIONS = {
   related: Object.fromEntries(
-    SAREE_EG_PRODUCTS.map((product) => [product.id, product.relatedProductIds || []]),
+    FASTLY_EG_PRODUCTS.map((product) => [product.id, product.relatedProductIds || []]),
   ) as Record<string, string[]>,
   boughtTogether: {
     "moon-prayer-rug-speaker": [
@@ -324,7 +324,7 @@ export const SAREE_EG_RECOMMENDATIONS = {
   } as Record<string, string[]>,
 };
 
-const SAREE_REVIEW_COPY = [
+const FASTLY_REVIEW_COPY = [
   {
     author: "أحمد خالد",
     comment: "الطلب وصل بسرعة والمنتج مطابق للصورة، والتجربة كانت مباشرة جدًا.",
@@ -339,12 +339,12 @@ const SAREE_REVIEW_COPY = [
   },
 ] as const;
 
-export const SAREE_EG_REVIEWS: Record<
+export const FASTLY_EG_REVIEWS: Record<
   string,
   MarketplacePreviewProductReviewsResponse
 > = Object.fromEntries(
-  SAREE_EG_PRODUCTS.map((product, index) => {
-    const copy = SAREE_REVIEW_COPY[index % SAREE_REVIEW_COPY.length];
+  FASTLY_EG_PRODUCTS.map((product, index) => {
+    const copy = FASTLY_REVIEW_COPY[index % FASTLY_REVIEW_COPY.length];
 
     return [
       product.id,

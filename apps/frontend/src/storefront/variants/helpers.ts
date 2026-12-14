@@ -1,6 +1,5 @@
 import { storefrontVariantRegistry } from './registry';
 import { storefrontVariantAliases } from './variantAliases';
-import { resolveLegacyVariant } from '../themes/legacyBrandAliases';
 import type { StorefrontVariantDefinition } from './types';
 
 export const getSectionVariantRegistry = (section: string): readonly StorefrontVariantDefinition[] =>
@@ -24,7 +23,7 @@ export const getDefaultRegisteredVariantId = (section: string): string | undefin
   getSectionVariantRegistry(section)[0]?.id;
 
 export const resolveVariantAlias = (section: string, variantId: string): string => {
-  const normalized = resolveLegacyVariant(String(variantId || '').trim());
+  const normalized = String(variantId || '').trim();
   const sectionAliases =
     (storefrontVariantAliases as Record<string, Record<string, string> | undefined>)[section];
 

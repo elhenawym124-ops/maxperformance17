@@ -9,7 +9,6 @@ import { useStorefrontSettings } from '../../hooks/useStorefrontSettings';
 import { useStorefrontTheme } from '../../engine/ThemeProvider';
 import { useStorefrontFacebookTracking } from '../../hooks/useStorefrontFacebookTracking';
 import { isPharmacyThemeId } from '../../utils/pharmacyThemes';
-import { resolveLegacyVariant } from '../../themes/legacyBrandAliases';
 import {
   getPrimaryProductImage,
   getProductImageCandidates,
@@ -34,7 +33,6 @@ import {
 import type {
   ProductCardController,
   ProductCardProps,
-  ProductCardVariant,
 } from './productCardTypes';
 
 export const useProductCardController = (
@@ -42,14 +40,13 @@ export const useProductCardController = (
 ): ProductCardController => {
   const {
     product,
-    variant: rawVariant = 'standard',
+    variant = 'standard',
     styleOverrides,
     quickViewLabel,
     addToWishlistLabel,
     imageLoading,
     imageFetchPriority,
   } = props;
-  const variant = resolveLegacyVariant(rawVariant) as ProductCardVariant;
 
   const { id, name, price, slug } = product;
   const { addItem } = useCartStore();
@@ -69,7 +66,7 @@ export const useProductCardController = (
   const isDistrictMarket = theme.id === 'district-market';
   const isPerfumeEg = theme.id === 'perfume-eg';
   const isVelaFashion = theme.id === 'vela-fashion-eg';
-  const isSareeTheme = theme.id === 'saree-eg';
+  const isFastlyTheme = theme.id === 'fastly-eg';
   const isZenOrganic = theme.id === 'zen-organic';
   const isBiteRush = theme.id === 'restaurant-demo';
   const isCafeDemo = theme.id === 'cafe-demo';
@@ -870,7 +867,7 @@ export const useProductCardController = (
     isDistrictMarket,
     isPerfumeEg,
     isVelaFashion,
-    isSareeTheme,
+    isFastlyTheme,
     isZenOrganic,
     isBiteRush,
     isCafeDemo,

@@ -96,7 +96,7 @@ export const getRelatedGridClassName = (
     return 'grid grid-cols-1 gap-5';
   }
 
-  if (variant === 'saree-offer-wall' || variant === 'saree-offer') {
+  if (variant === 'fastly-offer-wall' || variant === 'fastly-offer') {
     if (cardCount <= 1) {
       return 'mx-auto grid max-w-sm grid-cols-1 gap-3';
     }
@@ -237,8 +237,8 @@ export const resolveRelatedProductsVariant = (
     return 'retail-air';
   }
 
-  if (variant === 'saree-offer-wall') {
-    return 'saree-offer';
+  if (variant === 'fastly-offer-wall') {
+    return 'fastly-offer';
   }
 
   if (variant === 'elessi-merch-rail') {

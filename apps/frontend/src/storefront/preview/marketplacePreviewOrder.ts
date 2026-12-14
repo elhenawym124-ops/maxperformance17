@@ -5,7 +5,6 @@ import {
 } from "./marketplaceSampleData";
 import { ELESSI_PACK_ORDER_PROFILES } from "./elessiPackMarketplaceData";
 import { buildCartItemId } from "../store/useCartStore";
-import { resolveLegacyThemeId } from "../themes/legacyBrandAliases";
 
 type PreviewOrderProfile = {
   orderNumber: string;
@@ -355,10 +354,10 @@ const previewOrderProfilesByTheme: Record<string, PreviewOrderProfile> = {
       addressLine1: "شارع محمد مظهر 12"
     }
   },
-  "saree-eg": {
+  "fastly-eg": {
     orderNumber: "FAS-2048",
     phone: "0558000248",
-    customerName: "عميل Saree",
+    customerName: "عميل Fastly",
     paymentMethod: "cod",
     status: "PROCESSING",
     shippingAddress: {
@@ -404,11 +403,8 @@ const buildGeneratedPreviewOrderProfile = (
 });
 
 export const getMarketplacePreviewPurchaseTracking = (
-  rawPreviewThemeId = resolveMarketplacePreviewThemeId(),
+  previewThemeId = resolveMarketplacePreviewThemeId(),
 ) => {
-  const previewThemeId = rawPreviewThemeId
-    ? resolveLegacyThemeId(rawPreviewThemeId)
-    : null;
   if (!previewThemeId) {
     return null;
   }
@@ -475,11 +471,8 @@ export const getMarketplacePreviewPurchaseTracking = (
 };
 
 export const getMarketplacePreviewTrackedOrder = (
-  rawPreviewThemeId = resolveMarketplacePreviewThemeId(),
+  previewThemeId = resolveMarketplacePreviewThemeId(),
 ) => {
-  const previewThemeId = rawPreviewThemeId
-    ? resolveLegacyThemeId(rawPreviewThemeId)
-    : null;
   const profile = previewThemeId
     ? previewOrderProfilesByTheme[previewThemeId] ||
       buildGeneratedPreviewOrderProfile(previewThemeId)
@@ -572,11 +565,8 @@ const normalizePreviewPhone = (value: unknown) =>
 export const trackMarketplacePreviewOrder = (
   orderNumber: string,
   phoneNumber: string,
-  rawPreviewThemeId = resolveMarketplacePreviewThemeId(),
+  previewThemeId = resolveMarketplacePreviewThemeId(),
 ) => {
-  const previewThemeId = rawPreviewThemeId
-    ? resolveLegacyThemeId(rawPreviewThemeId)
-    : null;
   const normalizedOrderNumber = String(orderNumber || "").trim();
   if (!previewThemeId || !normalizedOrderNumber) {
     return null;
@@ -642,11 +632,8 @@ export const trackMarketplacePreviewOrder = (
 
 export const createMarketplacePreviewOrderResponse = (
   payload: PreviewOrderRequestPayload = {},
-  rawPreviewThemeId = resolveMarketplacePreviewThemeId(),
+  previewThemeId = resolveMarketplacePreviewThemeId(),
 ) => {
-  const previewThemeId = rawPreviewThemeId
-    ? resolveLegacyThemeId(rawPreviewThemeId)
-    : null;
   const profile = previewThemeId
     ? previewOrderProfilesByTheme[previewThemeId] ||
       buildGeneratedPreviewOrderProfile(previewThemeId)

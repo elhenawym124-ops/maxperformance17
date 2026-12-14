@@ -130,7 +130,7 @@ export const useStorefrontFooterController = ({
   const isVelaFashionFooter = footerVariant === 'vela-fashion';
   const isAutomotiveChassis = theme.id === 'redline-auto' || footerVariant === 'automotive-chassis';
   const isThemePreview = new URLSearchParams(location.search).has('previewTheme');
-  const isSareeTheme = theme.id === 'saree-eg';
+  const isFastlyTheme = theme.id === 'fastly-eg';
   const homePath = buildStorefrontPath(location.pathname, '/', location.search);
   const shopPath = buildStorefrontPath(location.pathname, '/shop', location.search);
   const displayStoreName =
@@ -413,7 +413,7 @@ export const useStorefrontFooterController = ({
     isSoleaFemme,
     isIntruderNft,
     isMenShoes,
-    isSareeTheme,
+    isFastlyTheme,
     isAtelierNovaCommercePath,
     shouldForceDocumentNavigation,
   };
