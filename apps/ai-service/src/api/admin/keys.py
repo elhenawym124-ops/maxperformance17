@@ -22,6 +22,7 @@ from src.api.admin.schemas import (
     DashboardStats,
     GlobalConfigRead,
     GlobalConfigUpdate,
+    KeyUsageSummary,
     LogEntry,
     LogListResponse,
     ProviderModelCatalogItem,
@@ -41,6 +42,7 @@ from src.db.session import get_session
 from src.api.admin.auth import verify_admin_jwt
 from src.llm.client import OPENAI_COMPAT_PROVIDERS, LLMClient
 from src.llm.key_resolver import invalidate_key_cache
+from src.llm.key_usage_tracker import merge_balance_settings, parse_key_usage
 from src.llm.provider_models_catalog import fetch_provider_models
 
 logger = structlog.get_logger(__name__)
@@ -95,6 +97,7 @@ def _to_read(
         updated_at=key.updated_at,
         api_key_masked=_mask_key(key.api_key),
         models=model_items,
+        usage_summary=KeyUsageSummary(**parse_key_usage(getattr(key, "usage", None))),
     )
 
 
@@ -284,6 +287,10 @@ async def create_key(
             detail="company_id is required when key_type is COMPANY",
         )
 
+    initial_usage_json = merge_balance_settings(
+        "{}",
+        initial_balance_usd=payload.initial_balance_usd,
+    )
     key = AiKey(
         id=payload.id or _generate_key_id(),
         name=payload.name,
@@ -295,6 +302,7 @@ async def create_key(
         max_requests_per_day=payload.max_requests_per_day,
         priority=payload.priority,
         is_active=payload.is_active,
+        usage=initial_usage_json,
     )
     session.add(key)
     try:
@@ -362,8 +370,16 @@ async def update_key(
 
     data = payload.model_dump(exclude_unset=True)
     models_update = data.pop("models", None)
+    initial_balance_usd = data.pop("initial_balance_usd", None)
+    reset_usage_cost = bool(data.pop("reset_usage_cost", False))
     for field, value in data.items():
         setattr(key, field, value)
+    if initial_balance_usd is not None or reset_usage_cost:
+        key.usage = merge_balance_settings(
+            key.usage,
+            initial_balance_usd=initial_balance_usd,
+            reset_usage_cost=reset_usage_cost,
+        )
     key.updated_at = datetime.now()
 
     if models_update is not None:
@@ -460,15 +476,23 @@ async def test_key(
     used_model: str | None = target_model
     latency: int | None = None
     try:
-        client = _build_test_client(key.provider, key.api_key, target_model, base_url=target_base)
+        client = _build_test_client(
+            key.provider,
+            key.api_key,
+            target_model,
+            base_url=target_base,
+            key_id=key.id,
+        )
         used_model = client.model
         response = await asyncio.wait_for(
-            client.generate([{"role": "user", "content": "Hi"}], max_tokens=16),
+            client.generate([{"role": "user", "content": "Reply with OK"}], max_tokens=64),
             timeout=20.0,
         )
         latency = int((_time.perf_counter() - started) * 1000)
         used_model = response.model or client.model
-        reply_text = str(response.text or "")
+        reply_text = str(response.text or "").strip()
+        if not reply_text and getattr(response, "reasoning_content", None):
+            reply_text = f"[reasoning] {str(response.reasoning_content).strip()[:200]}"
         status_label = "ok"
     except Exception as exc:
         latency = int((_time.perf_counter() - started) * 1000)
@@ -782,11 +806,18 @@ def _build_test_client(
     api_key: str,
     model: str | None = None,
     base_url: str | None = None,
+    key_id: str | None = None,
 ) -> LLMClient:
     ptype = provider_type.upper()
     resolved_base = None if ptype == "GOOGLE" else (base_url or OPENAI_COMPAT_PROVIDERS.get(ptype))
     resolved_model = model or _DEFAULT_TEST_MODELS.get(ptype, "gpt-4o-mini")
-    return LLMClient(provider=ptype, model=resolved_model, api_key=api_key, base_url=resolved_base)
+    return LLMClient(
+        provider=ptype,
+        model=resolved_model,
+        api_key=api_key,
+        base_url=resolved_base,
+        key_id=key_id,
+    )
 
 
 class KeyTestRequest(BaseModel):
@@ -825,15 +856,17 @@ async def test_key_raw(
         prompt_messages = [{"role": "user", "content": body.prompt}]
         max_tokens = 512
     else:
-        prompt_messages = [{"role": "user", "content": "Hi"}]
-        max_tokens = 5
+        prompt_messages = [{"role": "user", "content": "Reply with OK"}]
+        max_tokens = 64
 
     started = _time.perf_counter()
     try:
         response = await client.generate(prompt_messages, max_tokens=max_tokens)
         latency_ms = round((_time.perf_counter() - started) * 1000, 2)
         used_model = response.model or client.model
-        reply_text = str(response.text or "")
+        reply_text = str(response.text or "").strip()
+        if not reply_text and getattr(response, "reasoning_content", None):
+            reply_text = f"[reasoning] {str(response.reasoning_content).strip()[:200]}"
         logger.info(
             "raw_key_test_ok",
             provider=body.provider.upper(),

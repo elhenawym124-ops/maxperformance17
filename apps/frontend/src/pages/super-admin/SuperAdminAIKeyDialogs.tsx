@@ -29,6 +29,7 @@ export function AddKeyDialog({ providers, onClose, onCreated, createKeyMutation 
   const [companyId, setCompanyId] = useState("");
   const [maxRequests, setMaxRequests] = useState("1500");
   const [priority, setPriority] = useState("1");
+  const [initialBalance, setInitialBalance] = useState("");
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<AiTestResult | null>(null);
 
@@ -92,6 +93,7 @@ export function AddKeyDialog({ providers, onClose, onCreated, createKeyMutation 
         company_id: keyType === "COMPANY" ? companyId.trim() : undefined,
         max_requests_per_day: parseInt(maxRequests, 10) || 1500,
         priority: parseInt(priority, 10) || 1,
+        initial_balance_usd: initialBalance.trim() !== "" ? parseFloat(initialBalance) : undefined,
       } as CreateAiKeyPayload,
       { onSuccess: onCreated },
     );
@@ -227,7 +229,7 @@ export function AddKeyDialog({ providers, onClose, onCreated, createKeyMutation 
               </div>
             )}
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="col-span-2 sm:col-span-1">
                 <label className="text-xs font-medium text-foreground mb-1.5 block">النوع</label>
                 <Select value={keyType} onValueChange={setKeyType}>
@@ -245,6 +247,10 @@ export function AddKeyDialog({ providers, onClose, onCreated, createKeyMutation 
               <div>
                 <label className="text-xs font-medium text-foreground mb-1.5 block">الأولوية</label>
                 <Input type="number" value={priority} onChange={(e) => setPriority(e.target.value)} min={1} className="h-8 text-xs font-mono tabular-nums" dir="ltr" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">الرصيد ($)</label>
+                <Input type="number" step="0.01" min={0} value={initialBalance} onChange={(e) => setInitialBalance(e.target.value)} placeholder="اختياري" className="h-8 text-xs font-mono tabular-nums" dir="ltr" />
               </div>
             </div>
 
@@ -294,6 +300,10 @@ export function EditKeyDialog({ target, providers = [], onClose, onUpdated, upda
   const [companyId, setCompanyId] = useState(target.company_id || "");
   const [maxRequests, setMaxRequests] = useState(String(target.max_requests_per_day || 1500));
   const [priority, setPriority] = useState(String(target.priority || 1));
+  const [initialBalance, setInitialBalance] = useState(
+    target.usage_summary?.initial_balance_usd != null ? String(target.usage_summary.initial_balance_usd) : "",
+  );
+  const [resetCost, setResetCost] = useState(false);
   const [selectedModels, setSelectedModels] = useState<string[]>(
     () => (target.models || []).map((m) => m.model_name),
   );
@@ -317,6 +327,8 @@ export function EditKeyDialog({ target, providers = [], onClose, onUpdated, upda
       max_requests_per_day: parseInt(maxRequests, 10) || 1500,
       priority: parseInt(priority, 10) || 1,
       models: selectedModels,
+      initial_balance_usd: initialBalance.trim() !== "" ? parseFloat(initialBalance) : undefined,
+      reset_usage_cost: resetCost || undefined,
     };
     if (apiKey.trim()) payload.api_key = apiKey.trim();
     updateKeyMutation.mutate({ id: target.id, payload }, { onSuccess: onUpdated });
@@ -367,7 +379,7 @@ export function EditKeyDialog({ target, providers = [], onClose, onUpdated, upda
               <Input autoComplete="off" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={activeProvider?.base_url || "https://..."} dir="ltr" className="h-8 text-xs font-mono" />
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="col-span-2 sm:col-span-1">
                 <label className="text-xs font-medium text-foreground mb-1.5 block">النوع</label>
                 <Select value={keyType} onValueChange={setKeyType}>
@@ -386,6 +398,10 @@ export function EditKeyDialog({ target, providers = [], onClose, onUpdated, upda
                 <label className="text-xs font-medium text-foreground mb-1.5 block">الأولوية</label>
                 <Input type="number" value={priority} onChange={(e) => setPriority(e.target.value)} min={1} className="h-8 text-xs font-mono tabular-nums" dir="ltr" />
               </div>
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">الرصيد ($)</label>
+                <Input type="number" step="0.01" min={0} value={initialBalance} onChange={(e) => setInitialBalance(e.target.value)} placeholder="اختياري" className="h-8 text-xs font-mono tabular-nums" dir="ltr" />
+              </div>
             </div>
 
             {keyType === "COMPANY" && (
@@ -396,6 +412,12 @@ export function EditKeyDialog({ target, providers = [], onClose, onUpdated, upda
             )}
 
             <div className="pt-1 border-t border-border/60">
+              {initialBalance.trim() !== "" && (
+                <label className="flex items-center gap-2 text-[11px] text-muted-foreground cursor-pointer mb-2.5">
+                  <input type="checkbox" checked={resetCost} onChange={(e) => setResetCost(e.target.checked)} className="size-3.5 rounded border-border" />
+                  تصفير عداد المصروف التراكمي عند الحفظ (عند شحن رصيد جديد)
+                </label>
+              )}
               <ProviderModelPicker
                 provider={target.provider}
                 apiKey={apiKey || undefined}

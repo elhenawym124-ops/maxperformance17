@@ -1,5 +1,5 @@
 import { apiClient } from "./apiClient";
-import type { AiKey, AiKeyLog, AiProvider, CreateAiKeyPayload, AiTestResult, DashboardStats, GlobalConfig, AiKeyUpdatePayload, ProviderModelsResponse } from "../types/ai-admin";
+import type { AiKey, AiKeyLog, AiProvider, CreateAiKeyPayload, AiTestResult, DashboardStats, GlobalConfig, AiKeyUpdatePayload, ProviderModelsResponse, AgentRoutingResponse } from "../types/ai-admin";
 
 export const aiAdminService = {
   getProviders: async (): Promise<AiProvider[]> => {
@@ -125,6 +125,23 @@ export const aiAdminService = {
 
   setProviderPriority: async (providers: string[]): Promise<GlobalConfig> => {
     const response = await apiClient.post<GlobalConfig>("/ai-admin/provider-priority", { providers });
+    return response.data;
+  },
+
+  getAgentRouting: async (): Promise<AgentRoutingResponse> => {
+    const response = await apiClient.get<AgentRoutingResponse>("/ai-admin/agent-routing");
+    return response.data;
+  },
+
+  updateAgentRouting: async (payload: {
+    targets: { kind: "template" | "agent"; id: string }[];
+    model: string;
+    fallback_model?: string;
+  }): Promise<{ updated: number; model: string }> => {
+    const response = await apiClient.patch<{ updated: number; model: string }>(
+      "/ai-admin/agent-routing",
+      payload,
+    );
     return response.data;
   },
 };

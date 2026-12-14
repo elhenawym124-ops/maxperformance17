@@ -161,12 +161,27 @@ export function KeyManagerTable({
                         {k.is_active ? "نشط" : "متوقف"}
                       </button>
                     </TableCell>
-                    <TableCell className="min-w-[120px]">
-                      <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex-1 h-1.5 bg-muted/60 rounded-full overflow-hidden">
-                          <div className={`h-full rounded-full transition-all duration-300 ${usageBarColor(up)}`} style={{ width: `${Math.min(up, 100)}%` }} />
+                    <TableCell className="min-w-[140px]">
+                      <div className="space-y-1" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 h-1.5 bg-muted/60 rounded-full overflow-hidden">
+                            <div className={`h-full rounded-full transition-all duration-300 ${usageBarColor(up)}`} style={{ width: `${Math.min(up, 100)}%` }} />
+                          </div>
+                          <span className="text-[10px] font-mono tabular-nums text-muted-foreground">{up}%</span>
                         </div>
-                        <span className="text-[10px] font-mono tabular-nums text-muted-foreground">{up}%</span>
+                        {(k.usage_summary?.total_cost_usd || k.usage_summary?.initial_balance_usd != null || k.usage_summary?.billing_source) ? (
+                          <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-muted-foreground" dir="ltr">
+                            {k.usage_summary.total_cost_usd > 0 && (
+                              <span>${k.usage_summary.total_cost_usd.toFixed(4)}</span>
+                            )}
+                            {k.usage_summary.remaining_balance_usd != null && (
+                              <span className="text-success">/ ${k.usage_summary.remaining_balance_usd.toFixed(2)}</span>
+                            )}
+                            {k.usage_summary.billing_source && (
+                              <span className="px-1 rounded bg-muted text-foreground">{k.usage_summary.billing_source}</span>
+                            )}
+                          </div>
+                        ) : null}
                       </div>
                     </TableCell>
                     <TableCell>

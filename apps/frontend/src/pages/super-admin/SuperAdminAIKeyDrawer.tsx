@@ -123,6 +123,45 @@ export function KeyDetailDrawer({ keyData, open, onClose }: { keyData: AiKey; op
                   {keyData.current_usage} / {keyData.max_requests_per_day}
                 </p>
               </div>
+
+              {keyData.usage_summary && (
+                <div className="p-2.5 rounded-lg bg-muted/20 border border-border/50 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-medium text-foreground">التكلفة والاستهلاك الفعلي</span>
+                    {keyData.usage_summary.billing_source && (
+                      <Badge variant="outline" className="text-[10px] font-mono">{keyData.usage_summary.billing_source}</Badge>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="text-[10px] text-muted-foreground block">المصروف التراكمي</span>
+                      <span className="text-xs font-bold font-mono tabular-nums" dir="ltr">
+                        ${keyData.usage_summary.total_cost_usd.toFixed(6)}
+                      </span>
+                    </div>
+                    {keyData.usage_summary.remaining_balance_usd != null ? (
+                      <div>
+                        <span className="text-[10px] text-muted-foreground block">الرصيد المتبقي (تقديري)</span>
+                        <span className="text-xs font-bold font-mono tabular-nums text-success" dir="ltr">
+                          ${keyData.usage_summary.remaining_balance_usd.toFixed(4)} / ${keyData.usage_summary.initial_balance_usd?.toFixed(2)}
+                        </span>
+                      </div>
+                    ) : (
+                      <div>
+                        <span className="text-[10px] text-muted-foreground block">التوكنز</span>
+                        <span className="text-xs font-semibold font-mono tabular-nums" dir="ltr">
+                          {keyData.usage_summary.total_tokens.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono tabular-nums pt-1 border-t border-border/40" dir="ltr">
+                    <span>in: {keyData.usage_summary.input_tokens.toLocaleString()}</span>
+                    <span>out: {keyData.usage_summary.output_tokens.toLocaleString()}</span>
+                    <span>cache: {keyData.usage_summary.cached_tokens.toLocaleString()}</span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

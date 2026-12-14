@@ -15,7 +15,7 @@ import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { tToast } from "../../utils/i18n-toast";
 import {
   Plus, Trash2, Search, RefreshCw, ToggleLeft, ToggleRight,
-  KeyRound, Shield, CheckCircle2, AlertCircle, X,
+  KeyRound, Shield, CheckCircle2, AlertCircle, X, Bot,
 } from "lucide-react";
 import { useAiProviders, useAiKeys, useAiDashboard } from "../../hooks/useAiAdminData";
 import {
@@ -41,6 +41,7 @@ import {
   type SortKey,
   type SortConfig,
 } from "./SuperAdminAIKeyTable";
+import { AgentRoutingPanel } from "./AgentRoutingPanel";
 
 export default function SuperAdminAIKeyManager() {
   return (
@@ -104,6 +105,7 @@ function KeyManagerContent() {
   const { data: providers, isLoading: providersLoading, error: providersError } = useAiProviders();
   const { data: keys, isLoading: keysLoading, error: keysError } = useAiKeys();
   const { data: dashboard, isLoading: dashboardLoading } = useAiDashboard();
+  const [activeTab, setActiveTab] = useState<"keys" | "routing">("keys");
   const [searchQuery, setSearchQuery] = useState("");
   const [providerFilter, setProviderFilter] = useState("");
   const [sort, setSort] = useState<SortConfig | null>(null);
@@ -232,6 +234,38 @@ function KeyManagerContent() {
 
   return (
     <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 pb-24 sm:pb-12 space-y-4">
+      {/* Page tabs */}
+      <div className="flex items-center gap-1 border-b border-border/70">
+        <button
+          type="button"
+          onClick={() => setActiveTab("keys")}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border-b-2 transition-colors ${
+            activeTab === "keys"
+              ? "border-primary text-foreground font-semibold"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <KeyRound className="size-3.5" />
+          المفاتيح ({Array.isArray(keys) ? keys.length : 0})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("routing")}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border-b-2 transition-colors ${
+            activeTab === "routing"
+              ? "border-primary text-foreground font-semibold"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Bot className="size-3.5" />
+          توجيه الوكلاء
+        </button>
+      </div>
+
+      {activeTab === "routing" ? (
+        <AgentRoutingPanel />
+      ) : (
+        <>
       {dashboard && !dashboardLoading ? <StatsRibbon dashboard={dashboard} /> : null}
 
       {/* Control bar */}
@@ -323,6 +357,8 @@ function KeyManagerContent() {
       )}
       {detailTarget && (
         <KeyDetailDrawer keyData={detailTarget} open={!!detailTarget} onClose={() => setDetailTarget(null)} />
+      )}
+        </>
       )}
     </div>
   );

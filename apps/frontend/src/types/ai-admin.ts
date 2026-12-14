@@ -1,3 +1,18 @@
+export interface KeyUsageSummary {
+  requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  cached_tokens: number;
+  total_cost_usd: number;
+  last_cost_usd?: number | null;
+  billing_source?: string | null;
+  initial_balance_usd?: number | null;
+  remaining_balance_usd?: number | null;
+  last_model?: string | null;
+  last_used_at?: string | null;
+}
+
 export interface AiKey {
   id: string;
   name: string;
@@ -9,6 +24,7 @@ export interface AiKey {
   company_id?: string;
   is_active: boolean;
   models?: { id: string; model_name: string; is_enabled: boolean }[];
+  usage_summary?: KeyUsageSummary;
   max_requests_per_day: number;
   current_usage: number;
   priority: number;
@@ -38,6 +54,7 @@ export interface CreateAiKeyPayload {
   max_requests_per_day?: number;
   priority?: number;
   models?: string[];
+  initial_balance_usd?: number;
 }
 
 export interface AiKeyLog {
@@ -75,6 +92,38 @@ export interface AiKeyUpdatePayload {
   key_type?: string;
   company_id?: string;
   models?: string[];
+  initial_balance_usd?: number;
+  reset_usage_cost?: boolean;
+}
+
+export interface AgentRoutingEntry {
+  kind: "template" | "agent";
+  id: string;
+  slug?: string | null;
+  name: string;
+  role: string;
+  company_id?: string | null;
+  is_active: boolean;
+  configured_model: string;
+  fallback_model?: string | null;
+  resolved_provider?: string | null;
+  resolved_key_id?: string | null;
+  resolved_key_name?: string | null;
+  resolved_model?: string | null;
+  status: "ok" | "missing_key";
+}
+
+export interface AvailableRoutingModel {
+  model_name: string;
+  provider: string;
+  key_id: string;
+  key_name: string;
+}
+
+export interface AgentRoutingResponse {
+  provider_priority: string[];
+  available_models: AvailableRoutingModel[];
+  items: AgentRoutingEntry[];
 }
 
 export interface ProviderModelCatalogItem {

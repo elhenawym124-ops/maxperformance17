@@ -292,6 +292,18 @@ class LLMClient:
                     )
                 except Exception:
                     pass
+                try:
+                    from src.llm.key_usage_tracker import record_key_usage_to_db
+                    await record_key_usage_to_db(
+                        key_id=self._key_id,
+                        provider=self.provider,
+                        model=response.model or self.model,
+                        usage=response.usage,
+                        latency_ms=int((time.monotonic() - _t0) * 1000),
+                        company_id=self._company_id,
+                    )
+                except Exception:
+                    pass
 
             # Record live Prometheus LLM metrics & tenant budget ledger usage
             try:
@@ -610,7 +622,12 @@ class LLMClient:
                 })
 
         usage = response.usage.model_dump() if response.usage else None
-        if usage:
+        if usage and response.usage is not None:
+            raw_extra = getattr(response.usage, "model_extra", None) or {}
+            if isinstance(raw_extra, dict):
+                for extra_k in ("cost", "opencode", "billing_source"):
+                    if extra_k in raw_extra and extra_k not in usage:
+                        usage[extra_k] = raw_extra[extra_k]
             # Extract DeepSeek / OpenAI prompt caching metrics
             cache_hit = (
                 usage.get("prompt_cache_hit_tokens")

@@ -33,6 +33,7 @@ class AiKeyCreate(AiKeyBase):
     api_key: str = Field(..., min_length=1)
     id: str | None = Field(default=None, min_length=1, max_length=50)
     models: list[str] | None = None
+    initial_balance_usd: float | None = Field(default=None, ge=0)
 
 
 class AiKeyUpdate(BaseModel):
@@ -45,6 +46,23 @@ class AiKeyUpdate(BaseModel):
     key_type: Literal["CENTRAL", "COMPANY"] | None = None
     company_id: str | None = None
     models: list[str] | None = None
+    initial_balance_usd: float | None = Field(default=None, ge=0)
+    reset_usage_cost: bool = False
+
+
+class KeyUsageSummary(BaseModel):
+    requests: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    total_tokens: int = 0
+    cached_tokens: int = 0
+    total_cost_usd: float = 0.0
+    last_cost_usd: float | None = None
+    billing_source: str | None = None
+    initial_balance_usd: float | None = None
+    remaining_balance_usd: float | None = None
+    last_model: str | None = None
+    last_used_at: str | None = None
 
 
 class AiKeyModelSummary(BaseModel):
@@ -76,6 +94,7 @@ class AiKeyRead(BaseModel):
     updated_at: datetime
     api_key_masked: str
     models: list[AiKeyModelSummary] = Field(default_factory=list)
+    usage_summary: KeyUsageSummary = Field(default_factory=KeyUsageSummary)
 
 
 class AiKeyTestResult(BaseModel):
