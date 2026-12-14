@@ -416,6 +416,9 @@ roles:
     - education_demo_day_list
     - education_demo_day_create
     - education_demo_day_update
+    - education_funnel_stats
+    - education_notification_rules_read
+    - education_notification_logs
     - handoff_to_agent
     - knowledge_search
     - knowledge_ask_merchant

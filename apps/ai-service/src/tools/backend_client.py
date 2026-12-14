@@ -959,6 +959,43 @@ class BackendClient:
         result = await self._request("GET", "/api/v1/education/demo-day", params={"companyId": company_id})
         return result.get("data", [])
 
+    async def get_education_funnel_stats(self, company_id: str, period: str = "all") -> dict[str, Any]:
+        """Education conversion funnel & Demo Day show-up/conversion metrics."""
+        result = await self._request(
+            "GET",
+            "/api/v1/education/notifications/funnel",
+            params={"companyId": company_id, "period": period},
+        )
+        return result.get("data", {})
+
+    async def get_education_notification_schedule(self, company_id: str) -> list[dict[str, Any]]:
+        """WhatsApp automation schedule & enabled status for all education events."""
+        result = await self._request(
+            "GET",
+            "/api/v1/education/notifications/schedule",
+            params={"companyId": company_id},
+        )
+        return result.get("data", [])
+
+    async def get_education_notification_logs(
+        self,
+        company_id: str,
+        event_type: str = "",
+        status: str = "",
+        search: str = "",
+        limit: int = 30,
+    ) -> list[dict[str, Any]]:
+        """Recent WhatsApp education notification delivery logs (phones are server-masked)."""
+        params: dict[str, Any] = {"companyId": company_id, "limit": min(max(1, limit), 100)}
+        if event_type:
+            params["eventType"] = event_type
+        if status:
+            params["status"] = status
+        if search:
+            params["search"] = search
+        result = await self._request("GET", "/api/v1/education/notifications/logs", params=params)
+        return result.get("data", [])
+
     async def get_education_branches(self, company_id: str) -> list[dict[str, Any]]:
         """Center branches — the only valid venue targets for an offline demo day."""
         result = await self._request("GET", "/api/v1/education/branches", params={"companyId": company_id})

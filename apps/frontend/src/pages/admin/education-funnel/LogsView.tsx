@@ -1,5 +1,6 @@
 import { CheckCircle2, Search, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { LogStatusFilter } from "./api";
 import { eventTone, formatDateTime, getEventLabels, TONE_DOT } from "./labels";
 import { BandHeader, EmptyState } from "./primitives";
 
@@ -8,8 +9,18 @@ const L = (isEn: boolean, ar: string, en: string) => (isEn ? en : ar);
 const CONTROL =
   "h-8 shrink-0 rounded-lg border border-input bg-background px-2 text-[11px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
+const deliveryBadge = (log: any, isEn: boolean) => {
+  const raw = String(log?.status || "").toUpperCase();
+  if (raw === "READ") return { text: L(isEn, "تمت القراءة", "Read"), tone: "text-success", ok: true };
+  if (raw === "DELIVERED") return { text: L(isEn, "تم التسليم", "Delivered"), tone: "text-success", ok: true };
+  if (raw === "SENT") return { text: L(isEn, "تم الإرسال", "Sent"), tone: "text-primary", ok: true };
+  if (raw === "PENDING") return { text: L(isEn, "قيد الانتظار", "Pending"), tone: "text-warning", ok: true };
+  if (log?.success) return { text: L(isEn, "تم", "Sent"), tone: "text-success", ok: true };
+  return { text: L(isEn, "فشل", "Failed"), tone: "text-destructive", ok: false };
+};
+
 export type LogsFilters = {
-  status: "all" | "success" | "failed";
+  status: LogStatusFilter;
   event: string;
   search: string;
   limit: number;
@@ -69,10 +80,13 @@ export default function LogsView({ logs, isEn, filters, onFilters, error }: Prop
         <select
           value={filters.status}
           onChange={(e) => set({ status: e.target.value as LogsFilters["status"] })}
-          className={cn(CONTROL, "max-w-[4.5rem]")}
+          className={cn(CONTROL, "max-w-[7rem]")}
         >
           <option value="all">{L(isEn, "الحالة", "Status")}</option>
-          <option value="success">{L(isEn, "نجح", "Success")}</option>
+          <option value="success">{L(isEn, "الناجحة", "All sent")}</option>
+          <option value="READ">{L(isEn, "تمت القراءة", "Read")}</option>
+          <option value="DELIVERED">{L(isEn, "تم التسليم", "Delivered")}</option>
+          <option value="SENT">{L(isEn, "تم الإرسال", "Sent only")}</option>
           <option value="failed">{L(isEn, "فشل", "Failed")}</option>
         </select>
 
@@ -107,29 +121,30 @@ export default function LogsView({ logs, isEn, filters, onFilters, error }: Prop
       ) : (
         <>
           <ul className="divide-y divide-border/60 sm:hidden">
-            {logs.map((log, index) => (
-              <li key={log.id || index} className="flex items-start justify-between gap-2 px-3 py-2.5">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className={cn("size-1.5 shrink-0 rounded-full", TONE_DOT[eventTone(log.eventType)])} />
-                    <span className="truncate text-[11px] font-medium text-foreground">{label(log.eventType)}</span>
+            {logs.map((log, index) => {
+              const badge = deliveryBadge(log, isEn);
+              return (
+                <li key={log.id || index} className="flex items-start justify-between gap-2 px-3 py-2.5">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className={cn("size-1.5 shrink-0 rounded-full", TONE_DOT[eventTone(log.eventType)])} />
+                      <span className="truncate text-[11px] font-medium text-foreground">{label(log.eventType)}</span>
+                    </div>
+                    <div className="mt-0.5 flex gap-2 font-mono text-[10px] tabular-nums text-muted-foreground">
+                      <span dir="ltr">{log.recipientPhone || "…"}</span>
+                      <span>{formatDateTime(log.createdAt, isEn)}</span>
+                    </div>
                   </div>
-                  <div className="mt-0.5 flex gap-2 font-mono text-[10px] tabular-nums text-muted-foreground">
-                    <span dir="ltr">{log.recipientPhone || "…"}</span>
-                    <span>{formatDateTime(log.createdAt, isEn)}</span>
-                  </div>
-                </div>
-                <span
-                  className={cn(
-                    "mt-0.5 inline-flex shrink-0 items-center gap-1 text-[10px] font-medium",
-                    log.success ? "text-success" : "text-destructive",
-                  )}
-                >
-                  {log.success ? <CheckCircle2 className="size-3" /> : <XCircle className="size-3" />}
-                  {log.success ? L(isEn, "تم", "Sent") : L(isEn, "فشل", "Failed")}
-                </span>
-              </li>
-            ))}
+                  <span
+                    className={cn("mt-0.5 inline-flex shrink-0 items-center gap-1 text-[10px] font-medium", badge.tone)}
+                    title={!badge.ok ? log.reason || log.failureReason || "" : undefined}
+                  >
+                    {badge.ok ? <CheckCircle2 className="size-3" /> : <XCircle className="size-3" />}
+                    {badge.text}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="hidden overflow-x-auto sm:block">
@@ -155,20 +170,18 @@ export default function LogsView({ logs, isEn, filters, onFilters, error }: Prop
                       {log.recipientPhone || "…"}
                     </td>
                     <td className="px-4 py-2.5">
-                      {log.success ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
-                          <CheckCircle2 className="size-3.5" />
-                          {L(isEn, "تم بنجاح", "Delivered")}
-                        </span>
-                      ) : (
-                        <span
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-destructive"
-                          title={log.reason || log.failureReason || ""}
-                        >
-                          <XCircle className="size-3.5" />
-                          {L(isEn, "فشل", "Failed")}
-                        </span>
-                      )}
+                      {(() => {
+                        const badge = deliveryBadge(log, isEn);
+                        return (
+                          <span
+                            className={cn("inline-flex items-center gap-1 text-[11px] font-medium", badge.tone)}
+                            title={!badge.ok ? log.reason || log.failureReason || "" : undefined}
+                          >
+                            {badge.ok ? <CheckCircle2 className="size-3.5" /> : <XCircle className="size-3.5" />}
+                            {badge.text}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-2.5 text-end font-mono tabular-nums text-muted-foreground">
                       {formatDateTime(log.createdAt, isEn)}

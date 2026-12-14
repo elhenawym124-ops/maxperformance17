@@ -373,6 +373,76 @@ education_package_update_price_tool = FunctionTool(
 )
 
 
+class FunnelStatsInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    period: str = Field(default="all", description="الفترة الزمنية: all, 30d, 7d, today")
+
+
+class NotificationRulesReadInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    category: str = Field(
+        default="",
+        description="تصفية حسب التصنيف اختيارياً: demoday, enrollment, sessions, payments, reminders, exams, teacher",
+    )
+
+
+class NotificationLogsInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    event_type: str = Field(default="", description="نوع الحدث اختيارياً (مثال: education_demo_day_registered)")
+    status: str = Field(default="", description="تصفية الحالة اختيارياً: SENT, DELIVERED, READ, FAILED, success, failed")
+    search: str = Field(default="", description="بحث جزئي برقم الهاتف (اختياري)")
+    limit: int = Field(default=30, description="عدد السجلات المطلوبة (حتى 100)")
+
+
+async def education_funnel_stats(input_data: FunnelStatsInput) -> dict[str, Any]:
+    """Admin/operations read-only tool: returns education funnel counts, Demo Day show-up rate, and conversion rate. Never share internal KPIs with parents/students."""
+    return await education_tools.get_funnel_stats(
+        company_id=input_data.company_id,
+        period=input_data.period,
+    )
+
+
+async def education_notification_rules_read(input_data: NotificationRulesReadInput) -> dict[str, Any]:
+    """Admin/operations read-only tool: lists all WhatsApp automation triggers/templates (enabled, channel, delay) for the education center."""
+    return await education_tools.get_notification_rules(
+        company_id=input_data.company_id,
+        category=input_data.category,
+    )
+
+
+async def education_notification_logs(input_data: NotificationLogsInput) -> dict[str, Any]:
+    """Admin/operations read-only tool: returns recent WhatsApp notification delivery logs (SENT/DELIVERED/READ/FAILED + failure reasons) with masked phone numbers."""
+    return await education_tools.get_notification_logs(
+        company_id=input_data.company_id,
+        event_type=input_data.event_type,
+        status=input_data.status,
+        search=input_data.search,
+        limit=input_data.limit,
+    )
+
+
+education_funnel_stats_tool = FunctionTool(
+    name="education_funnel_stats",
+    description="(للفريق والإدارة فقط — مش لولي الأمر) قراءة إحصائيات فانل التعليم والديمو داي: عدد المسجلين، نسبة الحضور الفعلي، نسبة التحويل للاشتراك، وتكرار الشراء.",
+    func=education_funnel_stats,
+    input_model=FunnelStatsInput,
+)
+
+education_notification_rules_read_tool = FunctionTool(
+    name="education_notification_rules_read",
+    description="(للفريق والإدارة فقط — مش لولي الأمر) قراءة حالة أتمتة وجدولة إشعارات الواتساب للتعليم (أي الأحداث مفعلة/معطلة، القناة، وتوقيت التذكير).",
+    func=education_notification_rules_read,
+    input_model=NotificationRulesReadInput,
+)
+
+education_notification_logs_tool = FunctionTool(
+    name="education_notification_logs",
+    description="(للفريق والإدارة فقط — مش لولي الأمر) قراءة سجل إرسال إشعارات الواتساب التعليمية مع حالات التسليم الفعلية (SENT / DELIVERED / READ / FAILED) وأسباب الفشل.",
+    func=education_notification_logs,
+    input_model=NotificationLogsInput,
+)
+
+
 __all_tools__ = [
     education_info_tool,
     education_package_update_price_tool,
@@ -386,4 +456,7 @@ __all_tools__ = [
     demo_day_list_tool,
     demo_day_create_tool,
     demo_day_update_tool,
+    education_funnel_stats_tool,
+    education_notification_rules_read_tool,
+    education_notification_logs_tool,
 ]

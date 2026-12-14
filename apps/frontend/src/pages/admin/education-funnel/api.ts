@@ -54,7 +54,9 @@ export const fetchAttribution = async (period: Period) => {
   }
 };
 
-export type LogQuery = { limit: number; event: string; status: "all" | "success" | "failed"; search: string };
+export type LogStatusFilter = "all" | "success" | "failed" | "SENT" | "DELIVERED" | "READ";
+
+export type LogQuery = { limit: number; event: string; status: LogStatusFilter; search: string };
 
 export const fetchLogs = async (query: LogQuery, isEn: boolean) => {
   let path = `logs?limit=${query.limit}`;

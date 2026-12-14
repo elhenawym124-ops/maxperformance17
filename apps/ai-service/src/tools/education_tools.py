@@ -993,3 +993,77 @@ async def cancel_session(
     client = get_backend_client()
     result = await client.cancel_education_session(company_id, session_id)
     return {"result": result, "message": "تم إلغاء الحصة بنجاح"}
+
+
+async def get_funnel_stats(company_id: str, period: str = "all") -> dict[str, Any]:
+    """Read-only conversion funnel & Demo Day attendance/conversion stats."""
+    if not company_id:
+        return {"error": "no company_id"}
+    valid_period = period if period in ("all", "30d", "7d", "today") else "all"
+    client = get_backend_client()
+    data = await client.get_education_funnel_stats(company_id, period=valid_period)
+    return {
+        "period": valid_period,
+        "funnel": data.get("funnel", {}),
+        "conversion": data.get("conversion", {}),
+        "repeat": data.get("repeat", {}),
+    }
+
+
+async def get_notification_rules(company_id: str, category: str = "") -> dict[str, Any]:
+    """Read-only WhatsApp automation schedule/rules for education events."""
+    if not company_id:
+        return {"error": "no company_id"}
+    client = get_backend_client()
+    rows = await client.get_education_notification_schedule(company_id)
+    if category:
+        cat_lower = category.strip().lower()
+        rows = [r for r in rows if str(r.get("category", "")).lower() == cat_lower]
+    enabled_count = sum(1 for r in rows if r.get("enabled") is not False)
+    return {
+        "total": len(rows),
+        "enabled": enabled_count,
+        "disabled": len(rows) - enabled_count,
+        "rules": rows,
+    }
+
+
+async def get_notification_logs(
+    company_id: str,
+    event_type: str = "",
+    status: str = "",
+    search: str = "",
+    limit: int = 30,
+) -> dict[str, Any]:
+    """Read-only recent WhatsApp notification delivery logs with status breakdown."""
+    if not company_id:
+        return {"error": "no company_id"}
+    client = get_backend_client()
+    logs = await client.get_education_notification_logs(
+        company_id,
+        event_type=event_type,
+        status=status,
+        search=search,
+        limit=limit,
+    )
+    counts: dict[str, int] = {}
+    for row in logs:
+        st = str(row.get("status") or ("SENT" if row.get("success") else "FAILED")).upper()
+        counts[st] = counts.get(st, 0) + 1
+    return {
+        "total": len(logs),
+        "status_breakdown": counts,
+        "logs": [
+            {
+                "eventType": r.get("eventType"),
+                "recipientPhone": r.get("recipientPhone"),
+                "status": r.get("status"),
+                "success": r.get("success"),
+                "reason": r.get("reason") or r.get("failureReason"),
+                "createdAt": r.get("createdAt"),
+                "deliveredAt": r.get("deliveredAt"),
+                "readAt": r.get("readAt"),
+            }
+            for r in logs
+        ],
+    }

@@ -143,6 +143,8 @@ const getLogs = async (req, res) => {
       where.status = { in: ['SENT', 'DELIVERED', 'READ'] };
     } else if (status === 'failed') {
       where.status = 'FAILED';
+    } else if (status && ['PENDING', 'SENT', 'DELIVERED', 'READ', 'FAILED'].includes(String(status).toUpperCase())) {
+      where.status = String(status).toUpperCase();
     }
 
     if (search && typeof search === 'string') {
