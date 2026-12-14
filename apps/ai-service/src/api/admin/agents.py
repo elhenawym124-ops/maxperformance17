@@ -152,8 +152,20 @@ def _safe_list(value: object) -> list:
     return []
 
 
+_CHANNEL_CANONICAL_ALIASES = {
+    "facebook": "messenger",
+    "facebook_messenger": "messenger",
+    "messenger": "messenger",
+}
+
+
+def _canonical_channel(channel: object) -> str:
+    raw = str(channel or "").strip().lower()
+    return _CHANNEL_CANONICAL_ALIASES.get(raw, raw)
+
+
 def _normalized_channels(channels: object) -> set[str]:
-    return {str(channel).strip().lower() for channel in _safe_list(channels) if str(channel).strip()}
+    return {_canonical_channel(channel) for channel in _safe_list(channels) if _canonical_channel(channel)}
 
 
 async def _remove_claimed_channels_from_other_agents(
@@ -179,7 +191,7 @@ async def _remove_claimed_channels_from_other_agents(
         next_channels = [
             channel
             for channel in current_channels
-            if str(channel).strip().lower() not in claimed
+            if _canonical_channel(channel) not in claimed
         ]
         if next_channels != current_channels:
             other_agent.channels = next_channels
@@ -860,6 +872,14 @@ async def spawn_agent(body: AgentCreate, session: SessionDep) -> AgentRead:
     )
     session.add(agent)
     try:
+        await session.flush()
+        if agent.status == "ACTIVE" and agent.channels:
+            await _remove_claimed_channels_from_other_agents(
+                session=session,
+                company_id=agent.company_id,
+                agent_id=agent.id,
+                claimed_channels=agent.channels,
+            )
         await session.commit()
     except IntegrityError as exc:
         await session.rollback()
@@ -1546,12 +1566,13 @@ async def update_agent(
         agent.model_policy = body.model_policy
     if body.allowed_channels is not None:
         agent.channels = body.allowed_channels
-        await _remove_claimed_channels_from_other_agents(
-            session=session,
-            company_id=agent.company_id,
-            agent_id=agent.id,
-            claimed_channels=body.allowed_channels,
-        )
+        if agent.status == "ACTIVE":
+            await _remove_claimed_channels_from_other_agents(
+                session=session,
+                company_id=agent.company_id,
+                agent_id=agent.id,
+                claimed_channels=body.allowed_channels,
+            )
     persona = dict(agent.persona or {})
     persona_changed = False
     if body.persona is not None:
@@ -1604,6 +1625,13 @@ async def patch_agent_status(
     if agent.role == "CEO" and body.status == "INACTIVE":
         raise HTTPException(status_code=400, detail="Cannot deactivate the CEO agent")
     agent.status = body.status
+    if agent.status == "ACTIVE" and agent.channels:
+        await _remove_claimed_channels_from_other_agents(
+            session=session,
+            company_id=agent.company_id,
+            agent_id=agent.id,
+            claimed_channels=agent.channels,
+        )
     await session.commit()
     await session.refresh(agent)
     if agent.status != "ACTIVE":
@@ -1672,6 +1700,13 @@ async def reconcile_agent(agent_id: str, session: SessionDep) -> AgentRead:
     agent.allowed_tools = template.allowed_tools
     agent.allowed_skills = template.allowed_skills
     agent.channels = template.channels
+    if agent.status == "ACTIVE" and agent.channels:
+        await _remove_claimed_channels_from_other_agents(
+            session=session,
+            company_id=agent.company_id,
+            agent_id=agent.id,
+            claimed_channels=agent.channels,
+        )
     agent.guardrails = template.guardrails
     agent.budget = template.budget
     agent.version = template.version
@@ -1977,6 +2012,13 @@ async def save_agent_files(
             agent_model.allowed_skills = body.allowedSkills
         if body.allowedChannels is not None:
             agent_model.channels = body.allowedChannels
+            if agent_model.status == "ACTIVE":
+                await _remove_claimed_channels_from_other_agents(
+                    session=session,
+                    company_id=agent_model.company_id,
+                    agent_id=agent_model.id,
+                    claimed_channels=body.allowedChannels,
+                )
 
         persona = dict(agent_model.persona or {})
         if body.soulInstructions is not None:
