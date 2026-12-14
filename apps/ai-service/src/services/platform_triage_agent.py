@@ -263,7 +263,7 @@ async def evaluate_escalation(
                 {"role": "user", "content": user_prompt},
             ],
             temperature=0.1,
-            max_tokens=700,
+            max_tokens=2000,
         )
         raw_text = str(getattr(resp, "text", "") or "")
         parsed = _extract_json(raw_text)
