@@ -253,7 +253,39 @@
         },
         {
           "type": "collection-tab",
-          "variant": "pills"
+          "variant": "pills",
+          "settings": {
+            "badge": "أقسام أنيس",
+            "title": "اختار حسب اللي بيتك محتاجه",
+            "subtitle": "كلاب وقطط ورعاية — ثلاث أقسام، وكل قسم فيه اللي بيتطلب فعلًا.",
+            "ctaText": "شوف القسم",
+            "ctaLink": "/collections",
+            "columns": 3,
+            "mobileColumns": 1,
+            "tabs": [
+              {
+                "label": "كلاب",
+                "title": "قسم الكلاب",
+                "subtitle": "أكل وألعاب وسلاسل بمقاسات مكتوبة",
+                "image": "/assets/themes/tpl-083-anees-supply/aisle-1.jpg",
+                "link": "/collections"
+              },
+              {
+                "label": "قطط",
+                "title": "قسم القطط",
+                "subtitle": "رمل وأكل ومكافآت — والجرعة على كل عبوة",
+                "image": "/assets/themes/tpl-083-anees-supply/aisle-2.jpg",
+                "link": "/collections"
+              },
+              {
+                "label": "استشارة وتدريب",
+                "title": "استشارة وتدريب",
+                "subtitle": "جلسات تدريب ونصايح عناية من فريق المتجر",
+                "image": "/assets/themes/tpl-083-anees-supply/hero.jpg",
+                "link": "/contact"
+              }
+            ]
+          }
         },
         {
           "type": "newsletter",

@@ -253,7 +253,39 @@
         },
         {
           "type": "collection-tab",
-          "variant": "pills"
+          "variant": "pills",
+          "settings": {
+            "badge": "أقسام المكتبة",
+            "title": "من القلم لبوكس المكتب",
+            "subtitle": "كتب ودفاتر وأقلام — اختار القسم وابدأ من هناك.",
+            "ctaText": "شوف القسم",
+            "ctaLink": "/collections",
+            "columns": 3,
+            "mobileColumns": 1,
+            "tabs": [
+              {
+                "label": "كتب",
+                "title": "كتب وطبعات",
+                "subtitle": "روايات ومذكرات ومراجع للطلبة",
+                "image": "/assets/themes/tpl-095-qalam-stationery/aisle-2.jpg",
+                "link": "/collections"
+              },
+              {
+                "label": "دفاتر",
+                "title": "دفاتر وأجندات",
+                "subtitle": "ورق ٨٠ جرام وأغلفة مقواة",
+                "image": "/assets/themes/tpl-095-qalam-stationery/aisle-1.jpg",
+                "link": "/collections"
+              },
+              {
+                "label": "أقلام ومستلزمات",
+                "title": "أقلام ومستلزمات مكتب",
+                "subtitle": "حبر جاف وجيل ومحددات ومشابك",
+                "image": "/assets/themes/tpl-095-qalam-stationery/hero.jpg",
+                "link": "/collections"
+              }
+            ]
+          }
         },
         {
           "type": "newsletter",
