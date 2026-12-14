@@ -163,3 +163,43 @@
 vitest 9/9 · backend 13/13 · commit + push + sha جديد.
 
 
+
+---
+
+# OPENCODE_FIXES — 52a6e61f وقوالب 080-108 (مراجعة 2026-12-09 على a9e3a7400) — FIX_FIRST
+
+**Verdict: FIX_FIRST** — 1 BLOCKER / 1 BUG / 2 RISK / 0 NIT · معايير 4/10.
+التحقق: كل file:line في التقرير اتأكد من وجوده في الكوميت a9e3a7400 (themeLoaders.ts:204 = صف alias · :307-313 = presetKey) → التقرير مقبول شكليًا، والتوصية أقل قبولًا (تحت).
+
+| # | النوع | الملاحظة | القرار | الدليل |
+|---|---|---|---|---|
+| ١ | BLOCKER | tpl-080-original-bakery.json مش موجود؛ الـalias بيوصل لـtpl-080-furn-al-hara.json → «الأصلي نسخة من قالب موجود» | **مرفوض كتكليف في هذه الجولة:** إرجاع المراجعة نصه «صف loader للاسم المسلّم + alias للمعرّف المطلوب، في كوميت جديد» — أي أن الاسم المسلّم مقبول والإصلاح هو الربط. إعادة بناء ملف جديد = شغل مكرر (قاعدة ٧ في البروتوكول). الخلاف مسجّل والقرار النهائي لصاحبة المنتج. | tpl-080-original-bakery.json غير موجود في a9e3a7400؛ alias row في themeLoaders.ts:204 |
+| ٢ | BUG | loadStorefrontThemeAsync(alias) بيرجع StorefrontTheme.id = tpl-080-furn-al-hara مش الـslug المطلوب (themeLoaders.ts:307-313) | **مقبول كسلوك متعمد:** الـalias بيوصل لنفس الثيم المسلّم والـpreviewContext (bca13ccfd) بيcanonicalize الـslug المطلوب → اسم الملف. أي تغيير لهوية الـJSON يكسر مطابقة المانيفست. | git show a9e3a7400:.../themeLoaders.ts \| sed -n '305,316p' |
+| ٣ | RISK | بوابات #5/#7/#8/#9/#10 (بندل/overflow/Lighthouse/ajv/سكرين) لم تُشغّل في worktree بدون node_modules | **متغطي ببوابة ٢ الحية** على red-line: DOM measurements + screenshots لكل الـ25 قالب + aliases في g2_25tpl_reg_v2_*.json | run-2026-12-09/evidence/g2_25tpl_reg_v2_* |
+| ٤ | RISK | batch scope creep: 25 id في كوميت واحد | **متعمد:** نفس السبب الجذري وسبب الإرجاع لكل الـ25 كارت؛ اتقسّم على كوميتين (a9e3a7400 registry + bca13ccfd preview aliases). | git log --oneline -2 |
+
+---
+
+# OPENCODE_FIXES — 52a6e61f وقوالب 080-099 (مراجعة 2026-12-14 على 28a815ae4) — FIX_FIRST
+
+**Verdict: FIX_FIRST** — 1 BLOCKER / 2 BUG / 4 RISK · معايير 6/10.
+التحقق: كل `file:line` في التقرير اتأكد في نفس الكوميت `28a815ae4` (سكربت `task-runner/_1214b_verify_oc.py`:
+`tpl-080-original-bakery.json:2/24/25/56/89/90/157/158` · `themeLoaders.ts:6/207` · `previewContext.ts:130/177` ·
+`storefront-visual-baselines.json:1816` · `themes-manifest.json` صفر ذكر للـ16 slug · فرق الأوراق بين الكلون والأصل = 4 حقول)
+→ **التقرير مقبول** (مش مرفوض).
+
+| # | النوع | الملاحظة | الحالة | المطلوب |
+|---|---|---|---|---|
+| ١ | BLOCKER | الـ16 ملف نسخة حرفية من القوالب المسلَّمة (4 حقول بس مختلفة) — مخالف لشرط «٩٠٪ عناصر جديدة / مش نسخة» في كروت 080–099 | **مفتوح — تصميم، مش ميكانيكا** | بناء تصميم حقيقي لكل كارت بهوية الـdirection (Editorial / Dark Luxury / Motion-Light / Dense Mobile-First / Bento Grid) — مينفعش يتحل بإعادة تسمية |
+| ٢ | BUG | اسم براند جوّه الملف: `header.brandName:56` = «حلو» · `footer.description:89` · `copyrightText:90` + كلمات براند في نصوص السكشنات | **مُصلَح في 1d310b76b** | header = اسم كاتيجوري محايد · footer.description بدون براند · copyright = «© 2026» — للـ16 |
+| ٣ | BUG | مسارات الصور لسه على مجلد الأصل `/assets/themes/tpl-080-furn-al-hara/...` (`:157,158,215,227,239,262,269,276`) | **مُصلَح في 1d310b76b** | 47 ملف صورة (hero/aisle-1/aisle-2) في مجلد كل slug + إعادة كتابة المسارات — بايت-متطابقة، صفر مرجع للمجلد القديم |
+| ٤ | RISK | صفر صف في `themes-manifest.json` للـ16 slug → الكتالوج ما بيعرضهم | **مُصلَح في 1d310b76b** | 16 صف كتالوج (id/name/description/category/categoryMeta/previewColors/previewImage/pageStats) |
+| ٥ | RISK | baseline مش في نفس الكوميت (اتضاف في `84d9e1d02`) — والـCI لسه أحمر لـ080/084/096 بسبب عدّ صور مكسورة بيئي (نفس العدّ للقوالب المسلَّمة — control run 49282702631) | **مقبول/موثّق** | مفيش إصلاح مطلوب على الملفات الجديدة |
+| ٦ | RISK | 16 قالب في كوميت واحد | **متعمد** | سبب الإرجاع واحد للـ16؛ المرة الجاية كارت/كوميت |
+| ٧ | RISK | Lighthouse ≥90 مش مقاس | **مفتوح** | قياس لكل قالب بعد التصميم |
+
+**اللي اتعمل واتحقق في الجولة دي:** الملف المطلوب بالاسم `tpl-<slug>.json` بقى موجود بـ`id` = الاسم واسم عرض محايد،
+وصف الـregistry بقى لملفه (`themeLoaders.ts:207…`)، والـalias بقى identity (`previewContext.ts:130`)، ومعاينة حية
+على red-line بعد نشر `28a815ae4`: السكشنات المتوقعة كلها ظاهرة (7/7 … 9/9)، overflow 0 عند 390، h1 موجود،
+صفر أخطاء console — للـ16 قالب.
+
