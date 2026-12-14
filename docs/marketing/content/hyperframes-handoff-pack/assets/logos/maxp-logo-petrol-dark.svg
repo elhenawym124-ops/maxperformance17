@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <!-- MaxP Official Video Logo — Petrol & Persimmon (Dark / Reels & Outro) -->
+  <defs>
+    <linearGradient id="mpD1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0E5F59"/>
+      <stop offset="1" stop-color="#013735"/>
+    </linearGradient>
+    <linearGradient id="mpD2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3EC8B7"/>
+      <stop offset="1" stop-color="#0F8A5F"/>
+    </linearGradient>
+    <linearGradient id="mpD3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7AE5D8"/>
+      <stop offset="1" stop-color="#3EC8B7"/>
+    </linearGradient>
+    <linearGradient id="mpDA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E2603F"/>
+      <stop offset="1" stop-color="#FF8A68"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#081110"/>
+  <rect x="6" y="6" width="500" height="500" rx="108" stroke="#1C2E2C" stroke-width="4"/>
+  <g transform="skewX(-6) translate(18, -10)">
+    <path d="M136 368 L136 232 L216 304 L216 368 Z" fill="url(#mpD1)"/>
+    <path d="M216 304 L280 200 L280 368 L216 368 Z" fill="url(#mpD2)"/>
+    <path d="M280 200 L344 304 L344 368 L280 368 Z" fill="url(#mpD3)"/>
+    <path d="M136 232 L216 304 L280 200 L344 304 L344 268 L280 168 L216 268 L136 196 Z" fill="url(#mpDA)"/>
+    <circle cx="256" cy="300" r="11" fill="#FF8A68"/>
+  </g>
+  <text x="256" y="432" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-weight="700" font-size="44" fill="#E3EDEA" letter-spacing="6">MAX<tspan fill="#FF8A68">P</tspan></text>
+  <text x="256" y="466" text-anchor="middle" font-family="'IBM Plex Sans Arabic', sans-serif" font-weight="600" font-size="16" fill="#95ABA8">نظام تشغيل الأعمال والتجارة العربية</text>
+</svg>

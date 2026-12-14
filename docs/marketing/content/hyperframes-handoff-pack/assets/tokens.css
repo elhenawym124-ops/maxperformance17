@@ -1,0 +1,113 @@
+/* MaxP Video Brand Identity — Constitutional Design Tokens (Petrol & Persimmon Law)
+   Source of Truth: docs/designs/MAXP-VIDEO-BRAND-IDENTITY.md
+   DO NOT USE banned legacy colors (#9F59FF purple, #7C3AED, #F5D48A gold) or RGB Glitch. */
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Day Palette — Real UI Screen Captures & 16:9 Walkthroughs */
+  --petrol: #013735;
+  --petrol-hover: #014744;
+  --petrol-tint: #e6f1ef;
+  --petrol-tint-2: #d4e7e4;
+  --on-petrol: #ffffff;
+  --persimmon: #e2603f;
+  --persimmon-hover: #cb5334;
+  --persimmon-tint: #fef0eb;
+  --persimmon-ink: #b83d1c;
+  --paper: #f4f6f5;
+  --surface: #ffffff;
+  --ink: #0a1e1d;
+  --muted-ink: #48605e;
+  --hairline: #d8e2df;
+  --mint: #0f8a5f;
+  --amber: #b26a00;
+  --red: #c92a2a;
+
+  /* Night Palette — 9:16 Reels, Hooks, Captions & End Card */
+  --night-canvas: #081110;
+  --night-surface: #0e1a19;
+  --night-petrol: #3ec8b7;
+  --night-persimmon: #ff8a68;
+  --night-mint: #45c28e;
+  --night-text: #e3edea;
+  --night-muted: #95aba8;
+  --night-line: #1c2e2c;
+
+  /* Typography */
+  --font-ar: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Motion (Linear-Caliber) */
+  --ease-maxp: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 180ms;
+  --dur-base: 250ms;
+  --dur-slow: 300ms;
+
+  /* 9:16 Safe Zones (1080x1920) */
+  --safe-top-9x16: 180px;
+  --safe-bottom-9x16: 360px;
+  --safe-right-9x16: 120px;
+  --safe-left-9x16: 60px;
+}
+
+/* Mandatory Arabic RTL Guard — never apply letter-spacing to Arabic ligatures */
+html[dir="rtl"],
+html[dir="rtl"] * {
+  font-family: var(--font-ar);
+  letter-spacing: normal !important;
+  direction: rtl;
+}
+
+/* Tabular Mono Figures for Numbers, Counters, URLs & Paths ONLY */
+.metric-num,
+[data-tabular="true"] {
+  font-family: var(--font-mono) !important;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* AST-03 Number Pill */
+.maxp-number-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 16px;
+  background: var(--petrol);
+  color: var(--on-petrol);
+  border: 1px solid var(--persimmon);
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+/* AST-04 Custom Cursor (24px clean ring, never OS arrow) */
+.maxp-cursor {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 2px solid var(--persimmon);
+  background: rgba(226, 96, 63, 0.18);
+  pointer-events: none;
+  position: fixed;
+  transform: translate(-50%, -50%);
+}
+
+/* AST-06 Caption Pill */
+.maxp-caption-pill {
+  background: rgba(8, 17, 16, 0.88);
+  border: 1px solid var(--night-line);
+  border-radius: 12px;
+  padding: 12px 24px;
+  color: #ffffff;
+  font-family: var(--font-ar);
+  font-weight: 700;
+  font-size: 56px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.maxp-caption-pill .hl-action { color: var(--night-persimmon); }
+.maxp-caption-pill .hl-num    { color: var(--night-mint); }
+.maxp-caption-pill .hl-ui     { color: var(--night-petrol); }

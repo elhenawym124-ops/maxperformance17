@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <!-- MaxP Official Video Logo — Petrol & Persimmon (Light / Day) -->
+  <defs>
+    <linearGradient id="mpL1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#014744"/>
+      <stop offset="1" stop-color="#013735"/>
+    </linearGradient>
+    <linearGradient id="mpL2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0F8A5F"/>
+      <stop offset="1" stop-color="#015954"/>
+    </linearGradient>
+    <linearGradient id="mpL3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3EC8B7"/>
+      <stop offset="1" stop-color="#0F8A5F"/>
+    </linearGradient>
+    <linearGradient id="mpLA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E2603F"/>
+      <stop offset="1" stop-color="#F2795A"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#F4F6F5"/>
+  <rect x="6" y="6" width="500" height="500" rx="108" stroke="#D8E2DF" stroke-width="4"/>
+  <g transform="skewX(-6) translate(18, -10)">
+    <path d="M136 368 L136 232 L216 304 L216 368 Z" fill="url(#mpL1)"/>
+    <path d="M216 304 L280 200 L280 368 L216 368 Z" fill="url(#mpL2)"/>
+    <path d="M280 200 L344 304 L344 368 L280 368 Z" fill="url(#mpL3)"/>
+    <path d="M136 232 L216 304 L280 200 L344 304 L344 268 L280 168 L216 268 L136 196 Z" fill="url(#mpLA)"/>
+    <circle cx="256" cy="300" r="11" fill="#E2603F"/>
+  </g>
+  <text x="256" y="432" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-weight="700" font-size="44" fill="#013735" letter-spacing="6">MAX<tspan fill="#E2603F">P</tspan></text>
+  <text x="256" y="466" text-anchor="middle" font-family="'IBM Plex Sans Arabic', sans-serif" font-weight="600" font-size="16" fill="#48605E">نظام تشغيل الأعمال والتجارة العربية</text>
+</svg>

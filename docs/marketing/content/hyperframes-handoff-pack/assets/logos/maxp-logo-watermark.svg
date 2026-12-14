@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 104" width="340" height="104" fill="none">
+  <!-- MaxP Video Corner Watermark — Transparent Background (Use at 45-55% Opacity) -->
+  <g transform="translate(-16, -44.5) scale(0.36) skewX(-6)">
+    <path d="M136 368 L136 232 L216 304 L216 368 Z" fill="#FFFFFF" fill-opacity="0.72"/>
+    <path d="M216 304 L280 200 L280 368 L216 368 Z" fill="#FFFFFF" fill-opacity="0.88"/>
+    <path d="M280 200 L344 304 L344 368 L280 368 Z" fill="#FFFFFF"/>
+    <path d="M136 232 L216 304 L280 200 L344 304 L344 268 L280 168 L216 268 L136 196 Z" fill="#FF8A68"/>
+    <circle cx="256" cy="300" r="11" fill="#FF8A68"/>
+  </g>
+  <text x="122" y="68" direction="ltr" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-weight="700" font-size="44" fill="#FFFFFF" letter-spacing="4">MAX<tspan fill="#FF8A68">P</tspan></text>
+</svg>
