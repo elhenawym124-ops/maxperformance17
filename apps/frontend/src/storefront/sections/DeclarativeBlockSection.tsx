@@ -29,7 +29,9 @@ const resolveFieldValue = (
   blockDef: StorefrontCustomBlockDefinition,
 ): string => {
   const cleanKey = keyPath.replace(/^settings\./, '').trim();
-  const rawVal = settings[cleanKey];
+  const rawVal = Object.prototype.hasOwnProperty.call(settings, cleanKey)
+    ? settings[cleanKey]
+    : undefined;
   if (rawVal !== undefined && rawVal !== null && String(rawVal) !== '') {
     return String(rawVal);
   }

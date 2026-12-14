@@ -82,7 +82,7 @@ const DANGEROUS_PATTERNS = [
   { re: /vbscript\s*:/i, label: 'vbscript: URL' },
   { re: /<script/i, label: '<script tag' },
   { re: /<iframe/i, label: '<iframe tag' },
-  { re: /on(error|click|load|mouseover)\s*=/i, label: 'inline event handler' },
+  { re: /\bon(?:abort|animation\w*|blur|change|click|contextmenu|copy|cut|dblclick|drag\w*|drop|error|focus\w*|input|invalid|key\w*|load\w*|mouse\w*|paste|pointer\w*|reset|resize|scroll|search|select|submit|toggle|touch\w*|transition\w*|wheel)\s*=/i, label: 'inline event handler' },
   { re: /srcdoc\s*=/i, label: 'iframe srcdoc' },
   { re: /expression\s*\(/i, label: 'CSS expression()' },
 ];
@@ -213,6 +213,15 @@ const sanitizeCustomCss = (rawCss, themeId = '') => {
 };
 
 const FORBIDDEN_TEMPLATE_TAG_RE = /<\/?(script|style|iframe|frame|object|embed|form|input|textarea|select|svg|math|meta|link|base)\b/i;
+const SAFE_FIELD_KEY_RE = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/;
+const FORBIDDEN_FIELD_KEYS = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+  'toString',
+  'valueOf',
+  'hasOwnProperty',
+]);
 
 const validateCustomBlocks = (rawBlocks, themeId = '') => {
   const errors = [];
@@ -268,8 +277,20 @@ const validateCustomBlocks = (rawBlocks, themeId = '') => {
         block.fields.forEach((f, fIdx) => {
           if (!isRecord(f) || !isNonEmptyString(f.key) || !isNonEmptyString(f.label)) {
             errors.push(`Custom block "${blockId}" field #${fIdx} must define "key" and "label".`);
-          } else if (!CUSTOM_BLOCK_FIELD_TYPES.has(String(f.type || '').trim())) {
-            errors.push(`Custom block "${blockId}" field "${f.key}" has unsupported type "${f.type}".`);
+          } else {
+            const fieldKey = f.key.trim();
+            if (!SAFE_FIELD_KEY_RE.test(fieldKey) || FORBIDDEN_FIELD_KEYS.has(fieldKey)) {
+              errors.push(`Custom block "${blockId}" field "${fieldKey}" has an invalid or unsafe "key".`);
+            }
+            const fieldType = String(f.type || '').trim();
+            if (!CUSTOM_BLOCK_FIELD_TYPES.has(fieldType)) {
+              errors.push(`Custom block "${blockId}" field "${fieldKey}" has unsupported type "${f.type}".`);
+            } else if (
+              fieldType === 'select' &&
+              (!Array.isArray(f.options) || f.options.length === 0)
+            ) {
+              errors.push(`Custom block "${blockId}" select field "${fieldKey}" must define a non-empty "options" array.`);
+            }
           }
         });
       }
@@ -585,7 +606,8 @@ function validateThemePayload(raw) {
   ];
   for (const [field, value] of identityFields) {
     for (const token of BRAND_TOKENS) {
-      if (value.includes(token)) {
+      const tokenRe = new RegExp(`\\b${token}\\b`, 'i');
+      if (tokenRe.test(value)) {
         errors.push(`Brand: ${field} contains competitor token "${token}".`);
       }
     }

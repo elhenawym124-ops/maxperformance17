@@ -4195,6 +4195,46 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "luxury-fashion-product",
     note: "صفحة منتج Luxury Fashion: جاليري رأسي مع زووم، ألوان ومقاسات، كمية، شراء فوري، شريط شراء ثابت، أكورديونات، تقييمات، ومنتجات مشابهة.",
   },
+  "oceanwp-store-home": {
+    label: "Ocean Store Home (OceanWP 1:1)",
+    component: "oceanwp-store-home",
+    note: "الصفحة الرئيسية لقالب Ocean Store: توب بار اجتماعي، هيدر كلاسيكي، هيرو Season Sale بعرض كامل، Best Selling، بانر الصيف، New Arrivals، نشرة، كاتيجوري 50/25/25، بلوج، وخدمات.",
+  },
+  "oceanwp-store-shop": {
+    label: "Ocean Store Shop (OceanWP 1:1)",
+    component: "oceanwp-store-shop",
+    note: "صفحة متجر Ocean Store: بانر صفحة داكن، سايدبار فلترة وأقسام وأعلى تقييمًا، تولبار Grid/List، وشبكة منتجات بثلاثة أعمدة.",
+  },
+  "oceanwp-store-product": {
+    label: "Ocean Store Product Page (OceanWP 1:1)",
+    component: "oceanwp-store-product",
+    note: "صفحة منتج Ocean Store: جاليري رئيسي مع ٤ صور مصغرة وزووم، تقييمات، سعر أخضر، خصائص المنتج، كمية، أضف للسلة، تابات الوصف والتقييمات، مشاركة، ومنتجات مشابهة.",
+  },
+  "oceanwp-store-cart": {
+    label: "Ocean Store Cart (OceanWP 1:1)",
+    component: "oceanwp-store-cart",
+    note: "صفحة سلة Ocean Store: جدول المنتجات، الكوبون والتحديث، اقتراحات مناسبة، وملخص الإجمالي مع زر إتمام الطلب.",
+  },
+  "oceanwp-store-checkout": {
+    label: "Ocean Store Checkout (OceanWP 1:1)",
+    component: "oceanwp-store-checkout",
+    note: "صفحة إتمام الطلب على نمط Ocean Store: بيانات الفاتورة والشحن والدفع على اليسار وملخص الطلب على اليمين.",
+  },
+  "garderobe-home": {
+    label: "Garderobe Home (Blocksy Garderobe 1:1)",
+    component: "garderobe-home",
+    note: "الصفحة الرئيسية لقالب Garderobe: هيرو تحريري، شريط الثقة، وصل حديثًا، بطاقات الأقسام، الأكثر شعبية، قصة المؤسِسة، اليوميات، النشرة، والتخفيضات الأخيرة.",
+  },
+  "garderobe-shop": {
+    label: "Garderobe Shop (Blocksy Garderobe 1:1)",
+    component: "garderobe-shop",
+    note: "صفحة متجر Garderobe: هيرو كبير، فلترة بالسعر والأقسام، ترتيب، شبكة منتجات، والأعلى تقييمًا.",
+  },
+  "garderobe-product": {
+    label: "Garderobe Product Page (Blocksy Garderobe 1:1)",
+    component: "garderobe-product",
+    note: "صفحة منتج Garderobe: جاليري مع تكبير، ملخص المنتج، تبويبات الوصف والتقييمات، شريط منتجات أعلى تقييمًا، وقصة الاستوديو.",
+  },
   "dawn-home": {
     label: "Dawn Home (Shopify Dawn 1:1)",
     component: "dawn-home",
@@ -4723,6 +4763,28 @@ export const STOREFRONT_SECTION_MANIFEST = {
     pages: ["home", "shop", "pdp", "cart", "about", "contact", "faq", "article", "custom"],
     fields: [
       { key: "blockId", label: "معرّف البلوك", type: "text", placeholder: "promo-spotlight" },
+    ],
+  },
+  "custom-engraving-studio": {
+    label: "استوديو النقش الشخصي المباشر",
+    component: "custom-engraving-studio",
+    note: "أداة تفاعلية لكتابة ومعاينة النقش الشخصي على المنتج.",
+    category: "products",
+    pages: ["home", "shop", "pdp"],
+    fields: [
+      { key: "title", label: "العنوان", type: "text", placeholder: "استوديو النقش الشخصي المباشر" },
+      { key: "feeEgp", label: "رسوم النقش (ج.م)", type: "number", placeholder: "250" },
+    ],
+  },
+  "bespoke-bundle-configurator": {
+    label: "مُكوّن الباقة المخصصة",
+    component: "bespoke-bundle-configurator",
+    note: "أداة تفاعلية لاختيار الخامات وحساب السعر الفوري.",
+    category: "products",
+    pages: ["home", "shop", "pdp"],
+    fields: [
+      { key: "title", label: "العنوان", type: "text", placeholder: "مُكوّن الباقة المخصصة وحاسبة السعر الفوري" },
+      { key: "basePrice", label: "السعر الأساسي (ج.م)", type: "number", placeholder: "18500" },
     ],
   },
 } as const satisfies Record<string, StorefrontSectionManifestEntry>;

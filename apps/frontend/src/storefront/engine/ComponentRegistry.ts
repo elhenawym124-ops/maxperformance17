@@ -67,6 +67,14 @@ const StreamlineShopPage = React.lazy(() => import('../sections/streamline/Strea
 const LuxuryFashionHome = React.lazy(() => import('../sections/luxury-fashion/LuxuryFashionHome'));
 const LuxuryFashionProductPage = React.lazy(() => import('../sections/luxury-fashion/LuxuryFashionProduct'));
 const LuxuryFashionShopPage = React.lazy(() => import('../sections/luxury-fashion/LuxuryFashionShop'));
+const OceanwpStoreHome = React.lazy(() => import('../sections/oceanwp-store/OceanwpStoreHome'));
+const OceanwpStoreShopPage = React.lazy(() => import('../sections/oceanwp-store/OceanwpStoreShop'));
+const OceanwpStoreProductPage = React.lazy(() => import('../sections/oceanwp-store/OceanwpStoreProduct'));
+const OceanwpStoreCartPage = React.lazy(() => import('../sections/oceanwp-store/OceanwpStoreCart'));
+const OceanwpStoreCheckoutPage = React.lazy(() => import('../sections/oceanwp-store/OceanwpStoreCheckout'));
+const GarderobeHome = React.lazy(() => import('../sections/garderobe/GarderobeHome'));
+const GarderobeProductPage = React.lazy(() => import('../sections/garderobe/GarderobeProduct'));
+const GarderobeShopPage = React.lazy(() => import('../sections/garderobe/GarderobeShop'));
 const MotionProductPage = React.lazy(() => import('../sections/motion/MotionProduct'));
 const MotionShopPage = React.lazy(() => import('../sections/motion/MotionShop'));
 const CraftHome = React.lazy(() => import('../sections/craft/CraftHome'));
@@ -188,6 +196,8 @@ const CouponElement = React.lazy(() => import('../sections/elements/CouponElemen
 // Loop Section (Ticket LOOP-1)
 const StorefrontLoopSection = React.lazy(() => import('../sections/StorefrontLoopSection'));
 const DeclarativeBlockSection = React.lazy(() => import('../sections/DeclarativeBlockSection'));
+const CustomEngravingStudioSection = React.lazy(() => import('../sections/CustomEngravingStudioSection'));
+const BespokeBundleConfiguratorSection = React.lazy(() => import('../sections/BespokeBundleConfiguratorSection'));
 
 // Container pass-through element for tree composition
 const ContainerElement: React.FC<{ children?: React.ReactNode; className?: string; style?: React.CSSProperties }> = ({
@@ -354,6 +364,14 @@ const baseComponentRegistry: Record<
   'luxury-fashion-home': LuxuryFashionHome,
   'luxury-fashion-product': LuxuryFashionProductPage,
   'luxury-fashion-shop': LuxuryFashionShopPage,
+  'oceanwp-store-home': OceanwpStoreHome,
+  'oceanwp-store-shop': OceanwpStoreShopPage,
+  'oceanwp-store-product': OceanwpStoreProductPage,
+  'oceanwp-store-cart': OceanwpStoreCartPage,
+  'oceanwp-store-checkout': OceanwpStoreCheckoutPage,
+  'garderobe-home': GarderobeHome,
+  'garderobe-product': GarderobeProductPage,
+  'garderobe-shop': GarderobeShopPage,
   'floril-home': FlorilHome,
   'floril-shop': FlorilShop,
   'floril-product': FlorilProduct,
@@ -401,6 +419,8 @@ const baseComponentRegistry: Record<
   // Loop Section (Ticket LOOP-1)
   loop: StorefrontLoopSection,
   'declarative-block': DeclarativeBlockSection,
+  'custom-engraving-studio': CustomEngravingStudioSection,
+  'bespoke-bundle-configurator': BespokeBundleConfiguratorSection,
 
   // Container element (Tree composition)
   container: ContainerElement,

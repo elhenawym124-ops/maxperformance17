@@ -154,6 +154,14 @@ export const STOREFRONT_SECTION_COMPONENT_MAP: Readonly<Record<string, string>> 
   'luxury-fashion-home': 'luxury-fashion-home',
   'luxury-fashion-product': 'luxury-fashion-product',
   'luxury-fashion-shop': 'luxury-fashion-shop',
+  'oceanwp-store-home': 'oceanwp-store-home',
+  'oceanwp-store-shop': 'oceanwp-store-shop',
+  'oceanwp-store-product': 'oceanwp-store-product',
+  'oceanwp-store-cart': 'oceanwp-store-cart',
+  'oceanwp-store-checkout': 'oceanwp-store-checkout',
+  'garderobe-home': 'garderobe-home',
+  'garderobe-shop': 'garderobe-shop',
+  'garderobe-product': 'garderobe-product',
   'floril-home': 'floril-home',
   'floril-shop': 'floril-shop',
   'floril-product': 'floril-product',
@@ -188,6 +196,8 @@ export const STOREFRONT_SECTION_COMPONENT_MAP: Readonly<Record<string, string>> 
   'terms-of-use': 'terms-of-use',
   'marketing-consent': 'marketing-consent',
   'declarative-block': 'declarative-block',
+  'custom-engraving-studio': 'custom-engraving-studio',
+  'bespoke-bundle-configurator': 'bespoke-bundle-configurator',
 });
 
 export const STOREFRONT_CONVERSION_SECTION_IDS = new Set<string>([

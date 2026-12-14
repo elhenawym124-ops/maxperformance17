@@ -329,7 +329,22 @@ function processCssNodes(cssText, scopePrefix, errors) {
         continue;
       }
       if (/^@(-webkit-)?keyframes\b/.test(lowerPrelude)) {
-        out.push(`${node.prelude} { ${node.block.trim()} }`);
+        const innerParsed = parseCssBlocks(node.block);
+        if (innerParsed.error) {
+          errors.push(`Invalid @keyframes syntax: ${innerParsed.error}`);
+          continue;
+        }
+        const safeFrames = [];
+        for (const frameNode of innerParsed.nodes) {
+          if (frameNode.type !== 'rule') continue;
+          validateDeclarations(frameNode.declarations, errors);
+          if (frameNode.declarations.trim()) {
+            safeFrames.push(`${frameNode.selector} { ${frameNode.declarations.trim()} }`);
+          }
+        }
+        if (safeFrames.length > 0) {
+          out.push(`${node.prelude} { ${safeFrames.join(' ')} }`);
+        }
         continue;
       }
       const innerCss = processCssNodes(node.block, scopePrefix, errors);

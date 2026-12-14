@@ -161,7 +161,7 @@ class ThemeReleaseService {
           checksum,
         },
         create: {
-          appId: payload.appId || slug,
+          appId: slug,
           developerId: payload.developerId || null,
           slug,
           version,

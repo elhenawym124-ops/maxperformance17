@@ -38,15 +38,8 @@ const DEVELOPER_AUTH_MAX = 15;
 const developerAuthBucket = new Map();
 
 const developerAuthRateLimiter = (req, res, next) => {
-  const xffEntries = String(req.headers['x-forwarded-for'] || '')
-    .split(',')
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const ip =
-    String(req.headers['cf-connecting-ip'] || '').trim() ||
-    xffEntries[xffEntries.length - 1] ||
-    req.ip ||
-    'unknown';
+  // Rely on Express's trust-proxy-resolved req.ip rather than raw spoofable headers.
+  const ip = String(req.ip || req.socket?.remoteAddress || 'unknown').trim() || 'unknown';
   const now = Date.now();
   const key = `dev-auth:${ip}`;
   const timestamps = (developerAuthBucket.get(key) || []).filter(
