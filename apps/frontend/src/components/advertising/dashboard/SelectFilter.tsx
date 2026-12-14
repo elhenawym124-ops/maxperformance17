@@ -1,4 +1,5 @@
 import React from "react";
+import { ChevronDown } from "lucide-react";
 
 export interface SelectFilterProps {
   icon: React.ComponentType<{ className?: string }>;
@@ -25,7 +26,7 @@ export default function SelectFilter({
           aria-label={label}
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          className="h-9 w-full whitespace-nowrap rounded-lg border border-border/70 bg-card ps-8 pe-2.5 text-xs font-semibold text-foreground transition-colors focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none cursor-pointer"
+          className="h-9 w-full appearance-none truncate whitespace-nowrap rounded-lg border border-border/70 bg-card ps-8 pe-7 text-xs font-semibold text-foreground transition-colors focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none cursor-pointer"
         >
           {options.map((option) => (
             <option key={option.value} value={option.value} className="bg-card text-foreground">
@@ -33,6 +34,7 @@ export default function SelectFilter({
             </option>
           ))}
         </select>
+        <ChevronDown className="pointer-events-none absolute end-2 size-3.5 text-muted-foreground" />
       </div>
     );
   }
@@ -43,17 +45,20 @@ export default function SelectFilter({
         <Icon className="size-3 text-muted-foreground" />
         {label}
       </span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-full whitespace-nowrap rounded-lg border border-border/70 bg-card px-2.5 text-xs font-medium text-foreground transition-colors focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none cursor-pointer"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value} className="bg-card text-foreground">
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <div className="relative flex h-9 min-w-0 items-center">
+        <select
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-9 w-full appearance-none truncate whitespace-nowrap rounded-lg border border-border/70 bg-card ps-2.5 pe-7 text-xs font-medium text-foreground transition-colors focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none cursor-pointer"
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value} className="bg-card text-foreground">
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute end-2 size-3.5 text-muted-foreground" />
+      </div>
     </label>
   );
 }

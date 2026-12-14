@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Bot,
   CalendarDays,
+  ChevronDown,
   CreditCard,
   Eye,
   Megaphone,
@@ -434,12 +435,12 @@ const FacebookAdsDashboard: React.FC = () => {
 
             {/* Primary Controls — Single Compact Row on Desktop, Clean Wrap on Mobile */}
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <div className="min-w-[160px] flex-1 sm:flex-none sm:w-52">
+              <div className="relative min-w-[160px] flex-1 sm:flex-none sm:w-52">
                 <select
                   aria-label={isEn ? "Ad Account" : "الحساب الإعلاني"}
                   value={selectedAdAccountId}
                   onChange={(e) => void handleSelectAdAccount(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 cursor-pointer"
+                  className="h-9 w-full appearance-none truncate whitespace-nowrap rounded-lg border border-border/70 bg-card ps-2.5 pe-7 text-xs font-semibold text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 cursor-pointer"
                 >
                   <option value="">{isEn ? "-- Select Ad Account --" : "-- اختار حساب إعلاني --"}</option>
                   {businessGroups.map(([key, group]) => (
@@ -452,9 +453,10 @@ const FacebookAdsDashboard: React.FC = () => {
                     </optgroup>
                   ))}
                 </select>
+                <ChevronDown className="pointer-events-none absolute top-1/2 -translate-y-1/2 end-2 size-3.5 text-muted-foreground" />
               </div>
 
-              <div className="w-36 sm:w-40 shrink-0">
+              <div className="min-w-[148px] sm:w-44 shrink-0">
                 <SelectFilter
                   compact
                   icon={CalendarDays}

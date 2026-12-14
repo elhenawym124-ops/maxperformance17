@@ -26,14 +26,18 @@ class _CapturingInput(BaseModel):
     phone: str | None = None
     agent_id: str | None = None
     agent_slug: str | None = None
+    agent_name: str | None = None
     message: str | None = None
     delay_minutes: int | None = None
 
 
 class _FakeAgent:
-    def __init__(self, id: str = "agent-9", template_slug: str = "whatsapp-support-agent") -> None:
+    def __init__(
+        self, id: str = "agent-9", template_slug: str = "whatsapp-support-agent", name: str = "Fake Agent",
+    ) -> None:
         self.id = id
         self.template_slug = template_slug
+        self.name = name
 
 
 class _StubRegistry:
@@ -221,3 +225,30 @@ async def test_explicit_conversation_id_from_the_model_is_kept():
     )
 
     assert captured["conversation_id"] == "conv-explicit"
+
+
+@pytest.mark.asyncio
+async def test_order_create_pending_gets_the_verified_agent_attribution():
+    """The audit row must name the agent that registered the order. The task
+    scope is invisible inside the workflow executor, so the pipeline injects the
+    agent from context and overwrites whatever the model sent."""
+    captured = await _run(
+        _ctx(agent=_FakeAgent(id="agent-9", name="ياسمين")),
+        "order_create_pending",
+        {"agent_id": "spoofed-agent", "agent_name": "Spoofed"},
+    )
+
+    assert captured["agent_id"] == "agent-9"
+    assert captured["agent_name"] == "ياسمين"
+
+
+@pytest.mark.asyncio
+async def test_agent_display_name_does_not_leak_into_other_tools():
+    captured = await _run(
+        _ctx(agent=_FakeAgent(id="agent-9", name="ياسمين")),
+        "order_lookup",
+        {"order_number": "ORD-1"},
+    )
+
+    assert captured["agent_id"] is None
+    assert captured["agent_name"] is None

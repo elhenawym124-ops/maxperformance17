@@ -278,6 +278,19 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         if agent_slug_ref and "agent_slug" not in arguments:
             arguments = {**arguments, "agent_slug": agent_slug_ref}
 
+    # `order_create_pending` only: the order's audit row must name the agent
+    # that registered it. The task scope (agent_scope) is not visible inside the
+    # workflow executor, so take the verified agent from the pipeline context
+    # and overwrite anything the model sent (found live 2026-12-14: «الوكيل None»).
+    if _canonical_name(func_name) == "order_create_pending":
+        agent_obj = getattr(ctx, "agent", None)
+        agent_ref = str(getattr(agent_obj, "id", "") or "").strip()
+        if agent_ref:
+            arguments = {**arguments, "agent_id": agent_ref}
+        agent_display = str(getattr(agent_obj, "name", "") or "").strip()
+        if agent_display:
+            arguments = {**arguments, "agent_name": agent_display}
+
     # Approval gate: write tools (approval_mode='always_require') must NEVER
     # execute directly in the chat pipeline. Return the structured awaiting
     # payload — the chat endpoint turns it into an approval draft the merchant

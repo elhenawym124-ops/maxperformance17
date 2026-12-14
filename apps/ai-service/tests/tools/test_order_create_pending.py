@@ -446,7 +446,12 @@ async def test_sdk_runtime_supplies_the_conversation_and_agent_from_context(monk
 @pytest.mark.asyncio
 async def test_runs_through_the_chat_pipeline_with_verified_context(monkeypatch):
     """The live WhatsApp / Messenger path: the model echoes blank context fields
-    and a guessed tenant — only the verified ones may reach the order."""
+    and a guessed tenant — only the verified ones may reach the order.
+
+    Deliberately NOT wrapped in agent_scope: production runs the tool inside the
+    workflow executor, where that scope is invisible (2026-12-14: the audit row
+    read «الوكيل None» until the pipeline injected the agent itself).
+    """
     from src.pipeline.context import PipelineContext
     from src.pipeline.stages.skills_pipeline import _execute_one_tool
     from src.tools.registry import get_tool
@@ -462,6 +467,7 @@ async def test_runs_through_the_chat_pipeline_with_verified_context(monkeypatch)
     ctx = PipelineContext(
         message="عايز 3 كراتين ألوان", thread_id="thread-9", company_id=CID,
         customer_id="cust-1", channel="whatsapp", conversation_id=CONV,
+        agent=SimpleNamespace(id="agent_1", name="Runtime Name"),
     )
     call = {"function": {"name": "order_create_pending", "arguments": json.dumps({
         "customer_name": "سيد بدر",
@@ -471,10 +477,11 @@ async def test_runs_through_the_chat_pipeline_with_verified_context(monkeypatch)
         "items": [{"product_name": "حجر الخفاف", "variant": "ألوان", "quantity": 3}],
         "conversation_id": None,
         "company_id": "spoofed-company",
+        "agent_id": "spoofed-agent",
+        "agent_name": "Spoofed Name",
     }, ensure_ascii=False)}}
 
-    with agent_scope("agent_1", "SUPPORT"):
-        outcome = await _execute_one_tool(ctx, _Registry(), call)
+    outcome = await _execute_one_tool(ctx, _Registry(), call)
 
     assert outcome["status"] == "success"
     assert outcome["result"]["created"] is True
@@ -482,6 +489,13 @@ async def test_runs_through_the_chat_pipeline_with_verified_context(monkeypatch)
     order, = session.written("INSERT INTO orders")
     assert order["cid"] == CID  # tenant from the verified context, not from the model
     assert order["cphone"] == "01005023195" and order["conv_id"] == CONV
+    lookup, = [params for sql, params in session.reads if "FROM ai.agents" in sql]
+    assert lookup["aid"] == "agent_1"  # the profile is read for the verified agent
+    assert order["created_by_name"] == AGENT_NAME  # …and its name lands on the order
+    assert json.loads(order["meta"])["createdByAgent"] == {"id": "agent_1", "name": AGENT_NAME}
+    audit, = session.written("INSERT INTO activity_logs")
+    assert audit["desc"].startswith(f"الوكيل «{AGENT_NAME}» سجّل الأوردر 130")
+    assert json.loads(audit["meta"])["agentId"] == "agent_1"
 
 
 # ── registry / role contract ────────────────────────────────────────────────
