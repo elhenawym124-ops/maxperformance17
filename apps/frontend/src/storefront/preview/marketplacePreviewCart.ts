@@ -7,6 +7,7 @@ import {
 import { ELESSI_PACK_CART_SEEDS } from "./elessiPackMarketplaceData";
 import { GARDEROBE_PREVIEW_PRODUCTS } from "../sections/garderobe/garderobeData";
 import { BEYOURS_PREVIEW_PRODUCTS } from "../sections/beyours/beyoursPreviewData";
+import { getThemePreviewDataset } from "./themePreviewData";
 import { getStorefrontLocale } from "../i18n";
 
 type PreviewCartSeed = {
@@ -488,6 +489,39 @@ export const getMarketplacePreviewCartItems = (
         attributes: {},
       };
     });
+  }
+
+  if (previewThemeId === "tpl-087-souq-auto-market") {
+    const dataset = getThemePreviewDataset(previewThemeId);
+    const picks = [
+      { slug: "brake-pads-ceramic", quantity: 2 },
+      { slug: "oil-5w30", quantity: 1 },
+      { slug: "air-filter-panel", quantity: 2 },
+    ];
+    return picks
+      .map(({ slug, quantity }) => {
+        const product = dataset?.products.find((item) => item.slug === slug);
+        if (!product) return null;
+        const variant = (product.productVariants || product.variants || [])[0];
+        const attributes = variant?.attributes || {};
+        return {
+          id: buildCartItemId({
+            productId: product.id,
+            variantId: variant?.id || null,
+            attributes,
+          }),
+          productId: product.id,
+          variantId: variant?.id || null,
+          name: product.name,
+          price: product.price,
+          basePrice: product.price,
+          comparePrice: product.comparePrice,
+          quantity,
+          imageUrl: product.images[0] || product.mainImage,
+          attributes,
+        } satisfies CartItem;
+      })
+      .filter((item): item is CartItem => Boolean(item));
   }
 
   const explicitSeeds = previewCartSeedsByTheme[previewThemeId] || [];

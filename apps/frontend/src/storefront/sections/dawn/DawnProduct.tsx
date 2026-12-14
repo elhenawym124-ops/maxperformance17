@@ -8,13 +8,53 @@ import { formatStorefrontCurrency } from "../../utils/currency";
 import { buildStorefrontPath } from "../../utils/paths";
 import { getVariantAttributes } from "../../utils/variants";
 import { sanitizeStorefrontHtml } from "../../utils/html";
-import { DawnProductCard } from "./DawnProductCard";
+import { DawnProductCard, readDawnArray, readDawnSetting } from "./DawnProductCard";
 import "./dawn.css";
 
 type DawnProductProps = {
   section?: { variant?: string };
   settings?: Record<string, unknown>;
 };
+
+type DawnPdpAccordion = {
+  title?: string;
+  body?: string;
+};
+
+type DawnPdpValue = {
+  title?: string;
+  text?: string;
+};
+
+const DEFAULT_PDP_ACCORDIONS: DawnPdpAccordion[] = [
+  {
+    title: "الخامات",
+    body: "جلد طبيعي مدبوغ، بطانة قطنية، وإكسسوارات معدنية بتشطيب مطفي.",
+  },
+  {
+    title: "الشحن والاستبدال",
+    body: "شحن مجاني على كل الطلبات. الاستبدال مجاني خلال ١٤ يوم من الاستلام.",
+  },
+  {
+    title: "المقاسات",
+    body: "الطول ٢٤ سم · العرض ١٨ سم · العمق ٩ سم · طول الحزام قابل للتعديل.",
+  },
+  {
+    title: "العناية",
+    body: "امسح الجلد بقطعة قطن جافة. تجنّب الماء المباشر والحرارة العالية.",
+  },
+];
+
+const DEFAULT_PDP_VALUES: DawnPdpValue[] = [
+  {
+    title: "شحن مجاني",
+    text: "شحن سريع مجاني على كل الطلبات — طلبك بيوصل خلال ١-٤ أيام من الشحن.",
+  },
+  {
+    title: "استبدال بدون تعب",
+    text: "الاستبدال مجاني — بنستلم من البيت أو الشغل أو أي عنوان تختاره.",
+  },
+];
 
 const PlusIcon: React.FC = () => (
   <svg viewBox="0 0 14 14" fill="none" aria-hidden="true">
@@ -38,12 +78,40 @@ const Accordion: React.FC<{ title: string; children: React.ReactNode }> = ({ tit
   </details>
 );
 
-export const DawnProduct: React.FC<DawnProductProps> = () => {
+export const DawnProduct: React.FC<DawnProductProps> = ({ settings }) => {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
-  const { settings } = useStorefrontSettings();
+  const { settings: storefrontSettings } = useStorefrontSettings();
   const addItem = useCartStore((state) => state.addItem);
+
+  const brandName = readDawnSetting(settings, "brandName", "MONO");
+  const storyTitle = readDawnSetting(settings, "storyTitle", "نوع جديد من الشنط.");
+  const storyText = readDawnSetting(
+    settings,
+    "storyText",
+    "أشكال غير متوقعة بتفاصيل ذكية — وظيفية، بإحساس فاخر جديد، وبسعر معاصر.\nالشكل بيتحوّل حسب إيدك: شنطة كتف، كروس، أو حتى على الرسغ.",
+  );
+  const storyImage = readDawnSetting(
+    settings,
+    "storyImage",
+    "/assets/themes/tpl-121-classic/collage-bags.jpg",
+  );
+  const relatedTitle = readDawnSetting(settings, "relatedTitle", "منتجات قد تعجبك");
+  const accordions = readDawnArray<DawnPdpAccordion>(settings, "accordions")
+    .map((item) => ({
+      title: String(item?.title || "").trim(),
+      body: String(item?.body || "").trim(),
+    }))
+    .filter((item) => item.title && item.body);
+  const values = readDawnArray<DawnPdpValue>(settings, "values")
+    .map((item) => ({
+      title: String(item?.title || "").trim(),
+      text: String(item?.text || "").trim(),
+    }))
+    .filter((item) => item.title && item.text);
+  const pdpAccordions = accordions.length ? accordions : DEFAULT_PDP_ACCORDIONS;
+  const pdpValues = values.length ? values : DEFAULT_PDP_VALUES;
 
   const { product, isLoading } = useProduct(id, { enabled: Boolean(id) });
   const { products } = useProducts({ limit: 8 });
@@ -98,12 +166,14 @@ export const DawnProduct: React.FC<DawnProductProps> = () => {
   }, [variants, selectedAttributes]);
 
   useEffect(() => {
-    if (product?.name) document.title = `${product.name} | MONO`;
-  }, [product?.name]);
+    if (product?.name) document.title = `${product.name} | ${brandName}`;
+  }, [product?.name, brandName]);
 
   const path = (to: string) => buildStorefrontPath(location.pathname, to, location.search);
   const currency =
-    settings?.storefront?.settings?.currency || settings?.company?.currency || "EGP";
+    storefrontSettings?.storefront?.settings?.currency ||
+    storefrontSettings?.company?.currency ||
+    "EGP";
 
   const images = useMemo(() => {
     const list = Array.isArray(product?.images)
@@ -245,49 +315,37 @@ export const DawnProduct: React.FC<DawnProductProps> = () => {
             ) : null}
 
             <div className="dawn-pdp__accordions">
-              <Accordion title="الخامات">
-                <p>جلد طبيعي مدبوغ، بطانة قطنية، وإكسسوارات معدنية بتشطيب مطفي.</p>
-              </Accordion>
-              <Accordion title="الشحن والاستبدال">
-                <p>شحن مجاني على كل الطلبات. الاستبدال مجاني خلال ١٤ يوم من الاستلام.</p>
-              </Accordion>
-              <Accordion title="المقاسات">
-                <p>الطول ٢٤ سم · العرض ١٨ سم · العمق ٩ سم · طول الحزام قابل للتعديل.</p>
-              </Accordion>
-              <Accordion title="العناية">
-                <p>امسح الجلد بقطعة قطن جافة. تجنّب الماء المباشر والحرارة العالية.</p>
-              </Accordion>
+              {pdpAccordions.map((item) => (
+                <Accordion key={item.title} title={item.title}>
+                  <p>{item.body}</p>
+                </Accordion>
+              ))}
             </div>
           </div>
         </div>
 
         <section className="dawn-pdp__story">
           <div className="dawn-pdp__story-text">
-            <h2 className="dawn-pdp__story-title">نوع جديد من الشنط.</h2>
-            <p>
-              أشكال غير متوقعة بتفاصيل ذكية — وظيفية، بإحساس فاخر جديد، وبسعر معاصر.
-              الشكل بيتحوّل حسب إيدك: شنطة كتف، كروس، أو حتى على الرسغ.
-            </p>
+            <h2 className="dawn-pdp__story-title">{storyTitle}</h2>
+            <p>{storyText}</p>
           </div>
           <div className="dawn-pdp__story-media">
-            <img src="/assets/themes/tpl-121-classic/collage-bags.jpg" alt="" loading="lazy" />
+            <img src={storyImage} alt="" loading="lazy" />
           </div>
         </section>
 
         <section className="dawn-pdp__values">
-          <div>
-            <h3>شحن مجاني</h3>
-            <p>شحن سريع مجاني على كل الطلبات — طلبك بيوصل خلال ١-٤ أيام من الشحن.</p>
-          </div>
-          <div>
-            <h3>استبدال بدون تعب</h3>
-            <p>الاستبدال مجاني — بنستلم من البيت أو الشغل أو أي عنوان تختاره.</p>
-          </div>
+          {pdpValues.map((item) => (
+            <div key={item.title}>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </div>
+          ))}
         </section>
 
         {products.length > 0 ? (
           <section className="dawn-pdp__related">
-            <h2 className="dawn-h2">منتجات قد تعجبك</h2>
+            <h2 className="dawn-h2">{relatedTitle}</h2>
             <div className="dawn-grid dawn-grid--four">
               {products
                 .filter((item) => item.id !== product.id)

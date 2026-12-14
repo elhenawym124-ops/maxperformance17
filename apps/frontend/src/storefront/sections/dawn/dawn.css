@@ -15,7 +15,7 @@
   --dawn-ink-muted: rgba(18, 18, 18, 0.55);
   --dawn-line: rgba(18, 18, 18, 0.1);
   --dawn-line-soft: rgba(18, 18, 18, 0.06);
-  --dawn-surface: #f6f6f6;
+  --dawn-surface: #f3f3f3;
   --dawn-blue: #334fb4;
   --dawn-black-badge: #242833;
   --dawn-page: 1200px;
@@ -89,6 +89,7 @@
   .dawn-header,
   .dawn-footer {
     --dawn-pad: 50px;
+    --dawn-gap: 8px;
   }
 }
 
@@ -166,11 +167,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 37px;
+  min-height: 38px;
   padding: 8px 16px;
-  background: #f7f7f7;
+  background: #fff;
   border-bottom: 1px solid var(--dawn-line-soft);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--dawn-ink);
   text-align: center;
 }
@@ -204,7 +205,7 @@
   grid-template-columns: 1fr auto 1fr;
   grid-template-areas: "left heading icons";
   align-items: center;
-  min-height: 60px;
+  min-height: 64px;
   width: 100%;
   max-width: var(--dawn-page);
   margin-inline: auto;
@@ -216,7 +217,7 @@
     grid-template-columns: auto auto 1fr;
     grid-template-areas: "heading navigation icons";
     gap: 0 24px;
-    min-height: 72px;
+    min-height: 84px;
   }
 }
 
@@ -263,13 +264,13 @@
 
 .dawn-wordmark {
   font-family: "Assistant", "Arial Black", sans-serif;
-  font-size: 26px;
+  font-size: 30px;
   line-height: 1;
   font-weight: 700;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--dawn-ink);
-  padding-inline-end: 0.3em;
+  padding-inline-end: 0.24em;
 }
 
 .dawn-nav {
@@ -293,8 +294,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 12px 10px;
-  font-size: 15px;
+  padding: 8px 20px;
+  font-size: 14px;
+  line-height: 1.3;
   color: var(--dawn-ink-soft);
   white-space: nowrap;
   background: transparent;
@@ -439,7 +441,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 340px;
+  min-height: 390px;
   width: 100%;
   overflow: hidden;
   background: #223;
@@ -447,7 +449,11 @@
 
 @media (min-width: 750px) {
   .dawn-hero {
-    min-height: 560px;
+    min-height: 720px;
+    align-items: flex-end;
+  }
+  .dawn-hero__content {
+    padding-block-end: 50px;
   }
 }
 
@@ -485,7 +491,7 @@
 }
 
 .dawn-hero__shade {
-  background: rgba(0, 0, 0, 0.4);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.26) 100%);
   z-index: 1;
 }
 
@@ -501,7 +507,7 @@
 
 .dawn-hero__title {
   margin: 0;
-  font-size: 28px;
+  font-size: 40px;
   line-height: 1.3;
   font-weight: 400;
   color: #fff;
@@ -509,13 +515,13 @@
 
 @media (min-width: 750px) {
   .dawn-hero__title {
-    font-size: 40px;
+    font-size: 52px;
   }
 }
 
 .dawn-hero__sub {
   margin-top: 10px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.8;
   color: rgba(255, 255, 255, 0.85);
 }
@@ -546,7 +552,7 @@
 }
 
 .dawn-rich__title {
-  font-size: 26px;
+  font-size: 30px;
   line-height: 1.3;
   font-weight: 400;
   margin: 0;
@@ -554,14 +560,14 @@
 
 @media (min-width: 750px) {
   .dawn-rich__title {
-    font-size: 30px;
+    font-size: 40px;
   }
 }
 
 .dawn-rich__text {
   max-width: 700px;
   margin: 20px auto 0;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.8;
   color: var(--dawn-ink-soft);
 }
@@ -631,6 +637,10 @@
   opacity: 0;
 }
 
+.dawn-card--product .dawn-card__img {
+  mix-blend-mode: multiply;
+}
+
 .dawn-card:hover .dawn-card__img--alt {
   opacity: 1;
 }
@@ -661,25 +671,33 @@
 
 .dawn-card__body {
   display: block;
-  padding-block-start: 11px;
+  padding-block-start: 10px;
 }
 
 .dawn-card__title {
-  display: block;
-  font-size: 15px;
-  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 17px;
+  line-height: 1.3;
   color: var(--dawn-ink);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+}
+
+@media (min-width: 750px) {
+  .dawn-card__title {
+    font-size: 18px;
+  }
 }
 
 .dawn-card__price {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-block-start: 4px;
-  font-size: 15px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin-block-start: 7px;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--dawn-ink);
   font-variant-numeric: tabular-nums;
@@ -687,7 +705,7 @@
 
 .dawn-card__price s {
   color: var(--dawn-ink-muted);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .dawn-card__price--sale {
@@ -899,7 +917,7 @@
 }
 
 .dawn-quotes__grid p {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.8;
   color: var(--dawn-ink-soft);
   text-align: start;
@@ -1104,7 +1122,7 @@
 
 @media (min-width: 750px) {
   .dawn-footer {
-    padding-block: 50px 27px;
+    padding-block: 36px 27px;
   }
 }
 
@@ -1117,13 +1135,13 @@
 @media (min-width: 750px) {
   .dawn-footer__columns {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 40px;
+    gap: 8px;
   }
 }
 
 .dawn-footer__heading {
   margin: 0 0 20px;
-  font-size: 15px;
+  font-size: 18px;
   line-height: 1.4;
   font-weight: 400;
   color: var(--dawn-ink);
@@ -1385,6 +1403,7 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  mix-blend-mode: multiply;
 }
 
 .dawn-pdp__title {
@@ -1502,7 +1521,7 @@
 
 .dawn-pdp__actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 10px;
 }
 
@@ -1671,7 +1690,15 @@
 .storefront-shell[data-storefront-theme="tpl-121-classic"] [data-testid="floating-contact-widget"],
 .storefront-shell[data-storefront-theme="tpl-121-classic"] nav[class*="z-[88]"],
 .storefront-shell[data-storefront-theme="tpl-121-classic"] nav[class*="z-[80]"],
-.storefront-shell[data-storefront-theme="tpl-121-classic"] div[class*="z-[75]"] {
+.storefront-shell[data-storefront-theme="tpl-121-classic"] div[class*="z-[75]"],
+.storefront-shell[data-storefront-theme="tpl-087-souq-auto-market"] [role="region"][aria-label="شريط الشحن المجاني"],
+.storefront-shell[data-storefront-theme="tpl-087-souq-auto-market"] [role="region"][aria-label="Free shipping progress bar"],
+.storefront-shell[data-storefront-theme="tpl-087-souq-auto-market"] [role="region"][aria-label="عرض المتجر الشامل"],
+.storefront-shell[data-storefront-theme="tpl-087-souq-auto-market"] > section.animate-conversion-card,
+.storefront-shell[data-storefront-theme="tpl-087-souq-auto-market"] [data-testid="floating-contact-widget"],
+.storefront-shell[data-storefront-theme="tpl-087-souq-auto-market"] nav[class*="z-[88]"],
+.storefront-shell[data-storefront-theme="tpl-087-souq-auto-market"] nav[class*="z-[80]"],
+.storefront-shell[data-storefront-theme="tpl-087-souq-auto-market"] div[class*="z-[75]"] {
   display: none !important;
 }
 

@@ -991,6 +991,262 @@ const DAWN_DATASET: ThemePreviewDataset = {
   ],
 };
 
+const SOUQ_AUTO_ASSETS = '/assets/themes/tpl-087-souq-auto-market';
+
+const souqAutoGallery = (slug: string): string[] => [
+  `${SOUQ_AUTO_ASSETS}/p-${slug}-1.jpg`,
+  `${SOUQ_AUTO_ASSETS}/p-${slug}-2.jpg`,
+];
+
+const souqAutoBrandVariants = (
+  slug: string,
+  price: number,
+  comparePrice: number | undefined,
+  brands: string[],
+) =>
+  brands.map((brand, index) => ({
+    id: `${slug}-${index + 1}`,
+    name: brand,
+    price,
+    comparePrice,
+    attributes: { 'الماركة': brand },
+  }));
+
+const SOUQ_AUTO_DATASET: ThemePreviewDataset = {
+  themeId: 'tpl-087-souq-auto-market',
+  version: '1.0.0',
+  companyName: 'SOUQ PARTS',
+  companySlug: 'souq-parts',
+  storeName: 'SOUQ PARTS',
+  currency: 'EGP',
+  logo: null,
+  description: 'سوق القطع — قطع غيار أصلية وبديلة للمحلات والورش بأسعار جملة وفاتورة ضريبية.',
+  categories: [
+    {
+      id: 'brakes',
+      name: 'فرامل',
+      slug: 'brakes',
+      description: 'تيل وأقراص وأطقم فرامل أمامية وخلفية.',
+      image: `${SOUQ_AUTO_ASSETS}/p-brake-disc-1.jpg`,
+    },
+    {
+      id: 'filters',
+      name: 'فلاتر',
+      slug: 'filters',
+      description: 'فلاتر هواء وزيت وتكييف بأرقام مصنع مطابقة.',
+      image: `${SOUQ_AUTO_ASSETS}/p-air-filter-1.jpg`,
+    },
+    {
+      id: 'oils',
+      name: 'زيوت وسوائل',
+      slug: 'oils',
+      description: 'زيوت موتور وفتيس وسوائل تبريد.',
+      image: `${SOUQ_AUTO_ASSETS}/p-oil-1.jpg`,
+    },
+    {
+      id: 'ignition',
+      name: 'كهرباء وإشعال',
+      slug: 'ignition',
+      description: 'بوجيهات وطقم أسلاك إشعال.',
+      image: `${SOUQ_AUTO_ASSETS}/p-spark-plugs-1.jpg`,
+    },
+    {
+      id: 'suspension',
+      name: 'تعليق ومساعدين',
+      slug: 'suspension',
+      description: 'مساعدين ويايات ومقصات.',
+      image: `${SOUQ_AUTO_ASSETS}/p-shock-1.jpg`,
+    },
+    {
+      id: 'tires',
+      name: 'إطارات وجنوط',
+      slug: 'tires',
+      description: 'إطارات وجنوط بمقاسات مختلفة.',
+      image: `${SOUQ_AUTO_ASSETS}/p-tire-1.jpg`,
+    },
+  ],
+  products: [
+    {
+      id: 'brake-pads-ceramic',
+      slug: 'brake-pads-ceramic',
+      name: 'تيل فرامل سيراميك',
+      description:
+        'تيل فرامل سيراميك بأداء هادي وغبار أقل على الجنوط. مناسب للاستخدام اليومي والمشاوير الطويلة، ومتوافق مع أقراص الفرامل المهواة.',
+      price: 1250,
+      comparePrice: 1450,
+      images: souqAutoGallery('brake-pads'),
+      categoryId: 'brakes',
+      stock: 18,
+      tags: ['فرامل', 'تيل', 'سيراميك'],
+      createdAt: '2026-12-10T09:00:00.000Z',
+      productVariants: souqAutoBrandVariants('brake-pads-ceramic', 1250, 1450, [
+        'TRW',
+        'Bosch',
+        'ATE',
+      ]),
+      variants: souqAutoBrandVariants('brake-pads-ceramic', 1250, 1450, [
+        'TRW',
+        'Bosch',
+        'ATE',
+      ]),
+    },
+    {
+      id: 'brake-disc-vented',
+      slug: 'brake-disc-vented',
+      name: 'قرص فرامل مهوي',
+      description:
+        'قرص فرامل مهوي بتبريد أفضل وثبات أعلى تحت الحرارة. سطح مطلي ضد الصدأ ومقاس مطابق للمصنع.',
+      price: 1850,
+      images: souqAutoGallery('brake-disc'),
+      categoryId: 'brakes',
+      stock: 12,
+      tags: ['فرامل', 'قرص', 'مهوي'],
+      createdAt: '2026-12-08T09:00:00.000Z',
+      productVariants: souqAutoBrandVariants('brake-disc-vented', 1850, undefined, [
+        'Brembo',
+        'TRW',
+      ]),
+      variants: souqAutoBrandVariants('brake-disc-vented', 1850, undefined, [
+        'Brembo',
+        'TRW',
+      ]),
+    },
+    {
+      id: 'air-filter-panel',
+      slug: 'air-filter-panel',
+      name: 'فلتر هواء بانل',
+      description:
+        'فلتر هواء بانل بورق مضلع عالي الكفاءة، بيحافظ على تدفق الهواء وينظف الموتور من الأتربة.',
+      price: 320,
+      comparePrice: 390,
+      images: souqAutoGallery('air-filter'),
+      categoryId: 'filters',
+      stock: 30,
+      tags: ['فلاتر', 'فلتر هواء'],
+      createdAt: '2026-12-06T09:00:00.000Z',
+      productVariants: souqAutoBrandVariants('air-filter-panel', 320, 390, [
+        'Mann',
+        'Bosch',
+      ]),
+      variants: souqAutoBrandVariants('air-filter-panel', 320, 390, [
+        'Mann',
+        'Bosch',
+      ]),
+    },
+    {
+      id: 'oil-5w30',
+      slug: 'oil-5w30',
+      name: 'زيت موتور 5W-30',
+      description:
+        'زيت تخليقي كامل 5W-30 لحماية الموتور في درجات الحرارة المختلفة. مناسب للبنزين والديزل الحديث.',
+      price: 1450,
+      comparePrice: 1650,
+      images: souqAutoGallery('oil'),
+      categoryId: 'oils',
+      stock: 24,
+      tags: ['زيوت', 'موتور', '5W-30'],
+      createdAt: '2026-12-04T09:00:00.000Z',
+      productVariants: souqAutoBrandVariants('oil-5w30', 1450, 1650, [
+        'Mobil',
+        'Castrol',
+        'Shell',
+      ]),
+      variants: souqAutoBrandVariants('oil-5w30', 1450, 1650, [
+        'Mobil',
+        'Castrol',
+        'Shell',
+      ]),
+    },
+    {
+      id: 'spark-plugs-iridium',
+      slug: 'spark-plugs-iridium',
+      name: 'بوجيهات إيريديوم (4)',
+      description:
+        'طقم بوجيهات إيريديوم بأربع قطع، شرر أقوى وعمر أطول واستهلاك بنزين أقل.',
+      price: 980,
+      images: souqAutoGallery('spark-plugs'),
+      categoryId: 'ignition',
+      stock: 0,
+      demoBadge: 'sold-out',
+      tags: ['كهرباء', 'بوجيهات', 'إيريديوم'],
+      createdAt: '2026-12-02T09:00:00.000Z',
+      productVariants: souqAutoBrandVariants('spark-plugs-iridium', 980, undefined, [
+        'NGK',
+        'Denso',
+      ]),
+      variants: souqAutoBrandVariants('spark-plugs-iridium', 980, undefined, [
+        'NGK',
+        'Denso',
+      ]),
+    },
+    {
+      id: 'shock-absorber-gas',
+      slug: 'shock-absorber-gas',
+      name: 'مساعد تعليق غاز',
+      description:
+        'مساعد تعليق غاز بثبات أعلى على المطبات وحمل أفضل. بيتحمل الأحمال اليومية وأوزان الورش.',
+      price: 2350,
+      images: souqAutoGallery('shock'),
+      categoryId: 'suspension',
+      stock: 0,
+      demoBadge: 'sold-out',
+      tags: ['تعليق', 'مساعدين', 'غاز'],
+      createdAt: '2026-11-30T09:00:00.000Z',
+      productVariants: souqAutoBrandVariants('shock-absorber-gas', 2350, undefined, [
+        'KYB',
+        'Monroe',
+      ]),
+      variants: souqAutoBrandVariants('shock-absorber-gas', 2350, undefined, [
+        'KYB',
+        'Monroe',
+      ]),
+    },
+    {
+      id: 'tire-17-inch',
+      slug: 'tire-17-inch',
+      name: 'إطار 17 بوصة',
+      description:
+        'إطار 17 بوصة بتركيبة كمفورت وتماسك عالي على الأسفلت المبلول. يتحمل المسافات الطويلة بهدوء.',
+      price: 3450,
+      comparePrice: 3950,
+      images: souqAutoGallery('tire'),
+      categoryId: 'tires',
+      stock: 10,
+      tags: ['إطارات', 'جنوط', '17 بوصة'],
+      createdAt: '2026-11-28T09:00:00.000Z',
+      productVariants: souqAutoBrandVariants('tire-17-inch', 3450, 3950, [
+        'Michelin',
+        'Bridgestone',
+      ]),
+      variants: souqAutoBrandVariants('tire-17-inch', 3450, 3950, [
+        'Michelin',
+        'Bridgestone',
+      ]),
+    },
+    {
+      id: 'coil-spring-front',
+      slug: 'coil-spring-front',
+      name: 'ياي تعليق أمامي',
+      description:
+        'ياي تعليق أمامي بسلك معالج ضد الصدأ وارتفاع مطابق للمصنع. بيرجع ارتفاع العربية الأصلي.',
+      price: 1750,
+      images: souqAutoGallery('spring'),
+      categoryId: 'suspension',
+      stock: 5,
+      tags: ['تعليق', 'يايات'],
+      createdAt: '2026-11-26T09:00:00.000Z',
+      productVariants: souqAutoBrandVariants('coil-spring-front', 1750, undefined, [
+        'Eibach',
+        'KYB',
+      ]),
+      variants: souqAutoBrandVariants('coil-spring-front', 1750, undefined, [
+        'Eibach',
+        'KYB',
+      ]),
+    },
+  ],
+};
+
 const THEME_PREVIEW_DATASETS: Record<string, ThemePreviewDataset> = {
   'tpl-029-beauty-expanse-editorial': EXPANSE_FURNITURE_DATASET,
   'tpl-001-bulk-commerce-women-fashion': WHOLESALE_FASHION_DATASET,
@@ -1130,6 +1386,7 @@ const THEME_PREVIEW_DATASETS: Record<string, ThemePreviewDataset> = {
   },
   'tpl-121-classic': DAWN_DATASET,
   'tpl-126-classic-clean': { ...DAWN_DATASET, themeId: 'tpl-126-classic-clean' },
+  'tpl-087-souq-auto-market': SOUQ_AUTO_DATASET,
 };
 
 const isRecord = (value: unknown): value is Record<string, any> =>

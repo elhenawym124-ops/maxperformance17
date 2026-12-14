@@ -81,7 +81,7 @@ export const DawnProductCard: React.FC<DawnProductCardProps> = ({
   return (
     <Link
       to={resolveDawnProductHref(location.pathname, location.search, product)}
-      className={`dawn-card${className ? ` ${className}` : ""}`}
+      className={`dawn-card dawn-card--product${className ? ` ${className}` : ""}`}
     >
       <span className={`dawn-card__media${mediaClassName ? ` ${mediaClassName}` : ""}`}>
         {primary ? (

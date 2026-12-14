@@ -26,6 +26,8 @@ type DawnHomeSettings = {
   collageShoesImage?: string;
   collageBagsLabel?: string;
   collageShoesLabel?: string;
+  collageBagsLink?: string;
+  collageShoesLink?: string;
   videoPoster?: string;
   videoUrl?: string;
   videoTitle?: string;
@@ -144,6 +146,8 @@ export const DawnHome: React.FC<DawnHomeProps> = ({ settings }) => {
   );
   const collageBagsLabel = readDawnSetting(settings, "collageBagsLabel", "شنط");
   const collageShoesLabel = readDawnSetting(settings, "collageShoesLabel", "أحذية");
+  const collageBagsLink = readDawnSetting(settings, "collageBagsLink", "/shop?category=bags");
+  const collageShoesLink = readDawnSetting(settings, "collageShoesLink", "/shop?category=shoes");
   const collageProductSlug = readDawnSetting(
     settings,
     "collageProductSlug",
@@ -230,7 +234,7 @@ export const DawnHome: React.FC<DawnHomeProps> = ({ settings }) => {
           <div className="dawn-collage">
             <Link
               className="dawn-collage__item dawn-collage__item--feature"
-              to={path("/shop?category=bags")}
+              to={path(collageBagsLink)}
             >
               <span className="dawn-card__media">
                 <img
@@ -256,7 +260,7 @@ export const DawnHome: React.FC<DawnHomeProps> = ({ settings }) => {
 
             <Link
               className="dawn-collage__item"
-              to={path("/shop?category=shoes")}
+              to={path(collageShoesLink)}
             >
               <span className="dawn-card__media">
                 <img

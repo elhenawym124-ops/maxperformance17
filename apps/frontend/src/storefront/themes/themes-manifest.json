@@ -6109,7 +6109,7 @@
   {
     "id": "tpl-087-souq-auto-market",
     "name": "سوق قطع الغيار",
-    "description": "قالب سوق خليجي لقطع الغيار: شريط عرض، هيرو عريض، فئات معرض، شبكة مواصفات، شريط خدمة، صور شركاء وتبويبات أقسام. رملي وجرافيت على عاجي — مبني لسوق قطع بيبيع للمحلات والورش بالكمية بفاتورة ضريبية.",
+    "description": "نسخة سوق قطع غيار بروح Dawn: شريط إعلان، هيدر كلاسيكي بقوائم منسدلة، بانر صورة كامل، نص تحريري، شبكة منتجات 4 أعمدة بشارات خصم ونفاد، كولاج «وصل حديثًا» ببطاقة منتج وفئتين، فيديو، اقتباسين، وفوتر بنشرة بريدية ووسائل دفع. أبيض وأسود، خط Assistant، وحواف حادة — مبني لسوق قطع غيار بيبيع للمحلات والورش بالكمية.",
     "category": "automotive",
     "categoryMeta": {
       "primary": {
@@ -6123,18 +6123,18 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "30 14% 20%",
-      "36 30% 92%",
-      "18 66% 46%"
+      "0 0% 7%",
+      "0 0% 96%",
+      "0 0% 7%"
     ],
     "previewImage": "/assets/themes/tpl-087-souq-auto-market/preview.png",
     "pageStats": {
-      "homeSections": 8,
-      "shopSections": 5,
-      "checkoutSections": 0,
-      "pdpSections": 7,
-      "cartSections": 2,
-      "totalSections": 22
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 2,
+      "pdpSections": 1,
+      "cartSections": 3,
+      "totalSections": 8
     }
   },
   {

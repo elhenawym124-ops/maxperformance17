@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { StorefrontHead } from "../../engine/StorefrontHead";
 import {
@@ -53,6 +53,7 @@ interface DawnHeaderProps {
 }
 
 export const DawnHeader: React.FC<DawnHeaderProps> = ({ controller }) => {
+  const [logoFailed, setLogoFailed] = useState(false);
   const {
     theme,
     location,
@@ -75,6 +76,10 @@ export const DawnHeader: React.FC<DawnHeaderProps> = ({ controller }) => {
     setIsOpen,
     totalItems,
   } = controller;
+
+  useEffect(() => {
+    setLogoFailed(false);
+  }, [displayLogoUrl]);
 
   const path = (to: string) => buildStorefrontPath(location.pathname, to, location.search);
   const dropdowns = Array.isArray(theme.header?.dropdowns) ? theme.header.dropdowns : [];
@@ -103,8 +108,13 @@ export const DawnHeader: React.FC<DawnHeaderProps> = ({ controller }) => {
             </button>
 
             <StorefrontHomeLink {...brandHomeLinkProps} className="dawn-header__brand">
-              {displayLogoUrl ? (
-                <img className="dawn-header__logo" src={displayLogoUrl} alt={displayStoreName} />
+              {displayLogoUrl && !logoFailed ? (
+                <img
+                  className="dawn-header__logo"
+                  src={displayLogoUrl}
+                  alt={displayStoreName}
+                  onError={() => setLogoFailed(true)}
+                />
               ) : (
                 <span className="dawn-wordmark">{displayStoreName}</span>
               )}

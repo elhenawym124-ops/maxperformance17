@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useProducts } from "../../hooks/useProducts";
 import { getVariantAttributes } from "../../utils/variants";
-import { DawnProductCard } from "./DawnProductCard";
+import { DawnProductCard, readDawnSetting } from "./DawnProductCard";
 import "./dawn.css";
 
 type DawnShopProps = {
@@ -37,6 +37,48 @@ const CATEGORY_TITLES: Record<string, string> = {
   "shoulder-bags": "شنط كتف",
 };
 
+type PriceBand = {
+  value: string;
+  label: string;
+  min: number;
+  max: number | null;
+};
+
+const DEFAULT_PRICE_BANDS: PriceBand[] = [
+  { value: "under-3000", label: "أقل من ٣٠٠٠ ج.م", min: 0, max: 3000 },
+  { value: "3000-4500", label: "٣٠٠٠ – ٤٥٠٠ ج.م", min: 3000, max: 4500 },
+  { value: "over-4500", label: "أكثر من ٤٥٠٠ ج.م", min: 4500, max: null },
+];
+
+const readCategoryTitles = (settings?: Record<string, unknown>): Record<string, string> => {
+  const value = settings?.["categoryTitles"];
+  if (!value || typeof value !== "object" || Array.isArray(value)) return CATEGORY_TITLES;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, label]) => typeof label === "string" && label.trim())
+    .map(([key, label]) => [key.toLowerCase(), String(label).trim()] as const);
+  return { ...CATEGORY_TITLES, ...Object.fromEntries(entries) };
+};
+
+const readPriceBands = (settings?: Record<string, unknown>): PriceBand[] => {
+  const value = settings?.["priceBands"];
+  if (!Array.isArray(value)) return DEFAULT_PRICE_BANDS;
+  const bands = value
+    .map((band) => {
+      if (!band || typeof band !== "object" || Array.isArray(band)) return null;
+      const record = band as Record<string, unknown>;
+      const bandValue = typeof record.value === "string" ? record.value.trim() : "";
+      const label = typeof record.label === "string" ? record.label.trim() : "";
+      const min = Number(record.min);
+      const max = record.max === null || record.max === undefined ? null : Number(record.max);
+      if (!bandValue || !label || !Number.isFinite(min) || (max !== null && !Number.isFinite(max))) {
+        return null;
+      }
+      return { value: bandValue, label, min, max };
+    })
+    .filter((band): band is PriceBand => Boolean(band));
+  return bands.length ? bands : DEFAULT_PRICE_BANDS;
+};
+
 type SortValue = "featured" | "best" | "az" | "price-asc" | "price-desc";
 
 const closeDetails = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -44,9 +86,18 @@ const closeDetails = (event: React.MouseEvent<HTMLButtonElement>) => {
   details?.removeAttribute("open");
 };
 
-export const DawnShop: React.FC<DawnShopProps> = () => {
+export const DawnShop: React.FC<DawnShopProps> = ({ settings }) => {
   const [searchParams] = useSearchParams();
   const categoryParam = (searchParams.get("category") || "").trim().toLowerCase();
+  const filterKey = readDawnSetting(settings, "filterAttributeKey", "Color");
+  const filterLabel = readDawnSetting(
+    settings,
+    "filterAttributeLabel",
+    filterKey === "Color" ? "اللون" : filterKey,
+  );
+  const shopTitle = readDawnSetting(settings, "title", "كل المنتجات");
+  const categoryTitles = useMemo(() => readCategoryTitles(settings), [settings]);
+  const priceBands = useMemo(() => readPriceBands(settings), [settings]);
 
   const { products, isLoading } = useProducts({
     limit: 60,
@@ -69,11 +120,11 @@ export const DawnShop: React.FC<DawnShopProps> = () => {
       const variants = product.productVariants || product.variants || [];
       variants.forEach((variant) => {
         const attributes = getVariantAttributes(variant);
-        if (attributes.Color) set.add(attributes.Color);
+        if (attributes[filterKey]) set.add(attributes[filterKey]);
       });
     });
     return [...set].slice(0, 24);
-  }, [products]);
+  }, [products, filterKey]);
 
   const filtered = useMemo(() => {
     let list = products;
@@ -104,19 +155,19 @@ export const DawnShop: React.FC<DawnShopProps> = () => {
     }
 
     if (priceBand !== "all") {
-      list = list.filter((product) => {
-        const price = Number(product.price) || 0;
-        if (priceBand === "under-3000") return price < 3000;
-        if (priceBand === "3000-4500") return price >= 3000 && price <= 4500;
-        if (priceBand === "over-4500") return price > 4500;
-        return true;
-      });
+      const band = priceBands.find((item) => item.value === priceBand);
+      if (band) {
+        list = list.filter((product) => {
+          const price = Number(product.price) || 0;
+          return price >= band.min && (band.max === null || price <= band.max);
+        });
+      }
     }
 
     if (color !== "all") {
       list = list.filter((product) => {
         const variants = product.productVariants || product.variants || [];
-        return variants.some((variant) => getVariantAttributes(variant).Color === color);
+        return variants.some((variant) => getVariantAttributes(variant)[filterKey] === color);
       });
     }
 
@@ -135,17 +186,17 @@ export const DawnShop: React.FC<DawnShopProps> = () => {
     }
 
     return list;
-  }, [products, categoryParam, availability, priceBand, color, sort]);
+  }, [products, categoryParam, availability, priceBand, color, sort, priceBands, filterKey]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const title = categoryParam
-    ? CATEGORY_TITLES[categoryParam] ||
+    ? categoryTitles[categoryParam] ||
       products.find((product) => product.category?.name)?.category?.name ||
-      "المتجر"
-    : "كل المنتجات";
+      shopTitle
+    : shopTitle;
 
   return (
     <div className="dawn-shop" dir="rtl">
@@ -188,22 +239,27 @@ export const DawnShop: React.FC<DawnShopProps> = () => {
                 <Chevron />
               </summary>
               <div className="dawn-filter__panel">
-                {[
-                  ["all", "الكل"],
-                  ["under-3000", "أقل من ٣٠٠٠ ج.م"],
-                  ["3000-4500", "٣٠٠٠ – ٤٥٠٠ ج.م"],
-                  ["over-4500", "أكثر من ٤٥٠٠ ج.م"],
-                ].map(([value, label]) => (
+                <button
+                  type="button"
+                  className={`dawn-filter__option${priceBand === "all" ? " is-active" : ""}`}
+                  onClick={(event) => {
+                    setPriceBand("all");
+                    closeDetails(event);
+                  }}
+                >
+                  الكل
+                </button>
+                {priceBands.map((band) => (
                   <button
-                    key={value}
+                    key={band.value}
                     type="button"
-                    className={`dawn-filter__option${priceBand === value ? " is-active" : ""}`}
+                    className={`dawn-filter__option${priceBand === band.value ? " is-active" : ""}`}
                     onClick={(event) => {
-                      setPriceBand(value);
+                      setPriceBand(band.value);
                       closeDetails(event);
                     }}
                   >
-                    {label}
+                    {band.label}
                   </button>
                 ))}
               </div>
@@ -211,7 +267,7 @@ export const DawnShop: React.FC<DawnShopProps> = () => {
 
             <details className="dawn-filter">
               <summary>
-                <span>اللون</span>
+                <span>{filterLabel}</span>
                 <Chevron />
               </summary>
               <div className="dawn-filter__panel">
