@@ -10,11 +10,18 @@ interface SuperAdminSystemHealthProps {
 }
 
 export const formatUptime = (seconds?: number): string => {
-  if (seconds === undefined || seconds === null || isNaN(seconds)) {
-    return `${formatNumber(0)} يوم ${formatNumber(0)} ساعة`;
+  if (seconds === undefined || seconds === null || isNaN(seconds) || seconds <= 0) {
+    return "—";
   }
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor((seconds % 86400) / 3600);
+  if (days === 0 && hours === 0) {
+    const minutes = Math.max(1, Math.floor(seconds / 60));
+    return `${formatNumber(minutes)} دقيقة`;
+  }
+  if (days === 0) {
+    return `${formatNumber(hours)} ساعة`;
+  }
   return `${formatNumber(days)} يوم ${formatNumber(hours)} ساعة`;
 };
 
@@ -90,7 +97,11 @@ export const SuperAdminSystemHealth: React.FC<SuperAdminSystemHealthProps> = ({
         </span>
         {health.dbStats && (
           <span className="text-muted-foreground tabular-nums">
-            ({formatNumber(health.dbStats.active || 0)}/{formatNumber(health.dbStats.queryCount || 0)} اتصال)
+            ({formatNumber(health.dbStats.queryCount || 0)} استعلام
+            {(health.dbStats.active || 0) > 0
+              ? ` · ${formatNumber(health.dbStats.active || 0)} اتصال نشط`
+              : ""}
+            )
           </span>
         )}
       </div>

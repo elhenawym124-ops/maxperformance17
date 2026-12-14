@@ -18,6 +18,8 @@ interface AppShellProps {
   showMobileHeader?: boolean;
   /** اعرض مدخل شروحات الصفحة في السايدبار/هيدر الموبايل (يُعطَّل عندما يوفّر هيدر خارجي المدخل نفسه). */
   showPageExplanations?: boolean;
+  /** Render all platform-* Super Admin sections in a single unified collapsible sidebar with search. */
+  superAdminUnified?: boolean;
 }
 
 const AppShell: React.FC<AppShellProps> = ({
@@ -25,6 +27,7 @@ const AppShell: React.FC<AppShellProps> = ({
   allSections,
   showMobileHeader = true,
   showPageExplanations = true,
+  superAdminUnified = false,
 }) => {
   const { i18n, t } = useTranslation();
   const { appId } = useParams<{ appId: string }>();
@@ -64,9 +67,15 @@ const AppShell: React.FC<AppShellProps> = ({
   }, [allSections, appId, location.pathname]);
 
   const appSections = useMemo(() => {
+    if (superAdminUnified) {
+      const platformSections = allSections.filter(
+        (section) => !section.hidden && section.id.startsWith('platform-') && section.id !== 'platform-partner',
+      );
+      if (platformSections.length > 0) return platformSections;
+    }
     if (!app) return [];
     return allSections.filter((section) => !section.hidden && app.sectionIds.includes(section.id));
-  }, [app, allSections]);
+  }, [app, allSections, superAdminUnified]);
 
   const firstVisibleItemPath = useMemo(() => getFirstVisibleItemPath(appSections), [appSections]);
   const targetDestination = app?.route || firstVisibleItemPath;
@@ -156,7 +165,9 @@ const AppShell: React.FC<AppShellProps> = ({
   }
 
   const icon = renderAppIcon(app.icon, 'h-5 w-5 text-gray-400');
-  const appName = app.displayName ?? String(t(app.nameKey));
+  const appName = superAdminUnified
+    ? String(t('superAdmin.controlPanel', 'إدارة المنصة'))
+    : (app.displayName ?? String(t(app.nameKey)));
 
   const handleBack = () => {
     const normalizedCurrent = normalizePathname(location.pathname);
@@ -254,6 +265,8 @@ const AppShell: React.FC<AppShellProps> = ({
             sections={appSections}
             onBack={handleBack}
             showPageExplanations={showPageExplanations}
+            collapsibleGroups={superAdminUnified}
+            searchable={superAdminUnified}
           />
         </div>
 
@@ -291,6 +304,8 @@ const AppShell: React.FC<AppShellProps> = ({
             onBack={handleBack}
             onNavigate={() => setIsSidebarOpen(false)}
             showPageExplanations={false}
+            collapsibleGroups={superAdminUnified}
+            searchable={superAdminUnified}
           />
         </div>
 
@@ -320,7 +335,7 @@ const AppShell: React.FC<AppShellProps> = ({
           </div>
         </div>
 
-        <AdminBottomNav />
+        {!superAdminUnified && <AdminBottomNav />}
       </div>
     </div>
   );

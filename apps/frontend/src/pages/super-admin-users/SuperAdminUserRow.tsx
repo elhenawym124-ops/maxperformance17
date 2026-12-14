@@ -91,14 +91,16 @@ export const SuperAdminUserCardMobile: React.FC<SuperAdminUserRowProps> = ({
         <Badge className={cn("rounded-full border px-3 py-1", getStatusClassName(user.isActive))}>
           {user.isActive ? "نشط" : "غير نشط"}
         </Badge>
-        <Badge
-          className={cn(
-            "rounded-full border px-3 py-1",
-            getAvailabilityClassName(user.availability),
-          )}
-        >
-          {getAvailabilityLabel(user.availability)}
-        </Badge>
+        {user.isActive ? (
+          <Badge
+            className={cn(
+              "rounded-full border px-3 py-1",
+              getAvailabilityClassName(user.availability),
+            )}
+          >
+            {getAvailabilityLabel(user.availability)}
+          </Badge>
+        ) : null}
       </div>
 
       <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground font-mono tabular-nums">
@@ -151,14 +153,16 @@ export const SuperAdminUserTableRow: React.FC<SuperAdminUserRowProps> = ({
           >
             {user.isActive ? "نشط" : "غير نشط"}
           </Badge>
-          <Badge
-            className={cn(
-              "rounded-full border px-2.5 py-0.5 text-xs",
-              getAvailabilityClassName(user.availability),
-            )}
-          >
-            {getAvailabilityLabel(user.availability)}
-          </Badge>
+          {user.isActive ? (
+            <Badge
+              className={cn(
+                "rounded-full border px-2.5 py-0.5 text-xs",
+                getAvailabilityClassName(user.availability),
+              )}
+            >
+              {getAvailabilityLabel(user.availability)}
+            </Badge>
+          ) : null}
         </div>
       </TableCell>
       <TableCell>

@@ -51,6 +51,9 @@ export function useCompaniesFilterBar({
         urgentEscalationDue: meta.stats.urgentEscalationDue || 0,
         stale72h: meta.stats.stale72h || 0,
         myDueToday: meta.stats.myDueToday || 0,
+        trialCompanies: meta.stats.trialCompanies ?? 0,
+        activeStores: meta.stats.activeStores ?? 0,
+        onboardingStuck: meta.stats.onboardingStuck ?? 0,
       };
     }
     return computeQuickStats(enrichedCompanies, serverStats);

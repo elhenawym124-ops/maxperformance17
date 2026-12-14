@@ -185,12 +185,12 @@ export default function StaffCompanyAccess() {
 
         <div className="flex items-center gap-2 self-end sm:self-auto w-full sm:w-auto justify-end">
           <div className="relative w-full sm:w-64">
-            <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="بحث بالاسم أو البريد..."
-              className="h-8 text-xs pe-8 font-mono bg-card border-border/70"
+              className="h-8 text-xs ps-8 bg-card border-border/70"
             />
           </div>
 

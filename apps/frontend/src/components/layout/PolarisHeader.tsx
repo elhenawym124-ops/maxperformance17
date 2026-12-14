@@ -96,7 +96,9 @@ export const PolarisHeader: React.FC<PolarisHeaderProps> = ({
           />
           <div className="absolute top-1/2 end-2.5 -translate-y-1/2 flex items-center gap-1 pointer-events-none">
             <kbd className="hidden lg:inline text-[9px] font-mono text-muted-foreground bg-card border border-border/70 px-1.5 py-0.5 rounded shadow-2xs">
-              ⌘K
+              {typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)
+                ? "⌘K"
+                : "Ctrl+K"}
             </kbd>
           </div>
         </form>

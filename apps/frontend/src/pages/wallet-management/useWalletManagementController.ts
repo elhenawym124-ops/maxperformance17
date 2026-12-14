@@ -125,7 +125,8 @@ export const useWalletManagementController = () => {
   useEffect(() => {
     void fetchWalletNumbers();
     void fetchPendingReceipts();
-  }, [fetchPendingReceipts, fetchWalletNumbers]);
+    void fetchCompanyWallets();
+  }, [fetchCompanyWallets, fetchPendingReceipts, fetchWalletNumbers]);
 
   useEffect(() => {
     if (activeTab === "companies" && !companiesLoaded) {
@@ -194,11 +195,11 @@ export const useWalletManagementController = () => {
   const activeTabDescription = useMemo(() => {
     switch (activeTab) {
       case "wallets":
-        return "إدارة وسائل الدفع اليدوي وتفعيلها أو تعديلها من شاشة واحدة أوضح على الموبايل.";
+        return "إدارة وسائل الدفع اليدوي وتفعيلها أو تعديلها.";
       case "receipts":
-        return "مراجعة الإيصالات المرسلة بسرعة مع تجربة عرض أنسب للمحمول وسهلة الصيانة.";
+        return "مراجعة الإيصالات المرسلة واعتمادها أو رفضها.";
       case "companies":
-        return "متابعة أرصدة الشركات والبحث عنها وإضافة الرصيد بدون الاعتماد على جداول MUI القديمة.";
+        return "متابعة أرصدة الشركات والبحث عنها وإضافة الرصيد.";
       default:
         return "";
     }

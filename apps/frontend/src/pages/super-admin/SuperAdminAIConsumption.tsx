@@ -141,7 +141,7 @@ const SuperAdminAIConsumption: React.FC = () => {
 
       {/* Telemetry Ribbon */}
       <div className="rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden">
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x sm: divide-border/60">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-border/60">
           <div className="p-3.5 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
               <span className="text-[11px]">التكلفة التقديرية</span>
@@ -206,12 +206,12 @@ const SuperAdminAIConsumption: React.FC = () => {
       <div className="rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden">
         <div className="p-3 border-b border-border/60 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-muted/20">
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
             <Input
               value={searchTerm}
               onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
               placeholder="البحث باسم الشركة..."
-              className="h-8 pe-8 text-xs font-mono bg-background border-border/70"
+              className="h-8 ps-8 text-xs bg-background border-border/70"
             />
           </div>
           <span className="text-[10px] font-mono text-muted-foreground self-end sm:self-auto">

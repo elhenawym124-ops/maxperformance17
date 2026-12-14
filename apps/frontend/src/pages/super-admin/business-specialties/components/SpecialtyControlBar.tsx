@@ -1,8 +1,6 @@
 import React from "react";
 import {
   LayoutGrid,
-  Plus,
-  RefreshCw,
   Search,
   Table as TableIcon,
   X,
@@ -35,9 +33,9 @@ interface SpecialtyControlBarProps {
   onSortByChange: (sort: SortOption) => void;
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
-  onRefresh: () => void;
-  onCreate: () => void;
-  loading: boolean;
+  onRefresh?: () => void;
+  onCreate?: () => void;
+  loading?: boolean;
   totalCount: number;
   filteredCount: number;
 }
@@ -52,9 +50,6 @@ export const SpecialtyControlBar: React.FC<SpecialtyControlBarProps> = ({
   onSortByChange,
   viewMode,
   onViewModeChange,
-  onRefresh,
-  onCreate,
-  loading,
   totalCount,
   filteredCount,
 }) => {
@@ -64,19 +59,19 @@ export const SpecialtyControlBar: React.FC<SpecialtyControlBarProps> = ({
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         {/* Search input */}
         <div className="relative min-w-0 flex-1 sm:max-w-md">
-          <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id="specialties-search"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="ابحث بالاسم، الرابط، أو الوصف..."
-            className="h-9 pe-9 ps-8 text-xs sm:text-sm rounded-lg"
+            className="h-9 ps-9 pe-8 text-xs sm:text-sm rounded-lg"
           />
           {search && (
             <button
               type="button"
               onClick={() => onSearchChange("")}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               aria-label="مسح البحث"
             >
               <X className="h-3.5 w-3.5" />
@@ -85,14 +80,14 @@ export const SpecialtyControlBar: React.FC<SpecialtyControlBarProps> = ({
         </div>
 
         {/* Action Controls */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0">
           {/* Sort selection */}
-          <div className="w-32 sm:w-36">
+          <div className="min-w-[180px] shrink-0">
             <Select
               value={sortBy}
               onValueChange={(val) => onSortByChange(val as SortOption)}
             >
-              <SelectTrigger className="h-9 text-xs rounded-lg">
+              <SelectTrigger className="h-9 w-full text-xs rounded-lg">
                 <SelectValue placeholder="الترتيب" />
               </SelectTrigger>
               <SelectContent>
@@ -104,7 +99,7 @@ export const SpecialtyControlBar: React.FC<SpecialtyControlBarProps> = ({
           </div>
 
           {/* View mode toggle */}
-          <div className="flex items-center rounded-lg border border-border/60 bg-muted/40 p-0.5">
+          <div className="flex shrink-0 items-center rounded-lg border border-border/60 bg-muted/40 p-0.5">
             <Button
               type="button"
               variant={viewMode === "grid" ? "secondary" : "ghost"}
@@ -128,32 +123,6 @@ export const SpecialtyControlBar: React.FC<SpecialtyControlBarProps> = ({
               <TableIcon className="h-3.5 w-3.5" />
             </Button>
           </div>
-
-          {/* Refresh button */}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onRefresh}
-            disabled={loading}
-            className="h-9 px-2.5 rounded-lg text-xs"
-            aria-label="تحديث"
-          >
-            <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
-            <span className="hidden md:inline me-1">تحديث</span>
-          </Button>
-
-          {/* Create button */}
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            onClick={onCreate}
-            className="h-9 px-3 rounded-lg text-xs font-semibold shadow-xs"
-          >
-            <Plus className="h-3.5 w-3.5 ms-1" />
-            إنشاء نشاط
-          </Button>
         </div>
       </div>
 

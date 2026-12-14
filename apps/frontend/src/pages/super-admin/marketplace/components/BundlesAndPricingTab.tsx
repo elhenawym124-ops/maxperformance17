@@ -88,7 +88,14 @@ export const BundlesAndPricingTab: React.FC<BundlesAndPricingTabProps> = ({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {pricingRules.map((rule) => (
+              {pricingRules.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-8 text-center text-xs text-muted-foreground">
+                    لا توجد قواعد تسعير إضافية مضافة حالياً
+                  </TableCell>
+                </TableRow>
+              ) : (
+                pricingRules.map((rule) => (
                 <TableRow key={rule.id}>
                   <TableCell>
                     <span className="font-medium">{rule.feature}</span>
@@ -96,7 +103,7 @@ export const BundlesAndPricingTab: React.FC<BundlesAndPricingTabProps> = ({
                       <span className="text-xs text-muted-foreground block">{rule.description}</span>
                     )}
                   </TableCell>
-                  <TableCell className="tabular-nums font-mono">{rule.price} ج</TableCell>
+                  <TableCell className="tabular-nums font-mono">{rule.price} ج.م</TableCell>
                   <TableCell>{rule.unit}</TableCell>
                   <TableCell>
                     <Badge
@@ -125,7 +132,8 @@ export const BundlesAndPricingTab: React.FC<BundlesAndPricingTabProps> = ({
                     </Button>
                   </TableCell>
                 </TableRow>
-              ))}
+              ))
+              )}
             </TableBody>
           </Table>
         </div>
@@ -197,7 +205,7 @@ export const BundlesAndPricingTab: React.FC<BundlesAndPricingTabProps> = ({
                         <div className="col-span-6">
                           <span className="text-xs text-muted-foreground block">السعر الحالي</span>
                           <p className="text-xl font-bold text-success dark:text-success tabular-nums font-mono">
-                            {bundle.monthlyPrice?.toLocaleString("ar-EG") || 0} ج
+                            {bundle.monthlyPrice?.toLocaleString("en-US") || 0} ج.م
                           </p>
                           <span className="text-xs text-muted-foreground">/ شهر</span>
                         </div>
@@ -224,14 +232,14 @@ export const BundlesAndPricingTab: React.FC<BundlesAndPricingTabProps> = ({
                           <span className="tabular-nums font-mono">{appsCount}</span>)
                         </p>
                       </div>
-                      <div className="flex flex-wrap gap-0.5">
+                      <div className="flex flex-wrap gap-1.5">
                         {appsCount > 0 ? (
                           bundleApps.map((app, idx) => (
                             <TooltipProvider key={idx}>
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <span className="inline-block">
-                                    <Badge variant="outline" className="text-xs max-w-[120px] truncate">
+                                  <span className="inline-block max-w-full">
+                                    <Badge variant="outline" className="text-xs max-w-[180px] truncate px-2">
                                       {getBundleAppLabel(app)}
                                     </Badge>
                                   </span>

@@ -215,9 +215,9 @@ const SuperAdminSystemManagement = () => {
       {/* Search and Category Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl border border-border/80 bg-card/40">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="absolute right-2.5 top-2.5 size-3.5 text-muted-foreground pointer-events-none" />
+          <Search className="absolute start-2.5 top-2.5 size-3.5 text-muted-foreground pointer-events-none" />
           <Input
-            className="h-8 pr-8 text-xs font-mono bg-background/50"
+            className="h-8 ps-8 text-xs bg-background/50"
             placeholder="بحث بالاسم أو المعرف..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -287,13 +287,13 @@ const SuperAdminSystemManagement = () => {
                         return (
                           <TableRow key={system.systemName} className="border-b border-border/60 hover:bg-muted/20 transition-colors">
                             <TableCell>
-                              <div>
-                                <p className="text-xs font-semibold text-foreground">{system.displayName}</p>
-                                <p className="text-[10px] font-mono text-muted-foreground">{system.systemName}</p>
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-foreground" dir="auto">{system.displayName}</p>
+                                <p className="text-[10px] font-mono text-muted-foreground truncate max-w-[240px]" dir="ltr" title={system.systemName}>{system.systemName}</p>
                               </div>
                             </TableCell>
                             <TableCell>
-                              <p className="text-xs text-muted-foreground max-w-md">{system.description}</p>
+                              <p className="text-xs text-muted-foreground max-w-md" dir="auto">{system.description}</p>
                             </TableCell>
                             <TableCell className="text-center">
                               <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium border border-border/70 bg-muted/30">

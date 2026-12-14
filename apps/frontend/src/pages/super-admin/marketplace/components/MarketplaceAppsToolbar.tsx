@@ -97,7 +97,7 @@ export const MarketplaceAppsToolbar: React.FC<MarketplaceAppsToolbarProps> = ({
           <div className="relative z-10 mb-3 inline-flex rounded-xl bg-white/20 p-2.5 backdrop-blur-md">
             <ShoppingBag className="h-5 w-5" />
           </div>
-          <p className="relative z-10 text-sm font-medium text-primary">إجمالي التطبيقات</p>
+          <p className="relative z-10 text-sm font-medium text-white/90">إجمالي التطبيقات</p>
           <p className="relative z-10 mt-0.5 text-2xl font-extrabold tabular-nums font-mono">
             {totalApps}
           </p>
@@ -108,9 +108,9 @@ export const MarketplaceAppsToolbar: React.FC<MarketplaceAppsToolbarProps> = ({
           <div className="relative z-10 mb-3 inline-flex rounded-xl bg-white/20 p-2.5 backdrop-blur-md">
             <Download className="h-5 w-5" />
           </div>
-          <p className="relative z-10 text-sm font-medium text-primary">إجمالي التثبيتات</p>
+          <p className="relative z-10 text-sm font-medium text-white/90">إجمالي التثبيتات</p>
           <p className="relative z-10 mt-0.5 text-2xl font-extrabold tabular-nums font-mono">
-            {totalInstallations.toLocaleString("ar-EG")}
+            {totalInstallations.toLocaleString("en-US")}
           </p>
         </div>
 
@@ -119,9 +119,9 @@ export const MarketplaceAppsToolbar: React.FC<MarketplaceAppsToolbarProps> = ({
           <div className="relative z-10 mb-3 inline-flex rounded-xl bg-white/20 p-2.5 backdrop-blur-md">
             <DollarSign className="h-5 w-5" />
           </div>
-          <p className="relative z-10 text-sm font-medium text-success">إيرادات شهرية</p>
+          <p className="relative z-10 text-sm font-medium text-white/90">إيرادات شهرية</p>
           <p className="relative z-10 mt-0.5 text-2xl font-extrabold tabular-nums font-mono">
-            {totalMonthlyRevenue.toLocaleString("ar-EG")} ج.م
+            {totalMonthlyRevenue.toLocaleString("en-US")} ج.م
           </p>
         </div>
 
@@ -130,11 +130,11 @@ export const MarketplaceAppsToolbar: React.FC<MarketplaceAppsToolbarProps> = ({
           <div className="relative z-10 mb-3 inline-flex rounded-xl bg-white/20 p-2.5 backdrop-blur-md">
             <Star className="h-5 w-5" />
           </div>
-          <p className="relative z-10 text-sm font-medium text-destructive">التطبيقات النشطة</p>
+          <p className="relative z-10 text-sm font-medium text-white/90">التطبيقات النشطة</p>
           <p className="relative z-10 mt-0.5 text-2xl font-extrabold tabular-nums font-mono">
             {activeApps}
           </p>
-          <p className="relative z-10 text-xs font-medium text-destructive/90 tabular-nums font-mono">
+          <p className="relative z-10 text-xs font-medium text-white/80 tabular-nums font-mono">
             {featuredApps} مميز
           </p>
         </div>
@@ -145,10 +145,10 @@ export const MarketplaceAppsToolbar: React.FC<MarketplaceAppsToolbarProps> = ({
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-1 flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
             <div className="relative flex-1 min-w-[220px]">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 id="apps-search"
-                className="w-full pe-9 ps-8"
+                className="w-full ps-9 pe-8"
                 placeholder="البحث بالاسم، المعرّف (slug)، الفئة، أو المسار..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -157,7 +157,7 @@ export const MarketplaceAppsToolbar: React.FC<MarketplaceAppsToolbarProps> = ({
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -354,8 +354,8 @@ export const MarketplaceAppsToolbar: React.FC<MarketplaceAppsToolbarProps> = ({
           </div>
         </div>
 
-        {/* Category Scrollbar */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5 scrollbar-none">
+        {/* Category Pills */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1 pb-0.5">
           {categories.map((cat) => {
             const count = appsCountByCategory(cat);
             const isSelected = categoryFilter === cat;

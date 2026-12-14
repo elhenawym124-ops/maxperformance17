@@ -1,7 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ArrowRight, CornerUpLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, Search, X } from 'lucide-react';
 import type { SidebarSection } from '../../../types/layout';
 import { useAuth } from '../../../hooks/useAuthSimple';
 import { buildStoreUrl } from '../../../utils/storeUrl';
@@ -19,6 +19,10 @@ interface AppSidebarProps {
   isCollapsed?: boolean;
   /** اعرض مدخل شروحات الصفحة (يُعطَّل عندما يوفّر هيدر خارجي المدخل نفسه) */
   showPageExplanations?: boolean;
+  /** Collapse multi-section sidebars (e.g. unified Super Admin) into expandable accordion groups. */
+  collapsibleGroups?: boolean;
+  /** Show an instant filter input inside the sidebar for large section trees. */
+  searchable?: boolean;
 }
 
 const COLOR_MAP: Record<string, string> = {
@@ -54,11 +58,15 @@ const AppSidebarInner: React.FC<AppSidebarProps> = ({
   onNavigate,
   isCollapsed = false,
   showPageExplanations = true,
+  collapsibleGroups = false,
+  searchable = false,
 }) => {
   const { i18n, t } = useTranslation();
   const location = useLocation();
   const { user } = useAuth();
   const navRef = useRef<HTMLElement>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
   const isRtl = i18n.language?.startsWith('ar') ?? false;
   const colorBadge = COLOR_MAP[appColor] ?? DEFAULT_BG_COLOR;
   const appIconNode = renderIcon(Icon, 'size-4.5');
@@ -74,6 +82,36 @@ const AppSidebarInner: React.FC<AppSidebarProps> = ({
 
   const isActive = (path: string) =>
     isSidebarPathActive(`${location.pathname}${location.search}`, path);
+
+  const activeSectionId = useMemo(() => {
+    const found = sections.find(
+      (section) =>
+        !section.hidden &&
+        section.items.some(
+          (item) =>
+            !item.hidden &&
+            (isSidebarPathActive(`${location.pathname}${location.search}`, item.to) ||
+              item.children?.some(
+                (child) =>
+                  !child.hidden &&
+                  isSidebarPathActive(`${location.pathname}${location.search}`, child.to),
+              )),
+        ),
+    );
+    return found?.id ?? sections[0]?.id ?? null;
+  }, [sections, location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!collapsibleGroups || !activeSectionId) return;
+    setExpandedSections((prev) => (prev[activeSectionId] ? prev : { ...prev, [activeSectionId]: true }));
+  }, [collapsibleGroups, activeSectionId]);
+
+  const toggleSectionOpen = (sectionId: string) => {
+    setExpandedSections((prev) => ({
+      ...prev,
+      [sectionId]: !(prev[sectionId] ?? sectionId === activeSectionId),
+    }));
+  };
 
   useEffect(() => {
     if (!navRef.current) return;
@@ -166,6 +204,31 @@ const AppSidebarInner: React.FC<AppSidebarProps> = ({
         </div>
       </div>
 
+      {!isCollapsed && searchable && (
+        <div className="px-3 py-2 border-b border-border/50">
+          <div className="relative">
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={String(t('superAdmin.sidebar.searchPlaceholder', 'بحث في أقسام الإدارة...'))}
+              className="w-full h-8 ps-8 pe-7 rounded-lg border border-border/70 bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="مسح البحث"
+                className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {!isCollapsed && showPageExplanations && (
         <PageExplanations variant="block" />
       )}
@@ -173,19 +236,55 @@ const AppSidebarInner: React.FC<AppSidebarProps> = ({
       <nav ref={navRef} className="app-shell-sidebar-content">
         {sections.map((section) => {
           if (section.hidden) return null;
-          const visibleItems = section.items.filter((item) => !item.hidden);
+          const q = searchQuery.trim().toLowerCase();
+          const visibleItems = section.items.filter((item) => {
+            if (item.hidden) return false;
+            if (!q) return true;
+            return (
+              item.label.toLowerCase().includes(q) ||
+              (section.title || '').toLowerCase().includes(q) ||
+              (item.children?.some((c) => !c.hidden && c.label.toLowerCase().includes(q)) ?? false)
+            );
+          });
           if (visibleItems.length === 0) return null;
 
+          const isSingleLinkHome = collapsibleGroups && section.id === 'platform-home' && visibleItems.length === 1;
+          const isSectionExpanded =
+            !collapsibleGroups ||
+            Boolean(q) ||
+            isSingleLinkHome ||
+            (expandedSections[section.id] ?? section.id === activeSectionId);
+
           return (
-            <div key={section.id} className="mb-2">
-              {!isCollapsed && showSectionHeaders && (section.title || "").trim() !== appName.trim() ? (
-                <div className="px-4 py-1.5">
-                  <h3 className="text-[11px] font-semibold text-muted-foreground/80 uppercase tracking-wider">
-                    {section.title}
-                  </h3>
-                </div>
+            <div key={section.id} className="mb-1.5">
+              {!isCollapsed && showSectionHeaders && !isSingleLinkHome && (section.title || "").trim() !== appName.trim() ? (
+                collapsibleGroups ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleSectionOpen(section.id)}
+                    aria-expanded={isSectionExpanded}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-1.5 rounded-lg text-[11px] font-bold text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors cursor-pointer"
+                  >
+                    <span className="truncate">{section.title}</span>
+                    <span className="flex items-center gap-1 shrink-0">
+                      <span className="text-[10px] font-mono tabular-nums opacity-70">{visibleItems.length}</span>
+                      <ChevronDown
+                        className={cn(
+                          'size-3.5 transition-transform duration-150',
+                          isSectionExpanded ? 'rotate-0' : isRtl ? 'rotate-90' : '-rotate-90',
+                        )}
+                      />
+                    </span>
+                  </button>
+                ) : (
+                  <div className="px-4 py-1.5">
+                    <h3 className="text-[11px] font-semibold text-muted-foreground/80 uppercase tracking-wider">
+                      {section.title}
+                    </h3>
+                  </div>
+                )
               ) : null}
-              {visibleItems.map((item) => {
+              {isSectionExpanded && visibleItems.map((item) => {
                 const visibleChildren = item.children?.filter((child) => !child.hidden) ?? [];
                 const itemContent = (
                   <>

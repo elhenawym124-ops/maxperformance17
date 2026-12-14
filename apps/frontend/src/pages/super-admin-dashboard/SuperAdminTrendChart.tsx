@@ -94,7 +94,7 @@ export const SuperAdminTrendChart: React.FC<SuperAdminTrendChartProps> = ({
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={data}
-            margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+            margin={{ top: 10, right: 16, left: -12, bottom: 0 }}
           >
             <defs>
               {Object.entries(chartColors).map(([key, color]) => (
@@ -126,6 +126,17 @@ export const SuperAdminTrendChart: React.FC<SuperAdminTrendChartProps> = ({
               }
             />
             <YAxis
+              yAxisId="left"
+              tick={{ fontSize: 10 }}
+              tickFormatter={(val) => formatNumber(val)}
+              stroke={
+                isDark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.2)"
+              }
+            />
+            <YAxis
+              yAxisId="right"
+              orientation="right"
+              width={56}
               tick={{ fontSize: 10 }}
               tickFormatter={(val) => formatNumber(val)}
               stroke={
@@ -163,6 +174,7 @@ export const SuperAdminTrendChart: React.FC<SuperAdminTrendChartProps> = ({
               wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }}
             />
             <Area
+              yAxisId="left"
               type="monotone"
               dataKey="companies"
               stroke={chartColors.companies}
@@ -171,6 +183,7 @@ export const SuperAdminTrendChart: React.FC<SuperAdminTrendChartProps> = ({
               name="companies"
             />
             <Area
+              yAxisId="left"
               type="monotone"
               dataKey="users"
               stroke={chartColors.users}
@@ -179,6 +192,7 @@ export const SuperAdminTrendChart: React.FC<SuperAdminTrendChartProps> = ({
               name="users"
             />
             <Area
+              yAxisId="right"
               type="monotone"
               dataKey="customers"
               stroke={chartColors.customers}

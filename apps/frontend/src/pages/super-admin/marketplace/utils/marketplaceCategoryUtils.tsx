@@ -50,6 +50,13 @@ export const categoryLabels: { [key: string]: string } = {
   PROCUREMENT: "المشتريات",
   ACCOUNTING: "المحاسبة",
   SHIPPING: "الشحن",
+  UTILITIES: "أدوات مساعدة",
+  REPORTS: "التقارير",
+  OPERATIONS: "التشغيل",
+  EDUCATION: "التعليم",
+  REAL_ESTATE: "العقارات",
+  HOSPITALITY: "الضيافة",
+  OTHER: "أخرى",
 };
 
 export const getCategoryColor = (category: string): string => {

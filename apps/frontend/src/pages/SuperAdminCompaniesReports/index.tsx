@@ -139,12 +139,12 @@ export default function SuperAdminCompaniesReports() {
         {/* Inline Filter Controls */}
         <div className="flex flex-wrap items-center gap-1.5">
           <div className="relative w-full sm:w-44">
-            <Search className="absolute right-2.5 top-2 size-3 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-2.5 top-2 size-3 text-muted-foreground pointer-events-none" />
             <Input
               value={filters.search}
               onChange={(e) => setFilters({ ...filters, search: e.target.value })}
               placeholder="بحث بالاسم..."
-              className="pr-7 text-xs h-7 font-mono bg-background/50 border-border/70"
+              className="ps-7 text-xs h-7 font-mono bg-background/50 border-border/70"
               onKeyDown={(e) => e.key === "Enter" && applyFilters()}
             />
           </div>
@@ -282,7 +282,9 @@ export default function SuperAdminCompaniesReports() {
         <div className="rounded-xl border border-border/80 bg-card/40 shadow-xs overflow-hidden p-3.5">
           <div className="flex items-center justify-between mb-2.5">
             <h3 className="text-xs font-semibold text-foreground">مراحل القمع (Funnel Stages)</h3>
-            <span className="text-[10px] font-mono text-muted-foreground">{funnelData.length} مراحل</span>
+            <span className="text-[10px] font-mono text-muted-foreground">
+              {funnelData.length === 1 ? "مرحلة واحدة" : `${funnelData.length} مراحل`}
+            </span>
           </div>
           {funnelData.length ? (
             <ResponsiveContainer width="100%" height={240}>
@@ -290,8 +292,8 @@ export default function SuperAdminCompaniesReports() {
                 <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="opacity-10" />
                 <XAxis dataKey="name" tick={{ fontSize: 10 }} />
                 <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip contentStyle={{ borderRadius: 8, fontSize: 11, backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))' }} />
-                <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                <Tooltip contentStyle={{ borderRadius: 8, fontSize: 11, backgroundColor: 'var(--card)', borderColor: 'var(--border)' }} />
+                <Bar dataKey="value" fill="var(--primary)" radius={[4, 4, 0, 0]} maxBarSize={64} />
               </BarChart>
             </ResponsiveContainer>
           ) : <p className="text-xs font-mono text-muted-foreground text-center py-10">لا توجد بيانات كافية</p>}
@@ -308,8 +310,8 @@ export default function SuperAdminCompaniesReports() {
                 <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="opacity-10" />
                 <XAxis dataKey="name" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={45} />
                 <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip contentStyle={{ borderRadius: 8, fontSize: 11, backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))' }} />
-                <Line type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 2 }} />
+                <Tooltip contentStyle={{ borderRadius: 8, fontSize: 11, backgroundColor: 'var(--card)', borderColor: 'var(--border)' }} />
+                <Line type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={2} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           ) : <p className="text-xs font-mono text-muted-foreground text-center py-10">لا توجد بيانات كافية</p>}
@@ -324,20 +326,24 @@ export default function SuperAdminCompaniesReports() {
             <div className="space-y-3">
               <ResponsiveContainer width="100%" height={180}>
                 <PieChart>
-                  <Pie data={followUpData} cx="50%" cy="50%" outerRadius={70} dataKey="value" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>
+                  <Pie data={followUpData} cx="50%" cy="50%" outerRadius={64} innerRadius={32} dataKey="value">
                     {followUpData.map((entry, idx) => <Cell key={idx} fill={entry.color || "#6b7280"} />)}
                   </Pie>
-                  <Tooltip contentStyle={{ borderRadius: 8, fontSize: 11, backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))' }} />
+                  <Tooltip contentStyle={{ borderRadius: 8, fontSize: 11, backgroundColor: 'var(--card)', borderColor: 'var(--border)' }} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="flex flex-wrap justify-center gap-2.5 pt-1 border-t border-border/50">
-                {followUpData.map((d) => (
-                  <div key={d.name} className="flex items-center gap-1.5 text-[11px] font-mono">
-                    <div className="size-2 rounded-full" style={{ backgroundColor: d.color || "#6b7280" }} />
-                    <span className="text-foreground">{d.name}:</span>
-                    <span className="tabular-nums font-semibold">{d.value}</span>
-                  </div>
-                ))}
+                {followUpData.map((d) => {
+                  const totalFollowUp = followUpData.reduce((acc, item) => acc + item.value, 0);
+                  const pct = totalFollowUp > 0 ? Math.round((d.value / totalFollowUp) * 100) : 0;
+                  return (
+                    <div key={d.name} className="flex items-center gap-1.5 text-[11px] font-mono">
+                      <div className="size-2 rounded-full" style={{ backgroundColor: d.color || "#6b7280" }} />
+                      <span className="text-foreground">{d.name}:</span>
+                      <span className="tabular-nums font-semibold">{d.value} ({pct}%)</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ) : <p className="text-xs font-mono text-muted-foreground text-center py-10">لا توجد بيانات كافية</p>}

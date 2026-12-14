@@ -53,7 +53,7 @@ export const WalletNumbersSection: React.FC<WalletNumbersSectionProps> = ({
   return (
     <BusinessSectionPanel
       title="أرقام المحافظ"
-      description="قائمة المحافظ المعتمدة للدفع اليدوي مع إمكانية التفعيل والتعديل بدون الرجوع إلى MUI."
+      description="قائمة المحافظ المعتمدة للدفع اليدوي مع إمكانية التفعيل والتعديل."
       headerAside={
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline" className="rounded-full px-3 py-1 font-mono tabular-nums">

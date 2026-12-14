@@ -126,7 +126,11 @@ export const SuperAdminSystemServices: React.FC<SuperAdminSystemServicesProps> =
                 )}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-foreground truncate">
+                <p
+                  className="text-xs font-medium text-foreground truncate"
+                  dir="auto"
+                  title={formatServiceName(s.displayName, s.systemName)}
+                >
                   {formatServiceName(s.displayName, s.systemName)}
                 </p>
                 <p className="text-[10px] font-mono text-muted-foreground">
@@ -136,7 +140,11 @@ export const SuperAdminSystemServices: React.FC<SuperAdminSystemServicesProps> =
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-[10px] font-mono text-muted-foreground">
-                {formatResourceUsage(s.resourceUsage)}
+                {s.resourceUsage && s.resourceUsage.toLowerCase().trim() !== "unknown"
+                  ? formatResourceUsage(s.resourceUsage)
+                  : s.isEnabled
+                    ? "نشط"
+                    : "معطل"}
               </span>
               <div
                 className={cn(

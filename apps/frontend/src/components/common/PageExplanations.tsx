@@ -236,11 +236,11 @@ const PageExplanations: React.FC<PageExplanationsProps> = ({
             </div>
           ) : (
             <div className="px-4 py-3 text-xs text-muted-foreground">
-              {t("explanations.noPageExplanations", "مفيش شرح مخصوص للصفحة دي")}
+              {t("explanations.noPageExplanations", "لا يوجد شرح مخصص لهذه الصفحة حالياً")}
             </div>
           )}
 
-          <div className="border-t border-border/60 p-2 flex items-center justify-between bg-muted/30">
+          <div className="border-t border-border/60 p-2 flex items-center justify-between gap-2 bg-muted/30">
             <Link
               to="/app-explanations"
               onClick={() => setOpen(false)}

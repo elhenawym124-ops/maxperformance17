@@ -70,7 +70,7 @@ export const SuperAdminDashboardHeader: React.FC<SuperAdminDashboardHeaderProps>
           className="h-8 rounded-lg text-xs font-mono active:scale-[0.98] transition-transform"
         >
           <Users className="ms-1.5 size-3.5" />
-          المستخدمون النشطون
+          مؤقتات الفريق النشطة
         </Button>
 
         <Button

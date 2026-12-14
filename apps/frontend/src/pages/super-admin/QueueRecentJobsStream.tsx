@@ -43,7 +43,7 @@ export function QueueRecentJobsStream({
             LIVE
           </span>
         </div>
-        <div className="flex gap-1 mt-2 overflow-x-auto pb-0.5 no-scrollbar">
+        <div className="flex flex-wrap gap-1 mt-2 pb-0.5">
           {[
             { id: "all", label: "الكل" },
             { id: "message", label: "رسائل" },
@@ -54,7 +54,7 @@ export function QueueRecentJobsStream({
             <button
               key={item.id}
               onClick={() => setFilter(item.id as QueueJobFilter)}
-              className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
+              className={`shrink-0 whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
                 filter === item.id
                   ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                   : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground"

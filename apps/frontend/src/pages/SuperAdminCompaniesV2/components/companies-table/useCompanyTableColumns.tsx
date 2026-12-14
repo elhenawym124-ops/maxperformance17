@@ -117,7 +117,7 @@ export function useCompanyTableColumns({
           const storefrontDisplay = getStorefrontDisplay(company);
 
           return (
-            <div className="space-y-1 py-1 min-w-[190px]">
+            <div className="space-y-1 py-1 min-w-[160px]">
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
@@ -195,7 +195,7 @@ export function useCompanyTableColumns({
           const isLowBalance = balance <= 0;
 
           return (
-            <div className="space-y-1 py-1 min-w-[140px]">
+            <div className="space-y-1 py-1 min-w-[125px]">
               <Badge
                 variant="outline"
                 className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-black", subBadge.tone)}
@@ -232,7 +232,7 @@ export function useCompanyTableColumns({
           const isStuckOnboarding = productsCount === 0 && ordersCount === 0;
 
           return (
-            <div className="space-y-1 py-1 min-w-[140px]">
+            <div className="space-y-1 py-1 min-w-[125px]">
               <div className="flex items-center gap-2 text-xs">
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -340,6 +340,7 @@ export function useCompanyTableColumns({
       columnHelper.display({
         id: "actions",
         header: "",
+        meta: { className: "sticky end-0 bg-card/95 backdrop-blur-xs" },
         cell: ({ row }) => (
           <CompanyRowActions
             company={row.original}

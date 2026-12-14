@@ -144,6 +144,17 @@ const Layout: React.FC<LayoutProps> = ({ children, fullWidth = false }) => {
   const { templateId } = useTemplate();
 
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isProfileMenuOpen) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isProfileMenuOpen]);
   const [isI18nReady, setIsI18nReady] = useState(i18n.isInitialized);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     const saved = localStorage.getItem("sidebar-collapsed");
@@ -191,6 +202,13 @@ const Layout: React.FC<LayoutProps> = ({ children, fullWidth = false }) => {
   }, [user]);
 
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
+  const normalizedRoutePath = location.pathname.replace(/\/+$/, "") || "/";
+  const isSuperAdminRoute =
+    isSuperAdmin &&
+    (normalizedRoutePath === "/super-admin" ||
+      normalizedRoutePath.startsWith("/super-admin/") ||
+      normalizedRoutePath === "/admin/support" ||
+      normalizedRoutePath.startsWith("/admin/support/"));
   const useSuperAdminShell = shouldUseSuperAdminShell(
     user?.role,
     location.pathname,
@@ -784,7 +802,7 @@ const Layout: React.FC<LayoutProps> = ({ children, fullWidth = false }) => {
                     {currentCompany?.name?.charAt(0) || "M"}
                   </div>
                 </CompanyLogo>
-                <span className="business-shell-company-name font-extrabold text-xs xs:text-sm tracking-tight text-gray-900 dark:text-white truncate max-w-[80px] xs:max-w-[120px] sm:max-w-[180px]">
+                <span className="business-shell-company-name font-extrabold text-xs xs:text-sm tracking-tight text-gray-900 dark:text-white truncate max-w-[120px] xs:max-w-[150px] sm:max-w-[200px]">
                   {currentCompany?.name || "MaxP"}
                 </span>
               </Link>
@@ -806,7 +824,7 @@ const Layout: React.FC<LayoutProps> = ({ children, fullWidth = false }) => {
             <button
               type="button"
               onClick={() => navigate("/super-admin/dashboard")}
-              className="inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 text-xs font-semibold rounded-lg border border-amber-300/80 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/60 shadow-sm transition-all flex-shrink-0"
+              className="inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 text-xs font-semibold whitespace-nowrap rounded-lg border border-amber-300/80 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/60 shadow-sm transition-all flex-shrink-0"
               title="التبديل إلى إدارة المنصة المركزية (Super Admin)"
             >
               <ShieldCheckIcon className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -817,8 +835,8 @@ const Layout: React.FC<LayoutProps> = ({ children, fullWidth = false }) => {
 
           <div className="business-shell-utility-row flex items-center gap-1.5">
             <div className="hidden sm:flex items-center gap-1.5">
-              <HeaderWalletShortcut />
-              <TrialCountdownBadge />
+              {!isSuperAdminRoute && <HeaderWalletShortcut />}
+              {!isSuperAdminRoute && <TrialCountdownBadge />}
               {showSearchInHeader && (
                 <div className="relative flex items-center">
                   {isOrderSearchOpen ? (
@@ -889,7 +907,7 @@ const Layout: React.FC<LayoutProps> = ({ children, fullWidth = false }) => {
             <button
               type="button"
               onClick={toggleMerchantCopilot}
-              className="business-icon-button relative group flex items-center justify-center sm:w-auto sm:px-3 sm:py-1.5 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-white bg-slate-100/80 hover:bg-indigo-50/70 dark:bg-slate-800/80 dark:hover:bg-slate-750 rounded-xl border border-slate-200/80 hover:border-indigo-300 dark:border-slate-700/80 dark:hover:border-slate-600 transition-all duration-160 active:scale-95 shadow-2xs cursor-pointer"
+              className="business-icon-button relative group flex items-center justify-center gap-1.5 sm:w-auto sm:px-3 sm:py-1.5 whitespace-nowrap text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-white bg-slate-100/80 hover:bg-indigo-50/70 dark:bg-slate-800/80 dark:hover:bg-slate-750 rounded-xl border border-slate-200/80 hover:border-indigo-300 dark:border-slate-700/80 dark:hover:border-slate-600 transition-all duration-160 active:scale-95 shadow-2xs cursor-pointer"
               title="المساعد التنفيذي للمتجر (Ctrl + J)"
               aria-label="المساعد التنفيذي للمتجر"
             >
@@ -953,8 +971,9 @@ const Layout: React.FC<LayoutProps> = ({ children, fullWidth = false }) => {
 
   // App Dashboard Layout
   if (currentLayout === 'app-dashboard') {
-    const normalizedPathname = location.pathname.replace(/\/+$/, '') || '/';
+    const normalizedPathname = normalizedRoutePath;
     const isAppsDashboard = normalizedPathname === '/apps';
+    const showGlobalHeader = isAppsDashboard || isSuperAdminRoute;
     return (
       <div
         className={isAppsDashboard ? 'app-dashboard-root' : 'app-dashboard-app-root'}
@@ -962,8 +981,8 @@ const Layout: React.FC<LayoutProps> = ({ children, fullWidth = false }) => {
         data-visual-theme={shellThemeId}
         data-template={templateId}
       >
-        {isAppsDashboard && headerBlock}
-        {isAppsDashboard && isMobile && (
+        {showGlobalHeader && headerBlock}
+        {showGlobalHeader && isMobile && (
           <div
             className="business-mobile-overlay"
             data-open={isMobileMenuOpen ? 'true' : 'false'}
@@ -1031,7 +1050,12 @@ const Layout: React.FC<LayoutProps> = ({ children, fullWidth = false }) => {
           </React.Suspense>
         ) : (
           <React.Suspense fallback={<div className="min-h-screen" />}>
-            <AppShell allSections={menuSections}>
+            <AppShell
+              allSections={menuSections}
+              showMobileHeader={!isSuperAdminRoute}
+              showPageExplanations={!isSuperAdminRoute}
+              superAdminUnified={isSuperAdminRoute}
+            >
               <div key={normalizedPathname} className="motion-safe:animate-fade-in">
                 {children}
               </div>

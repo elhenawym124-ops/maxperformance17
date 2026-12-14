@@ -265,10 +265,9 @@ export const PlatformOperationsPulse: React.FC = () => {
             </p>
           </div>
           <div className="mt-2 pt-2 border-t border-border/40 text-[11px] flex items-center justify-between text-muted-foreground">
-            <span>تم استردادها:</span>
+            <span>تم استردادها اليوم:</span>
             <span className="text-emerald-600 dark:text-success font-semibold tabular-nums">
-              {formatNumber(pulse.abandonedCarts.todayRecovered)} من{" "}
-              {formatNumber(pulse.abandonedCarts.todayCount)} سلة
+              {formatNumber(pulse.abandonedCarts.todayRecovered)} سلة
             </span>
           </div>
         </div>

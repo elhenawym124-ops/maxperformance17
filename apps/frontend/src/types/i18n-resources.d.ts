@@ -20555,6 +20555,7 @@ declare module 'react-i18next' {
           aiIncidents: string;
           appVersion: string;
           metaApps: string;
+          socialPlatformApps: string;
           productEmbeddings: string;
           visualSearchLogs: string;
           aiHubSkills: string;
