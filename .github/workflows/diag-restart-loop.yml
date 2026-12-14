@@ -88,4 +88,8 @@ jobs:
             tail -n 60 "$HOME/.pm2/pm2.log" 2>/dev/null || echo "no pm2.log"
             echo "===== 19) PROCESS RSS BY PID ====="
             ps -eo pid,ppid,etimes,rss,comm,args --sort=-rss | grep -E "node|PM2" | head -12
+            echo "===== 20) DB: whatsapp history imports (read-only) ====="
+            echo 'Y29uc3QgeyBQcmlzbWFDbGllbnQgfSA9IHJlcXVpcmUoJ0BwcmlzbWEvY2xpZW50Jyk7Cihhc3luYyAoKSA9PiB7CiAgY29uc3QgcCA9IG5ldyBQcmlzbWFDbGllbnQoKTsKICBjb25zdCBieVN0YXR1cyA9IGF3YWl0IHAud2hhdHNBcHBTZXNzaW9uSGlzdG9yeUltcG9ydC5ncm91cEJ5KHsgYnk6IFsnc3RhdHVzJ10sIF9jb3VudDogeyBfYWxsOiB0cnVlIH0gfSk7CiAgY29uc29sZS5sb2coJ0lNUE9SVFNfQllfU1RBVFVTPScgKyBKU09OLnN0cmluZ2lmeShieVN0YXR1cykpOwogIGNvbnN0IHN0dWNrID0gYXdhaXQgcC53aGF0c0FwcFNlc3Npb25IaXN0b3J5SW1wb3J0LmZpbmRNYW55KHsKICAgIHdoZXJlOiB7IHN0YXR1czogeyBpbjogWydJTl9QUk9HUkVTUycsICdSRVFVRVNURUQnXSB9IH0sCiAgICBvcmRlckJ5OiB7IHVwZGF0ZWRBdDogJ2FzYycgfSwKICAgIHRha2U6IDEwLAogICAgc2VsZWN0OiB7IGlkOiB0cnVlLCBzZXNzaW9uSWQ6IHRydWUsIHN0YXR1czogdHJ1ZSwgdXBkYXRlZEF0OiB0cnVlLCBsYXN0UHJvZ3Jlc3M6IHRydWUgfSwKICB9KTsKICBjb25zb2xlLmxvZygnU1RVQ0tfSU1QT1JUUz0nICsgSlNPTi5zdHJpbmdpZnkoc3R1Y2spKTsKICBjb25zdCBzZXNzaW9ucyA9IGF3YWl0IHAud2hhdHNBcHBTZXNzaW9uLmZpbmRNYW55KHsgc2VsZWN0OiB7IGlkOiB0cnVlLCBzdGF0dXM6IHRydWUsIGNvbXBhbnlJZDogdHJ1ZSwgdXBkYXRlZEF0OiB0cnVlIH0sIHRha2U6IDUwIH0pOwogIGNvbnNvbGUubG9nKCdTRVNTSU9OUz0nICsgSlNPTi5zdHJpbmdpZnkoc2Vzc2lvbnMpKTsKICBhd2FpdCBwLiRkaXNjb25uZWN0KCk7Cn0pKCkuY2F0Y2goKGUpID0+IHsgY29uc29sZS5lcnJvcignREJESUFHX0VSUk9SPScgKyBlLm1lc3NhZ2UpOyBwcm9jZXNzLmV4aXQoMSk7IH0pOwo=' | base64 -d > /tmp/diag_db.js
+            cd /var/www/backend2 && NODE_PATH=/var/www/backend2/node_modules node /tmp/diag_db.js 2>&1 | tail -20
+            rm -f /tmp/diag_db.js
             echo "===== DONE ====="
