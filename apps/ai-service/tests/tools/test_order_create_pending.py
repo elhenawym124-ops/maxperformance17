@@ -551,3 +551,87 @@ def test_tool_belongs_to_the_order_change_claim_family():
     from src.pipeline.reply_policy import family_of_tool
 
     assert "order_change" in family_of_tool("order_create_pending")
+
+
+# ── new-order merchant notification hook ────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_created_order_triggers_new_order_notification(monkeypatch):
+    from src.tools.definitions.order_pending import order_create_pending
+
+    session = _FakeSession(
+        customer=SimpleNamespace(id="cust_1"),
+        conversation=CONV,
+        agent_name=AGENT_NAME,
+        product=_product(),
+    )
+    monkeypatch.setattr("src.db.session.async_session", lambda: session)
+
+    notified: list[dict] = []
+
+    class _FakeClient:
+        async def notify_new_order(self, **kwargs):
+            notified.append(kwargs)
+            return {"success": True}
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _FakeClient())
+
+    with agent_scope("agent_1", "SUPPORT"):
+        result = await order_create_pending(_input())
+
+    assert result["created"] is True
+    assert notified == [{"company_id": CID, "order_number": "130", "source": "conversation"}]
+
+
+@pytest.mark.asyncio
+async def test_duplicate_order_does_not_trigger_new_order_notification(monkeypatch):
+    from src.tools.definitions.order_pending import order_create_pending
+
+    existing = SimpleNamespace(id="ord_old", orderNumber="77", status="PENDING")
+    session = _FakeSession(
+        duplicates=[existing],
+        duplicate_items=[SimpleNamespace(orderId="ord_old", productName="حجر الخفاف", productColor="ألوان", quantity=3)],
+        settings={"duplicateOrderSettings": {"windowMinutes": 240}},
+    )
+    monkeypatch.setattr("src.db.session.async_session", lambda: session)
+
+    notified: list[dict] = []
+
+    class _FakeClient:
+        async def notify_new_order(self, **kwargs):
+            notified.append(kwargs)
+            return {"success": True}
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _FakeClient())
+
+    result = await order_create_pending(_input())
+
+    assert result["duplicate"] is True
+    assert result["created"] is False
+    assert notified == []
+
+
+@pytest.mark.asyncio
+async def test_notification_failure_does_not_fail_created_order(monkeypatch):
+    from src.tools.definitions.order_pending import order_create_pending
+
+    session = _FakeSession(
+        customer=SimpleNamespace(id="cust_1"),
+        conversation=CONV,
+        agent_name=AGENT_NAME,
+        product=_product(),
+    )
+    monkeypatch.setattr("src.db.session.async_session", lambda: session)
+
+    class _BrokenClient:
+        async def notify_new_order(self, **kwargs):
+            raise RuntimeError("backend unreachable")
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _BrokenClient())
+
+    result = await order_create_pending(_input())
+
+    assert result["success"] is True
+    assert result["created"] is True
+    assert result["orderNumber"] == "130"

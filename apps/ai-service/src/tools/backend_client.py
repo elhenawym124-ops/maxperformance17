@@ -1123,6 +1123,24 @@ class BackendClient:
             },
         )
 
+    async def notify_new_order(
+        self,
+        company_id: str,
+        order_number: str,
+        source: str = "conversation",
+    ) -> dict[str, Any]:
+        """Notify the merchant team (in-app / WhatsApp / Telegram per tenant
+        opt-in settings) after the agent registers a new PENDING order."""
+        return await self._request(
+            "POST",
+            "/api/v1/ai-handover/notify-new-order",
+            json_body={
+                "companyId": company_id,
+                "orderNumber": order_number,
+                "source": source,
+            },
+        )
+
     async def create_booking_appointment(
         self, company_id: str, data: dict[str, Any], agent_name: str | None = None
     ) -> dict[str, Any]:

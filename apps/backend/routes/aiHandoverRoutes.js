@@ -8,6 +8,7 @@ const {
   validateHandoverSettings,
 } = require('../services/handoverSettingsService');
 const handoverNotifier = require('../services/handoverNotifier');
+const { alertNewOrder } = require('../services/orderStatusAlertService');
 
 const SETTINGS_ROLES = new Set(['SUPER_ADMIN', 'AI_SERVICE', 'OWNER', 'COMPANY_ADMIN', 'ADMIN', 'MANAGER']);
 
@@ -110,6 +111,40 @@ router.post('/notify-question', async (req, res) => {
   } catch (error) {
     console.error('❌ [AI-HANDOVER] notify-question failed:', error);
     return res.status(500).json({ success: false, message: 'Failed to notify knowledge question' });
+  }
+});
+
+// POST /api/v1/ai-handover/notify-new-order — called by the AI service after
+// order_create_pending registers a new PENDING order from a customer conversation.
+router.post('/notify-new-order', async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    const orderNumber = String(req.body?.orderNumber || '').trim();
+    if (!companyId || !orderNumber) {
+      return res.status(400).json({ success: false, message: 'companyId and orderNumber are required' });
+    }
+    if (!hasSettingsAccess(req.user)) {
+      return res.status(403).json({ success: false, message: 'غير مصرح' });
+    }
+    const prisma = getSharedPrismaClient();
+    const order = await prisma.order.findFirst({
+      where: { companyId, orderNumber },
+      include: { orderItems: true },
+    });
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+    const result = await alertNewOrder({
+      companyId,
+      order,
+      orderId: order.id,
+      source: String(req.body?.source || 'conversation').trim() || 'conversation',
+      prisma,
+    });
+    return res.json({ success: true, data: result });
+  } catch (error) {
+    console.error('❌ [AI-HANDOVER] notify-new-order failed:', error);
+    return res.status(500).json({ success: false, message: 'Failed to notify new order' });
   }
 });
 

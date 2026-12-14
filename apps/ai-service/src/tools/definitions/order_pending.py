@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import structlog
 from agent_framework import FunctionInvocationContext, FunctionTool
 from pydantic import BaseModel, Field, field_validator
 
@@ -23,6 +24,8 @@ from src.tools.repositories.order_repository import (
     OrderRepository,
     normalize_egyptian_mobile,
 )
+
+logger = structlog.get_logger(__name__)
 
 STATUS = "PENDING"
 STATUS_LABEL = "قيد الانتظار"
@@ -227,6 +230,22 @@ async def order_create_pending(
             f"الأوردر اتسجل برقم {result['orderNumber']} وحالته «{STATUS_LABEL}». "
             "قول للعميل الرقم وإن الطلب متسجل ومستني تأكيد المتجر — متقولش إنه مؤكد."
         )
+        # Notify the merchant team (in-app / WhatsApp / Telegram per tenant
+        # opt-in alert settings). Notification errors never fail the order.
+        try:
+            from src.tools.backend_client import get_backend_client
+
+            await get_backend_client().notify_new_order(
+                company_id=company_id,
+                order_number=str(result["orderNumber"]),
+                source="conversation",
+            )
+        except Exception as notify_exc:  # noqa: BLE001
+            logger.warning(
+                "order_create_pending_notify_failed",
+                order_number=result.get("orderNumber"),
+                error=str(notify_exc)[:200],
+            )
     return result
 
 
