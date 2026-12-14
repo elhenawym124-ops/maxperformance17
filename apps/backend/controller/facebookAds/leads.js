@@ -277,7 +277,9 @@ const listLeadForms = async (req, res) => {
     });
 
     const accessToken =
-      (await resolvePageAccessTokenWithSystemUser(storedPage)) ||
+      (await resolvePageAccessTokenWithSystemUser(storedPage, {
+        requiredScopes: ["pages_manage_ads", "leads_retrieval"],
+      })) ||
       (await getCompanyPageAccessToken(companyId)) ||
       (await getCompanyAdsAccessToken(companyId));
 

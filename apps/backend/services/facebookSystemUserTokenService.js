@@ -310,12 +310,20 @@ async function mintPageTokenFromSystemUserToken(systemUserToken, pageId) {
  *  - FALLBACK → فقط عند غياب توكن الصفحة
  * يرجع توكن صفحة (وليس توكن السيستم يوزر) لتتوافق مع كل مسارات الكود القائمة.
  */
-async function resolveSystemUserPageToken(page) {
+async function resolveSystemUserPageToken(page, options = {}) {
   try {
     if (!page?.companyId || !page?.pageId) return null;
     const effective = await resolveEffectiveSystemUserToken(page.companyId);
     if (!effective) return null;
-    const shouldUse = effective.mode === 'PRIMARY' || !page.pageAccessToken;
+    const requiredScopes = options.requiredScopes || null;
+    const hasCap = hasAnyRequiredScope(effective, requiredScopes);
+    if (!hasCap) return null;
+
+    // في الوضع التكاملي (FALLBACK): لو العملية تطلب صلاحيات مفقودة في OAuth الصفحات
+    // (مثل pages_manage_ads / leads_retrieval) والسيستم يوزر يملكها → يكمّل النقص تلقائيًا.
+    const complementaryFill =
+      Array.isArray(requiredScopes) && requiredScopes.length > 0 && Array.isArray(effective.scopes) && effective.scopes.length > 0;
+    const shouldUse = effective.mode === 'PRIMARY' || !page.pageAccessToken || complementaryFill;
     if (!shouldUse) return null;
     return await mintPageTokenFromSystemUserToken(effective.token, page.pageId);
   } catch (_) {
@@ -372,9 +380,9 @@ async function resolveSystemUserDirectToken(companyId, existingToken = null, opt
  * مساعد مختصر لصفحة محددة: يرجّع توكن الصفحة المسكوب من السيستم يوزر (حسب PRIMARY/FALLBACK)
  * أو توكن الصفحة المخزّن `page.pageAccessToken` تلقائيًا.
  */
-async function resolvePageAccessTokenWithSystemUser(page) {
+async function resolvePageAccessTokenWithSystemUser(page, options = {}) {
   if (!page) return null;
-  const minted = await resolveSystemUserPageToken(page).catch(() => null);
+  const minted = await resolveSystemUserPageToken(page, options).catch(() => null);
   return minted || page.pageAccessToken || null;
 }
 

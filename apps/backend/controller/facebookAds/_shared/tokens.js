@@ -94,14 +94,16 @@ async function getCompanyFacebookTokens(companyId) {
     });
 
     return {
-      adsAccessToken: await resolveSystemUserDirectToken(
-        companyId,
-        company?.facebookAdsAccessToken || null,
-      ),
-      userAccessToken: await resolveSystemUserDirectToken(
-        companyId,
-        company?.facebookUserAccessToken || null,
-      ),
+      adsAccessToken: await resolveSystemUserDirectToken(companyId, null, {
+        dedicatedToken: company?.facebookAdsAccessToken || null,
+        weakFallbackToken: null,
+        requiredScopes: ["ads_management", "ads_read"],
+      }),
+      userAccessToken: await resolveSystemUserDirectToken(companyId, null, {
+        dedicatedToken: null,
+        weakFallbackToken: company?.facebookUserAccessToken || null,
+        requiredScopes: ["pages_manage_ads", "ads_management"],
+      }),
     };
   } catch (error) {
     console.error("❌ Error getting company Facebook tokens:", error);

@@ -617,7 +617,9 @@ async function validateFullAdAssetReadiness({ companyId, pageId, pixelId, adAcco
 
     // توكِن الصفحة المخزّن أو المسكوب من السيستم يوزر هو الصحيح لجلب الصفحات — توكِن المستخدم/الإعلانات
     // ممكن مايقدرش يجلبها (scopes مختلفة) فيفشل النشر بـ NOT_ACCESSIBLE بلا سبب
-    const effectiveStoredPageToken = await resolvePageAccessTokenWithSystemUser(storedPage);
+    const effectiveStoredPageToken = await resolvePageAccessTokenWithSystemUser(storedPage, {
+      requiredScopes: ["pages_manage_ads", "ads_management"],
+    });
     const pageAccessToken =
       effectiveStoredPageToken || (await getCompanyPageAccessToken(companyId));
     if (pageAccessToken) {

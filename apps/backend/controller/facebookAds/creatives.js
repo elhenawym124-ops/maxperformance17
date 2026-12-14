@@ -999,7 +999,9 @@ const getPagePosts = async (req, res) => {
     });
 
     const token =
-      (await resolvePageAccessTokenWithSystemUser(storedPage)) ||
+      (await resolvePageAccessTokenWithSystemUser(storedPage, {
+        requiredScopes: ["pages_manage_ads", "pages_read_engagement"],
+      })) ||
       (await getCompanyPageAccessToken(companyId)) ||
       (await getCompanyAdsAccessToken(companyId));
 
