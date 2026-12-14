@@ -5,7 +5,7 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from src.pipeline.stages.validate_reply import _enforce_honesty_gate
+from src.pipeline import reply_policy
 from src.tools.backend_client import BackendAPIError
 from src.tools.definitions.followup import (
     ScheduleFollowupInput,
@@ -205,7 +205,7 @@ async def test_successful_execution_legitimises_followup_promise(monkeypatch):
     assert executed["status"] == "success"
 
     promise = "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير."
-    assert _enforce_honesty_gate(promise, [executed], channel="whatsapp") == promise
+    assert reply_policy.verify_claims(promise, [executed], channel="whatsapp").text == promise
 
 
 @pytest.mark.asyncio

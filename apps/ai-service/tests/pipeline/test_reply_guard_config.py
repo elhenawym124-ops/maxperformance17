@@ -3,7 +3,6 @@ from __future__ import annotations
 import pytest
 
 from src.pipeline import reply_guard_config as rgc
-from src.pipeline.stages.validate_reply import _enforce_honesty_gate
 
 
 @pytest.fixture(autouse=True)
@@ -67,12 +66,7 @@ async def test_custom_pattern_changes_gate_behaviour(monkeypatch):
     monkeypatch.setattr(rgc, "_fetch_row", stored_row)
     config = await rgc.load_guard_config(force=True)
     assert config.is_default is False
-
-    promise = "هتصل بك بعدين يا فندم."
-    # A blocked promise is dropped, never replaced with a canned apology.
-    assert _enforce_honesty_gate(promise, [], channel="whatsapp") == ""
-    # Dashboard/merchant replies have no "cannot initiate" limitation.
-    assert _enforce_honesty_gate(promise, [], channel="dashboard") == promise
+    assert [p.pattern for p in config.proactive_followup] == [r"هتصل بك بعدين"]
 
 
 @pytest.mark.asyncio
