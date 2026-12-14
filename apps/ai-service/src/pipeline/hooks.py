@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import math
 import os
 import re
 from typing import Any, Protocol
@@ -12,27 +11,22 @@ from src.pipeline.context import PipelineContext
 
 logger = structlog.get_logger(__name__)
 
-GENERIC_PRODUCT_WORDS: set[str] = {
-    # Footwear / Apparel Categories
-    "كوتشي", "حذاء", "شوز", "سنيكرز", "فستان", "طقم", "ساعة", "ساعه", "بنطلون", "قميص",
-    "تيشيرت", "شنطة", "شنطه", "سليبر", "صندل", "شبشب", "بوط", "هاف", "فلات", "بلوزة", "عباية",
-    # Materials & Styles
-    "جلد", "قطن", "طبيعي", "صناعي", "مريح", "اصلي", "أصلي", "فاخر", "سواريه", "كاجوال",
-    "رياضي", "كلاسيك", "مودرن", "طبي", "طبيعيه", "طبيعية", "شمواه", "ووتربروف", "ووتر",
-    "مستورد", "محلي", "تركي", "مصري", "مستورده", "مستوردة",
-    # Demographics & Fit
-    "رجالي", "حريمي", "اطفال", "أطفال", "بناتي", "ولادي", "شبابي", "مقاس", "مقاسات",
-    # Colors
-    "ابيض", "أبيض", "اسود", "أسود", "احمر", "أحمر", "ازرق", "أزرق", "كحلي", "رمادي",
-    "بيج", "بني", "هافان", "زيتي", "نبيتي", "رصاصي", "ألوان", "الوان", "لون",
-    # Generic Commerce Terms
-    "كبير", "صغير", "منتج", "موديل", "متاح", "متوفر", "سعر", "اسعار", "أسعار",
-    "جملة", "قطاعي", "عرض", "عروض", "قطعة", "خامة", "خامات", "جديد", "شياكة", "أحدث"
-}
+# Protocol-level URL patterns (Deterministic Perimeter — strips raw CDN links from customer text).
+_IMAGE_URL_RE = re.compile(
+    r'(?:https?://[^\s)\]<>"\'`]+|/uploads/[^\s)\]<>"\'`]+)\.(?:jpe?g|png|webp|gif)(?:\?[^\s)\]<>"\'`]*)?',
+    re.IGNORECASE,
+)
+_MD_IMAGE_RE = re.compile(r"!\[.*?\]\([^\)]+\)")
+_MD_IMAGE_LINK_RE = re.compile(
+    r"\[.*?\]\((?:https?://|/uploads/)[^\)]+\.(?:jpe?g|png|webp|gif)[^\)]*\)",
+    re.IGNORECASE,
+)
+_MULTI_BLANK_LINES_RE = re.compile(r"\n\s*\n\s*\n+")
+_PUNCTUATION_TABLE = str.maketrans({ch: " " for ch in ".,!?;:()[]{}<>\"'`~*_#-—–|/\\،؛؟"})
 
 
 def _normalize_image_key(url: str) -> str:
-    """Extract canonical path/key to deduplicate across domain/protocol variations (e.g. localhost vs production CDN)."""
+    """Extract canonical path/key to deduplicate across domain/protocol variations."""
     if not url:
         return ""
     clean = str(url).strip()
@@ -57,13 +51,37 @@ def _is_image_already_sent(url: str, already_sent_urls: set[str] | None) -> bool
     return False
 
 
+def _tokenize_plain(text: str) -> list[str]:
+    """Language-agnostic whitespace tokenizer after stripping punctuation (zero Regex)."""
+    if not text:
+        return []
+    return [tok for tok in text.lower().translate(_PUNCTUATION_TABLE).split() if len(tok) >= 3]
+
+
+def _extract_product_images(product: dict[str, Any]) -> list[str]:
+    raw_images: list[str] = []
+    images_val = product.get("images")
+    if isinstance(images_val, list):
+        raw_images.extend(str(u) for u in images_val if u)
+    elif isinstance(images_val, str) and images_val.strip():
+        try:
+            parsed = json.loads(images_val)
+            if isinstance(parsed, list):
+                raw_images.extend(str(u) for u in parsed if u)
+            else:
+                raw_images.append(images_val)
+        except Exception:
+            raw_images.append(images_val)
+
+    for field_name in ("mainImage", "image", "productImage"):
+        val = product.get(field_name)
+        if val and isinstance(val, str):
+            raw_images.append(val)
+    return raw_images
+
 
 class AgentHook(Protocol):
-    """Hook into pipeline stages.
-
-    Each agent can register hooks for custom behaviour (enforcement,
-    formatting, validation) without modifying the pipeline itself.
-    """
+    """Hook into pipeline stages without modifying the core runtime."""
 
     async def before_llm(
         self,
@@ -71,7 +89,6 @@ class AgentHook(Protocol):
         system_prompt: str,
         skills: list[Any],
     ) -> str:
-        """Called before the primary LLM call."""
         return system_prompt
 
     async def after_tools(
@@ -79,7 +96,6 @@ class AgentHook(Protocol):
         ctx: PipelineContext,
         executed: list[dict[str, Any]],
     ) -> list[dict[str, Any]] | None:
-        """Called after tool execution, before the follow-up LLM call."""
         return None
 
     async def before_reply(
@@ -87,14 +103,15 @@ class AgentHook(Protocol):
         ctx: PipelineContext,
         executed: list[dict[str, Any]],
     ) -> None:
-        """Called after follow-up but before final reply.
-
-        Can mutate ctx (e.g., append response_attachments).
-        """
+        ...
 
 
 class AttachmentHook:
-    """Auto-populate response_attachments from tool results and sanitize replies."""
+    """Populate structured response_attachments from tool results and strip raw image URLs.
+
+    Domain- and language-agnostic: relies strictly on structured tool outputs,
+    deterministic cross-item token distinctiveness, and protocol-level URL stripping.
+    """
 
     async def before_llm(
         self,
@@ -112,20 +129,17 @@ class AttachmentHook:
         return None
 
     async def _get_already_sent_image_urls(self, ctx: PipelineContext) -> set[str]:
-        """Collect all image URLs already sent to customer in this conversation to prevent duplicate spam."""
         sent_urls: set[str] = set()
-
-        # 1. From working memory / session_state
         if getattr(ctx, "session_state", None):
             for u in (ctx.session_state.get("sent_image_urls") or []):
                 if u:
                     sent_urls.add(str(u).strip())
 
-        # 2. From DB message history if session is available
         lookup_id = ctx.conversation_id or ctx.thread_id
         if lookup_id and getattr(ctx, "session", None):
             try:
                 from sqlalchemy import text
+
                 res = await ctx.session.execute(
                     text(
                         'SELECT attachments, metadata FROM public.messages '
@@ -147,71 +161,90 @@ class AttachmentHook:
                                     sent_urls.add(str(item["url"]).strip())
             except Exception as e:
                 logger.debug("failed_to_fetch_sent_image_urls", error=str(e))
-
         return sent_urls
+
+    def _append_attachment(
+        self,
+        ctx: PipelineContext,
+        raw_url: str,
+        base_url: str,
+        *,
+        source: str,
+        tool_name: str,
+        already_sent_urls: set[str] | None,
+        force_resend: bool = False,
+        max_total: int = 4,
+    ) -> bool:
+        if len(ctx.response_attachments) >= max_total:
+            return False
+        img_clean = str(raw_url or "").strip()
+        if not img_clean:
+            return False
+        full_url = f"{base_url}{img_clean}" if img_clean.startswith("/") else img_clean
+        if not full_url.startswith(("http://", "https://", "data:")):
+            return False
+        if not force_resend and _is_image_already_sent(full_url, already_sent_urls):
+            logger.debug("skipping_duplicate_sent_image", url=full_url[:80])
+            return False
+        if any(a.get("url") == full_url for a in ctx.response_attachments):
+            return False
+        ctx.response_attachments.append(
+            {
+                "type": "image",
+                "url": full_url,
+                "source": source,
+                "tool": tool_name,
+            }
+        )
+        return True
 
     async def before_reply(
         self,
         ctx: PipelineContext,
         executed: list[dict[str, Any]],
     ) -> None:
-        _maxp_api_url = os.getenv("MAXP_API_URL", "").rstrip("/")
-
-        # Check if user explicitly asked for photos in this turn or in response to an offer
-        user_text = getattr(ctx, "message", None) or getattr(ctx, "user_message", None) or ""
-        user_msg = str(user_text).lower()
-        photo_keywords = (
-            "صور", "صوره", "صورة", "شكل", "شكله", "شكلها", "وريني", "اشوف", "أشوف",
-            "كاتالوج", "كتالوج", "الوان", "ألوان", "الوانه", "الوانها", "ع الطبيعة",
-            "على الطبيعة", "في الحقيقة", "ابعتلي صوره", "ابعتلي صورته", "ابعت صوره",
-            "ابعت صورته", "ابعت الصور", "ابعتهم", "وريني الصور", "وريني شكله",
-            "ابعتلي الصور", "ممكن صور", "ممكن صوره", "ممكن اشوف"
-        )
-        explicit_photo_request = any(k in user_msg for k in photo_keywords)
-
-        # Also detect affirmative responses if the previous assistant message offered photos
-        # e.g. "تحب أبعتلك صوره؟" -> user says "اه" / "تمام" / "ياريت" / "ابعت"
-        if not explicit_photo_request and any(
-            w in user_msg for w in ("اه", "أه", "ايوه", "أيوه", "نعم", "ياريت", "يا ريت", "ابعت", "ابعتلي", "ماشي", "تمام", "اوك", "اوكي", "أوك")
-        ):
-            recent_msgs = (getattr(ctx, "external_memory_context", None) or {}).get("recentMessages") or []
-            last_assistant_msg = ""
-            for m in reversed(recent_msgs):
-                if isinstance(m, dict) and m.get("role") in ("assistant", "agent"):
-                    last_assistant_msg = str(m.get("content") or "").lower()
-                    break
-            if any(k in last_assistant_msg for k in ("صوره", "صورة", "صور", "شكله", "تشوف", "ألوان")):
-                explicit_photo_request = True
-
+        maxp_api_url = os.getenv("MAXP_API_URL", "https://maxp.online").rstrip("/")
+        session_state = getattr(ctx, "session_state", None) or {}
+        allow_resend_global = bool(session_state.get("allow_image_resend", False))
         already_sent_urls = await self._get_already_sent_image_urls(ctx)
 
         for evidence in ctx.tool_evidence:
             result = evidence.get("result", {})
             if not isinstance(result, dict):
                 continue
-            self._populate_landmark_images(ctx, result, evidence, _maxp_api_url)
-            self._populate_product_images(
-                ctx, result, evidence, _maxp_api_url,
+            tool_force_resend = allow_resend_global or bool(result.get("force_resend", False))
+            self._populate_explicit_attachments(
+                ctx,
+                result,
+                evidence,
+                maxp_api_url,
                 already_sent_urls=already_sent_urls,
-                explicit_photo_request=explicit_photo_request,
+                force_resend=tool_force_resend,
+            )
+            self._populate_landmark_images(
+                ctx,
+                result,
+                evidence,
+                maxp_api_url,
+                already_sent_urls=already_sent_urls,
+                force_resend=tool_force_resend,
+            )
+            self._populate_entity_images(
+                ctx,
+                result,
+                evidence,
+                maxp_api_url,
+                already_sent_urls=already_sent_urls,
+                force_resend=tool_force_resend,
             )
 
-        # Extract any image URLs in text, and strictly strip them so customers never see raw links
         self._extract_and_strip_reply_images(
-            ctx, _maxp_api_url,
+            ctx,
+            maxp_api_url,
             already_sent_urls=already_sent_urls,
-            explicit_photo_request=explicit_photo_request,
+            force_resend=allow_resend_global,
         )
 
-        # Resilient fallback: ONLY if customer explicitly requested photos, but no attachments populated yet
-        if not ctx.response_attachments and ctx.company_id and explicit_photo_request:
-            await self._fallback_product_images(
-                ctx, _maxp_api_url,
-                already_sent_urls=already_sent_urls,
-                explicit_photo_request=explicit_photo_request,
-            )
-
-        # Update session_state with newly sent URLs
         if ctx.response_attachments and getattr(ctx, "session_state", None) is not None:
             existing_sent = list(ctx.session_state.get("sent_image_urls") or [])
             for a in ctx.response_attachments:
@@ -227,327 +260,197 @@ class AttachmentHook:
                 urls=[a.get("url", "")[:120] for a in ctx.response_attachments],
             )
 
+    def _populate_explicit_attachments(
+        self,
+        ctx: PipelineContext,
+        result: dict[str, Any],
+        evidence: dict[str, Any],
+        base_url: str,
+        *,
+        already_sent_urls: set[str] | None,
+        force_resend: bool,
+    ) -> None:
+        """Priority 1: Explicit structured `attachments` or `selected_images` returned by tools."""
+        tool_name = str(evidence.get("tool") or "tool")
+        explicit = result.get("attachments") or result.get("selected_images") or []
+        if not isinstance(explicit, list):
+            return
+        for item in explicit:
+            url = item.get("url") if isinstance(item, dict) else (item if isinstance(item, str) else "")
+            if url:
+                self._append_attachment(
+                    ctx,
+                    url,
+                    base_url,
+                    source="structured_tool_attachment",
+                    tool_name=tool_name,
+                    already_sent_urls=already_sent_urls,
+                    force_resend=force_resend,
+                )
+
     def _populate_landmark_images(
         self,
         ctx: PipelineContext,
-        result: dict,
-        evidence: dict,
-        maxp_api_url: str,
+        result: dict[str, Any],
+        evidence: dict[str, Any],
+        base_url: str,
+        *,
+        already_sent_urls: set[str] | None,
+        force_resend: bool,
     ) -> None:
-        base_url = maxp_api_url or os.getenv("MAXP_API_URL", "https://maxp.online").rstrip("/")
-        reply_lower = (ctx.final_reply or "").lower()
+        reply = ctx.final_reply or ""
+        reply_lower = reply.lower()
         branches = result.get("branches") or []
+        if not isinstance(branches, list):
+            return
         for branch in branches:
+            if not isinstance(branch, dict):
+                continue
             img = (branch.get("landmarkImage") or "").strip()
             if not img:
                 continue
             branch_name = (branch.get("name") or "").strip().lower()
-            name_match = branch_name and branch_name in reply_lower
-            img_match = img in (ctx.final_reply or "") or os.path.basename(img) in (ctx.final_reply or "")
-            single_match = len(branches) == 1 and bool(ctx.final_reply)
-
+            name_match = bool(branch_name and branch_name in reply_lower)
+            img_match = img in reply or os.path.basename(img) in reply
+            single_match = len(branches) == 1 and bool(reply)
             if not (name_match or img_match or single_match):
                 continue
+            self._append_attachment(
+                ctx,
+                img,
+                base_url,
+                source="tool_result",
+                tool_name=str(evidence.get("tool") or "booking_info"),
+                already_sent_urls=already_sent_urls,
+                force_resend=force_resend,
+            )
 
-            full_url = img
-            if img.startswith("/"):
-                full_url = f"{base_url}{img}"
-
-            if full_url.startswith(("http://", "https://", "data:")):
-                if not any(a.get("url") == full_url for a in ctx.response_attachments):
-                    ctx.response_attachments.append({
-                        "type": "image",
-                        "url": full_url,
-                        "source": "tool_result",
-                        "tool": evidence.get("tool", "booking_info"),
-                    })
-
-    def _populate_product_images(
+    def _populate_entity_images(
         self,
         ctx: PipelineContext,
-        result: dict,
-        evidence: dict,
-        maxp_api_url: str,
-        already_sent_urls: set[str] | None = None,
-        explicit_photo_request: bool = False,
+        result: dict[str, Any],
+        evidence: dict[str, Any],
+        base_url: str,
+        *,
+        already_sent_urls: set[str] | None,
+        force_resend: bool,
     ) -> None:
-        base_url = maxp_api_url or os.getenv("MAXP_API_URL", "https://maxp.online").rstrip("/")
-        reply_lower = (ctx.final_reply or "").lower()
+        """Priority 2: Language-agnostic structured matching against `results`/`products`."""
+        reply = ctx.final_reply or ""
+        reply_lower = reply.lower()
         if not reply_lower:
             return
 
-        # 🛡️ STRICT PHOTO GUARD: Never attach product images unless the user explicitly requested photos!
-        if not explicit_photo_request:
-            return
+        selected_ids_raw = (
+            result.get("selected_product_ids")
+            or (getattr(ctx, "session_state", None) or {}).get("selected_product_ids")
+            or []
+        )
+        selected_ids = {str(pid) for pid in selected_ids_raw if pid}
+        reply_tokens = set(_tokenize_plain(reply_lower))
+        tool_name = str(evidence.get("tool") or "product_search")
 
-        user_text = getattr(ctx, "message", None) or getattr(ctx, "user_message", None) or ""
-        recent_msgs = (getattr(ctx, "external_memory_context", None) or {}).get("recentMessages") or []
-        recent_text = " ".join(str(m.get("content") or "") for m in recent_msgs[-4:] if isinstance(m, dict))
-        search_scope = f"{reply_lower} {str(user_text).lower()} {recent_text.lower()} {str(evidence.get('arguments') or '')}".lower()
-
-        chosen_product: str | None = None
         for key in ("results", "products"):
             items = result.get(key) or []
-            if not isinstance(items, list):
+            if not isinstance(items, list) or not items:
                 continue
-            for product in items:
+
+            # Compute per-item tokens and document frequency within this result set.
+            # Tokens shared across multiple returned items are automatically generic
+            # in any language and any vertical without hardcoded dictionaries.
+            item_tokens_list: list[set[str]] = []
+            doc_freq: dict[str, int] = {}
+            for prod in items:
+                toks = set(_tokenize_plain(str(prod.get("name") or ""))) if isinstance(prod, dict) else set()
+                item_tokens_list.append(toks)
+                for t in toks:
+                    doc_freq[t] = doc_freq.get(t, 0) + 1
+
+            for idx, product in enumerate(items):
                 if not isinstance(product, dict):
                     continue
-                raw_images = []
-                images_val = product.get("images")
-                if isinstance(images_val, list):
-                    raw_images.extend(images_val)
-                elif isinstance(images_val, str) and images_val.strip():
-                    try:
-                        parsed = json.loads(images_val)
-                        if isinstance(parsed, list):
-                            raw_images.extend(parsed)
-                        else:
-                            raw_images.append(images_val)
-                    except Exception:
-                        raw_images.append(images_val)
-
-                if product.get("mainImage"):
-                    raw_images.append(product.get("mainImage"))
-                if product.get("image"):
-                    raw_images.append(product.get("image"))
-                if product.get("productImage"):
-                    raw_images.append(product.get("productImage"))
-
+                raw_images = _extract_product_images(product)
                 if not raw_images:
                     continue
 
-                prod_name = (product.get("name") or "").strip().lower()
-                if not prod_name:
-                    continue
+                prod_id = str(product.get("id") or "")
+                prod_sku = str(product.get("sku") or "").strip().lower()
+                prod_name = str(product.get("name") or "").strip().lower()
 
-                def _norm_ar_token(w: str) -> str:
-                    w = re.sub(r"^[او]ل", "", w)
-                    w = re.sub(r"[أإآ]", "ا", w)
-                    w = re.sub(r"ة$", "ه", w)
-                    w = re.sub(r"ى$", "ي", w)
-                    return w
-
-                # Extract the primary subject part before promotional suffixes (e.g. ".. دلعي نفسك")
-                title_clean = re.sub(r"[^\w\s\u0600-\u06FF]", " ", prod_name)
-                primary_chunk = re.split(r"[.]{2,}|[.!—–\(\)\[\]؛]|(?:\s+-\s+)", prod_name)[0].strip()
-                primary_clean = re.sub(r"[^\w\s\u0600-\u06FF]", " ", primary_chunk)
-
-                name_words = [w for w in primary_clean.split() if len(w) >= 3]
-                distinctive_words = [w for w in name_words if w not in GENERIC_PRODUCT_WORDS]
-
-                # Fallback to full title words if primary chunk was too short
-                if not distinctive_words:
-                    all_name_words = [w for w in title_clean.split() if len(w) >= 3]
-                    distinctive_words = [w for w in all_name_words if w not in GENERIC_PRODUCT_WORDS]
-
-                # Check if search scope contains the product name or its distinctive keywords
-                if prod_name in search_scope or primary_clean in search_scope:
-                    name_match = True
-                elif distinctive_words:
-                    search_tokens = set(re.findall(r"[\u0600-\u06FF\w]+", search_scope))
-                    search_norm = {_norm_ar_token(t) for t in search_tokens}
-
-                    # Direct word match or normalized Arabic root match
-                    matched = sum(
-                        1 for w in distinctive_words
-                        if w in search_tokens or _norm_ar_token(w) in search_norm
-                    )
-                    # For long marketing titles, matching the core keyword (e.g. الفيونكة / القلوب) is enough
-                    name_match = (matched > 0 and (matched >= math.ceil(len(distinctive_words) * 0.4) or matched >= 1))
-                elif name_words:
-                    name_match = any(w in search_scope for w in name_words)
+                if selected_ids:
+                    matched = bool(prod_id and prod_id in selected_ids)
                 else:
-                    name_match = False
-
-                img_match = any(
-                    os.path.basename(str(img)).strip() in (ctx.final_reply or "")
-                    for img in raw_images if img
-                )
-
-                if not (name_match or img_match):
-                    if len(items) == 1:
-                        name_match = True
+                    exact_ref = bool(
+                        (prod_name and prod_name in reply_lower)
+                        or (prod_sku and prod_sku in reply_lower)
+                        or any(os.path.basename(str(img)).strip() in reply for img in raw_images if img)
+                    )
+                    if exact_ref:
+                        matched = True
                     else:
-                        continue
+                        toks = item_tokens_list[idx]
+                        distinctive = (
+                            {t for t in toks if doc_freq.get(t, 0) == 1}
+                            if len(items) > 1
+                            else toks
+                        )
+                        matched = bool(distinctive and (distinctive & reply_tokens))
 
-                # One product per turn: a multi-result search ("Swan Aura" also
-                # matching Swan Boot) used to attach images of OTHER models to the
-                # customer (live thread 201145830009, 2026-12-05).
-                if chosen_product is None:
-                    chosen_product = prod_name
-                elif chosen_product != prod_name:
+                if not matched:
                     continue
 
-                # Exactly ONE product image per turn — the LAST one in the gallery.
-                # Sending the first two, then a third on the next "فيه صور تانيه",
-                # contradicted the agent's own "مفيش صور تانية" reply (live thread
-                # Sara Eid, 2026-12-09).
+                # One product image per turn, preferring the last gallery image (live UX contract).
+                for img in reversed(raw_images):
+                    if self._append_attachment(
+                        ctx,
+                        img,
+                        base_url,
+                        source="tool_result",
+                        tool_name=tool_name,
+                        already_sent_urls=already_sent_urls,
+                        force_resend=force_resend,
+                        max_total=1,
+                    ):
+                        break
                 if len(ctx.response_attachments) >= 1:
                     break
-
-                gallery: list[str] = []
-                for img in raw_images:
-                    if isinstance(img, str) and img.strip() and img.strip() not in gallery:
-                        gallery.append(img.strip())
-
-                target = gallery[-1]
-                full_url = target if not target.startswith("/") else f"{base_url}{target}"
-
-                if not full_url.startswith(("http://", "https://", "data:")):
-                    continue
-
-                # 🛡️ DEDUPLICATION GUARD: skip if already sent previously
-                if _is_image_already_sent(full_url, already_sent_urls):
-                    logger.debug("skipping_duplicate_sent_image", url=full_url[:80])
-                    continue
-
-                if not any(a.get("url") == full_url for a in ctx.response_attachments):
-                    ctx.response_attachments.append({
-                        "type": "image",
-                        "url": full_url,
-                        "source": "tool_result",
-                        "tool": evidence.get("tool", "product_search"),
-                    })
-
-    async def _fallback_product_images(
-        self,
-        ctx: PipelineContext,
-        maxp_api_url: str,
-        already_sent_urls: set[str] | None = None,
-        explicit_photo_request: bool = False,
-    ) -> None:
-        """Fetch product images if user explicitly asked for pictures and no attachments populated yet."""
-        if not explicit_photo_request:
-            return
-
-        user_text = getattr(ctx, "message", None) or getattr(ctx, "user_message", None) or ""
-
-        try:
-            import src.db.session as _db_mod
-            from src.tools.repositories.product_search_repository import ProductSearchRepository
-
-            clean_user = re.sub(r"[*_~`#]", "", user_text)
-            clean_reply = re.sub(r"[*_~`#]", "", ctx.final_reply or "")
-
-            stop_words = {
-                "عايز", "عاوز", "اشوف", "أشوف", "صور", "صوره", "صورة", "موديل",
-                "ممكن", "وريني", "شكل", "من", "فضلك", "لو", "سمحت", "عندكم",
-                "كام", "بكام", "سعر", "اسعار", "الوان", "مقاس", "مقاسات",
-                "ابعت", "ابعتلي", "تاني", "كاتالوج", "كتالوج"
-            }
-            # Look for model names in user message
-            eng_tokens = re.findall(r"[a-zA-Z0-9_-]{2,}", clean_user)
-            ar_tokens = [w for w in re.findall(r"[\u0600-\u06FF\w]+", clean_user) if w.lower() not in stop_words and len(w) >= 3]
-            candidates = eng_tokens + ar_tokens
-
-            # Also check if reply explicitly mentions a model name after 'موديل'
-            reply_models = re.findall(r"موديل\s+([a-zA-Z0-9_\u0600-\u06FF]{3,})", clean_reply)
-            if reply_models:
-                candidates = [m for m in reply_models if m.lower() not in stop_words] + candidates
-
-            if not candidates:
-                return
-
-            logger.info("fallback_product_images_start",
-                candidates=candidates,
-                company_id=ctx.company_id,
-            )
-
-            products: list[dict[str, Any]] = []
-            if getattr(ctx, "session", None):
-                repo = ProductSearchRepository(ctx.session)
-                for cand in candidates[:3]:
-                    prods = await repo.search_products(ctx.company_id, cand, limit=2)
-                    if prods:
-                        products.extend(prods)
-                        break
-            else:
-                import src.db.session as _db_mod
-                if _db_mod.async_session is None:
-                    await _db_mod.init_db()
-                if _db_mod.async_session is not None:
-                    async with _db_mod.async_session() as session:
-                        repo = ProductSearchRepository(session)
-                        for cand in candidates[:3]:
-                            prods = await repo.search_products(ctx.company_id, cand, limit=2)
-                            if prods:
-                                products.extend(prods)
-                                break
-
-            if products:
-                mock_ev = {"tool": "product_search_fallback", "result": {"products": products}}
-                self._populate_product_images(
-                    ctx, mock_ev["result"], mock_ev, maxp_api_url,
-                    already_sent_urls=already_sent_urls,
-                    explicit_photo_request=explicit_photo_request,
-                )
-        except Exception as e:
-            logger.warning("fallback_product_images_error", error=str(e), exc_info=True)
 
     def _extract_and_strip_reply_images(
         self,
         ctx: PipelineContext,
         base_url: str,
         already_sent_urls: set[str] | None = None,
-        explicit_photo_request: bool = False,
+        force_resend: bool = False,
     ) -> None:
         if not ctx.final_reply:
             return
 
-        base_url = base_url or os.getenv("MAXP_API_URL", "https://maxp.online").rstrip("/")
-        image_url_pattern = re.compile(
-            r'(?:https?://[^\s)\]<>"\'`]+|/uploads/[^\s)\]<>"\'`]+)\.(?:jpe?g|png|webp|gif)(?:\?[^\s)\]<>"\'`]*)?',
-            re.IGNORECASE,
-        )
+        resolved_base = (base_url or os.getenv("MAXP_API_URL", "https://maxp.online")).rstrip("/")
 
-        # 1. Extract any image URLs in text into response_attachments ONLY IF customer asked for photos
-        if explicit_photo_request:
-            for match in image_url_pattern.finditer(ctx.final_reply):
-                # One image per turn (see _populate_product_images).
-                if len(ctx.response_attachments) >= 1:
-                    break
-                url = match.group(0).strip()
-                if url.startswith("/"):
-                    url = f"{base_url}{url}"
-                if url.startswith(("http://", "https://")):
-                    # Deduplication check
-                    if _is_image_already_sent(url, already_sent_urls):
-                        continue
-                    if not any(a.get("url") == url for a in ctx.response_attachments):
-                        ctx.response_attachments.append({
-                            "type": "image",
-                            "url": url,
-                            "source": "reply_extraction",
-                            "tool": "attachment_extractor",
-                        })
+        for match in _IMAGE_URL_RE.finditer(ctx.final_reply):
+            if len(ctx.response_attachments) >= 2:
+                break
+            self._append_attachment(
+                ctx,
+                match.group(0),
+                resolved_base,
+                source="reply_extraction",
+                tool_name="attachment_extractor",
+                already_sent_urls=already_sent_urls,
+                force_resend=force_resend,
+                max_total=2,
+            )
 
-        # 2. Strip markdown images: ![alt](url)
-        cleaned = re.sub(r'!\[.*?\]\([^\)]+\)', '', ctx.final_reply)
+        cleaned = _MD_IMAGE_RE.sub("", ctx.final_reply)
+        cleaned = _MD_IMAGE_LINK_RE.sub("", cleaned)
+        cleaned = _IMAGE_URL_RE.sub("", cleaned)
 
-        # 3. Strip markdown links to images: [caption](url)
-        cleaned = re.sub(
-            r'\[.*?\]\((?:https?://|/uploads/)[^\)]+\.(?:jpe?g|png|webp|gif)[^\)]*\)',
-            '',
-            cleaned,
-            flags=re.IGNORECASE,
-        )
-
-        # 4. Strip raw image URLs
-        cleaned = image_url_pattern.sub('', cleaned)
-
-        # 5. Clean orphaned pointer lines (e.g. lonely arrows)
-        lines = []
-        for line in cleaned.split('\n'):
-            trimmed = line.strip()
-            if trimmed in ('👇', '⬇️', '👇🏻', '👇🏼', '👇🏽'):
-                continue
-            lines.append(line)
-        cleaned = '\n'.join(lines)
-
-        # 6. Collapse multiple blank lines
-        cleaned = re.sub(r'\n\s*\n\s*\n+', '\n\n', cleaned).strip()
+        lines = [
+            line
+            for line in cleaned.split("\n")
+            if line.strip() not in ("👇", "⬇️", "👇🏻", "👇🏼", "👇🏽")
+        ]
+        cleaned = _MULTI_BLANK_LINES_RE.sub("\n\n", "\n".join(lines)).strip()
 
         ctx.final_reply = cleaned
         ctx.llm_response = cleaned
-

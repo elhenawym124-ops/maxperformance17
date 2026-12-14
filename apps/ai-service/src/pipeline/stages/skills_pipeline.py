@@ -391,7 +391,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 await log_agent_audit_event(
                     company_id=ctx.company_id,
                     action=f"{func_name.upper()}_REQUESTED",
-                    description=f"إجراء حساس ينتظر موافقة التاجر: {func_name}",
+                    description=f"Sensitive action awaiting merchant approval: {func_name}",
                     category="AI_AGENT",
                     severity="LOW",
                     metadata={"tool": func_name, "arguments": {k: str(v)[:150] for k, v in arguments.items() if k != "company_id"}},
@@ -405,9 +405,10 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             "action_args": arguments,
             "company_id": ctx.company_id,
             "message": (
-                "الإجراء حساس واترفع للاعتماد — مفيش أي خطأ حصل. ردّ على التاجر بالشكل ده بالظبط: "
-                "«التعديل جاهز ومستني موافقتك بس — اضغط اعتماد وأكمّل فورًا»، وملخص سطرين لما اللي هيحصل بعد الموافقة. "
-                "ممنوع منعًا باتًا: ادعاء أن الإجراء اتنفذ، الاعتذار، وصف الإجراء بالتعثر أو الفشل أو «مش راضي تعدي»، أو ذكر رفع الموضوع للدعم."
+                "ACTION_PENDING_APPROVAL: No error occurred. Inform the user in their language/dialect "
+                "that the action is prepared and awaiting their approval, with a concise summary of what "
+                "will happen once approved. Never claim the action already executed, never apologize for "
+                "a failure, and never tell the user to contact support."
             ),
         }
         return {"tool": func_name, **awaiting, "result": awaiting}
@@ -548,14 +549,14 @@ def _compact_history_for_budget(
 
     summary_lines = []
     for m in dropped[-20:]:
-        role_ar = "العميل" if m.get("role") == "user" else "المساعد"
+        role_label = "User" if m.get("role") == "user" else "Assistant"
         content = " ".join(str(m.get("content", "")).split())[:140]
         if content:
-            summary_lines.append(f"{role_ar}: {content}")
+            summary_lines.append(f"{role_label}: {content}")
     summary_text = "\n".join(summary_lines)[-1600:]
     summary = (
-        "<conversation_summary>ملخص مضغوط للجزء الأقدم من المحادثة "
-        "(التفاصيل الكاملة قُصّت لضبط الحجم):\n"
+        "<conversation_summary>Compact summary of earlier conversation turns "
+        "(truncated for token budget):\n"
         f"{summary_text}\n</conversation_summary>"
     )
     # Insert right after the system prompt so it survives further trimming.
@@ -564,191 +565,45 @@ def _compact_history_for_budget(
     return messages, total_tokens
 
 
-_CUSTOMER_CHANNELS = {"chat", "facebook", "facebook_messenger", "messenger", "whatsapp", "telegram"}
-_CUID_RE = None
-
-
-def _looks_like_cuid(value: str | None) -> bool:
-    global _CUID_RE
-    if _CUID_RE is None:
-        import re as _re
-        _CUID_RE = _re.compile(r"^c[a-z0-9]{20,}$")
-    return bool(value and _CUID_RE.match(str(value)))
+from src.context.providers.active_order import (
+    CUSTOMER_CHANNELS as _CUSTOMER_CHANNELS,
+    build_active_order_block as _provider_build_active_order_block,
+    looks_like_cuid as _looks_like_cuid,
+    resolve_order_identifiers as _provider_resolve_order_identifiers,
+)
 
 
 async def _resolve_order_identifiers(ctx: PipelineContext) -> dict:
-    """Resolve every identifier that can locate the customer's order:
-    the conversation id itself (AI-created orders store it), the platform
-    customer id, the customer phone — and as a last bridge, the phone the
-    customer typed inside the conversation (customer rows are frequently
-    duplicated or phone-less while the order carries the real one)."""
-    out = {"conv": None, "cust": None, "phone": None}
+    return await _provider_resolve_order_identifiers(ctx)
+
+
+def _agent_enables_context_provider(ctx: PipelineContext, provider_name: str) -> bool:
+    """Check declaratively via RoleSpec whether the active agent enables a context provider."""
+    agent = getattr(ctx, "agent", None)
+    if agent is None:
+        return True
+    role = getattr(agent, "role", None) or getattr(agent, "template_slug", None)
+    if not role and isinstance(agent, dict):
+        role = agent.get("role") or agent.get("template_slug")
+    if not role:
+        return True
     try:
-        if _looks_like_cuid(ctx.conversation_id):
-            out["conv"] = str(ctx.conversation_id)
-        if _looks_like_cuid(ctx.customer_id):
-            out["cust"] = str(ctx.customer_id)
+        from src.agents.role_registry import get_role
 
-        import src.db.session as _db_mod
-        from sqlalchemy import text as _text
-
-        if _db_mod.async_session is not None and _looks_like_cuid(ctx.conversation_id):
-            async with _db_mod.async_session() as sess:
-                row = (
-                    await sess.execute(
-                        _text(
-                            'SELECT conv."customerId" AS cust, c.phone AS phone '
-                            "FROM public.conversations conv "
-                            "LEFT JOIN public.customers c ON c.id = conv.\"customerId\" "
-                            "WHERE conv.id = :cid LIMIT 1"
-                        ),
-                        {"cid": ctx.conversation_id},
-                    )
-                ).mappings().first()
-                if row:
-                    if row["cust"]:
-                        out["cust"] = str(row["cust"])
-                    if row["phone"]:
-                        out["phone"] = str(row["phone"]).strip()
-
-                if not out["phone"]:
-                    msgs = (
-                        await sess.execute(
-                            _text(
-                                "SELECT m.content FROM public.messages m "
-                                "WHERE m.\"conversationId\" = :cid AND m.\"isFromCustomer\" = true "
-                                "ORDER BY m.\"createdAt\" DESC LIMIT 40"
-                            ),
-                            {"cid": ctx.conversation_id},
-                        )
-                    ).scalars().all()
-                    phone_re = _re_phone()
-                    for content in msgs:
-                        match = phone_re.search(str(content or ""))
-                        if match:
-                            out["phone"] = match.group(0)
-                            break
-    except Exception as exc:
-        logger.debug("order_identifier_resolve_failed", error=str(exc))
-    return out
-
-
-def _re_phone():
-    import re as _re
-    return _re.compile(r"(?<!\d)(?:\+?20)?01[0125]\d{8}(?!\d)")
+        spec = get_role(str(role))
+        return provider_name in spec.context_providers
+    except Exception:
+        return False
 
 
 async def _build_active_order_block(ctx: PipelineContext) -> str:
-    """Minimal high-signal <active_order> block for customer-facing turns.
-
-    2026 context-engineering consensus: pre-fetch the ONE active entity into
-    context instead of hoping the model calls a lookup tool — the merchant's
-    customer should never be re-asked for size/color/address that are already
-    on the order. Deliberately tiny (no JSON dumps) and injected late in the
-    prompt (dynamic suffix) to protect the static-prefix cache."""
-    try:
-        channel = str(getattr(ctx, "channel", "") or "").lower()
-        if channel not in _CUSTOMER_CHANNELS:
-            return ""
-
-        ids = await _resolve_order_identifiers(ctx)
-        if not any(ids.values()):
-            return ""
-
-        import src.db.session as _db_mod
-        from sqlalchemy import text as _text
-
-        if _db_mod.async_session is None:
-            return ""
-        async with _db_mod.async_session() as sess:
-            order = (
-                await sess.execute(
-                    _text(
-                        'SELECT o."orderNumber", o.status::text AS status, '
-                        'o."paymentMethod"::text AS payment_method, o."paymentStatus"::text AS payment_status, '
-                        "o.total::float8 AS total, o.currency, "
-                        "coalesce(o.\"customerAddress\", o.\"shippingAddress\", '') AS address, "
-                        "coalesce(o.governorate, '') AS governorate, coalesce(o.city, '') AS city, "
-                        "to_char(o.\"createdAt\", 'YYYY-MM-DD') AS created_at "
-                        "FROM public.orders o "
-                        'WHERE o."companyId" = :cid AND ('
-                        "(CAST(:conv AS text) IS NOT NULL AND o.\"conversationId\" = CAST(:conv AS text)) OR "
-                        "(CAST(:cust AS text) IS NOT NULL AND o.\"customerId\" = CAST(:cust AS text)) OR "
-                        "(CAST(:phone AS text) IS NOT NULL AND o.\"customerPhone\" = CAST(:phone AS text))"
-                        ") "
-                        "AND o.\"createdAt\" > now() - interval '30 days' "
-                        "AND o.status NOT IN ('DELIVERED','CANCELLED','DUPLICATE_ORDER','REFUNDED',"
-                        "'RETURNED','PARTIALLY_RETURNED','EXCHANGED','PARTIALLY_REFUNDED') "
-                        "ORDER BY CASE WHEN :conv IS NOT NULL AND o.\"conversationId\" = :conv THEN 0 ELSE 1 END, "
-                        "o.\"createdAt\" DESC LIMIT 1"
-                    ),
-                    {"cid": ctx.company_id, "conv": ids["conv"], "cust": ids["cust"], "phone": ids["phone"]},
-                )
-            ).mappings().first()
-            if not order:
-                return ""
-
-            items = (
-                await sess.execute(
-                    _text(
-                        "SELECT coalesce(\"productName\", '') AS name, coalesce(\"productSize\", '') AS size, "
-                        "coalesce(\"productColor\", '') AS color, quantity "
-                        "FROM public.order_items WHERE \"orderId\" = ("
-                        'SELECT id FROM public.orders WHERE "orderNumber" = :num LIMIT 1) LIMIT 3'
-                    ),
-                    {"num": order["orderNumber"]},
-                )
-            ).mappings().all()
-
-        item_lines = []
-        for it in items:
-            parts = [it["name"] or "منتج"]
-            if it["size"]:
-                parts.append(f"مقاس {it['size']}")
-            if it["color"]:
-                parts.append(f"لون {it['color']}")
-            item_lines.append(f"  - {' — '.join(parts)} × {it['quantity']}")
-
-        raw_address = order["address"] or ""
-        if raw_address.startswith("{"):
-            try:
-                import json as _json
-
-                addr_obj = _json.loads(raw_address)
-                if isinstance(addr_obj, dict):
-                    addr_vals: list[str] = []
-                    for k, v in addr_obj.items():
-                        v_str = str(v).strip()
-                        if isinstance(v, str) and v_str and k not in {"city", "governorate"} and v_str not in addr_vals:
-                            addr_vals.append(v_str)
-                    raw_address = "، ".join(addr_vals)
-            except Exception:
-                pass
-        address_parts: list[str] = []
-        for p in [order["governorate"], order["city"], raw_address]:
-            p_str = str(p).strip()
-            if p_str and p_str not in address_parts:
-                address_parts.append(p_str)
-        address_ar = "، ".join(address_parts)
-
-        lines = [
-            "<active_order>",
-            f"الأوردر النشط للعميل: {order['orderNumber']} | الحالة: {order['status']} | "
-            f"الدفع: {order['payment_method']} ({order['payment_status']}) | الإجمالي: {order['total']} {order['currency']}",
-        ]
-        if item_lines:
-            lines.append("المنتجات:\n" + "\n".join(item_lines))
-        if address_ar:
-            lines.append(f"عنوان التسليم: {address_ar}")
-        lines.append(f"تاريخ الطلب: {order['created_at']}")
-        lines.append(
-            "استخدم هذه الحقائق مباشرة ولا تعيد سؤال العميل عنها إلا إذا طلب تغييرها صراحةً."
-        )
-        lines.append("</active_order>")
-        return "\n".join(lines)
-    except Exception as exc:
-        logger.warning("active_order_block_failed", error=str(exc))
+    """Pluggable active-order context block, gated declaratively by role context_providers."""
+    if not _agent_enables_context_provider(ctx, "active_order"):
         return ""
+    return await _provider_build_active_order_block(
+        ctx,
+        identifier_resolver=_resolve_order_identifiers,
+    )
 
 
 def _conversation_guard_from_history(
@@ -1155,8 +1010,8 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                     followup_messages.append({
                         "role": "system",
                         "content": (
-                            f"[Budget]: وصلت الحد الأقصى لعدد الأدوات في الجلسة ({call_cap}). "
-                            "متستدعيش أي أداة تانية — لخص للعميل النتيجة بالمتاح فورًا."
+                            f"[Budget]: Tool call limit reached for this turn ({call_cap}). "
+                            "Do not call additional tools — summarize the verified results for the user immediately in their language."
                         ),
                     })
                     final_response = await _raw_llm_call(ctx, followup_messages, tools=[], tool_choice="none")
@@ -1259,26 +1114,6 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                         })
                 else:
                     break
-
-            # Conflict Detection hook: Compare written skills/prompt against live tool data
-            if executed and ctx.company_id:
-                try:
-                    from src.services.conflict_detector import extract_live_values_from_tools, detect_and_record_conflicts
-                    live_vals = extract_live_values_from_tools(executed)
-                    if live_vals:
-                        # Extract skill text and prompt text
-                        written_corpus = f"{ctx.system_prompt or ''}\n{getattr(ctx, 'raw_system_prompt', '') or ''}"
-                        await detect_and_record_conflicts(
-                            company_id=ctx.company_id,
-                            surface="skill",
-                            source_row_id=getattr(ctx, "active_skill_id", None) or "company_skill",
-                            written_text=written_corpus,
-                            live_values=live_vals,
-                            conversation_id=ctx.conversation_id,
-                            session=ctx.session,
-                        )
-                except Exception as cfl_err:
-                    logger.warning("skills_pipeline_conflict_check_failed", error=str(cfl_err))
 
             if not final_response.text:
                 logger.warning("skills_pipeline_followup_empty_retrying")
@@ -1797,7 +1632,7 @@ def _build_evidence_digest(executed: list[dict]) -> str:
         tool = item.get("tool", "unknown")
         status = item.get("status", "unknown")
         if status == "awaiting_approval":
-            lines.append(f"- {tool}: (بانتظار موافقة التاجر — لم تُنفَّذ)")
+            lines.append(f"- {tool}: (awaiting_approval — not executed yet)")
             continue
         payload_src = (
             _compact_for_llm(item.get("result", {}), tool_name=tool)
@@ -1809,32 +1644,28 @@ def _build_evidence_digest(executed: list[dict]) -> str:
         except Exception:
             payload = str(payload_src)[:1200]
         lines.append(f"- {tool} [{status}]: {payload}")
-    return "\n".join(lines) or "(لم تُنفَّذ أي أداة)"
+    return "\n".join(lines) or "(no tools executed)"
 
 
 async def _synthesize_fallback_reply(ctx: PipelineContext, executed: list[dict]) -> str:
     """Degraded-mode reply synthesis (2026 law: replies are LLM-generated from
-    structured context — never hardcoded templates).
-
-    Fired only when the model returned an empty reply after all retries. One
-    evidence-grounded call in the agent's own voice replaces the old hardcoded
-    Arabic templates so the agent never breaks character."""
+    structured context — never hardcoded templates)."""
     agent = getattr(ctx, "agent", None)
     agent_name = (getattr(agent, "name", "") or "").strip()
-    identity = f"اسمك: {agent_name}. " if agent_name else ""
+    identity = f"Agent name: {agent_name}. " if agent_name else ""
 
     system_prompt = (
-        "أنت مساعد متجر بتكتب رد للعميل بعد ما الأدوات اتنفذت فعليًا. "
+        "You are synthesizing a concise reply grounded strictly in executed tool evidence. "
         f"{identity}"
-        "اكتب ردًا قصيرًا بأسلوبك الطبيعي بناءً على أدلة الأدوات فقط: "
-        "لخص النتيجة بلغة أعمال واضحة، ولو فيه أداة فشلت أو مستنية موافقة اذكرها بصدق. "
-        "ممنوع تخترع أي معلومة مش في الأدلة، وممنوع الإيموجي."
+        "Reply naturally in the user's language and dialect based solely on the verified tool results. "
+        "If any tool failed or is awaiting_approval, state that honestly. "
+        "Do not invent facts not present in the evidence, and do not use emojis."
     )
     messages = [
         {"role": "system", "content": system_prompt},
         {
             "role": "user",
-            "content": f"طلب العميل: {ctx.message}\n\nأدلة الأدوات المنفَّذة:\n{_build_evidence_digest(executed)}",
+            "content": f"User message: {ctx.message}\n\nExecuted tool evidence:\n{_build_evidence_digest(executed)}",
         },
     ]
     try:
@@ -1999,13 +1830,14 @@ def _strip_tool_messages(messages: list[dict], executed: list[dict]) -> list[dic
             data_str = json.dumps(result_data, ensure_ascii=False, cls=DecimalEncoder, default=str)
             tool_summaries.append(f"[{tool_name}: {data_str}]")
         else:
-            tool_summaries.append(f"[{tool_name}: {'نجاح' if status == 'success' else 'فشل'}]")
+            tool_summaries.append(f"[{tool_name}: {'success' if status == 'success' else 'error'}]")
 
     if tool_summaries:
-        summary = "نتائج استدعاء الأدوات للطلب:\n" + "\n".join(tool_summaries)
+        summary = "Tool execution results:\n" + "\n".join(tool_summaries)
         summary += (
-            "\n\n[توجيه حاسم]: بناءً على نتائج الأدوات أعلاه، اكتب الآن ردك للعميل بالعامية المصرية الطبيعية والمباشرة بدون أي وسوم أو أكواد برمجية. "
-            "إذا كنت تعرض منتجاً أو سعره، اذكر السعر الفردي وسعر الخصم الأصلي إن وجد، واذكر دائماً عروض الكميات المتاحة (عرض القطعتين وعرض الـ 3 قطع) الموضحة في بيانات المنتج."
+            "\n\n[Directive]: Based strictly on the tool results above, write a direct, natural reply "
+            "in the user's language and the tone/rules defined in your agent instructions. "
+            "Do not output raw XML, DSML, or tool-call code blocks."
         )
         result.append({"role": "system", "content": summary})
     return result
@@ -2037,11 +1869,11 @@ def get_agent_instructions(agent: Any) -> str:
 
 
 def _technical_formatting_constraints() -> str:
-    return """تعليمات التنسيق واستدعاء الأدوات (هام جداً):
-1. يجب استدعاء الأدوات باستخدام صيغة tool_calls الرسمية للـ API فقط.
-2. يُمنع منعاً باتاً كتابة وسوم XML أو DSML مثل <｜DSML｜tool_calls> في الرد النصي للرسائل.
-3. لا تكتب كود JSON داخل علامات اقتباس برمجية (markdown code blocks) في ردك النصي لاستدعاء أداة.
-4. إذا قررت استدعاء أداة، يجب ألا تحتوي رسالتك النصية على أي ردود أو نصوص توضيحية — دع الرد النصي فارغاً تماماً واستخدم حقل tool_calls فقط."""
+    return """Tool-calling protocol rules (mandatory):
+1. Invoke tools exclusively via the official API `tool_calls` field.
+2. Never emit raw XML or DSML tags (such as `<|DSML|tool_calls>`) inside plain text replies.
+3. Never write JSON code blocks in plain text to simulate a tool call.
+4. When invoking a tool, keep the assistant text empty and use only the `tool_calls` payload."""
 
 
 def _generic_system_prompt() -> str:
@@ -2056,14 +1888,24 @@ Guidelines:
 
 
 def _get_followup_directive(agent: Any) -> str:
-    """Return the follow-up directive.
-    
-    Agent language/tone is already in the base_prompt via instructions.
-    This adds critical constraints for synthesizing tool results.
+    """Return a domain-agnostic follow-up synthesis directive.
+
+    Domain-specific rules (e.g. commerce bundle pricing, hotel booking rules,
+    clinic triage) belong in the agent's declarative contract (`AGENTS.md` or
+    `config.followupDirective`), never hardcoded in the shared runtime.
     """
+    if agent is not None:
+        cfg = getattr(agent, "config", None)
+        custom = (
+            cfg.get("followupDirective")
+            if isinstance(cfg, dict)
+            else getattr(cfg, "followup_directive", None)
+        )
+        if custom and isinstance(custom, str) and custom.strip():
+            return custom.strip()
+
     return (
-        "Write a natural reply based on the tool results above in the customer's language/dialect. "
-        "CRITICAL FOR PRODUCTS/PRICES: When quoting any product price or answering product queries, you MUST state the single unit price (with comparePrice discount if available) "
-        "AND ALWAYS state the available bundle offers (offersSummary / quantityOffers, like the 2-piece and 3-piece offers) from the tool results. "
-        "If the results don't contain all the needed information, share what's available and ask for the rest."
+        "Write a natural reply grounded strictly in the tool results above, "
+        "following the language, dialect, tone, and domain rules defined in your agent instructions. "
+        "If the results do not contain all required information, share what is verified and ask concisely for the rest."
     )

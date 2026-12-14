@@ -1626,18 +1626,13 @@ def _sdk_response_text(response: Any) -> str:
     return ""
 
 def _load_hooks_for_template(template_slug: str | None) -> list:
-    """Load pipeline hooks."""
+    """Load domain-agnostic pipeline hooks.
+
+    Domain behaviors (e.g. hotel reservation confirmation, commerce bundle rules)
+    live in declarative agent contracts (`AGENTS.md`, `TOOLS.md`, tool schemas)
+    rather than template-specific runtime hooks.
+    """
     from src.pipeline.hooks import AgentHook, AttachmentHook
 
-    hooks: list[AgentHook] = []
-
-    # Default hooks (run for every agent)
-    hooks.append(AttachmentHook())
-
-    # Template-specific hooks
-    if template_slug == "hotel-agent":
-        from src.agents.hooks.hotel_hook import HotelEnforcementHook
-
-        hooks.append(HotelEnforcementHook())
-
+    hooks: list[AgentHook] = [AttachmentHook()]
     return hooks

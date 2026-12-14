@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
 import uuid
 from contextlib import suppress
 from datetime import datetime, timedelta
@@ -72,54 +71,7 @@ def _parse_metadata(meta: str | dict | None) -> dict:
         return {}
 
 
-# ── Deterministic fact extraction (fallback) ────────────────────────────
-
-_EXTRACTORS: list[tuple[re.Pattern, str, str, float]] = [
-    (re.compile(r'(?:اسمي|my name is|انا)\s+([^\s,.!?]+)', re.I), "FACT", "name", 0.8),
-    (re.compile(r'(?:مقاس|size|مقاسي)\s*(\d{2,3})', re.I), "PREFERENCE", "size", 0.7),
-    (re.compile(r'(?:لون|color|اللون)\s+([^\s,.!?]+)', re.I), "PREFERENCE", "color", 0.7),
-    (re.compile(r'(?:عايز|ابغى|want|looking for|interested in)\s+(.{3,30})', re.I), "PREFERENCE", "interest", 0.6),
-]
-
-
-def _extract_facts_deterministic(messages: list[dict]) -> list[dict]:
-    facts = []
-    for msg in messages:
-        text = (msg.get("content") or "").lower()
-        if not text:
-            continue
-        for pattern, fact_type, field, confidence in _EXTRACTORS:
-            match = pattern.search(text)
-            if match:
-                facts.append({
-                    "type": fact_type,
-                    "content": f"{field.title()}: {match.group(1)}",
-                    "confidence": confidence,
-                    "metadata": {"source": "EXPLICIT_CHAT" if confidence > 0.7 else "INFERRED", "field": field},
-                })
-    return facts
-
-
-def _generate_summary_fallback(messages: list[dict]) -> dict:
-    if not messages:
-        return {"summary": "Empty conversation", "keyTopics": [], "sentiment": "NEUTRAL"}
-    all_text = " ".join(m.get("content", "") for m in messages if m.get("content"))
-    words = [w for w in all_text.split() if len(w) > 2]
-    word_freq: dict[str, int] = {}
-    for w in words:
-        key = w.lower()
-        word_freq[key] = word_freq.get(key, 0) + 1
-    key_topics = sorted(word_freq, key=word_freq.__getitem__, reverse=True)[:5]
-    sentiment = "NEUTRAL"
-    if re.search(r"شكر|thanks|great|ممتاز|حلو|excellent|good", all_text, re.I):
-        sentiment = "POSITIVE"
-    if re.search(r"مشكل|problem|bad|سيء|غضب|angry|disappointed", all_text, re.I):
-        sentiment = "NEGATIVE"
-    return {
-        "summary": f"Conversation with {len(messages)} messages discussing: {', '.join(key_topics[:3])}",
-        "keyTopics": key_topics,
-        "sentiment": sentiment,
-    }
+# ── Structured memory consolidation (no Semantic Regex fallbacks) ────────
 
 
 async def _log_agent_run(
@@ -215,75 +167,27 @@ async def handle_memory_consolidation(job: dict[str, Any]) -> None:
                 result["processed"] += 1
                 continue
 
-            facts = []
-            summary_data = None
-            used_llm = False
+            from src.memory.structured_extractor import extract_structured_memory
 
-            if provider:
-                try:
-                    messages_text = "\n".join(
-                        f"{'Customer' if m['isFromCustomer'] else 'Agent'}: {m['content']}"
-                        for m in messages
-                    )
-                    prompt = f"""You are the Dreamer background consolidation worker for an AI storefront agent.
-Review the following conversation history between the Customer and the Agent:
----
-{messages_text}
----
+            extracted = await extract_structured_memory(
+                provider,
+                messages,
+                memory_fields=payload.get("memory_fields"),
+            )
+            if extracted is None:
+                logger.warning(
+                    "memory_consolidation_deferred_no_llm",
+                    company_id=company_id,
+                    conversation_id=conv_id,
+                )
+                continue
 
-Your task is to:
-1. Extract any concrete, explicit facts or long-term preferences about the customer (e.g. name, location, sizing preferences, preferred colors, interests, allergies).
-2. Generate a concise summary of the conversation (max 2 sentences).
-3. Identify the key topics discussed.
-4. Classify the customer's sentiment (POSITIVE, NEGATIVE, or NEUTRAL).
-
-Provide your output in valid JSON format only, matching this schema:
-{{
-  "facts": [
-    {{
-      "type": "FACT" | "PREFERENCE",
-      "content": "Specific factual detail (e.g. Customer name is Mokhtar)",
-      "confidence": 0.0 to 1.0,
-      "metadata": {{
-        "source": "EXPLICIT_CHAT",
-        "field": "name" | "size" | "color" | "interest" | "other"
-      }}
-    }}
-  ],
-  "summary": "Short 1-2 sentence summary of interaction",
-  "keyTopics": ["topic1", "topic2"],
-  "sentiment": "POSITIVE" | "NEGATIVE" | "NEUTRAL"
-}}
-Do not return any extra text, only the raw JSON."""
-
-                    response = await provider.generate(
-                        messages=[{"role": "user", "content": prompt}],
-                        temperature=0.2,
-                        max_tokens=500,
-                    )
-
-                    reply = response.text or ""
-                    json_text = reply.strip()
-                    if "```" in json_text:
-                        m = re.search(r"```(?:json)?([\s\S]+?)```", json_text)
-                        if m:
-                            json_text = m.group(1).strip()
-
-                    parsed = json.loads(json_text)
-                    facts = parsed.get("facts", [])
-                    summary_data = {
-                        "summary": parsed.get("summary", ""),
-                        "keyTopics": parsed.get("keyTopics", []),
-                        "sentiment": parsed.get("sentiment", "NEUTRAL"),
-                    }
-                    used_llm = True
-
-                except Exception as exc:
-                    logger.warning("llm consolidation failed, falling back", error=str(exc))
-
-            if not used_llm:
-                facts = _extract_facts_deterministic(messages)
-                summary_data = _generate_summary_fallback(messages)
+            facts = [f.to_storage_dict() for f in extracted.facts]
+            summary_data = {
+                "summary": extracted.summary,
+                "keyTopics": extracted.keyTopics,
+                "sentiment": extracted.sentiment,
+            }
 
             for fact in facts:
                 try:

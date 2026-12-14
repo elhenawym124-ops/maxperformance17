@@ -532,40 +532,30 @@ class TestJudgeProfiles:
 
 
 class TestHonestyAndLeakage:
-    """اختبار بوابة الصدق ومكافحة تسريب التعليمات الداخلية"""
+    """Verify deterministic Tool Execution Ledger and protocol tag stripping."""
 
-    def test_data_audit_blocked_without_executed_tools(self):
-        from src.pipeline.stages.validate_reply import _enforce_honesty_gate
+    def test_tool_ledger_reports_empty_when_no_tools_ran(self):
+        from src.pipeline.stages.validate_reply import _summarize_tool_ledger
 
-        claimed = "راجعت البيانات بالكامل وجميع المؤشرات ممتازة"
-        result = _enforce_honesty_gate(claimed, executed_tools=[])
-        # Blocked claim is dropped, never replaced with canned text.
-        assert result == ""
+        ledger = _summarize_tool_ledger([])
+        assert "zero tools executed" in ledger
 
-    def test_data_audit_allowed_when_tools_succeeded(self):
-        from src.pipeline.stages.validate_reply import _enforce_honesty_gate
+    def test_tool_ledger_records_executed_tool_statuses(self):
+        from src.pipeline.stages.validate_reply import _summarize_tool_ledger
 
-        claimed = "راجعت البيانات بالكامل وجميع المؤشرات ممتازة"
         tools = [{"tool": "report_analytics", "status": "success", "result": {"sales": 1000}}]
-        result = _enforce_honesty_gate(claimed, executed_tools=tools)
-        assert result == claimed
+        ledger = _summarize_tool_ledger(tools)
+        assert "report_analytics" in ledger
+        assert "success" in ledger
 
-    def test_strip_internal_tags_removes_think_and_scaffolding(self):
+    def test_strip_internal_tags_removes_think_and_thought_tags(self):
         from src.pipeline.stages.validate_reply import _strip_internal_tags
 
-        raw = (
-            "<think>Analyzing user request...</think>"
-            "الإجراء حساس واترفع للاعتماد — مفيش أي خطأ حصل. "
-            "ردّ على التاجر بالشكل ده بالظبط: "
-            "التعديل جاهز ومستني موافقتك. "
-            "ممنوع منعًا باتًا: ادعاء أن الإجراء اتنفذ"
-        )
+        raw = "<think>Analyzing user request...</think><thought>internal</thought>التعديل جاهز ومستني موافقتك."
         cleaned = _strip_internal_tags(raw)
         assert "<think>" not in cleaned
         assert "</think>" not in cleaned
+        assert "<thought>" not in cleaned
         assert "Analyzing user request" not in cleaned
-        assert "الإجراء حساس واترفع للاعتماد" not in cleaned
-        assert "ردّ على التاجر بالشكل ده بالظبط" not in cleaned
-        assert "ممنوع منعًا باتًا" not in cleaned
         assert "التعديل جاهز ومستني موافقتك" in cleaned
 

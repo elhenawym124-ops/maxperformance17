@@ -91,6 +91,13 @@ class RoleSpec:
     capabilities: dict[str, Any]
     approval_policy: dict[str, Any]
     memory_policy: dict[str, Any]
+    context_providers: tuple[str, ...] = ()
+    memory_fields: tuple[str, ...] = ()
+
+
+_ORDER_CONTEXT_DOMAINS: frozenset[str] = frozenset(
+    {"SALES", "SUPPORT", "OPERATIONS", "STORE_OPS", "AOV"}
+)
 
 
 @functools.lru_cache(maxsize=1)
@@ -141,6 +148,21 @@ def all_roles() -> dict[str, RoleSpec]:
             if k not in merged_caps:
                 merged_caps[k] = v
 
+        raw_providers = m.get("context_providers")
+        if raw_providers is not None:
+            context_providers = tuple(str(p) for p in raw_providers if p)
+        elif str(domain).upper() in _ORDER_CONTEXT_DOMAINS:
+            context_providers = ("active_order",)
+        else:
+            context_providers = ()
+
+        memory_policy = m.get("memory_policy", {
+            "retain_days": 90,
+            "auto_embed": True,
+        })
+        raw_mem_fields = memory_policy.get("fields") if isinstance(memory_policy, dict) else None
+        memory_fields = tuple(str(f) for f in raw_mem_fields if f) if raw_mem_fields else ()
+
         spec = RoleSpec(
             name=name,
             label=m.get("label", name),
@@ -154,10 +176,9 @@ def all_roles() -> dict[str, RoleSpec]:
                 "allowed_scopes": ["GENERAL"],
                 "forbidden_prefixes": ["hr_", "payroll_", "internal_"],
             }),
-            memory_policy=m.get("memory_policy", {
-                "retain_days": 90,
-                "auto_embed": True,
-            }),
+            memory_policy=memory_policy,
+            context_providers=context_providers,
+            memory_fields=memory_fields,
         )
         result[name] = spec
 

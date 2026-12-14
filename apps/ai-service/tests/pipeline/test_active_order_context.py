@@ -136,14 +136,33 @@ async def test_block_contains_order_facts(monkeypatch):
 
     assert "<active_order>" in block and "</active_order>" in block
     assert "ORD-845169-887" in block
-    assert "مقاس 40" in block
+    assert '"size": "40"' in block
     assert "أزرق جينز" in block
     assert "الجيزة" in block
-    assert "لا تعيد سؤال العميل عنها" in block
+    assert "do not re-ask" in block
     # order query carries all three identifiers
     order_params = sessions[0].queries[0][1]
     assert order_params["conv"] == "cmu3hmzsynugtjuqeyxgs64t7"
     assert order_params["cust"] == "cust123"
+
+
+@pytest.mark.asyncio
+async def test_non_commerce_role_skips_active_order_injection(monkeypatch):
+    called = {"ids": False}
+
+    async def fake_ids(ctx):
+        called["ids"] = True
+        return {"conv": "cmu3hmzsynugtjuqeyxgs64t7", "cust": "cust123", "phone": None}
+
+    monkeypatch.setattr(
+        "src.pipeline.stages.skills_pipeline._resolve_order_identifiers", fake_ids
+    )
+
+    for role in ("HOTEL", "CLINIC", "HR_ASSISTANT"):
+        agent = SimpleNamespace(role=role, template_slug=role.lower())
+        block = await _build_active_order_block(_ctx(agent=agent))
+        assert block == "", f"Role {role} should not receive active_order context"
+    assert called["ids"] is False
 
 
 @pytest.mark.asyncio

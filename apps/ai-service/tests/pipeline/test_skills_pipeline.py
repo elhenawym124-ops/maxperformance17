@@ -174,14 +174,14 @@ def test_evidence_digest_lists_tools_and_awaiting():
         {"tool": "product_search", "status": "error", "error": "timeout"},
     ])
     assert "order_recent_list" in digest and "50" in digest
-    assert "بانتظار موافقة" in digest
+    assert "awaiting_approval" in digest
     assert "timeout" in digest
 
 
 def test_evidence_digest_empty_executed():
     from src.pipeline.stages.skills_pipeline import _build_evidence_digest
 
-    assert "لم تُنفَّذ" in _build_evidence_digest([])
+    assert "no tools executed" in _build_evidence_digest([])
 
 
 @pytest.mark.asyncio
@@ -228,6 +228,9 @@ def test_no_hardcoded_fallback_templates_remain():
     assert "_format_fallback_reply" not in source
     assert "_format_tool_results" not in source
     assert "راجعتلك الطلب رقم" not in source
+    assert "offersSummary" not in source
+    assert "quantityOffers" not in source
+    assert "عرض القطعتين" not in source
     assert "😉" not in source and "😊" not in source
 
 

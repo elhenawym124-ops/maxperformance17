@@ -64,10 +64,10 @@ async def test_write_tool_is_blocked_and_not_executed():
     assert action_args["company_id"] == "comp1"
     assert action_args["user_id"] == "merchant"
     assert result["company_id"] == "comp1"
-    # The LLM-visible payload must give a literal reply template framing the
-    # block as a pending approval — never as a failure or an execution.
-    assert "مستني موافقتك" in result["result"]["message"]
-    assert "ممنوع" in result["result"]["message"]
+    # The LLM-visible payload must give a language-agnostic approval protocol
+    # framing the block as pending approval — never as a failure or an execution.
+    assert "ACTION_PENDING_APPROVAL" in result["result"]["message"]
+    assert "Never claim the action already executed" in result["result"]["message"]
 
 
 @pytest.mark.asyncio
