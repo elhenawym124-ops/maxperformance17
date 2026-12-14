@@ -50,8 +50,14 @@ def compute_dedup_key(category: str, title: str, failed_tool: str | None = None)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
 
 
+_TABLE_READY = False
+
+
 async def ensure_table_exists(session: AsyncSession) -> None:
     """Idempotent safeguard in case migrations have not yet run in a dev DB."""
+    global _TABLE_READY
+    if _TABLE_READY:
+        return
     try:
         await session.execute(
             text(
@@ -87,6 +93,26 @@ async def ensure_table_exists(session: AsyncSession) -> None:
                 """
             )
         )
+        await session.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_ai_platform_escalations_company_status "
+                "ON ai.platform_escalations (company_id, status, created_at DESC);"
+            )
+        )
+        await session.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_ai_platform_escalations_dedup "
+                "ON ai.platform_escalations (dedup_key, status);"
+            )
+        )
+        await session.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_ai_platform_escalations_unnotified "
+                "ON ai.platform_escalations (company_id, status) WHERE notified_merchant_at IS NULL;"
+            )
+        )
+        await session.commit()
+        _TABLE_READY = True
     except Exception as exc:
         logger.debug("ensure_platform_escalations_table_skipped", error=str(exc))
 
