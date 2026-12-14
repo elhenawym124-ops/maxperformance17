@@ -3553,9 +3553,17 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                                 result?.response_attachments || result?.responseAttachments
                             );
 
+                            const attributedAgentId = result?.agent_id || result?.agentId || sessionAgentId || null;
                             if (replyText) {
                                 const WhatsAppMessageHandler = require('./WhatsAppMessageHandler');
-                                await WhatsAppMessageHandler.sendText(first.sessionId, first.remoteJid, replyText, { isAIResponse: true });
+                                await WhatsAppMessageHandler.sendText(first.sessionId, first.remoteJid, replyText, {
+                                    isAIResponse: true,
+                                    metadata: {
+                                        isAIResponse: true,
+                                        source: 'ai_reply',
+                                        ...(attributedAgentId ? { agentId: attributedAgentId } : {}),
+                                    },
+                                });
                             }
                             console.log(`[BAILEYS-AI-ATTACHMENTS] received ${attachments?.length || 0} attachment(s)`);
                             if (Array.isArray(attachments)) {

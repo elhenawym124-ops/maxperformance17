@@ -99,7 +99,10 @@ describe('agent capability manifest', () => {
     expect(education).toContain('record_learned_rule');
     expect(education).toContain('read_agent_instructions');
     expect(education).toContain('update_agent_instructions');
+    expect(education).toContain('inspect_channel_conversations');
+    expect(education).toContain('read_agent_quality_signals');
     expect(education).toContain('لا تطلب من المدير الذهاب للوحة الوكيل للتعديل يدوياً');
+    expect(education).toContain('استخدم أدوات فحص محادثات القنوات وتقرير الجودة أولاً');
     expect(education).not.toContain('manage_agent_skill');
     expect(executive).toContain('manage_agent_skill');
   });

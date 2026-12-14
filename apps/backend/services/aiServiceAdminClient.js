@@ -317,6 +317,31 @@ async function sendConversationCommand({ companyId, conversationId, message, cus
   );
 }
 
+async function runAgentConversationAudit(companyId, agentId, { lookbackHours, maxConversations } = {}) {
+  const qs = new URLSearchParams({ company_id: String(companyId) });
+  if (lookbackHours != null) qs.set('lookback_hours', String(lookbackHours));
+  if (maxConversations != null) qs.set('max_conversations', String(maxConversations));
+  return request('POST', `/admin/agents/${encodeURIComponent(agentId)}/audit/run?${qs.toString()}`);
+}
+
+async function listAgentAuditFindings(companyId, agentId, { status = 'OPEN', limit = 30 } = {}) {
+  const qs = new URLSearchParams({
+    company_id: String(companyId),
+    status: String(status),
+    limit: String(limit),
+  });
+  return request('GET', `/admin/agents/${encodeURIComponent(agentId)}/audit/findings?${qs.toString()}`);
+}
+
+async function updateAgentAuditFinding(companyId, agentId, findingId, { status, note, resolvedBy } = {}) {
+  const qs = new URLSearchParams({ company_id: String(companyId) });
+  return request(
+    'PATCH',
+    `/admin/agents/${encodeURIComponent(agentId)}/audit/findings/${encodeURIComponent(findingId)}?${qs.toString()}`,
+    { status, note, resolved_by: resolvedBy },
+  );
+}
+
 async function evaluateSandboxResponse({ companyId, message, response, toolCalls, criteria, provider, model, keyId }) {
   return request('POST', '/admin/sandbox/evaluate-response', {
     company_id: companyId,
@@ -794,4 +819,7 @@ module.exports = {
   coachConversation,
   learnFromConversation,
   sendConversationCommand,
+  runAgentConversationAudit,
+  listAgentAuditFindings,
+  updateAgentAuditFinding,
 };

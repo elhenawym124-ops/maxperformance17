@@ -60,6 +60,8 @@ _SELF_EDIT_ARG_TOOLS = frozenset(
         "read_agent_instructions",
         "update_agent_instructions",
         "update_agent_capabilities",
+        "inspect_channel_conversations",
+        "read_agent_quality_signals",
     }
 )
 

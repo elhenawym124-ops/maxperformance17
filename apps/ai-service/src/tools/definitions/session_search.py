@@ -141,7 +141,9 @@ async def session_search(input_data: SessionSearchInput) -> dict[str, Any]:
             except Exception as e:
                 logger.debug("copilot session search skipped or table missing", error=str(e))
 
-            # 3. Search Customer Conversations (WhatsApp / Storefront)
+            # 3. Search non-WhatsApp Customer Conversations (Messenger / IG / Telegram / Storefront).
+            # Full omnichannel inspection including WhatsApp (public.whatsapp_messages) is handled by
+            # `inspect_channel_conversations` in manager/training mode.
             try:
                 conv_sql = text(
                     """
@@ -155,6 +157,7 @@ async def session_search(input_data: SessionSearchInput) -> dict[str, Any]:
                     FROM public.messages m
                     JOIN public.conversations c ON c.id = m."conversationId"
                     WHERE c."companyId" = :company_id
+                      AND UPPER(COALESCE(c.channel, '')) != 'WHATSAPP'
                       AND m.content ILIKE :pattern
                     ORDER BY m."createdAt" DESC
                     LIMIT :limit

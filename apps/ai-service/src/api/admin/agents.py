@@ -2419,3 +2419,171 @@ async def bulk_update_agent_template_status(
             not_found.append(slug)
     await session.commit()
     return {"success": True, "updated": updated, "not_found": not_found}
+
+
+# ── Comprehensive Conversation Quality Audit (deepseek-flash, 100% coverage) ──
+
+
+@router.post("/agents/{agent_id}/audit/run")
+async def trigger_agent_conversation_audit(
+    agent_id: str,
+    session: SessionDep,
+    company_id: str = Query(..., min_length=1),
+    lookback_hours: int | None = Query(default=None, ge=1, le=720),
+    max_conversations: int = Query(default=60, ge=1, le=120),
+) -> dict[str, Any]:
+    """Run an on-demand 100%-coverage conversation quality audit for one agent."""
+    from src.services.conversation_auditor import run_agent_conversation_audit
+
+    result = await run_agent_conversation_audit(
+        company_id=company_id,
+        agent_id=agent_id,
+        session=session,
+        trigger="manual",
+        lookback_hours=lookback_hours,
+        max_conversations=max_conversations,
+    )
+    if not result.get("success") and result.get("error") == "AGENT_NOT_FOUND":
+        raise HTTPException(status_code=404, detail="Agent not found")
+    return result
+
+
+@router.get("/agents/{agent_id}/audit/findings")
+async def list_agent_audit_findings(
+    agent_id: str,
+    session: SessionDep,
+    company_id: str = Query(..., min_length=1),
+    status: str = Query(default="OPEN"),
+    limit: int = Query(default=30, ge=1, le=100),
+) -> dict[str, Any]:
+    """List clustered deepseek-flash conversation audit findings and latest run for one agent."""
+    from src.services.conversation_auditor import ensure_audit_tables
+
+    await ensure_audit_tables(session)
+    params: dict[str, Any] = {"cid": company_id, "aid": agent_id, "limit": limit}
+    status_clause = ""
+    if status and status.upper() != "ALL":
+        status_clause = "AND status = :status"
+        params["status"] = status.upper()
+
+    rows = (
+        await session.execute(
+            text(
+                f"""
+                SELECT id, issue_key, category, severity, title, summary,
+                       evidence_quote, suggested_fix_target, suggested_fix,
+                       occurrence_count, sample_conversations, status,
+                       resolved_by, resolved_at, resolution_note,
+                       first_seen_at, last_seen_at
+                FROM ai.conversation_audit_findings
+                WHERE company_id = :cid AND agent_id = :aid {status_clause}
+                ORDER BY occurrence_count DESC, last_seen_at DESC
+                LIMIT :limit
+                """
+            ),
+            params,
+        )
+    ).mappings().all()
+
+    last_run = (
+        await session.execute(
+            text(
+                """
+                SELECT id, status, trigger, model_used, conversations_scanned,
+                       issues_found, watermark_at, error, started_at, finished_at
+                FROM ai.conversation_audit_runs
+                WHERE company_id = :cid AND agent_id = :aid
+                ORDER BY created_at DESC
+                LIMIT 1
+                """
+            ),
+            {"cid": company_id, "aid": agent_id},
+        )
+    ).mappings().first()
+
+    return {
+        "success": True,
+        "agent_id": agent_id,
+        "findings": [
+            {
+                "id": str(r["id"]),
+                "issue_key": r["issue_key"],
+                "category": r["category"],
+                "severity": r["severity"],
+                "title": r["title"],
+                "summary": r["summary"],
+                "evidence_quote": r["evidence_quote"],
+                "suggested_fix_target": r["suggested_fix_target"],
+                "suggested_fix": r["suggested_fix"],
+                "occurrence_count": int(r["occurrence_count"] or 1),
+                "sample_conversations": list(r["sample_conversations"] or []),
+                "status": r["status"],
+                "resolved_by": r["resolved_by"],
+                "resolved_at": r["resolved_at"].isoformat() if r.get("resolved_at") else None,
+                "resolution_note": r["resolution_note"],
+                "first_seen_at": r["first_seen_at"].isoformat() if r.get("first_seen_at") else None,
+                "last_seen_at": r["last_seen_at"].isoformat() if r.get("last_seen_at") else None,
+            }
+            for r in rows
+        ],
+        "last_run": (
+            {
+                "id": str(last_run["id"]),
+                "status": last_run["status"],
+                "trigger": last_run["trigger"],
+                "model_used": last_run["model_used"],
+                "conversations_scanned": int(last_run["conversations_scanned"] or 0),
+                "issues_found": int(last_run["issues_found"] or 0),
+                "watermark_at": last_run["watermark_at"].isoformat() if last_run.get("watermark_at") else None,
+                "error": last_run["error"],
+                "finished_at": last_run["finished_at"].isoformat() if last_run.get("finished_at") else None,
+            }
+            if last_run
+            else None
+        ),
+    }
+
+
+@router.patch("/agents/{agent_id}/audit/findings/{finding_id}")
+async def update_agent_audit_finding_status(
+    agent_id: str,
+    finding_id: str,
+    body: dict[str, Any],
+    session: SessionDep,
+    company_id: str = Query(..., min_length=1),
+) -> dict[str, Any]:
+    """Mark a finding RESOLVED or DISMISSED (tenant & agent scoped)."""
+    from src.services.conversation_auditor import ensure_audit_tables
+
+    await ensure_audit_tables(session)
+    next_status = str(body.get("status") or "").strip().upper()
+    if next_status not in {"OPEN", "RESOLVED", "DISMISSED"}:
+        raise HTTPException(status_code=400, detail="status must be OPEN, RESOLVED, or DISMISSED")
+
+    note = str(body.get("note") or body.get("resolution_note") or "").strip()[:300]
+    resolved_by = str(body.get("resolved_by") or "merchant").strip()[:100]
+    res = await session.execute(
+        text(
+            """
+            UPDATE ai.conversation_audit_findings
+            SET status = :status,
+                resolved_by = CASE WHEN :status = 'OPEN' THEN NULL ELSE :by END,
+                resolved_at = CASE WHEN :status = 'OPEN' THEN NULL ELSE NOW() END,
+                resolution_note = :note,
+                updated_at = NOW()
+            WHERE id = CAST(:fid AS uuid) AND company_id = :cid AND agent_id = :aid
+            """
+        ),
+        {
+            "fid": finding_id,
+            "cid": company_id,
+            "aid": agent_id,
+            "status": next_status,
+            "by": resolved_by,
+            "note": note,
+        },
+    )
+    await session.commit()
+    if not res.rowcount:
+        raise HTTPException(status_code=404, detail="Audit finding not found")
+    return {"success": True, "finding_id": finding_id, "status": next_status}

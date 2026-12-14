@@ -1199,6 +1199,20 @@ async def update_agent_instructions(input_data: UpdateAgentInstructionsInput) ->
             # Keep the legacy snapshot aligned; the runtime still prefers persona.
             agent.soul = next_text
         session.add(agent)
+        if mode != "revert" and target in ("SOUL", "AGENTS"):
+            try:
+                from src.services.conversation_auditor import resolve_open_findings_for_target
+
+                await resolve_open_findings_for_target(
+                    session,
+                    company_id=company_id,
+                    agent_id=agent_ref,
+                    target="SOUL",
+                    resolved_by="owner_instruction_update",
+                    note=f"Resolved via approved {target} {mode}: {input_data.rationale[:180]}",
+                )
+            except Exception:
+                pass
         await session.commit()
 
     _evict_agent_runtime(company_id, agent_ref)

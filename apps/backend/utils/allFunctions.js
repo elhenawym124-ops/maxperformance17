@@ -2757,6 +2757,7 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
                         senderType: 'AI',
                         employeeName: 'الذكاء الاصطناعي',
                         isAIResponse: true,
+                        ...(result?.agent_id || result?.agentId ? { agentId: result.agent_id || result.agentId } : {}),
                         isFacebookReply: true,
                         timestamp: new Date(),
                         instantSave: true,

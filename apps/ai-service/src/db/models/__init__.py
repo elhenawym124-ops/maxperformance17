@@ -14,6 +14,7 @@ from src.db.models.policy import Policy
 from src.db.models.product import Product
 from src.db.models.provider import AiKey, AiModelConfig, GlobalAiConfig, Provider, ProviderLog
 from src.db.models.review_log import ReviewLog
+from src.db.models.conversation_audit import ConversationAuditFinding, ConversationAuditRun
 from src.db.models.conversation_review import ConversationReview
 from src.db.models.reply_guard_pattern import ReplyGuardPattern
 from src.db.models.skill import Skill
@@ -46,6 +47,8 @@ __all__ = [
     "Provider",
     "ProviderLog",
     "ReviewLog",
+    "ConversationAuditFinding",
+    "ConversationAuditRun",
     "ConversationReview",
     "ReplyGuardPattern",
     "Skill",

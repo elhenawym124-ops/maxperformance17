@@ -98,6 +98,14 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
     label: "تعديل التعليمات",
     description: "تقترح تعديلاً جزئياً أو تحديثاً على ملفات الهوية أو قواعد العمل بعد موافقتك.",
   },
+  inspect_channel_conversations: {
+    label: "فحص محادثات القنوات",
+    description: "تستعرض وتبحث وتقرأ محادثات العملاء الفعلية على واتساب وماسنجر وإنستجرام وتليجرام داخل وضع الإدارة فقط.",
+  },
+  read_agent_quality_signals: {
+    label: "تقرير جودة الوكيل",
+    description: "تجمع ملاحظات المراجع الشامل وأسئلة العملاء المعلقة وتضاربات البيانات وإحصائيات القنوات للوكيل.",
+  },
   record_learned_rule: {
     label: "تثبيت قاعدة",
     description: "تسجّل قاعدة تشغيل جديدة من ملاحظة التاجر.",

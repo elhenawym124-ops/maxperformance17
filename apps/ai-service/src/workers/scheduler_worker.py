@@ -223,6 +223,9 @@ async def tick_scheduler(limit: int = 20) -> list[str]:
 async def start_scheduler_worker(poll_interval: float = 30.0) -> None:
     """Run the periodic scheduler loop every poll_interval seconds."""
     logger.info("scheduler worker started", interval=poll_interval)
+    audit_check_interval = 1800.0  # Check for due 6-hour agent conversation audits every 30 min
+    last_audit_check = 0.0
+    loop = asyncio.get_running_loop()
     while True:
         try:
             enqueued = await tick_scheduler()
@@ -233,4 +236,19 @@ async def start_scheduler_worker(poll_interval: float = 30.0) -> None:
             break
         except Exception as exc:
             logger.error("scheduler tick crashed", error=str(exc))
+
+        now_mono = loop.time()
+        if (now_mono - last_audit_check) >= audit_check_interval:
+            last_audit_check = now_mono
+            try:
+                from src.services.conversation_auditor import run_scheduled_conversation_audits
+
+                audited = await run_scheduled_conversation_audits(interval_hours=6, max_agents=10)
+                if audited:
+                    logger.info("scheduled_conversation_audits_completed", count=len(audited))
+            except asyncio.CancelledError:
+                break
+            except Exception as audit_exc:
+                logger.warning("scheduled_conversation_audits_failed", error=str(audit_exc))
+
         await asyncio.sleep(poll_interval)

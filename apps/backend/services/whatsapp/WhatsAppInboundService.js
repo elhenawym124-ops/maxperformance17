@@ -719,9 +719,15 @@ async function saveIncomingMessage(payload) {
             result.response_attachments || result.responseAttachments
           );
 
+          const attributedAgentId = result?.agent_id || result?.agentId || sessionAgentId || null;
           if (replyText) {
             const sentMessage = await WhatsAppMessageHandler.sendText(first.sessionId, first.normalizedJid, replyText, {
               isAIResponse: true,
+              metadata: {
+                isAIResponse: true,
+                source: 'ai_reply',
+                ...(attributedAgentId ? { agentId: attributedAgentId } : {}),
+              },
             });
             // sendText already persists the outgoing bubble (with its wamid) and
             // syncs it to the CRM. Writing a second `source: ai_reply` row here
@@ -736,6 +742,8 @@ async function saveIncomingMessage(payload) {
                   metadata: JSON.stringify({
                     platform: 'whatsapp',
                     source: 'ai_reply',
+                    isAIResponse: true,
+                    ...(attributedAgentId ? { agentId: attributedAgentId } : {}),
                     attachments: attachments.map(a => ({ type: a.type, url: a.url })),
                   }),
                 },

@@ -24,6 +24,8 @@ def test_manager_binding_adds_the_tools_the_chat_actually_binds():
         "read_agent_instructions",
         "update_agent_instructions",
         "list_company_skills",
+        "inspect_channel_conversations",
+        "read_agent_quality_signals",
     ]
 
 
@@ -36,6 +38,8 @@ def test_manager_binding_never_duplicates_an_existing_tool():
             "read_agent_instructions",
             "update_agent_instructions",
             "list_company_skills",
+            "inspect_channel_conversations",
+            "read_agent_quality_signals",
         ]
     )
     assert tools == [
@@ -45,6 +49,8 @@ def test_manager_binding_never_duplicates_an_existing_tool():
         "read_agent_instructions",
         "update_agent_instructions",
         "list_company_skills",
+        "inspect_channel_conversations",
+        "read_agent_quality_signals",
     ]
 
 
@@ -55,6 +61,8 @@ def test_manager_binding_tolerates_an_empty_row():
         "read_agent_instructions",
         "update_agent_instructions",
         "list_company_skills",
+        "inspect_channel_conversations",
+        "read_agent_quality_signals",
     ]
 
 
@@ -90,6 +98,8 @@ def test_strip_self_edit_tools_removes_every_self_edit_surface():
         "record_learned_rule",
         "update_agent_identity",
         "list_company_skills",
+        "inspect_channel_conversations",
+        "read_agent_quality_signals",
         "handoff_to_agent",
     ]
     cleaned = strip_self_edit_tools(mixed)

@@ -5,6 +5,9 @@ const {
   listAgents,
   getAgentProfile,
   getAgentActivity,
+  runAgentConversationAudit,
+  listAgentAuditFindings,
+  updateAgentAuditFinding,
   listAgentChatSessions,
   sendAgentChatMessage,
   streamAgentChatMessage,
@@ -34,6 +37,9 @@ router.use(verifyToken.authenticateToken);
 router.get('/agents', listAgents);
 router.get('/agents/:agentId/profile', getAgentProfile);
 router.get('/agents/:agentId/activity', getAgentActivity);
+router.post('/agents/:agentId/audit/run', runAgentConversationAudit);
+router.get('/agents/:agentId/audit/findings', listAgentAuditFindings);
+router.patch('/agents/:agentId/audit/findings/:findingId', updateAgentAuditFinding);
 router.get('/agents/:agentId/chat/sessions', listAgentChatSessions);
 router.patch('/agents/:agentId/chat/sessions/:sessionId', renameAgentChatSession);
 router.delete('/agents/:agentId/chat/sessions/:sessionId', deleteAgentChatSession);

@@ -191,6 +191,8 @@ READ_TOOL_NAMES: set[str] = (CORE_TOOL_NAMES | ADVANCED_TOOL_NAMES | {
     "search_tools",
     "list_company_skills",
     "read_agent_instructions",
+    "inspect_channel_conversations",
+    "read_agent_quality_signals",
 }) - GATED_CORE_TOOL_NAMES
 
 

@@ -2289,7 +2289,13 @@ const capabilityManifestCache = new Map();
 // Mirrors ai-service `runtime_inventory.MANAGER_CHAT_SELF_TOOLS` (2026-12-13:
 // the owner wants an agent on this chat to propose edits to its own instruction
 // files; the write still waits for the owner's approval).
-const UNIVERSAL_SELF_EDIT_TOOLS = ['record_learned_rule', 'read_agent_instructions', 'update_agent_instructions'];
+const UNIVERSAL_SELF_EDIT_TOOLS = [
+  'record_learned_rule',
+  'read_agent_instructions',
+  'update_agent_instructions',
+  'inspect_channel_conversations',
+  'read_agent_quality_signals',
+];
 const SKILL_MANAGER_ROLES = new Set([
   'EXECUTIVE_ASSISTANT',
   'STORE_MANAGER',
@@ -2332,11 +2338,16 @@ async function agentCapabilityManifest(companyId, agentId) {
     const selfEditGuidance = hasInstructionSelfEdit
       ? ' عند طلب المدير مراجعة أو تنظيف أو تعديل ملفات تعليماتك، اقرأ الملف الفعلي أولاً ثم اقترح التعديل مباشرة للموافقة بضغطة واحدة — لا تطلب من المدير الذهاب للوحة الوكيل للتعديل يدوياً.'
       : '';
+    const hasChannelAudit =
+      tools.includes('inspect_channel_conversations') || tools.includes('read_agent_quality_signals');
+    const channelAuditGuidance = hasChannelAudit
+      ? ' عند سؤال المدير عن ردودك على واتساب أو ماسنجر أو عن التحسينات والأخطاء، استخدم أدوات فحص محادثات القنوات وتقرير الجودة أولاً لقراءة المحادثات الفعلية والإشارات المسجلة قبل الرد، ولو وجدت خطأً في ردودك اربطه بملف التعليمات واقترح التعديل مباشرة للموافقة.'
+      : '';
 
     const line = [
       `[جرد القدرات — من النظام مش من ذاكرتك: الأدوات المتاحة لك الآن (${tools.length})${tools.length ? `: ${tools.join(', ')}` : ''}`,
       `المهارات المفعّلة (${skills.length})${skills.length ? `: ${skills.join(', ')}` : ''}.`,
-      ` لو اتسألت عن قدراتك اذكر العدد الصح والقدرات الفعلية فقط بدون اختراع؛ عند مخاطبة المدير استخدم أسماء عربية طبيعية واضحة (مثل: ملخص الوكالة، متابعة التحصيل، إدارة المهارات) وتجنب ذكر أكواد الأدوات أو الأدوار البرمجية بالإنجليزية مثل agency.overview أو AGENCY_MANAGER إلا إذا طلبها المدير صراحة.${selfEditGuidance}]`,
+      ` لو اتسألت عن قدراتك اذكر العدد الصح والقدرات الفعلية فقط بدون اختراع؛ عند مخاطبة المدير استخدم أسماء عربية طبيعية واضحة (مثل: ملخص الوكالة، متابعة التحصيل، إدارة المهارات) وتجنب ذكر أكواد الأدوات أو الأدوار البرمجية بالإنجليزية مثل agency.overview أو AGENCY_MANAGER إلا إذا طلبها المدير صراحة.${selfEditGuidance}${channelAuditGuidance}]`,
     ].join(' | ');
 
     capabilityManifestCache.set(key, { line, at: Date.now() });
@@ -2733,10 +2744,60 @@ async function submitAgentChatFeedback(req, res) {
   }
 }
 
+async function runAgentConversationAudit(req, res) {
+  try {
+    const { agentId } = req.params;
+    const companyId = await resolveEffectiveCompanyId(req, agentId);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+    const lookbackHours = req.body?.lookbackHours ?? req.query?.lookbackHours;
+    const maxConversations = req.body?.maxConversations ?? req.query?.maxConversations;
+    const result = await aiServiceAdminClient.runAgentConversationAudit(companyId, agentId, {
+      lookbackHours: lookbackHours != null ? Number(lookbackHours) : undefined,
+      maxConversations: maxConversations != null ? Number(maxConversations) : undefined,
+    });
+    return res.json(result || { success: false, error: 'AI_SERVICE_UNREACHABLE' });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
+  }
+}
+
+async function listAgentAuditFindings(req, res) {
+  try {
+    const { agentId } = req.params;
+    const companyId = await resolveEffectiveCompanyId(req, agentId);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+    const status = String(req.query?.status || 'OPEN');
+    const limit = req.query?.limit ? Number(req.query.limit) : 30;
+    const result = await aiServiceAdminClient.listAgentAuditFindings(companyId, agentId, { status, limit });
+    return res.json(result || { success: true, findings: [], last_run: null });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
+  }
+}
+
+async function updateAgentAuditFinding(req, res) {
+  try {
+    const { agentId, findingId } = req.params;
+    const companyId = await resolveEffectiveCompanyId(req, agentId);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+    const result = await aiServiceAdminClient.updateAgentAuditFinding(companyId, agentId, findingId, {
+      status: req.body?.status,
+      note: req.body?.note,
+      resolvedBy: req.user?.id || 'merchant',
+    });
+    return res.json(result || { success: false, error: 'AI_SERVICE_UNREACHABLE' });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
+  }
+}
+
 module.exports = {
   listAgents,
   getAgentProfile,
   getAgentActivity,
+  runAgentConversationAudit,
+  listAgentAuditFindings,
+  updateAgentAuditFinding,
   // Exported for the capability-manifest regression test (manager chat ground truth).
   __agentCapabilityManifest: agentCapabilityManifest,
   listAgentChatSessions,
