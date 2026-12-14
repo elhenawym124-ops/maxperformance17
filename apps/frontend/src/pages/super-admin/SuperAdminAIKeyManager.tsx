@@ -272,9 +272,9 @@ function KeyManagerContent() {
       <div className="p-2.5 rounded-lg border border-border/70 bg-card flex items-center justify-between gap-2.5 flex-wrap">
         <div className="flex items-center gap-2 flex-1 min-w-[240px]">
           <div className="relative flex-1">
-            <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
             <Input
-              className="pe-8 h-8 text-xs bg-muted/20 border-border/60"
+              className="ps-8 h-8 text-xs bg-muted/20 border-border/60"
               placeholder="بحث باسم المفتاح..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}

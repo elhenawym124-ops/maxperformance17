@@ -238,10 +238,14 @@ export function AgentRoutingPanel() {
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <span className="font-mono text-[11px] text-foreground" dir="ltr">{it.configured_model}</span>
+                  <TableCell className="max-w-[220px]">
+                    <span className="font-mono text-[11px] text-foreground block truncate" dir="ltr" title={it.configured_model}>
+                      {it.configured_model}
+                    </span>
                     {it.fallback_model && (
-                      <div className="text-[10px] text-muted-foreground font-mono" dir="ltr">↳ {it.fallback_model}</div>
+                      <div className="text-[10px] text-muted-foreground font-mono truncate" dir="ltr" title={it.fallback_model}>
+                        ↳ {it.fallback_model}
+                      </div>
                     )}
                   </TableCell>
                   <TableCell>
@@ -270,14 +274,16 @@ export function AgentRoutingPanel() {
                       }}
                       disabled={switchMutation.isPending}
                     >
-                      <SelectTrigger className="h-7 w-[190px] text-[11px] font-mono">
-                        <SelectValue />
+                      <SelectTrigger className="h-7 w-[200px] text-[11px] font-mono">
+                        <span className="truncate block text-start" dir="ltr">{it.configured_model}</span>
                       </SelectTrigger>
                       <SelectContent>
                         {availableModels.map((m) => (
                           <SelectItem key={`${m.provider}:${m.model_name}`} value={m.model_name} className="text-xs">
-                            <span className="font-mono" dir="ltr">{m.model_name}</span>
-                            <span className="ms-1.5 text-[10px] text-muted-foreground">({m.provider})</span>
+                            <span className="flex items-center gap-1.5">
+                              <span className="font-mono" dir="ltr">{m.model_name}</span>
+                              <span className="text-[10px] text-muted-foreground">({m.provider})</span>
+                            </span>
                           </SelectItem>
                         ))}
                       </SelectContent>

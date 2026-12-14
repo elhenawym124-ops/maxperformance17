@@ -229,8 +229,8 @@ export function AddKeyDialog({ providers, onClose, onCreated, createKeyMutation 
               </div>
             )}
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="col-span-2 sm:col-span-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
                 <label className="text-xs font-medium text-foreground mb-1.5 block">النوع</label>
                 <Select value={keyType} onValueChange={setKeyType}>
                   <SelectTrigger className="h-8 w-full text-xs"><SelectValue /></SelectTrigger>
@@ -379,8 +379,8 @@ export function EditKeyDialog({ target, providers = [], onClose, onUpdated, upda
               <Input autoComplete="off" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={activeProvider?.base_url || "https://..."} dir="ltr" className="h-8 text-xs font-mono" />
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="col-span-2 sm:col-span-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
                 <label className="text-xs font-medium text-foreground mb-1.5 block">النوع</label>
                 <Select value={keyType} onValueChange={setKeyType}>
                   <SelectTrigger className="h-8 w-full text-xs"><SelectValue /></SelectTrigger>

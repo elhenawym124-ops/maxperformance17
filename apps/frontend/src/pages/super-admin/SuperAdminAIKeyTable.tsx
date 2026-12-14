@@ -83,7 +83,7 @@ export function KeyManagerTable({
   return (
     <>
       {/* Desktop table */}
-      <div className="hidden sm:block rounded-lg border border-border/70 bg-card overflow-hidden">
+      <div className="hidden sm:block rounded-lg border border-border/70 bg-card overflow-x-auto">
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow className="border-b border-border/70 hover:bg-transparent">
