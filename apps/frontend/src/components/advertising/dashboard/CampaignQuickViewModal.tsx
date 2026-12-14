@@ -441,7 +441,11 @@ export const CampaignQuickViewModal: React.FC<CampaignQuickViewModalProps> = ({
       activeCampaign.deliveryReadiness?.counts?.adSetsTotal ??
       0;
 
-    if (metrics.spend >= 120 && metrics.purchases === 0) {
+    const isSalesObjective = /SALES|CONVERSIONS|CATALOG/i.test(
+      String(activeCampaign.objective || ""),
+    );
+
+    if (isSalesObjective && metrics.spend >= 120 && metrics.purchases === 0) {
       list.push({
         id: "spend-without-purchases",
         severity: "critical",
@@ -593,13 +597,13 @@ export const CampaignQuickViewModal: React.FC<CampaignQuickViewModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-muted p-3 sm:p-5 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-5 backdrop-blur-xs animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-border bg-white shadow-2xl dark:border-border dark:bg-muted"
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
         dir={isEn ? "ltr" : "rtl"}
       >
         <CampaignQuickViewHeader
@@ -622,7 +626,7 @@ export const CampaignQuickViewModal: React.FC<CampaignQuickViewModalProps> = ({
         />
 
         {/* Tab Switcher */}
-        <div className="flex items-center gap-1 border-b border-border bg-white px-4 pt-2 dark:border-border dark:bg-muted sm:px-6">
+        <div className="flex items-center gap-1 border-b border-border bg-card px-4 pt-2 sm:px-6">
           <button
             type="button"
             onClick={() => setActiveTab("summary")}

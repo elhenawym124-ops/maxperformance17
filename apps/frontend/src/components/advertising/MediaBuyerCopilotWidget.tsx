@@ -50,7 +50,17 @@ const QUICK_PROMPTS: QuickPrompt[] = [
   },
 ];
 
-export const MediaBuyerCopilotWidget: React.FC = () => {
+export interface MediaBuyerCopilotWidgetProps {
+  hideFloatingTrigger?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = ({
+  hideFloatingTrigger = false,
+  open,
+  onOpenChange,
+}) => {
   const { user } = useAuth();
   const companyId = user?.companyId || null;
 
@@ -65,7 +75,12 @@ export const MediaBuyerCopilotWidget: React.FC = () => {
     clearAllSessions,
   } = useCopilotSessions(companyId);
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isOpen = open !== undefined ? open : internalOpen;
+  const setIsOpen = (next: boolean) => {
+    if (open === undefined) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
   const [searchParams] = useSearchParams();
   const adAccountIdFromUrl = searchParams.get("adAccountId");
 
@@ -178,31 +193,33 @@ export const MediaBuyerCopilotWidget: React.FC = () => {
   return (
     <>
       {/* Floating Action Button */}
-      <div className="fixed bottom-5 left-5 z-50">
-        {!isOpen && (
-          <button
-            type="button"
-            onClick={() => setIsOpen(true)}
-            className="group relative flex items-center gap-2.5 rounded-full bg-gradient-to-r from-primary via-primary to-primary p-3 sm:px-4 sm:py-2.5 text-white shadow-xl transition-all duration-200 hover:scale-105 hover:shadow-primary/25 active:scale-95"
-            aria-label="مساعد الميديا باير بالذكاء الاصطناعي"
-          >
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" />
-            </span>
-            <Bot className="h-5 w-5 transition-transform group-hover:rotate-12" />
-            <div className="hidden sm:block text-right">
-              <span className="block text-xs font-black tracking-tight">
-                الميديا باير الذكي
+      {!hideFloatingTrigger && (
+        <div className="fixed bottom-5 start-5 z-50">
+          {!isOpen && (
+            <button
+              type="button"
+              onClick={() => setIsOpen(true)}
+              className="group relative flex items-center gap-2.5 rounded-full bg-primary p-3 sm:px-4 sm:py-2.5 text-primary-foreground shadow-xl transition-all duration-200 hover:scale-105 hover:shadow-primary/25 active:scale-95"
+              aria-label="مساعد الميديا باير بالذكاء الاصطناعي"
+            >
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" />
               </span>
-              <span className="block text-[9px] font-medium text-primary/90">
-                DeepSeek Copilot
-              </span>
-            </div>
-            <Sparkles className="hidden sm:inline h-3.5 w-3.5 text-warning animate-pulse" />
-          </button>
-        )}
-      </div>
+              <Bot className="h-5 w-5 transition-transform group-hover:rotate-12" />
+              <div className="hidden sm:block text-start">
+                <span className="block text-xs font-black tracking-tight">
+                  الميديا باير الذكي
+                </span>
+                <span className="block text-[9px] font-medium text-primary-foreground/80">
+                  Media Buyer Copilot
+                </span>
+              </div>
+              <Sparkles className="hidden sm:inline h-3.5 w-3.5 text-warning animate-pulse" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Floating Chat Flyout / Drawer */}
       {isOpen && (
@@ -221,7 +238,7 @@ export const MediaBuyerCopilotWidget: React.FC = () => {
                   <h3 className="text-xs font-black text-foreground dark:text-white">
                     Facebook Media Buyer
                   </h3>
-                  <span className="rounded-full bg-success px-1.5 py-0.5 text-[9px] font-bold text-success dark:bg-success dark:text-success">
+                  <span className="rounded-full bg-success/15 px-1.5 py-0.5 text-[9px] font-bold text-success">
                     أونلاين
                   </span>
                 </div>
@@ -262,7 +279,7 @@ export const MediaBuyerCopilotWidget: React.FC = () => {
                   setShowSessionsList(false);
                 }}
                 title="بدء جلسة جديدة (+ New Chat)"
-                className="flex items-center gap-1 rounded-xl bg-primary/10 px-2 py-1.5 text-[11px] font-bold text-primary hover:bg-primary dark:bg-primary/50 dark:text-primary dark:hover:bg-primary/50"
+                className="flex items-center gap-1 rounded-xl bg-primary/10 px-2 py-1.5 text-[11px] font-bold text-primary hover:bg-primary hover:text-primary-foreground transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span className="hidden xs:inline">جديدة</span>
@@ -324,7 +341,7 @@ export const MediaBuyerCopilotWidget: React.FC = () => {
                       key={idx}
                       type="button"
                       onClick={() => handleSendMessage(item.prompt)}
-                      className="whitespace-nowrap rounded-xl border border-primary bg-primary/60 px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/80 dark:border-primary/40 dark:bg-primary/30 dark:text-primary"
+                      className="whitespace-nowrap rounded-xl border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/20 transition-colors"
                     >
                       {item.label}
                     </button>

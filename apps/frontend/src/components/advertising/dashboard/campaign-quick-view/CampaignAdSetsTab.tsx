@@ -172,11 +172,15 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
                     </div>
 
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                      {adSet.budgetAmount > 0 && (
-                        <span className="font-semibold tabular-nums" dir="ltr">
+                      {isCboCampaign ? (
+                        <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                          {isEn ? "Campaign CBO Budget" : "ميزانية مجمعة من الحملة (CBO)"}
+                        </span>
+                      ) : adSet.budgetAmount > 0 ? (
+                        <span className="font-mono font-semibold tabular-nums" dir="ltr">
                           {formatCurrency(adSet.budgetAmount, selectedCurrency)} ({adSet.budgetType})
                         </span>
-                      )}
+                      ) : null}
                       {adSet.ads && (
                         <>
                           <span>•</span>
@@ -233,15 +237,21 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
                       {isEn ? "Targeting:" : "المحافظات:"}
                     </span>
                     {parsedLocations.length === 0 ? (
-                      <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-bold text-foreground dark:bg-muted dark:text-muted-foreground">
-                        {isEn ? "All Egypt (Broad)" : "كافة محافظات مصر (استهداف عام)"}
+                      <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
+                        {adSet.targeting?.geo_locations?.custom_locations?.length
+                          ? isEn
+                            ? `Custom Radius (${adSet.targeting.geo_locations.custom_locations[0]?.radius || ""} km)`
+                            : `نطاق محلي مخصص (${adSet.targeting.geo_locations.custom_locations[0]?.radius || ""} كم)`
+                          : isEn
+                            ? "Broad / Custom Geo"
+                            : "استهداف جغرافي عام / مخصص"}
                       </span>
                     ) : (
                       <>
                         {parsedLocations.slice(0, 4).map((locKey, lIdx) => (
                           <span
                             key={lIdx}
-                            className="rounded-md bg-primary/70 px-1.5 py-0.5 text-[10px] font-bold text-primary dark:bg-primary/50 dark:text-primary"
+                            className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary"
                           >
                             {EGYPT_GOVERNORATES.find((g) => g.key === locKey)?.name || locKey}
                           </span>
@@ -292,10 +302,10 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
                                 }`}
                               />
                             </button>
-                            <span className="font-bold text-foreground dark:text-white truncate">
+                            <span className="font-bold text-foreground truncate">
                               {ad.name}
                             </span>
-                            {ad.primaryText && (
+                            {ad.primaryText && ad.primaryText.trim() !== String(ad.name || "").trim() && (
                               <span className="text-[11px] text-muted-foreground truncate max-w-xs hidden sm:inline">
                                 "{ad.primaryText}"
                               </span>
@@ -357,7 +367,7 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
                       {isEn ? `Ad Set Budget (${selectedCurrency})` : `ميزانية المجموعة (${selectedCurrency})`}
                     </label>
                     {isCboCampaign ? (
-                      <div className="rounded-lg border border-primary/80 bg-primary/50 px-3 py-1.5 text-xs font-semibold text-primary dark:border-primary/60 dark:bg-primary/40 dark:text-primary">
+                      <div className="rounded-lg border border-primary/25 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">
                         {isEn ? "Managed dynamically by Campaign CBO" : "تدار تلقائياً من ميزانية الحملة (CBO)"}
                       </div>
                     ) : (

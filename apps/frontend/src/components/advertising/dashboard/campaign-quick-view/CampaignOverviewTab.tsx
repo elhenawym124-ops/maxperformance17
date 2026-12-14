@@ -53,7 +53,7 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
             <span className="text-xs font-bold text-foreground dark:text-muted-foreground">
               {isEn ? "Budget Configuration:" : "إعداد الميزانية الحالية:"}
             </span>
-            <span className="rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-black text-primary dark:bg-primary/60 dark:text-primary">
+            <span className="rounded-md bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">
               {isCboCampaign
                 ? isEn
                   ? "Advantage Campaign Budget (CBO)"
@@ -106,7 +106,7 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
               type="button"
               onClick={() => applyBudgetPercent(15)}
               title={isEn ? "Scale +15%" : "زيادة الميزانية +15%"}
-              className="rounded-lg border border-success bg-success/10 px-2 py-1 text-xs font-bold text-success hover:bg-success dark:border-success/60 dark:bg-success/40 dark:text-success"
+              className="rounded-lg border border-success/40 bg-success/10 px-2 py-1 text-xs font-bold text-success hover:bg-success hover:text-white transition-colors cursor-pointer"
             >
               +15%
             </button>
@@ -114,7 +114,7 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
               type="button"
               onClick={() => applyBudgetPercent(25)}
               title={isEn ? "Scale +25%" : "زيادة الميزانية +25%"}
-              className="rounded-lg border border-success bg-success/10 px-2 py-1 text-xs font-bold text-success hover:bg-success dark:border-success/60 dark:bg-success/40 dark:text-success"
+              className="rounded-lg border border-success/40 bg-success/10 px-2 py-1 text-xs font-bold text-success hover:bg-success hover:text-white transition-colors cursor-pointer"
             >
               +25%
             </button>
@@ -122,7 +122,7 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
               type="button"
               onClick={() => applyBudgetPercent(-20)}
               title={isEn ? "Cut -20%" : "خفض الميزانية -20%"}
-              className="rounded-lg border border-warning bg-warning/10 px-2 py-1 text-xs font-bold text-warning hover:bg-warning dark:border-warning/60 dark:bg-warning/40 dark:text-warning"
+              className="rounded-lg border border-warning/40 bg-warning/10 px-2 py-1 text-xs font-bold text-warning hover:bg-warning hover:text-warning-foreground transition-colors cursor-pointer"
             >
               -20%
             </button>
@@ -142,9 +142,7 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
             {formatCurrency(metrics.spend, selectedCurrency)}
           </div>
           <span className="mt-0.5 block text-[10px] text-muted-foreground">
-            {activeCampaign.budgetType === "DAILY"
-              ? isEn ? "Daily Budget" : "ميزانية يومية"
-              : isEn ? "Lifetime Budget" : "ميزانية إجمالية"}
+            {isEn ? "Total spend in period" : "إجمالي الإنفاق خلال الفترة"}
           </span>
         </div>
 
@@ -288,13 +286,13 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
           </div>
           <div>
             <span className="block text-[11px] text-muted-foreground">{isEn ? "Start Date" : "تاريخ البدء"}</span>
-            <span className="font-bold tabular-nums text-foreground dark:text-muted-foreground">
+            <span dir="ltr" className="inline-block font-mono font-bold tabular-nums text-foreground">
               {formatDate(activeCampaign.facebookStartTime || activeCampaign.startDate || activeCampaign.createdAt)}
             </span>
           </div>
           <div>
             <span className="block text-[11px] text-muted-foreground">{isEn ? "Last Sync" : "آخر مزامنة"}</span>
-            <span className="font-bold tabular-nums text-foreground dark:text-muted-foreground">
+            <span dir="ltr" className="inline-block font-mono font-bold tabular-nums text-foreground">
               {formatDate(activeCampaign.facebookUpdatedTime || activeCampaign.lastSyncAt || activeCampaign.updatedAt)}
             </span>
           </div>

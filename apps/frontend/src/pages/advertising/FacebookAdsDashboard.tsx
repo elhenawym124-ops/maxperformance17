@@ -1,25 +1,20 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AlertTriangle,
   ArrowUpRight,
-  BarChart3,
-  BellRing,
+  Bot,
   CalendarDays,
-  CheckCircle2,
-  Gauge,
-  Globe2,
-  Layers,
+  CreditCard,
+  Eye,
   Megaphone,
+  MousePointerClick,
   Plus,
   RefreshCw,
   ShoppingBag,
   Target,
   TrendingUp,
-  Users,
   Wallet,
   Zap,
-  Sparkles,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -39,9 +34,11 @@ import {
 import {
   formatCurrency,
   formatNumber,
+  formatPercentage,
   getApiErrorMessage,
   getCampaignEffectiveStatus,
   isCampaignDelivering,
+  isSalesCampaignObjective,
 } from "../../utils/facebookAdsHelpers";
 import {
   getFacebookAdsDatePresets,
@@ -87,6 +84,9 @@ const FacebookAdsDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [copilotOpen, setCopilotOpen] = useState(false);
+  const requestSeqRef = useRef(0);
+  const autoSyncedAccountsRef = useRef<Set<string>>(new Set());
   const [filters, setFilters] = useState<DashboardFilters>(() =>
     readStoredFacebookAdsFilters(FILTER_STORAGE_KEY, defaultFilters),
   );
@@ -108,6 +108,8 @@ const FacebookAdsDashboard: React.FC = () => {
 
   const selectedAccountBalance =
     (selectedAdAccount?.billingHealth?.balance as number | undefined) ?? null;
+  const selectedFundingDisplay =
+    (selectedAdAccount?.billingHealth?.fundingSourceDisplay as string | undefined) || null;
 
   const dateRange = useMemo(
     () =>
@@ -137,39 +139,43 @@ const FacebookAdsDashboard: React.FC = () => {
 
   const loadCampaigns = useCallback(
     async (adAccountId = selectedAdAccountId, forceRefresh = false) => {
+      const reqId = ++requestSeqRef.current;
+
       if (!adAccountId) {
-        // بدون حساب Meta مربوط: نعرض الحملات المحلية بدل شاشة فاضية
         try {
           setLoading(true);
           const localCampaigns = await facebookAdsService.getCampaigns(undefined as any);
+          if (reqId !== requestSeqRef.current) return;
           setCampaigns(localCampaigns || []);
         } catch {
+          if (reqId !== requestSeqRef.current) return;
           setCampaigns([]);
         } finally {
-          setLoading(false);
+          if (reqId === requestSeqRef.current) setLoading(false);
         }
-        setPerformanceSummary(null);
-        setDecisionSummary(null);
+        if (reqId === requestSeqRef.current) {
+          setPerformanceSummary(null);
+          setDecisionSummary(null);
+        }
         return;
       }
 
       try {
         setLoading(true);
-        // Load campaigns immediately so the list displays without blocking
         const campaignPromise = facebookAdsService
           .getCampaigns(adAccountId)
           .then((campaignData) => {
+            if (reqId !== requestSeqRef.current) return [];
             setCampaigns(campaignData);
             setLoading(false);
             return campaignData;
           })
           .catch((err) => {
             console.error("Error loading campaigns:", err);
-            setLoading(false);
+            if (reqId === requestSeqRef.current) setLoading(false);
             return [];
           });
 
-        // Load performance & decision summaries in parallel without delaying campaign display
         const performancePromise = facebookAdsService
           .getAdsPerformanceSummary(
             dateRange.startDate,
@@ -178,6 +184,7 @@ const FacebookAdsDashboard: React.FC = () => {
             forceRefresh,
           )
           .then((summary) => {
+            if (reqId !== requestSeqRef.current) return null;
             setPerformanceSummary(summary);
             return summary;
           })
@@ -194,6 +201,7 @@ const FacebookAdsDashboard: React.FC = () => {
             forceRefresh,
           )
           .then((decisions) => {
+            if (reqId !== requestSeqRef.current) return null;
             setDecisionSummary(decisions);
             return decisions;
           })
@@ -204,12 +212,51 @@ const FacebookAdsDashboard: React.FC = () => {
 
         await Promise.allSettled([campaignPromise, performancePromise, decisionsPromise]);
       } catch (error: unknown) {
-        toast.error(getApiErrorMessage(error, "فشل تحميل حملات Meta"));
+        if (reqId === requestSeqRef.current) {
+          toast.error(getApiErrorMessage(error, "فشل تحميل حملات Meta"));
+        }
       } finally {
-        setLoading(false);
+        if (reqId === requestSeqRef.current) setLoading(false);
       }
     },
     [dateRange.endDate, dateRange.startDate, selectedAdAccountId],
+  );
+
+  // Auto-save & sync when user switches to a newly assigned Meta ad account not yet saved locally
+  const handleSelectAdAccount = useCallback(
+    async (nextAccountId: string) => {
+      setSelectedAdAccountId(nextAccountId);
+      if (!nextAccountId) return;
+      const target = adAccounts.find(
+        (acc) => (acc.account_id || acc.id) === nextAccountId,
+      );
+      if (!target || target.isSaved || autoSyncedAccountsRef.current.has(nextAccountId)) {
+        return;
+      }
+      autoSyncedAccountsRef.current.add(nextAccountId);
+      try {
+        setSyncing(true);
+        await facebookAdsService.saveAdAccount({
+          accountId: nextAccountId,
+          name: target.name || nextAccountId,
+          currency: target.currency || "EGP",
+          timezone: target.timezone_name || "Africa/Cairo",
+        });
+        const syncRes = await facebookAdsService.syncAdAccountCampaigns(nextAccountId, {
+          includeStructure: true,
+        });
+        await Promise.all([refreshAdAccounts(), loadCampaigns(nextAccountId, true)]);
+        toast.success(
+          syncRes.message ||
+            (isEn ? `Synced "${target.name}" from Meta` : `تم ربط ومزامنة "${target.name}" من Meta`),
+        );
+      } catch (err) {
+        console.warn("Auto-sync new ad account warning:", err);
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [adAccounts, isEn, loadCampaigns, refreshAdAccounts, setSelectedAdAccountId],
   );
 
   const queryAdAccountId = searchParams.get("adAccountId");
@@ -284,17 +331,6 @@ const FacebookAdsDashboard: React.FC = () => {
     };
   }, [campaigns]);
 
-  const decisionCounts = useMemo(() => {
-    const opportunities = decisionSummary?.opportunities?.length || 0;
-    const warnings = decisionSummary?.warnings?.length || 0;
-    const stable = decisionSummary?.stable?.length || 0;
-    return {
-      total: opportunities + warnings + stable,
-      opportunities,
-      warnings,
-    };
-  }, [decisionSummary]);
-
   const datePresets = useMemo(
     () => getFacebookAdsDatePresets(selectedReportingTimezone),
     [selectedReportingTimezone],
@@ -340,44 +376,70 @@ const FacebookAdsDashboard: React.FC = () => {
     }
   };
 
+  // Objective-aware KPI mode: Sales/eCommerce vs Awareness/Engagement/Leads/Traffic
+  const hasSalesFocus = useMemo(() => {
+    const hasSalesObjective = campaigns.some((c) => isSalesCampaignObjective(c.objective));
+    const hasRevenue = Number(performanceSummary?.totals.purchaseValue || 0) > 0;
+    const hasMultiplePurchases = Number(performanceSummary?.totals.purchases || 0) >= 2;
+    return hasSalesObjective || hasRevenue || hasMultiplePurchases;
+  }, [campaigns, performanceSummary?.totals.purchaseValue, performanceSummary?.totals.purchases]);
+
   if (loading && !selectedAdAccount) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted dark:bg-muted">
+      <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 animate-spin rounded-full border-2 border-border border-t-blue-600" />
+          <div className="h-9 w-9 animate-spin rounded-full border-2 border-border border-t-primary" />
           <p className="text-xs font-bold text-muted-foreground">جاري تحميل إعلانات فيسبوك...</p>
         </div>
       </div>
     );
   }
 
+  const totals = performanceSummary?.totals;
+
   return (
-    <div className="min-h-screen bg-muted text-foreground dark:bg-muted dark:text-white" dir={isEn ? "ltr" : "rtl"}>
-      <main className="mx-auto flex max-w-7xl flex-col gap-3 p-3 sm:p-5">
-        {/* Executive Header Controls */}
-        <section className="rounded-xl border border-border bg-white/95 p-3 sm:p-4 shadow-xs backdrop-blur-md dark:border-border dark:bg-muted">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-black text-primary dark:bg-primary/15 dark:text-primary">
-                  <Megaphone className="h-3.5 w-3.5" />
-                  Meta Marketing Suite
+    <div className="min-h-screen bg-background text-foreground" dir={isEn ? "ltr" : "rtl"}>
+      <main className="mx-auto flex max-w-7xl flex-col gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:p-4">
+        {/* Compact Executive Header — keeps campaigns visible above the fold */}
+        <section className="rounded-xl border border-border/70 bg-card p-2.5 sm:p-3.5">
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+            {/* Title, Live Status & Account Billing Telemetry */}
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
+                <Megaphone className="h-3.5 w-3.5 shrink-0" />
+                <span>{isEn ? "Meta Ads" : "إعلانات Meta"}</span>
+              </span>
+
+              {stats.delivering > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
+                  <span className="font-mono tabular-nums">{stats.delivering}</span>
+                  <span>{isEn ? "delivering" : "حملة نشطة الآن"}</span>
                 </span>
-                {stats.delivering > 0 && (
-                  <span className="flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-1 text-xs font-bold text-success dark:bg-success/15 dark:text-success">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-success" />
-                    {stats.delivering} {isEn ? "campaigns delivering live" : "حملة تسلم الآن"}
+              )}
+
+              {(selectedFundingDisplay || selectedAccountBalance !== null) && (
+                <Link
+                  to={`/advertising/facebook-ads/budget-alerts${selectedAdAccountId ? `?adAccountId=${selectedAdAccountId}` : ""}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-muted transition-colors max-w-full"
+                  title={isEn ? "Ad account funding & WhatsApp balance alerts" : "وسيلة الدفع والرصيد وتنبيهات الميزانية"}
+                >
+                  <CreditCard className="h-3 w-3 shrink-0 text-primary" />
+                  <span className="truncate font-mono tabular-nums">
+                    {selectedFundingDisplay || formatCurrency(selectedAccountBalance || 0, selectedCurrency)}
                   </span>
-                )}
-              </div>
+                </Link>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="w-full sm:w-64">
+            {/* Primary Controls — Single Compact Row on Desktop, Clean Wrap on Mobile */}
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <div className="min-w-[160px] flex-1 sm:flex-none sm:w-52">
                 <select
+                  aria-label={isEn ? "Ad Account" : "الحساب الإعلاني"}
                   value={selectedAdAccountId}
-                  onChange={(e) => setSelectedAdAccountId(e.target.value)}
-                  className="h-9 w-full rounded-xl border border-border bg-white px-2.5 text-xs font-bold text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary dark:border-border dark:bg-muted dark:text-white"
+                  onChange={(e) => void handleSelectAdAccount(e.target.value)}
+                  className="h-9 w-full rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 cursor-pointer"
                 >
                   <option value="">{isEn ? "-- Select Ad Account --" : "-- اختار حساب إعلاني --"}</option>
                   {businessGroups.map(([key, group]) => (
@@ -392,8 +454,9 @@ const FacebookAdsDashboard: React.FC = () => {
                 </select>
               </div>
 
-              <div className="w-36">
+              <div className="w-36 sm:w-40 shrink-0">
                 <SelectFilter
+                  compact
                   icon={CalendarDays}
                   label={isEn ? "Date Range" : "الفترة"}
                   value={filters.datePreset}
@@ -406,17 +469,19 @@ const FacebookAdsDashboard: React.FC = () => {
                 type="button"
                 onClick={handleManualRefresh}
                 disabled={refreshing}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3 text-xs font-bold text-foreground shadow-xs hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground"
+                title={isEn ? "Refresh" : "تحديث"}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors active:scale-[0.97] cursor-pointer"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-                <span className="hidden sm:inline">{isEn ? "Refresh" : "تحديث"}</span>
+                <span className="hidden xl:inline">{isEn ? "Refresh" : "تحديث"}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleSyncWithMeta}
                 disabled={syncing || !selectedAdAccountId}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-primary bg-primary/10 px-3 text-xs font-bold text-primary shadow-xs hover:bg-primary dark:border-primary/60 dark:bg-primary/40 dark:text-primary disabled:opacity-50"
+                title={isEn ? "Sync campaigns from Meta" : "مزامنة الحملات من Meta"}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors active:scale-[0.97] disabled:opacity-50 cursor-pointer"
               >
                 <Zap className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
                 <span className="hidden sm:inline">{isEn ? "Sync Meta" : "مزامنة Meta"}</span>
@@ -424,27 +489,12 @@ const FacebookAdsDashboard: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => navigate("/advertising/marketing-studio")}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary px-3.5 text-xs font-black text-white shadow-xs hover:from-primary hover:to-primary transition-all shadow-primary/20"
+                onClick={() => setCopilotOpen(true)}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors active:scale-[0.97] cursor-pointer"
+                title={isEn ? "Open AI Media Buyer Copilot" : "الميديا باير الذكي"}
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>{isEn ? "AI Marketing Studio" : "مركز التسويق الذكي"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  navigate(
-                    `/advertising/facebook-ads/campaigns/create${
-                      selectedAdAccountId ? `?adAccountId=${selectedAdAccountId}` : ""
-                    }`,
-                  )
-                }
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3 text-xs font-bold text-foreground shadow-xs hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground transition-all"
-                title={isEn ? "Create empty campaign container" : "إنشاء هيكل حملة فقط"}
-              >
-                <Layers className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">{isEn ? "Campaign Only" : "حملة فقط"}</span>
+                <Bot className="h-3.5 w-3.5 text-primary" />
+                <span className="hidden md:inline">{isEn ? "AI Copilot" : "الميديا باير الذكي"}</span>
               </button>
 
               <button
@@ -456,66 +506,112 @@ const FacebookAdsDashboard: React.FC = () => {
                     }`,
                   )
                 }
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-black text-white shadow-xs hover:bg-primary transition-all"
-                title={isEn ? "Full Ad Creation Wizard (Campaign + AdSet + Creative)" : "معالج إنشاء إعلان كامل (حملة + استهداف + إعلان)"}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 transition-opacity active:scale-[0.97] cursor-pointer"
+                title={isEn ? "Full Ad Creation Wizard" : "معالج إنشاء إعلان كامل"}
               >
                 <Plus className="h-4 w-4" />
-                <span>{isEn ? "Create Ad" : "إنشاء إعلان جديد"}</span>
+                <span>{isEn ? "Create Ad" : "إنشاء إعلان"}</span>
               </button>
             </div>
           </div>
         </section>
 
-        {/* 4 High-Impact KPI Cards */}
-        <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        {/* 4 Objective-Aware High-Impact KPI Cards */}
+        <section className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4">
           <MetricCard
             label={isEn ? "Total Spend" : "إجمالي الإنفاق"}
-            value={formatCurrency(performanceSummary?.totals.spend || 0, selectedCurrency)}
+            value={formatCurrency(totals?.spend || 0, selectedCurrency)}
             icon={Wallet}
             variant="spend"
-            subtitle={isEn ? "Across selected date range" : "خلال الفترة الزمنية المحددة"}
+            subtitle={selectedDateLabel}
           />
-          <MetricCard
-            label={isEn ? "Tracked Purchases" : "المبيعات المسجلة"}
-            value={formatNumber(performanceSummary?.totals.purchases || 0)}
-            icon={ShoppingBag}
-            variant="results"
-            subtitle={isEn ? "Confirmed via local Pixel telemetry" : "طلبات مؤكدة من البيكسل المحلي"}
-          />
-          <MetricCard
-            label={isEn ? "Blended ROAS" : "عائد الإنفاق ROAS"}
-            value={formatNumber(performanceSummary?.totals.roas || 0, 2) + "x"}
-            icon={TrendingUp}
-            variant="roas"
-            badge={{
-              text:
-                (performanceSummary?.totals.roas || 0) >= 2.5
-                  ? isEn
-                    ? "Profitable"
-                    : "أداء ممتاز"
-                  : (performanceSummary?.totals.roas || 0) >= 1.5
-                    ? isEn
-                      ? "Healthy"
-                      : "ضمن الحدود"
-                    : isEn
-                      ? "Watch"
-                      : "متابعة",
-              isPositive: (performanceSummary?.totals.roas || 0) >= 1.5,
-            }}
-            subtitle={isEn ? "Revenue generated per currency unit spent" : "العائد لكل جنيه إنفاق إعلاني"}
-          />
-          <MetricCard
-            label="CPA"
-            value={formatCurrency(performanceSummary?.totals.cpa || 0, selectedCurrency)}
-            icon={Target}
-            variant="cpa"
-            subtitle={isEn ? "Average cost per confirmed acquisition" : "متوسط تكلفة الاستحواذ على الطلب"}
-          />
+          {hasSalesFocus ? (
+            <>
+              <MetricCard
+                label={isEn ? "Tracked Purchases" : "المبيعات المسجلة"}
+                value={formatNumber(totals?.purchases || 0)}
+                icon={ShoppingBag}
+                variant="results"
+                subtitle={isEn ? "Meta & Pixel conversions" : "التحويلات المسجلة من Meta والبيكسل"}
+              />
+              <MetricCard
+                label={isEn ? "Blended ROAS" : "عائد الإنفاق ROAS"}
+                value={formatNumber(totals?.roas || 0, 2) + "x"}
+                icon={TrendingUp}
+                variant="roas"
+                badge={{
+                  text:
+                    (totals?.roas || 0) >= 2.5
+                      ? isEn ? "Profitable" : "ممتاز"
+                      : (totals?.roas || 0) >= 1.5
+                        ? isEn ? "Healthy" : "جيد"
+                        : isEn ? "Watch" : "متابعة",
+                  isPositive: (totals?.roas || 0) >= 1.5,
+                }}
+                subtitle={isEn ? "Revenue per currency spent" : "العائد لكل وحدة إنفاق"}
+              />
+              <MetricCard
+                label="CPA"
+                value={
+                  (totals?.purchases || 0) > 0
+                    ? formatCurrency(totals?.cpa || 0, selectedCurrency)
+                    : "—"
+                }
+                icon={Target}
+                variant="cpa"
+                subtitle={isEn ? "Cost per acquisition" : "متوسط تكلفة الاستحواذ"}
+              />
+            </>
+          ) : (
+            <>
+              <MetricCard
+                label={isEn ? "Impressions" : "مرات الظهور"}
+                value={formatNumber(totals?.impressions || 0)}
+                icon={Eye}
+                variant="results"
+                subtitle={
+                  isEn
+                    ? `Freq: ${formatNumber(totals?.frequency || 0, 2)}x`
+                    : `التكرار: ${formatNumber(totals?.frequency || 0, 2)}x`
+                }
+              />
+              <MetricCard
+                label={isEn ? "Clicks & CTR" : "النقرات ونسبة النقر"}
+                value={formatNumber(totals?.clicks || 0)}
+                icon={MousePointerClick}
+                variant="roas"
+                badge={
+                  (totals?.ctr || 0) > 0
+                    ? {
+                        text: `CTR ${formatPercentage(totals?.ctr || 0)}`,
+                        isPositive: (totals?.ctr || 0) >= 1.5,
+                      }
+                    : undefined
+                }
+                subtitle={
+                  isEn
+                    ? `Link clicks: ${formatNumber(totals?.linkClicks || 0)}`
+                    : `نقرات الرابط: ${formatNumber(totals?.linkClicks || 0)}`
+                }
+              />
+              <MetricCard
+                label={isEn ? "Avg. CPC" : "تكلفة النقرة (CPC)"}
+                value={
+                  (totals?.clicks || 0) > 0
+                    ? formatCurrency(totals?.cpc || 0, selectedCurrency)
+                    : "—"
+                }
+                icon={Target}
+                variant="cpa"
+                subtitle={isEn ? "Average cost per click" : "متوسط تكلفة النقرة"}
+              />
+            </>
+          )}
         </section>
 
         {!selectedAdAccountId ? (
-          <section className="rounded-xl border border-dashed border-border p-4 sm:p-8 text-center dark:border-border">
-            <h3 className="text-base font-black">
+          <section className="rounded-xl border border-dashed border-border bg-card p-6 text-center">
+            <h3 className="text-sm font-bold">
               {isEn ? "No Ad Account Selected" : "لم يتم اختيار حساب إعلاني"}
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -526,7 +622,7 @@ const FacebookAdsDashboard: React.FC = () => {
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <Link
                 to="/advertising/facebook-ads/connection"
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-black text-white shadow-xs hover:bg-primary transition-all"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground hover:opacity-90 transition-opacity"
               >
                 <ArrowUpRight className="h-4 w-4" />
                 {isEn ? "Connect / Manage Ad Accounts" : "إدارة وربط الحسابات الإعلانية"}
@@ -535,84 +631,7 @@ const FacebookAdsDashboard: React.FC = () => {
           </section>
         ) : (
           <>
-            {/* Specialized Tools Quick Access Hub */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-white p-2 sm:px-3 shadow-xs dark:border-border dark:bg-muted">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                <div className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-white shadow-xs">
-                  <Layers className="h-3.5 w-3.5" />
-                  <span>{isEn ? "Live Campaigns" : "الحملات المباشرة"}</span>
-                  <span className="rounded-full bg-white/20 px-1.5 py-0.2 text-[11px] font-black text-white">
-                    {stats.total}
-                  </span>
-                </div>
-
-                <Link
-                  to={`/advertising/facebook-ads/budget-alerts${selectedAdAccountId ? `?adAccountId=${selectedAdAccountId}` : ""}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-success/80 bg-success/50 px-3 py-1.5 text-xs font-bold text-success transition-all hover:bg-success/60 dark:border-success/40 dark:bg-success/30 dark:text-success"
-                >
-                  <BellRing className="h-3.5 w-3.5 text-success dark:text-success" />
-                  <span>{isEn ? "WhatsApp Alerts" : "تنبيهات WhatsApp"}</span>
-                  {selectedAccountBalance !== null && (
-                    <span className="rounded-full bg-success px-1.5 py-0.2 text-[11px] font-black text-white">
-                      {formatCurrency(selectedAccountBalance, selectedCurrency)}
-                    </span>
-                  )}
-                </Link>
-
-                <Link
-                  to={`/advertising/facebook-ads/decision-reports${selectedAdAccountId ? `?adAccountId=${selectedAdAccountId}` : ""}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-bold text-foreground transition-all hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground"
-                >
-                  <Gauge className="h-3.5 w-3.5 text-primary" />
-                  <span>{isEn ? "Decisions & Reports" : "القرارات والتقارير الذكية"}</span>
-                  {decisionCounts.warnings > 0 && (
-                    <span className="rounded-full bg-destructive px-1.5 py-0.2 text-[11px] font-black text-destructive dark:bg-destructive/60 dark:text-destructive">
-                      {decisionCounts.warnings}
-                    </span>
-                  )}
-                  {decisionCounts.opportunities > 0 && (
-                    <span className="rounded-full bg-success px-1.5 py-0.2 text-[11px] font-black text-success dark:bg-success/60 dark:text-success">
-                      +{decisionCounts.opportunities}
-                    </span>
-                  )}
-                </Link>
-
-                <Link
-                  to={`/advertising/facebook-ads/geo${selectedAdAccountId ? `?adAccountId=${selectedAdAccountId}` : ""}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-bold text-foreground transition-all hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground"
-                >
-                  <Globe2 className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span>{isEn ? "Geo Analytics" : "الأداء الجغرافي"}</span>
-                </Link>
-              </div>
-
-              <div className="ms-auto flex items-center gap-1.5">
-                <Link
-                  to="/advertising/facebook-ads/audiences"
-                  className="hidden lg:inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 text-xs font-semibold text-foreground shadow-2xs hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground transition-all"
-                >
-                  <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span>{isEn ? "Audiences" : "الجماهير"}</span>
-                </Link>
-                <Link
-                  to="/advertising/facebook-ads/catalogs"
-                  className="hidden lg:inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 text-xs font-semibold text-foreground shadow-2xs hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground transition-all"
-                >
-                  <ShoppingBag className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span>{isEn ? "Catalogs" : "الكتالوجات"}</span>
-                </Link>
-                <Link
-                  to="/advertising/facebook-pixel"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-xs font-bold text-foreground shadow-2xs hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground transition-all"
-                >
-                  <Target className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span>{isEn ? "Pixel & CAPI" : "البيكسل و CAPI"}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Actionable Decisions Quick Strip */}
+            {/* Actionable Decisions & Alerts Strip */}
             <DecisionSummarySection
               decisionSummary={decisionSummary}
               performanceSummary={performanceSummary}
@@ -647,8 +666,12 @@ const FacebookAdsDashboard: React.FC = () => {
         )}
       </main>
 
-      {/* Floating AI Media Buyer Copilot Widget */}
-      <MediaBuyerCopilotWidget />
+      {/* AI Media Buyer Copilot Drawer (triggered cleanly from header — zero bottom FAB overlap) */}
+      <MediaBuyerCopilotWidget
+        hideFloatingTrigger
+        open={copilotOpen}
+        onOpenChange={setCopilotOpen}
+      />
     </div>
   );
 };

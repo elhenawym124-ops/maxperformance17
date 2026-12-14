@@ -160,12 +160,22 @@ function buildPerformanceRecommendations(summary, campaigns) {
     return recommendations;
   }
 
-  if (summary.spend > 0 && summary.purchases === 0) {
+  const isSalesObjective = (objective) =>
+    /SALES|CONVERSIONS|CATALOG/i.test(String(objective || ""));
+  const hasActiveSalesSpend = Array.isArray(campaigns)
+    ? campaigns.some(
+        (campaign) =>
+          isSalesObjective(campaign.objective) &&
+          Number(campaign.performance?.spend || 0) > 0,
+      )
+    : false;
+
+  if (hasActiveSalesSpend && summary.spend > 0 && summary.purchases === 0) {
     recommendations.push({
       priority: "HIGH",
       title: "إنفاق بدون مشتريات",
       message:
-        "راجع ربط Pixel swam-maxp وأحداث Purchase/InitiateCheckout، ثم اختبر صفحة الهبوط والعرض قبل رفع الميزانية.",
+        "راجع ربط Meta Pixel / CAPI وأحداث Purchase و InitiateCheckout، ثم اختبر صفحة الهبوط والعرض قبل رفع الميزانية.",
     });
   }
 
@@ -174,7 +184,7 @@ function buildPerformanceRecommendations(summary, campaigns) {
       priority: "MEDIUM",
       title: "CTR منخفض",
       message:
-        "جرّب Hook أقوى في أول سطر وصورة/كاروسيل أوضح للمنتج، لأن الجمهور يرى الإعلان ولا يضغط كفاية.",
+        "جرّب Hook أقوى في أول سطر وصورة/فيديو أوضح، لأن الجمهور يرى الإعلان ولا يضغط كفاية.",
     });
   }
 
@@ -187,12 +197,12 @@ function buildPerformanceRecommendations(summary, campaigns) {
     });
   }
 
-  if (summary.purchases > 0 && summary.roas < 1) {
+  if (hasActiveSalesSpend && summary.purchases > 0 && summary.purchaseValue > 0 && summary.roas < 1) {
     recommendations.push({
       priority: "HIGH",
       title: "ROAS أقل من 1",
       message:
-        "الإعلان يبيع لكن العائد أقل من المصروف. راجع السعر، الشحن، صفحة المنتج، وقيمة العرض.",
+        "الإعلان يبيع لكن العائد أقل من المصروف. راجع السعر، تكلفة الاكتساب، وصفحة الهبوط.",
     });
   }
 

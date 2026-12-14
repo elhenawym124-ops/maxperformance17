@@ -52,20 +52,21 @@ export default function MetricCard({
   const tag = badge || delta;
 
   return (
-    <div className="group relative overflow-hidden rounded-xl border border-border/70 bg-card p-3.5 shadow-2xs transition-all duration-150 hover:border-border/90 hover:shadow-xs">
+    <div className="group relative min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card p-3 sm:p-3.5 transition-colors hover:border-border">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground truncate">{label}</span>
+        <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{label}</span>
         {Icon && (
-          <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg shadow-2xs", tone.iconBg)}>
+          <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg", tone.iconBg)}>
             <Icon className="size-3.5" />
           </span>
         )}
       </div>
 
-      <div className="mt-2 flex items-baseline justify-between gap-2">
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-1.5 min-w-0">
         <p
           dir="ltr"
-          className="truncate text-lg sm:text-xl font-bold font-mono tracking-tight tabular-nums text-foreground"
+          className="min-w-0 max-w-full truncate text-base sm:text-xl font-bold font-mono tracking-tight tabular-nums text-foreground"
+          title={value}
         >
           {value}
         </p>
@@ -73,10 +74,10 @@ export default function MetricCard({
         {tag && (
           <span
             className={cn(
-              "inline-flex items-center gap-0.5 text-[11px] font-semibold font-mono tabular-nums px-1.5 py-0.5 rounded-md",
+              "inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold font-mono tabular-nums px-1.5 py-0.5 rounded-md",
               tag.isPositive
-                ? "bg-emerald-500/10 text-success dark:text-success border border-success/20"
-                : "bg-rose-500/10 text-destructive dark:text-destructive border border-destructive/20",
+                ? "bg-success/15 text-success border border-success/25"
+                : "bg-destructive/15 text-destructive border border-destructive/25",
             )}
           >
             {tag.isPositive ? (
@@ -90,7 +91,7 @@ export default function MetricCard({
       </div>
 
       {subtitle && (
-        <p className="mt-1.5 text-xs text-muted-foreground/80 truncate">
+        <p className="mt-1 text-[11px] text-muted-foreground/85 truncate" title={subtitle}>
           {subtitle}
         </p>
       )}
