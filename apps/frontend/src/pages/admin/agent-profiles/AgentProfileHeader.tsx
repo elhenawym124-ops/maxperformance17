@@ -9,7 +9,6 @@ import {
   Trash2,
   Archive,
   Loader2,
-  MessageSquare,
   GitFork,
   ChevronDown,
   Plus,
@@ -143,13 +142,6 @@ export default function AgentProfileHeader({
         >
           <Store className="size-3.5 text-muted-foreground" />
           {t("agentProfiles.page.marketplace", "سوق الوكلاء")}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => navigate("/admin/agent-chat")}
-          className={MENU_ITEM}
-        >
-          <MessageSquare className="size-3.5 text-muted-foreground" />
-          {t("agentProfiles.header.chat", "محادثة الوكيل")}
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => navigate("/admin/ai-hub?tab=routing")}

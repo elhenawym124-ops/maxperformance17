@@ -170,7 +170,7 @@ const AiInboxLanding: React.FC = () => {
       });
       const data = await res.json();
       if (data.success) {
-        navigate("/admin/agent-chat");
+        navigate("/admin/agent-profiles?tab=chat");
       } else {
         alert(data.message || i18n.t("AiInboxLanding.msg_8228"));
         setSubscribing(false);
@@ -200,7 +200,7 @@ const AiInboxLanding: React.FC = () => {
       if (data.success && data.data?.sessionUrl) {
         window.location.href = data.data.sessionUrl;
       } else if (data.success && data.data?.walletPaid) {
-        navigate("/admin/agent-chat");
+        navigate("/admin/agent-profiles?tab=chat");
       } else {
         alert(data.message || i18n.t("AiInboxLanding.failed_create_0a24"));
         setSubscribing(false);

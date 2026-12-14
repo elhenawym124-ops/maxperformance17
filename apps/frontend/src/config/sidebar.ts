@@ -1203,7 +1203,6 @@ export const getSidebarConfig = (
             title: t('sidebar.aiOperatorSection'),
             icon: Sparkles,
             items: [
-                { to: '/admin/agent-chat', icon: MessageSquare, label: isEn ? 'Agent Conversations' : 'محادثات الإيجنت' },
                 { to: '/admin/ai-credits', icon: Coins, label: isEn ? 'AI Credits & Top-Up' : 'رصيد وكريدت الذكاء الاصطناعي' },
                 { to: '/admin/agent-profiles', icon: Users, label: t('sidebar.agentProfiles') },
                 { to: '/admin/ai-catalog', icon: ShoppingBag, label: t('sidebar.aiCatalog') },

@@ -264,7 +264,7 @@ export default function PartnerAgentsTab({ onChanged }: { onChanged: () => void 
   };
 
   const openTest = (testAgentId: string) => {
-    window.open(`/admin/agent-chat?agent=${encodeURIComponent(testAgentId)}`, "_blank");
+    window.open(`/admin/agent-profiles?agent=${encodeURIComponent(testAgentId)}&tab=chat`, "_blank");
   };
 
   return (

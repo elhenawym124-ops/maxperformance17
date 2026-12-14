@@ -1347,9 +1347,12 @@ const AIKnowledgeQuestionsPage = React.lazy(
 const AgentProfilesPage = React.lazy(
   () => import("./pages/admin/agent-profiles/AgentProfilesPage"),
 );
-const AgentChatStudioPage = React.lazy(
-  () => import("./pages/admin/agent-chat/AgentChatStudioPage"),
-);
+const AgentChatLegacyRedirect: React.FC = () => {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  if (!params.get("tab")) params.set("tab", "chat");
+  return <Navigate to={`/admin/agent-profiles?${params.toString()}`} replace />;
+};
 const AgentApprovalsInboxPage = React.lazy(
   () => import("./pages/admin/agent-approvals/AgentApprovalsInboxPage"),
 );
@@ -9969,7 +9972,7 @@ const AppContent = () => {
                 />
                 <Route
                   path="/admin/ai-agent-sandbox"
-                  element={<Navigate to="/admin/agent-chat" replace />}
+                  element={<Navigate to="/admin/agent-profiles?tab=chat" replace />}
                 />
                 <Route
                   path="/admin/ai-agents"
@@ -10003,11 +10006,7 @@ const AppContent = () => {
                 />
                 <Route
                   path="/admin/agent-chat"
-                  element={
-                    <Layout fullWidth>
-                      <AgentChatStudioPage />
-                    </Layout>
-                  }
+                  element={<AgentChatLegacyRedirect />}
                 />
                 <Route
                   path="/admin/agent-approvals"

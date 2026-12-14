@@ -294,7 +294,7 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
                     onInspect={(t) => setInspectTool(t)}
                     onToggle={handleToggle}
                     onAssign={(t) => setAssignToolName(t.name)}
-                    onTestSandbox={() => navigate("/admin/agent-chat")}
+                    onTestSandbox={() => navigate("/admin/agent-profiles?tab=chat")}
                   />
                 ))}
               </div>
@@ -324,7 +324,7 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
                     onInspect={(t) => setInspectTool(t)}
                     onToggle={handleToggle}
                     onAssign={(t) => setAssignToolName(t.name)}
-                    onTestSandbox={() => navigate("/admin/agent-chat")}
+                    onTestSandbox={() => navigate("/admin/agent-profiles?tab=chat")}
                   />
                 ))}
               </div>
@@ -341,7 +341,7 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
               onInspect={(t) => setInspectTool(t)}
               onToggle={handleToggle}
               onAssign={(t) => setAssignToolName(t.name)}
-              onTestSandbox={() => navigate("/admin/agent-chat")}
+              onTestSandbox={() => navigate("/admin/agent-profiles?tab=chat")}
             />
           ))}
         </div>
@@ -357,7 +357,7 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
         onAssignAgents={(t) => setAssignToolName(t.name)}
         onTestSandbox={(t) => {
           setInspectTool(null);
-          navigate("/admin/agent-chat");
+          navigate("/admin/agent-profiles?tab=chat");
         }}
       />
 

@@ -284,7 +284,7 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate("/admin/agent-chat")}
+              onClick={() => navigate("/admin/agent-profiles?tab=chat")}
               className="h-8 cursor-pointer gap-1 rounded-lg border-border/70 text-xs"
             >
               <Play className="size-3.5" />
