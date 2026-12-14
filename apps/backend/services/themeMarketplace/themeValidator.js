@@ -73,7 +73,7 @@ const BLOCKED_HOSTS = [
 
 const BRAND_TOKENS = [
   'dawn', 'woodmart', 'flatsome', 'astra', 'oceanwp', 'generatepress',
-  'shopify', 'salla', 'zid', 'hyper', 'elessi', 'fastly',
+  'shopify', 'salla', 'zid', 'hyper', 'elessi', 'fastly', 'saree',
 ];
 
 const DANGEROUS_PATTERNS = [

@@ -6,6 +6,7 @@ import type {
 import { shouldInjectCheckoutCartItems } from "./checkoutPageSettings";
 import { isAhmedGadStore } from '../utils/quantityTierVariants';
 import { resolveCanonicalPreviewThemeId } from "../preview/previewContext";
+import { resolveLegacyThemeId } from "./legacyBrandAliases";
 
 const PHARMACY_THEME_PRESET_IDS = new Set(["max-care-go", "pharmacy-demo"]);
 
@@ -18,7 +19,7 @@ export const STOREFRONT_THEME_ID_ALIASES: Record<string, string> = {
 
 export const resolveStorefrontThemeId = (themeId: string): string => {
   const normalized = typeof themeId === "string" ? themeId.trim().toLowerCase() : "";
-  return resolveCanonicalPreviewThemeId(normalized);
+  return resolveCanonicalPreviewThemeId(resolveLegacyThemeId(normalized));
 };
 
 const getSectionType = (section: string | StorefrontSectionConfig): string =>

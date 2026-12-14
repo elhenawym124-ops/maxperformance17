@@ -19,9 +19,9 @@ describe("marketplacePreviewCart", () => {
     expect(items.every((item) => Number(item.price) > 0)).toBe(true);
   });
 
-  it("builds a non-empty seeded cart for fastly-eg", () => {
+  it("builds a non-empty seeded cart for saree-eg", () => {
     const legacyItems = getMarketplacePreviewCartItems("legacy-default-old");
-    const items = getMarketplacePreviewCartItems("fastly-eg");
+    const items = getMarketplacePreviewCartItems("saree-eg");
 
     expect(items).toHaveLength(3);
     expect(items.map((item) => item.productId)).toEqual(

@@ -43,7 +43,7 @@ export type RelatedProductsVariant =
   | 'closet-pairings'
   | 'scent-circle'
   | 'command-alternatives'
-  | 'fastly-offer-wall'
+  | 'saree-offer-wall'
   | 'farmison-recommended'
   | 'woodmart-organic-related';
 

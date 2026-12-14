@@ -1364,8 +1364,8 @@
     }
   },
   {
-    "id": "fastly-eg",
-    "name": "Fastly",
+    "id": "saree-eg",
+    "name": "Saree",
     "description": "قالب عروض عربي سريع: بانرات مباشرة، بطاقات أقسام مرتبطة بالعروض، وشبكة منتجات واضحة تدفع للحسم السريع.",
     "category": "general",
     "categoryMeta": {
@@ -1384,7 +1384,7 @@
       "0 0% 97%",
       "0 76% 49%"
     ],
-    "previewImage": "/assets/themes/fastly-eg/preview.png",
+    "previewImage": "/assets/themes/saree-eg/preview.png",
     "pageStats": {
       "homeSections": 3,
       "shopSections": 1,

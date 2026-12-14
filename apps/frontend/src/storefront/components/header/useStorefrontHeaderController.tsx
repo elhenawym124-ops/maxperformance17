@@ -75,7 +75,7 @@ export const useStorefrontHeaderController = (
   const isKhemetLuxe = isKhemetLuxeTheme(theme.id);
 
   const isPcHub = theme.id === "pc-hub-eg";
-  const isFastlyTheme = theme.id === "fastly-eg";
+  const isSareeTheme = theme.id === "saree-eg";
   const isMensGroomingPro = theme.id === "mens-grooming-pro";
   const isGracefulTheme = theme.id === "soft-graceful";
   const isAcademyStageHeader =
@@ -511,7 +511,7 @@ export const useStorefrontHeaderController = (
     isPcHub,
     isDigitalCommandHeader,
     isVelaFashionHeader,
-    isFastlyTheme,
+    isSareeTheme,
     isSoleaFemme,
     isIntruderNft,
     isBiteRush,

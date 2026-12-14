@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { WoodMartOrganicSectionHeader } from '../product-grid/WoodMartOrganicGrid';
 
 export interface RelatedProductsHeaderProps {
-  isFastlyOfferWallRelated: boolean;
-  fastlyCtaPath: string | null;
+  isSareeOfferWallRelated: boolean;
+  sareeCtaPath: string | null;
   title: string;
   subtitle: string;
   ctaText: string;
@@ -30,8 +30,8 @@ export interface RelatedProductsHeaderProps {
 }
 
 export const RelatedProductsHeader: React.FC<RelatedProductsHeaderProps> = ({
-  isFastlyOfferWallRelated,
-  fastlyCtaPath,
+  isSareeOfferWallRelated,
+  sareeCtaPath,
   title,
   subtitle,
   ctaText,
@@ -77,16 +77,16 @@ export const RelatedProductsHeader: React.FC<RelatedProductsHeaderProps> = ({
     );
   }
 
-  if (isFastlyOfferWallRelated) {
+  if (isSareeOfferWallRelated) {
     return (
       <div className="mb-6 border-b border-[#111111] pb-4">
         <div className="flex items-end justify-between gap-3">
           <h2 className="font-heading text-2xl font-black tracking-tight text-[#111111]">
             {title}
           </h2>
-          {fastlyCtaPath ? (
+          {sareeCtaPath ? (
             <Link
-              to={fastlyCtaPath}
+              to={sareeCtaPath}
               className="text-lg font-semibold text-[#111111] transition-colors hover:text-[#555555]"
             >
               {ctaText}

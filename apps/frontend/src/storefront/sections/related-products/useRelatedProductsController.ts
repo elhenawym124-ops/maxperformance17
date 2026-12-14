@@ -286,7 +286,7 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
   const isClosetPairings = sectionVariant === 'closet-pairings';
   const isScentCircle = sectionVariant === 'scent-circle';
   const isCommandAlternatives = sectionVariant === 'command-alternatives';
-  const isFastlyOfferWallRelated = sectionVariant === 'fastly-offer-wall';
+  const isSareeOfferWallRelated = sectionVariant === 'saree-offer-wall';
   const isWomenFashionClosetPairings = isWomenFashionTheme && isClosetPairings;
   const isOrganicButcherTheme = theme.id === 'tpl-065-qassab-noir';
   const effectiveCardVariant = isFarmisonRecommended
@@ -301,8 +301,8 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
     ? relatedGridClass.replaceAll('gap-5', 'gap-3')
     : relatedGridClass;
 
-  const fastlyCtaPath =
-    isFastlyOfferWallRelated && ctaText && ctaLink
+  const sareeCtaPath =
+    isSareeOfferWallRelated && ctaText && ctaLink
       ? buildStorefrontPath(location.pathname, ctaLink, location.search)
       : null;
 
@@ -410,7 +410,7 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
     title,
     subtitle: resolvedSubtitle,
     ctaText,
-    fastlyCtaPath,
+    sareeCtaPath,
     currency,
     shouldShowLoading,
     error,
@@ -429,7 +429,7 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
     isScentCircle,
     isClosetPairings,
     isCommandAlternatives,
-    isFastlyOfferWallRelated,
+    isSareeOfferWallRelated,
     isElessiDigitalRelated,
     commandHeaderTitle,
     commandHeaderSubtitle,

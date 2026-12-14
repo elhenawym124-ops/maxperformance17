@@ -264,7 +264,7 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
     return <ButcherAtelierHeader controller={controller} />;
   }
 
-  // 6. Legacy default / Fastly header
+  // 6. Legacy default / Saree header
   if (isLegacyDefaultOldHeader && !isMinimal) {
     return <LegacyDefaultOldHeader controller={controller} />;
   }

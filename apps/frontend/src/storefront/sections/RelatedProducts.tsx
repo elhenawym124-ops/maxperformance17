@@ -49,8 +49,8 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ section, setti
     >
       <div className={ctrl.isFarmisonRecommended ? 'mx-auto max-w-[1360px] px-5 md:px-10' : 'container px-4 md:px-6'}>
         <RelatedProductsHeader
-          isFastlyOfferWallRelated={ctrl.isFastlyOfferWallRelated}
-          fastlyCtaPath={ctrl.fastlyCtaPath}
+          isSareeOfferWallRelated={ctrl.isSareeOfferWallRelated}
+          sareeCtaPath={ctrl.sareeCtaPath}
           title={ctrl.title}
           subtitle={ctrl.subtitle}
           ctaText={ctrl.ctaText}

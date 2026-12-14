@@ -8,6 +8,7 @@ import { ELESSI_PACK_CART_SEEDS } from "./elessiPackMarketplaceData";
 import { GARDEROBE_PREVIEW_PRODUCTS } from "../sections/garderobe/garderobeData";
 import { BEYOURS_PREVIEW_PRODUCTS } from "../sections/beyours/beyoursPreviewData";
 import { getStorefrontLocale } from "../i18n";
+import { resolveLegacyThemeId } from "../themes/legacyBrandAliases";
 
 type PreviewCartSeed = {
   productIdOrSlug: string;
@@ -406,7 +407,7 @@ const previewCartSeedsByTheme: Record<string, PreviewCartSeed[]> = {
       }
     }
   ],
-  "fastly-eg": [
+  "saree-eg": [
     {
       productIdOrSlug: "moon-prayer-rug-speaker",
       quantity: 1,
@@ -452,8 +453,11 @@ const previewCartSeedsByTheme: Record<string, PreviewCartSeed[]> = {
 };
 
 export const getMarketplacePreviewCartItems = (
-  previewThemeId = resolveMarketplacePreviewThemeId(),
+  rawPreviewThemeId = resolveMarketplacePreviewThemeId(),
 ): CartItem[] => {
+  const previewThemeId = rawPreviewThemeId
+    ? resolveLegacyThemeId(rawPreviewThemeId)
+    : null;
   if (!previewThemeId) {
     return [];
   }

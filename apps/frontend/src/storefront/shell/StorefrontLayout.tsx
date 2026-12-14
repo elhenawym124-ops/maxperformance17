@@ -69,7 +69,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
     isElessiPackTheme,
     isProductPreview,
     previewProductId,
-    isFastlyTheme,
+    isSareeTheme,
     isGracefulTheme,
     isAcademyStageTheme,
     legacyProductSlugAliasTarget,
@@ -171,7 +171,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
 
       {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isLinesThemePreview && !isLayaliThemePreview && !isBabyShopTheme && !isAzimuthTheme && !isMotionTheme && !isStreamlineTheme && !isLuxuryFashionTheme && !isOceanwpStoreTheme && !isGarderobeTheme && !isKadenceTheme && !isBeyoursTheme && !isChantillyTheme && !isRuffTheme && !isSenseHavenTheme && !isWoodmartElectronicsTheme && !isZidElegantTheme && !isLayanTheme && !isExpanseTheme ? <StorePromotionBar /> : null}
 
-      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && !isLayaliThemePreview && !isAzimuthTheme && !isMotionTheme && !isStreamlineTheme && !isLuxuryFashionTheme && !isOceanwpStoreTheme && !isGarderobeTheme && !isKadenceTheme && !isBeyoursTheme && !isChantillyTheme && !isRuffTheme && !isSenseHavenTheme && !isZidElegantTheme && !isLayanTheme && !isExpanseTheme && canRenderConversionHosts && !isLayanEmbedded ? (
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isSareeTheme && !isGracefulTheme && !isLinesThemePreview && !isLayaliThemePreview && !isAzimuthTheme && !isMotionTheme && !isStreamlineTheme && !isLuxuryFashionTheme && !isOceanwpStoreTheme && !isGarderobeTheme && !isKadenceTheme && !isBeyoursTheme && !isChantillyTheme && !isRuffTheme && !isSenseHavenTheme && !isZidElegantTheme && !isLayanTheme && !isExpanseTheme && canRenderConversionHosts && !isLayanEmbedded ? (
         <React.Suspense fallback={null}>
           {!isElessiPackTheme && !isBabyShopTheme && !isWoodmartElectronicsTheme ? <GlobalConversionHost /> : null}
           <StickyAddToCartHost />
@@ -208,7 +208,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
 
       {!showMobileBottomNav &&
         !isProductImageLandingPage &&
-        !isFastlyTheme &&
+        !isSareeTheme &&
         !isGracefulTheme &&
         canRenderConversionHosts &&
         routePageKey === 'pdp' &&

@@ -13,7 +13,7 @@ export const LegacyDefaultOldHeader: React.FC<LegacyDefaultOldHeaderProps> = ({ 
   const {
     theme,
     location,
-    isFastlyTheme,
+    isSareeTheme,
     mobileMenuOpen,
     setMobileMenuOpen,
     brandHomeLinkProps,
@@ -64,7 +64,7 @@ export const LegacyDefaultOldHeader: React.FC<LegacyDefaultOldHeaderProps> = ({ 
         ) : null}
 
         <div className="container px-4 md:px-6">
-          {isFastlyTheme ? (
+          {isSareeTheme ? (
             <div className="flex items-center justify-between gap-3 py-4">
               <button
                 type="button"
@@ -302,7 +302,7 @@ export const LegacyDefaultOldHeader: React.FC<LegacyDefaultOldHeaderProps> = ({ 
             </div>
           )}
 
-          {!isFastlyTheme ? (
+          {!isSareeTheme ? (
             <div className="hidden items-center justify-between gap-6 py-4 lg:flex">
               <StorefrontHomeLink
                 {...brandHomeLinkProps}

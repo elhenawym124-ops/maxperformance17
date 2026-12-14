@@ -17,7 +17,7 @@ import { FarmisonProductCard } from './product-card/variants/FarmisonProductCard
 import { WoodMartOrganicProductCard } from './product-card/variants/WoodMartOrganicProductCard';
 import { RetailProductCard } from './product-card/variants/RetailProductCard';
 import { SenseProductCard } from './product-card/variants/SenseProductCard';
-import { FastlyProductCard } from './product-card/variants/FastlyProductCard';
+import { SareeProductCard } from './product-card/variants/SareeProductCard';
 import { FashionProductCard } from './product-card/variants/FashionProductCard';
 import { SpecialtyFrameProductCard } from './product-card/variants/SpecialtyFrameProductCard';
 import { MinimalProductCard } from './product-card/variants/MinimalProductCard';
@@ -55,8 +55,8 @@ const renderVariant = (ctrl: ProductCardController): React.ReactNode => {
     case 'sense':
     case 'sense-feature':
       return <SenseProductCard ctrl={ctrl} />;
-    case 'fastly-offer':
-      return <FastlyProductCard ctrl={ctrl} />;
+    case 'saree-offer':
+      return <SareeProductCard ctrl={ctrl} />;
     case 'glass':
     case 'list':
     case 'playful':

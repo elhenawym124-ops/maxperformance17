@@ -32,7 +32,7 @@ export const StorefrontPreviewBanner: React.FC<StorefrontPreviewBannerProps> = (
 
   if (
     isVelaFashion ||
-    theme.id === 'fastly-eg' ||
+    theme.id === 'saree-eg' ||
     (theme.header?.variant === 'streamline' && isMobileViewport) ||
     (theme.header?.variant === 'luxury-fashion' && isMobileViewport) ||
     ((theme.id === 'academy-stage-3d' || theme.id === 'edu-academy-pro') && isMobileViewport)

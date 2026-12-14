@@ -7,14 +7,14 @@ export const LegacyDefaultFooter: React.FC<{ controller: StorefrontFooterControl
 }) => {
   const {
     theme,
-    isFastlyTheme,
+    isSareeTheme,
     footerCopyrightText,
     legalLinks,
     shouldForceDocumentNavigation,
     footerContactRows,
   } = controller;
 
-  if (isFastlyTheme) {
+  if (isSareeTheme) {
     return (
       <footer dir={theme.direction} className="border-t border-[#111111]/10 bg-white text-[#111111]">
         <div className="container px-4 py-6 text-center md:px-6">

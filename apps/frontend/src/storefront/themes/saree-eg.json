@@ -1,6 +1,6 @@
 {
-  "id": "fastly-eg",
-  "name": "Fastly",
+  "id": "saree-eg",
+  "name": "Saree",
   "description": "متجر عروض عربي كثيف يقدّم المنتجات مباشرة من أول الشاشة مع كروت سريعة وحدود واضحة وإضافة للسلة بدون تعقيد.",
   "direction": "rtl",
   "tokens": {
@@ -40,11 +40,11 @@
     }
   },
   "seo": {
-    "titleTemplate": "%s | Fastly",
+    "titleTemplate": "%s | Saree",
     "description": "قالب عروض عربي كثيف بهيدر بسيط وكروت منتجات مباشرة وأزرار إضافة للسلة واضحة مثل متاجر العروض السريعة."
   },
   "preview": {
-    "imageUrl": "/assets/themes/fastly-eg/preview.png",
+    "imageUrl": "/assets/themes/saree-eg/preview.png",
     "colors": [
       "#000000",
       "#ffffff",
@@ -53,8 +53,8 @@
   },
   "header": {
     "variant": "legacy-default-old",
-    "brandName": "Fastly",
-    "logoUrl": "/assets/themes/fastly-eg/logo.svg",
+    "brandName": "Saree",
+    "logoUrl": "/assets/themes/saree-eg/logo.svg",
     "showSearch": true,
     "showCart": true,
     "announcementText": "شحن للطلبات اكثر من 200 ريال",
@@ -63,7 +63,7 @@
   "footer": {
     "variant": "legacy-default-old",
     "description": "",
-    "copyrightText": "fastly . جميع الحقوق محفوظة . © 2026",
+    "copyrightText": "saree . جميع الحقوق محفوظة . © 2026",
     "navigation": [],
     "legalLinks": []
   },
@@ -72,7 +72,7 @@
       "sections": [
         {
           "type": "product-grid",
-          "variant": "fastly-offer-wall",
+          "variant": "saree-offer-wall",
           "settings": {
             "title": "أحدث الاضافات",
             "limit": 10,
@@ -84,7 +84,7 @@
         },
         {
           "type": "product-grid",
-          "variant": "fastly-offer-wall",
+          "variant": "saree-offer-wall",
           "settings": {
             "title": "اخترنا لك",
             "limit": 5,
@@ -96,7 +96,7 @@
         },
         {
           "type": "product-grid",
-          "variant": "fastly-offer-wall",
+          "variant": "saree-offer-wall",
           "settings": {
             "title": "الاكثر مبيعاً",
             "limit": 12,
@@ -113,7 +113,7 @@
       "sections": [
         {
           "type": "product-grid",
-          "variant": "fastly-offer-wall",
+          "variant": "saree-offer-wall",
           "settings": {
             "title": "كل المنتجات",
             "limit": 12,
@@ -136,7 +136,7 @@
       "sections": [
         {
           "type": "product-grid",
-          "variant": "fastly-offer-wall",
+          "variant": "saree-offer-wall",
           "settings": {
             "title": "كل العروض",
             "limit": 12,
@@ -150,7 +150,7 @@
       "sections": [
         {
           "type": "product-grid",
-          "variant": "fastly-offer-wall",
+          "variant": "saree-offer-wall",
           "settings": {
             "title": "كل العروض",
             "limit": 12,

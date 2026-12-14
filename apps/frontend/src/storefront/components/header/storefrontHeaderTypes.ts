@@ -74,7 +74,7 @@ export interface StorefrontHeaderController {
   isPcHub: boolean;
   isDigitalCommandHeader: boolean;
   isVelaFashionHeader: boolean;
-  isFastlyTheme: boolean;
+  isSareeTheme: boolean;
   isSoleaFemme: boolean;
   isIntruderNft: boolean;
   isBiteRush: boolean;

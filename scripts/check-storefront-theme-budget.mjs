@@ -74,7 +74,6 @@ const BRAND_TOKEN_ALLOWED_IDS = new Set([
 // tracked cleanup debt — never add new themes here, and note that this exemption
 // applies ONLY to the copy check (the id check above still runs on all themes).
 const LEGACY_BRAND_COPY_EXEMPT = new Set([
-  'fastly-eg',
   'tpl-001-bulk-commerce-women-fashion',
   'tpl-002-marketplace-multi-women-fashion',
   'tpl-042-depot-grid-mobiles',

@@ -17,7 +17,7 @@ export type ProductCardVariant =
   | 'sense'
   | 'sense-feature'
   | 'pastel-fashion'
-  | 'fastly-offer'
+  | 'saree-offer'
   | 'boutique-air'
   | 'editorial-bare'
   | 'plant-bare'
@@ -66,7 +66,7 @@ export interface ProductCardController {
   isDistrictMarket: boolean;
   isPerfumeEg: boolean;
   isVelaFashion: boolean;
-  isFastlyTheme: boolean;
+  isSareeTheme: boolean;
   isZenOrganic: boolean;
   isBiteRush: boolean;
   isCafeDemo: boolean;
