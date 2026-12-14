@@ -227,8 +227,11 @@ async function getCompanyAdsAccessToken(companyId) {
     }),
   );
 
-  const existing = company?.facebookAdsAccessToken || company?.facebookUserAccessToken || null;
-  return await resolveSystemUserDirectToken(companyId, existing);
+  return await resolveSystemUserDirectToken(companyId, null, {
+    dedicatedToken: company?.facebookAdsAccessToken || null,
+    weakFallbackToken: company?.facebookUserAccessToken || null,
+    requiredScopes: ["ads_read", "ads_management"],
+  });
 }
 
 async function getRemoteAdAccounts(companyId, context) {

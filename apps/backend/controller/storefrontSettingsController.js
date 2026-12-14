@@ -12,7 +12,9 @@ const {
 const FacebookConversionsService = require('../services/facebookConversionsService');
 const {
   resolveEffectiveSystemUserToken,
+  hasAnyRequiredScope,
 } = require('../services/facebookSystemUserTokenService');
+const PIXEL_CAPABILITY_SCOPES = ['ads_management', 'ads_read'];
 const { getMetaGraphApiVersion } = require('../config/metaApi');
 const redisCacheService = require('../services/redisCacheService');
 const companyCacheService = require('../services/companyCacheService');
@@ -443,13 +445,17 @@ const buildCapiEventsList = (settings) =>
 const buildDiagnosticsData = (settings, pixelConfigs = [], company = null, systemUser = null) => {
   const pixelConfigured =
     Boolean(settings?.facebookPixelEnabled) && Boolean(trimToNull(settings?.facebookPixelId));
+  const systemHasCap = Boolean(
+    trimToNull(systemUser?.token) && hasAnyRequiredScope(systemUser, PIXEL_CAPABILITY_SCOPES)
+  );
+  const complementarySystemToken = systemHasCap ? trimToNull(systemUser?.token) : null;
   const effectiveCapiToken =
     trimToNull(settings?.facebookConvApiToken) ||
-    (systemUser?.mode === 'PRIMARY' ? trimToNull(systemUser?.token) : null) ||
+    (systemUser?.mode === 'PRIMARY' ? complementarySystemToken : null) ||
     trimToNull(company?.facebookPixelAccessToken) ||
     trimToNull(company?.facebookAdsAccessToken) ||
-    trimToNull(company?.facebookUserAccessToken) ||
-    trimToNull(systemUser?.token);
+    complementarySystemToken ||
+    trimToNull(company?.facebookUserAccessToken);
   const capiConfigured =
     Boolean(settings?.facebookConvApiEnabled) &&
     Boolean(effectiveCapiToken);
@@ -679,23 +685,37 @@ const updateStorefrontSettingsStatus = async (companyId, data) =>
     })
   );
 
-const getPrimaryManagementToken = ({ company, settings, pixelConfig = null, systemUser = null }) =>
-  (systemUser?.mode === 'PRIMARY' ? trimToNull(systemUser?.token) : null) ||
-  trimToNull(pixelConfig?.accessToken) ||
-  trimToNull(company?.facebookPixelAccessToken) ||
-  trimToNull(company?.facebookAdsAccessToken) ||
-  trimToNull(company?.facebookUserAccessToken) ||
-  trimToNull(settings?.facebookConvApiToken) ||
-  trimToNull(systemUser?.token);
+const getPrimaryManagementToken = ({ company, settings, pixelConfig = null, systemUser = null }) => {
+  const systemToken =
+    trimToNull(systemUser?.token) && hasAnyRequiredScope(systemUser, PIXEL_CAPABILITY_SCOPES)
+      ? trimToNull(systemUser?.token)
+      : null;
+  return (
+    (systemUser?.mode === 'PRIMARY' ? systemToken : null) ||
+    trimToNull(pixelConfig?.accessToken) ||
+    trimToNull(company?.facebookPixelAccessToken) ||
+    trimToNull(company?.facebookAdsAccessToken) ||
+    systemToken ||
+    trimToNull(company?.facebookUserAccessToken) ||
+    trimToNull(settings?.facebookConvApiToken)
+  );
+};
 
-const getPrimaryConversionsToken = ({ company, settings, pixelConfig = null, systemUser = null }) =>
-  trimToNull(settings?.facebookConvApiToken) ||
-  trimToNull(pixelConfig?.accessToken) ||
-  (systemUser?.mode === 'PRIMARY' ? trimToNull(systemUser?.token) : null) ||
-  trimToNull(company?.facebookPixelAccessToken) ||
-  trimToNull(company?.facebookAdsAccessToken) ||
-  trimToNull(company?.facebookUserAccessToken) ||
-  trimToNull(systemUser?.token);
+const getPrimaryConversionsToken = ({ company, settings, pixelConfig = null, systemUser = null }) => {
+  const systemToken =
+    trimToNull(systemUser?.token) && hasAnyRequiredScope(systemUser, PIXEL_CAPABILITY_SCOPES)
+      ? trimToNull(systemUser?.token)
+      : null;
+  return (
+    trimToNull(settings?.facebookConvApiToken) ||
+    trimToNull(pixelConfig?.accessToken) ||
+    (systemUser?.mode === 'PRIMARY' ? systemToken : null) ||
+    trimToNull(company?.facebookPixelAccessToken) ||
+    trimToNull(company?.facebookAdsAccessToken) ||
+    systemToken ||
+    trimToNull(company?.facebookUserAccessToken)
+  );
+};
 
 const verifyPixelWithFacebook = async (pixelId, accessToken) => {
   const response = await axios.get(getFacebookGraphUrl(pixelId), {
@@ -1524,13 +1544,16 @@ const checkTokenPermissions = async (req, res) => {
     const pixelToken = trimToNull(company.facebookPixelAccessToken);
     const adsToken = trimToNull(company.facebookAdsAccessToken);
     const userToken = trimToNull(company.facebookUserAccessToken);
-    const systemToken = trimToNull(systemUser?.token);
+    const systemToken =
+      trimToNull(systemUser?.token) && hasAnyRequiredScope(systemUser, PIXEL_CAPABILITY_SCOPES)
+        ? trimToNull(systemUser?.token)
+        : null;
     const preferSystem = systemUser?.mode === 'PRIMARY' && Boolean(systemToken);
     const accessToken = capiToken
       ? capiToken
       : preferSystem
       ? systemToken
-      : pixelToken || adsToken || userToken || systemToken;
+      : pixelToken || adsToken || systemToken || userToken;
     const tokenSource = capiToken
       ? 'capi_token'
       : preferSystem
@@ -1539,10 +1562,10 @@ const checkTokenPermissions = async (req, res) => {
       ? 'pixel_oauth'
       : adsToken
       ? 'ads_oauth'
-      : userToken
-      ? 'user_oauth'
       : systemToken
       ? 'system_user'
+      : userToken
+      ? 'user_oauth'
       : null;
 
     if (!accessToken) {

@@ -4133,10 +4133,10 @@ router.get("/pixels", verifyToken.authenticateToken, async (req, res) => {
         : []),
       ["facebookPixelAccessToken", company?.facebookPixelAccessToken],
       ["facebookAdsAccessToken", company?.facebookAdsAccessToken],
-      ["facebookUserAccessToken", company?.facebookUserAccessToken],
       ...(systemUser?.mode !== "PRIMARY" && systemUser?.token
         ? [["systemUserToken", systemUser.token]]
         : []),
+      ["facebookUserAccessToken", company?.facebookUserAccessToken],
     ];
 
     const tokenCandidates = Array.from(
@@ -4596,13 +4596,17 @@ router.post(["/generate-pixel-token", "/token"], verifyToken.authenticateToken, 
       },
     });
 
-    const oauthToken =
+    const dedicatedToken =
       company?.facebookPixelAccessToken ||
       company?.facebookAdsAccessToken ||
-      company?.facebookUserAccessToken ||
       null;
+    const weakFallbackToken = company?.facebookUserAccessToken || null;
 
-    let userAccessToken = await resolveSystemUserDirectToken(companyId, oauthToken);
+    let userAccessToken = await resolveSystemUserDirectToken(companyId, null, {
+      dedicatedToken,
+      weakFallbackToken,
+      requiredScopes: ["ads_management", "ads_read"],
+    });
 
     // If no direct account token, fall back to connected page token
     if (!userAccessToken) {

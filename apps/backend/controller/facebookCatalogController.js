@@ -22,11 +22,11 @@ async function getCompanyAdsAccessToken(companyId) {
       },
     });
 
-    const existing =
-      company?.facebookAdsAccessToken ||
-      company?.facebookUserAccessToken ||
-      null;
-    return await resolveSystemUserDirectToken(companyId, existing);
+    return await resolveSystemUserDirectToken(companyId, null, {
+      dedicatedToken: company?.facebookAdsAccessToken || null,
+      weakFallbackToken: company?.facebookUserAccessToken || null,
+      requiredScopes: ["catalog_management", "ads_management"],
+    });
   } catch (error) {
     console.error("❌ Error getting company access token:", error);
     return null;

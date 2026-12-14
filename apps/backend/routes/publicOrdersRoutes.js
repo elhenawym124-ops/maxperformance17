@@ -2752,14 +2752,20 @@ router.post('/', async (req, res) => {
               facebookUserAccessToken: true,
             },
           });
-          const oauthFallbackToken =
+          const dedicatedToken =
             companyTokens?.facebookPixelAccessToken?.trim() ||
             companyTokens?.facebookAdsAccessToken?.trim() ||
-            companyTokens?.facebookUserAccessToken?.trim() ||
             null;
+          const weakFallbackToken =
+            companyTokens?.facebookUserAccessToken?.trim() || null;
           effectiveCapiToken = await resolveSystemUserDirectToken(
             company.id,
-            oauthFallbackToken,
+            null,
+            {
+              dedicatedToken,
+              weakFallbackToken,
+              requiredScopes: ['ads_management', 'ads_read'],
+            },
           );
         }
 

@@ -27,7 +27,9 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
       });
 
       if (adAccount?.accessToken) {
-        return await resolveSystemUserDirectToken(companyId, adAccount.accessToken);
+        return await resolveSystemUserDirectToken(companyId, adAccount.accessToken, {
+          requiredScopes: ["ads_management", "ads_read"],
+        });
       }
       if (
         adAccount?.connectionSource?.status === "connected" &&
@@ -36,6 +38,7 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
         return await resolveSystemUserDirectToken(
           companyId,
           adAccount.connectionSource.accessToken,
+          { requiredScopes: ["ads_management", "ads_read"] },
         );
       }
     }
@@ -50,7 +53,9 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
     });
 
     if (company?.facebookAdsAccessToken) {
-      return await resolveSystemUserDirectToken(companyId, company.facebookAdsAccessToken);
+      return await resolveSystemUserDirectToken(companyId, company.facebookAdsAccessToken, {
+        requiredScopes: ["ads_management", "ads_read"],
+      });
     }
 
     // 3️⃣ قراءة من أحدث مصدر معزول نشط (ConnectionSource)
@@ -61,14 +66,17 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
     });
 
     if (source?.accessToken) {
-      return await resolveSystemUserDirectToken(companyId, source.accessToken);
+      return await resolveSystemUserDirectToken(companyId, source.accessToken, {
+        requiredScopes: ["ads_management", "ads_read"],
+      });
     }
 
-    // 4️⃣ Fallback: User Access Token العام للصفحات (أو توكن السيستم يوزر)
-    return await resolveSystemUserDirectToken(
-      companyId,
-      company?.facebookUserAccessToken || null,
-    );
+    // 4️⃣ المعمارية التكاملية: توكن السيستم يوزر (بصلاحية ads) يتقدم على facebookUserAccessToken العام للصفحات
+    return await resolveSystemUserDirectToken(companyId, null, {
+      dedicatedToken: null,
+      weakFallbackToken: company?.facebookUserAccessToken || null,
+      requiredScopes: ["ads_management", "ads_read"],
+    });
   } catch (error) {
     console.error("❌ Error getting company access token:", error);
     return null;

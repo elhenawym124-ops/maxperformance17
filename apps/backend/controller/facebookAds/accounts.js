@@ -3,6 +3,10 @@ const {
   recordFacebookAuditEvent,
 } = require("../../utils/facebookAuditLog");
 const {
+  resolveEffectiveSystemUserToken,
+  hasAnyRequiredScope,
+} = require("../../services/facebookSystemUserTokenService");
+const {
   crypto,
   axios,
   FacebookAdsService,
@@ -539,12 +543,46 @@ const getAdsConnectionStatus = async (req, res) => {
     );
 
     const companyAdsToken = await getCompanyAdsAccessToken(companyId);
+    const systemUser = await resolveEffectiveSystemUserToken(companyId).catch(() => null);
+    const systemUserHasAds = Boolean(
+      systemUser?.token && hasAnyRequiredScope(systemUser, ["ads_management", "ads_read"]),
+    );
+
+    const hasOAuthConnected = connectionSources.some(
+      (source) => source.status === "connected" && source.hasToken,
+    );
+
+    let remoteChecked = Boolean(companyAdsToken) && remoteSources.length > 0;
+    let remoteOk = remoteSources.some((entry) => entry.ok);
+    let remoteAccountsCount = remoteSources.reduce(
+      (sum, entry) => sum + (entry.accountsCount || 0),
+      0,
+    );
+    let remoteError = null;
+
+    if (!remoteChecked && systemUserHasAds) {
+      try {
+        const adsService = new FacebookAdsService(systemUser.token);
+        const sysResult = await adsService.getAdAccounts();
+        remoteChecked = true;
+        remoteOk = Boolean(sysResult.success);
+        remoteAccountsCount = sysResult.success ? (sysResult.data || []).length : 0;
+        remoteError = sysResult.success
+          ? null
+          : typeof sysResult.error === "string"
+            ? sysResult.error
+            : sysResult.error?.error?.message || sysResult.error?.message || "FACEBOOK_API_ERROR";
+      } catch (sysErr) {
+        remoteChecked = true;
+        remoteOk = false;
+        remoteError = sysErr.response?.data?.error?.message || sysErr.message;
+      }
+    }
 
     res.json({
       success: true,
-      connected: connectionSources.some(
-        (source) => source.status === "connected" && source.hasToken,
-      ),
+      connected: hasOAuthConnected || systemUserHasAds,
+      systemUserConnected: systemUserHasAds,
       connectedFacebookAccountsCount: connectionSources.length,
       isolatedAdAccountsCount: savedAdAccounts.filter(
         (account) => account.hasIsolatedToken,
@@ -553,13 +591,10 @@ const getAdsConnectionStatus = async (req, res) => {
       connectionSources,
       remoteSources,
       remote: {
-        checked: Boolean(companyAdsToken) && remoteSources.length > 0,
-        ok: remoteSources.some((entry) => entry.ok),
-        accountsCount: remoteSources.reduce(
-          (sum, entry) => sum + (entry.accountsCount || 0),
-          0,
-        ),
-        error: null,
+        checked: remoteChecked,
+        ok: remoteOk,
+        accountsCount: remoteAccountsCount,
+        error: remoteError,
       },
       activeAdAccount: activeAdAccount
         ? { accountId: activeAdAccount.accountId }

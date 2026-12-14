@@ -276,4 +276,38 @@ describe("facebookSystemUserTokenService", () => {
     expect(fallbackOnMintErr).toBe("EAAstoredPageToken");
     expect(await resolvePageAccessTokenWithSystemUser(null)).toBeNull();
   });
+
+  test("complementary FALLBACK: System User with required scope beats weak Page OAuth fallback, while respecting dedicated tokens", async () => {
+    queryResults.tenantRows = [
+      buildRow({
+        mode: "FALLBACK",
+        tokenEncrypted: encryptField("EAAsystemWithAds"),
+        scopes: JSON.stringify(["pages_show_list", "ads_read", "ads_management"]),
+      }),
+    ];
+
+    // 1) No dedicated ads/pixel token, only weak Page user token → System User fills the gap!
+    const filled = await resolveSystemUserDirectToken(COMPANY_ID, null, {
+      dedicatedToken: null,
+      weakFallbackToken: "EAApageOnlyUserToken",
+      requiredScopes: ["ads_management", "ads_read"],
+    });
+    expect(filled).toBe("EAAsystemWithAds");
+
+    // 2) Dedicated ads/pixel token exists → keeps dedicated token in FALLBACK mode
+    const keptDedicated = await resolveSystemUserDirectToken(COMPANY_ID, null, {
+      dedicatedToken: "EAAdedicatedAdsToken",
+      weakFallbackToken: "EAApageOnlyUserToken",
+      requiredScopes: ["ads_management", "ads_read"],
+    });
+    expect(keptDedicated).toBe("EAAdedicatedAdsToken");
+
+    // 3) System User lacks required scope (e.g. catalog_management) → does NOT override weak fallback
+    const skippedMissingScope = await resolveSystemUserDirectToken(COMPANY_ID, null, {
+      dedicatedToken: null,
+      weakFallbackToken: "EAApageOnlyUserToken",
+      requiredScopes: ["catalog_management"],
+    });
+    expect(skippedMissingScope).toBe("EAApageOnlyUserToken");
+  });
 });

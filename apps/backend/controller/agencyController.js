@@ -3016,10 +3016,11 @@ const syncClientMetaSpend = async (req, res) => {
             });
         }
 
-        const accessToken = await resolveSystemUserDirectToken(
-            companyId,
-            agencyMetaSync.pickCompanyAdsToken(company),
-        );
+        const accessToken = await resolveSystemUserDirectToken(companyId, null, {
+            dedicatedToken: company?.facebookAdsAccessToken || null,
+            weakFallbackToken: company?.facebookUserAccessToken || null,
+            requiredScopes: ['ads_read', 'ads_management'],
+        });
         if (!accessToken) {
             return res.status(400).json({
                 success: false,

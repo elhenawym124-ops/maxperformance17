@@ -166,7 +166,18 @@ async function validateSystemUserTokenWithGraph(token) {
       /* بعض التوكنات لا تكشف /me/permissions — ليست شرطًا للصلاحية */
     }
 
-    return { valid: true, identity: meRes.data, permissions };
+    let app = null;
+    try {
+      const appRes = await axios.get(
+        `https://graph.facebook.com/${getMetaGraphApiVersion()}/app`,
+        { params: { access_token: token, fields: 'id,name' }, timeout: GRAPH_TIMEOUT_MS },
+      );
+      if (appRes?.data?.id) app = { id: String(appRes.data.id), name: appRes.data.name || null };
+    } catch (_) {
+      /* اختياري — لا يعطّل التحقق */
+    }
+
+    return { valid: true, identity: meRes.data, permissions, app };
   } catch (error) {
     const graphError = error?.response?.data?.error || {};
     return {
@@ -218,11 +229,21 @@ async function resolveScopeFromCache(scope, companyId) {
     if (row && row.tokenEncrypted) {
       const token = decryptField(row.tokenEncrypted);
       if (token) {
+        let scopes = null;
+        if (row.scopes) {
+          try {
+            const parsed = JSON.parse(row.scopes);
+            if (Array.isArray(parsed)) scopes = parsed;
+          } catch (_) {
+            scopes = null;
+          }
+        }
         value = {
           token,
           scope: row.scope,
           companyId: row.companyId,
           mode: normalizeMode(row.mode),
+          scopes,
           businessId: row.businessId,
           appKey: row.appKey,
           appId: row.appId,
@@ -303,20 +324,45 @@ async function resolveSystemUserPageToken(page) {
 }
 
 /**
- * قرار الاستخدام للتوكن المباشر (Ads / Catalog / Audiences / Pixel / CAPI / Agency Sync):
- *  - PRIMARY  → توكن السيستم يوزر يحل محل التوكن الحالي (OAuth)
- *  - FALLBACK → فقط عند غياب التوكن الحالي (existingToken)
- * يرجع التوكن الفعّال أو existingToken عند غياب السيستم يوزر أو أي خطأ (صفر مخاطرة).
+ * فحص هل التوكن يملك أيًا من الصلاحيات المطلوبة (أو لم تُكشف الصلاحيات وقت الحفظ).
  */
-async function resolveSystemUserDirectToken(companyId, existingToken = null) {
-  const fallback =
-    typeof existingToken === 'string' && existingToken.trim() ? existingToken.trim() : null;
+function hasAnyRequiredScope(effective, requiredScopes = null) {
+  if (!Array.isArray(requiredScopes) || requiredScopes.length === 0) return true;
+  if (!Array.isArray(effective?.scopes) || effective.scopes.length === 0) return true;
+  return requiredScopes.some((s) => effective.scopes.includes(s));
+}
+
+/**
+ * قرار الاستخدام للتوكن المباشر (معمارية تكاملية حسب الصلاحية — Capability-Aware):
+ *  - PRIMARY  → توكن السيستم يوزر يحل محل التوكن الحالي إذا كان يملك الصلاحية المطلوبة
+ *  - FALLBACK (التكاملي الافتراضي):
+ *      1) لو فيه dedicatedToken (مثل facebookAdsAccessToken / facebookPixelAccessToken) → يُستخدم أولًا
+ *      2) لو مفيش dedicatedToken وفيه توكن سيستم يوزر يملك الصلاحية المطلوبة → يكمّل النقص تلقائيًا
+ *         (حتى لو موجود weakFallbackToken مثل facebookUserAccessToken الخاص بالصفحات!)
+ *      3) وإلا → weakFallbackToken أو existingToken
+ * متوافق 100% عكسيًا مع الاستدعاء القديم: resolveSystemUserDirectToken(companyId, existingToken).
+ */
+async function resolveSystemUserDirectToken(companyId, existingToken = null, options = {}) {
+  const clean = (val) => (typeof val === 'string' && val.trim() ? val.trim() : null);
+  const dedicated = clean(options.dedicatedToken !== undefined ? options.dedicatedToken : existingToken);
+  const weakFallback = clean(options.weakFallbackToken);
+  const fallback = dedicated || weakFallback;
+  const requiredScopes = options.requiredScopes || null;
+
   try {
     if (!companyId) return fallback;
     const effective = await resolveEffectiveSystemUserToken(companyId);
     if (!effective?.token) return fallback;
-    if (effective.mode === 'PRIMARY') return effective.token;
-    return fallback || effective.token;
+
+    const hasCap = hasAnyRequiredScope(effective, requiredScopes);
+    if (effective.mode === 'PRIMARY') {
+      return hasCap ? effective.token : fallback;
+    }
+
+    // الوضع التكاملي (FALLBACK): يكمل النقص عندما يغيب التوكن المتخصص للأداة (dedicated)
+    if (dedicated) return dedicated;
+    if (hasCap) return effective.token;
+    return weakFallback;
   } catch (_) {
     return fallback;
   }
@@ -404,7 +450,7 @@ async function saveSystemUserToken({
     encryptField(cleanToken),
     cleanToken.slice(-4),
     businessId || null,
-    appId || null,
+    appId || validation?.app?.id || null,
     appKey || null,
     scopesJson,
     normalizedMode,
@@ -516,6 +562,7 @@ module.exports = {
   resolveSystemUserPageToken,
   resolveSystemUserDirectToken,
   resolvePageAccessTokenWithSystemUser,
+  hasAnyRequiredScope,
   mintPageTokenFromSystemUserToken,
   listPagesForSystemUserToken,
   validateSystemUserTokenWithGraph,
