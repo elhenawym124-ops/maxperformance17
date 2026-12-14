@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models.checkpoint import Checkpoint as CheckpointModel
+from src.db.session import fresh_session
 
 logger = structlog.get_logger(__name__)
 
@@ -41,12 +42,6 @@ class PostgresCheckpointStorage(CheckpointStorage):
         self.default_thread_id = default_thread_id
 
     async def save(self, checkpoint: WorkflowCheckpoint) -> str:
-        stmt = select(CheckpointModel).where(
-            CheckpointModel.checkpoint_id == checkpoint.checkpoint_id,
-        )
-        result = await self._session.execute(stmt)
-        existing = result.scalar_one_or_none()
-
         state_dict = checkpoint.to_dict()
         workflow_state = state_dict.get("state") or {}
         metadata = state_dict.get("metadata") or {}
@@ -59,27 +54,33 @@ class PostgresCheckpointStorage(CheckpointStorage):
         thread_uuid = _safe_thread_uuid(thread_id)
         encoded_state = encode_checkpoint_value(state_dict)
 
-        try:
-            if existing:
-                existing.state = encoded_state
-            else:
-                self._session.add(
-                    CheckpointModel(
-                        checkpoint_id=checkpoint.checkpoint_id,
-                        thread_id=thread_uuid,
-                        state=encoded_state,
-                    )
-                )
-            await self._session.commit()
-        except Exception as exc:
-            await self._session.rollback()
-            logger.warning(
-                "checkpoint_save_failed_rolled_back",
-                checkpoint_id=checkpoint.checkpoint_id,
-                thread_id=str(thread_uuid),
-                error=str(exc),
+        async with fresh_session(fallback=self._session) as db:
+            stmt = select(CheckpointModel).where(
+                CheckpointModel.checkpoint_id == checkpoint.checkpoint_id,
             )
-            raise
+            result = await db.execute(stmt)
+            existing = result.scalar_one_or_none()
+            try:
+                if existing:
+                    existing.state = encoded_state
+                else:
+                    db.add(
+                        CheckpointModel(
+                            checkpoint_id=checkpoint.checkpoint_id,
+                            thread_id=thread_uuid,
+                            state=encoded_state,
+                        )
+                    )
+                await db.commit()
+            except Exception as exc:
+                await db.rollback()
+                logger.warning(
+                    "checkpoint_save_failed_rolled_back",
+                    checkpoint_id=checkpoint.checkpoint_id,
+                    thread_id=str(thread_uuid),
+                    error=str(exc),
+                )
+                raise
         logger.debug("checkpoint saved", checkpoint_id=checkpoint.checkpoint_id)
         return checkpoint.checkpoint_id
 

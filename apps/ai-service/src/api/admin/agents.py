@@ -50,7 +50,7 @@ from src.db.models.agent import Agent as AgentModel
 from src.db.models.agent import AgentDepartment, AgentTemplate
 from src.db.models.provider import AiKey, AiModelConfig
 from src.db.models.thread import Thread
-from src.db.session import get_session
+from src.db.session import fresh_session, get_session
 from src.llm.agent_client_factory import build_provider_client_async
 from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL
 from src.pipeline.agent_scope import agent_scope
@@ -103,13 +103,16 @@ async def _ensure_approval_thread_id(
             requested_uuid = None
 
     result = await session.execute(
-        select(Thread).where(
+        select(Thread)
+        .where(
             Thread.company_id == company_id,
             Thread.customer_id == normalized_customer_id,
             Thread.channel == normalized_channel,
         )
+        .order_by(Thread.created_at.desc())
+        .limit(1)
     )
-    existing = result.scalar_one_or_none()
+    existing = result.scalars().first()
     if existing:
         return str(existing.id)
 
@@ -512,9 +515,12 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
 
     if not template_slug and cfg.get("role"):
         templates_result = await session.execute(
-            select(AgentTemplate).where(AgentTemplate.role == cfg["role"])
+            select(AgentTemplate)
+            .where(AgentTemplate.role == cfg["role"])
+            .order_by(AgentTemplate.slug.asc())
+            .limit(1)
         )
-        _found = templates_result.scalar_one_or_none()
+        _found = templates_result.scalars().first()
         if _found:
             template_slug = _found.slug
             logger.info("resolved_template_from_role", role=cfg["role"], slug=template_slug)
@@ -1139,39 +1145,37 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
     # silently dropped the other two skill edits in the 2026-12-12 incident
     # (three manage_agent_skill calls, one draft, two actions vanished).
     if awaiting_tools:
-        # Ensure the session is clean before persisting approval drafts so a
-        # dropped/invalidated transaction during long LLM execution never
-        # raises SQLAlchemy 8s2b ("Can't reconnect until invalid transaction
-        # is rolled back").
-        if session is not None:
-            try:
-                await session.rollback()
-            except Exception:
-                pass
-        approval_thread_id = None
-        for awaiting in awaiting_tools:
-            if awaiting.get("draft_id") or not awaiting.get("action_type"):
-                continue
-            if approval_thread_id is None:
-                approval_thread_id = await _ensure_approval_thread_id(
-                    session=session,
-                    company_id=body.company_id,
+        # Clear any idle/invalidated state on the caller session first, then
+        # persist approval drafts in an isolated short-lived session.
+        try:
+            await session.rollback()
+        except Exception:
+            pass
+        async with fresh_session(fallback=session) as write_session:
+            approval_thread_id = None
+            for awaiting in awaiting_tools:
+                if awaiting.get("draft_id") or not awaiting.get("action_type"):
+                    continue
+                if approval_thread_id is None:
+                    approval_thread_id = await _ensure_approval_thread_id(
+                        session=write_session,
+                        company_id=body.company_id,
+                        customer_id=body.customer_id or "sandbox-user",
+                        channel=body.channel or "facebook",
+                        requested_thread_id=thread_id,
+                    )
+                draft_info = await create_approval_draft(
+                    action_type=str(awaiting.get("action_type")),
+                    action_args=dict(awaiting.get("action_args") or {}),
+                    company_id=str(awaiting.get("company_id") or body.company_id),
                     customer_id=body.customer_id or "sandbox-user",
+                    thread_id=approval_thread_id,
+                    session=write_session,
+                    sdk_approval_id=awaiting.get("sdk_approval_id"),
                     channel=body.channel or "facebook",
-                    requested_thread_id=thread_id,
+                    agent_id=agent.id,
                 )
-            draft_info = await create_approval_draft(
-                action_type=str(awaiting.get("action_type")),
-                action_args=dict(awaiting.get("action_args") or {}),
-                company_id=str(awaiting.get("company_id") or body.company_id),
-                customer_id=body.customer_id or "sandbox-user",
-                thread_id=approval_thread_id,
-                session=session,
-                sdk_approval_id=awaiting.get("sdk_approval_id"),
-                channel=body.channel or "facebook",
-                agent_id=agent.id,
-            )
-            awaiting["draft_id"] = draft_info["draft_id"]
+                awaiting["draft_id"] = draft_info["draft_id"]
     awaiting = awaiting_tools[0] if awaiting_tools else None
     status = "awaiting_approval" if awaiting_tools else "ok"
     if result_data.get("status") == "ERROR":
@@ -1196,17 +1200,18 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
 
     # Durable ledger recording for shipping agent executions (T26 §4.3)
     if agent.role == "SHIPPING" or getattr(agent, "template_slug", None) == "shipping-agent":
-        await _record_shipping_agent_run(
-            session=session,
-            company_id=body.company_id,
-            agent_id=agent.id,
-            question=body.message or "",
-            reply=reply_text or "",
-            tools=list(tools) if isinstance(tools, list) else [],
-            status=status,
-            customer_id=body.customer_id or "sandbox-user",
-            thread_id=thread_id,
-        )
+        async with fresh_session(fallback=session) as ledger_session:
+            await _record_shipping_agent_run(
+                session=ledger_session,
+                company_id=body.company_id,
+                agent_id=agent.id,
+                question=body.message or "",
+                reply=reply_text or "",
+                tools=list(tools) if isinstance(tools, list) else [],
+                status=status,
+                customer_id=body.customer_id or "sandbox-user",
+                thread_id=thread_id,
+            )
 
     return AgentChatResponse(
         status=status,
@@ -1226,7 +1231,7 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
 
 
 @router.post("/agents/chat/stream")
-async def chat_with_agent_stream(body: AgentChatRequest, session: SessionDep):
+async def chat_with_agent_stream(body: AgentChatRequest):
     """AG-UI SSE streaming endpoint for agent-profile & studio unified chat."""
     from fastapi.responses import StreamingResponse
 
@@ -1238,15 +1243,9 @@ async def chat_with_agent_stream(body: AgentChatRequest, session: SessionDep):
 
     async def _gen():
         yield _sse("run_started", {"agent_id": body.agent_id, "channel": body.channel or "dashboard"})
-        from src.db import session as db_session_mod
-
-        own_session = None
-        active_session = session
-        if db_session_mod.async_session is not None:
-            own_session = db_session_mod.async_session()
-            active_session = own_session
         try:
-            resp = await chat_with_agent(body, active_session)
+            async with fresh_session() as stream_session:
+                resp = await chat_with_agent(body, stream_session)
             tool_calls = resp.tool_calls or []
             for idx, tc in enumerate(tool_calls):
                 if not isinstance(tc, dict):
@@ -1286,12 +1285,6 @@ async def chat_with_agent_stream(body: AgentChatRequest, session: SessionDep):
         except Exception as exc:
             logger.error("agent_chat_stream_failed", error=str(exc), agent_id=body.agent_id)
             yield _sse("run_error", {"error": "تعذر توليد رد من الوكيل — أعد المحاولة."})
-        finally:
-            if own_session is not None:
-                try:
-                    await own_session.close()
-                except Exception:
-                    pass
 
     return StreamingResponse(
         _gen(),

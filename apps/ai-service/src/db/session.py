@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Annotated, Any
+from contextlib import asynccontextmanager
+from typing import Annotated, Any, AsyncIterator
 
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import (
@@ -77,4 +78,38 @@ async def get_session() -> AsyncSession:
 
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+@asynccontextmanager
+async def fresh_session(
+    fallback: AsyncSession | None = None,
+) -> AsyncIterator[AsyncSession]:
+    """Open an isolated, short-lived AsyncSession for streaming or post-LLM writes.
+
+    Prevents holding an idle PostgreSQL transaction across 30-60s LLM calls
+    (SQLAlchemy 8s2b / PgBouncer idle disconnects) and keeps FastAPI
+    StreamingResponse generators independent of request-scoped SessionDep
+    teardown. Falls back to ``fallback`` when the DB pool is uninitialized
+    (e.g. unit tests passing a mock session).
+    """
+    if async_session is None:
+        if fallback is not None:
+            yield fallback
+            return
+        await init_db()
+
+    session = async_session()
+    try:
+        yield session
+    except Exception:
+        try:
+            await session.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        try:
+            await session.close()
+        except Exception:
+            pass
 

@@ -157,8 +157,8 @@ async def resolve_db_default_model(company_id: str | None = None) -> str | None:
 
         # 2-4. Platform defaults from ai.global_ai_config
         async with db_session.async_session() as db:
-            row = await db.execute(select(GlobalAiConfig))
-            config = row.scalar_one_or_none()
+            row = await db.execute(select(GlobalAiConfig).limit(1))
+            config = row.scalars().first()
         if not config:
             return None
 

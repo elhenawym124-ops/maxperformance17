@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
 from src.db.models.thread import Thread
-from src.db.session import get_session
+from src.db.session import fresh_session, get_session
 from src.deps import get_company_id, get_customer_id
 from src.i18n import t
 from src.services.approval_service import ApprovalService
@@ -170,26 +170,36 @@ async def chat(
                 # thread_id may belong to a superseded conversation while an
                 # older thread row for the same customer already exists.
                 # Reuse it instead of violating the unique constraint.
-                stmt = select(Thread).where(
-                    Thread.company_id == company_id,
-                    Thread.customer_id == customer_id,
-                    Thread.channel == channel,
+                stmt = (
+                    select(Thread)
+                    .where(
+                        Thread.company_id == company_id,
+                        Thread.customer_id == customer_id,
+                        Thread.channel == channel,
+                    )
+                    .order_by(Thread.created_at.desc())
+                    .limit(1)
                 )
                 result = await session.execute(stmt)
-                thread = result.scalar_one_or_none()
+                thread = result.scalars().first()
         except Exception as exc:
             logger.warning("thread_lookup_failed", error=str(exc))
             await session.rollback()
 
     if thread is None:
         try:
-            stmt = select(Thread).where(
-                Thread.company_id == company_id,
-                Thread.customer_id == customer_id,
-                Thread.channel == channel,
+            stmt = (
+                select(Thread)
+                .where(
+                    Thread.company_id == company_id,
+                    Thread.customer_id == customer_id,
+                    Thread.channel == channel,
+                )
+                .order_by(Thread.created_at.desc())
+                .limit(1)
             )
             result = await session.execute(stmt)
-            thread = result.scalar_one_or_none()
+            thread = result.scalars().first()
         except Exception as exc:
             logger.warning("thread_triple_lookup_failed", error=str(exc))
             await session.rollback()
@@ -212,13 +222,18 @@ async def chat(
             # and reuse whichever thread won the race.
             await session.rollback()
             try:
-                stmt = select(Thread).where(
-                    Thread.company_id == company_id,
-                    Thread.customer_id == customer_id,
-                    Thread.channel == channel,
+                stmt = (
+                    select(Thread)
+                    .where(
+                        Thread.company_id == company_id,
+                        Thread.customer_id == customer_id,
+                        Thread.channel == channel,
+                    )
+                    .order_by(Thread.created_at.desc())
+                    .limit(1)
                 )
                 result = await session.execute(stmt)
-                thread = result.scalar_one_or_none()
+                thread = result.scalars().first()
             except Exception as exc:
                 logger.warning("thread_race_reselect_failed", error=str(exc))
                 await session.rollback()
@@ -333,9 +348,12 @@ async def chat(
                 tool_calls.append(info)
 
         for tr in tool_results:
-            approval_response = await _handle_approval(
-                tr, company_id, customer_id, thread_id, session, channel
-            )
+            if not (isinstance(tr, dict) and tr.get("status") == "awaiting_approval"):
+                continue
+            async with fresh_session(fallback=session) as approval_session:
+                approval_response = await _handle_approval(
+                    tr, company_id, customer_id, thread_id, approval_session, channel
+                )
             if approval_response:
                 approval_response.reply = reply
                 return approval_response
@@ -397,13 +415,18 @@ async def chat_merchant(
             pass
 
     if not thread:
-        stmt = select(Thread).where(
-            Thread.company_id == company_id,
-            Thread.customer_id == customer_id,
-            Thread.channel == "merchant",
+        stmt = (
+            select(Thread)
+            .where(
+                Thread.company_id == company_id,
+                Thread.customer_id == customer_id,
+                Thread.channel == "merchant",
+            )
+            .order_by(Thread.created_at.desc())
+            .limit(1)
         )
         result = await session.execute(stmt)
-        thread = result.scalar_one_or_none()
+        thread = result.scalars().first()
 
     if not thread:
         new_id = uuid.uuid4()
@@ -454,9 +477,12 @@ async def chat_merchant(
         tool_results = outcome.get("tool_results") or []
 
         for tr in tool_results:
-            approval_response = await _handle_approval(
-                tr, company_id, customer_id, thread_id, session, "merchant"
-            )
+            if not (isinstance(tr, dict) and tr.get("status") == "awaiting_approval"):
+                continue
+            async with fresh_session(fallback=session) as approval_session:
+                approval_response = await _handle_approval(
+                    tr, company_id, customer_id, thread_id, approval_session, "merchant"
+                )
             if approval_response:
                 approval_response.reply = reply
                 return approval_response
@@ -485,7 +511,6 @@ async def chat_merchant(
 async def chat_stream(
     body: ChatRequest,
     request: Request,
-    session: AsyncSession = Depends(get_session),  # noqa: B008
 ):
     """AG-UI compatible Server-Sent Events (SSE) chat endpoint.
 
@@ -513,19 +538,20 @@ async def chat_stream(
                 body.message, body.attachments or []
             )
             is_merchant_stream = channel.lower() in ("merchant", "dashboard", "admin", "studio", "copilot")
-            outcome = await run_orchestration(
-                message=effective_msg,
-                thread_id=thread_id,
-                company_id=company_id,
-                customer_id=customer_id,
-                session=session,
-                is_merchant=is_merchant_stream,
-                channel=channel,
-                agent_id=body.agent_id,
-                memory_context=body.memory_context,
-                conversation_id=body.thread_id,
-                attachments=remaining_atts,
-            )
+            async with fresh_session() as stream_session:
+                outcome = await run_orchestration(
+                    message=effective_msg,
+                    thread_id=thread_id,
+                    company_id=company_id,
+                    customer_id=customer_id,
+                    session=stream_session,
+                    is_merchant=is_merchant_stream,
+                    channel=channel,
+                    agent_id=body.agent_id,
+                    memory_context=body.memory_context,
+                    conversation_id=body.thread_id,
+                    attachments=remaining_atts,
+                )
             tool_results = outcome.get("tool_results") or []
             for idx, tr in enumerate(tool_results):
                 t_name = str(tr.get("tool") or tr.get("action_type") or f"tool_{idx}")
@@ -536,9 +562,10 @@ async def chat_stream(
                     "status": tr.get("status", "success"),
                 })
                 if tr.get("status") == "awaiting_approval":
-                    approval_resp = await _handle_approval(
-                        tr, company_id, customer_id, thread_id, session, channel
-                    )
+                    async with fresh_session() as approval_session:
+                        approval_resp = await _handle_approval(
+                            tr, company_id, customer_id, thread_id, approval_session, channel
+                        )
                     if approval_resp:
                         yield _sse("approval_required", {
                             "draft_id": approval_resp.draft_id,
