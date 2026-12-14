@@ -267,21 +267,21 @@
                 "label": "كلاب",
                 "title": "قسم الكلاب",
                 "subtitle": "أكل وألعاب وسلاسل بمقاسات مكتوبة",
-                "image": "/assets/themes/tpl-083-anees-supply/aisle-1.jpg",
+                "image": "/assets/themes/tpl-083-anees-supply/tab-1.jpg",
                 "link": "/collections"
               },
               {
                 "label": "قطط",
                 "title": "قسم القطط",
                 "subtitle": "رمل وأكل ومكافآت — والجرعة على كل عبوة",
-                "image": "/assets/themes/tpl-083-anees-supply/aisle-2.jpg",
+                "image": "/assets/themes/tpl-083-anees-supply/tab-2.jpg",
                 "link": "/collections"
               },
               {
                 "label": "استشارة وتدريب",
                 "title": "استشارة وتدريب",
                 "subtitle": "جلسات تدريب ونصايح عناية من فريق المتجر",
-                "image": "/assets/themes/tpl-083-anees-supply/hero.jpg",
+                "image": "/assets/themes/tpl-083-anees-supply/tab-3.jpg",
                 "link": "/contact"
               }
             ]
