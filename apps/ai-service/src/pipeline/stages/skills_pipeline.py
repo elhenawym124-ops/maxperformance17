@@ -180,8 +180,8 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 "tool": func_name,
                 "status": "forbidden",
                 "error": (
-                    f"الأداة '{func_name}' ممنوعة لهذا الوكيل بالعقد — ممنوع منعًا باتًا "
-                    "استدعاؤها أو الادعاء بأنها اتنفذت."
+                    f"Tool '{func_name}' is forbidden for this agent by contract — "
+                    "do not call it or claim it was executed."
                 ),
                 "result": {"success": False, "error": "TOOL_FORBIDDEN_BY_CONTRACT"},
             }
@@ -232,7 +232,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         return {
             "tool": func_name,
             "status": "forbidden",
-            "error": "أدوات قراءة وتعديل التعليمات والمهارات متاحة فقط في وضع الإدارة والتدريب وممنوعة في محادثات العملاء.",
+            "error": "Instruction and skill inspection/editing tools are restricted to admin/training channels and forbidden on customer channels.",
             "result": {"success": False, "error": "SELF_EDIT_FORBIDDEN_ON_CUSTOMER_CHANNEL"},
         }
 
@@ -309,7 +309,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 await log_agent_audit_event(
                     company_id=ctx.company_id,
                     action=f"{func_name.upper()}_AUTO_EXECUTED",
-                    description=f"الوضع المفتوح: تنفيذ {func_name} بدون انتظار موافقة",
+                    description=f"Open mode: auto-executed {func_name} without approval wait",
                     category="AI_AGENT",
                     severity="MEDIUM",
                     metadata={"tool": func_name, "mode": "open"},
@@ -324,7 +324,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
 
             draft_check = await prepare_instruction_update_draft(arguments)
             if draft_check.get("status") != "awaiting_approval":
-                err_msg = str(draft_check.get("error") or "تعذر تجهيز مقترح تعديل التعليمات.")
+                err_msg = str(draft_check.get("error") or "Failed to prepare instruction update draft.")
                 logger.warning(
                     "instruction_update_draft_rejected",
                     error=err_msg,
@@ -344,9 +344,9 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 "company_id": ctx.company_id,
                 "conflict_warnings": draft_check.get("conflict_warnings") or [],
                 "message": (
-                    "مقترح تعديل ملف التعليمات جاهز ومستني موافقة المدير — مفيش أي خطأ حصل. "
-                    "ردّ بملخص سطرين لما سيتغيّر واطلب منه الضغط على «اعتماد وتنفيذ» في الكارت. "
-                    "ممنوع منعًا باتًا: ادعاء أن التعديل اتنفذ قبل الموافقة أو طلب التعديل اليدوي من لوحة الوكيل."
+                    "INSTRUCTION_UPDATE_PENDING_APPROVAL: No error occurred. Summarize the proposed change "
+                    "in two concise lines in the user's language and ask them to approve and execute it via "
+                    "the approval card. Never claim the update already applied or ask for manual editing."
                 ),
             }
             return {"tool": func_name, **awaiting, "result": awaiting}
@@ -641,9 +641,9 @@ def _conversation_guard_from_history(
         return ""
     return (
         "<conversation_guard>\n"
-        f"آخر سؤال سألته للعميل: «{question[:200]}»\n"
-        "العميل رد على السؤال ده بالفعل. ممنوع تسأل أي سؤال في هذا الرد — لا تعيد نفس السؤال ولا تصيغه بشكل تاني.\n"
-        "ردّ بمعلومة أو إجراء (أداة) أو تصعيد. لو محتاج معلومة جديدة، خدها من الأدوات/البيانات أو صعّد.\n"
+        f"Last assistant question: \"{question[:200]}\"\n"
+        "The user already answered this question. Do NOT repeat or rephrase the same question.\n"
+        "Respond with verified information, a tool action, or escalation.\n"
         "</conversation_guard>"
     )
 
@@ -686,7 +686,8 @@ async def strip_answered_question(ctx: PipelineContext) -> PipelineContext:
         return ctx
     cleaned = _strip_question_sentences(reply)
     if len(cleaned) < 12:
-        cleaned = "تمام يا فندم، شكرًا للتوضيح — وصلني اللي حضرتك ذكرته."
+        # Never inject a hardcoded Arabic template; keep the model reply if nothing informative remained.
+        return ctx
     ctx.final_reply = cleaned
     logger.warning(
         "answered_question_stripped",

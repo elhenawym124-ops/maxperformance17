@@ -107,12 +107,12 @@ def test_conversation_guard_blocks_repeating_the_last_question() -> None:
         {"role": "user", "content": "في مندوب كلمني"},
     ]
     guard = sp._conversation_guard_from_history(history)
-    assert "ممنوع" in guard
+    assert "Do NOT repeat" in guard
     assert "إيه اللي حصل مع الكابتن" in guard
 
     # fetch_message_history strips the current user turn, so the last row is the
     # assistant question itself — that must still trigger the guard.
-    assert "ممنوع" in sp._conversation_guard_from_history([
+    assert "Do NOT repeat" in sp._conversation_guard_from_history([
         {"role": "user", "content": "كلمني"},
         {"role": "assistant", "content": "خير يا فندم، إيه اللي حصل مع الكابتن؟"},
     ])

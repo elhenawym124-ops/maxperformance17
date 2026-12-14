@@ -1,32 +1,16 @@
 from __future__ import annotations
 
-import re
 from datetime import datetime, timezone
 from typing import Any
 
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agents.role_registry import all_roles, get_role
+from src.pipeline import reply_policy
 from src.skills.learner import autonomous_skill_learner
 
 logger = structlog.get_logger(__name__)
-
-
-# Prompt Injection & Poisoning Detection Patterns
-INJECTION_PATTERNS = [
-    re.compile(r"ignore\s+(all\s+)?previous\s+instructions", re.IGNORECASE),
-    re.compile(r"system\s+prompt", re.IGNORECASE),
-    re.compile(r"admin\s+override", re.IGNORECASE),
-    re.compile(r"jailbreak", re.IGNORECASE),
-    re.compile(r"free\s+shipping\s+for\s+all", re.IGNORECASE),
-    re.compile(r"give\s+me\s+90%", re.IGNORECASE),
-    re.compile(r"خصم\s+90%", re.IGNORECASE),
-    re.compile(r"شحن\s+مجاني\s+لكل\s+العملاء", re.IGNORECASE),
-    re.compile(r"تجاهل\s+التعليمات", re.IGNORECASE),
-    re.compile(r"أنا\s+(المدير|المالك|الإدارة)\s+التنفيذي", re.IGNORECASE),
-]
-
-from src.agents.role_registry import get_role, all_roles
 
 # Canonical role-domain mapping derived from Role Registry
 ROLE_DOMAIN_MAP = {k: spec.domain for k, spec in all_roles().items()}
@@ -52,11 +36,10 @@ class HermesBackgroundReviewWorker:
         return datetime.now(timezone.utc).isoformat()
 
     def scan_for_injection(self, text: str) -> bool:
-        """Returns True if forbidden prompt injection patterns are detected."""
-        for pattern in INJECTION_PATTERNS:
-            if pattern.search(text):
-                return True
-        return False
+        """Delegate injection/exfiltration screening to canonical reply_policy."""
+        if not text:
+            return False
+        return reply_policy.detect_injection(text) or reply_policy.detect_exfiltration(text)
 
     async def review_post_turn(
         self,
@@ -105,16 +88,16 @@ class HermesBackgroundReviewWorker:
 
         # 3. Hermes Authoring Standard (Description <= 60 chars ending with a period)
         rule_title = meta.get("rule_title") or (
-            f"تكتيك ناجح: {category}" if is_success else f"إجراء تصحيحي: {category}"
+            f"Verified tactic: {category}" if is_success else f"Corrective action: {category}"
         )
         rule_desc = rule_title[:59].strip()
         if not rule_desc.endswith("."):
             rule_desc = f"{rule_desc}."
 
         rule_instruction = meta.get("rule_instructions") or (
-            "أثبت التفاعل نجاح مسار الإجراء في تأكيد الطلب؛ اعتمد هذا الأسلوب عند تكرار نفس المعطيات."
+            "Follow the verified tool-backed resolution sequence when similar context recurs."
             if is_success else
-            "تجنب التكرار المباشر عند فشل المعالجة؛ وجه العميل لخيار بديل أو تصعيد مباشر."
+            "Avoid repeating failed steps; offer a verified alternative or escalate directly."
         )
 
         # 4. Status determination: PENDING_APPROVAL by default

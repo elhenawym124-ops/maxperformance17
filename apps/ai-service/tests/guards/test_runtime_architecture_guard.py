@@ -21,6 +21,8 @@ def test_core_runtime_modules_contain_zero_hardcoded_arabic():
     clean_modules = [
         SRC_ROOT / "pipeline" / "stages" / "validate_reply.py",
         SRC_ROOT / "pipeline" / "identity_sanitizer.py",
+        SRC_ROOT / "pipeline" / "action_narration.py",
+        SRC_ROOT / "skills" / "background_review.py",
         SRC_ROOT / "context" / "providers" / "active_order.py",
         SRC_ROOT / "memory" / "structured_extractor.py",
         SRC_ROOT / "services" / "single_number_enforcer.py",

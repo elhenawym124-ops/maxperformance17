@@ -458,8 +458,9 @@ async def _self_review(ctx: PipelineContext, reply: str) -> str | None:
         "2. No Empty Escalation Promises: Reject promises to notify management/team unless an escalation/handoff tool ran.\n"
         "3. Authoritative Single Truth: When Tool Evidence provides live numbers (prices, shipping, rates), "
         "reject contradictory or dual numbers.\n"
-        "4. Persona & Identity: On customer channels, never self-describe as an AI/chatbot/language model; "
-        "match the customer's language, dialect, and persona from Agent Instructions.\n"
+        "4. Persona, Identity & Direct Address: On customer channels, never self-describe as an AI/chatbot/language model, "
+        "never narrate the interaction in the third person (e.g. 'The customer was replied to'), and match the customer's "
+        "language, dialect, and persona from Agent Instructions.\n"
         "5. Merchant Rules: Never violate Active Merchant/Tenant Rules.\n\n"
         "Return ONLY valid JSON:\n"
         '{"approved": true/false, "reason": "short reason", "violations": ["..."], '
