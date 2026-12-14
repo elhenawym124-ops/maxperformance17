@@ -39,6 +39,7 @@ import {
   getDeliveryLabel,
   getHealthDecision,
   isCampaignDelivering,
+  isSalesCampaignObjective,
   matchesDeliveryFilter,
   type DeliveryFilter,
 } from "../../../utils/facebookAdsHelpers";
@@ -722,7 +723,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                         onClick={() => handleToggleStatus(campaign)}
                         disabled={isToggling}
                         className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                          isActive ? "bg-emerald-500" : "bg-slate-300 dark:bg-muted"
+                          isActive ? "bg-success" : "bg-muted-foreground/30"
                         }`}
                       >
                         {isToggling ? (
@@ -731,8 +732,8 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                           </span>
                         ) : (
                           <span
-                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md transition duration-200 ease-in-out ${
-                              isActive ? "translate-x-4" : "translate-x-0"
+                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
+                              isActive ? (isEn ? "translate-x-4" : "-translate-x-4") : "translate-x-0"
                             }`}
                           />
                         )}
@@ -771,37 +772,77 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                       </div>
                     </div>
 
-                    {/* Single-depth metric row for mobile */}
-                    <div className="grid grid-cols-4 gap-1.5 rounded-lg border border-border bg-muted p-2 text-center text-xs dark:border-border dark:bg-muted" dir="ltr">
-                      <div>
-                        <span className="block text-[11px] text-muted-foreground">{isEn ? "Spend" : "الإنفاق"}</span>
-                        <span className="font-bold tabular-nums text-foreground dark:text-white">
-                          {formatCurrency(performance?.spend || 0, selectedCurrency)}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="block text-[11px] text-muted-foreground">{isEn ? "Purchases" : "المبيعات"}</span>
-                        <span className="font-bold tabular-nums text-foreground dark:text-white">
-                          {formatNumber(performance?.purchases || 0)}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="block text-[11px] text-muted-foreground">ROAS</span>
-                        <span
-                          className={`font-black tabular-nums ${
-                            (performance?.roas || 0) >= 2 ? "text-emerald-600 dark:text-success" : "text-slate-900 dark:text-white"
-                          }`}
-                        >
-                          {formatNumber(performance?.roas || 0, 2)}x
-                        </span>
-                      </div>
-                      <div>
-                        <span className="block text-[11px] text-muted-foreground">CPA</span>
-                        <span className="font-bold tabular-nums text-foreground dark:text-white">
-                          {formatCurrency(performance?.cpa || 0, selectedCurrency)}
-                        </span>
-                      </div>
-                    </div>
+                    {/* Single-depth objective-aware metric row for mobile */}
+                    {(() => {
+                      const showSalesRow =
+                        isSalesCampaignObjective(campaign.objective) ||
+                        (performance?.purchases || 0) > 0;
+                      return (
+                        <div className="grid grid-cols-4 gap-1 rounded-lg border border-border/70 bg-muted/50 px-1.5 py-2 text-center" dir="ltr">
+                          <div className="min-w-0">
+                            <span className="block text-[10px] text-muted-foreground">{isEn ? "Spend" : "الإنفاق"}</span>
+                            <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
+                              {formatCurrency(performance?.spend || 0, selectedCurrency)}
+                            </span>
+                          </div>
+                          {showSalesRow ? (
+                            <>
+                              <div className="min-w-0">
+                                <span className="block text-[10px] text-muted-foreground">{isEn ? "Sales" : "المبيعات"}</span>
+                                <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
+                                  {formatNumber(performance?.purchases || 0)}
+                                </span>
+                              </div>
+                              <div className="min-w-0">
+                                <span className="block text-[10px] text-muted-foreground">ROAS</span>
+                                <span
+                                  className={`block truncate whitespace-nowrap font-mono text-[11px] font-black tabular-nums ${
+                                    (performance?.roas || 0) >= 2 ? "text-success" : "text-foreground"
+                                  }`}
+                                >
+                                  {(performance?.roas || 0) > 0
+                                    ? `${formatNumber(performance?.roas || 0, 2)}x`
+                                    : "—"}
+                                </span>
+                              </div>
+                              <div className="min-w-0">
+                                <span className="block text-[10px] text-muted-foreground">CPA</span>
+                                <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
+                                  {(performance?.purchases || 0) > 0
+                                    ? formatCurrency(performance?.cpa || 0, selectedCurrency)
+                                    : "—"}
+                                </span>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <div className="min-w-0">
+                                <span className="block text-[10px] text-muted-foreground">{isEn ? "Impr." : "الظهور"}</span>
+                                <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
+                                  {formatNumber(performance?.impressions || 0)}
+                                </span>
+                              </div>
+                              <div className="min-w-0">
+                                <span className="block text-[10px] text-muted-foreground">{isEn ? "Clicks" : "النقرات"}</span>
+                                <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
+                                  {formatNumber(performance?.clicks || 0)}
+                                </span>
+                              </div>
+                              <div className="min-w-0">
+                                <span className="block text-[10px] text-muted-foreground">CTR</span>
+                                <span
+                                  className={`block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums ${
+                                    (performance?.ctr || 0) >= 1.5 ? "text-success" : "text-foreground"
+                                  }`}
+                                >
+                                  {formatPercentage(performance?.ctr || 0)}
+                                </span>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {/* Mobile Footer with Details Link */}
                     <div className="flex items-center justify-between gap-2 pt-1 border-t border-border dark:border-border">
