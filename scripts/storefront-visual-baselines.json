@@ -2122,6 +2122,166 @@
       "minFontSize": 9,
       "firstProductScreen": 0.72,
       "updatedAt": "2026-12-13"
+    },
+    "tpl-080-original-bakery": {
+      "cls": 0.015,
+      "brokenImages": 3,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.65,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-081-motion-story-pets": {
+      "cls": 0.098,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 4.5,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-082-marketplace-multi-pets": {
+      "cls": 0.056,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.69,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-083-gulf-market-pets": {
+      "cls": 0.098,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.67,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-084-original-pets": {
+      "cls": 0.023,
+      "brokenImages": 3,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.11,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-089-image-led-sports": {
+      "cls": 0.082,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 4,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-090-multi-department-sports": {
+      "cls": 0.007,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 8.5,
+      "firstProductScreen": 6.13,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-091-gulf-market-sports": {
+      "cls": 0.082,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.64,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-092-original-sports": {
+      "cls": 0.003,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.44,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-093-friendly-craft-stationery": {
+      "cls": 0.162,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.39,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-094-commercial-grid-stationery": {
+      "cls": 0.017,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.61,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-095-gulf-market-stationery": {
+      "cls": 0.083,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.66,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-096-original-stationery": {
+      "cls": 0.013,
+      "brokenImages": 2,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.5,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-097-symmetric-clean-gifts": {
+      "cls": 0.141,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.37,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-098-fast-blocks-gifts": {
+      "cls": 0.007,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 8.5,
+      "firstProductScreen": 6.2,
+      "updatedAt": "2026-12-14"
+    },
+    "tpl-099-gulf-market-gifts": {
+      "cls": 0.141,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.37,
+      "updatedAt": "2026-12-14"
     }
   },
   "updatedAt": "2026-12-14"
