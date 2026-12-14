@@ -232,10 +232,10 @@
       "cls": 0,
       "brokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
+      "tapsUnder24": 3,
+      "minFontSize": 11,
       "firstProductScreen": null,
-      "updatedAt": "2026-11-11"
+      "updatedAt": "2026-12-14"
     },
     "fitting-room-studio": {
       "cls": 0.152,
