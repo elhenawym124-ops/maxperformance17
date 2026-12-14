@@ -440,7 +440,13 @@ const FacebookAdsDashboard: React.FC = () => {
                   aria-label={isEn ? "Ad Account" : "الحساب الإعلاني"}
                   value={selectedAdAccountId}
                   onChange={(e) => void handleSelectAdAccount(e.target.value)}
-                  className="h-9 w-full appearance-none truncate whitespace-nowrap rounded-lg border border-border/70 bg-card ps-2.5 pe-7 text-xs font-semibold text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 cursor-pointer"
+                  style={{
+                    appearance: "none",
+                    WebkitAppearance: "none",
+                    MozAppearance: "none",
+                    backgroundImage: "none",
+                  }}
+                  className="h-9 w-full appearance-none bg-none truncate whitespace-nowrap rounded-lg border border-border/70 bg-card ps-2.5 pe-7 text-xs font-semibold text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 cursor-pointer"
                 >
                   <option value="">{isEn ? "-- Select Ad Account --" : "-- اختار حساب إعلاني --"}</option>
                   {businessGroups.map(([key, group]) => (

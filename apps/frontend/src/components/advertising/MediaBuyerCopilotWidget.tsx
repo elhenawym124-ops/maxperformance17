@@ -1,4 +1,5 @@
 import { normalizeToolName, TOOL_CHIP_FALLBACK } from "../agent-studio/toolChips";
+import { AgentStudioMarkdownMessage } from "../agent-studio/AgentStudioMarkdownMessage";
 import React, { useState, useRef, useEffect } from "react";
 import {
   Bot,
@@ -341,7 +342,7 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
                       key={idx}
                       type="button"
                       onClick={() => handleSendMessage(item.prompt)}
-                      className="whitespace-nowrap rounded-xl border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/20 transition-colors"
+                      className="shrink-0 whitespace-nowrap rounded-xl border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/20 transition-colors cursor-pointer"
                     >
                       {item.label}
                     </button>
@@ -391,8 +392,11 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
                           </div>
                         )}
 
-                        <div className="whitespace-pre-wrap font-sans">
-                          {msg.text}
+                        <div className="min-w-0 font-sans">
+                          <AgentStudioMarkdownMessage
+                            content={msg.text}
+                            isUser={msg.sender === "user"}
+                          />
                         </div>
 
                         {/* Interactive Draft Cards */}

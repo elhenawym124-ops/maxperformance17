@@ -778,7 +778,14 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                         isSalesCampaignObjective(campaign.objective) ||
                         (performance?.purchases || 0) > 0;
                       return (
-                        <div className="grid grid-cols-4 gap-1 rounded-lg border border-border/70 bg-muted/50 px-1.5 py-2 text-center" dir="ltr">
+                        <div
+                          className={`grid gap-1 rounded-lg border border-border/70 bg-muted/50 px-2 py-2 text-center ${
+                            showSalesRow
+                              ? "grid-cols-[minmax(0,1.35fr)_minmax(0,0.75fr)_minmax(0,0.85fr)_minmax(0,1.15fr)]"
+                              : "grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]"
+                          }`}
+                          dir="ltr"
+                        >
                           <div className="min-w-0">
                             <span className="block text-[10px] text-muted-foreground">{isEn ? "Spend" : "الإنفاق"}</span>
                             <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">

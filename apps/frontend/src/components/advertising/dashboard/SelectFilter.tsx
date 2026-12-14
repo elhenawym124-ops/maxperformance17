@@ -26,7 +26,13 @@ export default function SelectFilter({
           aria-label={label}
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          className="h-9 w-full appearance-none truncate whitespace-nowrap rounded-lg border border-border/70 bg-card ps-8 pe-7 text-xs font-semibold text-foreground transition-colors focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none cursor-pointer"
+          style={{
+            appearance: "none",
+            WebkitAppearance: "none",
+            MozAppearance: "none",
+            backgroundImage: "none",
+          }}
+          className="h-9 w-full appearance-none bg-none truncate whitespace-nowrap rounded-lg border border-border/70 bg-card ps-8 pe-7 text-xs font-semibold text-foreground transition-colors focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none cursor-pointer"
         >
           {options.map((option) => (
             <option key={option.value} value={option.value} className="bg-card text-foreground">
@@ -49,7 +55,13 @@ export default function SelectFilter({
         <select
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          className="h-9 w-full appearance-none truncate whitespace-nowrap rounded-lg border border-border/70 bg-card ps-2.5 pe-7 text-xs font-medium text-foreground transition-colors focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none cursor-pointer"
+          style={{
+            appearance: "none",
+            WebkitAppearance: "none",
+            MozAppearance: "none",
+            backgroundImage: "none",
+          }}
+          className="h-9 w-full appearance-none bg-none truncate whitespace-nowrap rounded-lg border border-border/70 bg-card ps-2.5 pe-7 text-xs font-medium text-foreground transition-colors focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none cursor-pointer"
         >
           {options.map((option) => (
             <option key={option.value} value={option.value} className="bg-card text-foreground">
