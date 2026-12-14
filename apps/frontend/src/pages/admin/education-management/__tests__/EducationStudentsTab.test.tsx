@@ -153,24 +153,18 @@ describe("EducationStudentsTab (Server-side Table & Filters)", () => {
   it("renders desktop table with correct columns and student records", () => {
     renderComponent();
 
-    // Check table headers within thead (13 columns + checkbox)
+    // Check table headers within thead (7 columns + checkbox)
     const table = screen.getByRole("table");
     const thead = table.querySelector("thead");
     expect(thead).toBeInTheDocument();
     expect(thead).toHaveClass("sticky", "top-0");
 
     const expectedHeaders = [
-      "الطالب / الكود",
-      "الهاتف / ولي الأمر",
-      "الصف الدراسي",
-      "المستوى",
-      "المواد",
-      "الباقة",
-      "المجموعة",
-      "المدرّس",
-      "تاريخ التسجيل",
+      "الطالب",
+      "الصف / المستوى",
+      "الباقة / المجموعة",
       "المدفوع / المتبقي",
-      "حالة السداد",
+      "تاريخ التسجيل",
       "الحالة",
       "الإجراءات",
     ];
@@ -189,12 +183,14 @@ describe("EducationStudentsTab (Server-side Table & Filters)", () => {
     expect(screen.getAllByText("#102")[0]).toBeInTheDocument();
   });
 
-  it("renders matching counter X of Y students from server", () => {
+  it("renders matching counter X of Y students only while filters are active", async () => {
     renderComponent({ studentsTotal: 3 });
 
-    expect(screen.getByText("من")).toBeInTheDocument();
-    expect(screen.getByText("طالب")).toBeInTheDocument();
-    expect(screen.getAllByText("3")[0]).toBeInTheDocument();
+    expect(screen.queryByText("3 من 3 طالب")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("فلتر الحالة"), { target: { value: "active" } });
+
+    expect(await screen.findByText("3 من 3 طالب")).toBeInTheDocument();
   });
 
   it("triggers search and calls onStudentsQuery with debounce", async () => {
@@ -219,6 +215,21 @@ describe("EducationStudentsTab (Server-side Table & Filters)", () => {
     );
   });
 
+  it("uses tenant-wide grade options returned by the students API", async () => {
+    const onQueryMock = vi.fn().mockResolvedValue({
+      items: mockStudents,
+      total: 3,
+      totalPages: 1,
+      grades: ["الصف الأول الثانوي", "الصف الخامس الابتدائي"],
+    });
+    renderComponent({ onStudentsQuery: onQueryMock });
+
+    const gradeSelect = screen.getByLabelText("فلتر الصف");
+    expect(
+      await within(gradeSelect).findByRole("option", { name: "الصف الخامس الابتدائي" })
+    ).toBeInTheDocument();
+  });
+
   it("triggers status filter and updates query", async () => {
     const onQueryMock = vi.fn().mockResolvedValue({ items: [], total: 0 });
     renderComponent({ onStudentsQuery: onQueryMock });
@@ -233,14 +244,14 @@ describe("EducationStudentsTab (Server-side Table & Filters)", () => {
     });
   });
 
-  it("renders empty state with 'مسح الفلاتر' when no students match", () => {
+  it("renders empty state with add action when no students exist", () => {
     renderComponent({ students: [], studentsTotal: 0 });
 
-    expect(screen.getByText("مفيش طلاب مطابقين للفلاتر")).toBeInTheDocument();
-    expect(screen.getByText("مسح الفلاتر")).toBeInTheDocument();
+    expect(screen.getByText("لا توجد نتائج")).toBeInTheDocument();
+    expect(screen.getByText("إضافة طالب")).toBeInTheDocument();
   });
 
-  it("shows bulk bar with action buttons and disabled WhatsApp button on row selection", () => {
+  it("shows bulk bar with action buttons on row selection and no dead WhatsApp button", () => {
     renderComponent();
 
     const checkboxes = screen.getAllByRole("checkbox");
@@ -252,11 +263,7 @@ describe("EducationStudentsTab (Server-side Table & Filters)", () => {
     expect(screen.getByText("تنشيط")).toBeInTheDocument();
     expect(screen.getByText("إيقاف")).toBeInTheDocument();
     expect(screen.getByText("إضافة لمجموعة")).toBeInTheDocument();
-
-    // WhatsApp button UI-only: disabled + tooltip
-    const waBtn = screen.getByText("أرسل واتساب").closest("button");
-    expect(waBtn).toBeDisabled();
-    expect(waBtn).toHaveAttribute("title", "هيتوصل بعد اعتماد قناة الواتساب");
+    expect(screen.queryByText("أرسل واتساب")).not.toBeInTheDocument();
   });
 
   it("triggers CSV export when clicking Export button", async () => {
@@ -296,12 +303,13 @@ describe("EducationStudentsTab (Server-side Table & Filters)", () => {
       handleDeleteStudent: handleDelete,
     });
 
-    const toggleBtns = screen.getAllByTitle("تعطيل");
-    fireEvent.click(toggleBtns[0]);
+    fireEvent.click(screen.getAllByTitle("إجراءات أخرى")[0]);
+    fireEvent.click(await screen.findByText("تعطيل"));
     expect(handleToggle).toHaveBeenCalledWith("s1", true);
 
-    const deleteBtns = screen.getAllByTitle("حذف");
-    fireEvent.click(deleteBtns[0]);
+    fireEvent.click(screen.getAllByTitle("إجراءات أخرى")[0]);
+    fireEvent.click(await screen.findByText("حذف"));
+    fireEvent.click(await screen.findByRole("button", { name: "حذف" }));
     expect(handleDelete).toHaveBeenCalledWith("s1");
   });
 
