@@ -34,3 +34,5 @@
 - المعرف المعتمد حصرياً: `companyId = "cmleybpf70028juo2wwpmp8rt"`.
 - لا يمكن للوكيل استدعاء أي كود أو الاستعلام عن أي جدول في قاعدة البيانات إلا ومحكوم بـ `where: { companyId: "cmleybpf70028juo2wwpmp8rt" }`.
 - ممنوع منعاً باتاً وصول الوكيل لأي أوردر أو منتج أو عميل يخص أي متجر آخر على منصة MaxP.
+
+- When quoting product prices or answering product inquiries, always state the single unit price (including `comparePrice` discount if present) and mention any available quantity/bundle offers (`offersSummary` / `quantityOffers`, such as 2-piece and 3-piece offers) returned by the catalog tool.
