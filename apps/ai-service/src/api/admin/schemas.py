@@ -44,6 +44,16 @@ class AiKeyUpdate(BaseModel):
     is_active: bool | None = None
     key_type: Literal["CENTRAL", "COMPANY"] | None = None
     company_id: str | None = None
+    models: list[str] | None = None
+
+
+class AiKeyModelSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    model_name: str
+    is_enabled: bool = True
+    priority: int = 1
 
 
 class AiKeyRead(BaseModel):
@@ -65,14 +75,48 @@ class AiKeyRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     api_key_masked: str
+    models: list[AiKeyModelSummary] = Field(default_factory=list)
 
 
 class AiKeyTestResult(BaseModel):
     id: str
     status: Literal["ok", "error"]
+    ok: bool = False
+    model: str | None = None
+    reply: str | None = None
     latency_ms: int | None
     error: str | None
     tested_at: datetime | None
+
+
+class ProviderModelCatalogItem(BaseModel):
+    id: str
+    name: str
+    type: str = "chat"
+    description: str = ""
+    recommended_api: str | None = None
+    compatible: bool = True
+    is_free: bool = False
+    context_length: int | None = None
+    supports_tools: bool = False
+    supports_reasoning: bool = False
+    supports_vision: bool = False
+    base_url: str | None = None
+    input_price: float | None = None
+    output_price: float | None = None
+
+
+class ProviderModelsRequest(BaseModel):
+    api_key: str | None = None
+    base_url: str | None = None
+    key_id: str | None = None
+    force_refresh: bool = False
+
+
+class ProviderModelsResponse(BaseModel):
+    provider: str
+    source: str
+    models: list[ProviderModelCatalogItem]
 
 
 class AiKeyStatusUpdate(BaseModel):

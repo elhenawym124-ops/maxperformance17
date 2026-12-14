@@ -1,336 +1,420 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { Input } from "../../components/ui/input";
-import { Textarea } from "../../components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
-import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../../components/ui/dialog";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../../components/ui/sheet";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription } from "../../components/ui/alert-dialog";
-import LoadingSpinner from "../../components/ui/LoadingSpinner";
-import { Eye, EyeOff, Check, X, Zap, Loader2, Info, History } from "lucide-react";
+import { Eye, EyeOff, Check, X, Loader2, FlaskConical, RotateCcw } from "lucide-react";
 import { tToast } from "../../utils/i18n-toast";
 import { aiAdminService } from "../../services/aiAdminService";
-import type { AiKey, AiKeyUpdatePayload, AiKeyLog, CreateAiKeyPayload } from "../../types/ai-admin";
+import type { AiKey, AiKeyUpdatePayload, AiProvider, AiTestResult, CreateAiKeyPayload } from "../../types/ai-admin";
 import type { useCreateKey, useUpdateKey } from "../../hooks/useKeyMutations";
+import { ProviderModelPicker } from "./ProviderModelPicker";
 
-type DrawerTab = "info" | "logs" | "models";
-
-export function KeyDetailDrawer({ keyData, open, onClose }: { keyData: AiKey; open: boolean; onClose: () => void }) {
-  const [logs, setLogs] = useState<AiKeyLog[]>([]);
-  const [logsLoading, setLogsLoading] = useState(false);
-  const [tab, setTab] = useState<DrawerTab>("info");
-
-  const usagePct = keyData.max_requests_per_day ? Math.round((keyData.current_usage / keyData.max_requests_per_day) * 100) : 0;
-  const usageColor = usagePct >= 85 ? "text-red-600 dark:text-destructive" : usagePct >= 60 ? "text-amber-600 dark:text-warning" : "text-emerald-600 dark:text-success";
-  const usageBarColor = usagePct >= 85 ? "bg-red-500" : usagePct >= 60 ? "bg-amber-500" : "bg-emerald-500";
-
-  React.useEffect(() => {
-    if (!open) return;
-    setTab("info");
-    setLogsLoading(true);
-    aiAdminService.getKeyLogs({ key_id: keyData.id, limit: 30 })
-      .then((res) => setLogs(Array.isArray(res) ? res : res.items ?? []))
-      .catch(() => setLogs([]))
-      .finally(() => setLogsLoading(false));
-  }, [open, keyData.id]);
-
-  const statusBadge = keyData.is_active
-    ? "bg-emerald-100 text-success dark:bg-success/40 dark:text-success"
-    : "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive";
-
-  const tabs: { id: DrawerTab; label: string; icon: React.ReactNode }[] = [
-    { id: "info", label: "معلومات", icon: <Info className="size-3.5" /> },
-    { id: "logs", label: "السجلات", icon: <History className="size-3.5" /> },
-    { id: "models", label: "الموديلات", icon: <Zap className="size-3.5" /> },
-  ];
-
-  return (
-    <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto p-0 font-mono text-xs">
-        <div className="px-5 pt-6 pb-4 bg-muted/20 border-b border-border/60">
-          <SheetHeader className="px-0">
-            <SheetTitle className="flex items-center gap-2.5 text-base">
-              <span className={`inline-flex size-2 rounded-full ${keyData.is_active ? "bg-emerald-500" : "bg-red-500"}`} />
-              {keyData.name}
-            </SheetTitle>
-            <div className="flex items-center gap-2 mt-1.5 font-mono text-xs">
-              <span className={`text-[10px] px-2 py-0.5 rounded font-medium ${statusBadge}`}>{keyData.is_active ? "نشط" : "غير نشط"}</span>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-muted/60 font-medium">{keyData.provider}</span>
-              <span className="text-[10px] text-muted-foreground">{keyData.key_type === "CENTRAL" ? "مركزي" : "شركة"}</span>
-            </div>
-          </SheetHeader>
-        </div>
-
-        <div className="flex items-center gap-1 px-5 pt-2 border-b border-border/50">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-t-lg transition-colors relative ${
-                tab === t.id ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {t.icon}
-              {t.label}
-              {tab === t.id && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-primary rounded-full" />}
-            </button>
-          ))}
-        </div>
-
-        <div className="p-4 space-y-3">
-          {tab === "info" && (
-            <div className="space-y-3 font-mono text-xs">
-              <div className="grid grid-cols-2 gap-2.5">
-                {[
-                  { label: "المزود", value: keyData.provider },
-                  { label: "النوع", value: keyData.key_type === "CENTRAL" ? "مركزي" : "شركة" },
-                  { label: "الأولوية", value: String(keyData.priority ?? 1) },
-                  { label: "المفتاح", value: keyData.api_key_masked || "-", mono: true },
-                ].map((item) => (
-                  <div key={item.label} className="p-2.5 rounded-lg bg-muted/20 border border-border/50">
-                    <span className="text-[10px] text-muted-foreground block">{item.label}</span>
-                    <p className={`text-xs font-semibold mt-0.5 ${item.mono ? "font-mono" : ""}`} dir={item.mono ? "ltr" : undefined}>{item.value}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="p-2.5 rounded-lg bg-muted/20 border border-border/50">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[10px] text-muted-foreground">الاستخدام اليومي</span>
-                  <span className={`text-xs font-bold tabular-nums ${usageColor}`}>{usagePct}%</span>
-                </div>
-                <div className="h-1.5 bg-muted rounded-full overflow-hidden" dir="ltr">
-                  <div className={`h-full rounded-full transition-all duration-500 ${usageBarColor}`} style={{ width: `${Math.min(usagePct, 100)}%` }} />
-                </div>
-                <p className="text-[10px] text-muted-foreground mt-1 tabular-nums">{keyData.current_usage} / {keyData.max_requests_per_day} طلب</p>
-              </div>
-            </div>
-          )}
-
-          {tab === "logs" && (
-            <div>
-              {logsLoading ? (
-                <div className="flex items-center justify-center py-6"><Loader2 className="size-4 animate-spin text-muted-foreground" /></div>
-              ) : logs.length === 0 ? (
-                <div className="text-center py-6 text-muted-foreground text-xs">لا توجد سجلات سابقة</div>
-              ) : (
-                <div className="space-y-1.5">
-                  {logs.map((log) => (
-                    <div key={log.id} className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-muted/20 border border-border/40 text-xs">
-                      <span className={`size-1.5 rounded-full shrink-0 ${log.status === "ok" || log.status === "success" ? "bg-emerald-500" : "bg-red-500"}`} />
-                      <span className="flex-1 truncate font-medium">{log.action}</span>
-                      {log.latency_ms != null && <span className="text-muted-foreground shrink-0 tabular-nums">{log.latency_ms}ms</span>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {tab === "models" && (
-            <div>
-              {keyData.models && keyData.models.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {keyData.models.map((m) => (
-                    <span key={m.id} className="text-xs px-2 py-1 rounded bg-muted/30 border border-border/50 text-foreground">
-                      {m.model_name}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground text-center py-4">لا توجد موديلات مخصصة</p>
-              )}
-            </div>
-          )}
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-}
+export { KeyDetailDrawer, DeleteConfirmDialog, TestResultDialog } from "./SuperAdminAIKeyDrawer";
 
 export function AddKeyDialog({ providers, onClose, onCreated, createKeyMutation }: {
-  providers: string[]; onClose: () => void; onCreated: () => void; createKeyMutation: ReturnType<typeof useCreateKey>;
+  providers: AiProvider[];
+  onClose: () => void;
+  onCreated: () => void;
+  createKeyMutation: ReturnType<typeof useCreateKey>;
 }) {
   const [provider, setProvider] = useState("");
   const [name, setName] = useState("");
   const [apiKey, setApiKey] = useState("");
-  const [modelsText, setModelsText] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
+  const [selectedModels, setSelectedModels] = useState<string[]>([]);
   const [showKey, setShowKey] = useState(false);
   const [keyType, setKeyType] = useState("CENTRAL");
+  const [companyId, setCompanyId] = useState("");
   const [maxRequests, setMaxRequests] = useState("1500");
+  const [priority, setPriority] = useState("1");
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<AiTestResult | null>(null);
 
-  function handleSave() {
-    if (!provider || !name || !apiKey) { tToast.error("SuperAdminAIKeyManager.msg_a104"); return; }
-    const models = modelsText.split("\n").map((m) => m.trim()).filter(Boolean);
-    createKeyMutation.mutate({
-      provider, name, api_key: apiKey,
-      models: models.length > 0 ? models : undefined,
-      key_type: keyType,
-      max_requests_per_day: parseInt(maxRequests) || 1500,
-    } as CreateAiKeyPayload, { onSuccess: onCreated });
+  const activeProvider = useMemo(
+    () => providers.find((p) => p.name === provider),
+    [providers, provider],
+  );
+
+  function handleProviderChange(nextProvider: string) {
+    setProvider(nextProvider);
+    setTestResult(null);
+    const meta = providers.find((p) => p.name === nextProvider);
+    setBaseUrl(meta?.base_url || "");
+    if (meta?.default_model) {
+      setSelectedModels([meta.default_model]);
+    } else if (nextProvider === "OPENROUTER") {
+      setSelectedModels(["openrouter/auto"]);
+    } else {
+      setSelectedModels([]);
+    }
+  }
+
+  async function handleTestConnection() {
+    if (!provider || !apiKey.trim()) {
+      tToast.error("SuperAdminAIKeyManager.msg_a104");
+      return;
+    }
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const res = await aiAdminService.testKey(provider, apiKey.trim(), {
+        model: selectedModels[0] || activeProvider?.default_model || undefined,
+        base_url: baseUrl.trim() || undefined,
+      });
+      setTestResult(res);
+    } catch (err: any) {
+      setTestResult({ success: false, error: err?.message || "فشل اختبار الاتصال" });
+    } finally {
+      setTesting(false);
+    }
+  }
+
+  function handleSave(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (!provider || !name.trim() || !apiKey.trim()) {
+      tToast.error("SuperAdminAIKeyManager.msg_a104");
+      return;
+    }
+    if (keyType === "COMPANY" && !companyId.trim()) {
+      tToast.error("SuperAdminAIKeyManager.msg_a104");
+      return;
+    }
+    createKeyMutation.mutate(
+      {
+        provider,
+        name: name.trim(),
+        api_key: apiKey.trim(),
+        base_url: baseUrl.trim() || undefined,
+        models: selectedModels.length > 0 ? selectedModels : undefined,
+        key_type: keyType,
+        company_id: keyType === "COMPANY" ? companyId.trim() : undefined,
+        max_requests_per_day: parseInt(maxRequests, 10) || 1500,
+        priority: parseInt(priority, 10) || 1,
+      } as CreateAiKeyPayload,
+      { onSuccess: onCreated },
+    );
   }
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="sm:max-w-md font-mono text-xs">
-        <DialogHeader><DialogTitle className="text-sm font-semibold">إضافة مفتاح API جديد</DialogTitle></DialogHeader>
-        <div className="space-y-3">
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">المزود</label>
-            <Select value={provider} onValueChange={(v) => { setProvider(v); if (v === "OPENROUTER" && !modelsText) setModelsText("openrouter/auto"); }}>
-              <SelectTrigger className="h-8 text-xs font-mono"><SelectValue placeholder="اختر المزود" /></SelectTrigger>
-              <SelectContent>{providers.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">الاسم</label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: Production Gemini" className="h-8 text-xs font-mono" />
-          </div>
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">مفتاح API</label>
-            <div className="relative">
-              <Input type={showKey ? "text" : "password"} value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="API key" className="h-8 text-xs font-mono ps-8" />
-              <button className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" onClick={() => setShowKey(!showKey)} type="button">
-                {showKey ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-              </button>
+      <DialogContent className="sm:max-w-xl max-h-[90vh] flex flex-col p-0 gap-0">
+        <DialogHeader className="px-5 py-4 border-b border-border/60 shrink-0">
+          <DialogTitle className="text-base font-semibold">إضافة مفتاح API جديد</DialogTitle>
+        </DialogHeader>
+
+        <form onSubmit={handleSave} autoComplete="off" className="flex-1 min-h-0 flex flex-col">
+          <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">المزوّد</label>
+                <Select value={provider} onValueChange={handleProviderChange}>
+                  <SelectTrigger className="h-9 text-xs">
+                    <SelectValue placeholder="اختر المزوّد" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {providers.map((p) => (
+                      <SelectItem key={p.name} value={p.name} className="text-xs">
+                        <span className="flex items-center gap-2">
+                          <span>{p.display_name || p.name}</span>
+                          <span className="font-mono text-[10px] text-muted-foreground">{p.name}</span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">اسم المفتاح</label>
+                <Input
+                  name="ai-key-display-name"
+                  autoComplete="off"
+                  data-lpignore="true"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="مثال: OpenCode Production"
+                  className="h-9 text-xs"
+                />
+              </div>
             </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2.5">
+
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">النوع</label>
-              <Select value={keyType} onValueChange={setKeyType}>
-                <SelectTrigger className="h-8 text-xs font-mono"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="CENTRAL">مركزي</SelectItem><SelectItem value="COMPANY">شركة</SelectItem></SelectContent>
-              </Select>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-medium text-foreground">مفتاح API</label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void handleTestConnection()}
+                  disabled={testing || !provider || !apiKey.trim()}
+                  className="h-6 px-2 text-[11px] gap-1 text-primary"
+                >
+                  {testing ? <Loader2 className="size-3 animate-spin" /> : <FlaskConical className="size-3" />}
+                  اختبار الاتصال
+                </Button>
+              </div>
+              <div className="relative" dir="ltr">
+                <Input
+                  name="ai-provider-secret-key"
+                  type={showKey ? "text" : "password"}
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder="sk-..."
+                  className="h-9 text-xs font-mono pe-9"
+                />
+                <button
+                  className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  onClick={() => setShowKey(!showKey)}
+                  type="button"
+                  aria-label={showKey ? "إخفاء المفتاح" : "إظهار المفتاح"}
+                >
+                  {showKey ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                </button>
+              </div>
+
+              {testResult && (
+                <div
+                  className={`mt-2 px-2.5 py-2 rounded-md border text-[11px] flex items-center justify-between gap-2 ${
+                    testResult.success || testResult.ok
+                      ? "bg-emerald-500/10 border-success/25 text-success"
+                      : "bg-destructive/10 border-destructive/25 text-destructive"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {testResult.success || testResult.ok ? <Check className="size-3.5 shrink-0" /> : <X className="size-3.5 shrink-0" />}
+                    <span className="truncate">
+                      {testResult.success || testResult.ok
+                        ? `الاتصال ناجح (${testResult.model || ""})`
+                        : testResult.error || "فشل الاتصال"}
+                    </span>
+                  </div>
+                  {testResult.latency_ms != null && (
+                    <span className="font-mono tabular-nums shrink-0">{Math.round(testResult.latency_ms)}ms</span>
+                  )}
+                </div>
+              )}
             </div>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">حد الطلبات/اليوم</label>
-              <Input type="number" value={maxRequests} onChange={(e) => setMaxRequests(e.target.value)} min={1} className="h-8 text-xs font-mono" />
+
+            {provider && (
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-medium text-foreground">رابط الخدمة (Base URL)</label>
+                  {activeProvider?.base_url && baseUrl !== activeProvider.base_url && (
+                    <button
+                      type="button"
+                      onClick={() => setBaseUrl(activeProvider.base_url)}
+                      className="text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+                    >
+                      <RotateCcw className="size-3" />
+                      الافتراضي
+                    </button>
+                  )}
+                </div>
+                <Input
+                  name="ai-provider-base-url"
+                  autoComplete="off"
+                  value={baseUrl}
+                  onChange={(e) => setBaseUrl(e.target.value)}
+                  placeholder={activeProvider?.base_url || "https://..."}
+                  dir="ltr"
+                  className="h-8 text-xs font-mono"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div className="col-span-2 sm:col-span-1">
+                <label className="text-xs font-medium text-foreground mb-1.5 block">النوع</label>
+                <Select value={keyType} onValueChange={setKeyType}>
+                  <SelectTrigger className="h-8 w-full text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CENTRAL" className="text-xs">مركزي</SelectItem>
+                    <SelectItem value="COMPANY" className="text-xs">شركة</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">حد الطلبات / اليوم</label>
+                <Input type="number" value={maxRequests} onChange={(e) => setMaxRequests(e.target.value)} min={1} className="h-8 text-xs font-mono tabular-nums" dir="ltr" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">الأولوية</label>
+                <Input type="number" value={priority} onChange={(e) => setPriority(e.target.value)} min={1} className="h-8 text-xs font-mono tabular-nums" dir="ltr" />
+              </div>
+            </div>
+
+            {keyType === "COMPANY" && (
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">معرّف الشركة (Company ID)</label>
+                <Input value={companyId} onChange={(e) => setCompanyId(e.target.value)} placeholder="cm..." dir="ltr" autoComplete="off" className="h-8 text-xs font-mono" />
+              </div>
+            )}
+
+            <div className="pt-1 border-t border-border/60">
+              <ProviderModelPicker
+                provider={provider}
+                apiKey={apiKey}
+                baseUrl={baseUrl}
+                defaultModel={activeProvider?.default_model}
+                selectedModels={selectedModels}
+                onChange={setSelectedModels}
+              />
             </div>
           </div>
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">الموديلات (سطر لكل موديل)</label>
-            <Textarea value={modelsText} onChange={(e) => setModelsText(e.target.value)} placeholder="gemini-2.5-flash" rows={2} className="text-xs font-mono" />
-          </div>
-        </div>
-        <DialogFooter className="gap-2 mt-2">
-          <Button variant="outline" size="sm" onClick={onClose} className="h-8 text-xs font-mono">إلغاء</Button>
-          <Button size="sm" onClick={handleSave} disabled={createKeyMutation.isPending} className="h-8 text-xs font-mono bg-primary text-primary-foreground">
-            {createKeyMutation.isPending ? "جارٍ الإنشاء..." : "إنشاء المفتاح"}
-          </Button>
-        </DialogFooter>
+
+          <DialogFooter className="gap-2 px-5 py-3 border-t border-border/60 bg-muted/15 shrink-0">
+            <Button type="button" variant="outline" size="sm" onClick={onClose} className="h-8 text-xs">إلغاء</Button>
+            <Button type="submit" size="sm" disabled={createKeyMutation.isPending} className="h-8 text-xs bg-primary text-primary-foreground">
+              {createKeyMutation.isPending ? "جارٍ الإنشاء..." : "إنشاء المفتاح"}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
 }
 
-export function EditKeyDialog({ target, onClose, onUpdated, updateKeyMutation }: {
-  target: AiKey; onClose: () => void; onUpdated: () => void; updateKeyMutation: ReturnType<typeof useUpdateKey>;
+export function EditKeyDialog({ target, providers = [], onClose, onUpdated, updateKeyMutation }: {
+  target: AiKey;
+  providers?: AiProvider[];
+  onClose: () => void;
+  onUpdated: () => void;
+  updateKeyMutation: ReturnType<typeof useUpdateKey>;
 }) {
   const [name, setName] = useState(target.name);
   const [apiKey, setApiKey] = useState("");
+  const [baseUrl, setBaseUrl] = useState(target.base_url || "");
   const [showKey, setShowKey] = useState(false);
   const [keyType, setKeyType] = useState(target.key_type);
+  const [companyId, setCompanyId] = useState(target.company_id || "");
   const [maxRequests, setMaxRequests] = useState(String(target.max_requests_per_day || 1500));
+  const [priority, setPriority] = useState(String(target.priority || 1));
+  const [selectedModels, setSelectedModels] = useState<string[]>(
+    () => (target.models || []).map((m) => m.model_name),
+  );
 
-  function handleSave() {
-    if (!name) { tToast.error("SuperAdminAIKeyManager.msg_b4d5"); return; }
-    const payload: AiKeyUpdatePayload = { name, key_type: keyType, max_requests_per_day: parseInt(maxRequests) || 1500 };
-    if (apiKey) payload.api_key = apiKey;
+  const activeProvider = useMemo(
+    () => providers.find((p) => p.name === target.provider),
+    [providers, target.provider],
+  );
+
+  function handleSave(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (!name.trim()) {
+      tToast.error("SuperAdminAIKeyManager.msg_b4d5");
+      return;
+    }
+    const payload: AiKeyUpdatePayload = {
+      name: name.trim(),
+      base_url: baseUrl.trim() || undefined,
+      key_type: keyType,
+      company_id: keyType === "COMPANY" ? companyId.trim() || undefined : undefined,
+      max_requests_per_day: parseInt(maxRequests, 10) || 1500,
+      priority: parseInt(priority, 10) || 1,
+      models: selectedModels,
+    };
+    if (apiKey.trim()) payload.api_key = apiKey.trim();
     updateKeyMutation.mutate({ id: target.id, payload }, { onSuccess: onUpdated });
   }
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="sm:max-w-md font-mono text-xs">
-        <DialogHeader><DialogTitle className="text-sm font-semibold">تعديل المفتاح — {target.name}</DialogTitle></DialogHeader>
-        <div className="space-y-3">
-          <div><label className="text-xs text-muted-foreground mb-1 block">الاسم</label><Input value={name} onChange={(e) => setName(e.target.value)} className="h-8 text-xs font-mono" /></div>
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">مفتاح API جديد (اختياري)</label>
-            <div className="relative">
-              <Input type={showKey ? "text" : "password"} value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={target.api_key_masked || "أدخل مفتاح جديد"} className="h-8 text-xs font-mono ps-8" />
-              <button className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" onClick={() => setShowKey(!showKey)} type="button">
-                {showKey ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-              </button>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">النوع</label>
-              <Select value={keyType} onValueChange={setKeyType}>
-                <SelectTrigger className="h-8 text-xs font-mono"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="CENTRAL">مركزي</SelectItem><SelectItem value="COMPANY">شركة</SelectItem></SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">حد الطلبات/اليوم</label>
-              <Input type="number" value={maxRequests} onChange={(e) => setMaxRequests(e.target.value)} min={1} className="h-8 text-xs font-mono" />
-            </div>
-          </div>
-        </div>
-        <DialogFooter className="gap-2 mt-2">
-          <Button variant="outline" size="sm" onClick={onClose} className="h-8 text-xs font-mono">إلغاء</Button>
-          <Button size="sm" onClick={handleSave} disabled={updateKeyMutation.isPending} className="h-8 text-xs font-mono bg-primary text-primary-foreground">
-            {updateKeyMutation.isPending ? "جارٍ الحفظ..." : "حفظ التغييرات"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
+      <DialogContent className="sm:max-w-xl max-h-[90vh] flex flex-col p-0 gap-0">
+        <DialogHeader className="px-5 py-4 border-b border-border/60 shrink-0">
+          <DialogTitle className="text-base font-semibold flex items-center gap-2">
+            <span>تعديل المفتاح — {target.name}</span>
+            <Badge variant="outline" className="text-[11px] font-mono">{target.provider}</Badge>
+          </DialogTitle>
+        </DialogHeader>
 
-export function DeleteConfirmDialog({ target, onConfirm, onCancel, isLoading }: {
-  target: AiKey; onConfirm: () => void; onCancel: () => void; isLoading: boolean;
-}) {
-  return (
-    <AlertDialog open onOpenChange={(o) => { if (!o) onCancel(); }}>
-      <AlertDialogContent className="font-mono text-xs">
-        <AlertDialogHeader>
-          <AlertDialogTitle className="text-sm font-semibold">حذف المفتاح</AlertDialogTitle>
-          <AlertDialogDescription className="text-xs text-muted-foreground">هل أنت متأكد من حذف {target.name}؟ لا يمكن التراجع عن هذا الإجراء.</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter className="gap-2">
-          <AlertDialogCancel onClick={onCancel} className="h-8 text-xs font-mono">إلغاء</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} className="h-8 text-xs font-mono bg-destructive text-destructive-foreground hover:bg-destructive/90" disabled={isLoading}>
-            {isLoading ? "جارٍ الحذف..." : "تأكيد الحذف"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
-
-export function TestResultDialog({ data, onClose, isLoading }: {
-  data: { key: AiKey; result?: unknown; error?: string }; onClose: () => void; isLoading: boolean;
-}) {
-  const { key, result, error } = data;
-  const r = result as Record<string, unknown> | undefined;
-  return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="font-mono text-xs max-w-sm">
-        <DialogHeader><DialogTitle className="text-sm font-semibold">نتيجة الاختبار — {key.name}</DialogTitle></DialogHeader>
-        {isLoading ? (
-          <div className="flex items-center justify-center py-6"><LoadingSpinner size="sm" /></div>
-        ) : error ? (
-          <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
-        ) : (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              {r?.ok || r?.success || r?.status === "ok" ? (
-                <Badge variant="default" className="bg-emerald-500/10 text-success border border-success/20"><Check className="size-3 ms-1" /> نجاح</Badge>
-              ) : <Badge variant="destructive"><X className="size-3 ms-1" /> فشل</Badge>}
-              {r?.latency_ms != null ? <span className="text-xs text-muted-foreground tabular-nums">{String(r.latency_ms)}ms</span> : null}
+        <form onSubmit={handleSave} autoComplete="off" className="flex-1 min-h-0 flex flex-col">
+          <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5 text-xs">
+            <div>
+              <label className="text-xs font-medium text-foreground mb-1.5 block">الاسم</label>
+              <Input name="ai-key-edit-name" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className="h-9 text-xs" />
             </div>
-            {r?.model && <div className="text-xs"><span className="text-muted-foreground">النموذج: </span>{String(r.model)}</div>}
-            {r?.reply && (
-              <pre className="text-[11px] bg-muted/40 p-2.5 rounded border border-border/50 whitespace-pre-wrap max-h-32 overflow-auto" dir="auto">{String(r.reply)}</pre>
+
+            <div>
+              <label className="text-xs font-medium text-foreground mb-1.5 block">مفتاح API جديد (اختياري)</label>
+              <div className="relative" dir="ltr">
+                <Input
+                  name="ai-key-edit-secret"
+                  type={showKey ? "text" : "password"}
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder={target.api_key_masked || "أدخل مفتاح جديد"}
+                  className="h-9 text-xs font-mono pe-9"
+                />
+                <button
+                  className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  onClick={() => setShowKey(!showKey)}
+                  type="button"
+                >
+                  {showKey ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-medium text-foreground mb-1.5 block">رابط الخدمة (Base URL)</label>
+              <Input autoComplete="off" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={activeProvider?.base_url || "https://..."} dir="ltr" className="h-8 text-xs font-mono" />
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div className="col-span-2 sm:col-span-1">
+                <label className="text-xs font-medium text-foreground mb-1.5 block">النوع</label>
+                <Select value={keyType} onValueChange={setKeyType}>
+                  <SelectTrigger className="h-8 w-full text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CENTRAL" className="text-xs">مركزي</SelectItem>
+                    <SelectItem value="COMPANY" className="text-xs">شركة</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">حد الطلبات / اليوم</label>
+                <Input type="number" value={maxRequests} onChange={(e) => setMaxRequests(e.target.value)} min={1} className="h-8 text-xs font-mono tabular-nums" dir="ltr" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">الأولوية</label>
+                <Input type="number" value={priority} onChange={(e) => setPriority(e.target.value)} min={1} className="h-8 text-xs font-mono tabular-nums" dir="ltr" />
+              </div>
+            </div>
+
+            {keyType === "COMPANY" && (
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">معرّف الشركة (Company ID)</label>
+                <Input value={companyId} onChange={(e) => setCompanyId(e.target.value)} placeholder="cm..." dir="ltr" autoComplete="off" className="h-8 text-xs font-mono" />
+              </div>
             )}
+
+            <div className="pt-1 border-t border-border/60">
+              <ProviderModelPicker
+                provider={target.provider}
+                apiKey={apiKey || undefined}
+                baseUrl={baseUrl || undefined}
+                keyId={target.id}
+                defaultModel={activeProvider?.default_model}
+                selectedModels={selectedModels}
+                onChange={setSelectedModels}
+              />
+            </div>
           </div>
-        )}
-        <DialogFooter><Button size="sm" onClick={onClose} className="h-8 text-xs font-mono">إغلاق</Button></DialogFooter>
+
+          <DialogFooter className="gap-2 px-5 py-3 border-t border-border/60 bg-muted/15 shrink-0">
+            <Button type="button" variant="outline" size="sm" onClick={onClose} className="h-8 text-xs">إلغاء</Button>
+            <Button type="submit" size="sm" disabled={updateKeyMutation.isPending} className="h-8 text-xs bg-primary text-primary-foreground">
+              {updateKeyMutation.isPending ? "جارٍ الحفظ..." : "حفظ التغييرات"}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

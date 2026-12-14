@@ -121,20 +121,24 @@ function KeyManagerContent() {
   const testKeyMutation = useTestKey();
   const updateKeyMutation = useUpdateKey();
 
-  const providerList = useMemo(() => {
+  const activeProviders = useMemo(() => {
     if (!Array.isArray(providers)) return [];
-    return providers
-      .filter((p): p is AiProvider => p != null && typeof p.name === "string")
-      .map((p) => p.name)
-      .filter((name, i, arr) => arr.indexOf(name) === i);
+    const seen = new Set<string>();
+    return providers.filter((p): p is AiProvider => {
+      if (!p || typeof p.name !== "string" || seen.has(p.name)) return false;
+      seen.add(p.name);
+      return true;
+    });
   }, [providers]);
+
+  const providerList = useMemo(() => activeProviders.map((p) => p.name), [activeProviders]);
 
   const filteredKeys = useMemo(() => {
     if (!Array.isArray(keys)) return [];
     const sq = searchQuery.toLowerCase().trim();
     return keys.filter((k) => {
       if (sq && !k.name.toLowerCase().includes(sq)) return false;
-      if (providerFilter && k.provider !== providerFilter) return false;
+      if (providerFilter && providerFilter !== "ALL_PROVIDERS" && k.provider !== providerFilter) return false;
       return true;
     });
   }, [keys, searchQuery, providerFilter]);
@@ -306,10 +310,10 @@ function KeyManagerContent() {
       )}
 
       {showAddDialog && (
-        <AddKeyDialog providers={providerList} onClose={() => setShowAddDialog(false)} onCreated={() => setShowAddDialog(false)} createKeyMutation={createKeyMutation} />
+        <AddKeyDialog providers={activeProviders} onClose={() => setShowAddDialog(false)} onCreated={() => setShowAddDialog(false)} createKeyMutation={createKeyMutation} />
       )}
       {editTarget && (
-        <EditKeyDialog key={editTarget.id} target={editTarget} onClose={() => setEditTarget(null)} onUpdated={() => setEditTarget(null)} updateKeyMutation={updateKeyMutation} />
+        <EditKeyDialog key={editTarget.id} target={editTarget} providers={activeProviders} onClose={() => setEditTarget(null)} onUpdated={() => setEditTarget(null)} updateKeyMutation={updateKeyMutation} />
       )}
       {deleteTarget && (
         <DeleteConfirmDialog target={deleteTarget} onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)} isLoading={deleteKeyMutation.isPending} />

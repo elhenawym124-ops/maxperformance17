@@ -1,9 +1,25 @@
 import { apiClient } from "./apiClient";
-import type { AiKey, AiKeyLog, AiProvider, CreateAiKeyPayload, AiTestResult, DashboardStats, GlobalConfig, AiKeyUpdatePayload } from "../types/ai-admin";
+import type { AiKey, AiKeyLog, AiProvider, CreateAiKeyPayload, AiTestResult, DashboardStats, GlobalConfig, AiKeyUpdatePayload, ProviderModelsResponse } from "../types/ai-admin";
 
 export const aiAdminService = {
   getProviders: async (): Promise<AiProvider[]> => {
     const response = await apiClient.get<AiProvider[]>("/ai-admin/providers");
+    return response.data;
+  },
+
+  getProviderModels: async (
+    provider: string,
+    options?: {
+      api_key?: string;
+      base_url?: string;
+      key_id?: string;
+      force_refresh?: boolean;
+    },
+  ): Promise<ProviderModelsResponse> => {
+    const response = await apiClient.post<ProviderModelsResponse>(
+      `/ai-admin/providers/${encodeURIComponent(provider)}/models`,
+      options || {},
+    );
     return response.data;
   },
 
@@ -57,11 +73,18 @@ export const aiAdminService = {
     return response.data;
   },
 
-  testKey: async (provider: string, apiKey: string): Promise<AiTestResult> => {
-    const response = await apiClient.post<AiTestResult>("/ai-admin/test", {
+  testKey: async (
+    provider: string,
+    apiKey: string,
+    options?: { model?: string; base_url?: string },
+  ): Promise<AiTestResult> => {
+    const body: Record<string, unknown> = {
       provider,
       api_key: apiKey,
-    });
+    };
+    if (options?.model) body.model = options.model;
+    if (options?.base_url) body.base_url = options.base_url;
+    const response = await apiClient.post<AiTestResult>("/ai-admin/test", body);
     return response.data;
   },
 

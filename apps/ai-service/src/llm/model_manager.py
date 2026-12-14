@@ -19,7 +19,7 @@ logger = structlog.get_logger(__name__)
 SUPPORTED_PROVIDER_ORDER = [
     "GOOGLE", "GROQ", "OPENROUTER", "NVIDIA", "DEEPSEEK",
     "OPENAI", "ANTHROPIC", "HUGGINGFACE", "OLLAMA",
-    "CEREBRAS", "GITHUB", "SAMBANOVA", "MISTRAL"
+    "CEREBRAS", "GITHUB", "SAMBANOVA", "MISTRAL", "OPENCODE"
 ]
 DEFAULT_PROVIDER_PRIORITY = ["GOOGLE", "GROQ", "OPENROUTER", "DEEPSEEK"]
 
@@ -448,6 +448,7 @@ class ModelManager:
             "GITHUB": "gpt-4o",
             "SAMBANOVA": "DeepSeek-V3.1",
             "MISTRAL": "mistral-large-latest",
+            "OPENCODE": "deepseek-v4.1-flash",
         }
         return defaults.get(provider, "deepseek-flash")
 

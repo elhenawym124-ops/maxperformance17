@@ -550,6 +550,7 @@ enum AiKeysProvider {
   SAMBANOVA
   MISTRAL
   HIGGSFIELD
+  OPENCODE
 
   @@map("ai_keys_provider")
 }
@@ -1124,8 +1125,6 @@ enum WhatsAppNotificationQueueStatus {
   SENT
   FAILED
   CANCELLED
-  /// AI follow-up proposed by an agent but waiting for the merchant (approve/suggest mode)
-  PENDING_APPROVAL
 
   @@map("whatsapp_notification_queue_status")
 }
@@ -1495,8 +1494,6 @@ enum WhatsAppNotificationQueueEventType {
   PRODUCT_REVIEW_REQUEST
   BIRTHDAY_GREETING
   SYSTEM_INCIDENT
-  /// AI customer-channel agent free-form follow-up (queue row created by aiFollowUpService)
-  AI_FOLLOWUP
 
   @@map("whatsapp_notification_queue_eventType")
 }

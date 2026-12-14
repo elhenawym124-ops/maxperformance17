@@ -32,7 +32,9 @@ export interface CreateAiKeyPayload {
   provider: string;
   name: string;
   api_key: string;
+  base_url?: string;
   key_type?: string;
+  company_id?: string;
   max_requests_per_day?: number;
   priority?: number;
   models?: string[];
@@ -72,6 +74,30 @@ export interface AiKeyUpdatePayload {
   is_active?: boolean;
   key_type?: string;
   company_id?: string;
+  models?: string[];
+}
+
+export interface ProviderModelCatalogItem {
+  id: string;
+  name: string;
+  type: string;
+  description?: string;
+  recommended_api?: string | null;
+  compatible: boolean;
+  is_free: boolean;
+  context_length?: number | null;
+  supports_tools: boolean;
+  supports_reasoning: boolean;
+  supports_vision: boolean;
+  base_url?: string | null;
+  input_price?: number | null;
+  output_price?: number | null;
+}
+
+export interface ProviderModelsResponse {
+  provider: string;
+  source: string;
+  models: ProviderModelCatalogItem[];
 }
 
 export interface GlobalConfig {

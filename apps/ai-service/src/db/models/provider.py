@@ -42,7 +42,7 @@ class AiKey(Base):
         PG_ENUM(
             "GOOGLE", "DEEPSEEK", "OPENAI", "ANTHROPIC", "HUGGINGFACE",
             "OLLAMA", "GROQ", "OPENROUTER", "NVIDIA", "CEREBRAS",
-            "GITHUB", "SAMBANOVA", "MISTRAL",
+            "GITHUB", "SAMBANOVA", "MISTRAL", "HIGGSFIELD", "OPENCODE",
             name="ai_keys_provider", create_type=False,
         ),
         nullable=False,

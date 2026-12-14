@@ -8,12 +8,13 @@ from typing import Annotated
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
-from sqlalchemy import String, cast, func, select, case
+from sqlalchemy import String, cast, delete, func, select, case
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.admin.schemas import (
     AiKeyCreate,
+    AiKeyModelSummary,
     AiKeyRead,
     AiKeyStatusUpdate,
     AiKeyTestResult,
@@ -23,6 +24,9 @@ from src.api.admin.schemas import (
     GlobalConfigUpdate,
     LogEntry,
     LogListResponse,
+    ProviderModelCatalogItem,
+    ProviderModelsRequest,
+    ProviderModelsResponse,
     ProviderPriorityUpdate,
     ProviderRead,
 )
@@ -36,6 +40,8 @@ from src.db.models import (
 from src.db.session import get_session
 from src.api.admin.auth import verify_admin_jwt
 from src.llm.client import OPENAI_COMPAT_PROVIDERS, LLMClient
+from src.llm.key_resolver import invalidate_key_cache
+from src.llm.provider_models_catalog import fetch_provider_models
 
 logger = structlog.get_logger(__name__)
 router = APIRouter()
@@ -58,7 +64,19 @@ def _mask_key(api_key: str) -> str:
     return f"{api_key[:4]}{'*' * (len(api_key) - 8)}{api_key[-4:]}"
 
 
-def _to_read(key: AiKey) -> AiKeyRead:
+def _to_read(
+    key: AiKey,
+    models: list[AiModelConfig] | None = None,
+) -> AiKeyRead:
+    model_items = [
+        AiKeyModelSummary(
+            id=m.id,
+            model_name=m.model_name,
+            is_enabled=m.is_enabled,
+            priority=m.priority,
+        )
+        for m in (models or [])
+    ]
     return AiKeyRead(
         id=key.id,
         name=key.name,
@@ -76,7 +94,36 @@ def _to_read(key: AiKey) -> AiKeyRead:
         created_at=key.created_at,
         updated_at=key.updated_at,
         api_key_masked=_mask_key(key.api_key),
+        models=model_items,
     )
+
+
+async def _load_key_models(
+    session: AsyncSession,
+    key_ids: list[str],
+) -> dict[str, list[AiModelConfig]]:
+    if not key_ids:
+        return {}
+    res = await session.execute(
+        select(AiModelConfig)
+        .where(AiModelConfig.key_id.in_(key_ids))
+        .order_by(AiModelConfig.priority.asc(), AiModelConfig.created_at.asc())
+    )
+    grouped: dict[str, list[AiModelConfig]] = {}
+    for row in res.scalars().all():
+        grouped.setdefault(row.key_id, []).append(row)
+    return grouped
+
+
+def _dedupe_models(models: list[str]) -> list[str]:
+    seen: set[str] = set()
+    clean: list[str] = []
+    for raw in models:
+        m = raw.strip()
+        if m and m not in seen:
+            seen.add(m)
+            clean.append(m)
+    return clean
 
 
 @router.get("/providers", response_model=list[ProviderRead])
@@ -87,7 +134,102 @@ async def list_providers(
     result = await session.execute(
         select(Provider).where(Provider.is_active.is_(True)).order_by(Provider.name)
     )
-    return [ProviderRead.model_validate(p) for p in result.scalars().all()]
+    providers = [ProviderRead.model_validate(p) for p in result.scalars().all()]
+    if not any(p.name == "OPENCODE" for p in providers):
+        providers.append(
+            ProviderRead(
+                name="OPENCODE",
+                display_name="OpenCode Console",
+                adapter_type="openai_compat",
+                base_url="https://opencode.ai/inference/openai/v1",
+                default_model="deepseek-v4.1-flash",
+                is_active=True,
+            )
+        )
+        providers.sort(key=lambda p: p.name)
+    return providers
+
+
+@router.get("/providers/{provider_name}/models", response_model=ProviderModelsResponse)
+async def list_provider_models_get(
+    provider_name: str,
+    session: SessionDep,
+    key_id: str | None = None,
+    force_refresh: bool = False,
+    admin: dict | None = Depends(verify_admin_jwt),
+) -> ProviderModelsResponse:
+    return await _fetch_models_response(
+        provider_name,
+        session=session,
+        key_id=key_id,
+        force_refresh=force_refresh,
+    )
+
+
+@router.post("/providers/{provider_name}/models", response_model=ProviderModelsResponse)
+async def list_provider_models_post(
+    provider_name: str,
+    payload: ProviderModelsRequest,
+    session: SessionDep,
+    admin: dict | None = Depends(verify_admin_jwt),
+) -> ProviderModelsResponse:
+    return await _fetch_models_response(
+        provider_name,
+        session=session,
+        api_key=payload.api_key,
+        base_url=payload.base_url,
+        key_id=payload.key_id,
+        force_refresh=payload.force_refresh,
+    )
+
+
+async def _fetch_models_response(
+    provider_name: str,
+    *,
+    session: AsyncSession,
+    api_key: str | None = None,
+    base_url: str | None = None,
+    key_id: str | None = None,
+    force_refresh: bool = False,
+) -> ProviderModelsResponse:
+    prov = provider_name.strip().upper()
+    resolved_key = (api_key or "").strip() or None
+    resolved_base = (base_url or "").strip() or None
+
+    if not resolved_key and key_id:
+        key_row = await session.get(AiKey, key_id)
+        if key_row:
+            resolved_key = key_row.api_key
+            resolved_base = resolved_base or key_row.base_url
+
+    if not resolved_base:
+        provider_row = await session.get(Provider, prov)
+        if provider_row and provider_row.base_url:
+            resolved_base = provider_row.base_url
+
+    if not resolved_key and prov not in {"OPENCODE", "OPENROUTER"}:
+        res = await session.execute(
+            select(AiKey)
+            .where(cast(AiKey.provider, String) == prov, AiKey.is_active.is_(True))
+            .order_by(AiKey.priority.asc())
+            .limit(1)
+        )
+        existing = res.scalar_one_or_none()
+        if existing:
+            resolved_key = existing.api_key
+            resolved_base = resolved_base or existing.base_url
+
+    data = await fetch_provider_models(
+        prov,
+        api_key=resolved_key,
+        base_url=resolved_base,
+        force_refresh=force_refresh,
+    )
+    return ProviderModelsResponse(
+        provider=data["provider"],
+        source=data["source"],
+        models=[ProviderModelCatalogItem(**m) for m in data["models"]],
+    )
 
 
 @router.get("/keys", response_model=list[AiKeyRead])
@@ -108,7 +250,9 @@ async def list_keys(
         stmt = stmt.where(AiKey.is_active == is_active)
     stmt = stmt.limit(limit)
     result = await session.execute(stmt)
-    return [_to_read(k) for k in result.scalars().all()]
+    keys = list(result.scalars().all())
+    models_by_key = await _load_key_models(session, [k.id for k in keys])
+    return [_to_read(k, models_by_key.get(k.id, [])) for k in keys]
 
 
 @router.post("/keys", response_model=AiKeyRead, status_code=status.HTTP_201_CREATED)
@@ -117,7 +261,20 @@ async def create_key(
     session: SessionDep,
     admin: dict | None = Depends(verify_admin_jwt),
 ) -> AiKeyRead:
-    provider = await session.get(Provider, payload.provider)
+    provider_name = payload.provider.strip().upper()
+    provider = await session.get(Provider, provider_name)
+    if not provider and provider_name == "OPENCODE":
+        provider = Provider(
+            name="OPENCODE",
+            display_name="OpenCode Console",
+            adapter_type="openai_compat",
+            base_url="https://opencode.ai/inference/openai/v1",
+            default_model="deepseek-v4.1-flash",
+            is_active=True,
+            config={"authType": "bearer", "healthEndpoint": "https://opencode.ai/inference/v1/models"},
+        )
+        session.add(provider)
+        await session.flush()
     if not provider:
         raise HTTPException(status_code=400, detail=f"Unknown provider: {payload.provider}")
 
@@ -130,7 +287,7 @@ async def create_key(
     key = AiKey(
         id=payload.id or _generate_key_id(),
         name=payload.name,
-        provider=payload.provider,
+        provider=provider_name,
         api_key=payload.api_key,
         base_url=payload.base_url or provider.base_url,
         key_type=payload.key_type,
@@ -146,24 +303,22 @@ async def create_key(
         await session.rollback()
         raise HTTPException(
             status_code=409,
-            detail=f"Key name '{payload.name}' already exists for provider '{payload.provider}'",
+            detail=f"Key name '{payload.name}' already exists for provider '{provider_name}'",
         ) from exc
     await session.refresh(key)
 
+    created_models: list[AiModelConfig] = []
     if payload.models:
-        for i, model_name in enumerate(payload.models):
-            model_name = model_name.strip()
-            if not model_name:
-                continue
-            session.add(
-                AiModelConfig(
-                    id=f"{key.id}_model_{i}",
-                    key_id=key.id,
-                    model_name=model_name,
-                    is_enabled=True,
-                    priority=i + 1,
-                )
+        for i, model_name in enumerate(_dedupe_models(payload.models)):
+            row = AiModelConfig(
+                id=f"{key.id}_model_{i}",
+                key_id=key.id,
+                model_name=model_name,
+                is_enabled=True,
+                priority=i + 1,
             )
+            session.add(row)
+            created_models.append(row)
         await session.commit()
 
     session.add(
@@ -175,9 +330,10 @@ async def create_key(
         )
     )
     await session.commit()
+    invalidate_key_cache(key.provider)
 
     logger.info("ai_key_created", key_id=str(key.id), provider=key.provider, name=key.name)
-    return _to_read(key)
+    return _to_read(key, created_models)
 
 
 @router.get("/keys/{key_id}", response_model=AiKeyRead)
@@ -189,7 +345,8 @@ async def get_key(
     key = await session.get(AiKey, key_id)
     if not key:
         raise HTTPException(status_code=404, detail="Key not found")
-    return _to_read(key)
+    models_map = await _load_key_models(session, [key.id])
+    return _to_read(key, models_map.get(key.id, []))
 
 
 @router.patch("/keys/{key_id}", response_model=AiKeyRead)
@@ -204,9 +361,23 @@ async def update_key(
         raise HTTPException(status_code=404, detail="Key not found")
 
     data = payload.model_dump(exclude_unset=True)
+    models_update = data.pop("models", None)
     for field, value in data.items():
         setattr(key, field, value)
     key.updated_at = datetime.now()
+
+    if models_update is not None:
+        await session.execute(delete(AiModelConfig).where(AiModelConfig.key_id == key.id))
+        for i, model_name in enumerate(_dedupe_models(models_update)):
+            session.add(
+                AiModelConfig(
+                    id=f"{key.id}_model_{i}",
+                    key_id=key.id,
+                    model_name=model_name,
+                    is_enabled=True,
+                    priority=i + 1,
+                )
+            )
 
     try:
         await session.commit()
@@ -224,9 +395,11 @@ async def update_key(
         )
     )
     await session.commit()
+    invalidate_key_cache(key.provider)
 
+    models_map = await _load_key_models(session, [key.id])
     logger.info("ai_key_updated", key_id=str(key.id), fields=list(data.keys()))
-    return _to_read(key)
+    return _to_read(key, models_map.get(key.id, []))
 
 
 @router.delete("/keys/{key_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -241,6 +414,7 @@ async def delete_key(
     provider = key.provider
     await session.delete(key)
     await session.commit()
+    invalidate_key_cache(provider)
     logger.info("ai_key_deleted", key_id=str(key_id), provider=provider)
 
 
@@ -258,7 +432,9 @@ async def set_key_status(
     key.updated_at = datetime.now()
     await session.commit()
     await session.refresh(key)
-    return _to_read(key)
+    invalidate_key_cache(key.provider)
+    models_map = await _load_key_models(session, [key.id])
+    return _to_read(key, models_map.get(key.id, []))
 
 
 @router.post("/keys/{key_id}/test", response_model=AiKeyTestResult)
@@ -272,27 +448,30 @@ async def test_key(
         raise HTTPException(status_code=404, detail="Key not found")
 
     provider = await session.get(Provider, key.provider)
-    if not provider:
-        raise HTTPException(status_code=400, detail=f"Provider '{key.provider}' not found")
+    models_map = await _load_key_models(session, [key.id])
+    enabled_models = [m.model_name for m in models_map.get(key.id, []) if m.is_enabled]
+    target_model = enabled_models[0] if enabled_models else (provider.default_model if provider else None)
+    target_base = key.base_url or (provider.base_url if provider else None)
 
-    started = datetime.now()
+    started = _time.perf_counter()
     status_label = "error"
     error_msg: str | None = None
+    reply_text: str | None = None
+    used_model: str | None = target_model
     latency: int | None = None
     try:
-        import httpx
-
-        test_url = provider.base_url or "https://api.openai.com/v1"
-        headers = {"Authorization": f"Bearer {key.api_key}"}
-        async with httpx.AsyncClient(timeout=10.0, trust_env=False) as client:
-            resp = await client.get(test_url, headers=headers)
-        latency = int((datetime.now() - started).total_seconds() * 1000)
-        if resp.status_code < 500:
-            status_label = "ok"
-        else:
-            error_msg = f"HTTP {resp.status_code}: {resp.text[:200]}"
+        client = _build_test_client(key.provider, key.api_key, target_model, base_url=target_base)
+        used_model = client.model
+        response = await asyncio.wait_for(
+            client.generate([{"role": "user", "content": "Hi"}], max_tokens=16),
+            timeout=20.0,
+        )
+        latency = int((_time.perf_counter() - started) * 1000)
+        used_model = response.model or client.model
+        reply_text = str(response.text or "")
+        status_label = "ok"
     except Exception as exc:
-        latency = latency if latency else int((datetime.now() - started).total_seconds() * 1000)
+        latency = int((_time.perf_counter() - started) * 1000)
         error_msg = str(exc)[:500]
 
     key.last_tested_at = datetime.now()
@@ -305,6 +484,7 @@ async def test_key(
             key_id=key.id,
             action="key.test",
             status=status_label,
+            model=used_model,
             latency_ms=latency,
             error=error_msg,
         )
@@ -314,6 +494,9 @@ async def test_key(
     return AiKeyTestResult(
         id=key.id,
         status="ok" if status_label == "ok" else "error",
+        ok=status_label == "ok",
+        model=used_model,
+        reply=reply_text,
         latency_ms=latency,
         error=error_msg,
         tested_at=key.last_tested_at,
@@ -594,17 +777,23 @@ _DEFAULT_TEST_MODELS: dict[str, str] = {
 }
 
 
-def _build_test_client(provider_type: str, api_key: str, model: str | None = None) -> LLMClient:
+def _build_test_client(
+    provider_type: str,
+    api_key: str,
+    model: str | None = None,
+    base_url: str | None = None,
+) -> LLMClient:
     ptype = provider_type.upper()
-    base_url = None if ptype == "GOOGLE" else OPENAI_COMPAT_PROVIDERS.get(ptype)
+    resolved_base = None if ptype == "GOOGLE" else (base_url or OPENAI_COMPAT_PROVIDERS.get(ptype))
     resolved_model = model or _DEFAULT_TEST_MODELS.get(ptype, "gpt-4o-mini")
-    return LLMClient(provider=ptype, model=resolved_model, api_key=api_key, base_url=base_url)
+    return LLMClient(provider=ptype, model=resolved_model, api_key=api_key, base_url=resolved_base)
 
 
 class KeyTestRequest(BaseModel):
     provider: str
     api_key: str
     model: str | None = None
+    base_url: str | None = None
     messages: list[dict] | None = None
     prompt: str | None = None
     timeout_ms: int | None = None
@@ -625,7 +814,7 @@ async def test_key_raw(
 ) -> KeyTestResponse:
     """Test a raw provider API key by sending a simple completion request. Used by super admin dashboard."""
     try:
-        client = _build_test_client(body.provider, body.api_key, body.model)
+        client = _build_test_client(body.provider, body.api_key, body.model, base_url=body.base_url)
     except ValueError as exc:
         return KeyTestResponse(success=False, latency_ms=0, model="", error=str(exc))
 

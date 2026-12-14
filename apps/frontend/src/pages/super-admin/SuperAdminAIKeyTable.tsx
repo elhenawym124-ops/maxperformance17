@@ -119,7 +119,17 @@ export function KeyManagerTable({
                     <TableCell onClick={(e) => e.stopPropagation()}>
                       <input type="checkbox" checked={selectedIds.has(k.id)} onChange={() => onToggleSelect(k.id)} className="size-3.5 rounded border-border" />
                     </TableCell>
-                    <TableCell className="font-medium text-foreground">{k.name}</TableCell>
+                    <TableCell className="font-medium text-foreground">
+                      <div className="flex flex-col gap-0.5">
+                        <span>{k.name}</span>
+                        {k.models && k.models.length > 0 && (
+                          <span className="text-[10px] text-muted-foreground font-mono truncate max-w-[220px]" dir="ltr">
+                            {k.models.slice(0, 2).map((m) => m.model_name).join(", ")}
+                            {k.models.length > 2 ? ` +${k.models.length - 2}` : ""}
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="text-[10px] font-mono border-border/70 bg-muted/20">
                         {k.provider}
