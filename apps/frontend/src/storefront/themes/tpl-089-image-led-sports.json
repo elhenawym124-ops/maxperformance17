@@ -1,6 +1,6 @@
 {
   "id": "tpl-089-image-led-sports",
-  "name": "رياضة ولياقة — Motion-Light",
+  "name": "رياضة ولياقة — Image Led",
   "description": "قالب رياضي عالي التباين: هيرو حركة، أقسام تحريرية، شبكة منتجات واسعة، موزايك تدريب، تقييمات وشريط خدمة. أسود وليموني — تباعد ضيق وخط عريض، مبني لمتجر ملابس ومعدات رياضية بيبيع بالدفعة والموضة.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "نَفَس",
+    "brandName": "المتجر الرياضي",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "نَفَس — قالب رياضي عالي التباين.",
-    "copyrightText": "© 2026 نَفَس",
+    "description": "قالب رياضي عالي التباين.",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -167,8 +167,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-089-nafas-athletic/hero.jpg",
-            "panelImage": "/assets/themes/tpl-089-nafas-athletic/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-089-image-led-sports/hero.jpg",
+            "panelImage": "/assets/themes/tpl-089-image-led-sports/hero.jpg",
             "panelEyebrow": "دفعة الشتاء",
             "panelTitle": "اتمرّن بسرعة… استرجع أسرع",
             "panelSubtitle": "ملابس ومعدات بتتحمل التمرين اليومي — مقاسات مكتوبة واستبدال ١٤ يوم.",
@@ -220,21 +220,21 @@
             "ctaLink": "/collections",
             "looks": [
               {
-                "image": "/assets/themes/tpl-089-nafas-athletic/hero.jpg",
+                "image": "/assets/themes/tpl-089-image-led-sports/hero.jpg",
                 "title": "تمرين القوة",
                 "subtitle": "أوزان وأحزمة",
                 "priceLabel": "من ٦٥٠ ج.م",
                 "link": "/shop?category=weights"
               },
               {
-                "image": "/assets/themes/tpl-089-nafas-athletic/aisle-1.jpg",
+                "image": "/assets/themes/tpl-089-image-led-sports/aisle-1.jpg",
                 "title": "كارديو البيت",
                 "subtitle": "مشايات ودراجات",
                 "priceLabel": "من ٩٬٥٠٠ ج.م",
                 "link": "/shop?category=machines"
               },
               {
-                "image": "/assets/themes/tpl-089-nafas-athletic/aisle-2.jpg",
+                "image": "/assets/themes/tpl-089-image-led-sports/aisle-2.jpg",
                 "title": "ملابس التمرين",
                 "subtitle": "تيشيرت وشورت",
                 "priceLabel": "من ٣٥٠ ج.م",

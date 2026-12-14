@@ -1,6 +1,6 @@
 {
   "id": "tpl-090-multi-department-sports",
-  "name": "رياضة ولياقة — Motion-Light",
+  "name": "رياضة ولياقة — Multi Department",
   "description": "قالب جيم داكن بمنطق «تجهيز مش مظهر»: شريط عرض، هيرو نيون، أقسام أجهزة، باقات تجهيز، شبكة منتجات بمواصفات، شريط ثقة وصور جيمات. جرافيت وأزرق كهربي — تباين عالي، مبني لمعرض أجهزة بيبيع للجيمات وللبيت.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "حديد",
+    "brandName": "المتجر الرياضي",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "حديد — قالب جيم داكن بمنطق «تجهيز مش مظهر».",
-    "copyrightText": "© 2026 حديد",
+    "description": "قالب جيم داكن بمنطق «تجهيز مش مظهر».",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -167,8 +167,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-090-hadid-gym/hero.jpg",
-            "panelImage": "/assets/themes/tpl-090-hadid-gym/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-090-multi-department-sports/hero.jpg",
+            "panelImage": "/assets/themes/tpl-090-multi-department-sports/hero.jpg",
             "panelEyebrow": "تجهيز ٢٠٢٦",
             "panelTitle": "جيمك… بمواصفات مكتوبة",
             "panelSubtitle": "أجهزة وأوزان بضمان سنة وتركيب مجاني داخل القاهرة — والأسعار على كل صنف.",
@@ -280,9 +280,9 @@
             "subtitle": "صور من جيمات اتركبت بالكامل",
             "handle": "@hadid.gym",
             "images": [
-              "/assets/themes/tpl-090-hadid-gym/hero.jpg",
-              "/assets/themes/tpl-090-hadid-gym/aisle-1.jpg",
-              "/assets/themes/tpl-090-hadid-gym/aisle-2.jpg"
+              "/assets/themes/tpl-090-multi-department-sports/hero.jpg",
+              "/assets/themes/tpl-090-multi-department-sports/aisle-1.jpg",
+              "/assets/themes/tpl-090-multi-department-sports/aisle-2.jpg"
             ]
           }
         },
@@ -298,14 +298,14 @@
                 "tag": "دليل",
                 "title": "مشاية ولا دراجة؟",
                 "excerpt": "الفرق في المفاصل واستهلاك الكهرباء.",
-                "image": "/assets/themes/tpl-090-hadid-gym/aisle-1.jpg",
+                "image": "/assets/themes/tpl-090-multi-department-sports/aisle-1.jpg",
                 "link": "/shop?category=machines"
               },
               {
                 "tag": "دليل",
                 "title": "وزن مناسب للبداية",
                 "excerpt": "إزاي تختار الوزن من غير إصابة.",
-                "image": "/assets/themes/tpl-090-hadid-gym/aisle-2.jpg",
+                "image": "/assets/themes/tpl-090-multi-department-sports/aisle-2.jpg",
                 "link": "/shop?category=weights"
               }
             ]

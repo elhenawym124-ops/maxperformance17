@@ -1,6 +1,6 @@
 {
   "id": "tpl-084-original-pets",
-  "name": "حيوانات أليفة — Dark Luxury",
+  "name": "حيوانات أليفة — Original",
   "description": "قالب رعاية يومية بمنطق «الروتين أهم من المنتج»: هيرو صورة كامل، مخطّط عادات، قصة العلامة، أقسام حسب نوع الحيوان، شبكة منتجات، باقات وتقييمات صوتية. زيتوني وتراكوتا على كريمي — مبني لبيت بيهتم بالتفاصيل الصغيرة.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "كفوف",
+    "brandName": "متجر الحيوانات",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "كفوف — قالب رعاية يومية بمنطق «الروتين أهم من المنتج».",
-    "copyrightText": "© 2026 كفوف",
+    "description": "قالب رعاية يومية بمنطق «الروتين أهم من المنتج».",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -154,8 +154,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-084-kufuf-care/hero.jpg",
-            "panelImage": "/assets/themes/tpl-084-kufuf-care/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-084-original-pets/hero.jpg",
+            "panelImage": "/assets/themes/tpl-084-original-pets/hero.jpg",
             "panelEyebrow": "روتين بسيط",
             "panelTitle": "رعاية يومية… مش منتجات بس",
             "panelSubtitle": "أكل بجرعة مكتوبة، ألعاب بتحرك الحيوان، وعناية بتوفر على صاحبه زيارة العيادة.",
@@ -212,7 +212,7 @@
             "looks": [
               {
                 "title": "روتين الكلب",
-                "image": "/assets/themes/tpl-084-kufuf-care/hero.jpg",
+                "image": "/assets/themes/tpl-084-original-pets/hero.jpg",
                 "occasions": [
                   "أكل"
                 ],
@@ -224,7 +224,7 @@
               },
               {
                 "title": "روتين القطة",
-                "image": "/assets/themes/tpl-084-kufuf-care/aisle-1.jpg",
+                "image": "/assets/themes/tpl-084-original-pets/aisle-1.jpg",
                 "occasions": [
                   "عناية"
                 ],
@@ -236,7 +236,7 @@
               },
               {
                 "title": "بداية صغير",
-                "image": "/assets/themes/tpl-084-kufuf-care/aisle-2.jpg",
+                "image": "/assets/themes/tpl-084-original-pets/aisle-2.jpg",
                 "occasions": [
                   "تطعيم"
                 ],
@@ -258,7 +258,7 @@
             "subtitle": "كل صنف في المتجر بنجربه الأول على كلاب وقطط الفريق — اللي مش آمن أو مش مستحسن بنشيله.",
             "ctaText": "اعرف معاييرنا",
             "ctaLink": "/contact",
-            "image": "/assets/themes/tpl-084-kufuf-care/aisle-1.jpg"
+            "image": "/assets/themes/tpl-084-original-pets/aisle-1.jpg"
           }
         },
         {

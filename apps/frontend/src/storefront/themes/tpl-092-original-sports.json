@@ -1,6 +1,6 @@
 {
   "id": "tpl-092-original-sports",
-  "name": "رياضة ولياقة — Motion-Light",
+  "name": "رياضة ولياقة — Original",
   "description": "قالب لياقة يومية بمنطق «ابدأ صغير»: هيرو سينمائي، مخطّط مستويات، موزايك تمارين، أقسام سريعة، شبكة منتجات، باقات أسبوعية وتقييمات. رملي وبرتقالي محروق — مبني لمتجر بيبيع للبيت مش للجيم، وبيركز على الاستمرار.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "خطوة",
+    "brandName": "المتجر الرياضي",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "خطوة — قالب لياقة يومية بمنطق «ابدأ صغير».",
-    "copyrightText": "© 2026 خطوة",
+    "description": "قالب لياقة يومية بمنطق «ابدأ صغير».",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -154,8 +154,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-092-khatwa-daily/hero.jpg",
-            "panelImage": "/assets/themes/tpl-092-khatwa-daily/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-092-original-sports/hero.jpg",
+            "panelImage": "/assets/themes/tpl-092-original-sports/hero.jpg",
             "panelEyebrow": "ابدأ من مستواك",
             "panelTitle": "لياقة يومية… من غير جيم",
             "panelSubtitle": "دمبلز وأحزمة ومعدات صغيرة بتدخل البيت — وخطط أسبوعية مكتوبة مع كل باقة.",
@@ -212,7 +212,7 @@
             "looks": [
               {
                 "title": "بيت مبتدئ",
-                "image": "/assets/themes/tpl-092-khatwa-daily/hero.jpg",
+                "image": "/assets/themes/tpl-092-original-sports/hero.jpg",
                 "occasions": [
                   "مبتدئ"
                 ],
@@ -224,7 +224,7 @@
               },
               {
                 "title": "متوسط سفر",
-                "image": "/assets/themes/tpl-092-khatwa-daily/aisle-2.jpg",
+                "image": "/assets/themes/tpl-092-original-sports/aisle-2.jpg",
                 "occasions": [
                   "متوسط"
                 ],
@@ -236,7 +236,7 @@
               },
               {
                 "title": "تأهيل شغل",
-                "image": "/assets/themes/tpl-092-khatwa-daily/aisle-1.jpg",
+                "image": "/assets/themes/tpl-092-original-sports/aisle-1.jpg",
                 "occasions": [
                   "تأهيل"
                 ],
@@ -259,21 +259,21 @@
             "ctaLink": "/collections",
             "looks": [
               {
-                "image": "/assets/themes/tpl-092-khatwa-daily/hero.jpg",
+                "image": "/assets/themes/tpl-092-original-sports/hero.jpg",
                 "title": "مستوى أول",
                 "subtitle": "دمبلز ٢-٦ كجم",
                 "priceLabel": "من ٤٥٠ ج.م",
                 "link": "/shop?category=weights"
               },
               {
-                "image": "/assets/themes/tpl-092-khatwa-daily/aisle-1.jpg",
+                "image": "/assets/themes/tpl-092-original-sports/aisle-1.jpg",
                 "title": "مستوى تاني",
                 "subtitle": "بار وأقراص",
                 "priceLabel": "من ١٬٢٠٠ ج.م",
                 "link": "/shop?category=weights"
               },
               {
-                "image": "/assets/themes/tpl-092-khatwa-daily/aisle-2.jpg",
+                "image": "/assets/themes/tpl-092-original-sports/aisle-2.jpg",
                 "title": "بيت صغير",
                 "subtitle": "معدات قابلة للطي",
                 "priceLabel": "من ٨٩٠ ج.م",

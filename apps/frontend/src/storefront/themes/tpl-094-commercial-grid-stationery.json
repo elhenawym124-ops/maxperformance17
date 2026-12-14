@@ -1,6 +1,6 @@
 {
   "id": "tpl-094-commercial-grid-stationery",
-  "name": "كتب وأدوات مكتبية — Dense Mobile-First",
+  "name": "كتب وأدوات مكتبية — Commercial Grid",
   "description": "قالب مكتبة عريقة بمنطق «المكتبة اللي بتلاقي فيها اللي بتدور عليه»: شريط عرض، هيرو نصين، أقسام سريعة، باقات مدارس، شبكة منتجات، شريط خدمة وصور عملاء ومجلة. نبيتي وذهبي على كريمي — مبني لمكتبة بتخدم الطلبة والقرّاء مع بعض.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "النيل",
+    "brandName": "المكتبة",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "النيل — قالب مكتبة عريقة بمنطق «المكتبة اللي بتلاقي فيها اللي بتدور عليه».",
-    "copyrightText": "© 2026 النيل",
+    "description": "قالب مكتبة عريقة بمنطق «المكتبة اللي بتلاقي فيها اللي بتدور عليه».",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -167,8 +167,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-094-nile-library/hero.jpg",
-            "panelImage": "/assets/themes/tpl-094-nile-library/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-094-commercial-grid-stationery/hero.jpg",
+            "panelImage": "/assets/themes/tpl-094-commercial-grid-stationery/hero.jpg",
             "panelEyebrow": "موسم المدارس",
             "panelTitle": "قايمة المدارس… جاهزة من أول يوم",
             "panelSubtitle": "بوكسات مستلزمات كاملة، وكتب خارجية بخصم، وتغليف هدية مجاني على كل طلب.",
@@ -280,9 +280,9 @@
             "subtitle": "صور بوكسات اتسلمت فعلًا",
             "handle": "@nile.library",
             "images": [
-              "/assets/themes/tpl-094-nile-library/hero.jpg",
-              "/assets/themes/tpl-094-nile-library/aisle-1.jpg",
-              "/assets/themes/tpl-094-nile-library/aisle-2.jpg"
+              "/assets/themes/tpl-094-commercial-grid-stationery/hero.jpg",
+              "/assets/themes/tpl-094-commercial-grid-stationery/aisle-1.jpg",
+              "/assets/themes/tpl-094-commercial-grid-stationery/aisle-2.jpg"
             ]
           }
         },
@@ -298,14 +298,14 @@
                 "tag": "دليل",
                 "title": "قايمة المدارس ٢٠٢٦",
                 "excerpt": "إيه اللي اتغير واللي زاد.",
-                "image": "/assets/themes/tpl-094-nile-library/aisle-1.jpg",
+                "image": "/assets/themes/tpl-094-commercial-grid-stationery/aisle-1.jpg",
                 "link": "/shop?category=school"
               },
               {
                 "tag": "قراءة",
                 "title": "٥ كتب تبدأ بيها",
                 "excerpt": "اختيارات قصيرة وسهلة.",
-                "image": "/assets/themes/tpl-094-nile-library/aisle-2.jpg",
+                "image": "/assets/themes/tpl-094-commercial-grid-stationery/aisle-2.jpg",
                 "link": "/shop?category=books"
               }
             ]

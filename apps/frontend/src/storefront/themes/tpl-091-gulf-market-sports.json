@@ -1,6 +1,6 @@
 {
   "id": "tpl-091-gulf-market-sports",
-  "name": "رياضة ولياقة — Motion-Light",
+  "name": "رياضة ولياقة — Gulf Market",
   "description": "قالب سلة رياضي بمنطق المعرض: شريط شروط، هيرو صورة كامل، أقسام موسّعة، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام. كحلي وذهبي على كريمي — مبني لمعرض أجهزة بيبيع للجيمات والأندية بالفاتورة والضمان.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "ميدان",
+    "brandName": "المتجر الرياضي",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "ميدان — قالب سلة رياضي بمنطق المعرض.",
-    "copyrightText": "© 2026 ميدان",
+    "description": "قالب سلة رياضي بمنطق المعرض.",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -167,8 +167,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-091-midan-sports/hero.jpg",
-            "panelImage": "/assets/themes/tpl-091-midan-sports/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-091-gulf-market-sports/hero.jpg",
+            "panelImage": "/assets/themes/tpl-091-gulf-market-sports/hero.jpg",
             "panelEyebrow": "معرض معتمد",
             "panelTitle": "أجهزة جيم… بفاتورة وضمان",
             "panelSubtitle": "أجهزة مقاومة وكارديو بمواصفات كاملة — تركيب وصيانة داخل القاهرة والجيزة.",
@@ -245,9 +245,9 @@
             "subtitle": "أجهزة قبل التسليم وبعد التركيب",
             "handle": "@midan.sports",
             "images": [
-              "/assets/themes/tpl-091-midan-sports/hero.jpg",
-              "/assets/themes/tpl-091-midan-sports/aisle-2.jpg",
-              "/assets/themes/tpl-091-midan-sports/aisle-1.jpg"
+              "/assets/themes/tpl-091-gulf-market-sports/hero.jpg",
+              "/assets/themes/tpl-091-gulf-market-sports/aisle-2.jpg",
+              "/assets/themes/tpl-091-gulf-market-sports/aisle-1.jpg"
             ]
           }
         },

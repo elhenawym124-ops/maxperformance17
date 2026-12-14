@@ -1,6 +1,6 @@
 {
   "id": "tpl-083-gulf-market-pets",
-  "name": "حيوانات أليفة — Dark Luxury",
+  "name": "حيوانات أليفة — Gulf Market",
   "description": "قالب سلة بمنطق السوق الخليجي: شريط شروط، هيرو صورة كامل، أقسام موسّعة، شبكة منتجات بعرض واسع، شريط خدمة وصور عملاء وتبويب أقسام. بنفسجي غامق وذهبي على كريمي — مبني لمتجر مستلزمات بيبيع لكل أنواع الحيوانات.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "أنيس",
+    "brandName": "متجر الحيوانات",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "أنيس — قالب سلة بمنطق السوق الخليجي.",
-    "copyrightText": "© 2026 أنيس",
+    "description": "قالب سلة بمنطق السوق الخليجي.",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -167,8 +167,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-083-anees-supply/hero.jpg",
-            "panelImage": "/assets/themes/tpl-083-anees-supply/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-083-gulf-market-pets/hero.jpg",
+            "panelImage": "/assets/themes/tpl-083-gulf-market-pets/hero.jpg",
             "panelEyebrow": "مستلزمات معتمدة",
             "panelTitle": "كل احتياجات حيوانك… بشروط مكتوبة",
             "panelSubtitle": "أكل وعناية وألعاب من ماركات معتمدة — توصيل ٢٤ ساعة واستبدال ١٤ يوم.",
@@ -245,9 +245,9 @@
             "subtitle": "رفوف المتجر ومنتجات جديدة",
             "handle": "@anees.store",
             "images": [
-              "/assets/themes/tpl-083-anees-supply/hero.jpg",
-              "/assets/themes/tpl-083-anees-supply/aisle-2.jpg",
-              "/assets/themes/tpl-083-anees-supply/aisle-1.jpg"
+              "/assets/themes/tpl-083-gulf-market-pets/hero.jpg",
+              "/assets/themes/tpl-083-gulf-market-pets/aisle-2.jpg",
+              "/assets/themes/tpl-083-gulf-market-pets/aisle-1.jpg"
             ]
           }
         },

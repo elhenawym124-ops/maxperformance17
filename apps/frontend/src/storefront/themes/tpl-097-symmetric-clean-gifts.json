@@ -1,6 +1,6 @@
 {
   "id": "tpl-097-symmetric-clean-gifts",
-  "name": "هدايا وحرف يدوية — Bento Grid",
+  "name": "هدايا وحرف يدوية — Symmetric Clean",
   "description": "قالب هدايا دافئ بمنطق «الهدية تجربة»: هيرو ناعم، أقسام تحريرية، شبكة منتجات، موزايك تغليف، تقييمات وشريط شروط. بني دافئ ووردي على كريمي — مبني لمتجر بوكسات وحرف يدوية بيبيع للمناسبات.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "هديّة",
+    "brandName": "متجر الهدايا",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "هديّة — قالب هدايا دافئ بمنطق «الهدية تجربة».",
-    "copyrightText": "© 2026 هديّة",
+    "description": "قالب هدايا دافئ بمنطق «الهدية تجربة».",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -167,8 +167,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-097-hadiya-boxes/hero.jpg",
-            "panelImage": "/assets/themes/tpl-097-hadiya-boxes/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-097-symmetric-clean-gifts/hero.jpg",
+            "panelImage": "/assets/themes/tpl-097-symmetric-clean-gifts/hero.jpg",
             "panelEyebrow": "موسم المناسبات",
             "panelTitle": "هدية… بتفتكرها بعد سنين",
             "panelSubtitle": "بوكسات جاهزة وحرف من صنّاع مصريين — تغليف كامل وبطاقة بخط اليد.",
@@ -220,21 +220,21 @@
             "ctaLink": "/collections",
             "looks": [
               {
-                "image": "/assets/themes/tpl-097-hadiya-boxes/hero.jpg",
+                "image": "/assets/themes/tpl-097-symmetric-clean-gifts/hero.jpg",
                 "title": "بوكس المناسبة",
                 "subtitle": "تغليف وبطاقة",
                 "priceLabel": "من ٥٥٠ ج.م",
                 "link": "/shop?category=boxes"
               },
               {
-                "image": "/assets/themes/tpl-097-hadiya-boxes/aisle-1.jpg",
+                "image": "/assets/themes/tpl-097-symmetric-clean-gifts/aisle-1.jpg",
                 "title": "قطعة يدوية",
                 "subtitle": "شغل صنّاع",
                 "priceLabel": "من ٣٥٠ ج.م",
                 "link": "/shop?category=crafts"
               },
               {
-                "image": "/assets/themes/tpl-097-hadiya-boxes/aisle-2.jpg",
+                "image": "/assets/themes/tpl-097-symmetric-clean-gifts/aisle-2.jpg",
                 "title": "تغليف مخصص",
                 "subtitle": "علبة وشريط",
                 "priceLabel": "من ١٢٠ ج.م",
@@ -306,14 +306,14 @@
                 "tag": "دليل",
                 "title": "إزاي تختار هدية؟",
                 "excerpt": "٣ أسئلة قبل ما تشتري.",
-                "image": "/assets/themes/tpl-097-hadiya-boxes/aisle-1.jpg",
+                "image": "/assets/themes/tpl-097-symmetric-clean-gifts/aisle-1.jpg",
                 "link": "/shop?category=boxes"
               },
               {
                 "tag": "حكاية",
                 "title": "ورا كل قطعة صانع",
                 "excerpt": "تعرف على صنّاعنا.",
-                "image": "/assets/themes/tpl-097-hadiya-boxes/aisle-2.jpg",
+                "image": "/assets/themes/tpl-097-symmetric-clean-gifts/aisle-2.jpg",
                 "link": "/shop?category=crafts"
               }
             ]

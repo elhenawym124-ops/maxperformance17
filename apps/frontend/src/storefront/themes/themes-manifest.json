@@ -7655,5 +7655,501 @@
       "cartSections": 2,
       "totalSections": 23
     }
+  },
+  {
+    "id": "tpl-080-original-bakery",
+    "name": "حلويات ومخبوزات — Original",
+    "description": "قالب فرن مصري بمنطق «مخبوز النهاردة»: هيرو دافئ، مخطّط مناسبات، موزايك أقسام، شبكة منتجات، باقات مناسبات، تقييمات ونشرة أسعار. بني كراميل وطيني على كريمي — زوايا دائرية وخط عريض، مبني لفرن بيبيع بالقطعة وبالكيلو وبيتعامل مع المناسبات.",
+    "category": "food",
+    "categoryMeta": {
+      "primary": {
+        "id": "food",
+        "label": "مطاعم وأغذية"
+      },
+      "secondary": {
+        "id": "bakery",
+        "label": "حلويات ومخبوزات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "24 42% 26%",
+      "36 46% 92%",
+      "14 66% 48%"
+    ],
+    "previewImage": "/assets/themes/tpl-080-original-bakery/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-081-motion-story-pets",
+    "name": "حيوانات أليفة — Motion Story",
+    "description": "قالب مستلزمات حيوانات مشمس: هيرو غرفة معيشة دافئة، أقسام كلاب وقطط، شبكة منتجات بكروت واسعة، موزايك استخدامات، تقييمات وشريط رعاية. أخضر مزرق وعنبر على رمل فاتح — زوايا كبيرة وخط ودود، مبني لبيت فيه كلب أو قطة وبيطلب كل شهر.",
+    "category": "pets",
+    "categoryMeta": {
+      "primary": {
+        "id": "pets",
+        "label": "حيوانات أليفة"
+      },
+      "secondary": {
+        "id": "pet-store",
+        "label": "مستلزمات حيوانات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "186 34% 24%",
+      "40 56% 92%",
+      "26 86% 56%"
+    ],
+    "previewImage": "/assets/themes/tpl-081-motion-story-pets/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-082-marketplace-multi-pets",
+    "name": "حيوانات أليفة — Marketplace Multi",
+    "description": "قالب حيوانات أليفة مرِح بمنطق «بيت فيه حيوان»: هيرو نصين، أقسام سريعة، باقات شهرية، شبكة منتجات، شريط ثقة وصور عملاء. أخضر نعناعي وكورال على أبيض — زوايا شديدة الاستدارة، مبني لمتجر بيبيع أكل وعناية بالاشتراك الشهري.",
+    "category": "pets",
+    "categoryMeta": {
+      "primary": {
+        "id": "pets",
+        "label": "حيوانات أليفة"
+      },
+      "secondary": {
+        "id": "pet-store",
+        "label": "مستلزمات حيوانات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "162 30% 26%",
+      "12 78% 92%",
+      "12 84% 60%"
+    ],
+    "previewImage": "/assets/themes/tpl-082-marketplace-multi-pets/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-083-gulf-market-pets",
+    "name": "حيوانات أليفة — Gulf Market",
+    "description": "قالب سلة بمنطق السوق الخليجي: شريط شروط، هيرو صورة كامل، أقسام موسّعة، شبكة منتجات بعرض واسع، شريط خدمة وصور عملاء وتبويب أقسام. بنفسجي غامق وذهبي على كريمي — مبني لمتجر مستلزمات بيبيع لكل أنواع الحيوانات.",
+    "category": "pets",
+    "categoryMeta": {
+      "primary": {
+        "id": "pets",
+        "label": "حيوانات أليفة"
+      },
+      "secondary": {
+        "id": "pet-store",
+        "label": "مستلزمات حيوانات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "280 28% 26%",
+      "40 40% 90%",
+      "40 62% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-083-gulf-market-pets/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-084-original-pets",
+    "name": "حيوانات أليفة — Original",
+    "description": "قالب رعاية يومية بمنطق «الروتين أهم من المنتج»: هيرو صورة كامل، مخطّط عادات، قصة العلامة، أقسام حسب نوع الحيوان، شبكة منتجات، باقات وتقييمات صوتية. زيتوني وتراكوتا على كريمي — مبني لبيت بيهتم بالتفاصيل الصغيرة.",
+    "category": "pets",
+    "categoryMeta": {
+      "primary": {
+        "id": "pets",
+        "label": "حيوانات أليفة"
+      },
+      "secondary": {
+        "id": "pet-store",
+        "label": "مستلزمات حيوانات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "96 18% 24%",
+      "44 34% 90%",
+      "24 68% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-084-original-pets/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-089-image-led-sports",
+    "name": "رياضة ولياقة — Image Led",
+    "description": "قالب رياضي عالي التباين: هيرو حركة، أقسام تحريرية، شبكة منتجات واسعة، موزايك تدريب، تقييمات وشريط خدمة. أسود وليموني — تباعد ضيق وخط عريض، مبني لمتجر ملابس ومعدات رياضية بيبيع بالدفعة والموضة.",
+    "category": "sports",
+    "categoryMeta": {
+      "primary": {
+        "id": "sports",
+        "label": "رياضة وفيتنس"
+      },
+      "secondary": {
+        "id": "fitness-gear",
+        "label": "معدات رياضية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "0 0% 10%",
+      "72 88% 52%",
+      "72 88% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-089-image-led-sports/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-090-multi-department-sports",
+    "name": "رياضة ولياقة — Multi Department",
+    "description": "قالب جيم داكن بمنطق «تجهيز مش مظهر»: شريط عرض، هيرو نيون، أقسام أجهزة، باقات تجهيز، شبكة منتجات بمواصفات، شريط ثقة وصور جيمات. جرافيت وأزرق كهربي — تباين عالي، مبني لمعرض أجهزة بيبيع للجيمات وللبيت.",
+    "category": "sports",
+    "categoryMeta": {
+      "primary": {
+        "id": "sports",
+        "label": "رياضة وفيتنس"
+      },
+      "secondary": {
+        "id": "fitness-gear",
+        "label": "معدات رياضية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "220 16% 14%",
+      "210 18% 90%",
+      "198 92% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-090-multi-department-sports/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-091-gulf-market-sports",
+    "name": "رياضة ولياقة — Gulf Market",
+    "description": "قالب سلة رياضي بمنطق المعرض: شريط شروط، هيرو صورة كامل، أقسام موسّعة، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام. كحلي وذهبي على كريمي — مبني لمعرض أجهزة بيبيع للجيمات والأندية بالفاتورة والضمان.",
+    "category": "sports",
+    "categoryMeta": {
+      "primary": {
+        "id": "sports",
+        "label": "رياضة وفيتنس"
+      },
+      "secondary": {
+        "id": "fitness-gear",
+        "label": "معدات رياضية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "214 42% 22%",
+      "42 46% 90%",
+      "42 68% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-091-gulf-market-sports/preview.png",
+    "pageStats": {
+      "homeSections": 7,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 21
+    }
+  },
+  {
+    "id": "tpl-092-original-sports",
+    "name": "رياضة ولياقة — Original",
+    "description": "قالب لياقة يومية بمنطق «ابدأ صغير»: هيرو سينمائي، مخطّط مستويات، موزايك تمارين، أقسام سريعة، شبكة منتجات، باقات أسبوعية وتقييمات. رملي وبرتقالي محروق — مبني لمتجر بيبيع للبيت مش للجيم، وبيركز على الاستمرار.",
+    "category": "sports",
+    "categoryMeta": {
+      "primary": {
+        "id": "sports",
+        "label": "رياضة وفيتنس"
+      },
+      "secondary": {
+        "id": "fitness-gear",
+        "label": "معدات رياضية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "28 30% 22%",
+      "36 40% 92%",
+      "16 74% 50%"
+    ],
+    "previewImage": "/assets/themes/tpl-092-original-sports/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-093-friendly-craft-stationery",
+    "name": "كتب وأدوات مكتبية — Friendly Craft",
+    "description": "قالب مكتبة هادي بمنطق «الكتاب الأول»: هيرو مركزي، أقسام تحريرية، شبكة منتجات، قصة اختيار الكتب، تقييمات تحريرية وشريط شروط. حبر كحلي وطيني على ورقي — كثافة منخفضة وخط مريح للقراءة، مبني لمكتبة بتبيع بالاختيار مش بالكمية.",
+    "category": "books",
+    "categoryMeta": {
+      "primary": {
+        "id": "books",
+        "label": "كتب وقرطاسية"
+      },
+      "secondary": {
+        "id": "stationery",
+        "label": "كتب وأدوات مكتبية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "214 30% 22%",
+      "40 36% 90%",
+      "18 60% 46%"
+    ],
+    "previewImage": "/assets/themes/tpl-093-friendly-craft-stationery/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-094-commercial-grid-stationery",
+    "name": "كتب وأدوات مكتبية — Commercial Grid",
+    "description": "قالب مكتبة عريقة بمنطق «المكتبة اللي بتلاقي فيها اللي بتدور عليه»: شريط عرض، هيرو نصين، أقسام سريعة، باقات مدارس، شبكة منتجات، شريط خدمة وصور عملاء ومجلة. نبيتي وذهبي على كريمي — مبني لمكتبة بتخدم الطلبة والقرّاء مع بعض.",
+    "category": "books",
+    "categoryMeta": {
+      "primary": {
+        "id": "books",
+        "label": "كتب وقرطاسة"
+      },
+      "secondary": {
+        "id": "stationery",
+        "label": "كتب وأدوات مكتبية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "350 40% 24%",
+      "40 44% 90%",
+      "40 62% 50%"
+    ],
+    "previewImage": "/assets/themes/tpl-094-commercial-grid-stationery/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-095-gulf-market-stationery",
+    "name": "كتب وأدوات مكتبية — Gulf Market",
+    "description": "قالب سلة قرطاسية بمنطق «المكتبة السريعة»: شريط شروط، هيرو صورة كامل، أقسام سريعة، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام ونشرة. أخضر غامق وذهبي — مبني لمكتبة بتخدم طلبة ومكاتب وتوصيل سريع.",
+    "category": "books",
+    "categoryMeta": {
+      "primary": {
+        "id": "books",
+        "label": "كتب وقرطاسة"
+      },
+      "secondary": {
+        "id": "stationery",
+        "label": "كتب وأدوات مكتبية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "158 34% 22%",
+      "42 44% 88%",
+      "42 60% 48%"
+    ],
+    "previewImage": "/assets/themes/tpl-095-gulf-market-stationery/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-096-original-stationery",
+    "name": "كتب وأدوات مكتبية — Original",
+    "description": "قالب رف البيت بمنطق «اقرأ اللي عندك»: هيرو تحريري، مخطّط قراءة، قصة الاختيار، أقسام، شبكة منتجات، باقات قراءة وتقييمات. رمادي دافي وعنبري — مبني لمكتبة صغيرة بتبيع بالاختيار والهدايا مش بالكميات.",
+    "category": "books",
+    "categoryMeta": {
+      "primary": {
+        "id": "books",
+        "label": "كتب وقرطاسة"
+      },
+      "secondary": {
+        "id": "stationery",
+        "label": "كتب وأدوات مكتبية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "40 12% 26%",
+      "40 28% 90%",
+      "28 66% 50%"
+    ],
+    "previewImage": "/assets/themes/tpl-096-original-stationery/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-097-symmetric-clean-gifts",
+    "name": "هدايا وحرف يدوية — Symmetric Clean",
+    "description": "قالب هدايا دافئ بمنطق «الهدية تجربة»: هيرو ناعم، أقسام تحريرية، شبكة منتجات، موزايك تغليف، تقييمات وشريط شروط. بني دافئ ووردي على كريمي — مبني لمتجر بوكسات وحرف يدوية بيبيع للمناسبات.",
+    "category": "gifts",
+    "categoryMeta": {
+      "primary": {
+        "id": "gifts",
+        "label": "هدايا ومناسبات"
+      },
+      "secondary": {
+        "id": "crafts",
+        "label": "هدايا وحرف يدوية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "18 34% 24%",
+      "28 48% 90%",
+      "350 52% 46%"
+    ],
+    "previewImage": "/assets/themes/tpl-097-symmetric-clean-gifts/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-098-fast-blocks-gifts",
+    "name": "هدايا وحرف يدوية — Fast Blocks",
+    "description": "قالب حرف يدوية بمنطق الورشة: شريط عرض، هيرو ناعم، أقسام سريعة، باقات ورش، شبكة منتجات، شريط خدمة وصور عملاء. زيتوني وطيني على كريمي — مبني لمتجر بيبيع شغل إيد وبيحكي قصة الصنّاع.",
+    "category": "gifts",
+    "categoryMeta": {
+      "primary": {
+        "id": "gifts",
+        "label": "هدايا ومناسبات"
+      },
+      "secondary": {
+        "id": "crafts",
+        "label": "هدايا وحرف يدوية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "78 20% 24%",
+      "34 40% 90%",
+      "14 66% 50%"
+    ],
+    "previewImage": "/assets/themes/tpl-098-fast-blocks-gifts/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-099-gulf-market-gifts",
+    "name": "هدايا وحرف يدوية — Gulf Market",
+    "description": "قالب سلة هدايا بمنطق المناسبة: شريط شروط، هيرو ناعم، أقسام تحريرية، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام. بنفسجي ملكي وذهبي — مبني لمتجر هدايا بيبيع بوكسات جاهزة وتغليف مخصص للمناسبات.",
+    "category": "gifts",
+    "categoryMeta": {
+      "primary": {
+        "id": "gifts",
+        "label": "هدايا ومناسبات"
+      },
+      "secondary": {
+        "id": "crafts",
+        "label": "هدايا وحرف يدوية"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "276 36% 24%",
+      "40 46% 88%",
+      "40 66% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-099-gulf-market-gifts/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
   }
 ]

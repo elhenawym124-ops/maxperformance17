@@ -1,6 +1,6 @@
 {
   "id": "tpl-096-original-stationery",
-  "name": "كتب وأدوات مكتبية — Dense Mobile-First",
+  "name": "كتب وأدوات مكتبية — Original",
   "description": "قالب رف البيت بمنطق «اقرأ اللي عندك»: هيرو تحريري، مخطّط قراءة، قصة الاختيار، أقسام، شبكة منتجات، باقات قراءة وتقييمات. رمادي دافي وعنبري — مبني لمكتبة صغيرة بتبيع بالاختيار والهدايا مش بالكميات.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "رفّ",
+    "brandName": "المكتبة",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "رفّ — قالب رف البيت بمنطق «اقرأ اللي عندك».",
-    "copyrightText": "© 2026 رفّ",
+    "description": "قالب رف البيت بمنطق «اقرأ اللي عندك».",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -154,8 +154,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-096-raff-home-library/hero.jpg",
-            "panelImage": "/assets/themes/tpl-096-raff-home-library/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-096-original-stationery/hero.jpg",
+            "panelImage": "/assets/themes/tpl-096-original-stationery/hero.jpg",
             "panelEyebrow": "رف مختار",
             "panelTitle": "كل كتاب على الرف… اتقرأ الأول",
             "panelSubtitle": "اختيارات قصيرة وقوية، ودفاتر وأقلام بتفرق في الاستخدام اليومي.",
@@ -212,7 +212,7 @@
             "looks": [
               {
                 "title": "قراءة البيت",
-                "image": "/assets/themes/tpl-096-raff-home-library/hero.jpg",
+                "image": "/assets/themes/tpl-096-original-stationery/hero.jpg",
                 "occasions": [
                   "قراءة"
                 ],
@@ -224,7 +224,7 @@
               },
               {
                 "title": "هدية سفر",
-                "image": "/assets/themes/tpl-096-raff-home-library/aisle-1.jpg",
+                "image": "/assets/themes/tpl-096-original-stationery/aisle-1.jpg",
                 "occasions": [
                   "هدية"
                 ],
@@ -236,7 +236,7 @@
               },
               {
                 "title": "تدوين مكتب",
-                "image": "/assets/themes/tpl-096-raff-home-library/aisle-2.jpg",
+                "image": "/assets/themes/tpl-096-original-stationery/aisle-2.jpg",
                 "occasions": [
                   "تدوين"
                 ],
@@ -258,7 +258,7 @@
             "subtitle": "كل كتاب بنقرأه أو بنراجعه قبل ما يدخل الرف — واللي مش يستاهل وقته بيتشال.",
             "ctaText": "اعرف معاييرنا",
             "ctaLink": "/contact",
-            "image": "/assets/themes/tpl-096-raff-home-library/aisle-1.jpg"
+            "image": "/assets/themes/tpl-096-original-stationery/aisle-1.jpg"
           }
         },
         {

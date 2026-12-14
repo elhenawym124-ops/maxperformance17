@@ -1,6 +1,6 @@
 {
   "id": "tpl-081-motion-story-pets",
-  "name": "حيوانات أليفة — Dark Luxury",
+  "name": "حيوانات أليفة — Motion Story",
   "description": "قالب مستلزمات حيوانات مشمس: هيرو غرفة معيشة دافئة، أقسام كلاب وقطط، شبكة منتجات بكروت واسعة، موزايك استخدامات، تقييمات وشريط رعاية. أخضر مزرق وعنبر على رمل فاتح — زوايا كبيرة وخط ودود، مبني لبيت فيه كلب أو قطة وبيطلب كل شهر.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "رفيق",
+    "brandName": "متجر الحيوانات",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "رفيق — قالب مستلزمات حيوانات مشمس.",
-    "copyrightText": "© 2026 رفيق",
+    "description": "قالب مستلزمات حيوانات مشمس.",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -167,8 +167,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-081-rafiq-sunroom/hero.jpg",
-            "panelImage": "/assets/themes/tpl-081-rafiq-sunroom/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-081-motion-story-pets/hero.jpg",
+            "panelImage": "/assets/themes/tpl-081-motion-story-pets/hero.jpg",
             "panelEyebrow": "رعاية يومية",
             "panelTitle": "كل اللي بيحتاجه… في مكان واحد",
             "panelSubtitle": "أكل موثوق وألعاب آمنة وأدوات عناية — واستشارة بيطرية مجانية مع كل طلب.",
@@ -220,21 +220,21 @@
             "ctaLink": "/collections",
             "looks": [
               {
-                "image": "/assets/themes/tpl-081-rafiq-sunroom/hero.jpg",
+                "image": "/assets/themes/tpl-081-motion-story-pets/hero.jpg",
                 "title": "ركن الكلب",
                 "subtitle": "أكل · ألعاب · عناية",
                 "priceLabel": "من ٢٥٠ ج.م",
                 "link": "/shop?category=dog"
               },
               {
-                "image": "/assets/themes/tpl-081-rafiq-sunroom/aisle-1.jpg",
+                "image": "/assets/themes/tpl-081-motion-story-pets/aisle-1.jpg",
                 "title": "ركن القطة",
                 "subtitle": "أكل رطب وجاف وألعاب",
                 "priceLabel": "من ١٨٠ ج.م",
                 "link": "/shop?category=cat"
               },
               {
-                "image": "/assets/themes/tpl-081-rafiq-sunroom/aisle-2.jpg",
+                "image": "/assets/themes/tpl-081-motion-story-pets/aisle-2.jpg",
                 "title": "عناية وشامبو",
                 "subtitle": "لكل أنواع الفراء",
                 "priceLabel": "من ١٤٠ ج.م",

@@ -1,6 +1,6 @@
 {
   "id": "tpl-093-friendly-craft-stationery",
-  "name": "كتب وأدوات مكتبية — Dense Mobile-First",
+  "name": "كتب وأدوات مكتبية — Friendly Craft",
   "description": "قالب مكتبة هادي بمنطق «الكتاب الأول»: هيرو مركزي، أقسام تحريرية، شبكة منتجات، قصة اختيار الكتب، تقييمات تحريرية وشريط شروط. حبر كحلي وطيني على ورقي — كثافة منخفضة وخط مريح للقراءة، مبني لمكتبة بتبيع بالاختيار مش بالكمية.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "ورق",
+    "brandName": "المكتبة",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "ورق — قالب مكتبة هادي بمنطق «الكتاب الأول».",
-    "copyrightText": "© 2026 ورق",
+    "description": "قالب مكتبة هادي بمنطق «الكتاب الأول».",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -167,8 +167,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-093-waraq-books/hero.jpg",
-            "panelImage": "/assets/themes/tpl-093-waraq-books/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-093-friendly-craft-stationery/hero.jpg",
+            "panelImage": "/assets/themes/tpl-093-friendly-craft-stationery/hero.jpg",
             "panelEyebrow": "اختيار المحرر",
             "panelTitle": "كتاب يستاهل وقته… وورق يستاهل إيدك",
             "panelSubtitle": "طبعات أصلية ودفاتر ورق ٨٠ جرام وأقلام مضمونة — وتغليف هدية مجاني.",
@@ -219,7 +219,7 @@
             "subtitle": "كل كتاب بنقرأه أو بنراجعه قبل ما يدخل الرف — واللي مش يستاهل وقته بيتشال.",
             "ctaText": "اعرف معاييرنا",
             "ctaLink": "/contact",
-            "image": "/assets/themes/tpl-093-waraq-books/aisle-1.jpg"
+            "image": "/assets/themes/tpl-093-friendly-craft-stationery/aisle-1.jpg"
           }
         },
         {

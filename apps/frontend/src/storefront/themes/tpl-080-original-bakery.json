@@ -1,6 +1,6 @@
 {
   "id": "tpl-080-original-bakery",
-  "name": "حلويات ومخبوزات — Editorial",
+  "name": "حلويات ومخبوزات — Original",
   "description": "قالب فرن مصري بمنطق «مخبوز النهاردة»: هيرو دافئ، مخطّط مناسبات، موزايك أقسام، شبكة منتجات، باقات مناسبات، تقييمات ونشرة أسعار. بني كراميل وطيني على كريمي — زوايا دائرية وخط عريض، مبني لفرن بيبيع بالقطعة وبالكيلو وبيتعامل مع المناسبات.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "حلو",
+    "brandName": "المخبز",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "حلو — قالب فرن مصري بمنطق «مخبوز النهاردة».",
-    "copyrightText": "© 2026 حلو",
+    "description": "قالب فرن مصري بمنطق «مخبوز النهاردة».",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -154,8 +154,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-080-furn-al-hara/hero.jpg",
-            "panelImage": "/assets/themes/tpl-080-furn-al-hara/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-080-original-bakery/hero.jpg",
+            "panelImage": "/assets/themes/tpl-080-original-bakery/hero.jpg",
             "panelEyebrow": "مخبوز النهاردة",
             "panelTitle": "ريحة الفرن… بتوصل لباب البيت",
             "panelSubtitle": "حلو شرقي ومخبوز طازة وتورت مناسبات — بنخبز على طلبك ونوصلك في نفس اليوم.",
@@ -212,7 +212,7 @@
             "looks": [
               {
                 "title": "بوكس العيد",
-                "image": "/assets/themes/tpl-080-furn-al-hara/hero.jpg",
+                "image": "/assets/themes/tpl-080-original-bakery/hero.jpg",
                 "occasions": [
                   "عيد"
                 ],
@@ -224,7 +224,7 @@
               },
               {
                 "title": "تورت سبوع",
-                "image": "/assets/themes/tpl-080-furn-al-hara/aisle-1.jpg",
+                "image": "/assets/themes/tpl-080-original-bakery/aisle-1.jpg",
                 "occasions": [
                   "سبوع"
                 ],
@@ -236,7 +236,7 @@
               },
               {
                 "title": "فطار المكتب",
-                "image": "/assets/themes/tpl-080-furn-al-hara/aisle-2.jpg",
+                "image": "/assets/themes/tpl-080-original-bakery/aisle-2.jpg",
                 "occasions": [
                   "فطار"
                 ],
@@ -259,21 +259,21 @@
             "ctaLink": "/collections",
             "looks": [
               {
-                "image": "/assets/themes/tpl-080-furn-al-hara/hero.jpg",
+                "image": "/assets/themes/tpl-080-original-bakery/hero.jpg",
                 "title": "كحك العيد",
                 "subtitle": "بالكيلو أو بالقطعة — سمن بلدي",
                 "priceLabel": "٣٢٠ ج.م / كيلو",
                 "link": "/shop?category=oriental"
               },
               {
-                "image": "/assets/themes/tpl-080-furn-al-hara/aisle-1.jpg",
+                "image": "/assets/themes/tpl-080-original-bakery/aisle-1.jpg",
                 "title": "تورت المناسبات",
                 "subtitle": "بالاسم والصورة — ٤٨ ساعة",
                 "priceLabel": "من ٦٥٠ ج.م",
                 "link": "/shop?category=cake"
               },
               {
-                "image": "/assets/themes/tpl-080-furn-al-hara/aisle-2.jpg",
+                "image": "/assets/themes/tpl-080-original-bakery/aisle-2.jpg",
                 "title": "فينو الصبح",
                 "subtitle": "طازة من الفرن قبل ٨",
                 "priceLabel": "٤٥ ج.م / ربع",

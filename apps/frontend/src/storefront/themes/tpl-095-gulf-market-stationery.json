@@ -1,6 +1,6 @@
 {
   "id": "tpl-095-gulf-market-stationery",
-  "name": "كتب وأدوات مكتبية — Dense Mobile-First",
+  "name": "كتب وأدوات مكتبية — Gulf Market",
   "description": "قالب سلة قرطاسية بمنطق «المكتبة السريعة»: شريط شروط، هيرو صورة كامل، أقسام سريعة، شبكة منتجات، شريط خدمة وصور عملاء وتبويب أقسام ونشرة. أخضر غامق وذهبي — مبني لمكتبة بتخدم طلبة ومكاتب وتوصيل سريع.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "قلم",
+    "brandName": "المكتبة",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "قلم — قالب سلة قرطاسية بمنطق «المكتبة السريعة».",
-    "copyrightText": "© 2026 قلم",
+    "description": "قالب سلة قرطاسية بمنطق «المكتبة السريعة».",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -167,8 +167,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-095-qalam-stationery/hero.jpg",
-            "panelImage": "/assets/themes/tpl-095-qalam-stationery/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-095-gulf-market-stationery/hero.jpg",
+            "panelImage": "/assets/themes/tpl-095-gulf-market-stationery/hero.jpg",
             "panelEyebrow": "تجهيز سريع",
             "panelTitle": "من القلم… لبوكس المكتب كامل",
             "panelSubtitle": "أدوات أصلية وأسعار مكتوبة — وتوصيل ٢٤ ساعة للطلبات المستعجلة.",
@@ -245,9 +245,9 @@
             "subtitle": "رفوف وأصناف جديدة",
             "handle": "@qalam.store",
             "images": [
-              "/assets/themes/tpl-095-qalam-stationery/hero.jpg",
-              "/assets/themes/tpl-095-qalam-stationery/aisle-2.jpg",
-              "/assets/themes/tpl-095-qalam-stationery/aisle-1.jpg"
+              "/assets/themes/tpl-095-gulf-market-stationery/hero.jpg",
+              "/assets/themes/tpl-095-gulf-market-stationery/aisle-2.jpg",
+              "/assets/themes/tpl-095-gulf-market-stationery/aisle-1.jpg"
             ]
           }
         },

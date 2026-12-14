@@ -1,6 +1,6 @@
 {
   "id": "tpl-082-marketplace-multi-pets",
-  "name": "حيوانات أليفة — Dark Luxury",
+  "name": "حيوانات أليفة — Marketplace Multi",
   "description": "قالب حيوانات أليفة مرِح بمنطق «بيت فيه حيوان»: هيرو نصين، أقسام سريعة، باقات شهرية، شبكة منتجات، شريط ثقة وصور عملاء. أخضر نعناعي وكورال على أبيض — زوايا شديدة الاستدارة، مبني لمتجر بيبيع أكل وعناية بالاشتراك الشهري.",
   "direction": "rtl",
   "tokens": {
@@ -53,7 +53,7 @@
   },
   "header": {
     "variant": "default",
-    "brandName": "مياو",
+    "brandName": "متجر الحيوانات",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
@@ -86,8 +86,8 @@
   "footer": {
     "variant": "default",
     "phoneText": "خدمة العملاء أونلاين",
-    "description": "مياو — قالب حيوانات أليفة مرِح بمنطق «بيت فيه حيوان».",
-    "copyrightText": "© 2026 مياو",
+    "description": "قالب حيوانات أليفة مرِح بمنطق «بيت فيه حيوان».",
+    "copyrightText": "© 2026",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com"
@@ -167,8 +167,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-082-miao-playhouse/hero.jpg",
-            "panelImage": "/assets/themes/tpl-082-miao-playhouse/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-082-marketplace-multi-pets/hero.jpg",
+            "panelImage": "/assets/themes/tpl-082-marketplace-multi-pets/hero.jpg",
             "panelEyebrow": "شهرية أو مرة واحدة",
             "panelTitle": "أكل ومستلزمات… توصل قبل ما تخلص",
             "panelSubtitle": "باقات شهرية بأسعار ثابتة، وتوصيل ٢٤ ساعة، واستبدال لو النوع مش عاجب.",
@@ -280,9 +280,9 @@
             "subtitle": "صور حقيقية لحيوانات بتستخدم منتجاتنا",
             "handle": "@miao.pets",
             "images": [
-              "/assets/themes/tpl-082-miao-playhouse/hero.jpg",
-              "/assets/themes/tpl-082-miao-playhouse/aisle-1.jpg",
-              "/assets/themes/tpl-082-miao-playhouse/aisle-2.jpg"
+              "/assets/themes/tpl-082-marketplace-multi-pets/hero.jpg",
+              "/assets/themes/tpl-082-marketplace-multi-pets/aisle-1.jpg",
+              "/assets/themes/tpl-082-marketplace-multi-pets/aisle-2.jpg"
             ]
           }
         },
