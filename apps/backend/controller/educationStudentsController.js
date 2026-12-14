@@ -182,7 +182,23 @@ const getAll = async (req, res) => {
 
     // Roster total for the tenant (unfiltered) — lets the UI keep showing a true
     // "X من Y" counter even when the page is opened straight from a filtered URL.
-    const rosterTotal = await prisma.educationStudent.count({ where: { companyId } });
+    // Grade options are tenant-wide (not page-scoped) so filters never miss grades
+    // that only exist on other pages.
+    const [rosterTotal, gradeRows] = await Promise.all([
+      prisma.educationStudent.count({ where: { companyId } }),
+      prisma.educationStudent.findMany({
+        where: { companyId, grade: { not: null } },
+        distinct: ['grade'],
+        select: { grade: true },
+        orderBy: { grade: 'asc' }
+      })
+    ]);
+    const grades = Array.from(new Map(
+      (gradeRows || [])
+        .map((row) => (typeof row.grade === 'string' ? row.grade.trim() : ''))
+        .filter(Boolean)
+        .map((grade) => [grade.toLowerCase(), grade])
+    ).values()).sort((a, b) => a.localeCompare(b, 'ar'));
 
     const includeRelations = {
       customer: { select: { id: true, firstName: true, lastName: true, phone: true, phone2: true, email: true } },
@@ -212,6 +228,7 @@ const getAll = async (req, res) => {
           items: [],
           total: 0,
           totalAll: rosterTotal,
+          grades,
           page,
           pageSize,
           totalPages: 0
@@ -259,7 +276,7 @@ const getAll = async (req, res) => {
         let ordered = allIds.map(id => rowMap.get(id)).filter(Boolean);
         ordered = await attachStudentGroupNames(ordered, companyId, prisma);
         const safeOrdered = sanitizeStudentRows(ordered);
-        return res.json({ success: true, data: safeOrdered, items: safeOrdered, total: ordered.length, totalAll: rosterTotal });
+        return res.json({ success: true, data: safeOrdered, items: safeOrdered, total: ordered.length, totalAll: rosterTotal, grades });
       }
 
       const start = (page - 1) * pageSize;
@@ -283,6 +300,7 @@ const getAll = async (req, res) => {
         items,
         total,
         totalAll: rosterTotal,
+        grades,
         page,
         pageSize,
         totalPages: Math.ceil(total / pageSize)
@@ -300,7 +318,7 @@ const getAll = async (req, res) => {
       });
       data = await attachStudentGroupNames(data, companyId, prisma);
       const safeData = sanitizeStudentRows(data);
-      return res.json({ success: true, data: safeData, items: safeData, total: data.length, totalAll: rosterTotal });
+      return res.json({ success: true, data: safeData, items: safeData, total: data.length, totalAll: rosterTotal, grades });
     }
 
     const [total, rawItems] = await Promise.all([
@@ -322,6 +340,7 @@ const getAll = async (req, res) => {
       items,
       total,
       totalAll: rosterTotal,
+      grades,
       page,
       pageSize,
       totalPages: Math.ceil(total / pageSize)

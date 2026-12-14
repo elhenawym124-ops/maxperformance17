@@ -12,6 +12,7 @@ import type {
 } from "./types";
 import { TABS } from "./types";
 import { api, searchCustomersApi, fetchJson, getAuthHeaders } from "./api";
+import { toast } from "sonner";
 
 export interface StudentsQuery {
   search?: string;
@@ -371,8 +372,8 @@ export function useEducationManagementController() {
     return !!result;
   };
 
-  const deleteItem = async (entity: string, id: string) => {
-    if (!confirm("تأكيد الحذف؟")) return false;
+  const deleteItem = async (entity: string, id: string, requireConfirm = true) => {
+    if (requireConfirm && !confirm("تأكيد الحذف؟")) return false;
     const result = await writeRequest(
       api(`${entity}/${id}`),
       "DELETE",
@@ -434,14 +435,14 @@ export function useEducationManagementController() {
       });
       const result = await res.json();
       if (!result.success) {
-        alert(result.error || "فشل الحفظ");
+        toast.error(result.error || "فشل الحفظ");
         return null;
       }
       setStudentModal(undefined);
       await fetchStudents();
       return result.data;
     } catch (e: any) {
-      alert(e.message || "فشل حفظ الطالب");
+      toast.error(e.message || "فشل حفظ الطالب");
       return null;
     }
   };
@@ -449,7 +450,8 @@ export function useEducationManagementController() {
     if (await toggleActive("students", id, current)) fetchStudents();
   };
   const handleDeleteStudent = async (id: string) => {
-    if (await deleteItem("students", id)) fetchStudents();
+    // Students tab shows its own ConfirmDialog before calling this handler.
+    if (await deleteItem("students", id, false)) fetchStudents();
   };
 
   // Teacher handlers
