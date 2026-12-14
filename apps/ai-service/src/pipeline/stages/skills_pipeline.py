@@ -47,6 +47,7 @@ OPEN_MODE_BLOCKED_TOOLS = frozenset(
         "update_agent_instructions",
         "update_agent_capabilities",
         "record_learned_rule",
+        "report_platform_request",
     }
 )
 
@@ -62,6 +63,7 @@ _SELF_EDIT_ARG_TOOLS = frozenset(
         "update_agent_capabilities",
         "inspect_channel_conversations",
         "read_agent_quality_signals",
+        "report_platform_request",
     }
 )
 
@@ -249,6 +251,16 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 **arguments,
                 "agent_role": agent_role_val,
                 "rule_category": agent_role_val,
+            }
+        if _canonical_name(func_name) == "report_platform_request":
+            agent_name_val = str(getattr(agent_obj, "name", "") or "").strip()
+            req_thread = str(getattr(ctx, "conversation_id", None) or getattr(ctx, "thread_id", None) or "").strip()
+            arguments = {
+                **arguments,
+                **({"agent_role": agent_role_val} if agent_role_val else {}),
+                **({"agent_name": agent_name_val} if agent_name_val else {}),
+                **({"thread_id": req_thread} if req_thread else {}),
+                **({"requested_by": str(effective_user_id)} if effective_user_id else {}),
             }
 
     # `schedule_followup` only: the model cannot know the conversation's customer
@@ -770,6 +782,10 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
         from src.tools.runtime_inventory import SELF_EDIT_ONLY_TOOLS
 
         allowed_names -= set(SELF_EDIT_ONLY_TOOLS)
+    elif allowed_names:
+        # Uniform platform-support capability: EVERY agent in owner/training chat
+        # gets `report_platform_request`, regardless of role or template.
+        allowed_names.add("report_platform_request")
 
     if not allowed_names:
         if getattr(ctx, "is_customer_channel", False) or _is_customer_or_preview(ctx):
@@ -1158,6 +1174,18 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
 
     if getattr(provider_response, "reasoning_content", None) and not getattr(ctx, "reasoning_content", None):
         ctx.reasoning_content = provider_response.reasoning_content
+
+    if (
+        getattr(ctx, "pending_platform_update_ids", None)
+        and (ctx.final_reply or "").strip()
+        and not getattr(ctx, "escalation_requested", False)
+    ):
+        try:
+            from src.services.platform_escalation_service import mark_updates_notified
+
+            await mark_updates_notified(ctx.session, list(ctx.pending_platform_update_ids))
+        except Exception as notify_err:
+            logger.warning("platform_updates_mark_notified_failed", error=str(notify_err))
 
     ctx.llm_result = provider_response
     return ctx

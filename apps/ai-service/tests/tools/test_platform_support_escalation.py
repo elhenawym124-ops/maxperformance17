@@ -1,0 +1,352 @@
+"""Tests for unified platform escalation capability across all agents, PII scrubbing,
+Super Admin Triage Agent evaluation, and closed-loop first-reply delivery."""
+
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
+from src.context.assembler import ContextAssembler
+from src.db.models.platform_escalation import PlatformEscalation
+from src.pipeline.agent_scope import agent_scope
+from src.pipeline.context import PipelineContext
+from src.pipeline.stages.skills_pipeline import (
+    OPEN_MODE_BLOCKED_TOOLS,
+    _execute_one_tool,
+    _filter_skills_for_agent,
+)
+from src.services.platform_escalation_service import (
+    build_merchant_updates_prompt_block,
+    compute_dedup_key,
+    create_or_merge_escalation,
+    scrub_pii,
+    update_escalation_decision,
+)
+from src.services.platform_triage_agent import TriageAssessment, evaluate_escalation
+import src.tools.registry  # noqa: F401 - populates SkillRegistry with discovered tools
+from src.skills.registry import get_skill_registry
+from src.tools.definitions.platform_support import (
+    ReportPlatformRequestInput,
+    report_platform_request,
+)
+from src.tools.runtime_inventory import (
+    MANAGER_CHAT_SELF_TOOLS,
+    SELF_EDIT_ONLY_TOOLS,
+    is_manager_training_session,
+    manager_chat_binding,
+    strip_self_edit_tools,
+)
+
+
+def test_every_agent_gets_platform_support_only_in_owner_training_chat():
+    assert "report_platform_request" in MANAGER_CHAT_SELF_TOOLS
+    assert "report_platform_request" in SELF_EDIT_ONLY_TOOLS
+    assert "report_platform_request" in OPEN_MODE_BLOCKED_TOOLS
+
+    bound = manager_chat_binding(["product_search"])
+    assert "report_platform_request" in bound
+
+    stripped = strip_self_edit_tools(bound)
+    assert "report_platform_request" not in stripped
+
+    assert is_manager_training_session("dashboard", None) is True
+    assert is_manager_training_session("merchant", None) is True
+    assert is_manager_training_session("dashboard", {"chatMode": "customer_preview"}) is False
+    assert is_manager_training_session("whatsapp", None) is False
+    assert is_manager_training_session("facebook", None) is False
+    assert is_manager_training_session("store_chat", None) is False
+
+
+@pytest.mark.parametrize("role", ["CUSTOMER_SUPPORT", "SALES", "EDUCATION_CENTER", "SHIPPING", "MEDIA_BUYER", "CEO"])
+def test_filter_skills_gives_every_role_report_tool_in_training_and_strips_on_customer(role: str):
+    registry = get_skill_registry()
+    agent = SimpleNamespace(
+        id=f"agent_{role.lower()}",
+        name=f"Agent {role}",
+        role=role,
+        allowed_tools=["product_search"],
+        allowed_skills=[],
+    )
+
+    training_ctx = PipelineContext(
+        message="عايز ربط مع تطبيق خارجي مش موجود",
+        thread_id="t1",
+        company_id="comp_1",
+        customer_id="user_1",
+        agent=agent,
+        channel="dashboard",
+        is_customer_channel=False,
+    )
+    training_tools = _filter_skills_for_agent(training_ctx, registry)
+    assert any(t.name == "report_platform_request" for t in training_tools)
+
+    customer_ctx = PipelineContext(
+        message="بكام الشوز",
+        thread_id="t2",
+        company_id="comp_1",
+        customer_id="cust_1",
+        agent=agent,
+        channel="whatsapp",
+        is_customer_channel=True,
+    )
+    customer_tools = _filter_skills_for_agent(customer_ctx, registry)
+    assert all(t.name != "report_platform_request" for t in customer_tools)
+
+    preview_ctx = PipelineContext(
+        message="بكام الشوز",
+        thread_id="t3",
+        company_id="comp_1",
+        customer_id="preview_user_1",
+        agent=agent,
+        channel="dashboard",
+        is_customer_channel=False,
+        external_memory_context={"chatMode": "customer_preview"},
+    )
+    preview_tools = _filter_skills_for_agent(preview_ctx, registry)
+    assert all(t.name != "report_platform_request" for t in preview_tools)
+
+
+@pytest.mark.asyncio
+async def test_execute_one_tool_blocks_report_platform_request_on_customer_channel():
+    registry = get_skill_registry()
+    agent = SimpleNamespace(
+        id="agent_support",
+        name="Support",
+        role="CUSTOMER_SUPPORT",
+        allowed_tools=["product_search", "report_platform_request"],
+        allowed_skills=[],
+    )
+    ctx = PipelineContext(
+        message="ابعت للمنصة",
+        thread_id="t_cust",
+        company_id="comp_1",
+        customer_id="cust_9",
+        agent=agent,
+        channel="whatsapp",
+        is_customer_channel=True,
+    )
+    res = await _execute_one_tool(
+        ctx,
+        registry,
+        {
+            "function": {
+                "name": "report_platform_request",
+                "arguments": json.dumps(
+                    {
+                        "category": "missing_feature",
+                        "title": "اختبار",
+                        "user_goal": "هدف",
+                        "summary": "ملخص",
+                    }
+                ),
+            }
+        },
+    )
+    assert res["status"] == "forbidden"
+
+
+def test_pii_scrubber_masks_phones_emails_and_secrets():
+    raw = "العميل رقمه 01012345678 وايميله test@example.com والمفتاح sk-AbCdEfGhIjKlMnOpQrStUvWx"
+    cleaned = scrub_pii(raw)
+    assert "01012345678" not in cleaned
+    assert "test@example.com" not in cleaned
+    assert "sk-AbCdEfGhIjKlMnOpQrStUvWx" not in cleaned
+    assert "[REDACTED_PHONE]" in cleaned
+    assert "[REDACTED_EMAIL]" in cleaned
+    assert "[REDACTED_TOKEN]" in cleaned
+
+
+@pytest.mark.asyncio
+async def test_report_platform_request_requires_approval_first():
+    inp = ReportPlatformRequestInput(
+        company_id="comp_1",
+        category="missing_feature",
+        title="ربط شحن مع شركة X",
+        user_goal="التاجر محتاج ربط مباشر مع شركة X",
+        summary="لا توجد أداة حالياً تدعم بوالص شركة X",
+    )
+    with agent_scope("agent_ship_1", "SHIPPING"):
+        res = await report_platform_request(inp)
+
+    assert res["status"] == "awaiting_approval"
+    assert res["action_type"] == "report_platform_request"
+    assert res["action_args"]["approved"] is True
+    assert res["action_args"]["agent_id"] == "agent_ship_1"
+    assert res["action_args"]["agent_role"] == "SHIPPING"
+
+
+@pytest.mark.asyncio
+async def test_create_escalation_deduplicates_and_runs_triage_agent():
+    existing_row = PlatformEscalation(
+        id="esc_existing1",
+        company_id="comp_1",
+        category="bug",
+        severity="high",
+        title="فشل إنشاء فاتورة",
+        user_goal="إصدار فاتورة",
+        summary="فشل قديم",
+        failed_tool="order_invoice",
+        dedup_key=compute_dedup_key("bug", "فشل إنشاء فاتورة", "order_invoice"),
+        occurrences_count=1,
+        status="submitted",
+        ai_matched_capabilities=[],
+    )
+    session = AsyncMock()
+    res_mock = MagicMock()
+    res_mock.scalar_one_or_none.return_value = existing_row
+    session.execute.return_value = res_mock
+    session.commit = AsyncMock()
+    session.refresh = AsyncMock()
+
+    out = await create_or_merge_escalation(
+        session,
+        company_id="comp_1",
+        category="bug",
+        severity="high",
+        title="فشل إنشاء فاتورة",
+        user_goal="إصدار فاتورة",
+        summary="الرقم 01099887766 ظهر في الخطأ",
+        failed_tool="order_invoice",
+    )
+    assert out["deduplicated"] is True
+    assert out["escalation"]["occurrences_count"] == 2
+    assert "01099887766" not in out["escalation"]["summary"]
+
+
+@pytest.mark.asyncio
+async def test_super_admin_triage_agent_evaluates_solvable_and_dev_issues():
+    fake_client = AsyncMock()
+    fake_client.generate.return_value = SimpleNamespace(
+        text=json.dumps(
+            {
+                "verdict": "solvable_now",
+                "confidence": 0.92,
+                "matched_capabilities": ["store_capability", "coupons"],
+                "triage_notes": "إدارة الكوبونات متاحة عبر store_capability.",
+                "merchant_reply": "الميزة موجودة بالفعل ويمكن للوكيل تفعيلها عبر إدارة الكوبونات.",
+            },
+            ensure_ascii=False,
+        )
+    )
+
+    assessment = await evaluate_escalation(
+        {
+            "category": "missing_feature",
+            "title": "عايز أعمل كوبون خصم",
+            "user_goal": "إنشاء كوبون خصم للعملاء",
+            "summary": "صاحب المتجر يسأل عن إنشاء كوبونات",
+        },
+        llm_client=fake_client,
+    )
+    assert isinstance(assessment, TriageAssessment)
+    assert assessment.verdict == "solvable_now"
+    assert "store_capability" in assessment.matched_capabilities
+    assert assessment.merchant_reply
+
+    # Real bug/dev gap fallback when no LLM is available
+    fallback = await evaluate_escalation(
+        {
+            "category": "bug",
+            "title": "خطأ في ربط واتساب",
+            "user_goal": "إرسال رسالة",
+            "summary": "الأداة تفشل بـ 500",
+            "failed_tool": "whatsapp_send",
+        },
+        session=None,
+        llm_client=None,
+    )
+    assert fallback.verdict == "real_issue_for_devs"
+
+
+@pytest.mark.asyncio
+async def test_context_assembler_injects_policy_and_updates_only_in_training_mode():
+    assembler = ContextAssembler()
+    fake_updates = [
+        {
+            "id": "esc_123",
+            "title": "ربط شحن جديد",
+            "status": "answered",
+            "platform_reply": "تقدر تربطها من إعدادات الشحن مباشرة.",
+        }
+    ]
+
+    agent = SimpleNamespace(id="ag_1", name="منى", role="ORDER_CONFIRMATION", allowed_skills=set(), _db_rules="")
+
+    with (
+        patch.object(assembler, "fetch_customer_profile", new_callable=AsyncMock, return_value=None),
+        patch.object(assembler, "fetch_channel_account_label", new_callable=AsyncMock, return_value=None),
+        patch.object(assembler, "fetch_customer_channels", new_callable=AsyncMock, return_value=[]),
+        patch.object(assembler, "fetch_session_state", new_callable=AsyncMock, return_value=None),
+        patch(
+            "src.services.platform_escalation_service.fetch_pending_merchant_updates",
+            new_callable=AsyncMock,
+            return_value=fake_updates,
+        ),
+    ):
+        training_ctx = PipelineContext(
+            message="صباح الخير",
+            thread_id="th_1",
+            company_id="comp_1",
+            customer_id="owner_1",
+            agent=agent,
+            channel="dashboard",
+            is_customer_channel=False,
+        )
+        static_p, dynamic_t = await assembler.build_system_prompt_parts(training_ctx)
+        assert "<platform_support_policy>" in static_p
+        assert "<platform_support_updates>" in dynamic_t
+        assert "esc_123" in dynamic_t
+        assert training_ctx.pending_platform_update_ids == ["esc_123"]
+
+        customer_ctx = PipelineContext(
+            message="السلام عليكم",
+            thread_id="th_2",
+            company_id="comp_1",
+            customer_id="cust_1",
+            agent=agent,
+            channel="whatsapp",
+            is_customer_channel=True,
+        )
+        c_static, c_dynamic = await assembler.build_system_prompt_parts(customer_ctx)
+        assert "<platform_support_policy>" not in c_static
+        assert "<platform_support_updates>" not in c_dynamic
+        assert customer_ctx.pending_platform_update_ids == []
+
+
+@pytest.mark.asyncio
+async def test_update_escalation_decision_resets_notified_flag_for_redelivery():
+    row = PlatformEscalation(
+        id="esc_99",
+        company_id="comp_1",
+        category="missing_feature",
+        severity="medium",
+        title="ميزة تقارير",
+        user_goal="تقارير مخصصة",
+        summary="مطلوب تقرير مخصص",
+        dedup_key="abc",
+        occurrences_count=1,
+        status="confirmed_for_devs",
+        ai_matched_capabilities=[],
+    )
+    session = AsyncMock()
+    res_mock = MagicMock()
+    res_mock.scalar_one_or_none.return_value = row
+    session.execute.return_value = res_mock
+    session.commit = AsyncMock()
+    session.refresh = AsyncMock()
+
+    updated = await update_escalation_decision(
+        session,
+        "esc_99",
+        status="shipped",
+        platform_reply="تم إطلاق ميزة التقارير المخصصة اليوم!",
+        resolved_by="admin_1",
+    )
+    assert updated is not None
+    assert updated["status"] == "shipped"
+    assert updated["notified_merchant_at"] is None
+    block = build_merchant_updates_prompt_block([updated])
+    assert "تم تنفيذ التطوير وإطلاقه" in block

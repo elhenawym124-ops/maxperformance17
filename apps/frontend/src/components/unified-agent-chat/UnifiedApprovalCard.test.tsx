@@ -85,4 +85,25 @@ describe("UnifiedApprovalCard", () => {
     expect(screen.getByText(/النسخة التي سيتم استرجاعها/)).toBeTruthy();
     expect(screen.getByText("النص السابق المستعاد بالكامل.")).toBeTruthy();
   });
+
+  it("renders report_platform_request title and summary preview", () => {
+    render(
+      <UnifiedApprovalCard
+        busy={false}
+        onDecide={vi.fn()}
+        approval={{
+          id: "draft_platform_1",
+          tool: "report_platform_request",
+          args: {
+            title: "ربط شركة شحن جديدة",
+            category: "missing_feature",
+            summary: "التاجر يطلب ربط مباشر ببوالص شركة شحن إضافية.",
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText(/رفع طلب لفريق منصة MaxP: «ربط شركة شحن جديدة»/)).toBeTruthy();
+    expect(screen.getByText("التاجر يطلب ربط مباشر ببوالص شركة شحن إضافية.")).toBeTruthy();
+  });
 });

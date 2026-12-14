@@ -30,6 +30,7 @@ const SENSITIVE_APPROVAL_TOOLS = new Set([
   'record_learned_rule',
   'update_agent_instructions',
   'update_agent_capabilities',
+  'report_platform_request',
 ]);
 
 const APPROVER_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'ADMIN', 'MANAGER', 'SUPER_ADMIN']);
@@ -355,6 +356,7 @@ const APPROVAL_ACTION_LABELS = {
   update_agent_instructions: 'تعديل ملفات تعليمات الوكيل',
   update_agent_capabilities: 'تعديل قدرات الوكيل',
   unlock_advanced_tools: 'فتح أدوات متقدمة',
+  report_platform_request: 'رفع طلب أو مشكلة لفريق منصة MaxP',
 };
 
 function normalizeOwnerPhone(raw) {
@@ -371,6 +373,7 @@ function summarizeApprovalArgs(actionType, args = {}) {
   }
   if (actionType === 'product_create') return args.name ? `«${args.name}»` : '';
   if (actionType === 'record_learned_rule') return args.rule_title ? `«${args.rule_title}»` : '';
+  if (actionType === 'report_platform_request') return args.title ? `«${args.title}»` : '';
   if (actionType === 'update_agent_instructions') {
     const mode = String(args.mode || 'append').toLowerCase();
     const modeLabel =

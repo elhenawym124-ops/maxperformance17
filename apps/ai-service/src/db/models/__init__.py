@@ -10,6 +10,7 @@ from src.db.models.checkpoint import Checkpoint
 from src.db.models.conflict import AgentDataConflict
 from src.db.models.faq import FAQ
 from src.db.models.knowledge_question import KnowledgeQuestion
+from src.db.models.platform_escalation import PlatformEscalation
 from src.db.models.policy import Policy
 from src.db.models.product import Product
 from src.db.models.provider import AiKey, AiModelConfig, GlobalAiConfig, Provider, ProviderLog
@@ -26,6 +27,7 @@ from src.db.models.usage import AiUsageEvent
 __all__ = [
     "FAQ",
     "KnowledgeQuestion",
+    "PlatformEscalation",
     "Agent",
     "AgentToolCatalog",
     "AgentDepartment",

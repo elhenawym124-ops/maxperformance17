@@ -1,0 +1,95 @@
+const aiServiceAdminClient = require('../services/aiServiceAdminClient');
+const { getSharedPrismaClient } = require('../services/sharedDatabase');
+
+async function enrichWithCompanyNames(items = []) {
+  if (!Array.isArray(items) || items.length === 0) return items;
+  try {
+    const prisma = getSharedPrismaClient();
+    const companyIds = [...new Set(items.map((i) => i.company_id).filter(Boolean))];
+    if (companyIds.length === 0) return items;
+
+    const companies = await prisma.company.findMany({
+      where: { id: { in: companyIds } },
+      select: { id: true, name: true },
+    });
+    const map = new Map(companies.map((c) => [c.id, c.name]));
+    return items.map((item) => ({
+      ...item,
+      companyName: map.get(item.company_id) || `شركة #${String(item.company_id || '').slice(0, 8)}`,
+    }));
+  } catch (err) {
+    console.warn('[PLATFORM-ESCALATIONS] Company enrichment failed:', err.message);
+    return items;
+  }
+}
+
+async function listEscalations(req, res) {
+  try {
+    const { status, category, verdict, companyId, search, grouped, limit, offset } = req.query || {};
+    const data = await aiServiceAdminClient.listPlatformEscalations({
+      status,
+      category,
+      verdict,
+      company_id: companyId,
+      search,
+      grouped: grouped === 'true' || grouped === '1' ? 'true' : undefined,
+      limit,
+      offset,
+    });
+    const items = await enrichWithCompanyNames(data?.items || []);
+    return res.json({
+      success: true,
+      data: {
+        items,
+        summary: data?.summary || { total: items.length, submitted: 0, answered: 0, confirmed_for_devs: 0, shipped: 0, rejected: 0 },
+        grouped: data?.grouped || [],
+      },
+    });
+  } catch (err) {
+    console.error('[PLATFORM-ESCALATIONS] listEscalations error:', err.message);
+    return res.status(err.statusCode || 502).json({
+      success: false,
+      error: err.message || 'تعذر تحميل طلبات وتقييمات المنصة',
+    });
+  }
+}
+
+async function triageEscalation(req, res) {
+  try {
+    const data = await aiServiceAdminClient.triagePlatformEscalation(req.params.id);
+    const [enriched] = await enrichWithCompanyNames(data?.item ? [data.item] : []);
+    return res.json({ success: true, data: enriched || data?.item });
+  } catch (err) {
+    console.error('[PLATFORM-ESCALATIONS] triageEscalation error:', err.message);
+    return res.status(err.statusCode || 502).json({
+      success: false,
+      error: err.message || 'تعذر تشغيل التقييم الذكي للطلب',
+    });
+  }
+}
+
+async function decideEscalation(req, res) {
+  try {
+    const { status, platformReply, platform_reply } = req.body || {};
+    const resolvedBy = req.user?.email || req.user?.username || req.user?.id || 'super_admin';
+    const data = await aiServiceAdminClient.decidePlatformEscalation(req.params.id, {
+      status: status || undefined,
+      platform_reply: platformReply !== undefined ? platformReply : platform_reply,
+      resolved_by: String(resolvedBy),
+    });
+    const [enriched] = await enrichWithCompanyNames(data?.item ? [data.item] : []);
+    return res.json({ success: true, data: enriched || data?.item });
+  } catch (err) {
+    console.error('[PLATFORM-ESCALATIONS] decideEscalation error:', err.message);
+    return res.status(err.statusCode || 502).json({
+      success: false,
+      error: err.message || 'تعذر تحديث حالة الطلب',
+    });
+  }
+}
+
+module.exports = {
+  listEscalations,
+  triageEscalation,
+  decideEscalation,
+};

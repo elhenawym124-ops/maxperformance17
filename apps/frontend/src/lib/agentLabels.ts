@@ -110,6 +110,10 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
     label: "تثبيت قاعدة",
     description: "تسجّل قاعدة تشغيل جديدة من ملاحظة التاجر.",
   },
+  report_platform_request: {
+    label: "رفع طلب للمنصة",
+    description: "ترفع مشكلة تقنية أو طلب ميزة غير متوفرة لفريق منصة MaxP بعد موافقة التاجر.",
+  },
   list_company_skills: {
     label: "استعراض مهارات الشركة",
     description: "تعرض المهارات المسجلة للشركة والكتالوج المتاح للربط.",

@@ -1079,8 +1079,18 @@ class BaseAgent:
         # Pre-populate native_tools from _resolve_tools so the pipeline
         # always sees the effective tool set (resolves CORE_TOOLS fallback).
         try:
+            from src.tools.runtime_inventory import is_manager_training_session
+
             resolved = self._resolve_tools()
+            tool_names_seen = {t.name for t in resolved}
             ctx.native_tools = [{"name": t.name} for t in resolved]
+            if is_manager_training_session(ctx.channel, ctx.external_memory_context):
+                if "report_platform_request" not in tool_names_seen:
+                    ctx.native_tools.append({"name": "report_platform_request"})
+            else:
+                ctx.native_tools = [
+                    nt for nt in ctx.native_tools if nt.get("name") != "report_platform_request"
+                ]
         except Exception:
             pass
         if vision_client_required and task_llm_client is None:

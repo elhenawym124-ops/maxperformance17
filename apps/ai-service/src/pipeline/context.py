@@ -88,3 +88,6 @@ class PipelineContext:
 
     # Task-scoped model selection (isolated per concurrent request)
     model_selection: dict[str, Any] | None = None
+
+    # Platform escalation updates surfaced to the merchant in this turn
+    pending_platform_update_ids: list[str] = field(default_factory=list)

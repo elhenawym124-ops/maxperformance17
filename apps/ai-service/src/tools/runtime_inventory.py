@@ -33,6 +33,7 @@ MANAGER_CHAT_SELF_TOOLS: tuple[str, ...] = (
     "list_company_skills",
     "inspect_channel_conversations",
     "read_agent_quality_signals",
+    "report_platform_request",
 )
 
 # Tools that MUST NEVER be exposed or executed on customer channels or
@@ -48,6 +49,7 @@ SELF_EDIT_ONLY_TOOLS: frozenset[str] = frozenset(
         "list_company_skills",
         "inspect_channel_conversations",
         "read_agent_quality_signals",
+        "report_platform_request",
     }
 )
 

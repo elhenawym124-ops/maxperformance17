@@ -1954,6 +1954,12 @@ router.post('/ai/incidents/:id/retest', checkPermission('canManageSettings'), su
 router.post('/ai/incidents/:id/notify-tenant', checkPermission('canManageSettings'), superAdminAiIncidentsController.notifyTenant);
 router.post('/ai/incidents/:id/kill-switch', checkPermission('canManageSettings'), superAdminAiIncidentsController.toggleKillSwitch);
 
+// 🛡️ Merchant-to-Platform Agent Escalations & Super Admin Triage Agent
+const superAdminPlatformEscalationsController = require('../controller/superAdminPlatformEscalationsController');
+router.get('/ai/platform-escalations', checkPermission('canViewReports'), superAdminPlatformEscalationsController.listEscalations);
+router.post('/ai/platform-escalations/:id/triage', checkPermission('canManageSettings'), superAdminPlatformEscalationsController.triageEscalation);
+router.patch('/ai/platform-escalations/:id', checkPermission('canManageSettings'), superAdminPlatformEscalationsController.decideEscalation);
+
 // 💳 Billing Activity & Support Tickets (SuperAdmin Platform Management)
 const { getAllTickets } = require("../controller/supportTicketController");
 router.get("/billing/activity", checkPermission("canViewAll"), superAdminController.getBillingActivity);

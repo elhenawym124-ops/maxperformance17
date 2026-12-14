@@ -543,6 +543,35 @@ You are continuing an existing conversation on Facebook Messenger that was previ
             f"</current_datetime>"
         ))
 
+        # 2b. Unified Platform Support & Triage Loop (owner/training chat ONLY — never customer/preview)
+        try:
+            from src.tools.runtime_inventory import is_manager_training_session
+
+            is_training_turn = (
+                not getattr(ctx, "is_customer_channel", False)
+                and is_manager_training_session(
+                    ctx.channel, getattr(ctx, "external_memory_context", None)
+                )
+            )
+            if is_training_turn:
+                from src.services.platform_escalation_service import (
+                    PLATFORM_SUPPORT_POLICY_BLOCK,
+                    build_merchant_updates_prompt_block,
+                    fetch_pending_merchant_updates,
+                )
+
+                static_sections.append(("platform_support_policy", f"\n{PLATFORM_SUPPORT_POLICY_BLOCK}"))
+                pending_updates = await fetch_pending_merchant_updates(ctx.session, ctx.company_id)
+                if pending_updates:
+                    updates_block = build_merchant_updates_prompt_block(pending_updates)
+                    if updates_block:
+                        dynamic_sections.append(("platform_support_updates", f"\n{updates_block}"))
+                        ctx.pending_platform_update_ids = [
+                            str(u["id"]) for u in pending_updates if u.get("id")
+                        ]
+        except Exception as exc:
+            logger.debug("platform_support_context_skipped", error=str(exc))
+
         # ─── Per-Customer / Dynamic Sections (Tail) ───
         # Placed AFTER tenant-invariant static_sections so ALL customers of the same
         # company share 100% of the company-level KV cache prefix (DeepSeek & Gemini),

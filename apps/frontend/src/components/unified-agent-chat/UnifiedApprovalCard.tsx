@@ -58,6 +58,10 @@ function describeApproval(tool: string, args: Record<string, unknown>): string {
   if (tool === "record_learned_rule") {
     return `تثبيت قاعدة تشغيلية${name ? `: «${name}»` : ""}`;
   }
+  if (tool === "report_platform_request") {
+    const reqTitle = String(args["title"] || "").trim();
+    return `رفع طلب لفريق منصة MaxP${reqTitle ? `: «${reqTitle}»` : ""}`;
+  }
 
   const label = getAgentToolLabel(tool);
   const details = Object.entries(ARG_LABELS)
@@ -99,7 +103,7 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
     args["new_snippet"] !== undefined && args["new_snippet"] !== null
       ? String(args["new_snippet"]).trim()
       : String(args["content"] || "").trim();
-  const proposedText = String(args["instructions"] || args["content"] || "").trim();
+  const proposedText = String(args["instructions"] || args["content"] || args["summary"] || "").trim();
   const previousText =
     isInstructionEdit && currentInstructions?.[targetKey]
       ? String(currentInstructions[targetKey]).trim()

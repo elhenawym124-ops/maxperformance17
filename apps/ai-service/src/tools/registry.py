@@ -237,6 +237,7 @@ WRITE_TOOL_NAMES: set[str] = {
     "update_agent_instructions",
     "update_agent_capabilities",
     "unlock_advanced_tools",
+    "report_platform_request",
     # Scheduled agent jobs persist company state — require merchant approval
     "scheduler_create_job",
     # Ad spend controls are financial mutations

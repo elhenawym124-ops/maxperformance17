@@ -738,6 +738,25 @@ async function syncApp({ companyId, appSlug, action = 'install' }) {
   });
 }
 
+async function listPlatformEscalations(params = {}) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params || {})) {
+    if (v !== undefined && v !== null && v !== '') {
+      qs.set(k, String(v));
+    }
+  }
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return request('GET', `/admin/platform-escalations${suffix}`);
+}
+
+async function triagePlatformEscalation(escalationId) {
+  return request('POST', `/admin/platform-escalations/${encodeURIComponent(escalationId)}/triage`, {});
+}
+
+async function decidePlatformEscalation(escalationId, body = {}) {
+  return request('PATCH', `/admin/platform-escalations/${encodeURIComponent(escalationId)}`, body);
+}
+
 module.exports = {
   request,
   sanitizeAgentChatAttachments,
@@ -822,4 +841,7 @@ module.exports = {
   runAgentConversationAudit,
   listAgentAuditFindings,
   updateAgentAuditFinding,
+  listPlatformEscalations,
+  triagePlatformEscalation,
+  decidePlatformEscalation,
 };

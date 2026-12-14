@@ -11,6 +11,7 @@ from src.api.admin.guardrails import router as guardrails_router
 from src.api.admin.keys import router as keys_router
 from src.api.admin.knowledge_embeddings import router as knowledge_embeddings_router
 from src.api.admin.orders import router as orders_router
+from src.api.admin.platform_escalations import router as platform_escalations_router
 from src.api.admin.playground import router as playground_router
 from src.api.admin.product_embeddings import router as product_embeddings_router
 from src.api.admin.providers import router as service_providers_router
@@ -41,4 +42,5 @@ router.include_router(playground_router)
 router.include_router(search_router)
 router.include_router(tasks_router)
 router.include_router(orders_router)
+router.include_router(platform_escalations_router)
 router.include_router(whatsapp_ai_ignore_list_router)

@@ -8,6 +8,9 @@ const AgentSkillsPage = React.lazy(() => import("../admin/AgentSkillsPage"));
 const AgentToolsPage = React.lazy(() => import("../admin/AgentToolsPage"));
 const AgenticRAGLab = React.lazy(() => import("../admin/AgenticRAGLab"));
 const SuperAdminAiIncidentsPage = React.lazy(() => import("./ai-incidents/SuperAdminAiIncidentsPage"));
+const SuperAdminPlatformEscalationsPage = React.lazy(
+  () => import("./platform-escalations/SuperAdminPlatformEscalationsPage")
+);
 
 interface Company {
   id: string;
@@ -18,13 +21,14 @@ const TABS = [
   { key: "skills", labelKey: "aiHub.tabs.skills", labelDefault: "المهارات", needsCompany: false },
   { key: "tools", labelKey: "aiHub.tabs.tools", labelDefault: "الأدوات", needsCompany: false },
   { key: "incidents", labelKey: "aiHub.tabs.incidents", labelDefault: "رصد أعطال الأدوات", needsCompany: false },
+  { key: "platform-requests", labelKey: "aiHub.tabs.platformRequests", labelDefault: "طلبات وتقييمات المنصة", needsCompany: false },
   { key: "rag", labelKey: "aiHub.tabs.rag", labelDefault: "مختبر RAG", needsCompany: true },
 ] as const;
 
 export default function SuperAdminAIHubLayout() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation();
-  const activeTab = (searchParams.get("tab") || "skills") as "skills" | "tools" | "incidents" | "rag";
+  const activeTab = (searchParams.get("tab") || "skills") as "skills" | "tools" | "incidents" | "platform-requests" | "rag";
   const currentTabMeta = TABS.find((t) => t.key === activeTab) ?? TABS[0];
 
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -148,6 +152,9 @@ export default function SuperAdminAIHubLayout() {
           )}
           {activeTab === "incidents" && (
             <SuperAdminAiIncidentsPage />
+          )}
+          {activeTab === "platform-requests" && (
+            <SuperAdminPlatformEscalationsPage />
           )}
           {activeTab === "rag" && (
             selectedCompanyId
