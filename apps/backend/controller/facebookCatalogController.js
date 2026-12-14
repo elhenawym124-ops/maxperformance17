@@ -6,6 +6,7 @@
 
 const FacebookCatalogService = require("../services/facebookCatalogService");
 const { getSharedPrismaClient } = require("../services/sharedDatabase");
+const { resolveSystemUserDirectToken } = require("../services/facebookSystemUserTokenService");
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
 
 /**
@@ -21,11 +22,11 @@ async function getCompanyAdsAccessToken(companyId) {
       },
     });
 
-    return (
+    const existing =
       company?.facebookAdsAccessToken ||
       company?.facebookUserAccessToken ||
-      null
-    );
+      null;
+    return await resolveSystemUserDirectToken(companyId, existing);
   } catch (error) {
     console.error("❌ Error getting company access token:", error);
     return null;

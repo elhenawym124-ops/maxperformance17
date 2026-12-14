@@ -7,6 +7,10 @@ const path = require("path");
 const { v4: uuidv4 } = require("uuid");
 const { getSharedPrismaClient } = require("../services/sharedDatabase");
 const {
+  resolveEffectiveSystemUserToken,
+  resolveSystemUserDirectToken,
+} = require("../services/facebookSystemUserTokenService");
+const {
   buildFacebookPageTokenFailureMessage,
   ensureValidFacebookPageAccessToken,
   validateFacebookPageAccessToken,
@@ -4122,19 +4126,28 @@ router.get("/pixels", verifyToken.authenticateToken, async (req, res) => {
       },
     });
 
+    const systemUser = await resolveEffectiveSystemUserToken(companyId).catch(() => null);
+    const rawCandidates = [
+      ...(systemUser?.mode === "PRIMARY" && systemUser?.token
+        ? [["systemUserToken", systemUser.token]]
+        : []),
+      ["facebookPixelAccessToken", company?.facebookPixelAccessToken],
+      ["facebookAdsAccessToken", company?.facebookAdsAccessToken],
+      ["facebookUserAccessToken", company?.facebookUserAccessToken],
+      ...(systemUser?.mode !== "PRIMARY" && systemUser?.token
+        ? [["systemUserToken", systemUser.token]]
+        : []),
+    ];
+
     const tokenCandidates = Array.from(
       new Map(
-        [
-          ["facebookPixelAccessToken", company?.facebookPixelAccessToken],
-          ["facebookAdsAccessToken", company?.facebookAdsAccessToken],
-          ["facebookUserAccessToken", company?.facebookUserAccessToken],
-        ]
+        rawCandidates
           .filter(([, token]) => typeof token === "string" && token.trim())
           .map(([source, token]) => [token, { source, token }]),
       ).values(),
     );
 
-    if (!company || tokenCandidates.length === 0) {
+    if ((!company && !systemUser?.token) || tokenCandidates.length === 0) {
       return res.json({
         success: false,
         message: "يرجى ربط حسابك مع Facebook أولاً للوصول إلى Pixels",
@@ -4524,10 +4537,13 @@ router.post(["/generate-pixel-token", "/token"], verifyToken.authenticateToken, 
       },
     });
 
-    let userAccessToken =
+    const oauthToken =
       company?.facebookPixelAccessToken ||
       company?.facebookAdsAccessToken ||
-      company?.facebookUserAccessToken;
+      company?.facebookUserAccessToken ||
+      null;
+
+    let userAccessToken = await resolveSystemUserDirectToken(companyId, oauthToken);
 
     // If no direct account token, fall back to connected page token
     if (!userAccessToken) {

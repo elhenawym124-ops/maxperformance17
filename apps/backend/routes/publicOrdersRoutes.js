@@ -2741,6 +2741,9 @@ router.post('/', async (req, res) => {
           : null;
 
         if (!effectiveCapiToken && company?.id) {
+          const {
+            resolveSystemUserDirectToken,
+          } = require('../services/facebookSystemUserTokenService');
           const companyTokens = await prisma.company.findUnique({
             where: { id: company.id },
             select: {
@@ -2749,11 +2752,15 @@ router.post('/', async (req, res) => {
               facebookUserAccessToken: true,
             },
           });
-          effectiveCapiToken =
+          const oauthFallbackToken =
             companyTokens?.facebookPixelAccessToken?.trim() ||
             companyTokens?.facebookAdsAccessToken?.trim() ||
             companyTokens?.facebookUserAccessToken?.trim() ||
             null;
+          effectiveCapiToken = await resolveSystemUserDirectToken(
+            company.id,
+            oauthFallbackToken,
+          );
         }
 
         if (effectiveCapiToken) {

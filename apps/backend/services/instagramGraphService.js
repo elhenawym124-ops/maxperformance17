@@ -10,6 +10,7 @@
 const axios = require('axios');
 const { getMetaGraphApiBaseUrl, getMetaGraphApiVersion } = require('../config/metaApi');
 const { getSharedPrismaClient } = require('./sharedDatabase');
+const { resolvePageAccessTokenWithSystemUser } = require('./facebookSystemUserTokenService');
 
 const GRAPH_TIMEOUT_MS = 30000;
 const MEDIA_FIELDS = [
@@ -120,12 +121,13 @@ async function resolveInstagramTarget(companyId, { igAccountId = null } = {}) {
   }
 
   const igId = page.instagramAccountId.trim();
+  const effectivePageToken = await resolvePageAccessTokenWithSystemUser(page);
   let igUsername = page.instagramAccountName || null;
 
   if (!igUsername) {
     try {
       const profile = await graphRequest('GET', `/${igId}`, {
-        params: { fields: 'username', access_token: page.pageAccessToken },
+        params: { fields: 'username', access_token: effectivePageToken },
       });
       igUsername = profile.username || null;
     } catch (error) {
@@ -137,7 +139,7 @@ async function resolveInstagramTarget(companyId, { igAccountId = null } = {}) {
     page,
     igId,
     igUsername,
-    pageAccessToken: page.pageAccessToken,
+    pageAccessToken: effectivePageToken,
   };
 }
 

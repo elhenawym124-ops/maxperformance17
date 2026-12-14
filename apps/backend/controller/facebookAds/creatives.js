@@ -2,6 +2,9 @@
  * Shared context imports
  */
 const {
+  resolvePageAccessTokenWithSystemUser,
+} = require("../../services/facebookSystemUserTokenService");
+const {
   crypto,
   axios,
   FacebookAdsService,
@@ -996,7 +999,7 @@ const getPagePosts = async (req, res) => {
     });
 
     const token =
-      storedPage?.pageAccessToken ||
+      (await resolvePageAccessTokenWithSystemUser(storedPage)) ||
       (await getCompanyPageAccessToken(companyId)) ||
       (await getCompanyAdsAccessToken(companyId));
 

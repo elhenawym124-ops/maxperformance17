@@ -2,6 +2,9 @@
  * Token Resolution & Validation Helpers
  */
 const { getSharedPrismaClient, validateFacebookPageAccessToken } = require("./dependencies");
+const {
+  resolveSystemUserDirectToken,
+} = require("../../../services/facebookSystemUserTokenService");
 
 async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
   try {
@@ -24,13 +27,16 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
       });
 
       if (adAccount?.accessToken) {
-        return adAccount.accessToken;
+        return await resolveSystemUserDirectToken(companyId, adAccount.accessToken);
       }
       if (
         adAccount?.connectionSource?.status === "connected" &&
         adAccount.connectionSource.accessToken
       ) {
-        return adAccount.connectionSource.accessToken;
+        return await resolveSystemUserDirectToken(
+          companyId,
+          adAccount.connectionSource.accessToken,
+        );
       }
     }
 
@@ -44,7 +50,7 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
     });
 
     if (company?.facebookAdsAccessToken) {
-      return company.facebookAdsAccessToken;
+      return await resolveSystemUserDirectToken(companyId, company.facebookAdsAccessToken);
     }
 
     // 3️⃣ قراءة من أحدث مصدر معزول نشط (ConnectionSource)
@@ -55,11 +61,14 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
     });
 
     if (source?.accessToken) {
-      return source.accessToken;
+      return await resolveSystemUserDirectToken(companyId, source.accessToken);
     }
 
-    // 4️⃣ Fallback: User Access Token العام للصفحات
-    return company?.facebookUserAccessToken || null;
+    // 4️⃣ Fallback: User Access Token العام للصفحات (أو توكن السيستم يوزر)
+    return await resolveSystemUserDirectToken(
+      companyId,
+      company?.facebookUserAccessToken || null,
+    );
   } catch (error) {
     console.error("❌ Error getting company access token:", error);
     return null;
@@ -77,8 +86,14 @@ async function getCompanyFacebookTokens(companyId) {
     });
 
     return {
-      adsAccessToken: company?.facebookAdsAccessToken || null,
-      userAccessToken: company?.facebookUserAccessToken || null,
+      adsAccessToken: await resolveSystemUserDirectToken(
+        companyId,
+        company?.facebookAdsAccessToken || null,
+      ),
+      userAccessToken: await resolveSystemUserDirectToken(
+        companyId,
+        company?.facebookUserAccessToken || null,
+      ),
     };
   } catch (error) {
     console.error("❌ Error getting company Facebook tokens:", error);

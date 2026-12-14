@@ -2,6 +2,9 @@
  * Shared context imports
  */
 const {
+  resolvePageAccessTokenWithSystemUser,
+} = require("../../services/facebookSystemUserTokenService");
+const {
   crypto,
   axios,
   FacebookAdsService,
@@ -270,11 +273,11 @@ const listLeadForms = async (req, res) => {
     const prisma = getSharedPrismaClient();
     const storedPage = await prisma.facebookPage.findFirst({
       where: { pageId: String(pageId), ...(companyId ? { companyId } : {}) },
-      select: { pageId: true, pageName: true, pageAccessToken: true },
+      select: { pageId: true, companyId: true, pageName: true, pageAccessToken: true },
     });
 
     const accessToken =
-      storedPage?.pageAccessToken ||
+      (await resolvePageAccessTokenWithSystemUser(storedPage)) ||
       (await getCompanyPageAccessToken(companyId)) ||
       (await getCompanyAdsAccessToken(companyId));
 

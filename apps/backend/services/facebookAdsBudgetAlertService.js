@@ -1,6 +1,7 @@
 const FacebookAdsService = require("./facebookAdsService");
 const WhatsAppNotificationService = require("./whatsapp/WhatsAppNotificationService");
 const { getSharedPrismaClient, safeQuery } = require("./sharedDatabase");
+const { resolveSystemUserDirectToken } = require("./facebookSystemUserTokenService");
 
 const ALERT_SCOPES = {
   AD_ACCOUNT: "AD_ACCOUNT",
@@ -226,7 +227,8 @@ async function getCompanyAdsAccessToken(companyId) {
     }),
   );
 
-  return company?.facebookAdsAccessToken || company?.facebookUserAccessToken || null;
+  const existing = company?.facebookAdsAccessToken || company?.facebookUserAccessToken || null;
+  return await resolveSystemUserDirectToken(companyId, existing);
 }
 
 async function getRemoteAdAccounts(companyId, context) {

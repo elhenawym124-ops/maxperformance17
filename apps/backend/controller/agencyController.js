@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const { getSharedPrismaClient, executeWithRetry } = require('../services/sharedDatabase');
 const FacebookAdsService = require('../services/facebookAdsService');
 const agencyMetaSync = require('../services/agencyMetaSyncService');
+const { resolveSystemUserDirectToken } = require('../services/facebookSystemUserTokenService');
 const agencyFinanceBridge = require('../services/agencyFinanceBridgeService');
 const agencyAdCustody = require('../services/agencyAdCustodyConsumptionService');
 const agencySyncMergeService = require('../services/agencySyncMergeService');
@@ -47,7 +48,6 @@ function parseClientAdAccountId(value) {
     }
     return { value: `act_${digits}` };
 }
-
 
 function parseAgencyData(settingsRaw) {
     if (!settingsRaw) return { clients: [], approvals: [], settings: {} };
@@ -3016,7 +3016,10 @@ const syncClientMetaSpend = async (req, res) => {
             });
         }
 
-        const accessToken = agencyMetaSync.pickCompanyAdsToken(company);
+        const accessToken = await resolveSystemUserDirectToken(
+            companyId,
+            agencyMetaSync.pickCompanyAdsToken(company),
+        );
         if (!accessToken) {
             return res.status(400).json({
                 success: false,

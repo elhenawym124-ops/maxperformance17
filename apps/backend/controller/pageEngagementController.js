@@ -1,6 +1,7 @@
 const axios = require('axios');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { getMetaGraphApiVersion } = require('../config/metaApi');
+const { resolvePageAccessTokenWithSystemUser } = require('../services/facebookSystemUserTokenService');
 
 /**
  * Get Page Engagement Stats
@@ -36,7 +37,7 @@ const getPageEngagementStats = async (req, res) => {
       });
     }
 
-    const accessToken = facebookPage.pageAccessToken;
+    const accessToken = await resolvePageAccessTokenWithSystemUser(facebookPage);
 
     // Calculate date range
     const since = new Date();
@@ -216,12 +217,13 @@ const getAllPagesEngagementOverview = async (req, res) => {
 
     for (const page of connectedPages) {
       try {
+        const pageAccessToken = await resolvePageAccessTokenWithSystemUser(page);
         // Get basic page info and fan count
         const pageInfoResponse = await axios.get(
           `https://graph.facebook.com/${getMetaGraphApiVersion()}/${page.pageId}`,
           {
             params: {
-              access_token: page.pageAccessToken,
+              access_token: pageAccessToken,
               fields: 'id,name,fan_count,followers_count,picture'
             }
           }
@@ -235,7 +237,7 @@ const getAllPagesEngagementOverview = async (req, res) => {
           `https://graph.facebook.com/${getMetaGraphApiVersion()}/${page.pageId}/posts`,
           {
             params: {
-              access_token: page.pageAccessToken,
+              access_token: pageAccessToken,
               fields: 'likes.summary(true),comments.summary(true),shares',
               limit: 100,
               since: Math.floor(since.getTime() / 1000)

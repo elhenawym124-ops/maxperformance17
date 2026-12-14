@@ -1,6 +1,7 @@
 const axios = require('axios');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { getMetaGraphApiVersion } = require('../config/metaApi');
+const { resolvePageAccessTokenWithSystemUser } = require('../services/facebookSystemUserTokenService');
 
 /**
  * Page Insights Controller
@@ -270,9 +271,13 @@ const getInsightsPages = async (req, res) => {
 
     const enriched = await Promise.all(
       pages.map(async (page) => {
+        const accessToken = await resolvePageAccessTokenWithSystemUser({
+          ...page,
+          companyId
+        });
         const header = await fetchPageHeader(
           page.pageId,
-          page.pageAccessToken,
+          accessToken,
           page.pageName
         );
 
@@ -331,7 +336,7 @@ const getPageInsights = async (req, res) => {
       });
     }
 
-    const accessToken = page.pageAccessToken;
+    const accessToken = await resolvePageAccessTokenWithSystemUser(page);
     const { since, until } = buildRange(days);
 
     const pageHeader = await fetchPageHeader(pageId, accessToken, page.pageName);
@@ -525,7 +530,7 @@ const getPostInsights = async (req, res) => {
       });
     }
 
-    const accessToken = page.pageAccessToken;
+    const accessToken = await resolvePageAccessTokenWithSystemUser(page);
     const pageHeader = await fetchPageHeader(pageId, accessToken, page.pageName);
 
     if (singlePostId) {

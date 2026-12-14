@@ -19,6 +19,8 @@ const {
   getSystemUserTokenStatus,
   resolveEffectiveSystemUserToken,
   resolveSystemUserPageToken,
+  resolveSystemUserDirectToken,
+  resolvePageAccessTokenWithSystemUser,
   invalidateSystemUserTokenCache,
 } = require("../../services/facebookSystemUserTokenService");
 
@@ -230,5 +232,48 @@ describe("facebookSystemUserTokenService", () => {
     expect(status.tenant.tokenLast4).toBe("3456");
     expect(status.tenant.tokenEncrypted).toBeUndefined();
     expect(status.effective).toEqual({ source: "TENANT", mode: "PRIMARY" });
+  });
+
+  test("resolveSystemUserDirectToken respects PRIMARY, FALLBACK, and graceful degradation", async () => {
+    queryResults.tenantRows = [buildRow({ mode: "FALLBACK", tokenEncrypted: encryptField("EAAsystemDirect") })];
+
+    expect(await resolveSystemUserDirectToken(COMPANY_ID, "EAAexistingAdsToken")).toBe("EAAexistingAdsToken");
+    expect(await resolveSystemUserDirectToken(COMPANY_ID, null)).toBe("EAAsystemDirect");
+
+    invalidateSystemUserTokenCache();
+    queryResults.tenantRows = [buildRow({ mode: "PRIMARY", tokenEncrypted: encryptField("EAAsystemDirect") })];
+
+    expect(await resolveSystemUserDirectToken(COMPANY_ID, "EAAexistingAdsToken")).toBe("EAAsystemDirect");
+    expect(await resolveSystemUserDirectToken(null, "EAAexistingAdsToken")).toBe("EAAexistingAdsToken");
+
+    invalidateSystemUserTokenCache();
+    getSharedPrismaClient.mockReturnValue({
+      $queryRawUnsafe: jest.fn(async () => {
+        throw new Error("db down");
+      }),
+      $executeRawUnsafe: jest.fn(),
+    });
+    expect(await resolveSystemUserDirectToken(COMPANY_ID, "EAAexistingAdsToken")).toBe("EAAexistingAdsToken");
+  });
+
+  test("resolvePageAccessTokenWithSystemUser falls back cleanly to page.pageAccessToken", async () => {
+    queryResults.tenantRows = [buildRow({ mode: "PRIMARY", tokenEncrypted: encryptField("EAAsystemUser") })];
+
+    const primaryToken = await resolvePageAccessTokenWithSystemUser({
+      pageId: "page-1",
+      companyId: COMPANY_ID,
+      pageAccessToken: "EAAstoredPageToken",
+    });
+    expect(primaryToken).toBe("EAAmintedPageTokenXYZ");
+
+    invalidateSystemUserTokenCache();
+    axios.get.mockRejectedValue(new Error("page not assigned"));
+    const fallbackOnMintErr = await resolvePageAccessTokenWithSystemUser({
+      pageId: "page-2",
+      companyId: COMPANY_ID,
+      pageAccessToken: "EAAstoredPageToken",
+    });
+    expect(fallbackOnMintErr).toBe("EAAstoredPageToken");
+    expect(await resolvePageAccessTokenWithSystemUser(null)).toBeNull();
   });
 });

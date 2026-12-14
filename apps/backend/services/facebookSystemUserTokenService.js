@@ -303,6 +303,36 @@ async function resolveSystemUserPageToken(page) {
 }
 
 /**
+ * قرار الاستخدام للتوكن المباشر (Ads / Catalog / Audiences / Pixel / CAPI / Agency Sync):
+ *  - PRIMARY  → توكن السيستم يوزر يحل محل التوكن الحالي (OAuth)
+ *  - FALLBACK → فقط عند غياب التوكن الحالي (existingToken)
+ * يرجع التوكن الفعّال أو existingToken عند غياب السيستم يوزر أو أي خطأ (صفر مخاطرة).
+ */
+async function resolveSystemUserDirectToken(companyId, existingToken = null) {
+  const fallback =
+    typeof existingToken === 'string' && existingToken.trim() ? existingToken.trim() : null;
+  try {
+    if (!companyId) return fallback;
+    const effective = await resolveEffectiveSystemUserToken(companyId);
+    if (!effective?.token) return fallback;
+    if (effective.mode === 'PRIMARY') return effective.token;
+    return fallback || effective.token;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+/**
+ * مساعد مختصر لصفحة محددة: يرجّع توكن الصفحة المسكوب من السيستم يوزر (حسب PRIMARY/FALLBACK)
+ * أو توكن الصفحة المخزّن `page.pageAccessToken` تلقائيًا.
+ */
+async function resolvePageAccessTokenWithSystemUser(page) {
+  if (!page) return null;
+  const minted = await resolveSystemUserPageToken(page).catch(() => null);
+  return minted || page.pageAccessToken || null;
+}
+
+/**
  * حفظ توكن جديد (مع تعطيل أي صف نشط سابق لنفس النطاق) بعد التحقق منه مقابل Graph
  */
 async function saveSystemUserToken({
@@ -484,6 +514,8 @@ module.exports = {
   getSystemUserTokenStatus,
   resolveEffectiveSystemUserToken,
   resolveSystemUserPageToken,
+  resolveSystemUserDirectToken,
+  resolvePageAccessTokenWithSystemUser,
   mintPageTokenFromSystemUserToken,
   listPagesForSystemUserToken,
   validateSystemUserTokenWithGraph,

@@ -10,6 +10,9 @@ const {
   storefrontThemeCatalogService,
 } = require('../services/storefrontThemeCatalogService');
 const FacebookConversionsService = require('../services/facebookConversionsService');
+const {
+  resolveEffectiveSystemUserToken,
+} = require('../services/facebookSystemUserTokenService');
 const { getMetaGraphApiVersion } = require('../config/metaApi');
 const redisCacheService = require('../services/redisCacheService');
 const companyCacheService = require('../services/companyCacheService');
@@ -437,14 +440,16 @@ const buildCapiEventsList = (settings) =>
     .filter(([field]) => Boolean(settings?.[field]))
     .map(([, eventName]) => eventName);
 
-const buildDiagnosticsData = (settings, pixelConfigs = [], company = null) => {
+const buildDiagnosticsData = (settings, pixelConfigs = [], company = null, systemUser = null) => {
   const pixelConfigured =
     Boolean(settings?.facebookPixelEnabled) && Boolean(trimToNull(settings?.facebookPixelId));
   const effectiveCapiToken =
     trimToNull(settings?.facebookConvApiToken) ||
+    (systemUser?.mode === 'PRIMARY' ? trimToNull(systemUser?.token) : null) ||
     trimToNull(company?.facebookPixelAccessToken) ||
     trimToNull(company?.facebookAdsAccessToken) ||
-    trimToNull(company?.facebookUserAccessToken);
+    trimToNull(company?.facebookUserAccessToken) ||
+    trimToNull(systemUser?.token);
   const capiConfigured =
     Boolean(settings?.facebookConvApiEnabled) &&
     Boolean(effectiveCapiToken);
@@ -674,19 +679,23 @@ const updateStorefrontSettingsStatus = async (companyId, data) =>
     })
   );
 
-const getPrimaryManagementToken = ({ company, settings, pixelConfig = null }) =>
+const getPrimaryManagementToken = ({ company, settings, pixelConfig = null, systemUser = null }) =>
+  (systemUser?.mode === 'PRIMARY' ? trimToNull(systemUser?.token) : null) ||
   trimToNull(pixelConfig?.accessToken) ||
   trimToNull(company?.facebookPixelAccessToken) ||
   trimToNull(company?.facebookAdsAccessToken) ||
   trimToNull(company?.facebookUserAccessToken) ||
-  trimToNull(settings?.facebookConvApiToken);
+  trimToNull(settings?.facebookConvApiToken) ||
+  trimToNull(systemUser?.token);
 
-const getPrimaryConversionsToken = ({ company, settings, pixelConfig = null }) =>
+const getPrimaryConversionsToken = ({ company, settings, pixelConfig = null, systemUser = null }) =>
   trimToNull(settings?.facebookConvApiToken) ||
   trimToNull(pixelConfig?.accessToken) ||
+  (systemUser?.mode === 'PRIMARY' ? trimToNull(systemUser?.token) : null) ||
   trimToNull(company?.facebookPixelAccessToken) ||
   trimToNull(company?.facebookAdsAccessToken) ||
-  trimToNull(company?.facebookUserAccessToken);
+  trimToNull(company?.facebookUserAccessToken) ||
+  trimToNull(systemUser?.token);
 
 const verifyPixelWithFacebook = async (pixelId, accessToken) => {
   const response = await axios.get(getFacebookGraphUrl(pixelId), {
@@ -1144,7 +1153,8 @@ const testFacebookPixel = async (req, res) => {
       });
     }
 
-    const accessToken = getPrimaryManagementToken({ company, settings });
+    const systemUser = await resolveEffectiveSystemUserToken(companyId).catch(() => null);
+    const accessToken = getPrimaryManagementToken({ company, settings, systemUser });
 
     if (!accessToken) {
       await updateStorefrontSettingsStatus(companyId, {
@@ -1240,11 +1250,12 @@ const testFacebookCapi = async (req, res) => {
       });
     }
 
+    const systemUser = await resolveEffectiveSystemUserToken(companyId).catch(() => null);
     const rawBodyToken = trimToNull(req.body?.accessToken);
     const accessToken =
       rawBodyToken && !isMaskedToken(rawBodyToken)
         ? rawBodyToken
-        : getPrimaryConversionsToken({ company, settings });
+        : getPrimaryConversionsToken({ company, settings, systemUser });
 
     if (!accessToken) {
       return res.json({
@@ -1328,7 +1339,8 @@ const sendTestEvent = async (req, res) => {
       return res.status(400).json({ success: false, message: 'يرجى إدخال Pixel ID أولاً' });
     }
 
-    const accessToken = getPrimaryConversionsToken({ company, settings });
+    const systemUser = await resolveEffectiveSystemUserToken(companyId).catch(() => null);
+    const accessToken = getPrimaryConversionsToken({ company, settings, systemUser });
     if (!accessToken) {
       return res.status(400).json({ success: false, message: 'يرجى إضافة Access Token أولاً' });
     }
@@ -1456,12 +1468,14 @@ const getPixelDiagnostics = async (req, res) => {
       });
     }
 
+    const systemUser = await resolveEffectiveSystemUserToken(companyId).catch(() => null);
     return res.json({
       success: true,
       data: buildDiagnosticsData(
         context.settings,
         context.settings.facebookPixelConfigs || [],
-        context.company
+        context.company,
+        systemUser
       ),
     });
   } catch (error) {
@@ -1505,19 +1519,30 @@ const checkTokenPermissions = async (req, res) => {
     }
 
     const { company, settings } = context;
+    const systemUser = await resolveEffectiveSystemUserToken(companyId).catch(() => null);
     const capiToken = trimToNull(settings.facebookConvApiToken);
     const pixelToken = trimToNull(company.facebookPixelAccessToken);
     const adsToken = trimToNull(company.facebookAdsAccessToken);
     const userToken = trimToNull(company.facebookUserAccessToken);
-    const accessToken = capiToken || pixelToken || adsToken || userToken;
+    const systemToken = trimToNull(systemUser?.token);
+    const preferSystem = systemUser?.mode === 'PRIMARY' && Boolean(systemToken);
+    const accessToken = capiToken
+      ? capiToken
+      : preferSystem
+      ? systemToken
+      : pixelToken || adsToken || userToken || systemToken;
     const tokenSource = capiToken
       ? 'capi_token'
+      : preferSystem
+      ? 'system_user'
       : pixelToken
       ? 'pixel_oauth'
       : adsToken
       ? 'ads_oauth'
       : userToken
       ? 'user_oauth'
+      : systemToken
+      ? 'system_user'
       : null;
 
     if (!accessToken) {
@@ -1961,10 +1986,12 @@ const testPixelById = async (req, res) => {
       });
     }
 
+    const systemUser = await resolveEffectiveSystemUserToken(companyId).catch(() => null);
     const accessToken = getPrimaryManagementToken({
       company: context.company,
       settings: context.settings,
       pixelConfig,
+      systemUser,
     });
 
     if (!accessToken) {

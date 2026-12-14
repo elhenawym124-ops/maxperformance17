@@ -9,6 +9,9 @@ const {
 } = require("./dependencies");
 const { getCompanyPageAccessToken } = require("./tokens");
 const {
+  resolvePageAccessTokenWithSystemUser,
+} = require("../../../services/facebookSystemUserTokenService");
+const {
   PRODUCT_LAUNCH_ALLOWED_HOSTS,
   PRODUCT_LAUNCH_DEV_HOSTS,
   SUPPORTED_FULL_AD_CREATIVE_TYPES,
@@ -597,6 +600,7 @@ async function validateFullAdAssetReadiness({ companyId, pageId, pixelId, adAcco
       },
       select: {
         id: true,
+        companyId: true,
         pageId: true,
         pageAccessToken: true,
       },
@@ -611,10 +615,11 @@ async function validateFullAdAssetReadiness({ companyId, pageId, pixelId, adAcco
       };
     }
 
-    // توكِن الصفحة المخزّن هو الصحيح لجلب الصفحات — توكِن المستخدم/الإعلانات
+    // توكِن الصفحة المخزّن أو المسكوب من السيستم يوزر هو الصحيح لجلب الصفحات — توكِن المستخدم/الإعلانات
     // ممكن مايقدرش يجلبها (scopes مختلفة) فيفشل النشر بـ NOT_ACCESSIBLE بلا سبب
+    const effectiveStoredPageToken = await resolvePageAccessTokenWithSystemUser(storedPage);
     const pageAccessToken =
-      storedPage.pageAccessToken || (await getCompanyPageAccessToken(companyId));
+      effectiveStoredPageToken || (await getCompanyPageAccessToken(companyId));
     if (pageAccessToken) {
       const pageService = new FacebookAdsService(pageAccessToken, adAccount.accountId);
       const pagesResult = await pageService.getFacebookPages();
@@ -622,12 +627,12 @@ async function validateFullAdAssetReadiness({ companyId, pageId, pixelId, adAcco
       let selectedPage = pages.find((page) => String(page.id) === String(pageId));
 
       // Page Token لا يستطيع تعداد الحسابات عبر /me/accounts — يرجع قائمة فارغة دائماً.
-      // نتحقق من الصفحة مباشرة عبر /me باستخدام توكن الصفحة المخزن.
-      if (!selectedPage && storedPage.pageAccessToken) {
+      // نتحقق من الصفحة مباشرة عبر /me باستخدام توكن الصفحة الفعّال.
+      if (!selectedPage && effectiveStoredPageToken) {
         try {
           const tokenCheck = await validateFacebookPageAccessToken({
             pageId: String(pageId),
-            pageAccessToken: storedPage.pageAccessToken,
+            pageAccessToken: effectiveStoredPageToken,
           });
           if (tokenCheck.isValid) {
             selectedPage = tokenCheck.page;
@@ -648,7 +653,7 @@ async function validateFullAdAssetReadiness({ companyId, pageId, pixelId, adAcco
 
       // الصفحة متصلة في MaxP ولها توكن صفحة تم التحقق منه عند الربط — نثق بالسجل المحلي
       // بدل منع النشر بسبب فشل فحص مباشر (شبكة/صلاحيات قراءة إضافية غير ضرورية للنشر).
-      if (!selectedPage && !storedPage.pageAccessToken) {
+      if (!selectedPage && !effectiveStoredPageToken) {
         return {
           success: false,
           errorCode: "FACEBOOK_PAGE_NOT_ACCESSIBLE",
