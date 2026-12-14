@@ -10,6 +10,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const agentRuntimeSettingsController = require('../controller/agentRuntimeSettingsController');
 const agentMarketplaceCatalogService = require('../services/agentMarketplaceCatalogService');
 const aiReplyPolicy = require('../services/aiReplyPolicy');
+const { getEffectiveAiAutoReplySetting, checkHasActiveAiKey } = require('../services/aiSettingsResolver');
 
 const EMPTY_CONTEXT = () => ({ manager: null, agents: [], profiles: [], tools: [], skills: [], inbox: { active: 0, pending: 0 } });
 
@@ -643,13 +644,17 @@ router.put('/agents/:id', async (req, res) => {
   }
 });
 
-// GET /auto-reply — read AI auto-reply state
+// GET /auto-reply — read AI auto-reply state (single source of truth with webhook runtime)
 router.get('/auto-reply', async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
-    const data = await aiServiceAdminClient.getAutoReply(companyId);
-    return res.json({ success: true, autoReplyEnabled: data?.autoReplyEnabled === true });
+    const effective = await getEffectiveAiAutoReplySetting(companyId, prisma());
+    return res.json({
+      success: true,
+      autoReplyEnabled: effective?.autoReplyEnabled === true,
+      source: effective?.source || 'default',
+    });
   } catch (error) {
     return res.status(502).json({ success: false, error: error.message });
   }
@@ -858,6 +863,72 @@ router.put('/pause', async (req, res) => {
       console.warn('⚠️ [AGENT-MANAGER] Failed to emit global AI pause socket:', sockErr.message);
     }
     return res.json({ success: true, paused: data?.paused === true, pauseReason: data?.pauseReason || null });
+  } catch (error) {
+    return res.status(502).json({ success: false, error: error.message });
+  }
+});
+
+// GET /readiness — unified channel & agent readiness diagnostics (auto-reply, pause, key, channel conflicts)
+router.get('/readiness', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+
+    const [effective, hasActiveAiKey, pauseRes, channelRes, agentsRes] = await Promise.all([
+      getEffectiveAiAutoReplySetting(companyId, prisma()),
+      checkHasActiveAiKey(companyId, prisma()),
+      aiServiceAdminClient.getAgentPause(companyId).catch(() => ({ paused: false, pauseReason: null })),
+      aiServiceAdminClient.getChannelReply(companyId).catch(() => ({ channels: {} })),
+      aiServiceAdminClient.listAgents(companyId).catch(() => []),
+    ]);
+
+    const normalizeChannel = (ch) => {
+      const key = String(ch || '').trim().toUpperCase();
+      if (key === 'FACEBOOK' || key === 'FACEBOOK_MESSENGER') return 'MESSENGER';
+      return key;
+    };
+
+    const channelMap = new Map();
+    const activeAgents = (Array.isArray(agentsRes) ? agentsRes : []).filter((a) => a && a.status === 'ACTIVE');
+    for (const agent of activeAgents) {
+      const channels = Array.isArray(agent.allowedChannels)
+        ? agent.allowedChannels
+        : Array.isArray(agent.allowed_channels)
+          ? agent.allowed_channels
+          : Array.isArray(agent.channels)
+            ? agent.channels
+            : [];
+      const seenForAgent = new Set();
+      for (const rawCh of channels) {
+        const key = normalizeChannel(rawCh);
+        if (!key || seenForAgent.has(key)) continue;
+        seenForAgent.add(key);
+        if (!channelMap.has(key)) channelMap.set(key, []);
+        channelMap.get(key).push({ id: agent.id, name: agent.name || agent.id });
+      }
+    }
+
+    const channelConflicts = [];
+    for (const [channel, claimants] of channelMap.entries()) {
+      if (claimants.length > 1) {
+        channelConflicts.push({
+          channel,
+          agentIds: claimants.map((c) => c.id),
+          agentNames: claimants.map((c) => c.name),
+        });
+      }
+    }
+
+    return res.json({
+      success: true,
+      autoReplyEnabled: effective?.autoReplyEnabled === true,
+      settingsSource: effective?.source || 'default',
+      agentPaused: pauseRes?.paused === true || effective?.agentPaused === true,
+      pauseReason: pauseRes?.pauseReason || effective?.pauseReason || null,
+      hasActiveAiKey: Boolean(hasActiveAiKey),
+      channelReply: channelRes?.channels || {},
+      channelConflicts,
+    });
   } catch (error) {
     return res.status(502).json({ success: false, error: error.message });
   }

@@ -117,6 +117,44 @@ async def test_save_encodes_and_load_decodes_sdk_snapshot(storage, mock_session)
 
 
 @pytest.mark.asyncio
+async def test_save_uses_default_thread_id_when_state_omits_it(mock_session):
+    mock_session.execute.return_value = _mock_result(None)
+    storage = PostgresCheckpointStorage(
+        mock_session,
+        default_thread_id="22222222-2222-2222-2222-222222222222",
+    )
+
+    cp = WorkflowCheckpoint(
+        workflow_name="maxp-orchestration-pipeline",
+        graph_signature_hash="abc123",
+        checkpoint_id="cp-default-thread",
+    )
+
+    await storage.save(cp)
+
+    saved = mock_session.add.call_args.args[0]
+    assert str(saved.thread_id) == "22222222-2222-2222-2222-222222222222"
+
+
+@pytest.mark.asyncio
+async def test_save_rolls_back_session_on_commit_error(storage, mock_session):
+    mock_session.execute.return_value = _mock_result(None)
+    mock_session.rollback = AsyncMock()
+    mock_session.commit.side_effect = RuntimeError("fk violation")
+
+    cp = WorkflowCheckpoint(
+        workflow_name="maxp-orchestration-pipeline",
+        graph_signature_hash="abc123",
+        checkpoint_id="cp-fail",
+    )
+
+    with pytest.raises(RuntimeError, match="fk violation"):
+        await storage.save(cp)
+
+    mock_session.rollback.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 async def test_delete_existing_checkpoint(storage, mock_session):
     existing = MagicMock()
     mock_session.execute.return_value = _mock_result(existing)

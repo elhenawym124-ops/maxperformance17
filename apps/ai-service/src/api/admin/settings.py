@@ -50,7 +50,7 @@ async def _get_or_create_setting(company_id: str, session: AsyncSession) -> AiSe
     )
     setting = result.scalar_one_or_none()
     if not setting:
-        setting = AiSetting(company_id=company_id, autoReplyEnabled=True)
+        setting = AiSetting(company_id=company_id, autoReplyEnabled=False)
         session.add(setting)
         await session.commit()
         await session.refresh(setting)
@@ -86,13 +86,14 @@ async def is_channel_reply_enabled(
 ) -> bool:
     """True when the AI is allowed to auto-reply on this channel for the company.
 
-    Defaults to enabled so existing behaviour is preserved. The global
-    ``autoReplyEnabled`` master switch gates everything; an explicit
+    Defaults to disabled (False) when no settings row exists so runtime
+    behavior matches the database schema default and Node webhook resolver.
+    The global ``autoReplyEnabled`` master switch gates everything; an explicit
     ``channelReplyEnabled`` map entry of ``false`` disables that channel.
     """
     row = await _get_setting_row(company_id, session)
     if row is None:
-        return True
+        return False
     if not row.autoReplyEnabled:
         return False
     parsed = _parse_channel_map(row.channelReplyEnabled)
@@ -171,7 +172,7 @@ async def get_auto_reply(
         select(AiSetting).where(AiSetting.company_id == company_id)
     )
     row = result.scalar_one_or_none()
-    return {"autoReplyEnabled": row.autoReplyEnabled if row else True}
+    return {"autoReplyEnabled": bool(row.autoReplyEnabled) if row else False}
 
 
 @router.put("/settings/auto-reply")

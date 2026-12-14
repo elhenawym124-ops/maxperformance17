@@ -309,6 +309,8 @@ async def run_orchestration(
     state_manager = RunStateManager(session) if session else None
     checkpointer = PipelineCheckpointer(session) if session else None
     checkpoint_storage = PostgresCheckpointStorage(session) if session else None
+    if checkpoint_storage is not None:
+        checkpoint_storage.default_thread_id = thread_id
 
     _channel_normalized = effective_channel.lower()
 

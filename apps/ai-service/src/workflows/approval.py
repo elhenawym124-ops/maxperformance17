@@ -313,6 +313,7 @@ async def resume_sdk_approval_workflow(
         return None
 
     storage = PostgresCheckpointStorage(session)
+    storage.default_thread_id = thread_id
     checkpoint = await storage.get_latest(
         workflow_name=PIPELINE_WORKFLOW_NAME,
         thread_id=thread_id,

@@ -32,8 +32,13 @@ def _safe_thread_uuid(thread_id: str | uuid.UUID | None) -> uuid.UUID:
 class PostgresCheckpointStorage(CheckpointStorage):
     """Checkpoint storage backed by PostgreSQL ai.checkpoints table."""
 
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        default_thread_id: str | uuid.UUID | None = None,
+    ) -> None:
         self._session = session
+        self.default_thread_id = default_thread_id
 
     async def save(self, checkpoint: WorkflowCheckpoint) -> str:
         stmt = select(CheckpointModel).where(
@@ -44,21 +49,37 @@ class PostgresCheckpointStorage(CheckpointStorage):
 
         state_dict = checkpoint.to_dict()
         workflow_state = state_dict.get("state") or {}
-        thread_id = workflow_state.get("thread_id") or "unknown"
+        metadata = state_dict.get("metadata") or {}
+        thread_id = (
+            workflow_state.get("thread_id")
+            or metadata.get("thread_id")
+            or self.default_thread_id
+            or "unknown"
+        )
         thread_uuid = _safe_thread_uuid(thread_id)
         encoded_state = encode_checkpoint_value(state_dict)
 
-        if existing:
-            existing.state = encoded_state
-        else:
-            self._session.add(
-                CheckpointModel(
-                    checkpoint_id=checkpoint.checkpoint_id,
-                    thread_id=thread_uuid,
-                    state=encoded_state,
+        try:
+            if existing:
+                existing.state = encoded_state
+            else:
+                self._session.add(
+                    CheckpointModel(
+                        checkpoint_id=checkpoint.checkpoint_id,
+                        thread_id=thread_uuid,
+                        state=encoded_state,
+                    )
                 )
+            await self._session.commit()
+        except Exception as exc:
+            await self._session.rollback()
+            logger.warning(
+                "checkpoint_save_failed_rolled_back",
+                checkpoint_id=checkpoint.checkpoint_id,
+                thread_id=str(thread_uuid),
+                error=str(exc),
             )
-        await self._session.commit()
+            raise
         logger.debug("checkpoint saved", checkpoint_id=checkpoint.checkpoint_id)
         return checkpoint.checkpoint_id
 
