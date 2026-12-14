@@ -108,8 +108,20 @@ def _resolve_target(
 ) -> tuple[AiKey | None, str | None]:
     if not model_name:
         return None, None
+    # Pass 1: exact model match across all providers in priority order.
+    for prov in priority_order:
+        for key, key_models in active_keys:
+            if str(key.provider).upper() != prov:
+                continue
+            if pinned_key_id and key.id != pinned_key_id:
+                continue
+            if model_name in key_models:
+                return key, model_name
+    # Pass 2: alias/fallback candidates only if no exact match exists.
     for prov in priority_order:
         candidates = set(_model_candidates(model_name, prov))
+        if candidates == {model_name}:
+            continue
         for key, key_models in active_keys:
             if str(key.provider).upper() != prov:
                 continue

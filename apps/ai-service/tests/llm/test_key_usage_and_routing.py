@@ -49,16 +49,21 @@ def test_parse_and_merge_balance_settings():
 
 
 def test_agent_routing_resolves_opencode_key():
-    order = _resolve_order(["OPENCODE", "DEEPSEEK"])
-    assert order[0] == "OPENCODE"
+    # Even when DEEPSEEK has higher priority than OPENCODE, exact match
+    # deepseek-v4.1-flash MUST resolve to OPENCODE rather than being hijacked
+    # by DEEPSEEK's fuzzy deepseek alias.
+    order = _resolve_order(["DEEPSEEK", "OPENCODE"])
+    assert order[0] == "DEEPSEEK"
 
     oc_key = SimpleNamespace(id="k_oc", name="OpenCode Console", provider="OPENCODE")
     ds_key = SimpleNamespace(id="k_ds", name="DeepSeek", provider="DEEPSEEK")
+    keys = [(ds_key, ["deepseek-v4-flash"]), (oc_key, ["deepseek-v4.1-flash"])]
 
-    key, model = _resolve_target(
-        "deepseek-v4.1-flash",
-        priority_order=order,
-        active_keys=[(oc_key, ["deepseek-v4.1-flash"]), (ds_key, ["deepseek-v4-flash"])],
-    )
+    key, model = _resolve_target("deepseek-v4.1-flash", priority_order=order, active_keys=keys)
     assert key is oc_key
     assert model == "deepseek-v4.1-flash"
+
+    # Legacy alias deepseek-flash still resolves to DEEPSEEK's deepseek-v4-flash.
+    fb_key, fb_model = _resolve_target("deepseek-flash", priority_order=order, active_keys=keys)
+    assert fb_key is ds_key
+    assert fb_model == "deepseek-v4-flash"

@@ -480,52 +480,58 @@ class ModelManager:
             )
 
         async with session.async_session() as db:
-            for provider_type in provider_priority:
-                model_candidates = [model_name]
-                if model_name in ("deepseek-flash", "deepseek-v4-flash"):
-                    model_candidates = ["deepseek-flash", "deepseek-v4-flash"]
-                elif "deepseek" in model_name.lower() and provider_type == "DEEPSEEK":
-                    model_candidates = [model_name, "deepseek-flash", "deepseek-v4-flash"]
-                elif "gemma" in model_name.lower():
-                    model_candidates = [model_name, "gemma-4-31b-it", "gemma-4-27b-it", "gemma4:31b-cloud", "gemma-4-26b-a4b-it", "gemma4"]
+            for exact_only in (True, False):
+                for provider_type in provider_priority:
+                    if exact_only:
+                        model_candidates = [model_name]
+                    else:
+                        model_candidates = [model_name]
+                        if model_name in ("deepseek-flash", "deepseek-v4-flash"):
+                            model_candidates = ["deepseek-flash", "deepseek-v4-flash"]
+                        elif "deepseek" in model_name.lower() and provider_type == "DEEPSEEK":
+                            model_candidates = [model_name, "deepseek-flash", "deepseek-v4-flash"]
+                        elif "gemma" in model_name.lower():
+                            model_candidates = [model_name, "gemma-4-31b-it", "gemma-4-27b-it", "gemma4:31b-cloud", "gemma-4-26b-a4b-it", "gemma4"]
+                        if model_candidates == [model_name]:
+                            continue
 
-                stmt = (
-                    select(AiKey, AiModelConfig.model_name)
-                    .join(AiModelConfig, AiModelConfig.key_id == AiKey.id)
-                    .where(
-                        cast(AiKey.provider, String) == provider_type,
-                        AiKey.is_active == True,  # noqa: E712
-                        AiModelConfig.model_name.in_(model_candidates),
-                        AiModelConfig.is_enabled == True,  # noqa: E712
+                    stmt = (
+                        select(AiKey, AiModelConfig.model_name)
+                        .join(AiModelConfig, AiModelConfig.key_id == AiKey.id)
+                        .where(
+                            cast(AiKey.provider, String) == provider_type,
+                            AiKey.is_active == True,  # noqa: E712
+                            AiModelConfig.model_name.in_(model_candidates),
+                            AiModelConfig.is_enabled == True,  # noqa: E712
+                        )
+                        .order_by(AiKey.priority.asc(), AiKey.created_at.asc())
                     )
-                    .order_by(AiKey.priority.asc(), AiKey.created_at.asc())
-                )
-                if key_id:
-                    stmt = stmt.where(AiKey.id == key_id)
-                result = await db.execute(stmt)
-                rows = result.all()
-                now_mono = time.monotonic()
-                cooled_fallback: tuple[float, RoutingResult] | None = None
-                for key, actual_model in rows:
-                    if key.company_id and key.company_id != company_id and key.key_type != "CENTRAL":
-                        continue
-                    effective_model = actual_model if actual_model in model_candidates else model_name
-                    candidate = RoutingResult(
-                        key_id=key.id,
-                        api_key=key.api_key,
-                        model=effective_model,
-                        provider=key.provider,
-                        base_url=key.base_url,
-                        key_name=key.name,
-                    )
-                    cooldown_until = self._cooldowns.get(key.id, 0.0)
-                    if cooldown_until > now_mono:
-                        if cooled_fallback is None or cooldown_until < cooled_fallback[0]:
-                            cooled_fallback = (cooldown_until, candidate)
-                        continue
-                    return candidate
-                if cooled_fallback is not None:
-                    return cooled_fallback[1]
+                    if key_id:
+                        stmt = stmt.where(AiKey.id == key_id)
+                    result = await db.execute(stmt)
+                    rows = result.all()
+                    now_mono = time.monotonic()
+                    cooled_fallback: tuple[float, RoutingResult] | None = None
+                    for key, actual_model in rows:
+                        if key.company_id and key.company_id != company_id and key.key_type != "CENTRAL":
+                            continue
+                        effective_model = actual_model if actual_model in model_candidates else model_name
+                        candidate = RoutingResult(
+                            key_id=key.id,
+                            api_key=key.api_key,
+                            model=effective_model,
+                            provider=key.provider,
+                            base_url=key.base_url,
+                            key_name=key.name,
+                        )
+                        cooldown_until = self._cooldowns.get(key.id, 0.0)
+                        if cooldown_until > now_mono:
+                            if cooled_fallback is None or cooldown_until < cooled_fallback[0]:
+                                cooled_fallback = (cooldown_until, candidate)
+                            continue
+                        return candidate
+                    if cooled_fallback is not None:
+                        return cooled_fallback[1]
 
         raise ModelManagerError(
             "ALL_KEYS_UNAVAILABLE",
