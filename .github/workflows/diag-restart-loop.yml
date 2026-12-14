@@ -1,0 +1,72 @@
+name: Diag Restart Loop (read-only)
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+
+env:
+  SERVER_SSH_PORT: ${{ secrets.SERVER_PORT || '22' }}
+
+jobs:
+  diag:
+    name: Read-only restart-loop diagnostics
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup SSH Key
+        uses: ./.github/actions/setup-ssh
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          port: ${{ env.SERVER_SSH_PORT }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+
+      - name: Collect diagnostics (no restart, no writes)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ env.SERVER_SSH_PORT }}
+          command_timeout: 5m
+          script: |
+            set +e
+            echo "===== 1) DATE/SERVER ====="
+            date -u; date; uptime; free -m; df -h / | tail -1
+            echo "===== 2) NODE VERSION ====="
+            node -v 2>/dev/null; which node
+            echo "===== 3) PM2 JLIST (key fields) ====="
+            pm2 jlist 2>/dev/null > /tmp/pm2j.json
+            node -e '
+              const a=JSON.parse(require("fs").readFileSync("/tmp/pm2j.json","utf8"));
+              for(const p of a){
+                const e=p.pm2_env||{};
+                console.log(JSON.stringify({name:p.name,pm_id:e.pm_id,status:e.status,restart_time:e.restart_time,unstable_restarts:e.unstable_restarts,exit_code:e.exit_code,pm_uptime:e.pm_uptime,prev_restart_delay:e.prev_restart_delay,created_at:e.created_at,max_memory_restart:e.max_memory_restart,min_uptime:e.min_uptime,exec_mode:e.exec_mode,instances:e.instances,cron_restart:e.cron_restart,watch:e.watch,autorestart:e.autorestart,args:e.args,node_args:e.node_args}));
+              }' 2>/dev/null
+            rm -f /tmp/pm2j.json
+            echo "===== 4) PM2 DESCRIBE (maxp-backend) ====="
+            pm2 describe maxp-backend 2>/dev/null | sed -n '1,120p'
+            echo "===== 5) PM2 DAEMON LOG — exits/restarts (last 120 matching) ====="
+            for f in "$HOME/.pm2/pm2.log" "$HOME/.pm2/logs/pm2.log"; do
+              [ -f "$f" ] && { echo "--- $f ---"; grep -iE "maxp-backend|exited|restart|memory|kill|stop" "$f" | tail -120; }
+            done
+            echo "===== 6) BACKEND LOG DIR ====="
+            ls -la /var/www/backend2/logs 2>/dev/null | tail -25
+            echo "===== 7) ERR LOGS — crash markers ====="
+            for f in /var/www/backend2/logs/err-0.log /var/www/backend2/logs/err-2.log /var/www/backend2/logs/err.log; do
+              [ -f "$f" ] && { echo "--- $f ($(wc -l < "$f") lines) ---"; grep -inE "fatal|uncaught|unhandled|out of memory|heap|SIGTERM|SIGINT|Error:|ECONN|ETIMEDOUT|socket hang|exit" "$f" | tail -60; }
+            done
+            echo "===== 8) ERR LOG TAIL (last 40 each) ====="
+            for f in /var/www/backend2/logs/err-0.log /var/www/backend2/logs/err-2.log; do
+              [ -f "$f" ] && { echo "--- $f ---"; tail -n 40 "$f"; }
+            done
+            echo "===== 9) ROTATED LOGS (head of oldest available) ====="
+            ls -1t /var/www/backend2/logs/err-*.log* 2>/dev/null | head -6
+            echo "===== 10) OOM KILLER (dmesg) ====="
+            (dmesg -T 2>/dev/null || dmesg 2>/dev/null) | grep -iE "killed process|out of memory|oom" | tail -20 || echo "dmesg unavailable"
+            echo "===== 11) CRON/TIMERS that could restart pm2 ====="
+            crontab -l 2>/dev/null || echo "no user crontab"
+            ls -la /etc/cron.d 2>/dev/null | tail -10
+            echo "===== 12) NGINX UPSTREAM CHECK ====="
+            curl -s -o /dev/null -w "health_3007=%{http_code}\n" http://127.0.0.1:3007/api/v1/health
+            echo "===== DONE ====="
