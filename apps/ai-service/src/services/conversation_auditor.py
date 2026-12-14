@@ -407,6 +407,8 @@ async def fetch_ai_conversations_since(
     include_std = not normalized_channels or bool(
         normalized_channels & {"facebook", "messenger", "facebook_messenger", "instagram", "telegram", "website", "store_chat", "chat"}
     )
+    # Prisma `public.*` DateTime columns are TIMESTAMP WITHOUT TIME ZONE — asyncpg requires naive UTC.
+    since_naive = since.astimezone(UTC).replace(tzinfo=None) if since.tzinfo is not None else since
 
     conversations: list[dict[str, Any]] = []
 
@@ -437,7 +439,7 @@ async def fetch_ai_conversations_since(
                 ORDER BY MAX(wm.timestamp) DESC
                 LIMIT :limit
                 """,
-                {"cid": company_id, "since": since, "limit": limit},
+                {"cid": company_id, "since": since_naive, "limit": limit},
             )
             for row in wa_threads:
                 # If session is explicitly pinned to a different agent, skip it.
@@ -525,7 +527,7 @@ async def fetch_ai_conversations_since(
                 ORDER BY MAX(m."createdAt") DESC
                 LIMIT :limit
                 """,
-                {"cid": company_id, "since": since, "limit": limit},
+                {"cid": company_id, "since": since_naive, "limit": limit},
             )
             for row in std_threads:
                 msgs = await _safe_query_rows(

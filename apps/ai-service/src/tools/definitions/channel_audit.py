@@ -153,6 +153,13 @@ def _iso(value: Any) -> str:
     return str(value)
 
 
+def _utc_naive(dt: datetime) -> datetime:
+    """Convert a datetime to naive UTC for Prisma `public.*` TIMESTAMP WITHOUT TIME ZONE columns."""
+    if dt.tzinfo is not None:
+        return dt.astimezone(UTC).replace(tzinfo=None)
+    return dt
+
+
 def _resolve_db_session_factory():
     import src.db.session as _db_mod
 
@@ -663,7 +670,11 @@ async def _search_messages_across_channels(
                     "timestamp": _iso(r.get("timestamp")),
                 })
         except Exception as exc:
-            logger.debug("channel_audit_whatsapp_search_skipped", error=str(exc))
+            logger.warning("channel_audit_whatsapp_search_failed", error=str(exc), company_id=company_id)
+            try:
+                await db_session.rollback()
+            except Exception:
+                pass
 
     if channel != "whatsapp":
         try:
@@ -751,7 +762,11 @@ async def _search_messages_across_channels(
                     "timestamp": _iso(r.get("created_at")),
                 })
         except Exception as exc:
-            logger.debug("channel_audit_standard_search_skipped", error=str(exc))
+            logger.warning("channel_audit_standard_search_failed", error=str(exc), company_id=company_id)
+            try:
+                await db_session.rollback()
+            except Exception:
+                pass
 
     matches.sort(key=lambda item: item.get("timestamp", ""), reverse=True)
     return matches[:capped]
@@ -765,7 +780,7 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
 
     action = input_data.action
     channel = _normalize_channel_filter(input_data.channel)
-    since = datetime.now(UTC) - timedelta(days=input_data.days)
+    since_naive = _utc_naive(datetime.now(UTC) - timedelta(days=input_data.days))
     limit = min(max(input_data.limit, 1), MAX_LIST_CONVERSATIONS)
     query = (input_data.query or "").strip()
 
@@ -800,7 +815,7 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
                     company_id=company_id,
                     channel=channel,
                     query=query,
-                    since=since,
+                    since=since_naive,
                     only_ai_replied=input_data.only_ai_replied,
                     limit=limit,
                 )
@@ -817,12 +832,13 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
 
             # Default: action == "list"
             combined: list[dict[str, Any]] = []
+            query_warnings: list[str] = []
             if channel in ("all", "whatsapp"):
                 try:
                     wa_items = await _list_whatsapp_conversations(
                         db_session,
                         company_id=company_id,
-                        since=since,
+                        since=since_naive,
                         query=query,
                         only_ai_replied=input_data.only_ai_replied,
                         only_unreplied=input_data.only_unreplied,
@@ -832,7 +848,12 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
                         wa_items = [item for item in wa_items if item.get("human_took_over")]
                     combined.extend(wa_items)
                 except Exception as exc:
-                    logger.debug("channel_audit_whatsapp_list_skipped", error=str(exc))
+                    logger.warning("channel_audit_whatsapp_list_failed", error=str(exc), company_id=company_id)
+                    query_warnings.append(f"whatsapp: {exc}")
+                    try:
+                        await db_session.rollback()
+                    except Exception:
+                        pass
 
             if channel != "whatsapp":
                 try:
@@ -840,7 +861,7 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
                         db_session,
                         company_id=company_id,
                         channel=channel,
-                        since=since,
+                        since=since_naive,
                         query=query,
                         only_ai_replied=input_data.only_ai_replied,
                         only_unreplied=input_data.only_unreplied,
@@ -849,11 +870,16 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
                     )
                     combined.extend(std_items)
                 except Exception as exc:
-                    logger.debug("channel_audit_standard_list_skipped", error=str(exc))
+                    logger.warning("channel_audit_standard_list_failed", error=str(exc), company_id=company_id)
+                    query_warnings.append(f"standard: {exc}")
+                    try:
+                        await db_session.rollback()
+                    except Exception:
+                        pass
 
             combined.sort(key=lambda x: x.get("last_message_at", ""), reverse=True)
             final_items = combined[:limit]
-            return {
+            out: dict[str, Any] = {
                 "success": True,
                 "action": "list",
                 "channel": channel,
@@ -862,6 +888,9 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
                 "conversations": final_items,
                 "security_notice": UNTRUSTED_DATA_NOTICE,
             }
+            if query_warnings:
+                out["warnings"] = query_warnings
+            return out
     except Exception as exc:
         logger.error("inspect_channel_conversations_failed", error=str(exc), company_id=company_id)
         return {"success": False, "error": f"Failed to inspect channel conversations: {exc}"}
@@ -947,6 +976,13 @@ class ReadAgentQualitySignalsInput(BaseModel):
         default=False,
         description="Include resolved audit findings in addition to open ones.",
     )
+    run_audit_now: bool = Field(
+        default=False,
+        description=(
+            "When true, executes an on-demand deepseek-flash conversation audit right now "
+            "(up to 20 recent AI conversations) before reading findings."
+        ),
+    )
     limit: int = Field(
         default=15,
         ge=1,
@@ -971,6 +1007,7 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
 
     agent_id = (input_data.agent_id or current_agent_id() or "").strip() or None
     since = datetime.now(UTC) - timedelta(days=input_data.days)
+    since_naive = _utc_naive(since)
     limit = min(max(input_data.limit, 1), 30)
 
     db_mod = _resolve_db_session_factory()
@@ -979,7 +1016,15 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
 
     audit_findings: list[dict[str, Any]] = []
     last_audit_run: dict[str, Any] | None = None
-    self_review_summary: dict[str, Any] = {"total": 0, "approved": 0, "issues_count": 0, "recent_issues": []}
+    audit_triggered_result: dict[str, Any] | None = None
+    self_review_summary: dict[str, Any] = {
+        "total": 0,
+        "approved": 0,
+        "skipped": 0,
+        "issues_count": 0,
+        "error_count": 0,
+        "recent_issues": [],
+    }
     knowledge_questions: list[dict[str, Any]] = []
     data_conflicts: list[dict[str, Any]] = []
     channel_summary: dict[str, Any] = {
@@ -989,6 +1034,25 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
     }
 
     async with db_mod.async_session() as db_session:
+        if input_data.run_audit_now and agent_id:
+            try:
+                from src.services.conversation_auditor import run_agent_conversation_audit
+
+                audit_triggered_result = await run_agent_conversation_audit(
+                    company_id=company_id,
+                    agent_id=agent_id,
+                    session=db_session,
+                    trigger="manager_chat",
+                    lookback_hours=min(input_data.days * 24, 168),
+                    max_conversations=20,
+                )
+            except Exception as exc:
+                logger.warning("on_demand_conversation_audit_failed", error=str(exc), company_id=company_id)
+                try:
+                    await db_session.rollback()
+                except Exception:
+                    pass
+
         # 1. Comprehensive deepseek-flash Conversation Auditor findings + latest run
         try:
             status_clause = "" if input_data.include_resolved else "AND status = 'OPEN'"
@@ -1082,7 +1146,9 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
                         SELECT
                             COUNT(*)::int AS total,
                             COUNT(*) FILTER (WHERE status = 'approved')::int AS approved,
-                            COUNT(*) FILTER (WHERE status != 'approved')::int AS issues_count
+                            COUNT(*) FILTER (WHERE status = 'skipped')::int AS skipped,
+                            COUNT(*) FILTER (WHERE status IN ('polished', 'corrected', 'rejected', 'flagged'))::int AS issues_count,
+                            COUNT(*) FILTER (WHERE status = 'error')::int AS error_count
                         FROM ai.self_review_log
                         WHERE company_id = :cid {agent_clause} AND created_at >= :since
                         """
@@ -1093,7 +1159,9 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
             if stats_row:
                 self_review_summary["total"] = int(stats_row["total"] or 0)
                 self_review_summary["approved"] = int(stats_row["approved"] or 0)
+                self_review_summary["skipped"] = int(stats_row.get("skipped") or 0)
                 self_review_summary["issues_count"] = int(stats_row["issues_count"] or 0)
+                self_review_summary["error_count"] = int(stats_row.get("error_count") or 0)
 
             issue_rows = (
                 await db_session.execute(
@@ -1103,7 +1171,7 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
                         FROM ai.self_review_log
                         WHERE company_id = :cid {agent_clause}
                           AND created_at >= :since
-                          AND status != 'approved'
+                          AND status NOT IN ('approved', 'skipped')
                         ORDER BY created_at DESC
                         LIMIT :limit
                         """
@@ -1221,7 +1289,7 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
                           AND COALESCE(wc."lastMessageAt", wc."updatedAt") >= :since
                         """
                     ),
-                    {"cid": company_id, "since": since},
+                    {"cid": company_id, "since": since_naive},
                 )
             ).mappings().first()
             wa_msg_stat = (
@@ -1238,7 +1306,7 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
                         WHERE ws."companyId" = :cid AND wm.timestamp >= :since
                         """
                     ),
-                    {"cid": company_id, "since": since},
+                    {"cid": company_id, "since": since_naive},
                 )
             ).mappings().first()
             channel_summary["whatsapp"] = {
@@ -1248,7 +1316,7 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
                 "human_replies": int((wa_msg_stat or {}).get("human_replies") or 0),
             }
         except Exception as exc:
-            logger.debug("quality_signals_wa_stats_skipped", error=str(exc))
+            logger.warning("quality_signals_wa_stats_failed", error=str(exc), company_id=company_id)
             try:
                 await db_session.rollback()
             except Exception:
@@ -1271,7 +1339,7 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
                         GROUP BY LOWER(COALESCE(channel, 'facebook'))
                         """
                     ),
-                    {"cid": company_id, "since": since},
+                    {"cid": company_id, "since": since_naive},
                 )
             ).mappings().all()
             channel_summary["other_channels"] = [
@@ -1284,7 +1352,7 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
                 for r in other_rows
             ]
         except Exception as exc:
-            logger.debug("quality_signals_other_channel_stats_skipped", error=str(exc))
+            logger.warning("quality_signals_other_channel_stats_failed", error=str(exc), company_id=company_id)
             try:
                 await db_session.rollback()
             except Exception:
@@ -1299,12 +1367,12 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
                         WHERE "companyId" = :cid AND status = 'FAILED' AND "createdAt" >= :since
                         """
                     ),
-                    {"cid": company_id, "since": since},
+                    {"cid": company_id, "since": since_naive},
                 )
             ).scalar_one_or_none()
             channel_summary["failed_inbound_events"] = int(failed_cnt or 0)
         except Exception as exc:
-            logger.debug("quality_signals_failed_events_skipped", error=str(exc))
+            logger.warning("quality_signals_failed_events_failed", error=str(exc), company_id=company_id)
             try:
                 await db_session.rollback()
             except Exception:
@@ -1315,6 +1383,7 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
         "days": input_data.days,
         "agent_id": agent_id,
         "last_audit_run": last_audit_run,
+        "audit_triggered": audit_triggered_result,
         "audit_findings": audit_findings,
         "self_review": self_review_summary,
         "knowledge_questions": knowledge_questions,
@@ -1385,8 +1454,9 @@ def _format_read_agent_quality_signals(result: dict[str, Any]) -> str:
     sr = result.get("self_review") or {}
     if sr.get("total"):
         lines.append(
-            f"\nالمراجعة اللحظية للردود: {sr.get('approved', 0)}/{sr.get('total', 0)} مقبول "
-            f"({sr.get('issues_count', 0)} ملاحظة/تعديل)."
+            f"\nالمراجعة اللحظية للردود (إجمالي {sr.get('total', 0)}): "
+            f"مقبول {sr.get('approved', 0)} | متخطى {sr.get('skipped', 0)} | "
+            f"ملاحظات/تعديلات فعلية {sr.get('issues_count', 0)}."
         )
 
     return "\n".join(lines)

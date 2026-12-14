@@ -224,8 +224,8 @@ async def start_scheduler_worker(poll_interval: float = 30.0) -> None:
     """Run the periodic scheduler loop every poll_interval seconds."""
     logger.info("scheduler worker started", interval=poll_interval)
     audit_check_interval = 1800.0  # Check for due 6-hour agent conversation audits every 30 min
-    last_audit_check = 0.0
     loop = asyncio.get_running_loop()
+    last_audit_check = loop.time() - audit_check_interval + 60.0  # First sweep ~60s after boot
     while True:
         try:
             enqueued = await tick_scheduler()

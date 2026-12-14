@@ -246,7 +246,7 @@ async def test_read_agent_quality_signals_merges_findings_and_stats():
         side_effect=[
             _FakeResult([finding_row]),
             _FakeResult([run_row]),
-            _FakeResult([{"total": 10, "approved": 9, "issues_count": 1}]),
+            _FakeResult([{"total": 1498, "approved": 9, "skipped": 1488, "issues_count": 1, "error_count": 0}]),
             _FakeResult([]),
             _FakeResult([]),
             _FakeResult([]),
@@ -270,5 +270,33 @@ async def test_read_agent_quality_signals_merges_findings_and_stats():
     assert len(res["audit_findings"]) == 1
     assert res["audit_findings"][0]["occurrence_count"] == 7
     assert res["last_audit_run"]["model_used"] == "deepseek-flash"
+    assert res["self_review"]["skipped"] == 1488
+    assert res["self_review"]["issues_count"] == 1
     assert res["channel_summary"]["whatsapp"]["active_threads"] == 22
     assert res["channel_summary"]["other_channels"][0]["channel"] == "facebook"
+    # Verify public.* Prisma queries (calls 6, 7, 8, 9) receive naive UTC `since`
+    for call_idx in (6, 7, 8, 9):
+        params = fake_session.execute.call_args_list[call_idx].args[1]
+        assert params["since"].tzinfo is None
+
+
+@pytest.mark.asyncio
+async def test_inspect_list_passes_naive_utc_since_to_prisma_public_tables():
+    """Regression: Prisma public.* columns are TIMESTAMP WITHOUT TIME ZONE; aware UTC crashes asyncpg."""
+    fake_session = AsyncMock()
+    fake_session.execute = AsyncMock(side_effect=[_FakeResult([]), _FakeResult([])])
+    fake_cm = MagicMock()
+    fake_cm.__aenter__ = AsyncMock(return_value=fake_session)
+    fake_cm.__aexit__ = AsyncMock(return_value=False)
+    fake_db_mod = SimpleNamespace(async_session=MagicMock(return_value=fake_cm), init_db=AsyncMock())
+
+    with patch("src.tools.definitions.channel_audit._resolve_db_session_factory", return_value=fake_db_mod):
+        res = await inspect_channel_conversations(
+            InspectChannelConversationsInput(action="list", channel="all", days=7, company_id="comp_1")
+        )
+
+    assert res["success"] is True
+    assert fake_session.execute.call_count == 2
+    for call in fake_session.execute.call_args_list:
+        since_param = call.args[1]["since"]
+        assert since_param.tzinfo is None
