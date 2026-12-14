@@ -25,6 +25,7 @@ import {
   deleteDemoDay,
   registerAttendee,
   updateAttendeeStatus,
+  updateAttendeeDetails,
   convertAttendeeToStudent,
   deleteAttendee,
   fetchEducationLookup,
@@ -41,6 +42,7 @@ import { DemoDayAttendeesTable } from "./DemoDayAttendeesTable";
 import { DemoDayModal } from "./DemoDayModal";
 import { DemoDayReportModal } from "./DemoDayReportModal";
 import { AddAttendeeModal } from "./AddAttendeeModal";
+import { EditAttendeeModal } from "./EditAttendeeModal";
 import { ConvertLeadModal } from "./ConvertLeadModal";
 import { demoDayTiming, phaseBadge, resolveDemoDayPhase, sortByPhase, useNow } from "./lifecycle";
 
@@ -94,6 +96,8 @@ export default function EducationDemoDayPage() {
   const [editingEvent, setEditingEvent] = useState<DemoDayEvent | null>(null);
   const [addAttendeeModalOpen, setAddAttendeeModalOpen] = useState<boolean>(false);
   const [targetEventForAttendee, setTargetEventForAttendee] = useState<DemoDayEvent | null>(null);
+  const [editAttendeeModalOpen, setEditAttendeeModalOpen] = useState<boolean>(false);
+  const [editingAttendee, setEditingAttendee] = useState<DemoDayAttendee | null>(null);
   const [convertModalOpen, setConvertModalOpen] = useState<boolean>(false);
   const [targetAttendeeForConvert, setTargetAttendeeForConvert] = useState<DemoDayAttendee | null>(null);
   const [broadcasting, setBroadcasting] = useState<boolean>(false);
@@ -418,6 +422,14 @@ export default function EducationDemoDayPage() {
     } catch (err: any) {
       toast.error(err.message || (isEn ? "Failed to update status" : "فشل تحديث الحالة"));
     }
+  };
+
+  const handleSaveAttendeeDetails = async (attendeeData: Partial<DemoDayAttendee>) => {
+    if (!editingAttendee) return;
+    await updateAttendeeDetails(editingAttendee.id, attendeeData);
+    toast.success(isEn ? "Attendee details updated" : "تم تحديث بيانات الحاضر");
+    if (selectedEventId) loadEventDetail(selectedEventId);
+    await loadData();
   };
 
   const handleMoveAttendee = async (attendeeId: string, demoDayId: string) => {
@@ -942,6 +954,10 @@ export default function EducationDemoDayPage() {
             branches={branches}
             demoDays={allDemoDays}
             onUpdateStatus={handleUpdateAttendeeStatus}
+            onEditAttendee={(att) => {
+              setEditingAttendee(att);
+              setEditAttendeeModalOpen(true);
+            }}
             onMoveDemoDay={handleMoveAttendee}
             onFilteredChange={handleAttendeeFilteredChange}
             onConvertLead={(att) => {
@@ -971,6 +987,15 @@ export default function EducationDemoDayPage() {
         onRegister={handleRegisterAttendee}
         demoDayTitle={targetEventForAttendee?.title || selectedEventDetail?.title || ""}
         branches={branches}
+        isEn={isEn}
+      />
+
+      <EditAttendeeModal
+        isOpen={editAttendeeModalOpen}
+        attendee={editingAttendee}
+        branches={branches}
+        onClose={() => setEditAttendeeModalOpen(false)}
+        onSave={handleSaveAttendeeDetails}
         isEn={isEn}
       />
 

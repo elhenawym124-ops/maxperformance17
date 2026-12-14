@@ -20,6 +20,7 @@ import {
   Clock,
   Search,
   CalendarDays,
+  Pencil,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -38,6 +39,7 @@ interface DemoDayAttendeesTableProps {
   branches?: Array<{ id: string; name: string }>;
   demoDays?: DemoDayEvent[];
   onUpdateStatus: (attendeeId: string, update: { attendanceStatus?: string; conversionStatus?: string; notes?: string; branchId?: string }) => Promise<void>;
+  onEditAttendee?: (attendee: DemoDayAttendee) => void;
   onMoveDemoDay?: (attendeeId: string, demoDayId: string) => Promise<void>;
   onConvertLead: (attendee: DemoDayAttendee) => void;
   onDeleteAttendee: (attendeeId: string) => Promise<void>;
@@ -121,6 +123,7 @@ export function DemoDayAttendeesTable({
   branches = EMPTY_BRANCHES,
   demoDays = [],
   onUpdateStatus,
+  onEditAttendee,
   onMoveDemoDay,
   onConvertLead,
   onDeleteAttendee,
@@ -572,6 +575,19 @@ export function DemoDayAttendeesTable({
     </button>
   );
 
+  const editBtn = (att: DemoDayAttendee) =>
+    onEditAttendee ? (
+      <button
+        type="button"
+        onClick={() => onEditAttendee(att)}
+        title={isEn ? "Edit attendee details" : "تعديل بيانات الحاضر"}
+        aria-label={isEn ? `Edit details of ${att.studentName}` : `تعديل بيانات ${att.studentName}`}
+        className="p-1 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <Pencil className="w-3.5 h-3.5" />
+      </button>
+    ) : null;
+
   return (
     <>
       {/* Customer Filters — search + attendance / lead / branch / channel / registrar */}
@@ -859,6 +875,7 @@ export function DemoDayAttendeesTable({
                             {demoDayMenu(att)}
                             {followUpMenu(att)}
                             {convertBtn(att, isConverted)}
+                            {editBtn(att)}
                             {deleteBtn(att, "")}
                           </div>
                         </td>
@@ -905,6 +922,7 @@ export function DemoDayAttendeesTable({
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       {whatsappBtn(att, "")}
+                      {editBtn(att)}
                       {deleteBtn(att, "")}
                     </div>
                   </div>
@@ -1187,6 +1205,20 @@ export function DemoDayAttendeesTable({
 
             {/* Footer */}
             <div className="flex items-center justify-end p-3.5 border-t border-border/80 bg-muted/20">
+              {onEditAttendee && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const att = selectedDetailAttendee;
+                    setSelectedDetailAttendee(null);
+                    onEditAttendee(att);
+                  }}
+                  className="me-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  {isEn ? "Edit Details" : "تعديل البيانات"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setSelectedDetailAttendee(null)}

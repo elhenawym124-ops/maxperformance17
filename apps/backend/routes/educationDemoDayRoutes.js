@@ -41,6 +41,7 @@ router.post('/:id/test-message', requireDbPermission('education.demoday.manage')
 
 // Attendees & Lead Conversion
 router.post('/:id/attendees', requireDbPermission('education.demoday.manage'), controller.registerAttendee);
+router.put('/attendees/:attendeeId', requireDbPermission('education.demoday.manage'), controller.updateAttendee);
 router.put('/attendees/:attendeeId/status', requireDbPermission('education.demoday.manage'), controller.updateAttendeeStatus);
 router.put('/attendees/:attendeeId/move', requireDbPermission('education.demoday.manage'), moveController.moveAttendee);
 router.post('/attendees/:attendeeId/convert', requireDbPermission('education.demoday.manage'), controller.convertAttendeeToStudent);

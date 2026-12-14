@@ -1162,6 +1162,79 @@ const updateAttendeeStatus = async (req, res) => {
   }
 };
 
+// 7b. Update Attendee Details (name, phones, email, age, grade, branch, notes)
+const updateAttendee = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+
+    const { attendeeId } = req.params;
+    const b = req.body || {};
+    const prisma = getSharedPrismaClient();
+    await ensureTablesExist(prisma);
+
+    const rows = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "education_demo_attendees" WHERE "id" = $1 AND "companyId" = $2`,
+      attendeeId, companyId
+    );
+    if (!rows.length) return res.status(404).json({ success: false, error: 'الحاضر غير موجود' });
+
+    const sets = [];
+    const fields = [];
+    const params = [];
+    const add = (column, value) => {
+      params.push(value);
+      sets.push(`"${column}" = $${params.length}`);
+      fields.push(column);
+    };
+
+    if (b.studentName !== undefined) {
+      const value = String(b.studentName || '').trim();
+      if (!value) return res.status(400).json({ success: false, error: 'اسم الطالب مطلوب' });
+      add('studentName', value);
+    }
+    if (b.phone !== undefined) {
+      const value = String(b.phone || '').replace(/[^\d+]/g, '').trim();
+      if (!value) return res.status(400).json({ success: false, error: 'رقم الهاتف مطلوب' });
+      add('phone', value);
+    }
+    if (b.phone2 !== undefined) add('phone2', String(b.phone2 || '').replace(/[^\d+]/g, '').trim() || null);
+    if (b.guardianName !== undefined) add('guardianName', String(b.guardianName || '').trim() || null);
+    if (b.email !== undefined) add('email', String(b.email || '').trim() || null);
+    if (b.grade !== undefined) add('grade', String(b.grade || '').trim() || null);
+    if (b.branchId !== undefined) add('branchId', String(b.branchId || '').trim() || null);
+    if (b.age !== undefined) add('age', parseAgeValue(b.age));
+    if (b.notes !== undefined) {
+      // Preserve the structured [ATTR: ...] attribution tag stored in notes.
+      const attrTags = (String(rows[0].notes || '').match(/\[ATTR:\s*{.*?}\]/g) || []);
+      add('notes', [String(b.notes || '').trim(), ...attrTags].filter(Boolean).join(' ') || null);
+    }
+
+    if (!sets.length) return res.status(400).json({ success: false, error: 'لا توجد بيانات للتحديث' });
+
+    sets.push('"updatedAt" = NOW()');
+    params.push(attendeeId, companyId);
+    await prisma.$executeRawUnsafe(
+      `UPDATE "education_demo_attendees" SET ${sets.join(', ')} WHERE "id" = $${params.length - 1} AND "companyId" = $${params.length}`,
+      ...params
+    );
+
+    await logEducationEvent({
+      companyId,
+      req,
+      action: 'UPDATE_DEMO_ATTENDEE_DETAILS',
+      entityType: 'DEMO_DAY',
+      entityId: attendeeId,
+      details: { fields }
+    });
+
+    res.json({ success: true, message: 'تم تحديث بيانات الحاضر بنجاح' });
+  } catch (error) {
+    console.error('Error in updateAttendee:', error);
+    res.status(500).json({ success: false, error: 'فشل تحديث بيانات الحاضر' });
+  }
+};
+
 // 8. Convert Lead to Enrolled Student (With Group, Level, Branch, Payment Plan, Discounts, and Credentials)
 const convertAttendeeToStudent = async (req, res) => {
   try {
@@ -2626,6 +2699,7 @@ module.exports = {
   deleteDemoDay,
   registerAttendee,
   updateAttendeeStatus,
+  updateAttendee,
   convertAttendeeToStudent,
   deleteAttendee,
   getPublicDemoDay,

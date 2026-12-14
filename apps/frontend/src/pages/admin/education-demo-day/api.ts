@@ -125,6 +125,19 @@ export const updateAttendeeStatus = async (
   if (!data.success) throw new Error(data.error || "فشل تحديث حالة الحاضر");
 };
 
+export const updateAttendeeDetails = async (
+  attendeeId: string,
+  update: Partial<Pick<DemoDayAttendee, "studentName" | "guardianName" | "phone" | "phone2" | "email" | "age" | "grade" | "branchId" | "notes">>
+): Promise<void> => {
+  const res = await fetch(demoDayApi(`attendees/${attendeeId}`), {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(update),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل تحديث بيانات الحاضر");
+};
+
 export const convertAttendeeToStudent = async (
   attendeeId: string,
   convertData: { packageId?: string; teacherId?: string; amountPaid?: number }
