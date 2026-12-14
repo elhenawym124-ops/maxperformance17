@@ -89,7 +89,8 @@ const ALLOWED_PERIODS = ['day', 'week', 'days_28'];
 const METRIC_FALLBACK_SETS = [
   PAGE_INSIGHT_METRICS,
   ['page_media_view', 'page_impressions_unique', 'page_post_engagements'],
-  ['page_media_view']
+  ['page_media_view'],
+  ['page_post_engagements']
 ];
 
 const graphBase = () => `https://graph.facebook.com/${getMetaGraphApiVersion()}`;

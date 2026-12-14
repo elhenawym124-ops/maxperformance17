@@ -75,7 +75,7 @@ const FACEBOOK_GRAPH_API_VERSION = getMetaGraphApiVersion();
 const FACEBOOK_GRAPH_API_BASE_URL = getMetaGraphApiBaseUrl();
 const FACEBOOK_OAUTH_BASE_URL = getMetaOAuthBaseUrl();
 const FACEBOOK_PAGE_WEBHOOK_FIELDS =
-  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,messaging_handovers,feed";
+  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,feed";
 
 // Dynamic Facebook Redirect URI based on environment
 const getFacebookRedirectUri = (type = "page") =>
@@ -704,12 +704,11 @@ const resolveOAuthCallbackContext = (state, fallbackType) => {
 // Meta App Review 2026-11: scope list covers the 19 review permissions; scopes are additive — existing tokens stay valid until re-consent.
 // Facebook OAuth Scopes - Pages/Messaging/Publishing/Instagram
 // (تشمل business_management لضمان ظهور صفحات محافظ الأعمال New Pages Experience)
-// pages_read_engagement مطلوبة لقراءة منشورات الصفحة وإحصائياتها، وهي ضمن طلب
-// App Review الحالي على تطبيق MAXP — من غير طلبها في شاشة الموافقة مش هتتقبل.
-// ملاحظة: طلبها على تطبيق m2 القديم كان بيمنع بعض الصفحات من الظهور، لكن MAXP
-// تطبيق جديد والمراجعة محتاجة الصلاحية ظاهرة في consent screen.
+// بدون pages_read_engagement — Advanced Access غير معتمد في التطبيق حاليًا،
+// وطلبه من فيسبوك كان بيمنع الصفحات اللي محتاجته من الظهور في /me/accounts.
+// (يُضاف لاحقًا عند تفعيل الكومنتات/المنشورات بعد App Review)
 const FACEBOOK_PAGE_SCOPES =
-  "public_profile,email,pages_show_list,pages_read_engagement,pages_manage_metadata,pages_messaging,pages_read_user_content,pages_manage_engagement,pages_manage_posts,publish_video,read_insights,instagram_basic,instagram_manage_messages,instagram_manage_comments,instagram_content_publish,business_management";
+  "public_profile,email,pages_show_list,pages_manage_metadata,pages_messaging,pages_read_user_content,pages_manage_engagement,pages_manage_posts,publish_video,read_insights,instagram_basic,instagram_manage_messages,instagram_manage_comments,instagram_content_publish,business_management";
 
 // Facebook OAuth Scopes - Pixel/Ads (بـ business_management للوصول للأعمال)
 const FACEBOOK_PIXEL_SCOPES =
@@ -930,12 +929,7 @@ router.post(
 );
 
 const CORE_FACEBOOK_PAGE_WEBHOOK_FIELDS =
-  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,messaging_handovers";
-
-// Field set proven in production before `messaging_handovers` was added.
-// Used only when Meta rejects the newer field so a page is never left unsubscribed.
-const LEGACY_PAGE_WEBHOOK_FIELDS =
-  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,feed";
+  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes";
 
 // 🎯 Function to subscribe page to app webhooks with resilient fallback
 const subscribePageToApp = async (pageId, pageAccessToken) => {
@@ -979,33 +973,11 @@ const subscribePageToApp = async (pageId, pageAccessToken) => {
       console.log(`✅ Subscribed page ${pageId} to core webhooks successfully`);
       return { success: true, data: fallbackResponse.data, isCoreFallback: true };
     } catch (coreError) {
-      // Last resort: field set proven to work before `messaging_handovers` was
-      // added. A rejected unknown field must never leave a page unsubscribed.
-      console.warn(
-        `⚠️ Core webhook subscription failed for page ${pageId}, retrying with legacy fields:`,
+      console.error(
+        `❌ Failed core webhook subscription for page ${pageId}:`,
         coreError.response?.data?.error?.message || coreError.message,
       );
-      try {
-        const legacyResponse = await axios.post(
-          `${FACEBOOK_GRAPH_API_BASE_URL}/${pageId}/subscribed_apps`,
-          {},
-          {
-            params: {
-              access_token: pageAccessToken,
-              subscribed_fields: LEGACY_PAGE_WEBHOOK_FIELDS,
-            },
-            timeout: 10000,
-          },
-        );
-        console.log(`✅ Subscribed page ${pageId} to legacy webhook fields`);
-        return { success: true, data: legacyResponse.data, isLegacyFallback: true };
-      } catch (legacyError) {
-        console.error(
-          `❌ Failed legacy webhook subscription for page ${pageId}:`,
-          legacyError.response?.data?.error?.message || legacyError.message,
-        );
-        return { success: false, error: legacyError.response?.data || legacyError.message };
-      }
+      return { success: false, error: coreError.response?.data || coreError.message };
     }
   }
 };
@@ -1034,45 +1006,7 @@ const checkPageSubscription = async (pageId, pageAccessToken) => {
 
 const ensurePageWebhookSubscription = async (pageId, pageAccessToken) => {
   // Always subscribe to ensure the current app and fields are active and registered
-  const result = await subscribePageToApp(pageId, pageAccessToken);
-  // 🔗 Handover protocol: also make our app the page's thread owner, otherwise a
-  // thread Meta already routed elsewhere (Business Suite automation / another app)
-  // keeps delivering on the `standby` channel instead of to us.
-  await claimPageThreadOwner(pageId, pageAccessToken).catch(() => null);
-  return result;
-};
-
-/**
- * 🎯 POST /{page-id}/thread_owner — set our app as the page's default thread owner.
- * Best-effort: needs pages_manage_metadata; never blocks the connect flow.
- */
-const claimPageThreadOwner = async (pageId, pageAccessToken, appIdOverride) => {
-  const appId = appIdOverride || getFacebookOAuthConfig().appId;
-  if (!pageId || !pageAccessToken || !appId) {
-    return { success: false, reason: "missing_arguments" };
-  }
-  try {
-    const response = await axios.post(
-      `${FACEBOOK_GRAPH_API_BASE_URL}/${pageId}/thread_owner`,
-      {},
-      {
-        params: { access_token: pageAccessToken, thread_owner_app_id: appId },
-        timeout: 10000,
-      },
-    );
-    console.log(`🔗 [THREAD-OWNER] Page ${pageId} thread owner set to app ${appId}`);
-    return { success: true, appId, data: response.data };
-  } catch (error) {
-    console.warn(
-      `⚠️ [THREAD-OWNER] Could not set thread owner for page ${pageId}:`,
-      error.response?.data?.error?.message || error.message,
-    );
-    return {
-      success: false,
-      appId,
-      error: error.response?.data?.error?.message || error.message,
-    };
-  }
+  return subscribePageToApp(pageId, pageAccessToken);
 };
 
 // 🔄 تحويل التوكِن القصير (~ساعة) إلى توكِن طويل العمر (~60 يوم) —
@@ -2719,169 +2653,6 @@ router.post("/import-pages", verifyToken.authenticateToken, async (req, res) => 
 });
 
 /**
- * 🩺 Inbox connection health (lightweight, company-scoped)
- * GET /api/v1/facebook-oauth/inbox-health
- *
- * البانر في صندوق الرسايل بيسأل السؤال الوحيد المهم: هل فيسبوك لسه بيبعتلنا
- * رسايل للصفحات دي؟ بنتحقق من توكن الصفحة عبر subscribed_apps (نداء واحد
- * لكل صفحة من آخر المحادثات) ونكاش النتيجة 5 دقايق عشان البانر ما يبطّأش الفتح.
- * Read-only: مفيش أي كتابة على Meta أو الداتابيز.
- */
-const inboxHealthCache = new Map();
-const INBOX_HEALTH_TTL_MS = 5 * 60 * 1000;
-
-router.get("/inbox-health", verifyToken.authenticateToken, async (req, res) => {
-  try {
-    const companyId = req.user?.companyId;
-    if (!companyId) {
-      return res.status(403).json({
-        success: false,
-        error: "Company ID is required",
-      });
-    }
-
-    const forceFresh = req.query?.fresh === "1" || req.query?.fresh === "true";
-    const cached = inboxHealthCache.get(companyId);
-    if (!forceFresh && cached && Date.now() - cached.at < INBOX_HEALTH_TTL_MS) {
-      return res.json(cached.payload);
-    }
-
-    const prisma = getSharedPrismaClient();
-
-    const blindThreadsSince = new Date(Date.now() - 24 * 60 * 60 * 1000);
-
-    const [aggregate, recentConversations, blindThreads24h] = await Promise.all([
-      prisma.conversation.aggregate({
-        where: {
-          companyId,
-          channel: "FACEBOOK",
-          lastMessageIsFromCustomer: true,
-        },
-        _max: { lastMessageAt: true },
-      }),
-      prisma.conversation.findMany({
-        where: { companyId, channel: "FACEBOOK" },
-        orderBy: { lastMessageAt: "desc" },
-        take: 5,
-        select: { metadata: true },
-      }),
-      // 🩺 Threads that received page activity but NEVER a stored customer message:
-      // Meta is answering them on its side (Business Suite / AI automation) and its
-      // `messages` webhooks are not reaching us. This is the early-warning signal.
-      prisma.conversation.count({
-        where: {
-          companyId,
-          channel: "FACEBOOK",
-          lastMessageAt: { gte: blindThreadsSince },
-          lastMessageIsFromCustomer: false,
-          messages: { none: { isFromCustomer: true } },
-        },
-      }).catch(() => 0),
-    ]);
-
-    const lastInboundAt = aggregate?._max?.lastMessageAt || null;
-
-    if (blindThreads24h > 0) {
-      console.warn(
-        `🩺 [FB-BLIND-THREADS] company=${companyId} conversations_without_any_customer_message_24h=${blindThreads24h} — check Meta Business Suite automations / thread owner`,
-      );
-    }
-
-    const pageIds = [];
-    for (const conversation of recentConversations) {
-      let pageId = null;
-      try {
-        pageId = JSON.parse(conversation.metadata || "{}")?.pageId || null;
-      } catch {
-        pageId = null;
-      }
-      if (pageId && !pageIds.includes(pageId)) pageIds.push(pageId);
-      if (pageIds.length >= 3) break;
-    }
-
-    const pages = pageIds.length
-      ? await prisma.facebookPage.findMany({
-          where: { companyId, pageId: { in: pageIds } },
-          select: { pageId: true, pageName: true, pageAccessToken: true },
-        })
-      : [];
-
-    const checks = await Promise.all(
-      pages.map(async (page) => {
-        const row = {
-          pageId: page.pageId,
-          pageName: page.pageName,
-          ok: false,
-          reason: null,
-        };
-
-        if (!page.pageAccessToken) {
-          row.reason = "missing_token";
-          return row;
-        }
-
-        try {
-          await axios.get(
-            `${FACEBOOK_GRAPH_API_BASE_URL}/${page.pageId}/subscribed_apps`,
-            {
-              params: { access_token: page.pageAccessToken },
-              timeout: 8000,
-            }
-          );
-          row.ok = true;
-          return row;
-        } catch (error) {
-          const graphError = error.response?.data?.error || {};
-          const permissionIssue =
-            graphError.code === 190 ||
-            graphError.code === 200 ||
-            graphError.code === 10 ||
-            /permission|impersonat|session has been invalidated/i.test(
-              graphError.message || ""
-            );
-          row.reason = permissionIssue ? "permission" : "graph_error";
-          row.detail = String(graphError.message || error.message || "").slice(0, 180);
-          return row;
-        }
-      })
-    );
-
-    // Only pages we could actually verify count as evidence. If the recent
-    // conversations carry no pageId (legacy rows) we don't cry wolf.
-    const verifiedPages = checks.filter((c) => c.reason !== "missing_token");
-    const needsReconnect = verifiedPages.some((c) => !c.ok);
-
-    const payload = {
-      success: true,
-      data: {
-        companyId,
-        needsReconnect,
-        pages: checks,
-        lastInboundAt,
-        hoursSinceLastInbound: lastInboundAt
-          ? Math.round(((Date.now() - new Date(lastInboundAt).getTime()) / 3600000) * 10) / 10
-          : null,
-        blindThreads24h,
-        // Threads answered from Facebook's side while we never got the customer's
-        // message. The inbox banner can surface this as "فيسبوك شغّال عليهم لوحده".
-        hasBlindThreads: blindThreads24h > 0,
-        checkedAt: new Date().toISOString(),
-      },
-    };
-
-    inboxHealthCache.set(companyId, { at: Date.now(), payload });
-    return res.json(payload);
-  } catch (error) {
-    console.error("❌ [FB-INBOX-HEALTH] Error:", error.message);
-    return res.status(500).json({
-      success: false,
-      error: error.message,
-      message: "Failed to check Facebook inbox health",
-    });
-  }
-});
-
-/**
  * 🎯 NEW: Test webhook subscription for a specific page
  * POST /api/v1/facebook-oauth/test-subscription
  * ✅ REQUIRES AUTHENTICATION
@@ -4347,10 +4118,69 @@ router.get("/pixels", verifyToken.authenticateToken, async (req, res) => {
     const businesses = businessesResponse.data.data || [];
     console.log(`✅ [PIXELS] Found ${businesses.length} businesses`);
 
-    // 🔍 إذا لم يتم العثور على Businesses، قد يكون المستخدم مسجل بحساب آخر
+    // 🔍 إذا لم يتم العثور على Businesses (شائع مع توكنات System User)، نحاول سحب البيكسلز عبر الحسابات الإعلانية
     if (businesses.length === 0) {
+      const adAccountPixels = [];
+      const seenPixelIds = new Set();
+      try {
+        const adAccountsRes = await axios.get(
+          `${FACEBOOK_GRAPH_API_BASE_URL}/me/adaccounts`,
+          {
+            params: {
+              access_token: pixelAccessToken,
+              fields: "id,name,business{id,name}",
+              limit: 50,
+            },
+          },
+        );
+        const adAccounts = adAccountsRes.data?.data || [];
+        for (const acc of adAccounts) {
+          try {
+            const pxRes = await axios.get(
+              `${FACEBOOK_GRAPH_API_BASE_URL}/${acc.id}/adspixels`,
+              {
+                params: {
+                  access_token: pixelAccessToken,
+                  fields: "id,name,code",
+                },
+              },
+            );
+            for (const pixel of pxRes.data?.data || []) {
+              if (!pixel?.id || seenPixelIds.has(pixel.id)) continue;
+              seenPixelIds.add(pixel.id);
+              adAccountPixels.push({
+                pixelId: pixel.id,
+                pixelName: pixel.name,
+                businessId: acc.business?.id || acc.id,
+                businessName: acc.business?.name || acc.name || acc.id,
+              });
+            }
+          } catch (_) {
+            /* تجاهل حساب إعلاني واحد فشل */
+          }
+        }
+      } catch (adAccErr) {
+        console.warn(
+          "⚠️ [PIXELS] Ad accounts fallback failed:",
+          adAccErr.response?.data?.error?.message || adAccErr.message,
+        );
+      }
+
+      if (adAccountPixels.length > 0) {
+        console.log(
+          `✅ [PIXELS] Found ${adAccountPixels.length} pixel(s) via ad accounts fallback`,
+        );
+        return res.json({
+          success: true,
+          pixels: adAccountPixels,
+          count: adAccountPixels.length,
+          tokenSource: selectedTokenSource,
+          message: `تم العثور على ${adAccountPixels.length} Pixel`,
+        });
+      }
+
       console.warn(
-        "⚠️ [PIXELS] No businesses found - user may be logged in with wrong account",
+        "⚠️ [PIXELS] No businesses or ad-account pixels found - user may be logged in with wrong account",
       );
       return res.json({
         success: false,

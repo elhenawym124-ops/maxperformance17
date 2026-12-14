@@ -3359,6 +3359,16 @@ class FacebookAdsService {
         'spend_cap'
       ].join(',');
 
+      const coreAccountFields = [
+        'id',
+        'name',
+        'account_id',
+        'account_status',
+        'currency',
+        'timezone_name',
+        'business'
+      ].join(',');
+
       try {
         response = await axios.get(
           `${this.baseUrl}/me/adaccounts`,
@@ -3371,27 +3381,49 @@ class FacebookAdsService {
           }
         );
       } catch (error) {
-        const graphMessage = error.response?.data?.error?.message || "";
+        const graphErr = error.response?.data?.error || {};
+        const graphMessage = graphErr.message || "";
+        const isTransientCode2 = graphErr.code === 2;
         const needsMinimalFallback =
           /Requires business_management permission/i.test(graphMessage) ||
-          /Missing Permission/i.test(graphMessage);
+          /Missing Permission/i.test(graphMessage) ||
+          isTransientCode2;
 
         if (!needsMinimalFallback) {
           throw error;
         }
 
-        response = await axios.get(
-          `${this.baseUrl}/me/adaccounts`,
-          {
-            params: {
-              access_token: this.accessToken,
-              // Some ads-only tokens can list accessible accounts but cannot
-              // read Business Manager specific fields such as `business`.
-              fields: minimalAccountFields,
-              limit: 100
+        // System User tokens without finance access often fail with Graph code 2 when
+        // billing fields (`funding_source`, `amount_spent`, `balance`, `spend_cap`) are requested.
+        const fallbackFields = isTransientCode2 ? coreAccountFields : minimalAccountFields;
+        try {
+          response = await axios.get(
+            `${this.baseUrl}/me/adaccounts`,
+            {
+              params: {
+                access_token: this.accessToken,
+                fields: fallbackFields,
+                limit: 100
+              }
             }
+          );
+        } catch (fallbackError) {
+          const fbCode = fallbackError.response?.data?.error?.code;
+          if (!isTransientCode2 && fbCode === 2) {
+            response = await axios.get(
+              `${this.baseUrl}/me/adaccounts`,
+              {
+                params: {
+                  access_token: this.accessToken,
+                  fields: coreAccountFields,
+                  limit: 100
+                }
+              }
+            );
+          } else {
+            throw fallbackError;
           }
-        );
+        }
       }
 
       return {
