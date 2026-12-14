@@ -30,8 +30,10 @@ describe('isMetaWindowError', () => {
     // كودات ميتا الرقمية للرسائل المرفوضة خارج النافذة
     expect(isMetaWindowError({ code: 131047 })).toBe(true);
     expect(isMetaWindowError({ code: '131047' })).toBe(true);
-    expect(isMetaWindowError({ code: 131026 })).toBe(true);
-    expect(isMetaWindowError({ code: '131026' })).toBe(true);
+    // 131026 (undeliverable) ليس خطأ نافذة — الرقم نفسه غير قابل للتسليم،
+    // فلا fallback لـ Baileys ولا SMS؛ الفشل نهائي.
+    expect(isMetaWindowError({ code: 131026 })).toBe(false);
+    expect(isMetaWindowError({ code: '131026' })).toBe(false);
     // الرسالة الحرفية لـ 131047 (re_engagement_needed)
     expect(isMetaWindowError({ message: 'Message failed to send because more than 24 hours have passed since the customer last replied to this number.' })).toBe(true);
     expect(isMetaWindowError({ message: 'invalid phone number' })).toBe(false);

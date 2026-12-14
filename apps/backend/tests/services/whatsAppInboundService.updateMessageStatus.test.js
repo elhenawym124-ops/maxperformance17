@@ -118,6 +118,18 @@ describe('updateMessageStatus → notification log sync', () => {
     expect(prisma.whatsAppNotificationLog.updateMany).not.toHaveBeenCalled();
   });
 
+  test('does not downgrade a DELIVERED log when a late FAILED status arrives', async () => {
+    prisma.whatsAppNotificationLog.findFirst.mockResolvedValue({ id: 'log-1', status: 'DELIVERED' });
+
+    await updateMessageStatus('company-1', 'wamid.abc', 'FAILED', {
+      errors: [{ code: 131026, title: 'Message undeliverable' }],
+      timestamp: 1782165000000
+    });
+
+    // وصلت فعلاً → الـ failed المتأخر/المكرر مايقلبهاش
+    expect(prisma.whatsAppNotificationLog.updateMany).not.toHaveBeenCalled();
+  });
+
   test('no log update when no notification log matches the whatsappMessageId', async () => {
     prisma.whatsAppNotificationLog.findFirst.mockResolvedValue(null);
 

@@ -243,8 +243,6 @@ function isMetaWindowError(metaError) {
     code === 'META_TEMPLATE_NOT_FOUND' ||
     code === 131047 ||
     code === '131047' ||
-    code === 131026 ||
-    code === '131026' ||
     /24\s*hour|outside.*window|template.*window/i.test(message)
   );
 }

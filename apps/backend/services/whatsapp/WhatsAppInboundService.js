@@ -995,7 +995,10 @@ async function updateMessageStatus(companyId, messageId, status, options = {}) {
     if (logMatch) {
       const logUpdate = { updatedAt: new Date() };
       let hasStatusChange = false;
-      if (status === 'FAILED') {
+      // 🛡️ ممنوع تراجع DELIVERED/READ → FAILED (نفس قاعدة shouldApplyMessageStatus
+      // للرسائل). Meta بتبعت status callbacks متأخرة/مكررة، وكان سجل وصّل فعلاً
+      // بيتقلب FAILED بكود 131026 ويضلّل التقارير.
+      if (status === 'FAILED' && shouldApplyMessageStatus(logMatch.status, 'FAILED')) {
         const firstError = errors[0] || {};
         logUpdate.status = 'FAILED';
         logUpdate.failedAt = timestamp ? new Date(timestamp) : new Date();

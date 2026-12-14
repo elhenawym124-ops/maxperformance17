@@ -2415,7 +2415,7 @@ async function sendNotification(options) {
           });
           if (result) usedMessageType = 'BUTTONS';
         } catch (error) {
-          // 🚨 PRODUCTION-FIX: لو فشلت الأزرار عبر META_CLOUD بخطأ نافذة (131047/131026) —
+          // 🚨 PRODUCTION-FIX: لو فشلت الأزرار عبر META_CLOUD بخطأ نافذة (131047) —
           // sendText عبر نفس جلسة الميتا سيفشل حتماً خارج نافذة 24 ساعة.
           // نحاول Baileys session بديلة أولاً؛ إن لم توجد نرمي الخطأ الأصلي (يحافظ على errorCode).
           if (sessionProvider === 'META_CLOUD' && isMetaWindowError(error)) {
