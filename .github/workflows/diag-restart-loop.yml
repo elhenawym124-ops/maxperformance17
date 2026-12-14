@@ -17,6 +17,8 @@ jobs:
     name: Read-only restart-loop diagnostics
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - name: Setup SSH Key
         uses: ./.github/actions/setup-ssh
         with:
