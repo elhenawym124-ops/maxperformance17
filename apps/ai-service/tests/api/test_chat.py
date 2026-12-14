@@ -309,3 +309,45 @@ def test_chat_passes_sdk_approval_id_to_draft(client, mock_session):
     assert resp.status_code == 200
     assert resp.json()["status"] == "awaiting_approval"
     assert service_mock.request_approval.await_args.kwargs["sdk_approval_id"] == "call-1"
+
+
+@pytest.mark.asyncio
+async def test_thread_turn_lock_serializes_same_thread_and_allows_parallel_threads():
+    import asyncio
+    from src.api.chat import _local_thread_locks, _thread_turn_lock
+
+    active_same = 0
+    max_same = 0
+    order: list[str] = []
+
+    async def run_turn(label: str, delay: float) -> None:
+        nonlocal active_same, max_same
+        async with _thread_turn_lock("comp1", "thread-same"):
+            active_same += 1
+            max_same = max(max_same, active_same)
+            order.append(f"start:{label}")
+            await asyncio.sleep(delay)
+            order.append(f"end:{label}")
+            active_same -= 1
+
+    await asyncio.gather(run_turn("first", 0.05), run_turn("second", 0.01))
+
+    assert max_same == 1
+    assert order == ["start:first", "end:first", "start:second", "end:second"]
+    assert "chat_turn:comp1:thread-same" not in _local_thread_locks
+
+    # Different threads must still run concurrently
+    active_diff = 0
+    max_diff = 0
+
+    async def run_other(tid: str) -> None:
+        nonlocal active_diff, max_diff
+        async with _thread_turn_lock("comp1", tid):
+            active_diff += 1
+            max_diff = max(max_diff, active_diff)
+            await asyncio.sleep(0.04)
+            active_diff -= 1
+
+    await asyncio.gather(run_other("thread-a"), run_other("thread-b"))
+    assert max_diff == 2
+

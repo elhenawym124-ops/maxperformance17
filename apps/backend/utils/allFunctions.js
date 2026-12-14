@@ -3538,162 +3538,180 @@ async function handleInstagramMessage(webhookEvent, facebookPage) {
           const { getEffectiveAiAutoReplySetting } = require('../services/aiSettingsResolver');
           const aiSetting = await getEffectiveAiAutoReplySetting(customer.companyId, prisma);
           if (!aiSetting?.autoReplyEnabled) { console.log('🤖 [IG-AI-AUTOREPLY] AI auto-reply disabled for company'); return; }
-          if (aiSetting.workingHoursEnabled && aiSetting.workingHours) {
-            try {
-              const hours = JSON.parse(typeof aiSetting.workingHours === 'string' ? aiSetting.workingHours : '{}');
-              const now = new Date();
-              const dayName = now.toLocaleString('en', { weekday: 'long', timeZone: 'Africa/Cairo' }).toLowerCase();
-              const today = hours[dayName];
-              if (today && !today.enabled) { console.log('🤖 [IG-AI-AUTOREPLY] Outside working hours (day disabled)'); return; }
-              if (today && today.start && today.end) {
-                // 2026-11-13 TZ fix: match the Cairo-based weekday source above
-                const cairoNow = new Date(now.toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
-                const currentMinutes = cairoNow.getHours() * 60 + cairoNow.getMinutes();
-                const [startH, startM] = today.start.split(':').map(Number);
-                const [endH, endM] = today.end.split(':').map(Number);
-                const startMin = startH * 60 + startM;
-                const endMin = endH * 60 + endM;
-                if (currentMinutes < startMin || currentMinutes > endMin) { console.log('🤖 [IG-AI-AUTOREPLY] Outside working hours (time)'); return; }
-              }
-            } catch(e) { /* continue if parsing fails */ }
-          }
+          const { resolveChannelPolicy, isWithinWorkingHours } = require('../services/aiReplyPolicy');
+          const channelPolicy = resolveChannelPolicy(aiSetting, 'INSTAGRAM');
+          try {
+            if (!isWithinWorkingHours(channelPolicy)) { console.log('🤖 [IG-AI-AUTOREPLY] Outside working hours'); return; }
+          } catch(e) { /* continue if parsing fails */ }
 
-          const aiSdkClient = require('../services/aiSdkClient');
           const igAttachments = attachments && attachments.length > 0
             ? attachments.map(a => ({
                 type: a.type || 'image',
                 url: a.payload?.url || a.url || '',
                 detail: 'high'
               })).filter(a => a.url)
-            : undefined;
+            : [];
 
-          if (conversation && conversation.aiEnabled === false) {
-            console.log('🤖 [IG-AI-AUTOREPLY] AI auto-reply disabled for conversation');
-            return;
-          }
-
-          const result = await aiSdkClient.sendChatMessage({
-            companyId: customer.companyId,
-            customerId: customer.id,
+          const { accumulateChannel } = require('../services/facebookDebounceService');
+          accumulateChannel('instagram', customer.companyId, `${senderId}:${conversation.id}`, {
             message: aiCustomerContent,
-            threadId: conversation.id,
-            channel: 'INSTAGRAM',
-            attachments: igAttachments
-          });
+            messageId,
+            customerId: customer.id,
+            conversationId: conversation.id,
+            companyId: customer.companyId,
+            senderId,
+            attachments: igAttachments,
+          }, async (entries) => {
+            if (entries.length === 0) return;
+            const first = entries[0];
 
-          // Silent Escalation: AI failed → flag for human takeover, send nothing to customer
-          if (result && (result.status === 'escalated' || (result.escalation && !result.reply))) {
-            const { flagThreadForHumanTakeover } = require('../services/silentEscalationService');
-            await flagThreadForHumanTakeover({
-              companyId: customer.companyId,
-              conversationId: conversation.id,
-              customerId: customer.id,
-              reason: result.escalation?.reason || 'ai_failure',
-              customerMessage: aiCustomerContent,
-              channel: 'INSTAGRAM',
+            const latestConv = await prisma.conversation.findUnique({
+              where: { id: first.conversationId },
+              select: { aiEnabled: true }
             });
-            return;
-          }
-
-          const replyText = result.reply;
-
-          if (replyText) {
-            console.log(`🤖 [IG-AI-AUTOREPLY] AI generated Instagram response: "${replyText.substring(0, 50)}..."`);
-
-            const replyId = require('crypto').randomUUID();
-            const savedReply = await safeQuery(async () => {
-              return await prisma.message.create({
-                data: {
-                  id: replyId,
-                  content: replyText,
-                  type: 'TEXT',
-                  conversationId: conversation.id,
-                  isFromCustomer: false,
-                  senderId: null,
-                  metadata: JSON.stringify({
-                    platform: 'instagram',
-                    source: 'ai_reply',
-                    isInstagramReply: true,
-                    timestamp: new Date(),
-                    instantSave: true
-                  }),
-                  createdAt: new Date(),
-                  updatedAt: new Date()
-                }
-              });
-            }, 3);
-
-            console.log(`💾 [IG-AI-AUTOREPLY] AI reply saved to DB: ${savedReply.id}`);
-
-            const socketService2 = require('../services/socketService');
-            const io2 = socketService2.getIO();
-            if (io2) {
-              const socketData = {
-                id: savedReply.id,
-                conversationId: savedReply.conversationId,
-                content: savedReply.content,
-                type: savedReply.type.toLowerCase(),
-                isFromCustomer: savedReply.isFromCustomer,
-                timestamp: savedReply.createdAt,
-                metadata: JSON.parse(savedReply.metadata),
-                senderId: null,
-                senderName: 'AI Agent',
-                lastMessageIsFromCustomer: false,
-                lastCustomerMessageIsUnread: false,
-                companyId: customer.companyId,
-                platform: 'instagram',
-                channel: 'INSTAGRAM'
-              };
-              io2.to(`company_${customer.companyId}`).emit('new_message', socketData);
+            if (latestConv && latestConv.aiEnabled === false) {
+              console.log('🤖 [IG-AI-AUTOREPLY] AI auto-reply disabled for conversation');
+              return;
             }
 
-            await safeQuery(async () => {
-              return await prisma.conversation.update({
-                where: { id: conversation.id },
-                data: {
-                  lastMessageAt: new Date(),
-                  lastMessagePreview: replyText.length > 100 ? replyText.substring(0, 100) + '...' : replyText,
-                  lastMessageIsFromCustomer: false,
-                  unreadCount: 0,
-                  updatedAt: new Date()
-                }
+            const { entriesToProcess } = await filterUnclaimedAutoReplyEntries({
+              companyId: first.companyId,
+              channel: 'instagram',
+              entries,
+              conversationId: first.conversationId,
+              prisma,
+            });
+            if (entriesToProcess.length === 0) return;
+
+            const combinedMessage = entriesToProcess.map(e => e.message).join('\n---\n');
+            const combinedAttachments = entriesToProcess.flatMap(e => e.attachments || []).filter(Boolean);
+            console.log(`🤖 [IG-AI-AUTOREPLY] Processing ${entriesToProcess.length} debounced message(s) as one request`);
+
+            const aiSdkClient = require('../services/aiSdkClient');
+            const result = await aiSdkClient.sendChatMessage({
+              companyId: first.companyId,
+              customerId: first.customerId,
+              message: combinedMessage,
+              threadId: first.conversationId,
+              channel: 'INSTAGRAM',
+              attachments: combinedAttachments.length > 0 ? combinedAttachments : undefined
+            });
+
+            // Silent Escalation: AI failed → flag for human takeover, send nothing to customer
+            if (result && (result.status === 'escalated' || (result.escalation && !result.reply))) {
+              const { flagThreadForHumanTakeover } = require('../services/silentEscalationService');
+              await flagThreadForHumanTakeover({
+                companyId: first.companyId,
+                conversationId: first.conversationId,
+                customerId: first.customerId,
+                reason: result.escalation?.reason || 'ai_failure',
+                customerMessage: combinedMessage,
+                channel: 'INSTAGRAM',
               });
-            }, 3);
+              return;
+            }
 
-            if (facebookPage?.instagramAccountId && facebookPage?.pageAccessToken) {
-              try {
-                const axios = require('axios');
-                const IG_GRAPH_API = `https://graph.facebook.com/${getMetaGraphApiVersion()}/${facebookPage.instagramAccountId}/messages`;
-                const igRes = await axios.post(IG_GRAPH_API, {
-                  recipient: { id: senderId },
-                  message: { text: replyText },
-                  access_token: facebookPage.pageAccessToken
-                }, {
-                  timeout: 15000,
-                  headers: { 'Content-Type': 'application/json' }
+            const replyText = result.reply;
+
+            if (replyText) {
+              console.log(`🤖 [IG-AI-AUTOREPLY] AI generated Instagram response: "${replyText.substring(0, 50)}..."`);
+
+              const replyId = require('crypto').randomUUID();
+              const savedReply = await safeQuery(async () => {
+                return await prisma.message.create({
+                  data: {
+                    id: replyId,
+                    content: replyText,
+                    type: 'TEXT',
+                    conversationId: first.conversationId,
+                    isFromCustomer: false,
+                    senderId: null,
+                    metadata: JSON.stringify({
+                      platform: 'instagram',
+                      source: 'ai_reply',
+                      isInstagramReply: true,
+                      debouncedBatchCount: entriesToProcess.length,
+                      timestamp: new Date(),
+                      instantSave: true
+                    }),
+                    createdAt: new Date(),
+                    updatedAt: new Date()
+                  }
                 });
+              }, 3);
 
-                console.log(`✅ [IG-AI-AUTOREPLY] AI reply sent to Instagram user ${senderId}`);
+              console.log(`💾 [IG-AI-AUTOREPLY] AI reply saved to DB: ${savedReply.id}`);
 
-                if (igRes.data?.message_id) {
-                  await safeQuery(async () => {
-                    return await prisma.message.update({
-                      where: { id: savedReply.id },
-                      data: {
-                        metadata: JSON.stringify({
-                          ...JSON.parse(savedReply.metadata),
-                          instagramMessageId: igRes.data.message_id,
-                          sentToInstagram: true
-                        })
-                      }
-                    });
-                  }, 2);
+              const socketService2 = require('../services/socketService');
+              const io2 = socketService2.getIO();
+              if (io2) {
+                const socketData = {
+                  id: savedReply.id,
+                  conversationId: savedReply.conversationId,
+                  content: savedReply.content,
+                  type: savedReply.type.toLowerCase(),
+                  isFromCustomer: savedReply.isFromCustomer,
+                  timestamp: savedReply.createdAt,
+                  metadata: JSON.parse(savedReply.metadata),
+                  senderId: null,
+                  senderName: 'AI Agent',
+                  lastMessageIsFromCustomer: false,
+                  lastCustomerMessageIsUnread: false,
+                  companyId: first.companyId,
+                  platform: 'instagram',
+                  channel: 'INSTAGRAM'
+                };
+                io2.to(`company_${first.companyId}`).emit('new_message', socketData);
+              }
+
+              await safeQuery(async () => {
+                return await prisma.conversation.update({
+                  where: { id: first.conversationId },
+                  data: {
+                    lastMessageAt: new Date(),
+                    lastMessagePreview: replyText.length > 100 ? replyText.substring(0, 100) + '...' : replyText,
+                    lastMessageIsFromCustomer: false,
+                    unreadCount: 0,
+                    updatedAt: new Date()
+                  }
+                });
+              }, 3);
+
+              if (facebookPage?.instagramAccountId && facebookPage?.pageAccessToken) {
+                try {
+                  const axios = require('axios');
+                  const IG_GRAPH_API = `https://graph.facebook.com/${getMetaGraphApiVersion()}/${facebookPage.instagramAccountId}/messages`;
+                  const igRes = await axios.post(IG_GRAPH_API, {
+                    recipient: { id: first.senderId },
+                    message: { text: replyText },
+                    access_token: facebookPage.pageAccessToken
+                  }, {
+                    timeout: 15000,
+                    headers: { 'Content-Type': 'application/json' }
+                  });
+
+                  console.log(`✅ [IG-AI-AUTOREPLY] AI reply sent to Instagram user ${first.senderId}`);
+
+                  if (igRes.data?.message_id) {
+                    await safeQuery(async () => {
+                      return await prisma.message.update({
+                        where: { id: savedReply.id },
+                        data: {
+                          metadata: JSON.stringify({
+                            ...JSON.parse(savedReply.metadata),
+                            instagramMessageId: igRes.data.message_id,
+                            sentToInstagram: true
+                          })
+                        }
+                      });
+                    }, 2);
+                  }
+                } catch (sendErr) {
+                  console.error('❌ [IG-AI-AUTOREPLY] Failed sending to Instagram:', sendErr.response?.data || sendErr.message);
                 }
-              } catch (sendErr) {
-                console.error('❌ [IG-AI-AUTOREPLY] Failed sending to Instagram:', sendErr.response?.data || sendErr.message);
               }
             }
-          }
+          }, channelPolicy.replyDelaySeconds);
         } catch (aiErr) {
           console.error('❌ [IG-AI-AUTOREPLY] AI processing error:', aiErr.message);
         }
@@ -4048,147 +4066,165 @@ async function handleTikTokMessage(inbound, companyId) {
           const { getEffectiveAiAutoReplySetting } = require('../services/aiSettingsResolver');
           const aiSetting = await getEffectiveAiAutoReplySetting(customer.companyId, prisma);
           if (!aiSetting?.autoReplyEnabled) { console.log('🤖 [TT-AI-AUTOREPLY] AI auto-reply disabled for company'); return; }
-          if (aiSetting.workingHoursEnabled && aiSetting.workingHours) {
-            try {
-              const hours = JSON.parse(typeof aiSetting.workingHours === 'string' ? aiSetting.workingHours : '{}');
-              const now = new Date();
-              const dayName = now.toLocaleString('en', { weekday: 'long', timeZone: 'Africa/Cairo' }).toLowerCase();
-              const today = hours[dayName];
-              if (today && !today.enabled) { console.log('🤖 [TT-AI-AUTOREPLY] Outside working hours (day disabled)'); return; }
-              if (today && today.start && today.end) {
-                // 2026-11-13 TZ fix: match the Cairo-based weekday source above
-                const cairoNow = new Date(now.toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
-                const currentMinutes = cairoNow.getHours() * 60 + cairoNow.getMinutes();
-                const [startH, startM] = today.start.split(':').map(Number);
-                const [endH, endM] = today.end.split(':').map(Number);
-                const startMin = startH * 60 + startM;
-                const endMin = endH * 60 + endM;
-                if (currentMinutes < startMin || currentMinutes > endMin) { console.log('🤖 [TT-AI-AUTOREPLY] Outside working hours (time)'); return; }
-              }
-            } catch(e) { /* continue if parsing fails */ }
-          }
+          const { resolveChannelPolicy, isWithinWorkingHours } = require('../services/aiReplyPolicy');
+          const channelPolicy = resolveChannelPolicy(aiSetting, 'TIKTOK');
+          try {
+            if (!isWithinWorkingHours(channelPolicy)) { console.log('🤖 [TT-AI-AUTOREPLY] Outside working hours'); return; }
+          } catch(e) { /* continue if parsing fails */ }
 
-          if (conversation && conversation.aiEnabled === false) {
-            console.log('🤖 [TT-AI-AUTOREPLY] AI auto-reply disabled for conversation');
-            return;
-          }
-
-          const aiSdkClient = require('../services/aiSdkClient');
           const ttAttachments = attachments && attachments.length > 0
             ? attachments.map(a => ({ type: a.type || 'image', url: a.url || '', detail: 'high' })).filter(a => a.url)
-            : undefined;
+            : [];
 
-          const result = await aiSdkClient.sendChatMessage({
-            companyId: customer.companyId,
-            customerId: customer.id,
+          const { accumulateChannel } = require('../services/facebookDebounceService');
+          accumulateChannel('tiktok', customer.companyId, `${senderId}:${conversation.id}`, {
             message: aiCustomerContent,
-            threadId: conversation.id,
-            channel: 'TIKTOK',
-            attachments: ttAttachments
-          });
+            messageId,
+            customerId: customer.id,
+            conversationId: conversation.id,
+            companyId: customer.companyId,
+            senderId,
+            attachments: ttAttachments,
+          }, async (entries) => {
+            if (entries.length === 0) return;
+            const first = entries[0];
 
-          if (result && (result.status === 'escalated' || (result.escalation && !result.reply))) {
-            const { flagThreadForHumanTakeover } = require('../services/silentEscalationService');
-            await flagThreadForHumanTakeover({
-              companyId: customer.companyId,
-              conversationId: conversation.id,
-              customerId: customer.id,
-              reason: result.escalation?.reason || 'ai_failure',
-              customerMessage: aiCustomerContent,
-              channel: 'TIKTOK',
+            const latestConv = await prisma.conversation.findUnique({
+              where: { id: first.conversationId },
+              select: { aiEnabled: true }
             });
-            return;
-          }
-
-          const replyText = result.reply;
-
-          if (replyText) {
-            console.log(`🤖 [TT-AI-AUTOREPLY] AI generated TikTok response: "${replyText.substring(0, 50)}..."`);
-
-            const replyId = require('crypto').randomUUID();
-            const savedReply = await safeQuery(async () => {
-              return await prisma.message.create({
-                data: {
-                  id: replyId,
-                  content: replyText,
-                  type: 'TEXT',
-                  conversationId: conversation.id,
-                  isFromCustomer: false,
-                  senderId: null,
-                  metadata: JSON.stringify({
-                    platform: 'tiktok',
-                    source: 'ai_reply',
-                    isTikTokReply: true,
-                    timestamp: new Date(),
-                    instantSave: true
-                  }),
-                  createdAt: new Date(),
-                  updatedAt: new Date()
-                }
-              });
-            }, 3);
-
-            const socketService2 = require('../services/socketService');
-            const io2 = socketService2.getIO();
-            if (io2) {
-              const socketData = {
-                id: savedReply.id,
-                conversationId: savedReply.conversationId,
-                content: savedReply.content,
-                type: savedReply.type.toLowerCase(),
-                isFromCustomer: savedReply.isFromCustomer,
-                timestamp: savedReply.createdAt,
-                metadata: JSON.parse(savedReply.metadata),
-                senderId: null,
-                senderName: 'AI Agent',
-                lastMessageIsFromCustomer: false,
-                lastCustomerMessageIsUnread: false,
-                companyId: customer.companyId,
-                platform: 'tiktok',
-                channel: 'TIKTOK'
-              };
-              io2.to(`company_${customer.companyId}`).emit('new_message', socketData);
+            if (latestConv && latestConv.aiEnabled === false) {
+              console.log('🤖 [TT-AI-AUTOREPLY] AI auto-reply disabled for conversation');
+              return;
             }
 
-            await safeQuery(async () => {
-              return await prisma.conversation.update({
-                where: { id: conversation.id },
-                data: {
-                  lastMessageAt: new Date(),
-                  lastMessagePreview: replyText.length > 100 ? replyText.substring(0, 100) + '...' : replyText,
-                  lastMessageIsFromCustomer: false,
-                  unreadCount: 0,
-                  updatedAt: new Date()
-                }
-              });
-            }, 3);
+            const { entriesToProcess } = await filterUnclaimedAutoReplyEntries({
+              companyId: first.companyId,
+              channel: 'tiktok',
+              entries,
+              conversationId: first.conversationId,
+              prisma,
+            });
+            if (entriesToProcess.length === 0) return;
 
-            // Deliver the AI reply to the TikTok user via Business Messaging API.
-            const tiktokMessagingService = require('../services/tiktok/tiktokMessagingService');
-            const sent = await tiktokMessagingService.sendTextMessage({
-              companyId: customer.companyId,
-              toOpenId: senderId,
-              text: replyText
+            const combinedMessage = entriesToProcess.map(e => e.message).join('\n---\n');
+            const combinedAttachments = entriesToProcess.flatMap(e => e.attachments || []).filter(Boolean);
+            console.log(`🤖 [TT-AI-AUTOREPLY] Processing ${entriesToProcess.length} debounced message(s) as one request`);
+
+            const aiSdkClient = require('../services/aiSdkClient');
+            const result = await aiSdkClient.sendChatMessage({
+              companyId: first.companyId,
+              customerId: first.customerId,
+              message: combinedMessage,
+              threadId: first.conversationId,
+              channel: 'TIKTOK',
+              attachments: combinedAttachments.length > 0 ? combinedAttachments : undefined
             });
 
-            if (sent?.success) {
-              console.log(`✅ [TT-AI-AUTOREPLY] AI reply sent to TikTok user ${senderId}`);
-              await safeQuery(async () => {
-                return await prisma.message.update({
-                  where: { id: savedReply.id },
+            if (result && (result.status === 'escalated' || (result.escalation && !result.reply))) {
+              const { flagThreadForHumanTakeover } = require('../services/silentEscalationService');
+              await flagThreadForHumanTakeover({
+                companyId: first.companyId,
+                conversationId: first.conversationId,
+                customerId: first.customerId,
+                reason: result.escalation?.reason || 'ai_failure',
+                customerMessage: combinedMessage,
+                channel: 'TIKTOK',
+              });
+              return;
+            }
+
+            const replyText = result.reply;
+
+            if (replyText) {
+              console.log(`🤖 [TT-AI-AUTOREPLY] AI generated TikTok response: "${replyText.substring(0, 50)}..."`);
+
+              const replyId = require('crypto').randomUUID();
+              const savedReply = await safeQuery(async () => {
+                return await prisma.message.create({
                   data: {
+                    id: replyId,
+                    content: replyText,
+                    type: 'TEXT',
+                    conversationId: first.conversationId,
+                    isFromCustomer: false,
+                    senderId: null,
                     metadata: JSON.stringify({
-                      ...JSON.parse(savedReply.metadata),
-                      tiktokMessageId: sent.data?.message_id || null,
-                      sentToTikTok: true
-                    })
+                      platform: 'tiktok',
+                      source: 'ai_reply',
+                      isTikTokReply: true,
+                      debouncedBatchCount: entriesToProcess.length,
+                      timestamp: new Date(),
+                      instantSave: true
+                    }),
+                    createdAt: new Date(),
+                    updatedAt: new Date()
                   }
                 });
-              }, 2);
-            } else {
-              console.warn(`⚠️ [TT-AI-AUTOREPLY] TikTok delivery failed:`, sent?.message || sent?.error);
+              }, 3);
+
+              const socketService2 = require('../services/socketService');
+              const io2 = socketService2.getIO();
+              if (io2) {
+                const socketData = {
+                  id: savedReply.id,
+                  conversationId: savedReply.conversationId,
+                  content: savedReply.content,
+                  type: savedReply.type.toLowerCase(),
+                  isFromCustomer: savedReply.isFromCustomer,
+                  timestamp: savedReply.createdAt,
+                  metadata: JSON.parse(savedReply.metadata),
+                  senderId: null,
+                  senderName: 'AI Agent',
+                  lastMessageIsFromCustomer: false,
+                  lastCustomerMessageIsUnread: false,
+                  companyId: first.companyId,
+                  platform: 'tiktok',
+                  channel: 'TIKTOK'
+                };
+                io2.to(`company_${first.companyId}`).emit('new_message', socketData);
+              }
+
+              await safeQuery(async () => {
+                return await prisma.conversation.update({
+                  where: { id: first.conversationId },
+                  data: {
+                    lastMessageAt: new Date(),
+                    lastMessagePreview: replyText.length > 100 ? replyText.substring(0, 100) + '...' : replyText,
+                    lastMessageIsFromCustomer: false,
+                    unreadCount: 0,
+                    updatedAt: new Date()
+                  }
+                });
+              }, 3);
+
+              // Deliver the AI reply to the TikTok user via Business Messaging API.
+              const tiktokMessagingService = require('../services/tiktok/tiktokMessagingService');
+              const sent = await tiktokMessagingService.sendTextMessage({
+                companyId: first.companyId,
+                toOpenId: first.senderId,
+                text: replyText
+              });
+
+              if (sent?.success) {
+                console.log(`✅ [TT-AI-AUTOREPLY] AI reply sent to TikTok user ${first.senderId}`);
+                await safeQuery(async () => {
+                  return await prisma.message.update({
+                    where: { id: savedReply.id },
+                    data: {
+                      metadata: JSON.stringify({
+                        ...JSON.parse(savedReply.metadata),
+                        tiktokMessageId: sent.data?.message_id || null,
+                        sentToTikTok: true
+                      })
+                    }
+                  });
+                }, 2);
+              } else {
+                console.warn(`⚠️ [TT-AI-AUTOREPLY] TikTok delivery failed:`, sent?.message || sent?.error);
+              }
             }
-          }
+          }, channelPolicy.replyDelaySeconds);
         } catch (aiErr) {
           console.error('❌ [TT-AI-AUTOREPLY] AI processing error:', aiErr.message);
         }

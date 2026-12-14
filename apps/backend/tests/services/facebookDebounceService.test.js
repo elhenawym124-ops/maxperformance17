@@ -1,7 +1,75 @@
-const { resolveDelayMs, accumulate, DEBOUNCE_MS } = require('../../services/facebookDebounceService');
+const {
+  resolveDelayMs,
+  resolveAdaptiveDelayMs,
+  isOpeningGreeting,
+  accumulate,
+  accumulateChannel,
+  flushSessionKeys,
+  DEBOUNCE_MS,
+  GREETING_MIN_WAIT_MS,
+  __setRedisClientForTesting,
+  __resetForTesting,
+} = require('../../services/facebookDebounceService');
+
+function createMockRedis() {
+  const strings = new Map();
+  const lists = new Map();
+
+  return {
+    async rpush(key, val) {
+      const arr = lists.get(key) || [];
+      arr.push(val);
+      lists.set(key, arr);
+      return arr.length;
+    },
+    async llen(key) {
+      return (lists.get(key) || []).length;
+    },
+    async expire() {
+      return 1;
+    },
+    async incr(key) {
+      const next = (parseInt(strings.get(key), 10) || 0) + 1;
+      strings.set(key, String(next));
+      return next;
+    },
+    async get(key) {
+      return strings.has(key) ? strings.get(key) : null;
+    },
+    async set(key, val, ...args) {
+      const hasNx = args.includes('NX');
+      if (hasNx && strings.has(key)) return null;
+      strings.set(key, String(val));
+      return 'OK';
+    },
+    async eval(script, numKeys, ...args) {
+      if (script.includes('LRANGE')) {
+        const qKey = args[0];
+        const firstKey = args[1];
+        const items = lists.get(qKey) || [];
+        if (items.length > 0) {
+          lists.delete(qKey);
+          strings.delete(firstKey);
+        }
+        return items;
+      }
+      if (script.includes("redis.call('GET', KEYS[1]) == ARGV[1]")) {
+        const lockKey = args[0];
+        const token = args[1];
+        if (strings.get(lockKey) === token) {
+          strings.delete(lockKey);
+          return 1;
+        }
+        return 0;
+      }
+      return null;
+    },
+  };
+}
 
 describe('facebookDebounceService — per-company merge window', () => {
   afterEach(() => {
+    __resetForTesting();
     jest.useRealTimers();
   });
 
@@ -61,5 +129,209 @@ describe('facebookDebounceService — per-company merge window', () => {
     jest.advanceTimersByTime(19000);
     await Promise.resolve();
     expect(slow).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('facebookDebounceService — adaptive debounce, max-wait cap & single-flight collect', () => {
+  afterEach(() => {
+    __resetForTesting();
+    jest.useRealTimers();
+  });
+
+  test('opening greetings extend wait window adaptively while real questions use base delay', () => {
+    expect(isOpeningGreeting({ message: 'السلام عليكم' })).toBe(true);
+    expect(isOpeningGreeting({ message: 'لو سمحت' })).toBe(true);
+    expect(isOpeningGreeting({ message: 'بكام الكوتشي ده؟' })).toBe(false);
+    expect(isOpeningGreeting({ message: 'السلام عليكم', attachments: [{ type: 'image', url: 'https://x/y.jpg' }] })).toBe(false);
+
+    expect(resolveAdaptiveDelayMs(3, { message: 'السلام عليكم' }, 1)).toBe(GREETING_MIN_WAIT_MS);
+    expect(resolveAdaptiveDelayMs(3, { message: 'السلام عليكم' }, 2)).toBe(3000);
+    expect(resolveAdaptiveDelayMs(3, { message: 'بكام الكوتشي مقاس 42؟' }, 1)).toBe(3000);
+    expect(resolveAdaptiveDelayMs(0, { message: 'السلام عليكم' }, 1)).toBe(0);
+  });
+
+  test('greeting waits longer so follow-up question merges into one turn', async () => {
+    jest.useFakeTimers();
+    const onFire = jest.fn();
+    const key = 'co:test:greeting';
+
+    accumulate(key, { message: 'السلام عليكم' }, onFire, undefined, undefined, 3);
+    jest.advanceTimersByTime(5000);
+    await Promise.resolve();
+    expect(onFire).not.toHaveBeenCalled();
+
+    accumulate(key, { message: 'بكام الكوتشي الأسود مقاس 42؟' }, onFire, undefined, undefined, 3);
+    jest.advanceTimersByTime(3000);
+    await Promise.resolve();
+    expect(onFire).toHaveBeenCalledTimes(1);
+    expect(onFire.mock.calls[0][0].map((e) => e.message)).toEqual([
+      'السلام عليكم',
+      'بكام الكوتشي الأسود مقاس 42؟',
+    ]);
+  });
+
+  test('continuous rapid messages flush at max-wait cap instead of starving forever', async () => {
+    jest.useFakeTimers();
+    const onFire = jest.fn();
+    const key = 'co:test:maxwait';
+
+    // Base wait 3s -> maxWaitMs is 15000ms. Send 1 message every 2s.
+    for (let i = 1; i <= 8; i += 1) {
+      accumulate(key, { message: `part-${i}` }, onFire, undefined, undefined, 3);
+      jest.advanceTimersByTime(2000);
+      await Promise.resolve();
+    }
+
+    expect(onFire).toHaveBeenCalledTimes(1);
+    expect(onFire.mock.calls[0][0].length).toBeGreaterThanOrEqual(7);
+  });
+
+  test('single-flight lock serializes in-flight messages into one collected follow-up turn', async () => {
+    jest.useFakeTimers();
+    let resolveFirst;
+    let activeCount = 0;
+    let maxConcurrency = 0;
+    const batches = [];
+
+    const onFire = jest.fn(async (entries) => {
+      activeCount += 1;
+      maxConcurrency = Math.max(maxConcurrency, activeCount);
+      batches.push(entries.map((e) => e.message));
+      if (batches.length === 1) {
+        await new Promise((r) => { resolveFirst = r; });
+      }
+      activeCount -= 1;
+    });
+
+    const key = 'co:test:singleflight';
+    accumulate(key, { message: 'first question' }, onFire, undefined, undefined, 2);
+
+    jest.advanceTimersByTime(2000);
+    await Promise.resolve();
+    expect(onFire).toHaveBeenCalledTimes(1);
+    expect(activeCount).toBe(1);
+
+    // Two more messages arrive while first run is still in-flight
+    accumulate(key, { message: 'follow-up 1' }, onFire, undefined, undefined, 2);
+    jest.advanceTimersByTime(1000);
+    accumulate(key, { message: 'follow-up 2' }, onFire, undefined, undefined, 2);
+    jest.advanceTimersByTime(5000);
+    await Promise.resolve();
+
+    // Must NOT start a second concurrent run while first is still running
+    expect(onFire).toHaveBeenCalledTimes(1);
+    expect(maxConcurrency).toBe(1);
+
+    // Finish first run -> queued follow-up batch drains immediately as ONE turn
+    resolveFirst();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(onFire).toHaveBeenCalledTimes(2);
+    expect(maxConcurrency).toBe(1);
+    expect(batches).toEqual([
+      ['first question'],
+      ['follow-up 1', 'follow-up 2'],
+    ]);
+  });
+
+  test('single-flight releases lock cleanly after onFire error and still processes collected follow-up', async () => {
+    jest.useFakeTimers();
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    let rejectFirst;
+    const seen = [];
+
+    const onFire = jest.fn(async (entries) => {
+      seen.push(entries.map((e) => e.message));
+      if (seen.length === 1) {
+        await new Promise((_, rej) => { rejectFirst = rej; });
+      }
+    });
+
+    const key = 'co:test:error-recovery';
+    accumulate(key, { message: 'fails' }, onFire, undefined, undefined, 1);
+    jest.advanceTimersByTime(1000);
+    await Promise.resolve();
+
+    accumulate(key, { message: 'after error' }, onFire, undefined, undefined, 1);
+    jest.advanceTimersByTime(2000);
+    await Promise.resolve();
+    expect(onFire).toHaveBeenCalledTimes(1);
+
+    rejectFirst(new Error('LLM timeout'));
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(onFire).toHaveBeenCalledTimes(2);
+    expect(seen).toEqual([['fails'], ['after error']]);
+    consoleSpy.mockRestore();
+  });
+
+  test('accumulateChannel isolates keys by channel and flushSessionKeys clears matching buckets', async () => {
+    jest.useFakeTimers();
+    const igFire = jest.fn();
+    const tgFire = jest.fn();
+
+    accumulateChannel('instagram', 'co1', 'u1:conv1', { message: 'ig-1' }, igFire, 2);
+    accumulateChannel('instagram', 'co1', 'u1:conv1', { message: 'ig-2' }, igFire, 2);
+    accumulateChannel('telegram', 'co1', 'u1:conv1', { message: 'tg-1' }, tgFire, 2);
+
+    expect(flushSessionKeys(':telegram:')).toBe(1);
+
+    jest.advanceTimersByTime(2000);
+    await Promise.resolve();
+
+    expect(igFire).toHaveBeenCalledTimes(1);
+    expect(igFire.mock.calls[0][0].map((e) => e.message)).toEqual(['ig-1', 'ig-2']);
+    expect(tgFire).not.toHaveBeenCalled();
+  });
+
+  test('Redis-backed coalescing merges bursts and enforces distributed single-flight collect', async () => {
+    const mockRedis = createMockRedis();
+    __setRedisClientForTesting(mockRedis);
+
+    let resolveFirst;
+    let activeCount = 0;
+    let maxConcurrency = 0;
+    const batches = [];
+
+    const onFire = jest.fn(async (entries) => {
+      activeCount += 1;
+      maxConcurrency = Math.max(maxConcurrency, activeCount);
+      batches.push(entries.map((e) => e.message));
+      if (batches.length === 1) {
+        await new Promise((r) => { resolveFirst = r; });
+      }
+      activeCount -= 1;
+    });
+
+    const key = 'co:redis:conv1';
+    accumulate(key, { message: 'r-1' }, onFire, undefined, undefined, 0.05);
+    accumulate(key, { message: 'r-2' }, onFire, undefined, undefined, 0.05);
+
+    await new Promise((r) => setTimeout(r, 120));
+    expect(onFire).toHaveBeenCalledTimes(1);
+    expect(batches[0]).toEqual(['r-1', 'r-2']);
+
+    // Send 2 messages while run #1 holds the Redis lock
+    accumulate(key, { message: 'r-3' }, onFire, undefined, undefined, 0.05);
+    accumulate(key, { message: 'r-4' }, onFire, undefined, undefined, 0.05);
+
+    await new Promise((r) => setTimeout(r, 120));
+    expect(onFire).toHaveBeenCalledTimes(1);
+    expect(maxConcurrency).toBe(1);
+
+    // Release run #1 -> collected [r-3, r-4] drains in one follow-up turn
+    resolveFirst();
+    await new Promise((r) => setTimeout(r, 120));
+
+    expect(onFire).toHaveBeenCalledTimes(2);
+    expect(maxConcurrency).toBe(1);
+    expect(batches).toEqual([
+      ['r-1', 'r-2'],
+      ['r-3', 'r-4'],
+    ]);
   });
 });

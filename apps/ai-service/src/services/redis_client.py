@@ -115,5 +115,29 @@ class RedisClient:
         if self._client:
             await self._client.delete(f"lock:{lock_key}")
 
+    async def acquire_token_lock(self, lock_key: str, token: str, ttl: int = 90) -> bool:
+        """Atomic token-owned distributed lock (SET NX EX)."""
+        if not self._client:
+            return False
+        try:
+            result = await self._client.set(f"lock:{lock_key}", token, nx=True, ex=ttl)
+            return bool(result)
+        except Exception as exc:
+            logger.warning("redis token lock acquire failed", key=lock_key, error=str(exc))
+            return False
+
+    async def release_token_lock(self, lock_key: str, token: str) -> None:
+        """Release distributed lock only if still owned by token."""
+        if not self._client:
+            return
+        script = (
+            "if redis.call('GET', KEYS[1]) == ARGV[1] then "
+            "return redis.call('DEL', KEYS[1]) else return 0 end"
+        )
+        try:
+            await self._client.eval(script, 1, f"lock:{lock_key}", token)
+        except Exception as exc:
+            logger.warning("redis token lock release failed", key=lock_key, error=str(exc))
+
 
 redis_client = RedisClient()

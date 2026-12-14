@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import re
+import time
 import uuid
-from contextlib import suppress
-from typing import Any, Literal
+from contextlib import asynccontextmanager, suppress
+from typing import Any, AsyncIterator, Literal
 
 import structlog
 from fastapi import APIRouter, Depends, Request
@@ -19,10 +21,47 @@ from src.db.session import fresh_session, get_session
 from src.deps import get_company_id, get_customer_id
 from src.i18n import t
 from src.services.approval_service import ApprovalService
+from src.services.redis_client import redis_client
 from src.workflows.orchestration_flow import run_orchestration
 
 logger = structlog.get_logger(__name__)
 _MAXP_NAMESPACE = uuid.UUID("e4b0113c-411a-4d24-912f-6825a0720448")
+_THREAD_LOCK_TTL_SECONDS = 90
+_THREAD_LOCK_WAIT_SECONDS = 45.0
+_THREAD_LOCK_POLL_SECONDS = 0.1
+_local_thread_locks: dict[str, tuple[asyncio.Lock, int]] = {}
+
+
+@asynccontextmanager
+async def _thread_turn_lock(company_id: str, thread_id: str) -> AsyncIterator[None]:
+    """Serialize orchestration turns per (company_id, thread_id) to prevent double-text races."""
+    key = f"chat_turn:{company_id}:{thread_id}"
+    lock, refs = _local_thread_locks.get(key, (asyncio.Lock(), 0))
+    _local_thread_locks[key] = (lock, refs + 1)
+    token = uuid.uuid4().hex
+    redis_acquired = False
+    try:
+        async with lock:
+            if redis_client.available:
+                deadline = time.monotonic() + _THREAD_LOCK_WAIT_SECONDS
+                while time.monotonic() < deadline:
+                    if await redis_client.acquire_token_lock(key, token, ttl=_THREAD_LOCK_TTL_SECONDS):
+                        redis_acquired = True
+                        break
+                    await asyncio.sleep(_THREAD_LOCK_POLL_SECONDS)
+                if not redis_acquired:
+                    logger.warning("chat_thread_lock_timeout", thread_id=thread_id, company_id=company_id)
+            try:
+                yield
+            finally:
+                if redis_acquired:
+                    await redis_client.release_token_lock(key, token)
+    finally:
+        cur_lock, cur_refs = _local_thread_locks.get(key, (lock, 1))
+        if cur_refs <= 1:
+            _local_thread_locks.pop(key, None)
+        else:
+            _local_thread_locks[key] = (cur_lock, cur_refs - 1)
 
 def _safe_thread_uuid(tid: str | uuid.UUID | None) -> uuid.UUID:
     if not tid:
@@ -258,20 +297,21 @@ async def chat(
         effective_msg, remaining_atts = await ingest_audio_and_pdf_attachments(
             body.message, body.attachments or []
         )
-        outcome = await run_orchestration(
-            message=effective_msg,
-            thread_id=thread_id,
-            company_id=company_id,
-            customer_id=customer_id,
-            session=session,
-            channel=channel,
-            agent_id=body.agent_id,
-            channel_account_id=body.channel_account_id,
-            memory_context=body.memory_context,
-            conversation_id=body.thread_id,
-            attachments=remaining_atts,
-            dry_run=body.dry_run,
-        )
+        async with _thread_turn_lock(company_id, thread_id):
+            outcome = await run_orchestration(
+                message=effective_msg,
+                thread_id=thread_id,
+                company_id=company_id,
+                customer_id=customer_id,
+                session=session,
+                channel=channel,
+                agent_id=body.agent_id,
+                channel_account_id=body.channel_account_id,
+                memory_context=body.memory_context,
+                conversation_id=body.thread_id,
+                attachments=remaining_atts,
+                dry_run=body.dry_run,
+            )
 
         # Attribute the thread to the agent that answered, so per-agent volume is
         # measured instead of inferred. Best-effort: a failed stamp never costs a reply.

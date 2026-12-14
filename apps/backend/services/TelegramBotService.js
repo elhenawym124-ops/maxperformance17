@@ -538,62 +538,98 @@ class TelegramBotService {
                     try {
                         const aiSetting = await getEffectiveAiAutoReplySetting(companyId, prisma);
                         if (!aiSetting?.autoReplyEnabled) { console.log('🤖 [TG-AI-AUTOREPLY] AI auto-reply disabled for company'); return; }
+                        const { isWithinWorkingHours, resolveChannelPolicy } = require('./aiReplyPolicy');
+                        const channelPolicy = resolveChannelPolicy(aiSetting, 'TELEGRAM');
                         try {
-                            const { isWithinWorkingHours, resolveChannelPolicy } = require('./aiReplyPolicy');
-                            if (!isWithinWorkingHours(resolveChannelPolicy(aiSetting, 'TELEGRAM'))) { console.log('🤖 [TG-AI-AUTOREPLY] Outside working hours'); return; }
+                            if (!isWithinWorkingHours(channelPolicy)) { console.log('🤖 [TG-AI-AUTOREPLY] Outside working hours'); return; }
                         } catch(e) { /* continue if parsing fails */ }
 
-                        if (conversation && conversation.aiEnabled === false) {
-                            console.log('🤖 [TG-AI-AUTOREPLY] AI auto-reply disabled for conversation');
-                            return;
-                        }
-
-                        const result = await aiSdkClient.sendChatMessage({
-                            companyId,
-                            customerId: customer.id,
+                        const { accumulateChannel } = require('./facebookDebounceService');
+                        accumulateChannel('telegram', companyId, `${telegramId}:${conversation.id}`, {
                             message: content,
-                            threadId: conversation.id,
-                            channel: 'TELEGRAM',
-                            channelAccountId: configId || null,
-                        });
+                            messageId: metadata?.telegramMessageId || null,
+                            customerId: customer.id,
+                            conversationId: conversation.id,
+                            companyId,
+                            configId: configId || null,
+                            telegramId,
+                        }, async (entries) => {
+                            if (entries.length === 0) return;
+                            const first = entries[0];
 
-                        // Silent Escalation: AI failed → flag for human takeover, send nothing to customer
-                        if (result && (result.status === 'escalated' || (result.escalation && !result.reply))) {
-                            const { flagThreadForHumanTakeover } = require('./silentEscalationService');
-                            await flagThreadForHumanTakeover({
-                                companyId,
-                                conversationId: conversation.id,
-                                customerId: customer.id,
-                                reason: result.escalation?.reason || 'ai_failure',
-                                customerMessage: content,
-                                channel: 'TELEGRAM',
+                            const latestConv = await prisma.conversation.findUnique({
+                                where: { id: first.conversationId },
+                                select: { aiEnabled: true },
                             });
-                            return;
-                        }
-
-                        const replyText = result.reply;
-                        if (replyText && configId && telegramId) {
-                            const bot = this.bots.get(configId);
-                            if (bot) {
-                                await bot.telegram.sendMessage(telegramId, replyText);
-                                // Save AI reply to public.messages for conversation continuity
-                                try {
-                                    const { getSharedPrismaClient } = require('./sharedDatabase');
-                                    await getSharedPrismaClient().message.create({
-                                        data: {
-                                            conversationId: conversation.id,
-                                            content: replyText,
-                                            type: 'TEXT',
-                                            isFromCustomer: false,
-                                            metadata: JSON.stringify({ platform: 'telegram', source: 'ai_reply' }),
-                                        },
-                                    });
-                                } catch (e) {
-                                    console.error('❌ [TG-AI-AUTOREPLY] Failed to save AI reply to DB:', e.message);
-                                }
-                                console.log(`✅ [TG-AI-AUTOREPLY] AI reply sent to Telegram user ${telegramId}`);
+                            if (latestConv && latestConv.aiEnabled === false) {
+                                console.log('🤖 [TG-AI-AUTOREPLY] AI auto-reply disabled for conversation');
+                                return;
                             }
-                        }
+
+                            const { filterUnclaimedAutoReplyEntries } = require('./inboundDeduplicationGuard');
+                            const { entriesToProcess } = await filterUnclaimedAutoReplyEntries({
+                                companyId: first.companyId,
+                                channel: 'telegram',
+                                entries,
+                                conversationId: first.conversationId,
+                                prisma,
+                            });
+                            if (entriesToProcess.length === 0) return;
+
+                            const combinedMessage = entriesToProcess.map(e => e.message).join('\n---\n');
+                            console.log(`🤖 [TG-AI-AUTOREPLY] Processing ${entriesToProcess.length} debounced message(s) as one request`);
+
+                            const result = await aiSdkClient.sendChatMessage({
+                                companyId: first.companyId,
+                                customerId: first.customerId,
+                                message: combinedMessage,
+                                threadId: first.conversationId,
+                                channel: 'TELEGRAM',
+                                channelAccountId: first.configId || null,
+                            });
+
+                            // Silent Escalation: AI failed → flag for human takeover, send nothing to customer
+                            if (result && (result.status === 'escalated' || (result.escalation && !result.reply))) {
+                                const { flagThreadForHumanTakeover } = require('./silentEscalationService');
+                                await flagThreadForHumanTakeover({
+                                    companyId: first.companyId,
+                                    conversationId: first.conversationId,
+                                    customerId: first.customerId,
+                                    reason: result.escalation?.reason || 'ai_failure',
+                                    customerMessage: combinedMessage,
+                                    channel: 'TELEGRAM',
+                                });
+                                return;
+                            }
+
+                            const replyText = result.reply;
+                            if (replyText && first.configId && first.telegramId) {
+                                const bot = this.bots.get(first.configId);
+                                if (bot) {
+                                    await bot.telegram.sendMessage(first.telegramId, replyText);
+                                    // Save AI reply to public.messages for conversation continuity
+                                    try {
+                                        const { getSharedPrismaClient } = require('./sharedDatabase');
+                                        await getSharedPrismaClient().message.create({
+                                            data: {
+                                                conversationId: first.conversationId,
+                                                content: replyText,
+                                                type: 'TEXT',
+                                                isFromCustomer: false,
+                                                metadata: JSON.stringify({
+                                                    platform: 'telegram',
+                                                    source: 'ai_reply',
+                                                    debouncedBatchCount: entriesToProcess.length,
+                                                }),
+                                            },
+                                        });
+                                    } catch (e) {
+                                        console.error('❌ [TG-AI-AUTOREPLY] Failed to save AI reply to DB:', e.message);
+                                    }
+                                    console.log(`✅ [TG-AI-AUTOREPLY] AI reply sent to Telegram user ${first.telegramId}`);
+                                }
+                            }
+                        }, channelPolicy.replyDelaySeconds);
                     } catch (e) {
                         console.error('❌ [TG-AI-AUTOREPLY] Error generating or sending AI reply:', e.message);
                     }
