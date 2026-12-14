@@ -2308,6 +2308,129 @@ const WOODMART_ORGANIC_EN_PRODUCTS: Record<
   },
 };
 
+export const STATIONERY_CATALOG: ArchetypeCatalog = {
+  categories: [
+    {
+      id: 'books',
+      name: 'كتب وروايات',
+      slug: 'books',
+      description: 'طبعات أصلية مختارة بعناية — روايات وأدب وكتاب مرجعي.',
+      image: unsplash('1544947950-fa07a98d237f'),
+    },
+    {
+      id: 'notebooks',
+      name: 'دفاتر وأجندات',
+      slug: 'notebooks',
+      description: 'ورق ٨٠ جرام وتغليف يتحمّل الاستخدام اليومي.',
+      image: unsplash('1512820790803-83ca734da794'),
+    },
+    {
+      id: 'pens',
+      name: 'أقلام وكتابة',
+      slug: 'pens',
+      description: 'أقلام حبر وأطقم مكتبية للكتابة الطويلة.',
+      image: unsplash('1519682337058-a94d519337bc'),
+    },
+    {
+      id: 'school',
+      name: 'مستلزمات مدرسية',
+      slug: 'school',
+      description: 'بوكسات ومستلزمات جاهزة لأول يوم دراسة.',
+      image: unsplash('1456513080510-7bf3a84b82f8'),
+    },
+  ],
+  products: [
+    {
+      id: 'nile-road-novel',
+      slug: 'nile-road-novel',
+      name: 'رواية «سكة النيل» — طبعة أصلية',
+      description: 'رواية عربية معاصرة، ورق شمواه ٨٠ جرام وغلاف مقوى، ٣٢٠ صفحة.',
+      price: 220,
+      comparePrice: 260,
+      images: [unsplash('1544947950-fa07a98d237f')],
+      categoryId: 'books',
+      tags: ['رواية', 'أدب', 'كتاب'],
+    },
+    {
+      id: 'fast-reading-guide',
+      slug: 'fast-reading-guide',
+      name: 'دليل القراءة السريعة — نسخة مشروحة',
+      description: 'كتاب عملي بتمارين يومية لتحسين سرعة القراءة والاستيعاب.',
+      price: 180,
+      comparePrice: 210,
+      images: [unsplash('1497633762265-9d179a990aa6')],
+      categoryId: 'books',
+      tags: ['تطوير', 'قراءة', 'كتاب'],
+    },
+    {
+      id: 'wire-notebook-a5',
+      slug: 'wire-notebook-a5',
+      name: 'دفتر سلك A5 — ورق ٨٠ جرام',
+      description: '١٢٠ ورقة مسطرة، غلاف كرتوني مقوى، يفتح مسطح تمامًا.',
+      price: 55,
+      comparePrice: 70,
+      images: [unsplash('1512820790803-83ca734da794')],
+      categoryId: 'notebooks',
+      tags: ['دفتر', 'ورق', 'مدرسة'],
+    },
+    {
+      id: 'linen-year-agenda',
+      slug: 'linen-year-agenda',
+      name: 'أجندة سنوية بغلاف كتان',
+      description: 'أجندة ٣٦٥ يوم بفواصل شهرية وصفحة ملاحظات أسبوعية.',
+      price: 240,
+      comparePrice: 295,
+      images: [unsplash('1543002588-bfa74002ed7e')],
+      categoryId: 'notebooks',
+      tags: ['أجندة', 'تنظيم', 'هدية'],
+    },
+    {
+      id: 'gel-pen-set-6',
+      slug: 'gel-pen-set-6',
+      name: 'طقم أقلام جل ٦ قطع',
+      description: 'حبر سريع الجفاف، سن ٠.٧ مم، ألوان أساسية للكتابة والتحشير.',
+      price: 90,
+      comparePrice: 110,
+      images: [unsplash('1519682337058-a94d519337bc')],
+      categoryId: 'pens',
+      tags: ['أقلام', 'كتابة', 'مكتب'],
+    },
+    {
+      id: 'metal-fountain-pen-case',
+      slug: 'metal-fountain-pen-case',
+      name: 'قلم حبر معدني مع علبة إهداء',
+      description: 'جسم معدني مصقول، خرطوشة قابلة للتغيير، وعلبة هدية.',
+      price: 320,
+      comparePrice: 380,
+      images: [unsplash('1456513080510-7bf3a84b82f8')],
+      categoryId: 'pens',
+      tags: ['قلم حبر', 'هدية', 'مكتب'],
+    },
+    {
+      id: 'school-starter-box',
+      slug: 'school-starter-box',
+      name: 'بوكس مستلزمات مدرسية كامل',
+      description: 'كشاكيل ودفاتر وأقلام ومسطرة ومبراة في بوكس واحد.',
+      price: 260,
+      comparePrice: 320,
+      images: [unsplash('1456513080510-7bf3a84b82f8')],
+      categoryId: 'school',
+      tags: ['مدرسة', 'بوكس', 'مستلزمات'],
+    },
+    {
+      id: 'light-school-backpack',
+      slug: 'light-school-backpack',
+      name: 'شنطة مدرسية خفيفة',
+      description: 'قماش مقاوم للماء، جيب لاب توب ١٤ بوصة، وحمالات مبطنة.',
+      price: 450,
+      comparePrice: 520,
+      images: [unsplash('1583485088034-697b5bc54ccd')],
+      categoryId: 'school',
+      tags: ['شنطة', 'مدرسة', 'مستلزمات'],
+    },
+  ],
+};
+
 export const localizeArchetypeCatalog = (
   catalog: ArchetypeCatalog,
   themeId: string,
@@ -2331,6 +2454,36 @@ export const localizeArchetypeCatalog = (
 
 export const resolveArchetypeCatalog = (themeId: string): ArchetypeCatalog => {
   const tid = themeId.toLowerCase();
+
+  // The 080–099 templates ship with their own category, but the substring
+  // heuristics below are too loose for them: "friendly-craft-stationery"
+  // contains `craft` and previewed a bookstore with the housewares catalogue,
+  // and every other new template fell through to the fashion fallback — which
+  // is why all of them showed the same women-fashion products in preview.
+  // Resolve the delivered range explicitly, before the fuzzy checks.
+  const delivered = /^tpl-(08[0-9]|09[0-9])-/.exec(tid);
+  if (delivered) {
+    const DELIVERED_CATALOG: Record<string, ArchetypeCatalog> = {
+      "080": CAFE_CATALOG, // حلويات ومخبوزات
+      "081": PETS_CATALOG,
+      "082": PETS_CATALOG,
+      "083": PETS_CATALOG,
+      "084": PETS_CATALOG,
+      "089": SPORTS_CATALOG,
+      "090": SPORTS_CATALOG,
+      "091": SPORTS_CATALOG,
+      "092": SPORTS_CATALOG,
+      "093": STATIONERY_CATALOG,
+      "094": STATIONERY_CATALOG,
+      "095": STATIONERY_CATALOG,
+      "096": STATIONERY_CATALOG,
+      "097": GIFTS_CATALOG,
+      "098": GIFTS_CATALOG,
+      "099": GIFTS_CATALOG,
+    };
+    const catalog = DELIVERED_CATALOG[delivered[1]];
+    if (catalog) return catalog;
+  }
 
   // tpl-051 is the Layan beauty reference clone, so its native cart/checkout
   // preview data must use skincare products instead of the Sadou furniture set.

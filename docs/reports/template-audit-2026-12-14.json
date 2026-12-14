@@ -1,0 +1,3566 @@
+[
+ {
+  "slug": "academy-little-coders",
+  "name": "أكاديمية كود كيدز",
+  "sections": 10,
+  "uniqueElements": 5,
+  "newness": 50,
+  "palette": "258 82% 60% | 24 96% 56% | 40 60% 99%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "academy-stage-3d",
+  "name": "الورشة الزجاجية للأكاديميات",
+  "sections": 3,
+  "uniqueElements": 2,
+  "newness": 66.7,
+  "palette": "219 85% 27% | 328 67% 37% | 40 24% 92%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [],
+  "pages": 7,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "ai-nexus-institute",
+  "name": "معهد نكسوس للذكاء الاصطناعي (AI Nexus Institute)",
+  "sections": 10,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "215 90% 48% | 174 85% 42% | 222 47% 6%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "code-camp-junior",
+   "cyber-shield-academy",
+   "frontend-craft-studio"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "airlume-ai",
+  "name": "Airlume Travel",
+  "sections": 7,
+  "uniqueElements": 1,
+  "newness": 14.3,
+  "palette": "227 95% 60% | 191 100% 70% | 214 100% 99%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "allure",
+  "name": "Allure (ألورا)",
+  "sections": 13,
+  "uniqueElements": 11,
+  "newness": 84.6,
+  "palette": "24 9% 8% | 22 42% 38% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 10,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "anjella-boutique",
+  "name": "أنجيلا بوتيك",
+  "sections": 7,
+  "uniqueElements": 3,
+  "newness": 42.9,
+  "palette": "0 0% 10% | 345 60% 60% | 240 10% 99%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "atelier-nova",
+  "name": "Atelier Nova",
+  "sections": 6,
+  "uniqueElements": 2,
+  "newness": 33.3,
+  "palette": "18 10% 15% | 20 32% 52% | 34 30% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 13,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "aura-chic",
+  "name": "Aura Chic",
+  "sections": 3,
+  "uniqueElements": 2,
+  "newness": 66.7,
+  "palette": "340 40% 50% | 340 20% 96% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bold-fashion",
+   "vanguard-premium"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "bags-bazaar",
+  "name": "Bag Souq — شنط وحقائب",
+  "sections": 8,
+  "uniqueElements": 1,
+  "newness": 12.5,
+  "palette": "0 0% 12% | 42 55% 50% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "kids-fashion-bazaar",
+   "modest-wear-bazaar",
+   "shoes-bazaar",
+   "women-fashion-bazaar"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "bags-lumiere",
+  "name": "Sac Atelier — شنط وحقائب",
+  "sections": 2,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "30 20% 20% | 30 35% 50% | 40 30% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "kids-fashion-lumiere",
+   "menswear-lumiere",
+   "modest-wear-lumiere",
+   "shoes-lumiere",
+   "women-fashion-lumiere"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "bags-maison",
+  "name": "Maison Sac — شنط وحقائب",
+  "sections": 9,
+  "uniqueElements": 1,
+  "newness": 11.1,
+  "palette": "95 15% 22% | 95 25% 40% | 45 30% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "kids-fashion-maison",
+   "menswear-maison",
+   "modest-wear-maison",
+   "shoes-maison",
+   "women-fashion-maison"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "bags-noor",
+  "name": "Shanta — شنط وحقائب",
+  "sections": 6,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "20 40% 30% | 0 70% 48% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "kids-fashion-noor",
+   "modest-wear-noor",
+   "shoes-noor",
+   "women-fashion-noor"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "baladi-market-eg",
+  "name": "بلدي ماركت",
+  "sections": 6,
+  "uniqueElements": 4,
+  "newness": 66.7,
+  "palette": "18 78% 46% | 165 55% 40% | 38 28% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 9,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "bloom-studio",
+  "name": "Bloom Studio",
+  "sections": 6,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "340 70% 60% | 145 55% 42% | 0 0% 99%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "bold-fashion",
+  "name": "Bold Fashion",
+  "sections": 3,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "345 82% 46% | 28 92% 55% | 24 100% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "aura-chic",
+   "vanguard-premium"
+  ],
+  "pages": 7,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "butcher-counter-eg",
+  "name": "Premium Butcher Shop",
+  "sections": 5,
+  "uniqueElements": 4,
+  "newness": 80,
+  "palette": "354 72% 34% | 38 44% 58% | 24 18% 6%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 8,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "butcher-shop-eg",
+  "name": "الجزار اللي يأكلك",
+  "sections": 6,
+  "uniqueElements": 2,
+  "newness": 33.3,
+  "palette": "0 70% 45% | 35 50% 50% | 30 15% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "cafe-demo",
+  "name": "Müt Coffee",
+  "sections": 4,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "25 20% 45% | 25 40% 50% | 35 30% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "cairo-stride",
+  "name": "Cairo Stride",
+  "sections": 7,
+  "uniqueElements": 2,
+  "newness": 28.6,
+  "palette": "24 26% 16% | 31 86% 50% | 34 30% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 15,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "closet-os",
+  "name": "Closet OS",
+  "sections": 6,
+  "uniqueElements": 2,
+  "newness": 33.3,
+  "palette": "169 18% 18% | 149 28% 42% | 42 36% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "code-camp-junior",
+  "name": "أكاديمية كود كامب جونيور (CodeCamp Junior)",
+  "sections": 10,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "230 65% 25% | 28 95% 52% | 220 25% 6%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "ai-nexus-institute",
+   "cyber-shield-academy",
+   "frontend-craft-studio"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "couture-atelier-eg",
+  "name": "Couture Atelier EG",
+  "sections": 7,
+  "uniqueElements": 7,
+  "newness": 100,
+  "palette": "24 16% 12% | 26 42% 48% | 36 30% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "craft-demo",
+  "name": "Craft — تحريري هادئ",
+  "sections": 1,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "145 7% 19% | 145 7% 19% | 30 9% 93%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "marketplace-avenue-ar"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "crafted",
+  "name": "Crafted",
+  "sections": 7,
+  "uniqueElements": 1,
+  "newness": 14.3,
+  "palette": "15 55% 52% | 85 30% 40% | 35 40% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "creative-portfolio",
+  "name": "Creative Studio & Portfolio",
+  "sections": 10,
+  "uniqueElements": 6,
+  "newness": 60,
+  "palette": "258 90% 66% | 165 82% 48% | 240 8% 7%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 8,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "cyber-shield-academy",
+  "name": "أكاديمية سايبر شيلد للأمن السيبراني (CyberShield Academy)",
+  "sections": 10,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "158 82% 38% | 38 92% 50% | 220 30% 6%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "ai-nexus-institute",
+   "code-camp-junior",
+   "frontend-craft-studio"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "dental-lab-elite",
+  "name": "Dental Lab Elite — معمل أسنان رقمي فاخر",
+  "sections": 8,
+  "uniqueElements": 6,
+  "newness": 75,
+  "palette": "192 95% 48% | 168 84% 52% | 222 47% 7%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "district-market",
+  "name": "ديستركت ماركت",
+  "sections": 7,
+  "uniqueElements": 2,
+  "newness": 28.6,
+  "palette": "15 78% 50% | 195 59% 40% | 15 8% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "edu-academy-pro",
+  "name": "الأكاديمية المعمارية — قالب تعليمي عام",
+  "sections": 3,
+  "uniqueElements": 2,
+  "newness": 66.7,
+  "palette": "219 85% 27% | 328 67% 37% | 40 24% 92%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [],
+  "pages": 7,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "electronics-demo",
+  "name": "TECHZONE",
+  "sections": 5,
+  "uniqueElements": 1,
+  "newness": 20,
+  "palette": "188 86% 53% | 270 70% 60% | 222 47% 4%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "elegant-luxe",
+  "name": "Elegant Luxe",
+  "sections": 7,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "339 20% 16% | 24 58% 60% | 34 33% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 16,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "fakhama-elite",
+  "name": "Fakhama Elite",
+  "sections": 7,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "354 86% 45% | 45 100% 50% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 7,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "fastly-eg",
+  "name": "Fastly",
+  "sections": 3,
+  "uniqueElements": 3,
+  "newness": 100,
+  "palette": "0 0% 7% | 0 76% 49% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 9,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "fitting-room-studio",
+  "name": "Fitting Room Studio",
+  "sections": 4,
+  "uniqueElements": 4,
+  "newness": 100,
+  "palette": "24 6% 17% | 168 30% 69% | 28 43% 95%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 13,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "fresh-cart",
+  "name": "Fresh Cart",
+  "sections": 7,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "145 65% 42% | 25 90% 55% | 0 0% 99%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "frontend-craft-studio",
+  "name": "ستوديو فرونت إند كرافت (Frontend Craft Studio)",
+  "sections": 10,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "248 55% 22% | 12 90% 55% | 240 25% 6%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "ai-nexus-institute",
+   "code-camp-junior",
+   "cyber-shield-academy"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "furniture-demo",
+  "name": "LUXURE",
+  "sections": 5,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "35 77% 37% | 35 77% 37% | 0 0% 99%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "hayah-modest-eg",
+  "name": "حياة",
+  "sections": 5,
+  "uniqueElements": 1,
+  "newness": 20,
+  "palette": "28 21% 18% | 26 33% 48% | 39 42% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "layali-edit-eg"
+  ],
+  "pages": 13,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "ink-paper",
+  "name": "Ink & Paper",
+  "sections": 7,
+  "uniqueElements": 1,
+  "newness": 14.3,
+  "palette": "220 55% 25% | 25 60% 45% | 38 28% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "iron-forge",
+  "name": "Iron Forge",
+  "sections": 7,
+  "uniqueElements": 1,
+  "newness": 14.3,
+  "palette": "65 100% 50% | 0 85% 55% | 0 0% 6%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "junior-ai-lab",
+  "name": "مختبر الذكاء الصغير",
+  "sections": 9,
+  "uniqueElements": 4,
+  "newness": 44.4,
+  "palette": "161 74% 38% | 39 92% 56% | 42 36% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 8,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "khemet-fashion-eg",
+  "name": "KHEMET CLOSET",
+  "sections": 8,
+  "uniqueElements": 1,
+  "newness": 12.5,
+  "palette": "151 34% 16% | 41 45% 63% | 24 31% 97%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [],
+  "pages": 12,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "khemet-general-eg",
+  "name": "KHEMET MARKET",
+  "sections": 7,
+  "uniqueElements": 1,
+  "newness": 14.3,
+  "palette": "151 34% 16% | 41 45% 63% | 24 31% 97%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [],
+  "pages": 12,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "khemet-luxe-eg",
+  "name": "KHEMET LUXE",
+  "sections": 7,
+  "uniqueElements": 1,
+  "newness": 14.3,
+  "palette": "0 0% 9% | 220 14% 18% | 0 0% 99%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 12,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "khemet-luxe-v2",
+  "name": "KHEMET LUXE — Editorial Premium",
+  "sections": 8,
+  "uniqueElements": 3,
+  "newness": 37.5,
+  "palette": "151 28% 18% | 41 30% 58% | 40 6% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 12,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "kids-fashion-bazaar",
+  "name": "Kids Bazaar — أزياء أطفال",
+  "sections": 8,
+  "uniqueElements": 1,
+  "newness": 12.5,
+  "palette": "268 55% 45% | 45 95% 55% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-bazaar",
+   "modest-wear-bazaar",
+   "shoes-bazaar",
+   "women-fashion-bazaar"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "kids-fashion-lumiere",
+  "name": "Petit Atelier — أزياء أطفال",
+  "sections": 2,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "205 30% 22% | 14 75% 62% | 40 35% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-lumiere",
+   "menswear-lumiere",
+   "modest-wear-lumiere",
+   "shoes-lumiere",
+   "women-fashion-lumiere"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "kids-fashion-maison",
+  "name": "Maison Kids — أزياء أطفال",
+  "sections": 9,
+  "uniqueElements": 1,
+  "newness": 11.1,
+  "palette": "150 18% 24% | 150 30% 45% | 45 35% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-maison",
+   "menswear-maison",
+   "modest-wear-maison",
+   "shoes-maison",
+   "women-fashion-maison"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "kids-fashion-noor",
+  "name": "Kids Go — أزياء أطفال",
+  "sections": 6,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "190 70% 32% | 350 85% 60% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-noor",
+   "modest-wear-noor",
+   "shoes-noor",
+   "women-fashion-noor"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "kids-play",
+  "name": "Kids Play",
+  "sections": 6,
+  "uniqueElements": 5,
+  "newness": 83.3,
+  "palette": "195 80% 50% | 340 80% 60% | 45 20% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "kwrsat",
+  "name": "كورسات 2026",
+  "sections": 7,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "142 71% 45% | 199 89% 48% | 222 47% 4%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "kwrsat-2026"
+  ],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "kwrsat-2026",
+  "name": "كورسات 2026",
+  "sections": 7,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "142 71% 45% | 199 89% 48% | 222 47% 4%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "kwrsat"
+  ],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "layali-edit-eg",
+  "name": "ليالي إيديت",
+  "sections": 5,
+  "uniqueElements": 1,
+  "newness": 20,
+  "palette": "349 26% 16% | 12 78% 58% | 28 50% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "hayah-modest-eg"
+  ],
+  "pages": 13,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "legacy-default-old",
+  "name": "defalut-theme-old",
+  "sections": 5,
+  "uniqueElements": 3,
+  "newness": 60,
+  "palette": "0 0% 7% | 42 92% 68% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 13,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "look-atelier-eg",
+  "name": "أتيليه",
+  "sections": 9,
+  "uniqueElements": 5,
+  "newness": 55.6,
+  "palette": "250 42% 16% | 262 84% 63% | 42 30% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 13,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "marketplace-avenue",
+  "name": "Marketplace Avenue",
+  "sections": 8,
+  "uniqueElements": 8,
+  "newness": 100,
+  "palette": "23 27% 53% | 352 71% 59% | 260 14% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "marketplace-avenue-ar",
+  "name": "Craft — تحريري هادئ",
+  "sections": 1,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "145 7% 19% | 145 7% 19% | 30 9% 93%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "craft-demo"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "max-care-go",
+  "name": "Max Care Go",
+  "sections": 4,
+  "uniqueElements": 3,
+  "newness": 75,
+  "palette": "173 80% 40% | 160 84% 39% | 195 40% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "men-shoes-eg",
+  "name": "خطوة",
+  "sections": 4,
+  "uniqueElements": 1,
+  "newness": 25,
+  "palette": "214 28% 13% | 18 95% 52% | 36 14% 95%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 13,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "mens-grooming-pro",
+  "name": "Mens Grooming Pro",
+  "sections": 4,
+  "uniqueElements": 3,
+  "newness": 75,
+  "palette": "212 29% 13% | 212 29% 13% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 12,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "menswear-bazaar",
+  "name": "DNK — Brandstore Clone",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "215 55% 30% | 22 85% 52% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 14,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "menswear-bespoke",
+  "name": "Bespoke — أزياء رجالي",
+  "sections": 9,
+  "uniqueElements": 2,
+  "newness": 22.2,
+  "palette": "25 25% 18% | 42 50% 55% | 38 24% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "menswear-dapper",
+  "name": "Dapper — أزياء رجالي",
+  "sections": 7,
+  "uniqueElements": 5,
+  "newness": 71.4,
+  "palette": "150 18% 22% | 18 60% 52% | 40 35% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "menswear-lumiere",
+  "name": "Atelier Homme — أزياء رجالي",
+  "sections": 2,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "210 12% 16% | 28 45% 48% | 40 25% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-lumiere",
+   "kids-fashion-lumiere",
+   "modest-wear-lumiere",
+   "shoes-lumiere",
+   "women-fashion-lumiere"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "menswear-maison",
+  "name": "Maison Homme — أزياء رجالي",
+  "sections": 9,
+  "uniqueElements": 1,
+  "newness": 11.1,
+  "palette": "95 12% 18% | 95 22% 36% | 45 22% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-maison",
+   "kids-fashion-maison",
+   "modest-wear-maison",
+   "shoes-maison",
+   "women-fashion-maison"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "menswear-noor",
+  "name": "AVYRO — Activewear Clone",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "0 0% 12% | 0 72% 46% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 14,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "menswear-oxford",
+  "name": "Oxford — أزياء رجالي",
+  "sections": 8,
+  "uniqueElements": 4,
+  "newness": 50,
+  "palette": "222 45% 18% | 38 55% 50% | 45 30% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "menswear-prime",
+  "name": "Menswear Prime",
+  "sections": 6,
+  "uniqueElements": 6,
+  "newness": 100,
+  "palette": "215 15% 15% | 40 70% 45% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 9,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "menswear-regent",
+  "name": "Regent — أزياء رجالي",
+  "sections": 8,
+  "uniqueElements": 1,
+  "newness": 12.5,
+  "palette": "220 15% 12% | 28 45% 48% | 40 20% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "modern-minimal",
+  "name": "Modern Minimal",
+  "sections": 8,
+  "uniqueElements": 3,
+  "newness": 37.5,
+  "palette": "0 0% 10% | 32 34% 89% | 40 22% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "smart-bazaar"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "modest-wear-bazaar",
+  "name": "Abaya Souq — عبايات ومحجبات",
+  "sections": 8,
+  "uniqueElements": 1,
+  "newness": 12.5,
+  "palette": "330 45% 30% | 330 60% 50% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-bazaar",
+   "kids-fashion-bazaar",
+   "shoes-bazaar",
+   "women-fashion-bazaar"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "modest-wear-lumiere",
+  "name": "Maison Modeste — عبايات ومحجبات",
+  "sections": 2,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "268 25% 22% | 42 60% 55% | 40 30% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-lumiere",
+   "kids-fashion-lumiere",
+   "menswear-lumiere",
+   "shoes-lumiere",
+   "women-fashion-lumiere"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "modest-wear-maison",
+  "name": "Atelier Modeste — عبايات ومحجبات",
+  "sections": 9,
+  "uniqueElements": 1,
+  "newness": 11.1,
+  "palette": "30 25% 20% | 30 35% 45% | 40 35% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-maison",
+   "kids-fashion-maison",
+   "menswear-maison",
+   "shoes-maison",
+   "women-fashion-maison"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "modest-wear-noor",
+  "name": "Hijab House — عبايات ومحجبات",
+  "sections": 6,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "160 45% 25% | 160 55% 45% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-noor",
+   "kids-fashion-noor",
+   "shoes-noor",
+   "women-fashion-noor"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "mono-jewel-atelier",
+  "name": "Mono Atelier — مجوهرات",
+  "sections": 9,
+  "uniqueElements": 8,
+  "newness": 88.9,
+  "palette": "0 0% 13.33% | 0 0% 89.8% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "mystic-desert",
+  "name": "Mystic Desert",
+  "sections": 6,
+  "uniqueElements": 2,
+  "newness": 33.3,
+  "palette": "30 80% 40% | 20 70% 50% | 40 20% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 7,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "nile-bistro",
+  "name": "Nile Bistro",
+  "sections": 7,
+  "uniqueElements": 2,
+  "newness": 28.6,
+  "palette": "10 58% 18% | 16 88% 52% | 34 45% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "nile-elegance-eg",
+  "name": "Nile Elegance",
+  "sections": 7,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "28 22% 12% | 42 72% 52% | 38 30% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 11,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "nova-mobile",
+  "name": "Nova Mobile",
+  "sections": 5,
+  "uniqueElements": 4,
+  "newness": 80,
+  "palette": "230 75% 55% | 190 90% 50% | 210 20% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "opulence",
+  "name": "Opulence",
+  "sections": 6,
+  "uniqueElements": 2,
+  "newness": 33.3,
+  "palette": "42 75% 55% | 42 60% 45% | 0 0% 4%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "pawsome",
+  "name": "Pawsome",
+  "sections": 7,
+  "uniqueElements": 2,
+  "newness": 28.6,
+  "palette": "42 85% 55% | 160 50% 45% | 38 55% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "pc-hub-eg",
+  "name": "PC HUB",
+  "sections": 3,
+  "uniqueElements": 3,
+  "newness": 100,
+  "palette": "47 100% 54% | 7 84% 60% | 220 20% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 11,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "perfume-eg",
+  "name": "أثر",
+  "sections": 4,
+  "uniqueElements": 3,
+  "newness": 75,
+  "palette": "313 28% 16% | 41 66% 58% | 36 30% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "women-fashion-eg"
+  ],
+  "pages": 11,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "prime-butcher-luxe",
+  "name": "Prime Butcher Luxe",
+  "sections": 3,
+  "uniqueElements": 3,
+  "newness": 100,
+  "palette": "0 0% 7% | 45 40% 55% | 0 0% 5%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "redline-auto",
+  "name": "Red Line Auto",
+  "sections": 7,
+  "uniqueElements": 3,
+  "newness": 42.9,
+  "palette": "0 84% 50% | 0 84% 50% | 0 0% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 12,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "restaurant-demo",
+  "name": "BiteRush",
+  "sections": 7,
+  "uniqueElements": 4,
+  "newness": 57.1,
+  "palette": "7 86% 52% | 27 100% 53% | 36 100% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 9,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "rihla-resort-eg",
+  "name": "رحلة ريزورت",
+  "sections": 6,
+  "uniqueElements": 2,
+  "newness": 33.3,
+  "palette": "174 32% 20% | 18 75% 60% | 40 58% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 13,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "rose-boutique-eg",
+  "name": "روزا",
+  "sections": 6,
+  "uniqueElements": 4,
+  "newness": 66.7,
+  "palette": "18 16% 14% | 341 45% 72% | 32 40% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 12,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "shoes-bazaar",
+  "name": "Shoe Souq — أحذية",
+  "sections": 8,
+  "uniqueElements": 1,
+  "newness": 12.5,
+  "palette": "215 50% 28% | 22 85% 52% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-bazaar",
+   "kids-fashion-bazaar",
+   "modest-wear-bazaar",
+   "women-fashion-bazaar"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "shoes-lumiere",
+  "name": "Sole Atelier — أحذية",
+  "sections": 2,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "25 15% 18% | 28 40% 48% | 40 25% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-lumiere",
+   "kids-fashion-lumiere",
+   "menswear-lumiere",
+   "modest-wear-lumiere",
+   "women-fashion-lumiere"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "shoes-maison",
+  "name": "Maison Sole — أحذية",
+  "sections": 9,
+  "uniqueElements": 1,
+  "newness": 11.1,
+  "palette": "20 30% 24% | 20 40% 42% | 40 30% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-maison",
+   "kids-fashion-maison",
+   "menswear-maison",
+   "modest-wear-maison",
+   "women-fashion-maison"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "shoes-noor",
+  "name": "Kadam — أحذية",
+  "sections": 6,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "0 0% 12% | 0 70% 48% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-noor",
+   "kids-fashion-noor",
+   "modest-wear-noor",
+   "women-fashion-noor"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "shop-orbit",
+  "name": "Shop Orbit",
+  "sections": 5,
+  "uniqueElements": 1,
+  "newness": 20,
+  "palette": "226 100% 58% | 171 78% 40% | 210 33% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "skill-lab",
+  "name": "Skill Lab",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "265 65% 58% | 185 60% 50% | 230 20% 10%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "smart-bazaar",
+  "name": "Smart Bazaar",
+  "sections": 8,
+  "uniqueElements": 2,
+  "newness": 25,
+  "palette": "213 88% 45% | 34 95% 54% | 210 40% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "modern-minimal"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "soft-graceful",
+  "name": "Graceful",
+  "sections": 17,
+  "uniqueElements": 14,
+  "newness": 82.4,
+  "palette": "0 0% 9% | 11 73% 57% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 19,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "solea-femme",
+  "name": "Solea Femme",
+  "sections": 6,
+  "uniqueElements": 2,
+  "newness": 33.3,
+  "palette": "24 20% 14% | 39 55% 68% | 38 60% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 11,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tech-forge-academy",
+  "name": "أكاديمية ديف فورج التقنية (DevForge Academy)",
+  "sections": 10,
+  "uniqueElements": 4,
+  "newness": 40,
+  "palette": "160 84% 39% | 190 95% 45% | 224 71% 4%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-001-bulk-commerce-women-fashion",
+  "name": "HYPER — متجر أثاث",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "0 0% 9% | 64 80% 68% | 38 33% 94%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-002-marketplace-multi-women-fashion",
+  "name": "MULTIDEPT — WoodMart Fashion Colors",
+  "sections": 7,
+  "uniqueElements": 7,
+  "newness": 100,
+  "palette": "145 100% 33% | 48 100% 50% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-003-local-market-women-fashion",
+  "name": "BELLA — أزياء نسائية محلية",
+  "sections": 11,
+  "uniqueElements": 11,
+  "newness": 100,
+  "palette": "0 0% 8% | 356 65% 48% | 40 25% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-004-original-women-fashion",
+  "name": "Bento Studio — أزياء حريمي",
+  "sections": 10,
+  "uniqueElements": 2,
+  "newness": 20,
+  "palette": "24 20% 20% | 12 50% 52% | 34 24% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-009-modular-catalog-kids-fashion",
+  "name": "Playground — أزياء أطفال",
+  "sections": 10,
+  "uniqueElements": 10,
+  "newness": 100,
+  "palette": "0 0% 10% | 134 12% 33% | 0 0% 94%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-010-multi-department-kids-fashion",
+  "name": "SmartBaby — عالم البيبي",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "172 46% 69% | 340 82% 76% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 13,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-011-local-market-kids-fashion",
+  "name": "Lines Kids — أزياء أطفال",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "67 13% 27% | 1 54% 54% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-012-original-kids-fashion",
+  "name": "Storybook — أزياء أطفال",
+  "sections": 10,
+  "uniqueElements": 3,
+  "newness": 30,
+  "palette": "40 50% 60% | 32 55% 50% | 225 30% 8%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-013-modest-warehouse-atelier",
+  "name": "Atelier Warehouse — أتيلييه عبايات وأزياء محتشمة",
+  "sections": 17,
+  "uniqueElements": 15,
+  "newness": 88.2,
+  "palette": "231 61% 30% | 189 100% 43% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-014-modest-porto-editorial",
+  "name": "Porto Edit — عبايات",
+  "sections": 9,
+  "uniqueElements": 3,
+  "newness": 33.3,
+  "palette": "20 30% 22% | 18 55% 44% | 40 38% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-015-modest-souq-cod",
+  "name": "Souq Modest — عبايات",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "345 45% 32% | 38 70% 50% | 0 0% 99%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-016-modest-veil-story",
+  "name": "Veil Story — عبايات",
+  "sections": 9,
+  "uniqueElements": 2,
+  "newness": 22.2,
+  "palette": "255 30% 30% | 15 65% 58% | 250 30% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-017-shoes-impulse-grid",
+  "name": "Impulse Grid — أحذية",
+  "sections": 8,
+  "uniqueElements": 2,
+  "newness": 25,
+  "palette": "12 78% 46% | 205 85% 45% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-018-shoes-kadence-clean",
+  "name": "Saddle — Leather Shop",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "38 43% 28% | 38 44% 50% | 30 45% 6%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 13,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-019-shoes-cairo-cod",
+  "name": "Cairo Stride — أحذية",
+  "sections": 9,
+  "uniqueElements": 2,
+  "newness": 22.2,
+  "palette": "350 70% 42% | 40 90% 52% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-020-shoes-sole-atelier",
+  "name": "Sole Atelier — أحذية",
+  "sections": 9,
+  "uniqueElements": 1,
+  "newness": 11.1,
+  "palette": "215 35% 18% | 38 70% 55% | 220 30% 10%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-021-bags-motion-rail",
+  "name": "Motion — Activewear",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "223 80% 58% | 14 99% 49% | 60 10% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-022-bags-blocksy-mosaic",
+  "name": "Garderobe — Editorial Fashion",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "358 79% 56% | 358 79% 56% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 7,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-023-bags-souq-bazaar",
+  "name": "Souq Bazaar — شنط",
+  "sections": 9,
+  "uniqueElements": 2,
+  "newness": 22.2,
+  "palette": "285 45% 38% | 45 80% 52% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-024-bags-maison-story",
+  "name": "Maison Story — شنط",
+  "sections": 9,
+  "uniqueElements": 2,
+  "newness": 22.2,
+  "palette": "30 20% 24% | 355 50% 45% | 40 30% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-025-cinematic-fragrance-perfume",
+  "name": "Noir Atelier — Activewear",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "180 4% 12% | 75 100% 64% | 0 0% 99%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-026-paper-fragrance-perfume",
+  "name": "Papier Parfumé — عطور",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "24 30% 22% | 18 55% 46% | 40 33% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-027-attar-market-perfume",
+   "tpl-028-ritual-apothecary-perfume"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-027-attar-market-perfume",
+  "name": "سوق العطّار — عطور",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "38 78% 56% | 16 82% 56% | 285 26% 9%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-026-paper-fragrance-perfume",
+   "tpl-028-ritual-apothecary-perfume"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-028-ritual-apothecary-perfume",
+  "name": "Ritual Lab — عطور",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "150 22% 26% | 40 48% 46% | 90 16% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-026-paper-fragrance-perfume",
+   "tpl-027-attar-market-perfume"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-029-beauty-expanse-editorial",
+  "name": "Expanse Furniture — أثاث وديكور",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "233 14% 16% | 88 14% 82% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 12,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-030-beauty-neve-light",
+  "name": "Neve Light — مكياج",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "340 35% 42% | 45 75% 55% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-031-beauty-ritual-cod",
+  "name": "Ritual COD — مكياج",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "353 49% 33% | 353 55% 66% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-032-beauty-glow-lab",
+  "name": "Glow Lab — مكياج",
+  "sections": 9,
+  "uniqueElements": 1,
+  "newness": 11.1,
+  "palette": "255 25% 32% | 330 55% 60% | 250 25% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-033-skincare-derme-editorial",
+  "name": "Be Yours — جمال وعناية بالبشرة",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "0 0% 4% | 74 100% 65% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 13,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-034-skincare-pure-neve",
+  "name": "Pure Neve — عناية بالبشرة",
+  "sections": 8,
+  "uniqueElements": 1,
+  "newness": 12.5,
+  "palette": "205 30% 26% | 188 40% 55% | 200 40% 99%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-035-skincare-ritual-cod",
+  "name": "Ritual Skin — عناية بالبشرة",
+  "sections": 9,
+  "uniqueElements": 2,
+  "newness": 22.2,
+  "palette": "24 45% 30% | 18 55% 58% | 35 40% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-036-skincare-atelier-origin",
+  "name": "Skin Atelier — عناية بالبشرة",
+  "sections": 9,
+  "uniqueElements": 2,
+  "newness": 22.2,
+  "palette": "285 25% 26% | 330 35% 60% | 285 20% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-037-bilateral-contrast-electronics",
+  "name": "Bilateral — إلكترونيات",
+  "sections": 10,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "220 16% 12% | 214 92% 50% | 0 0% 99%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-038-lean-panel-electronics",
+  "name": "Lean Panel — إلكترونيات",
+  "sections": 9,
+  "uniqueElements": 2,
+  "newness": 22.2,
+  "palette": "203 100% 38% | 41 96% 59% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-046-forgebox-gaming"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-039-souq-counter-electronics",
+  "name": "Souq Counter — إلكترونيات",
+  "sections": 9,
+  "uniqueElements": 2,
+  "newness": 22.2,
+  "palette": "24 92% 50% | 210 86% 46% | 30 30% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-040-circuit-atelier-electronics",
+  "name": "Circuit Atelier — إلكترونيات",
+  "sections": 12,
+  "uniqueElements": 2,
+  "newness": 16.7,
+  "palette": "240 14% 12% | 265 72% 56% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-041-chroma-drop-mobiles",
+  "name": "SPARK — Quiet Luxury",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "0 0% 7% | 0 0% 7% | 0 0% 100%",
+  "paletteTwins": 3,
+  "identicalSequenceWith": [],
+  "pages": 10,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-042-depot-grid-mobiles",
+  "name": "Depot Grid — موبايلات",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "200 100% 38% | 200 100% 38% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-043-gilded-boutique-mobiles",
+  "name": "Gilded Mobile — موبايلات",
+  "sections": 10,
+  "uniqueElements": 3,
+  "newness": 30,
+  "palette": "168 32% 22% | 40 62% 50% | 40 40% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-044-orbit-motion-mobiles",
+  "name": "Orbit Motion — موبايلات",
+  "sections": 11,
+  "uniqueElements": 1,
+  "newness": 9.1,
+  "palette": "205 34% 14% | 285 84% 60% | 210 24% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-045-brightstage-gaming",
+  "name": "Brightstage — كمبيوتر وجيمنج",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "222 24% 12% | 205 100% 48% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-046-forgebox-gaming",
+  "name": "Forgebox — كمبيوتر وجيمنج",
+  "sections": 9,
+  "uniqueElements": 2,
+  "newness": 22.2,
+  "palette": "222 47% 18% | 22 96% 52% | 210 30% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-038-lean-panel-electronics"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-047-nocturne-gaming",
+  "name": "Nocturne — كمبيوتر وجيمنج",
+  "sections": 9,
+  "uniqueElements": 1,
+  "newness": 11.1,
+  "palette": "258 40% 12% | 262 84% 66% | 246 24% 7%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-048-loadout-arena-gaming",
+  "name": "Loadout Arena — كمبيوتر وجيمنج",
+  "sections": 10,
+  "uniqueElements": 3,
+  "newness": 30,
+  "palette": "195 90% 46% | 322 88% 58% | 210 30% 6%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-049-oakline-furniture",
+  "name": "Elegant — مسافة 2",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "26 39% 47% | 26 39% 47% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-050-marlin-furniture",
+  "name": "Marlin — أثاث وديكور",
+  "sections": 10,
+  "uniqueElements": 1,
+  "newness": 10,
+  "palette": "145 48% 38% | 41 96% 59% | 40 24% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-051-sadou-furniture",
+  "name": "ليان — Layan Beauty",
+  "sections": 1,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "0 37% 62% | 0 37% 62% | 18 54% 97%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-122-layan-beauty"
+  ],
+  "pages": 10,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-052-riwaq-furniture",
+  "name": "Riwaq — أثاث وديكور",
+  "sections": 11,
+  "uniqueElements": 1,
+  "newness": 9.1,
+  "palette": "20 8% 16% | 18 58% 44% | 40 14% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-053-haven-housewares",
+  "name": "Haven — أدوات منزلية",
+  "sections": 7,
+  "uniqueElements": 6,
+  "newness": 85.7,
+  "palette": "252 15% 19% | 0 100% 95% | 40 38% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-054-culina-housewares",
+  "name": "Culina — أدوات منزلية",
+  "sections": 9,
+  "uniqueElements": 1,
+  "newness": 11.1,
+  "palette": "222 45% 20% | 38 92% 50% | 40 20% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-055-daralbait-housewares",
+  "name": "Dar Albait — أدوات منزلية",
+  "sections": 9,
+  "uniqueElements": 1,
+  "newness": 11.1,
+  "palette": "28 36% 24% | 88 42% 38% | 44 42% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-063-rawda-produce"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-056-beit-housewares",
+  "name": "Beit — أدوات منزلية",
+  "sections": 11,
+  "uniqueElements": 1,
+  "newness": 9.1,
+  "palette": "18 52% 40% | 152 30% 32% | 36 36% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-057-baqala-grocery",
+  "name": "Baqala — سوبر ماركت",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "152 34% 24% | 36 86% 50% | 42 42% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-058-souq-grocery",
+  "name": "Souq — سوبر ماركت",
+  "sections": 10,
+  "uniqueElements": 1,
+  "newness": 10,
+  "palette": "0 65% 50% | 41 96% 59% | 40 46% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-059-khayr-grocery",
+  "name": "Khayr — سوبر ماركت",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "88 38% 30% | 42 74% 46% | 44 44% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-060-makhzan-grocery",
+  "name": "Makhzan — بقالة المنزل",
+  "sections": 10,
+  "uniqueElements": 2,
+  "newness": 20,
+  "palette": "205 28% 46% | 206 28% 36% | 40 38% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-061-bustan-produce",
+  "name": "Bustan — خضار وفاكهة",
+  "sections": 10,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "152 52% 26% | 28 92% 52% | 48 42% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-062-khudra-produce",
+  "name": "Khudra — خضار وفاكهة",
+  "sections": 10,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "85 86% 36% | 0 77% 54% | 42 34% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-063-rawda-produce",
+  "name": "Rawda — خضار وفاكهة",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "348 42% 34% | 40 72% 48% | 42 40% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-055-daralbait-housewares"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-064-mazra3a-produce",
+  "name": "مزرعة أورجانيك — WoodMart Organic",
+  "sections": 11,
+  "uniqueElements": 11,
+  "newness": 100,
+  "palette": "79 60% 42% | 41 96% 59% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-065-qassab-noir",
+  "name": "The Organic Butchery — الجزار العضوي",
+  "sections": 12,
+  "uniqueElements": 12,
+  "newness": 100,
+  "palette": "80 19% 27% | 47 41% 53% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-066-lahma-fresh",
+  "name": "لحمة فريش — جزارة أونلاين كلاسيكية",
+  "sections": 8,
+  "uniqueElements": 8,
+  "newness": 100,
+  "palette": "359 23% 47% | 359 23% 47% | 60 8% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-067-dahab-meat",
+  "name": "ذهب — جزارة العزومة",
+  "sections": 8,
+  "uniqueElements": 3,
+  "newness": 37.5,
+  "palette": "150 32% 20% | 42 62% 48% | 42 38% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-068-baladi-butchery",
+  "name": "جزارة البلد — بلدي على أصوله",
+  "sections": 8,
+  "uniqueElements": 5,
+  "newness": 62.5,
+  "palette": "12 58% 40% | 32 55% 42% | 38 42% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-069-noor-pharmacy",
+  "name": "Noor — صيدلية",
+  "sections": 11,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "174 62% 24% | 38 94% 52% | 180 34% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-070-afia-pharmacy",
+  "name": "Afia — صيدلية العافية",
+  "sections": 11,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "214 56% 32% | 168 56% 38% | 210 44% 99%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-071-salama-pharmacy",
+  "name": "Salama — صيدلية السلامة",
+  "sections": 14,
+  "uniqueElements": 10,
+  "newness": 71.4,
+  "palette": "350 54% 37% | 47 100% 62% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-072-original-pharmacy",
+  "name": "Sehaty — صيدلية الاشتراك",
+  "sections": 10,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "222 48% 30% | 12 76% 52% | 210 36% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-072-sehaty-pharmacy",
+  "name": "Sehaty — صيدلية الاشتراك",
+  "sections": 11,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "222 48% 30% | 12 76% 52% | 210 36% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-073-bulk-warehouse-restaurants",
+  "name": "مستودع المطاعم — وجبات وقوائم كبيرة",
+  "sections": 9,
+  "uniqueElements": 4,
+  "newness": 44.4,
+  "palette": "0 0% 13% | 18 88% 50% | 30 28% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-074-flex-store-restaurants",
+  "name": "فليكس — مطاعم وكافيهات",
+  "sections": 9,
+  "uniqueElements": 2,
+  "newness": 22.2,
+  "palette": "18 24% 15% | 24 90% 52% | 36 44% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-074-sabah-cafe",
+  "name": "Sabah — Restaurant & Café",
+  "sections": 11,
+  "uniqueElements": 11,
+  "newness": 100,
+  "palette": "0 100% 19% | 0 100% 19% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-075-layali-dining",
+  "name": "Luxe — عناية وجمال",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "0 0% 10% | 21 42% 65% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-076-wasla-cloud-kitchen",
+  "name": "Wasla — مطبخ سحابي",
+  "sections": 10,
+  "uniqueElements": 1,
+  "newness": 10,
+  "palette": "8 78% 46% | 45 96% 52% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-077-conversion-fashion-bakery",
+  "name": "فرن النور — حلويات ومخبوزات",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "24 38% 22% | 96 34% 42% | 40 44% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-081-motion-story-pets",
+   "tpl-081-rafiq-sunroom",
+   "tpl-085-nileline-parts",
+   "tpl-089-image-led-sports",
+   "tpl-089-nafas-athletic",
+   "tpl-109-horizon-gold-jewelry",
+   "tpl-113-calm-clean-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-077-volt-sports",
+  "name": "Azimuth — Workout",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "0 0% 18% | 0 0% 18% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 7,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-078-lean-astra-bakery",
+  "name": "دافئ — فرن الحلويات",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "350 28% 24% | 20 68% 52% | 36 40% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-090-hadid-gym",
+   "tpl-090-multi-department-sports",
+   "tpl-094-commercial-grid-stationery",
+   "tpl-094-nile-library",
+   "tpl-102-khadra-nursery"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-078-rafiq-pets",
+  "name": "RAFIQ — Pets & Supplies",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "44 100% 70% | 338 84% 87% | 40 64% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 11,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-079-gulf-luxurious-bakery",
+  "name": "لؤلؤة — حلويات فاخرة",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "0 0% 12% | 42 62% 48% | 40 30% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-079-hadiya-gifts",
+  "name": "FLORIL — Florist Boutique & Decoration",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "340 80% 52% | 340 80% 52% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 7,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-080-furn-al-hara",
+  "name": "حلو — فرن الحارة",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "24 42% 26% | 14 66% 48% | 38 50% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-080-original-bakery",
+   "tpl-088-warsha-auto",
+   "tpl-092-khatwa-daily",
+   "tpl-092-original-sports",
+   "tpl-100-box-gifting",
+   "tpl-104-aseesa-decor",
+   "tpl-108-atar-daily",
+   "tpl-112-atelier-jewelry",
+   "tpl-116-original-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-080-original-bakery",
+  "name": "حلويات ومخبوزات — Original",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "24 42% 26% | 14 66% 48% | 38 50% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-080-furn-al-hara",
+   "tpl-088-warsha-auto",
+   "tpl-092-khatwa-daily",
+   "tpl-092-original-sports",
+   "tpl-100-box-gifting",
+   "tpl-104-aseesa-decor",
+   "tpl-108-atar-daily",
+   "tpl-112-atelier-jewelry",
+   "tpl-116-original-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-081-motion-story-pets",
+  "name": "حيوانات أليفة — Motion Story",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "186 34% 24% | 26 86% 56% | 42 52% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-077-conversion-fashion-bakery",
+   "tpl-081-rafiq-sunroom",
+   "tpl-085-nileline-parts",
+   "tpl-089-image-led-sports",
+   "tpl-089-nafas-athletic",
+   "tpl-109-horizon-gold-jewelry",
+   "tpl-113-calm-clean-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-081-rafiq-sunroom",
+  "name": "رفيق — مستلزمات الحيوانات",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "186 34% 24% | 26 86% 56% | 42 52% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-077-conversion-fashion-bakery",
+   "tpl-081-motion-story-pets",
+   "tpl-085-nileline-parts",
+   "tpl-089-image-led-sports",
+   "tpl-089-nafas-athletic",
+   "tpl-109-horizon-gold-jewelry",
+   "tpl-113-calm-clean-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-082-marketplace-multi-pets",
+  "name": "حيوانات أليفة — Marketplace Multi",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "162 30% 26% | 12 84% 60% | 150 22% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-082-miao-playhouse",
+   "tpl-098-fast-blocks-gifts",
+   "tpl-098-sanaa-crafts",
+   "tpl-106-adasa-eyewear"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-082-miao-playhouse",
+  "name": "مياو — عالم القطط والكلاب",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "162 30% 26% | 12 84% 60% | 150 22% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-082-marketplace-multi-pets",
+   "tpl-098-fast-blocks-gifts",
+   "tpl-098-sanaa-crafts",
+   "tpl-106-adasa-eyewear"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-083-anees-supply",
+  "name": "أنيس — بيت الحيوانات",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "280 28% 26% | 40 62% 52% | 40 30% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-083-gulf-market-pets",
+   "tpl-095-gulf-market-stationery",
+   "tpl-095-qalam-stationery",
+   "tpl-099-gulf-market-gifts",
+   "tpl-099-zeina-gifts",
+   "tpl-107-bareq-sunglasses",
+   "tpl-111-souq-jewelry",
+   "tpl-115-gulf-market-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-083-gulf-market-pets",
+  "name": "حيوانات أليفة — Gulf Market",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "280 28% 26% | 40 62% 52% | 40 30% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-083-anees-supply",
+   "tpl-095-gulf-market-stationery",
+   "tpl-095-qalam-stationery",
+   "tpl-099-gulf-market-gifts",
+   "tpl-099-zeina-gifts",
+   "tpl-107-bareq-sunglasses",
+   "tpl-111-souq-jewelry",
+   "tpl-115-gulf-market-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-084-kufuf-care",
+  "name": "كفوف — رعاية يومية",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "96 18% 24% | 24 68% 52% | 44 30% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-084-original-pets",
+   "tpl-096-original-stationery",
+   "tpl-096-raff-home-library"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-084-original-pets",
+  "name": "حيوانات أليفة — Original",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "96 18% 24% | 24 68% 52% | 44 30% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-084-kufuf-care",
+   "tpl-096-original-stationery",
+   "tpl-096-raff-home-library"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-085-nileline-parts",
+  "name": "نايل لاين — قطع غيار",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "214 42% 20% | 204 78% 44% | 210 30% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-077-conversion-fashion-bakery",
+   "tpl-081-motion-story-pets",
+   "tpl-081-rafiq-sunroom",
+   "tpl-089-image-led-sports",
+   "tpl-089-nafas-athletic",
+   "tpl-109-horizon-gold-jewelry",
+   "tpl-113-calm-clean-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-086-flexbay-parts",
+  "name": "فلكس باي — قطع وخدمة",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "4 68% 42% | 32 82% 48% | 36 32% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-110-neve-jewelry",
+   "tpl-114-flex-store-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-087-souq-auto-market",
+  "name": "سوق قطع الغيار",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "0 0% 7% | 0 0% 7% | 0 0% 100%",
+  "paletteTwins": 3,
+  "identicalSequenceWith": [
+   "tpl-121-classic",
+   "tpl-126-classic-clean"
+  ],
+  "pages": 10,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-088-warsha-auto",
+  "name": "ورشتك — قطع وميكانيكا",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "0 0% 12% | 45 92% 50% | 40 10% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-080-furn-al-hara",
+   "tpl-080-original-bakery",
+   "tpl-092-khatwa-daily",
+   "tpl-092-original-sports",
+   "tpl-100-box-gifting",
+   "tpl-104-aseesa-decor",
+   "tpl-108-atar-daily",
+   "tpl-112-atelier-jewelry",
+   "tpl-116-original-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-089-image-led-sports",
+  "name": "رياضة ولياقة — Image Led",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "0 0% 10% | 72 88% 52% | 0 0% 100%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-077-conversion-fashion-bakery",
+   "tpl-081-motion-story-pets",
+   "tpl-081-rafiq-sunroom",
+   "tpl-085-nileline-parts",
+   "tpl-089-nafas-athletic",
+   "tpl-109-horizon-gold-jewelry",
+   "tpl-113-calm-clean-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-089-nafas-athletic",
+  "name": "نَفَس — رياضة ولياقة",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "0 0% 10% | 72 88% 52% | 0 0% 100%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-077-conversion-fashion-bakery",
+   "tpl-081-motion-story-pets",
+   "tpl-081-rafiq-sunroom",
+   "tpl-085-nileline-parts",
+   "tpl-089-image-led-sports",
+   "tpl-109-horizon-gold-jewelry",
+   "tpl-113-calm-clean-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-090-hadid-gym",
+  "name": "حديد — جيم وتجهيزات",
+  "sections": 8,
+  "uniqueElements": 1,
+  "newness": 12.5,
+  "palette": "220 16% 14% | 198 92% 52% | 220 20% 8%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-078-lean-astra-bakery",
+   "tpl-090-multi-department-sports",
+   "tpl-094-commercial-grid-stationery",
+   "tpl-094-nile-library",
+   "tpl-102-khadra-nursery"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-090-multi-department-sports",
+  "name": "رياضة ولياقة — Multi Department",
+  "sections": 8,
+  "uniqueElements": 1,
+  "newness": 12.5,
+  "palette": "220 16% 14% | 198 92% 52% | 220 20% 8%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-078-lean-astra-bakery",
+   "tpl-090-hadid-gym",
+   "tpl-094-commercial-grid-stationery",
+   "tpl-094-nile-library",
+   "tpl-102-khadra-nursery"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-091-gulf-market-sports",
+  "name": "رياضة ولياقة — Gulf Market",
+  "sections": 7,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "214 42% 22% | 42 68% 52% | 42 40% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-091-midan-sports"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-091-midan-sports",
+  "name": "ميدان — أجهزة رياضية",
+  "sections": 7,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "214 42% 22% | 42 68% 52% | 42 40% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-091-gulf-market-sports"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-092-khatwa-daily",
+  "name": "خطوة — لياقة يومية",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "28 30% 22% | 16 74% 50% | 38 34% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-080-furn-al-hara",
+   "tpl-080-original-bakery",
+   "tpl-088-warsha-auto",
+   "tpl-092-original-sports",
+   "tpl-100-box-gifting",
+   "tpl-104-aseesa-decor",
+   "tpl-108-atar-daily",
+   "tpl-112-atelier-jewelry",
+   "tpl-116-original-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-092-original-sports",
+  "name": "رياضة ولياقة — Original",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "28 30% 22% | 16 74% 50% | 38 34% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-080-furn-al-hara",
+   "tpl-080-original-bakery",
+   "tpl-088-warsha-auto",
+   "tpl-092-khatwa-daily",
+   "tpl-100-box-gifting",
+   "tpl-104-aseesa-decor",
+   "tpl-108-atar-daily",
+   "tpl-112-atelier-jewelry",
+   "tpl-116-original-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-093-friendly-craft-stationery",
+  "name": "كتب وأدوات مكتبية — Friendly Craft",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "214 30% 22% | 18 60% 46% | 40 40% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-093-waraq-books",
+   "tpl-101-shatla-plants",
+   "tpl-105-nazra-optical"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-093-waraq-books",
+  "name": "ورق — كتب وأدوات مكتبية",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "214 30% 22% | 18 60% 46% | 40 40% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-093-friendly-craft-stationery",
+   "tpl-101-shatla-plants",
+   "tpl-105-nazra-optical"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-094-commercial-grid-stationery",
+  "name": "كتب وأدوات مكتبية — Commercial Grid",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "350 40% 24% | 40 62% 50% | 40 44% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-078-lean-astra-bakery",
+   "tpl-090-hadid-gym",
+   "tpl-090-multi-department-sports",
+   "tpl-094-nile-library",
+   "tpl-102-khadra-nursery"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-094-nile-library",
+  "name": "مكتبة النيل",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "350 40% 24% | 40 62% 50% | 40 44% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-078-lean-astra-bakery",
+   "tpl-090-hadid-gym",
+   "tpl-090-multi-department-sports",
+   "tpl-094-commercial-grid-stationery",
+   "tpl-102-khadra-nursery"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-095-gulf-market-stationery",
+  "name": "كتب وأدوات مكتبية — Gulf Market",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "158 34% 22% | 42 60% 48% | 42 40% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-083-anees-supply",
+   "tpl-083-gulf-market-pets",
+   "tpl-095-qalam-stationery",
+   "tpl-099-gulf-market-gifts",
+   "tpl-099-zeina-gifts",
+   "tpl-107-bareq-sunglasses",
+   "tpl-111-souq-jewelry",
+   "tpl-115-gulf-market-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-095-qalam-stationery",
+  "name": "قلم — مكتبة عصرية",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "158 34% 22% | 42 60% 48% | 42 40% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-083-anees-supply",
+   "tpl-083-gulf-market-pets",
+   "tpl-095-gulf-market-stationery",
+   "tpl-099-gulf-market-gifts",
+   "tpl-099-zeina-gifts",
+   "tpl-107-bareq-sunglasses",
+   "tpl-111-souq-jewelry",
+   "tpl-115-gulf-market-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-096-original-stationery",
+  "name": "كتب وأدوات مكتبية — Original",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "40 12% 26% | 28 66% 50% | 40 26% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-084-kufuf-care",
+   "tpl-084-original-pets",
+   "tpl-096-raff-home-library"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-096-raff-home-library",
+  "name": "رفّ — مكتبة البيت",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "40 12% 26% | 28 66% 50% | 40 26% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-084-kufuf-care",
+   "tpl-084-original-pets",
+   "tpl-096-original-stationery"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-097-hadiya-boxes",
+  "name": "هديّة — بوكسات وحرف",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "18 34% 24% | 350 52% 46% | 32 44% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-097-symmetric-clean-gifts"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-097-symmetric-clean-gifts",
+  "name": "هدايا وحرف يدوية — Symmetric Clean",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "18 34% 24% | 350 52% 46% | 32 44% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-097-hadiya-boxes"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-098-fast-blocks-gifts",
+  "name": "هدايا وحرف يدوية — Fast Blocks",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "78 20% 24% | 14 66% 50% | 34 36% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-082-marketplace-multi-pets",
+   "tpl-082-miao-playhouse",
+   "tpl-098-sanaa-crafts",
+   "tpl-106-adasa-eyewear"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-098-sanaa-crafts",
+  "name": "صنعة — حرف يدوية",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "78 20% 24% | 14 66% 50% | 34 36% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-082-marketplace-multi-pets",
+   "tpl-082-miao-playhouse",
+   "tpl-098-fast-blocks-gifts",
+   "tpl-106-adasa-eyewear"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-099-gulf-market-gifts",
+  "name": "هدايا وحرف يدوية — Gulf Market",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "276 36% 24% | 40 66% 52% | 40 40% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-083-anees-supply",
+   "tpl-083-gulf-market-pets",
+   "tpl-095-gulf-market-stationery",
+   "tpl-095-qalam-stationery",
+   "tpl-099-zeina-gifts",
+   "tpl-107-bareq-sunglasses",
+   "tpl-111-souq-jewelry",
+   "tpl-115-gulf-market-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-099-zeina-gifts",
+  "name": "زينة — هدايا ومناسبات",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "276 36% 24% | 40 66% 52% | 40 40% 98%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-083-anees-supply",
+   "tpl-083-gulf-market-pets",
+   "tpl-095-gulf-market-stationery",
+   "tpl-095-qalam-stationery",
+   "tpl-099-gulf-market-gifts",
+   "tpl-107-bareq-sunglasses",
+   "tpl-111-souq-jewelry",
+   "tpl-115-gulf-market-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-100-box-gifting",
+  "name": "بوكس — هدايا جاهزة",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "26 28% 22% | 14 62% 48% | 36 34% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-080-furn-al-hara",
+   "tpl-080-original-bakery",
+   "tpl-088-warsha-auto",
+   "tpl-092-khatwa-daily",
+   "tpl-092-original-sports",
+   "tpl-104-aseesa-decor",
+   "tpl-108-atar-daily",
+   "tpl-112-atelier-jewelry",
+   "tpl-116-original-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-101-shatla-plants",
+  "name": "شتلة — نباتات البيت",
+  "sections": 8,
+  "uniqueElements": 1,
+  "newness": 12.5,
+  "palette": "150 30% 22% | 96 36% 42% | 44 36% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-093-friendly-craft-stationery",
+   "tpl-093-waraq-books",
+   "tpl-105-nazra-optical"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-102-khadra-nursery",
+  "name": "خضرا — مشتل وزراعة",
+  "sections": 8,
+  "uniqueElements": 1,
+  "newness": 12.5,
+  "palette": "84 22% 24% | 24 62% 48% | 40 32% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-078-lean-astra-bakery",
+   "tpl-090-hadid-gym",
+   "tpl-090-multi-department-sports",
+   "tpl-094-commercial-grid-stationery",
+   "tpl-094-nile-library"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-103-waha-plants",
+  "name": "واحة — نباتات",
+  "sections": 7,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "160 34% 20% | 42 62% 50% | 42 38% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-104-aseesa-decor",
+  "name": "أصيص — نباتات وديكور",
+  "sections": 9,
+  "uniqueElements": 1,
+  "newness": 11.1,
+  "palette": "150 16% 22% | 18 58% 48% | 40 28% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-080-furn-al-hara",
+   "tpl-080-original-bakery",
+   "tpl-088-warsha-auto",
+   "tpl-092-khatwa-daily",
+   "tpl-092-original-sports",
+   "tpl-100-box-gifting",
+   "tpl-108-atar-daily",
+   "tpl-112-atelier-jewelry",
+   "tpl-116-original-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-105-nazra-optical",
+  "name": "نظرة — إطارات طبية",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "0 0% 8% | 18 44% 44% | 40 20% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-093-friendly-craft-stationery",
+   "tpl-093-waraq-books",
+   "tpl-101-shatla-plants"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-106-adasa-eyewear",
+  "name": "عدسة — نظارات وعدسات",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "212 24% 22% | 204 58% 46% | 40 24% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-082-marketplace-multi-pets",
+   "tpl-082-miao-playhouse",
+   "tpl-098-fast-blocks-gifts",
+   "tpl-098-sanaa-crafts"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-107-bareq-sunglasses",
+  "name": "بريق — نظارات شمسية",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "30 28% 20% | 40 58% 50% | 40 30% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-083-anees-supply",
+   "tpl-083-gulf-market-pets",
+   "tpl-095-gulf-market-stationery",
+   "tpl-095-qalam-stationery",
+   "tpl-099-gulf-market-gifts",
+   "tpl-099-zeina-gifts",
+   "tpl-111-souq-jewelry",
+   "tpl-115-gulf-market-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-108-atar-daily",
+  "name": "إطار — ستايل يومي",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "36 14% 22% | 164 34% 36% | 40 22% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-080-furn-al-hara",
+   "tpl-080-original-bakery",
+   "tpl-088-warsha-auto",
+   "tpl-092-khatwa-daily",
+   "tpl-092-original-sports",
+   "tpl-100-box-gifting",
+   "tpl-104-aseesa-decor",
+   "tpl-112-atelier-jewelry",
+   "tpl-116-original-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-109-horizon-gold-jewelry",
+  "name": "هورايزون — ذهب",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "28 30% 22% | 40 62% 46% | 40 44% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-077-conversion-fashion-bakery",
+   "tpl-081-motion-story-pets",
+   "tpl-081-rafiq-sunroom",
+   "tpl-085-nileline-parts",
+   "tpl-089-image-led-sports",
+   "tpl-089-nafas-athletic",
+   "tpl-113-calm-clean-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-110-neve-jewelry",
+  "name": "نيف — فضة وستيل",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "222 22% 24% | 206 54% 48% | 210 34% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-086-flexbay-parts",
+   "tpl-114-flex-store-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-111-souq-jewelry",
+  "name": "سوق الذهب",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "36 44% 20% | 40 68% 48% | 44 40% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-083-anees-supply",
+   "tpl-083-gulf-market-pets",
+   "tpl-095-gulf-market-stationery",
+   "tpl-095-qalam-stationery",
+   "tpl-099-gulf-market-gifts",
+   "tpl-099-zeina-gifts",
+   "tpl-107-bareq-sunglasses",
+   "tpl-115-gulf-market-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-112-atelier-jewelry",
+  "name": "أتيليه — قطعة باسمك",
+  "sections": 9,
+  "uniqueElements": 1,
+  "newness": 11.1,
+  "palette": "30 10% 12% | 38 48% 52% | 40 14% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-080-furn-al-hara",
+   "tpl-080-original-bakery",
+   "tpl-088-warsha-auto",
+   "tpl-092-khatwa-daily",
+   "tpl-092-original-sports",
+   "tpl-100-box-gifting",
+   "tpl-104-aseesa-decor",
+   "tpl-108-atar-daily",
+   "tpl-116-original-tools"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-113-calm-clean-tools",
+  "name": "مِتر — أدوات بقياس",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "150 12% 18% | 152 26% 34% | 44 24% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-077-conversion-fashion-bakery",
+   "tpl-081-motion-story-pets",
+   "tpl-081-rafiq-sunroom",
+   "tpl-085-nileline-parts",
+   "tpl-089-image-led-sports",
+   "tpl-089-nafas-athletic",
+   "tpl-109-horizon-gold-jewelry"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-114-flex-store-tools",
+  "name": "وَرشة — عدة وقطع",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "222 34% 22% | 28 72% 44% | 40 36% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-086-flexbay-parts",
+   "tpl-110-neve-jewelry"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-115-gulf-market-tools",
+  "name": "عُدّة — سوق الأدوات",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "158 52% 16% | 40 52% 42% | 45 40% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-083-anees-supply",
+   "tpl-083-gulf-market-pets",
+   "tpl-095-gulf-market-stationery",
+   "tpl-095-qalam-stationery",
+   "tpl-099-gulf-market-gifts",
+   "tpl-099-zeina-gifts",
+   "tpl-107-bareq-sunglasses",
+   "tpl-111-souq-jewelry"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-116-original-tools",
+  "name": "صَنْعة — ورشة ومعدات",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "210 8% 12% | 18 84% 48% | 210 12% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "tpl-080-furn-al-hara",
+   "tpl-080-original-bakery",
+   "tpl-088-warsha-auto",
+   "tpl-092-khatwa-daily",
+   "tpl-092-original-sports",
+   "tpl-100-box-gifting",
+   "tpl-104-aseesa-decor",
+   "tpl-108-atar-daily",
+   "tpl-112-atelier-jewelry"
+  ],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-117-bazaar-editorial",
+  "name": "بازار — ماركت تحريري",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "30 14% 18% | 16 62% 46% | 38 44% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-118-marsa-department",
+  "name": "مرسى — متجر أقسام",
+  "sections": 9,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "220 45% 22% | 38 92% 48% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-119-waha-market",
+  "name": "واحة — ماركت شامل",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "158 42% 20% | 38 72% 46% | 40 32% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-120-plaza-market",
+  "name": "بلازا — مول صغير",
+  "sections": 10,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "250 30% 20% | 330 68% 50% | 260 40% 99%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-121-classic",
+  "name": "مونو — قالب كلاسيكي أبيض",
+  "sections": 1,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "0 0% 7% | 0 0% 7% | 0 0% 100%",
+  "paletteTwins": 3,
+  "identicalSequenceWith": [
+   "tpl-087-souq-auto-market",
+   "tpl-126-classic-clean"
+  ],
+  "pages": 11,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-122-layan-beauty",
+  "name": "ليان — Layan Beauty",
+  "sections": 1,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "0 37% 62% | 0 37% 62% | 18 54% 97%",
+  "paletteTwins": 1,
+  "identicalSequenceWith": [
+   "tpl-051-sadou-furniture"
+  ],
+  "pages": 10,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "tpl-123-luxury-fashion",
+  "name": "Luxury Fashion — Editorial",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "225 36% 26% | 42 48% 59% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 6,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-124-oceanwp-store",
+  "name": "Ocean Store — Fashion & Lifestyle",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "0 99% 66% | 0 99% 66% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 7,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-125-chantilly-swimwear",
+  "name": "Chantilly — Swimwear Editorial",
+  "sections": 1,
+  "uniqueElements": 1,
+  "newness": 100,
+  "palette": "0 0% 14% | 27 90% 39% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 7,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "tpl-126-classic-clean",
+  "name": "كلاسيك نظيف — قالب أزياء أبيض وأسود",
+  "sections": 1,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "0 0% 7% | 0 0% 7% | 0 0% 100%",
+  "paletteTwins": 3,
+  "identicalSequenceWith": [
+   "tpl-087-souq-auto-market",
+   "tpl-121-classic"
+  ],
+  "pages": 11,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "turbo-parts",
+  "name": "Turbo Parts",
+  "sections": 6,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "0 80% 48% | 210 8% 70% | 210 10% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "vanguard-premium",
+  "name": "Vanguard Premium",
+  "sections": 3,
+  "uniqueElements": 3,
+  "newness": 100,
+  "palette": "220 20% 10% | 220 10% 96% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "aura-chic",
+   "bold-fashion"
+  ],
+  "pages": 7,
+  "verdict": "VALID"
+ },
+ {
+  "slug": "vela-fashion-eg",
+  "name": "Vela Fashion",
+  "sections": 10,
+  "uniqueElements": 8,
+  "newness": 80,
+  "palette": "0 0% 10% | 137 86% 38% | 28 33% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 13,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "velvet-glow",
+  "name": "Velvet Glow",
+  "sections": 8,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "342 56% 47% | 28 82% 63% | 24 40% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 5,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "women-fashion-bazaar",
+  "name": "Bazaar — أزياء حريمي",
+  "sections": 8,
+  "uniqueElements": 1,
+  "newness": 12.5,
+  "palette": "350 70% 42% | 350 70% 42% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-bazaar",
+   "kids-fashion-bazaar",
+   "modest-wear-bazaar",
+   "shoes-bazaar"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "women-fashion-eg",
+  "name": "إطلالة",
+  "sections": 4,
+  "uniqueElements": 2,
+  "newness": 50,
+  "palette": "326 31% 21% | 340 78% 62% | 24 40% 98%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "perfume-eg"
+  ],
+  "pages": 13,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "women-fashion-lumiere",
+  "name": "Lumière — أزياء حريمي",
+  "sections": 2,
+  "uniqueElements": 0,
+  "newness": 0,
+  "palette": "330 25% 15% | 12 45% 55% | 36 33% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-lumiere",
+   "kids-fashion-lumiere",
+   "menswear-lumiere",
+   "modest-wear-lumiere",
+   "shoes-lumiere"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "women-fashion-maison",
+  "name": "Maison Wardrobe — أزياء حريمي",
+  "sections": 9,
+  "uniqueElements": 1,
+  "newness": 11.1,
+  "palette": "25 20% 16% | 150 25% 38% | 40 30% 96%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-maison",
+   "kids-fashion-maison",
+   "menswear-maison",
+   "modest-wear-maison",
+   "shoes-maison"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "women-fashion-noor",
+  "name": "Noor — أزياء حريمي",
+  "sections": 6,
+  "uniqueElements": 1,
+  "newness": 16.7,
+  "palette": "168 55% 30% | 32 95% 52% | 0 0% 100%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [
+   "bags-noor",
+   "kids-fashion-noor",
+   "modest-wear-noor",
+   "shoes-noor"
+  ],
+  "pages": 14,
+  "verdict": "REJECTED"
+ },
+ {
+  "slug": "zen-organic",
+  "name": "Zen Organic",
+  "sections": 7,
+  "uniqueElements": 3,
+  "newness": 42.9,
+  "palette": "143 25% 27% | 86 18% 46% | 42 33% 97%",
+  "paletteTwins": 0,
+  "identicalSequenceWith": [],
+  "pages": 15,
+  "verdict": "REJECTED"
+ }
+]
