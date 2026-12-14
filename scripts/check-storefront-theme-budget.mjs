@@ -67,6 +67,10 @@ const BRAND_TOKENS = [
 const BRAND_TOKEN_ALLOWED_IDS = new Set([
   'tpl-078-lean-astra-bakery',
   'tpl-118-lean-astra-general-market',
+  // Legacy demo template shipped before the id scan existed. Renaming it needs a
+  // migration (legacy id aliases + any stored storefront settings), so it stays
+  // exempt as tracked debt — see _reports/2026-12-14-agy-storefront-debrand-ticket.md.
+  'fastly-eg',
 ]);
 
 // Legacy themes that shipped before the copy-level brand check was added and still
