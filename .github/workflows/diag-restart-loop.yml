@@ -84,4 +84,8 @@ jobs:
             grep -inE "restart|reload|kill|unhealthy|down|fail" /var/www/backend2/logs/watchdog.log 2>/dev/null | tail -80 || true
             echo "===== 17) PM2 JLIST raw (first 2500 bytes) ====="
             pm2 jlist 2>/dev/null | head -c 2500; echo
+            echo "===== 18) PM2 LOG RAW TAIL (last 60, unfiltered) ====="
+            tail -n 60 "$HOME/.pm2/pm2.log" 2>/dev/null || echo "no pm2.log"
+            echo "===== 19) PROCESS RSS BY PID ====="
+            ps -eo pid,ppid,etimes,rss,comm,args --sort=-rss | grep -E "node|PM2" | head -12
             echo "===== DONE ====="
