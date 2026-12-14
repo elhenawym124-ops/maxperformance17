@@ -111,7 +111,7 @@ const pageMetrics = () => {
   const productLinks = q('a[href]')
     .filter(vis)
     .filter((x) => /\/product/i.test(x.getAttribute('href') || ''));
-  const brokenList = imgs.filter((i) => i.complete && i.naturalWidth === 0);
+  const brokenList = imgs.filter((i) => (i.currentSrc || i.src) && i.complete && i.naturalWidth === 0);
   const isProxy = (i) => /\/api\/proxy-image/.test(i.currentSrc || i.src || '');
   return {
     pageErrors: window.__pageErrors || 0,
@@ -185,6 +185,12 @@ const collect = async (browser, themeId, direction, shotsPrefix, shifts) => {
       await page.waitForTimeout(140);
     }
     await page.evaluate(() => window.scrollTo(0, 0));
+    await page
+      .waitForFunction(
+        () => !document.querySelector('img[data-storefront-deferred-image="true"]:not([src])'),
+        { timeout: 8000 },
+      )
+      .catch(() => {});
     // settle pass: wait for every image to finish (bounded) and for fonts — avoids race false-positives
     await page.evaluate(() =>
       Promise.all(
