@@ -9,11 +9,8 @@ import {
   Plus,
   Search,
   RefreshCw,
-  Filter,
   CheckCircle2,
   Clock,
-  Layers,
-  ExternalLink,
   Copy,
   Bell,
   Download,
@@ -26,6 +23,7 @@ import {
   deleteDemoDay,
   registerAttendee,
   updateAttendeeStatus,
+  updateAttendeeDetails,
   convertAttendeeToStudent,
   deleteAttendee,
   fetchEducationLookup,
@@ -36,6 +34,7 @@ import { DemoDayEventsList } from "./DemoDayEventsList";
 import { DemoDayAttendeesTable } from "./DemoDayAttendeesTable";
 import { DemoDayModal } from "./DemoDayModal";
 import { AddAttendeeModal } from "./AddAttendeeModal";
+import { EditAttendeeModal } from "./EditAttendeeModal";
 import { ConvertLeadModal } from "./ConvertLeadModal";
 
 export default function EducationDemoDayPage() {
@@ -46,7 +45,7 @@ export default function EducationDemoDayPage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [selectedEventDetail, setSelectedEventDetail] = useState<(DemoDayEvent & { attendees: DemoDayAttendee[] }) | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
+  const [detailErrorId, setDetailErrorId] = useState<string | null>(null);
 
   // Filters & Tabs
   const [viewTab, setViewTab] = useState<"EVENTS" | "ATTENDEES">("EVENTS");
@@ -66,6 +65,8 @@ export default function EducationDemoDayPage() {
   const [editingEvent, setEditingEvent] = useState<DemoDayEvent | null>(null);
   const [addAttendeeModalOpen, setAddAttendeeModalOpen] = useState<boolean>(false);
   const [targetEventForAttendee, setTargetEventForAttendee] = useState<DemoDayEvent | null>(null);
+  const [editAttendeeModalOpen, setEditAttendeeModalOpen] = useState<boolean>(false);
+  const [editingAttendee, setEditingAttendee] = useState<DemoDayAttendee | null>(null);
   const [convertModalOpen, setConvertModalOpen] = useState<boolean>(false);
   const [targetAttendeeForConvert, setTargetAttendeeForConvert] = useState<DemoDayAttendee | null>(null);
   const [broadcasting, setBroadcasting] = useState<boolean>(false);
@@ -154,14 +155,13 @@ export default function EducationDemoDayPage() {
 
   // Load selected event details
   const loadEventDetail = useCallback(async (id: string) => {
-    setLoadingDetail(true);
     try {
       const detail = await fetchDemoDayDetail(id);
       setSelectedEventDetail(detail);
+      setDetailErrorId(null);
     } catch (err: any) {
+      setDetailErrorId(id);
       toast.error(err.message || (isEn ? "Failed to load attendees" : "تعذر جلب تفاصيل الحضور"));
-    } finally {
-      setLoadingDetail(false);
     }
   }, [isEn]);
 
@@ -236,6 +236,14 @@ export default function EducationDemoDayPage() {
     }
   };
 
+  const handleSaveAttendeeDetails = async (attendeeData: Partial<DemoDayAttendee>) => {
+    if (!editingAttendee) return;
+    await updateAttendeeDetails(editingAttendee.id, attendeeData);
+    toast.success(isEn ? "Attendee details updated" : "تم تحديث بيانات الحاضر");
+    if (selectedEventId) await loadEventDetail(selectedEventId);
+    await loadData();
+  };
+
   const handleConvertLead = async (convertData: any) => {
     if (!targetAttendeeForConvert) return;
     try {
@@ -264,6 +272,13 @@ export default function EducationDemoDayPage() {
     navigator.clipboard.writeText(url);
     toast.success(isEn ? "Public registration link copied!" : "تم نسخ رابط التسجيل الخارجي للمشاركة بالإعلانات!");
   };
+
+  // A detail payload is only valid for the event it was fetched for. Without this
+  // guard the previous event's title/attendees stay on screen while the next one loads.
+  const detailIsCurrent = !!selectedEventDetail && selectedEventDetail.id === selectedEventId;
+  const detailFailed = !!selectedEventId && detailErrorId === selectedEventId;
+  const showEventsSkeleton = loading && events.length === 0;
+  const showDetailSkeleton = !!selectedEventId && !detailIsCurrent && !detailFailed;
 
   return (
     <div
@@ -390,7 +405,7 @@ export default function EducationDemoDayPage() {
           >
             <Users className="w-3.5 h-3.5" />
             {isEn ? "Attendees & Leads" : "المسجلين والعملاء المحتملين"}
-            {selectedEventDetail && (
+            {detailIsCurrent && selectedEventDetail && (
               <span className="text-[10px] opacity-80 font-mono tabular-nums">
                 ({selectedEventDetail.attendees.length})
               </span>
@@ -401,13 +416,13 @@ export default function EducationDemoDayPage() {
         {/* Search & Filter */}
         <div className="flex items-center gap-2">
           <div className="relative flex-1 sm:w-60">
-            <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 right-3 text-muted-foreground" />
+            <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isEn ? "Search events…" : "بحث في الفعاليات…"}
-              className="w-full bg-background border border-input rounded-xl pe-8 ps-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full bg-background border border-input rounded-xl ps-8 pe-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               aria-label={isEn ? "Search events" : "بحث في الفعاليات"}
             />
           </div>
@@ -429,30 +444,44 @@ export default function EducationDemoDayPage() {
 
       {/* Tab Content */}
       {viewTab === "EVENTS" ? (
-        <div className="space-y-4">
-          <DemoDayEventsList
-            events={events}
-            selectedEventId={selectedEventId}
-            onSelectEvent={(id) => {
-              setSelectedEventId(id);
-              setViewTab("ATTENDEES");
-            }}
-            onEditEvent={(evt) => {
-              setEditingEvent(evt);
-              setEventModalOpen(true);
-            }}
-            onDeleteEvent={handleDeleteEvent}
-            onAddAttendee={(evt) => {
-              setTargetEventForAttendee(evt);
-              setAddAttendeeModalOpen(true);
-            }}
-            isEn={isEn}
-          />
-        </div>
+        showEventsSkeleton ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="p-4 rounded-xl bg-card border border-border/80 space-y-3">
+                <div className="h-4 w-16 rounded-full bg-muted animate-pulse" />
+                <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
+                <div className="h-3 w-full rounded bg-muted animate-pulse" />
+                <div className="h-3 w-1/2 rounded bg-muted animate-pulse" />
+                <div className="h-1.5 w-full rounded-full bg-muted animate-pulse" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <DemoDayEventsList
+              events={events}
+              selectedEventId={selectedEventId}
+              onSelectEvent={(id) => {
+                setSelectedEventId(id);
+                setViewTab("ATTENDEES");
+              }}
+              onEditEvent={(evt) => {
+                setEditingEvent(evt);
+                setEventModalOpen(true);
+              }}
+              onDeleteEvent={handleDeleteEvent}
+              onAddAttendee={(evt) => {
+                setTargetEventForAttendee(evt);
+                setAddAttendeeModalOpen(true);
+              }}
+              isEn={isEn}
+            />
+          </div>
+        )
       ) : (
         <div className="space-y-4">
           {/* Active Event Banner */}
-          {selectedEventDetail ? (
+          {detailIsCurrent && selectedEventDetail ? (
             <div className="p-4 rounded-xl bg-card border border-border/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -511,24 +540,48 @@ export default function EducationDemoDayPage() {
                 </button>
               </div>
             </div>
+          ) : showDetailSkeleton ? (
+            <div className="p-4 rounded-xl bg-card border border-border/80 space-y-2" aria-hidden="true">
+              <div className="h-4 w-48 rounded bg-muted animate-pulse" />
+              <div className="h-3 w-72 max-w-full rounded bg-muted animate-pulse" />
+            </div>
           ) : (
             <div className="p-4 rounded-xl bg-muted/40 text-xs text-muted-foreground text-center">
-              {isEn ? "Select an event to view attendees" : "يرجى اختيار فعالية لعرض قائمة المسجلين والحضور"}
+              {detailFailed
+                ? (isEn ? "Couldn't load this event — try refreshing" : "تعذر تحميل بيانات هذه الفعالية — جرّب التحديث")
+                : (isEn ? "Select an event to view attendees" : "يرجى اختيار فعالية لعرض قائمة المسجلين والحضور")}
             </div>
           )}
 
           {/* Attendees Table */}
-          <DemoDayAttendeesTable
-            attendees={selectedEventDetail?.attendees || []}
-            branches={branches}
-            onUpdateStatus={handleUpdateAttendeeStatus}
-            onConvertLead={(att) => {
-              setTargetAttendeeForConvert(att);
-              setConvertModalOpen(true);
-            }}
-            onDeleteAttendee={handleDeleteAttendee}
-            isEn={isEn}
-          />
+          {showDetailSkeleton ? (
+            <div className="rounded-xl border border-border/80 bg-card divide-y divide-border/40" aria-hidden="true">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="p-3.5 flex items-center gap-3">
+                  <div className="h-4 w-32 rounded bg-muted animate-pulse" />
+                  <div className="h-4 w-20 rounded bg-muted animate-pulse" />
+                  <div className="h-4 flex-1 rounded bg-muted animate-pulse" />
+                  <div className="h-4 w-16 rounded bg-muted animate-pulse" />
+                </div>
+              ))}
+            </div>
+          ) : detailIsCurrent ? (
+            <DemoDayAttendeesTable
+              attendees={selectedEventDetail?.attendees || []}
+              branches={branches}
+              onUpdateStatus={handleUpdateAttendeeStatus}
+              onEditAttendee={(att) => {
+                setEditingAttendee(att);
+                setEditAttendeeModalOpen(true);
+              }}
+              onConvertLead={(att) => {
+                setTargetAttendeeForConvert(att);
+                setConvertModalOpen(true);
+              }}
+              onDeleteAttendee={handleDeleteAttendee}
+              isEn={isEn}
+            />
+          ) : null}
         </div>
       )}
 
@@ -549,6 +602,15 @@ export default function EducationDemoDayPage() {
         onRegister={handleRegisterAttendee}
         demoDayTitle={targetEventForAttendee?.title || selectedEventDetail?.title || ""}
         branches={branches}
+        isEn={isEn}
+      />
+
+      <EditAttendeeModal
+        isOpen={editAttendeeModalOpen}
+        attendee={editingAttendee}
+        branches={branches}
+        onClose={() => setEditAttendeeModalOpen(false)}
+        onSave={handleSaveAttendeeDetails}
         isEn={isEn}
       />
 
