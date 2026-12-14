@@ -60,20 +60,16 @@ router.get('/statistics', authenticateToken, requireSuperAdmin, cacheMiddleware(
       totalCompanies,
       activeCompanies,
       totalUsers,
-      totalCustomers,
       totalConversations,
       recentCompanies,
-      recentUsers,
-      recentCustomers
+      recentUsers
     ] = await Promise.all([
       prisma.company.count(),
       prisma.company.count({ where: { isActive: true } }),
       prisma.user.count(),
-      prisma.customer.count(),
       prisma.conversation.count(),
       prisma.company.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
-      prisma.user.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
-      prisma.customer.count({ where: { createdAt: { gte: thirtyDaysAgo } } })
+      prisma.user.count({ where: { createdAt: { gte: thirtyDaysAgo } } })
     ]);
 
     res.json({
@@ -83,13 +79,13 @@ router.get('/statistics', authenticateToken, requireSuperAdmin, cacheMiddleware(
           totalCompanies,
           activeCompanies,
           totalUsers,
-          totalCustomers,
+          totalCustomers: null,
           totalConversations
         },
         recentActivity: {
           newCompaniesLast30Days: recentCompanies,
           newUsersLast30Days: recentUsers,
-          newCustomersLast30Days: recentCustomers
+          newCustomersLast30Days: null
         }
       },
       message: 'تم جلب الإحصائيات بنجاح'
@@ -117,23 +113,20 @@ router.get('/dashboard/aggregated', authenticateToken, requireSuperAdmin, async 
     const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
 
     const [
-      totalCompanies, activeCompanies, totalUsers, totalCustomers, totalConversations,
-      recentCompanies, recentUsers, recentCustomers,
-      prevCompanies, prevUsers, prevCustomers,
-      dailyCompanies, dailyUsers, dailyCustomers,
+      totalCompanies, activeCompanies, totalUsers, totalConversations,
+      recentCompanies, recentUsers,
+      prevCompanies, prevUsers,
+      dailyCompanies, dailyUsers,
       systems, recentAlerts
     ] = await Promise.all([
       prisma.company.count(),
       prisma.company.count({ where: { isActive: true } }),
       prisma.user.count(),
-      prisma.customer.count(),
       prisma.conversation.count(),
       prisma.company.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
       prisma.user.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
-      prisma.customer.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
       prisma.company.count({ where: { createdAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo } } }),
       prisma.user.count({ where: { createdAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo } } }),
-      prisma.customer.count({ where: { createdAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo } } }),
       (async () => {
         try {
           return await prisma.$queryRaw`SELECT CAST("createdAt" AS DATE) as date, CAST(COUNT(*) AS INTEGER) as count FROM "companies" WHERE "createdAt" >= ${thirtyDaysAgo} GROUP BY CAST("createdAt" AS DATE) ORDER BY date ASC`;
@@ -147,14 +140,6 @@ router.get('/dashboard/aggregated', authenticateToken, requireSuperAdmin, async 
           return await prisma.$queryRaw`SELECT CAST("createdAt" AS DATE) as date, CAST(COUNT(*) AS INTEGER) as count FROM "users" WHERE "createdAt" >= ${thirtyDaysAgo} GROUP BY CAST("createdAt" AS DATE) ORDER BY date ASC`;
         } catch (err) {
           console.warn('⚠️ [Dashboard] Trend users query warning:', err.message);
-          return [];
-        }
-      })(),
-      (async () => {
-        try {
-          return await prisma.$queryRaw`SELECT CAST("createdAt" AS DATE) as date, CAST(COUNT(*) AS INTEGER) as count FROM "customers" WHERE "createdAt" >= ${thirtyDaysAgo} GROUP BY CAST("createdAt" AS DATE) ORDER BY date ASC`;
-        } catch (err) {
-          console.warn('⚠️ [Dashboard] Trend customers query warning:', err.message);
           return [];
         }
       })(),
@@ -178,18 +163,17 @@ router.get('/dashboard/aggregated', authenticateToken, requireSuperAdmin, async 
       for (const row of rows) {
         const d = toDateStr(row.date);
         if (!d) continue;
-        if (!trendsMap[d]) trendsMap[d] = { date: d, companies: 0, users: 0, customers: 0 };
+        if (!trendsMap[d]) trendsMap[d] = { date: d, companies: 0, users: 0 };
         trendsMap[d][key] = typeof row.count === 'bigint' ? Number(row.count) : (row.count || 0);
       }
     };
     addTrend(dailyCompanies, 'companies');
     addTrend(dailyUsers, 'users');
-    addTrend(dailyCustomers, 'customers');
 
     const trends = [];
     for (let d = new Date(thirtyDaysAgo); d <= now; d.setDate(d.getDate() + 1)) {
       const ds = toDateStr(d);
-      trends.push(trendsMap[ds] || { date: ds, companies: 0, users: 0, customers: 0 });
+      trends.push(trendsMap[ds] || { date: ds, companies: 0, users: 0 });
     }
 
     let health = { status: 'UNKNOWN', database: 'N/A' };
@@ -214,13 +198,13 @@ router.get('/dashboard/aggregated', authenticateToken, requireSuperAdmin, async 
     res.json({
       success: true,
       data: {
-        overview: { totalCompanies, activeCompanies, totalUsers, totalCustomers, totalConversations },
+        overview: { totalCompanies, activeCompanies, totalUsers, totalCustomers: null, totalConversations },
         comparison: {
           companiesGrowth: calcGrowth(recentCompanies, prevCompanies),
           usersGrowth: calcGrowth(recentUsers, prevUsers),
-          customersGrowth: calcGrowth(recentCustomers, prevCustomers),
+          customersGrowth: null,
         },
-        recentActivity: { newCompaniesLast30Days: recentCompanies, newUsersLast30Days: recentUsers, newCustomersLast30Days: recentCustomers },
+        recentActivity: { newCompaniesLast30Days: recentCompanies, newUsersLast30Days: recentUsers, newCustomersLast30Days: null },
         trends,
         health,
         systems: systems.map(s => ({ systemName: s.systemName, displayName: s.displayName, category: s.category, isEnabled: s.isEnabled, resourceUsage: s.resourceUsage || sysConfig(s).resourceUsage || 'unknown' })),

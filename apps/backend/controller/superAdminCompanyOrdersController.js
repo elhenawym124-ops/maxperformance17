@@ -489,7 +489,7 @@ const getOperationsPulse = async (req, res) => {
       waConnectedCount,
       waDisconnectedSessions,
       todayCartsAgg,
-      todayRecoveredCount,
+      todayConversionsCount,
       aiLogsAgg,
       trialsEndingSoon,
     ] = await Promise.all([
@@ -547,7 +547,7 @@ const getOperationsPulse = async (req, res) => {
         })
         .catch(() => ({ _count: { id: 0 }, _sum: { total: 0 } })),
 
-      // 6. Recovered carts today
+      // 6. Cart conversions logged today (independent of today's abandoned carts)
       prisma.cartConversionLog
         .count({
           where: { convertedAt: { gte: todayStart, lte: todayEnd } },
@@ -619,11 +619,6 @@ const getOperationsPulse = async (req, res) => {
 
     const cartsCountToday = todayCartsAgg._count.id || 0;
     const cartsValueToday = Math.round(parseFloat(todayCartsAgg._sum.total || 0));
-    const rawRecoveryRate =
-      cartsCountToday > 0
-        ? Math.round((todayRecoveredCount / cartsCountToday) * 1000) / 10
-        : 0;
-    const recoveryRate = Math.min(100, Math.max(0, rawRecoveryRate));
 
     return res.json({
       success: true,
@@ -652,8 +647,7 @@ const getOperationsPulse = async (req, res) => {
         abandonedCarts: {
           todayCount: cartsCountToday,
           todayValue: cartsValueToday,
-          todayRecovered: todayRecoveredCount,
-          recoveryRatePercent: recoveryRate,
+          todayConversions: todayConversionsCount,
         },
         aiActivity: {
           todayInteractions: aiLogsAgg._count.id || 0,

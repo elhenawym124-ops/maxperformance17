@@ -1,5 +1,5 @@
 import React from "react";
-import { Building2, MessageSquare, Users, Users2 } from "lucide-react";
+import { Building2, MessageSquare, Users2 } from "lucide-react";
 
 import { cn } from "../../lib/utils";
 import { formatNumber } from "../../utils/formatNumber";
@@ -95,7 +95,7 @@ export const SuperAdminTelemetry: React.FC<SuperAdminTelemetryProps> = ({
   comparison,
 }) => {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 rounded-xl border border-border/80 bg-card/40 divide-y sm:divide-y-0 sm:divide-x divide-border/60 overflow-hidden shadow-xs">
+    <div className="grid grid-cols-2 lg:grid-cols-3 rounded-xl border border-border/80 bg-card/40 divide-y sm:divide-y-0 sm:divide-x divide-border/60 overflow-hidden shadow-xs">
       <MetricCard
         title="إجمالي الشركات"
         value={overview?.totalCompanies || 0}
@@ -110,13 +110,6 @@ export const SuperAdminTelemetry: React.FC<SuperAdminTelemetryProps> = ({
         icon={Users2}
         color="emerald"
         growth={comparison?.usersGrowth}
-      />
-      <MetricCard
-        title="إجمالي العملاء"
-        value={overview?.totalCustomers || 0}
-        icon={Users}
-        color="blue"
-        growth={comparison?.customersGrowth}
       />
       <MetricCard
         title="إجمالي المحادثات"
