@@ -203,3 +203,18 @@ vitest 9/9 · backend 13/13 · commit + push + sha جديد.
 على red-line بعد نشر `28a815ae4`: السكشنات المتوقعة كلها ظاهرة (7/7 … 9/9)، overflow 0 عند 390، h1 موجود،
 صفر أخطاء console — للـ16 قالب.
 
+
+---
+
+# OPENCODE_FIXES — 52a6e61f وقوالب 080-099 (مراجعة 2026-12-14 الساعة 15:44 على 1d310b76b) — FIX_FIRST
+**النتيجة: FIX_FIRST — 6/10 · 0 BLOCKER / 0 BUG / 3 RISK / 2 NIT** (كانت 1 BLOCKER / 2 BUG / 4 RISK على 28a815ae4).
+
+| # | النوع | الملاحظة | الحالة بعد التحقق |
+|---|---|---|---|
+| ١ | RISK | baseline بصري قديم (اتقاس قبل الـdebrand) ومسجّل 3 صور مكسورة | **مقبول كثغرة بيئة:** الـCI (Storefront Theme Gates) عدّى على 1d310b76b، والمعاينة الحية بتقول realBroken=0 و0 رد 404. إعادة توليد الـbaseline محتاجة node_modules + playwright مش موجودين في الـworktree. |
+| ٢ | RISK | «debrand ناقص: توكن elessi في tpl-081-motion-story-pets.json:161» | **مرفوض — finding غلط:** `variant: "elessi-*"` هو اصطلاح الـpack الداخلي بتاعنا (elessiPack.ts + ELESSI_PACK_THEME_IDS + tests بتشترط `variant.startsWith("elessi-")`)، مش كوبي تجاري. تغييره يكسر الاختبارات. |
+| ٣ | RISK | نمو الباندل غير مُقاس (themes-manifest.json بيتقرا statically) | **مفتوح:** 16 صف (~40KB خام) — محتاج build + قياس. |
+| ٤ | NIT | الأصول الجديدة نسخ بايت-متطابقة من مجلد البراند القديم (~1.3MB مكرر) | **متعمد:** النسخ البايتي هو اللي يضمن إن الـbaseline والتصميم ما اتغيروش؛ تنظيف الـdedupe لاحقًا مع إعادة التصميم. |
+| ٥ | NIT | a11y في الـbaseline (minFont 8.5 · 1 tap<24) | **قديم من القالب المصدر** — مش من التعديل ده، ومتتبَّع في إعادة التصميم. |
+
+**إثبات الجولة:** commit `1d310b76b` (64 ملف: 16 JSON + 47 أصل + المانيفست) + `81c5248ee` (الملاحظات دي) · CI: Storefront Theme Gates/Turbo/Studio/Deploy كلهم SUCCESS · معاينة حية على red-line لـ16/16 (DOM + 32 سكرين شوت) + مرفقات على الكروت.
