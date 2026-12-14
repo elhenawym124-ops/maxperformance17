@@ -2,7 +2,7 @@
   "slug": "support-agent",
   "name": "Support Agent",
   "role": "SUPPORT",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "modelPolicy": {
     "default": "deepseek-flash",
     "fallback": "groq/openai/gpt-oss-120b"
@@ -30,12 +30,16 @@
     "customer.info",
     "shipping.rates",
     "shipping.update",
-    "order.create.confirmed",
+    "order_create_pending",
     "order.refund",
     "whatsapp.send",
     "handoff_to_agent",
     "knowledge.search",
     "knowledge.ask.merchant"
+  ],
+  "forbiddenTools": [
+    "order_create_confirmed",
+    "order_create_draft"
   ],
   "allowedSkills": [
     "customer-context-summary",

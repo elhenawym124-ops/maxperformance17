@@ -528,6 +528,24 @@ def test_support_role_and_template_grant_it_while_old_creation_tools_stay_forbid
     assert "order_create_pending" not in manifest["forbiddenTools"]
     assert {"order_create_draft", "order_create_confirmed"} <= set(manifest["forbiddenTools"])
 
+    # The generic support template swaps its lax creation tool for the strict one
+    templates = Path(__file__).resolve().parents[3] / "backend" / "agents"
+    support = json.loads((templates / "support-agent" / "agent.json").read_text(encoding="utf-8"))
+    assert "order_create_pending" in support["allowedTools"]
+    assert "order_create_pending" not in support["forbiddenTools"]
+    assert {"order_create_draft", "order_create_confirmed"} <= set(support["forbiddenTools"])
+    from src.tools.registry import canonical_tool_name
+
+    lax = {canonical_tool_name(t) for t in ("order_create_draft", "order_create_confirmed")}
+    assert not lax & {canonical_tool_name(t) for t in support["allowedTools"]}
+    # The documented tool list never advertises a tool the manifest does not grant
+    documented = {
+        line.split("`")[1]
+        for line in (templates / "support-agent" / "TOOLS.md").read_text(encoding="utf-8").splitlines()
+        if line.startswith("- `")
+    }
+    assert documented == set(support["allowedTools"])
+
 
 def test_tool_belongs_to_the_order_change_claim_family():
     from src.pipeline.reply_policy import family_of_tool

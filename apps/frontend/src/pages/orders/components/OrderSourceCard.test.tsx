@@ -83,4 +83,49 @@ describe("OrderSourceCard", () => {
     renderCard(order);
     expect(screen.getByText(/غير محدد/)).toBeInTheDocument();
   });
+
+  it("shows an agent-registered order on a thread with no conversation row as an automatic conversation order", () => {
+    const order = {
+      createdAt: "2026-09-12T05:40:54.191Z",
+      sourceType: "ai_conversation",
+      extractionMethod: "ai_tool",
+      createdByName: "ياسمين",
+      metadata: JSON.stringify({
+        source: "agent_conversation",
+        createdByAgent: { id: "agent_1", name: "ياسمين" },
+      }),
+    };
+
+    renderCard(order);
+    expect(screen.getByText("محادثة تلقائية")).toBeInTheDocument();
+    expect(screen.getByText(/تسجيل بواسطة الوكيل/)).toBeInTheDocument();
+    expect(screen.getByText("ياسمين")).toBeInTheDocument();
+    expect(screen.queryByText(/طلب يدوي/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ai_tool/)).not.toBeInTheDocument();
+  });
+
+  it("reads the agent marker when metadata is already an object", () => {
+    const order = {
+      createdAt: "2026-09-12T05:40:54.191Z",
+      sourceType: "ai_conversation",
+      metadata: { source: "agent_conversation" },
+    };
+
+    renderCard(order);
+    expect(screen.getByText("محادثة تلقائية")).toBeInTheDocument();
+    expect(screen.queryByText(/طلب يدوي/)).not.toBeInTheDocument();
+  });
+
+  it("keeps an unlinked conversation order without the agent marker as a manual order", () => {
+    const order = {
+      createdAt: "2026-09-12T05:40:54.191Z",
+      sourceType: "ai_conversation",
+      createdByName: "أحمد",
+      metadata: JSON.stringify({ source: "facebook_inbox" }),
+    };
+
+    renderCard(order);
+    expect(screen.getByText(/طلب يدوي/)).toBeInTheDocument();
+    expect(screen.queryByText(/محادثة تلقائية/)).not.toBeInTheDocument();
+  });
 });

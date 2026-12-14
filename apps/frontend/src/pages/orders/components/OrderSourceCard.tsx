@@ -107,7 +107,9 @@ export const OrderSourceCard: React.FC<OrderSourceCardProps> = ({ order }) => {
                       ? "استخراج محسّن"
                       : order.extractionMethod === "ai_basic"
                         ? "استخراج أساسي"
-                        : order.extractionMethod}
+                        : order.extractionMethod === "ai_tool"
+                          ? "تسجيل بواسطة الوكيل"
+                          : order.extractionMethod}
                     )
                   </span>
                 )}

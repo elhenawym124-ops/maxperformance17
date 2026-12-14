@@ -100,6 +100,9 @@ export const getSourceTypeInfo = (order: {
   ) {
     if (order.conversationId) {
       sourceType = "ai_conversation";
+    } else if (parseOrderMetadata(order.metadata)?.source === "agent_conversation") {
+      // Order registered by an agent on a thread that is not a conversations row (sandbox / dashboard chat)
+      sourceType = "ai_conversation";
     } else if (order.createdBy || order.createdByName) {
       sourceType = "manual";
     } else {
