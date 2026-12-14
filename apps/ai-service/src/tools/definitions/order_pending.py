@@ -101,6 +101,8 @@ class OrderCreatePendingInput(BaseModel):
     )
     notes: str | None = Field(default=None, description="ملاحظات العميل على الطلب — اختياري")
     conversation_id: str | None = Field(default=None, description="Conversation reference (auto-injected)")
+    agent_id: str | None = Field(default=None, description="Verified running agent id (auto-injected)")
+    agent_name: str | None = Field(default=None, description="Verified running agent name (auto-injected)")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
     @field_validator("items", mode="before")
@@ -191,12 +193,16 @@ async def order_create_pending(
             "MISSING_FIELDS", missing_fields, _describe(missing_fields, phone_blank=not _clean(input_data.customer_phone)),
         )
 
-    # The running agent comes from the verified task scope, never from the model.
+    # Who is running comes from verified runtime context, never from the model:
+    # the chat pipeline injects it (the task scope is invisible inside the
+    # workflow executor), the SDK runtime falls back to the scope + ctx metadata.
     from src.pipeline.agent_scope import current_agent_id
 
-    agent_id = current_agent_id() or ""
+    agent_id = input_data.agent_id or current_agent_id() or ""
     metadata = getattr(ctx, "metadata", None)
-    agent_name = metadata.get("agent_name") if isinstance(metadata, dict) else None
+    agent_name = input_data.agent_name or (
+        metadata.get("agent_name") if isinstance(metadata, dict) else None
+    )
 
     sf = _db_mod.async_session
     async with sf() as sess:

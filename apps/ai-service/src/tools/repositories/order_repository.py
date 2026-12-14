@@ -1212,6 +1212,8 @@ class OrderRepository(BaseRepository):
             rec = agent_row.first()
             if rec and rec.name:
                 agent_name = rec.name
+        # A runtime agent without a profile row still gets a readable audit line.
+        agent_name = (agent_name or "").strip() or "وكيل ذكي"
 
         resolved_items: list[dict[str, Any]] = []
         for item in items:
