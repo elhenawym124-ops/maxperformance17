@@ -810,9 +810,11 @@ export const ProductGridHeader: React.FC<ProductGridHeaderProps> = ({ controller
             </div>
           ) : isFastlyOfferWall ? (
             <div className="flex items-center justify-between gap-4 border-b-2 border-[#111111] pb-3">
-              <h2 className="font-body text-[1.2rem] font-black tracking-tight text-[#111111] md:text-[1.45rem]">
-                {heading}
-              </h2>
+              {React.createElement(
+                settings?.headingLevel === 'h1' ? 'h1' : 'h2',
+                { className: 'font-body text-[1.2rem] font-black tracking-tight text-[#111111] md:text-[1.45rem]' },
+                heading,
+              )}
               {sectionCtaHref ? (
                 <Link
                   to={sectionCtaHref}

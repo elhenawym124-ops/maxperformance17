@@ -75,6 +75,7 @@
           "variant": "fastly-offer-wall",
           "settings": {
             "title": "أحدث الاضافات",
+            "headingLevel": "h1",
             "limit": 10,
             "defaultCategorySlug": "featured-deals",
             "ctaText": "المزيد",
