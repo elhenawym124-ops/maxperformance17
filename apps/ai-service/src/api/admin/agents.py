@@ -1089,6 +1089,15 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
             except Exception as mm_err:
                 logger.warning("agent_chat_multimodal_ingest_skipped", error=str(mm_err))
 
+        # Release any read-only transaction opened during agent loading before
+        # running multi-turn LLM/tool calls so idle-in-transaction timeouts
+        # cannot poison the SQLAlchemy session.
+        if session is not None:
+            try:
+                await session.rollback()
+            except Exception:
+                pass
+
         # Bind the verified agent at the API boundary too: tools that write on
         # the agent's behalf (record_learned_rule, skill/identity edits) must never
         # fall back to the category the model guessed - that is how an
@@ -1130,6 +1139,15 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
     # silently dropped the other two skill edits in the 2026-12-12 incident
     # (three manage_agent_skill calls, one draft, two actions vanished).
     if awaiting_tools:
+        # Ensure the session is clean before persisting approval drafts so a
+        # dropped/invalidated transaction during long LLM execution never
+        # raises SQLAlchemy 8s2b ("Can't reconnect until invalid transaction
+        # is rolled back").
+        if session is not None:
+            try:
+                await session.rollback()
+            except Exception:
+                pass
         approval_thread_id = None
         for awaiting in awaiting_tools:
             if awaiting.get("draft_id") or not awaiting.get("action_type"):
@@ -1220,8 +1238,15 @@ async def chat_with_agent_stream(body: AgentChatRequest, session: SessionDep):
 
     async def _gen():
         yield _sse("run_started", {"agent_id": body.agent_id, "channel": body.channel or "dashboard"})
+        from src.db import session as db_session_mod
+
+        own_session = None
+        active_session = session
+        if db_session_mod.async_session is not None:
+            own_session = db_session_mod.async_session()
+            active_session = own_session
         try:
-            resp = await chat_with_agent(body, session)
+            resp = await chat_with_agent(body, active_session)
             tool_calls = resp.tool_calls or []
             for idx, tc in enumerate(tool_calls):
                 if not isinstance(tc, dict):
@@ -1261,6 +1286,12 @@ async def chat_with_agent_stream(body: AgentChatRequest, session: SessionDep):
         except Exception as exc:
             logger.error("agent_chat_stream_failed", error=str(exc), agent_id=body.agent_id)
             yield _sse("run_error", {"error": "تعذر توليد رد من الوكيل — أعد المحاولة."})
+        finally:
+            if own_session is not None:
+                try:
+                    await own_session.close()
+                except Exception:
+                    pass
 
     return StreamingResponse(
         _gen(),

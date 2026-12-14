@@ -1690,12 +1690,11 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
         # what the agent did («تم الرد على العميلة وتوضيح بيانات الكابتن…»).
         try:
             from src.pipeline.action_narration import (
-                is_customer_channel as _is_customer_channel,
                 narration_fallback,
                 strip_action_narration,
             )
 
-            if _is_customer_channel(getattr(ctx, "channel", None)):
+            if is_customer_channel(getattr(ctx, "channel", None)):
                 txt, narration_hits = strip_action_narration(txt)
                 if narration_hits:
                     logger.warning(
