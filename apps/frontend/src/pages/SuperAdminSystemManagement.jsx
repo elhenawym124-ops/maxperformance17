@@ -293,7 +293,12 @@ const SuperAdminSystemManagement = () => {
                               </div>
                             </TableCell>
                             <TableCell>
-                              <p className="text-xs text-muted-foreground max-w-md" dir="auto">{system.description}</p>
+                              <p
+                                className="text-xs text-muted-foreground max-w-md"
+                                dir={/^[A-Za-z0-9]/.test((system.description || "").trim()) ? "ltr" : "auto"}
+                              >
+                                {system.description}
+                              </p>
                             </TableCell>
                             <TableCell className="text-center">
                               <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium border border-border/70 bg-muted/30">

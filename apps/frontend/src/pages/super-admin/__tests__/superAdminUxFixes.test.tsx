@@ -26,6 +26,7 @@ import { formatUptime } from "../../super-admin-dashboard/SuperAdminSystemHealth
 import { SuperAdminSystemServices } from "../../super-admin-dashboard/SuperAdminSystemServices";
 import { SuperAdminUsersTelemetry } from "../../super-admin-users/SuperAdminUsersTelemetry";
 import { MarketplaceAppsToolbar } from "../marketplace/components/MarketplaceAppsToolbar";
+import { DailyOrdersStats } from "../daily-orders/DailyOrdersStats";
 import AppSidebar from "../../../components/layout/app-dashboard/AppSidebar";
 import type { SidebarSection } from "../../../types/layout";
 
@@ -157,5 +158,28 @@ describe("Super Admin UX fixes", () => {
     fireEvent.change(input, { target: { value: "مراقبة" } });
     expect(screen.getByText("مراقبة النظام")).toBeTruthy();
     expect(screen.queryByText("تقارير الشركات")).toBeNull();
+  });
+
+  it("DailyOrdersStats wraps negative percentage deltas in dir=ltr", () => {
+    render(
+      <DailyOrdersStats
+        period="today"
+        summary={{
+          totalOrders: 46,
+          prevTotalOrders: 121,
+          ordersGrowthPercent: -62,
+          totalGMV: 34028,
+          prevTotalGMV: 69300,
+          gmvGrowthPercent: -50.9,
+          avgOrderValue: 740,
+          activeCompaniesCount: 6,
+          totalCompaniesCount: 175,
+          activeRatePercent: 3.4,
+          topCompany: null,
+        }}
+      />,
+    );
+    expect(screen.getByText("-62%").closest("[dir='ltr']")).toBeTruthy();
+    expect(screen.getByText("-50.9%").closest("[dir='ltr']")).toBeTruthy();
   });
 });

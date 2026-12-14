@@ -57,6 +57,7 @@ export const DailyOrdersStats: React.FC<DailyOrdersStatsProps> = ({
             {summary.totalOrders.toLocaleString()}
           </span>
           <div
+            dir="ltr"
             className={cn(
               "flex items-center gap-0.5 text-[11px] font-mono font-semibold tabular-nums px-1.5 py-0.5 rounded-md",
               isPositiveOrders
@@ -98,6 +99,7 @@ export const DailyOrdersStats: React.FC<DailyOrdersStatsProps> = ({
             <span className="text-[10px] font-mono text-muted-foreground">ج.م</span>
           </div>
           <div
+            dir="ltr"
             className={cn(
               "flex items-center gap-0.5 text-[11px] font-mono font-semibold tabular-nums px-1.5 py-0.5 rounded-md",
               isPositiveGmv

@@ -208,12 +208,12 @@ export default function SupportAdmin() {
           {/* Inline Filter Bar */}
           <div className="p-2.5 border-b border-border/60 bg-muted/20 flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-[200px] max-w-sm">
-              <Search className="size-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none size-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="بحث برقم التذكرة، الموضوع، أو التاجر..."
-                className="w-full pe-8 ps-3 py-1 bg-background border border-border/70 rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+                className="w-full ps-8 pe-3 py-1 bg-background border border-border/70 rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
               />
             </div>
 

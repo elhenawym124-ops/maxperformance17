@@ -221,7 +221,7 @@ export const MarketplaceAppCard: React.FC<MarketplaceAppCardProps> = ({
               </span>
             )}
             {app.isPopular && (
-              <span className="inline-flex items-center rounded-full bg-info px-2 py-0.5 text-[0.65rem] font-semibold text-white">
+              <span className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[0.65rem] font-semibold text-primary-foreground shadow-2xs">
                 شائع
               </span>
             )}

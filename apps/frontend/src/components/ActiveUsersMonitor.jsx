@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   Clock,
   User,
@@ -138,9 +139,9 @@ const ActiveUsersMonitor = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  return (
+  const modal = (
     <div
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-start justify-center pt-16 sm:pt-20 p-4"
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-start justify-center pt-16 sm:pt-20 p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -346,6 +347,8 @@ const ActiveUsersMonitor = ({ isOpen, onClose }) => {
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modal, document.body) : modal;
 };
 
 export default ActiveUsersMonitor;

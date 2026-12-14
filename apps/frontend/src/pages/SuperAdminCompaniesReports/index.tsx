@@ -292,8 +292,8 @@ export default function SuperAdminCompaniesReports() {
                 <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="opacity-10" />
                 <XAxis dataKey="name" tick={{ fontSize: 10 }} />
                 <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip contentStyle={{ borderRadius: 8, fontSize: 11, backgroundColor: 'var(--card)', borderColor: 'var(--border)' }} />
-                <Bar dataKey="value" fill="var(--primary)" radius={[4, 4, 0, 0]} maxBarSize={64} />
+                <Tooltip contentStyle={{ borderRadius: 8, fontSize: 11, backgroundColor: 'var(--color-card)', borderColor: 'var(--color-border)' }} />
+                <Bar dataKey="value" fill="var(--color-primary)" radius={[4, 4, 0, 0]} maxBarSize={64} />
               </BarChart>
             </ResponsiveContainer>
           ) : <p className="text-xs font-mono text-muted-foreground text-center py-10">لا توجد بيانات كافية</p>}
@@ -306,12 +306,12 @@ export default function SuperAdminCompaniesReports() {
           </div>
           {monthlyData.length ? (
             <ResponsiveContainer width="100%" height={240}>
-              <LineChart data={monthlyData}>
+              <LineChart data={monthlyData} margin={{ top: 8, right: 12, left: 16, bottom: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="opacity-10" />
-                <XAxis dataKey="name" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={45} />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={48} />
                 <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip contentStyle={{ borderRadius: 8, fontSize: 11, backgroundColor: 'var(--card)', borderColor: 'var(--border)' }} />
-                <Line type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={2} dot={{ r: 3 }} />
+                <Tooltip contentStyle={{ borderRadius: 8, fontSize: 11, backgroundColor: 'var(--color-card)', borderColor: 'var(--color-border)' }} />
+                <Line type="monotone" dataKey="value" stroke="var(--color-primary)" strokeWidth={2} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           ) : <p className="text-xs font-mono text-muted-foreground text-center py-10">لا توجد بيانات كافية</p>}
@@ -329,7 +329,7 @@ export default function SuperAdminCompaniesReports() {
                   <Pie data={followUpData} cx="50%" cy="50%" outerRadius={64} innerRadius={32} dataKey="value">
                     {followUpData.map((entry, idx) => <Cell key={idx} fill={entry.color || "#6b7280"} />)}
                   </Pie>
-                  <Tooltip contentStyle={{ borderRadius: 8, fontSize: 11, backgroundColor: 'var(--card)', borderColor: 'var(--border)' }} />
+                  <Tooltip contentStyle={{ borderRadius: 8, fontSize: 11, backgroundColor: 'var(--color-card)', borderColor: 'var(--color-border)' }} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="flex flex-wrap justify-center gap-2.5 pt-1 border-t border-border/50">

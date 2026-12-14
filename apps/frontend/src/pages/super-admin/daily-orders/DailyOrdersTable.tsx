@@ -181,7 +181,7 @@ export const DailyOrdersTable: React.FC<DailyOrdersTableProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           {/* Search */}
           <div className="relative flex-1 sm:w-64">
-            <Search className="absolute right-2.5 top-2.5 size-3.5 text-muted-foreground" />
+            <Search className="pointer-events-none absolute start-2.5 top-2.5 size-3.5 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => {
@@ -189,7 +189,7 @@ export const DailyOrdersTable: React.FC<DailyOrdersTableProps> = ({
                 setPage(1);
               }}
               placeholder="بحث بالاسم أو الهاتف..."
-              className="h-8 pe-8 text-xs bg-background/50"
+              className="h-8 ps-8 text-xs bg-background/50"
             />
           </div>
 
