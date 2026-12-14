@@ -74,4 +74,14 @@ jobs:
             ls -la /etc/cron.d 2>/dev/null | tail -10
             echo "===== 12) NGINX UPSTREAM CHECK ====="
             curl -s -o /dev/null -w "health_3007=%{http_code}\n" http://127.0.0.1:3007/api/v1/health
+            echo "===== 13) WATCHDOG SCRIPT ====="
+            cat /usr/local/bin/maxp-watchdog.sh 2>/dev/null || echo "watchdog script missing"
+            echo "===== 14) WATCHDOG CRON ====="
+            cat /etc/cron.d/maxp-watchdog 2>/dev/null || echo "cron.d entry missing"
+            echo "===== 15) WATCHDOG LOG (last 120) ====="
+            tail -n 120 /var/www/backend2/logs/watchdog.log 2>/dev/null || echo "no watchdog.log"
+            echo "===== 16) WATCHDOG LOG grep restarts ====="
+            grep -inE "restart|reload|kill|unhealthy|down|fail" /var/www/backend2/logs/watchdog.log 2>/dev/null | tail -80 || true
+            echo "===== 17) PM2 JLIST raw (first 2500 bytes) ====="
+            pm2 jlist 2>/dev/null | head -c 2500; echo
             echo "===== DONE ====="
