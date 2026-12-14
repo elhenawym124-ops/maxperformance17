@@ -97,7 +97,9 @@ describe('agent capability manifest', () => {
     const executive = await agentCapabilityManifest('company_roles', 'agent_exec');
 
     expect(education).toContain('record_learned_rule');
+    expect(education).toContain('read_agent_instructions');
     expect(education).toContain('update_agent_instructions');
+    expect(education).toContain('لا تطلب من المدير الذهاب للوحة الوكيل للتعديل يدوياً');
     expect(education).not.toContain('manage_agent_skill');
     expect(executive).toContain('manage_agent_skill');
   });

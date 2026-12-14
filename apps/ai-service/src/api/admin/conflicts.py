@@ -118,6 +118,53 @@ async def resolve_conflict(
                 invalidate_skill_caches()
             except Exception as e:
                 pass
+        elif row["surface"] == "merchant_save" and row["sourceRowId"]:
+            try:
+                from datetime import timezone
+                from sqlalchemy import select
+                from src.db.models.agent import Agent as AgentModel
+                from src.tools.definitions.tenant_learning import (
+                    INSTRUCTION_HISTORY_LIMIT,
+                    _evict_agent_runtime,
+                )
+
+                agent_res = await session.execute(
+                    select(AgentModel).where(
+                        AgentModel.id == row["sourceRowId"],
+                        AgentModel.company_id == company_id,
+                    )
+                )
+                agent = agent_res.scalar_one_or_none()
+                if agent:
+                    written_val = str(row["writtenValue"] or "")
+                    replacement_val = str(target_value or "")
+                    persona = dict(agent.persona or {})
+                    history_map = dict(persona.get("instruction_history") or {})
+                    changed = False
+                    for file_key, p_key in (("SOUL", "soulInstructions"), ("AGENTS", "agentInstructions")):
+                        cur_text = str(persona.get(p_key) or (agent.soul if file_key == "SOUL" else "") or "")
+                        if written_val and written_val in cur_text:
+                            revs = list(history_map.get(file_key) or [])
+                            revs.append({
+                                "previous_text": cur_text,
+                                "mode": "conflict_resolve",
+                                "rationale": f"توحيد قيمة {row['conflictKey']} مع البيانات الحية",
+                                "timestamp": datetime.now(timezone.utc).isoformat(),
+                            })
+                            history_map[file_key] = revs[-INSTRUCTION_HISTORY_LIMIT:]
+                            updated_text = cur_text.replace(written_val, replacement_val)
+                            persona[p_key] = updated_text
+                            if file_key == "SOUL":
+                                agent.soul = updated_text
+                            changed = True
+                    if changed:
+                        persona["instruction_history"] = history_map
+                        agent.persona = persona
+                        session.add(agent)
+                        await session.flush()
+                        _evict_agent_runtime(company_id, agent.id)
+            except Exception:
+                pass
 
     elif body.decision == "IGNORE":
         new_status = "RESOLVED_IGNORED"

@@ -90,9 +90,13 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
     label: "تعديل الهوية",
     description: "تغيّر اسم الوكيل أو هويته بعد موافقة التاجر.",
   },
+  read_agent_instructions: {
+    label: "قراءة التعليمات",
+    description: "تقرأ ملفات الهوية وقواعد العمل الحالية للوكيل قبل اقتراح أي تعديل.",
+  },
   update_agent_instructions: {
     label: "تعديل التعليمات",
-    description: "تقترح تحديثاً على ملفات الهوية أو قواعد العمل بعد موافقتك.",
+    description: "تقترح تعديلاً جزئياً أو تحديثاً على ملفات الهوية أو قواعد العمل بعد موافقتك.",
   },
   record_learned_rule: {
     label: "تثبيت قاعدة",

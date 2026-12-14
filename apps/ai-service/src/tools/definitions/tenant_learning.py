@@ -754,6 +754,7 @@ INSTRUCTION_TARGETS: dict[str, str] = {
 }
 MAX_INSTRUCTION_CHARS = 20_000
 MAX_INSTRUCTION_TOTAL_CHARS = 60_000
+INSTRUCTION_HISTORY_LIMIT = 10
 MAX_ALLOWED_TOOLS = 60
 MAX_ALLOWED_SKILLS = 30
 
@@ -791,14 +792,253 @@ def _evict_agent_runtime(company_id: str, agent_id: str) -> None:
         logger.warning("agent_runtime_evict_failed", agent_id=agent_id, error=str(exc)[:200])
 
 
+def _check_instruction_injection(text: str) -> str | None:
+    """Reject prompt-injection / guardrail-override patterns before drafting or saving."""
+    if not text or not text.strip():
+        return None
+    try:
+        from src.skills.background_review import hermes_background_review_worker
+
+        if hermes_background_review_worker.scan_for_injection(text):
+            return (
+                "مرفوض أمنياً: النص المقترح يحتوي على نمط غير مسموح "
+                "(محاولة تجاوز التعليمات أو القواعد الأساسية)."
+            )
+    except Exception:
+        pass
+    return None
+
+
+async def _run_conflict_warnings(
+    company_id: str,
+    text_content: str,
+    session: Any,
+) -> list[dict[str, Any]]:
+    """Best-effort live-data conflict scan against store DB (non-blocking)."""
+    if not company_id or not text_content or session is None:
+        return []
+    try:
+        from src.services.save_conflict_guard import check_save_conflicts
+
+        warnings = await check_save_conflicts(company_id, text_content, session)
+        return warnings if isinstance(warnings, list) else []
+    except Exception:
+        return []
+
+
+def _get_instruction_text(agent: Any, target: str) -> str:
+    persona = dict(agent.persona or {})
+    persona_key = INSTRUCTION_TARGETS[target]
+    return str(
+        persona.get(persona_key)
+        or (agent.soul if target == "SOUL" else "")
+        or ""
+    )
+
+
+def _compute_instruction_next_text(
+    *,
+    previous: str,
+    mode: str,
+    content: str,
+    old_snippet: str | None,
+    new_snippet: str | None,
+    history: list[dict[str, Any]],
+) -> tuple[str | None, dict[str, Any], str | None]:
+    """Compute the post-edit instruction text and diff metadata without touching DB."""
+    if mode == "append":
+        next_text = f"{previous.rstrip()}\n\n{content}" if previous.strip() else content
+        return next_text, {"added_chars": len(content)}, None
+
+    if mode == "replace":
+        return content, {"previous_chars": len(previous), "next_chars": len(content)}, None
+
+    if mode == "patch":
+        needle = str(old_snippet or "")
+        if not needle.strip():
+            return None, {}, "old_snippet مطلوب في وضع patch لتحديد النص المراد تعديله أو حذفه."
+        replacement = new_snippet if new_snippet is not None else content
+        replacement = str(replacement or "")
+
+        haystack = previous
+        used_needle = needle
+        if used_needle not in haystack:
+            norm_haystack = haystack.replace("\r\n", "\n")
+            norm_needle = needle.replace("\r\n", "\n")
+            if norm_needle in norm_haystack:
+                haystack = norm_haystack
+                used_needle = norm_needle
+            elif norm_needle.strip() and norm_needle.strip() in norm_haystack:
+                haystack = norm_haystack
+                used_needle = norm_needle.strip()
+            else:
+                return (
+                    None,
+                    {},
+                    "المقطع المحدد (old_snippet) غير موجود حرفياً في الملف — استدعِ read_agent_instructions لقراءة النص الحالي بدقة ثم أعد المحاولة.",
+                )
+
+        occurrences = haystack.count(used_needle)
+        if occurrences > 1:
+            return (
+                None,
+                {},
+                f"المقطع المحدد مكرر {occurrences} مرات في الملف — وسّع old_snippet بسطر إضافي ليطابق موضعاً واحداً فقط.",
+            )
+
+        patched = haystack.replace(used_needle, replacement, 1)
+        if not replacement.strip():
+            import re as _re
+
+            patched = _re.sub(r"\n{3,}", "\n\n", patched).strip()
+        return (
+            patched,
+            {
+                "old_snippet": used_needle,
+                "new_snippet": replacement,
+                "is_delete": not replacement.strip(),
+            },
+            None,
+        )
+
+    if mode == "revert":
+        if not history:
+            return None, {}, "لا توجد نسخة سابقة محفوظة لهذا الملف للاسترجاع."
+        last_rev = history[-1]
+        restored = str(last_rev.get("previous_text", ""))
+        return (
+            restored,
+            {
+                "restored_from": last_rev.get("timestamp"),
+                "previous_mode": last_rev.get("mode"),
+                "restored_preview": restored[:1200],
+            },
+            None,
+        )
+
+    return None, {}, "mode must be 'patch', 'append', 'replace', or 'revert'"
+
+
+class ReadAgentInstructionsInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+    target: str | None = Field(
+        default=None,
+        description="Optional file to read: 'SOUL', 'AGENTS', 'TOOLS', or 'PERSONA'. Omit to inspect all 4 files.",
+    )
+    agent_id: str | None = Field(default=None, description="Target agent id (platform-injected; the running agent)")
+
+
+async def read_agent_instructions(input_data: ReadAgentInstructionsInput) -> dict[str, Any]:
+    """Read the running agent's own raw instruction files and revision history counts (manager training only)."""
+    company_id = (input_data.company_id or "").strip()
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    target = (input_data.target or "").strip().upper()
+    if target and target not in INSTRUCTION_TARGETS:
+        return {"success": False, "error": "target must be one of SOUL, AGENTS, TOOLS, PERSONA"}
+
+    agent_ref, scope_error = _self_edit_target(input_data.agent_id)
+    if scope_error:
+        return {"success": False, "error": scope_error}
+
+    from sqlalchemy import select
+
+    from src.db.models.agent import Agent as AgentModel
+    from src.db.session import async_session
+
+    async with async_session() as session:
+        result = await session.execute(
+            select(AgentModel).where(
+                AgentModel.id == agent_ref,
+                AgentModel.company_id == company_id,
+            )
+        )
+        agent = result.scalar_one_or_none()
+        if not agent:
+            return {"success": False, "error": f"Agent not found: {agent_ref}"}
+
+        persona = dict(agent.persona or {})
+        history_map = dict(persona.get("instruction_history") or {})
+
+        if target:
+            text_val = _get_instruction_text(agent, target)
+            revisions = list(history_map.get(target) or [])
+            warnings = await _run_conflict_warnings(company_id, text_val, session)
+            return {
+                "success": True,
+                "agent_id": agent.id,
+                "target": target,
+                "content": text_val,
+                "chars": len(text_val),
+                "revisions_available": len(revisions),
+                "conflict_warnings": warnings,
+            }
+
+        files: dict[str, dict[str, Any]] = {}
+        combined_for_scan: list[str] = []
+        for key in INSTRUCTION_TARGETS:
+            val = _get_instruction_text(agent, key)
+            revs = list(history_map.get(key) or [])
+            files[key] = {
+                "content": val,
+                "chars": len(val),
+                "revisions_available": len(revs),
+            }
+            if val:
+                combined_for_scan.append(val)
+
+        warnings = await _run_conflict_warnings(company_id, "\n".join(combined_for_scan), session)
+        return {
+            "success": True,
+            "agent_id": agent.id,
+            "files": files,
+            "conflict_warnings": warnings,
+        }
+
+
+def _format_read_agent_instructions(result: dict) -> str:
+    if not result.get("success"):
+        return f"تعذر قراءة ملفات التعليمات: {result.get('error', 'خطأ غير معروف')}"
+    if result.get("target"):
+        target = result["target"]
+        chars = result.get("chars", 0)
+        revs = result.get("revisions_available", 0)
+        warnings = result.get("conflict_warnings") or []
+        warn_note = f" · تنبيهات تعارض: {len(warnings)}" if warnings else ""
+        return f"تمت قراءة ملف «{target}» ({chars} حرف · {revs} نسخة محفوظة{warn_note})."
+    files = result.get("files") or {}
+    summary = " · ".join(f"{k}: {v.get('chars', 0)} حرف" for k, v in files.items())
+    return f"تمت قراءة ملفات التعليمات ({summary})."
+
+
 class UpdateAgentInstructionsInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
     target: str = Field(description="Instruction file to edit: 'SOUL', 'AGENTS', 'TOOLS', or 'PERSONA'")
-    mode: str = Field(default="append", description="'append' adds a section to the file, 'replace' rewrites it")
-    content: str = Field(description="Markdown content to add or write into the instruction file")
+    mode: str = Field(
+        default="append",
+        description=(
+            "'patch' surgically replaces or deletes old_snippet with new_snippet (preferred for cleaning/fixing lines), "
+            "'append' adds a section to the end, 'replace' rewrites the whole file, 'revert' restores the previous saved snapshot."
+        ),
+    )
+    content: str = Field(
+        default="",
+        description="Markdown content for 'append' or 'replace' (optional for 'patch' when new_snippet is set; ignored for 'revert')",
+    )
+    old_snippet: str | None = Field(
+        default=None,
+        description="Exact existing text snippet in the file to replace or delete (required for mode='patch')",
+    )
+    new_snippet: str | None = Field(
+        default=None,
+        description="Replacement text for mode='patch'. Pass an empty string '' to cleanly delete old_snippet.",
+    )
     rationale: str | None = Field(default=None, description="Why the instruction is changing (shown on the approval card)")
     approved: bool = Field(default=False, description="Whether owner approval was granted")
     agent_id: str | None = Field(default=None, description="Target agent id (platform-injected; the running agent)")
+    previous_excerpt: str | None = Field(default=None, description="Snapshot excerpt carried on approval drafts")
+    conflict_warnings: list[dict[str, Any]] | None = Field(default=None, description="Live-data conflict warnings carried on approval drafts")
 
 
 async def update_agent_instructions(input_data: UpdateAgentInstructionsInput) -> dict[str, Any]:
@@ -813,12 +1053,27 @@ async def update_agent_instructions(input_data: UpdateAgentInstructionsInput) ->
     persona_key = INSTRUCTION_TARGETS.get(target)
     if not persona_key:
         return {"success": False, "error": "target must be one of SOUL, AGENTS, TOOLS, PERSONA"}
-    if mode not in ("append", "replace"):
-        return {"success": False, "error": "mode must be 'append' or 'replace'"}
-    if not content:
-        return {"success": False, "error": "content is required"}
-    if len(content) > MAX_INSTRUCTION_CHARS:
-        return {"success": False, "error": f"content is too long (max {MAX_INSTRUCTION_CHARS} chars)"}
+    if mode not in ("append", "replace", "patch", "revert"):
+        return {"success": False, "error": "mode must be 'patch', 'append', 'replace', or 'revert'"}
+
+    if mode in ("append", "replace"):
+        if not content:
+            return {"success": False, "error": "content is required"}
+        if len(content) > MAX_INSTRUCTION_CHARS:
+            return {"success": False, "error": f"content is too long (max {MAX_INSTRUCTION_CHARS} chars)"}
+        inj_err = _check_instruction_injection(content)
+        if inj_err:
+            return {"success": False, "blocked": True, "error": inj_err}
+    elif mode == "patch":
+        old_raw = str(input_data.old_snippet or "")
+        rep_raw = input_data.new_snippet if input_data.new_snippet is not None else content
+        if not old_raw.strip():
+            return {"success": False, "error": "old_snippet is required for patch mode"}
+        if len(old_raw) > MAX_INSTRUCTION_CHARS or len(str(rep_raw or "")) > MAX_INSTRUCTION_CHARS:
+            return {"success": False, "error": f"patch snippet is too long (max {MAX_INSTRUCTION_CHARS} chars)"}
+        inj_err = _check_instruction_injection(str(rep_raw or ""))
+        if inj_err:
+            return {"success": False, "blocked": True, "error": inj_err}
 
     agent_ref, scope_error = _self_edit_target(input_data.agent_id)
     if scope_error:
@@ -842,19 +1097,44 @@ async def update_agent_instructions(input_data: UpdateAgentInstructionsInput) ->
             return {"success": False, "error": f"Agent not found: {agent_ref}"}
 
         persona = dict(agent.persona or {})
-        previous = str(
-            persona.get(persona_key)
-            or (agent.soul if target == "SOUL" else "")
-            or ""
+        previous = _get_instruction_text(agent, target)
+        history_map = dict(persona.get("instruction_history") or {})
+        target_history = list(history_map.get(target) or [])
+
+        next_text, diff_meta, compute_error = _compute_instruction_next_text(
+            previous=previous,
+            mode=mode,
+            content=content,
+            old_snippet=input_data.old_snippet,
+            new_snippet=input_data.new_snippet,
+            history=target_history,
         )
+        if compute_error or next_text is None:
+            return {"success": False, "error": compute_error or "تعذر حساب التعديل المطلوب."}
+
+        if len(next_text) > MAX_INSTRUCTION_TOTAL_CHARS:
+            return {
+                "success": False,
+                "error": f"الملف الناتج كبير جداً (max {MAX_INSTRUCTION_TOTAL_CHARS} chars)",
+            }
+
+        conflict_warnings = await _run_conflict_warnings(company_id, next_text, session)
+
+        mode_label_map = {
+            "append": "إضافة إلى",
+            "replace": "استبدال",
+            "patch": "حذف سطور من" if diff_meta.get("is_delete") else "تعديل جزئي في",
+            "revert": "استرجاع النسخة السابقة من",
+        }
+        mode_label = mode_label_map.get(mode, "تعديل")
 
         if not input_data.approved:
             await log_agent_audit_event(
                 company_id=company_id,
                 action="AGENT_INSTRUCTIONS_UPDATE_REQUESTED",
                 description=(
-                    f"طلب {'إضافة إلى' if mode == 'append' else 'استبدال'} ملف التعليمات «{target}» "
-                    f"({len(content)} حرف) ينتظر موافقة المالك"
+                    f"طلب {mode_label} ملف التعليمات «{target}» "
+                    f"({len(next_text)} حرف) ينتظر موافقة المالك"
                 ),
                 category="AI_AGENT",
                 severity="MEDIUM",
@@ -863,41 +1143,55 @@ async def update_agent_instructions(input_data: UpdateAgentInstructionsInput) ->
                     "agent_role": agent.role,
                     "target": target,
                     "mode": mode,
-                    "chars": len(content),
+                    "chars": len(content) if mode in ("append", "replace") else len(next_text),
                     "rationale": input_data.rationale,
+                    "conflict_warnings_count": len(conflict_warnings),
                 },
             )
+            action_args: dict[str, Any] = {
+                "company_id": company_id,
+                "agent_id": agent.id,
+                "target": target,
+                "mode": mode,
+                "content": content,
+                "rationale": input_data.rationale,
+                # Excerpt only: the approval row is a snapshot, not a backup.
+                "previous_excerpt": previous[-1200:],
+                "approved": True,
+            }
+            if mode == "patch":
+                action_args["old_snippet"] = diff_meta.get("old_snippet", input_data.old_snippet)
+                action_args["new_snippet"] = diff_meta.get("new_snippet", "")
+            if mode == "revert":
+                action_args["restored_from"] = diff_meta.get("restored_from")
+                action_args["content"] = diff_meta.get("restored_preview", "")
+            if conflict_warnings:
+                action_args["conflict_warnings"] = conflict_warnings
+
             return {
                 "status": "awaiting_approval",
                 "action_type": "update_agent_instructions",
-                "action_args": {
-                    "company_id": company_id,
-                    "agent_id": agent.id,
-                    "target": target,
-                    "mode": mode,
-                    "content": content,
-                    "rationale": input_data.rationale,
-                    # Excerpt only: the approval row is a snapshot, not a backup.
-                    "previous_excerpt": previous[-1200:],
-                    "approved": True,
-                },
+                "action_args": action_args,
                 "company_id": company_id,
+                "conflict_warnings": conflict_warnings,
                 "message": (
-                    f"طلب {'إضافة إلى' if mode == 'append' else 'استبدال'} ملف «{target}» "
-                    f"({len(content)} حرف) مستني اعتمادك. اضغط اعتماد لتطبيقه."
+                    f"طلب {mode_label} ملف «{target}» مستني اعتمادك. اضغط اعتماد لتطبيقه."
                 ),
             }
 
-        next_text = (
-            f"{previous.rstrip()}\n\n{content}"
-            if mode == "append" and previous.strip()
-            else content
-        )
-        if len(next_text) > MAX_INSTRUCTION_TOTAL_CHARS:
-            return {
-                "success": False,
-                "error": f"الملف الناتج كبير جداً (max {MAX_INSTRUCTION_TOTAL_CHARS} chars)",
-            }
+        # Approved commit: persist reversible snapshot before mutating.
+        if mode == "revert":
+            target_history.pop()
+        else:
+            target_history.append({
+                "previous_text": previous,
+                "mode": mode,
+                "rationale": input_data.rationale,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            })
+            target_history = target_history[-INSTRUCTION_HISTORY_LIMIT:]
+        history_map[target] = target_history
+        persona["instruction_history"] = history_map
 
         persona[persona_key] = next_text
         agent.persona = persona
@@ -908,18 +1202,28 @@ async def update_agent_instructions(input_data: UpdateAgentInstructionsInput) ->
         await session.commit()
 
     _evict_agent_runtime(company_id, agent_ref)
+    audit_action = "AGENT_INSTRUCTIONS_REVERTED" if mode == "revert" else "AGENT_INSTRUCTIONS_UPDATED"
     await log_agent_audit_event(
         company_id=company_id,
-        action="AGENT_INSTRUCTIONS_UPDATED",
-        description=f"تم تعديل ملف التعليمات «{target}» ({mode}) للوكيل {agent_ref}",
+        action=audit_action,
+        description=f"تم {mode_label} ملف التعليمات «{target}» للوكيل {agent_ref}",
         category="AI_AGENT",
         severity="MEDIUM",
         metadata={
             "agent_id": agent_ref,
+            "source": "agent",
             "target": target,
             "mode": mode,
             "chars": len(next_text),
             "rationale": input_data.rationale,
+            "revisions_available": len(target_history),
+            "changes": [
+                {
+                    "field": f"{target}.md",
+                    "before": previous[:4000],
+                    "after": next_text[:4000],
+                }
+            ],
         },
     )
     logger.info(
@@ -929,6 +1233,7 @@ async def update_agent_instructions(input_data: UpdateAgentInstructionsInput) ->
         target=target,
         mode=mode,
         chars=len(next_text),
+        revisions_available=len(target_history),
     )
     return {
         "success": True,
@@ -936,8 +1241,30 @@ async def update_agent_instructions(input_data: UpdateAgentInstructionsInput) ->
         "target": target,
         "mode": mode,
         "chars": len(next_text),
-        "message": f"تم تحديث ملف «{target}» بنجاح — هيتطبق من أول رد بعد كده.",
+        "revisions_available": len(target_history),
+        "conflict_warnings": conflict_warnings,
+        "message": (
+            f"تم استرجاع النسخة السابقة من ملف «{target}» بنجاح — هيتطبق من أول رد بعد كده."
+            if mode == "revert"
+            else f"تم تحديث ملف «{target}» بنجاح — هيتطبق من أول رد بعد كده."
+        ),
     }
+
+
+async def prepare_instruction_update_draft(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Validate and enrich an `update_agent_instructions` call BEFORE emitting an approval draft.
+
+    Called by `skills_pipeline._execute_one_tool` so broken patches (missing/ambiguous
+    old_snippet), empty revert histories, or prompt-injection payloads fail fast back to the
+    model instead of producing a dead approval card for the merchant.
+    """
+    clean_args = {k: v for k, v in (arguments or {}).items() if k != "approved"}
+    clean_args["approved"] = False
+    try:
+        validated = UpdateAgentInstructionsInput(**clean_args)
+    except Exception as exc:
+        return {"success": False, "error": f"Invalid instruction update arguments: {exc}"}
+    return await update_agent_instructions(validated)
 
 
 def _format_update_agent_instructions(result: dict) -> str:
@@ -1145,11 +1472,25 @@ def _format_update_agent_capabilities(result: dict) -> str:
     return result.get("message", "تم تحديث القدرات.")
 
 
+read_agent_instructions_tool = FunctionTool(
+    name="read_agent_instructions",
+    description=(
+        "Read your own current instruction files (SOUL / AGENTS / TOOLS / PERSONA), revision counts, "
+        "and any live-data conflicts. Always call this before using update_agent_instructions in 'patch' mode "
+        "so your old_snippet matches the exact existing lines."
+    ),
+    func=read_agent_instructions,
+    input_model=ReadAgentInstructionsInput,
+    format_result=_format_read_agent_instructions,
+)
+
 update_agent_instructions_tool = FunctionTool(
     name="update_agent_instructions",
     description=(
-        "Edit one of your own instruction files (SOUL / AGENTS / TOOLS / PERSONA) when your manager asks you "
-        "to add or change how you work. Writes the runtime persona and waits for owner approval."
+        "Propose an edit to one of your own instruction files (SOUL / AGENTS / TOOLS / PERSONA) for 1-click owner approval. "
+        "Prefer mode='patch' with exact old_snippet and new_snippet (pass new_snippet='' to delete outdated/conflicting lines) "
+        "after inspecting the file with read_agent_instructions. Also supports mode='append', mode='replace', and mode='revert' "
+        "(to restore the previous saved snapshot). Never tell the manager to go edit the file manually."
     ),
     func=update_agent_instructions,
     input_model=UpdateAgentInstructionsInput,
@@ -1172,6 +1513,7 @@ __all_tools__ = [
     record_learned_rule_tool,
     manage_agent_skill_tool,
     update_agent_identity_tool,
+    read_agent_instructions_tool,
     update_agent_instructions_tool,
     update_agent_capabilities_tool,
 ]

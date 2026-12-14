@@ -2289,7 +2289,7 @@ const capabilityManifestCache = new Map();
 // Mirrors ai-service `runtime_inventory.MANAGER_CHAT_SELF_TOOLS` (2026-12-13:
 // the owner wants an agent on this chat to propose edits to its own instruction
 // files; the write still waits for the owner's approval).
-const UNIVERSAL_SELF_EDIT_TOOLS = ['record_learned_rule', 'update_agent_instructions'];
+const UNIVERSAL_SELF_EDIT_TOOLS = ['record_learned_rule', 'read_agent_instructions', 'update_agent_instructions'];
 const SKILL_MANAGER_ROLES = new Set([
   'EXECUTIVE_ASSISTANT',
   'STORE_MANAGER',
@@ -2328,10 +2328,15 @@ async function agentCapabilityManifest(companyId, agentId) {
     tools = [...new Set(tools)].slice(0, 60);
     if (tools.length === 0 && skills.length === 0) return null;
 
+    const hasInstructionSelfEdit = tools.includes('update_agent_instructions');
+    const selfEditGuidance = hasInstructionSelfEdit
+      ? ' عند طلب المدير مراجعة أو تنظيف أو تعديل ملفات تعليماتك، اقرأ الملف الفعلي أولاً ثم اقترح التعديل مباشرة للموافقة بضغطة واحدة — لا تطلب من المدير الذهاب للوحة الوكيل للتعديل يدوياً.'
+      : '';
+
     const line = [
       `[جرد القدرات — من النظام مش من ذاكرتك: الأدوات المتاحة لك الآن (${tools.length})${tools.length ? `: ${tools.join(', ')}` : ''}`,
       `المهارات المفعّلة (${skills.length})${skills.length ? `: ${skills.join(', ')}` : ''}.`,
-      ' لو اتسألت عن قدراتك اذكر العدد الصح والقدرات الفعلية فقط بدون اختراع؛ عند مخاطبة المدير استخدم أسماء عربية طبيعية واضحة (مثل: ملخص الوكالة، متابعة التحصيل، إدارة المهارات) وتجنب ذكر أكواد الأدوات أو الأدوار البرمجية بالإنجليزية مثل agency.overview أو AGENCY_MANAGER إلا إذا طلبها المدير صراحة.]',
+      ` لو اتسألت عن قدراتك اذكر العدد الصح والقدرات الفعلية فقط بدون اختراع؛ عند مخاطبة المدير استخدم أسماء عربية طبيعية واضحة (مثل: ملخص الوكالة، متابعة التحصيل، إدارة المهارات) وتجنب ذكر أكواد الأدوات أو الأدوار البرمجية بالإنجليزية مثل agency.overview أو AGENCY_MANAGER إلا إذا طلبها المدير صراحة.${selfEditGuidance}]`,
     ].join(' | ');
 
     capabilityManifestCache.set(key, { line, at: Date.now() });

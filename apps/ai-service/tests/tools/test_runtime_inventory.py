@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from src.tools.runtime_inventory import effective_chat_tools, manager_chat_binding
+from src.tools.runtime_inventory import (
+    SELF_EDIT_ONLY_TOOLS,
+    effective_chat_tools,
+    is_manager_training_session,
+    manager_chat_binding,
+    strip_self_edit_tools,
+)
 
 
 def test_manager_binding_adds_the_tools_the_chat_actually_binds():
@@ -15,6 +21,7 @@ def test_manager_binding_adds_the_tools_the_chat_actually_binds():
         "education_info",
         "record_learned_rule",
         "manage_agent_skill",
+        "read_agent_instructions",
         "update_agent_instructions",
         "list_company_skills",
     ]
@@ -22,12 +29,20 @@ def test_manager_binding_adds_the_tools_the_chat_actually_binds():
 
 def test_manager_binding_never_duplicates_an_existing_tool():
     tools = manager_chat_binding(
-        ["education_info", "record_learned_rule", "manage_agent_skill", "update_agent_instructions", "list_company_skills"]
+        [
+            "education_info",
+            "record_learned_rule",
+            "manage_agent_skill",
+            "read_agent_instructions",
+            "update_agent_instructions",
+            "list_company_skills",
+        ]
     )
     assert tools == [
         "education_info",
         "record_learned_rule",
         "manage_agent_skill",
+        "read_agent_instructions",
         "update_agent_instructions",
         "list_company_skills",
     ]
@@ -37,6 +52,7 @@ def test_manager_binding_tolerates_an_empty_row():
     assert manager_chat_binding(None) == [
         "record_learned_rule",
         "manage_agent_skill",
+        "read_agent_instructions",
         "update_agent_instructions",
         "list_company_skills",
     ]
@@ -48,9 +64,37 @@ def test_instruction_self_edit_is_bound_for_any_role_on_the_manager_chat():
     # on this path: the owner is the one chatting, the pipeline strips `approved`
     # from model arguments, and the write stays pinned to the running agent.
     tools = manager_chat_binding([])
+    assert "read_agent_instructions" in tools
     assert "update_agent_instructions" in tools
     # Granting tools is a privilege change, not an instruction edit — still out.
     assert "update_agent_capabilities" not in tools
+
+
+def test_is_manager_training_session_blocks_customer_channels_and_preview():
+    assert is_manager_training_session("dashboard", {"chatMode": "manager"}) is True
+    assert is_manager_training_session("merchant", None) is True
+    assert is_manager_training_session("dashboard", {"chatMode": "customer_preview"}) is False
+    assert is_manager_training_session("store_chat", {"chatMode": "customer_preview"}) is False
+    assert is_manager_training_session("whatsapp", None) is False
+    assert is_manager_training_session("facebook", None) is False
+    assert is_manager_training_session("messenger", None) is False
+
+
+def test_strip_self_edit_tools_removes_every_self_edit_surface():
+    mixed = [
+        "education_info",
+        "read_agent_instructions",
+        "update_agent_instructions",
+        "update_agent_capabilities",
+        "manage_agent_skill",
+        "record_learned_rule",
+        "update_agent_identity",
+        "list_company_skills",
+        "handoff_to_agent",
+    ]
+    cleaned = strip_self_edit_tools(mixed)
+    assert cleaned == ["education_info", "handoff_to_agent"]
+    assert not (set(cleaned) & set(SELF_EDIT_ONLY_TOOLS))
 
 
 @pytest.mark.skipif(

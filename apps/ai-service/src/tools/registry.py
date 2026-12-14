@@ -190,6 +190,7 @@ READ_TOOL_NAMES: set[str] = (CORE_TOOL_NAMES | ADVANCED_TOOL_NAMES | {
     "web_fetch",
     "search_tools",
     "list_company_skills",
+    "read_agent_instructions",
 }) - GATED_CORE_TOOL_NAMES
 
 
@@ -616,7 +617,7 @@ def get_tools_for_role(role: str) -> list[FunctionTool]:
         if skill_manager and skill_manager not in tools:
             tools.append(skill_manager)
     if role_upper in SELF_EDIT_ROLES:
-        for self_edit_name in ("update_agent_instructions", "update_agent_capabilities"):
+        for self_edit_name in ("read_agent_instructions", "update_agent_instructions", "update_agent_capabilities"):
             self_edit_tool = _registry.resolve(self_edit_name)
             if self_edit_tool and self_edit_tool not in tools:
                 tools.append(self_edit_tool)
@@ -637,7 +638,7 @@ def get_tool_names_for_role(role: str) -> list[str]:
     if role_upper in SELF_SERVICE_SKILL_ROLES and "manage_agent_skill" not in names:
         names.append("manage_agent_skill")
     if role_upper in SELF_EDIT_ROLES:
-        for self_edit_name in ("update_agent_instructions", "update_agent_capabilities"):
+        for self_edit_name in ("read_agent_instructions", "update_agent_instructions", "update_agent_capabilities"):
             if self_edit_name not in names:
                 names.append(self_edit_name)
     return names

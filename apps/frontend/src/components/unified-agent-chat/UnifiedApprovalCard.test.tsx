@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+import React from "react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { UnifiedApprovalCard } from "./UnifiedApprovalCard";
+
+describe("UnifiedApprovalCard", () => {
+  it("renders surgical patch deletion diff, rationale, and conflict warnings", () => {
+    const onDecide = vi.fn();
+    render(
+      <UnifiedApprovalCard
+        busy={false}
+        onDecide={onDecide}
+        approval={{
+          id: "draft_patch_1",
+          tool: "update_agent_instructions",
+          args: {
+            target: "SOUL",
+            mode: "patch",
+            old_snippet: "السعر الثابت 500 جنيه.",
+            new_snippet: "",
+            rationale: "حذف السعر الثابت المتعارض مع الأداة الحية",
+            conflict_warnings: [
+              { message: "تنبيه: توجد قيمة شحن متعارضة في الملف." },
+            ],
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText(/حذف سطور من الهوية والأسلوب/)).toBeTruthy();
+    expect(screen.getByText(/السبب: حذف السعر الثابت المتعارض/)).toBeTruthy();
+    expect(screen.getByText(/− حذف \/ قبل التعديل/)).toBeTruthy();
+    expect(screen.getByText("السعر الثابت 500 جنيه.")).toBeTruthy();
+    expect(screen.getByText(/سيتم حذف هذا المقطع بالكامل من الملف/)).toBeTruthy();
+    expect(screen.getByText(/تنبيه: توجد قيمة شحن متعارضة/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /اعتماد وتنفيذ/ }));
+    expect(onDecide).toHaveBeenCalledTimes(1);
+    expect(onDecide.mock.calls[0][1]).toBe(true);
+  });
+
+  it("renders surgical patch replacement with both old and new snippets", () => {
+    render(
+      <UnifiedApprovalCard
+        busy={false}
+        onDecide={vi.fn()}
+        approval={{
+          id: "draft_patch_2",
+          tool: "update_agent_instructions",
+          args: {
+            target: "SOUL",
+            mode: "patch",
+            old_snippet: "السعر 500",
+            new_snippet: "الأسعار تُجلب حصراً من الأداة الحية.",
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText(/تعديل جزئي في الهوية والأسلوب/)).toBeTruthy();
+    expect(screen.getByText("السعر 500")).toBeTruthy();
+    expect(screen.getByText(/\+ البديل الجديد/)).toBeTruthy();
+    expect(screen.getByText("الأسعار تُجلب حصراً من الأداة الحية.")).toBeTruthy();
+  });
+
+  it("renders revert mode description and restored snapshot preview", () => {
+    render(
+      <UnifiedApprovalCard
+        busy={false}
+        onDecide={vi.fn()}
+        approval={{
+          id: "draft_revert_1",
+          tool: "update_agent_instructions",
+          args: {
+            target: "SOUL",
+            mode: "revert",
+            content: "النص السابق المستعاد بالكامل.",
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText(/استرجاع النسخة السابقة من الهوية والأسلوب/)).toBeTruthy();
+    expect(screen.getByText(/النسخة التي سيتم استرجاعها/)).toBeTruthy();
+    expect(screen.getByText("النص السابق المستعاد بالكامل.")).toBeTruthy();
+  });
+});

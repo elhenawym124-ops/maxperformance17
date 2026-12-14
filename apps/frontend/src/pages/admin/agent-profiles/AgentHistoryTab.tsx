@@ -127,7 +127,14 @@ function describeOutcome(entry: ChangelogEntry): Outcome | null {
   if (action === "AGENT_APPROVAL_EXECUTION_FAILED") {
     return { key: "failed", label: "فشل التنفيذ", tone: "failed" };
   }
-  if (action.endsWith("_COMPLETED") || action === "AGENT_IDENTITY_UPDATED" || action === "AGENT_IDENTITY_REVERTED") {
+  if (
+    action.endsWith("_COMPLETED") ||
+    action === "AGENT_IDENTITY_UPDATED" ||
+    action === "AGENT_IDENTITY_REVERTED" ||
+    action === "AGENT_INSTRUCTIONS_UPDATED" ||
+    action === "AGENT_INSTRUCTIONS_REVERTED" ||
+    action === "AGENT_CAPABILITIES_UPDATED"
+  ) {
     return { key: "done", label: "تم", tone: "ok" };
   }
   if (entry.success === false) {
@@ -139,7 +146,7 @@ function describeOutcome(entry: ChangelogEntry): Outcome | null {
 function EntryIcon({ action }: { action: string }) {
   const a = String(action || "").toUpperCase();
   const cls = "size-3.5";
-  if (a.includes("LEARNED_RULE")) return <BookOpen className={cls} />;
+  if (a.includes("LEARNED_RULE") || a.includes("INSTRUCTIONS")) return <BookOpen className={cls} />;
   if (a.includes("SKILL")) return <Zap className={cls} />;
   if (a.includes("IDENTITY")) return <User className={cls} />;
   if (a.includes("APPROVAL")) return <ShieldCheck className={cls} />;

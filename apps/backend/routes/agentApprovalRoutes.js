@@ -371,7 +371,18 @@ function summarizeApprovalArgs(actionType, args = {}) {
   }
   if (actionType === 'product_create') return args.name ? `«${args.name}»` : '';
   if (actionType === 'record_learned_rule') return args.rule_title ? `«${args.rule_title}»` : '';
-  if (actionType === 'update_agent_instructions') return args.target ? `ملف «${args.target}»` : '';
+  if (actionType === 'update_agent_instructions') {
+    const mode = String(args.mode || 'append').toLowerCase();
+    const modeLabel =
+      mode === 'patch'
+        ? (args.new_snippet === '' ? 'حذف سطور من' : 'تعديل جزئي في')
+        : mode === 'revert'
+          ? 'استرجاع النسخة السابقة من'
+          : mode === 'replace'
+            ? 'استبدال'
+            : 'إضافة إلى';
+    return args.target ? `${modeLabel} ملف «${args.target}»` : modeLabel;
+  }
   if (actionType === 'update_agent_capabilities') {
     const tools = Array.isArray(args.tools) ? args.tools.length : 0;
     const skills = Array.isArray(args.skills) ? args.skills.length : 0;

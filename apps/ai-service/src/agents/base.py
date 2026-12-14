@@ -694,6 +694,7 @@ class BaseAgent:
             allowed.add("record_learned_rule")
             allowed.add("manage_agent_skill")
         if _role_upper in SELF_EDIT_ROLES:
+            allowed.add("read_agent_instructions")
             allowed.add("update_agent_instructions")
             allowed.add("update_agent_capabilities")
         if _role_upper == "MEDIA_BUYER":

@@ -181,6 +181,10 @@ async function recordAgentEvent({
  */
 const DETAIL_FIELD_LABELS = {
   action: 'الإجراء',
+  mode: 'نوع التعديل',
+  target: 'الملف',
+  rationale: 'السبب',
+  revisions_available: 'النسخ المحفوظة',
   name: 'الاسم',
   title: 'المسمى',
   description: 'الوصف',
@@ -201,6 +205,9 @@ const DETAIL_ACTION_LABELS = {
   update: 'تعديل',
   delete: 'حذف',
   revert: 'استرجاع',
+  patch: 'تعديل جزئي',
+  append: 'إضافة',
+  replace: 'استبدال',
 };
 
 const clipDetail = (value, max = 800) => {
@@ -237,7 +244,9 @@ function buildChangeDetails(meta = {}) {
       (key === 'rule_category' ? meta.category : undefined);
     if (value === undefined || value === null || value === '') continue;
     const rendered =
-      key === 'action' && DETAIL_ACTION_LABELS[value] ? DETAIL_ACTION_LABELS[value] : clipDetail(value, 220);
+      (key === 'action' || key === 'mode') && DETAIL_ACTION_LABELS[value]
+        ? DETAIL_ACTION_LABELS[value]
+        : clipDetail(value, 220);
     fields.push({ key, label, value: rendered });
   }
 

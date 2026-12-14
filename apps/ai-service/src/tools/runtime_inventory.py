@@ -28,9 +28,80 @@ from typing import Any
 MANAGER_CHAT_SELF_TOOLS: tuple[str, ...] = (
     "record_learned_rule",
     "manage_agent_skill",
+    "read_agent_instructions",
     "update_agent_instructions",
     "list_company_skills",
 )
+
+# Tools that MUST NEVER be exposed or executed on customer channels or
+# customer_preview mode (OWASP ASI01 / ASI06 defense-in-depth).
+SELF_EDIT_ONLY_TOOLS: frozenset[str] = frozenset(
+    {
+        "read_agent_instructions",
+        "update_agent_instructions",
+        "update_agent_capabilities",
+        "record_learned_rule",
+        "manage_agent_skill",
+        "update_agent_identity",
+        "list_company_skills",
+    }
+)
+
+
+def is_manager_training_session(
+    channel: Any,
+    memory_context: dict[str, Any] | None = None,
+) -> bool:
+    """True only when the session is an authenticated manager/training turn.
+
+    Returns False for any customer channel (WhatsApp, Messenger, storefront,
+    store_chat, ...) and for the agent-profile's `customer_preview` toggle.
+    """
+    ctx_map = memory_context if isinstance(memory_context, dict) else {}
+    chat_mode = str(ctx_map.get("chatMode") or ctx_map.get("chat_mode") or "").strip().lower()
+    if chat_mode == "customer_preview":
+        return False
+
+    try:
+        from src.pipeline.reply_policy import is_customer_channel
+
+        if channel and is_customer_channel(channel):
+            return False
+    except Exception:
+        key = str(channel or "").strip().lower()
+        if key in {
+            "whatsapp",
+            "messenger",
+            "facebook",
+            "facebook_messenger",
+            "instagram",
+            "instagram_dm",
+            "telegram",
+            "chat",
+            "web_chat",
+            "store_chat",
+            "site",
+            "storefront",
+        }:
+            return False
+
+    return True
+
+
+def strip_self_edit_tools(allowed_tools: list[str] | None) -> list[str]:
+    """Remove all self-edit/training-only tools for customer or preview sessions."""
+    from src.tools.names import canonical_tool_name
+
+    result: list[str] = []
+    for tool in allowed_tools or []:
+        name = str(tool or "").strip()
+        if not name:
+            continue
+        if canonical_tool_name(name).lower() in SELF_EDIT_ONLY_TOOLS:
+            continue
+        if name not in result:
+            result.append(name)
+    return result
 
 
 def _add(names: list[str], value: Any) -> None:

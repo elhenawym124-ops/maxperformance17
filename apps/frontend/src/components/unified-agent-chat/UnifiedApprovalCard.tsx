@@ -28,8 +28,8 @@ const ARG_LABELS: Record<string, string> = {
 };
 
 function describeApproval(tool: string, args: Record<string, unknown>): string {
-  const name = String(args.name || args.skill_id || args.rule_title || "").trim();
-  const action = String(args.action || "").trim().toLowerCase();
+  const name = String(args["name"] || args["skill_id"] || args["rule_title"] || "").trim();
+  const action = String(args["action"] || "").trim().toLowerCase();
 
   if (tool === "manage_agent_skill") {
     if (action === "update") return `تعديل مهارة${name ? ` «${name}»` : ""}`;
@@ -41,9 +41,18 @@ function describeApproval(tool: string, args: Record<string, unknown>): string {
     return `تغيير اسم الوكيل${name ? ` إلى «${name}»` : ""}`;
   }
   if (tool === "update_agent_instructions") {
-    const target = String(args.target || "").toUpperCase();
-    const mode = String(args.mode || "append").toLowerCase();
+    const target = String(args["target"] || "").toUpperCase();
+    const mode = String(args["mode"] || "append").toLowerCase();
     const file = INSTRUCTION_FILE_LABELS[target] || target;
+    if (mode === "patch") {
+      const rep = args["new_snippet"] !== undefined && args["new_snippet"] !== null
+        ? String(args["new_snippet"]).trim()
+        : String(args["content"] || "").trim();
+      return `${rep ? "تعديل جزئي في" : "حذف سطور من"} ${file}`;
+    }
+    if (mode === "revert") {
+      return `استرجاع النسخة السابقة من ${file}`;
+    }
     return `${mode === "replace" ? "استبدال" : "إضافة إلى"} ${file}`;
   }
   if (tool === "record_learned_rule") {
@@ -79,12 +88,27 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
   const [rejectReason, setRejectReason] = useState("");
   const [showRejectInput, setShowRejectInput] = useState(false);
 
-  const targetKey = String(approval.args.target || "").toUpperCase() as keyof UnifiedInstructionSnapshot;
-  const proposedText = String(approval.args.instructions || approval.args.content || "").trim();
+  const args = approval.args;
+  const targetKey = String(args["target"] || "").toUpperCase() as keyof UnifiedInstructionSnapshot;
+  const isInstructionEdit = approval.tool === "update_agent_instructions";
+  const editMode = String(args["mode"] || "append").toLowerCase();
+  const isPatch = isInstructionEdit && editMode === "patch";
+  const isRevert = isInstructionEdit && editMode === "revert";
+  const oldSnippet = String(args["old_snippet"] || "").trim();
+  const newSnippet =
+    args["new_snippet"] !== undefined && args["new_snippet"] !== null
+      ? String(args["new_snippet"]).trim()
+      : String(args["content"] || "").trim();
+  const proposedText = String(args["instructions"] || args["content"] || "").trim();
   const previousText =
-    approval.tool === "update_agent_instructions" && currentInstructions?.[targetKey]
+    isInstructionEdit && currentInstructions?.[targetKey]
       ? String(currentInstructions[targetKey]).trim()
-      : "";
+      : String(args["previous_excerpt"] || "").trim();
+  const rationale = String(args["rationale"] || "").trim();
+  const conflictWarnings = Array.isArray(args["conflict_warnings"])
+    ? (args["conflict_warnings"] as Array<{ message?: string }>).filter((w) => w && w.message)
+    : [];
+  const hasPreview = Boolean(proposedText || (isPatch && oldSnippet) || isRevert);
 
   return (
     <div className="rounded-xl border border-warning/40 bg-warning/5 p-2.5 text-foreground">
@@ -98,7 +122,7 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
                 {getAgentToolLabel(approval.tool)}
               </Badge>
             )}
-            {proposedText && (
+            {hasPreview && (
               <button
                 type="button"
                 onClick={() => setShowDiff((v) => !v)}
@@ -114,7 +138,46 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
             {describeApproval(approval.tool, approval.args)}
           </p>
 
-          {showDiff && proposedText && (
+          {rationale && (
+            <p className="break-words text-[11px] text-muted-foreground">
+              السبب: {rationale}
+            </p>
+          )}
+
+          {conflictWarnings.length > 0 && (
+            <div className="space-y-1 rounded-md border border-warning/40 bg-warning/10 p-2 text-[11px] text-warning">
+              {conflictWarnings.map((warn, idx) => (
+                <p key={idx} className="break-words">
+                  {warn.message}
+                </p>
+              ))}
+            </div>
+          )}
+
+          {showDiff && isPatch && oldSnippet && (
+            <div className="grid grid-cols-1 gap-1.5 pt-0.5">
+              <div className="rounded-md border border-destructive/25 bg-destructive/5 p-2">
+                <div className="mb-1 text-[10px] font-semibold text-destructive">− حذف / قبل التعديل</div>
+                <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words font-sans text-[11px] text-muted-foreground">
+                  {oldSnippet.slice(0, 1200)}
+                </pre>
+              </div>
+              {newSnippet ? (
+                <div className="rounded-md border border-success/30 bg-success/5 p-2">
+                  <div className="mb-1 text-[10px] font-semibold text-success">+ البديل الجديد</div>
+                  <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words font-sans text-[11px] text-foreground">
+                    {newSnippet.slice(0, 1200)}
+                  </pre>
+                </div>
+              ) : (
+                <div className="rounded-md border border-border/70 bg-card px-2 py-1.5 text-[11px] text-muted-foreground">
+                  سيتم حذف هذا المقطع بالكامل من الملف.
+                </div>
+              )}
+            </div>
+          )}
+
+          {showDiff && !isPatch && (proposedText || isRevert) && (
             <div className="grid grid-cols-1 gap-1.5 pt-0.5">
               {previousText && (
                 <div className="rounded-md border border-destructive/25 bg-destructive/5 p-2">
@@ -124,14 +187,16 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
                   </pre>
                 </div>
               )}
-              <div className="rounded-md border border-primary/25 bg-card p-2">
-                <div className="mb-1 text-[10px] font-semibold text-primary">
-                  {previousText ? "المقترح الجديد" : "تفاصيل التعديل"}
+              {proposedText && (
+                <div className="rounded-md border border-primary/25 bg-card p-2">
+                  <div className="mb-1 text-[10px] font-semibold text-primary">
+                    {isRevert ? "النسخة التي سيتم استرجاعها" : previousText ? "المقترح الجديد" : "تفاصيل التعديل"}
+                  </div>
+                  <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words font-sans text-[11px] text-foreground">
+                    {proposedText.slice(0, 1200)}
+                  </pre>
                 </div>
-                <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words font-sans text-[11px] text-foreground">
-                  {proposedText.slice(0, 1200)}
-                </pre>
-              </div>
+              )}
             </div>
           )}
         </div>

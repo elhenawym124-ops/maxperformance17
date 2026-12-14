@@ -93,6 +93,8 @@ FAMILY_TOOL_FRAGMENTS: dict[str, tuple[str, ...]] = {
         "manage_agent_skill",
         "record_learned_rule",
         "update_agent_identity",
+        "read_agent_instructions",
+        "update_agent_instructions",
     ),
     "scheduling": (
         "scheduler_create_job",

@@ -57,10 +57,24 @@ _SELF_EDIT_ARG_TOOLS = frozenset(
     {
         "record_learned_rule",
         "manage_agent_skill",
+        "read_agent_instructions",
         "update_agent_instructions",
         "update_agent_capabilities",
     }
 )
+
+
+def _is_customer_or_preview(ctx: PipelineContext) -> bool:
+    """True on any customer-facing channel or the profile chat's customer_preview toggle."""
+    if bool(getattr(ctx, "is_customer_channel", False)):
+        return True
+    from src.tools.runtime_inventory import is_manager_training_session
+
+    mem_ctx = getattr(ctx, "external_memory_context", None) or getattr(ctx, "memory_context", None)
+    return not is_manager_training_session(
+        getattr(ctx, "channel", None),
+        mem_ctx if isinstance(mem_ctx, dict) else None,
+    )
 
 
 def _agent_open_mode(ctx: PipelineContext) -> bool:
@@ -202,6 +216,22 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     # (2026-12-12, agentchat_1797113866907_5iyvw). The verified agent from the
     # pipeline context overwrites any value the model supplied.
     from src.tools.names import canonical_tool_name as _canonical_name
+    from src.tools.runtime_inventory import SELF_EDIT_ONLY_TOOLS
+
+    if _canonical_name(func_name).lower() in SELF_EDIT_ONLY_TOOLS and _is_customer_or_preview(ctx):
+        logger.warning(
+            "self_edit_tool_blocked_on_customer_channel",
+            tool=func_name,
+            channel=getattr(ctx, "channel", None),
+            company_id=ctx.company_id,
+            agent=str(getattr(ctx.agent, "id", "") or ""),
+        )
+        return {
+            "tool": func_name,
+            "status": "forbidden",
+            "error": "أدوات قراءة وتعديل التعليمات والمهارات متاحة فقط في وضع الإدارة والتدريب وممنوعة في محادثات العملاء.",
+            "result": {"success": False, "error": "SELF_EDIT_FORBIDDEN_ON_CUSTOMER_CHANNEL"},
+        }
 
     if _canonical_name(func_name) in _SELF_EDIT_ARG_TOOLS:
         agent_obj = getattr(ctx, "agent", None)
@@ -286,6 +316,38 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
 
     if is_write_approval and not arguments.get("approved"):
         logger.info("tool_blocked_for_approval", name=func_name, company_id=ctx.company_id)
+        if _canonical_name(func_name) == "update_agent_instructions":
+            from src.tools.definitions.tenant_learning import prepare_instruction_update_draft
+
+            draft_check = await prepare_instruction_update_draft(arguments)
+            if draft_check.get("status") != "awaiting_approval":
+                err_msg = str(draft_check.get("error") or "تعذر تجهيز مقترح تعديل التعليمات.")
+                logger.warning(
+                    "instruction_update_draft_rejected",
+                    error=err_msg,
+                    company_id=ctx.company_id,
+                )
+                return {
+                    "tool": func_name,
+                    "status": "failed",
+                    "error": err_msg,
+                    "result": draft_check,
+                }
+            enriched_args = dict(draft_check.get("action_args") or arguments)
+            awaiting = {
+                "status": "awaiting_approval",
+                "action_type": func_name,
+                "action_args": enriched_args,
+                "company_id": ctx.company_id,
+                "conflict_warnings": draft_check.get("conflict_warnings") or [],
+                "message": (
+                    "مقترح تعديل ملف التعليمات جاهز ومستني موافقة المدير — مفيش أي خطأ حصل. "
+                    "ردّ بملخص سطرين لما سيتغيّر واطلب منه الضغط على «اعتماد وتنفيذ» في الكارت. "
+                    "ممنوع منعًا باتًا: ادعاء أن التعديل اتنفذ قبل الموافقة أو طلب التعديل اليدوي من لوحة الوكيل."
+                ),
+            }
+            return {"tool": func_name, **awaiting, "result": awaiting}
+
         if func_name in ("product_update_price", "product.updatePrice"):
             pid = arguments.get("product_id") or arguments.get("productId")
             if pid and not re.match(r"^c[a-z0-9]{20,}$", str(pid)):
@@ -831,14 +893,24 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
             if app_slug and app_slug not in active_apps:
                 allowed_names.discard(name)
 
+    # Hard block self-edit tools on customer channels and customer_preview mode
+    if _is_customer_or_preview(ctx):
+        from src.tools.runtime_inventory import SELF_EDIT_ONLY_TOOLS
+
+        allowed_names -= set(SELF_EDIT_ONLY_TOOLS)
+
     if not allowed_names:
-        if getattr(ctx, "is_customer_channel", False):
+        if getattr(ctx, "is_customer_channel", False) or _is_customer_or_preview(ctx):
             from src.tools.registry import CORE_TOOL_NAMES
+            from src.tools.runtime_inventory import SELF_EDIT_ONLY_TOOLS
             logger.warning(
                 "customer_channel_empty_allowlist_restricted_to_core",
                 agent=str(getattr(ctx.agent, "name", None) or getattr(ctx.agent, "id", None)),
             )
-            return [s for s in all_available if s.name.lower() in CORE_TOOL_NAMES]
+            return [
+                s for s in all_available
+                if s.name.lower() in CORE_TOOL_NAMES and s.name.lower() not in SELF_EDIT_ONLY_TOOLS
+            ]
         return all_available
 
     skills = [s for s in all_available if s.name.lower() in allowed_names]
@@ -1661,9 +1733,16 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
             tool_dicts.append(spec)
 
     allowed = getattr(ctx.agent, "allowed_tools", None) or []
+    block_self_edit = _is_customer_or_preview(ctx)
+    _blocked_self_edit = frozenset()
+    if block_self_edit:
+        from src.tools.runtime_inventory import SELF_EDIT_ONLY_TOOLS as _blocked_self_edit
+
     registry = get_skill_registry()
     for tool_name in allowed:
         tname = str(tool_name).lower().replace(".", "_")
+        if block_self_edit and tname in _blocked_self_edit:
+            continue
         if tname not in seen_names:
             tool = registry.resolve(tname)
             if tool:

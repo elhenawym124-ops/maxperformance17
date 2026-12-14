@@ -472,16 +472,25 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
         except Exception as exc:
             logger.warning("role_tools_fallback_failed", role=cfg["role"], error=str(exc))
 
-    # Ensure Hermes self-learning and vital tools are always active.
+    # Ensure Hermes self-learning and vital tools are active ONLY on authenticated
+    # manager/training chats — never on customer channels or customer_preview.
     # Single source of truth: the same helper feeds the runtime-tools endpoint
     # the capability manifest reads, so what we bind is what we advertise.
-    from src.tools.runtime_inventory import manager_chat_binding
+    from src.tools.runtime_inventory import (
+        is_manager_training_session,
+        manager_chat_binding,
+        strip_self_edit_tools,
+    )
 
-    allowed_tools = manager_chat_binding(allowed_tools)
-    if str(cfg.get("role")).upper() == "MEDIA_BUYER":
-        for mb_tool in ["facebook_ad_record_learned_rule", "facebook_ad_account_info", "orders_campaign_attribution_report"]:
-            if mb_tool not in allowed_tools:
-                allowed_tools.append(mb_tool)
+    is_training = is_manager_training_session(body.channel, body.memory_context)
+    if is_training:
+        allowed_tools = manager_chat_binding(allowed_tools)
+        if str(cfg.get("role")).upper() == "MEDIA_BUYER":
+            for mb_tool in ["facebook_ad_record_learned_rule", "facebook_ad_account_info", "orders_campaign_attribution_report"]:
+                if mb_tool not in allowed_tools:
+                    allowed_tools.append(mb_tool)
+    else:
+        allowed_tools = strip_self_edit_tools(allowed_tools)
 
     overrides = {
         "id": cfg["id"],
@@ -535,9 +544,12 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
                 for tpl_tool in tpl.allowed_tools:
                     if tpl_tool not in allowed_tools:
                         allowed_tools.append(tpl_tool)
-                overrides["allowed_tools"] = allowed_tools
+                overrides["allowed_tools"] = allowed_tools if is_training else strip_self_edit_tools(allowed_tools)
         except Exception as exc:
             logger.warning("template_instructions_sync_failed", error=str(exc))
+
+    if not is_training:
+        overrides["allowed_tools"] = strip_self_edit_tools(overrides.get("allowed_tools"))
 
 
 
