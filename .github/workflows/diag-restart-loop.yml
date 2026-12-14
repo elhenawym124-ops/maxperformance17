@@ -93,3 +93,5 @@ jobs:
             cd /var/www/backend2 && NODE_PATH=/var/www/backend2/node_modules node /tmp/diag_db.js 2>&1 | tail -20
             rm -f /tmp/diag_db.js
             echo "===== DONE ====="
+
+# diag trigger 015637
