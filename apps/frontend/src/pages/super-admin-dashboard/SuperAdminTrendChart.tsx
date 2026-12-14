@@ -27,7 +27,6 @@ export const SuperAdminTrendChart: React.FC<SuperAdminTrendChartProps> = ({
   const chartColors = {
     companies: "#6366f1",
     users: "#10b981",
-    customers: "#3b82f6",
   };
 
   if (!data || data.length === 0) return null;
@@ -60,7 +59,7 @@ export const SuperAdminTrendChart: React.FC<SuperAdminTrendChartProps> = ({
                 ? "شركات"
                 : entry.name === "users"
                   ? "مستخدمين"
-                  : "عملاء"}
+                  : entry.name}
               : {typeof entry.value === "number" ? formatNumber(entry.value) : entry.value}
             </span>
           </div>
@@ -81,7 +80,7 @@ export const SuperAdminTrendChart: React.FC<SuperAdminTrendChartProps> = ({
               النمو اليومي لمنظومة المنصة
             </h3>
             <p className="text-[10px] text-muted-foreground">
-              الشركات · المستخدمين · العملاء (آخر 30 يوم)
+              الشركات · المستخدمين (آخر 30 يوم)
             </p>
           </div>
         </div>
@@ -133,16 +132,6 @@ export const SuperAdminTrendChart: React.FC<SuperAdminTrendChartProps> = ({
                 isDark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.2)"
               }
             />
-            <YAxis
-              yAxisId="right"
-              orientation="right"
-              width={56}
-              tick={{ fontSize: 10 }}
-              tickFormatter={(val) => formatNumber(val)}
-              stroke={
-                isDark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.2)"
-              }
-            />
             <Tooltip content={<CustomTooltip />} />
             <Legend
               content={(props: any) => {
@@ -150,7 +139,6 @@ export const SuperAdminTrendChart: React.FC<SuperAdminTrendChartProps> = ({
                 const labels: Record<string, string> = {
                   companies: "شركات",
                   users: "مستخدمين",
-                  customers: "عملاء",
                 };
                 return (
                   <ul className="flex flex-wrap items-center justify-center gap-1 pt-2 text-[11px]">
@@ -190,15 +178,6 @@ export const SuperAdminTrendChart: React.FC<SuperAdminTrendChartProps> = ({
               fill="url(#gradient_users)"
               strokeWidth={2}
               name="users"
-            />
-            <Area
-              yAxisId="right"
-              type="monotone"
-              dataKey="customers"
-              stroke={chartColors.customers}
-              fill="url(#gradient_customers)"
-              strokeWidth={2}
-              name="customers"
             />
           </AreaChart>
         </ResponsiveContainer>

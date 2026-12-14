@@ -50,8 +50,7 @@ interface OperationsPulseData {
   abandonedCarts: {
     todayCount: number;
     todayValue: number;
-    todayRecovered: number;
-    recoveryRatePercent: number;
+    todayConversions: number;
   };
   aiActivity: {
     todayInteractions: number;
@@ -265,9 +264,9 @@ export const PlatformOperationsPulse: React.FC = () => {
             </p>
           </div>
           <div className="mt-2 pt-2 border-t border-border/40 text-[11px] flex items-center justify-between text-muted-foreground">
-            <span>تم استردادها اليوم:</span>
+            <span>تحويلات مسجّلة اليوم:</span>
             <span className="text-emerald-600 dark:text-success font-semibold tabular-nums">
-              {formatNumber(pulse.abandonedCarts.todayRecovered)} سلة
+              {formatNumber(pulse.abandonedCarts.todayConversions)} تحويل
             </span>
           </div>
         </div>

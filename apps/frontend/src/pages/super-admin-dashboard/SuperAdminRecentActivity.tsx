@@ -1,5 +1,5 @@
 import React from "react";
-import { Briefcase, TrendingUp, Users, Users2 } from "lucide-react";
+import { Briefcase, TrendingUp, Users2 } from "lucide-react";
 
 import { cn } from "../../lib/utils";
 import { formatNumber } from "../../utils/formatNumber";
@@ -32,7 +32,7 @@ export const SuperAdminRecentActivity: React.FC<SuperAdminRecentActivityProps> =
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
+      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
         <div className="p-3.5 flex flex-col justify-between hover:bg-muted/10 transition-colors">
           <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
             <span className="text-[11px] font-medium">شركات جديدة</span>
@@ -75,29 +75,6 @@ export const SuperAdminRecentActivity: React.FC<SuperAdminRecentActivityProps> =
             >
               {comparison.usersGrowth >= 0 ? "↑" : "↓"}{" "}
               {formatNumber(Math.abs(comparison.usersGrowth), { maxFractionDigits: 1 })}% عن الشهر الماضي
-            </p>
-          )}
-        </div>
-
-        <div className="p-3.5 flex flex-col justify-between hover:bg-muted/10 transition-colors">
-          <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-            <span className="text-[11px] font-medium">عملاء جدد</span>
-            <Users className="size-3.5 text-info" />
-          </div>
-          <div className="text-2xl font-bold tracking-tight text-foreground font-mono tabular-nums mb-1">
-            {formatNumber(recentActivity?.newCustomersLast30Days || 0)}
-          </div>
-          {comparison?.customersGrowth !== undefined && (
-            <p
-              className={cn(
-                "text-[10px] font-mono font-semibold tabular-nums",
-                comparison.customersGrowth >= 0
-                  ? "text-success dark:text-success"
-                  : "text-destructive dark:text-destructive",
-              )}
-            >
-              {comparison.customersGrowth >= 0 ? "↑" : "↓"}{" "}
-              {formatNumber(Math.abs(comparison.customersGrowth), { maxFractionDigits: 1 })}% عن الشهر الماضي
             </p>
           )}
         </div>
