@@ -121,6 +121,7 @@ roles:
     - product_search
     - order_lookup
     - order_lookup_by_phone
+    - order_create_pending
     - shipment_track
     - order_cancel
     - customer_info

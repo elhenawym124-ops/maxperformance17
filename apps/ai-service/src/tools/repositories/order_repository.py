@@ -2,13 +2,55 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 
 from src.tools.repositories.base import BaseRepository
 from src.tools.definitions._helpers import period_date_range, period_start_date
 
 
 import json
+import re
+import unicodedata
+
+# Arabic-Indic and extended Arabic-Indic digits to ASCII, so one phone number
+# compares the same however the customer typed it.
+AR_DIGIT_TABLE = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+_EG_MOBILE = re.compile(r"^01[0125][0-9]{8}$")
+_LABEL_EQUIV = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ى": "ي", "ة": "ه"})
+
+
+def _digits(value: Any) -> str:
+    return "".join(
+        ch for ch in str(value or "").translate(AR_DIGIT_TABLE) if ch.isascii() and ch.isdigit()
+    )
+
+
+def normalize_egyptian_mobile(value: Any) -> str | None:
+    """Normalized Egyptian mobile (01xxxxxxxxx), or None when it is not one."""
+    digits = _digits(value)
+    if digits.startswith("20") and len(digits) == 12:
+        digits = "0" + digits[2:]
+    return digits if _EG_MOBILE.match(digits) else None
+
+
+def _phone_key(value: Any) -> str:
+    """Last 10 digits — one key for 010…, +20 10… and Arabic-Indic spellings."""
+    return _digits(value)[-10:]
+
+
+def _items_fingerprint(items: list[dict[str, Any]]) -> tuple:
+    """Order-independent basket key: (product, variant, quantity) per line."""
+
+    def label(value: Any) -> str:
+        stripped = str(value or "").translate(_LABEL_EQUIV)
+        clean = "".join(ch for ch in stripped if ch != "ـ" and not unicodedata.combining(ch))
+        return " ".join(clean.casefold().split())
+
+    return tuple(sorted(
+        (label(i.get("product_name")), label(i.get("variant")), int(i.get("quantity") or 0))
+        for i in items
+    ))
+
 
 CARRIER_LABELS: dict[str, str] = {
     "QP_EXPRESS": "كيو بي إكسبريس (QP Express)",
@@ -1052,6 +1094,345 @@ class OrderRepository(BaseRepository):
             "shippingAmount": shipping_amount,
             "total": total,
         }
+
+    # ── Chat orders: order_create_pending ─────────────────────────────────
+
+    async def create_pending_order(
+        self,
+        company_id: str,
+        *,
+        customer_name: str,
+        customer_phone: str,
+        governorate: str,
+        address: str,
+        city: str | None = None,
+        items: list[dict[str, Any]] | None = None,
+        notes: str | None = None,
+        conversation_id: str | None = None,
+        agent_id: str | None = None,
+        agent_name: str | None = None,
+    ) -> dict[str, Any]:
+        """Register a chat order as PENDING and audit it under the agent's name.
+
+        Authority model (merchant request 2026-12-14, Ahmed Gad):
+        - the caller validates the payload; a partial order is never written
+        - status is always PENDING — confirming stays with the merchant
+        - duplicate = same phone + same items, still active, inside the window
+        """
+        import json
+        import uuid
+
+        items = items or []
+
+        window = await self._agent_duplicate_window(company_id, customer_phone)
+        if window:
+            duplicate = await self._find_active_duplicate(company_id, customer_phone, items, window)
+            if duplicate:
+                return {
+                    "success": True,
+                    "duplicate": True,
+                    "created": False,
+                    "orderNumber": duplicate.orderNumber,
+                    "orderStatus": duplicate.status,
+                    "windowMinutes": window,
+                    "message": (
+                        f"الطلب ده (نفس الموبايل ونفس الأصناف) متسجل بالفعل برقم {duplicate.orderNumber} "
+                        f"خلال آخر {window} دقيقة وحالته {duplicate.status} — ممنوع تسجيله مرة تانية."
+                    ),
+                }
+
+        # Find or create the customer so the NOT NULL customerId FK is satisfied.
+        # Match on the last 10 digits so 010…, +20 10… and Arabic-Indic spellings
+        # of one number resolve to a single customer.
+        phone_key = _phone_key(customer_phone)
+        cust_row = await self._session.execute(text("""
+            SELECT id FROM customers
+            WHERE "companyId" = :cid
+              AND RIGHT(regexp_replace(translate(phone, '٠١٢٣٤٥٦٧٨٩', '0123456789'), '[^0-9]', '', 'g'), 10) = :pkey
+            ORDER BY "createdAt" ASC
+            LIMIT 1
+        """), {"cid": company_id, "pkey": phone_key})
+        cust = cust_row.first()
+        if cust:
+            customer_id = cust.id
+        else:
+            customer_id = str(uuid.uuid4())
+            name_parts = customer_name.strip().split(" ", 1)
+            try:
+                async with self._session.begin_nested():
+                    await self._session.execute(text("""
+                        INSERT INTO customers (id, "firstName", "lastName", phone, status, "companyId", "createdAt", "updatedAt")
+                        VALUES (:id, :fname, :lname, :phone, 'ACTIVE', :cid, NOW(), NOW())
+                    """), {
+                        "id": customer_id,
+                        "fname": name_parts[0],
+                        "lname": name_parts[1] if len(name_parts) > 1 else "",
+                        "phone": customer_phone,
+                        "cid": company_id,
+                    })
+            except Exception:
+                # A concurrent insert won the race — reuse its row.
+                cust_retry = await self._session.execute(text("""
+                    SELECT id FROM customers
+                    WHERE "companyId" = :cid
+                      AND RIGHT(regexp_replace(translate(phone, '٠١٢٣٤٥٦٧٨٩', '0123456789'), '[^0-9]', '', 'g'), 10) = :pkey
+                    LIMIT 1
+                """), {"cid": company_id, "pkey": phone_key})
+                matched = cust_retry.first()
+                if not matched:
+                    raise
+                customer_id = matched.id
+
+        # Transaction-scoped advisory lock prevents duplicate order numbers during parallel creation
+        await self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext('order_seq:' || :cid))"),
+            {"cid": company_id}
+        )
+        num_row = await self._session.execute(text("""
+            SELECT COALESCE(MAX(CASE WHEN "orderNumber" ~ '^[0-9]+$' THEN CAST("orderNumber" AS integer) ELSE 0 END), 0) + 1 AS next_num
+            FROM orders WHERE "companyId" = :cid
+        """), {"cid": company_id})
+        next_num = num_row.first().next_num
+
+        # Link the order to its conversation only when that conversation exists
+        # in this tenant (sandbox threads are synthetic and have no row).
+        conversation_fk = None
+        if conversation_id:
+            conv_row = await self._session.execute(text("""
+                SELECT id FROM conversations WHERE id = :cvid AND "companyId" = :cid LIMIT 1
+            """), {"cvid": conversation_id, "cid": company_id})
+            conv = conv_row.first()
+            conversation_fk = conv.id if conv else None
+
+        # The agent's profile name is authoritative for the audit trail.
+        if agent_id:
+            agent_row = await self._session.execute(text("""
+                SELECT name FROM ai.agents WHERE id = :aid AND company_id = :cid LIMIT 1
+            """), {"aid": agent_id, "cid": company_id})
+            rec = agent_row.first()
+            if rec and rec.name:
+                agent_name = rec.name
+
+        resolved_items: list[dict[str, Any]] = []
+        for item in items:
+            prod_row = await self._session.execute(text("""
+                SELECT id, sku, price FROM products
+                WHERE "companyId" = :cid AND "deletedAt" IS NULL
+                  AND (name ILIKE :pname OR sku ILIKE :pname OR id = :pname)
+                LIMIT 1
+            """), {"cid": company_id, "pname": item["product_name"].strip()})
+            prod = prod_row.first()
+            # The price quoted in the chat wins: quantity offers and variant
+            # prices are not the catalog base price. Unpriced items fall back to
+            # the catalog so the merchant never inherits a made-up total.
+            quoted = float(item.get("unit_price") or 0)
+            if quoted > 0:
+                unit_price, price_source = quoted, "agent"
+            elif prod and prod.price is not None:
+                unit_price, price_source = float(prod.price), "catalog"
+            else:
+                unit_price, price_source = 0.0, "none"
+            resolved_items.append({
+                "productId": prod.id if prod else None,
+                "productSku": prod.sku if prod else None,
+                "productName": item["product_name"],
+                "variant": item["variant"],
+                "quantity": int(item["quantity"]),
+                "unitPrice": round(unit_price, 2),
+                "priceSource": price_source,
+            })
+
+        subtotal = round(sum(i["unitPrice"] * i["quantity"] for i in resolved_items), 2)
+        shipping_address = json.dumps({
+            "governorate": governorate,
+            "city": city or governorate,
+            "address": address,
+            "phone": customer_phone,
+            "country": "مصر",
+        }, ensure_ascii=False)
+        metadata = json.dumps({
+            "source": "agent_conversation",
+            "conversationId": conversation_id,
+            "createdByAgent": {"id": agent_id, "name": agent_name},
+            "items": [{"productName": i["productName"], "variant": i["variant"], "quantity": i["quantity"]} for i in resolved_items],
+        }, ensure_ascii=False)
+
+        order_id = str(uuid.uuid4())
+        await self._session.execute(text("""
+            INSERT INTO orders (id, "orderNumber", "customerId", "conversationId", "customerName", "customerPhone",
+                               "shippingAddress", "customerAddress", city, governorate, shipping,
+                               total, subtotal, status, "paymentStatus",
+                               notes, "sourceType", "extractionMethod", "createdByName", metadata,
+                               "companyId", "createdAt", "updatedAt")
+            VALUES (:id, :onum, :cust_id, :conv_id, :cname, :cphone,
+                    :saddr, :caddr, :city, :gov, 0,
+                    :total, :total, 'PENDING', 'PENDING',
+                    :notes, 'ai_conversation', 'ai_tool', :created_by_name, :meta,
+                    :cid, NOW(), NOW())
+        """), {
+            "id": order_id,
+            "onum": str(next_num),
+            "cust_id": customer_id,
+            "conv_id": conversation_fk,
+            "cname": customer_name,
+            "cphone": customer_phone,
+            "saddr": shipping_address,
+            "caddr": address,
+            "city": city or None,
+            "gov": governorate,
+            "total": subtotal,
+            "notes": notes or "",
+            "created_by_name": agent_name,
+            "meta": metadata,
+            "cid": company_id,
+        })
+        for item in resolved_items:
+            await self._session.execute(text("""
+                INSERT INTO order_items (id, "orderId", "productId", "productName", "productColor", "productSku",
+                                         quantity, price, total, "extractionSource")
+                VALUES (:id, :oid, :pid, :pname, :variant, :sku, :qty, :price, :line_total, 'agent')
+            """), {
+                "id": str(uuid.uuid4()),
+                "oid": order_id,
+                "pid": item["productId"],
+                "pname": item["productName"],
+                "variant": item["variant"],
+                "sku": item["productSku"],
+                "qty": item["quantity"],
+                "price": item["unitPrice"],
+                "line_total": round(item["unitPrice"] * item["quantity"], 2),
+            })
+
+        items_summary = "، ".join(f"{i['quantity']} × {i['productName']} ({i['variant']})" for i in resolved_items)
+        # Audit trail: a savepoint keeps a logging failure from losing the order.
+        try:
+            async with self._session.begin_nested():
+                await self._session.execute(text("""
+                    INSERT INTO activity_logs (id, "companyId", category, action, description,
+                                               "targetType", "targetId", "targetName", metadata,
+                                               severity, "isSuccess", "createdAt", "updatedAt")
+                    VALUES (gen_random_uuid()::text, :cid, 'ORDERS', 'ORDER_CREATED_BY_AGENT',
+                            :desc, 'ORDER', :oid, :onum, :meta, 'INFO', true, NOW(), NOW())
+                """), {
+                    "cid": company_id,
+                    "desc": (
+                        f"الوكيل «{agent_name}» سجّل الأوردر {next_num} من المحادثة {conversation_id} — "
+                        f"العميل: {customer_name} ({customer_phone}) — {items_summary} — الحالة: قيد الانتظار"
+                    ),
+                    "oid": order_id,
+                    "onum": str(next_num),
+                    "meta": json.dumps({
+                        "orderNumber": str(next_num),
+                        "status": "PENDING",
+                        "conversationId": conversation_id,
+                        "agentId": agent_id,
+                        "agentName": agent_name,
+                        "customerPhone": customer_phone,
+                        "items": [{"productName": i["productName"], "variant": i["variant"], "quantity": i["quantity"]} for i in resolved_items],
+                        "source": "agent_conversation",
+                    }, ensure_ascii=False),
+                })
+        except Exception:
+            pass
+
+        await self._session.commit()
+        return {
+            "success": True,
+            "duplicate": False,
+            "created": True,
+            "orderNumber": str(next_num),
+            "orderStatus": "PENDING",
+            "customerName": customer_name,
+            "customerPhone": customer_phone,
+            "governorate": governorate,
+            "city": city or "",
+            "address": address,
+            "items": resolved_items,
+            "total": subtotal,
+            "conversationId": conversation_id or "",
+            "conversationLinked": conversation_fk is not None,
+            "agentName": agent_name or "",
+        }
+
+    async def _agent_duplicate_window(self, company_id: str, phone: str) -> int | None:
+        """Look-back window in minutes, or None when the merchant exempted this phone.
+
+        The base window always applies — it is what stops an agent from
+        double-submitting the same request. A merchant duplicateOrderSettings
+        window overrides it, and its excludedPhones (wholesale / VIP) switch the
+        check off for that customer.
+        """
+        import json
+        import os
+
+        try:
+            base = int(os.environ.get("AGENT_ORDER_DUPLICATE_WINDOW_MINUTES", "60"))
+        except ValueError:
+            base = 60
+        if base <= 0:
+            return None
+
+        settings: dict[str, Any] = {}
+        try:
+            row = await self._session.execute(
+                text("SELECT settings FROM companies WHERE id = :cid"), {"cid": company_id}
+            )
+            rec = row.first()
+            settings = json.loads(rec.settings) if rec and rec.settings else {}
+        except Exception:
+            settings = {}
+        if not isinstance(settings, dict):
+            settings = {}
+
+        conf = settings.get("duplicateOrderSettings") or {}
+        if not isinstance(conf, dict) or conf.get("enabled") is False:
+            return base
+        pkey = _phone_key(phone)
+        if any(_phone_key(exempt) == pkey for exempt in (conf.get("excludedPhones") or [])):
+            return None
+        try:
+            window = float(conf.get("windowMinutes") or 0)
+        except (TypeError, ValueError):
+            window = 0
+        return int(window) if window > 0 else base
+
+    async def _find_active_duplicate(
+        self, company_id: str, phone: str, items: list[dict[str, Any]], window_minutes: int,
+    ) -> Any:
+        """Newest still-active order from this phone carrying exactly the same items."""
+        row = await self._session.execute(text("""
+            SELECT o.id, o."orderNumber", o.status, o."createdAt"
+            FROM orders o
+            WHERE o."companyId" = :cid
+              AND o.status IN ('PENDING', 'CONFIRMED', 'PREPARING', 'PACKAGED', 'READY',
+                               'READY_TO_SHIP', 'SHIPPED', 'OUT_FOR_DELIVERY', 'ON_HOLD')
+              AND o."createdAt" >= NOW() - (:mins * INTERVAL '1 minute')
+              AND RIGHT(regexp_replace(translate(o."customerPhone", '٠١٢٣٤٥٦٧٨٩', '0123456789'), '[^0-9]', '', 'g'), 10) = :pkey
+            ORDER BY o."createdAt" DESC
+            LIMIT 10
+        """), {"cid": company_id, "mins": window_minutes, "pkey": _phone_key(phone)})
+        candidates = list(row.all())
+        if not candidates:
+            return None
+
+        items_row = await self._session.execute(
+            text("""
+                SELECT "orderId", "productName", "productColor", quantity
+                FROM order_items WHERE "orderId" IN :oids
+            """).bindparams(bindparam("oids", expanding=True)),
+            {"oids": [c.id for c in candidates]},
+        )
+        items_by_order: dict[str, list[dict[str, Any]]] = {}
+        for r in items_row.all():
+            items_by_order.setdefault(r.orderId, []).append(
+                {"product_name": r.productName, "variant": r.productColor, "quantity": r.quantity}
+            )
+
+        wanted = _items_fingerprint(items)
+        for candidate in candidates:
+            if items_by_order.get(candidate.id) and _items_fingerprint(items_by_order[candidate.id]) == wanted:
+                return candidate
+        return None
 
     async def get_pending_count(self, company_id: str) -> int:
         row = await self._session.execute(text("""

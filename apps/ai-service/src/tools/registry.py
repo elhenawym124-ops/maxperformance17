@@ -277,6 +277,10 @@ WRITE_TOOL_NAMES: set[str] = {
 
 DIRECT_WRITE_TOOL_NAMES: set[str] = {
     "order_create_confirmed",
+    # Chat order for merchant review: the PENDING status is the merchant's gate,
+    # so it must land immediately — approval-gating it leaves the customer without
+    # an order number and the order on the merchant as manual work.
+    "order_create_pending",
     "order_confirm",
     "order_update_details",
     "shipping_zone_set",

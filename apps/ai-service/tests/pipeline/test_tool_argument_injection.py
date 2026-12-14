@@ -196,3 +196,28 @@ async def test_agent_attribution_does_not_leak_into_other_tools():
 
     assert captured["agent_id"] is None
     assert captured["agent_slug"] is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("blank", [None, "", "  "])
+async def test_blank_conversation_id_from_the_model_is_replaced_by_the_thread(blank):
+    """The model echoes schema fields as null / "" — that must not read as 'no
+    conversation' for tools that refuse to run without one (order_create_pending)."""
+    captured = await _run(
+        _ctx(conversation_id="conv-77"),
+        "order_lookup",
+        {"order_number": "ORD-1", "conversation_id": blank},
+    )
+
+    assert captured["conversation_id"] == "conv-77"
+
+
+@pytest.mark.asyncio
+async def test_explicit_conversation_id_from_the_model_is_kept():
+    captured = await _run(
+        _ctx(conversation_id="conv-77"),
+        "order_lookup",
+        {"order_number": "ORD-1", "conversation_id": "conv-explicit"},
+    )
+
+    assert captured["conversation_id"] == "conv-explicit"

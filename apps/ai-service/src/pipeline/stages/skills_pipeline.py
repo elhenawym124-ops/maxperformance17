@@ -202,10 +202,11 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     # (escalate_to_human, knowledge_ask_merchant). Without it those tools fail
     # with "conversation_id is required" while the reply still promises the
     # customer a follow-up (live WhatsApp case ORD-357232-264, 2026-12-03).
-    if "conversation_id" not in arguments:
-        thread_ref = getattr(ctx, "conversation_id", None) or getattr(ctx, "thread_id", None)
-        if thread_ref:
-            arguments = {**arguments, "conversation_id": str(thread_ref)}
+    # A blank value counts as absent: the model sees the field in the schema
+    # and sometimes echoes it back as null / "".
+    thread_ref = getattr(ctx, "conversation_id", None) or getattr(ctx, "thread_id", None)
+    if thread_ref and not str(arguments.get("conversation_id") or "").strip():
+        arguments = {**arguments, "conversation_id": str(thread_ref)}
 
     effective_user_id = ctx.customer_id if (ctx.customer_id and ctx.customer_id != "anonymous") else None
     if effective_user_id:
