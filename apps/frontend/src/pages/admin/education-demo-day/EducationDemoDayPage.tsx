@@ -14,6 +14,7 @@ import {
   Copy,
   Bell,
   Download,
+  FileSpreadsheet,
 } from "lucide-react";
 import { DemoDayEvent, DemoDayAttendee, DemoDayStats } from "./types";
 import {
@@ -29,6 +30,7 @@ import {
   fetchEducationLookup,
   broadcastDemoDayReminder,
   exportDemoDayAttendeesCsv,
+  exportDemoDayExcel,
 } from "./api";
 import { DemoDayEventsList } from "./DemoDayEventsList";
 import { DemoDayAttendeesTable } from "./DemoDayAttendeesTable";
@@ -71,6 +73,18 @@ export default function EducationDemoDayPage() {
   const [targetAttendeeForConvert, setTargetAttendeeForConvert] = useState<DemoDayAttendee | null>(null);
   const [broadcasting, setBroadcasting] = useState<boolean>(false);
   const [exporting, setExporting] = useState<boolean>(false);
+  const [exportingExcel, setExportingExcel] = useState<boolean>(false);
+
+  const triggerBlobDownload = (blob: Blob, filename: string) => {
+    const downloadUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = downloadUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(downloadUrl);
+  };
 
   const handleExportAttendees = async () => {
     if (!selectedEventDetail) return;
@@ -81,20 +95,44 @@ export default function EducationDemoDayPage() {
     setExporting(true);
     try {
       const blob = await exportDemoDayAttendeesCsv(selectedEventDetail.id);
-      const downloadUrl = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = downloadUrl;
       const cleanTitle = selectedEventDetail.title.replace(/[\\/:*?"<>|]/g, "_");
-      a.download = `demo_day_${cleanTitle}_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(downloadUrl);
+      triggerBlobDownload(blob, `demo_day_${cleanTitle}_${new Date().toISOString().slice(0, 10)}.csv`);
       toast.success(isEn ? "Attendees list exported successfully!" : "تم تصدير قائمة المسجلين ومصادر الإسناد بنجاح!");
     } catch (err: any) {
       toast.error(err.message || (isEn ? "Export failed" : "فشل تصدير البيانات"));
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleExportExcel = async (scope: "ALL" | "EVENT") => {
+    if (scope === "EVENT") {
+      if (!selectedEventDetail) return;
+      if (!selectedEventDetail.attendees?.length) {
+        toast.error(isEn ? "No attendees to export" : "لا يوجد مسجلين لتصديرهم في هذه الفعالية");
+        return;
+      }
+    } else if (!events.length) {
+      toast.error(isEn ? "No Demo Day events to export" : "لا توجد فعاليات ديمو داي لتصديرها");
+      return;
+    }
+
+    setExportingExcel(true);
+    try {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      if (scope === "EVENT" && selectedEventDetail) {
+        const blob = await exportDemoDayExcel({ demoDayId: selectedEventDetail.id });
+        const cleanTitle = selectedEventDetail.title.replace(/[\\/:*?"<>|]/g, "_");
+        triggerBlobDownload(blob, `demo_day_${cleanTitle}_${dateStr}.xlsx`);
+      } else {
+        const blob = await exportDemoDayExcel({ status: statusFilter, search: debouncedSearch });
+        triggerBlobDownload(blob, `demo_day_report_${dateStr}.xlsx`);
+      }
+      toast.success(isEn ? "Excel file exported successfully!" : "تم تصدير شيت الإكسل بنجاح!");
+    } catch (err: any) {
+      toast.error(err.message || (isEn ? "Excel export failed" : "فشل تصدير شيت الإكسل"));
+    } finally {
+      setExportingExcel(false);
     }
   };
 
@@ -297,7 +335,7 @@ export default function EducationDemoDayPage() {
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-center">
+        <div className="flex items-center gap-2 flex-wrap self-start sm:self-center">
           <button
             type="button"
             onClick={loadData}
@@ -306,6 +344,16 @@ export default function EducationDemoDayPage() {
             className="p-2 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          </button>
+          <button
+            type="button"
+            disabled={exportingExcel || loading || events.length === 0}
+            onClick={() => handleExportExcel("ALL")}
+            aria-label={isEn ? "Export to Excel" : "تصدير إلى شيت إكسل"}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-success/30 bg-success/10 hover:bg-success/20 text-success active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
+          >
+            <FileSpreadsheet className={`w-3.5 h-3.5 ${exportingExcel ? "animate-pulse" : ""}`} />
+            <span>{exportingExcel ? (isEn ? "Exporting…" : "جاري التصدير…") : (isEn ? "Export Excel" : "تصدير إكسل")}</span>
           </button>
           <button
             type="button"
@@ -519,9 +567,19 @@ export default function EducationDemoDayPage() {
                 </button>
                 <button
                   type="button"
+                  disabled={exportingExcel}
+                  onClick={() => handleExportExcel("EVENT")}
+                  aria-label={isEn ? "Export attendees Excel" : "تصدير الحضور إلى شيت إكسل"}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-success/30 bg-success/10 hover:bg-success/20 text-success active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
+                >
+                  <FileSpreadsheet className={`w-3.5 h-3.5 ${exportingExcel ? "animate-pulse" : ""}`} />
+                  <span>{exportingExcel ? (isEn ? "Exporting…" : "جاري التصدير…") : (isEn ? "Export Excel" : "تصدير إكسل")}</span>
+                </button>
+                <button
+                  type="button"
                   disabled={exporting}
                   onClick={handleExportAttendees}
-                  aria-label={isEn ? "Export attendees CSV" : "تصدير المسجلين كملف Excel/CSV"}
+                  aria-label={isEn ? "Export attendees CSV" : "تصدير المسجلين كملف CSV"}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-border bg-background hover:bg-muted text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
                 >
                   <Download className={`w-3.5 h-3.5 ${exporting ? "animate-spin" : ""}`} />
