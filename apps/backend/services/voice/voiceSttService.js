@@ -646,10 +646,108 @@ async function transcribeAudio(params = {}) {
   throw new Error(`All STT transcription providers failed: ${errors.join(' | ') || 'No active AI key for GROQ, OPENAI, GOOGLE, or OPENROUTER'}`);
 }
 
+const AUDIO_URL_EXT_RE = /\.(ogg|oga|opus|mp3|wav|m4a|webm|aac|amr|flac)(\?.*)?$/i;
+
+function isAudioAttachmentItem(item) {
+  if (!item) return false;
+  if (typeof item === 'string') {
+    const trimmed = item.trim();
+    if (/^data:audio\//i.test(trimmed)) return true;
+    return AUDIO_URL_EXT_RE.test(trimmed);
+  }
+  if (typeof item !== 'object') return false;
+  const kind = String(item.type || item.kind || '').trim().toLowerCase();
+  if (kind === 'audio' || kind === 'voice') return true;
+  if (kind === 'image' || kind === 'photo' || kind === 'video') return false;
+  const mime = cleanMimeType(item.mimeType || item.mime_type || item.contentType || item.content_type);
+  if (mime.startsWith('audio/')) return true;
+  const src = String(item.data_url || item.dataUrl || item.url || item.file_url || item.fileUrl || '').trim();
+  if (/^data:audio\//i.test(src)) return true;
+  return AUDIO_URL_EXT_RE.test(src);
+}
+
+/**
+ * Extracts and transcribes any audio attachments or direct audio payload from a chat request.
+ * Preserves non-audio attachments (e.g. images) untouched.
+ */
+async function resolveTranscriptFromAudioInput({ audio, audioMimeType, attachments, images, companyId } = {}) {
+  const rawList = Array.isArray(attachments)
+    ? attachments
+    : Array.isArray(images)
+      ? images
+      : images
+        ? [images]
+        : [];
+
+  const audioInputs = [];
+  const nonAudioAttachments = [];
+
+  if (audio) {
+    if (typeof audio === 'string' && audio.trim()) {
+      audioInputs.push({ audioSource: audio.trim(), mimeType: audioMimeType });
+    } else if (typeof audio === 'object') {
+      const src = audio.data_url || audio.dataUrl || audio.url || audio.file_url || audio.fileUrl;
+      if (src) {
+        audioInputs.push({
+          audioSource: String(src).trim(),
+          mimeType: audio.mimeType || audio.mime_type || audio.contentType || audioMimeType,
+        });
+      }
+    }
+  }
+
+  for (const item of rawList) {
+    if (isAudioAttachmentItem(item)) {
+      if (typeof item === 'string') {
+        audioInputs.push({ audioSource: item.trim(), mimeType: audioMimeType });
+      } else {
+        const src = item.data_url || item.dataUrl || item.url || item.file_url || item.fileUrl;
+        if (src) {
+          audioInputs.push({
+            audioSource: String(src).trim(),
+            mimeType: item.mimeType || item.mime_type || item.contentType || item.content_type || audioMimeType,
+          });
+        }
+      }
+    } else {
+      nonAudioAttachments.push(item);
+    }
+  }
+
+  if (audioInputs.length === 0) {
+    return { hasAudio: false, transcript: '', provider: null, model: null, nonAudioAttachments };
+  }
+
+  const transcripts = [];
+  let lastProvider = null;
+  let lastModel = null;
+
+  for (const entry of audioInputs) {
+    const sttRes = await transcribeAudio({
+      audioSource: entry.audioSource,
+      mimeType: entry.mimeType,
+      companyId,
+    });
+    const text = String(sttRes?.text || '').trim();
+    if (text) transcripts.push(text);
+    if (sttRes?.provider) lastProvider = sttRes.provider;
+    if (sttRes?.model) lastModel = sttRes.model;
+  }
+
+  return {
+    hasAudio: true,
+    transcript: transcripts.join('\n').trim(),
+    provider: lastProvider,
+    model: lastModel,
+    nonAudioAttachments,
+  };
+}
+
 module.exports = {
   transcribeAudio,
   fetchAudioBuffer,
   normalizeAudioForStt,
+  resolveTranscriptFromAudioInput,
   getExtensionFromMime,
   getMimeFromExtension,
   EGYPTIAN_STT_PROMPT,

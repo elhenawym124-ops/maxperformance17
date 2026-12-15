@@ -66,15 +66,49 @@ const widgetChatLimiter = createRateLimiter({
  */
 router.post('/chat', widgetChatLimiter, async (req, res) => {
   try {
-    const { message, threadId } = req.body || {};
-    if (!message || typeof message !== 'string' || !message.trim()) {
+    const { message, threadId, audio, audioMimeType, attachments } = req.body || {};
+    const companyId = req.company.id;
+    const trimmedMessage = typeof message === 'string' ? message.trim() : '';
+
+    let audioResolution = { hasAudio: false, transcript: '', provider: null, model: null };
+    if (audio || (Array.isArray(attachments) && attachments.length > 0)) {
+      const { resolveTranscriptFromAudioInput } = require('../services/voice/voiceSttService');
+      try {
+        audioResolution = await resolveTranscriptFromAudioInput({
+          audio,
+          audioMimeType,
+          attachments,
+          companyId,
+        });
+      } catch (sttErr) {
+        return res.status(422).json({
+          success: false,
+          code: 'VOICE_TRANSCRIPTION_FAILED',
+          error: 'معلش، مقدرتش أسمع الفويس نوت. ممكن تبعت رسالتك كتابة؟',
+          details: sttErr.message,
+        });
+      }
+    }
+
+    if (audioResolution.hasAudio && !audioResolution.transcript) {
+      return res.status(422).json({
+        success: false,
+        code: 'EMPTY_VOICE_TRANSCRIPT',
+        error: 'معلش، مقدرتش أسمع الفويس نوت. ممكن تبعت رسالتك كتابة؟',
+      });
+    }
+
+    const effectiveMessage = audioResolution.hasAudio
+      ? (trimmedMessage ? `${trimmedMessage}\n[رسالة صوتية]: ${audioResolution.transcript}` : audioResolution.transcript)
+      : (typeof message === 'string' ? message : '');
+
+    if (!effectiveMessage || typeof effectiveMessage !== 'string' || !effectiveMessage.trim()) {
       return res.status(400).json({ success: false, error: 'message is required' });
     }
-    if (message.length > 4000) {
+    if (effectiveMessage.length > 4000) {
       return res.status(400).json({ success: false, error: 'message too long' });
     }
 
-    const companyId = req.company.id;
     const visitorId = req.body?.visitorId
       ? String(req.body.visitorId).slice(0, 120)
       : `widget_guest_${randomUUID()}`;
@@ -86,7 +120,7 @@ router.post('/chat', widgetChatLimiter, async (req, res) => {
     const result = await aiSdkClient.sendChatMessage({
       companyId,
       customerId,
-      message,
+      message: effectiveMessage,
       threadId: threadId || null,
       channel: 'web_chat',
     });
@@ -94,6 +128,10 @@ router.post('/chat', widgetChatLimiter, async (req, res) => {
     return res.json({
       success: true,
       reply: result.reply || '',
+      ...(audioResolution.hasAudio ? {
+        transcript: audioResolution.transcript,
+        sttProvider: audioResolution.provider,
+      } : {}),
       threadId: result.threadId || threadId || null,
       visitorId,
       status: result.status || 'ok',

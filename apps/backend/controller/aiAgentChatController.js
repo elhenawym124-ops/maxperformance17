@@ -295,26 +295,58 @@ async function sendMessage(req, res) {
       return res.status(401).json({ success: false, error: 'Authentication required' });
     }
 
-    const { message, sessionId, agentId, agentSlug, memoryContext, memory_context, executiveContext } = req.body;
-    const rawImages = req.body?.images || req.body?.attachments || [];
-    const incomingImages = Array.isArray(rawImages) ? rawImages : (rawImages ? [rawImages] : []);
-    const hasImages = incomingImages.length > 0;
+    const { message, sessionId, agentId, agentSlug, memoryContext, memory_context, executiveContext, audio, audioMimeType } = req.body;
+    const rawAttachments = req.body?.attachments || req.body?.images || [];
     const trimmedMessage = typeof message === 'string' ? message.trim() : '';
 
-    if (!trimmedMessage && !hasImages) {
+    let audioResolution = { hasAudio: false, transcript: '', provider: null, model: null, nonAudioAttachments: Array.isArray(rawAttachments) ? rawAttachments : (rawAttachments ? [rawAttachments] : []) };
+    if (audio || (Array.isArray(rawAttachments) ? rawAttachments.length > 0 : Boolean(rawAttachments))) {
+      const { resolveTranscriptFromAudioInput } = require('../services/voice/voiceSttService');
+      try {
+        audioResolution = await resolveTranscriptFromAudioInput({
+          audio,
+          audioMimeType,
+          attachments: req.body?.attachments,
+          images: req.body?.images,
+          companyId,
+        });
+      } catch (sttErr) {
+        return res.status(422).json({
+          success: false,
+          code: 'VOICE_TRANSCRIPTION_FAILED',
+          error: `تعذر تحويل الرسالة الصوتية إلى نص: ${sttErr.message}`,
+          details: sttErr.message,
+        });
+      }
+    }
+
+    if (audioResolution.hasAudio && !audioResolution.transcript) {
+      return res.status(422).json({
+        success: false,
+        code: 'EMPTY_VOICE_TRANSCRIPT',
+        error: 'لم يتم التعرف على كلام واضح في الرسالة الصوتية.',
+      });
+    }
+
+    const incomingImages = audioResolution.nonAudioAttachments || [];
+    const hasImages = incomingImages.length > 0;
+
+    if (!trimmedMessage && !hasImages && !audioResolution.hasAudio) {
       return res.status(400).json({ success: false, error: 'message is required' });
     }
 
     // Defensive encoding guard: reject garbled messages consisting purely of question marks from unencoded terminal curls
     const isGarbledMessage = /^[\s\?\.\,\!\؟\-\_]+$/.test(trimmedMessage);
-    if (isGarbledMessage && !hasImages) {
+    if (isGarbledMessage && !hasImages && !audioResolution.hasAudio) {
       return res.status(400).json({
         success: false,
         error: 'الرسالة المستلمة غير قابلة للقراءة (رموز استفهام فقط ????). يرجى التأكد من إرسال النص بترميز UTF-8 سليم.',
       });
     }
 
-    const effectiveMessage = trimmedMessage || 'يرجى مراجعة وفحص الصورة المرفقة والإفادة بالتحليل والإجراء المقترح.';
+    const effectiveMessage = audioResolution.hasAudio
+      ? (trimmedMessage ? `${trimmedMessage}\n[رسالة صوتية]: ${audioResolution.transcript}` : audioResolution.transcript)
+      : (trimmedMessage || 'يرجى مراجعة وفحص الصورة المرفقة والإفادة بالتحليل والإجراء المقترح.');
 
     const requestId = (req.headers && (req.headers['x-request-id'] || req.headers['X-Request-Id'])) || `req_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
     const promptHash = crypto.createHash('sha256').update(effectiveMessage).digest('hex').slice(0, 12);
@@ -356,7 +388,7 @@ async function sendMessage(req, res) {
     // Persist incoming user turn to PostgreSQL durable ledger
     await aiSessionService.appendMessage(companyId, activeSessionId, {
       sender: 'user',
-      text: trimmedMessage,
+      text: audioResolution.hasAudio ? effectiveMessage : trimmedMessage,
       images: incomingImages.map(img => (typeof img === 'string' ? img : (img?.url || img?.data_url || ''))).filter(Boolean),
       attachments: normalizedAttachments,
     });
@@ -653,6 +685,11 @@ async function sendMessage(req, res) {
     return res.json({
       success: true,
       reply: result.reply,
+      ...(audioResolution.hasAudio ? {
+        transcript: audioResolution.transcript,
+        sttProvider: audioResolution.provider,
+        sttModel: audioResolution.model,
+      } : {}),
       requestId,
       promptHash,
       toolCalls: result.toolCalls || [],
