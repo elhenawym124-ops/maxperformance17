@@ -278,6 +278,24 @@ export const exportDemoDayAttendeesCsv = async (demoDayId: string): Promise<Blob
   return await res.blob();
 };
 
+export const exportDemoDayExcel = async (
+  options: { demoDayId?: string; status?: string; search?: string } = {}
+): Promise<Blob> => {
+  const endpoint = options.demoDayId ? `${options.demoDayId}/export` : "export/attendees";
+  const url = new URL(demoDayApi(endpoint));
+  url.searchParams.set("format", "xlsx");
+  if (!options.demoDayId) {
+    if (options.status && options.status !== "ALL") url.searchParams.set("status", options.status);
+    if (options.search) url.searchParams.set("search", options.search);
+  }
+  const res = await fetch(url.toString(), { headers: getAuthHeaders() });
+  if (!res.ok) {
+    const errorText = await res.text().catch(() => "");
+    throw new Error(errorText || "فشل تصدير ملف الإكسل");
+  }
+  return await res.blob();
+};
+
 export const fetchEducationLookup = async (): Promise<{ subjects: any[]; teachers: any[]; packages: any[]; groups: any[]; branches: any[] }> => {
   const cid = getCompanyId();
   const q = cid ? `?companyId=${cid}` : "";
