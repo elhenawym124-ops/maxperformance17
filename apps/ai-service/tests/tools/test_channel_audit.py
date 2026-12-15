@@ -300,3 +300,30 @@ async def test_inspect_list_passes_naive_utc_since_to_prisma_public_tables():
     for call in fake_session.execute.call_args_list:
         since_param = call.args[1]["since"]
         assert since_param.tzinfo is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("action,extra", [
+    ("list", {"only_ai_replied": True}),
+    ("search_messages", {"query": "test", "only_ai_replied": True}),
+])
+async def test_inspect_standard_queries_have_no_unbound_true_bind_parameter(action: str, extra: dict):
+    """Regression: JSON pattern '%"isAIResponse":true%' must be a bound param, never parsed as :true."""
+    fake_session = AsyncMock()
+    fake_session.execute = AsyncMock(side_effect=[_FakeResult([]), _FakeResult([])])
+    fake_cm = MagicMock()
+    fake_cm.__aenter__ = AsyncMock(return_value=fake_session)
+    fake_cm.__aexit__ = AsyncMock(return_value=False)
+    fake_db_mod = SimpleNamespace(async_session=MagicMock(return_value=fake_cm), init_db=AsyncMock())
+
+    with patch("src.tools.definitions.channel_audit._resolve_db_session_factory", return_value=fake_db_mod):
+        res = await inspect_channel_conversations(
+            InspectChannelConversationsInput(action=action, channel="all", days=7, company_id="comp_1", **extra)
+        )
+
+    assert res["success"] is True
+    assert fake_session.execute.call_count == 2
+    std_sql, std_params = fake_session.execute.call_args_list[1].args
+    assert "true" not in std_sql._bindparams
+    assert set(std_sql._bindparams.keys()).issubset(set(std_params.keys()))
+    std_sql.compile()

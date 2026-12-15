@@ -122,7 +122,7 @@ export default function SuperAdminPlatformEscalationsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Badge variant="outline" className="font-mono tabular-nums">الإجمالي: {summary.total}</Badge>
-            <Badge variant="outline" className="border-accent/40 text-accent font-mono tabular-nums">
+            <Badge variant="outline" className="border-persimmon/40 bg-persimmon-tint text-persimmon-hover font-mono tabular-nums">
               للمطورين: {summary.confirmed_for_devs}
             </Badge>
             <Badge variant="outline" className="border-success/40 text-success font-mono tabular-nums">

@@ -519,7 +519,7 @@ async def fetch_ai_conversations_since(
                   AND m."createdAt" >= :since
                   AND (
                       m."senderId" = 'ai'
-                      OR COALESCE(m.metadata, '') ILIKE '%"isAIResponse":true%'
+                      OR COALESCE(m.metadata, '') ILIKE :ai_meta_flag
                       OR COALESCE(m.metadata, '') ILIKE '%"source":"ai_reply"%'
                       OR COALESCE(m.metadata, '') ILIKE '%"senderType":"AI"%'
                   )
@@ -527,7 +527,7 @@ async def fetch_ai_conversations_since(
                 ORDER BY MAX(m."createdAt") DESC
                 LIMIT :limit
                 """,
-                {"cid": company_id, "since": since_naive, "limit": limit},
+                {"cid": company_id, "since": since_naive, "limit": limit, "ai_meta_flag": '%"isAIResponse":true%'},
             )
             for row in std_threads:
                 msgs = await _safe_query_rows(
