@@ -215,7 +215,7 @@ class LLMClient:
                 )
 
                 if is_disabled(parser_key, self.provider):
-                    logger.warning("tool_parser.skipped_auto_disabled", parser=parser_key)
+                    logger.debug("tool_parser.skipped_auto_disabled", parser=parser_key)
                     parser = None
 
             # Template / input validation

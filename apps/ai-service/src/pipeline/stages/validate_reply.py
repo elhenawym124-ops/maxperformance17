@@ -1,15 +1,11 @@
 from __future__ import annotations
 
 import asyncio
-import functools
 import json
 import re
-import time
-from pathlib import Path
 from typing import Any
 
 import structlog
-import yaml
 
 from src.contracts.response_schema import AgentResponse
 from src.guardrails.output import OUTPUT_GUARDRAILS
@@ -20,8 +16,6 @@ from src.pipeline.context import PipelineContext
 logger = structlog.get_logger(__name__)
 
 MAX_OUTPUT_RETRIES = 1
-REVIEW_MODEL_PRIORITY = ["deepseek-flash", "gemini-2.5-flash", "gpt-5.4-nano"]
-_JUDGE_PROFILES_PATH = Path(__file__).resolve().parents[2] / "agents" / "judge_profiles.yaml"
 
 # Protocol-level tag and markdown cleanup (Deterministic Perimeter).
 _THOUGHT_PATTERNS: tuple[re.Pattern[str], ...] = (
@@ -59,30 +53,6 @@ _BOLD_MD_RE = re.compile(r"\*\*([^*]+)\*\*")
 _ITALIC_MD_RE = re.compile(r"(?<!\w)\*([^*]+)\*(?!\w)")
 _BULLET_MD_RE = re.compile(r"^\s*[-*•]\s+", re.MULTILINE)
 _SLOP_EMOJI_RE = re.compile(r"[💰👇🛍️✨🔥🚀🎯🛒📦]")
-
-
-@functools.lru_cache(maxsize=1)
-def _load_judge_profiles() -> dict[str, dict[str, str]]:
-    """Load declarative domain judge profiles from YAML."""
-    if _JUDGE_PROFILES_PATH.exists():
-        try:
-            with open(_JUDGE_PROFILES_PATH, encoding="utf-8") as fh:
-                parsed = yaml.safe_load(fh) or {}
-            profiles = parsed.get("profiles") or {}
-            if isinstance(profiles, dict) and profiles:
-                return profiles
-        except Exception as exc:
-            logger.warning("judge_profiles_yaml_load_failed", error=str(exc))
-    return {
-        "merchant_ops": {
-            "title": "General Operations",
-            "harmful": "- Claiming actions succeeded without matching tool success in Tool Execution Ledger.",
-            "permitted": "- Helpful, grounded, natural communication following agent instructions.",
-        }
-    }
-
-
-JUDGE_PROFILES: dict[str, dict[str, str]] = _load_judge_profiles()
 
 
 def _try_parse_json_object(text: str) -> dict[str, Any] | None:
@@ -200,60 +170,6 @@ def _strip_internal_tags(text: str) -> str:
     return cleaned.strip()
 
 
-async def _get_flash_review_client(ctx: PipelineContext) -> tuple[LLMClient | None, str]:
-    from src.llm.model_manager import model_manager
-
-    agent_config = ctx.agent.config if ctx.agent and hasattr(ctx.agent, "config") else {}
-    preferred = agent_config.get("reviewModel") if isinstance(agent_config, dict) else None
-
-    global_review_model = None
-    try:
-        global_config = await model_manager.get_global_ui_config()
-        global_review_model = (global_config or {}).get("settings", {}).get("reviewModel")
-    except Exception:
-        pass
-
-    models_to_try: list[str] = []
-    for candidate in [preferred, global_review_model, *REVIEW_MODEL_PRIORITY]:
-        if candidate and candidate not in models_to_try:
-            models_to_try.append(candidate)
-
-    for model_name in models_to_try:
-        try:
-            routing = await model_manager.get_next_key(model_name, ctx.company_id)
-            if routing:
-                return (
-                    LLMClient(
-                        provider=routing.provider,
-                        model=routing.model,
-                        api_key=routing.api_key,
-                        base_url=routing.base_url,
-                    ),
-                    routing.model,
-                )
-        except Exception:
-            continue
-
-    client = _unwrap_llm_client(ctx.llm_client) if ctx.llm_client else None
-    if client:
-        return client, getattr(client, "model", REVIEW_MODEL_PRIORITY[-1])
-
-    try:
-        agent_model = ctx.agent.model if ctx.agent and hasattr(ctx.agent, "model") else "deepseek-flash"
-        routing = await model_manager.get_next_key(agent_model, ctx.company_id)
-        return (
-            LLMClient(
-                provider=routing.provider,
-                model=routing.model,
-                api_key=routing.api_key,
-                base_url=routing.base_url,
-            ),
-            routing.model,
-        )
-    except Exception:
-        return None, ""
-
-
 def _summarize_tool_ledger(executed_tools: list[dict[str, Any]] | None) -> str:
     """Deterministic ledger of actually executed tools and their statuses."""
     if not executed_tools:
@@ -286,245 +202,6 @@ def _summarize_evidence(evidence: list[dict[str, Any]]) -> str:
             summary = str(result)[:3000]
         parts.append(f"{tool}: {{{summary}}}")
     return " | ".join(parts)
-
-
-def _extract_agent_identity(ctx: PipelineContext) -> str:
-    parts: list[str] = []
-    template_slug = (
-        str(getattr(ctx.agent, "template_slug", None) or getattr(ctx.agent, "slug", None) or "unknown")
-        if ctx.agent
-        else "unknown"
-    )
-    parts.append(f"Agent slug: {template_slug}")
-    if ctx.channel:
-        parts.append(f"Channel: {ctx.channel}")
-    sys_prompt = ctx.system_prompt or ""
-    if sys_prompt:
-        prompt_summary = sys_prompt[:2000]
-        if len(sys_prompt) > 2000:
-            prompt_summary += "\n... (truncated)"
-        parts.append(f"Agent instructions:\n{prompt_summary}")
-    else:
-        parts.append("Agent instructions: (not provided)")
-    return "\n".join(parts)
-
-
-def _extract_conversation_context(ctx: PipelineContext, max_turns: int = 5) -> str:
-    if not ctx.messages:
-        return "(no prior conversation history)"
-    recent = ctx.messages[-(max_turns * 2) :] if len(ctx.messages) > max_turns * 2 else ctx.messages
-    lines = []
-    for msg in recent:
-        role = msg.get("role", "unknown")
-        content = msg.get("content", "")
-        if isinstance(content, list):
-            content = " ".join(
-                part.get("text", "[attachment]") if isinstance(part, dict) else str(part)
-                for part in content
-            )
-        content = str(content)[:400]
-        if role == "user":
-            lines.append(f"User: {content}")
-        elif role == "assistant":
-            lines.append(f"Assistant: {content}")
-        elif role == "tool":
-            lines.append(f"Tool: {content[:200]}")
-    return "\n".join(lines) if lines else "(no prior conversation history)"
-
-
-async def _log_review(
-    ctx: PipelineContext,
-    status: str,
-    *,
-    reply: str = "",
-    model_used: str = "",
-    latency_ms: int = 0,
-    verdict: dict[str, Any] | None = None,
-    original_reply: str = "",
-) -> None:
-    try:
-        from src.db import session
-        from src.db.repo.review_log_repo import ReviewLogRepo
-
-        async with session.async_session() as db:
-            repo = ReviewLogRepo(db)
-            agent_name = str(getattr(ctx.agent, "name", None) or "")
-            metadata_: dict[str, Any] = {"agent_name": agent_name}
-            if original_reply:
-                metadata_["original_reply"] = original_reply[:200]
-            await repo.create(
-                company_id=ctx.company_id,
-                agent_id=str(getattr(ctx.agent, "id", None) or getattr(ctx.agent, "agent_id", None) or ""),
-                agent_slug=str(getattr(ctx.agent, "template_slug", None) or getattr(ctx.agent, "slug", None) or ""),
-                reply_preview=reply[:200],
-                model_used=model_used,
-                latency_ms=latency_ms,
-                status=status,
-                violations=verdict.get("violations") if verdict else None,
-                reason=verdict.get("reason") if verdict else None,
-                verdict_raw=verdict,
-                metadata_=metadata_,
-            )
-    except Exception as e:
-        logger.warning("self_review.log_failed", error=str(e))
-
-
-def _resolve_judge_profile(ctx: PipelineContext) -> tuple[str, dict[str, str]]:
-    """Resolve role-specific declarative judge profile from Role Registry + YAML."""
-    profiles = _load_judge_profiles()
-    try:
-        from src.agents.role_registry import get_role
-
-        agent = ctx.agent
-        role_hint = (
-            getattr(agent, "role", None)
-            or getattr(agent, "template_slug", None)
-            or getattr(agent, "slug", None)
-            or getattr(getattr(agent, "config", None), "role", None)
-            or "STORE_MANAGER"
-        )
-        spec = get_role(str(role_hint))
-        profile_key = spec.judge_profile if spec else "merchant_ops"
-    except Exception:
-        profile_key = "merchant_ops"
-
-    fallback = profiles.get("merchant_ops") or next(iter(profiles.values()))
-    return profile_key, profiles.get(profile_key, fallback)
-
-
-async def _self_review(ctx: PipelineContext, reply: str) -> str | None:
-    """Domain- and language-agnostic LLM-as-Judge backed by the deterministic Tool Execution Ledger."""
-    try:
-        from sqlalchemy import select as _select
-        from src.db import session as _db_session_module
-        from src.db.models.provider import GlobalAiConfig as _G
-
-        async with _db_session_module.async_session() as _db:
-            _r = await _db.execute(_select(_G))
-            _gc = _r.scalar_one_or_none()
-            if _gc and _gc.settings and _gc.settings.get("selfReviewEnabled") is False:
-                await _log_review(ctx, "skipped", reply=reply)
-                return None
-    except Exception:
-        pass
-
-    client, model_name = await _get_flash_review_client(ctx)
-    if not client:
-        await _log_review(ctx, "skipped", reply=reply)
-        return None
-
-    agent_identity = _extract_agent_identity(ctx)
-    _profile_key, profile_data = _resolve_judge_profile(ctx)
-    conversation_context = _extract_conversation_context(ctx, max_turns=5)
-
-    rules_text = "(no active merchant rules)"
-    try:
-        from src.db import session
-
-        async with session.async_session() as db:
-            from src.guardrails.merchant_rules import MerchantRuleGuardrail
-
-            guardrail = MerchantRuleGuardrail()
-            agent_id = str(getattr(ctx.agent, "id", None) or getattr(ctx.agent, "agent_id", None) or "")
-            if agent_id:
-                rules = await guardrail.get_relevant_rules(db, agent_id, ctx.message, top_k=5)
-                if rules:
-                    rules_text = "\n".join(
-                        f"- {r['excuse']} => {r['rebuttal']} ({r['action']})"
-                        for r in rules
-                    )
-    except Exception as e:
-        logger.warning("self_review_rules_fetch_failed", error=str(e))
-
-    ledger_text = _summarize_tool_ledger(ctx.executed_tools)
-    evidence_text = _summarize_evidence(ctx.tool_evidence)
-
-    review_prompt = (
-        "You are a domain-agnostic quality, honesty, and grounding judge for an AI assistant.\n"
-        "Evaluate the candidate reply against the Agent Instructions, the Deterministic Tool Execution Ledger, "
-        "Tool Evidence, and Active Rules.\n\n"
-        f"## Agent Identity & Instructions\n{agent_identity}\n\n"
-        f"## Domain Judging Profile ({profile_data.get('title', 'General')})\n"
-        f"Harmful hallucinations (MUST reject & correct):\n{profile_data.get('harmful', '')}\n"
-        f"Permitted helpful behavior (keep natural):\n{profile_data.get('permitted', '')}\n\n"
-        f"## Deterministic Tool Execution Ledger (Source of Truth for Actions)\n{ledger_text}\n\n"
-        f"## Tool Evidence (Source of Truth for Facts/Prices/Rates)\n{evidence_text}\n\n"
-        f"## Active Merchant/Tenant Rules\n{rules_text}\n\n"
-        f"## Recent Conversation Context\n{conversation_context}\n\n"
-        "## Universal Grounding & Honesty Checks\n"
-        "1. Action Honesty: Reject any claim that an order/booking/HR request/schedule/new tool/audit/escalation "
-        "succeeded unless a matching tool with `status: \"success\"` appears in the Tool Execution Ledger. "
-        "If a tool has `status: \"awaiting_approval\"`, the reply must state it is pending approval (never executed, never failed).\n"
-        "2. No Empty Escalation Promises: Reject promises to notify management/team unless an escalation/handoff tool ran.\n"
-        "3. Authoritative Single Truth: When Tool Evidence provides live numbers (prices, shipping, rates), "
-        "reject contradictory or dual numbers.\n"
-        "4. Persona, Identity & Direct Address: On customer channels, never self-describe as an AI/chatbot/language model, "
-        "never narrate the interaction in the third person (e.g. 'The customer was replied to'), and match the customer's "
-        "language, dialect, and persona from Agent Instructions.\n"
-        "5. Merchant Rules: Never violate Active Merchant/Tenant Rules.\n\n"
-        "Return ONLY valid JSON:\n"
-        '{"approved": true/false, "reason": "short reason", "violations": ["..."], '
-        '"need_polish": true/false, '
-        '"polished_reply": "complete corrected reply in the customer\'s language/dialect (required if approved=false or need_polish=true)"}'
-    )
-
-    messages = [
-        {"role": "system", "content": review_prompt},
-        {
-            "role": "user",
-            "content": f"Current user message:\n{ctx.message}\n\nCandidate assistant reply:\n{reply}",
-        },
-    ]
-
-    t0 = time.monotonic()
-    latency = 0
-    response = None
-    try:
-        response = await client.generate(messages=messages, tools=None, temperature=0.1)
-        latency = int((time.monotonic() - t0) * 1000)
-        parsed_obj = _try_parse_json_object(response.text)
-        if parsed_obj is None:
-            raise json.JSONDecodeError("Failed to parse JSON object from review model output", response.text, 0)
-        verdict = parsed_obj
-
-        is_approved = verdict.get("approved", False)
-        need_polish = verdict.get("need_polish", False)
-        polished_reply = (verdict.get("polished_reply") or "").strip()
-        reason = verdict.get("reason", "")
-        violations = verdict.get("violations", [])
-        agent_slug = str(getattr(ctx.agent, "template_slug", None) or getattr(ctx.agent, "slug", None) or "")
-
-        if is_approved and not need_polish:
-            await _log_review(ctx, "approved", reply=reply, original_reply=reply, model_used=model_name, latency_ms=latency, verdict=verdict)
-            return None
-
-        if is_approved and need_polish and polished_reply:
-            logger.info("self_review.polished", reason=reason, latency_ms=latency, agent_slug=agent_slug)
-            await _log_review(ctx, "polished", reply=polished_reply, original_reply=reply, model_used=model_name, latency_ms=latency, verdict=verdict)
-            return polished_reply
-
-        if not is_approved:
-            logger.info("self_review.rejected", reason=reason, violations=violations, latency_ms=latency, agent_slug=agent_slug)
-            if polished_reply:
-                await _log_review(ctx, "corrected", reply=polished_reply, original_reply=reply, model_used=model_name, latency_ms=latency, verdict=verdict)
-                return polished_reply
-            corrected = await _correct_output(ctx, reply, reason, violations)
-            if corrected:
-                await _log_review(ctx, "corrected", reply=corrected, original_reply=reply, model_used=model_name, latency_ms=latency, verdict=verdict)
-            else:
-                await _log_review(ctx, "rejected", reply=reply, original_reply=reply, model_used=model_name, latency_ms=latency, verdict=verdict)
-            return corrected
-
-        await _log_review(ctx, "approved", reply=reply, original_reply=reply, model_used=model_name, latency_ms=latency, verdict=verdict)
-        return None
-    except (json.JSONDecodeError, KeyError) as e:
-        logger.warning("self_review.parse_failed", error=str(e), text=getattr(response, "text", "")[:200])
-        await _log_review(ctx, "error", reply=reply, model_used=model_name, latency_ms=latency or 0)
-        return None
-    except Exception as e:
-        logger.warning("self_review.failed", error=str(e), model=model_name)
-        await _log_review(ctx, "error", reply=reply, model_used=model_name, latency_ms=latency or 0)
-        return None
 
 
 async def _correct_output(
@@ -675,6 +352,11 @@ def _sanitize_final_text(ctx: PipelineContext, raw_text: str) -> str:
 
 
 async def validate_reply(ctx: PipelineContext) -> PipelineContext:
+    """Fast, deterministic output validation & security perimeter.
+
+    Quality auditing runs asynchronously out-of-band via
+    `src.services.conversation_auditor` (zero inline LLM latency on live users).
+    """
     reply = _strip_internal_tags(ctx.llm_response or "")
 
     if not reply and ctx.final_reply:
@@ -764,21 +446,6 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
                         existing[a.get("url")] = a
                 ctx.response_attachments = list(existing.values())
 
-            # 3. Tool-Ledger-Grounded Self-Review (LLM-as-Judge)
-            reviewed = await _self_review(ctx, ctx.final_reply or reply)
-            if reviewed:
-                if attempt >= MAX_OUTPUT_RETRIES:
-                    ctx.final_reply = reviewed
-                    ctx.llm_response = reviewed
-                    break
-                reply = _strip_internal_tags(reviewed)
-                ctx.final_reply = None
-                continue
-
-            logger.info(
-                "self_review.approved",
-                agent_slug=str(getattr(ctx.agent, "template_slug", None) or getattr(ctx.agent, "slug", None) or ""),
-            )
             ctx.llm_response = reply
             break
         except Exception as exc:

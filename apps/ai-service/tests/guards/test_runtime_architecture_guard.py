@@ -43,7 +43,7 @@ def test_core_pipeline_has_zero_domain_leakage_or_semantic_regex():
     for banned in ("offersSummary", "quantityOffers", "2-piece", "3-piece"):
         assert banned not in skills_src, f"Domain leakage '{banned}' found in skills_pipeline.py"
 
-    # No semantic regex lists or hardcoded role branching in validate_reply
+    # No semantic regex lists, inline self-review judge, or hardcoded role branching in validate_reply
     for banned in (
         "_HALLUCINATION_PHRASES",
         "_TOOL_CREATION_PATTERNS",
@@ -51,8 +51,10 @@ def test_core_pipeline_has_zero_domain_leakage_or_semantic_regex():
         "_DATA_AUDIT_PATTERNS",
         "_PROMISE_VERB_PATTERNS",
         'startswith("HR")',
+        "_self_review",
+        "_log_review",
     ):
-        assert banned not in validate_src, f"Legacy semantic regex/branch '{banned}' found in validate_reply.py"
+        assert banned not in validate_src, f"Legacy semantic regex/inline-judge '{banned}' found in validate_reply.py"
 
     # No shoe/apparel dictionaries or hidden DB regex fallbacks in AttachmentHook
     for banned in ("GENERIC_PRODUCT_WORDS", "_fallback_product_images", "_norm_ar_token"):

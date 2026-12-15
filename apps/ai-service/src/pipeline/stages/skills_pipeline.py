@@ -441,6 +441,8 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
 
     _tool_t0 = time.monotonic()
     _recorded_status = "error"
+    _recorded_output: Any = None
+    _recorded_error: str | None = None
     try:
         validated = tool.input_model(**arguments)
         result = await tool.func(validated)
@@ -451,7 +453,9 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             or result.get("status") in ("DELEGATION_FAILED", "failed", "error")
         ):
             tool_status = "failed"
+            _recorded_error = str(result.get("error") or result.get("message") or "")[:500] or None
         _recorded_status = tool_status
+        _recorded_output = result
         return {"tool": func_name, "status": tool_status, "result": result}
     except ValidationError as e:
         error_details = []
@@ -462,18 +466,101 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         error_msg = "Validation failed for tool arguments:\n" + "\n".join(error_details)
         logger.warning("tool_validation_failed", name=func_name, error=error_msg)
         _recorded_status = "validation_error"
+        _recorded_error = error_msg[:500]
         return {"tool": func_name, "status": "error", "error": error_msg}
     except Exception as e:
         logger.error("tool_execution_failed", name=func_name, error=str(e))
         _recorded_status = "error"
+        _recorded_error = str(e)[:500]
         return {"tool": func_name, "status": "error", "error": str(e)}
     finally:
+        _elapsed_s = max(0.0, time.monotonic() - _tool_t0)
         try:
             from src.observability.metrics import TOOL_CALL_DURATION, TOOL_CALLS_TOTAL
-            TOOL_CALL_DURATION.labels(tool_name=func_name).observe(max(0.0, time.monotonic() - _tool_t0))
+            TOOL_CALL_DURATION.labels(tool_name=func_name).observe(_elapsed_s)
             TOOL_CALLS_TOTAL.labels(tool_name=func_name, status=_recorded_status).inc()
         except Exception:
             pass
+        await _record_tool_call_telemetry(
+            ctx=ctx,
+            tool_name=func_name,
+            arguments=arguments,
+            output=_recorded_output,
+            status=_recorded_status,
+            error_message=_recorded_error,
+            latency_ms=int(_elapsed_s * 1000),
+        )
+
+
+async def _record_tool_call_telemetry(
+    *,
+    ctx: PipelineContext,
+    tool_name: str,
+    arguments: dict[str, Any],
+    output: Any,
+    status: str,
+    error_message: str | None,
+    latency_ms: int,
+) -> None:
+    """Persist structured tool trajectory row into `ai.tool_calls` (FK-safe, non-fatal)."""
+    try:
+        import uuid as _uuid
+
+        raw_tid = getattr(ctx, "thread_id", None)
+        company_id = getattr(ctx, "company_id", None) or ""
+        if not raw_tid or not company_id:
+            return
+        try:
+            thread_uuid = _uuid.UUID(str(raw_tid))
+        except (ValueError, TypeError, AttributeError):
+            return
+
+        import src.db.session as _db_mod
+        from sqlalchemy import text as _text
+
+        if _db_mod.async_session is None:
+            return
+
+        safe_input = {
+            k: (v if isinstance(v, (int, float, bool, type(None))) else str(v)[:300])
+            for k, v in (arguments or {}).items()
+            if k not in ("api_key", "token", "secret", "password")
+        }
+        safe_output: dict[str, Any] | None = None
+        if output is not None:
+            try:
+                serialized = json.dumps(output, ensure_ascii=False, default=str)
+                if len(serialized) <= 4000 and isinstance(output, dict):
+                    safe_output = json.loads(serialized)
+                else:
+                    safe_output = {"preview": serialized[:1500], "truncated": len(serialized) > 1500}
+            except Exception:
+                safe_output = {"preview": str(output)[:1000]}
+
+        async with _db_mod.async_session() as sess:
+            await sess.execute(
+                _text(
+                    "INSERT INTO ai.tool_calls "
+                    "(id, thread_id, company_id, tool_name, input, output, status, error_message, latency_ms, created_at) "
+                    "SELECT :id, :tid, :cid, :tool_name, CAST(:input AS jsonb), CAST(:output AS jsonb), "
+                    ":status, :error_message, :latency_ms, NOW() "
+                    "WHERE EXISTS (SELECT 1 FROM ai.threads WHERE id = :tid)"
+                ),
+                {
+                    "id": _uuid.uuid4(),
+                    "tid": thread_uuid,
+                    "cid": company_id,
+                    "tool_name": str(tool_name)[:120],
+                    "input": json.dumps(safe_input, ensure_ascii=False, default=str),
+                    "output": json.dumps(safe_output, ensure_ascii=False, default=str) if safe_output is not None else None,
+                    "status": str(status)[:40],
+                    "error_message": error_message[:500] if error_message else None,
+                    "latency_ms": max(0, int(latency_ms)),
+                },
+            )
+            await sess.commit()
+    except Exception as exc:
+        logger.debug("tool_call_telemetry_skipped", tool=tool_name, error=str(exc)[:160])
 
 
 
