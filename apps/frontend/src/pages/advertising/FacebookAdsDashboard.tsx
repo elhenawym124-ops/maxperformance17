@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   Bot,
   CalendarDays,
-  ChevronDown,
   CreditCard,
   Eye,
   Megaphone,
@@ -25,6 +24,15 @@ import SelectFilter from "../../components/advertising/dashboard/SelectFilter";
 import CampaignsListSection from "../../components/advertising/dashboard/CampaignsListSection";
 import DecisionSummarySection from "../../components/advertising/dashboard/DecisionSummarySection";
 import MediaBuyerCopilotWidget from "../../components/advertising/MediaBuyerCopilotWidget";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
 import { useFacebookAdsAccountContext } from "../../hooks/useFacebookAdsAccountContext";
 import {
   type FacebookAdsDecisionSummary,
@@ -435,31 +443,55 @@ const FacebookAdsDashboard: React.FC = () => {
 
             {/* Primary Controls — Single Compact Row on Desktop, Clean Wrap on Mobile */}
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <div className="relative min-w-[160px] flex-1 sm:flex-none sm:w-52">
-                <select
-                  aria-label={isEn ? "Ad Account" : "الحساب الإعلاني"}
-                  value={selectedAdAccountId}
-                  onChange={(e) => void handleSelectAdAccount(e.target.value)}
-                  style={{
-                    appearance: "none",
-                    WebkitAppearance: "none",
-                    MozAppearance: "none",
-                    backgroundImage: "none",
+              <div className="min-w-[160px] flex-1 sm:flex-none sm:w-52">
+                <Select
+                  value={selectedAdAccountId || "__none__"}
+                  onValueChange={(val) => {
+                    if (val !== null) {
+                      void handleSelectAdAccount(val === "__none__" ? "" : String(val));
+                    }
                   }}
-                  className="h-9 w-full appearance-none bg-none truncate whitespace-nowrap rounded-lg border border-border/70 bg-card ps-2.5 pe-7 text-xs font-semibold text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 cursor-pointer"
+                  items={[
+                    {
+                      value: "__none__",
+                      label: isEn ? "-- Select Ad Account --" : "-- اختار حساب إعلاني --",
+                    },
+                    ...businessGroups.flatMap(([, group]) =>
+                      group.accounts.map((acc) => ({
+                        value: acc.account_id || acc.id,
+                        label: acc.name,
+                      })),
+                    ),
+                  ]}
                 >
-                  <option value="">{isEn ? "-- Select Ad Account --" : "-- اختار حساب إعلاني --"}</option>
-                  {businessGroups.map(([key, group]) => (
-                    <optgroup key={key} label={group.label}>
-                      {group.accounts.map((acc) => (
-                        <option key={acc.id} value={acc.account_id || acc.id}>
-                          {acc.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute top-1/2 -translate-y-1/2 end-2 size-3.5 text-muted-foreground" />
+                  <SelectTrigger
+                    aria-label={isEn ? "Ad Account" : "الحساب الإعلاني"}
+                    className="h-9 w-full min-w-0 px-2.5 text-xs font-semibold shadow-none"
+                  >
+                    <SelectValue className="truncate font-semibold" />
+                  </SelectTrigger>
+                  <SelectContent align="start">
+                    <SelectItem value="__none__" className="text-xs text-muted-foreground">
+                      {isEn ? "-- Select Ad Account --" : "-- اختار حساب إعلاني --"}
+                    </SelectItem>
+                    {businessGroups.map(([key, group]) => (
+                      <SelectGroup key={key}>
+                        <SelectLabel className="text-[11px] font-bold">
+                          {group.label}
+                        </SelectLabel>
+                        {group.accounts.map((acc) => (
+                          <SelectItem
+                            key={acc.id}
+                            value={acc.account_id || acc.id}
+                            className="text-xs"
+                          >
+                            {acc.name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="min-w-[148px] sm:w-44 shrink-0">
