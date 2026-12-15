@@ -4,7 +4,11 @@
  */
 
 const { cleanTextForSpeech } = require('../../services/voice/voiceTtsService');
-const { EGYPTIAN_STT_PROMPT } = require('../../services/voice/voiceSttService');
+const {
+  EGYPTIAN_STT_PROMPT,
+  getExtensionFromMime,
+  getMimeFromExtension,
+} = require('../../services/voice/voiceSttService');
 
 describe('Egyptian Voice Chat Pipeline', () => {
   describe('TTS Text Preprocessing (cleanTextForSpeech)', () => {
@@ -43,12 +47,21 @@ describe('Egyptian Voice Chat Pipeline', () => {
     });
   });
 
-  describe('STT Dialect Prompt Biasing', () => {
+  describe('STT Dialect Prompt Biasing & MIME Handling', () => {
     it('includes essential Egyptian colloquial keywords in the transcription prompt', () => {
       expect(EGYPTIAN_STT_PROMPT).toContain('العامية المصرية');
       expect(EGYPTIAN_STT_PROMPT).toContain('بكام ده');
       expect(EGYPTIAN_STT_PROMPT).toContain('عايز اطلب');
       expect(EGYPTIAN_STT_PROMPT).toContain('الشحن');
+    });
+
+    it('maps Facebook Messenger video/mp4 and audio/mp4 MIME types without falling back to ogg', () => {
+      expect(getExtensionFromMime('video/mp4')).toBe('mp4');
+      expect(getExtensionFromMime('audio/mp4')).toBe('m4a');
+      expect(getExtensionFromMime('audio/x-m4a')).toBe('m4a');
+      expect(getExtensionFromMime('application/octet-stream', 'https://maxp.online/uploads/chat-media/2026-12-15/clip.mp4?v=2')).toBe('mp4');
+      expect(getMimeFromExtension('mp4')).toBe('video/mp4');
+      expect(getMimeFromExtension('m4a')).toBe('audio/mp4');
     });
   });
 
@@ -233,6 +246,82 @@ describe('Egyptian Voice Chat Pipeline', () => {
         channel: 'WHATSAPP',
       }));
       expect(mockSendAudio).not.toHaveBeenCalled();
+    });
+
+    it('routes Facebook Messenger mp4 voice notes with channelAccountId and falls back to text cleanly when TTS fails', async () => {
+      jest.resetModules();
+      const mockTranscribe = jest.fn().mockResolvedValue({
+        text: 'لو سمحت عايز اعرف سعر العرض كام',
+        provider: 'GOOGLE_GEMINI',
+      });
+      const mockSendChatMessage = jest.fn().mockResolvedValue({
+        status: 'ok',
+        reply: 'العرض حالياً بـ ٣٥٠ جنيه والشحن مجاني يا فندم.',
+      });
+      const mockSynthesize = jest.fn().mockRejectedValue(new Error('No TTS key configured'));
+      const mockSendProductionFacebookMessage = jest.fn().mockResolvedValue({
+        success: true,
+        messageId: 'fb-mid-text-1',
+      });
+      const mockTrackFbMessage = jest.fn();
+      const mockPrisma = {
+        conversation: { update: jest.fn().mockResolvedValue({}) },
+        message: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'msg-in-1', metadata: '{}' }),
+          update: jest.fn().mockResolvedValue({}),
+          create: jest.fn().mockResolvedValue({ id: 'msg-out-1', content: 'العرض حالياً بـ ٣٥٠ جنيه والشحن مجاني يا فندم.' }),
+        },
+      };
+
+      jest.doMock('../../services/voice/voiceSttService', () => ({ transcribeAudio: mockTranscribe }));
+      jest.doMock('../../services/voice/voiceTtsService', () => ({ synthesizeEgyptianSpeech: mockSynthesize }));
+      jest.doMock('../../services/aiSdkClient', () => ({ sendChatMessage: mockSendChatMessage }));
+      jest.doMock('../../utils/production-facebook-fix', () => ({ sendProductionFacebookMessage: mockSendProductionFacebookMessage }));
+      jest.doMock('../../utils/facebookMessageTracker', () => ({ recordSystemSentFacebookMessage: mockTrackFbMessage }));
+      jest.doMock('../../services/sharedDatabase', () => ({ getSharedPrismaClient: () => mockPrisma }));
+
+      const { processInboundVoiceMessage } = require('../../services/voice/voiceChatPipelineService');
+
+      const result = await processInboundVoiceMessage({
+        companyId: 'comp-ahmed',
+        customerId: 'cust-bedair',
+        conversationId: 'conv-bedair',
+        channel: 'FACEBOOK',
+        channelAccountId: 'page-ahmed-1',
+        audioSource: 'https://maxp.online/uploads/chat-media/2026-12-15/clip.mp4?v=2',
+        messageId: 'mid-in-1',
+        senderId: 'psid-123',
+        pageId: 'page-ahmed-1',
+        accessToken: 'page-token-xyz',
+        pushName: 'بدير العطار',
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.fallbackText).toBe(true);
+      expect(result.transcribedText).toBe('لو سمحت عايز اعرف سعر العرض كام');
+      expect(mockSendChatMessage).toHaveBeenCalledWith(expect.objectContaining({
+        channel: 'FACEBOOK',
+        channelAccountId: 'page-ahmed-1',
+        message: 'لو سمحت عايز اعرف سعر العرض كام',
+      }));
+      expect(mockSynthesize).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ companyId: 'comp-ahmed', format: 'mp3' })
+      );
+      expect(mockSendProductionFacebookMessage).toHaveBeenCalledWith(
+        'psid-123',
+        'العرض حالياً بـ ٣٥٠ جنيه والشحن مجاني يا فندم.',
+        'TEXT',
+        'page-ahmed-1',
+        'page-token-xyz'
+      );
+      expect(mockTrackFbMessage).toHaveBeenCalledWith('fb-mid-text-1', expect.objectContaining({
+        isAi: true,
+        conversationId: 'conv-bedair',
+      }));
+      expect(mockPrisma.message.create).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.not.objectContaining({ mediaUrl: expect.anything() }),
+      }));
     });
   });
 });

@@ -2500,27 +2500,105 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
       }
 
       // ── 🎙️ Egyptian Voice AI Pipeline for Facebook Messenger ──
-      const isFbVoiceNote = (Array.isArray(attachmentsData) && attachmentsData.some(a => a.type === 'audio' || /audioclip|\.mp4|\.m4a|\.mp3|\.opus/i.test(a.url || ''))) ||
-        (/audioclip|\.mp4|\.m4a|\.mp3|\.opus/i.test(content || '') && (/fbsbx\.com|uploads\/chat-media/i.test(content || '')));
-      const fbAudioUrl = isFbVoiceNote
-        ? (attachmentsData?.find(a => a.type === 'audio' || /audioclip|\.mp4|\.m4a|\.mp3|\.opus/i.test(a.url || ''))?.url || content)
-        : null;
+      const fbAudioMatcher = (a) => {
+        if (!a) return false;
+        const attType = String(a.type || '').toLowerCase();
+        if (attType === 'audio') return true;
+        if (attType === 'video') return /audioclip/i.test(a.url || '');
+        return /audioclip|\.mp4|\.m4a|\.mp3|\.opus|\.ogg|\.wav|\.aac/i.test(a.url || '');
+      };
+      const fbAudioAttachment = Array.isArray(attachmentsData) ? attachmentsData.find(fbAudioMatcher) : null;
+      const isFbVoiceNote = Boolean(
+        fbAudioAttachment ||
+        (messageType !== 'VIDEO' &&
+          /audioclip|\.mp4|\.m4a|\.mp3|\.opus|\.ogg|\.wav|\.aac/i.test(content || '') &&
+          /fbsbx\.com|uploads\/chat-media/i.test(content || ''))
+      );
+      const fbAudioUrl = isFbVoiceNote ? (fbAudioAttachment?.url || content) : null;
 
       if (isFbVoiceNote && fbAudioUrl && !botHandledFb && customer.companyId) {
         setImmediate(async () => {
           try {
+            const { getSharedPrismaClient } = require('../services/sharedDatabase');
+            const prisma = getSharedPrismaClient();
+            const { getEffectiveAiAutoReplySetting } = require('../services/aiSettingsResolver');
+            const aiSetting = await getEffectiveAiAutoReplySetting(customer.companyId, prisma);
+            if (!aiSetting?.autoReplyEnabled) {
+              console.log('🤖 [FB-VOICE] AI auto-reply disabled for company');
+              return;
+            }
+
+            if (conversation?.id) {
+              const conv = await prisma.conversation.findUnique({
+                where: { id: conversation.id },
+                select: { aiEnabled: true, metadata: true },
+              });
+              if (conv?.metadata) {
+                try {
+                  const convMeta = typeof conv.metadata === 'string' ? JSON.parse(conv.metadata) : conv.metadata;
+                  if (convMeta?.aiPausedUntil) {
+                    const { resolveChannelPolicy, evaluateHumanPause } = require('../services/aiReplyPolicy');
+                    const channelPolicy = resolveChannelPolicy(aiSetting, 'MESSENGER');
+                    const pause = evaluateHumanPause({ meta: convMeta, policy: channelPolicy });
+                    if (pause.blocked) {
+                      console.log(`🤖 [FB-VOICE] AI agent paused until ${pause.pausedUntil} for conversation ${conversation.id}`);
+                      return;
+                    }
+                    if (pause.clearPause) {
+                      delete convMeta.aiPausedUntil;
+                      delete convMeta.aiPauseSource;
+                      await prisma.conversation.update({
+                        where: { id: conversation.id },
+                        data: { aiEnabled: true, metadata: JSON.stringify(convMeta) },
+                      }).catch(() => {});
+                    }
+                  }
+                } catch (_) {}
+              }
+              if (conv && conv.aiEnabled === false) {
+                console.log(`🤖 [FB-VOICE] AI auto-reply disabled for conversation ${conversation.id}`);
+                return;
+              }
+            }
+
+            if (fbMessageId) {
+              const claim = await claimInboundAutoReply({
+                companyId: customer.companyId,
+                channel: 'facebook',
+                externalMessageId: fbMessageId,
+                conversationId: conversation?.id,
+              }).catch(() => null);
+              if (claim?.duplicate) {
+                console.log(`⏭️ [FB-VOICE] Skipping duplicate voice auto-reply for ${fbMessageId}`);
+                return;
+              }
+            }
+
+            const latestPageData = await getPageToken(messagePageId).catch(() => null);
+            const effectiveAccessToken = latestPageData?.pageAccessToken || pageData?.pageAccessToken;
+            const customerFullName = [customer.firstName, customer.lastName].filter(Boolean).join(' ') || customer.name || '';
+            const { detectGenderFromName } = require('./genderDetector');
+            const genderInfo = detectGenderFromName(customerFullName);
+
             const { processInboundVoiceMessage } = require('../services/voice/voiceChatPipelineService');
             await processInboundVoiceMessage({
               companyId: customer.companyId,
               customerId: customer.id,
               conversationId: conversation.id,
               channel: 'FACEBOOK',
+              channelAccountId: messagePageId,
               audioSource: fbAudioUrl,
+              mimeType: fbAudioAttachment?.mimeType || fbAudioAttachment?.mime_type || undefined,
               messageId: fbMessageId,
               senderId,
               pageId: messagePageId,
-              accessToken: pageData?.pageAccessToken,
-              pushName: `${customer.firstName || ''} ${customer.lastName || ''}`.trim(),
+              accessToken: effectiveAccessToken,
+              pushName: customerFullName,
+              memoryContext: {
+                customerGender: genderInfo.gender,
+                genderInstruction: genderInfo.instruction,
+                ...(customerFullName ? { customerName: customerFullName } : {}),
+              },
             });
           } catch (voiceErr) {
             console.error('❌ [FB-VOICE] Error in Facebook voice pipeline:', voiceErr.message);

@@ -6,72 +6,105 @@
 
 const { getSharedPrismaClient } = require('../sharedDatabase');
 
+function buildProviderPatterns(providerUpper) {
+  if (providerUpper === 'GOOGLE') {
+    return ['%GOOGLE%', '%GEMINI%'];
+  }
+  return [`%${providerUpper}%`];
+}
+
+function appendUniqueKey(results, seenApiKeys, candidate) {
+  const apiKey = typeof candidate?.apiKey === 'string' ? candidate.apiKey.trim() : '';
+  if (!apiKey || seenApiKeys.has(apiKey)) return;
+  seenApiKeys.add(apiKey);
+  results.push({
+    apiKey,
+    keyId: candidate.keyId,
+    provider: candidate.provider,
+    source: candidate.source,
+    ...(candidate.baseUrl ? { baseUrl: String(candidate.baseUrl).trim() } : {}),
+  });
+}
+
 /**
- * Resolves an active API key for a voice provider.
+ * Resolves all active API keys for a voice provider in priority order.
  * Priority:
- * 1. Company-specific key in public.ai_keys
- * 2. Central platform key in public.ai_keys (keyType = 'CENTRAL')
- * 3. Company settings fallback (voiceIntegration / custom provider config in company.settings)
+ * 1. Company-specific keys in public.ai_keys
+ * 2. Central platform keys in public.ai_keys (keyType = 'CENTRAL')
+ * 3. Company settings fallback (voiceSettings / voiceIntegration in company.settings)
  *
  * @param {string} companyId - Tenant company ID
- * @param {string} provider - Provider name: 'GROQ', 'OPENAI', 'GOOGLE', 'ELEVENLABS'
- * @returns {Promise<{ apiKey: string, keyId: string, provider: string } | null>}
+ * @param {string} provider - Provider name: 'GROQ', 'OPENAI', 'GOOGLE', 'OPENROUTER', 'ELEVENLABS'
+ * @returns {Promise<Array<{ apiKey: string, keyId: string, provider: string, source: string, baseUrl?: string }>>}
  */
-async function resolveVoiceKey(companyId, provider) {
+async function resolveVoiceKeys(companyId, provider) {
   const prisma = getSharedPrismaClient();
-  if (!prisma) return null;
+  if (!prisma) return [];
 
   const providerUpper = String(provider || '').trim().toUpperCase();
+  if (!providerUpper) return [];
+
+  const patterns = buildProviderPatterns(providerUpper);
+  const results = [];
+  const seenApiKeys = new Set();
 
   try {
-    // 1. Check company-specific active key in public.ai_keys
+    // 1. Check company-specific active keys in public.ai_keys
     if (companyId && companyId !== 'default') {
+      const matchClause = patterns
+        .map((_, idx) => `provider::text ILIKE $${idx + 2} OR name ILIKE $${idx + 2}`)
+        .join(' OR ');
       const companyRows = await prisma.$queryRawUnsafe(
-        `SELECT id, "apiKey", name, provider, "keyType"
+        `SELECT id, "apiKey", name, provider, "keyType", "baseUrl"
          FROM public.ai_keys
          WHERE "companyId" = $1
            AND "isActive" = true
-           AND (provider::text ILIKE $2 OR name ILIKE $2)
-         ORDER BY priority ASC LIMIT 1`,
+           AND (${matchClause})
+         ORDER BY priority ASC`,
         companyId,
-        `%${providerUpper}%`
+        ...patterns
       );
 
-      if (companyRows && companyRows.length > 0 && companyRows[0].apiKey) {
-        return {
-          apiKey: companyRows[0].apiKey.trim(),
-          keyId: companyRows[0].id,
-          provider: companyRows[0].provider || providerUpper,
+      for (const row of companyRows || []) {
+        appendUniqueKey(results, seenApiKeys, {
+          apiKey: row.apiKey,
+          keyId: row.id,
+          provider: row.provider || providerUpper,
           source: 'COMPANY_AI_KEY',
-        };
+          baseUrl: row.baseUrl,
+        });
       }
     }
 
-    // 2. Check central platform active key in public.ai_keys
+    // 2. Check central platform active keys in public.ai_keys
+    const centralMatchClause = patterns
+      .map((_, idx) => `provider::text ILIKE $${idx + 1} OR name ILIKE $${idx + 1}`)
+      .join(' OR ');
     const centralRows = await prisma.$queryRawUnsafe(
-      `SELECT id, "apiKey", name, provider, "keyType"
+      `SELECT id, "apiKey", name, provider, "keyType", "baseUrl"
        FROM public.ai_keys
        WHERE ("keyType" = 'CENTRAL' OR "companyId" IS NULL)
          AND "isActive" = true
-         AND (provider::text ILIKE $1 OR name ILIKE $1)
-       ORDER BY priority ASC LIMIT 1`,
-      `%${providerUpper}%`
+         AND (${centralMatchClause})
+       ORDER BY priority ASC`,
+      ...patterns
     );
 
-    if (centralRows && centralRows.length > 0 && centralRows[0].apiKey) {
-      return {
-        apiKey: centralRows[0].apiKey.trim(),
-        keyId: centralRows[0].id,
-        provider: centralRows[0].provider || providerUpper,
+    for (const row of centralRows || []) {
+      appendUniqueKey(results, seenApiKeys, {
+        apiKey: row.apiKey,
+        keyId: row.id,
+        provider: row.provider || providerUpper,
         source: 'CENTRAL_AI_KEY',
-      };
+        baseUrl: row.baseUrl,
+      });
     }
   } catch (dbError) {
     console.warn(`⚠️ [VOICE-KEYS] Failed to query public.ai_keys for ${providerUpper}:`, dbError.message);
   }
 
   // 3. Fallback to company settings if configured
-  if (companyId) {
+  if (companyId && prisma.company?.findUnique) {
     try {
       const company = await prisma.company.findUnique({
         where: { id: companyId },
@@ -80,15 +113,21 @@ async function resolveVoiceKey(companyId, provider) {
       if (company?.settings) {
         const parsed = typeof company.settings === 'string' ? JSON.parse(company.settings) : company.settings;
         const voiceConfig = parsed.voiceSettings || parsed.voiceIntegration || {};
-
-        if (providerUpper === 'ELEVENLABS' && voiceConfig.elevenlabsApiKey) {
-          return { apiKey: voiceConfig.elevenlabsApiKey.trim(), keyId: 'company_settings', provider: 'ELEVENLABS', source: 'COMPANY_SETTINGS' };
-        }
-        if (providerUpper === 'OPENAI' && voiceConfig.openaiApiKey) {
-          return { apiKey: voiceConfig.openaiApiKey.trim(), keyId: 'company_settings', provider: 'OPENAI', source: 'COMPANY_SETTINGS' };
-        }
-        if (providerUpper === 'GROQ' && voiceConfig.groqApiKey) {
-          return { apiKey: voiceConfig.groqApiKey.trim(), keyId: 'company_settings', provider: 'GROQ', source: 'COMPANY_SETTINGS' };
+        const settingsKeyMap = {
+          ELEVENLABS: voiceConfig.elevenlabsApiKey,
+          OPENAI: voiceConfig.openaiApiKey,
+          GROQ: voiceConfig.groqApiKey,
+          GOOGLE: voiceConfig.googleApiKey || voiceConfig.geminiApiKey,
+          OPENROUTER: voiceConfig.openrouterApiKey,
+        };
+        const settingsApiKey = settingsKeyMap[providerUpper];
+        if (settingsApiKey) {
+          appendUniqueKey(results, seenApiKeys, {
+            apiKey: settingsApiKey,
+            keyId: 'company_settings',
+            provider: providerUpper,
+            source: 'COMPANY_SETTINGS',
+          });
         }
       }
     } catch (settErr) {
@@ -96,9 +135,22 @@ async function resolveVoiceKey(companyId, provider) {
     }
   }
 
-  return null;
+  return results;
+}
+
+/**
+ * Resolves the highest-priority active API key for a voice provider.
+ *
+ * @param {string} companyId - Tenant company ID
+ * @param {string} provider - Provider name: 'GROQ', 'OPENAI', 'GOOGLE', 'OPENROUTER', 'ELEVENLABS'
+ * @returns {Promise<{ apiKey: string, keyId: string, provider: string, source: string, baseUrl?: string } | null>}
+ */
+async function resolveVoiceKey(companyId, provider) {
+  const keys = await resolveVoiceKeys(companyId, provider);
+  return keys[0] || null;
 }
 
 module.exports = {
   resolveVoiceKey,
+  resolveVoiceKeys,
 };

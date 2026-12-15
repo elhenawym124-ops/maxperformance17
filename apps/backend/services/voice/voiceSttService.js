@@ -1,11 +1,12 @@
 /**
  * Voice STT Service (Speech-To-Text) - Egyptian Arabic
  * Transcribes incoming customer voice messages into Egyptian Arabic text.
- * 
+ *
  * Provider Cascade:
- * 1. Groq Whisper (whisper-large-v3) - Ultra fast (~200ms latency), high accuracy.
+ * 1. Groq Whisper (whisper-large-v3 / whisper-large-v3-turbo) - Ultra fast (~200ms latency), high accuracy.
  * 2. OpenAI Whisper (whisper-1) - High accuracy on noisy speech and diverse accents.
- * 3. Google Gemini 2.0 Flash (Multimodal Audio) - Robust fallback with Egyptian prompt biasing.
+ * 3. Google Gemini Multimodal Audio (gemini-2.5-flash → gemini-2.5-flash-lite → gemini-2.0-flash) - Robust fallback.
+ * 4. OpenRouter Multimodal Audio (google/gemini-2.5-flash) - Final fallback when central keys use OpenRouter.
  *
  * Keys are resolved exclusively from public.ai_keys (zero .env storage).
  */
@@ -13,34 +14,134 @@
 const axios = require('axios');
 const FormData = require('form-data');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
-const { resolveVoiceKey } = require('./voiceCredentialResolver');
+const crypto = require('crypto');
+const { execFile } = require('child_process');
+const { resolveVoiceKey, resolveVoiceKeys } = require('./voiceCredentialResolver');
 const { getSharedPrismaClient } = require('../sharedDatabase');
 
-const EGYPTIAN_STT_PROMPT = 
+const EGYPTIAN_STT_PROMPT =
   'تفريغ صوتي لمحادثة خدمة عملاء بالعامية المصرية: السلام عليكم، لو سمحت، عايز اطلب، بكام ده، المقاس، الشحن، العنوان، التوصيل، تمام، شكرا، أيوة، ماشي، رقم التليفون، الطلب، المنتج، اللون، في منه، تأكيد، كاش، فودافون كاش، إنستاباي.';
 
+const GEMINI_STT_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+const GROQ_STT_MODELS = ['whisper-large-v3', 'whisper-large-v3-turbo'];
+
+function cleanMimeType(mime) {
+  return String(mime || '').split(';')[0].trim().toLowerCase();
+}
+
+function getExtensionFromUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  try {
+    const pathname = rawUrl.startsWith('http://') || rawUrl.startsWith('https://')
+      ? new URL(rawUrl).pathname
+      : rawUrl.split('?')[0].split('#')[0];
+    const ext = path.extname(pathname).replace('.', '').toLowerCase();
+    return /^[a-z0-9]{2,5}$/.test(ext) ? ext : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function resolveFfmpegBinary() {
+  try {
+    const staticPath = require('ffmpeg-static');
+    if (staticPath) return staticPath;
+  } catch (_) {}
+  return 'ffmpeg';
+}
+
+function resolveLocalUploadPath(rawPath) {
+  const clean = String(rawPath || '').split('?')[0].split('#')[0].trim();
+  if (!clean) return null;
+
+  const rel = clean.replace(/^\/+/, '');
+  const candidates = [];
+  if (path.isAbsolute(clean) && !clean.startsWith('/uploads/')) {
+    candidates.push(clean);
+  }
+  if (rel) {
+    candidates.push(path.resolve(__dirname, '..', '..', rel));
+    candidates.push(path.join(process.cwd(), rel));
+  }
+
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        return candidate;
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+async function getProviderKeys(companyId, provider) {
+  if (typeof resolveVoiceKeys === 'function') {
+    const list = await resolveVoiceKeys(companyId, provider);
+    if (Array.isArray(list)) return list;
+  }
+  if (typeof resolveVoiceKey === 'function') {
+    const single = await resolveVoiceKey(companyId, provider);
+    return single ? [single] : [];
+  }
+  return [];
+}
+
 /**
- * Downloads or loads audio buffer from various sources (URL, local path, meta-media, Buffer).
+ * Downloads or loads audio buffer from various sources (Buffer, data URL, URL, local path, meta-media).
  */
 async function fetchAudioBuffer(audioSource, options = {}) {
   if (Buffer.isBuffer(audioSource)) {
-    return { buffer: audioSource, mimeType: options.mimeType || 'audio/ogg', fileName: 'voice_note.ogg' };
+    const mimeType = cleanMimeType(options.mimeType) || 'audio/ogg';
+    const ext = getExtensionFromMime(mimeType);
+    return { buffer: audioSource, mimeType, fileName: `voice_note.${ext}` };
   }
 
   if (typeof audioSource !== 'string') {
     throw new Error('Invalid audioSource: must be Buffer or string path/URL');
   }
 
+  const trimmedSource = audioSource.trim();
+
+  // 0. Base64 data URL (e.g. data:audio/webm;base64,...)
+  const dataUrlMatch = trimmedSource.match(/^data:([^;,]+)(?:;[^,]*)?;base64,(.+)$/i);
+  if (dataUrlMatch) {
+    const mimeType = cleanMimeType(dataUrlMatch[1]) || 'audio/webm';
+    const ext = getExtensionFromMime(mimeType);
+    return {
+      buffer: Buffer.from(dataUrlMatch[2], 'base64'),
+      mimeType,
+      fileName: `voice_note.${ext}`,
+    };
+  }
+
   // 1. Meta Media Reference (meta-media:ID)
-  if (audioSource.startsWith('meta-media:')) {
-    const mediaId = audioSource.replace('meta-media:', '').trim();
+  if (trimmedSource.startsWith('meta-media:')) {
+    const mediaId = trimmedSource.replace('meta-media:', '').trim();
     return await downloadMetaMediaBuffer(mediaId, options.sessionId);
   }
 
-  // 2. HTTP / HTTPS URL
-  if (audioSource.startsWith('http://') || audioSource.startsWith('https://')) {
-    const res = await axios.get(audioSource, {
+  // 2. Local /uploads/... path inside HTTP URL (avoids external hairpin call when stored on this backend)
+  if (trimmedSource.startsWith('http://') || trimmedSource.startsWith('https://')) {
+    try {
+      const parsedUrl = new URL(trimmedSource);
+      if (parsedUrl.pathname.startsWith('/uploads/')) {
+        const localUploadFile = resolveLocalUploadPath(parsedUrl.pathname);
+        if (localUploadFile) {
+          const buffer = fs.readFileSync(localUploadFile);
+          const ext = path.extname(localUploadFile).replace('.', '').toLowerCase() || 'ogg';
+          const mimeType = cleanMimeType(options.mimeType) || getMimeFromExtension(ext);
+          return {
+            buffer,
+            mimeType,
+            fileName: path.basename(localUploadFile),
+          };
+        }
+      }
+    } catch (_) {}
+
+    const res = await axios.get(trimmedSource, {
       responseType: 'arraybuffer',
       timeout: 25000,
       maxContentLength: 25 * 1024 * 1024,
@@ -48,8 +149,15 @@ async function fetchAudioBuffer(audioSource, options = {}) {
         'User-Agent': 'Mozilla/5.0 (compatible; MaxP-Voice-Pipeline/1.0)',
       },
     });
-    const contentType = res.headers['content-type'] || options.mimeType || 'audio/ogg';
-    const ext = getExtensionFromMime(contentType);
+
+    const headerMime = cleanMimeType(res.headers?.['content-type']);
+    const urlExt = getExtensionFromUrl(trimmedSource);
+    const isGenericMime = !headerMime || headerMime === 'application/octet-stream' || headerMime === 'binary/octet-stream' || headerMime === 'text/plain';
+    const contentType = isGenericMime
+      ? (cleanMimeType(options.mimeType) || (urlExt ? getMimeFromExtension(urlExt) : 'audio/ogg'))
+      : headerMime;
+    const ext = getExtensionFromMime(contentType, trimmedSource);
+
     return {
       buffer: Buffer.from(res.data),
       mimeType: contentType,
@@ -57,16 +165,12 @@ async function fetchAudioBuffer(audioSource, options = {}) {
     };
   }
 
-  // 3. Local filesystem path
-  let localPath = audioSource;
-  if (!path.isAbsolute(localPath)) {
-    localPath = path.join(process.cwd(), localPath);
-  }
-
-  if (fs.existsSync(localPath)) {
+  // 3. Local filesystem path (supports relative /uploads/... paths and absolute paths)
+  const localPath = resolveLocalUploadPath(trimmedSource);
+  if (localPath) {
     const buffer = fs.readFileSync(localPath);
-    const ext = path.extname(localPath).replace('.', '') || 'ogg';
-    const mimeType = getMimeFromExtension(ext);
+    const ext = path.extname(localPath).replace('.', '').toLowerCase() || 'ogg';
+    const mimeType = cleanMimeType(options.mimeType) || getMimeFromExtension(ext);
     return {
       buffer,
       mimeType,
@@ -140,118 +244,214 @@ async function downloadMetaMediaBuffer(mediaId, sessionId) {
   };
 }
 
-function getExtensionFromMime(mime) {
-  const clean = (mime || '').split(';')[0].trim().toLowerCase();
+function getExtensionFromMime(mime, fallbackUrl = '') {
+  const clean = cleanMimeType(mime);
   const map = {
     'audio/ogg': 'ogg',
     'audio/opus': 'ogg',
+    'application/ogg': 'ogg',
     'audio/mpeg': 'mp3',
     'audio/mp3': 'mp3',
     'audio/mp4': 'm4a',
     'audio/m4a': 'm4a',
+    'audio/x-m4a': 'm4a',
+    'video/mp4': 'mp4',
+    'video/quicktime': 'mov',
     'audio/wav': 'wav',
+    'audio/wave': 'wav',
+    'audio/x-wav': 'wav',
     'audio/webm': 'webm',
+    'video/webm': 'webm',
     'audio/aac': 'aac',
+    'audio/x-aac': 'aac',
     'audio/amr': 'amr',
+    'audio/flac': 'flac',
   };
-  return map[clean] || 'ogg';
+  if (map[clean]) return map[clean];
+  const urlExt = getExtensionFromUrl(fallbackUrl);
+  return urlExt || 'ogg';
 }
 
 function getMimeFromExtension(ext) {
-  const clean = (ext || '').toLowerCase();
+  const clean = String(ext || '').replace(/^\./, '').toLowerCase();
   const map = {
     ogg: 'audio/ogg',
+    oga: 'audio/ogg',
     opus: 'audio/ogg',
     mp3: 'audio/mpeg',
     m4a: 'audio/mp4',
+    mp4: 'video/mp4',
+    mov: 'video/quicktime',
     wav: 'audio/wav',
     webm: 'audio/webm',
     aac: 'audio/aac',
     amr: 'audio/amr',
+    flac: 'audio/flac',
   };
   return map[clean] || 'audio/ogg';
 }
 
-/**
- * Transcribe audio using Groq Whisper (whisper-large-v3).
- */
-async function transcribeWithGroq(audioData, apiKey) {
+const TRANSCODE_TARGET_MIMES = new Set([
+  'audio/mp4',
+  'audio/m4a',
+  'audio/x-m4a',
+  'audio/aac',
+  'audio/x-aac',
+  'audio/amr',
+  'application/octet-stream',
+  'binary/octet-stream',
+]);
+
+async function normalizeAudioForStt(audioData) {
+  const cleanMime = cleanMimeType(audioData?.mimeType);
+  const lowerName = String(audioData?.fileName || '').toLowerCase();
+  const needsTranscode =
+    cleanMime.startsWith('video/') ||
+    TRANSCODE_TARGET_MIMES.has(cleanMime) ||
+    lowerName.endsWith('.mp4') ||
+    lowerName.endsWith('.mov');
+
+  if (!needsTranscode || !audioData?.buffer || audioData.buffer.length < 256) {
+    return audioData;
+  }
+
+  const ffmpegBin = resolveFfmpegBinary();
+  const inExt = getExtensionFromMime(cleanMime, lowerName) || 'mp4';
+  const tempToken = `${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+  const inputPath = path.join(os.tmpdir(), `stt_in_${tempToken}.${inExt}`);
+  const outputPath = path.join(os.tmpdir(), `stt_out_${tempToken}.mp3`);
+
+  try {
+    await fs.promises.writeFile(inputPath, audioData.buffer);
+    await new Promise((resolve, reject) => {
+      execFile(
+        ffmpegBin,
+        ['-y', '-i', inputPath, '-vn', '-ar', '16000', '-ac', '1', '-b:a', '64k', '-f', 'mp3', outputPath],
+        { timeout: 25000 },
+        (err) => (err ? reject(err) : resolve())
+      );
+    });
+
+    const mp3Buffer = await fs.promises.readFile(outputPath);
+    if (mp3Buffer && mp3Buffer.length >= 128) {
+      return {
+        buffer: mp3Buffer,
+        mimeType: 'audio/mpeg',
+        fileName: 'voice_note.mp3',
+        transcoded: true,
+      };
+    }
+  } catch (err) {
+    console.warn(`⚠️ [STT] Audio transcode skipped (${cleanMime}): ${err.message}`);
+  } finally {
+    await fs.promises.unlink(inputPath).catch(() => {});
+    await fs.promises.unlink(outputPath).catch(() => {});
+  }
+
+  return audioData;
+}
+
+function getWhisperUploadMeta(audioData) {
+  const cleanMime = cleanMimeType(audioData?.mimeType) || 'audio/ogg';
+  const normalizedMime = cleanMime === 'video/mp4' ? 'audio/mp4' : cleanMime;
+  const ext = getExtensionFromMime(normalizedMime, audioData?.fileName);
+  return {
+    contentType: normalizedMime,
+    filename: audioData?.fileName && !audioData.fileName.endsWith('.ogg')
+      ? audioData.fileName
+      : `voice_note.${ext}`,
+  };
+}
+
+function getGeminiCompatibleMime(mime) {
+  const clean = cleanMimeType(mime);
+  if (clean === 'audio/mp4' || clean === 'audio/x-m4a') return 'audio/m4a';
+  if (clean === 'audio/mpeg') return 'audio/mp3';
+  if (clean === 'audio/opus') return 'audio/ogg';
+  return clean || 'audio/ogg';
+}
+
+function formatAxiosError(err) {
+  const status = err?.response?.status;
+  const apiMessage =
+    err?.response?.data?.error?.message ||
+    (typeof err?.response?.data?.error === 'string' ? err.response.data.error : '') ||
+    err?.message ||
+    'Unknown error';
+  return status ? `HTTP ${status}: ${apiMessage}` : apiMessage;
+}
+
+async function transcribeWithWhisperEndpoint({ endpointUrl, apiKey, model, providerLabel, audioData, timeoutMs = 25000 }) {
+  const { filename, contentType } = getWhisperUploadMeta(audioData);
   const form = new FormData();
-  form.append('file', audioData.buffer, {
-    filename: audioData.fileName || 'audio.ogg',
-    contentType: audioData.mimeType || 'audio/ogg',
-  });
-  form.append('model', 'whisper-large-v3');
+  form.append('file', audioData.buffer, { filename, contentType });
+  form.append('model', model);
   form.append('language', 'ar');
   form.append('prompt', EGYPTIAN_STT_PROMPT);
   form.append('response_format', 'json');
   form.append('temperature', '0.0');
 
-  const response = await axios.post('https://api.groq.com/openai/v1/audio/transcriptions', form, {
+  const response = await axios.post(endpointUrl, form, {
     headers: {
       Authorization: `Bearer ${apiKey}`,
       ...form.getHeaders(),
     },
-    timeout: 25000,
+    timeout: timeoutMs,
   });
 
   const text = (response.data?.text || '').trim();
   return {
     text,
-    provider: 'GROQ_WHISPER',
-    model: 'whisper-large-v3',
+    provider: providerLabel,
+    model,
     raw: response.data,
   };
+}
+
+/**
+ * Transcribe audio using Groq Whisper (whisper-large-v3 / whisper-large-v3-turbo).
+ */
+async function transcribeWithGroq(audioData, apiKey, model = 'whisper-large-v3') {
+  return transcribeWithWhisperEndpoint({
+    endpointUrl: 'https://api.groq.com/openai/v1/audio/transcriptions',
+    apiKey,
+    model,
+    providerLabel: 'GROQ_WHISPER',
+    audioData,
+    timeoutMs: 25000,
+  });
 }
 
 /**
  * Transcribe audio using OpenAI Whisper (whisper-1).
  */
 async function transcribeWithOpenAI(audioData, apiKey) {
-  const form = new FormData();
-  form.append('file', audioData.buffer, {
-    filename: audioData.fileName || 'audio.ogg',
-    contentType: audioData.mimeType || 'audio/ogg',
-  });
-  form.append('model', 'whisper-1');
-  form.append('language', 'ar');
-  form.append('prompt', EGYPTIAN_STT_PROMPT);
-  form.append('response_format', 'json');
-  form.append('temperature', '0.0');
-
-  const response = await axios.post('https://api.openai.com/v1/audio/transcriptions', form, {
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      ...form.getHeaders(),
-    },
-    timeout: 30000,
-  });
-
-  const text = (response.data?.text || '').trim();
-  return {
-    text,
-    provider: 'OPENAI_WHISPER',
+  return transcribeWithWhisperEndpoint({
+    endpointUrl: 'https://api.openai.com/v1/audio/transcriptions',
+    apiKey,
     model: 'whisper-1',
-    raw: response.data,
-  };
+    providerLabel: 'OPENAI_WHISPER',
+    audioData,
+    timeoutMs: 30000,
+  });
 }
+
+const TRANSCRIPTION_PROMPT =
+  'أنت مفرغ صوتي محترف للعامية المصرية. فرغ هذا المقطع الصوتي بدقة تامة وباللهجة العامية المصرية كما نطقها المتحدث بدون تلخيص وبدون تحويل لفصحى وبدون حذف أي كلمة. اكتب فقط نص الكلام المنطوق مباشرة دون أي تعليق.';
 
 /**
  * Transcribe audio using Google Gemini multimodal audio.
  */
-async function transcribeWithGemini(audioData, apiKey) {
+async function transcribeWithGemini(audioData, apiKey, model = GEMINI_STT_MODELS[0]) {
   const base64Audio = audioData.buffer.toString('base64');
-  const cleanMime = (audioData.mimeType || 'audio/ogg').split(';')[0].trim();
-
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+  const cleanMime = getGeminiCompatibleMime(audioData.mimeType);
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const payload = {
     contents: [
       {
         parts: [
-          {
-            text: 'أنت مفرغ صوتي محترف للعامية المصرية. فرغ هذا المقطع الصوتي بدقة تامة وباللهجة العامية المصرية كما نطقها المتحدث بدون تلخيص وبدون تحويل لفصحى وبدون حذف أي كلمة. اكتب فقط نص الكلام المنطوق مباشرة دون أي تعليق.',
-          },
+          { text: TRANSCRIPTION_PROMPT },
           {
             inlineData: {
               mimeType: cleanMime,
@@ -277,21 +477,71 @@ async function transcribeWithGemini(audioData, apiKey) {
   return {
     text,
     provider: 'GOOGLE_GEMINI',
-    model: 'gemini-2.0-flash',
+    model,
+    raw: response.data,
+  };
+}
+
+/**
+ * Transcribe audio using OpenRouter multimodal audio (requires mp3 or wav).
+ */
+async function transcribeWithOpenRouter(audioData, apiKey, baseUrl) {
+  const cleanMime = cleanMimeType(audioData.mimeType);
+  const format = cleanMime === 'audio/wav' || cleanMime === 'audio/x-wav' ? 'wav' : 'mp3';
+  const endpointBase = (baseUrl || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
+  const url = `${endpointBase}/chat/completions`;
+  const base64Audio = audioData.buffer.toString('base64');
+
+  const response = await axios.post(
+    url,
+    {
+      model: 'google/gemini-2.5-flash',
+      temperature: 0.1,
+      max_tokens: 1000,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: TRANSCRIPTION_PROMPT },
+            {
+              type: 'input_audio',
+              input_audio: {
+                data: base64Audio,
+                format,
+              },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      timeout: 30000,
+    }
+  );
+
+  const text = (response.data?.choices?.[0]?.message?.content || '').trim();
+  return {
+    text,
+    provider: 'OPENROUTER_GEMINI',
+    model: 'google/gemini-2.5-flash',
     raw: response.data,
   };
 }
 
 /**
  * Main STT function: Transcribes incoming audio into Egyptian Arabic text.
- * Automatically tries providers in order: Groq → OpenAI → Google Gemini.
+ * Automatically tries providers in order: Groq → OpenAI → Google Gemini → OpenRouter.
  *
  * @param {Object} params
  * @param {string|Buffer} params.audioSource - Audio URL, local path, meta-media:ID, or Buffer
  * @param {string} [params.companyId] - Tenant ID to resolve company-specific keys
  * @param {string} [params.sessionId] - WhatsApp session ID for Meta media download
  * @param {string} [params.mimeType] - Audio MIME type if known
- * @returns {Promise<{ text: string, provider: string, language: string }>}
+ * @returns {Promise<{ text: string, provider: string, language: string, model?: string, raw?: any }>}
  */
 async function transcribeAudio(params = {}) {
   const { audioSource, companyId, sessionId, mimeType } = params;
@@ -300,66 +550,107 @@ async function transcribeAudio(params = {}) {
     throw new Error('audioSource is required for STT transcription');
   }
 
-  const audioData = await fetchAudioBuffer(audioSource, { sessionId, companyId, mimeType });
-  if (!audioData.buffer || audioData.buffer.length === 0) {
+  const rawAudioData = await fetchAudioBuffer(audioSource, { sessionId, companyId, mimeType });
+  if (!rawAudioData.buffer || rawAudioData.buffer.length === 0) {
     throw new Error('Audio buffer is empty');
   }
 
+  const audioData = await normalizeAudioForStt(rawAudioData);
   const errors = [];
 
-  // 1. Try Groq Whisper (fastest ~200ms)
-  try {
-    const groqKey = await resolveVoiceKey(companyId, 'GROQ');
-    if (groqKey?.apiKey) {
-      console.log(`🎙️ [STT] Transcribing with Groq Whisper (${groqKey.source})...`);
-      const result = await transcribeWithGroq(audioData, groqKey.apiKey);
-      if (result.text) {
-        console.log(`✅ [STT] Groq transcription: "${result.text}"`);
-        return { text: result.text, provider: result.provider, language: 'ar', raw: result.raw };
+  // 1. Try Groq Whisper (fastest ~200ms) across all active GROQ keys
+  const groqKeys = await getProviderKeys(companyId, 'GROQ');
+  for (const groqKey of groqKeys) {
+    for (const model of GROQ_STT_MODELS) {
+      try {
+        console.log(`🎙️ [STT] Transcribing with Groq Whisper (${model}, ${groqKey.source})...`);
+        const result = await transcribeWithGroq(audioData, groqKey.apiKey, model);
+        if (result.text) {
+          console.log(`✅ [STT] Groq transcription: "${result.text}"`);
+          return { text: result.text, provider: result.provider, model: result.model, language: 'ar', raw: result.raw };
+        }
+        errors.push(`Groq(${model}): empty transcript`);
+        break;
+      } catch (groqErr) {
+        const msg = formatAxiosError(groqErr);
+        console.warn(`⚠️ [STT] Groq Whisper (${model}) failed:`, msg);
+        errors.push(`Groq(${model}): ${msg}`);
+        const status = groqErr?.response?.status;
+        if (status === 401 || status === 403) break;
       }
     }
-  } catch (groqErr) {
-    console.warn('⚠️ [STT] Groq Whisper failed:', groqErr.response?.data?.error?.message || groqErr.message);
-    errors.push(`Groq: ${groqErr.message}`);
   }
 
-  // 2. Try OpenAI Whisper (fallback)
-  try {
-    const openaiKey = await resolveVoiceKey(companyId, 'OPENAI');
-    if (openaiKey?.apiKey) {
+  // 2. Try OpenAI Whisper across all active OPENAI keys
+  const openaiKeys = await getProviderKeys(companyId, 'OPENAI');
+  for (const openaiKey of openaiKeys) {
+    try {
       console.log(`🎙️ [STT] Transcribing with OpenAI Whisper (${openaiKey.source})...`);
       const result = await transcribeWithOpenAI(audioData, openaiKey.apiKey);
       if (result.text) {
         console.log(`✅ [STT] OpenAI transcription: "${result.text}"`);
-        return { text: result.text, provider: result.provider, language: 'ar', raw: result.raw };
+        return { text: result.text, provider: result.provider, model: result.model, language: 'ar', raw: result.raw };
       }
+      errors.push('OpenAI: empty transcript');
+    } catch (openaiErr) {
+      const msg = formatAxiosError(openaiErr);
+      console.warn('⚠️ [STT] OpenAI Whisper failed:', msg);
+      errors.push(`OpenAI: ${msg}`);
     }
-  } catch (openaiErr) {
-    console.warn('⚠️ [STT] OpenAI Whisper failed:', openaiErr.response?.data?.error?.message || openaiErr.message);
-    errors.push(`OpenAI: ${openaiErr.message}`);
   }
 
-  // 3. Try Google Gemini Flash Multimodal Audio (fallback)
-  try {
-    const googleKey = await resolveVoiceKey(companyId, 'GOOGLE');
-    if (googleKey?.apiKey) {
-      console.log(`🎙️ [STT] Transcribing with Google Gemini (${googleKey.source})...`);
-      const result = await transcribeWithGemini(audioData, googleKey.apiKey);
-      if (result.text) {
-        console.log(`✅ [STT] Gemini transcription: "${result.text}"`);
-        return { text: result.text, provider: result.provider, language: 'ar', raw: result.raw };
+  // 3. Try Google Gemini Flash Multimodal Audio across all active GOOGLE keys
+  const googleKeys = await getProviderKeys(companyId, 'GOOGLE');
+  for (const googleKey of googleKeys) {
+    for (const model of GEMINI_STT_MODELS) {
+      try {
+        console.log(`🎙️ [STT] Transcribing with Google Gemini (${model}, ${googleKey.source})...`);
+        const result = await transcribeWithGemini(audioData, googleKey.apiKey, model);
+        if (result.text) {
+          console.log(`✅ [STT] Gemini transcription: "${result.text}"`);
+          return { text: result.text, provider: result.provider, model: result.model, language: 'ar', raw: result.raw };
+        }
+        errors.push(`Gemini(${model}): empty transcript`);
+        break;
+      } catch (geminiErr) {
+        const msg = formatAxiosError(geminiErr);
+        console.warn(`⚠️ [STT] Google Gemini (${model}) failed:`, msg);
+        errors.push(`Gemini(${model}): ${msg}`);
+        const status = geminiErr?.response?.status;
+        if (status === 401 || status === 403) break;
       }
     }
-  } catch (geminiErr) {
-    console.warn('⚠️ [STT] Google Gemini STT failed:', geminiErr.response?.data?.error?.message || geminiErr.message);
-    errors.push(`Gemini: ${geminiErr.message}`);
   }
 
-  throw new Error(`All STT transcription providers failed: ${errors.join(' | ') || 'No active AI key for GROQ, OPENAI, or GOOGLE'}`);
+  // 4. Final fallback: OpenRouter multimodal audio (only for mp3/wav)
+  const cleanNormalizedMime = cleanMimeType(audioData.mimeType);
+  if (cleanNormalizedMime === 'audio/mpeg' || cleanNormalizedMime === 'audio/mp3' || cleanNormalizedMime === 'audio/wav' || cleanNormalizedMime === 'audio/x-wav') {
+    const openRouterKeys = await getProviderKeys(companyId, 'OPENROUTER');
+    for (const orKey of openRouterKeys) {
+      try {
+        console.log(`🎙️ [STT] Transcribing with OpenRouter Gemini (${orKey.source})...`);
+        const result = await transcribeWithOpenRouter(audioData, orKey.apiKey, orKey.baseUrl);
+        if (result.text) {
+          console.log(`✅ [STT] OpenRouter transcription: "${result.text}"`);
+          return { text: result.text, provider: result.provider, model: result.model, language: 'ar', raw: result.raw };
+        }
+        errors.push('OpenRouter: empty transcript');
+      } catch (orErr) {
+        const msg = formatAxiosError(orErr);
+        console.warn('⚠️ [STT] OpenRouter STT failed:', msg);
+        errors.push(`OpenRouter: ${msg}`);
+      }
+    }
+  }
+
+  throw new Error(`All STT transcription providers failed: ${errors.join(' | ') || 'No active AI key for GROQ, OPENAI, GOOGLE, or OPENROUTER'}`);
 }
 
 module.exports = {
   transcribeAudio,
   fetchAudioBuffer,
+  normalizeAudioForStt,
+  getExtensionFromMime,
+  getMimeFromExtension,
   EGYPTIAN_STT_PROMPT,
 };
