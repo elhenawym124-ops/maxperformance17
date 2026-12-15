@@ -9,9 +9,11 @@
 |----------|------:|----------:|-------:|--------:|-----:|-----:|
 | المكتبة كلها | 251 | 38 | 213 | 30.0٪ | 100.0٪ | 0.0٪ |
 | ٠٠١–٠٣٧ (المسلّمة قبل التوجيه) | 33 | 13 | 20 | 50.4٪ | 100.0٪ | 0.0٪ |
-| ٠٨٠–٠٩٩ (٣٢ ملف = ١٦ قالب + ١٦ alias) | 32 | 0 | 32 | 0.8٪ | 12.5٪ | 0.0٪ |
+| ٠٨٠–٠٩٩ (٣٦ ملف = ١٦ كارت × اسم + alias + ٤ ملفات قطع غيار ٠٨٥–٠٨٨) | 36 | 1 | 35 | 3.5٪ | 100.0٪ | 0.0٪ |
 
 **الخلاصة:** الـ١٦ قالب المرجّعة كلها **٠٪ عناصر جديدة** (ما عدا ٠٩٠ = ١٢.٥٪) — كل قالب فيهم بيشارك تسلسل سكشنات الهوم **بالحرف** مع قالب تاني، وفي أغلب الحالات من كاتيجوري مختلف. ده يفسر الإرجاع المتكرر: المشكلة مش دليل ناقص، المشكلة إن الهيكل نفسه مُعاد استخدامه.
+
+**تصحيح ٢٠٢٦-١٢-١٥ (بوابة ٤ — OpenCode):** الجدول فوق كان بيقول ٣٢ ملف و«٠ عدّوا» و«أعلى ١٢.٥٪»؛ ده كان غلط مقابل الـJSON المرفق نفسه: النطاق فيه **٣٦ ملف**، و**`tpl-087-souq-auto-market` عدّى ١٠٠٪** (سكشن واحد بس — راجع RISK بتاع المقياس)، والمتوسط **٣.٥٪** وأعلى نسبة **١٠٠٪**. الأرقام الصح من الـJSON المرفق في نفس الكوميت، ومفيش أي رقم اتغيّر في الـJSON.
 
 > **تصحيح مسجّل:** سبب الإرجاع المكتوب على الكروت (٢٠٢٦-١٢-١٤ ١٣:٤٢) بيقول إنه «مفيش صف في `DYNAMIC_THEME_REGISTRY` للاسم ولا alias للمعرّف، والكوميت `bd05ca267` هو tip `origin/main`». ده مش صح على main الحالي: `bd05ca267` (٢٠٢٦-١٢-٠٩ ١١:٢٧) **أقدم** من كوميت التسجيل `a9e3a7400` (٢٠٢٦-١٢-٠٩ ١٣:٥٠)، وtip الحالي `b2abe9ded` فيه **٢٨٣ صف loader** و**٠ هدف مفقود**؛ ١٦/١٦ قالب لهم صف للاسم المسلّم + صف alias للمعرّف المطلوب، والملفات اللي بيشاوروا عليها موجودة. المشكلة الحقيقية هي التمييز (الجدول تحت)، مش التسجيل.
 
@@ -505,43 +507,45 @@
 
 ## ٢) مراجعة القوالب المسلّمة قبل التوجيه (٠٠١–٠٣٧)
 
-| # | القالب | سكشنات | جديد | النسبة | البالِت مشترك | نفس التسلسل مع | الحكم |
-|---|--------|-------:|-----:|-------:|-------------:|----------------|-------|
-| 001 | `tpl-001-bulk-commerce-women-fashion` | 1 | 1 | 100.0٪ | 0 | — | صالح |
-| 002 | `tpl-002-marketplace-multi-women-fashion` | 7 | 7 | 100.0٪ | 0 | — | صالح |
-| 003 | `tpl-003-local-market-women-fashion` | 11 | 11 | 100.0٪ | 0 | — | صالح |
-| 004 | `tpl-004-original-women-fashion` | 10 | 2 | 20.0٪ | 0 | — | مردود |
-| 009 | `tpl-009-modular-catalog-kids-fashion` | 10 | 10 | 100.0٪ | 0 | — | صالح |
-| 010 | `tpl-010-multi-department-kids-fashion` | 1 | 1 | 100.0٪ | 0 | — | صالح |
-| 011 | `tpl-011-local-market-kids-fashion` | 1 | 1 | 100.0٪ | 0 | — | صالح |
-| 012 | `tpl-012-original-kids-fashion` | 10 | 3 | 30.0٪ | 0 | — | مردود |
-| 013 | `tpl-013-modest-warehouse-atelier` | 17 | 15 | 88.2٪ | 0 | — | مردود |
-| 014 | `tpl-014-modest-porto-editorial` | 9 | 3 | 33.3٪ | 0 | — | مردود |
-| 015 | `tpl-015-modest-souq-cod` | 9 | 0 | 0.0٪ | 0 | — | مردود |
-| 016 | `tpl-016-modest-veil-story` | 9 | 2 | 22.2٪ | 0 | — | مردود |
-| 017 | `tpl-017-shoes-impulse-grid` | 8 | 2 | 25.0٪ | 0 | — | مردود |
-| 018 | `tpl-018-shoes-kadence-clean` | 1 | 1 | 100.0٪ | 0 | — | صالح |
-| 019 | `tpl-019-shoes-cairo-cod` | 9 | 2 | 22.2٪ | 0 | — | مردود |
-| 020 | `tpl-020-shoes-sole-atelier` | 9 | 1 | 11.1٪ | 0 | — | مردود |
-| 021 | `tpl-021-bags-motion-rail` | 1 | 1 | 100.0٪ | 0 | — | صالح |
-| 022 | `tpl-022-bags-blocksy-mosaic` | 1 | 1 | 100.0٪ | 0 | — | صالح |
-| 023 | `tpl-023-bags-souq-bazaar` | 9 | 2 | 22.2٪ | 0 | — | مردود |
-| 024 | `tpl-024-bags-maison-story` | 9 | 2 | 22.2٪ | 0 | — | مردود |
-| 025 | `tpl-025-cinematic-fragrance-perfume` | 1 | 1 | 100.0٪ | 0 | — | صالح |
-| 026 | `tpl-026-paper-fragrance-perfume` | 9 | 0 | 0.0٪ | 0 | tpl-027-attar-market-perfume، tpl-028-ritual-apothecary-perfume | مردود |
-| 027 | `tpl-027-attar-market-perfume` | 9 | 0 | 0.0٪ | 0 | tpl-026-paper-fragrance-perfume، tpl-028-ritual-apothecary-perfume | مردود |
-| 028 | `tpl-028-ritual-apothecary-perfume` | 9 | 0 | 0.0٪ | 0 | tpl-026-paper-fragrance-perfume، tpl-027-attar-market-perfume | مردود |
-| 029 | `tpl-029-beauty-expanse-editorial` | 1 | 1 | 100.0٪ | 0 | — | صالح |
-| 030 | `tpl-030-beauty-neve-light` | 8 | 0 | 0.0٪ | 0 | — | مردود |
-| 031 | `tpl-031-beauty-ritual-cod` | 1 | 1 | 100.0٪ | 0 | — | صالح |
-| 032 | `tpl-032-beauty-glow-lab` | 9 | 1 | 11.1٪ | 0 | — | مردود |
-| 033 | `tpl-033-skincare-derme-editorial` | 1 | 1 | 100.0٪ | 0 | — | صالح |
-| 034 | `tpl-034-skincare-pure-neve` | 8 | 1 | 12.5٪ | 0 | — | مردود |
-| 035 | `tpl-035-skincare-ritual-cod` | 9 | 2 | 22.2٪ | 0 | — | مردود |
-| 036 | `tpl-036-skincare-atelier-origin` | 9 | 2 | 22.2٪ | 0 | — | مردود |
-| 037 | `tpl-037-bilateral-contrast-electronics` | 10 | 0 | 0.0٪ | 0 | — | مردود |
+| # | القالب | سكشنات | جديد | النسبة | البالِت مشترك | نفس التسلسل مع | الحكم | درجة المطابقة (≥٩٥٪) |
+|---|--------|-------:|-----:|-------:|-------------:|----------------|-------|------------------------|
+| 001 | `tpl-001-bulk-commerce-women-fashion` | 1 | 1 | 100.0٪ | 0 | — | صالح | غير مقاسة — لقطة المرجع مش متاحة |
+| 002 | `tpl-002-marketplace-multi-women-fashion` | 7 | 7 | 100.0٪ | 0 | — | صالح | غير مقاسة — لقطة المرجع مش متاحة |
+| 003 | `tpl-003-local-market-women-fashion` | 11 | 11 | 100.0٪ | 0 | — | صالح | غير مقاسة — لقطة المرجع مش متاحة |
+| 004 | `tpl-004-original-women-fashion` | 10 | 2 | 20.0٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 009 | `tpl-009-modular-catalog-kids-fashion` | 10 | 10 | 100.0٪ | 0 | — | صالح | غير مقاسة — لقطة المرجع مش متاحة |
+| 010 | `tpl-010-multi-department-kids-fashion` | 1 | 1 | 100.0٪ | 0 | — | صالح | غير مقاسة — لقطة المرجع مش متاحة |
+| 011 | `tpl-011-local-market-kids-fashion` | 1 | 1 | 100.0٪ | 0 | — | صالح | غير مقاسة — لقطة المرجع مش متاحة |
+| 012 | `tpl-012-original-kids-fashion` | 10 | 3 | 30.0٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 013 | `tpl-013-modest-warehouse-atelier` | 17 | 15 | 88.2٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 014 | `tpl-014-modest-porto-editorial` | 9 | 3 | 33.3٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 015 | `tpl-015-modest-souq-cod` | 9 | 0 | 0.0٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 016 | `tpl-016-modest-veil-story` | 9 | 2 | 22.2٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 017 | `tpl-017-shoes-impulse-grid` | 8 | 2 | 25.0٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 018 | `tpl-018-shoes-kadence-clean` | 1 | 1 | 100.0٪ | 0 | — | صالح | غير مقاسة — لقطة المرجع مش متاحة |
+| 019 | `tpl-019-shoes-cairo-cod` | 9 | 2 | 22.2٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 020 | `tpl-020-shoes-sole-atelier` | 9 | 1 | 11.1٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 021 | `tpl-021-bags-motion-rail` | 1 | 1 | 100.0٪ | 0 | — | صالح | غير مقاسة — لقطة المرجع مش متاحة |
+| 022 | `tpl-022-bags-blocksy-mosaic` | 1 | 1 | 100.0٪ | 0 | — | صالح | غير مقاسة — لقطة المرجع مش متاحة |
+| 023 | `tpl-023-bags-souq-bazaar` | 9 | 2 | 22.2٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 024 | `tpl-024-bags-maison-story` | 9 | 2 | 22.2٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 025 | `tpl-025-cinematic-fragrance-perfume` | 1 | 1 | 100.0٪ | 0 | — | صالح | غير مقاسة — لقطة المرجع مش متاحة |
+| 026 | `tpl-026-paper-fragrance-perfume` | 9 | 0 | 0.0٪ | 0 | tpl-027-attar-market-perfume، tpl-028-ritual-apothecary-perfume | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 027 | `tpl-027-attar-market-perfume` | 9 | 0 | 0.0٪ | 0 | tpl-026-paper-fragrance-perfume، tpl-028-ritual-apothecary-perfume | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 028 | `tpl-028-ritual-apothecary-perfume` | 9 | 0 | 0.0٪ | 0 | tpl-026-paper-fragrance-perfume، tpl-027-attar-market-perfume | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 029 | `tpl-029-beauty-expanse-editorial` | 1 | 1 | 100.0٪ | 0 | — | صالح | غير مقاسة — لقطة المرجع مش متاحة |
+| 030 | `tpl-030-beauty-neve-light` | 8 | 0 | 0.0٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 031 | `tpl-031-beauty-ritual-cod` | 1 | 1 | 100.0٪ | 0 | — | صالح | غير مقاسة — لقطة المرجع مش متاحة |
+| 032 | `tpl-032-beauty-glow-lab` | 9 | 1 | 11.1٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 033 | `tpl-033-skincare-derme-editorial` | 1 | 1 | 100.0٪ | 0 | — | صالح | غير مقاسة — لقطة المرجع مش متاحة |
+| 034 | `tpl-034-skincare-pure-neve` | 8 | 1 | 12.5٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 035 | `tpl-035-skincare-ritual-cod` | 9 | 2 | 22.2٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 036 | `tpl-036-skincare-atelier-origin` | 9 | 2 | 22.2٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
+| 037 | `tpl-037-bilateral-contrast-electronics` | 10 | 0 | 0.0٪ | 0 | — | مردود | غير مقاسة — لقطة المرجع مش متاحة |
 
 أرقام مالهاش ملف ثيم على main: 005، 006، 007، 008
+
+**عمود «درجة المطابقة»:** كله **غير مقاس** لحد ما لقطة المرجع بتاعة كل قالب تتوفر — المطلوب من المالك (٤٩ لقطة مرجع عند ١٤٤٠ و٣٩٠). من غيرها أي رقم مطابقة = تخمين، ومش هيتكتب.
 
 ## ٣) المكتبة كلها على main (251 ثيم)
 
@@ -799,13 +803,73 @@
 | `velvet-glow` | 8 | 0 | 0.0٪ | مردود |
 | `women-fashion-lumiere` | 2 | 0 | 0.0٪ | مردود |
 
+## ٣-ب) ملفات ٠٨٥–٠٨٨ (قطع غيار سيارات) — ورقة تمييز
+
+أربع ملفات ثيم في نطاق ٠٨٠–٠٩٩ مالهاش كارت في البرنامج؛ اتضافت هنا عشان «ورقة تمييز لكل قالب»
+تكون كاملة قبل أي اعتماد. عمود «مكوّنات» = عدد مفاتيح `settings` بتاعة السكشن.
+
+### `tpl-085-nileline-parts` — ملف ثيم 085/120 · قطع غيار سيارات · نايل لاين — قطع غيار
+
+سكشنات الهوم: **8** · عناصر جديدة: **0** · النسبة: **0٪** · البالِت مشترك مع **0** قالب · نفس تسلسل الهوم عند: `tpl-077-conversion-fashion-bakery`، `tpl-081-motion-story-pets`، `tpl-081-rafiq-sunroom`، `tpl-089-image-led-sports` → **مردود**
+
+| # | العنصر | مكوّنات | موجود قبل كده في | جديد؟ |
+|---|--------|--------:|------------------|-------|
+| 1 | promo-strip · benefit-ribbon | 7 | `elegant-luxe` +40 | مُعاد |
+| 2 | hero-banner · dawn-image-banner | 13 | `tpl-074-flex-store-restaurants` +4 | مُعاد |
+| 3 | featured-collections · editorial-categories | 4 | `tpl-081-motion-story-pets` +22 | مُعاد |
+| 4 | product-grid · spec-rack | 5 | `tpl-085-nileline-parts` +6 | مُعاد |
+| 5 | look-mosaic · masonry | 5 | `tpl-056-beit-housewares` +16 | مُعاد |
+| 6 | reviews · compact | 3 | `tpl-050-marlin-furniture` +24 | مُعاد |
+| 7 | features-bar · delivery-clarity | 3 | `tpl-057-baqala-grocery` +16 | مُعاد |
+| 8 | newsletter · minimal | 4 | `anjella-boutique` +42 | مُعاد |
+
+### `tpl-086-flexbay-parts` — ملف ثيم 086/120 · قطع غيار سيارات · فلكس باي — قطع وخدمة
+
+سكشنات الهوم: **9** · عناصر جديدة: **0** · النسبة: **0٪** · البالِت مشترك مع **0** قالب · نفس تسلسل الهوم عند: `tpl-110-neve-jewelry`، `tpl-114-flex-store-tools` → **مردود**
+
+| # | العنصر | مكوّنات | موجود قبل كده في | جديد؟ |
+|---|--------|--------:|------------------|-------|
+| 1 | promo-strip · sale-signal | 7 | `soft-graceful` +24 | مُعاد |
+| 2 | hero-banner · split-panel | 13 | `tpl-086-flexbay-parts` +3 | مُعاد |
+| 3 | featured-collections · standard-showcase | 4 | `tpl-052-riwaq-furniture` +18 | مُعاد |
+| 4 | offer-bento · campaign-stack | 4 | `tpl-046-forgebox-gaming` +8 | مُعاد |
+| 5 | product-grid · retail-air-grid | 5 | `tpl-082-marketplace-multi-pets` +6 | مُعاد |
+| 6 | features-bar · trust-strip | 3 | `tpl-055-daralbait-housewares` +18 | مُعاد |
+| 7 | social-gallery · grid | 5 | `tpl-038-lean-panel-electronics` +40 | مُعاد |
+| 8 | journal-strip · editorial-cards | 4 | `tpl-060-makhzan-grocery` +20 | مُعاد |
+| 9 | newsletter · split-panel | 4 | `airlume-ai` +25 | مُعاد |
+
+### `tpl-087-souq-auto-market` — ملف ثيم 087/120 · قطع غيار سيارات · سوق قطع الغيار
+
+سكشنات الهوم: **1** · عناصر جديدة: **1** · النسبة: **100٪** · البالِت مشترك مع **3** قالب · نفس تسلسل الهوم عند: `tpl-121-classic`، `tpl-126-classic-clean` → **صالح**
+
+| # | العنصر | مكوّنات | موجود قبل كده في | جديد؟ |
+|---|--------|--------:|------------------|-------|
+| 1 | dawn-home | 20 | — | جديد |
+
+### `tpl-088-warsha-auto` — ملف ثيم 088/120 · قطع غيار سيارات · ورشتك — قطع وميكانيكا
+
+سكشنات الهوم: **9** · عناصر جديدة: **0** · النسبة: **0٪** · البالِت مشترك مع **0** قالب · نفس تسلسل الهوم عند: `tpl-080-furn-al-hara`، `tpl-080-original-bakery`، `tpl-092-khatwa-daily`، `tpl-092-original-sports` → **مردود**
+
+| # | العنصر | مكوّنات | موجود قبل كده في | جديد؟ |
+|---|--------|--------:|------------------|-------|
+| 1 | hero-banner · speed-banner | 13 | `tpl-055-daralbait-housewares` +4 | مُعاد |
+| 2 | look-planner · chips | 7 | `tpl-076-wasla-cloud-kitchen` +8 | مُعاد |
+| 3 | look-mosaic · bento | 5 | `tpl-052-riwaq-furniture` +13 | مُعاد |
+| 4 | featured-collections · fast-nav-grid | 4 | `tpl-050-marlin-furniture` +20 | مُعاد |
+| 5 | product-grid · spec-rack | 5 | `tpl-085-nileline-parts` +6 | مُعاد |
+| 6 | offer-bento · daily-picks | 4 | `tpl-038-lean-panel-electronics` +23 | مُعاد |
+| 7 | reviews · voice-notes | 3 | `tpl-076-wasla-cloud-kitchen` +7 | مُعاد |
+| 8 | features-bar · system-assurance | 3 | `tpl-052-riwaq-furniture` +19 | مُعاد |
+| 9 | newsletter · editorial-strip | 4 | `atelier-nova` +27 | مُعاد |
+
 ## ٤) اللي لسه مش مقاس (بصراحة)
 
 | البند | الحالة | المطلوب |
 |-------|--------|---------|
 | نسبة «المطابقة للمطلوب» (≥٩٥٪) | **غير مقاسة** | لقطة مرجع لكل قالب + سكرين القالب عند ١٤٤٠/٣٩٠ — المرجع مش متسجل في كارت أي قالب لحد الآن |
 | حكم تصميم Antigravity | **غير موجود** | مراجعة تصميم لكل قالب قبل الاعتماد |
-| `pageUrl` لكل قالب | متاح للمعاينة | `https://red-line.maxp.online/?previewTheme=<slug>&previewSource=marketplace` |
+| `pageUrl` لكل قالب | **متحقق حي ٢٠٢٦-١٢-١٥** | ١٦/١٦ كارت + ٣٣/٣٣ تسليم قديم فتحوا بالقالب الصح (DOM + سكرين ١٤٤٠/٣٩٠) — اللينكات والقياسات في `docs/reports/template-live-links-2026-12-15.md` |
 
 ## ٥) خطة إعادة العمل
 
@@ -836,4 +900,3 @@ product-grid          ← طقم عشاء سيراميك ١٢ قطعة · طقم
 | ٠٩٧–٠٩٩ هدايا وحرف يدوية | `GIFTS_CATALOG` |
 
 **اللي لسه بايظ ومش في نطاق الجولة:** `tpl-085..088` (قطع سيارات) لسه بيرجع `FASHION_CATALOG` لأن مفيش كتالوج قطع غيار في المكتبة — محتاج كتالوج جديد في جولة تانية.
-
