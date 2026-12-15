@@ -108,28 +108,39 @@ def _resolve_target(
 ) -> tuple[AiKey | None, str | None]:
     if not model_name:
         return None, None
-    # Pass 1: exact model match across all providers in priority order.
-    for prov in priority_order:
-        for key, key_models in active_keys:
-            if str(key.provider).upper() != prov:
-                continue
-            if pinned_key_id and key.id != pinned_key_id:
-                continue
-            if model_name in key_models:
-                return key, model_name
-    # Pass 2: alias/fallback candidates only if no exact match exists.
-    for prov in priority_order:
-        candidates = set(_model_candidates(model_name, prov))
-        if candidates == {model_name}:
-            continue
-        for key, key_models in active_keys:
-            if str(key.provider).upper() != prov:
-                continue
-            if pinned_key_id and key.id != pinned_key_id:
-                continue
-            for km in key_models:
-                if km in candidates:
-                    return key, km
+
+    is_ds_flash = model_name in ("deepseek-flash", "deepseek-v4-flash", "deepseek-v4.1-flash")
+    oc_idx = priority_order.index("OPENCODE") if "OPENCODE" in priority_order else 999
+    ds_idx = priority_order.index("DEEPSEEK") if "DEEPSEEK" in priority_order else 999
+    oc_leads = oc_idx < ds_idx
+
+    for pass_idx in (0, 1):
+        for prov in priority_order:
+            if pass_idx == 0:
+                if is_ds_flash and prov == "OPENCODE" and (model_name == "deepseek-v4.1-flash" or oc_leads):
+                    candidates = ["deepseek-v4.1-flash", "deepseek-flash", "deepseek-v4-flash"]
+                elif is_ds_flash and prov == "DEEPSEEK" and (model_name != "deepseek-v4.1-flash" and not oc_leads):
+                    candidates = ["deepseek-v4-flash", "deepseek-flash"]
+                else:
+                    candidates = [model_name]
+            else:
+                if is_ds_flash and prov == "OPENCODE":
+                    candidates = ["deepseek-v4.1-flash", "deepseek-flash", "deepseek-v4-flash"]
+                elif is_ds_flash and prov == "DEEPSEEK":
+                    candidates = ["deepseek-v4-flash", "deepseek-flash"]
+                else:
+                    candidates = _model_candidates(model_name, prov)
+                    if candidates == [model_name]:
+                        continue
+
+            for key, key_models in active_keys:
+                if str(key.provider).upper() != prov:
+                    continue
+                if pinned_key_id and key.id != pinned_key_id:
+                    continue
+                for target_m in candidates:
+                    if target_m in key_models:
+                        return key, target_m
     return None, None
 
 

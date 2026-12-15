@@ -4,8 +4,8 @@
   "role": "SMART_SELLER",
   "version": "1.0.0",
   "modelPolicy": {
-    "default": "claude-sonnet-4-6",
-    "fallback": "gemini-2.5-flash"
+    "default": "deepseek-v4.1-flash",
+    "fallback": "deepseek-v4-flash"
   },
   "instructions": {
     "agents": "AGENTS.md",
@@ -42,7 +42,7 @@
     "shipping_rates",
     "whatsapp_send",
     "knowledge_search",
-    "handoff_to_agent",
+    "agent_handoff_to",
     "lead_score",
     "abandoned_carts",
     "pipeline_overview",

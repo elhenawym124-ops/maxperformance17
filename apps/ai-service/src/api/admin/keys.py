@@ -543,11 +543,16 @@ async def set_provider_priority(
         session.add(config)
     else:
         config.provider_priority = payload.providers
-        if not config.default_provider and payload.providers:
+        if payload.providers:
             config.default_provider = payload.providers[0]
         config.updated_at = datetime.now()
     await session.commit()
     await session.refresh(config)
+    try:
+        from src.llm.model_manager import model_manager
+        model_manager._clear_all_caches()
+    except Exception:
+        pass
     return GlobalConfigRead.model_validate(config)
 
 

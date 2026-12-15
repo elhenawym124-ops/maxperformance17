@@ -36,6 +36,10 @@ vi.mock("../../../hooks/useAiAdminData", () => ({
   useAiProviders: mockUseAiProviders,
   useAiKeys: mockUseAiKeys,
   useAiDashboard: mockUseAiDashboard,
+  useAiGlobalConfig: () => ({
+    data: { id: "cfg1", default_provider: "OPENCODE", enable_failover: true, provider_priority: ["OPENCODE", "DEEPSEEK"], settings: {}, updated_at: "" },
+    isLoading: false,
+  }),
 }));
 
 vi.mock("../../../hooks/useKeyMutations", () => ({
@@ -44,6 +48,7 @@ vi.mock("../../../hooks/useKeyMutations", () => ({
   useDeleteKey: mockUseDeleteKey,
   useTestKey: mockUseTestKey,
   useUpdateKey: mockUseUpdateKey,
+  useSetProviderPriority: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock("../../../services/aiAdminService", () => ({

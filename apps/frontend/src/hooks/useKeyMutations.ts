@@ -103,6 +103,7 @@ export function useSetProviderPriority() {
     onSuccess: () => {
       tToast.success("useKeyMutations.success_update_76a9");
       queryClient.invalidateQueries({ queryKey: ["ai-admin", "config"] });
+      queryClient.invalidateQueries({ queryKey: ["ai-admin", "agent-routing"] });
     },
     onError: (err: any) => {
       toast.error(err?.message || "فشل تحديث الترتيب");

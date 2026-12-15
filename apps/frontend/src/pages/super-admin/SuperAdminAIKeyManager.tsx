@@ -42,6 +42,7 @@ import {
   type SortConfig,
 } from "./SuperAdminAIKeyTable";
 import { AgentRoutingPanel } from "./AgentRoutingPanel";
+import { ProviderPriorityBar } from "./ProviderPriorityBar";
 
 export default function SuperAdminAIKeyManager() {
   return (
@@ -267,6 +268,7 @@ function KeyManagerContent() {
       ) : (
         <>
       {dashboard && !dashboardLoading ? <StatsRibbon dashboard={dashboard} /> : null}
+      {Array.isArray(keys) && keys.length > 0 ? <ProviderPriorityBar keys={keys} /> : null}
 
       {/* Control bar */}
       <div className="p-2.5 rounded-lg border border-border/70 bg-card flex items-center justify-between gap-2.5 flex-wrap">

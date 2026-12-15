@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -108,7 +109,11 @@ async def seed(session) -> int:
         template = existing.scalar_one_or_none()
 
         if template:
+            force_policy = os.environ.get("FORCE_OVERWRITE_MODEL_POLICY", "").lower() in ("1", "true", "yes")
+            has_db_policy = bool((template.model_policy or {}).get("default"))
             for key, value in data.items():
+                if key == "model_policy" and has_db_policy and not force_policy:
+                    continue
                 setattr(template, key, value)
             print(f"  Updated: {slug}")
         else:

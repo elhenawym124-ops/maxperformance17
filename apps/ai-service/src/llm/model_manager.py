@@ -111,6 +111,8 @@ class ModelManager:
         self._usage_buffer_lock = asyncio.Lock()
         # Per-key cooldown timestamps (monotonic seconds) for circuit breaking
         self._cooldowns: dict[str, float] = {}
+        # Round-robin cursor per (provider, priority_tier) for multi-key load sharing
+        self._rr_cursors: dict[tuple[str, int], int] = {}
 
     def _clear_all_caches(self) -> None:
         self._model_limits_cache.clear()
@@ -480,19 +482,40 @@ class ModelManager:
             )
 
         async with session.async_session() as db:
-            for exact_only in (True, False):
+            now_mono = time.monotonic()
+            cooled_fallback: tuple[float, RoutingResult] | None = None
+            is_deepseek_flash_family = model_name in (
+                "deepseek-flash",
+                "deepseek-v4-flash",
+                "deepseek-v4.1-flash",
+            )
+            opencode_idx = provider_priority.index("OPENCODE") if "OPENCODE" in provider_priority else 999
+            deepseek_idx = provider_priority.index("DEEPSEEK") if "DEEPSEEK" in provider_priority else 999
+            opencode_leads_deepseek = opencode_idx < deepseek_idx
+
+            for pass_idx in (0, 1):
                 for provider_type in provider_priority:
-                    if exact_only:
-                        model_candidates = [model_name]
+                    if pass_idx == 0:
+                        if is_deepseek_flash_family and provider_type == "OPENCODE" and (
+                            model_name == "deepseek-v4.1-flash" or opencode_leads_deepseek
+                        ):
+                            model_candidates = ["deepseek-v4.1-flash", "deepseek-flash", "deepseek-v4-flash"]
+                        elif is_deepseek_flash_family and provider_type == "DEEPSEEK" and (
+                            model_name != "deepseek-v4.1-flash" and not opencode_leads_deepseek
+                        ):
+                            model_candidates = ["deepseek-v4-flash", "deepseek-flash"]
+                        else:
+                            model_candidates = [model_name]
                     else:
-                        model_candidates = [model_name]
-                        if model_name in ("deepseek-flash", "deepseek-v4-flash"):
-                            model_candidates = ["deepseek-flash", "deepseek-v4-flash"]
+                        if is_deepseek_flash_family and provider_type == "OPENCODE":
+                            model_candidates = ["deepseek-v4.1-flash", "deepseek-flash", "deepseek-v4-flash"]
+                        elif is_deepseek_flash_family and provider_type == "DEEPSEEK":
+                            model_candidates = ["deepseek-v4-flash", "deepseek-flash"]
                         elif "deepseek" in model_name.lower() and provider_type == "DEEPSEEK":
                             model_candidates = [model_name, "deepseek-flash", "deepseek-v4-flash"]
                         elif "gemma" in model_name.lower():
                             model_candidates = [model_name, "gemma-4-31b-it", "gemma-4-27b-it", "gemma4:31b-cloud", "gemma-4-26b-a4b-it", "gemma4"]
-                        if model_candidates == [model_name]:
+                        else:
                             continue
 
                     stmt = (
@@ -509,29 +532,46 @@ class ModelManager:
                     if key_id:
                         stmt = stmt.where(AiKey.id == key_id)
                     result = await db.execute(stmt)
-                    rows = result.all()
-                    now_mono = time.monotonic()
-                    cooled_fallback: tuple[float, RoutingResult] | None = None
-                    for key, actual_model in rows:
+                    raw_rows = result.all()
+
+                    rank_map = {m: idx for idx, m in enumerate(model_candidates)}
+                    per_key: dict[str, tuple[AiKey, str]] = {}
+                    for key, actual_model in raw_rows:
                         if key.company_id and key.company_id != company_id and key.key_type != "CENTRAL":
                             continue
-                        effective_model = actual_model if actual_model in model_candidates else model_name
-                        candidate = RoutingResult(
-                            key_id=key.id,
-                            api_key=key.api_key,
-                            model=effective_model,
-                            provider=key.provider,
-                            base_url=key.base_url,
-                            key_name=key.name,
-                        )
-                        cooldown_until = self._cooldowns.get(key.id, 0.0)
-                        if cooldown_until > now_mono:
-                            if cooled_fallback is None or cooldown_until < cooled_fallback[0]:
-                                cooled_fallback = (cooldown_until, candidate)
-                            continue
-                        return candidate
-                    if cooled_fallback is not None:
-                        return cooled_fallback[1]
+                        prev = per_key.get(key.id)
+                        if prev is None or rank_map.get(actual_model, 999) < rank_map.get(prev[1], 999):
+                            per_key[key.id] = (key, actual_model)
+
+                    tiers: dict[int, list[tuple[AiKey, str]]] = {}
+                    for pair in per_key.values():
+                        tiers.setdefault(int(pair[0].priority or 1), []).append(pair)
+
+                    for prio in sorted(tiers.keys()):
+                        tier_entries = tiers[prio]
+                        cursor_key = (provider_type, prio)
+                        start_idx = self._rr_cursors.get(cursor_key, 0) % len(tier_entries)
+                        rotated = tier_entries[start_idx:] + tier_entries[:start_idx]
+                        for offset, (key, actual_model) in enumerate(rotated):
+                            effective_model = actual_model if actual_model in model_candidates else model_name
+                            candidate = RoutingResult(
+                                key_id=key.id,
+                                api_key=key.api_key,
+                                model=effective_model,
+                                provider=key.provider,
+                                base_url=key.base_url,
+                                key_name=key.name,
+                            )
+                            cooldown_until = self._cooldowns.get(key.id, 0.0)
+                            if cooldown_until > now_mono:
+                                if cooled_fallback is None or cooldown_until < cooled_fallback[0]:
+                                    cooled_fallback = (cooldown_until, candidate)
+                                continue
+                            self._rr_cursors[cursor_key] = (start_idx + offset + 1) % len(tier_entries)
+                            return candidate
+
+            if cooled_fallback is not None:
+                return cooled_fallback[1]
 
         raise ModelManagerError(
             "ALL_KEYS_UNAVAILABLE",
@@ -586,6 +626,8 @@ class ModelManager:
         err_lower = str(error_type or "").lower()
         if retry_after_ms and retry_after_ms > 0:
             cooldown_s = min(max(retry_after_ms / 1000.0, 5.0), 300.0)
+        elif "402" in err_lower or "payment" in err_lower or "insufficient" in err_lower or "balance" in err_lower or "credit" in err_lower:
+            cooldown_s = 600.0
         elif "401" in err_lower or "invalid" in err_lower:
             cooldown_s = 300.0
         elif "429" in err_lower or "quota" in err_lower or "rate" in err_lower:
