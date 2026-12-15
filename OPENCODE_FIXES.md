@@ -237,3 +237,26 @@ vitest 9/9 · backend 13/13 · commit + push + sha جديد.
 
 **بوابة ٢ بعد المراجعة (2026-12-15):** ١٦/١٦ كارت قالب معاينة حية على red-line (DOM + سكرين desktop/mobile) — `run-2026-12-15/evidence/g2live_*` · ٣٣/٣٣ تسليم قديم اتعمل لهم sweep في `run-2026-12-15/evidence/g2live37_*`.
 **اللي لسه مش مقاس:** درجة المطابقة ≥٩٥٪ لكل قالب — محتاجة لقطات المرجع من المالك؛ مفيش رقم هيتكتب من غيرها.
+---
+
+# OPENCODE_FIXES — a0ec031f · قالب 082/120 (مراجعة 2026-12-15 الساعة 15:43 على `1d310b76b`) — FIX_FIRST
+**النتيجة: FIX_FIRST — معايير 8/9 · 0 BLOCKER / 9 BUG / 2 RISK / 1 NIT** (opencode/flint-v1.1-free).
+المعيار الناقص: Lighthouse ≥90 (SEO 69).
+
+| # | النوع | الملاحظة (في نفس الكوميت `1d310b76b`) | المطلوب |
+|---|---|---|---|
+| ١ | BUG | `@miao.pets` — `tpl-082-marketplace-multi-pets.json:281` | استبدال الهاندل بهاندل محايد/فاضي |
+| ٢ | BUG | `@anees.store` — `tpl-083-gulf-market-pets.json:246` | استبدال الهاندل |
+| ٣ | BUG | `@hadid.gym` — `tpl-090-multi-department-sports.json:281` | استبدال الهاندل |
+| ٤ | BUG | `@midan.sports` — `tpl-091-gulf-market-sports.json:246` | استبدال الهاندل |
+| ٥ | BUG | `@nile.library` — `tpl-094-commercial-grid-stationery.json:281` | استبدال الهاندل |
+| ٦ | BUG | `@qalam.store` — `tpl-095-gulf-market-stationery.json:246` | استبدال الهاندل |
+| ٧ | BUG | `@sanaa.crafts` — `tpl-098-fast-blocks-gifts.json:281` | استبدال الهاندل |
+| ٨ | BUG | `@zeina.gifts` — `tpl-099-gulf-market-gifts.json:246` | استبدال الهاندل |
+| ٩ | BUG | باليت `tpl-082-marketplace-multi-pets.json:14` فاتحة (`"background": "150 22% 98%"`) — اتجاه Dark Luxury مش مطبق | باليت غامقة للـDARK Luxury |
+| ١٠ | RISK | صفوف أسماء قديمة في `themes-manifest.json:5955` (`tpl-082-miao-playhouse`) | متسجّل من قبل كـalias متعمد — للمراجعة |
+| ١١ | RISK | `themeLoaders.ts:216` لسه بيسجّل `tpl-082-miao-playhouse` | متسجّل من قبل كـalias متعمد — للمراجعة |
+| ١٢ | NIT | روابط سوشيال عامة `instagram.com`/`facebook.com` — `tpl-082-marketplace-multi-pets.json:92` | تتغير مع التصميم |
+
+**إثبات التحقق:** الـ12 finding كلهم `file:line` موجودين في نفس الكوميت `1d310b76b` (`task-runner/_1216b_verify_oc.py`: 12/12) → التقرير مقبول.
+**الحالة:** متسجل في `state.json` (`oc` تاسك a0ec031f = FIX_FIRST 8/9). الـsteer للأيجنت (Antigravity) مستني رجوع الكوتا (12/17 10:49 ص) — لسه مقفول.
