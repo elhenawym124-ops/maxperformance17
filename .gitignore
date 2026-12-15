@@ -269,6 +269,8 @@ frontend/public/uploads/
 !.agents/skills/cross-agent-coordination/**
 !.agents/skills/maxp-tasks-manager/
 !.agents/skills/maxp-tasks-manager/**
+!.agents/skills/platform-escalations-monitor/
+!.agents/skills/platform-escalations-monitor/**
 !.agents/skills/modern-web-guidance/
 !.agents/skills/modern-web-guidance/**
 !.agents/skills/caveman/

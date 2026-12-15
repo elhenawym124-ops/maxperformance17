@@ -3,8 +3,10 @@ const router = express.Router();
 const superAdminApiController = require('../controller/superAdminApiController');
 const {
   authenticateExternalApi,
-  requireExternalScope
+  requireExternalScope,
+  requireSuperAdminExternalScope
 } = require('../middleware/externalApiAuth');
+const superAdminPlatformEscalationsController = require('../controller/superAdminPlatformEscalationsController');
 const { piiSanitizerMiddleware } = require('../utils/piiSanitizer');
 
 // 📖 1. Public / Auto-discovery introspection routes
@@ -127,6 +129,28 @@ router.get(
   '/settings',
   requireExternalScope('admin:settings:read'),
   superAdminApiController.getSettings
+);
+
+// 🛡️ 5b. Cross-tenant AI Platform Escalations (Super Admin External Keys only)
+router.get(
+  '/platform-escalations',
+  requireSuperAdminExternalScope('admin:platform-escalations:read'),
+  superAdminPlatformEscalationsController.listEscalations
+);
+router.get(
+  '/platform-escalations/:id',
+  requireSuperAdminExternalScope('admin:platform-escalations:read'),
+  superAdminPlatformEscalationsController.getEscalationById
+);
+router.post(
+  '/platform-escalations/:id/triage',
+  requireSuperAdminExternalScope('admin:platform-escalations:write'),
+  superAdminPlatformEscalationsController.triageEscalation
+);
+router.patch(
+  '/platform-escalations/:id',
+  requireSuperAdminExternalScope('admin:platform-escalations:write'),
+  superAdminPlatformEscalationsController.decideEscalation
 );
 
 // 🌐 6. Dynamic catalog domain reader (checks admin:<domain>:read)

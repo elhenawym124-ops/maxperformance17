@@ -52,7 +52,8 @@ const ADMIN_API_READ_SCOPES = [
   'admin:landing:read',
   'admin:partners:read',
   'admin:settings:read',
-  'admin:audit:read'
+  'admin:audit:read',
+  'admin:platform-escalations:read'
 ];
 const ADMIN_API_WRITE_SCOPES = [
   'admin:coupons:write',
@@ -72,7 +73,8 @@ const ADMIN_API_WRITE_SCOPES = [
   'admin:tenants:delete',
   'admin:users:write',
   'admin:pricing:write',
-  'admin:invoices:void'
+  'admin:invoices:void',
+  'admin:platform-escalations:write'
 ];
 const ADMIN_API_SCOPES = [
   'admin:*',

@@ -130,6 +130,7 @@ const authenticateExternalApi = async (req, res, next) => {
         companyId: true,
         userId: true,
         defaultActingUserId: true,
+        createdByUserId: true,
         name: true,
         keyHash: true,
         scopes: true,
@@ -229,6 +230,7 @@ const authenticateExternalApi = async (req, res, next) => {
       userId: credential.userId,
       defaultActingUserId: credential.defaultActingUserId,
       actingUserId,
+      createdByUserId: credential.createdByUserId,
       name: credential.name,
       scopes: normalizedScopes,
       allowedIps,
@@ -294,11 +296,60 @@ const requireExternalScope = (requiredScope) => (req, res, next) => {
   next();
 };
 
+/**
+ * Guard for cross-tenant platform endpoints on /api/v1/admin-api:
+ * requires both the scope AND an active SUPER_ADMIN / platform-level credential.
+ */
+const requireSuperAdminExternalScope = (requiredScope) => async (req, res, next) => {
+  const credential = req.externalApi || req.externalTaskApi;
+  if (!credential || !credentialHasScope(credential, requiredScope)) {
+    return res.status(403).json({
+      success: false,
+      message: `This API key does not have the required scope: ${requiredScope}`
+    });
+  }
+
+  try {
+    const actorId = credential.actingUserId || credential.userId || credential.createdByUserId;
+    const prisma = getSharedPrismaClient();
+    const actor = actorId && actorId !== 'super_admin'
+      ? await prisma.user.findUnique({
+          where: { id: actorId },
+          select: { id: true, email: true, role: true, isActive: true }
+        })
+      : null;
+
+    const isSuperAdminActor = Boolean(actor && actor.isActive && actor.role === 'SUPER_ADMIN');
+    const isPlatformCreatedFallback = credential.companyId == null && actorId === 'super_admin';
+
+    if (!isSuperAdminActor && !isPlatformCreatedFallback) {
+      return res.status(403).json({
+        success: false,
+        message: 'A Super Admin external API key is required for platform escalations'
+      });
+    }
+
+    req.user = req.user || {
+      id: actor?.id || actorId || credential.credentialId,
+      email: actor?.email || `api_key:${credential.name || credential.credentialId}`,
+      role: 'SUPER_ADMIN'
+    };
+    return next();
+  } catch (error) {
+    console.error('❌ [EXTERNAL-API-AUTH] Super admin check failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to verify Super Admin credential'
+    });
+  }
+};
+
 module.exports = {
   authenticateExternalApi,
   authenticateExternalTaskApi: authenticateExternalApi,
   requireExternalScope,
   requireExternalTaskScope: requireExternalScope,
+  requireSuperAdminExternalScope,
   getClientIp,
   checkRateLimit
 };

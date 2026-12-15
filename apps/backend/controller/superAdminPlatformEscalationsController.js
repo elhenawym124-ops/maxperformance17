@@ -88,8 +88,28 @@ async function decideEscalation(req, res) {
   }
 }
 
+async function getEscalationById(req, res) {
+  try {
+    const id = String(req.params.id || '').trim();
+    const data = await aiServiceAdminClient.listPlatformEscalations({ search: id, limit: 25 });
+    const match = (data?.items || []).find((item) => item.id === id);
+    if (!match) {
+      return res.status(404).json({ success: false, error: 'Platform escalation not found' });
+    }
+    const [enriched] = await enrichWithCompanyNames([match]);
+    return res.json({ success: true, data: enriched || match });
+  } catch (err) {
+    console.error('[PLATFORM-ESCALATIONS] getEscalationById error:', err.message);
+    return res.status(err.statusCode || 502).json({
+      success: false,
+      error: err.message || 'تعذر تحميل تفاصيل البلاغ',
+    });
+  }
+}
+
 module.exports = {
   listEscalations,
+  getEscalationById,
   triageEscalation,
   decideEscalation,
 };
