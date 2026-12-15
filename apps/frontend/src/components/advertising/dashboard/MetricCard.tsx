@@ -65,7 +65,7 @@ export default function MetricCard({
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-1.5 min-w-0">
         <p
           dir="ltr"
-          className="min-w-0 max-w-full truncate text-base sm:text-xl font-bold font-mono tracking-tight tabular-nums text-foreground"
+          className="min-w-0 max-w-full truncate text-base sm:text-lg font-bold font-mono tracking-tight tabular-nums text-foreground"
           title={value}
         >
           {value}
@@ -91,7 +91,7 @@ export default function MetricCard({
       </div>
 
       {subtitle && (
-        <p className="mt-1 text-[11px] text-muted-foreground/85 truncate" title={subtitle}>
+        <p className="mt-1 text-[11px] leading-snug text-muted-foreground/85 break-words" title={subtitle}>
           {subtitle}
         </p>
       )}

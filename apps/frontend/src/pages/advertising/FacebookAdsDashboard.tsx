@@ -425,15 +425,15 @@ const FacebookAdsDashboard: React.FC = () => {
         {/* Balanced 2-Row Executive Header — zero accidental flex-wrap gaps */}
         <section className="rounded-xl border border-border/70 bg-card p-2.5 sm:p-3.5">
           {/* Row 1: Identity, Live Count, Clean Balance Pill + Primary CTAs */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 min-w-0">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
                 <Megaphone className="h-3.5 w-3.5 shrink-0" />
                 <span>{isEn ? "Meta Ads" : "إعلانات Meta"}</span>
               </span>
 
               {stats.delivering > 0 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
                   <span className="font-mono tabular-nums">{stats.delivering}</span>
                   <span>{isEn ? "active" : "حملة نشطة"}</span>
@@ -443,8 +443,8 @@ const FacebookAdsDashboard: React.FC = () => {
               {normalizedBalanceText && (
                 <Link
                   to={`/advertising/facebook-ads/budget-alerts${selectedAdAccountId ? `?adAccountId=${selectedAdAccountId}` : ""}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition-colors max-w-full"
-                  title={isEn ? "Ad account funding & WhatsApp balance alerts" : "وسيلة الدفع والرصيد وتنبيهات الميزانية"}
+                  className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition-colors max-w-full"
+                  title={normalizedBalanceText}
                 >
                   <CreditCard className="h-3 w-3 shrink-0 text-primary" />
                   <span className="truncate font-mono tabular-nums" dir="auto">
@@ -454,7 +454,7 @@ const FacebookAdsDashboard: React.FC = () => {
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setCopilotOpen(true)}
@@ -576,7 +576,7 @@ const FacebookAdsDashboard: React.FC = () => {
         </section>
 
         {/* 4 Complete Objective-Aware KPI Cards */}
-        <section className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4">
+        <section className="grid grid-cols-2 gap-2 sm:gap-2.5 xl:grid-cols-4">
           <MetricCard
             label={isEn ? "Total Spend" : "إجمالي الإنفاق"}
             value={formatCurrency(totals?.spend || 0, selectedCurrency)}

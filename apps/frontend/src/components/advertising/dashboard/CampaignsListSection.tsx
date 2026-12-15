@@ -485,28 +485,29 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
           </button>
         </div>
       ) : (
-        <div>
+        <div className="lg:overflow-x-auto">
+          <div className="lg:min-w-[850px]">
           {/* Desktop Table Header — Objective-Aware Complete Telemetry */}
-          <div className="hidden lg:grid grid-cols-12 items-center gap-2 border-b border-border/70 bg-muted/60 px-4 py-2 text-xs font-bold text-muted-foreground">
-            <div className="col-span-4 flex items-center gap-2">
+          <div className="hidden lg:grid grid-cols-[minmax(210px,2.3fr)_116px_96px_156px_108px_86px_78px] items-center gap-2 border-b border-border/70 bg-muted/60 px-4 py-2 text-xs font-bold text-muted-foreground">
+            <div className="flex items-center gap-2">
               <span>{isEn ? "Campaign & Status" : "الحملة والحالة"}</span>
             </div>
-            <div className="col-span-2 text-center">
+            <div className="text-center">
               <span>{isEn ? "Budget" : "الميزانية"}</span>
             </div>
-            <div className="col-span-1 text-center">
+            <div className="text-center">
               <span>{isEn ? "Spend" : "الإنفاق"}</span>
             </div>
-            <div className="col-span-2 text-center">
+            <div className="text-center">
               <span>{isEn ? "Results & Cost" : "النتائج والتكلفة"}</span>
             </div>
-            <div className="col-span-1 text-center">
+            <div className="text-center">
               <span>{isEn ? "Reach / Impr." : "الوصول / الظهور"}</span>
             </div>
-            <div className="col-span-1 text-center">
+            <div className="text-center">
               <span>CTR / CPC</span>
             </div>
-            <div className="col-span-1 text-end">
+            <div className="text-end">
               <span>{isEn ? "Actions" : "الإجراء"}</span>
             </div>
           </div>
@@ -545,9 +546,9 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                   className="p-3 sm:px-4 sm:py-2.5 transition-colors hover:bg-muted/40"
                 >
                   {/* Desktop Grid Layout (lg+) */}
-                  <div className="hidden lg:grid grid-cols-12 items-center gap-2">
-                    {/* Col 1-4: Switch + Campaign Info */}
-                    <div className="col-span-4 flex items-start gap-2.5 min-w-0">
+                  <div className="hidden lg:grid grid-cols-[minmax(210px,2.3fr)_116px_96px_156px_108px_86px_78px] items-center gap-2">
+                    {/* Col 1: Switch + Campaign Info */}
+                    <div className="flex items-start gap-2.5 min-w-0">
                       <button
                         type="button"
                         onClick={() => handleToggleStatus(campaign)}
@@ -618,8 +619,8 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                       </div>
                     </div>
 
-                    {/* Col 5-6: Budget (CBO inline editable / ABO summed from Ad Sets) */}
-                    <div className="col-span-2 flex items-center justify-center">
+                    {/* Col 2: Budget (CBO inline editable / ABO summed from Ad Sets) */}
+                    <div className="flex items-center justify-center min-w-0">
                       {isEditingBudget && !isAboBudget ? (
                         <div className="flex items-center gap-1">
                           <input
@@ -688,15 +689,15 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                       )}
                     </div>
 
-                    {/* Col 7: Spend */}
-                    <div className="col-span-1 text-center" dir="ltr">
+                    {/* Col 3: Spend */}
+                    <div className="text-center min-w-0" dir="ltr">
                       <span className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground">
                         {formatCurrency(performance?.spend || 0, selectedCurrency)}
                       </span>
                     </div>
 
-                    {/* Col 8-9: Objective-Aware Results & Cost Per Result */}
-                    <div className="col-span-2 flex flex-col items-center justify-center text-center min-w-0">
+                    {/* Col 4: Objective-Aware Results & Cost Per Result */}
+                    <div className="flex flex-col items-center justify-center text-center min-w-0">
                       <div className="flex items-baseline justify-center gap-1">
                         <span className="font-mono text-xs font-bold tabular-nums text-foreground" dir="ltr">
                           {primaryResult.value > 0
@@ -742,8 +743,8 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                       </div>
                     </div>
 
-                    {/* Col 10: Reach & Impressions */}
-                    <div className="col-span-1 flex flex-col items-center text-center" dir="ltr">
+                    {/* Col 5: Reach & Impressions */}
+                    <div className="flex flex-col items-center text-center min-w-0" dir="ltr">
                       <span
                         className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground"
                         title={isEn ? "Reach" : "الوصول"}
@@ -758,8 +759,8 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                       </span>
                     </div>
 
-                    {/* Col 11: CTR / CPC */}
-                    <div className="col-span-1 flex flex-col items-center text-center" dir="ltr">
+                    {/* Col 6: CTR / CPC */}
+                    <div className="flex flex-col items-center text-center min-w-0" dir="ltr">
                       <span
                         className={`whitespace-nowrap font-mono text-xs font-bold tabular-nums ${
                           (performance?.ctr || 0) >= 1.5
@@ -778,8 +779,8 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                       </span>
                     </div>
 
-                    {/* Col 12: Action */}
-                    <div className="col-span-1 text-end">
+                    {/* Col 7: Action */}
+                    <div className="text-end">
                       <button
                         type="button"
                         onClick={() => handleOpenQuickView(campaign)}
@@ -941,6 +942,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                 </article>
               );
             })}
+          </div>
           </div>
         </div>
       )}
