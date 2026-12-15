@@ -192,6 +192,202 @@ export const formatNumber = (value?: number, maximumFractionDigits = 0) => {
 export const formatPercentage = (value?: number) =>
   `${formatNumber(value || 0, 2)}%`;
 
+const ARABIC_INDIC_MAP: Record<string, string> = {
+  "٠": "0",
+  "١": "1",
+  "٢": "2",
+  "٣": "3",
+  "٤": "4",
+  "٥": "5",
+  "٦": "6",
+  "٧": "7",
+  "٨": "8",
+  "٩": "9",
+  "٬": ",",
+  "٫": ".",
+};
+
+export const normalizeDigits = (input: string) =>
+  input.replace(/[٠-٩٬٫]/g, (ch) => ARABIC_INDIC_MAP[ch] ?? ch);
+
+export const normalizeFundingDisplay = (
+  raw?: string | null,
+  balance?: number | null,
+  currency = "EGP",
+  isEn = false,
+): string | null => {
+  if (!raw && (balance === undefined || balance === null)) return null;
+
+  if (raw) {
+    const normalized = normalizeDigits(String(raw)).trim();
+    const balanceMatch = normalized.match(/([\d,]+\.?\d*)/);
+    const isPrepaidBalance = /الرصيد|balance|available/i.test(normalized);
+    if (isPrepaidBalance && balanceMatch) {
+      const numeric = Number(balanceMatch[1].replace(/,/g, ""));
+      if (Number.isFinite(numeric)) {
+        return isEn
+          ? `Available Balance: ${formatCurrency(numeric, currency)}`
+          : `الرصيد المتوفر: ${formatCurrency(numeric, currency)}`;
+      }
+    }
+    // Strip duplicate currency suffixes like "(ج.م. 2,266.75 EGP)"
+    return normalized
+      .replace(/ج\.م\.?\s*([\d,]+\.?\d*)\s*EGP/gi, "$1 ج.م")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  return isEn
+    ? `Available Balance: ${formatCurrency(balance || 0, currency)}`
+    : `الرصيد المتوفر: ${formatCurrency(balance || 0, currency)}`;
+};
+
+export interface PrimaryResultMeta {
+  value: number;
+  type: NonNullable<
+    FacebookAdsPerformanceSummary["totals"]["primaryResultType"]
+  >;
+  label: string;
+  cost: number;
+  costUnit: string;
+  isPerThousand?: boolean;
+}
+
+export const getPrimaryResultMeta = (
+  performance?: FacebookAdsPerformanceSummary["totals"] | null,
+  objective?: string | null,
+  isEn = false,
+): PrimaryResultMeta => {
+  const perf = performance || {
+    impressions: 0,
+    clicks: 0,
+    spend: 0,
+    reach: 0,
+    conversions: 0,
+    purchases: 0,
+    purchaseValue: 0,
+    linkClicks: 0,
+    landingPageViews: 0,
+    ctr: 0,
+    cpc: 0,
+    cpa: 0,
+    roas: 0,
+    frequency: 0,
+  };
+
+  let type = perf.primaryResultType;
+  let value = perf.primaryResult ?? 0;
+
+  if (!type) {
+    const obj = String(objective || "").toUpperCase();
+    if (/SALES|CONVERSIONS|CATALOG/.test(obj)) {
+      type = "PURCHASE";
+      value = perf.purchases || 0;
+    } else if (/LEAD/.test(obj)) {
+      type = (perf.leads || 0) > 0 ? "LEAD" : (perf.messages || 0) > 0 ? "MESSAGE" : "LEAD";
+      value = type === "MESSAGE" ? perf.messages || 0 : perf.leads || 0;
+    } else if (/ENGAGEMENT|MESSAGE/.test(obj)) {
+      if ((perf.messages || 0) > 0) {
+        type = "MESSAGE";
+        value = perf.messages || 0;
+      } else if ((perf.postEngagements || 0) > 0) {
+        type = "ENGAGEMENT";
+        value = perf.postEngagements || 0;
+      } else {
+        type = "CLICK";
+        value = perf.clicks || 0;
+      }
+    } else if (/AWARENESS|REACH/.test(obj)) {
+      if ((perf.videoViews || 0) > 0 && (perf.reach === 0 || (perf.videoViews || 0) >= perf.impressions * 0.12)) {
+        type = "VIDEO_VIEW";
+        value = perf.videoViews || 0;
+      } else {
+        type = "REACH";
+        value = perf.reach || perf.impressions || 0;
+      }
+    } else if (/TRAFFIC/.test(obj)) {
+      type = perf.landingPageViews > 0 ? "LANDING_PAGE_VIEW" : "LINK_CLICK";
+      value = perf.landingPageViews > 0 ? perf.landingPageViews : perf.linkClicks || perf.clicks;
+    } else {
+      type = "CLICK";
+      value = perf.clicks || 0;
+    }
+  }
+
+  const isPerThousand = type === "REACH";
+  const cost =
+    perf.costPerResult !== undefined
+      ? perf.costPerResult
+      : isPerThousand
+        ? value > 0
+          ? (perf.spend / value) * 1000
+          : 0
+        : value > 0
+          ? perf.spend / value
+          : 0;
+
+  const labelMap: Record<PrimaryResultMeta["type"], { ar: string; en: string; unitAr: string; unitEn: string }> = {
+    PURCHASE: { ar: "مبيعة", en: "Sales", unitAr: "CPA", unitEn: "CPA" },
+    MESSAGE: { ar: "محادثة", en: "Messages", unitAr: "/ محادثة", unitEn: "/ msg" },
+    LEAD: { ar: "عميل محتمل", en: "Leads", unitAr: "/ ليد", unitEn: "/ lead" },
+    ENGAGEMENT: { ar: "تفاعل", en: "Engagements", unitAr: "/ تفاعل", unitEn: "/ eng" },
+    VIDEO_VIEW: { ar: "مشاهدة فيديو", en: "Video Views", unitAr: "/ مشاهدة", unitEn: "/ view" },
+    LANDING_PAGE_VIEW: { ar: "زيارة صفحة", en: "Page Views", unitAr: "/ زيارة", unitEn: "/ view" },
+    LINK_CLICK: { ar: "نقرة رابط", en: "Link Clicks", unitAr: "/ نقرة", unitEn: "/ click" },
+    REACH: { ar: "وصول", en: "Reach", unitAr: "/ 1K وصول", unitEn: "/ 1K reach" },
+    CLICK: { ar: "نقرة", en: "Clicks", unitAr: "CPC", unitEn: "CPC" },
+  };
+
+  const entry = labelMap[type] || labelMap.CLICK;
+
+  return {
+    value,
+    type,
+    label: isEn ? entry.en : entry.ar,
+    cost,
+    costUnit: isEn ? entry.unitEn : entry.unitAr,
+    isPerThousand,
+  };
+};
+
+export const getCampaignEffectiveBudget = (
+  campaign: FacebookCampaign,
+  overrideBudget?: number,
+): { amount: number; scope: "CBO" | "ABO"; adSetsCount: number } => {
+  if (overrideBudget !== undefined && overrideBudget > 0) {
+    return { amount: overrideBudget, scope: "CBO", adSetsCount: 0 };
+  }
+
+  const directBudget = Number(campaign.budgetAmount || 0);
+  if (directBudget > 0) {
+    return { amount: directBudget, scope: "CBO", adSetsCount: 0 };
+  }
+
+  if (campaign.budgetScope === "ABO" || (campaign.effectiveBudgetAmount || 0) > 0) {
+    return {
+      amount: Number(campaign.effectiveBudgetAmount || 0),
+      scope: campaign.budgetScope || "ABO",
+      adSetsCount: Number(campaign.adSetsBudgetCount || 0),
+    };
+  }
+
+  const adSets = campaign.adSets || [];
+  const activeBudgets = adSets
+    .filter((s) => (s.effectiveStatus || s.status) === "ACTIVE" && Number(s.budgetAmount || 0) > 0)
+    .map((s) => Number(s.budgetAmount || 0));
+  const allBudgets = adSets
+    .filter((s) => Number(s.budgetAmount || 0) > 0)
+    .map((s) => Number(s.budgetAmount || 0));
+  const chosen = activeBudgets.length > 0 ? activeBudgets : allBudgets;
+  const total = Number(chosen.reduce((sum, n) => sum + n, 0).toFixed(2));
+
+  return {
+    amount: total,
+    scope: total > 0 || adSets.length > 0 ? "ABO" : "CBO",
+    adSetsCount: chosen.length,
+  };
+};
+
 export const formatDate = (date?: string) => {
   if (!date) return "غير متاح";
 

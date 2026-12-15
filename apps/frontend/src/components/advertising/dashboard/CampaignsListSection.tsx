@@ -35,9 +35,11 @@ import {
   getCampaignDeliveryBadge,
   getCampaignDeliveryLabel,
   getCampaignDeliverySortRank,
+  getCampaignEffectiveBudget,
   getCampaignEffectiveStatus,
   getDeliveryLabel,
   getHealthDecision,
+  getPrimaryResultMeta,
   isCampaignDelivering,
   isSalesCampaignObjective,
   matchesDeliveryFilter,
@@ -484,28 +486,25 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
         </div>
       ) : (
         <div>
-          {/* Desktop Table Header - Columns for Vertical Scanning */}
-          <div className="hidden lg:grid grid-cols-12 items-center gap-2.5 border-b border-border bg-muted px-4 py-2 text-xs font-bold text-muted-foreground dark:border-border dark:bg-muted dark:text-muted-foreground">
+          {/* Desktop Table Header — Objective-Aware Complete Telemetry */}
+          <div className="hidden lg:grid grid-cols-12 items-center gap-2 border-b border-border/70 bg-muted/60 px-4 py-2 text-xs font-bold text-muted-foreground">
             <div className="col-span-4 flex items-center gap-2">
               <span>{isEn ? "Campaign & Status" : "الحملة والحالة"}</span>
             </div>
             <div className="col-span-2 text-center">
-              <span>{isEn ? "Daily Budget" : "الميزانية اليومية"}</span>
+              <span>{isEn ? "Budget" : "الميزانية"}</span>
             </div>
             <div className="col-span-1 text-center">
               <span>{isEn ? "Spend" : "الإنفاق"}</span>
             </div>
-            <div className="col-span-1 text-center">
-              <span>{isEn ? "Sales" : "المبيعات"}</span>
+            <div className="col-span-2 text-center">
+              <span>{isEn ? "Results & Cost" : "النتائج والتكلفة"}</span>
             </div>
             <div className="col-span-1 text-center">
-              <span>CPA</span>
+              <span>{isEn ? "Reach / Impr." : "الوصول / الظهور"}</span>
             </div>
             <div className="col-span-1 text-center">
-              <span>ROAS</span>
-            </div>
-            <div className="col-span-1 text-center">
-              <span>CTR / Freq</span>
+              <span>CTR / CPC</span>
             </div>
             <div className="col-span-1 text-end">
               <span>{isEn ? "Actions" : "الإجراء"}</span>
@@ -513,10 +512,19 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
           </div>
 
           {/* Campaigns Row List */}
-          <div className="divide-y divide-border dark:divide-border">
+          <div className="divide-y divide-border/70">
             {visibleCampaigns.map((campaign) => {
               const performance = getCampaignPerformance(campaign);
               const decision = getHealthDecision(performance, campaign.objective);
+              const primaryResult = getPrimaryResultMeta(
+                performance,
+                campaign.objective,
+                isEn,
+              );
+              const budgetInfo = getCampaignEffectiveBudget(
+                campaign,
+                budgetOverrides[campaign.id],
+              );
               const blockerText =
                 campaign.deliveryReadiness?.reasonText ||
                 campaign.deliveryReadiness?.reasons?.[0]?.label;
@@ -524,9 +532,12 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
               const effectiveStatus =
                 statusOverrides[campaign.id] || getCampaignEffectiveStatus(campaign);
               const isActive = effectiveStatus === "ACTIVE";
-              const currentBudget = budgetOverrides[campaign.id] ?? campaign.budgetAmount;
+              const currentBudget = budgetInfo.amount;
+              const isAboBudget = budgetInfo.scope === "ABO";
               const isEditingBudget = editingBudgetId === campaign.id;
               const isToggling = togglingId === campaign.id;
+              const isSalesRow = isSalesCampaignObjective(campaign.objective);
+              const hasPurchaseValue = (performance?.purchaseValue || 0) > 0;
 
               return (
                 <article
@@ -607,15 +618,15 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                       </div>
                     </div>
 
-                    {/* Col 5-6: Budget */}
+                    {/* Col 5-6: Budget (CBO inline editable / ABO summed from Ad Sets) */}
                     <div className="col-span-2 flex items-center justify-center">
-                      {isEditingBudget ? (
+                      {isEditingBudget && !isAboBudget ? (
                         <div className="flex items-center gap-1">
                           <input
                             type="number"
                             value={editBudgetValue}
                             onChange={(e) => setEditBudgetValue(e.target.value)}
-                            className="h-6 w-20 rounded-md border border-primary bg-white px-1 text-xs font-semibold tabular-nums text-foreground outline-none dark:bg-muted dark:text-white"
+                            className="h-6 w-20 rounded-md border border-primary bg-card px-1 text-xs font-semibold tabular-nums text-foreground outline-none"
                             autoFocus
                             onKeyDown={(e) => {
                               if (e.key === "Enter") handleSaveBudget(campaign);
@@ -626,28 +637,50 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                             type="button"
                             onClick={() => handleSaveBudget(campaign)}
                             disabled={savingBudget}
-                            className="rounded p-0.5 text-success hover:bg-success/10 dark:hover:bg-success/40"
+                            className="rounded p-0.5 text-success hover:bg-success/10"
                           >
                             <Check className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={cancelEditBudget}
-                            className="rounded p-0.5 text-muted-foreground hover:bg-muted dark:hover:bg-muted"
+                            className="rounded p-0.5 text-muted-foreground hover:bg-muted"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
                         </div>
+                      ) : isAboBudget ? (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenQuickView(campaign)}
+                          title={
+                            isEn
+                              ? "Ad Set Budget (ABO) — click to manage ad set budgets"
+                              : "ميزانية المجموعات (ABO) — اضغط لإدارة ميزانية كل مجموعة"
+                          }
+                          className="inline-flex flex-col items-center gap-0.5 rounded-lg border border-border/70 bg-muted/60 px-2 py-1 hover:border-primary/40 hover:bg-muted transition-colors cursor-pointer"
+                        >
+                          <span className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground" dir="ltr">
+                            {currentBudget > 0
+                              ? formatCurrency(currentBudget, selectedCurrency)
+                              : isEn
+                                ? "Ad Sets"
+                                : "بالمجموعات"}
+                          </span>
+                          <span className="text-[10px] font-semibold text-primary">
+                            ABO{budgetInfo.adSetsCount > 0 ? ` · ${budgetInfo.adSetsCount}` : ""}
+                          </span>
+                        </button>
                       ) : (
-                        <div className="group/b flex items-center gap-1.5 rounded-lg border border-border bg-muted px-2 py-0.5 dark:border-border dark:bg-muted" dir="ltr">
-                          <span className="text-xs font-bold tabular-nums text-foreground dark:text-white">
+                        <div className="group/b flex items-center gap-1 rounded-lg border border-border/70 bg-muted/60 px-2 py-1" dir="ltr">
+                          <span className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground">
                             {formatCurrency(currentBudget, selectedCurrency)}
                           </span>
                           <button
                             type="button"
                             onClick={() => startEditBudget(campaign.id, currentBudget)}
-                            title={isEn ? "Edit Budget" : "تعديل الميزانية"}
-                            className="rounded p-0.5 text-muted-foreground opacity-0 group-hover/b:opacity-100 hover:text-primary transition-all"
+                            title={isEn ? "Edit Daily Budget" : "تعديل الميزانية"}
+                            className="rounded p-0.5 text-muted-foreground opacity-0 group-hover/b:opacity-100 hover:text-primary transition-all cursor-pointer"
                           >
                             <Edit2 className="h-3 w-3" />
                           </button>
@@ -662,42 +695,87 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                       </span>
                     </div>
 
-                    {/* Col 8: Purchases */}
-                    <div className="col-span-1 text-center" dir="ltr">
-                      <span className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground">
-                        {formatNumber(performance?.purchases || 0)}
+                    {/* Col 8-9: Objective-Aware Results & Cost Per Result */}
+                    <div className="col-span-2 flex flex-col items-center justify-center text-center min-w-0">
+                      <div className="flex items-baseline justify-center gap-1">
+                        <span className="font-mono text-xs font-bold tabular-nums text-foreground" dir="ltr">
+                          {primaryResult.value > 0
+                            ? formatNumber(primaryResult.value)
+                            : "—"}
+                        </span>
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          {primaryResult.label}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center justify-center gap-1 text-[10px] text-muted-foreground">
+                        {primaryResult.value > 0 && primaryResult.cost > 0 ? (
+                          <span className="whitespace-nowrap font-mono tabular-nums" dir="ltr">
+                            {formatCurrency(primaryResult.cost, selectedCurrency)} {primaryResult.costUnit}
+                          </span>
+                        ) : (
+                          <span>—</span>
+                        )}
+                        {(isSalesRow || (performance?.purchases || 0) > 0) && (
+                          <span
+                            title={
+                              hasPurchaseValue
+                                ? undefined
+                                : isEn
+                                  ? "Purchase value not reported by Pixel"
+                                  : "قيمة المبيعات غير مسجلة في البيكسل"
+                            }
+                            className={`rounded px-1 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                              hasPurchaseValue && (performance?.roas || 0) >= 2
+                                ? "bg-success/15 text-success"
+                                : "bg-muted text-muted-foreground"
+                            }`}
+                          >
+                            {hasPurchaseValue
+                              ? `ROAS ${formatNumber(performance?.roas || 0, 2)}x`
+                              : (performance?.purchases || 0) > 0
+                                ? isEn
+                                  ? "No Pixel Value"
+                                  : "بلا قيمة بيع"
+                                : null}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Col 10: Reach & Impressions */}
+                    <div className="col-span-1 flex flex-col items-center text-center" dir="ltr">
+                      <span
+                        className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground"
+                        title={isEn ? "Reach" : "الوصول"}
+                      >
+                        {formatNumber(performance?.reach || performance?.impressions || 0)}
+                      </span>
+                      <span
+                        className="whitespace-nowrap font-mono text-[10px] tabular-nums text-muted-foreground"
+                        title={isEn ? "Impressions & Frequency" : "مرات الظهور والتكرار"}
+                      >
+                        {formatNumber(performance?.impressions || 0)} · {formatNumber(performance?.frequency || 0, 1)}x
                       </span>
                     </div>
 
-                    {/* Col 9: CPA */}
-                    <div className="col-span-1 text-center" dir="ltr">
-                      <span className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground">
-                        {(performance?.purchases || 0) > 0
-                          ? formatCurrency(performance?.cpa || 0, selectedCurrency)
-                          : "—"}
-                      </span>
-                    </div>
-
-                    {/* Col 10: ROAS */}
-                    <div className="col-span-1 text-center" dir="ltr">
+                    {/* Col 11: CTR / CPC */}
+                    <div className="col-span-1 flex flex-col items-center text-center" dir="ltr">
                       <span
                         className={`whitespace-nowrap font-mono text-xs font-bold tabular-nums ${
-                          (performance?.roas || 0) >= 2
+                          (performance?.ctr || 0) >= 1.5
                             ? "text-success"
-                            : "text-foreground"
+                            : (performance?.ctr || 0) > 0 && (performance?.ctr || 0) < 1
+                              ? "text-warning"
+                              : "text-foreground"
                         }`}
                       >
-                        {(performance?.purchaseValue || 0) > 0
-                          ? `${formatNumber(performance?.roas || 0, 2)}x`
+                        {formatPercentage(performance?.ctr || 0)}
+                      </span>
+                      <span className="whitespace-nowrap font-mono text-[10px] tabular-nums text-muted-foreground">
+                        {(performance?.clicks || 0) > 0
+                          ? formatCurrency(performance?.cpc || 0, selectedCurrency)
                           : "—"}
                       </span>
-                    </div>
-
-                    {/* Col 11: CTR / Freq */}
-                    <div className="col-span-1 text-center whitespace-nowrap font-mono text-xs font-semibold tabular-nums text-foreground" dir="ltr">
-                      <span>{formatPercentage(performance?.ctr || 0)}</span>
-                      <span className="mx-0.5 text-muted-foreground">/</span>
-                      <span>{formatNumber(performance?.frequency || 0, 1)}x</span>
                     </div>
 
                     {/* Col 12: Action */}
@@ -773,96 +851,87 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                     </div>
 
                     {/* Single-depth objective-aware metric row for mobile */}
-                    {(() => {
-                      const showSalesRow =
-                        isSalesCampaignObjective(campaign.objective) ||
-                        (performance?.purchases || 0) > 0;
-                      return (
-                        <div
-                          className={`grid gap-1 rounded-lg border border-border/70 bg-muted/50 px-2 py-2 text-center ${
-                            showSalesRow
-                              ? "grid-cols-[minmax(0,1.35fr)_minmax(0,0.75fr)_minmax(0,0.85fr)_minmax(0,1.15fr)]"
-                              : "grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]"
-                          }`}
-                          dir="ltr"
-                        >
-                          <div className="min-w-0">
-                            <span className="block text-[10px] text-muted-foreground">{isEn ? "Spend" : "الإنفاق"}</span>
-                            <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
-                              {formatCurrency(performance?.spend || 0, selectedCurrency)}
-                            </span>
-                          </div>
-                          {showSalesRow ? (
-                            <>
-                              <div className="min-w-0">
-                                <span className="block text-[10px] text-muted-foreground">{isEn ? "Sales" : "المبيعات"}</span>
-                                <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
-                                  {formatNumber(performance?.purchases || 0)}
-                                </span>
-                              </div>
-                              <div className="min-w-0">
-                                <span className="block text-[10px] text-muted-foreground">ROAS</span>
-                                <span
-                                  className={`block truncate whitespace-nowrap font-mono text-[11px] font-black tabular-nums ${
-                                    (performance?.roas || 0) >= 2 ? "text-success" : "text-foreground"
-                                  }`}
-                                >
-                                  {(performance?.roas || 0) > 0
-                                    ? `${formatNumber(performance?.roas || 0, 2)}x`
-                                    : "—"}
-                                </span>
-                              </div>
-                              <div className="min-w-0">
-                                <span className="block text-[10px] text-muted-foreground">CPA</span>
-                                <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
-                                  {(performance?.purchases || 0) > 0
-                                    ? formatCurrency(performance?.cpa || 0, selectedCurrency)
-                                    : "—"}
-                                </span>
-                              </div>
-                            </>
-                          ) : (
-                            <>
-                              <div className="min-w-0">
-                                <span className="block text-[10px] text-muted-foreground">{isEn ? "Impr." : "الظهور"}</span>
-                                <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
-                                  {formatNumber(performance?.impressions || 0)}
-                                </span>
-                              </div>
-                              <div className="min-w-0">
-                                <span className="block text-[10px] text-muted-foreground">{isEn ? "Clicks" : "النقرات"}</span>
-                                <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
-                                  {formatNumber(performance?.clicks || 0)}
-                                </span>
-                              </div>
-                              <div className="min-w-0">
-                                <span className="block text-[10px] text-muted-foreground">CTR</span>
-                                <span
-                                  className={`block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums ${
-                                    (performance?.ctr || 0) >= 1.5 ? "text-success" : "text-foreground"
-                                  }`}
-                                >
-                                  {formatPercentage(performance?.ctr || 0)}
-                                </span>
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      );
-                    })()}
-
-                    {/* Mobile Footer with Details Link */}
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-border dark:border-border">
-                      <div className="text-xs text-muted-foreground" dir="ltr">
-                        <span>{isEn ? "Budget: " : "الميزانية: "}</span>
-                        <span className="font-bold text-foreground dark:text-white">
-                          {formatCurrency(currentBudget, selectedCurrency)}
+                    <div
+                      className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1.05fr)_minmax(0,1.1fr)_minmax(0,0.75fr)] gap-1 rounded-lg border border-border/70 bg-muted/50 px-2 py-2 text-center"
+                      dir="ltr"
+                    >
+                      <div className="min-w-0">
+                        <span className="block text-[10px] text-muted-foreground">{isEn ? "Spend" : "الإنفاق"}</span>
+                        <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
+                          {formatCurrency(performance?.spend || 0, selectedCurrency)}
                         </span>
+                      </div>
+                      <div className="min-w-0">
+                        <span className="block truncate text-[10px] text-muted-foreground">
+                          {primaryResult.label}
+                        </span>
+                        <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
+                          {primaryResult.value > 0
+                            ? formatNumber(primaryResult.value)
+                            : "—"}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <span className="block truncate text-[10px] text-muted-foreground">
+                          {hasPurchaseValue
+                            ? "ROAS"
+                            : isEn
+                              ? "Cost"
+                              : "التكلفة"}
+                        </span>
+                        <span
+                          className={`block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums ${
+                            hasPurchaseValue && (performance?.roas || 0) >= 2
+                              ? "text-success"
+                              : "text-foreground"
+                          }`}
+                        >
+                          {hasPurchaseValue
+                            ? `${formatNumber(performance?.roas || 0, 2)}x`
+                            : primaryResult.value > 0 && primaryResult.cost > 0
+                              ? formatCurrency(primaryResult.cost, selectedCurrency)
+                              : "—"}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <span className="block text-[10px] text-muted-foreground">CTR</span>
+                        <span
+                          className={`block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums ${
+                            (performance?.ctr || 0) >= 1.5 ? "text-success" : "text-foreground"
+                          }`}
+                        >
+                          {formatPercentage(performance?.ctr || 0)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Mobile Footer with Budget (CBO/ABO) + Reach + Details Link */}
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/70">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground min-w-0">
+                        <span className="inline-flex items-center gap-1" dir="ltr">
+                          <span className="font-mono font-bold tabular-nums text-foreground">
+                            {currentBudget > 0
+                              ? formatCurrency(currentBudget, selectedCurrency)
+                              : isEn
+                                ? "Ad Sets"
+                                : "بالمجموعات"}
+                          </span>
+                          {isAboBudget && (
+                            <span className="rounded bg-primary/10 px-1 py-0.5 text-[10px] font-bold text-primary">
+                              ABO
+                            </span>
+                          )}
+                        </span>
+                        {(performance?.reach || 0) > 0 && (
+                          <span className="text-[11px] font-mono tabular-nums" dir="ltr">
+                            {isEn ? "Reach" : "وصول"} {formatNumber(performance?.reach || 0)}
+                          </span>
+                        )}
                       </div>
                       <button
                         type="button"
                         onClick={() => handleOpenQuickView(campaign)}
-                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-white px-2.5 text-xs font-bold text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground active:scale-[0.97]"
+                        className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-bold text-foreground active:scale-[0.97]"
                       >
                         <span>{isEn ? "Details" : "تفاصيل"}</span>
                         <ArrowUpRight className="h-3 w-3" />

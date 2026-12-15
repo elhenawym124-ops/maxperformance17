@@ -36,6 +36,9 @@ export interface FacebookCampaign {
   deliveryReadiness?: FacebookCampaignDeliveryReadiness;
   budgetType: "DAILY" | "LIFETIME";
   budgetAmount: number;
+  budgetScope?: "CBO" | "ABO";
+  effectiveBudgetAmount?: number;
+  adSetsBudgetCount?: number;
   startDate?: string;
   endDate?: string;
   pixelId?: string;
@@ -65,6 +68,9 @@ export interface FacebookAdSet {
   lookalikeAudiences?: string[];
   budgetType: "DAILY" | "LIFETIME";
   budgetAmount: number;
+  budgetScope?: "CBO" | "ABO";
+  effectiveBudgetAmount?: number;
+  adSetsBudgetCount?: number;
   optimizationGoal?: string;
   billingEvent?: string;
   settings?: unknown;
@@ -170,9 +176,26 @@ export interface FacebookAdsPerformanceTotals {
   landingPageViews: number;
   ctr: number;
   cpc: number;
+  cpm?: number;
   cpa: number;
   roas: number;
   frequency: number;
+  messages?: number;
+  postEngagements?: number;
+  videoViews?: number;
+  leads?: number;
+  primaryResult?: number;
+  primaryResultType?:
+    | "PURCHASE"
+    | "MESSAGE"
+    | "LEAD"
+    | "ENGAGEMENT"
+    | "VIDEO_VIEW"
+    | "LINK_CLICK"
+    | "LANDING_PAGE_VIEW"
+    | "REACH"
+    | "CLICK";
+  costPerResult?: number;
 }
 
 export interface FacebookAdsPerformanceRecommendation {
@@ -793,6 +816,9 @@ export interface CreateCampaignData {
   status?: "ACTIVE" | "PAUSED";
   budgetType: "DAILY" | "LIFETIME";
   budgetAmount: number;
+  budgetScope?: "CBO" | "ABO";
+  effectiveBudgetAmount?: number;
+  adSetsBudgetCount?: number;
   startDate?: string;
   endDate?: string;
   pixelId?: string;

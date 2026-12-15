@@ -1217,7 +1217,7 @@ const getPerformanceSummary = async (req, res) => {
         adSetsCount: campaign.facebookAdsets.length,
         adsCount,
         performanceSource,
-        performance: withDerivedPerformance(campaignTotals),
+        performance: withDerivedPerformance(campaignTotals, campaign.objective),
       };
     });
 

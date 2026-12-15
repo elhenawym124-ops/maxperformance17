@@ -46,8 +46,10 @@ import {
   formatPercentage,
   getApiErrorMessage,
   getCampaignEffectiveStatus,
+  getPrimaryResultMeta,
   isCampaignDelivering,
   isSalesCampaignObjective,
+  normalizeFundingDisplay,
 } from "../../utils/facebookAdsHelpers";
 import {
   getFacebookAdsDatePresets,
@@ -405,14 +407,25 @@ const FacebookAdsDashboard: React.FC = () => {
   }
 
   const totals = performanceSummary?.totals;
+  const normalizedBalanceText = normalizeFundingDisplay(
+    selectedFundingDisplay,
+    selectedAccountBalance,
+    selectedCurrency,
+    isEn,
+  );
+  const totalCpm =
+    totals && totals.impressions > 0
+      ? totals.cpm ?? (totals.spend / totals.impressions) * 1000
+      : 0;
+  const primaryTotalResult = getPrimaryResultMeta(totals, null, isEn);
 
   return (
     <div className="min-h-screen bg-background text-foreground" dir={isEn ? "ltr" : "rtl"}>
       <main className="mx-auto flex max-w-7xl flex-col gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:p-4">
-        {/* Compact Executive Header — keeps campaigns visible above the fold */}
+        {/* Balanced 2-Row Executive Header — zero accidental flex-wrap gaps */}
         <section className="rounded-xl border border-border/70 bg-card p-2.5 sm:p-3.5">
-          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-            {/* Title, Live Status & Account Billing Telemetry */}
+          {/* Row 1: Identity, Live Count, Clean Balance Pill + Primary CTAs */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
                 <Megaphone className="h-3.5 w-3.5 shrink-0" />
@@ -423,27 +436,57 @@ const FacebookAdsDashboard: React.FC = () => {
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
                   <span className="font-mono tabular-nums">{stats.delivering}</span>
-                  <span>{isEn ? "delivering" : "حملة نشطة الآن"}</span>
+                  <span>{isEn ? "active" : "حملة نشطة"}</span>
                 </span>
               )}
 
-              {(selectedFundingDisplay || selectedAccountBalance !== null) && (
+              {normalizedBalanceText && (
                 <Link
                   to={`/advertising/facebook-ads/budget-alerts${selectedAdAccountId ? `?adAccountId=${selectedAdAccountId}` : ""}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-muted transition-colors max-w-full"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition-colors max-w-full"
                   title={isEn ? "Ad account funding & WhatsApp balance alerts" : "وسيلة الدفع والرصيد وتنبيهات الميزانية"}
                 >
                   <CreditCard className="h-3 w-3 shrink-0 text-primary" />
-                  <span className="truncate font-mono tabular-nums">
-                    {selectedFundingDisplay || formatCurrency(selectedAccountBalance || 0, selectedCurrency)}
+                  <span className="truncate font-mono tabular-nums" dir="auto">
+                    {normalizedBalanceText}
                   </span>
                 </Link>
               )}
             </div>
 
-            {/* Primary Controls — Single Compact Row on Desktop, Clean Wrap on Mobile */}
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <div className="min-w-[160px] flex-1 sm:flex-none sm:w-52">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setCopilotOpen(true)}
+                className="inline-flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors active:scale-[0.97] cursor-pointer"
+                title={isEn ? "Open AI Media Buyer Copilot" : "الميديا باير الذكي"}
+              >
+                <Bot className="h-3.5 w-3.5 text-primary" />
+                <span className="hidden sm:inline">{isEn ? "AI Copilot" : "الميديا باير الذكي"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/advertising/facebook-ads/create-ad${
+                      selectedAdAccountId ? `?adAccountId=${selectedAdAccountId}` : ""
+                    }`,
+                  )
+                }
+                className="inline-flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 transition-opacity active:scale-[0.97] cursor-pointer"
+                title={isEn ? "Full Ad Creation Wizard" : "معالج إنشاء إعلان كامل"}
+              >
+                <Plus className="h-4 w-4" />
+                <span>{isEn ? "Create Ad" : "إنشاء إعلان"}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Row 2: Account Selector, Date Preset + Sync/Refresh Actions */}
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2.5">
+            <div className="flex flex-1 flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+              <div className="min-w-[160px] flex-1 sm:flex-none sm:w-56">
                 <Select
                   value={selectedAdAccountId || "__none__"}
                   onValueChange={(val) => {
@@ -504,6 +547,19 @@ const FacebookAdsDashboard: React.FC = () => {
                   options={datePresets}
                 />
               </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={handleSyncWithMeta}
+                disabled={syncing || !selectedAdAccountId}
+                title={isEn ? "Sync campaigns from Meta" : "مزامنة الحملات من Meta"}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors active:scale-[0.97] disabled:opacity-50 cursor-pointer"
+              >
+                <Zap className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
+                <span>{isEn ? "Sync Meta" : "مزامنة Meta"}</span>
+              </button>
 
               <button
                 type="button"
@@ -513,57 +569,24 @@ const FacebookAdsDashboard: React.FC = () => {
                 className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors active:scale-[0.97] cursor-pointer"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-                <span className="hidden xl:inline">{isEn ? "Refresh" : "تحديث"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleSyncWithMeta}
-                disabled={syncing || !selectedAdAccountId}
-                title={isEn ? "Sync campaigns from Meta" : "مزامنة الحملات من Meta"}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors active:scale-[0.97] disabled:opacity-50 cursor-pointer"
-              >
-                <Zap className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-                <span className="hidden sm:inline">{isEn ? "Sync Meta" : "مزامنة Meta"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCopilotOpen(true)}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors active:scale-[0.97] cursor-pointer"
-                title={isEn ? "Open AI Media Buyer Copilot" : "الميديا باير الذكي"}
-              >
-                <Bot className="h-3.5 w-3.5 text-primary" />
-                <span className="hidden md:inline">{isEn ? "AI Copilot" : "الميديا باير الذكي"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  navigate(
-                    `/advertising/facebook-ads/create-ad${
-                      selectedAdAccountId ? `?adAccountId=${selectedAdAccountId}` : ""
-                    }`,
-                  )
-                }
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 transition-opacity active:scale-[0.97] cursor-pointer"
-                title={isEn ? "Full Ad Creation Wizard" : "معالج إنشاء إعلان كامل"}
-              >
-                <Plus className="h-4 w-4" />
-                <span>{isEn ? "Create Ad" : "إنشاء إعلان"}</span>
+                <span className="hidden sm:inline">{isEn ? "Refresh" : "تحديث"}</span>
               </button>
             </div>
           </div>
         </section>
 
-        {/* 4 Objective-Aware High-Impact KPI Cards */}
+        {/* 4 Complete Objective-Aware KPI Cards */}
         <section className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4">
           <MetricCard
             label={isEn ? "Total Spend" : "إجمالي الإنفاق"}
             value={formatCurrency(totals?.spend || 0, selectedCurrency)}
             icon={Wallet}
             variant="spend"
-            subtitle={selectedDateLabel}
+            subtitle={
+              totalCpm > 0
+                ? `${selectedDateLabel} · CPM ${formatCurrency(totalCpm, selectedCurrency)}`
+                : selectedDateLabel
+            }
           />
           {hasSalesFocus ? (
             <>
@@ -572,23 +595,43 @@ const FacebookAdsDashboard: React.FC = () => {
                 value={formatNumber(totals?.purchases || 0)}
                 icon={ShoppingBag}
                 variant="results"
-                subtitle={isEn ? "Meta & Pixel conversions" : "التحويلات المسجلة من Meta والبيكسل"}
+                subtitle={
+                  (totals?.purchaseValue || 0) > 0
+                    ? `${isEn ? "Value:" : "القيمة:"} ${formatCurrency(totals?.purchaseValue || 0, selectedCurrency)}`
+                    : isEn
+                      ? "Meta & Pixel conversions"
+                      : "التحويلات المسجلة من Meta والبيكسل"
+                }
               />
               <MetricCard
                 label={isEn ? "Blended ROAS" : "عائد الإنفاق ROAS"}
-                value={formatNumber(totals?.roas || 0, 2) + "x"}
+                value={
+                  (totals?.purchaseValue || 0) > 0
+                    ? formatNumber(totals?.roas || 0, 2) + "x"
+                    : "—"
+                }
                 icon={TrendingUp}
                 variant="roas"
-                badge={{
-                  text:
-                    (totals?.roas || 0) >= 2.5
-                      ? isEn ? "Profitable" : "ممتاز"
-                      : (totals?.roas || 0) >= 1.5
-                        ? isEn ? "Healthy" : "جيد"
-                        : isEn ? "Watch" : "متابعة",
-                  isPositive: (totals?.roas || 0) >= 1.5,
-                }}
-                subtitle={isEn ? "Revenue per currency spent" : "العائد لكل وحدة إنفاق"}
+                badge={
+                  (totals?.purchaseValue || 0) > 0
+                    ? {
+                        text:
+                          (totals?.roas || 0) >= 2.5
+                            ? isEn ? "Profitable" : "ممتاز"
+                            : (totals?.roas || 0) >= 1.5
+                              ? isEn ? "Healthy" : "جيد"
+                              : isEn ? "Watch" : "متابعة",
+                        isPositive: (totals?.roas || 0) >= 1.5,
+                      }
+                    : undefined
+                }
+                subtitle={
+                  (totals?.reach || 0) > 0
+                    ? `${isEn ? "Reach:" : "الوصول:"} ${formatNumber(totals?.reach || 0)}`
+                    : isEn
+                      ? "Revenue per currency spent"
+                      : "العائد لكل وحدة إنفاق"
+                }
               />
               <MetricCard
                 label="CPA"
@@ -599,27 +642,76 @@ const FacebookAdsDashboard: React.FC = () => {
                 }
                 icon={Target}
                 variant="cpa"
-                subtitle={isEn ? "Cost per acquisition" : "متوسط تكلفة الاستحواذ"}
+                subtitle={
+                  (totals?.clicks || 0) > 0
+                    ? `CPC ${formatCurrency(totals?.cpc || 0, selectedCurrency)} · CTR ${formatPercentage(totals?.ctr || 0)}`
+                    : isEn
+                      ? "Cost per acquisition"
+                      : "متوسط تكلفة الاستحواذ"
+                }
               />
             </>
           ) : (
             <>
               <MetricCard
-                label={isEn ? "Impressions" : "مرات الظهور"}
-                value={formatNumber(totals?.impressions || 0)}
-                icon={Eye}
+                label={
+                  isEn
+                    ? `Results (${primaryTotalResult.label})`
+                    : `النتائج (${primaryTotalResult.label})`
+                }
+                value={formatNumber(primaryTotalResult.value)}
+                icon={Target}
                 variant="results"
+                badge={
+                  primaryTotalResult.value > 0 && primaryTotalResult.cost > 0
+                    ? {
+                        text: `${formatCurrency(primaryTotalResult.cost, selectedCurrency)}`,
+                        isPositive: true,
+                      }
+                    : undefined
+                }
+                subtitle={(() => {
+                  const parts: string[] = [];
+                  if ((totals?.messages || 0) > 0) {
+                    parts.push(
+                      isEn
+                        ? `Msgs: ${formatNumber(totals?.messages)}`
+                        : `رسائل: ${formatNumber(totals?.messages)}`,
+                    );
+                  }
+                  if ((totals?.postEngagements || 0) > 0) {
+                    parts.push(
+                      isEn
+                        ? `Eng: ${formatNumber(totals?.postEngagements)}`
+                        : `تفاعل: ${formatNumber(totals?.postEngagements)}`,
+                    );
+                  }
+                  if ((totals?.videoViews || 0) > 0) {
+                    parts.push(
+                      isEn
+                        ? `Video: ${formatNumber(totals?.videoViews)}`
+                        : `فيديو: ${formatNumber(totals?.videoViews)}`,
+                    );
+                  }
+                  return parts.slice(0, 2).join(" · ") || primaryTotalResult.costUnit;
+                })()}
+              />
+              <MetricCard
+                label={isEn ? "Reach & Impressions" : "الوصول والظهور"}
+                value={formatNumber(totals?.reach || totals?.impressions || 0)}
+                icon={Eye}
+                variant="roas"
                 subtitle={
                   isEn
-                    ? `Freq: ${formatNumber(totals?.frequency || 0, 2)}x`
-                    : `التكرار: ${formatNumber(totals?.frequency || 0, 2)}x`
+                    ? `Impr: ${formatNumber(totals?.impressions || 0)} · Freq ${formatNumber(totals?.frequency || 0, 2)}x`
+                    : `الظهور: ${formatNumber(totals?.impressions || 0)} · التكرار ${formatNumber(totals?.frequency || 0, 2)}x`
                 }
               />
               <MetricCard
-                label={isEn ? "Clicks & CTR" : "النقرات ونسبة النقر"}
+                label={isEn ? "Clicks & CPC" : "النقرات وتكلفة النقرة"}
                 value={formatNumber(totals?.clicks || 0)}
                 icon={MousePointerClick}
-                variant="roas"
+                variant="cpa"
                 badge={
                   (totals?.ctr || 0) > 0
                     ? {
@@ -629,21 +721,12 @@ const FacebookAdsDashboard: React.FC = () => {
                     : undefined
                 }
                 subtitle={
-                  isEn
-                    ? `Link clicks: ${formatNumber(totals?.linkClicks || 0)}`
-                    : `نقرات الرابط: ${formatNumber(totals?.linkClicks || 0)}`
-                }
-              />
-              <MetricCard
-                label={isEn ? "Avg. CPC" : "تكلفة النقرة (CPC)"}
-                value={
                   (totals?.clicks || 0) > 0
-                    ? formatCurrency(totals?.cpc || 0, selectedCurrency)
-                    : "—"
+                    ? `CPC ${formatCurrency(totals?.cpc || 0, selectedCurrency)} · ${isEn ? "Links:" : "رابط:"} ${formatNumber(totals?.linkClicks || 0)}`
+                    : isEn
+                      ? "Average cost per click"
+                      : "متوسط تكلفة النقرة"
                 }
-                icon={Target}
-                variant="cpa"
-                subtitle={isEn ? "Average cost per click" : "متوسط تكلفة النقرة"}
               />
             </>
           )}

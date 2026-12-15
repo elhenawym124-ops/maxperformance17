@@ -1,7 +1,7 @@
 /**
  * Payload Builders, Settings and Delivery Readiness
  */
-const { parseJsonObject, stringifyJson, toMajorCurrencyUnit } = require("./utils");
+const { parseJsonObject, stringifyJson, toMajorCurrencyUnit, toFiniteNumber } = require("./utils");
 const { sanitizeFacebookAdAccountForClient, normalizeAdAccountId } = require("./accountHelpers");
 
 function buildCampaignMetaSettings(fbCampaign = {}, adAccount = {}) {
@@ -302,6 +302,32 @@ function buildCampaignClientPayload(campaign, fallbackAdAccount = null) {
     localAdSets,
     effectiveStatus,
   );
+  const campaignBudgetAmount = toFiniteNumber(campaign?.budgetAmount);
+  const isCboBudget = campaignBudgetAmount > 0;
+  const activeAdSetBudgets = localAdSets
+    .filter(
+      (adSet) =>
+        String(adSet.effectiveStatus || adSet.status || "").toUpperCase() ===
+          "ACTIVE" && toFiniteNumber(adSet.budgetAmount) > 0,
+    )
+    .map((adSet) => toFiniteNumber(adSet.budgetAmount));
+  const allAdSetBudgets = localAdSets
+    .filter((adSet) => toFiniteNumber(adSet.budgetAmount) > 0)
+    .map((adSet) => toFiniteNumber(adSet.budgetAmount));
+  const aboBudgets =
+    activeAdSetBudgets.length > 0 ? activeAdSetBudgets : allAdSetBudgets;
+  const aboTotalBudget = Number(
+    aboBudgets.reduce((sum, val) => sum + val, 0).toFixed(2),
+  );
+  const budgetScope = isCboBudget
+    ? "CBO"
+    : aboTotalBudget > 0 || localAdSets.length > 0
+      ? "ABO"
+      : "CBO";
+  const effectiveBudgetAmount = isCboBudget
+    ? campaignBudgetAmount
+    : aboTotalBudget;
+  const adSetsBudgetCount = isCboBudget ? 0 : aboBudgets.length;
 
   return {
     ...campaign,
@@ -314,6 +340,9 @@ function buildCampaignClientPayload(campaign, fallbackAdAccount = null) {
     configuredStatus,
     effectiveStatus,
     deliveryReadiness,
+    budgetScope,
+    effectiveBudgetAmount,
+    adSetsBudgetCount,
     facebookCreatedTime: meta.createdTime || null,
     facebookUpdatedTime: meta.updatedTime || null,
     facebookStartTime: meta.startTime || null,

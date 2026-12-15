@@ -5,7 +5,167 @@ const {
   PURCHASE_ACTION_TYPES,
   CONVERSION_ACTION_TYPES,
 } = require("./constants");
-const { toNullableNumber, toFiniteNumber } = require("./utils");
+const { toNullableNumber, toFiniteNumber, safeParseJson } = require("./utils");
+
+const MESSAGE_ACTION_TYPES = [
+  "onsite_conversion.messaging_conversation_started_7d",
+  "messaging_conversation_started_7d",
+  "onsite_conversion.total_messaging_connection",
+  "onsite_conversion.messaging_first_reply",
+];
+
+const ENGAGEMENT_ACTION_TYPES = [
+  "post_engagement",
+  "page_engagement",
+];
+
+const VIDEO_VIEW_ACTION_TYPES = [
+  "video_view",
+  "video_thruplay_watched_actions",
+];
+
+const LEAD_ACTION_TYPES = [
+  "lead",
+  "onsite_conversion.lead_grouped",
+  "offsite_conversion.fb_pixel_lead",
+  "leadgen_grouped",
+];
+
+function extractInsightActionsArray(insight) {
+  if (Array.isArray(insight?.actions)) {
+    return insight.actions;
+  }
+  if (insight?.breakdown) {
+    const parsed =
+      typeof insight.breakdown === "string"
+        ? safeParseJson(insight.breakdown, null)
+        : insight.breakdown;
+    if (Array.isArray(parsed?.actions)) {
+      return parsed.actions;
+    }
+  }
+  return [];
+}
+
+function resolvePrimaryResult(metrics, objective = null) {
+  const normalizedObjective = String(objective || "").toUpperCase();
+  const spend = Number(metrics.spend || 0);
+  const purchases = Number(metrics.purchases || 0);
+  const messages = Number(metrics.messages || 0);
+  const leads = Number(metrics.leads || 0);
+  const postEngagements = Number(metrics.postEngagements || 0);
+  const videoViews = Number(metrics.videoViews || 0);
+  const landingPageViews = Number(metrics.landingPageViews || 0);
+  const linkClicks = Number(metrics.linkClicks || 0);
+  const clicks = Number(metrics.clicks || 0);
+  const reach = Number(metrics.reach || 0);
+  const impressions = Number(metrics.impressions || 0);
+
+  let type = "CLICK";
+  let value = clicks;
+
+  if (/SALES|CONVERSIONS|CATALOG/.test(normalizedObjective)) {
+    type = "PURCHASE";
+    value = purchases;
+  } else if (/LEAD/.test(normalizedObjective)) {
+    if (leads > 0) {
+      type = "LEAD";
+      value = leads;
+    } else if (messages > 0) {
+      type = "MESSAGE";
+      value = messages;
+    } else {
+      type = "LEAD";
+      value = leads;
+    }
+  } else if (/MESSAGE/.test(normalizedObjective)) {
+    type = "MESSAGE";
+    value = messages;
+  } else if (/ENGAGEMENT/.test(normalizedObjective)) {
+    if (messages > 0) {
+      type = "MESSAGE";
+      value = messages;
+    } else if (postEngagements > 0) {
+      type = "ENGAGEMENT";
+      value = postEngagements;
+    } else if (videoViews > 0) {
+      type = "VIDEO_VIEW";
+      value = videoViews;
+    } else {
+      type = "CLICK";
+      value = clicks;
+    }
+  } else if (/VIDEO/.test(normalizedObjective)) {
+    if (videoViews > 0) {
+      type = "VIDEO_VIEW";
+      value = videoViews;
+    } else if (postEngagements > 0) {
+      type = "ENGAGEMENT";
+      value = postEngagements;
+    } else {
+      type = "REACH";
+      value = reach || impressions;
+    }
+  } else if (/TRAFFIC|LINK_CLICK/.test(normalizedObjective)) {
+    if (landingPageViews > 0) {
+      type = "LANDING_PAGE_VIEW";
+      value = landingPageViews;
+    } else {
+      type = "LINK_CLICK";
+      value = linkClicks || clicks;
+    }
+  } else if (/AWARENESS|REACH/.test(normalizedObjective)) {
+    if (videoViews > 0 && (reach === 0 || videoViews >= impressions * 0.12)) {
+      type = "VIDEO_VIEW";
+      value = videoViews;
+    } else {
+      type = "REACH";
+      value = reach || impressions;
+    }
+  } else {
+    // Account-level summary (no single objective)
+    if (purchases >= 5) {
+      type = "PURCHASE";
+      value = purchases;
+    } else if (messages > 0) {
+      type = "MESSAGE";
+      value = messages;
+    } else if (leads > 0) {
+      type = "LEAD";
+      value = leads;
+    } else if (postEngagements > 0) {
+      type = "ENGAGEMENT";
+      value = postEngagements;
+    } else if (videoViews > 0) {
+      type = "VIDEO_VIEW";
+      value = videoViews;
+    } else if (purchases > 0) {
+      type = "PURCHASE";
+      value = purchases;
+    } else if (linkClicks > 0) {
+      type = "LINK_CLICK";
+      value = linkClicks;
+    } else {
+      type = "CLICK";
+      value = clicks;
+    }
+  }
+
+  const costPerResult =
+    type === "REACH"
+      ? value > 0
+        ? (spend / value) * 1000
+        : 0
+      : value > 0
+        ? spend / value
+        : 0;
+
+  return {
+    primaryResult: Math.trunc(value),
+    primaryResultType: type,
+    costPerResult,
+  };
+}
 
 function getInsightActionValue(rows, actionTypes) {
   if (!Array.isArray(rows)) {
@@ -99,6 +259,10 @@ function createEmptyPerformanceTotals() {
     purchaseValue: 0,
     linkClicks: 0,
     landingPageViews: 0,
+    messages: 0,
+    postEngagements: 0,
+    videoViews: 0,
+    leads: 0,
     frequencySum: 0,
     frequencySamples: 0,
   };
@@ -115,6 +279,14 @@ function addInsightToTotals(totals, insight) {
   totals.linkClicks += insight.linkClicks;
   totals.landingPageViews += insight.landingPageViews;
 
+  const actions = extractInsightActionsArray(insight);
+  if (actions.length > 0) {
+    totals.messages += Math.trunc(getInsightActionValue(actions, MESSAGE_ACTION_TYPES));
+    totals.postEngagements += Math.trunc(getInsightActionValue(actions, ENGAGEMENT_ACTION_TYPES));
+    totals.videoViews += Math.trunc(getInsightActionValue(actions, VIDEO_VIEW_ACTION_TYPES));
+    totals.leads += Math.trunc(getInsightActionValue(actions, LEAD_ACTION_TYPES));
+  }
+
   if (insight.frequency > 0) {
     totals.frequencySum += insight.frequency;
     totals.frequencySamples += 1;
@@ -125,8 +297,8 @@ function addMetaInsightToTotals(totals, insight) {
   addInsightToTotals(totals, buildInsightPersistenceData(insight));
 }
 
-function withDerivedPerformance(totals) {
-  return {
+function withDerivedPerformance(totals, objective = null) {
+  const base = {
     impressions: totals.impressions,
     clicks: totals.clicks,
     spend: Number(totals.spend.toFixed(2)),
@@ -136,14 +308,24 @@ function withDerivedPerformance(totals) {
     purchaseValue: Number(totals.purchaseValue.toFixed(2)),
     linkClicks: totals.linkClicks,
     landingPageViews: totals.landingPageViews,
+    messages: totals.messages || 0,
+    postEngagements: totals.postEngagements || 0,
+    videoViews: totals.videoViews || 0,
+    leads: totals.leads || 0,
     ctr: totals.impressions > 0 ? (totals.clicks / totals.impressions) * 100 : 0,
     cpc: totals.clicks > 0 ? totals.spend / totals.clicks : 0,
+    cpm: totals.impressions > 0 ? (totals.spend / totals.impressions) * 1000 : 0,
     cpa: totals.purchases > 0 ? totals.spend / totals.purchases : 0,
     roas: totals.spend > 0 ? totals.purchaseValue / totals.spend : 0,
     frequency:
       totals.frequencySamples > 0
         ? totals.frequencySum / totals.frequencySamples
         : 0,
+  };
+  const primary = resolvePrimaryResult(base, objective);
+  return {
+    ...base,
+    ...primary,
   };
 }
 
