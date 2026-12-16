@@ -1315,6 +1315,7 @@ enum WhatsAppNotificationLogsEventType {
   PRODUCT_REVIEW_REQUEST
   BIRTHDAY_GREETING
   SYSTEM_INCIDENT
+  AI_FOLLOWUP
 
   @@map("whatsapp_notification_logs_eventType")
 }
@@ -1494,6 +1495,7 @@ enum WhatsAppNotificationQueueEventType {
   PRODUCT_REVIEW_REQUEST
   BIRTHDAY_GREETING
   SYSTEM_INCIDENT
+  AI_FOLLOWUP
 
   @@map("whatsapp_notification_queue_eventType")
 }

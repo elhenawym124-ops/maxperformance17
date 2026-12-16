@@ -28,14 +28,10 @@ const PdpQuickOrderPanel: React.FC<PdpQuickOrderPanelProps> = ({
   sectionSettings,
   isOpen = true,
 }) => {
-  if (!product || !isOpen) {
-    return null;
-  }
-
   const { theme } = useStorefrontTheme();
   const isSelectionReadyForProduct = usePdpSelectionStore(
     (state) =>
-      state.selection?.productId === product.id
+      product && state.selection?.productId === product.id
         ? Boolean(state.selection?.isSelectionReady)
         : false,
   );
@@ -43,6 +39,72 @@ const PdpQuickOrderPanel: React.FC<PdpQuickOrderPanelProps> = ({
     (state) => state.selection,
   );
   const sectionRef = useRef<HTMLElement | null>(null);
+
+  const isActive = Boolean(product && isOpen);
+
+  useEffect(() => {
+    if (!isActive) return;
+    window.dispatchEvent(
+      new CustomEvent(STOREFRONT_PDP_CHECKOUT_VISIBILITY_EVENT, {
+        detail: { open: true },
+      }),
+    );
+
+    return () => {
+      window.dispatchEvent(
+        new CustomEvent(STOREFRONT_PDP_CHECKOUT_VISIBILITY_EVENT, {
+          detail: { open: false },
+        }),
+      );
+    };
+  }, [isActive]);
+
+  useEffect(() => {
+    if (!isActive || !product) return;
+    const handleOpenCheckout = (event: Event) => {
+      const customEvent = event as CustomEvent<{
+        productId?: string;
+        productKey?: string;
+      }>;
+      const requestedProductId = customEvent.detail?.productId;
+      const requestedProductKey = customEvent.detail?.productKey;
+
+      if (requestedProductId && requestedProductId !== product.id) {
+        return;
+      }
+
+      if (
+        requestedProductKey &&
+        requestedProductKey !== product.slug &&
+        requestedProductKey !== product.id
+      ) {
+        return;
+      }
+
+      window.setTimeout(() => {
+        sectionRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }, 60);
+    };
+
+    window.addEventListener(
+      STOREFRONT_PDP_CHECKOUT_OPEN_EVENT,
+      handleOpenCheckout as EventListener,
+    );
+
+    return () => {
+      window.removeEventListener(
+        STOREFRONT_PDP_CHECKOUT_OPEN_EVENT,
+        handleOpenCheckout as EventListener,
+      );
+    };
+  }, [isActive, product?.id, product?.slug]);
+
+  if (!product || !isOpen) {
+    return null;
+  }
   const prefersArabicCopy = theme.direction === "rtl";
   const configuredBadgeText =
     typeof sectionSettings?.badgeText === "string" &&
@@ -182,74 +244,12 @@ const PdpQuickOrderPanel: React.FC<PdpQuickOrderPanelProps> = ({
         ? "-mx-1 space-y-0 sm:mx-0 sm:rounded-[1.55rem] sm:border sm:border-[#eadfd9] sm:bg-[#fffdfb] sm:p-4 sm:shadow-[0_20px_56px_-50px_rgba(54,36,27,0.16)]"
       : "rounded-[1.95rem] border border-primary/10 bg-[linear-gradient(180deg,hsl(var(--background)),hsl(var(--secondary)/0.18))] p-4 shadow-[0_28px_90px_-75px_hsl(var(--primary)/0.4)] sm:p-5";
 
-  const scrollIntoCheckout = () => {
-    window.setTimeout(() => {
-      sectionRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }, 60);
-  };
-
   const handleScrollToBuyBox = () => {
     document.getElementById(STOREFRONT_BUYBOX_ID)?.scrollIntoView({
       behavior: "smooth",
       block: "center",
     });
   };
-
-  useEffect(() => {
-    window.dispatchEvent(
-      new CustomEvent(STOREFRONT_PDP_CHECKOUT_VISIBILITY_EVENT, {
-        detail: { open: true },
-      }),
-    );
-
-    return () => {
-      window.dispatchEvent(
-        new CustomEvent(STOREFRONT_PDP_CHECKOUT_VISIBILITY_EVENT, {
-          detail: { open: false },
-        }),
-      );
-    };
-  }, []);
-
-  useEffect(() => {
-    const handleOpenCheckout = (event: Event) => {
-      const customEvent = event as CustomEvent<{
-        productId?: string;
-        productKey?: string;
-      }>;
-      const requestedProductId = customEvent.detail?.productId;
-      const requestedProductKey = customEvent.detail?.productKey;
-
-      if (requestedProductId && requestedProductId !== product.id) {
-        return;
-      }
-
-      if (
-        requestedProductKey &&
-        requestedProductKey !== product.slug &&
-        requestedProductKey !== product.id
-      ) {
-        return;
-      }
-
-      scrollIntoCheckout();
-    };
-
-    window.addEventListener(
-      STOREFRONT_PDP_CHECKOUT_OPEN_EVENT,
-      handleOpenCheckout as EventListener,
-    );
-
-    return () => {
-      window.removeEventListener(
-        STOREFRONT_PDP_CHECKOUT_OPEN_EVENT,
-        handleOpenCheckout as EventListener,
-      );
-    };
-  }, [product.id, product.slug]);
 
   return (
     <section

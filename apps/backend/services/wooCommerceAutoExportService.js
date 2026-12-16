@@ -6,10 +6,13 @@
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const axios = require('axios');
 
+const UNREACHABLE_STORE_COOLDOWN_MS = 60 * 60 * 1000; // 1h backoff for dead DNS (ENOTFOUND)
+
 class WooCommerceAutoExportService {
   constructor() {
     // لا نستخدم this.prisma مباشرة، سنستخدم getSharedPrismaClient() في كل مرة
     // لضمان الحصول على client متصل
+    this.unreachableStoreUntil = new Map();
   }
 
   getPrisma() {
@@ -73,6 +76,7 @@ class WooCommerceAutoExportService {
    */
   async exportOrderToWooCommerce(orderId, options = {}) {
     const isGuest = options.isGuest || false;
+    let targetStoreUrl = null;
     try {
       console.log(`\n🔄 [WOOCOMMERCE-AUTO-EXPORT] بدء تصدير الطلب (${isGuest ? 'Guest' : 'Regular'}): ${orderId}`);
 
@@ -167,6 +171,12 @@ class WooCommerceAutoExportService {
       if (settings.syncDirection === 'import_only') {
         console.log(`⏭️ [WOOCOMMERCE-AUTO-EXPORT] Export disabled (import_only mode)`);
         return { success: false, message: 'Export disabled' };
+      }
+
+      targetStoreUrl = String(settings.storeUrl || '').trim().toLowerCase().replace(/\/$/, '');
+      const cooldownUntil = targetStoreUrl ? this.unreachableStoreUntil.get(targetStoreUrl) : null;
+      if (cooldownUntil && Date.now() < cooldownUntil) {
+        return { success: false, message: 'External WooCommerce store in DNS unreachable cooldown' };
       }
 
       console.log(`📤 [WOOCOMMERCE-AUTO-EXPORT] Exporting order: ${order.orderNumber}`, {
@@ -468,6 +478,9 @@ class WooCommerceAutoExportService {
         error.message?.includes('ENOTFOUND');
 
       if (isNetworkOrDnsError) {
+        if (targetStoreUrl && (error.code === 'ENOTFOUND' || error.message?.includes('ENOTFOUND'))) {
+          this.unreachableStoreUntil.set(targetStoreUrl, Date.now() + UNREACHABLE_STORE_COOLDOWN_MS);
+        }
         console.warn(`⚠️ [WOOCOMMERCE-EXPORT] External store unreachable for order ${orderId}:`, error.message);
       } else {
         console.error(`❌ [WOOCOMMERCE-EXPORT] Error exporting order ${orderId}:`, error.message);

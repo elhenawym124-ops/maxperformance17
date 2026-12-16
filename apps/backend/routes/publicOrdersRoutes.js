@@ -3217,6 +3217,8 @@ router.post('/', async (req, res) => {
           console.warn('⚠️ [WHATSAPP] WhatsApp session is not connected for company:', createdOrder?.companyId || order.companyId);
         } else if (result.reason === 'no_template') {
           console.warn('⚠️ [WHATSAPP] No notification template found for ORDER_CREATED');
+        } else if (result.reason === 'invalid_phone') {
+          console.warn('⚠️ [WHATSAPP] Invalid customer phone number for notification:', orderForNotification.customerPhone);
         } else {
           console.error('❌ [WHATSAPP] Notification failed:', result.reason);
         }

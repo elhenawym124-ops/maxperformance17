@@ -2,15 +2,22 @@
  * formatPhoneNumber — تنسيق رقم الهاتف (مستخرج في §5.1).
  */
 
+function normalizeArabicDigits(str) {
+  return str
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
 function formatPhoneNumber(phone) {
   if (!phone) return null;
 
-  const raw = String(phone).trim();
+  const raw = normalizeArabicDigits(String(phone).trim());
   if (!raw) return null;
 
-  // 🛡️ فصل الأرقام المزدوجة (مثل: "01118474595 / 01026004980") وأخذ أول مقطع صالح
+  // 🛡️ فصل الأرقام المزدوجة (مثل: "01118474595 / 01026004980") وأخذ أول مقطع يحتوي على أرقام فعلية
   const parts = raw.split(/[\/\\,;\n\r|]+/).map((p) => p.trim()).filter(Boolean);
-  let cleaned = (parts[0] || raw).replace(/\D/g, '');
+  const firstWithDigits = parts.find((p) => /\d/.test(p)) || raw;
+  let cleaned = firstWithDigits.replace(/\D/g, '');
 
   // لو ظل الرقم أطول من المعيار الدولي (> 15 خانة مثل دمج رقمين مصريين بدون فاصل)
   // نستخرج أول رقم موبايل مصري قياسي (11 خانة يبدأ بـ 010/011/012/015 أو 12 خانة يبدأ بـ 201...)

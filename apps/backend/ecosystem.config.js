@@ -27,12 +27,14 @@ module.exports = {
             env: {
                 NODE_ENV: 'development',
                 PORT: 3007,
-                AI_SERVICE_URL: 'http://localhost:8000'
+                AI_SERVICE_URL: 'http://localhost:8000',
+                MALLOC_ARENA_MAX: '2'
             },
             env_production: {
                 NODE_ENV: 'production',
                 PORT: 3007,
-                AI_SERVICE_URL: 'http://localhost:8000'
+                AI_SERVICE_URL: 'http://localhost:8000',
+                MALLOC_ARENA_MAX: '2'
             },
             error_file: 'logs/err.log',
             out_file: 'logs/out.log',

@@ -118,7 +118,7 @@ export const FarmisonBuybox: React.FC<FarmisonBuyboxProps> = ({ ctrl }) => {
   const safeQuoteIdx = quotes.length > 0 ? quoteIdx % quotes.length : 0;
   const activeQuote = quotes[safeQuoteIdx];
 
-  const singleVariantWeight = useMemoFallbackWeight(
+  const singleVariantWeight = getFallbackWeight(
     product,
     selectedVariant,
     prefersArabicCopy,
@@ -313,7 +313,7 @@ export const FarmisonBuybox: React.FC<FarmisonBuyboxProps> = ({ ctrl }) => {
   );
 };
 
-function useMemoFallbackWeight(
+function getFallbackWeight(
   product: any,
   selectedVariant: any,
   prefersArabicCopy?: boolean,

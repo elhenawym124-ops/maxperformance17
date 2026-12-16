@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
+if (typeof sharp.cache === 'function') sharp.cache(false);
+if (typeof sharp.concurrency === 'function') sharp.concurrency(1);
 
 const DEFAULT_FORMAT = 'webp';
 const DEFAULT_QUALITY = 78;

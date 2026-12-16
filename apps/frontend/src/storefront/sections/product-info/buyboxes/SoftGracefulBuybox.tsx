@@ -23,9 +23,9 @@ export const SoftGracefulBuybox: React.FC<SoftGracefulBuyboxProps> = ({ ctrl }) 
     rawSizeGuideHref,
   } = ctrl;
 
-  if (!product) return null;
-
   const syncPdpSelection = usePdpSelectionStore((state) => state.syncSelection);
+
+  if (!product) return null;
 
   const gracefulOptionGroups = (() => {
     const variants = product.productVariants || [];

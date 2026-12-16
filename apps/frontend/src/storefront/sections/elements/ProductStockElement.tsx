@@ -41,26 +41,25 @@ const ProductStockElement: React.FC<ProductStockElementProps> = ({
     directProduct ?? section?.product,
   );
 
-  // If the context is NOT a product -> do NOT render anything (do not display 0)
-  if (!product) {
-    return null;
-  }
-
-  const rawStock = product.stock;
-  if (rawStock === undefined || rawStock === null || Number.isNaN(Number(rawStock))) {
-    return null;
-  }
-
-  const stock = Number(rawStock);
+  const rawStock = product?.stock;
+  const hasValidStock =
+    rawStock !== undefined && rawStock !== null && !Number.isNaN(Number(rawStock));
+  const stock = hasValidStock ? Number(rawStock) : 0;
   const isOutOfStock = stock <= 0;
+  const outOfStockText = mergedSettings?.outOfStockText || 'غير متوفر';
+  const inStockTemplate = mergedSettings?.inStockTemplate || 'متبقي {stock}';
+  const inStockText = inStockTemplate.replace('{stock}', String(stock));
+  const displayText = isOutOfStock ? outOfStockText : inStockText;
+  const typoStyle = buildElementTypographyStyle(mergedSettings, displayText);
+  const elementRef = useElementTypographyRef(typoStyle.letterSpacing);
+
+  // If the context is NOT a product -> do NOT render anything (do not display 0)
+  if (!product || !hasValidStock) {
+    return null;
+  }
 
   const showBar = mergedSettings?.showBar !== false;
   const lowStockThreshold = Number(mergedSettings?.lowStockThreshold ?? 10) || 10;
-  const outOfStockText = mergedSettings?.outOfStockText || 'غير متوفر';
-  const inStockTemplate = mergedSettings?.inStockTemplate || 'متبقي {stock}';
-
-  const inStockText = inStockTemplate.replace('{stock}', String(stock));
-  const displayText = isOutOfStock ? outOfStockText : inStockText;
 
   const rawAlign = String(mergedSettings?.align || 'start').trim().toLowerCase();
   const customClass = mergedSettings?.className || '';
@@ -71,9 +70,6 @@ const ProductStockElement: React.FC<ProductStockElementProps> = ({
   } else if (rawAlign === 'end' || rawAlign === 'right') {
     alignClass = 'items-end text-end';
   }
-
-  const typoStyle = buildElementTypographyStyle(mergedSettings, displayText);
-  const elementRef = useElementTypographyRef(typoStyle.letterSpacing);
 
   const containerStyle: React.CSSProperties = {
     fontFamily: 'var(--store-font-family, inherit)',

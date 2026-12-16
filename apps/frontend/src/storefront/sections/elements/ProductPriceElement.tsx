@@ -44,20 +44,18 @@ const ProductPriceElement: React.FC<ProductPriceElementProps> = ({
     directProduct ?? section?.product,
   );
 
-  // If the context is NOT a product -> do NOT render anything (do not display 0)
-  if (!product) {
-    return null;
-  }
-
   const currency =
     mergedSettings?.currency ||
     dynamicCtx.store?.currency ||
     dynamicCtx.currency ||
     'EGP';
   const locale = mergedSettings?.locale || dynamicCtx.locale || 'ar-EG';
+  const priceResult = product ? formatProductPrice(product, currency, locale) : null;
+  const typoStyle = buildElementTypographyStyle(mergedSettings, priceResult?.formattedPrice);
+  const elementRef = useElementTypographyRef(typoStyle.letterSpacing);
 
-  const priceResult = formatProductPrice(product, currency, locale);
-  if (!priceResult) {
+  // If the context is NOT a product -> do NOT render anything (do not display 0)
+  if (!product || !priceResult) {
     return null;
   }
 
@@ -81,9 +79,6 @@ const ProductPriceElement: React.FC<ProductPriceElementProps> = ({
   } else if (rawAlign === 'end' || rawAlign === 'right') {
     alignClass = 'justify-end';
   }
-
-  const typoStyle = buildElementTypographyStyle(mergedSettings, formattedPrice);
-  const elementRef = useElementTypographyRef(typoStyle.letterSpacing);
 
   const containerStyle: React.CSSProperties = {
     fontFamily: 'var(--store-font-family, inherit)',

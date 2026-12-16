@@ -53,6 +53,8 @@ const ProductOptionsElement: React.FC<ProductOptionsElementProps> = ({
 
   const [selectedAttributes, setSelectedAttributes] =
     useState<Record<string, string>>(initialAttributes);
+  const typoStyle = buildElementTypographyStyle(mergedSettings);
+  const elementRef = useElementTypographyRef(typoStyle.letterSpacing);
 
   // If the context is NOT a product -> do NOT render anything unless in studio preview
   if (!product) {
@@ -106,9 +108,6 @@ const ProductOptionsElement: React.FC<ProductOptionsElementProps> = ({
   } else if (rawAlign === 'end' || rawAlign === 'right') {
     alignClass = 'items-end text-end';
   }
-
-  const typoStyle = buildElementTypographyStyle(mergedSettings);
-  const elementRef = useElementTypographyRef(typoStyle.letterSpacing);
 
   const containerStyle: React.CSSProperties = {
     fontFamily: 'var(--store-font-family, inherit)',

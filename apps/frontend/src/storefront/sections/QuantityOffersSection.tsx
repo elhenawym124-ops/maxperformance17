@@ -97,7 +97,6 @@ const QuantityOffersSection: React.FC<QuantityOffersSectionProps> = ({
   settings,
   isOpen = true,
 }) => {
-  if (!isOpen) return null;
   const { id } = useParams<{ id: string }>();
   const { theme } = useStorefrontTheme();
   const effectiveId = id || (theme.id ? `preview:${theme.id}` : undefined);
@@ -106,6 +105,13 @@ const QuantityOffersSection: React.FC<QuantityOffersSectionProps> = ({
   const selectedAttributes = usePdpSelectionStore(
     (state) => state.selection?.attributes,
   );
+  const seedAttributesKey = JSON.stringify(selectedAttributes || {});
+  const seedAttributes = React.useMemo(
+    () => selectedAttributes ?? EMPTY_ATTRIBUTES,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [seedAttributesKey],
+  );
+  if (!isOpen) return null;
   const quantityOffersEnabled = isStorefrontMarketplaceAppEnabled(
     storefrontSettings,
     "quantity-offers-pro",
@@ -183,12 +189,6 @@ const QuantityOffersSection: React.FC<QuantityOffersSectionProps> = ({
         ? settings.decisionMode.trim()
         : "supporting",
   };
-  const seedAttributesKey = JSON.stringify(selectedAttributes || {});
-  const seedAttributes = React.useMemo(
-    () => selectedAttributes ?? EMPTY_ATTRIBUTES,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [seedAttributesKey],
-  );
   const panelKey = `quantity-offers:${product.id}:${variant}`;
 
   return (

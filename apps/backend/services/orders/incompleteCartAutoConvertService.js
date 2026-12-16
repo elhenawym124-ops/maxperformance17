@@ -273,11 +273,42 @@ async function convertSingleIncompleteCart({
       };
     }
   } catch (err) {
-    console.error(`❌ [INCOMPLETE-CONVERT] Error converting cart ${cartId}:`, err.response?.data || err.message);
+    const responseData = err.response?.data;
+    const httpStatus = err.response?.status;
+    const rawErrorText = String(responseData?.error || responseData?.message || err.message || '');
+    const isPermanentCatalogError =
+      (httpStatus === 400 || httpStatus === 404) &&
+      /(الاختيار غير موجود|المنتج غير موجود|VARIANT_NOT_FOUND|PRODUCT_NOT_FOUND|غير متوفر حالياً|نفذت الكمية)/i.test(rawErrorText);
+
+    if (isPermanentCatalogError) {
+      console.warn(`⚠️ [INCOMPLETE-CONVERT] Permanent catalog error for cart ${cartId}:`, rawErrorText);
+      if (channel === 'auto-convert') {
+        try {
+          await prisma.cartContactLog.create({
+            data: {
+              cartId,
+              companyId,
+              method: 'dismissed',
+              result: 'auto_convert_permanent_error',
+              note: rawErrorText.slice(0, 250),
+            },
+          });
+        } catch (dismissErr) {
+          console.warn(`⚠️ [INCOMPLETE-CONVERT] Failed to mark unrecoverable cart ${cartId} dismissed:`, dismissErr.message);
+        }
+      }
+      return {
+        success: false,
+        code: 'PERMANENT_CATALOG_ERROR',
+        message: rawErrorText || 'المنتج أو الاختيار في السلة غير متاح حالياً'
+      };
+    }
+
+    console.error(`❌ [INCOMPLETE-CONVERT] Error converting cart ${cartId}:`, responseData || err.message);
     return {
       success: false,
       code: 'INTERNAL_ERROR',
-      message: err.response?.data?.message || err.message || 'حدث خطأ أثناء تحويل الطلب'
+      message: responseData?.message || responseData?.error || err.message || 'حدث خطأ أثناء تحويل الطلب'
     };
   } finally {
     activeIncompleteCartConversions.delete(conversionKey);

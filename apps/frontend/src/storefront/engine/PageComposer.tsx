@@ -22,7 +22,7 @@ import { sanitizeStorefrontSectionConfig } from '../utils/runtimeBrandText';
 import { evaluateDisplayConditions } from '../studio/utils/displayConditions';
 import { resolveDynamicSettings } from '../studio/utils/dynamicValues';
 import { expandLoopSection } from '../studio/utils/expandLoopSection';
-import { useInRouterContext, useLocation } from 'react-router-dom';
+import { UNSAFE_LocationContext } from 'react-router-dom';
 import {
   getStorefrontLocale,
   localizePageConfig,
@@ -686,8 +686,8 @@ export const PageComposer: React.FC<PageComposerProps> = ({
     (rawPageConfig as any)?.globalComponents ||
     (rawPageConfig as any)?.settings?.globalComponents;
   const cartItems = useCartStore((state) => state.items);
-  const inRouter = useInRouterContext();
-  const location = inRouter ? useLocation() : null;
+  const locationContext = React.useContext(UNSAFE_LocationContext);
+  const location = locationContext?.location ?? null;
   const activeLocale = propLocale || getStorefrontLocale(location?.search);
   const { theme: activeTheme } = useStorefrontTheme();
   const activeThemeId = activeTheme?.id;

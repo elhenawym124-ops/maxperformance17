@@ -85,15 +85,18 @@ const WishlistElement: React.FC<WishlistElementProps> = ({
     };
   }, [product?.id]);
 
+  const showLabel = Boolean(mergedSettings?.showLabel);
+  const defaultLabel = mergedSettings?.label || 'المفضلة';
+  const activeLabel = mergedSettings?.activeLabel || 'في المفضلة';
+  const labelText = isInWishlist ? activeLabel : defaultLabel;
+  const typoStyle = buildElementTypographyStyle(mergedSettings, labelText);
+  const elementRef = useElementTypographyRef(typoStyle.letterSpacing);
+
   // If the context is NOT a product -> do NOT render anything (do not display 0)
   if (!product) {
     return null;
   }
 
-  const showLabel = Boolean(mergedSettings?.showLabel);
-  const defaultLabel = mergedSettings?.label || 'المفضلة';
-  const activeLabel = mergedSettings?.activeLabel || 'في المفضلة';
-  const labelText = isInWishlist ? activeLabel : defaultLabel;
   const rawVariant = String(mergedSettings?.variant || 'icon').trim().toLowerCase();
   const rawAlign = String(mergedSettings?.align || 'start').trim().toLowerCase();
   const customClass = mergedSettings?.className || '';
@@ -104,9 +107,6 @@ const WishlistElement: React.FC<WishlistElementProps> = ({
   } else if (rawAlign === 'end' || rawAlign === 'right') {
     alignClass = 'justify-end';
   }
-
-  const typoStyle = buildElementTypographyStyle(mergedSettings, labelText);
-  const elementRef = useElementTypographyRef(typoStyle.letterSpacing);
 
   const containerStyle: React.CSSProperties = {
     fontFamily: 'var(--store-font-family, inherit)',

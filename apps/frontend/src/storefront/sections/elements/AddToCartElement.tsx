@@ -91,6 +91,18 @@ const AddToCartElement: React.FC<AddToCartElementProps> = ({
     };
   }, [product?.id, propVariantId]);
 
+  // Labels & typography hooks (must run before any early return)
+  const stock =
+    product && product.stock !== undefined && product.stock !== null && !Number.isNaN(Number(product.stock))
+      ? Number(product.stock)
+      : null;
+  const isOutOfStock = stock !== null && stock <= 0;
+  const label = mergedSettings?.label || 'أضف للسلة';
+  const outOfStockLabel = mergedSettings?.outOfStockLabel || 'غير متوفر';
+  const buttonText = isOutOfStock ? outOfStockLabel : label;
+  const typoStyle = buildElementTypographyStyle(mergedSettings, buttonText);
+  const elementRef = useElementTypographyRef(typoStyle.letterSpacing);
+
   // If the context is NOT a product -> do NOT render anything unless in studio preview
   if (!product) {
     const isStudioPreview =
@@ -119,13 +131,6 @@ const AddToCartElement: React.FC<AddToCartElementProps> = ({
     return null;
   }
 
-  // Stock check
-  const stock =
-    product.stock !== undefined && product.stock !== null && !Number.isNaN(Number(product.stock))
-      ? Number(product.stock)
-      : null;
-  const isOutOfStock = stock !== null && stock <= 0;
-
   // Options check
   const extractedOptions = extractProductOptions(product);
   const variants = Array.isArray(product.variants)
@@ -149,13 +154,9 @@ const AddToCartElement: React.FC<AddToCartElementProps> = ({
   // Disabled state
   const isDisabled = Boolean(propDisabled || isOutOfStock || isMissingOptions || isLoading);
 
-  // Labels & Messages
-  const label = mergedSettings?.label || 'أضف للسلة';
-  const outOfStockLabel = mergedSettings?.outOfStockLabel || 'غير متوفر';
+  // Messages
   const missingOptionsMessage =
     mergedSettings?.missingOptionsMessage || 'يرجى تحديد الخيارات أولاً';
-
-  const buttonText = isOutOfStock ? outOfStockLabel : label;
 
   const rawVariant = String(
     mergedSettings?.variant || section?.variant || 'primary',
@@ -202,9 +203,6 @@ const AddToCartElement: React.FC<AddToCartElementProps> = ({
   } else if (rawAlign === 'end' || rawAlign === 'right') {
     alignClass = 'justify-end';
   }
-
-  const typoStyle = buildElementTypographyStyle(mergedSettings, buttonText);
-  const elementRef = useElementTypographyRef(typoStyle.letterSpacing);
 
   const finalButtonStyle: React.CSSProperties = {
     ...buttonStyle,

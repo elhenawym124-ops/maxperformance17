@@ -1189,8 +1189,10 @@ async function ensureNotificationSettings(companyId) {
       }
 
       try {
-        return await safeQuery(() => prisma.whatsAppNotificationSettings.create({
-          data: {
+        return await safeQuery(() => prisma.whatsAppNotificationSettings.upsert({
+          where: { companyId },
+          update: {},
+          create: {
             companyId,
             isEnabled: true,
             hrNotificationsEnabled: true,
@@ -1203,7 +1205,10 @@ async function ensureNotificationSettings(companyId) {
           }
         }));
       } catch (e) {
-        console.error(`❌ [WHATSAPP-DEBUG] Error auto-creating settings:`, e.message);
+        // Multi-worker race (P2002 unique constraint) is benign — fall back to reading existing row
+        if (e?.code !== 'P2002') {
+          console.error(`❌ [WHATSAPP-DEBUG] Error auto-creating settings:`, e.message);
+        }
         return safeQuery(() => prisma.whatsAppNotificationSettings.findUnique({
           where: { companyId }
         }));

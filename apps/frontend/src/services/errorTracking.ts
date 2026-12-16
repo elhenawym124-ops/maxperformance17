@@ -468,6 +468,17 @@ class ErrorTrackingService {
   setupGlobalErrorHandlers(): void {
     // Window error handler
     window.addEventListener("error", (event) => {
+      // Ignore opaque cross-origin third-party script errors (e.g. Meta Pixel / FB In-App Browser)
+      // that expose no filename, line, or error object.
+      const msg = String(event.message || "").trim();
+      if (
+        (msg === "Script error." || msg === "Script error") &&
+        !event.filename &&
+        !event.error
+      ) {
+        return;
+      }
+
       this.logError(`Uncaught Error: ${event.message}`, event.error, {
         filename: event.filename,
         lineno: event.lineno,

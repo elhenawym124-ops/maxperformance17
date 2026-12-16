@@ -173,6 +173,22 @@ const InfoContentSection: React.FC<InfoContentSectionProps> = ({ section, settin
   const rawVariant = String(section?.variant || settings?.variant || '').trim().toLowerCase();
   const preset = typeof settings?.['preset'] === 'string' ? settings['preset'].trim() : '';
 
+  const badge =
+    typeof settings?.badge === 'string' && settings.badge.trim()
+      ? settings.badge.trim()
+      : 'معلومات مهمة';
+  const title =
+    typeof settings?.title === 'string' && settings.title.trim()
+      ? settings.title.trim()
+      : 'تفاصيل أوضح قبل القرار';
+  const paragraphs = useMemo(() => parseParagraphs(settings?.body), [settings?.body]);
+  const details = useMemo(() => parseDetailItems(settings?.details), [settings?.details]);
+  const quickFacts = useMemo(
+    () => resolveSmartBazaarQuickFacts(badge, title),
+    [badge, title],
+  );
+  const [expanded, setExpanded] = useState(false);
+
   if (rawVariant === 'oceanwp-find-us') {
     const items = parseDetailItems(settings?.details);
     const icons = [MapPin, Clock, Phone];
@@ -272,14 +288,6 @@ const InfoContentSection: React.FC<InfoContentSectionProps> = ({ section, settin
     );
   }
 
-  const badge =
-    typeof settings?.badge === 'string' && settings.badge.trim()
-      ? settings.badge.trim()
-      : 'معلومات مهمة';
-  const title =
-    typeof settings?.title === 'string' && settings.title.trim()
-      ? settings.title.trim()
-      : 'تفاصيل أوضح قبل القرار';
   const subtitle =
     typeof settings?.subtitle === 'string' ? settings.subtitle.trim() : '';
   const detailsTitle =
@@ -288,12 +296,6 @@ const InfoContentSection: React.FC<InfoContentSectionProps> = ({ section, settin
     typeof settings?.ctaText === 'string' ? settings.ctaText.trim() : '';
   const ctaLink =
     typeof settings?.ctaLink === 'string' ? settings.ctaLink.trim() : '';
-  const paragraphs = useMemo(() => parseParagraphs(settings?.body), [settings?.body]);
-  const details = useMemo(() => parseDetailItems(settings?.details), [settings?.details]);
-  const quickFacts = useMemo(
-    () => resolveSmartBazaarQuickFacts(badge, title),
-    [badge, title],
-  );
   const contentAlign = resolveSectionContentAlign(
     settings?.contentAlign,
     theme.tokens?.layout?.contentAlign,
@@ -316,7 +318,6 @@ const InfoContentSection: React.FC<InfoContentSectionProps> = ({ section, settin
     : 'rounded-[1.75rem] border border-border bg-card p-6 md:p-8';
 
   const isMarketplaceSimple = rawVariant === 'marketplace-simple';
-  const [expanded, setExpanded] = useState(false);
   const isRtl = typeof document !== 'undefined' ? document.documentElement.dir === 'rtl' : false;
 
   if (rawVariant === 'farmison-specs') {

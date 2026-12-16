@@ -3,6 +3,9 @@ const path = require("path");
 const crypto = require("crypto");
 const { getSharedPrismaClient } = require("../services/sharedDatabase");
 const sharp = require("sharp");
+// Cap libvips native cache/threads to prevent off-heap RSS ballooning (3GB-8GB OOM) in PM2 cluster workers
+if (typeof sharp.cache === "function") sharp.cache(false);
+if (typeof sharp.concurrency === "function") sharp.concurrency(1);
 const { getMetaGraphApiVersion } = require("../config/metaApi");
 const { decryptField } = require("../utils/fieldEncryption");
 const {

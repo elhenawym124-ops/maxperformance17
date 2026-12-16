@@ -244,7 +244,9 @@ router.post('/whatsapp', requireLocalBridgeSecret, async (req, res) => {
 
         if (!session) {
             console.log(`⚠️ [LOCAL-BRIDGE] No active WhatsApp session found for company ${companyId}`);
-            return res.status(503).json({
+            // Return 409 (business precondition) instead of 503 so internal clients don't retry 3x
+            // and nginx doesn't count missing merchant WhatsApp sessions as 5xx server failures.
+            return res.status(409).json({
                 success: false,
                 error: 'No active WhatsApp session available for the requested company'
             });

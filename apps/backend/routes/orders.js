@@ -10759,9 +10759,13 @@ router.put('/simple/:orderNumber', verifyToken.authenticateToken, async (req, re
     return res.json({ success: true, message: 'Order updated successfully' });
 
   } catch (error) {
-    console.error('❌ [ORDER-UPDATE] Error updating order:', error);
-    if (error.stack) console.error(error.stack);
     const statusCode = error.statusCode || 500;
+    if (statusCode >= 500) {
+      console.error('❌ [ORDER-UPDATE] Error updating order:', error);
+      if (error.stack) console.error(error.stack);
+    } else {
+      console.warn(`⚠️ [ORDER-UPDATE] Rejected (${statusCode}):`, error.message);
+    }
     const message = statusCode === 400 || statusCode === 404 || statusCode === 403
       ? error.message
       : 'فشل تحديث الأوردر';

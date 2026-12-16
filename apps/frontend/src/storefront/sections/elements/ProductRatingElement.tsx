@@ -41,16 +41,18 @@ const ProductRatingElement: React.FC<ProductRatingElementProps> = ({
     directProduct ?? section?.product,
   );
 
-  // If the context is NOT a product -> do NOT render anything (do not display 0)
-  if (!product) {
-    return null;
-  }
-
-  const rawRating = product.rating;
+  const rawRating = product?.rating;
   const ratingValue =
     typeof rawRating === 'number' && !Number.isNaN(rawRating)
       ? Math.max(0, Math.min(5, rawRating))
       : 5;
+  const typoStyle = buildElementTypographyStyle(mergedSettings, String(ratingValue));
+  const elementRef = useElementTypographyRef(typoStyle.letterSpacing);
+
+  // If the context is NOT a product -> do NOT render anything (do not display 0)
+  if (!product) {
+    return null;
+  }
 
   const countRaw =
     product.ratingCount ??
@@ -74,9 +76,6 @@ const ProductRatingElement: React.FC<ProductRatingElementProps> = ({
   } else if (rawAlign === 'end' || rawAlign === 'right') {
     alignClass = 'justify-end';
   }
-
-  const typoStyle = buildElementTypographyStyle(mergedSettings, String(ratingValue));
-  const elementRef = useElementTypographyRef(typoStyle.letterSpacing);
 
   const containerStyle: React.CSSProperties = {
     fontFamily: 'var(--store-font-family, inherit)',
