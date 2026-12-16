@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  FileSpreadsheet,
   FileText,
   Mic,
   MicOff,
@@ -13,6 +14,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { classifyAttachmentFile, SUPPORTED_ATTACHMENT_ACCEPT } from "./attachmentKinds";
 import { SLASH_COMMANDS } from "./roleStarters";
 import type { UnifiedAttachment } from "./types";
 
@@ -29,6 +31,9 @@ interface UnifiedChatComposerProps {
 }
 
 const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_ATTACHMENTS = 5;
+// The backend JSON body limit is 15 MB; leave room for the message + metadata.
+const MAX_TOTAL_DATA_URL_CHARS = 13 * 1024 * 1024;
 
 function readDataUrl(file: File): Promise<string> {
   return new Promise((resolve) => {
@@ -76,35 +81,49 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || !files.length) return;
+    let room = MAX_ATTACHMENTS - attachments.length;
+    let totalChars = attachments.reduce((sum, item) => sum + item.dataUrl.length, 0);
     for (const file of Array.from(files)) {
       if (file.size > MAX_BYTES) {
         toast.error(`الملف «${file.name}» أكبر من 8 ميجابايت`);
         continue;
       }
-      const type: UnifiedAttachment["type"] | null = file.type.startsWith("image/")
-        ? "image"
-        : file.type.startsWith("audio/")
-          ? "audio"
-          : file.type === "application/pdf"
-            ? "pdf"
-            : null;
-      if (!type) {
-        toast.error("الملفات المدعومة: صور، ملفات صوتية، أو PDF فقط");
+      const classified = classifyAttachmentFile(file);
+      if (!classified.ok) {
+        if (classified.reason === "legacy_excel") {
+          toast.error(`«${file.name}» بصيغة Excel قديمة (.xls) — احفظه بصيغة .xlsx ثم أرفقه`);
+        } else if (classified.reason === "legacy_word") {
+          toast.error(`«${file.name}» بصيغة Word قديمة (.doc) — احفظه بصيغة .docx ثم أرفقه`);
+        } else {
+          toast.error("الملفات المدعومة: صور، صوت، PDF، Excel (xlsx/csv)، Word (docx)");
+        }
         continue;
       }
-      const dataUrl = await readDataUrl(file);
-      if (dataUrl) {
-        setAttachments((prev) => [
-          ...prev,
-          {
-            id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            type,
-            mimeType: file.type,
-            name: file.name,
-            dataUrl,
-          },
-        ]);
+      if (room <= 0) {
+        toast.error(`الحد الأقصى ${MAX_ATTACHMENTS} مرفقات في الرسالة الواحدة`);
+        break;
       }
+      const dataUrl = await readDataUrl(file);
+      if (!dataUrl) {
+        toast.error(`تعذر قراءة الملف «${file.name}»`);
+        continue;
+      }
+      if (totalChars + dataUrl.length > MAX_TOTAL_DATA_URL_CHARS) {
+        toast.error("الحجم الإجمالي للمرفقات أكبر من المسموح — قلّل حجم الملفات أو أرسلها في رسائل منفصلة");
+        continue;
+      }
+      room -= 1;
+      totalChars += dataUrl.length;
+      setAttachments((prev) => [
+        ...prev,
+        {
+          id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          type: classified.type,
+          mimeType: classified.mimeType,
+          name: file.name,
+          dataUrl,
+        },
+      ]);
     }
     e.target.value = "";
   };
@@ -181,7 +200,13 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
                 <img src={att.dataUrl} alt={att.name} className="size-full object-cover" />
               ) : (
                 <>
-                  {att.type === "audio" ? <Mic className="size-3.5 text-primary" /> : <FileText className="size-3.5 text-primary" />}
+                  {att.type === "audio" ? (
+                    <Mic className="size-3.5 text-primary" />
+                  ) : att.type === "excel" ? (
+                    <FileSpreadsheet className="size-3.5 text-primary" />
+                  ) : (
+                    <FileText className="size-3.5 text-primary" />
+                  )}
                   <span className="max-w-[110px] truncate text-[11px] text-foreground">{att.name}</span>
                 </>
               )}
@@ -219,7 +244,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
             ref={fileRef}
             type="file"
             multiple
-            accept="image/*,audio/*,application/pdf"
+            accept={SUPPORTED_ATTACHMENT_ACCEPT}
             className="hidden"
             onChange={handleFileChange}
           />
@@ -227,7 +252,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
             type="button"
             onClick={() => fileRef.current?.click()}
             className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-            title="إرفاق صورة أو ملف صوتي أو PDF"
+            title="إرفاق صورة أو صوت أو PDF أو Excel أو Word"
             aria-label="إرفاق ملف"
           >
             <Paperclip className="size-3.5" />

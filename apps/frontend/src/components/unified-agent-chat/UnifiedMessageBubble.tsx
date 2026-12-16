@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  FileSpreadsheet,
   FileText,
   Info,
   Mic,
@@ -138,7 +139,13 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
                   <img src={att.dataUrl} alt={att.name} className="max-h-32 max-w-[180px] object-cover" />
                 ) : (
                   <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] text-foreground">
-                    {att.type === "audio" ? <Mic className="size-3.5 text-primary" /> : <FileText className="size-3.5 text-primary" />}
+                    {att.type === "audio" ? (
+                      <Mic className="size-3.5 text-primary" />
+                    ) : att.type === "excel" ? (
+                      <FileSpreadsheet className="size-3.5 text-primary" />
+                    ) : (
+                      <FileText className="size-3.5 text-primary" />
+                    )}
                     <span className="max-w-[140px] truncate">{att.name}</span>
                   </div>
                 )}

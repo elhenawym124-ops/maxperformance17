@@ -1,16 +1,38 @@
 from __future__ import annotations
 
+import base64
 import ipaddress
 import re
 import socket
 from typing import Any
 from urllib.parse import urlparse
 
+from src.context.office_extract import OfficeExtractError, extract_office
+
 DATA_URL_RE = re.compile(r"^data:(?P<mime>[^;,]+);base64,(?P<data>.+)$", re.IGNORECASE | re.DOTALL)
 IMAGE_MIME_PREFIX = "image/"
 DEFAULT_IMAGE_MIME = "image/jpeg"
 SUPPORTED_DETAIL = {"low", "high", "auto", "original"}
 MAX_REMOTE_MEDIA_BYTES = 10 * 1024 * 1024  # 10 MB safety cap
+MAX_OFFICE_BYTES = 12 * 1024 * 1024  # 12 MB decoded safety cap
+OFFICE_TEXT_LIMIT = 16000
+
+EXCEL_MIME_TYPES = {
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.ms-excel.sheet.macroenabled.12",
+    "application/vnd.ms-excel",
+    "application/vnd.ms-excel.sheet.binary.macroenabled.12",
+    "text/csv",
+    "application/csv",
+    "text/comma-separated-values",
+}
+WORD_MIME_TYPES = {
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.ms-word.document.macroenabled.12",
+    "application/msword",
+}
+EXCEL_EXTENSIONS = (".xlsx", ".xlsm", ".xltx", ".xltm", ".xls", ".xlsb", ".csv", ".tsv")
+WORD_EXTENSIONS = (".docx", ".docm", ".dotx", ".dotm", ".doc")
 
 
 def _is_safe_public_url(url: str) -> bool:
@@ -200,7 +222,7 @@ def _is_audio_attachment(attachment: dict[str, Any]) -> bool:
     return kind in {"audio", "voice", "voice_note"} or mime.startswith("audio/")
 
 
-def _is_pdf_attachment(attachment: dict[str, Any]) -> bool:
+def _attachment_triplet(attachment: dict[str, Any]) -> tuple[str, str, str]:
     kind = str(attachment.get("type") or attachment.get("kind") or "").strip().lower()
     mime = str(
         attachment.get("mime_type")
@@ -209,8 +231,39 @@ def _is_pdf_attachment(attachment: dict[str, Any]) -> bool:
         or attachment.get("contentType")
         or ""
     ).strip().lower()
-    filename = str(attachment.get("filename") or attachment.get("name") or "").strip().lower()
-    return kind in {"pdf", "document"} or mime == "application/pdf" or filename.endswith(".pdf")
+    filename = str(
+        attachment.get("filename") or attachment.get("fileName") or attachment.get("name") or ""
+    ).strip().lower()
+    return kind, mime, filename
+
+
+def _is_excel_attachment(attachment: dict[str, Any]) -> bool:
+    kind, mime, filename = _attachment_triplet(attachment)
+    return (
+        kind in {"excel", "spreadsheet", "xlsx", "xls", "xlsm", "csv"}
+        or mime in EXCEL_MIME_TYPES
+        or filename.endswith(EXCEL_EXTENSIONS)
+    )
+
+
+def _is_word_attachment(attachment: dict[str, Any]) -> bool:
+    kind, mime, filename = _attachment_triplet(attachment)
+    return (
+        kind in {"word", "docx", "doc"}
+        or mime in WORD_MIME_TYPES
+        or filename.endswith(WORD_EXTENSIONS)
+    )
+
+
+def _is_pdf_attachment(attachment: dict[str, Any]) -> bool:
+    kind, mime, filename = _attachment_triplet(attachment)
+    if kind == "pdf" or mime == "application/pdf" or filename.endswith(".pdf"):
+        return True
+    if kind in {"document", "file"}:
+        # WhatsApp/Telegram documents arrive as a generic `document`; only
+        # treat them as PDF when they are not an Excel/Word file.
+        return not (_is_excel_attachment(attachment) or _is_word_attachment(attachment))
+    return False
 
 
 def _extract_raw_media(attachment: dict[str, Any], default_mime: str) -> tuple[str, str] | None:
@@ -280,10 +333,12 @@ async def ingest_audio_and_pdf_attachments(
     message: str,
     attachments: list[dict[str, Any]] | None,
 ) -> tuple[str, list[dict[str, Any]]]:
-    """Transcribe voice notes (audio/*) and extract text from PDF attachments.
+    """Transcribe voice notes and extract text from PDF, Excel and Word attachments.
 
     Returns (enriched_message, remaining_attachments) so customer voice notes
-    and merchant PDFs/invoices work seamlessly across WhatsApp and chat studios.
+    and merchant documents work seamlessly across WhatsApp and chat studios.
+    Images stay in ``remaining_attachments`` for the vision path; Office files
+    are parsed deterministically with the stdlib and removed from the list.
     """
     if not attachments:
         return message, []
@@ -312,6 +367,73 @@ async def ingest_audio_and_pdf_attachments(
                     enriched_blocks.append(f"[رسالة صوتية مفرّغة]: {transcript}")
                     continue
             remaining.append(att)
+        elif _is_excel_attachment(att) or _is_word_attachment(att):
+            is_excel = _is_excel_attachment(att)
+            label = "Excel" if is_excel else "Word"
+            default_ext = ".xlsx" if is_excel else ".docx"
+            filename = str(att.get("filename") or att.get("name") or f"document{default_ext}")
+            pre_text = str(att.get("extracted_text") or att.get("text") or "").strip()
+            if pre_text:
+                enriched_blocks.append(f"[محتوى ملف {label} ({filename})]:\n{pre_text[:OFFICE_TEXT_LIMIT]}")
+                continue
+            default_mime = (
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                if is_excel
+                else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            )
+            media = _extract_raw_media(att, default_mime)
+            raw_bytes: bytes | None = None
+            if media:
+                try:
+                    raw_bytes = base64.b64decode(media[1], validate=False)
+                except Exception:
+                    raw_bytes = None
+            if not raw_bytes:
+                enriched_blocks.append(
+                    f"[تعذر قراءة الملف المرفق ({filename}) — لم يصل محتوى صالح للملف. "
+                    "اعتذر للمستخدم بلطف واطلب إعادة إرسال الملف.]"
+                )
+                continue
+            if len(raw_bytes) > MAX_OFFICE_BYTES:
+                enriched_blocks.append(
+                    f"[تعذر قراءة الملف المرفق ({filename}) — حجم الملف أكبر من الحد المسموح. "
+                    "اعتذر للمستخدم بلطف.]"
+                )
+                continue
+            try:
+                extracted = extract_office("excel" if is_excel else "word", filename, raw_bytes)
+            except OfficeExtractError as exc:
+                if exc.code in {"legacy_excel", "legacy_word"}:
+                    target_ext = "xlsx" if is_excel else "docx"
+                    enriched_blocks.append(
+                        f"[تعذر قراءة الملف المرفق ({filename}): الملف بصيغة {label} قديمة أو محمي بكلمة مرور. "
+                        f"اعتذر للمستخدم بلطف واطلب منه حفظ الملف بصيغة {target_ext} غير محمية ثم إعادة إرساله.]"
+                    )
+                elif exc.code == "file_too_large":
+                    enriched_blocks.append(
+                        f"[تعذر قراءة الملف المرفق ({filename}) — الملف أكبر من الحد المسموح للقراءة. "
+                        "اعتذر للمستخدم بلطف.]"
+                    )
+                else:
+                    enriched_blocks.append(
+                        f"[تعذر قراءة الملف المرفق ({filename}) — الملف تالف أو غير صالح. "
+                        "اعتذر للمستخدم بلطف واطلب إعادة إرساله.]"
+                    )
+                continue
+            except Exception:
+                enriched_blocks.append(
+                    f"[تعذر قراءة الملف المرفق ({filename}) — حدث خطأ أثناء فتح الملف. "
+                    "اعتذر للمستخدم بلطف واطلب إعادة إرساله.]"
+                )
+                continue
+            extracted = extracted.strip()
+            if not extracted:
+                enriched_blocks.append(
+                    f"[ملف {label} ({filename})]: الملف لا يحتوي على نص قابل للقراءة (قد يكون صوراً فقط). "
+                    "اعتذر للمستخدم بلطف ووضّح ذلك.]"
+                )
+                continue
+            enriched_blocks.append(f"[محتوى ملف {label} ({filename})]:\n{extracted[:OFFICE_TEXT_LIMIT]}")
         elif _is_pdf_attachment(att):
             filename = str(att.get("filename") or att.get("name") or "document.pdf")
             pre_text = str(att.get("extracted_text") or att.get("text") or "").strip()

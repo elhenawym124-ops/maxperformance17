@@ -10,7 +10,7 @@ export interface UnifiedToolExecution {
 
 export interface UnifiedAttachment {
   id: string;
-  type: "image" | "audio" | "pdf";
+  type: "image" | "audio" | "pdf" | "excel" | "word";
   mimeType: string;
   name: string;
   dataUrl: string;
