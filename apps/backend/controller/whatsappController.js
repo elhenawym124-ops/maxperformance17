@@ -6220,46 +6220,58 @@ async function facebookConnect(req, res) {
 
         businessId = businesses[0].id;
 
-        // Step 4: Get or create WABA
+        // Step 4 & 5: Discover the WABA + phone number across ALL businesses of the user.
+        // The OAuth dialog lets the user grant only selected businesses, so businesses[0]
+        // may not be the one that owns a WABA. Scan every business (owned + client WABAs)
+        // and pick the first WABA that actually has a phone number.
         let wabaId = null;
-        let phoneNumberId = null;
-        let displayPhoneNumber = null;
-
-        try {
-            const wabaResponse = await axios.get(`${META_GRAPH_BASE}/${businessId}/client_whatsapp_business_accounts`, {
-                params: { access_token: longLivedToken },
-                timeout: 15000
-            });
-
-            const existingWABAs = wabaResponse.data?.data || [];
-            if (existingWABAs.length > 0) {
-                wabaId = existingWABAs[0].id;
-            }
-        } catch (wabaErr) {
-            console.warn('⚠️ No existing WABA found, attempting to create one...');
-        }
-
-        // Step 5: Get phone numbers from WABA if available
         let metaPhoneNumberId = null;
         let metaDisplayPhone = null;
+        const seenWabaIds = new Set();
 
-        if (wabaId) {
-            try {
-                const phoneResponse = await axios.get(`${META_GRAPH_BASE}/${wabaId}/phone_numbers`, {
-                    params: { access_token: longLivedToken },
-                    timeout: 15000
-                });
-
-                const phoneNumbers = phoneResponse.data?.data || [];
-                if (phoneNumbers.length > 0) {
-                    const activePhone = phoneNumbers.find(p => p.code_verification_status === 'VERIFIED')
-                        || phoneNumbers[0];
-                    metaPhoneNumberId = activePhone.id;
-                    metaDisplayPhone = activePhone.display_phone_number;
+        for (const biz of businesses) {
+            for (const edge of ['owned_whatsapp_business_accounts', 'client_whatsapp_business_accounts']) {
+                try {
+                    const wabaResponse = await axios.get(`${META_GRAPH_BASE}/${biz.id}/${edge}`, {
+                        params: { access_token: longLivedToken, fields: 'id,name' },
+                        timeout: 15000
+                    });
+                    const wabas = wabaResponse.data?.data || [];
+                    for (const waba of wabas) {
+                        if (!waba?.id || seenWabaIds.has(waba.id)) continue;
+                        seenWabaIds.add(waba.id);
+                        try {
+                            const phoneResponse = await axios.get(`${META_GRAPH_BASE}/${waba.id}/phone_numbers`, {
+                                params: { access_token: longLivedToken },
+                                timeout: 15000
+                            });
+                            const phoneNumbers = phoneResponse.data?.data || [];
+                            if (phoneNumbers.length > 0 && !metaPhoneNumberId) {
+                                const activePhone = phoneNumbers.find(p => p.code_verification_status === 'VERIFIED')
+                                    || phoneNumbers[0];
+                                wabaId = waba.id;
+                                businessId = biz.id;
+                                metaPhoneNumberId = activePhone.id;
+                                metaDisplayPhone = activePhone.display_phone_number;
+                            }
+                        } catch (phoneErr) {
+                            console.warn('⚠️ Could not fetch phone numbers for WABA', waba.id, ':', phoneErr.message);
+                        }
+                    }
+                } catch (wabaErr) {
+                    console.warn(`⚠️ No WABAs via ${edge} for business ${biz.id}:`, wabaErr.message);
                 }
-            } catch (phoneErr) {
-                console.warn('⚠️ Could not fetch phone numbers:', phoneErr.message);
+                if (metaPhoneNumberId) break;
             }
+            if (metaPhoneNumberId) break;
+        }
+
+        // Fallback: keep a WABA even if it has no phone number yet
+        if (!wabaId && seenWabaIds.size > 0) {
+            wabaId = Array.from(seenWabaIds)[0];
+        }
+        if (!wabaId) {
+            console.warn('⚠️ No existing WABA found for any business of this user');
         }
 
         // Step 5.5: Subscribe to WABA webhooks
