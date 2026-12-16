@@ -409,17 +409,17 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem onSelect={d.openExpenseDialog}>
+              <DropdownMenuItem onClick={d.openExpenseDialog}>
                 <Plus className="size-4" />
                 تسجيل مصروف
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void handleCopyPortalLink()}>
+              <DropdownMenuItem onClick={() => void handleCopyPortalLink()}>
                 <Link2 className="size-4" />
                 بوابة العميل
               </DropdownMenuItem>
               {client.phone && (
                 <DropdownMenuItem
-                  onSelect={() => window.open(`https://wa.me/${client.phone?.replace(/[^0-9]/g, "")}`, "_blank")}
+                  onClick={() => window.open(`https://wa.me/${client.phone?.replace(/[^0-9]/g, "")}`, "_blank")}
                 >
                   <MessageCircle className="size-4" />
                   واتساب
@@ -427,7 +427,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
               )}
               {client.adAccountId && (
                 <DropdownMenuItem
-                  onSelect={() =>
+                  onClick={() =>
                     window.open(
                       `/advertising/facebook-ads?adAccountId=${encodeURIComponent(client.adAccountId!)}`,
                       "_blank",
