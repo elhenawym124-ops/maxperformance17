@@ -393,10 +393,11 @@ if [ -f "$DEPLOY_STAGING/ai-service.tar.gz" ]; then
     fi
 
     echo "🔄 Starting/restarting maxp-ai-worker in PM2..."
-    if "$PM2_BIN" list | grep -q "maxp-ai-worker"; then
+    if "$PM2_BIN" list | grep -q "maxp-ai-worker" && "$PM2_BIN" describe maxp-ai-worker 2>/dev/null | grep -q "src.workers.main"; then
       "$PM2_BIN" restart maxp-ai-worker --update-env
     else
-      "$PM2_BIN" start "$UV_BIN run python -m src.workers.agent_worker" \
+      "$PM2_BIN" delete maxp-ai-worker 2>/dev/null || true
+      "$PM2_BIN" start "$UV_BIN run python -m src.workers.main" \
         --name maxp-ai-worker --interpreter none \
         --cwd /var/www/ai-service
     fi

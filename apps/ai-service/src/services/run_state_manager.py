@@ -7,6 +7,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models.checkpoint import Checkpoint
+from src.db.session import fresh_session
 
 
 _MAXP_NAMESPACE = uuid.UUID("e4b0113c-411a-4d24-912f-6825a0720448")
@@ -45,9 +46,11 @@ class RunStateManager:
             state=state
         )
 
-        # Use merge to update if state_id already exists for this thread
-        await self.session.merge(checkpoint)
-        await self.session.commit()
+        # Use a short-lived session so post-LLM writes never touch a stale/invalidated
+        # request session (prevents SQLAlchemy 8s2b / PgBouncer idle disconnects).
+        async with fresh_session(fallback=self.session) as db:
+            await db.merge(checkpoint)
+            await db.commit()
         return state_id
 
     async def load_state(self, thread_id: str | uuid.UUID | None, state_id: str) -> dict[str, Any] | None:

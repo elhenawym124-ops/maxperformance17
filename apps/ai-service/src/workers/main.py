@@ -31,6 +31,16 @@ async def _reaper_loop(interval_seconds: float = 60.0) -> None:
         await asyncio.sleep(interval_seconds)
 
 
+async def _safe_telegram_worker() -> None:
+    """Isolate Telegram userbot startup so missing config/DB errors never crash other workers."""
+    try:
+        await run_telegram_worker()
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        logger.warning("telegram_worker_unavailable", error=str(exc)[:200])
+
+
 async def main():
     """Main entry point for all background workers."""
     # 1. Initialize shared resources
@@ -41,7 +51,7 @@ async def main():
     # 2. Define workers to run concurrently (including lease reaper)
     workers = [
         start_worker(pool_size=AGENT_WORKER_POOL_SIZE),
-        run_telegram_worker(),
+        _safe_telegram_worker(),
         start_scheduler_worker(),
         _reaper_loop(),
     ]

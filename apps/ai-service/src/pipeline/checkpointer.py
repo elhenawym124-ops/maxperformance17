@@ -7,6 +7,7 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models.checkpoint import Checkpoint
+from src.db.session import fresh_session
 from src.pipeline.context import PipelineContext
 
 logger = structlog.get_logger(__name__)
@@ -72,8 +73,18 @@ class PipelineCheckpointer:
             checkpoint_id=checkpoint_id,
             state=state,
         )
-        await self._session.merge(cp)
-        await self._session.commit()
+        try:
+            async with fresh_session(fallback=self._session) as db:
+                await db.merge(cp)
+                await db.commit()
+        except Exception as exc:
+            logger.warning(
+                "pipeline_checkpoint_save_failed",
+                stage=stage_name,
+                checkpoint_id=checkpoint_id,
+                error=str(exc)[:200],
+            )
+            return checkpoint_id
 
         logger.debug("checkpoint saved", stage=stage_name, checkpoint_id=checkpoint_id)
         return checkpoint_id

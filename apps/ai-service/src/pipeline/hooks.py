@@ -139,16 +139,19 @@ class AttachmentHook:
         if lookup_id and getattr(ctx, "session", None):
             try:
                 from sqlalchemy import text
+                from src.db.session import fresh_session
 
-                res = await ctx.session.execute(
-                    text(
-                        'SELECT attachments, metadata FROM public.messages '
-                        'WHERE "conversationId" = :cid AND "isFromCustomer" = FALSE '
-                        'ORDER BY "createdAt" DESC LIMIT 25'
-                    ),
-                    {"cid": str(lookup_id)},
-                )
-                for row in res.fetchall():
+                async with fresh_session(fallback=ctx.session) as db:
+                    res = await db.execute(
+                        text(
+                            'SELECT attachments, metadata FROM public.messages '
+                            'WHERE "conversationId" = :cid AND "isFromCustomer" = FALSE '
+                            'ORDER BY "createdAt" DESC LIMIT 25'
+                        ),
+                        {"cid": str(lookup_id)},
+                    )
+                    rows = res.fetchall()
+                for row in rows:
                     for val in (row[0], row[1]):
                         if not val:
                             continue

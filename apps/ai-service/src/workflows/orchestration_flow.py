@@ -532,6 +532,13 @@ async def run_orchestration(
             strip_answered_question,
         ]
 
+        # Release any open read transaction before long-running LLM/tool pipeline
+        # stages so PgBouncer never kills an idle-in-transaction connection (8s2b).
+        if isinstance(session, AsyncSession):
+            with suppress(Exception):
+                if session.in_transaction():
+                    await session.commit()
+
         final_ctx = await execute_pipeline(
             ctx,
             pipeline_stages,
@@ -573,14 +580,21 @@ async def run_orchestration(
 
         if state_manager and not dry_run:
             state_id = f"state_{int(time.time())}"
-            await state_manager.save_state(
-                thread_id=thread_id,
-                state_id=state_id,
-                state={
-                    "last_reply": reply_text,
-                    "status": "completed",
-                },
-            )
+            try:
+                await state_manager.save_state(
+                    thread_id=thread_id,
+                    state_id=state_id,
+                    state={
+                        "last_reply": reply_text,
+                        "status": "completed",
+                    },
+                )
+            except Exception as state_exc:
+                logger.warning(
+                    "run_state_save_failed",
+                    thread_id=thread_id,
+                    error=str(state_exc)[:200],
+                )
 
         return {
             "reply": final_ctx.final_reply or (None if final_ctx.escalation_requested else final_ctx.llm_response),

@@ -99,3 +99,40 @@ async def test_handle_order_created_no_agent_skips(monkeypatch):
     await agent_worker.handle_order_created({
         "payload": {"company_id": "comp1", "order_number": "ORD-2"}
     })
+
+
+@pytest.mark.asyncio
+async def test_handle_order_created_closes_db_session_before_llm_task(monkeypatch):
+    """DB session must be closed BEFORE agent.process_task runs to avoid PgBouncer disconnects."""
+    from src.workers import agent_worker
+
+    events: list[str] = []
+
+    class _FakeAgent:
+        config = type("_C", (), {"id": "ag_1"})()
+
+        async def process_task(self, task: dict[str, Any]) -> dict[str, Any]:
+            events.append("process_task")
+            return {"result": {"reply": "تم"}}
+
+    class _TrackingSession:
+        async def __aenter__(self):
+            events.append("session_enter")
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            events.append("session_exit")
+            return False
+
+    async def fake_resolve(company_id, session):
+        events.append("resolve_agent")
+        return "ag_1", _FakeAgent()
+
+    monkeypatch.setattr(agent_worker, "_resolve_order_confirmation_agent", fake_resolve)
+    monkeypatch.setattr(agent_worker, "async_session", lambda: _TrackingSession())
+
+    await agent_worker.handle_order_created({
+        "payload": {"company_id": "comp1", "order_number": "ORD-3"}
+    })
+
+    assert events[:4] == ["session_enter", "resolve_agent", "session_exit", "process_task"]

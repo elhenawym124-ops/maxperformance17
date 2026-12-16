@@ -34,7 +34,7 @@ async def init_db() -> None:
             "pool_size": getattr(settings, "db_pool_size", 10),
             "max_overflow": getattr(settings, "db_max_overflow", 20),
             "pool_timeout": getattr(settings, "db_pool_timeout", 30),
-            "pool_recycle": getattr(settings, "db_pool_recycle", 1800),
+            "pool_recycle": getattr(settings, "db_pool_recycle", 300),
             "pool_pre_ping": True,
         })
     engine = create_async_engine(

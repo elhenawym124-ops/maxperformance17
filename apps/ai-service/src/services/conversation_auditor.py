@@ -844,6 +844,18 @@ async def run_agent_conversation_audit(
             ground_truth_snapshot=ground_truth,
         )
 
+        # Release DB connection before the multi-conversation LLM judge loop so
+        # PgBouncer never kills an idle-in-transaction connection mid-audit.
+        from src.db.session import fresh_session
+
+        if own_session and session is not None:
+            try:
+                await session.close()
+            except Exception:
+                pass
+            session = None
+            own_session = False
+
         scanned = 0
         total_issues = 0
         for conv in conversations:
@@ -860,17 +872,20 @@ async def run_agent_conversation_audit(
                 )
                 raw_text = str(getattr(resp, "text", "") or "")
                 issues = normalize_audit_verdict(_extract_json_object(raw_text))
-                for issue in issues:
-                    await upsert_audit_finding(
-                        session,
-                        company_id=company_id,
-                        agent_id=agent_id,
-                        issue=issue,
-                        conversation_id=conv["conversation_id"],
-                        channel=conv["channel"],
-                        customer_label=conv["customer_label"],
-                    )
-                    total_issues += 1
+                if issues:
+                    async with fresh_session(fallback=session) as write_db:
+                        for issue in issues:
+                            await upsert_audit_finding(
+                                write_db,
+                                company_id=company_id,
+                                agent_id=agent_id,
+                                issue=issue,
+                                conversation_id=conv["conversation_id"],
+                                channel=conv["channel"],
+                                customer_label=conv["customer_label"],
+                            )
+                            total_issues += 1
+                        await write_db.commit()
             except Exception as conv_err:
                 logger.warning(
                     "conversation_audit_item_failed",
@@ -881,28 +896,29 @@ async def run_agent_conversation_audit(
                 )
 
         finished_at = datetime.now(UTC)
-        await session.execute(
-            text(
-                """
-                UPDATE ai.conversation_audit_runs
-                SET status = 'COMPLETED',
-                    model_used = :model,
-                    conversations_scanned = :scanned,
-                    issues_found = :issues,
-                    watermark_at = :finished_at,
-                    finished_at = :finished_at
-                WHERE id = :id
-                """
-            ),
-            {
-                "id": run_id,
-                "model": model_used or getattr(client, "model", "deepseek-flash"),
-                "scanned": scanned,
-                "issues": total_issues,
-                "finished_at": finished_at,
-            },
-        )
-        await session.commit()
+        async with fresh_session(fallback=session) as write_db:
+            await write_db.execute(
+                text(
+                    """
+                    UPDATE ai.conversation_audit_runs
+                    SET status = 'COMPLETED',
+                        model_used = :model,
+                        conversations_scanned = :scanned,
+                        issues_found = :issues,
+                        watermark_at = :finished_at,
+                        finished_at = :finished_at
+                    WHERE id = :id
+                    """
+                ),
+                {
+                    "id": run_id,
+                    "model": model_used or getattr(client, "model", "deepseek-flash"),
+                    "scanned": scanned,
+                    "issues": total_issues,
+                    "finished_at": finished_at,
+                },
+            )
+            await write_db.commit()
         logger.info(
             "conversation_audit_completed",
             company_id=company_id,

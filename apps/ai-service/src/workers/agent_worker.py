@@ -133,20 +133,22 @@ async def handle_memory_consolidation(job: dict[str, Any]) -> None:
         )
         conversations = conv_rows.fetchall()
 
-        if not conversations:
-            logger.info("no conversations to consolidate", company_id=company_id)
-            return
+    if not conversations:
+        logger.info("no conversations to consolidate", company_id=company_id)
+        return
 
-        from src.llm.client import LLMClient
-        from src.llm.key_resolver import get_active_key
+    from src.llm.client import LLMClient
+    from src.llm.key_resolver import get_active_key
+    from src.memory.structured_extractor import extract_structured_memory
 
-        api_key = await get_active_key("GOOGLE")
-        provider = LLMClient(provider="GOOGLE", model="gemini-2.5-flash", api_key=api_key) if api_key else None
+    api_key = await get_active_key("GOOGLE")
+    provider = LLMClient(provider="GOOGLE", model="gemini-2.5-flash", api_key=api_key) if api_key else None
 
-        for conv in conversations:
-            conv_id, customer_id, _conv_company_id, metadata_raw, _updated_at = conv
+    for conv in conversations:
+        conv_id, customer_id, _conv_company_id, metadata_raw, _updated_at = conv
 
-            msg_rows = await session.execute(
+        async with async_session() as read_session:
+            msg_rows = await read_session.execute(
                 "SELECT content, is_from_customer, created_at FROM messages WHERE conversation_id = :conv_id ORDER BY created_at ASC",
                 {"conv_id": conv_id},
             )
@@ -155,44 +157,46 @@ async def handle_memory_consolidation(job: dict[str, Any]) -> None:
                 for r in msg_rows.fetchall()
             ]
 
-            if not messages:
-                existing_meta = _parse_metadata(metadata_raw)
-                existing_meta["dreamerProcessed"] = True
-                existing_meta["dreamerAt"] = datetime.utcnow().isoformat()
-                existing_meta["summary"] = "Empty conversation"
-                await session.execute(
+        if not messages:
+            existing_meta = _parse_metadata(metadata_raw)
+            existing_meta["dreamerProcessed"] = True
+            existing_meta["dreamerAt"] = datetime.utcnow().isoformat()
+            existing_meta["summary"] = "Empty conversation"
+            async with async_session() as write_session:
+                await write_session.execute(
                     "UPDATE conversations SET metadata = :meta WHERE id = :id",
                     {"meta": json.dumps(existing_meta), "id": conv_id},
                 )
-                result["processed"] += 1
-                continue
+                await write_session.commit()
+            result["processed"] += 1
+            continue
 
-            from src.memory.structured_extractor import extract_structured_memory
-
-            extracted = await extract_structured_memory(
-                provider,
-                messages,
-                memory_fields=payload.get("memory_fields"),
+        # Run LLM extraction outside any DB session to avoid PgBouncer idle disconnects.
+        extracted = await extract_structured_memory(
+            provider,
+            messages,
+            memory_fields=payload.get("memory_fields"),
+        )
+        if extracted is None:
+            logger.warning(
+                "memory_consolidation_deferred_no_llm",
+                company_id=company_id,
+                conversation_id=conv_id,
             )
-            if extracted is None:
-                logger.warning(
-                    "memory_consolidation_deferred_no_llm",
-                    company_id=company_id,
-                    conversation_id=conv_id,
-                )
-                continue
+            continue
 
-            facts = [f.to_storage_dict() for f in extracted.facts]
-            summary_data = {
-                "summary": extracted.summary,
-                "keyTopics": extracted.keyTopics,
-                "sentiment": extracted.sentiment,
-            }
+        facts = [f.to_storage_dict() for f in extracted.facts]
+        summary_data = {
+            "summary": extracted.summary,
+            "keyTopics": extracted.keyTopics,
+            "sentiment": extracted.sentiment,
+        }
 
+        async with async_session() as write_session:
             for fact in facts:
                 try:
                     fact_id = _generate_id()
-                    await session.execute(
+                    await write_session.execute(
                         "INSERT INTO ai.agentic_memory_fact "
                         "(id, company_id, customer_id, type, content, confidence, importance, metadata_json, created_at, updated_at) "
                         "VALUES (:id, :company_id, :customer_id, :type, :content, :confidence, :importance, :metadata_json::jsonb, NOW(), NOW()) "
@@ -224,13 +228,12 @@ async def handle_memory_consolidation(job: dict[str, Any]) -> None:
                 existing_meta["keyTopics"] = summary_data.get("keyTopics", [])
                 existing_meta["sentiment"] = summary_data.get("sentiment", "NEUTRAL")
 
-            await session.execute(
+            await write_session.execute(
                 "UPDATE conversations SET metadata = :meta WHERE id = :id",
                 {"meta": json.dumps(existing_meta), "id": conv_id},
             )
+            await write_session.commit()
             result["processed"] += 1
-
-        await session.commit()
 
     logger.info(
         "memory consolidation complete",
@@ -1147,92 +1150,96 @@ async def handle_order_created(job: dict[str, Any]) -> None:
 
     logger.info("processing order created", company_id=company_id, order_number=order_number)
 
+    # Close DB session immediately after resolving the agent so the connection
+    # is never held idle across 15-60s LLM/tool calls (prevents PgBouncer closed
+    # connection InterfaceError during session teardown).
     async with async_session() as session:
         agent_id, agent = await _resolve_order_confirmation_agent(company_id, session)
-        if not agent:
-            logger.info("no order confirmation agent available", company_id=company_id)
-            return
 
-        address_text = payload.get("address_text") or ""
-        governorate = payload.get("governorate") or ""
-        city = payload.get("city") or ""
-        phone = payload.get("customer_phone") or ""
-        customer_name = payload.get("customer_name") or ""
+    if not agent:
+        logger.info("no order confirmation agent available", company_id=company_id)
+        return
 
-        # Build the task so منى resolves the area; if unclear she contacts the
-        # customer on WhatsApp via whatsapp_send. The reply is logged for audit.
-        task = {
-            "description": (
-                f"تم إنشاء طلب جديد رقم {order_number} على المتجر. "
-                f"العنوان المكتوب من العميل: «{address_text or 'غير متوفر'}». "
-                f"المحافظة المكتوبة: «{governorate or 'غير متوفر'}» — المنطقة/المدينة: «{city or 'غير متوفر'}». "
-                f"رقم العميل: {phone or 'غير متوفر'}، الاسم: {customer_name or 'غير متوفر'}.\n\n"
-                "مهمتك: حددي المحافظة والمنطقة الصحيحة على خريطة شركة الشحن. "
-                "استخدمي search_area_by_text بالنص الكامل للعنوان، ثم shipping_company_governorates وshipping_company_areas للتحقق. "
-                "لو اتحددت المحافظة والمنطقة بثقة عالية → حدّثي بيانات الطلب عبر order_update_details. "
-                "لو العنوان غامض أو المنطقة مش واضحة → كلمي العميل على الواتساب عبر whatsapp_send واطلبي منه تأكيد المنطقة (سؤال واحد بس). "
-                "ممنوع تخترعي محافظة أو منطقة مش موجودة في خريطة شركة الشحن."
-            ),
-            "company_id": company_id,
-            "channel": "whatsapp",
-            "user_id": payload.get("customer_id") or f"order_{order_number}",
-            "job_id": job.get("id"),
-            "force_pipeline": True,
-        }
+    address_text = payload.get("address_text") or ""
+    governorate = payload.get("governorate") or ""
+    city = payload.get("city") or ""
+    phone = payload.get("customer_phone") or ""
+    customer_name = payload.get("customer_name") or ""
 
+    # Build the task so منى resolves the area; if unclear she contacts the
+    # customer on WhatsApp via whatsapp_send. The reply is logged for audit.
+    task = {
+        "description": (
+            f"تم إنشاء طلب جديد رقم {order_number} على المتجر. "
+            f"العنوان المكتوب من العميل: «{address_text or 'غير متوفر'}». "
+            f"المحافظة المكتوبة: «{governorate or 'غير متوفر'}» — المنطقة/المدينة: «{city or 'غير متوفر'}». "
+            f"رقم العميل: {phone or 'غير متوفر'}، الاسم: {customer_name or 'غير متوفر'}.\n\n"
+            "مهمتك: حددي المحافظة والمنطقة الصحيحة على خريطة شركة الشحن. "
+            "استخدمي search_area_by_text بالنص الكامل للعنوان، ثم shipping_company_governorates وshipping_company_areas للتحقق. "
+            "لو اتحددت المحافظة والمنطقة بثقة عالية → حدّثي بيانات الطلب عبر order_update_details. "
+            "لو العنوان غامض أو المنطقة مش واضحة → كلمي العميل على الواتساب عبر whatsapp_send واطلبي منه تأكيد المنطقة (سؤال واحد بس). "
+            "ممنوع تخترعي محافظة أو منطقة مش موجودة في خريطة شركة الشحن."
+        ),
+        "company_id": company_id,
+        "channel": "whatsapp",
+        "user_id": payload.get("customer_id") or f"order_{order_number}",
+        "job_id": job.get("id"),
+        "force_pipeline": True,
+    }
+
+    try:
+        task_result = await agent.process_task(task)
+        result_data = task_result.get("result", {}) or {}
+        reply = result_data.get("reply") or ""
+        tool_results = result_data.get("tools") or result_data.get("tool_results") or task_result.get("tool_results") or []
+        logger.info(
+            "order_created_agent_done",
+            company_id=company_id,
+            order_number=order_number,
+            agent_id=agent_id,
+            reply_length=len(reply),
+        )
+        # Audit: write the resolution outcome into the order metadata so the
+        # merchant can see what the agent concluded (or whether it contacted
+        # the customer). Best-effort — never blocks or throws.
         try:
-            task_result = await agent.process_task(task)
-            result_data = task_result.get("result", {}) or {}
-            reply = result_data.get("reply") or ""
-            tool_results = result_data.get("tools") or result_data.get("tool_results") or task_result.get("tool_results") or []
-            logger.info(
-                "order_created_agent_done",
-                company_id=company_id,
-                order_number=order_number,
-                agent_id=agent_id,
-                reply_length=len(reply),
-            )
-            # Audit: write the resolution outcome into the order metadata so the
-            # merchant can see what the agent concluded (or whether it contacted
-            # the customer). Best-effort — never blocks or throws.
-            try:
-                from src.tools.backend_client import get_backend_client
+            from src.tools.backend_client import get_backend_client
 
-                audit = {
-                    "addressResolution": {
-                        "agentId": agent_id,
-                        "source": payload.get("source") or "storefront",
-                        "triggeredAt": datetime.utcnow().isoformat(),
-                        "reply": (reply or "")[:500],
-                        "toolCalls": [
-                            str(t.get("name") or t.get("tool") or "")[:100]
-                            for t in tool_results
-                            if isinstance(t, dict)
-                        ][:10],
-                        "status": "done",
-                    }
+            audit = {
+                "addressResolution": {
+                    "agentId": agent_id,
+                    "source": payload.get("source") or "storefront",
+                    "triggeredAt": datetime.utcnow().isoformat(),
+                    "reply": (reply or "")[:500],
+                    "toolCalls": [
+                        str(t.get("name") or t.get("tool") or "")[:100]
+                        for t in tool_results
+                        if isinstance(t, dict)
+                    ][:10],
+                    "status": "done",
                 }
-                await get_backend_client().update_order_details(
-                    company_id,
-                    order_number,
-                    {"metadataPatch": audit},
-                )
-            except Exception as audit_exc:
-                logger.warning(
-                    "order_created_agent_audit_failed",
-                    company_id=company_id,
-                    order_number=order_number,
-                    error=str(audit_exc),
-                )
-        except Exception as exc:
-            logger.error(
-                "order_created_agent_failed",
+            }
+            await get_backend_client().update_order_details(
+                company_id,
+                order_number,
+                {"metadataPatch": audit},
+            )
+        except Exception as audit_exc:
+            logger.warning(
+                "order_created_agent_audit_failed",
                 company_id=company_id,
                 order_number=order_number,
-                agent_id=agent_id,
-                error=str(exc),
-                exc_info=True,
+                error=str(audit_exc),
             )
+    except Exception as exc:
+        logger.error(
+            "order_created_agent_failed",
+            company_id=company_id,
+            order_number=order_number,
+            agent_id=agent_id,
+            error=str(exc),
+            exc_info=True,
+        )
 
 
 TASK_HANDLERS = {
