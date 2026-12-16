@@ -131,8 +131,20 @@ const SuperAdminInvoices = () => {
   };
 
   const getTypeText = (type) => {
-    const texts = { SUBSCRIPTION: "اشتراك", ONE_TIME: "مرة واحدة", UPGRADE: "ترقية", DOWNGRADE: "تخفيض", REFUND: "استرداد" };
-    return texts[type] || type;
+    const texts = {
+      SUBSCRIPTION: "اشتراك",
+      APP_SUBSCRIPTION: "اشتراك تطبيق",
+      INCOME: "إيراد",
+      EXPENSE: "مصروف",
+      ONE_TIME: "مرة واحدة",
+      UPGRADE: "ترقية",
+      DOWNGRADE: "تخفيض",
+      REFUND: "استرداد",
+      TOPUP: "شحن رصيد",
+      WALLET: "محفظة",
+      MANUAL: "يدوي",
+    };
+    return texts[String(type || "").toUpperCase()] || type || "غير محدد";
   };
 
   const getOrderPaymentStatusText = (status) => {

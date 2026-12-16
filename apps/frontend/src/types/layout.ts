@@ -20,6 +20,7 @@ export interface SidebarItem {
   requiredApps?: string[];
   requiredPermissions?: string[];
   itemId?: string;
+  groupLabel?: string;
 }
 
 export interface SidebarSection {

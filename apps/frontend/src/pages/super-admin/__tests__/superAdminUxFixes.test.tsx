@@ -24,9 +24,11 @@ vi.mock("../../../components/common/PageExplanations", () => ({
 
 import { formatUptime } from "../../super-admin-dashboard/SuperAdminSystemHealth";
 import { SuperAdminSystemServices } from "../../super-admin-dashboard/SuperAdminSystemServices";
+import { formatAlertCategory } from "../../super-admin-dashboard/SuperAdminAlertsPanel";
 import { SuperAdminUsersTelemetry } from "../../super-admin-users/SuperAdminUsersTelemetry";
 import { MarketplaceAppsToolbar } from "../marketplace/components/MarketplaceAppsToolbar";
 import { DailyOrdersStats } from "../daily-orders/DailyOrdersStats";
+import { getSuperAdminMenuGroups } from "../../../config/superAdminMenuConfig";
 import AppSidebar from "../../../components/layout/app-dashboard/AppSidebar";
 import type { SidebarSection } from "../../../types/layout";
 
@@ -181,5 +183,45 @@ describe("Super Admin UX fixes", () => {
     );
     expect(screen.getByText("-62%").closest("[dir='ltr']")).toBeTruthy();
     expect(screen.getByText("-50.9%").closest("[dir='ltr']")).toBeTruthy();
+  });
+
+  it("Wave 3: translates alert categories, moves business-specialties to storeApps, and renders sidebar sub-groups", () => {
+    expect(formatAlertCategory("FACEBOOK")).toBe("فيسبوك");
+    expect(formatAlertCategory("EDUCATION")).toBe("التعليم");
+    expect(formatAlertCategory("AI_AGENT")).toBe("وكيل ذكي");
+
+    const groups = getSuperAdminMenuGroups((k) => k);
+    const billing = groups.find((g) => g.id === "billing");
+    const storeApps = groups.find((g) => g.id === "storeApps");
+    const companies = groups.find((g) => g.id === "companies");
+    expect(billing?.items.some((i) => i.path === "/super-admin/business-specialties")).toBe(false);
+    expect(storeApps?.items.some((i) => i.path === "/super-admin/business-specialties")).toBe(true);
+    expect(companies?.items.some((i) => i.path === "/super-admin/staff-access")).toBe(false);
+
+    const sections: SidebarSection[] = [
+      {
+        id: "platform-ai",
+        title: "الذكاء الصناعي",
+        items: [
+          { to: "/super-admin/ai-consumption", label: "استهلاك الشركات", groupLabel: "الاستهلاك والتسعير" },
+          { to: "/super-admin/ai-key-manager", label: "مدير المفاتيح", groupLabel: "المفاتيح والـ API" },
+        ],
+      },
+    ];
+    render(
+      <MemoryRouter initialEntries={["/super-admin/ai-consumption"]}>
+        <AppSidebar
+          appName="إدارة المنصة"
+          appIcon={() => null}
+          appColor="indigo"
+          sections={sections}
+          onBack={vi.fn()}
+          collapsibleGroups
+          searchable
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("الاستهلاك والتسعير")).toBeTruthy();
+    expect(screen.getByText("المفاتيح والـ API")).toBeTruthy();
   });
 });

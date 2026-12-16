@@ -24,6 +24,16 @@ const ALERT_CATEGORY_TRANSLATIONS: Record<string, string> = {
   PAYMENT: "المدفوعات",
   QUOTA: "الكوتا",
   GENERAL: "عام",
+  FACEBOOK: "فيسبوك",
+  EDUCATION: "التعليم",
+  AI_AGENT: "وكيل ذكي",
+  AI: "الذكاء الاصطناعي",
+  WHATSAPP: "واتساب",
+  TELEGRAM: "تليجرام",
+  SUBSCRIPTION: "الاشتراكات",
+  BILLING: "الفوترة",
+  SUPPORT: "الدعم الفني",
+  STUDENT: "الطلاب",
 };
 
 export const formatAlertCategory = (category?: string): string => {

@@ -799,6 +799,7 @@ export function mapSuperAdminGroupsToSidebarSections(
             to: i.path,
             icon: i.icon,
             label: i.text,
+            groupLabel: i.groupLabel,
             requiredRoles: ['SUPER_ADMIN'],
         })),
     }));

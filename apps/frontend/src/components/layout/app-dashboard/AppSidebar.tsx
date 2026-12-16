@@ -284,7 +284,14 @@ const AppSidebarInner: React.FC<AppSidebarProps> = ({
                   </div>
                 )
               ) : null}
-              {isSectionExpanded && visibleItems.map((item) => {
+              {isSectionExpanded && visibleItems.map((item, idx) => {
+                const prevGroupLabel = idx > 0 ? visibleItems[idx - 1]?.groupLabel : undefined;
+                const showSubGroupHeader =
+                  !isCollapsed &&
+                  collapsibleGroups &&
+                  !q &&
+                  Boolean(item.groupLabel) &&
+                  item.groupLabel !== prevGroupLabel;
                 const visibleChildren = item.children?.filter((child) => !child.hidden) ?? [];
                 const itemContent = (
                   <>
@@ -304,6 +311,11 @@ const AppSidebarInner: React.FC<AppSidebarProps> = ({
 
                 return (
                   <div key={item.to}>
+                    {showSubGroupHeader ? (
+                      <div className="px-3 pt-2.5 pb-1 text-[10px] font-bold text-muted-foreground/75">
+                        {item.groupLabel}
+                      </div>
+                    ) : null}
                     {renderLink(
                       item.to,
                       cn(

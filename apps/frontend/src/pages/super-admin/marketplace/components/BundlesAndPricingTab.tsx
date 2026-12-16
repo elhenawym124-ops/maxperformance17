@@ -145,7 +145,7 @@ export const BundlesAndPricingTab: React.FC<BundlesAndPricingTabProps> = ({
           <div>
             <h3 className="text-base font-semibold">باقات العروض (Bundles)</h3>
             <span className="text-xs text-muted-foreground tabular-nums font-mono">
-              {bundles.length} باقة | {bundles.filter((b) => b.isActive).length} نشطة
+              {bundles.length} {bundles.length >= 3 && bundles.length <= 10 ? "باقات" : "باقة"} | {bundles.filter((b) => b.isActive).length} نشطة
             </span>
           </div>
           <Button

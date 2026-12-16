@@ -8,6 +8,7 @@ import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { Input } from "../../components/ui/input";
 import { StaffCompanyAccessDialog, Company } from "./StaffCompanyAccessDialog";
+import { getRoleLabel } from "../../utils/roleLabel";
 
 interface UserCompany {
   companyId: string;
@@ -28,7 +29,7 @@ interface StaffUser {
 const getAuthHeaders = (additionalHeaders: Record<string, string> = {}) =>
   tokenManager.createAuthHeaders(additionalHeaders);
 
-export default function StaffCompanyAccess() {
+export default function StaffCompanyAccess({ embedded = false }: { embedded?: boolean } = {}) {
   const [staff, setStaff] = useState<StaffUser[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
@@ -163,7 +164,7 @@ export default function StaffCompanyAccess() {
   );
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 sm:p-6 space-y-4" dir={i18n.dir()}>
+    <div className={embedded ? "w-full space-y-4" : "w-full max-w-7xl mx-auto p-4 sm:p-6 space-y-4"} dir={i18n.dir()}>
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-border/70 pb-3.5">
         <div>
@@ -290,8 +291,8 @@ export default function StaffCompanyAccess() {
                       </div>
                     </td>
                     <td className="px-3.5 py-2.5">
-                      <Badge variant="outline" className="text-[10px] font-mono border-border/70 bg-muted/20">
-                        {user.role}
+                      <Badge variant="outline" className="text-[10px] border-border/70 bg-muted/20">
+                        {getRoleLabel(user.role)}
                       </Badge>
                     </td>
                     <td className="px-3.5 py-2.5">
@@ -313,7 +314,7 @@ export default function StaffCompanyAccess() {
                                 >
                                   <Building2 className="size-2.5 text-muted-foreground" />
                                   <span>{link.company.name}</span>
-                                  <span className="text-muted-foreground">({link.role})</span>
+                                  <span className="text-muted-foreground">({getRoleLabel(link.role)})</span>
                                   <button
                                     onClick={() => handleRemoveAccess(user.id, link.companyId)}
                                     className="text-muted-foreground hover:text-destructive transition-colors ms-0.5 cursor-pointer"
