@@ -360,7 +360,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => updateFilters({ statusFilter: chip.value })}
-                    className={`inline-flex shrink-0 whitespace-nowrap items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`inline-flex min-h-11 sm:min-h-0 shrink-0 whitespace-nowrap items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                       isSelected
                         ? "bg-primary text-primary-foreground"
                         : "border border-border/70 bg-card text-foreground hover:bg-muted"
@@ -383,7 +383,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
 
           {/* Search, Sort, and Collapsible Filter Controls */}
           <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_auto]">
-            <div className="relative h-9 min-w-0">
+            <div className="relative h-11 sm:h-9 min-w-0">
               <Search className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3 h-4 w-4 text-muted-foreground" />
               <input
                 type="search"
@@ -394,7 +394,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                     ? "Search campaigns..."
                     : "ابحث باسم الحملة..."
                 }
-                className="h-9 w-full rounded-lg border border-border/70 bg-background ps-9 pe-3 text-xs font-medium text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
+                className="h-11 sm:h-9 w-full rounded-lg border border-border/70 bg-background ps-9 pe-3 text-xs font-medium text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
               />
             </div>
 
@@ -407,6 +407,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                   value={filters.sortBy}
                   onChange={(value) => updateFilters({ sortBy: value as CampaignSortKey })}
                   options={getSortOptions(isEn)}
+                  triggerClassName="min-h-11 sm:min-h-0"
                 />
               </div>
 
@@ -415,7 +416,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                 onClick={() => setShowExtraFilters((prev) => !prev)}
                 aria-expanded={showExtraFilters}
                 aria-controls="campaign-extra-filters"
-                className={`inline-flex h-9 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                className={`inline-flex h-11 sm:h-9 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors cursor-pointer ${
                   showExtraFilters
                     ? "border-primary/40 bg-primary/10 text-primary"
                     : "border-border/70 bg-card text-foreground hover:bg-muted"
@@ -441,6 +442,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                     label: getObjectiveLabel(objective),
                   })),
                 ]}
+                triggerClassName="min-h-11 sm:min-h-0"
               />
 
               <SelectFilter
@@ -455,6 +457,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                   { value: "META", label: isEn ? "Meta Synced Only" : "Meta فقط" },
                   { value: "LOCAL", label: isEn ? "Local Only" : "محلي فقط" },
                 ]}
+                triggerClassName="min-h-11 sm:min-h-0"
               />
             </div>
           )}
@@ -854,7 +857,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                           <button
                             type="button"
                             onClick={() => handleOpenQuickView(campaign)}
-                            className="text-start text-sm font-bold text-foreground hover:text-primary dark:text-white dark:hover:text-primary transition-colors"
+                            className="min-h-11 text-start text-sm font-bold text-foreground hover:text-primary dark:text-white dark:hover:text-primary transition-colors"
                           >
                             {campaign.name}
                           </button>
@@ -967,7 +970,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                       <button
                         type="button"
                         onClick={() => handleOpenQuickView(campaign)}
-                        className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-bold text-foreground active:scale-[0.97]"
+                        className="inline-flex h-11 sm:h-9 shrink-0 items-center gap-1 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-bold text-foreground active:scale-[0.97]"
                       >
                         <span>{isEn ? "Details" : "تفاصيل"}</span>
                         <ArrowUpRight className="h-3 w-3" />

@@ -14,6 +14,7 @@ export interface SelectFilterProps {
   onChange: (value: string) => void;
   options: Array<{ value: string; label: string }>;
   compact?: boolean;
+  triggerClassName?: string;
 }
 
 export default function SelectFilter({
@@ -23,6 +24,7 @@ export default function SelectFilter({
   onChange,
   options,
   compact = false,
+  triggerClassName,
 }: SelectFilterProps) {
   const handleValueChange = (next: string | null) => {
     if (next !== null) {
@@ -36,7 +38,7 @@ export default function SelectFilter({
         <Select value={value} onValueChange={handleValueChange} items={options}>
           <SelectTrigger
             aria-label={label}
-            className="h-9 w-full min-w-0 gap-1.5 px-2.5 text-xs font-semibold shadow-none"
+            className={`${triggerClassName ?? "h-9"} w-full min-w-0 gap-1.5 px-2.5 text-xs font-semibold shadow-none`}
           >
             <Icon className="size-3.5 shrink-0 text-muted-foreground" />
             <SelectValue className="truncate font-semibold" />
@@ -62,7 +64,7 @@ export default function SelectFilter({
       <Select value={value} onValueChange={handleValueChange} items={options}>
         <SelectTrigger
           aria-label={label}
-          className="h-9 w-full min-w-0 px-2.5 text-xs font-medium shadow-none"
+          className={`${triggerClassName ?? "h-9"} w-full min-w-0 px-2.5 text-xs font-medium shadow-none`}
         >
           <SelectValue className="truncate" />
         </SelectTrigger>

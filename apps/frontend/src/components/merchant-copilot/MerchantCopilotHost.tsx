@@ -213,15 +213,14 @@ export const MerchantCopilotHost: React.FC = () => {
       {/*
         Floating Trigger Container:
         1. pointer-events-none on transparent wrapper ensures clicks pass through to background elements.
-        2. In Arabic (RTL), placed on the RIGHT (rtl:right-4 rtl:sm:right-6 rtl:left-auto), keeping table pagination free.
-        3. In English (LTR), placed on the LEFT (ltr:left-4 ltr:sm:left-6 ltr:right-auto).
-        4. When drawer is open (!isOpen check) or hidden by user, nothing renders.
+        2. Placed on the inline-end side (left in RTL, right in LTR), clear of the merchant sidebar.
+        3. When drawer is open (!isOpen check) or hidden by user, nothing renders.
       */}
       {!isOpen && triggerMode !== 'hidden' && (
         <aside
           aria-label="المساعد التنفيذي للمتجر"
           data-slot="merchant-copilot-floating-container"
-          className={`hidden sm:flex fixed z-40 pointer-events-none transition-all duration-200 ease-out sm:bottom-6 bottom-4 rtl:right-4 rtl:sm:right-6 rtl:left-auto ltr:left-4 ltr:sm:left-6 ltr:right-auto ${
+          className={`hidden sm:flex fixed z-40 pointer-events-none transition-all duration-200 ease-out sm:bottom-6 bottom-4 end-4 sm:end-6 ${
             isNearBottom ? '-translate-y-4' : 'translate-y-0'
           }`}
         >
@@ -229,7 +228,7 @@ export const MerchantCopilotHost: React.FC = () => {
             {/* Origin-aware floating tooltip pill on hover */}
             <div
               role="tooltip"
-              className="pointer-events-none group-hover:pointer-events-auto opacity-0 group-hover:opacity-100 transition-all duration-200 ease-out translate-y-1 group-hover:translate-y-0 absolute bottom-full mb-3 rtl:right-0 ltr:left-0 flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-popover/95 text-popover-foreground text-xs font-medium shadow-xl border border-border/80 backdrop-blur-md whitespace-nowrap z-50"
+              className="pointer-events-none group-hover:pointer-events-auto opacity-0 group-hover:opacity-100 transition-all duration-200 ease-out translate-y-1 group-hover:translate-y-0 absolute bottom-full mb-3 end-0 flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-popover/95 text-popover-foreground text-xs font-medium shadow-xl border border-border/80 backdrop-blur-md whitespace-nowrap z-50"
             >
               <span className="relative flex h-2 w-2 items-center justify-center">
                 <span className="h-2 w-2 rounded-full bg-emerald-500 ring-4 ring-emerald-500/20" />
@@ -257,7 +256,7 @@ export const MerchantCopilotHost: React.FC = () => {
               </button>
 
               {/* Triangle pointer indicator */}
-              <span className="absolute -bottom-1 rtl:right-5 ltr:left-5 w-2 h-2 bg-popover/95 border-b border-e border-border/80 rotate-45" />
+              <span className="absolute -bottom-1 end-5 w-2 h-2 bg-popover/95 border-b border-e border-border/80 rotate-45" />
             </div>
 
             {/* Circular FAB Button */}

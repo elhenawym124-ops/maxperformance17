@@ -559,11 +559,11 @@ const FacebookAdsDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCopilotOpen(true)}
-                className="inline-flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors active:scale-[0.97] cursor-pointer"
+                className="inline-flex h-11 sm:h-9 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors active:scale-[0.97] cursor-pointer"
                 title={isEn ? "Open AI Media Buyer Copilot" : "الميديا باير الذكي"}
               >
                 <Bot className="h-3.5 w-3.5 text-primary" />
-                <span className="hidden sm:inline">{isEn ? "AI Copilot" : "الميديا باير الذكي"}</span>
+                <span className="whitespace-nowrap">{isEn ? "AI Copilot" : "الميديا باير الذكي"}</span>
               </button>
 
               <button
@@ -575,16 +575,28 @@ const FacebookAdsDashboard: React.FC = () => {
                     }`,
                   )
                 }
-                className="inline-flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 transition-opacity active:scale-[0.97] cursor-pointer"
+                className="inline-flex h-11 sm:h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 transition-opacity active:scale-[0.97] cursor-pointer"
                 title={isEn ? "Full Ad Creation Wizard" : "معالج إنشاء إعلان كامل"}
               >
                 <Plus className="h-4 w-4" />
                 <span>{isEn ? "Create Ad" : "إنشاء إعلان"}</span>
               </button>
+
+              <button
+                type="button"
+                onClick={handleManualRefresh}
+                disabled={refreshing}
+                title={isEn ? "Refresh" : "تحديث"}
+                aria-label={isEn ? "Refresh" : "تحديث"}
+                className="inline-flex h-11 w-11 sm:h-9 sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-0 sm:px-2.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors active:scale-[0.97] cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                <span className="hidden sm:inline">{isEn ? "Refresh" : "تحديث"}</span>
+              </button>
             </div>
           </div>
 
-          {/* Row 2: Account Selector, Date Preset + Sync/Refresh Actions */}
+          {/* Row 2: Account Selector, Date Preset + Sync Action */}
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2.5">
             <div className="flex flex-1 flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
               <div className="min-w-0 flex-1 sm:flex-none sm:w-56">
@@ -610,7 +622,7 @@ const FacebookAdsDashboard: React.FC = () => {
                 >
                   <SelectTrigger
                     aria-label={isEn ? "Ad Account" : "الحساب الإعلاني"}
-                    className="h-9 w-full min-w-0 px-2.5 text-xs font-semibold shadow-none"
+                    className="min-h-11 sm:min-h-0 w-full min-w-0 px-2.5 text-xs font-semibold shadow-none"
                   >
                     <SelectValue className="truncate font-semibold" />
                   </SelectTrigger>
@@ -646,6 +658,7 @@ const FacebookAdsDashboard: React.FC = () => {
                   value={filters.datePreset}
                   onChange={(val) => updateFilters({ datePreset: val as FacebookAdsDatePreset })}
                   options={datePresets}
+                  triggerClassName="min-h-11 sm:min-h-0"
                 />
               </div>
             </div>
@@ -657,23 +670,12 @@ const FacebookAdsDashboard: React.FC = () => {
                 disabled={syncing || !selectedAdAccountId}
                 title={isEn ? "Sync campaigns from Meta" : "مزامنة الحملات من Meta"}
                 aria-label={isEn ? "Sync campaigns from Meta" : "مزامنة الحملات من Meta"}
-                className="inline-flex h-9 w-9 sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-0 sm:px-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors active:scale-[0.97] disabled:opacity-50 cursor-pointer"
+                className="inline-flex h-11 w-11 sm:h-9 sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-0 sm:px-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors active:scale-[0.97] disabled:opacity-50 cursor-pointer"
               >
                 <Zap className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
                 <span className="hidden sm:inline">{isEn ? "Sync Meta" : "مزامنة Meta"}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={handleManualRefresh}
-                disabled={refreshing}
-                title={isEn ? "Refresh" : "تحديث"}
-                aria-label={isEn ? "Refresh" : "تحديث"}
-                className="inline-flex h-9 w-9 sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-0 sm:px-2.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors active:scale-[0.97] cursor-pointer"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-                <span className="hidden sm:inline">{isEn ? "Refresh" : "تحديث"}</span>
-              </button>
             </div>
           </div>
         </section>

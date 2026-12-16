@@ -49,14 +49,14 @@ describe('MerchantCopilotHost - Non-blocking Trigger & RTL Controls', () => {
     jest.clearAllMocks();
   });
 
-  it('renders floating container with pointer-events-none and RTL right classes by default', () => {
+  it('renders floating container with pointer-events-none on the inline-end side by default', () => {
     render(<MerchantCopilotHost />);
     const container = screen.getByLabelText('المساعد التنفيذي للمتجر');
     expect(container).toBeInTheDocument();
     expect(container.className).toContain('pointer-events-none');
-    expect(container.className).toContain('rtl:right-4');
-    expect(container.className).toContain('rtl:sm:right-6');
-    expect(container.className).toContain('rtl:left-auto');
+    expect(container.className).toContain('end-4');
+    expect(container.className).toContain('sm:end-6');
+    expect(container.className).not.toContain('rtl:right-4');
 
     // Trigger button has pointer-events-auto
     const openBtn = screen.getByRole('button', { name: /فتح المساعد التنفيذي للمتجر/i });

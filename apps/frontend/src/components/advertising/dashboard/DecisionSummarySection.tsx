@@ -332,9 +332,9 @@ const DecisionSummarySection: React.FC<DecisionSummarySectionProps> = ({
           {activeRecs.slice(0, 2).map((item) => (
             <div
               key={`${item.title}-${item.priority}`}
-              className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2.5"
+              className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-2.5 py-2 sm:items-center sm:gap-3 sm:px-3 sm:py-2.5"
             >
-              <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+              <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center sm:gap-2.5">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-warning/20 text-warning">
                   <AlertTriangle className="h-3.5 w-3.5" />
                 </span>
@@ -347,18 +347,21 @@ const DecisionSummarySection: React.FC<DecisionSummarySectionProps> = ({
                       {item.title}
                     </h3>
                   </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
+                  <p
+                    className="mt-0.5 line-clamp-1 text-xs leading-snug text-muted-foreground sm:line-clamp-none sm:leading-relaxed"
+                    title={item.message}
+                  >
                     {item.message}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0">
+              <div className="flex shrink-0 items-center gap-1.5">
                 {item.title.toLowerCase().includes("pixel") && (
                   <button
                     type="button"
                     onClick={() => navigate("/advertising/facebook-pixel")}
-                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-warning px-2.5 text-xs font-semibold text-warning-foreground hover:opacity-90 transition-opacity cursor-pointer"
+                    className="inline-flex h-9 sm:h-7 items-center gap-1 rounded-lg bg-warning px-2.5 text-xs font-semibold text-warning-foreground hover:opacity-90 transition-opacity cursor-pointer"
                   >
                     <span>{isEn ? "Diagnose Pixel" : "فحص البيكسل"}</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -367,7 +370,7 @@ const DecisionSummarySection: React.FC<DecisionSummarySectionProps> = ({
                 <button
                   type="button"
                   onClick={() => setDismissedRecs((prev) => ({ ...prev, [item.title]: true }))}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
                   title={isEn ? "Dismiss" : "إخفاء"}
                   aria-label={isEn ? "Dismiss" : "إخفاء التنبيه"}
                 >
