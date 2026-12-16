@@ -159,10 +159,10 @@ async function main() {
       return;
     }
     console.error('Commands: save-key | test-key | list [--actionable] [--grouped] | get <id> | triage <id> | decide <id> <status> "<reply>"');
-    process.exit(1);
+    process.exitCode = 1;
   } catch (err) {
     console.error('ERROR:', err.message);
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 

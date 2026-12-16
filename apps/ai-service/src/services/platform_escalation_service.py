@@ -387,7 +387,8 @@ async def list_escalations(
     if search and search.strip():
         q = f"%{search.strip()}%"
         stmt = stmt.where(
-            PlatformEscalation.title.ilike(q)
+            PlatformEscalation.id.ilike(q)
+            | PlatformEscalation.title.ilike(q)
             | PlatformEscalation.summary.ilike(q)
             | PlatformEscalation.user_goal.ilike(q)
             | PlatformEscalation.failed_tool.ilike(q)
