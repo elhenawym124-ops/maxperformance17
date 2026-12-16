@@ -43,6 +43,7 @@ import {
 } from "./SuperAdminAIKeyTable";
 import { AgentRoutingPanel } from "./AgentRoutingPanel";
 import { ProviderPriorityBar } from "./ProviderPriorityBar";
+import { KeyQuotaAlertBanner } from "./KeyQuotaAlertBanner";
 
 export default function SuperAdminAIKeyManager() {
   return (
@@ -268,6 +269,7 @@ function KeyManagerContent() {
       ) : (
         <>
       {dashboard && !dashboardLoading ? <StatsRibbon dashboard={dashboard} /> : null}
+      <KeyQuotaAlertBanner />
       {Array.isArray(keys) && keys.length > 0 ? <ProviderPriorityBar keys={keys} /> : null}
 
       {/* Control bar */}

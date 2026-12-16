@@ -22,6 +22,8 @@ from src.api.admin.schemas import (
     DashboardStats,
     GlobalConfigRead,
     GlobalConfigUpdate,
+    KeyQuotaAlertItem,
+    KeyQuotaAlertsResponse,
     KeyUsageSummary,
     LogEntry,
     LogListResponse,
@@ -342,6 +344,97 @@ async def create_key(
 
     logger.info("ai_key_created", key_id=str(key.id), provider=key.provider, name=key.name)
     return _to_read(key, created_models)
+
+
+@router.get("/keys/alerts", response_model=KeyQuotaAlertsResponse)
+async def list_key_alerts(
+    session: SessionDep,
+    include_read: bool = False,
+    limit: int = Query(default=20, ge=1, le=100),
+    admin: dict | None = Depends(verify_admin_jwt),
+) -> KeyQuotaAlertsResponse:
+    import json as _json
+    from sqlalchemy import text as _t
+
+    where_read = "" if include_read else 'AND "isRead" = false'
+    items: list[KeyQuotaAlertItem] = []
+    try:
+        res = await session.execute(
+            _t(
+                f'SELECT id, severity, title, message, metadata, "isRead", "createdAt" '
+                f'FROM public.ai_notifications '
+                f"WHERE type = 'ai_key_quota' {where_read} "
+                f'ORDER BY "createdAt" DESC LIMIT :lim'
+            ),
+            {"lim": limit},
+        )
+        for row in res.mappings().all():
+            meta_raw = row["metadata"]
+            meta: dict = {}
+            if isinstance(meta_raw, dict):
+                meta = meta_raw
+            elif isinstance(meta_raw, str) and meta_raw:
+                try:
+                    parsed = _json.loads(meta_raw)
+                    if isinstance(parsed, dict):
+                        meta = parsed
+                except Exception:
+                    meta = {}
+            created = row["createdAt"]
+            created_iso = created.isoformat() if hasattr(created, "isoformat") else (str(created) if created else None)
+            items.append(
+                KeyQuotaAlertItem(
+                    id=str(row["id"]),
+                    severity=str(row["severity"] or "medium"),
+                    title=str(row["title"] or ""),
+                    message=str(row["message"] or ""),
+                    metadata=meta,
+                    is_read=bool(row["isRead"]),
+                    created_at=created_iso,
+                )
+            )
+    except Exception as exc:
+        logger.warning("list_key_alerts_failed", error=str(exc)[:160])
+
+    # Compute live key health counts
+    keys_res = await session.execute(select(AiKey).where(AiKey.is_active.is_(True)))
+    rate_limited = 0
+    healthy_oc = 0
+    for k in keys_res.scalars().all():
+        u = parse_key_usage(getattr(k, "usage", None))
+        is_rl = bool(u.get("rate_limit_retry_after_s"))
+        if is_rl:
+            rate_limited += 1
+        elif str(k.provider).upper() == "OPENCODE":
+            healthy_oc += 1
+
+    unread_count = sum(1 for it in items if not it.is_read)
+    return KeyQuotaAlertsResponse(
+        items=items,
+        unread_count=unread_count,
+        rate_limited_keys=rate_limited,
+        healthy_opencode_keys=healthy_oc,
+    )
+
+
+@router.post("/keys/alerts/{alert_id}/read")
+async def mark_key_alert_read(
+    alert_id: str,
+    session: SessionDep,
+    admin: dict | None = Depends(verify_admin_jwt),
+) -> dict[str, bool]:
+    from sqlalchemy import text as _t
+
+    await session.execute(
+        _t(
+            'UPDATE public.ai_notifications '
+            'SET "isRead" = true, "readAt" = NOW(), "updatedAt" = NOW() '
+            "WHERE id = :aid AND type = 'ai_key_quota'"
+        ),
+        {"aid": alert_id},
+    )
+    await session.commit()
+    return {"ok": True}
 
 
 @router.get("/keys/{key_id}", response_model=AiKeyRead)

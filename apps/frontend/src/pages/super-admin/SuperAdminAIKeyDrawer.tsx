@@ -134,9 +134,14 @@ export function KeyDetailDrawer({ keyData, open, onClose }: { keyData: AiKey; op
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <span className="text-[10px] text-muted-foreground block">المصروف التراكمي</span>
+                      <span className="text-[10px] text-muted-foreground block">
+                        {keyData.usage_summary.billing_source === "go" ? "استهلاك باقة Go" : "المصروف التراكمي"}
+                      </span>
                       <span className="text-xs font-bold font-mono tabular-nums" dir="ltr">
-                        ${keyData.usage_summary.total_cost_usd.toFixed(6)}
+                        ${(keyData.usage_summary.billing_source === "go"
+                          ? (keyData.usage_summary.total_allowance_usd || keyData.usage_summary.total_cost_usd)
+                          : keyData.usage_summary.total_cost_usd
+                        ).toFixed(6)}
                       </span>
                     </div>
                     {keyData.usage_summary.remaining_balance_usd != null ? (
@@ -160,6 +165,16 @@ export function KeyDetailDrawer({ keyData, open, onClose }: { keyData: AiKey; op
                     <span>out: {keyData.usage_summary.output_tokens.toLocaleString()}</span>
                     <span>cache: {keyData.usage_summary.cached_tokens.toLocaleString()}</span>
                   </div>
+                  {keyData.usage_summary.rate_limit_resets_at && (
+                    <div className="p-2 rounded bg-warning/10 border border-warning/30 text-[11px] space-y-0.5">
+                      <p className="font-semibold text-warning">
+                        حد مؤقت ({keyData.usage_summary.rate_limit_window || "limit"}) — سيتم التفعيل تلقائياً
+                      </p>
+                      <p className="text-muted-foreground font-mono tabular-nums text-[10px]" dir="ltr">
+                        Resets: {new Date(keyData.usage_summary.rate_limit_resets_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

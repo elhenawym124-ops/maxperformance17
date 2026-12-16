@@ -215,7 +215,7 @@ class LLMClient:
                 )
 
                 if is_disabled(parser_key, self.provider):
-                    logger.debug("tool_parser.skipped_auto_disabled", parser=parser_key)
+                    logger.warning("tool_parser.skipped_auto_disabled", parser=parser_key)
                     parser = None
 
             # Template / input validation
@@ -378,10 +378,28 @@ class LLMClient:
                 pass
             if self._key_id:
                 try:
+                    from src.llm.key_usage_tracker import (
+                        parse_provider_rate_limit,
+                        record_key_rate_limit_to_db,
+                    )
                     from src.llm.model_manager import model_manager
+
+                    rl_info = parse_provider_rate_limit(exc)
                     err_str = str(exc)
-                    err_type = "429" if ("429" in err_str or "rate" in err_str.lower()) else ("401" if "401" in err_str else "5xx")
-                    await model_manager.record_failure(self._key_id, err_type)
+                    if rl_info:
+                        await model_manager.record_failure(
+                            self._key_id,
+                            str(rl_info["status_code"]),
+                            retry_after_ms=int(rl_info["retry_after_s"]) * 1000,
+                        )
+                        await record_key_rate_limit_to_db(
+                            key_id=self._key_id,
+                            provider=self.provider,
+                            info=rl_info,
+                        )
+                    else:
+                        err_type = "429" if ("429" in err_str or "rate" in err_str.lower()) else ("401" if "401" in err_str else "5xx")
+                        await model_manager.record_failure(self._key_id, err_type)
                 except Exception:
                     pass
             logger.error("generation_failed_details", error=str(exc), exc_info=True)
@@ -488,10 +506,16 @@ class LLMClient:
             nested = opts.pop("options")
             opts.update(nested)
 
+        extra_headers: dict[str, str] = {}
+        if self.provider == "OPENCODE" or (self.base_url and "opencode.ai" in self.base_url):
+            extra_headers["x-opencode-session"] = f"maxp_{self._company_id or 'central'}"
+            extra_headers["x-opencode-request"] = f"req_{uuid.uuid4().hex[:16]}"
+
         client = openai.AsyncOpenAI(
             base_url=self.base_url,
             api_key=self.api_key,
             timeout=httpx.Timeout(60.0, connect=10.0),
+            default_headers=extra_headers or None,
         )
 
         body_messages = self._normalize_openai_messages(messages)

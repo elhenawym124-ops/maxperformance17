@@ -7,6 +7,7 @@ from src.llm.key_usage_tracker import (
     extract_usage_metrics,
     merge_balance_settings,
     parse_key_usage,
+    parse_provider_rate_limit,
 )
 
 
@@ -82,3 +83,112 @@ async def test_model_manager_402_cooldown():
     before = time.monotonic()
     await mm.record_failure("k_empty", "HTTP 402 Payment Required: insufficient balance")
     assert mm._cooldowns["k_empty"] >= before + 590.0
+
+
+def test_parse_opencode_go_usage_and_allowance():
+    usage = {
+        "prompt_tokens": 18,
+        "completion_tokens": 12,
+        "total_tokens": 30,
+        "cost": 0,
+        "opencode": {
+            "billing_source": "go",
+            "allowance": 0.0000142,
+            "list_cost": 0.0000142,
+            "tokens": {"input": 18, "output": 12},
+        },
+    }
+    m = extract_usage_metrics(usage)
+    assert m["cost_usd"] == 0.0
+    assert m["allowance_usd"] == 0.0000142
+    assert m["billing_source"] == "go"
+
+
+def test_parse_provider_rate_limit_go_monthly():
+    class FakeResp:
+        status_code = 429
+        headers = {"retry-after": "1297009"}
+
+        def json(self):
+            return {
+                "type": "error",
+                "error": {
+                    "type": "GoUsageLimitError",
+                    "message": "Monthly usage limit exceeded. Try again in 15 days.",
+                },
+                "metadata": {"limitName": "monthly"},
+            }
+
+    exc = Exception("429 GoUsageLimitError")
+    exc.status_code = 429
+    exc.response = FakeResp()
+    info = parse_provider_rate_limit(exc)
+    assert info is not None
+    assert info["status_code"] == 429
+    assert info["limit_window"] == "monthly"
+    assert info["retry_after_s"] == 1297009
+    assert info["resets_at"] is not None
+
+
+def test_parse_key_usage_active_and_expired_rate_limit():
+    from datetime import UTC, datetime, timedelta
+    import json
+
+    future_iso = (datetime.now(UTC) + timedelta(hours=3)).isoformat()
+    raw_active = json.dumps({
+        "rate_limit_window": "5h",
+        "rate_limit_resets_at": future_iso,
+        "rate_limit_message": "5h limit reached",
+        "total_allowance_usd": 0.125,
+    })
+    parsed = parse_key_usage(raw_active)
+    assert parsed["rate_limit_window"] == "5h"
+    assert parsed["rate_limit_retry_after_s"] is not None and parsed["rate_limit_retry_after_s"] > 10000
+    assert parsed["total_allowance_usd"] == 0.125
+
+    past_iso = (datetime.now(UTC) - timedelta(minutes=5)).isoformat()
+    raw_expired = json.dumps({
+        "rate_limit_window": "5h",
+        "rate_limit_resets_at": past_iso,
+    })
+    p_exp = parse_key_usage(raw_expired)
+    assert p_exp["rate_limit_window"] is None
+    assert p_exp["rate_limit_retry_after_s"] is None
+
+
+def test_agent_routing_skips_rate_limited_key():
+    from datetime import UTC, datetime, timedelta
+    import json
+
+    future_iso = (datetime.now(UTC) + timedelta(days=15)).isoformat()
+    cooled_oc = SimpleNamespace(
+        id="k_oc_1",
+        name="OpenCode Go #2",
+        provider="OPENCODE",
+        usage=json.dumps({"rate_limit_window": "monthly", "rate_limit_resets_at": future_iso}),
+    )
+    healthy_oc = SimpleNamespace(id="k_oc_2", name="OpenCode Go #1", provider="OPENCODE", usage="{}")
+    ds_key = SimpleNamespace(id="k_ds", name="DeepSeek", provider="DEEPSEEK", usage="{}")
+
+    order = _resolve_order(["DEEPSEEK", "OPENCODE"])
+    key, model = _resolve_target(
+        "deepseek-v4.1-flash",
+        priority_order=order,
+        active_keys=[
+            (cooled_oc, ["deepseek-v4.1-flash"]),
+            (healthy_oc, ["deepseek-v4.1-flash"]),
+            (ds_key, ["deepseek-v4-flash"]),
+        ],
+    )
+    assert key is healthy_oc and model == "deepseek-v4.1-flash"
+
+    # When ALL OpenCode keys are cooled, falls back to healthy DeepSeek key
+    fb_key, fb_model = _resolve_target(
+        "deepseek-v4.1-flash",
+        priority_order=order,
+        active_keys=[
+            (cooled_oc, ["deepseek-v4.1-flash"]),
+            (ds_key, ["deepseek-v4-flash"]),
+        ],
+    )
+    assert fb_key is ds_key and fb_model == "deepseek-v4-flash"

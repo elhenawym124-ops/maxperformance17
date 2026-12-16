@@ -57,12 +57,34 @@ class KeyUsageSummary(BaseModel):
     total_tokens: int = 0
     cached_tokens: int = 0
     total_cost_usd: float = 0.0
+    total_allowance_usd: float = 0.0
     last_cost_usd: float | None = None
     billing_source: str | None = None
     initial_balance_usd: float | None = None
     remaining_balance_usd: float | None = None
     last_model: str | None = None
     last_used_at: str | None = None
+    rate_limit_window: str | None = None
+    rate_limit_resets_at: str | None = None
+    rate_limit_retry_after_s: int | None = None
+    rate_limit_message: str | None = None
+
+
+class KeyQuotaAlertItem(BaseModel):
+    id: str
+    severity: str
+    title: str
+    message: str
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    is_read: bool = False
+    created_at: str | None = None
+
+
+class KeyQuotaAlertsResponse(BaseModel):
+    items: list[KeyQuotaAlertItem] = Field(default_factory=list)
+    unread_count: int = 0
+    rate_limited_keys: int = 0
+    healthy_opencode_keys: int = 0
 
 
 class AiKeyModelSummary(BaseModel):

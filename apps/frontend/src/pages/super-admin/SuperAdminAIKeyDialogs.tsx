@@ -204,18 +204,42 @@ export function AddKeyDialog({ providers, onClose, onCreated, createKeyMutation 
 
             {provider && (
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
                   <label className="text-xs font-medium text-foreground">رابط الخدمة (Base URL)</label>
-                  {activeProvider?.base_url && baseUrl !== activeProvider.base_url && (
-                    <button
-                      type="button"
-                      onClick={() => setBaseUrl(activeProvider.base_url)}
-                      className="text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
-                    >
-                      <RotateCcw className="size-3" />
-                      الافتراضي
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    {provider === "OPENCODE" && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setBaseUrl("https://opencode.ai/inference/go/openai/v1")}
+                          className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${
+                            baseUrl.includes("/go/") ? "bg-primary text-primary-foreground border-primary" : "border-border/70 text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          OpenCode Go (اشتراك)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBaseUrl("https://opencode.ai/inference/openai/v1")}
+                          className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${
+                            !baseUrl.includes("/go/") ? "bg-primary text-primary-foreground border-primary" : "border-border/70 text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          Console (رصيد)
+                        </button>
+                      </>
+                    )}
+                    {activeProvider?.base_url && baseUrl !== activeProvider.base_url && provider !== "OPENCODE" && (
+                      <button
+                        type="button"
+                        onClick={() => setBaseUrl(activeProvider.base_url)}
+                        className="text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+                      >
+                        <RotateCcw className="size-3" />
+                        الافتراضي
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <Input
                   name="ai-provider-base-url"
@@ -375,7 +399,31 @@ export function EditKeyDialog({ target, providers = [], onClose, onUpdated, upda
             </div>
 
             <div>
-              <label className="text-xs font-medium text-foreground mb-1.5 block">رابط الخدمة (Base URL)</label>
+              <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                <label className="text-xs font-medium text-foreground">رابط الخدمة (Base URL)</label>
+                {target.provider === "OPENCODE" && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setBaseUrl("https://opencode.ai/inference/go/openai/v1")}
+                      className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${
+                        baseUrl.includes("/go/") ? "bg-primary text-primary-foreground border-primary" : "border-border/70 text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      OpenCode Go (اشتراك)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBaseUrl("https://opencode.ai/inference/openai/v1")}
+                      className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${
+                        !baseUrl.includes("/go/") ? "bg-primary text-primary-foreground border-primary" : "border-border/70 text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      Console (رصيد)
+                    </button>
+                  </div>
+                )}
+              </div>
               <Input autoComplete="off" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={activeProvider?.base_url || "https://..."} dir="ltr" className="h-8 text-xs font-mono" />
             </div>
 

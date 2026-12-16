@@ -20,6 +20,7 @@ from src.api.admin.auth import verify_admin_jwt
 from src.db.models.agent import Agent, AgentTemplate
 from src.db.models.provider import AiKey, AiModelConfig, GlobalAiConfig
 from src.db.session import get_session
+from src.llm.key_usage_tracker import parse_key_usage
 from src.llm.model_manager import DEFAULT_PROVIDER_PRIORITY, SUPPORTED_PROVIDER_ORDER, model_manager
 
 logger = structlog.get_logger(__name__)
@@ -114,33 +115,44 @@ def _resolve_target(
     ds_idx = priority_order.index("DEEPSEEK") if "DEEPSEEK" in priority_order else 999
     oc_leads = oc_idx < ds_idx
 
-    for pass_idx in (0, 1):
-        for prov in priority_order:
-            if pass_idx == 0:
-                if is_ds_flash and prov == "OPENCODE" and (model_name == "deepseek-v4.1-flash" or oc_leads):
-                    candidates = ["deepseek-v4.1-flash", "deepseek-flash", "deepseek-v4-flash"]
-                elif is_ds_flash and prov == "DEEPSEEK" and (model_name != "deepseek-v4.1-flash" and not oc_leads):
-                    candidates = ["deepseek-v4-flash", "deepseek-flash"]
-                else:
-                    candidates = [model_name]
-            else:
-                if is_ds_flash and prov == "OPENCODE":
-                    candidates = ["deepseek-v4.1-flash", "deepseek-flash", "deepseek-v4-flash"]
-                elif is_ds_flash and prov == "DEEPSEEK":
-                    candidates = ["deepseek-v4-flash", "deepseek-flash"]
-                else:
-                    candidates = _model_candidates(model_name, prov)
-                    if candidates == [model_name]:
-                        continue
+    healthy_keys: list[tuple[AiKey, list[str]]] = []
+    cooled_keys: list[tuple[AiKey, list[str]]] = []
+    for k, km in active_keys:
+        if parse_key_usage(getattr(k, "usage", None)).get("rate_limit_retry_after_s"):
+            cooled_keys.append((k, km))
+        else:
+            healthy_keys.append((k, km))
 
-            for key, key_models in active_keys:
-                if str(key.provider).upper() != prov:
-                    continue
-                if pinned_key_id and key.id != pinned_key_id:
-                    continue
-                for target_m in candidates:
-                    if target_m in key_models:
-                        return key, target_m
+    for pool in (healthy_keys, cooled_keys):
+        if not pool:
+            continue
+        for pass_idx in (0, 1):
+            for prov in priority_order:
+                if pass_idx == 0:
+                    if is_ds_flash and prov == "OPENCODE" and (model_name == "deepseek-v4.1-flash" or oc_leads):
+                        candidates = ["deepseek-v4.1-flash", "deepseek-flash", "deepseek-v4-flash"]
+                    elif is_ds_flash and prov == "DEEPSEEK" and (model_name != "deepseek-v4.1-flash" and not oc_leads):
+                        candidates = ["deepseek-v4-flash", "deepseek-flash"]
+                    else:
+                        candidates = [model_name]
+                else:
+                    if is_ds_flash and prov == "OPENCODE":
+                        candidates = ["deepseek-v4.1-flash", "deepseek-flash", "deepseek-v4-flash"]
+                    elif is_ds_flash and prov == "DEEPSEEK":
+                        candidates = ["deepseek-v4-flash", "deepseek-flash"]
+                    else:
+                        candidates = _model_candidates(model_name, prov)
+                        if candidates == [model_name]:
+                            continue
+
+                for key, key_models in pool:
+                    if str(key.provider).upper() != prov:
+                        continue
+                    if pinned_key_id and key.id != pinned_key_id:
+                        continue
+                    for target_m in candidates:
+                        if target_m in key_models:
+                            return key, target_m
     return None, None
 
 

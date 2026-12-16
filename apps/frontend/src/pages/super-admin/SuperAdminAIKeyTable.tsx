@@ -19,6 +19,26 @@ export type SortKey = "name" | "provider" | "key_type" | "is_active" | "current_
 export type SortDir = "asc" | "desc";
 export interface SortConfig { key: SortKey; dir: SortDir; }
 
+const RATE_WINDOW_AR: Record<string, string> = {
+  "5h": "5 ساعات",
+  "5-hour": "5 ساعات",
+  weekly: "أسبوعي",
+  monthly: "شهري",
+  balance: "الرصيد",
+};
+
+export function formatRateLimitBadge(windowName?: string | null, retryAfterS?: number | null): string | null {
+  if (!retryAfterS || retryAfterS <= 0) return null;
+  const win = RATE_WINDOW_AR[(windowName || "").toLowerCase()] || windowName || "محدود";
+  const eta =
+    retryAfterS >= 86400
+      ? `${Math.ceil(retryAfterS / 86400)} يوم`
+      : retryAfterS >= 3600
+        ? `${Math.ceil(retryAfterS / 3600)} س`
+        : `${Math.max(1, Math.ceil(retryAfterS / 60))} د`;
+  return `محدود (${win}) · ${eta}`;
+}
+
 export function sortKeys(keys: AiKey[], sort: SortConfig | null): AiKey[] {
   if (!sort) return keys;
   const k = sort.key;
@@ -150,16 +170,23 @@ export function KeyManagerTable({
                       </span>
                     </TableCell>
                     <TableCell>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); onToggleStatus(k); }}
-                        className={`text-[10px] px-2 py-0.5 rounded font-medium transition-colors ${
-                          k.is_active
-                            ? "bg-emerald-500/10 text-success dark:text-success border border-success/20 hover:bg-success/20"
-                            : "bg-destructive/10 text-destructive border border-destructive/20 hover:bg-destructive/20"
-                        }`}
-                      >
-                        {k.is_active ? "نشط" : "متوقف"}
-                      </button>
+                      <div className="flex flex-col items-start gap-1">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); onToggleStatus(k); }}
+                          className={`text-[10px] px-2 py-0.5 rounded font-medium transition-colors ${
+                            k.is_active
+                              ? "bg-emerald-500/10 text-success dark:text-success border border-success/20 hover:bg-success/20"
+                              : "bg-destructive/10 text-destructive border border-destructive/20 hover:bg-destructive/20"
+                          }`}
+                        >
+                          {k.is_active ? "نشط" : "متوقف"}
+                        </button>
+                        {formatRateLimitBadge(k.usage_summary?.rate_limit_window, k.usage_summary?.rate_limit_retry_after_s) && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-warning/10 text-warning border border-warning/30 whitespace-nowrap">
+                            {formatRateLimitBadge(k.usage_summary?.rate_limit_window, k.usage_summary?.rate_limit_retry_after_s)}
+                          </span>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="min-w-[140px]">
                       <div className="space-y-1" onClick={(e) => e.stopPropagation()}>
@@ -169,11 +196,13 @@ export function KeyManagerTable({
                           </div>
                           <span className="text-[10px] font-mono tabular-nums text-muted-foreground">{up}%</span>
                         </div>
-                        {(k.usage_summary?.total_cost_usd || k.usage_summary?.initial_balance_usd != null || k.usage_summary?.billing_source) ? (
+                        {(k.usage_summary?.total_cost_usd || k.usage_summary?.total_allowance_usd || k.usage_summary?.initial_balance_usd != null || k.usage_summary?.billing_source) ? (
                           <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-muted-foreground" dir="ltr">
-                            {k.usage_summary.total_cost_usd > 0 && (
+                            {k.usage_summary.total_cost_usd > 0 ? (
                               <span>${k.usage_summary.total_cost_usd.toFixed(4)}</span>
-                            )}
+                            ) : k.usage_summary.total_allowance_usd && k.usage_summary.total_allowance_usd > 0 ? (
+                              <span>~${k.usage_summary.total_allowance_usd.toFixed(4)}</span>
+                            ) : null}
                             {k.usage_summary.remaining_balance_usd != null && (
                               <span className="text-success">/ ${k.usage_summary.remaining_balance_usd.toFixed(2)}</span>
                             )}
@@ -229,14 +258,21 @@ export function KeyManagerTable({
                       <p className="text-xs font-semibold text-foreground">{k.name}</p>
                       <span className="text-[10px] text-muted-foreground">{k.provider} · {k.key_type === "CENTRAL" ? "مركزي" : "شركة"}</span>
                     </div>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onToggleStatus(k); }}
-                      className={`text-[10px] px-2 py-0.5 rounded font-medium ${
-                        k.is_active ? "bg-emerald-500/10 text-success border border-success/20" : "bg-destructive/10 text-destructive border border-destructive/20"
-                      }`}
-                    >
-                      {k.is_active ? "نشط" : "متوقف"}
-                    </button>
+                    <div className="flex flex-col items-end gap-1">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); onToggleStatus(k); }}
+                        className={`text-[10px] px-2 py-0.5 rounded font-medium ${
+                          k.is_active ? "bg-emerald-500/10 text-success border border-success/20" : "bg-destructive/10 text-destructive border border-destructive/20"
+                        }`}
+                      >
+                        {k.is_active ? "نشط" : "متوقف"}
+                      </button>
+                      {formatRateLimitBadge(k.usage_summary?.rate_limit_window, k.usage_summary?.rate_limit_retry_after_s) && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-warning/10 text-warning border border-warning/30">
+                          {formatRateLimitBadge(k.usage_summary?.rate_limit_window, k.usage_summary?.rate_limit_retry_after_s)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="flex-1 h-1.5 bg-muted/60 rounded-full overflow-hidden">

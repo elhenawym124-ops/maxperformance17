@@ -5,12 +5,34 @@ export interface KeyUsageSummary {
   total_tokens: number;
   cached_tokens: number;
   total_cost_usd: number;
+  total_allowance_usd?: number;
   last_cost_usd?: number | null;
   billing_source?: string | null;
   initial_balance_usd?: number | null;
   remaining_balance_usd?: number | null;
   last_model?: string | null;
   last_used_at?: string | null;
+  rate_limit_window?: string | null;
+  rate_limit_resets_at?: string | null;
+  rate_limit_retry_after_s?: number | null;
+  rate_limit_message?: string | null;
+}
+
+export interface KeyQuotaAlert {
+  id: string;
+  severity: string;
+  title: string;
+  message: string;
+  metadata: Record<string, unknown>;
+  is_read: boolean;
+  created_at?: string | null;
+}
+
+export interface KeyQuotaAlertsResponse {
+  items: KeyQuotaAlert[];
+  unread_count: number;
+  rate_limited_keys: number;
+  healthy_opencode_keys: number;
 }
 
 export interface AiKey {

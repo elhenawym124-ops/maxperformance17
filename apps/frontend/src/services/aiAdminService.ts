@@ -1,5 +1,5 @@
 import { apiClient } from "./apiClient";
-import type { AiKey, AiKeyLog, AiProvider, CreateAiKeyPayload, AiTestResult, DashboardStats, GlobalConfig, AiKeyUpdatePayload, ProviderModelsResponse, AgentRoutingResponse } from "../types/ai-admin";
+import type { AiKey, AiKeyLog, AiProvider, CreateAiKeyPayload, AiTestResult, DashboardStats, GlobalConfig, AiKeyUpdatePayload, ProviderModelsResponse, AgentRoutingResponse, KeyQuotaAlertsResponse } from "../types/ai-admin";
 
 export const aiAdminService = {
   getProviders: async (): Promise<AiProvider[]> => {
@@ -131,6 +131,17 @@ export const aiAdminService = {
   getAgentRouting: async (): Promise<AgentRoutingResponse> => {
     const response = await apiClient.get<AgentRoutingResponse>("/ai-admin/agent-routing");
     return response.data;
+  },
+
+  getKeyAlerts: async (includeRead = false): Promise<KeyQuotaAlertsResponse> => {
+    const response = await apiClient.get<KeyQuotaAlertsResponse>("/ai-admin/keys/alerts", {
+      params: includeRead ? { include_read: true } : undefined,
+    });
+    return response.data;
+  },
+
+  markKeyAlertRead: async (alertId: string): Promise<void> => {
+    await apiClient.post(`/ai-admin/keys/alerts/${encodeURIComponent(alertId)}/read`);
   },
 
   updateAgentRouting: async (payload: {

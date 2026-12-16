@@ -534,6 +534,7 @@ class ModelManager:
                     result = await db.execute(stmt)
                     raw_rows = result.all()
 
+                    # Deduplicate per key (prefer earliest model in model_candidates) and group by priority tier for Round-Robin
                     rank_map = {m: idx for idx, m in enumerate(model_candidates)}
                     per_key: dict[str, tuple[AiKey, str]] = {}
                     for key, actual_model in raw_rows:
@@ -563,6 +564,14 @@ class ModelManager:
                                 key_name=key.name,
                             )
                             cooldown_until = self._cooldowns.get(key.id, 0.0)
+                            # Also respect persisted DB rate_limit_resets_at (survives restarts!)
+                            if cooldown_until <= now_mono and getattr(key, "usage", None):
+                                from src.llm.key_usage_tracker import parse_key_usage
+                                parsed_u = parse_key_usage(key.usage)
+                                ra_s = parsed_u.get("rate_limit_retry_after_s")
+                                if ra_s and ra_s > 0:
+                                    cooldown_until = now_mono + min(float(ra_s), 86400.0)
+                                    self._cooldowns[key.id] = cooldown_until
                             if cooldown_until > now_mono:
                                 if cooled_fallback is None or cooldown_until < cooled_fallback[0]:
                                     cooled_fallback = (cooldown_until, candidate)
@@ -625,7 +634,7 @@ class ModelManager:
         self._error_counts[key_id] = self._error_counts.get(key_id, 0) + 1
         err_lower = str(error_type or "").lower()
         if retry_after_ms and retry_after_ms > 0:
-            cooldown_s = min(max(retry_after_ms / 1000.0, 5.0), 300.0)
+            cooldown_s = min(max(retry_after_ms / 1000.0, 5.0), 86400.0)
         elif "402" in err_lower or "payment" in err_lower or "insufficient" in err_lower or "balance" in err_lower or "credit" in err_lower:
             cooldown_s = 600.0
         elif "401" in err_lower or "invalid" in err_lower:
