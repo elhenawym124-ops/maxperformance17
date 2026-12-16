@@ -4,6 +4,7 @@ import {
   FileSpreadsheet,
   FileText,
   Link2,
+  Paperclip,
   Plus,
   Printer,
   Settings2,
@@ -243,6 +244,17 @@ export const ClientAccountTab: React.FC<Props> = ({
                           )}
                           {payment.treasuryStatus === "PENDING_CONFIRM" && (
                             <Pill tone="warning">بانتظار الترحيل</Pill>
+                          )}
+                          {payment.receiptUrl && (
+                            <a
+                              href={payment.receiptUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-0.5 font-semibold text-primary hover:underline"
+                            >
+                              <Paperclip className="size-3" aria-hidden />
+                              الإيصال
+                            </a>
                           )}
                         </span>
                       </div>
