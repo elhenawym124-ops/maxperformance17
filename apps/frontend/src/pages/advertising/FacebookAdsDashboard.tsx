@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
+  AlertTriangle,
   ArrowUpRight,
   Bot,
   CalendarDays,
@@ -14,6 +15,7 @@ import {
   Target,
   TrendingUp,
   Wallet,
+  X,
   Zap,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -95,6 +97,9 @@ const FacebookAdsDashboard: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [copilotOpen, setCopilotOpen] = useState(false);
+  const [campaignsError, setCampaignsError] = useState<string | null>(null);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [requestedAccountNoticeDismissed, setRequestedAccountNoticeDismissed] = useState(false);
   const requestSeqRef = useRef(0);
   const autoSyncedAccountsRef = useRef<Set<string>>(new Set());
   const [filters, setFilters] = useState<DashboardFilters>(() =>
@@ -106,6 +111,8 @@ const FacebookAdsDashboard: React.FC = () => {
     selectedAdAccount,
     selectedAdAccountId,
     loading: contextLoading,
+    error: accountsError,
+    requestedAdAccountMissing,
     refreshAdAccounts,
     setSelectedAdAccountId,
   } = accountContext;
@@ -154,12 +161,17 @@ const FacebookAdsDashboard: React.FC = () => {
       if (!adAccountId) {
         try {
           setLoading(true);
+          setCampaignsError(null);
+          setSummaryError(null);
           const localCampaigns = await facebookAdsService.getCampaigns(undefined as any);
           if (reqId !== requestSeqRef.current) return;
           setCampaigns(localCampaigns || []);
-        } catch {
+        } catch (error: unknown) {
           if (reqId !== requestSeqRef.current) return;
           setCampaigns([]);
+          setCampaignsError(
+            getApiErrorMessage(error, isEn ? "Could not load campaigns" : "تعذر تحميل الحملات"),
+          );
         } finally {
           if (reqId === requestSeqRef.current) setLoading(false);
         }
@@ -174,10 +186,13 @@ const FacebookAdsDashboard: React.FC = () => {
         setLoading(true);
         let campaignsFailed = false;
         let performanceFailed = false;
+        setCampaignsError(null);
+        setSummaryError(null);
         const campaignPromise = facebookAdsService
           .getCampaigns(adAccountId)
           .then((campaignData) => {
             if (reqId !== requestSeqRef.current) return [];
+            setCampaignsError(null);
             setCampaigns(campaignData);
             setLoading(false);
             return campaignData;
@@ -185,7 +200,17 @@ const FacebookAdsDashboard: React.FC = () => {
           .catch((err) => {
             campaignsFailed = true;
             console.error("Error loading campaigns:", err);
-            if (reqId === requestSeqRef.current) setLoading(false);
+            if (reqId === requestSeqRef.current) {
+              setLoading(false);
+              setCampaignsError(
+                getApiErrorMessage(
+                  err,
+                  isEn
+                    ? "Could not receive campaign data from Meta. Please try again."
+                    : "لم يتم استلام بيانات الحملات من Meta؛ حاول مرة أخرى.",
+                ),
+              );
+            }
             return [];
           });
 
@@ -198,12 +223,20 @@ const FacebookAdsDashboard: React.FC = () => {
           )
           .then((summary) => {
             if (reqId !== requestSeqRef.current) return null;
+            setSummaryError(null);
             setPerformanceSummary(summary);
             return summary;
           })
           .catch((e) => {
             performanceFailed = true;
             console.warn("Performance summary fetch warning:", e);
+            if (reqId === requestSeqRef.current) {
+              setSummaryError(
+                isEn
+                  ? "Some performance data could not be loaded."
+                  : "تعذر تحميل جزء من بيانات الأداء.",
+              );
+            }
             return null;
           });
 
@@ -228,19 +261,27 @@ const FacebookAdsDashboard: React.FC = () => {
         return !campaignsFailed && !performanceFailed;
       } catch (error: unknown) {
         if (reqId === requestSeqRef.current) {
-          toast.error(getApiErrorMessage(error, "فشل تحميل حملات Meta"));
+          const message = getApiErrorMessage(
+            error,
+            isEn
+              ? "Could not receive campaign data from Meta. Please try again."
+              : "لم يتم استلام بيانات الحملات من Meta؛ حاول مرة أخرى.",
+          );
+          setCampaignsError(message);
+          toast.error(message);
         }
         return false;
       } finally {
         if (reqId === requestSeqRef.current) setLoading(false);
       }
     },
-    [dateRange.endDate, dateRange.startDate, selectedAdAccountId],
+    [dateRange.endDate, dateRange.startDate, isEn, selectedAdAccountId],
   );
 
   // Auto-save & sync when user switches to a newly assigned Meta ad account not yet saved locally
   const handleSelectAdAccount = useCallback(
     async (nextAccountId: string) => {
+      setRequestedAccountNoticeDismissed(true);
       setSelectedAdAccountId(nextAccountId);
       if (!nextAccountId) return;
       const target = adAccounts.find(
@@ -290,6 +331,8 @@ const FacebookAdsDashboard: React.FC = () => {
       setCampaigns([]);
       setPerformanceSummary(null);
       setDecisionSummary(null);
+      setCampaignsError(null);
+      setSummaryError(null);
       setLoading(false);
       return;
     }
@@ -408,13 +451,54 @@ const FacebookAdsDashboard: React.FC = () => {
     return hasSalesObjective || hasRevenue || hasMultiplePurchases;
   }, [campaigns, performanceSummary?.totals.purchaseValue, performanceSummary?.totals.purchases]);
 
-  if (loading && !selectedAdAccount) {
+  const showInitialSkeleton =
+    (contextLoading && !selectedAdAccount) ||
+    (Boolean(selectedAdAccount) && loading && campaigns.length === 0 && !campaignsError);
+
+  if (showInitialSkeleton) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 animate-spin rounded-full border-2 border-border border-t-primary" />
-          <p className="text-xs font-bold text-muted-foreground">جاري تحميل إعلانات فيسبوك...</p>
-        </div>
+      <div className="min-h-screen bg-background text-foreground" dir={isEn ? "ltr" : "rtl"}>
+        <main className="mx-auto flex max-w-7xl flex-col gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:p-4">
+          <p className="sr-only" role="status">
+            {isEn ? "Loading Meta ads..." : "جاري تحميل إعلانات Meta..."}
+          </p>
+          <section className="rounded-xl border border-border/70 bg-card p-2.5 sm:p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="h-7 w-32 animate-pulse rounded-lg bg-muted" />
+              <div className="h-7 w-40 animate-pulse rounded-full bg-muted" />
+            </div>
+            <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border/50 pt-2.5">
+              <div className="h-9 w-44 max-w-[45%] animate-pulse rounded-lg bg-muted" />
+              <div className="h-9 w-28 animate-pulse rounded-lg bg-muted" />
+            </div>
+          </section>
+          <section className="grid grid-cols-2 gap-2 sm:gap-2.5 xl:grid-cols-4">
+            {[0, 1, 2, 3].map((item) => (
+              <div key={item} className="rounded-xl border border-border/70 bg-card p-3 sm:p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="h-3 w-20 animate-pulse rounded bg-muted" />
+                  <div className="h-7 w-7 animate-pulse rounded-lg bg-muted" />
+                </div>
+                <div className="mt-2 h-5 w-24 animate-pulse rounded bg-muted" />
+              </div>
+            ))}
+          </section>
+          <div className="h-20 animate-pulse rounded-xl bg-muted/60" />
+          <section className="rounded-xl border border-border/70 bg-card p-3">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-20 animate-pulse rounded-lg bg-muted" />
+              <div className="h-8 w-20 animate-pulse rounded-lg bg-muted" />
+              <div className="ms-auto h-8 w-full max-w-xs animate-pulse rounded-lg bg-muted" />
+            </div>
+            {[0, 1, 2].map((item) => (
+              <div key={item} className="mt-3 flex items-center gap-3">
+                <div className="h-8 w-8 animate-pulse rounded-full bg-muted" />
+                <div className="h-4 flex-1 animate-pulse rounded bg-muted" />
+                <div className="h-4 w-16 animate-pulse rounded bg-muted" />
+              </div>
+            ))}
+          </section>
+        </main>
       </div>
     );
   }
@@ -431,6 +515,8 @@ const FacebookAdsDashboard: React.FC = () => {
       ? totals.cpm ?? (totals.spend / totals.impressions) * 1000
       : 0;
   const primaryTotalResult = getPrimaryResultMeta(totals, null, isEn);
+  const dataWarning =
+    summaryError || (campaignsError && campaigns.length > 0 ? campaignsError : null);
 
   return (
     <div className="min-h-screen bg-background text-foreground" dir={isEn ? "ltr" : "rtl"}>
@@ -440,10 +526,12 @@ const FacebookAdsDashboard: React.FC = () => {
           {/* Row 1: Identity, Live Count, Clean Balance Pill + Primary CTAs */}
           <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 min-w-0">
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
-                <Megaphone className="h-3.5 w-3.5 shrink-0" />
+              <h1 className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-foreground sm:text-base">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary sm:h-7 sm:w-7">
+                  <Megaphone className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                </span>
                 <span>{isEn ? "Meta Ads" : "إعلانات Meta"}</span>
-              </span>
+              </h1>
 
               {stats.delivering > 0 && (
                 <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">
@@ -499,7 +587,7 @@ const FacebookAdsDashboard: React.FC = () => {
           {/* Row 2: Account Selector, Date Preset + Sync/Refresh Actions */}
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2.5">
             <div className="flex flex-1 flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
-              <div className="min-w-[160px] flex-1 sm:flex-none sm:w-56">
+              <div className="min-w-0 flex-1 sm:flex-none sm:w-56">
                 <Select
                   value={selectedAdAccountId || "__none__"}
                   onValueChange={(val) => {
@@ -550,7 +638,7 @@ const FacebookAdsDashboard: React.FC = () => {
                 </Select>
               </div>
 
-              <div className="min-w-[148px] sm:w-44 shrink-0">
+              <div className="w-[124px] sm:w-44 shrink-0">
                 <SelectFilter
                   compact
                   icon={CalendarDays}
@@ -568,10 +656,11 @@ const FacebookAdsDashboard: React.FC = () => {
                 onClick={handleSyncWithMeta}
                 disabled={syncing || !selectedAdAccountId}
                 title={isEn ? "Sync campaigns from Meta" : "مزامنة الحملات من Meta"}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors active:scale-[0.97] disabled:opacity-50 cursor-pointer"
+                aria-label={isEn ? "Sync campaigns from Meta" : "مزامنة الحملات من Meta"}
+                className="inline-flex h-9 w-9 sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-0 sm:px-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors active:scale-[0.97] disabled:opacity-50 cursor-pointer"
               >
                 <Zap className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-                <span>{isEn ? "Sync Meta" : "مزامنة Meta"}</span>
+                <span className="hidden sm:inline">{isEn ? "Sync Meta" : "مزامنة Meta"}</span>
               </button>
 
               <button
@@ -579,7 +668,8 @@ const FacebookAdsDashboard: React.FC = () => {
                 onClick={handleManualRefresh}
                 disabled={refreshing}
                 title={isEn ? "Refresh" : "تحديث"}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors active:scale-[0.97] cursor-pointer"
+                aria-label={isEn ? "Refresh" : "تحديث"}
+                className="inline-flex h-9 w-9 sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-0 sm:px-2.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors active:scale-[0.97] cursor-pointer"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
                 <span className="hidden sm:inline">{isEn ? "Refresh" : "تحديث"}</span>
@@ -588,11 +678,55 @@ const FacebookAdsDashboard: React.FC = () => {
           </div>
         </section>
 
+        {requestedAdAccountMissing && selectedAdAccountId && !requestedAccountNoticeDismissed && (
+          <section
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-relaxed text-foreground"
+          >
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
+            <p className="min-w-0 flex-1">
+              {isEn
+                ? "The ad account in the link is not available for this company. Showing another account instead."
+                : "الحساب الإعلاني المذكور في الرابط غير متاح لهذه الشركة؛ يتم عرض حساب آخر بدلاً منه."}
+            </p>
+            <button
+              type="button"
+              onClick={() => setRequestedAccountNoticeDismissed(true)}
+              aria-label={isEn ? "Dismiss" : "إخفاء"}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-warning/20 hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </section>
+        )}
+
+        {selectedAdAccountId && dataWarning && (
+          <section
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-relaxed text-foreground"
+          >
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
+            <p className="min-w-0 flex-1">{dataWarning}</p>
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedAdAccountId) void loadCampaigns(selectedAdAccountId, true);
+              }}
+              disabled={loading}
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border/70 bg-card px-2 text-[11px] font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
+              {isEn ? "Retry" : "إعادة المحاولة"}
+            </button>
+          </section>
+        )}
+
         {/* 4 Complete Objective-Aware KPI Cards */}
+        {selectedAdAccountId && !(campaignsError && campaigns.length === 0) && (
         <section className="grid grid-cols-2 gap-2 sm:gap-2.5 xl:grid-cols-4">
           <MetricCard
             label={isEn ? "Total Spend" : "إجمالي الإنفاق"}
-            value={formatCurrency(totals?.spend || 0, selectedCurrency)}
+            value={totals ? formatCurrency(totals.spend || 0, selectedCurrency) : "—"}
             icon={Wallet}
             variant="spend"
             subtitle={
@@ -605,15 +739,13 @@ const FacebookAdsDashboard: React.FC = () => {
             <>
               <MetricCard
                 label={isEn ? "Tracked Purchases" : "المبيعات المسجلة"}
-                value={formatNumber(totals?.purchases || 0)}
+                value={totals ? formatNumber(totals.purchases || 0) : "—"}
                 icon={ShoppingBag}
                 variant="results"
                 subtitle={
-                  (totals?.purchaseValue || 0) > 0
-                    ? `${isEn ? "Value:" : "القيمة:"} ${formatCurrency(totals?.purchaseValue || 0, selectedCurrency)}`
-                    : isEn
-                      ? "Meta & Pixel conversions"
-                      : "التحويلات المسجلة من Meta والبيكسل"
+                  totals && (totals.purchaseValue || 0) > 0
+                    ? `${isEn ? "Value:" : "القيمة:"} ${formatCurrency(totals.purchaseValue, selectedCurrency)}`
+                    : undefined
                 }
               />
               <MetricCard
@@ -639,11 +771,9 @@ const FacebookAdsDashboard: React.FC = () => {
                     : undefined
                 }
                 subtitle={
-                  (totals?.reach || 0) > 0
-                    ? `${isEn ? "Reach:" : "الوصول:"} ${formatNumber(totals?.reach || 0)}`
-                    : isEn
-                      ? "Revenue per currency spent"
-                      : "العائد لكل وحدة إنفاق"
+                  totals && (totals.reach || 0) > 0
+                    ? `${isEn ? "Reach:" : "الوصول:"} ${formatNumber(totals.reach)}`
+                    : undefined
                 }
               />
               <MetricCard
@@ -656,11 +786,9 @@ const FacebookAdsDashboard: React.FC = () => {
                 icon={Target}
                 variant="cpa"
                 subtitle={
-                  (totals?.clicks || 0) > 0
-                    ? `CPC ${formatCurrency(totals?.cpc || 0, selectedCurrency)} · CTR ${formatPercentage(totals?.ctr || 0)}`
-                    : isEn
-                      ? "Cost per acquisition"
-                      : "متوسط تكلفة الاستحواذ"
+                  totals && (totals.clicks || 0) > 0
+                    ? `CPC ${formatCurrency(totals.cpc || 0, selectedCurrency)} · CTR ${formatPercentage(totals.ctr || 0)}`
+                    : undefined
                 }
               />
             </>
@@ -672,7 +800,7 @@ const FacebookAdsDashboard: React.FC = () => {
                     ? `Results (${primaryTotalResult.label})`
                     : `النتائج (${primaryTotalResult.label})`
                 }
-                value={formatNumber(primaryTotalResult.value)}
+                value={totals ? formatNumber(primaryTotalResult.value) : "—"}
                 icon={Target}
                 variant="results"
                 badge={
@@ -683,7 +811,7 @@ const FacebookAdsDashboard: React.FC = () => {
                       }
                     : undefined
                 }
-                subtitle={(() => {
+                subtitle={totals ? (() => {
                   const parts: string[] = [];
                   if ((totals?.messages || 0) > 0) {
                     parts.push(
@@ -707,22 +835,24 @@ const FacebookAdsDashboard: React.FC = () => {
                     );
                   }
                   return parts.slice(0, 2).join(" · ") || primaryTotalResult.costUnit;
-                })()}
+                })() : undefined}
               />
               <MetricCard
                 label={isEn ? "Reach & Impressions" : "الوصول والظهور"}
-                value={formatNumber(totals?.reach || totals?.impressions || 0)}
+                value={totals ? formatNumber(totals.reach || totals.impressions || 0) : "—"}
                 icon={Eye}
                 variant="roas"
                 subtitle={
-                  isEn
-                    ? `Impr: ${formatNumber(totals?.impressions || 0)} · Freq ${formatNumber(totals?.frequency || 0, 2)}x`
-                    : `الظهور: ${formatNumber(totals?.impressions || 0)} · التكرار ${formatNumber(totals?.frequency || 0, 2)}x`
+                  totals
+                    ? isEn
+                      ? `Impr: ${formatNumber(totals.impressions || 0)} · Freq ${formatNumber(totals.frequency || 0, 2)}x`
+                      : `الظهور: ${formatNumber(totals.impressions || 0)} · التكرار ${formatNumber(totals.frequency || 0, 2)}x`
+                    : undefined
                 }
               />
               <MetricCard
                 label={isEn ? "Clicks & CPC" : "النقرات وتكلفة النقرة"}
-                value={formatNumber(totals?.clicks || 0)}
+                value={totals ? formatNumber(totals.clicks || 0) : "—"}
                 icon={MousePointerClick}
                 variant="cpa"
                 badge={
@@ -734,18 +864,47 @@ const FacebookAdsDashboard: React.FC = () => {
                     : undefined
                 }
                 subtitle={
-                  (totals?.clicks || 0) > 0
-                    ? `CPC ${formatCurrency(totals?.cpc || 0, selectedCurrency)} · ${isEn ? "Links:" : "رابط:"} ${formatNumber(totals?.linkClicks || 0)}`
-                    : isEn
-                      ? "Average cost per click"
-                      : "متوسط تكلفة النقرة"
+                  totals && (totals.clicks || 0) > 0
+                    ? `CPC ${formatCurrency(totals.cpc || 0, selectedCurrency)} · ${isEn ? "Links:" : "رابط:"} ${formatNumber(totals.linkClicks || 0)}`
+                    : undefined
                 }
               />
             </>
           )}
         </section>
+        )}
 
-        {!selectedAdAccountId ? (
+        {accountsError && adAccounts.length === 0 ? (
+          <section
+            role="alert"
+            className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center"
+          >
+            <AlertTriangle className="mx-auto h-8 w-8 text-destructive" />
+            <h2 className="mt-2 text-sm font-bold">
+              {isEn ? "Could not load ad accounts" : "تعذر تحميل الحسابات الإعلانية"}
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground" dir="auto">
+              {accountsError}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => void refreshAdAccounts()}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-4 text-xs font-semibold text-foreground hover:bg-muted"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {isEn ? "Retry" : "إعادة المحاولة"}
+              </button>
+              <Link
+                to="/advertising/facebook-ads/connection"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground hover:opacity-90 transition-opacity"
+              >
+                <ArrowUpRight className="h-4 w-4" />
+                {isEn ? "Connect / Manage Ad Accounts" : "إدارة وربط الحسابات الإعلانية"}
+              </Link>
+            </div>
+          </section>
+        ) : !selectedAdAccountId ? (
           <section className="rounded-xl border border-dashed border-border bg-card p-6 text-center">
             <h3 className="text-sm font-bold">
               {isEn ? "No Ad Account Selected" : "لم يتم اختيار حساب إعلاني"}
@@ -764,6 +923,28 @@ const FacebookAdsDashboard: React.FC = () => {
                 {isEn ? "Connect / Manage Ad Accounts" : "إدارة وربط الحسابات الإعلانية"}
               </Link>
             </div>
+          </section>
+        ) : campaignsError && campaigns.length === 0 ? (
+          <section
+            role="alert"
+            className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center"
+          >
+            <AlertTriangle className="mx-auto h-8 w-8 text-destructive" />
+            <h2 className="mt-2 text-sm font-bold">
+              {isEn ? "Could not load campaigns" : "تعذر تحميل الحملات من Meta"}
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground" dir="auto">
+              {campaignsError}
+            </p>
+            <button
+              type="button"
+              onClick={() => void loadCampaigns(selectedAdAccountId, true)}
+              disabled={loading}
+              className="mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              {isEn ? "Retry" : "إعادة المحاولة"}
+            </button>
           </section>
         ) : (
           <>

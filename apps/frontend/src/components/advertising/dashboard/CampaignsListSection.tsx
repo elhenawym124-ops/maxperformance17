@@ -358,6 +358,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                   <button
                     key={chip.value}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => updateFilters({ statusFilter: chip.value })}
                     className={`inline-flex shrink-0 whitespace-nowrap items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                       isSelected
@@ -390,8 +391,8 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                 onChange={(event) => updateFilters({ searchTerm: event.target.value })}
                 placeholder={
                   isEn
-                    ? "Search by campaign name, objective, or ID..."
-                    : "ابحث باسم الحملة أو الهدف أو ID..."
+                    ? "Search campaigns..."
+                    : "ابحث باسم الحملة..."
                 }
                 className="h-9 w-full rounded-lg border border-border/70 bg-background ps-9 pe-3 text-xs font-medium text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
               />
@@ -412,6 +413,8 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
               <button
                 type="button"
                 onClick={() => setShowExtraFilters((prev) => !prev)}
+                aria-expanded={showExtraFilters}
+                aria-controls="campaign-extra-filters"
                 className={`inline-flex h-9 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors cursor-pointer ${
                   showExtraFilters
                     ? "border-primary/40 bg-primary/10 text-primary"
@@ -425,7 +428,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
           </div>
 
           {showExtraFilters && (
-            <div className="grid gap-2.5 sm:grid-cols-2 pt-2.5 border-t border-border dark:border-border">
+            <div id="campaign-extra-filters" className="grid gap-2.5 sm:grid-cols-2 pt-2.5 border-t border-border dark:border-border">
               <SelectFilter
                 icon={Target}
                 label={isEn ? "Objective" : "الهدف الإعلاني"}
@@ -568,6 +571,9 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                     <div className="sticky start-0 z-10 flex items-start gap-2 min-w-0 bg-card pe-2">
                       <button
                         type="button"
+                        role="switch"
+                        aria-checked={isActive}
+                        aria-label={isEn ? `Activate campaign ${campaign.name}` : `تشغيل الحملة ${campaign.name}`}
                         onClick={() => handleToggleStatus(campaign)}
                         disabled={isToggling}
                         title={isActive ? (isEn ? "Pause Campaign" : "إيقاف الحملة") : (isEn ? "Resume Campaign" : "تنشيط الحملة")}
@@ -592,7 +598,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenQuickView(campaign)}
-                          className="block max-w-full truncate text-start text-xs font-bold text-foreground hover:text-primary transition-colors cursor-pointer"
+                          className="block max-w-full truncate text-start text-sm font-bold text-foreground hover:text-primary transition-colors cursor-pointer"
                           title={campaign.name}
                         >
                           {campaign.name}
@@ -816,32 +822,31 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                     <div className="flex items-start gap-2 min-w-0">
                       <button
                         type="button"
+                        role="switch"
+                        aria-checked={isActive}
+                        aria-label={isEn ? `Activate campaign ${campaign.name}` : `تشغيل الحملة ${campaign.name}`}
+                        title={isActive ? (isEn ? "Pause Campaign" : "إيقاف الحملة") : (isEn ? "Resume Campaign" : "تنشيط الحملة")}
                         onClick={() => handleToggleStatus(campaign)}
                         disabled={isToggling}
-                        aria-label={
-                          isActive
-                            ? isEn
-                              ? `Pause ${campaign.name}`
-                              : `إيقاف حملة ${campaign.name}`
-                            : isEn
-                              ? `Resume ${campaign.name}`
-                              : `تنشيط حملة ${campaign.name}`
-                        }
-                        className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                          isActive ? "bg-success" : "bg-muted-foreground/30"
-                        }`}
+                        className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-start justify-center rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-60"
                       >
-                        {isToggling ? (
-                          <span className="absolute inset-0 flex items-center justify-center">
-                            <Loader2 className="h-2.5 w-2.5 animate-spin text-white" />
-                          </span>
-                        ) : (
-                          <span
-                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
-                              isActive ? (isEn ? "translate-x-4" : "-translate-x-4") : "translate-x-0"
-                            }`}
-                          />
-                        )}
+                        <span
+                          className={`relative mt-0.5 inline-flex h-5 w-9 items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
+                            isActive ? "bg-success" : "bg-muted-foreground/30"
+                          }`}
+                        >
+                          {isToggling ? (
+                            <span className="absolute inset-0 flex items-center justify-center">
+                              <Loader2 className="h-2.5 w-2.5 animate-spin text-white" />
+                            </span>
+                          ) : (
+                            <span
+                              className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
+                                isActive ? (isEn ? "translate-x-4" : "-translate-x-4") : "translate-x-0"
+                              }`}
+                            />
+                          )}
+                        </span>
                       </button>
 
                       <div className="min-w-0 flex-1">
@@ -849,7 +854,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                           <button
                             type="button"
                             onClick={() => handleOpenQuickView(campaign)}
-                            className="text-start text-xs font-bold text-foreground hover:text-primary dark:text-white dark:hover:text-primary transition-colors"
+                            className="text-start text-sm font-bold text-foreground hover:text-primary dark:text-white dark:hover:text-primary transition-colors"
                           >
                             {campaign.name}
                           </button>
@@ -866,7 +871,11 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                         </div>
 
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground dark:text-muted-foreground">
-                          <span>{getObjectiveLabel(campaign.objective)}</span>
+                          <span>
+                            {isEn
+                              ? `Objective: ${getObjectiveLabel(campaign.objective)}`
+                              : `الهدف: ${getObjectiveLabel(campaign.objective)}`}
+                          </span>
                           {!campaign.facebookCampaignId && (
                             <>
                               <span>•</span>
@@ -879,27 +888,27 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
 
                     {/* Single-depth objective-aware metric row for mobile */}
                     <div
-                      className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1.05fr)_minmax(0,1.1fr)_minmax(0,0.75fr)] gap-1 rounded-lg border border-border/70 bg-muted/50 px-2 py-2 text-center"
+                      className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1.05fr)_minmax(0,1.1fr)_minmax(0,0.75fr)] gap-1 border-t border-border/70 pt-2 text-center"
                       dir="ltr"
                     >
                       <div className="min-w-0">
-                        <span className="block text-[10px] text-muted-foreground">{isEn ? "Spend" : "الإنفاق"}</span>
-                        <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
+                        <span className="block text-[11px] text-muted-foreground">{isEn ? "Spend" : "الإنفاق"}</span>
+                        <span className="block truncate whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground">
                           {formatCurrency(performance?.spend || 0, selectedCurrency)}
                         </span>
                       </div>
                       <div className="min-w-0">
-                        <span className="block truncate text-[10px] text-muted-foreground">
+                        <span className="block truncate text-[11px] text-muted-foreground">
                           {primaryResult.label}
                         </span>
-                        <span className="block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-foreground">
+                        <span className="block truncate whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground">
                           {primaryResult.value > 0
                             ? formatNumber(primaryResult.value)
                             : "—"}
                         </span>
                       </div>
                       <div className="min-w-0">
-                        <span className="block truncate text-[10px] text-muted-foreground">
+                        <span className="block truncate text-[11px] text-muted-foreground">
                           {hasPurchaseValue
                             ? "ROAS"
                             : isEn
@@ -907,7 +916,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                               : "التكلفة"}
                         </span>
                         <span
-                          className={`block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums ${
+                          className={`block truncate whitespace-nowrap font-mono text-xs font-bold tabular-nums ${
                             hasPurchaseValue && (performance?.roas || 0) >= 2
                               ? "text-success"
                               : "text-foreground"
@@ -921,9 +930,9 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                         </span>
                       </div>
                       <div className="min-w-0">
-                        <span className="block text-[10px] text-muted-foreground">CTR</span>
+                        <span className="block text-[11px] text-muted-foreground">CTR</span>
                         <span
-                          className={`block truncate whitespace-nowrap font-mono text-[11px] font-bold tabular-nums ${
+                          className={`block truncate whitespace-nowrap font-mono text-xs font-bold tabular-nums ${
                             (performance?.ctr || 0) >= 1.5 ? "text-success" : "text-foreground"
                           }`}
                         >
@@ -937,7 +946,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground min-w-0">
                         <span className="inline-flex items-center gap-1" dir="ltr">
                           <span className="font-mono font-bold tabular-nums text-foreground">
-                            {currentBudget > 0
+                            {currentBudget > 0 || !isAboBudget
                               ? formatCurrency(currentBudget, selectedCurrency)
                               : isEn
                                 ? "Ad Sets"

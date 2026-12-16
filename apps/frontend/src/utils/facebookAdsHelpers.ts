@@ -479,7 +479,7 @@ export const getHealthDecision = (
 ): HealthDecisionResult => {
   if (!performance || performance.impressions === 0) {
     return {
-      label: "لا توجد عينة",
+      label: "لا يوجد تسليم",
       labelEn: "No Delivery",
       detail: "لا توجد انطباعات مسجلة بعد، المشكلة غالباً في حالة الحملة أو فحص المجموعات الإعلانية.",
       detailEn: "No impressions recorded yet. Check campaign delivery or ad set status.",

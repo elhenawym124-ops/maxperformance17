@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   facebookAdsService,
@@ -45,6 +45,7 @@ export function useFacebookAdsAccountContext() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const requestedAdAccountId = searchParams.get("adAccountId");
+  const initialRequestedAdAccountId = useRef(requestedAdAccountId);
 
   const loadAdAccounts = async () => {
     try {
@@ -129,6 +130,15 @@ export function useFacebookAdsAccountContext() {
     [adAccounts, selectedAdAccountId],
   );
 
+  const requestedAdAccountMissing = useMemo(
+    () =>
+      Boolean(initialRequestedAdAccountId.current) &&
+      !loading &&
+      !error &&
+      !findAccount(adAccounts, initialRequestedAdAccountId.current),
+    [adAccounts, error, loading],
+  );
+
   useEffect(() => {
     if (!selectedAdAccountId) {
       return;
@@ -168,6 +178,7 @@ export function useFacebookAdsAccountContext() {
     adAccounts,
     selectedAdAccount,
     selectedAdAccountId,
+    requestedAdAccountMissing,
     hasMultipleAdAccounts: adAccounts.length > 1,
     requiresAdAccountSelection: !loading && !selectedAdAccountId,
     loading,
