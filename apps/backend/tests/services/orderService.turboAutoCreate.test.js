@@ -789,6 +789,38 @@ describe('OrderService - Turbo Auto-Shipment Creation & Idempotency', () => {
       expect(result.shipmentId).toBe('39185858');
       expect(mockCreateShipment).not.toHaveBeenCalled();
     });
+
+    test('23. Holds order as AREA_UNRESOLVED when AI area resolution fails transiently', async () => {
+      const turboAiAreaResolver = require('../../services/turbo/turboAiAreaResolver');
+      const order = {
+        id: 'ord_1',
+        orderNumber: 'ORD-123',
+        companyId: 'comp_1',
+        customerPhone: '01012345678',
+        status: 'PENDING',
+        turboShipmentId: null,
+        customer: { name: 'John' },
+        orderItems: [{ id: 'item_1' }],
+        company: { turboEnabled: true, turboAutoCreate: true, turboApiKey: 'key_123' }
+      };
+      jest.spyOn(turboAiAreaResolver, 'resolveAndApplyTurboLocation').mockResolvedValue({
+        resolved: false,
+        skipped: false,
+        transientAiFailure: true,
+        reason: 'AI_CALL_FAILED'
+      });
+      mockFormatOrderForTurbo.mockImplementationOnce(() => ({
+        ...defaultFormattedOrder,
+        city: '',
+        area: ''
+      }));
+
+      const result = await orderService.autoCreateTurboShipmentForOrder(order, 'comp_1');
+
+      expect(result.success).toBe(false);
+      expect(result.reason).toBe('AREA_UNRESOLVED');
+      expect(result.areaResolution?.transientAiFailure).toBe(true);
+      expect(mockCreateShipment).not.toHaveBeenCalled();
+    });
   });
 });
-

@@ -2992,18 +2992,6 @@ router.post('/', async (req, res) => {
       console.warn('⚠️ [ORDER-NEW-ALERT] storefront bootstrap failed:', alertBootstrapError?.message);
     }
 
-    // 🤖 تحديد منطقة تربو بالذكاء الاصطناعي للطلبات الجديدة (اختياري، غير معطّل للاستجابة)
-    setImmediate(() => {
-      try {
-        const { resolveTurboLocationOnOrderCreate } = require('../services/turbo/turboAiAreaResolver');
-        void resolveTurboLocationOnOrderCreate({
-          prisma,
-          companyId: company.id,
-          order: createdOrder,
-        }).catch((err) => console.warn('⚠️ [TURBO-AI-ON-CREATE]', err?.message));
-      } catch {}
-    });
-
     // 🛒 تصدير تلقائي لـ WooCommerce والأنظمة التابعة (في الخلفية)
     let dropshippingRoutingError = null;
     try {
@@ -3129,6 +3117,19 @@ router.post('/', async (req, res) => {
               orderService.autoCreateTurboShipmentForOrder(createdOrder.id, company.id, { stage: 'ON_ORDER' }).catch(turboErr => {
                 console.warn('⚠️ [TURBO-AUTO-STOREFRONT] Failed to auto-create shipment on order creation:', turboErr.message);
               });
+            } else {
+              // No automatic ON_ORDER shipment will run → run the optional on-create
+              // area resolver once (auto-create resolves the area itself).
+              try {
+                const { resolveTurboLocationOnOrderCreate } = require('../services/turbo/turboAiAreaResolver');
+                void resolveTurboLocationOnOrderCreate({
+                  prisma,
+                  companyId: company.id,
+                  order: createdOrder,
+                }).catch((err) => console.warn('⚠️ [TURBO-AI-ON-CREATE]', err?.message));
+              } catch (onCreateErr) {
+                console.warn('⚠️ [TURBO-AI-ON-CREATE] bootstrap failed:', onCreateErr?.message);
+              }
             }
             autoCreateNonTurboShipmentsForOrder(prisma, createdOrder.id, company.id, { stage: 'ON_ORDER' }).catch(() => {});
           } catch (carrierErr) {
@@ -4677,7 +4678,6 @@ router.patch('/orders/:orderNumber/payment-status', async (req, res) => {
 });
 
 module.exports = router;
-
 
 
 

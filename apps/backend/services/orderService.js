@@ -843,17 +843,6 @@ class OrderService {
       // تحديث إحصائيات العميل
       await this.updateCustomerStats(resolvedCustomerId, parseFloat(total));
 
-      // 🤖 تحديد منطقة تربو بالذكاء الاصطناعي للطلبات الجديدة (اختياري، غير معطّل)
-      setImmediate(() => {
-        try {
-          void turboAiAreaResolver.resolveTurboLocationOnOrderCreate({
-            prisma: this.getPrisma(),
-            companyId,
-            order,
-          }).catch((err) => console.warn('⚠️ [TURBO-AI-ON-CREATE]', err?.message));
-        } catch {}
-      });
-
       // 🛒 تصدير تلقائي لـ WooCommerce (في الخلفية) - تجاهل للطلبات المكررة
       if (!isDuplicate) {
         try {
@@ -895,6 +884,18 @@ class OrderService {
             this.autoCreateTurboShipmentForOrder(order.id, companyId, { stage: matchedTurboStage }).catch(turboErr => {
               console.warn('⚠️ [TURBO-AUTO-CONV] Failed to auto-create shipment on conversation order creation:', turboErr.message);
             });
+          } else {
+            // No automatic shipment creation will run for this order → run the optional
+            // on-create area resolver once (auto-create resolves the area itself).
+            try {
+              void turboAiAreaResolver.resolveTurboLocationOnOrderCreate({
+                prisma: this.getPrisma(),
+                companyId,
+                order,
+              }).catch((err) => console.warn('⚠️ [TURBO-AI-ON-CREATE]', err?.message));
+            } catch (onCreateErr) {
+              console.warn('⚠️ [TURBO-AI-ON-CREATE] bootstrap failed:', onCreateErr?.message);
+            }
           }
           for (const st of candidateStages) {
             autoCreateNonTurboShipmentsForOrder(this.getPrisma(), order.id, companyId, { stage: st }).catch(() => {});
@@ -3955,7 +3956,6 @@ class OrderService {
         areaResolution &&
         !areaResolution.resolved &&
         !areaResolution.skipped &&
-        !areaResolution.transientAiFailure &&
         isGenericOrEmptyLocation(orderData.area || orderData.city) &&
         !options.allowUnmappedArea
       ) {
@@ -4336,7 +4336,6 @@ class OrderService {
         guestAreaResolution &&
         !guestAreaResolution.resolved &&
         !guestAreaResolution.skipped &&
-        !guestAreaResolution.transientAiFailure &&
         isGenericOrEmptyLocation(guestOrderData.area || guestOrderData.city) &&
         !options.allowUnmappedArea
       ) {
