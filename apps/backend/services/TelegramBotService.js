@@ -538,16 +538,19 @@ class TelegramBotService {
                     try {
                         const aiSetting = await getEffectiveAiAutoReplySetting(companyId, prisma);
                         if (!aiSetting?.autoReplyEnabled) { console.log('🤖 [TG-AI-AUTOREPLY] AI auto-reply disabled for company'); return; }
-                        const { isWithinWorkingHours, resolveChannelPolicy } = require('./aiReplyPolicy');
+                        const { isWithinWorkingHours, resolveChannelPolicy, evaluateHumanPause } = require('./aiReplyPolicy');
                         const channelPolicy = resolveChannelPolicy(aiSetting, 'TELEGRAM');
                         try {
                             if (!isWithinWorkingHours(channelPolicy)) { console.log('🤖 [TG-AI-AUTOREPLY] Outside working hours'); return; }
                         } catch(e) { /* continue if parsing fails */ }
 
                         const { accumulateChannel } = require('./facebookDebounceService');
+                        const scopedTelegramMessageId = metadata?.telegramMessageId != null
+                            ? `${configId || 'tg'}:${telegramId}:${metadata.telegramMessageId}`
+                            : null;
                         accumulateChannel('telegram', companyId, `${telegramId}:${conversation.id}`, {
                             message: content,
-                            messageId: metadata?.telegramMessageId || null,
+                            messageId: scopedTelegramMessageId,
                             customerId: customer.id,
                             conversationId: conversation.id,
                             companyId,
@@ -559,8 +562,31 @@ class TelegramBotService {
 
                             const latestConv = await prisma.conversation.findUnique({
                                 where: { id: first.conversationId },
-                                select: { aiEnabled: true },
+                                select: { aiEnabled: true, metadata: true },
                             });
+                            if (latestConv?.metadata) {
+                                try {
+                                    const convMeta = typeof latestConv.metadata === 'string'
+                                        ? JSON.parse(latestConv.metadata)
+                                        : latestConv.metadata;
+                                    if (convMeta?.aiPausedUntil) {
+                                        const pause = evaluateHumanPause({ meta: convMeta, policy: channelPolicy });
+                                        if (pause.blocked) {
+                                            console.log(`🤖 [TG-AI-AUTOREPLY] AI agent is paused until ${pause.pausedUntil} due to human handover on conversation ${first.conversationId}`);
+                                            return;
+                                        }
+                                        if (pause.clearPause) {
+                                            delete convMeta.aiPausedUntil;
+                                            delete convMeta.aiPauseSource;
+                                            await prisma.conversation.update({
+                                                where: { id: first.conversationId },
+                                                data: { aiEnabled: true, metadata: JSON.stringify(convMeta) },
+                                            });
+                                            latestConv.aiEnabled = true;
+                                        }
+                                    }
+                                } catch (e) {}
+                            }
                             if (latestConv && latestConv.aiEnabled === false) {
                                 console.log('🤖 [TG-AI-AUTOREPLY] AI auto-reply disabled for conversation');
                                 return;

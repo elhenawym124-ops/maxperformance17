@@ -43,19 +43,29 @@ function createMockRedis() {
       return 'OK';
     },
     async eval(script, numKeys, ...args) {
+      if (script.includes('RPUSH')) {
+        const [qKey, verKey, firstKey, lastKey, serialized, nowMs] = args;
+        const arr = lists.get(qKey) || [];
+        arr.push(serialized);
+        lists.set(qKey, arr);
+        const ver = (parseInt(strings.get(verKey), 10) || 0) + 1;
+        strings.set(verKey, String(ver));
+        if (!strings.has(firstKey)) strings.set(firstKey, String(nowMs));
+        strings.set(lastKey, String(nowMs));
+        return [arr.length, ver, strings.get(firstKey)];
+      }
       if (script.includes('LRANGE')) {
-        const qKey = args[0];
-        const firstKey = args[1];
+        const [qKey, firstKey, lastKey] = args;
         const items = lists.get(qKey) || [];
         if (items.length > 0) {
           lists.delete(qKey);
           strings.delete(firstKey);
+          if (lastKey) strings.delete(lastKey);
         }
         return items;
       }
       if (script.includes("redis.call('GET', KEYS[1]) == ARGV[1]")) {
-        const lockKey = args[0];
-        const token = args[1];
+        const [lockKey, token] = args;
         if (strings.get(lockKey) === token) {
           strings.delete(lockKey);
           return 1;

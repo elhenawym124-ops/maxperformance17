@@ -3616,7 +3616,7 @@ async function handleInstagramMessage(webhookEvent, facebookPage) {
           const { getEffectiveAiAutoReplySetting } = require('../services/aiSettingsResolver');
           const aiSetting = await getEffectiveAiAutoReplySetting(customer.companyId, prisma);
           if (!aiSetting?.autoReplyEnabled) { console.log('🤖 [IG-AI-AUTOREPLY] AI auto-reply disabled for company'); return; }
-          const { resolveChannelPolicy, isWithinWorkingHours } = require('../services/aiReplyPolicy');
+          const { resolveChannelPolicy, isWithinWorkingHours, evaluateHumanPause } = require('../services/aiReplyPolicy');
           const channelPolicy = resolveChannelPolicy(aiSetting, 'INSTAGRAM');
           try {
             if (!isWithinWorkingHours(channelPolicy)) { console.log('🤖 [IG-AI-AUTOREPLY] Outside working hours'); return; }
@@ -3645,8 +3645,29 @@ async function handleInstagramMessage(webhookEvent, facebookPage) {
 
             const latestConv = await prisma.conversation.findUnique({
               where: { id: first.conversationId },
-              select: { aiEnabled: true }
+              select: { aiEnabled: true, metadata: true }
             });
+            if (latestConv?.metadata) {
+              try {
+                const convMeta = typeof latestConv.metadata === 'string' ? JSON.parse(latestConv.metadata) : latestConv.metadata;
+                if (convMeta?.aiPausedUntil) {
+                  const pause = evaluateHumanPause({ meta: convMeta, policy: channelPolicy });
+                  if (pause.blocked) {
+                    console.log(`🤖 [IG-AI-AUTOREPLY] AI agent is paused until ${pause.pausedUntil} due to human handover on conversation ${first.conversationId}`);
+                    return;
+                  }
+                  if (pause.clearPause) {
+                    delete convMeta.aiPausedUntil;
+                    delete convMeta.aiPauseSource;
+                    await prisma.conversation.update({
+                      where: { id: first.conversationId },
+                      data: { aiEnabled: true, metadata: JSON.stringify(convMeta) }
+                    });
+                    latestConv.aiEnabled = true;
+                  }
+                }
+              } catch (e) {}
+            }
             if (latestConv && latestConv.aiEnabled === false) {
               console.log('🤖 [IG-AI-AUTOREPLY] AI auto-reply disabled for conversation');
               return;
@@ -4144,7 +4165,7 @@ async function handleTikTokMessage(inbound, companyId) {
           const { getEffectiveAiAutoReplySetting } = require('../services/aiSettingsResolver');
           const aiSetting = await getEffectiveAiAutoReplySetting(customer.companyId, prisma);
           if (!aiSetting?.autoReplyEnabled) { console.log('🤖 [TT-AI-AUTOREPLY] AI auto-reply disabled for company'); return; }
-          const { resolveChannelPolicy, isWithinWorkingHours } = require('../services/aiReplyPolicy');
+          const { resolveChannelPolicy, isWithinWorkingHours, evaluateHumanPause } = require('../services/aiReplyPolicy');
           const channelPolicy = resolveChannelPolicy(aiSetting, 'TIKTOK');
           try {
             if (!isWithinWorkingHours(channelPolicy)) { console.log('🤖 [TT-AI-AUTOREPLY] Outside working hours'); return; }
@@ -4169,8 +4190,29 @@ async function handleTikTokMessage(inbound, companyId) {
 
             const latestConv = await prisma.conversation.findUnique({
               where: { id: first.conversationId },
-              select: { aiEnabled: true }
+              select: { aiEnabled: true, metadata: true }
             });
+            if (latestConv?.metadata) {
+              try {
+                const convMeta = typeof latestConv.metadata === 'string' ? JSON.parse(latestConv.metadata) : latestConv.metadata;
+                if (convMeta?.aiPausedUntil) {
+                  const pause = evaluateHumanPause({ meta: convMeta, policy: channelPolicy });
+                  if (pause.blocked) {
+                    console.log(`🤖 [TT-AI-AUTOREPLY] AI agent is paused until ${pause.pausedUntil} due to human handover on conversation ${first.conversationId}`);
+                    return;
+                  }
+                  if (pause.clearPause) {
+                    delete convMeta.aiPausedUntil;
+                    delete convMeta.aiPauseSource;
+                    await prisma.conversation.update({
+                      where: { id: first.conversationId },
+                      data: { aiEnabled: true, metadata: JSON.stringify(convMeta) }
+                    });
+                    latestConv.aiEnabled = true;
+                  }
+                }
+              } catch (e) {}
+            }
             if (latestConv && latestConv.aiEnabled === false) {
               console.log('🤖 [TT-AI-AUTOREPLY] AI auto-reply disabled for conversation');
               return;

@@ -16,11 +16,23 @@ const redisTimers = new Map();
 
 let injectedRedisClient = undefined;
 
+const ENQUEUE_SCRIPT = `
+local queueLen = redis.call('RPUSH', KEYS[1], ARGV[1])
+redis.call('EXPIRE', KEYS[1], tonumber(ARGV[3]))
+local ver = redis.call('INCR', KEYS[2])
+redis.call('EXPIRE', KEYS[2], tonumber(ARGV[3]))
+redis.call('SET', KEYS[3], ARGV[2], 'EX', tonumber(ARGV[3]), 'NX')
+redis.call('SET', KEYS[4], ARGV[2], 'EX', tonumber(ARGV[3]))
+local firstAt = redis.call('GET', KEYS[3]) or ARGV[2]
+return { queueLen, ver, firstAt }
+`;
+
 const DRAIN_SCRIPT = `
 local items = redis.call('LRANGE', KEYS[1], 0, -1)
 if #items > 0 then
   redis.call('DEL', KEYS[1])
   redis.call('DEL', KEYS[2])
+  redis.call('DEL', KEYS[3])
 end
 return items
 `;
@@ -190,6 +202,7 @@ async function flushRedis(redis, k, expectedVer, maxWaitMs, onFire, onFlush, del
   const qKey = `${REDIS_PREFIX}q:${k}`;
   const verKey = `${REDIS_PREFIX}ver:${k}`;
   const firstKey = `${REDIS_PREFIX}first:${k}`;
+  const lastKey = `${REDIS_PREFIX}last:${k}`;
   const lockKey = `${REDIS_PREFIX}lock:${k}`;
 
   try {
@@ -211,14 +224,14 @@ async function flushRedis(redis, k, expectedVer, maxWaitMs, onFire, onFlush, del
       if (retryAttempt < 3) {
         const retryWait = Math.max(resolveDelayMs(delaySeconds), 1500);
         scheduleRedisTimer(k, retryWait, () => {
-          flushRedis(redis, k, null, maxWaitMs, onFire, onFlush, delaySeconds, retryAttempt + 1);
+          flushRedis(redis, k, currentVer || null, maxWaitMs, onFire, onFlush, delaySeconds, retryAttempt + 1);
         });
       }
       return;
     }
 
     try {
-      const rawItems = await redis.eval(DRAIN_SCRIPT, 2, qKey, firstKey);
+      const rawItems = await redis.eval(DRAIN_SCRIPT, 3, qKey, firstKey, lastKey);
       if (!Array.isArray(rawItems) || rawItems.length === 0) return;
 
       const entries = [];
@@ -238,18 +251,26 @@ async function flushRedis(redis, k, expectedVer, maxWaitMs, onFire, onFlush, del
       try {
         const remaining = await redis.llen(qKey);
         if (remaining > 0) {
-          const [nextFirstRaw, nextVerRaw] = await Promise.all([
+          const [nextFirstRaw, nextLastRaw, nextVerRaw] = await Promise.all([
             redis.get(firstKey),
+            redis.get(lastKey),
             redis.get(verKey),
           ]);
+          const now = Date.now();
           const nextFirst = parseInt(nextFirstRaw, 10) || 0;
+          const nextLast = parseInt(nextLastRaw, 10) || nextFirst;
           const nextVer = parseInt(nextVerRaw, 10) || null;
           const baseWait = resolveDelayMs(delaySeconds);
-          const remainingWait = nextFirst
-            ? Math.max(0, baseWait - (Date.now() - nextFirst))
-            : 0;
+          const nextMaxWait = resolveMaxWaitMs(baseWait);
+          let remainingWait = 0;
+          if (baseWait > 0 && nextLast) {
+            const sinceLast = Math.max(0, now - nextLast);
+            const sinceFirst = nextFirst ? Math.max(0, now - nextFirst) : sinceLast;
+            const capLeft = nextMaxWait ? Math.max(0, nextMaxWait - sinceFirst) : baseWait;
+            remainingWait = Math.max(0, Math.min(baseWait - sinceLast, capLeft));
+          }
           scheduleRedisTimer(k, remainingWait, () => {
-            flushRedis(redis, k, nextVer, maxWaitMs, onFire, onFlush, delaySeconds, 0);
+            flushRedis(redis, k, nextVer, nextMaxWait, onFire, onFlush, delaySeconds, 0);
           });
         }
       } catch { /* best-effort drain check */ }
@@ -263,6 +284,7 @@ function accumulateRedis(redis, k, entry, onFire, onExtend, onFlush, delaySecond
   const qKey = `${REDIS_PREFIX}q:${k}`;
   const verKey = `${REDIS_PREFIX}ver:${k}`;
   const firstKey = `${REDIS_PREFIX}first:${k}`;
+  const lastKey = `${REDIS_PREFIX}last:${k}`;
   const hadTimer = redisTimers.has(k);
 
   if (onExtend) onExtend();
@@ -271,13 +293,20 @@ function accumulateRedis(redis, k, entry, onFire, onExtend, onFlush, delaySecond
     try {
       const now = Date.now();
       const serialized = JSON.stringify(entry);
-      const queueLen = await redis.rpush(qKey, serialized);
-      await redis.expire(qKey, QUEUE_TTL_SECONDS);
-      const ver = await redis.incr(verKey);
-      await redis.expire(verKey, QUEUE_TTL_SECONDS);
-      await redis.set(firstKey, String(now), 'EX', QUEUE_TTL_SECONDS, 'NX');
-      const firstRaw = await redis.get(firstKey);
-      const firstAt = parseInt(firstRaw, 10) || now;
+      const enqueueResult = await redis.eval(
+        ENQUEUE_SCRIPT,
+        4,
+        qKey,
+        verKey,
+        firstKey,
+        lastKey,
+        serialized,
+        String(now),
+        String(QUEUE_TTL_SECONDS)
+      );
+      const queueLen = Number(enqueueResult?.[0]) || 1;
+      const ver = Number(enqueueResult?.[1]) || 1;
+      const firstAt = parseInt(enqueueResult?.[2], 10) || now;
 
       const waitMs = resolveAdaptiveDelayMs(delaySeconds, entry, queueLen);
       const maxWaitMs = resolveMaxWaitMs(waitMs);

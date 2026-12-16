@@ -351,3 +351,40 @@ async def test_thread_turn_lock_serializes_same_thread_and_allows_parallel_threa
     await asyncio.gather(run_other("thread-a"), run_other("thread-b"))
     assert max_diff == 2
 
+
+@pytest.mark.asyncio
+async def test_thread_turn_lock_releases_redis_lock_on_cancellation(monkeypatch):
+    import asyncio
+    import src.api.chat as chat_module
+
+    released: list[tuple[str, str]] = []
+    entered = asyncio.Event()
+
+    class FakeRedis:
+        available = True
+
+        async def acquire_token_lock(self, key: str, token: str, ttl: int = 90) -> bool:
+            return True
+
+        async def release_token_lock(self, key: str, token: str) -> None:
+            await asyncio.sleep(0.01)
+            released.append((key, token))
+
+    monkeypatch.setattr(chat_module, "redis_client", FakeRedis())
+
+    async def worker() -> None:
+        async with chat_module._thread_turn_lock("comp1", "thread-cancel"):
+            entered.set()
+            await asyncio.sleep(10)
+
+    task = asyncio.create_task(worker())
+    await entered.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    assert len(released) == 1
+    assert released[0][0] == "chat_turn:comp1:thread-cancel"
+    assert "chat_turn:comp1:thread-cancel" not in chat_module._local_thread_locks
+
+

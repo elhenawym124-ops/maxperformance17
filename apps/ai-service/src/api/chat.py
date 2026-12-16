@@ -36,8 +36,13 @@ _local_thread_locks: dict[str, tuple[asyncio.Lock, int]] = {}
 async def _thread_turn_lock(company_id: str, thread_id: str) -> AsyncIterator[None]:
     """Serialize orchestration turns per (company_id, thread_id) to prevent double-text races."""
     key = f"chat_turn:{company_id}:{thread_id}"
-    lock, refs = _local_thread_locks.get(key, (asyncio.Lock(), 0))
-    _local_thread_locks[key] = (lock, refs + 1)
+    entry = _local_thread_locks.get(key)
+    if entry is None:
+        lock = asyncio.Lock()
+        _local_thread_locks[key] = (lock, 1)
+    else:
+        lock, refs = entry
+        _local_thread_locks[key] = (lock, refs + 1)
     token = uuid.uuid4().hex
     redis_acquired = False
     try:
@@ -55,13 +60,16 @@ async def _thread_turn_lock(company_id: str, thread_id: str) -> AsyncIterator[No
                 yield
             finally:
                 if redis_acquired:
-                    await redis_client.release_token_lock(key, token)
+                    with suppress(Exception):
+                        await asyncio.shield(redis_client.release_token_lock(key, token))
     finally:
-        cur_lock, cur_refs = _local_thread_locks.get(key, (lock, 1))
-        if cur_refs <= 1:
-            _local_thread_locks.pop(key, None)
-        else:
-            _local_thread_locks[key] = (cur_lock, cur_refs - 1)
+        cur = _local_thread_locks.get(key)
+        if cur is not None:
+            cur_lock, cur_refs = cur
+            if cur_refs <= 1:
+                _local_thread_locks.pop(key, None)
+            else:
+                _local_thread_locks[key] = (cur_lock, cur_refs - 1)
 
 def _safe_thread_uuid(tid: str | uuid.UUID | None) -> uuid.UUID:
     if not tid:
