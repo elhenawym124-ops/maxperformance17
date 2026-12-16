@@ -244,16 +244,33 @@ async function syncClientAccounts(prisma, companyId, client, currency = 'EGP', o
       });
   }
 
-  // حركات اتشالت من المصدر (دفعة/رد اتحذف) => قيد سداد مقابل، مفيش حذف.
-  const expectedKeys = new Set(entries.map((entry) => entry.idempotencyKey));
+  // المصدر واحد والمبلغ ممكن يتغير (بند إضافي جديد/محذوف، تحديث إنفاق أو أتعاب):
+  // القيود المشتقة لازم تتبع القيمة الحالية بدل ما تفضل أول قيمة اتسجلت.
+  const expectedByKey = new Map(entries.map((entry) => [entry.idempotencyKey, entry]));
   const existing = await prisma.agencyClientLedgerEntry.findMany({
     where: { companyId, clientId },
     select: { id: true, account: true, amount: true, idempotencyKey: true },
   });
   for (const row of existing) {
     const key = String(row.idempotencyKey || '');
-    if (key.endsWith(':void')) continue;
-    if (expectedKeys.has(key)) continue;
+    if (key.endsWith(':void')) {
+      // المصدر رجع تاني بعد ما اتعكس — قيد العكس ما يبقاش له لزوم.
+      if (expectedByKey.has(key.slice(0, -':void'.length))) {
+        await prisma.agencyClientLedgerEntry.delete({ where: { id: row.id } });
+      }
+      continue;
+    }
+    const expected = expectedByKey.get(key);
+    if (expected) {
+      if (money(row.amount) !== money(expected.amount) || row.account !== expected.account) {
+        await prisma.agencyClientLedgerEntry.update({
+          where: { id: row.id },
+          data: { amount: expected.amount, account: expected.account },
+        });
+      }
+      continue;
+    }
+    // حركات اتشالت من المصدر (دفعة/رد/بند اتحذف) => قيد عكس مقابل، مفيش حذف.
     await prisma.agencyClientLedgerEntry
       .create({
         data: {

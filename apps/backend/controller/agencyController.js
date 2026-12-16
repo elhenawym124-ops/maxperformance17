@@ -1348,6 +1348,7 @@ const addExtraService = async (req, res) => {
             client.extraServices.unshift(serviceItem);
             client.updatedAt = new Date().toISOString();
         });
+        await syncClientLedger(prisma, companyId, clientId);
         res.status(201).json({ success: true, message: 'تم إضافة الخدمة الإضافية بنجاح', data: serviceItem });
     } catch (error) {
         if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
@@ -1373,6 +1374,7 @@ const deleteExtraService = async (req, res) => {
             client.updatedAt = new Date().toISOString();
             return result;
         });
+        await syncClientLedger(prisma, companyId, clientId);
 
         res.json({
             success: true,

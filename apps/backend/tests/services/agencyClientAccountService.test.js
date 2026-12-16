@@ -51,19 +51,41 @@ function fakePrisma() {
           error.code = 'P2002';
           throw error;
         }
-        entries.set(k, { ...data });
+        entries.set(k, { id: `entry_${entries.size + 1}`, ...data });
         return entries.get(k);
       },
-      findMany: async ({ where }) =>
-        [...entries.values()].filter(
+      findMany: async ({ where, orderBy }) => {
+        const rows = [...entries.values()].filter(
           (entry) =>
             entry.companyId === where.companyId &&
             (!where.clientId || entry.clientId === where.clientId),
-        ),
+        );
+        if (Array.isArray(orderBy)) {
+          rows.sort((a, b) => {
+            for (const clause of orderBy) {
+              const [field, direction] = Object.entries(clause)[0];
+              const av = new Date(a[field] || 0).getTime();
+              const bv = new Date(b[field] || 0).getTime();
+              if (av !== bv) return av < bv ? (direction === 'desc' ? 1 : -1) : direction === 'desc' ? -1 : 1;
+            }
+            return 0;
+          });
+        }
+        return rows;
+      },
       update: async ({ where, data }) => {
         const target = [...entries.values()].find((entry) => entry.id === where.id);
         if (target) Object.assign(target, data);
         return target;
+      },
+      delete: async ({ where }) => {
+        for (const [k, entry] of entries.entries()) {
+          if (entry.id === where.id) {
+            entries.delete(k);
+            return entry;
+          }
+        }
+        return null;
       },
       count: async () => entries.size,
       keys: async () => [...entries.keys()],
@@ -203,7 +225,7 @@ describe('agencyClientAccountService · مزامنة ومطابقة', () => {
     const rows = await prisma.agencyClientLedgerEntry.findMany({ where: { companyId: 'co_1', clientId: 'cli_1' } });
     const custody = rows
       .filter((row) => row.account === service.ACCOUNTS.WALLET)
-      .sort((a, b) => String(a.occurredAt).localeCompare(String(b.occurredAt)))
+      .sort((a, b) => new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime())
       .map((row) => Number(row.balanceAfter));
 
     // 01: +5000 → 5000 / 01 (spend الشهر) → 4000 / 05: +3000 → 7000
@@ -312,5 +334,112 @@ describe('agencyClientAccountService · فواتير الشهور (FEE)', () => 
     const second = await service.syncClientAccounts(prisma, 'co_1', subject, 'EGP', { nowMonth: '2026-12' });
     expect(second).toEqual(first);
     expect(await prisma.agencyClientLedgerEntry.count()).toBe(firstCount);
+  });
+
+  test('إضافة بند إضافي بعد قيد الفاتورة تخصم الفرق من المحفظة وتصفّر الانحراف', async () => {
+    const prisma = fakePrisma();
+    const base = withInvoice({
+      createdAt: '2026-12-01T00:00:00.000Z',
+      payments: [
+        { id: 'p1', amount: 5000, kind: 'INVOICE', month: '2026-12', createdAt: '2026-12-05T00:00:00.000Z' },
+      ],
+    });
+    expect(
+      await service.syncClientAccounts(prisma, 'co_1', base, 'EGP', { nowMonth: '2026-12' }),
+    ).toEqual({ WALLET: 4000 });
+
+    const withExtra = {
+      ...base,
+      extraServices: [{ id: 'ex1', month: '2026-12', title: 'تصميم لوجو', amount: 2000 }],
+    };
+    expect(
+      await service.syncClientAccounts(prisma, 'co_1', withExtra, 'EGP', { nowMonth: '2026-12' }),
+    ).toEqual({ WALLET: 2000 });
+
+    const rows = await prisma.agencyClientLedgerEntry.findMany({
+      where: { companyId: 'co_1', clientId: 'cli_1' },
+    });
+    const fees = rows.filter((row) => row.idempotencyKey === 'fee:cli_1:2026-12');
+    expect(fees).toHaveLength(1);
+    expect(Number(fees[0].amount)).toBe(-3000);
+
+    const balances = await service.getBalancesMap(prisma, 'co_1');
+    const reconciled = service.reconcile(withExtra, balances.get('cli_1'), {
+      currency: 'EGP',
+      nowMonth: '2026-12',
+    });
+    expect(reconciled.expected).toEqual({ WALLET: 2000 });
+    expect(reconciled.drift).toEqual({ WALLET: 0 });
+  });
+
+  test('حذف آخر بند إضافي يعكس الفاتورة، وإضافته من جديد ترجّع الخصم مرة واحدة', async () => {
+    const prisma = fakePrisma();
+    const empty = withInvoice({
+      baseRetainer: 0,
+      payments: [
+        { id: 'p1', amount: 5000, kind: 'INVOICE', month: '2026-12', createdAt: '2026-12-05T00:00:00.000Z' },
+      ],
+    });
+    expect(
+      await service.syncClientAccounts(prisma, 'co_1', empty, 'EGP', { nowMonth: '2026-12' }),
+    ).toEqual({ WALLET: 5000 });
+
+    const withExtra = {
+      ...empty,
+      extraServices: [{ id: 'ex1', month: '2026-12', title: 'تصميم لوجو', amount: 2000 }],
+    };
+    expect(
+      await service.syncClientAccounts(prisma, 'co_1', withExtra, 'EGP', { nowMonth: '2026-12' }),
+    ).toEqual({ WALLET: 3000 });
+
+    expect(
+      await service.syncClientAccounts(prisma, 'co_1', empty, 'EGP', { nowMonth: '2026-12' }),
+    ).toEqual({ WALLET: 5000 });
+    expect(await prisma.agencyClientLedgerEntry.keys()).toContain('co_1|fee:cli_1:2026-12:void');
+
+    const reAdded = {
+      ...empty,
+      extraServices: [{ id: 'ex2', month: '2026-12', title: 'فيديو', amount: 3500 }],
+    };
+    expect(
+      await service.syncClientAccounts(prisma, 'co_1', reAdded, 'EGP', { nowMonth: '2026-12' }),
+    ).toEqual({ WALLET: 1500 });
+    expect(await prisma.agencyClientLedgerEntry.keys()).not.toContain('co_1|fee:cli_1:2026-12:void');
+
+    const rows = await prisma.agencyClientLedgerEntry.findMany({
+      where: { companyId: 'co_1', clientId: 'cli_1' },
+    });
+    const fees = rows.filter((row) => row.idempotencyKey === 'fee:cli_1:2026-12');
+    expect(fees).toHaveLength(1);
+    expect(Number(fees[0].amount)).toBe(-3500);
+
+    const balances = await service.getBalancesMap(prisma, 'co_1');
+    const reconciled = service.reconcile(reAdded, balances.get('cli_1'), {
+      currency: 'EGP',
+      nowMonth: '2026-12',
+    });
+    expect(reconciled.drift).toEqual({ WALLET: 0 });
+  });
+
+  test('تعديل الإنفاق الإعلاني بيحدّث قيد SPEND بدل تثبيت أول قيمة', async () => {
+    const prisma = fakePrisma();
+    const first = client({
+      createdAt: '2026-12-01T00:00:00.000Z',
+      payments: [{ id: 'p1', amount: 2000, kind: 'INVOICE', month: '2026-12' }],
+      monthlyLogs: [{ month: '2026-12', adSpend: 500 }],
+    });
+    expect(
+      await service.syncClientAccounts(prisma, 'co_1', first, 'EGP', { nowMonth: '2026-12' }),
+    ).toEqual({ WALLET: 1500 });
+
+    const updated = { ...first, monthlyLogs: [{ month: '2026-12', adSpend: 800 }] };
+    expect(
+      await service.syncClientAccounts(prisma, 'co_1', updated, 'EGP', { nowMonth: '2026-12' }),
+    ).toEqual({ WALLET: 1200 });
+    const rows = await prisma.agencyClientLedgerEntry.findMany({
+      where: { companyId: 'co_1', clientId: 'cli_1' },
+    });
+    const spend = rows.find((row) => row.idempotencyKey === 'spend:cli_1:2026-12');
+    expect(Number(spend.amount)).toBe(-800);
   });
 });
