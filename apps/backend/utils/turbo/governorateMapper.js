@@ -29,6 +29,7 @@ function normalizeArabic(text) {
     .replace(/ئ/g, 'ي')
     .replace(/[\u064B-\u065F\u0670]/g, '') // تنوين وتشكيل
     .replace(/\u0640/g, '') // تطويل
+    .replace(/[،؛؟٪٫٬٭۔]/g, ' ') // علامات الترقيم العربية فواصل وليست جزءاً من الكلمة
     .replace(/[^a-z0-9\u0600-\u06FF\s]/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -73,60 +74,137 @@ function isUnspecified(val) {
   return invalidKeywords.includes(n) || n.length < 2;
 }
 
+function normalizeArabicKeepDelimiters(text) {
+  if (!text) return '';
+  return String(text).toLowerCase().trim()
+    .replace(/[\u0660-\u0669]/g, d => String.fromCharCode(d.charCodeAt(0) - 0x0660 + 48))
+    .replace(/[\u06F0-\u06F9]/g, d => String.fromCharCode(d.charCodeAt(0) - 0x06F0 + 48))
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/\u0640/g, '');
+}
+
+const STREET_OR_LANDMARK_PREFIX =
+  '(?:شارع|ش\\.?|طريق|جسر|كوبري|كوبرى|محور|نفق|ميدان|كورنيش|ترعه|مزلقان|عماره|عمارات|برج|ابراج|مسجد|جامع|كنيسه|مدرسه|مستشفي|نادي|نادى|مول|موقف|محطه|مصنع|شركه|صيدليه|بنك|فندق|سينما|حديقه)';
+
+const MULTI_WORD_ROAD_TOKENS =
+  '(?:مصر|القاهره|الجيزه|اسكندريه|الاسكندريه|السويس|الاسماعيليه|بورسعيد|الفيوم|بنها|المنصوره|الزقازيق|طنطا|دمياط|الساحل|العلمين|الواحات|اسيوط|اسوان|شبرا|الهرم|فيصل|النيل|البحر|الصحراوي|الزراعي|الدائري|السريع|الجديد|القديم|الغربي|الشرقي|الاعظم)';
+
+const MULTI_WORD_PLACE_NAMES =
+  '(?:(?:6|السادس\\s+من)\\s+اكتوبر|15\\s+مايو|26\\s+يوليو|بني\\s+سويف|كفر\\s+الشيخ|شرم\\s+الشيخ|مرسي\\s+مطروح|بور\\s+سعيد|برج\\s+العرب|العين\\s+السخنه|العاشر\\s+من\\s+رمضان|الشيخ\\s+زايد|مدينه\\s+نصر|مصر\\s+الجديده|القاهره\\s+الجديده|وادي\\s+النطرون|الوادي\\s+الجديد|البحر\\s+الاحمر|شمال\\s+سيناء|جنوب\\s+سيناء|راس\\s+سدر|مرسي\\s+علم|ابو\\s+تشت|نجع\\s+حمادي|كوم\\s+امبو|شبين\\s+الكوم|شبرا\\s+الخيمه|المحله\\s+الكبري)';
+
+/**
+ * إزالة أسماء الشوارع والجسور والطرق والمعالم المركبة قبل البحث عن اسم المحافظة أو المدينة
+ * (مثل: جسر السويس، طريق السويس، طريق مصر إسكندرية، شارع بورسعيد، ميدان الإسماعيلية، عمارات العبور، حديقة بدر)
+ */
+function stripStreetAndLandmarkGovPhrases(text) {
+  if (!text) return '';
+  let cleaned = normalizeArabicKeepDelimiters(text);
+  // 1. محاور وطرق وجسور متعددة الكلمات (مثل طريق مصر اسكندريه الصحراوي، جسر السويس، كوبري 6 اكتوبر)
+  const roadRegex = new RegExp(
+    `(^|[\\s,،\\-–\\/|])(?:طريق|محور|كوبري|نفق|جسر|كورنيش)\\s+${MULTI_WORD_ROAD_TOKENS}(?:\\s+${MULTI_WORD_ROAD_TOKENS})*(?=[\\s,،\\-–\\/|]|$)`,
+    'gi'
+  );
+  cleaned = cleaned.replace(roadRegex, '$1 ');
+
+  // 2. أي بادئة شارع/معلم متبوعة باسم مركب (مثل شارع 6 اكتوبر، ميدان بني سويف، برج كفر الشيخ)
+  const multiPlaceRegex = new RegExp(
+    `(^|[\\s,،\\-–\\/|])${STREET_OR_LANDMARK_PREFIX}\\s+${MULTI_WORD_PLACE_NAMES}(?=[\\s,،\\-–\\/|]|$)`,
+    'gi'
+  );
+  cleaned = cleaned.replace(multiPlaceRegex, '$1 ');
+
+  // 3. أي بادئة شارع/معلم متبوعة بكلمة واحدة (مثل شارع بورسعيد، جسر السويس، ميدان الاسماعيليه، عمارات العبور، حديقه بدر)
+  const singlePlaceRegex = new RegExp(
+    `(^|[\\s,،\\-–\\/|])${STREET_OR_LANDMARK_PREFIX}\\s+[^\\s,،\\-–\\/|]+(?=[\\s,،\\-–\\/|]|$)`,
+    'gi'
+  );
+  cleaned = cleaned.replace(singlePlaceRegex, '$1 ');
+
+  return cleaned.replace(/\s+/g, ' ').trim();
+}
+
+const LANDMARK_DISTRICT_PREFIXES = [
+  'شارع', 'طريق', 'جسر', 'كوبري', 'محور', 'نفق', 'ميدان', 'كورنيش',
+  'عمارات', 'عماره', 'برج', 'ابراج', 'محطه', 'سوق', 'مساكن'
+];
+
+function isLandmarkNamedPlace(normalizedKey) {
+  return LANDMARK_DISTRICT_PREFIXES.some(prefix => normalizedKey === prefix || normalizedKey.startsWith(`${prefix} `));
+}
+
+function isNumericKey(normalizedKey) {
+  return /^\d+$/.test(normalizedKey);
+}
+
 /**
  * استنتاج المحافظة من النص الكامل للعنوان أو المدينة باستخدام قاموس الأحياء والمدن
  */
 function inferGovernorateFromText(text, allowedGovs = null) {
   if (!text) return null;
-  const nText = normalizeArabic(text);
-  if (!nText || nText.length < 2) return null;
+  const normalizedFull = normalizeArabic(text);
+  if (!normalizedFull || normalizedFull.length < 2) return null;
+  const normalizedStripped = normalizeArabic(stripStreetAndLandmarkGovPhrases(text));
+  const allowedSet = Array.isArray(allowedGovs) ? new Set(allowedGovs.map(g => normalizeArabic(g))) : null;
+  const isAllowed = (gov) => !allowedSet || allowedSet.has(normalizeArabic(gov));
+  const CAIRO_GIZA_ZONES = ['القاهرة', 'الجيزة', 'أطراف القاهرة والجيزة'];
 
-  // 1. فحص قاموس الأحياء (الأطول فالأقصر لدقة المطابقة مثل "مدينة نصر" قبل "نصر")
-  let districtEntries = Object.entries(DISTRICT_TO_GOVERNMENT_MAP || {})
-    .sort(([a], [b]) => b.length - a.length);
+  const govEntries = Object.entries(GOVERNORATE_MAP || {});
+  const explicitSorted = [...govEntries].sort(([a], [b]) => normalizeArabic(b).length - normalizeArabic(a).length);
 
-  if (allowedGovs && Array.isArray(allowedGovs)) {
-    districtEntries = districtEntries.filter(([_, gov]) => allowedGovs.includes(gov));
+  // 0. المحافظة الصريحة غير القاهرة/الجيزة على النص المنقّى من أسماء الشوارع والمعالم
+  // (مثال: "السويس، حي فيصل" تبقى السويس، بينما "طريق السويس" لا تُحسب السويس)
+  if (normalizedStripped) {
+    for (const [key, gov] of explicitSorted) {
+      if (!isAllowed(gov) || CAIRO_GIZA_ZONES.includes(gov)) continue;
+      const nKey = normalizeArabic(key);
+      if (isNumericKey(nKey) || nKey.length < 3) continue;
+      if (containsArabicTerm(normalizedStripped, nKey)) return gov;
+    }
   }
 
-  for (const [district, gov] of districtEntries) {
+  // 1+2. أفضل مطابقة (الأطول أولاً) من الأحياء/المدن/المحافظات على النص المنقّى،
+  // مع استثناء الأحياء ذات الأسماء المركبة كمعالم/شوارع (مثل "جسر السويس"، "ميدان الجيزة"، "سوق العبور")
+  // لأنها أسماء أماكن رسمية وليست أسماء شوارع عابرة.
+  const best = { gov: null, len: 0 };
+  const consider = (gov, nKey) => {
+    if (!isAllowed(gov) || nKey.length < 3) return;
+    if (nKey.length > best.len) {
+      best.gov = gov;
+      best.len = nKey.length;
+    }
+  };
+
+  for (const [district, gov] of Object.entries(DISTRICT_TO_GOVERNMENT_MAP || {})) {
     const nDist = normalizeArabic(district);
-    if (nDist.length >= 3 && nText.includes(nDist)) {
-      return gov;
+    if (isLandmarkNamedPlace(nDist) && containsArabicTerm(normalizedFull, nDist)) {
+      consider(gov, nDist);
     }
   }
 
-  // 2. فحص قاموس المدن
-  let cityEntries = Object.entries(CITY_TO_GOVERNMENT_MAP || {})
-    .sort(([a], [b]) => b.length - a.length);
-
-  if (allowedGovs && Array.isArray(allowedGovs)) {
-    cityEntries = cityEntries.filter(([_, gov]) => allowedGovs.includes(gov));
-  }
-
-  for (const [city, gov] of cityEntries) {
-    const nCity = normalizeArabic(city);
-    if (nCity.length >= 3 && nText.includes(nCity)) {
-      return gov;
+  if (normalizedStripped) {
+    for (const [district, gov] of Object.entries(DISTRICT_TO_GOVERNMENT_MAP || {})) {
+      const nDist = normalizeArabic(district);
+      if (!isLandmarkNamedPlace(nDist) && containsArabicTerm(normalizedStripped, nDist)) {
+        consider(gov, nDist);
+      }
+    }
+    for (const [city, gov] of Object.entries(CITY_TO_GOVERNMENT_MAP || {})) {
+      const nCity = normalizeArabic(city);
+      if (containsArabicTerm(normalizedStripped, nCity)) consider(gov, nCity);
+    }
+    for (const [key, gov] of govEntries) {
+      const nKey = normalizeArabic(key);
+      if (isNumericKey(nKey)) continue;
+      if (containsArabicTerm(normalizedStripped, nKey)) consider(gov, nKey);
     }
   }
 
-  // 3. فحص أسماء المحافظات المباشرة
-  let govEntries = Object.entries(GOVERNORATE_MAP || {})
-    .sort(([a], [b]) => b.length - a.length);
-
-  if (allowedGovs && Array.isArray(allowedGovs)) {
-    govEntries = govEntries.filter(([_, gov]) => allowedGovs.includes(gov));
-  }
-
-  for (const [key, gov] of govEntries) {
-    const nKey = normalizeArabic(key);
-    if (nKey.length >= 4 && nText.includes(nKey)) {
-      return gov;
-    }
-  }
-
-  return null;
+  return best.gov;
 }
 
 function containsArabicTerm(normalizedText, normalizedTerm) {
@@ -195,15 +273,23 @@ function getTurboGovernorateName(governorate, contextCity = '', fullAddress = ''
       'العبور', 'مدينة العبور', 'سوق العبور', 'المستقبل', 'مدينة المستقبل', 'هليوبوليس الجديدة', 'القطامية', 'القطاميه',
       'البدرشين', 'الحوامدية', 'الحوامديه', 'العياط', 'الصف', 'اطفيح', 'أطفيح', 'شبرامنت', 'ابو النمرس', 'أبو النمرس', 'دهشور', 'سقارة', 'سقاره', 'المنوات'
     ];
-    const nCombined = normalizeArabic(combined);
-    // استبعاد كباري القاهرة (مثل كوبري 6 أكتوبر أو كوبري أكتوبر أو السادس من أكتوبر) حتى لا تلتقط خطأ كمدينة
-    const textWithoutBridges = nCombined.replace(/كوبري\s*(?:6\s*|السادس\s*من\s*)?اكتوبر/g, ' ');
-    if (compoundDistricts.some(d => containsArabicTerm(textWithoutBridges, normalizeArabic(d)))) {
+    const nStrippedCombined = normalizeArabic(stripStreetAndLandmarkGovPhrases(combined));
+    if (nStrippedCombined && compoundDistricts.some(d => containsArabicTerm(nStrippedCombined, normalizeArabic(d)))) {
       return 'أطراف القاهرة والجيزة';
     }
   }
 
   // Direct key check in GOVERNORATE_MAP (handles numeric IDs '1', '2' and exact keys)
+  if (
+    explicitDirectGov &&
+    ['القاهرة', 'الجيزة', 'أطراف القاهرة والجيزة'].includes(explicitDirectGov) &&
+    (contextCity || fullAddress)
+  ) {
+    const inferredContext = inferGovernorateFromText(`${contextCity || ''} ${fullAddress || ''}`);
+    if (inferredContext && inferredContext !== explicitDirectGov) {
+      return inferredContext;
+    }
+  }
   if (explicitDirectGov) {
     return explicitDirectGov;
   }
@@ -237,14 +323,17 @@ function getTurboGovernorateName(governorate, contextCity = '', fullAddress = ''
     }
   }
 
-  // 5. مطابقة جزئية مع أسماء المحافظات مرتبة بالأطول
-  const sortedEntries = Object.entries(GOVERNORATE_MAP)
-    .sort(([a], [b]) => b.length - a.length);
+  // 5. مطابقة بحدود الكلمات مع أسماء المحافظات بعد استبعاد أسماء الشوارع والمعالم
+  const nGovStripped = normalizeArabic(stripStreetAndLandmarkGovPhrases(cleanedGov));
+  if (nGovStripped) {
+    const sortedEntries = Object.entries(GOVERNORATE_MAP)
+      .sort(([a], [b]) => b.length - a.length);
 
-  for (const [key, value] of sortedEntries) {
-    const nKey = normalizeArabic(key);
-    if (nKey.length >= 3 && (nGov.includes(nKey) || nKey.includes(nGov))) {
-      return value;
+    for (const [key, value] of sortedEntries) {
+      const nKey = normalizeArabic(key);
+      if (nKey.length >= 3 && (containsArabicTerm(nGovStripped, nKey) || (nGovStripped.length >= 4 && containsArabicTerm(nKey, nGovStripped)))) {
+        return value;
+      }
     }
   }
 
@@ -254,7 +343,7 @@ function getTurboGovernorateName(governorate, contextCity = '', fullAddress = ''
     if (inferred) return inferred;
   }
 
-  return cleanedGov || null;
+  return nGovStripped ? (cleanedGov || null) : null;
 }
 
 /**
@@ -264,7 +353,6 @@ function findGovernmentByCity(cityName, governments = null, fullAddress = '') {
   if (!cityName && !fullAddress) return 'القاهرة';
 
   const cleanCity = cleanLocationName(cityName);
-  const nCleanCity = normalizeArabic(cleanCity);
 
   // إذا كانت المدينة تشير لمنطقة مركبة
   if (isCompoundShippingZone(cleanCity)) {
@@ -272,62 +360,37 @@ function findGovernmentByCity(cityName, governments = null, fullAddress = '') {
     return inferred || 'القاهرة';
   }
 
-  // محاولة الاستنتاج من قاموس الأحياء أولاً
-  if (DISTRICT_TO_GOVERNMENT_MAP) {
-    for (const [dist, gov] of Object.entries(DISTRICT_TO_GOVERNMENT_MAP)) {
-      const nDist = normalizeArabic(dist);
-      if (nCleanCity === nDist || (nDist.length >= 3 && nCleanCity.includes(nDist))) {
-        if (governments && governments.length > 0) {
-          const matchGov = governments.find(g => normalizeArabic(g.name) === normalizeArabic(gov));
-          if (matchGov) return matchGov.name;
-        }
-        return gov;
-      }
+  const allowedGovNames = Array.isArray(governments) && governments.length > 0
+    ? governments.map(g => g?.name).filter(Boolean)
+    : null;
+
+  const resolveGovName = (gov) => {
+    if (!gov) return null;
+    if (Array.isArray(governments) && governments.length > 0) {
+      const target = normalizeArabic(gov);
+      const match = governments.find(g => normalizeArabic(g?.name) === target);
+      if (match) return match.name;
     }
+    return gov;
+  };
+
+  let inferred = null;
+  if (cleanCity && !isUnspecified(cleanCity)) {
+    inferred = inferGovernorateFromText(cleanCity, allowedGovNames);
   }
-
-  // فحص قاموس المدن
-  for (const [city, gov] of Object.entries(CITY_TO_GOVERNMENT_MAP)) {
-    const nCity = normalizeArabic(city);
-    if (nCleanCity === nCity || nCleanCity.includes(nCity) || nCity.includes(nCleanCity)) {
-      if (governments && governments.length > 0) {
-        const foundGov = governments.find(g => {
-          const nG = normalizeArabic(g.name);
-          const nTarget = normalizeArabic(gov);
-          return nG === nTarget || nG.includes(nTarget) || nTarget.includes(nG);
-        });
-        if (foundGov) return foundGov.name;
-      }
-      return gov;
-    }
+  if (!inferred && fullAddress) {
+    inferred = inferGovernorateFromText(fullAddress, allowedGovNames);
   }
+  if (inferred) return resolveGovName(inferred);
 
-  // لو تم تمرير قائمة المحافظات من تربو
-  if (governments && governments.length > 0) {
-    for (const gov of governments) {
-      const nG = normalizeArabic(gov.name);
-      if (nG === nCleanCity) return gov.name;
-    }
-
-    for (const gov of governments) {
-      const nG = normalizeArabic(gov.name);
-      if (nG.includes(nCleanCity) || nCleanCity.includes(nG)) return gov.name;
-    }
-
-    const cityWords = nCleanCity.split(' ').filter(w => w.length > 2);
-    for (const gov of governments) {
-      const nG = normalizeArabic(gov.name);
-      for (const word of cityWords) {
-        if (nG.includes(word)) return gov.name;
-      }
-    }
-  }
-
-  return getTurboGovernorateName(cityName, '', fullAddress) || 'القاهرة';
+  const fallback = getTurboGovernorateName(cityName || '', '', fullAddress);
+  return (fallback && !isUnspecified(fallback)) ? fallback : 'القاهرة';
 }
 
 module.exports = {
   normalizeArabic,
+  containsArabicTerm,
+  stripStreetAndLandmarkGovPhrases,
   isCompoundShippingZone,
   isUnspecified,
   inferGovernorateFromText,

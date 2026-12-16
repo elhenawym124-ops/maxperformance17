@@ -11,6 +11,12 @@
  * 7. توفير أسماء ومواصفات واضحة للمنتجات (الاسم + اللون + المقاس + الكمية).
  */
 
+const {
+  normalizeArabic,
+  stripStreetAndLandmarkGovPhrases,
+  containsArabicTerm
+} = require('./turbo/governorateMapper');
+
 const ARABIC_INDIC_0 = 0x0660; // ٠-٩
 const EXTENDED_ARABIC_0 = 0x06F0; // ۰-۹
 
@@ -458,7 +464,7 @@ function formatShipmentContents(items, orderMetadata = null, defaultPrefix = 'م
  * كشف اسم المحافظة من نص العنوان في حال كانت المدينة والمحافظة فارغة
  */
 const EGYPT_GOVS = [
-  { name: 'القاهرة', aliases: ['قاهرة', 'cairo', 'حلوان', 'المعادي', 'مدينة نصر', 'التجمع', 'شبرا'] },
+  { name: 'القاهرة', aliases: ['قاهرة', 'cairo', 'حلوان', 'المعادي', 'مدينة نصر', 'التجمع', 'شبرا', 'جسر السويس', 'الالف مسكن', 'الألف مسكن', 'النزهة الجديدة', 'النزهه الجديده', 'الزيتون', 'حدائق حلوان', 'شيراتون', 'مساكن شيراتون', 'عين شمس'] },
   { name: 'الإسكندرية', aliases: ['الاسكندرية', 'اسكندرية', 'alexandria', 'سموحة', 'سيدي جابر', 'الفلكي', 'العجمي'] },
   { name: 'الجيزة', aliases: ['جيزة', 'giza', 'الهرم', 'فيصل', 'الدقي', 'المهندسين', 'اكتوبر', 'الشيخ زايد'] },
   { name: 'القليوبية', aliases: ['قليوبية', 'قليوبيه', 'بنها', 'شبرا الخيمة', 'qalyubia'] },
@@ -489,21 +495,30 @@ const EGYPT_GOVS = [
 
 function detectGovernorateFromText(text) {
   if (!text || typeof text !== 'string') return null;
-  const normalized = text.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  const normalizedFull = normalizeArabic(text);
+  if (!normalizedFull) return null;
+  const normalizedStripped = normalizeArabic(stripStreetAndLandmarkGovPhrases(text));
+  const isLandmarkAlias = (nAlias) => /^(?:جسر|ميدان|كوبري|طريق)\s/.test(nAlias);
+
+  let bestGov = null;
+  let bestLen = 0;
+  const consider = (govName, nTerm) => {
+    if (nTerm.length < 3) return;
+    const haystack = isLandmarkAlias(nTerm) ? normalizedFull : normalizedStripped;
+    if (!haystack || !containsArabicTerm(haystack, nTerm)) return;
+    if (nTerm.length > bestLen) {
+      bestGov = govName;
+      bestLen = nTerm.length;
+    }
+  };
 
   for (const gov of EGYPT_GOVS) {
-    const nGov = gov.name.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
-    if (normalized.includes(nGov)) {
-      return gov.name;
-    }
+    consider(gov.name, normalizeArabic(gov.name));
     for (const alias of gov.aliases) {
-      const nAlias = alias.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
-      if (normalized.includes(nAlias)) {
-        return gov.name;
-      }
+      consider(gov.name, normalizeArabic(alias));
     }
   }
-  return null;
+  return bestGov;
 }
 
 module.exports = {

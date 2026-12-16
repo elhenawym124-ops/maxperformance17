@@ -1,6 +1,11 @@
 const axios = require('axios');
 const { FALLBACK_GOVERNMENTS, CACHE_TTL } = require('../../utils/turbo/constants');
-const { findGovernmentByCity } = require('../../utils/turbo/governorateMapper');
+const {
+  findGovernmentByCity,
+  normalizeArabic,
+  stripStreetAndLandmarkGovPhrases,
+  containsArabicTerm
+} = require('../../utils/turbo/governorateMapper');
 
 const cache = { governmentsByScope: {}, areasByScope: {} };
 
@@ -132,16 +137,11 @@ class LocationService {
       return { success: true, query: text, matches: [], count: 0 };
     }
 
-    const normalize = (s) => String(s || '').toLowerCase().trim()
-      .replace(/[أإآ]/g, 'ا')
-      .replace(/ة/g, 'ه')
-      .replace(/ى/g, 'ي')
-      .replace(/ؤ/g, 'و')
-      .replace(/ئ/g, 'ي')
-      .replace(/\s+/g, ' ');
+    const normalize = (s) => normalizeArabic(s);
 
     const nQuery = normalize(query);
-    const queryWords = nQuery.split(' ').filter((w) => w.length > 2);
+    const nStrippedQuery = normalize(stripStreetAndLandmarkGovPhrases(query));
+    const queryWords = nStrippedQuery.split(' ').filter((w) => w.length > 2);
     const matches = [];
     const pushMatch = (g, a, score) => {
       matches.push({
@@ -153,12 +153,19 @@ class LocationService {
       });
     };
 
-    // 1) Governorate appears in the text → restrict search to those govs only.
-    const matchedGovs = govs.filter((g) => {
-      const gn = normalize(g.name);
-      return nQuery.includes(gn) || gn.includes(nQuery)
-        || queryWords.some((w) => w.length > 3 && (gn.includes(w) || w.includes(gn)));
-    });
+    // 1) Explicit governorate outside street/landmark phrases → restrict search to those govs only.
+    //    (e.g. "جسر السويس" must not be treated as a Suez mention)
+    const matchedGovs = nStrippedQuery
+      ? govs.filter((g) => {
+          const gn = normalize(g.name);
+          if (!gn || gn.length < 3) return false;
+          const bare = gn.startsWith('ال') ? gn.slice(2) : gn;
+          return (
+            containsArabicTerm(nStrippedQuery, gn) ||
+            (bare.length >= 4 && containsArabicTerm(nStrippedQuery, bare))
+          );
+        })
+      : [];
 
     const candidates = matchedGovs.length ? matchedGovs.slice(0, 3) : govs;
 
@@ -175,9 +182,9 @@ class LocationService {
         const an = normalize(a.name);
         let score = 0;
         if (an === nQuery) score = 1;
-        else if (nQuery.includes(an) && an.length > 2) score = 0.85;
-        else if (an.includes(nQuery) && nQuery.length > 2) score = 0.75;
-        else {
+        else if (nStrippedQuery && containsArabicTerm(nStrippedQuery, an) && an.length > 2) score = 0.85;
+        else if (nStrippedQuery && containsArabicTerm(an, nStrippedQuery) && nStrippedQuery.length > 2) score = 0.75;
+        else if (nStrippedQuery) {
           const hit = queryWords.filter((w) => w.length > 2 && (an.includes(w) || w.includes(an)));
           if (hit.length) score = 0.45 + 0.15 * Math.min(hit.length, 2);
         }

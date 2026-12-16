@@ -85,12 +85,73 @@ export const parseBooleanSetting = (value: unknown, fallback: boolean) => {
 };
 
 export const normalizeArabic = (value: string) =>
-  value
+  String(value || '')
     .toLowerCase()
     .trim()
-    .replace(/[أإآ]/g, 'ا')
+    .replace(/[\u0660-\u0669]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0x0660 + 48))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0x06F0 + 48))
+    .replace(/[أإآٱ]/g, 'ا')
     .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي');
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/\u0640/g, '')
+    .replace(/[،؛؟٪٫٬٭۔]/g, ' ')
+    .replace(/[^a-z0-9\u0600-\u06FF\s]/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const normalizeArabicKeepDelimiters = (value: string) =>
+  String(value || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[\u0660-\u0669]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0x0660 + 48))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0x06F0 + 48))
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/\u0640/g, '');
+
+const STREET_OR_LANDMARK_PREFIX =
+  '(?:شارع|ش\\.?|طريق|جسر|كوبري|كوبرى|محور|نفق|ميدان|كورنيش|ترعه|مزلقان|عماره|عمارات|برج|ابراج|مسجد|جامع|كنيسه|مدرسه|مستشفي|نادي|نادى|مول|موقف|محطه|مصنع|شركه|صيدليه|بنك|فندق|سينما|حديقه)';
+
+const MULTI_WORD_ROAD_TOKENS =
+  '(?:مصر|القاهره|الجيزه|اسكندريه|الاسكندريه|السويس|الاسماعيليه|بورسعيد|الفيوم|بنها|المنصوره|الزقازيق|طنطا|دمياط|الساحل|العلمين|الواحات|اسيوط|اسوان|شبرا|الهرم|فيصل|النيل|البحر|الصحراوي|الزراعي|الدائري|السريع|الجديد|القديم|الغربي|الشرقي|الاعظم)';
+
+const MULTI_WORD_PLACE_NAMES =
+  '(?:(?:6|السادس\\s+من)\\s+اكتوبر|15\\s+مايو|26\\s+يوليو|بني\\s+سويف|كفر\\s+الشيخ|شرم\\s+الشيخ|مرسي\\s+مطروح|بور\\s+سعيد|برج\\s+العرب|العين\\s+السخنه|العاشر\\s+من\\s+رمضان|الشيخ\\s+زايد|مدينه\\s+نصر|مصر\\s+الجديده|القاهره\\s+الجديده|وادي\\s+النطرون|الوادي\\s+الجديد|البحر\\s+الاحمر|شمال\\s+سيناء|جنوب\\s+سيناء|راس\\s+سدر|مرسي\\s+علم|ابو\\s+تشت|نجع\\s+حمادي|كوم\\s+امبو|شبين\\s+الكوم|شبرا\\s+الخيمه|المحله\\s+الكبري)';
+
+const containsArabicTerm = (normalizedText: string, normalizedTerm: string) => {
+  if (!normalizedText || !normalizedTerm) return false;
+  if (normalizedText === normalizedTerm) return true;
+  const escaped = normalizedTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`).test(normalizedText);
+};
+
+export const stripStreetAndLandmarkGovPhrases = (value: string) => {
+  if (!value) return '';
+  let cleaned = normalizeArabicKeepDelimiters(value);
+  const roadRegex = new RegExp(
+    `(^|[\\s,،\\-–\\/|])(?:طريق|محور|كوبري|نفق|جسر|كورنيش)\\s+${MULTI_WORD_ROAD_TOKENS}(?:\\s+${MULTI_WORD_ROAD_TOKENS})*(?=[\\s,،\\-–\\/|]|$)`,
+    'gi',
+  );
+  cleaned = cleaned.replace(roadRegex, '$1 ');
+  const multiPlaceRegex = new RegExp(
+    `(^|[\\s,،\\-–\\/|])${STREET_OR_LANDMARK_PREFIX}\\s+${MULTI_WORD_PLACE_NAMES}(?=[\\s,،\\-–\\/|]|$)`,
+    'gi',
+  );
+  cleaned = cleaned.replace(multiPlaceRegex, '$1 ');
+  const singlePlaceRegex = new RegExp(
+    `(^|[\\s,،\\-–\\/|])${STREET_OR_LANDMARK_PREFIX}\\s+[^\\s,،\\-–\\/|]+(?=[\\s,،\\-–\\/|]|$)`,
+    'gi',
+  );
+  cleaned = cleaned.replace(singlePlaceRegex, '$1 ');
+  return cleaned.replace(/\s+/g, ' ').trim();
+};
 
 export const governorates: GovernorateOption[] = [
   { value: 'Cairo', label: 'القاهرة' },
@@ -123,7 +184,7 @@ export const governorates: GovernorateOption[] = [
 ];
 
 export const governorateAliases: Record<string, string[]> = {
-  Cairo: ['cairo', 'القاهرة', 'مدينة نصر', 'nasr city', 'new cairo'],
+  Cairo: ['cairo', 'القاهرة', 'مدينة نصر', 'nasr city', 'new cairo', 'جسر السويس', 'الألف مسكن', 'الالف مسكن', 'النزهة الجديدة', 'النزهه الجديده', 'حدائق حلوان', 'شيراتون', 'مساكن شيراتون', 'عين شمس', 'الزيتون', 'حلوان', 'المعادي', 'مصر الجديدة', 'مصر الجديده'],
   Giza: ['giza', 'الجيزة', '6 october', 'october', 'الشيخ زايد', 'sheikh zayed'],
   Alexandria: ['alexandria', 'الإسكندرية', 'الاسكندرية', 'alex'],
   Dakahlia: ['dakahlia', 'الدقهلية', 'mansoura', 'المنصورة'],
@@ -150,4 +211,30 @@ export const governorateAliases: Record<string, string[]> = {
   Qena: ['qena', 'قنا'],
   'North Sinai': ['north sinai', 'شمال سيناء', 'العريش', 'arish'],
   Sohag: ['sohag', 'سوهاج'],
+};
+
+/**
+ * Detects the checkout governorate key from a street/city text without letting
+ * street or landmark names (جسر السويس، شارع بورسعيد، شارع الفيوم...) hijack it.
+ */
+export const detectGovernorateFromAddress = (value: string): string => {
+  const normalizedFull = normalizeArabic(value);
+  if (!normalizedFull) return '';
+  const normalizedStripped = normalizeArabic(stripStreetAndLandmarkGovPhrases(value));
+  const isLandmarkAlias = (nAlias: string) => /^(?:جسر|ميدان|كوبري|طريق)\s/.test(nAlias);
+  let bestGovernorate = '';
+  let bestLength = 0;
+
+  for (const [governorate, aliases] of Object.entries(governorateAliases)) {
+    for (const alias of aliases) {
+      const nAlias = normalizeArabic(alias);
+      if (nAlias.length < 3) continue;
+      const haystack = isLandmarkAlias(nAlias) ? normalizedFull : normalizedStripped;
+      if (haystack && containsArabicTerm(haystack, nAlias) && nAlias.length > bestLength) {
+        bestGovernorate = governorate;
+        bestLength = nAlias.length;
+      }
+    }
+  }
+  return bestGovernorate;
 };

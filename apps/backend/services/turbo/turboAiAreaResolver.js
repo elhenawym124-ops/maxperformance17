@@ -5,7 +5,13 @@
  */
 
 const { getBestShippingAddressFields, cleanLocationName } = require('../../utils/turbo/addressParser');
-const { getTurboGovernorateName, isUnspecified, normalizeArabic } = require('../../utils/turbo/governorateMapper');
+const {
+  getTurboGovernorateName,
+  isUnspecified,
+  normalizeArabic,
+  containsArabicTerm,
+  stripStreetAndLandmarkGovPhrases,
+} = require('../../utils/turbo/governorateMapper');
 const { resolveAiKey, callChatCompletion } = require('../radiologyAiDraftService');
 const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('../orderEventLogger');
 
@@ -34,6 +40,7 @@ const AI_MODEL_DEFAULTS = {
   HUGGINGFACE: 'meta-llama/Meta-Llama-3.1-8B-Instruct',
   OLLAMA: 'llama3.1',
 };
+const GREATER_CAIRO_GOVS = new Set(['القاهرة', 'الجيزة', 'أطراف القاهرة والجيزة']);
 
 async function resolveAiCandidates(prisma, companyId) {
   const candidates = [];
@@ -106,15 +113,22 @@ function isGenericOrEmptyLocation(val) {
   return !cleaned || cleaned.length < 2 || GENERIC_LOCATION_TOKENS.has(cleaned);
 }
 
+function stripAlPrefix(normalized) {
+  return normalized.startsWith('ال') && normalized.length > 3 ? normalized.slice(2) : normalized;
+}
+
 function detectExplicitGovInText(text, governments) {
   if (!text || !Array.isArray(governments) || governments.length === 0) return null;
-  const nText = normalizeArabic(text);
-  const sortedGovs = [...governments].sort((a, b) => String(b.name || '').length - String(a.name || '').length);
+  const nStripped = normalizeArabic(stripStreetAndLandmarkGovPhrases(text));
+  if (!nStripped) return null;
+  const sortedGovs = [...governments].sort(
+    (a, b) => normalizeArabic(b?.name).length - normalizeArabic(a?.name).length
+  );
   for (const g of sortedGovs) {
-    const ng = normalizeArabic(g.name);
+    const ng = normalizeArabic(g?.name);
     if (!ng || ng.length < 3) continue;
-    const bare = ng.startsWith('ال') ? ng.slice(2) : ng;
-    if (nText.includes(ng) || (bare.length >= 4 && nText.includes(bare))) {
+    const bare = stripAlPrefix(ng);
+    if (containsArabicTerm(nStripped, ng) || (bare.length >= 4 && containsArabicTerm(nStripped, bare))) {
       return g;
     }
   }
@@ -124,13 +138,26 @@ function detectExplicitGovInText(text, governments) {
 function findMatchingGovernment(govName, governments) {
   if (!govName || !Array.isArray(governments) || governments.length === 0) return null;
   const target = normalizeArabic(govName);
+  if (!target) return null;
+  const targetBare = stripAlPrefix(target);
+  const exact = governments.find((g) => {
+    const ng = normalizeArabic(g?.name);
+    return ng === target || (targetBare.length >= 4 && stripAlPrefix(ng) === targetBare);
+  });
+  if (exact) return exact;
+  const sorted = [...governments].sort(
+    (a, b) => normalizeArabic(b?.name).length - normalizeArabic(a?.name).length
+  );
   return (
-    governments.find((g) => normalizeArabic(g.name) === target) ||
-    governments.find((g) => normalizeArabic(g.name).includes(target)) ||
-    [...governments]
-      .sort((a, b) => String(b.name || '').length - String(a.name || '').length)
-      .find((g) => target.includes(normalizeArabic(g.name))) ||
-    null
+    sorted.find((g) => {
+      const ng = normalizeArabic(g?.name);
+      if (!ng || ng.length < 3) return false;
+      const bare = stripAlPrefix(ng);
+      return (
+        containsArabicTerm(target, ng) ||
+        (bare.length >= 4 && containsArabicTerm(target, bare))
+      );
+    }) || null
   );
 }
 
@@ -142,71 +169,83 @@ function matchAreaInList(areas, candidateArea, fullAddressText = '', govName = '
   const candidateIsGeneric = isGenericOrEmptyLocation(candidateArea) || nCandidate === nGov;
   const sorted = [...areas].sort((a, b) => String(b.name || '').length - String(a.name || '').length);
 
-  // 1. Direct match on candidateArea if it isn't a generic governorate name or street-like token
-  if (!candidateIsGeneric && !isStreetLikeName(nCandidate)) {
+  // 1. Direct match on candidateArea if it isn't a generic governorate name.
+  // Exact official area names are allowed even when they start with ميدان/شارع/طريق.
+  if (!candidateIsGeneric && nCandidate) {
     const exact = sorted.find((a) => normalizeArabic(a.name) === nCandidate);
     if (exact) return exact;
 
-    const bareMatch = sorted.find((a) => {
-      const na = normalizeArabic(a.name);
-      if (isStreetLikeName(na)) return false;
-      const bare = na.startsWith('ال') ? na.slice(2) : na;
-      return (
-        bare.length >= 3 &&
-        bare !== nGov &&
-        !GENERIC_LOCATION_TOKENS.has(bare) &&
-        (nCandidate === bare || nCandidate.includes(bare))
-      );
-    });
-    if (bareMatch) return bareMatch;
+    if (!isStreetLikeName(nCandidate)) {
+      const bareCandidate = stripAlPrefix(nCandidate);
+      const bareMatch = sorted.find((a) => {
+        const na = normalizeArabic(a.name);
+        if (!na || na === nGov || GENERIC_LOCATION_TOKENS.has(na) || isStreetLikeName(na)) return false;
+        const bare = stripAlPrefix(na);
+        if (bare.length < 3 || bare === nGov || GENERIC_LOCATION_TOKENS.has(bare)) return false;
+        return (
+          nCandidate === na ||
+          containsArabicTerm(nCandidate, na) ||
+          nCandidate === bare ||
+          containsArabicTerm(nCandidate, bare)
+        );
+      });
+      if (bareMatch) return bareMatch;
 
-    // 1b. Reverse inclusion / token overlap for composite Turbo area names
-    // (e.g. candidate "مدينة نصر" or "الحي العاشر" vs Turbo area "مدينة نصر - الحي العاشر")
-    const bareCandidate = nCandidate.startsWith('ال') ? nCandidate.slice(2) : nCandidate;
-    if (bareCandidate.length >= 4 && !GENERIC_LOCATION_TOKENS.has(bareCandidate)) {
-      const candidateTokens = nCandidate
-        .split(/\s+/)
-        .map((t) => (t.startsWith('ال') && t.length > 4 ? t.slice(2) : t))
-        .filter((t) => t.length >= 3 && !GENERIC_LOCATION_TOKENS.has(t));
-
-      let bestReverse = null;
-      let bestScore = 0;
-      for (const area of sorted) {
-        const na = normalizeArabic(area.name);
-        if (!na || na === nGov || GENERIC_LOCATION_TOKENS.has(na) || isStreetLikeName(na)) continue;
-        const areaTokens = na
+      // 1b. Reverse inclusion / token overlap for composite Turbo area names
+      // (e.g. candidate "مدينة نصر" or "الحي العاشر" vs Turbo area "مدينة نصر - الحي العاشر")
+      if (bareCandidate.length >= 4 && !GENERIC_LOCATION_TOKENS.has(bareCandidate)) {
+        const candidateTokens = nCandidate
           .split(/\s+/)
           .map((t) => (t.startsWith('ال') && t.length > 4 ? t.slice(2) : t))
-          .filter((t) => t.length >= 3);
-        if (areaTokens.length === 0) continue;
+          .filter((t) => t.length >= 3 && !GENERIC_LOCATION_TOKENS.has(t));
 
-        const exactPhraseInArea = na.includes(nCandidate) || na.includes(bareCandidate);
-        const sharedCount = candidateTokens.filter((ct) => areaTokens.includes(ct)).length;
-        const allCandidateTokensInArea = candidateTokens.length >= 2 && sharedCount === candidateTokens.length;
+        let bestReverse = null;
+        let bestScore = 0;
+        for (const area of sorted) {
+          const na = normalizeArabic(area.name);
+          if (!na || na === nGov || GENERIC_LOCATION_TOKENS.has(na) || isStreetLikeName(na)) continue;
+          const areaTokens = na
+            .split(/\s+/)
+            .map((t) => (t.startsWith('ال') && t.length > 4 ? t.slice(2) : t))
+            .filter((t) => t.length >= 3);
+          if (areaTokens.length === 0) continue;
 
-        if (exactPhraseInArea || allCandidateTokensInArea) {
-          // Prefer higher token coverage and shorter (more direct) area names
-          const score = (allCandidateTokensInArea ? 10 : 0) + sharedCount * 2 + (exactPhraseInArea ? 3 : 0) - areaTokens.length * 0.1;
-          if (score > bestScore) {
-            bestScore = score;
-            bestReverse = area;
+          const exactPhraseInArea =
+            containsArabicTerm(na, nCandidate) ||
+            containsArabicTerm(na, bareCandidate);
+          const sharedCount = candidateTokens.filter((ct) => areaTokens.includes(ct)).length;
+          const allCandidateTokensInArea = candidateTokens.length >= 2 && sharedCount === candidateTokens.length;
+
+          if (exactPhraseInArea || allCandidateTokensInArea) {
+            // Prefer higher token coverage and shorter (more direct) area names
+            const score = (allCandidateTokensInArea ? 10 : 0) + sharedCount * 2 + (exactPhraseInArea ? 3 : 0) - areaTokens.length * 0.1;
+            if (score > bestScore) {
+              bestScore = score;
+              bestReverse = area;
+            }
           }
         }
+        if (bestReverse) return bestReverse;
       }
-      if (bestReverse) return bestReverse;
     }
   }
 
-  // 2. Scan street address text for an explicit canonical Turbo area name
+  // 2. Scan the address after removing street/landmark phrases so a street name never fakes an area.
   if (fullAddressText) {
-    const nAddress = normalizeArabic(fullAddressText).replace(/كوبري\s*(?:6\s*|السادس\s*من\s*)?اكتوبر/g, ' ');
+    const nAddressRaw = normalizeArabic(fullAddressText);
+    const nAddress = normalizeArabic(stripStreetAndLandmarkGovPhrases(fullAddressText));
     for (const area of sorted) {
       const na = normalizeArabic(area.name);
-      if (!na || na === nGov || GENERIC_LOCATION_TOKENS.has(na) || isStreetLikeName(na)) continue;
-      if (na.length >= 3 && nAddress.includes(na)) return area;
+      if (!na || na === nGov || GENERIC_LOCATION_TOKENS.has(na)) continue;
+      if (isStreetLikeName(na)) {
+        // Official Turbo areas that are themselves named like a landmark/street (e.g. "ميدان الجيزة")
+        if (na.length >= 3 && containsArabicTerm(nAddressRaw, na)) return area;
+        continue;
+      }
+      if (na.length >= 3 && containsArabicTerm(nAddress, na)) return area;
 
-      const bare = na.startsWith('ال') ? na.slice(2) : na;
-      if (bare.length >= 3 && bare !== nGov && !GENERIC_LOCATION_TOKENS.has(bare) && nAddress.includes(bare)) {
+      const bare = stripAlPrefix(na);
+      if (bare.length >= 3 && bare !== nGov && !GENERIC_LOCATION_TOKENS.has(bare) && containsArabicTerm(nAddress, bare)) {
         return area;
       }
     }
@@ -410,9 +449,18 @@ async function resolveTurboLocation({ prisma, turboService, companyId, order = {
   }
 
   const { rawGov, rawCity, rawArea, streetText, fullAddressText } = buildOrderAddressContext(order, orderData);
-  const explicitGovInStreet = detectExplicitGovInText(streetText, governments);
   const inferredGovName = getTurboGovernorateName(rawGov, rawCity, fullAddressText);
-  const initialGov = explicitGovInStreet || findMatchingGovernment(inferredGovName, governments);
+  const inferredGovObj = findMatchingGovernment(inferredGovName, governments);
+  const explicitGovObj = detectExplicitGovInText(streetText, governments);
+  // A Cairo/Giza word inside Cairo-Giza addresses (e.g. "القاهرة الجديدة") must not override
+  // the more specific compound zone; honor only explicit non-Cairo/Giza governorates or
+  // Cairo/Giza mentions when they agree with / don't conflict with the inferred zone.
+  const explicitGovInStreet = explicitGovObj && (
+    !GREATER_CAIRO_GOVS.has(explicitGovObj.name) ||
+    !inferredGovObj ||
+    normalizeArabic(inferredGovObj.name) === normalizeArabic(explicitGovObj.name)
+  ) ? explicitGovObj : null;
+  const initialGov = explicitGovInStreet || inferredGovObj;
 
   const areaCacheByGovId = new Map();
   const getAreasForGov = async (gov) => {
@@ -456,8 +504,6 @@ async function resolveTurboLocation({ prisma, turboService, companyId, order = {
   if (aiCandidates.length === 0) {
     return { skipped: true, resolved: false, transientAiFailure: true, reason: 'NO_ACTIVE_AI_KEY' };
   }
-
-const GREATER_CAIRO_GOVS = new Set(['القاهرة', 'الجيزة', 'أطراف القاهرة والجيزة']);
 
 function isAllowedGovForExplicit(govObj, explicitGov) {
   if (!explicitGov) return true;

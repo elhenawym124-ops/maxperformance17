@@ -11,9 +11,8 @@ import type { AutoFillAddressPatch } from '../../components/CustomerLocationPick
 import { useActiveThemePreviewDataset } from '../../hooks/useActiveThemePreviewDataset';
 import type { CheckoutFormProps } from './checkoutFormTypes';
 import {
+  detectGovernorateFromAddress,
   getStepWrapperClassName,
-  governorateAliases,
-  normalizeArabic,
   normalizeVariant,
   parseBooleanSetting,
   parseListSetting,
@@ -176,20 +175,7 @@ export const useCheckoutFormController = ({ section, settings }: CheckoutFormPro
   }, [formData.phone, refreshTierProgress]);
 
   const detectGovernorate = useCallback(
-    (value: string) => {
-      const normalized = normalizeArabic(value);
-      if (!normalized) {
-        return '';
-      }
-
-      for (const [governorate, aliases] of Object.entries(governorateAliases)) {
-        if (aliases.some((alias) => normalized.includes(normalizeArabic(alias)))) {
-          return governorate;
-        }
-      }
-
-      return '';
-    },
+    (value: string) => detectGovernorateFromAddress(value),
     [],
   );
 
