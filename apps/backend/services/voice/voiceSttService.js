@@ -24,7 +24,7 @@ const { getSharedPrismaClient } = require('../sharedDatabase');
 const EGYPTIAN_STT_PROMPT =
   'تفريغ صوتي لمحادثة خدمة عملاء بالعامية المصرية: السلام عليكم، لو سمحت، عايز اطلب، بكام ده، المقاس، الشحن، العنوان، التوصيل، تمام، شكرا، أيوة، ماشي، رقم التليفون، الطلب، المنتج، اللون، في منه، تأكيد، كاش، فودافون كاش، إنستاباي.';
 
-const GEMINI_STT_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+const GEMINI_STT_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 const GROQ_STT_MODELS = ['whisper-large-v3', 'whisper-large-v3-turbo'];
 
 function cleanMimeType(mime) {
@@ -292,6 +292,10 @@ function getMimeFromExtension(ext) {
 }
 
 const TRANSCODE_TARGET_MIMES = new Set([
+  'audio/ogg',
+  'audio/opus',
+  'application/ogg',
+  'audio/webm',
   'audio/mp4',
   'audio/m4a',
   'audio/x-m4a',
@@ -302,6 +306,19 @@ const TRANSCODE_TARGET_MIMES = new Set([
   'binary/octet-stream',
 ]);
 
+async function runFfmpegTranscode(ffmpegBin, inputPath, outputPath, useSpeechFilter = true) {
+  const args = ['-y', '-i', inputPath, '-vn'];
+  if (useSpeechFilter) {
+    // Trim low-frequency mic rumble (<80Hz) and normalize quiet/short speech bursts for cleaner STT.
+    args.push('-af', 'highpass=f=80,dynaudnorm=f=150:g=15');
+  }
+  args.push('-ar', '16000', '-ac', '1', '-b:a', '64k', '-f', 'mp3', outputPath);
+
+  await new Promise((resolve, reject) => {
+    execFile(ffmpegBin, args, { timeout: 25000 }, (err) => (err ? reject(err) : resolve()));
+  });
+}
+
 async function normalizeAudioForStt(audioData) {
   const cleanMime = cleanMimeType(audioData?.mimeType);
   const lowerName = String(audioData?.fileName || '').toLowerCase();
@@ -309,7 +326,11 @@ async function normalizeAudioForStt(audioData) {
     cleanMime.startsWith('video/') ||
     TRANSCODE_TARGET_MIMES.has(cleanMime) ||
     lowerName.endsWith('.mp4') ||
-    lowerName.endsWith('.mov');
+    lowerName.endsWith('.mov') ||
+    lowerName.endsWith('.ogg') ||
+    lowerName.endsWith('.oga') ||
+    lowerName.endsWith('.opus') ||
+    lowerName.endsWith('.webm');
 
   if (!needsTranscode || !audioData?.buffer || audioData.buffer.length < 256) {
     return audioData;
@@ -323,14 +344,11 @@ async function normalizeAudioForStt(audioData) {
 
   try {
     await fs.promises.writeFile(inputPath, audioData.buffer);
-    await new Promise((resolve, reject) => {
-      execFile(
-        ffmpegBin,
-        ['-y', '-i', inputPath, '-vn', '-ar', '16000', '-ac', '1', '-b:a', '64k', '-f', 'mp3', outputPath],
-        { timeout: 25000 },
-        (err) => (err ? reject(err) : resolve())
-      );
-    });
+    try {
+      await runFfmpegTranscode(ffmpegBin, inputPath, outputPath, true);
+    } catch (_) {
+      await runFfmpegTranscode(ffmpegBin, inputPath, outputPath, false);
+    }
 
     const mp3Buffer = await fs.promises.readFile(outputPath);
     if (mp3Buffer && mp3Buffer.length >= 128) {
@@ -399,7 +417,7 @@ async function transcribeWithWhisperEndpoint({ endpointUrl, apiKey, model, provi
     timeout: timeoutMs,
   });
 
-  const text = (response.data?.text || '').trim();
+  const text = cleanTranscriptText(response.data?.text || '');
   return {
     text,
     provider: providerLabel,
@@ -437,7 +455,34 @@ async function transcribeWithOpenAI(audioData, apiKey) {
 }
 
 const TRANSCRIPTION_PROMPT =
-  'أنت مفرغ صوتي محترف للعامية المصرية. فرغ هذا المقطع الصوتي بدقة تامة وباللهجة العامية المصرية كما نطقها المتحدث بدون تلخيص وبدون تحويل لفصحى وبدون حذف أي كلمة. اكتب فقط نص الكلام المنطوق مباشرة دون أي تعليق.';
+  'أنت مفرغ صوتي محترف للعامية المصرية لمحادثات التجارة وخدمة العملاء (مثل: الأسعار عندكم بكام، بكام ده، عرض، كرتونة، الشحن، التوصيل، العنوان، المقاسات، الألوان، متاح، عايز أطلب، رقم التليفون، تمام، شكراً). فرغ هذا المقطع الصوتي بدقة تامة وباللهجة العامية المصرية كما نطقها المتحدث بدون تلخيص وبدون تحويل لفصحى. اكتب فقط النص المنطوق نفسه مباشرة دون أي تعليقات أو وصف للأصوات أو عبارات مثل الصوت غير واضح.';
+
+const NON_SPEECH_META_RE =
+  /^[\s.،؛:!؟\-_"'\[\]()]*((?:ال)?صوت\s*(?:غير\s*واضح|مش\s*واضح|غير\s*مسموع|منخفض|ضعيف)|(?:لا\s*يوجد|مفيش)\s*(?:كلام|صوت)(?:\s*واضح|\s*مسموع)?|غير\s*مفهوم|inaudible|unintelligible|no\s*speech|silence|empty\s*audio)[\s.،؛:!؟\-_"'\[\]()]*$/i;
+
+const INLINE_META_BRACKET_RE =
+  /[\[(]\s*(?:صوت\s*(?:غير\s*واضح|مش\s*واضح)|غير\s*واضح|غير\s*مسموع|موسيقى|ضوضاء|inaudible|unintelligible|music|silence)\s*[\])]/gi;
+
+function cleanTranscriptText(rawText) {
+  const cleaned = String(rawText || '')
+    .replace(INLINE_META_BRACKET_RE, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned || NON_SPEECH_META_RE.test(cleaned)) {
+    return '';
+  }
+  return cleaned;
+}
+
+function extractGeminiCandidateText(responseData) {
+  const parts = responseData?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return '';
+  return parts
+    .filter((p) => !p?.thought && typeof p?.text === 'string')
+    .map((p) => p.text)
+    .join('')
+    .trim();
+}
 
 /**
  * Transcribe audio using Google Gemini multimodal audio.
@@ -462,7 +507,7 @@ async function transcribeWithGemini(audioData, apiKey, model = GEMINI_STT_MODELS
       },
     ],
     generationConfig: {
-      temperature: 0.1,
+      temperature: 0.0,
       maxOutputTokens: 1000,
     },
   };
@@ -472,8 +517,7 @@ async function transcribeWithGemini(audioData, apiKey, model = GEMINI_STT_MODELS
     timeout: 30000,
   });
 
-  const candidates = response.data?.candidates;
-  const text = candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+  const text = cleanTranscriptText(extractGeminiCandidateText(response.data));
   return {
     text,
     provider: 'GOOGLE_GEMINI',
@@ -496,7 +540,7 @@ async function transcribeWithOpenRouter(audioData, apiKey, baseUrl) {
     url,
     {
       model: 'google/gemini-2.5-flash',
-      temperature: 0.1,
+      temperature: 0.0,
       max_tokens: 1000,
       messages: [
         {
@@ -523,7 +567,7 @@ async function transcribeWithOpenRouter(audioData, apiKey, baseUrl) {
     }
   );
 
-  const text = (response.data?.choices?.[0]?.message?.content || '').trim();
+  const text = cleanTranscriptText(response.data?.choices?.[0]?.message?.content || '');
   return {
     text,
     provider: 'OPENROUTER_GEMINI',
@@ -611,7 +655,6 @@ async function transcribeAudio(params = {}) {
           return { text: result.text, provider: result.provider, model: result.model, language: 'ar', raw: result.raw };
         }
         errors.push(`Gemini(${model}): empty transcript`);
-        break;
       } catch (geminiErr) {
         const msg = formatAxiosError(geminiErr);
         console.warn(`⚠️ [STT] Google Gemini (${model}) failed:`, msg);
@@ -755,6 +798,8 @@ module.exports = {
   fetchAudioBuffer,
   normalizeAudioForStt,
   resolveTranscriptFromAudioInput,
+  cleanTranscriptText,
+  extractGeminiCandidateText,
   getExtensionFromMime,
   getMimeFromExtension,
   EGYPTIAN_STT_PROMPT,

@@ -52,11 +52,24 @@ async function persistInboundTranscript({ prisma, conversationId, messageId, cha
     });
   }
 
-  if (conversationId && messageId && channel !== 'WHATSAPP' && prisma.message?.findFirst && prisma.message?.update) {
-    const inboundMsg = await prisma.message.findFirst({
-      where: { conversationId, externalMessageId: messageId },
-      select: { id: true, metadata: true },
-    });
+  if (conversationId && channel !== 'WHATSAPP' && prisma.message?.findFirst && prisma.message?.update) {
+    let inboundMsg = messageId
+      ? await prisma.message.findFirst({
+          where: { conversationId, externalMessageId: messageId },
+          select: { id: true, metadata: true },
+        })
+      : null;
+    if (!inboundMsg?.id) {
+      inboundMsg = await prisma.message.findFirst({
+        where: {
+          conversationId,
+          isFromCustomer: true,
+          type: { in: ['AUDIO', 'VOICE'] },
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, metadata: true },
+      });
+    }
     if (inboundMsg?.id) {
       const existingMeta = safeParseJson(inboundMsg.metadata);
       await prisma.message.update({

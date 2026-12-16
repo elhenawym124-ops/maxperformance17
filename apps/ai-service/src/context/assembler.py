@@ -250,7 +250,7 @@ class ContextAssembler:
                     logger.warning("failed to fetch dashboard message history from DB", error=str(fb_err))
 
             query = text(
-                'SELECT content, "isFromCustomer", type, attachments FROM public.messages '
+                'SELECT content, "isFromCustomer", type, attachments, metadata FROM public.messages '
                 'WHERE "conversationId" = :conversation_id '
                 'ORDER BY "createdAt" DESC LIMIT :limit'
             )
@@ -263,10 +263,36 @@ class ContextAssembler:
             for row in reversed(rows):
                 content = row[0] or ""
                 is_from_customer = bool(row[1])
-                msg_type = row[2] or "TEXT"
+                msg_type = str(row[2] or "TEXT").upper()
                 attachments_json = row[3] if len(row) > 3 else None
+                metadata_raw = row[4] if len(row) > 4 else None
 
                 role = "user" if is_from_customer else "assistant"
+
+                # Replace raw audio CDN/upload URLs with the stored STT transcript so LLM
+                # multi-turn memory sees spoken words instead of opaque .ogg/.mp4 URLs.
+                if msg_type in ("AUDIO", "VOICE") and is_from_customer:
+                    transcript = ""
+                    if metadata_raw:
+                        try:
+                            import json as _json
+                            meta_obj = (
+                                _json.loads(metadata_raw)
+                                if isinstance(metadata_raw, str)
+                                else metadata_raw
+                            )
+                            if isinstance(meta_obj, dict):
+                                transcript = str(
+                                    meta_obj.get("transcript")
+                                    or meta_obj.get("customerTranscript")
+                                    or ""
+                                ).strip()
+                        except Exception:
+                            pass
+                    if transcript:
+                        content = f"[رسالة صوتية]: {transcript}"
+                    elif content.strip().startswith(("http://", "https://", "/uploads/")):
+                        content = "[رسالة صوتية]"
 
                 if not content and msg_type != "TEXT":
                     if attachments_json:
@@ -296,8 +322,18 @@ class ContextAssembler:
 
         deduped = self._dedupe_adjacent_messages(history_messages)
         current_clean = (ctx.message or "").strip()
-        if deduped and deduped[-1].get("role") == "user" and deduped[-1].get("content", "").strip() == current_clean:
-            deduped.pop()
+        if deduped and deduped[-1].get("role") == "user":
+            last_content = deduped[-1].get("content", "").strip()
+            is_voice_turn = bool(external_memory.get("isVoiceInput"))
+            normalized_last = (
+                last_content.removeprefix("[رسالة صوتية]:").strip()
+                if last_content.startswith("[رسالة صوتية]:")
+                else last_content
+            )
+            if last_content == current_clean or normalized_last == current_clean or (
+                is_voice_turn and current_clean and last_content == "[رسالة صوتية]"
+            ):
+                deduped.pop()
         return deduped
 
 

@@ -323,5 +323,24 @@ describe('Egyptian Voice Chat Pipeline', () => {
         data: expect.not.objectContaining({ mediaUrl: expect.anything() }),
       }));
     });
+
+    it('cleans meta non-speech Gemini refusals and extracts non-thought candidate text', () => {
+      jest.resetModules();
+      const { cleanTranscriptText, extractGeminiCandidateText } = require('../../services/voice/voiceSttService');
+      expect(cleanTranscriptText('الصوت غير واضح')).toBe('');
+      expect(cleanTranscriptText('[صوت غير واضح]')).toBe('');
+      expect(cleanTranscriptText('[inaudible]')).toBe('');
+      expect(cleanTranscriptText('[موسيقى] الأسعار عندكم بكام؟')).toBe('الأسعار عندكم بكام؟');
+      expect(extractGeminiCandidateText({
+        candidates: [{
+          content: {
+            parts: [
+              { thought: true, text: 'Let me listen carefully...' },
+              { text: 'الأسعار عندكم بكام؟' },
+            ],
+          },
+        }],
+      })).toBe('الأسعار عندكم بكام؟');
+    });
   });
 });
