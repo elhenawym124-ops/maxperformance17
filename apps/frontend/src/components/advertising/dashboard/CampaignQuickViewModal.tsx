@@ -144,35 +144,52 @@ export const CampaignQuickViewModal: React.FC<CampaignQuickViewModalProps> = ({
   );
 
   const metrics: FacebookAdsPerformanceTotals = useMemo(() => {
+    const fallback: FacebookAdsPerformanceTotals = {
+      spend: 0,
+      impressions: 0,
+      clicks: 0,
+      reach: 0,
+      conversions: 0,
+      linkClicks: 0,
+      landingPageViews: 0,
+      ctr: 0,
+      cpc: 0,
+      cpa: 0,
+      roas: 0,
+      purchases: 0,
+      purchaseValue: 0,
+      frequency: 0,
+    };
+    const base = { ...fallback, ...(performance || {}) };
     if (liveInsights?.totals) {
       return {
-        spend: liveInsights.totals.spend || 0,
-        impressions: liveInsights.totals.impressions || 0,
-        clicks: liveInsights.totals.clicks || 0,
-        ctr: liveInsights.totals.ctr || 0,
-        cpc: liveInsights.totals.cpc || 0,
-        cpa: liveInsights.totals.cpa || 0,
-        roas: liveInsights.totals.roas || 0,
-        purchases: liveInsights.totals.purchases || 0,
-        purchaseValue: liveInsights.totals.purchaseValue || 0,
-        frequency: liveInsights.totals.frequency || 0,
+        ...base,
+        ...liveInsights.totals,
+        spend: liveInsights.totals.spend ?? base.spend,
+        impressions: liveInsights.totals.impressions ?? base.impressions,
+        clicks: liveInsights.totals.clicks ?? base.clicks,
+        reach: liveInsights.totals.reach ?? base.reach,
+        ctr: liveInsights.totals.ctr ?? base.ctr,
+        cpc: liveInsights.totals.cpc ?? base.cpc,
+        cpa: liveInsights.totals.cpa ?? base.cpa,
+        roas: liveInsights.totals.roas ?? base.roas,
+        purchases: liveInsights.totals.purchases ?? base.purchases,
+        purchaseValue: liveInsights.totals.purchaseValue ?? base.purchaseValue,
+        frequency: liveInsights.totals.frequency ?? base.frequency,
       };
     }
-    return (
-      performance || {
-        spend: 0,
-        impressions: 0,
-        clicks: 0,
-        ctr: 0,
-        cpc: 0,
-        cpa: 0,
-        roas: 0,
-        purchases: 0,
-        purchaseValue: 0,
-        frequency: 0,
-      }
-    );
+    return base;
   }, [liveInsights?.totals, performance]);
+
+  const hasUnsavedChanges = useMemo(() => {
+    if (!activeCampaign) return false;
+    const nameChanged = campaignName.trim() !== String(activeCampaign.name || "").trim();
+    const budgetChanged =
+      isCboCampaign &&
+      (Number(budgetAmount) !== Number(activeCampaign.budgetAmount || 0) ||
+        budgetType !== (activeCampaign.budgetType || "DAILY"));
+    return nameChanged || budgetChanged;
+  }, [activeCampaign, campaignName, isCboCampaign, budgetAmount, budgetType]);
 
   const deliveryBadgeClass = activeCampaign ? getCampaignDeliveryBadge(activeCampaign) : "";
   const deliveryLabel = activeCampaign ? getCampaignDeliveryLabel(activeCampaign) : "";
@@ -231,7 +248,7 @@ export const CampaignQuickViewModal: React.FC<CampaignQuickViewModalProps> = ({
       toast.error(isEn ? "Campaign name cannot be empty" : "اسم الحملة لا يمكن أن يكون فارغاً");
       return;
     }
-    if (budgetAmount <= 0) {
+    if (isCboCampaign && budgetAmount <= 0) {
       toast.error(isEn ? "Please enter a valid budget" : "يرجى تحديد ميزانية صالحة أكبر من صفر");
       return;
     }
@@ -693,6 +710,7 @@ export const CampaignQuickViewModal: React.FC<CampaignQuickViewModalProps> = ({
               selectedCurrency={selectedCurrency}
               applyBudgetPercent={applyBudgetPercent}
               metrics={metrics}
+              onSwitchToAdSets={() => setActiveTab("structure")}
             />
           )}
 
@@ -745,6 +763,7 @@ export const CampaignQuickViewModal: React.FC<CampaignQuickViewModalProps> = ({
           isEn={isEn}
           fullDetailsUrl={fullDetailsUrl}
           saving={saving}
+          hasChanges={hasUnsavedChanges}
           onClose={onClose}
           onSaveChanges={handleSaveChanges}
         />

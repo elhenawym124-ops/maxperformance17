@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { tToast } from "../../utils/i18n-toast";
 import MetricCard from "../../components/advertising/dashboard/MetricCard";
 import SelectFilter from "../../components/advertising/dashboard/SelectFilter";
 import CampaignsListSection from "../../components/advertising/dashboard/CampaignsListSection";
@@ -173,6 +172,8 @@ const FacebookAdsDashboard: React.FC = () => {
 
       try {
         setLoading(true);
+        let campaignsFailed = false;
+        let performanceFailed = false;
         const campaignPromise = facebookAdsService
           .getCampaigns(adAccountId)
           .then((campaignData) => {
@@ -182,6 +183,7 @@ const FacebookAdsDashboard: React.FC = () => {
             return campaignData;
           })
           .catch((err) => {
+            campaignsFailed = true;
             console.error("Error loading campaigns:", err);
             if (reqId === requestSeqRef.current) setLoading(false);
             return [];
@@ -200,6 +202,7 @@ const FacebookAdsDashboard: React.FC = () => {
             return summary;
           })
           .catch((e) => {
+            performanceFailed = true;
             console.warn("Performance summary fetch warning:", e);
             return null;
           });
@@ -222,10 +225,12 @@ const FacebookAdsDashboard: React.FC = () => {
           });
 
         await Promise.allSettled([campaignPromise, performancePromise, decisionsPromise]);
+        return !campaignsFailed && !performanceFailed;
       } catch (error: unknown) {
         if (reqId === requestSeqRef.current) {
           toast.error(getApiErrorMessage(error, "فشل تحميل حملات Meta"));
         }
+        return false;
       } finally {
         if (reqId === requestSeqRef.current) setLoading(false);
       }
@@ -343,8 +348,8 @@ const FacebookAdsDashboard: React.FC = () => {
   }, [campaigns]);
 
   const datePresets = useMemo(
-    () => getFacebookAdsDatePresets(selectedReportingTimezone),
-    [selectedReportingTimezone],
+    () => getFacebookAdsDatePresets(isEn),
+    [isEn],
   );
 
   const selectedDateLabel = useMemo(() => {
@@ -359,13 +364,21 @@ const FacebookAdsDashboard: React.FC = () => {
   const handleManualRefresh = async () => {
     try {
       setRefreshing(true);
-      await Promise.all([
+      const [, loadedOk] = await Promise.all([
         refreshAdAccounts(),
-        selectedAdAccountId ? loadCampaigns(selectedAdAccountId, true) : Promise.resolve(),
+        selectedAdAccountId ? loadCampaigns(selectedAdAccountId, true) : Promise.resolve(true),
       ]);
-      tToast.success("FacebookAdsDashboard.success_refresh_fe61");
+      if (loadedOk !== false) {
+        toast.success(isEn ? "Campaign data refreshed" : "تم تحديث بيانات الحملات بنجاح");
+      } else {
+        toast.error(
+          isEn
+            ? "Could not refresh all campaign data. Please try again."
+            : "تعذر تحديث بعض بيانات الحملات، يرجى المحاولة مجدداً",
+        );
+      }
     } catch (error: unknown) {
-      toast.error(getApiErrorMessage(error, "فشل تحديث البيانات"));
+      toast.error(getApiErrorMessage(error, isEn ? "Failed to refresh data" : "فشل تحديث البيانات"));
     } finally {
       setRefreshing(false);
     }

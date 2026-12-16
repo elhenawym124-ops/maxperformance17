@@ -41,12 +41,12 @@ export const CampaignWeaknessesTab: React.FC<CampaignWeaknessesTabProps> = ({
           </div>
           <div className="flex items-center gap-1.5 text-xs font-bold">
             {criticalWeaknessesCount > 0 && (
-              <span className="rounded-md bg-destructive px-2 py-0.5 text-destructive dark:bg-destructive/40 dark:text-destructive">
+              <span className="rounded-md bg-destructive/15 px-2 py-0.5 text-destructive">
                 {criticalWeaknessesCount} {isEn ? "Critical" : "حرجة"}
               </span>
             )}
             {warningWeaknessesCount > 0 && (
-              <span className="rounded-md bg-warning px-2 py-0.5 text-warning dark:bg-warning/40 dark:text-warning">
+              <span className="rounded-md bg-warning/15 px-2 py-0.5 text-warning">
                 {warningWeaknessesCount} {isEn ? "Warnings" : "تحذيرات"}
               </span>
             )}
@@ -56,14 +56,14 @@ export const CampaignWeaknessesTab: React.FC<CampaignWeaknessesTabProps> = ({
 
       {/* Weaknesses List */}
       {weaknesses.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-success bg-success/40 p-8 text-center dark:border-success/50 dark:bg-success/20">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-success text-success dark:bg-success/40 dark:text-success">
-            <Check className="h-5 w-5" />
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-success/50 bg-success/10 p-8 text-center">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-success text-white shadow-xs">
+            <Check className="h-5 w-5 stroke-[2.5]" />
           </div>
-          <h4 className="mt-2 text-sm font-bold text-success dark:text-success">
+          <h4 className="mt-2.5 text-sm font-bold text-success">
             {isEn ? "No Critical Weaknesses Detected" : "لا توجد نقاط ضعف حرجة مكتشفة"}
           </h4>
-          <p className="mt-1 max-w-md text-xs text-success dark:text-success">
+          <p className="mt-1 max-w-md text-xs text-muted-foreground">
             {isEn
               ? "Campaign delivery status, pacing, and basic conversion telemetry are stable and performing within healthy ranges."
               : "أداء الحملة، ومعدلات النقر، وحالة التسليم مستقرة وتعمل ضمن الحدود الطبيعية."}

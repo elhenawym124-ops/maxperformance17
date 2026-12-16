@@ -178,14 +178,31 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
                         </span>
                       ) : adSet.budgetAmount > 0 ? (
                         <span className="font-mono font-semibold tabular-nums" dir="ltr">
-                          {formatCurrency(adSet.budgetAmount, selectedCurrency)} ({adSet.budgetType})
+                          {formatCurrency(adSet.budgetAmount, selectedCurrency)}{" "}
+                          <span className="font-sans text-[11px] text-muted-foreground">
+                            (
+                            {String(adSet.budgetType || "DAILY").toUpperCase() === "LIFETIME"
+                              ? isEn
+                                ? "Lifetime"
+                                : "إجمالي"
+                              : isEn
+                                ? "Daily"
+                                : "يومي"}
+                            )
+                          </span>
                         </span>
                       ) : null}
                       {adSet.ads && (
                         <>
                           <span>•</span>
                           <span>
-                            {adSet.ads.length} {isEn ? "creatives" : "إعلانات"}
+                            {isEn
+                              ? `${adSet.ads.length} ${adSet.ads.length === 1 ? "ad" : "ads"}`
+                              : adSet.ads.length === 1
+                                ? "إعلان واحد"
+                                : adSet.ads.length === 2
+                                  ? "إعلانان"
+                                  : `${adSet.ads.length} إعلانات`}
                           </span>
                         </>
                       )}
@@ -237,14 +254,31 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
                       {isEn ? "Targeting:" : "المحافظات:"}
                     </span>
                     {parsedLocations.length === 0 ? (
-                      <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
-                        {adSet.targeting?.geo_locations?.custom_locations?.length
-                          ? isEn
-                            ? `Custom Radius (${adSet.targeting.geo_locations.custom_locations[0]?.radius || ""} km)`
-                            : `نطاق محلي مخصص (${adSet.targeting.geo_locations.custom_locations[0]?.radius || ""} كم)`
-                          : isEn
-                            ? "Broad / Custom Geo"
-                            : "استهداف جغرافي عام / مخصص"}
+                      <span className="rounded-md bg-card border border-border/60 px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
+                        {(() => {
+                          const geo = adSet.targeting?.geo_locations;
+                          const customLoc = geo?.custom_locations?.[0];
+                          if (customLoc) {
+                            const label = customLoc.name || customLoc.address_string || "";
+                            const rad = customLoc.radius ? `${customLoc.radius} ${isEn ? "km" : "كم"}` : "";
+                            return label && rad
+                              ? `${label} (${rad})`
+                              : rad
+                                ? isEn
+                                  ? `Custom Radius (${rad})`
+                                  : `نطاق محلي (${rad})`
+                                : label;
+                          }
+                          if (Array.isArray(geo?.cities) && geo.cities.length > 0) {
+                            return geo.cities.slice(0, 3).map((c: any) => c.name || c.key).filter(Boolean).join("، ");
+                          }
+                          if (Array.isArray(geo?.countries) && geo.countries.length > 0) {
+                            return geo.countries
+                              .map((code: string) => (code === "EG" ? (isEn ? "Egypt" : "مصر") : code))
+                              .join("، ");
+                          }
+                          return isEn ? "Egypt / Custom Geo" : "مصر / استهداف مخصص";
+                        })()}
                       </span>
                     ) : (
                       <>
@@ -302,6 +336,14 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
                                 }`}
                               />
                             </button>
+                            {(ad.imageUrl || ad.thumbnailUrl || ad.creative?.thumbnail_url || ad.creative?.image_url) && (
+                              <img
+                                src={ad.imageUrl || ad.thumbnailUrl || ad.creative?.thumbnail_url || ad.creative?.image_url}
+                                alt={ad.name || "Ad preview"}
+                                loading="lazy"
+                                className="h-8 w-8 shrink-0 rounded-md border border-border/70 object-cover bg-card"
+                              />
+                            )}
                             <span className="font-bold text-foreground truncate">
                               {ad.name}
                             </span>
@@ -472,7 +514,7 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
                       <span className="text-[11px] font-bold text-foreground dark:text-muted-foreground">
                         {isEn ? "Target Locations (Governorates)" : "المحافظات المستهدفة (مصر)"}
                       </span>
-                      <span className="rounded-md bg-primary px-1.5 py-0.2 text-[10px] font-black text-primary dark:bg-primary/60 dark:text-primary">
+                      <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-primary">
                         {adSetLocations.length === 0
                           ? isEn ? "All Egypt" : "كافة مصر"
                           : `${adSetLocations.length} ${isEn ? "selected" : "محددة"}`}
@@ -499,7 +541,7 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
                         <button
                           type="button"
                           onClick={onClearLocations}
-                          className="rounded-md border border-destructive bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive hover:bg-destructive dark:border-destructive/60 dark:bg-destructive/40 dark:text-destructive"
+                          className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive hover:bg-destructive hover:text-white transition-colors cursor-pointer"
                         >
                           {isEn ? "Clear All" : "مسح الكل"}
                         </button>

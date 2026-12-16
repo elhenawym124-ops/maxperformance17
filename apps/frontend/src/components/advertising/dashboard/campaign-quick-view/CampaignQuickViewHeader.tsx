@@ -85,38 +85,41 @@ export const CampaignQuickViewHeader: React.FC<CampaignQuickViewHeaderProps> = (
 
         {/* Campaign Title & Meta ID */}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
             <input
               type="text"
               value={campaignName}
               onChange={(e) => setCampaignName(e.target.value)}
               placeholder={isEn ? "Campaign Name" : "اسم الحملة الإعلانية"}
-              className="w-full max-w-md truncate rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-sm font-extrabold text-foreground outline-none transition-colors hover:border-border focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary dark:text-white dark:hover:border-border dark:focus:bg-muted"
+              className="w-full sm:max-w-md rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-sm font-extrabold text-foreground outline-none transition-colors hover:border-border focus:border-primary focus:bg-card focus:ring-1 focus:ring-primary"
             />
-            <span
-              className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${deliveryBadgeClass}`}
-            >
-              {deliveryLabel}
-            </span>
-            {facebookCampaignId ? (
-              <button
-                type="button"
-                onClick={onCopyMetaId}
-                title={isEn ? "Copy Meta Campaign ID" : "نسخ معرّف الحملة على Meta"}
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground"
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-bold ${deliveryBadgeClass}`}
               >
-                <span>ID: {facebookCampaignId}</span>
-                {copiedId ? (
-                  <CheckCheck className="h-3 w-3 text-success" />
-                ) : (
-                  <Copy className="h-3 w-3 text-muted-foreground" />
-                )}
-              </button>
-            ) : (
-              <span className="rounded-md bg-warning/10 px-2 py-0.5 text-[11px] font-bold text-warning dark:bg-warning/40 dark:text-warning">
-                {isEn ? "Local Only" : "مسودة محلية"}
+                {deliveryLabel}
               </span>
-            )}
+              {facebookCampaignId ? (
+                <button
+                  type="button"
+                  onClick={onCopyMetaId}
+                  title={isEn ? "Copy Meta Campaign ID" : "نسخ معرّف الحملة على Meta"}
+                  className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-foreground hover:bg-muted cursor-pointer"
+                  dir="ltr"
+                >
+                  <span>ID: {facebookCampaignId}</span>
+                  {copiedId ? (
+                    <CheckCheck className="h-3 w-3 text-success" />
+                  ) : (
+                    <Copy className="h-3 w-3 text-muted-foreground" />
+                  )}
+                </button>
+              ) : (
+                <span className="shrink-0 whitespace-nowrap rounded-md bg-warning/15 px-2 py-0.5 text-[11px] font-bold text-warning">
+                  {isEn ? "Local Only" : "مسودة محلية"}
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </div>

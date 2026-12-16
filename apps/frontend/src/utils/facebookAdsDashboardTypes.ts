@@ -4,6 +4,8 @@ import type { FacebookAdsDatePreset } from "./facebookAdsReportFilters";
 export type CampaignSortKey =
   | "delivery"
   | "spend"
+  | "results"
+  | "costPerResult"
   | "roas"
   | "budget"
   | "name"

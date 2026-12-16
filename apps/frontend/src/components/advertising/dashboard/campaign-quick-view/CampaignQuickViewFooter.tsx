@@ -6,6 +6,7 @@ export interface CampaignQuickViewFooterProps {
   isEn: boolean;
   fullDetailsUrl: string;
   saving: boolean;
+  hasChanges?: boolean;
   onClose: () => void;
   onSaveChanges: () => void;
 }
@@ -14,6 +15,7 @@ export const CampaignQuickViewFooter: React.FC<CampaignQuickViewFooterProps> = (
   isEn,
   fullDetailsUrl,
   saving,
+  hasChanges = true,
   onClose,
   onSaveChanges,
 }) => {
@@ -41,8 +43,8 @@ export const CampaignQuickViewFooter: React.FC<CampaignQuickViewFooterProps> = (
         <button
           type="button"
           onClick={onSaveChanges}
-          disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-primary active:scale-[0.97] disabled:opacity-50 transition-all"
+          disabled={saving || !hasChanges}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-1.5 text-xs font-bold text-primary-foreground shadow-2xs hover:opacity-90 active:scale-[0.97] disabled:opacity-45 disabled:cursor-not-allowed transition-all cursor-pointer"
         >
           {saving ? (
             <>

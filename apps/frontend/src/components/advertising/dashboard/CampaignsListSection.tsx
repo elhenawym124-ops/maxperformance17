@@ -76,6 +76,8 @@ const getDeliveryFilterOptions = (isEn: boolean): Array<{ value: DeliveryFilter;
 const getSortOptions = (isEn: boolean): Array<{ value: CampaignSortKey; label: string }> => [
   { value: "delivery", label: isEn ? "Delivery Status" : "حالة التسليم" },
   { value: "spend", label: isEn ? "Highest Spend" : "الأعلى إنفاقاً" },
+  { value: "results", label: isEn ? "Most Results" : "الأعلى نتائج" },
+  { value: "costPerResult", label: isEn ? "Lowest Cost / Result" : "الأقل تكلفة نتيجة" },
   { value: "roas", label: isEn ? "Highest ROAS" : "الأعلى ROAS" },
   { value: "budget", label: isEn ? "Budget" : "الميزانية" },
   { value: "lastSync", label: isEn ? "Last Updated" : "آخر تحديث" },
@@ -304,11 +306,26 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
         if (filters.sortBy === "spend") {
           return (perfB?.spend || 0) - (perfA?.spend || 0);
         }
+        if (filters.sortBy === "results") {
+          const resA = getPrimaryResultMeta(perfA, a.objective, isEn).value;
+          const resB = getPrimaryResultMeta(perfB, b.objective, isEn).value;
+          return resB - resA;
+        }
+        if (filters.sortBy === "costPerResult") {
+          const metaA = getPrimaryResultMeta(perfA, a.objective, isEn);
+          const metaB = getPrimaryResultMeta(perfB, b.objective, isEn);
+          const costA = metaA.value > 0 && metaA.cost > 0 ? metaA.cost : Number.POSITIVE_INFINITY;
+          const costB = metaB.value > 0 && metaB.cost > 0 ? metaB.cost : Number.POSITIVE_INFINITY;
+          return costA - costB;
+        }
         if (filters.sortBy === "roas") {
           return (perfB?.roas || 0) - (perfA?.roas || 0);
         }
         if (filters.sortBy === "budget") {
-          return b.budgetAmount - a.budgetAmount;
+          return (
+            getCampaignEffectiveBudget(b, budgetOverrides[b.id]).amount -
+            getCampaignEffectiveBudget(a, budgetOverrides[a.id]).amount
+          );
         }
         if (filters.sortBy === "name") {
           return a.name.localeCompare(b.name, "ar");
@@ -321,7 +338,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
         }
         return getCampaignDeliverySortRank(a) - getCampaignDeliverySortRank(b);
       });
-  }, [campaigns, filters, getCampaignPerformance]);
+  }, [campaigns, filters, getCampaignPerformance, budgetOverrides, isEn]);
 
   const visibleCampaigns = filteredCampaigns.slice(0, visibleLimit);
   const currentVisibleCampaignCount = visibleCampaigns.length;
@@ -373,8 +390,8 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                 onChange={(event) => updateFilters({ searchTerm: event.target.value })}
                 placeholder={
                   isEn
-                    ? "Search campaigns by name, objective, or Meta ID..."
-                    : "ابحث باسم الحملة أو الهدف أو Meta ID..."
+                    ? "Search by campaign name, objective, or ID..."
+                    : "ابحث باسم الحملة أو الهدف أو ID..."
                 }
                 className="h-9 w-full rounded-lg border border-border/70 bg-background ps-9 pe-3 text-xs font-medium text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
               />
@@ -486,10 +503,10 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
         </div>
       ) : (
         <div className="lg:overflow-x-auto">
-          <div className="lg:min-w-[850px]">
+          <div className="lg:min-w-[780px]">
           {/* Desktop Table Header — Objective-Aware Complete Telemetry */}
-          <div className="hidden lg:grid grid-cols-[minmax(210px,2.3fr)_116px_96px_156px_108px_86px_78px] items-center gap-2 border-b border-border/70 bg-muted/60 px-4 py-2 text-xs font-bold text-muted-foreground">
-            <div className="flex items-center gap-2">
+          <div className="hidden lg:grid grid-cols-[minmax(190px,2fr)_104px_88px_142px_98px_78px_72px] items-center gap-1.5 border-b border-border/70 bg-muted/60 px-3 py-2 text-xs font-bold text-muted-foreground">
+            <div className="sticky start-0 z-10 flex items-center gap-2 bg-muted/95 pe-2">
               <span>{isEn ? "Campaign & Status" : "الحملة والحالة"}</span>
             </div>
             <div className="text-center">
@@ -543,12 +560,12 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
               return (
                 <article
                   key={campaign.id}
-                  className="p-3 sm:px-4 sm:py-2.5 transition-colors hover:bg-muted/40"
+                  className="p-3 lg:px-3 lg:py-2.5 transition-colors hover:bg-muted/40"
                 >
                   {/* Desktop Grid Layout (lg+) */}
-                  <div className="hidden lg:grid grid-cols-[minmax(210px,2.3fr)_116px_96px_156px_108px_86px_78px] items-center gap-2">
-                    {/* Col 1: Switch + Campaign Info */}
-                    <div className="flex items-start gap-2.5 min-w-0">
+                  <div className="hidden lg:grid grid-cols-[minmax(190px,2fr)_104px_88px_142px_98px_78px_72px] items-center gap-1.5">
+                    {/* Col 1: Switch + Campaign Info (Sticky on horizontal scroll) */}
+                    <div className="sticky start-0 z-10 flex items-start gap-2 min-w-0 bg-card pe-2">
                       <button
                         type="button"
                         onClick={() => handleToggleStatus(campaign)}
@@ -716,7 +733,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                         ) : (
                           <span>—</span>
                         )}
-                        {(isSalesRow || (performance?.purchases || 0) > 0) && (
+                        {(isSalesRow || hasPurchaseValue) && (
                           <span
                             title={
                               hasPurchaseValue
@@ -733,7 +750,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                           >
                             {hasPurchaseValue
                               ? `ROAS ${formatNumber(performance?.roas || 0, 2)}x`
-                              : (performance?.purchases || 0) > 0
+                              : isSalesRow && (performance?.purchases || 0) > 0
                                 ? isEn
                                   ? "No Pixel Value"
                                   : "بلا قيمة بيع"
@@ -801,6 +818,15 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                         type="button"
                         onClick={() => handleToggleStatus(campaign)}
                         disabled={isToggling}
+                        aria-label={
+                          isActive
+                            ? isEn
+                              ? `Pause ${campaign.name}`
+                              : `إيقاف حملة ${campaign.name}`
+                            : isEn
+                              ? `Resume ${campaign.name}`
+                              : `تنشيط حملة ${campaign.name}`
+                        }
                         className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
                           isActive ? "bg-success" : "bg-muted-foreground/30"
                         }`}
