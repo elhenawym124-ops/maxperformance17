@@ -239,4 +239,20 @@ describe('AiFollowUpService.cancelPendingForPhone', () => {
     expect(result).toEqual({ success: false, cancelled: 0 });
     expect(mockPrisma.whatsAppNotificationQueue.updateMany).not.toHaveBeenCalled();
   });
+
+  test('Prisma WhatsAppNotificationQueueStatus and eventType enums include PENDING_APPROVAL and AI_FOLLOWUP', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const enumsSql = fs.readFileSync(
+      path.join(__dirname, '../../../prisma/schema/enums.prisma'),
+      'utf8'
+    );
+    const queueStatusBlock = enumsSql.match(/enum WhatsAppNotificationQueueStatus\s*\{([\s\S]*?)\}/);
+    expect(queueStatusBlock).not.toBeNull();
+    expect(queueStatusBlock[1]).toMatch(/\bPENDING_APPROVAL\b/);
+
+    const queueEventBlock = enumsSql.match(/enum WhatsAppNotificationQueueEventType\s*\{([\s\S]*?)\}/);
+    expect(queueEventBlock).not.toBeNull();
+    expect(queueEventBlock[1]).toMatch(/\bAI_FOLLOWUP\b/);
+  });
 });

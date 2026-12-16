@@ -1121,6 +1121,7 @@ enum AssetsCondition {
 
 enum WhatsAppNotificationQueueStatus {
   PENDING
+  PENDING_APPROVAL
   PROCESSING
   SENT
   FAILED
