@@ -3955,7 +3955,7 @@ class OrderService {
       if (
         areaResolution &&
         !areaResolution.resolved &&
-        !areaResolution.skipped &&
+        (!areaResolution.skipped || areaResolution.transientAiFailure) &&
         isGenericOrEmptyLocation(orderData.area || orderData.city) &&
         !options.allowUnmappedArea
       ) {
@@ -4335,7 +4335,7 @@ class OrderService {
       if (
         guestAreaResolution &&
         !guestAreaResolution.resolved &&
-        !guestAreaResolution.skipped &&
+        (!guestAreaResolution.skipped || guestAreaResolution.transientAiFailure) &&
         isGenericOrEmptyLocation(guestOrderData.area || guestOrderData.city) &&
         !options.allowUnmappedArea
       ) {

@@ -561,6 +561,66 @@ describe('OrderService - Turbo Auto-Shipment Creation & Idempotency', () => {
       expect(result.success).toBe(true);
       expect(result.shipmentId).toBe('TURBO-SHP-001');
     });
+
+    test('19b. Guest order: holds as AREA_UNRESOLVED on skipped transient AI failure', async () => {
+      const turboAiAreaResolver = require('../../services/turbo/turboAiAreaResolver');
+      jest.spyOn(turboAiAreaResolver, 'resolveAndApplyTurboLocation').mockResolvedValueOnce({
+        skipped: true,
+        resolved: false,
+        transientAiFailure: true,
+        reason: 'AI_CALL_FAILED'
+      });
+      mockFormatOrderForTurbo.mockImplementationOnce(() => ({
+        ...defaultFormattedOrder,
+        city: '',
+        area: ''
+      }));
+      const guestOrder = {
+        id: 'guest_transient_1',
+        orderNumber: 'ORD-GUEST-TRANSIENT',
+        companyId: 'comp_1',
+        guestName: 'أحمد علي',
+        guestPhone: '01012345678',
+        governorate: 'الجيزة',
+        total: 250,
+        shippingCost: 50,
+        items: JSON.stringify([{ id: 'p1', name: 'تيشيرت', quantity: 1, price: 200 }]),
+        turboShipmentId: null
+      };
+
+      const result = await orderService.autoCreateTurboShipmentForGuestOrder(guestOrder, 'comp_1');
+
+      expect(result.success).toBe(false);
+      expect(result.reason).toBe('AREA_UNRESOLVED');
+      expect(result.areaResolution?.transientAiFailure).toBe(true);
+      expect(mockCreateShipment).not.toHaveBeenCalled();
+    });
+
+    test('19c. Guest order: ordinary AI_DISABLED skip still proceeds to shipment creation', async () => {
+      const turboAiAreaResolver = require('../../services/turbo/turboAiAreaResolver');
+      jest.spyOn(turboAiAreaResolver, 'resolveAndApplyTurboLocation').mockResolvedValueOnce({
+        skipped: true,
+        resolved: false,
+        reason: 'AI_DISABLED'
+      });
+      const guestOrder = {
+        id: 'guest_disabled_1',
+        orderNumber: 'ORD-GUEST-DISABLED',
+        companyId: 'comp_1',
+        guestName: 'أحمد علي',
+        guestPhone: '01012345678',
+        governorate: 'الجيزة',
+        total: 250,
+        shippingCost: 50,
+        items: JSON.stringify([{ id: 'p1', name: 'تيشيرت', quantity: 1, price: 200 }]),
+        turboShipmentId: null
+      };
+
+      const result = await orderService.autoCreateTurboShipmentForGuestOrder(guestOrder, 'comp_1');
+
+      expect(result.success).toBe(true);
+      expect(mockCreateShipment).toHaveBeenCalled();
+    });
   });
 
   describe('autoCreateTurboShipmentForGuestOrder', () => {
@@ -805,9 +865,9 @@ describe('OrderService - Turbo Auto-Shipment Creation & Idempotency', () => {
       };
       jest.spyOn(turboAiAreaResolver, 'resolveAndApplyTurboLocation').mockResolvedValue({
         resolved: false,
-        skipped: false,
+        skipped: true,
         transientAiFailure: true,
-        reason: 'AI_CALL_FAILED'
+        reason: 'NO_ACTIVE_AI_KEY'
       });
       mockFormatOrderForTurbo.mockImplementationOnce(() => ({
         ...defaultFormattedOrder,
@@ -821,6 +881,36 @@ describe('OrderService - Turbo Auto-Shipment Creation & Idempotency', () => {
       expect(result.reason).toBe('AREA_UNRESOLVED');
       expect(result.areaResolution?.transientAiFailure).toBe(true);
       expect(mockCreateShipment).not.toHaveBeenCalled();
+    });
+
+    test('24. Does not hold when resolver is skipped for a non-transient reason (AI disabled)', async () => {
+      const turboAiAreaResolver = require('../../services/turbo/turboAiAreaResolver');
+      const order = {
+        id: 'ord_1',
+        orderNumber: 'ORD-123',
+        companyId: 'comp_1',
+        customerPhone: '01012345678',
+        status: 'PENDING',
+        turboShipmentId: null,
+        customer: { name: 'John' },
+        orderItems: [{ id: 'item_1' }],
+        company: { turboEnabled: true, turboAutoCreate: true, turboApiKey: 'key_123' }
+      };
+      jest.spyOn(turboAiAreaResolver, 'resolveAndApplyTurboLocation').mockResolvedValue({
+        skipped: true,
+        resolved: false,
+        reason: 'AI_DISABLED'
+      });
+      mockFormatOrderForTurbo.mockImplementationOnce(() => ({
+        ...defaultFormattedOrder,
+        city: '',
+        area: ''
+      }));
+
+      const result = await orderService.autoCreateTurboShipmentForOrder(order, 'comp_1');
+
+      expect(result.success).toBe(true);
+      expect(mockCreateShipment).toHaveBeenCalled();
     });
   });
 });
