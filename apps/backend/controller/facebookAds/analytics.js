@@ -86,6 +86,8 @@ const {
   addInsightToTotals,
   addMetaInsightToTotals,
   withDerivedPerformance,
+  buildPeriodDeltas,
+  buildAccountHealthScore,
   buildPerformanceRecommendations,
   normalizeGeoPerformanceBreakdown,
   getGeoPerformanceLabel,
@@ -1128,6 +1130,8 @@ const getPerformanceSummary = async (req, res) => {
     });
 
     const metaInsightsByCampaignId = new Map();
+    const previousTotalsRaw = createEmptyPerformanceTotals();
+    let hasPreviousMeta = false;
     try {
       const accessToken = await getCompanyAdsAccessToken(companyId);
       if (accessToken) {
@@ -1136,10 +1140,26 @@ const getPerformanceSummary = async (req, res) => {
             accessToken,
             adAccountScope.accountId,
           );
-          const insightsResult = await adsService.getCampaignInsightsSummary(
-            adAccountScope.accountId,
-            metaDateRange,
-          );
+          const prevRange = getPreviousDateRange(rangeStart, rangeEnd);
+          const prevMetaDateRange = {
+            since: prevRange.startDate || toIsoDateOnly(prevRange.rangeStart),
+            until: prevRange.endDate || toIsoDateOnly(prevRange.rangeEnd),
+          };
+          const [currentRes, prevRes] = await Promise.allSettled([
+            adsService.getCampaignInsightsSummary(
+              adAccountScope.accountId,
+              metaDateRange,
+            ),
+            adsService.getCampaignInsightsSummary(
+              adAccountScope.accountId,
+              prevMetaDateRange,
+            ),
+          ]);
+
+          const insightsResult =
+            currentRes.status === "fulfilled"
+              ? currentRes.value
+              : { success: false, error: currentRes.reason?.message };
 
           if (insightsResult.success) {
             for (const insight of insightsResult.data || []) {
@@ -1156,6 +1176,16 @@ const getPerformanceSummary = async (req, res) => {
               "⚠️ Could not load Meta campaign insights for summary:",
               insightsResult.error,
             );
+          }
+
+          if (prevRes.status === "fulfilled" && prevRes.value?.success) {
+            const prevRows = prevRes.value.data || [];
+            if (prevRows.length > 0) {
+              hasPreviousMeta = true;
+              prevRows.forEach((insight) => {
+                addMetaInsightToTotals(previousTotalsRaw, insight);
+              });
+            }
           }
         }
       }
@@ -1222,6 +1252,11 @@ const getPerformanceSummary = async (req, res) => {
     });
 
     const summary = withDerivedPerformance(totals);
+    const previousSummary = hasPreviousMeta
+      ? withDerivedPerformance(previousTotalsRaw)
+      : null;
+    const deltas = buildPeriodDeltas(summary, previousSummary);
+    const accountHealth = buildAccountHealthScore(summary, campaignSummaries);
     const responsePayload = {
       dateRange: {
         startDate: rangeStart.toISOString().slice(0, 10),
@@ -1229,6 +1264,9 @@ const getPerformanceSummary = async (req, res) => {
       },
       adAccount: sanitizeFacebookAdAccountForClient(adAccountScope),
       totals: summary,
+      previousTotals: previousSummary,
+      deltas,
+      accountHealth,
       campaigns: campaignSummaries,
       recommendations: buildPerformanceRecommendations(
         summary,

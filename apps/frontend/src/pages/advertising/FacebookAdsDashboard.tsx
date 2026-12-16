@@ -11,6 +11,7 @@ import {
   MousePointerClick,
   Plus,
   RefreshCw,
+  ShieldCheck,
   ShoppingBag,
   Target,
   TrendingUp,
@@ -97,6 +98,7 @@ const FacebookAdsDashboard: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [copilotOpen, setCopilotOpen] = useState(false);
+  const [showHealthTips, setShowHealthTips] = useState(false);
   const [campaignsError, setCampaignsError] = useState<string | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [requestedAccountNoticeDismissed, setRequestedAccountNoticeDismissed] = useState(false);
@@ -504,6 +506,16 @@ const FacebookAdsDashboard: React.FC = () => {
   }
 
   const totals = performanceSummary?.totals;
+  const deltas = performanceSummary?.deltas;
+  const accountHealth = performanceSummary?.accountHealth;
+  const formatDelta = (val?: number | null, invertGood = false) => {
+    if (val === undefined || val === null || !Number.isFinite(val)) return undefined;
+    const sign = val > 0 ? "+" : "";
+    return {
+      text: `${sign}${val}%`,
+      isPositive: invertGood ? val <= 0 : val >= 0,
+    };
+  };
   const normalizedBalanceText = normalizeFundingDisplay(
     selectedFundingDisplay,
     selectedAccountBalance,
@@ -552,6 +564,27 @@ const FacebookAdsDashboard: React.FC = () => {
                     {normalizedBalanceText}
                   </span>
                 </Link>
+              )}
+
+              {accountHealth && (
+                <button
+                  type="button"
+                  onClick={() => setShowHealthTips((prev) => !prev)}
+                  title={isEn ? "Meta 2026 Account Health & Opportunity Score" : "مؤشر صحة الحساب وفرص التحسين (Meta 2026)"}
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                    accountHealth.score >= 85
+                      ? "border-success/30 bg-success/10 text-success hover:bg-success/15"
+                      : accountHealth.score >= 70
+                        ? "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
+                        : "border-warning/40 bg-warning/10 text-warning hover:bg-warning/15"
+                  }`}
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                  <span className="font-mono tabular-nums">{accountHealth.score}/100</span>
+                  <span className="hidden md:inline">
+                    · {isEn ? accountHealth.labelEn : accountHealth.label}
+                  </span>
+                </button>
               )}
             </div>
 
@@ -678,6 +711,43 @@ const FacebookAdsDashboard: React.FC = () => {
 
             </div>
           </div>
+
+          {/* Expandable Account Health & Opportunity Tips */}
+          {showHealthTips && accountHealth && accountHealth.tips.length > 0 && (
+            <div className="mt-2.5 rounded-lg border border-border/70 bg-muted/40 p-2.5">
+              <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-foreground">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                  {isEn
+                    ? `Opportunity & Account Health (${accountHealth.score}/100)`
+                    : `مؤشر صحة الحساب وفرص التحسين (${accountHealth.score}/100)`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowHealthTips(false)}
+                  className="text-[11px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  {isEn ? "Hide" : "إخفاء"}
+                </button>
+              </div>
+              <ul className="space-y-1">
+                {accountHealth.tips.map((tip) => (
+                  <li key={tip.id} className="flex items-start gap-2 text-xs text-foreground">
+                    <span
+                      className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
+                        tip.impact === "HIGH"
+                          ? "bg-destructive"
+                          : tip.impact === "MEDIUM"
+                            ? "bg-warning"
+                            : "bg-success"
+                      }`}
+                    />
+                    <span>{isEn ? tip.textEn : tip.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
 
         {requestedAdAccountMissing && selectedAdAccountId && !requestedAccountNoticeDismissed && (
@@ -731,6 +801,7 @@ const FacebookAdsDashboard: React.FC = () => {
             value={totals ? formatCurrency(totals.spend || 0, selectedCurrency) : "—"}
             icon={Wallet}
             variant="spend"
+            delta={formatDelta(deltas?.spend, false)}
             subtitle={
               totalCpm > 0
                 ? `${selectedDateLabel} · CPM ${formatCurrency(totalCpm, selectedCurrency)}`
@@ -844,6 +915,7 @@ const FacebookAdsDashboard: React.FC = () => {
                 value={totals ? formatNumber(totals.reach || totals.impressions || 0) : "—"}
                 icon={Eye}
                 variant="roas"
+                delta={formatDelta(deltas?.reach, false)}
                 subtitle={
                   totals
                     ? isEn

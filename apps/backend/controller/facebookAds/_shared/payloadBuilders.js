@@ -440,7 +440,14 @@ function extractMetaAdCreative(fbAd = {}) {
       firstCarouselCard?.description ||
       null,
     callToAction,
-    imageUrl: creative.thumbnail_url || null,
+    imageUrl:
+      creative.thumbnail_url ||
+      creative.image_url ||
+      linkData?.picture ||
+      videoData?.image_url ||
+      firstCarouselCard?.picture ||
+      firstCarouselCard?.image_url ||
+      null,
     imageHash: linkData?.image_hash || firstCarouselCard?.image_hash || null,
     videoId: videoData?.video_id || null,
     linkUrl,

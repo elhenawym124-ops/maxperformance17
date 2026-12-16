@@ -179,6 +179,7 @@ export interface FacebookAdsPerformanceTotals {
   cpm?: number;
   cpa: number;
   roas: number;
+  thumbStopRate?: number;
   frequency: number;
   messages?: number;
   postEngagements?: number;
@@ -211,6 +212,32 @@ export interface FacebookAdsPerformanceSummary {
   };
   adAccount?: FacebookSavedAdAccount | null;
   totals: FacebookAdsPerformanceTotals;
+  previousTotals?: FacebookAdsPerformanceTotals | null;
+  deltas?: {
+    spend?: number | null;
+    primaryResult?: number | null;
+    costPerResult?: number | null;
+    reach?: number | null;
+    impressions?: number | null;
+    clicks?: number | null;
+    ctr?: number | null;
+    cpc?: number | null;
+    cpm?: number | null;
+    purchases?: number | null;
+    roas?: number | null;
+  } | null;
+  accountHealth?: {
+    score: number;
+    grade: "EXCELLENT" | "GOOD" | "FAIR" | "RISK";
+    label: string;
+    labelEn: string;
+    tips: Array<{
+      id: string;
+      text: string;
+      textEn: string;
+      impact: "HIGH" | "MEDIUM" | "LOW";
+    }>;
+  } | null;
   campaigns: Array<{
     id: string;
     facebookCampaignId?: string;

@@ -17,6 +17,8 @@ import {
   Globe,
   Building2,
   AlertCircle,
+  MapPin,
+  MessageSquare,
 } from "lucide-react";
 import type { FormData, TargetingOption } from "../types";
 import type {
@@ -119,25 +121,25 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
   return (
     <div className="space-y-6">
       {/* Advantage+ Audience (v26) */}
-      <div className="bg-gradient-to-r from-primary via-primary/60 to-primary dark:from-primary/30 dark:via-primary/20 dark:to-primary/30 p-4 rounded-xl border border-primary dark:border-primary/40">
-        <div className="flex items-center justify-between">
+      <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <h4 className="font-bold text-foreground flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-primary dark:text-primary" />
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="flex items-center gap-2 font-bold text-foreground">
+                <Sparkles className="h-5 w-5 text-primary" />
                 Advantage+ Audience (Meta v26)
               </h4>
-              <span className="rounded-full bg-primary dark:bg-primary/60 px-2 py-0.5 text-[10px] font-bold text-primary dark:text-primary">
+              <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">
                 {isEn ? "Smart Gen" : "الجيل الذكي"}
               </span>
             </div>
-            <p className="text-xs text-foreground dark:text-muted-foreground mt-1 max-w-xl leading-relaxed">
+            <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
               {isEn
                 ? "In v26, Meta AI algorithms use your selected interests and lookalikes as initial seeds (Audience Suggestions), automatically expanding to find buyers at the lowest cost while strictly adhering to country, region, and age controls."
                 : "في إصدار v26، تستخدم خوارزميات الذكاء الاصطناعي اهتماماتك وجماهيرك كنقطة انطلاق أولية (Audience Suggestions)، ثم تتوسع ذاتياً لجلب أفضل المشترين بأقل تكلفة ممكنة مع احترام قيود الدولة والسن الصارمة."}
             </p>
           </div>
-          <label className="relative inline-flex items-center cursor-pointer shrink-0">
+          <label className="relative inline-flex shrink-0 cursor-pointer items-center">
             <input
               type="checkbox"
               checked={formData.advantageAudience}
@@ -146,11 +148,11 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
               }
               className="sr-only peer"
             />
-            <div className="w-11 h-6 bg-muted dark:bg-muted peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 dark:peer-focus:ring-purple-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border dark:after:border-gray-600 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+            <div className="h-6 w-11 rounded-full bg-muted-foreground/30 transition-colors after:absolute after:top-[2px] after:start-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-xs after:transition-all peer-checked:bg-primary peer-checked:after:ltr:translate-x-5 peer-checked:after:rtl:-translate-x-5" />
           </label>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] pt-3 border-t border-primary/80 dark:border-primary/40">
+        <div className="mt-3 grid grid-cols-1 gap-2 border-t border-border/60 pt-3 text-[11px] sm:grid-cols-2">
           <div className="flex items-center gap-1.5 text-foreground dark:text-muted-foreground">
             <span className="h-1.5 w-1.5 rounded-full bg-success shrink-0" />
             <span>
@@ -266,6 +268,195 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
           handleChange("locationTypes", locationTypes)
         }
       />
+
+      {/* Local Custom Radius Pin Targeting (km) */}
+      <div className="space-y-3 rounded-xl border border-border/70 bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="flex items-center gap-1.5 text-sm font-bold text-foreground">
+              <MapPin className="h-4 w-4 text-primary" />
+              <span>
+                {isEn
+                  ? "Local Radius Pin Targeting (km)"
+                  : "الاستهداف المحلي بنطاق الكيلومتر (Custom Radius)"}
+              </span>
+            </h4>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {isEn
+                ? "Target exact neighborhoods within a custom radius (e.g. Roshdy 7 km, Gleem 5 km) sent as Meta custom_locations."
+                : "استهدف مناطق محددة بنطاق دائري بالكيلومتر (مثل رشدي 7 كم أو جليم 5 كم) — يُرسل مباشرة كـ custom_locations لـ Meta."}
+            </p>
+          </div>
+          {(formData.customLocations?.length || 0) > 0 && (
+            <span className="rounded-full bg-primary/15 px-2 py-0.5 font-mono text-[11px] font-bold text-primary">
+              {formData.customLocations?.length} {isEn ? "pins" : "نطاق"}
+            </span>
+          )}
+        </div>
+
+        {/* Quick Egypt Neighborhood Presets */}
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { name: "رشدي (الإسكندرية)", latitude: 31.2314, longitude: 29.9511, radius: 7 },
+            { name: "جليم (الإسكندرية)", latitude: 31.2446, longitude: 29.9652, radius: 5 },
+            { name: "سموحة (الإسكندرية)", latitude: 31.2156, longitude: 29.9553, radius: 6 },
+            { name: "المعادي (القاهرة)", latitude: 29.9602, longitude: 31.2569, radius: 7 },
+            { name: "مدينة نصر (القاهرة)", latitude: 30.0511, longitude: 31.3656, radius: 8 },
+            { name: "التجمع الخامس", latitude: 30.0074, longitude: 31.4913, radius: 10 },
+            { name: "الشيخ زايد", latitude: 30.0444, longitude: 30.9766, radius: 10 },
+          ].map((preset) => {
+            const exists = (formData.customLocations || []).some(
+              (loc) => loc.name === preset.name,
+            );
+            return (
+              <button
+                key={preset.name}
+                type="button"
+                onClick={() => {
+                  const current = formData.customLocations || [];
+                  if (exists) {
+                    handleChange(
+                      "customLocations",
+                      current.filter((loc) => loc.name !== preset.name),
+                    );
+                  } else {
+                    handleChange("customLocations", [
+                      ...current,
+                      {
+                        ...preset,
+                        distance_unit: "kilometer" as const,
+                      },
+                    ]);
+                  }
+                }}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  exists
+                    ? "border-primary bg-primary/15 text-primary"
+                    : "border-border/70 bg-muted/40 text-foreground hover:bg-muted"
+                }`}
+              >
+                <MapPin className="h-3 w-3 shrink-0" />
+                <span>
+                  {preset.name} · {preset.radius} {isEn ? "km" : "كم"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Custom Radius Pins with Adjustable km */}
+        {(formData.customLocations?.length || 0) > 0 && (
+          <div className="space-y-2 border-t border-border/60 pt-2.5">
+            {(formData.customLocations || []).map((loc, idx) => (
+              <div
+                key={`${loc.name || loc.latitude}-${idx}`}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3 py-2 text-xs"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span className="font-bold text-foreground truncate">
+                    {loc.name || `${loc.latitude}, ${loc.longitude}`}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <span>{isEn ? "Radius:" : "النطاق:"}</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={80}
+                      value={loc.radius}
+                      onChange={(e) => {
+                        const nextRadius = Math.max(1, Math.min(80, Number(e.target.value) || 5));
+                        const updated = (formData.customLocations || []).map((item, i) =>
+                          i === idx ? { ...item, radius: nextRadius } : item,
+                        );
+                        handleChange("customLocations", updated);
+                      }}
+                      className="h-7 w-14 rounded-md border border-border bg-card px-1.5 text-center font-mono text-xs font-bold text-foreground outline-none focus:border-primary"
+                    />
+                    <span>{isEn ? "km" : "كم"}</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleChange(
+                        "customLocations",
+                        (formData.customLocations || []).filter((_, i) => i !== idx),
+                      )
+                    }
+                    aria-label={isEn ? "Remove radius pin" : "حذف النطاق"}
+                    className="rounded-md p-1 text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Multi-Channel Messaging Apps Selector (3 Channels: WhatsApp + Messenger + Instagram) */}
+      {(formData.objective === "OUTCOME_ENGAGEMENT" ||
+        formData.objective === "OUTCOME_LEADS") && (
+        <div className="space-y-2.5 rounded-xl border border-border/70 bg-card p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h4 className="flex items-center gap-1.5 text-sm font-bold text-foreground">
+                <MessageSquare className="h-4 w-4 text-primary" />
+                <span>
+                  {isEn
+                    ? "Messaging Destinations (Multi-Channel)"
+                    : "قنوات الرسائل المستهدفة (متعدد القنوات)"}
+                </span>
+              </h4>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {isEn
+                  ? "Select 1 to 3 channels — Meta routes each user to their highest-converting messaging app."
+                  : "اختر حتى 3 قنوات — Meta توجه كل عميل تلقائياً لتطبيق المراسلة الأعلى استجابة له."}
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { id: "WHATSAPP", labelAr: "واتساب", labelEn: "WhatsApp" },
+                { id: "MESSENGER", labelAr: "ماسنجر", labelEn: "Messenger" },
+                { id: "INSTAGRAM", labelAr: "رسائل إنستجرام", labelEn: "Instagram DM" },
+              ] as const
+            ).map((ch) => {
+              const selectedChannels = formData.messagingChannels || [
+                "WHATSAPP",
+                "MESSENGER",
+                "INSTAGRAM",
+              ];
+              const isSelected = selectedChannels.includes(ch.id);
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => {
+                    const next = isSelected
+                      ? selectedChannels.filter((c) => c !== ch.id)
+                      : [...selectedChannels, ch.id];
+                    if (next.length > 0) {
+                      handleChange("messagingChannels", next);
+                    }
+                  }}
+                  className={`rounded-lg border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                    isSelected
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border/70 bg-muted/40 text-muted-foreground hover:bg-muted"
+                  }`}
+                >
+                  {isEn ? ch.labelEn : ch.labelAr}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Advanced Targeting Toggle */}
       <div className="border-t border-border dark:border-border pt-4">

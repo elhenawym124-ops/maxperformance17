@@ -317,6 +317,10 @@ function withDerivedPerformance(totals, objective = null) {
     cpm: totals.impressions > 0 ? (totals.spend / totals.impressions) * 1000 : 0,
     cpa: totals.purchases > 0 ? totals.spend / totals.purchases : 0,
     roas: totals.spend > 0 ? totals.purchaseValue / totals.spend : 0,
+    thumbStopRate:
+      totals.impressions > 0 && (totals.videoViews || 0) > 0
+        ? Number((((totals.videoViews || 0) / totals.impressions) * 100).toFixed(2))
+        : 0,
     frequency:
       totals.frequencySamples > 0
         ? totals.frequencySum / totals.frequencySamples
@@ -326,6 +330,146 @@ function withDerivedPerformance(totals, objective = null) {
   return {
     ...base,
     ...primary,
+  };
+}
+
+function buildPeriodDeltas(current, previous) {
+  if (!previous || (!previous.spend && !previous.impressions && !previous.clicks)) {
+    return null;
+  }
+  const calc = (cur, prev) => {
+    const c = Number(cur || 0);
+    const p = Number(prev || 0);
+    if (p === 0) return c > 0 ? 100 : null;
+    return Number((((c - p) / Math.abs(p)) * 100).toFixed(1));
+  };
+  return {
+    spend: calc(current.spend, previous.spend),
+    primaryResult: calc(current.primaryResult, previous.primaryResult),
+    costPerResult: calc(current.costPerResult, previous.costPerResult),
+    reach: calc(current.reach, previous.reach),
+    impressions: calc(current.impressions, previous.impressions),
+    clicks: calc(current.clicks, previous.clicks),
+    ctr: calc(current.ctr, previous.ctr),
+    cpc: calc(current.cpc, previous.cpc),
+    cpm: calc(current.cpm, previous.cpm),
+    purchases: calc(current.purchases, previous.purchases),
+    roas: calc(current.roas, previous.roas),
+  };
+}
+
+function buildAccountHealthScore(summary, campaigns = []) {
+  let score = 100;
+  const tips = [];
+  const activeCampaigns = Array.isArray(campaigns)
+    ? campaigns.filter((c) => String(c.effectiveStatus || c.status || "").toUpperCase() === "ACTIVE")
+    : [];
+
+  if (!summary || (summary.impressions || 0) === 0) {
+    return {
+      score: 60,
+      grade: "FAIR",
+      label: "بانتظار بيانات كافية",
+      labelEn: "Awaiting Data",
+      tips: [
+        {
+          id: "no-delivery",
+          text: "فعّل حملة واحدة على الأقل أو زامن بيانات Meta لبدء حساب مؤشر الصحة.",
+          textEn: "Activate at least one campaign or sync Meta data to score account health.",
+          impact: "HIGH",
+        },
+      ],
+    };
+  }
+
+  // 1. Creative engagement / CTR health
+  if ((summary.ctr || 0) < 1.0) {
+    score -= 18;
+    tips.push({
+      id: "low-ctr",
+      text: `متوسط CTR منخفض (${Number(summary.ctr || 0).toFixed(2)}%) — جرّب زوايا كرييتيف جديدة ومقاسات 9:16.`,
+      textEn: `Low average CTR (${Number(summary.ctr || 0).toFixed(2)}%) — test distinct creative angles in 9:16.`,
+      impact: "HIGH",
+    });
+  } else if ((summary.ctr || 0) < 1.5) {
+    score -= 8;
+    tips.push({
+      id: "moderate-ctr",
+      text: "يمكن رفع CTR فوق 1.5% بتفعيل Advantage+ Creative وتجربة هوك أقوى في أول 3 ثوانٍ.",
+      textEn: "Lift CTR above 1.5% by enabling Advantage+ Creative and stronger 3-second hooks.",
+      impact: "MEDIUM",
+    });
+  }
+
+  // 2. Audience fatigue (Frequency)
+  if ((summary.frequency || 0) >= 3.2) {
+    score -= 18;
+    tips.push({
+      id: "high-freq",
+      text: `التكرار مرتفع (${Number(summary.frequency || 0).toFixed(2)}x) — الجمهور يتشبع؛ أضف كرييتيف جديد أو وسّع Advantage+ Audience.`,
+      textEn: `High frequency (${Number(summary.frequency || 0).toFixed(2)}x) — refresh creatives or broaden Advantage+ Audience.`,
+      impact: "HIGH",
+    });
+  } else if ((summary.frequency || 0) >= 2.5) {
+    score -= 8;
+    tips.push({
+      id: "watch-freq",
+      text: `التكرار يقترب من التشبع (${Number(summary.frequency || 0).toFixed(2)}x) — حضّر 3 زوايا إعلانية جديدة.`,
+      textEn: `Frequency approaching fatigue (${Number(summary.frequency || 0).toFixed(2)}x) — prepare 3 fresh angles.`,
+      impact: "MEDIUM",
+    });
+  }
+
+  // 3. Creative Diversity (Andromeda 2026 rule)
+  const totalActiveAds = activeCampaigns.reduce((sum, c) => sum + Number(c.adsCount || 0), 0);
+  if (activeCampaigns.length > 0 && totalActiveAds < 4) {
+    score -= 10;
+    tips.push({
+      id: "creative-diversity",
+      text: `عدد الإعلانات النشطة قليل (${totalActiveAds}) — محرك Andromeda يفضل 5+ زوايا متنوعة لتحسين التوزيع.`,
+      textEn: `Low active creative count (${totalActiveAds}) — Andromeda rewards 5+ distinct creative angles.`,
+      impact: "MEDIUM",
+    });
+  }
+
+  // 4. Zero-result spend leak check
+  const zeroResultActiveSpend = activeCampaigns.filter(
+    (c) => Number(c.performance?.spend || 0) >= 250 && Number(c.performance?.primaryResult || 0) === 0,
+  );
+  if (zeroResultActiveSpend.length > 0) {
+    score -= 15;
+    tips.push({
+      id: "zero-result-spend",
+      text: `${zeroResultActiveSpend.length} حملة نشطة تنفق بدون نتائج مسجلة — راجع هدف التحسين أو البيكسل.`,
+      textEn: `${zeroResultActiveSpend.length} active campaign(s) spending with 0 results — audit optimization goal or Pixel.`,
+      impact: "HIGH",
+    });
+  }
+
+  score = Math.max(10, Math.min(100, Math.round(score)));
+  const grade = score >= 85 ? "EXCELLENT" : score >= 70 ? "GOOD" : score >= 50 ? "FAIR" : "RISK";
+  const labels = {
+    EXCELLENT: { ar: "ممتاز", en: "Excellent" },
+    GOOD: { ar: "جيد", en: "Good" },
+    FAIR: { ar: "يحتاج تحسين", en: "Needs Attention" },
+    RISK: { ar: "تحت الخطر", en: "At Risk" },
+  };
+
+  if (tips.length === 0) {
+    tips.push({
+      id: "healthy-scale",
+      text: "الحساب في حالة صحية ممتازة — حافظ على إضافة 2-3 زوايا كرييتيف جديدة أسبوعياً للتوسع الآمن.",
+      textEn: "Account is healthy — keep introducing 2-3 fresh creative angles weekly to scale safely.",
+      impact: "LOW",
+    });
+  }
+
+  return {
+    score,
+    grade,
+    label: labels[grade].ar,
+    labelEn: labels[grade].en,
+    tips,
   };
 }
 
@@ -1107,6 +1251,8 @@ module.exports = {
   addInsightToTotals,
   addMetaInsightToTotals,
   withDerivedPerformance,
+  buildPeriodDeltas,
+  buildAccountHealthScore,
   buildPerformanceRecommendations,
   normalizeGeoPerformanceBreakdown,
   getGeoPerformanceLabel,

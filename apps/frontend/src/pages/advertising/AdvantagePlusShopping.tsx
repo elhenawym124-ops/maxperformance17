@@ -7,7 +7,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { tToast } from "../../utils/i18n-toast";
 import {
   ShoppingBag,
   Sparkles,
@@ -33,10 +32,11 @@ const AdvantagePlusShopping: React.FC = () => {
     name: "",
     status: "PAUSED" as "ACTIVE" | "PAUSED",
     budgetType: "DAILY" as "DAILY" | "LIFETIME",
-    budgetAmount: 50,
+    budgetAmount: 500,
     catalogId: "",
     pixelId: "",
-    countryTargeting: ["SA", "AE", "EG"],
+    countryTargeting: ["EG", "SA", "AE"],
+    existingCustomerBudgetPercentage: 15,
   });
 
   const countries = [
@@ -79,22 +79,22 @@ const AdvantagePlusShopping: React.FC = () => {
 
   const handleSubmit = async () => {
     if (!formData.name.trim()) {
-      tToast.error("AdvantagePlusShopping.please_name_2fae");
+      toast.error("يرجى إدخال اسم حملة Advantage+ Shopping");
       return;
     }
 
     if (!formData.pixelId.trim()) {
-      tToast.error("AdvantagePlusShopping.msg_d0eb");
+      toast.error("يرجى إدخال معرّف البيكسل (Pixel ID)");
       return;
     }
 
     if (formData.budgetAmount < 1) {
-      tToast.error("AdvantagePlusShopping.msg_fa84");
+      toast.error("يرجى تحديد ميزانية صالحة أكبر من صفر");
       return;
     }
 
     if (formData.countryTargeting.length === 0) {
-      tToast.error("AdvantagePlusShopping.msg_9ca6");
+      toast.error("يرجى اختيار دولة واحدة على الأقل");
       return;
     }
 
@@ -107,13 +107,14 @@ const AdvantagePlusShopping: React.FC = () => {
         budgetAmount: formData.budgetAmount,
         pixelId: formData.pixelId,
         countryTargeting: formData.countryTargeting,
+        existingCustomerBudgetPercentage: formData.existingCustomerBudgetPercentage,
       };
       if (formData.catalogId) campaignPayload.catalogId = formData.catalogId;
       await facebookAdsService.createAdvantagePlusShoppingCampaign(
         campaignPayload,
       );
 
-      tToast.success("AdvantagePlusShopping.success_create_aae3");
+      toast.success("تم إنشاء حملة Advantage+ Shopping بنجاح");
       navigate("/advertising/facebook-ads");
     } catch (error: any) {
       console.error("Error creating campaign:", error);
@@ -151,8 +152,8 @@ const AdvantagePlusShopping: React.FC = () => {
 
       {/* Benefits */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-gradient-to-br from-success to-success dark:from-success/20 dark:to-success/20 rounded-xl p-4 border border-success dark:border-success">
-          <Sparkles className="w-8 h-8 text-success dark:text-success mb-2" />
+        <div className="rounded-xl border border-success/30 bg-success/10 p-4">
+          <Sparkles className="w-7 h-7 text-success mb-2" />
           <h3 className="font-semibold text-foreground">
             تحسين تلقائي
           </h3>
@@ -350,6 +351,60 @@ const AdvantagePlusShopping: React.FC = () => {
                   min={1}
                   className="w-full pe-10 ps-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success bg-card text-foreground"
                 />
+              </div>
+            </div>
+          </div>
+          {/* Existing Customer Budget Cap (Meta 2026 Rule) */}
+          <div className="mt-5 rounded-xl border border-primary/25 bg-primary/5 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-foreground">
+                  سقف ميزانية العملاء الحاليين (Existing Customer Cap — 2026)
+                </h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  يمنع Meta من صرف أغلب الميزانية على عملائك القدامى — الموصى به 10% إلى 20% لضمان جلب عملاء جدد.
+                </p>
+              </div>
+              <span className="rounded-lg bg-primary/15 px-2.5 py-1 font-mono text-xs font-bold text-primary" dir="ltr">
+                {formData.existingCustomerBudgetPercentage}%
+              </span>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <input
+                type="range"
+                min={0}
+                max={50}
+                step={5}
+                value={formData.existingCustomerBudgetPercentage}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    existingCustomerBudgetPercentage: Number(e.target.value),
+                  }))
+                }
+                aria-label="سقف ميزانية العملاء الحاليين"
+                className="flex-1 accent-primary cursor-pointer"
+              />
+              <div className="flex items-center gap-1.5">
+                {[0, 10, 15, 20].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        existingCustomerBudgetPercentage: pct,
+                      }))
+                    }
+                    className={`rounded-md border px-2 py-1 font-mono text-xs font-bold transition-colors cursor-pointer ${
+                      formData.existingCustomerBudgetPercentage === pct
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-foreground hover:bg-muted"
+                    }`}
+                  >
+                    {pct}%
+                  </button>
+                ))}
               </div>
             </div>
           </div>

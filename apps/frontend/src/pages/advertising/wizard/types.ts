@@ -92,6 +92,14 @@ export interface FormData {
   locations: string[];
   regions?: { key?: string; name: string }[];
   cities?: { key?: string; name: string }[];
+  customLocations?: Array<{
+    latitude: number;
+    longitude: number;
+    radius: number;
+    distance_unit: "kilometer" | "mile";
+    name?: string;
+  }>;
+  messagingChannels?: Array<"WHATSAPP" | "MESSENGER" | "INSTAGRAM">;
   locationTypes?: string[];
   geoLocations?: MetaGeoLocation[];
   excludedGeoLocations?: MetaGeoLocation[];
@@ -151,11 +159,16 @@ export interface FormData {
   // Advantage+ Creative (v26.0)
   advantageCreative: boolean;
   textGeneration: boolean;
+  textOptimizations?: boolean;
   imageEnhancement: boolean;
   expandImage?: boolean;
   visualTouchups?: boolean;
   relevantComments?: boolean;
+  videoHighlight?: boolean;
+  musicEnhancement?: boolean;
+  imageTemplates?: boolean;
   priceOverlay?: boolean;
+  aiDisclosure?: boolean;
   multiAdvertiserAds?: boolean;
 
   // Status

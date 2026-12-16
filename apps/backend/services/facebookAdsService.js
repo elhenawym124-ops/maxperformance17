@@ -788,11 +788,24 @@ class FacebookAdsService {
         ? accountId
         : `act_${accountId}`;
 
-      const result = await this.fetchPagedData(`${this.baseUrl}/${normalizedAccountId}/ads`, {
-        access_token: this.accessToken,
-        fields: fields.join(','),
-        limit: 100
-      });
+      let result;
+      try {
+        result = await this.fetchPagedData(`${this.baseUrl}/${normalizedAccountId}/ads`, {
+          access_token: this.accessToken,
+          fields: fields.join(','),
+          limit: 100
+        });
+      } catch (primaryError) {
+        const hasCreativeField = fields.some((f) => String(f).startsWith('creative'));
+        if (!hasCreativeField) throw primaryError;
+        const fallbackFields = fields.filter((f) => !String(f).startsWith('creative'));
+        console.warn('⚠️ getAds creative expansion failed, retrying core fields:', primaryError.response?.data?.error?.message || primaryError.message);
+        result = await this.fetchPagedData(`${this.baseUrl}/${normalizedAccountId}/ads`, {
+          access_token: this.accessToken,
+          fields: fallbackFields.join(','),
+          limit: 100
+        });
+      }
 
       return {
         success: true,
@@ -952,6 +965,29 @@ class FacebookAdsService {
         adSetData.promoted_object = promotedObject;
       }
 
+      // ✅ v26.0: Multi-Channel Messaging Destination (WhatsApp + Messenger + Instagram Direct)
+      if (!conversionEvent && Array.isArray(data.messagingChannels) && data.messagingChannels.length > 0) {
+        const channels = Array.from(new Set(data.messagingChannels.map((c) => String(c).toUpperCase())));
+        const hasWa = channels.includes('WHATSAPP');
+        const hasMsg = channels.includes('MESSENGER');
+        const hasIg = channels.includes('INSTAGRAM_DIRECT');
+        if (hasWa && hasMsg && hasIg) {
+          adSetData.destination_type = 'MESSAGING_INSTAGRAM_DIRECT_MESSENGER_WHATSAPP';
+        } else if (hasWa && hasMsg) {
+          adSetData.destination_type = 'MESSAGING_MESSENGER_WHATSAPP';
+        } else if (hasMsg && hasIg) {
+          adSetData.destination_type = 'MESSAGING_INSTAGRAM_DIRECT_MESSENGER';
+        } else if (hasWa && hasIg) {
+          adSetData.destination_type = 'MESSAGING_INSTAGRAM_DIRECT_WHATSAPP';
+        } else if (hasWa) {
+          adSetData.destination_type = 'WHATSAPP';
+        } else if (hasIg) {
+          adSetData.destination_type = 'INSTAGRAM_DIRECT';
+        } else if (hasMsg) {
+          adSetData.destination_type = 'MESSENGER';
+        }
+      }
+
       // ✅ v26.0: Existing Customer Budget Cap (ECBC)
       if (existingCustomerBudgetPercentage !== undefined && Number(existingCustomerBudgetPercentage) > 0) {
         adSetData.existing_customer_budget_percentage = Number(existingCustomerBudgetPercentage);
@@ -1086,13 +1122,15 @@ class FacebookAdsService {
       facebook_positions: [],
       instagram_positions: [],
       messenger_positions: [],
-      audience_network_positions: []
+      audience_network_positions: [],
+      threads_positions: []
     };
 
     const platformMap = {
       'FACEBOOK_FEED': { platform: 'facebook', position: 'feed' },
       'FACEBOOK_STORIES': { platform: 'facebook', position: 'story' },
       'FACEBOOK_REELS': { platform: 'facebook', position: 'facebook_reels' },
+      'FACEBOOK_INSTREAM': { platform: 'facebook', position: 'instream_video' },
       'FACEBOOK_MARKETPLACE': { platform: 'facebook', position: 'marketplace' },
       'FACEBOOK_RIGHT_COLUMN': { platform: 'facebook', position: 'right_hand_column' },
       'INSTAGRAM_FEED': { platform: 'instagram', position: 'stream' },
@@ -1100,7 +1138,7 @@ class FacebookAdsService {
       'INSTAGRAM_REELS': { platform: 'instagram', position: 'reels' },
       'INSTAGRAM_EXPLORE': { platform: 'instagram', position: 'explore' },
       'MESSENGER_INBOX': { platform: 'messenger', position: 'messenger_home' },
-      'MESSENGER_STORIES': { platform: 'messenger', position: 'story' },
+      'THREADS_FEED': { platform: 'threads', position: 'threads_stream' },
       'AUDIENCE_NETWORK': { platform: 'audience_network', position: 'classic' }
     };
 
@@ -2327,7 +2365,8 @@ class FacebookAdsService {
         adScheduleEndHour: data.adScheduleEndHour,
         adSetSpendLimitsEnabled: data.adSetSpendLimitsEnabled,
         adSetMinDailySpend: data.adSetMinDailySpend,
-        adSetMaxDailySpend: data.adSetMaxDailySpend
+        adSetMaxDailySpend: data.adSetMaxDailySpend,
+        messagingChannels: data.messagingChannels
       };
 
       // إذا لم يكن CBO مفعل، أضف الميزانية على مستوى AdSet

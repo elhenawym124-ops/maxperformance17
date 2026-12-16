@@ -28,6 +28,7 @@ interface Step4PlacementsProps {
 const PLATFORMS = [
   { id: "facebook", label: "Facebook", icon: <Facebook className="w-4 h-4 text-primary" /> },
   { id: "instagram", label: "Instagram", icon: <Instagram className="w-4 h-4 text-primary" /> },
+  { id: "threads", label: "Threads", icon: <MessageCircle className="w-4 h-4 text-foreground" /> },
   { id: "messenger", label: "Messenger", icon: <MessageCircle className="w-4 h-4 text-primary" /> },
   { id: "network", label: "Audience Network", icon: <Globe className="w-4 h-4 text-success" /> },
 ];
@@ -108,8 +109,8 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
             </div>
             <div className="text-xs text-muted-foreground mt-1">
               {isEn
-                ? "Meta algorithms intelligently distribute budget across top placements to maximize ROAS"
-                : "خوارزميات Meta توزع الميزانية بذكاء على أفضل المواضع لتحقيق أعلى عائد"}
+                ? "Meta AI distributes across Facebook, Instagram, Threads & Reels — recommended in 2026"
+                : "خوارزميات Meta توزع الميزانية بذكاء على Facebook وInstagram وThreads وReels — الخيار الموصى به في 2026"}
             </div>
           </button>
 

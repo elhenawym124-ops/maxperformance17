@@ -206,9 +206,9 @@ export const PLACEMENTS = [
     icon: <MessageCircle className="w-4 h-4" />,
   },
   {
-    id: "MESSENGER_STORIES",
-    label: "Messenger Stories",
-    platform: "messenger",
+    id: "THREADS_FEED",
+    label: "Threads Feed",
+    platform: "threads",
     icon: <MessageCircle className="w-4 h-4" />,
   },
   {

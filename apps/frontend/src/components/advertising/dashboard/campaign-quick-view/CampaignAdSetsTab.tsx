@@ -406,7 +406,9 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
 
                   <div>
                     <label className="mb-1 block text-[11px] font-bold text-foreground dark:text-muted-foreground">
-                      {isEn ? `Ad Set Budget (${selectedCurrency})` : `ميزانية المجموعة (${selectedCurrency})`}
+                      {isEn
+                        ? `Ad Set Budget (${selectedCurrency})`
+                        : `ميزانية المجموعة (${selectedCurrency === "EGP" ? "ج.م" : selectedCurrency})`}
                     </label>
                     {isCboCampaign ? (
                       <div className="rounded-lg border border-primary/25 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">

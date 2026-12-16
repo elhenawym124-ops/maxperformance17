@@ -5,12 +5,14 @@ import {
   ArrowUpRight,
   Check,
   Clock3,
+  Download,
   Edit2,
   Eye,
   Filter,
   Loader2,
   Megaphone,
   PauseCircle,
+  Play,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -123,9 +125,14 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
   const [editBudgetValue, setEditBudgetValue] = useState<string>("");
   const [savingBudget, setSavingBudget] = useState(false);
 
-  // Reset limit when filters or account changes
+  // Bulk selection state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkProcessing, setBulkProcessing] = useState(false);
+
+  // Reset limit & selection when filters or account changes
   React.useEffect(() => {
     setVisibleLimit(PAGE_SIZE);
+    setSelectedIds(new Set());
   }, [filters, selectedAdAccountId]);
 
   // Toggle campaign status handler (optimistic)
@@ -344,6 +351,127 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
   const currentVisibleCampaignCount = visibleCampaigns.length;
   const currentFilteredCampaignCount = filteredCampaigns.length;
 
+  const allVisibleSelected =
+    visibleCampaigns.length > 0 &&
+    visibleCampaigns.every((c) => selectedIds.has(c.id));
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAllVisible = () => {
+    if (allVisibleSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(visibleCampaigns.map((c) => c.id)));
+    }
+  };
+
+  const handleBulkStatusChange = async (action: "ACTIVE" | "PAUSED") => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0 || bulkProcessing) return;
+    setBulkProcessing(true);
+    let succeeded = 0;
+    let failed = 0;
+    for (const id of ids) {
+      try {
+        if (action === "PAUSED") {
+          await facebookAdsService.pauseCampaign(id);
+        } else {
+          await facebookAdsService.resumeCampaign(id);
+        }
+        setStatusOverrides((prev) => ({ ...prev, [id]: action }));
+        succeeded += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    setBulkProcessing(false);
+    setSelectedIds(new Set());
+    if (succeeded > 0) {
+      toast.success(
+        action === "PAUSED"
+          ? isEn
+            ? `Paused ${succeeded} campaign(s)`
+            : `تم إيقاف ${succeeded} حملة بنجاح`
+          : isEn
+            ? `Activated ${succeeded} campaign(s)`
+            : `تم تشغيل ${succeeded} حملة بنجاح`,
+      );
+    }
+    if (failed > 0) {
+      toast.error(
+        isEn
+          ? `Failed to update ${failed} campaign(s)`
+          : `تعذر تحديث ${failed} حملة على Meta`,
+      );
+    }
+  };
+
+  const handleExportCsv = () => {
+    const headers = [
+      "Campaign Name",
+      "Meta ID",
+      "Status",
+      "Objective",
+      "Budget Scope",
+      "Budget",
+      "Spend",
+      "Result Type",
+      "Results",
+      "Cost Per Result",
+      "Reach",
+      "Impressions",
+      "Clicks",
+      "CTR %",
+      "CPC",
+      "Frequency",
+      "Thumb-Stop %",
+    ];
+    const escapeCell = (val: unknown) => {
+      const s = String(val ?? "");
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const rows = filteredCampaigns.map((c) => {
+      const perf = getCampaignPerformance(c);
+      const res = getPrimaryResultMeta(perf, c.objective, isEn);
+      const budget = getCampaignEffectiveBudget(c, budgetOverrides[c.id]);
+      return [
+        c.name,
+        c.facebookCampaignId || "",
+        statusOverrides[c.id] || getCampaignEffectiveStatus(c),
+        getObjectiveLabel(c.objective),
+        budget.scope,
+        budget.amount.toFixed(2),
+        Number(perf?.spend || 0).toFixed(2),
+        res.label,
+        res.value,
+        res.cost.toFixed(2),
+        perf?.reach || 0,
+        perf?.impressions || 0,
+        perf?.clicks || 0,
+        Number(perf?.ctr || 0).toFixed(2),
+        Number(perf?.cpc || 0).toFixed(2),
+        Number(perf?.frequency || 0).toFixed(2),
+        Number(perf?.thumbStopRate || 0).toFixed(2),
+      ].map(escapeCell).join(",");
+    });
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `meta-ads-${selectedAdAccountId || "campaigns"}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(isEn ? `Exported ${filteredCampaigns.length} campaigns to CSV` : `تم تصدير ${filteredCampaigns.length} حملة إلى ملف CSV`);
+  };
+
   return (
     <section className="rounded-xl border border-border/70 bg-card">
       {/* Integrated Unified Toolbar */}
@@ -425,8 +553,57 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 <span>{showExtraFilters ? (isEn ? "Fewer" : "أقل") : (isEn ? "Filters" : "فلاتر")}</span>
               </button>
+
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={filteredCampaigns.length === 0}
+                title={isEn ? "Export filtered campaigns to CSV" : "تصدير الحملات الحالية إلى Excel / CSV"}
+                className="inline-flex h-9 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-45 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 text-primary" />
+                <span className="hidden sm:inline">{isEn ? "CSV" : "تصدير CSV"}</span>
+              </button>
             </div>
           </div>
+
+          {/* Bulk Actions Contextual Bar */}
+          {selectedIds.size > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs">
+              <span className="font-bold text-primary">
+                {isEn
+                  ? `${selectedIds.size} campaign(s) selected`
+                  : `تم تحديد ${selectedIds.size} حملة`}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={bulkProcessing}
+                  onClick={() => void handleBulkStatusChange("ACTIVE")}
+                  className="inline-flex h-7 items-center gap-1 rounded-md bg-success px-2.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                >
+                  <Play className="h-3 w-3" />
+                  <span>{isEn ? "Activate" : "تشغيل المحدد"}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkProcessing}
+                  onClick={() => void handleBulkStatusChange("PAUSED")}
+                  className="inline-flex h-7 items-center gap-1 rounded-md bg-warning px-2.5 text-xs font-bold text-warning-foreground hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                >
+                  <PauseCircle className="h-3 w-3" />
+                  <span>{isEn ? "Pause" : "إيقاف المحدد"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds(new Set())}
+                  className="inline-flex h-7 items-center rounded-md border border-border/70 bg-card px-2 text-xs font-semibold text-foreground hover:bg-muted cursor-pointer"
+                >
+                  {isEn ? "Clear" : "إلغاء"}
+                </button>
+              </div>
+            </div>
+          )}
 
           {showExtraFilters && (
             <div id="campaign-extra-filters" className="grid gap-2.5 sm:grid-cols-2 pt-2.5 border-t border-border dark:border-border">
@@ -513,6 +690,13 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
           {/* Desktop Table Header — Objective-Aware Complete Telemetry */}
           <div className="hidden lg:grid grid-cols-[minmax(190px,2fr)_104px_88px_142px_98px_78px_72px] items-center gap-1.5 border-b border-border/70 bg-muted/60 px-3 py-2 text-xs font-bold text-muted-foreground">
             <div className="sticky start-0 z-10 flex items-center gap-2 bg-muted/95 pe-2">
+              <input
+                type="checkbox"
+                checked={allVisibleSelected}
+                onChange={toggleSelectAllVisible}
+                aria-label={isEn ? "Select all campaigns" : "تحديد كل الحملات"}
+                className="h-3.5 w-3.5 rounded border-border accent-primary cursor-pointer"
+              />
               <span>{isEn ? "Campaign & Status" : "الحملة والحالة"}</span>
             </div>
             <div className="text-center">
@@ -570,8 +754,15 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                 >
                   {/* Desktop Grid Layout (lg+) */}
                   <div className="hidden lg:grid grid-cols-[minmax(190px,2fr)_104px_88px_142px_98px_78px_72px] items-center gap-1.5">
-                    {/* Col 1: Switch + Campaign Info (Sticky on horizontal scroll) */}
+                    {/* Col 1: Select + Switch + Campaign Info (Sticky on horizontal scroll) */}
                     <div className="sticky start-0 z-10 flex items-start gap-2 min-w-0 bg-card pe-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(campaign.id)}
+                        onChange={() => toggleSelectOne(campaign.id)}
+                        aria-label={isEn ? `Select ${campaign.name}` : `تحديد ${campaign.name}`}
+                        className="mt-1 h-3.5 w-3.5 shrink-0 rounded border-border accent-primary cursor-pointer"
+                      />
                       <button
                         type="button"
                         role="switch"
@@ -785,7 +976,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                       </span>
                     </div>
 
-                    {/* Col 6: CTR / CPC */}
+                    {/* Col 6: CTR / CPC + Thumb-Stop 3s Hook */}
                     <div className="flex flex-col items-center text-center min-w-0" dir="ltr">
                       <span
                         className={`whitespace-nowrap font-mono text-xs font-bold tabular-nums ${
@@ -799,9 +990,11 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                         {formatPercentage(performance?.ctr || 0)}
                       </span>
                       <span className="whitespace-nowrap font-mono text-[10px] tabular-nums text-muted-foreground">
-                        {(performance?.clicks || 0) > 0
-                          ? formatCurrency(performance?.cpc || 0, selectedCurrency)
-                          : "—"}
+                        {(performance?.thumbStopRate || 0) > 0 && primaryResult.type === "VIDEO_VIEW"
+                          ? `3s ${formatPercentage(performance?.thumbStopRate || 0)}`
+                          : (performance?.clicks || 0) > 0
+                            ? formatCurrency(performance?.cpc || 0, selectedCurrency)
+                            : "—"}
                       </span>
                     </div>
 

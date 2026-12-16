@@ -334,7 +334,18 @@ const syncFromFacebook = async (req, res) => {
     if (shouldSyncStructure) {
       const [adSetsResult, adsResult] = await Promise.all([
         adsService.getAdSets(adAccount.accountId),
-        adsService.getAds(adAccount.accountId),
+        adsService.getAds(adAccount.accountId, [
+          "id",
+          "name",
+          "campaign{id,name}",
+          "adset{id,name}",
+          "status",
+          "configured_status",
+          "effective_status",
+          "creative{id,name,title,body,thumbnail_url,image_url,object_story_spec}",
+          "created_time",
+          "updated_time",
+        ]),
       ]);
 
       if (adSetsResult.success) {

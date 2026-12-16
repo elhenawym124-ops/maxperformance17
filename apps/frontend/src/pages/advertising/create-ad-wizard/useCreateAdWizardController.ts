@@ -1087,6 +1087,14 @@ export function useCreateAdWizardController() {
         ...(formData.useLeadForm &&
           formData.leadFormId && { leadFormId: formData.leadFormId }),
 
+        ...(formData.customLocations &&
+          formData.customLocations.length > 0 && {
+            customLocations: formData.customLocations,
+          }),
+        ...(formData.messagingChannels &&
+          formData.messagingChannels.length > 0 && {
+            messagingChannels: formData.messagingChannels,
+          }),
         advantageCreative:
           formData.creativeType === "EXISTING_POST"
             ? false
@@ -1095,6 +1103,10 @@ export function useCreateAdWizardController() {
           formData.creativeType === "EXISTING_POST"
             ? false
             : formData.textGeneration,
+        textOptimizations:
+          formData.creativeType === "EXISTING_POST"
+            ? false
+            : Boolean(formData.textOptimizations),
         imageEnhancement:
           formData.creativeType === "EXISTING_POST"
             ? false
@@ -1111,10 +1123,23 @@ export function useCreateAdWizardController() {
           formData.creativeType === "EXISTING_POST"
             ? false
             : formData.relevantComments,
+        videoHighlight:
+          formData.creativeType === "EXISTING_POST"
+            ? false
+            : Boolean(formData.videoHighlight),
+        musicEnhancement:
+          formData.creativeType === "EXISTING_POST"
+            ? false
+            : Boolean(formData.musicEnhancement),
+        imageTemplates:
+          formData.creativeType === "EXISTING_POST"
+            ? false
+            : Boolean(formData.imageTemplates),
         priceOverlay:
           formData.creativeType === "EXISTING_POST"
             ? false
             : formData.priceOverlay,
+        aiDisclosure: Boolean(formData.aiDisclosure),
         existingCustomerBudgetPercentage:
           formData.existingCustomerBudgetPercentage,
         ...(formData.instagramActorId && {
