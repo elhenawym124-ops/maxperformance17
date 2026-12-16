@@ -85,6 +85,19 @@ const buildAiDraftPrompt = (input = {}) => ({
   user: formatUserPrompt(input),
 });
 
+const isAiKeyUsable = (key) => {
+  if (!key || !key.apiKey) return false;
+  const max = Number(key.maxRequestsPerDay);
+  const used = Number(key.currentUsage || 0);
+  if (Number.isFinite(max) && max > 0 && used >= max) return false;
+  return true;
+};
+
+const providerRank = (key) => {
+  const idx = PROVIDER_PREFERENCE.indexOf(String(key?.provider || '').toUpperCase());
+  return idx === -1 ? 999 : idx;
+};
+
 const resolveAiKey = async (prisma, companyId) => {
   if (!prisma || !prisma.aiKey || typeof prisma.aiKey.findMany !== 'function') return null;
   const keys = await prisma.aiKey.findMany({
@@ -96,15 +109,21 @@ const resolveAiKey = async (prisma, companyId) => {
   });
   if (!Array.isArray(keys) || keys.length === 0) return null;
 
-  let selected = null;
-  for (const provider of PROVIDER_PREFERENCE) {
-    const found = keys.find((key) => String(key.provider || '').toUpperCase() === provider);
-    if (found) {
-      selected = found;
-      break;
-    }
-  }
-  if (!selected) selected = keys[0];
+  const usableKeys = keys.filter(isAiKeyUsable);
+  if (usableKeys.length === 0) return null;
+
+  const isOwnCompanyKey = (key) =>
+    Boolean(companyId) &&
+    key.companyId === companyId &&
+    String(key.keyType || '').toUpperCase() !== 'CENTRAL';
+  const rankKey = (key) => (isOwnCompanyKey(key) ? 0 : 1);
+  const selected = [...usableKeys].sort((a, b) => {
+    const ownDiff = rankKey(a) - rankKey(b);
+    if (ownDiff !== 0) return ownDiff;
+    const priorityDiff = Number(a.priority ?? 0) - Number(b.priority ?? 0);
+    if (priorityDiff !== 0) return priorityDiff;
+    return providerRank(a) - providerRank(b);
+  })[0];
 
   const provider = String(selected.provider || '').toUpperCase();
   return {
@@ -112,6 +131,11 @@ const resolveAiKey = async (prisma, companyId) => {
     apiKey: selected.apiKey,
     baseUrl: selected.baseUrl || BASE_URL_DEFAULTS[provider] || 'https://api.openai.com/v1',
     model: selected.model || MODEL_DEFAULTS[provider] || 'gpt-4o-mini',
+    keyId: selected.id || null,
+    keyType: selected.keyType || null,
+    companyId: selected.companyId || null,
+    currentUsage: selected.currentUsage,
+    maxRequestsPerDay: selected.maxRequestsPerDay,
   };
 };
 
@@ -125,14 +149,19 @@ const parseDraftResponse = (text) => {
 };
 
 const callChatCompletion = async ({ baseUrl, apiKey, model, system, user, maxTokens = 2048, timeoutMs = 30000 }) => {
+  const createHttpError = (response) => {
+    const err = new Error(`AI HTTP ${response.status}`);
+    err.status = response.status;
+    return err;
+  };
   const url = String(baseUrl || '');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     if (url.includes('generativelanguage')) {
-      const response = await fetch(`${url}/models/${model}:generateContent?key=${apiKey}`, {
+      const response = await fetch(`${url}/models/${model}:generateContent`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: `${system}\n\n${user}` }] }],
           generationConfig: {
@@ -143,7 +172,7 @@ const callChatCompletion = async ({ baseUrl, apiKey, model, system, user, maxTok
         }),
         signal: controller.signal,
       });
-      if (!response.ok) throw new Error(`AI HTTP ${response.status}`);
+      if (!response.ok) throw createHttpError(response);
       const json = await response.json();
       const text = json.candidates?.[0]?.content?.parts?.map((part) => part.text).join('');
       return parseDraftResponse(text);
@@ -160,7 +189,7 @@ const callChatCompletion = async ({ baseUrl, apiKey, model, system, user, maxTok
         body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
         signal: controller.signal,
       });
-      if (!response.ok) throw new Error(`AI HTTP ${response.status}`);
+      if (!response.ok) throw createHttpError(response);
       const json = await response.json();
       const text = json.content?.map((block) => block.text).join('');
       return parseDraftResponse(text);
@@ -180,7 +209,7 @@ const callChatCompletion = async ({ baseUrl, apiKey, model, system, user, maxTok
       }),
       signal: controller.signal,
     });
-    if (!response.ok) throw new Error(`AI HTTP ${response.status}`);
+    if (!response.ok) throw createHttpError(response);
     const json = await response.json();
     const text = json.choices?.[0]?.message?.content;
     return parseDraftResponse(text);
