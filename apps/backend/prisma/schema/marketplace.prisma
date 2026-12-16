@@ -95,6 +95,7 @@ model AppUsageLog {
   companyApp   CompanyApp @relation(fields: [companyAppId], references: [id], onDelete: Cascade)
 
   @@index([companyAppId])
+  @@index([companyAppId, createdAt])
   @@index([createdAt])
   @@index([feature])
   @@map("app_usage_logs")

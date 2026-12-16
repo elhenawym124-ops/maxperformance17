@@ -44,6 +44,34 @@ async function ensureInboundDedupeSchema(customPrisma) {
   }
 
   schemaEnsurePromise = (async () => {
+    // Check read-only catalog metadata first so already-migrated production DBs
+    // skip ALTER TABLE "messages" (which acquires an ACCESS EXCLUSIVE lock on
+    // the 5M-row messages table even with ADD COLUMN IF NOT EXISTS).
+    if (typeof prisma.$queryRawUnsafe === 'function') {
+      try {
+        const rows = await prisma.$queryRawUnsafe(`
+          SELECT
+            to_regclass('public.message_inbound_dedupe') IS NOT NULL AS has_table,
+            EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public' AND table_name = 'messages' AND column_name = 'channel'
+            ) AS has_channel,
+            EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public' AND table_name = 'messages' AND column_name = 'externalMessageId'
+            ) AS has_ext_id,
+            to_regclass('public."messages_conversationId_externalMessageId_unique_idx"') IS NOT NULL AS has_unique_idx
+        `);
+        const r = Array.isArray(rows) ? rows[0] : null;
+        if (r && r.has_table && r.has_channel && r.has_ext_id && r.has_unique_idx) {
+          schemaEnsured = true;
+          return;
+        }
+      } catch (_) {
+        // Fall back to idempotent DDL statements below.
+      }
+    }
+
     const ddlStatements = [
       `CREATE TABLE IF NOT EXISTS "message_inbound_dedupe" (
         "id" TEXT PRIMARY KEY,

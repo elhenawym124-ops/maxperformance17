@@ -229,4 +229,19 @@ describe('inboundDeduplicationGuard', () => {
 
     expect(mockPrisma.$executeRawUnsafe).toHaveBeenCalledTimes(8);
   });
+
+  test('ensureInboundDedupeSchema skips locking ALTER TABLE DDL when catalog metadata shows objects already exist', async () => {
+    const prodLikePrisma = {
+      ...mockPrisma,
+      $queryRawUnsafe: jest.fn(async () => [
+        { has_table: true, has_channel: true, has_ext_id: true, has_unique_idx: true },
+      ]),
+    };
+
+    await ensureInboundDedupeSchema(prodLikePrisma);
+    await ensureInboundDedupeSchema(prodLikePrisma);
+
+    expect(prodLikePrisma.$queryRawUnsafe).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.$executeRawUnsafe).not.toHaveBeenCalled();
+  });
 });

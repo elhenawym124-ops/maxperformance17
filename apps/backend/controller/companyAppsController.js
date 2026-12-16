@@ -39,15 +39,7 @@ exports.getMyApps = async (req, res) => {
             },
           },
           include: {
-            app: true,
-            ...(slim
-              ? {}
-              : {
-                  usageLogs: {
-                    take: 10,
-                    orderBy: { createdAt: 'desc' }
-                  }
-                })
+            app: true
           },
           orderBy: { createdAt: 'desc' }
         }),
@@ -74,38 +66,82 @@ exports.getMyApps = async (req, res) => {
       };
     });
 
-    // ONE grouped aggregate instead of one query per app: with ~45 installed
-    // apps, the per-app Promise.all herd fired 45 parallel RLS transactions
-    // over a 25-connection pool (Prisma + PgBouncer), saturating every
-    // connection and wedging this request 50s+ — which froze the whole
-    // dashboard for the biggest merchants (Swan, 2026-09-01).
-    // (skipped in slim mode — callers passing ?slim=1 don't need monthlyUsage)
+    // ONE grouped aggregate + ONE bounded LATERAL top-10 query instead of:
+    // 1) per-app Promise.all herd (45 parallel RLS transactions over 25-conn pool), and
+    // 2) Prisma nested `include: { usageLogs: { take: 10 } }`, which omits SQL LIMIT and
+    //    streams all ~850k app_usage_logs rows into Prisma's Rust native heap (7-8GB OOM).
+    // (skipped in slim mode — callers passing ?slim=1 don't need monthlyUsage or usageLogs)
     const monthStart = new Date();
     monthStart.setDate(1);
     monthStart.setHours(0, 0, 0, 0);
 
-    const usageSums = slim
-      ? []
+    const appIds = apps.map((companyApp) => companyApp.id);
+
+    const [usageSums, recentUsageLogs] = (slim || appIds.length === 0)
+      ? [[], []]
       : await executeWithRetry(async () => {
-          return await getSharedPrismaClient().appUsageLog.groupBy({
-            by: ['companyAppId'],
-            where: {
-              companyAppId: { in: apps.map((companyApp) => companyApp.id) },
-              createdAt: { gte: monthStart }
-            },
-            _sum: {
-              totalCost: true,
-              quantity: true
-            }
-          });
+          const prisma = getSharedPrismaClient();
+          return await Promise.all([
+            prisma.appUsageLog.groupBy({
+              by: ['companyAppId'],
+              where: {
+                companyAppId: { in: appIds },
+                createdAt: { gte: monthStart }
+              },
+              _sum: {
+                totalCost: true,
+                quantity: true
+              }
+            }),
+            typeof prisma.$queryRawUnsafe === 'function'
+              ? prisma.$queryRawUnsafe(
+                  `SELECT
+                     l."id",
+                     l."companyAppId",
+                     l."feature",
+                     l."quantity",
+                     l."totalCost",
+                     l."metadata",
+                     l."createdAt",
+                     l."updatedAt"
+                   FROM unnest($1::text[]) AS a(id)
+                   CROSS JOIN LATERAL (
+                     SELECT
+                       "id",
+                       "companyAppId",
+                       "feature",
+                       "quantity",
+                       "totalCost",
+                       "metadata",
+                       "createdAt",
+                       "updatedAt"
+                     FROM "app_usage_logs"
+                     WHERE "companyAppId" = a.id
+                     ORDER BY "createdAt" DESC
+                     LIMIT 10
+                   ) AS l`,
+                  appIds
+                )
+              : []
+          ]);
         });
 
     const usageByApp = new Map(usageSums.map((row) => [row.companyAppId, row._sum]));
+    const recentLogsByApp = new Map();
+    for (const row of Array.isArray(recentUsageLogs) ? recentUsageLogs : []) {
+      const bucket = recentLogsByApp.get(row.companyAppId);
+      if (bucket) {
+        bucket.push(row);
+      } else {
+        recentLogsByApp.set(row.companyAppId, [row]);
+      }
+    }
 
     const appsWithUsage = apps.map((companyApp) => {
       const sums = usageByApp.get(companyApp.id) || {};
       return {
         ...companyApp,
+        ...(slim ? {} : { usageLogs: recentLogsByApp.get(companyApp.id) || [] }),
         monthlyUsage: {
           totalCost: sums.totalCost || 0,
           totalQuantity: sums.quantity || 0
@@ -157,10 +193,6 @@ exports.getAppDetails = async (req, res) => {
                 where: { isActive: true }
               }
             }
-          },
-          usageLogs: {
-            take: 50,
-            orderBy: { createdAt: 'desc' }
           }
         }
       });
@@ -173,9 +205,20 @@ exports.getAppDetails = async (req, res) => {
       });
     }
 
+    const usageLogs = await executeWithRetry(async () => {
+      return await getSharedPrismaClient().appUsageLog.findMany({
+        where: { companyAppId: companyApp.id },
+        orderBy: { createdAt: 'desc' },
+        take: 50
+      });
+    });
+
     res.json({
       success: true,
-      data: companyApp
+      data: {
+        ...companyApp,
+        usageLogs
+      }
     });
   } catch (error) {
     console.error('Error fetching app details:', error);
