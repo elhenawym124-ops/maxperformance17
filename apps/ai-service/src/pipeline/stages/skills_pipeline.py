@@ -81,6 +81,14 @@ def _is_customer_or_preview(ctx: PipelineContext) -> bool:
     )
 
 
+def _is_customer_preview(ctx: PipelineContext) -> bool:
+    """True only for the agent-profile customer_preview simulation toggle."""
+    mem_ctx = getattr(ctx, "external_memory_context", None) or getattr(ctx, "memory_context", None)
+    if not isinstance(mem_ctx, dict):
+        return False
+    return str(mem_ctx.get("chatMode") or mem_ctx.get("chat_mode") or "").strip().lower() == "customer_preview"
+
+
 def _agent_open_mode(ctx: PipelineContext) -> bool:
     """True when this agent's config lets write tools run without approval."""
     agent = getattr(ctx, "agent", None)
@@ -246,6 +254,28 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 "error": "MERCHANT_OPS_FORBIDDEN_ON_CUSTOMER_CHANNEL" if is_ops_block else "SELF_EDIT_FORBIDDEN_ON_CUSTOMER_CHANNEL",
             },
         }
+
+    if _is_customer_preview(ctx):
+        from src.pipeline.approval_policy import is_read_action
+        from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, WRITE_TOOL_NAMES
+
+        _is_mutating = _canonical_lower in DIRECT_WRITE_TOOL_NAMES or (
+            _canonical_lower in WRITE_TOOL_NAMES and not is_read_action(func_name, arguments)
+        )
+        if _is_mutating:
+            logger.warning(
+                "preview_write_tool_blocked",
+                tool=func_name,
+                channel=getattr(ctx, "channel", None),
+                company_id=ctx.company_id,
+                agent=str(getattr(getattr(ctx, "agent", None), "id", "") or ""),
+            )
+            return {
+                "tool": func_name,
+                "status": "forbidden",
+                "error": "customer_preview is read-only: mutating and externally-visible tools are never executed in preview mode.",
+                "result": {"success": False, "error": "CUSTOMER_PREVIEW_READ_ONLY"},
+            }
 
     if _canonical_name(func_name) in _SELF_EDIT_ARG_TOOLS:
         agent_obj = getattr(ctx, "agent", None)
@@ -883,6 +913,12 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
         # Uniform platform-support capability: EVERY agent in owner/training chat
         # gets `report_platform_request`, regardless of role or template.
         allowed_names.add("report_platform_request")
+
+    # customer_preview is a simulation: never offer tools that can mutate real data.
+    if _is_customer_preview(ctx):
+        from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, WRITE_TOOL_NAMES
+
+        allowed_names -= set(DIRECT_WRITE_TOOL_NAMES) | set(WRITE_TOOL_NAMES)
 
     if not allowed_names:
         if getattr(ctx, "is_customer_channel", False) or _is_customer_or_preview(ctx):
@@ -1736,6 +1772,10 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
         from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, SELF_EDIT_ONLY_TOOLS
 
         _blocked_self_edit = SELF_EDIT_ONLY_TOOLS | MERCHANT_OPS_ONLY_TOOLS
+        if _is_customer_preview(ctx):
+            from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, WRITE_TOOL_NAMES
+
+            _blocked_self_edit = _blocked_self_edit | frozenset(DIRECT_WRITE_TOOL_NAMES) | frozenset(WRITE_TOOL_NAMES)
 
     registry = get_skill_registry()
     for tool_name in allowed:
