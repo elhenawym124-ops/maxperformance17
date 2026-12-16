@@ -4,7 +4,12 @@ jest.mock('../../../services/radiologyAiDraftService', () => ({
 }));
 
 const { resolveAiKey, callChatCompletion } = require('../../../services/radiologyAiDraftService');
-const { resolveTurboLocation, loadTurboAiResolverConfig } = require('../../../services/turbo/turboAiAreaResolver');
+const {
+  resolveTurboLocation,
+  loadTurboAiResolverConfig,
+  reverseGeocodeCoords,
+  clearTurboResolverCaches,
+} = require('../../../services/turbo/turboAiAreaResolver');
 
 const governments = [
   { id: '1', name: 'القاهرة' },
@@ -39,6 +44,7 @@ const okGoogle = () => ({
 describe('turboAiAreaResolver hardening', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    clearTurboResolverCaches();
     resolveAiKey.mockResolvedValue(okGoogle());
   });
 
@@ -215,5 +221,109 @@ describe('turboAiAreaResolver hardening', () => {
     const carrierCall = prisma.shippingCompany.findFirst.mock.calls[0][0];
     expect(carrierCall.where).toEqual({ companyId: 'comp_1', providerKey: 'TURBO', isActive: true });
     expect(carrierCall.orderBy).toEqual({ updatedAt: 'desc' });
+  });
+
+  test('caches successful AI resolutions per address context and reuses them without another AI call', async () => {
+    const turboService = createTurboService({ '2': [{ id: '202', name: 'العمرانية' }] });
+    const prisma = createPrisma();
+    callChatCompletion.mockResolvedValue(JSON.stringify({
+      area: 'العمرانية',
+      governorate: 'الجيزة',
+      confidence: 0.9,
+      reason: 'ok',
+    }));
+    const args = {
+      prisma,
+      turboService,
+      companyId: 'comp_1',
+      order: { governorate: 'الجيزة', city: 'الجيزة' },
+      orderData: { governorate: 'الجيزة', city: 'الجيزة', shippingAddress: 'شارع غير معروف' },
+    };
+
+    const first = await resolveTurboLocation(args);
+    const second = await resolveTurboLocation(args);
+
+    expect(first.resolved).toBe(true);
+    expect(second.resolved).toBe(true);
+    expect(second.cacheHit).toBe(true);
+    expect(second.area).toBe('العمرانية');
+    expect(callChatCompletion).toHaveBeenCalledTimes(1);
+  });
+
+  test('honors cacheResults=false and calls AI again for each request', async () => {
+    const turboService = createTurboService({ '2': [{ id: '202', name: 'العمرانية' }] });
+    const prisma = createPrisma({
+      storefrontSettings: {
+        findUnique: jest.fn().mockResolvedValue({
+          checkoutAddressSettings: { aiEnabled: true, cacheResults: false, confidenceThreshold: 0.65 },
+        }),
+      },
+    });
+    callChatCompletion.mockResolvedValue(JSON.stringify({
+      area: 'العمرانية',
+      governorate: 'الجيزة',
+      confidence: 0.9,
+      reason: 'ok',
+    }));
+    const args = {
+      prisma,
+      turboService,
+      companyId: 'comp_1',
+      order: { governorate: 'الجيزة', city: 'الجيزة' },
+      orderData: { governorate: 'الجيزة', city: 'الجيزة', shippingAddress: 'شارع غير معروف' },
+    };
+
+    await resolveTurboLocation(args);
+    const second = await resolveTurboLocation(args);
+
+    expect(second.cacheHit).toBeUndefined();
+    expect(callChatCompletion).toHaveBeenCalledTimes(2);
+  });
+
+  test('coalesces concurrent identical resolutions into one AI call (single-flight)', async () => {
+    const turboService = createTurboService({ '2': [{ id: '202', name: 'العمرانية' }] });
+    const prisma = createPrisma();
+    let resolveAiCall;
+    callChatCompletion.mockReturnValue(new Promise((resolve) => { resolveAiCall = resolve; }));
+    const args = {
+      prisma,
+      turboService,
+      companyId: 'comp_1',
+      order: { governorate: 'الجيزة', city: 'الجيزة' },
+      orderData: { governorate: 'الجيزة', city: 'الجيزة', shippingAddress: 'شارع غير معروف' },
+    };
+
+    const firstPromise = resolveTurboLocation(args);
+    const secondPromise = resolveTurboLocation(args);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    resolveAiCall(JSON.stringify({
+      area: 'العمرانية',
+      governorate: 'الجيزة',
+      confidence: 0.9,
+      reason: 'ok',
+    }));
+    const [first, second] = await Promise.all([firstPromise, secondPromise]);
+
+    expect(callChatCompletion).toHaveBeenCalledTimes(1);
+    expect(first.resolved).toBe(true);
+    expect(second.resolved).toBe(true);
+    expect(first.area).toBe('العمرانية');
+    expect(second.area).toBe('العمرانية');
+  });
+
+  test('caches Nominatim reverse-geocode results per rounded coordinates', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ address: { suburb: 'كفر عبده', city: 'الإسكندرية' } }),
+    });
+    try {
+      const first = await reverseGeocodeCoords(31.22501, 29.95501);
+      const second = await reverseGeocodeCoords(31.22502, 29.95502);
+      expect(first).toContain('كفر عبده');
+      expect(second).toBe(first);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      delete global.fetch;
+    }
   });
 });

@@ -42,6 +42,60 @@ const AI_MODEL_DEFAULTS = {
 };
 const GREATER_CAIRO_GOVS = new Set(['القاهرة', 'الجيزة', 'أطراف القاهرة والجيزة']);
 
+const AI_RESOLUTION_CACHE_TTL_MS = 30 * 60 * 1000;
+const AI_RESOLUTION_CACHE_MAX = 500;
+const NOMINATIM_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const NOMINATIM_CACHE_MAX = 500;
+const NOMINATIM_MIN_INTERVAL_MS = 1100;
+const aiResolutionCache = new Map();
+const aiResolutionInFlight = new Map();
+const reverseGeocodeCache = new Map();
+let lastNominatimRequestAt = 0;
+let nominatimQueue = Promise.resolve();
+
+function buildAiResolutionCacheKey({ companyId, streetText, rawGov, rawCity, rawArea, coords, governments }) {
+  const govSignature = (governments || [])
+    .map((g) => `${g?.id ?? ''}:${normalizeArabic(g?.name || '')}`)
+    .sort()
+    .join('|');
+  const gpsSignature = coords ? `${Number(coords.lat).toFixed(4)},${Number(coords.lng).toFixed(4)}` : '';
+  return [
+    companyId || '',
+    normalizeArabic(streetText || ''),
+    normalizeArabic(rawGov || ''),
+    normalizeArabic(rawCity || ''),
+    normalizeArabic(rawArea || ''),
+    gpsSignature,
+    govSignature,
+  ].join('||');
+}
+
+function readAiResolutionCache(key) {
+  const entry = aiResolutionCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.at > AI_RESOLUTION_CACHE_TTL_MS) {
+    aiResolutionCache.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function writeAiResolutionCache(key, value) {
+  if (aiResolutionCache.size >= AI_RESOLUTION_CACHE_MAX) {
+    const oldestKey = aiResolutionCache.keys().next().value;
+    if (oldestKey !== undefined) aiResolutionCache.delete(oldestKey);
+  }
+  aiResolutionCache.set(key, { value, at: Date.now() });
+}
+
+function clearTurboResolverCaches() {
+  aiResolutionCache.clear();
+  aiResolutionInFlight.clear();
+  reverseGeocodeCache.clear();
+  lastNominatimRequestAt = 0;
+  nominatimQueue = Promise.resolve();
+}
+
 async function resolveAiCandidates(prisma, companyId) {
   const candidates = [];
   const seen = new Set();
@@ -503,13 +557,34 @@ function extractCustomerLocationCoords(order = {}) {
   return null;
 }
 
-async function reverseGeocodeCoords(lat, lng) {
-  try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=ar`;
-    const res = await fetch(url, {
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function throttledNominatimFetch(url) {
+  const task = nominatimQueue.then(async () => {
+    const waitMs = NOMINATIM_MIN_INTERVAL_MS - (Date.now() - lastNominatimRequestAt);
+    if (waitMs > 0) await sleep(waitMs);
+    lastNominatimRequestAt = Date.now();
+    return fetch(url, {
       headers: { 'User-Agent': 'MaxP-TurboAreaResolver/1.0' },
       signal: AbortSignal.timeout(4000),
     });
+  });
+  nominatimQueue = task.catch(() => undefined);
+  return task;
+}
+
+async function reverseGeocodeCoords(lat, lng) {
+  const cacheKey = `${Number(lat).toFixed(4)},${Number(lng).toFixed(4)}`;
+  const cached = reverseGeocodeCache.get(cacheKey);
+  if (cached) {
+    if (Date.now() - cached.at < NOMINATIM_CACHE_TTL_MS) return cached.value;
+    reverseGeocodeCache.delete(cacheKey);
+  }
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=ar`;
+    const res = await throttledNominatimFetch(url);
     if (!res.ok) return null;
     const data = await res.json();
     const addr = data?.address || {};
@@ -526,7 +601,15 @@ async function reverseGeocodeCoords(lat, lng) {
       .map((p) => (p ? String(p).trim() : ''))
       .filter(Boolean);
     const unique = [...new Set(parts)];
-    return unique.length > 0 ? unique.join('، ') : null;
+    const value = unique.length > 0 ? unique.join('، ') : null;
+    if (value) {
+      if (reverseGeocodeCache.size >= NOMINATIM_CACHE_MAX) {
+        const oldestKey = reverseGeocodeCache.keys().next().value;
+        if (oldestKey !== undefined) reverseGeocodeCache.delete(oldestKey);
+      }
+      reverseGeocodeCache.set(cacheKey, { value, at: Date.now() });
+    }
+    return value;
   } catch {
     return null;
   }
@@ -613,6 +696,18 @@ async function resolveTurboLocation({ prisma, turboService, companyId, order = {
     return { skipped: true, resolved: false, reason: 'AI_DISABLED' };
   }
 
+  const coords = extractCustomerLocationCoords(order);
+  const cacheKey = buildAiResolutionCacheKey({
+    companyId,
+    streetText,
+    rawGov,
+    rawCity,
+    rawArea,
+    coords,
+    governments,
+  });
+
+  const runAiResolution = async () => {
   const aiCandidates = await resolveAiCandidates(prisma, companyId);
   if (aiCandidates.length === 0) {
     return { skipped: true, resolved: false, transientAiFailure: true, reason: 'NO_ACTIVE_AI_KEY' };
@@ -671,7 +766,6 @@ function staysInInferredGov(govObj, inferredGov) {
     }
   }
 
-  const coords = extractCustomerLocationCoords(order);
   let gpsHint = coords?.label || null;
   if (coords && !gpsHint && process.env.NODE_ENV !== 'test') {
     gpsHint = await reverseGeocodeCoords(coords.lat, coords.lng);
@@ -843,6 +937,25 @@ function staysInInferredGov(govObj, inferredGov) {
     confidence,
     aiGuess: { area: guessedArea, governorate: guessedGov, reason },
   };
+  };
+
+  if (config.cacheResults === false) return runAiResolution();
+  const cachedResolution = readAiResolutionCache(cacheKey);
+  if (cachedResolution) return { ...cachedResolution, cacheHit: true };
+  const inFlight = aiResolutionInFlight.get(cacheKey);
+  if (inFlight) return inFlight;
+  const pending = runAiResolution()
+    .then((resolution) => {
+      if (resolution?.resolved && resolution.source === 'ai_turbo_map') {
+        writeAiResolutionCache(cacheKey, resolution);
+      }
+      return resolution;
+    })
+    .finally(() => {
+      aiResolutionInFlight.delete(cacheKey);
+    });
+  aiResolutionInFlight.set(cacheKey, pending);
+  return pending;
 }
 
 async function persistUnresolvedTurboLocation({ prisma, companyId, order, resolution }) {
@@ -1076,4 +1189,6 @@ module.exports = {
   loadTurboAiResolverConfig,
   isGenericOrEmptyLocation,
   matchAreaInList,
+  reverseGeocodeCoords,
+  clearTurboResolverCaches,
 };
