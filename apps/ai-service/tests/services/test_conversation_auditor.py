@@ -230,3 +230,95 @@ async def test_run_agent_conversation_audit_reviews_100_percent_including_polite
     assert sys_prompt_0 == sys_prompt_1
     assert mock_upsert.call_count == 1
     assert mock_upsert.call_args.kwargs["conversation_id"] == "wa_silent_1"
+
+
+@pytest.mark.asyncio
+async def test_run_agent_conversation_audit_survives_orm_expiry_after_rollback():
+    """Agent ORM attributes must be snapshotted before ground-truth rollbacks (no xd2s)."""
+
+    class _ExpiringAgent:
+        def __init__(self) -> None:
+            self.expired = False
+
+        def _get(self, value):
+            if self.expired:
+                raise RuntimeError("greenlet_spawn has not been called (xd2s simulated)")
+            return value
+
+        @property
+        def name(self):
+            return self._get("نور")
+
+        @property
+        def role(self):
+            return self._get("EDUCATION_CENTER")
+
+        @property
+        def channels(self):
+            return self._get(["whatsapp"])
+
+        @property
+        def persona(self):
+            return self._get({"soulInstructions": "soul", "agentInstructions": "rules"})
+
+        @property
+        def soul(self):
+            return self._get("soul")
+
+        @property
+        def rules(self):
+            return self._get("rules")
+
+    agent = _ExpiringAgent()
+
+    async def _expire_during_ground_truth(*_args, **_kwargs):
+        agent.expired = True
+        return "snapshot"
+
+    fake_llm = SimpleNamespace(
+        model="deepseek-flash",
+        generate=AsyncMock(return_value=SimpleNamespace(text='{"verdict":"clean","issues":[]}')),
+    )
+    fake_session = AsyncMock()
+    fake_session.execute = AsyncMock(
+        side_effect=[
+            _FakeResult(scalar=agent),
+            _FakeResult(scalar=None),
+            _FakeResult(),
+            _FakeResult(),
+        ]
+    )
+    fake_session.commit = AsyncMock()
+
+    with (
+        patch("src.services.conversation_auditor.ensure_audit_tables", AsyncMock()),
+        patch(
+            "src.services.conversation_auditor.fetch_ai_conversations_since",
+            AsyncMock(
+                return_value=[
+                    {
+                        "conversation_id": "wa_1",
+                        "channel": "whatsapp",
+                        "customer_label": "عميل",
+                        "last_at": datetime.now(UTC),
+                        "turns": [{"role": "customer", "content": "مرحبا", "timestamp": "2026-12-16 03:00"}],
+                    }
+                ]
+            ),
+        ),
+        patch(
+            "src.services.conversation_auditor.build_live_ground_truth_snapshot",
+            AsyncMock(side_effect=_expire_during_ground_truth),
+        ),
+    ):
+        outcome = await run_agent_conversation_audit(
+            company_id="comp_1",
+            agent_id="ag_1",
+            session=fake_session,
+            trigger="scheduled",
+            llm_client=fake_llm,
+            model_override="deepseek-flash",
+        )
+
+    assert outcome["success"] is True
+    assert outcome["conversations_scanned"] == 1

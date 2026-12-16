@@ -63,7 +63,11 @@ class QueueService:
             session = await self._ensure_session()
             async with session:
                 stmt = text("""
-                    SELECT settings->'agentRuntime'->>'maxParallel'
+                    SELECT CASE
+                        WHEN settings IS NOT NULL AND left(btrim(settings::text), 1) = '{'
+                        THEN (settings::jsonb)->'agentRuntime'->>'maxParallel'
+                        ELSE NULL
+                    END
                     FROM companies
                     WHERE id = :cid
                 """)

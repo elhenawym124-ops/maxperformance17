@@ -750,6 +750,16 @@ async def run_agent_conversation_audit(
         if not agent:
             return {"success": False, "error": "AGENT_NOT_FOUND"}
 
+        # Snapshot ORM attributes into plain Python values immediately so any
+        # subsequent commit/rollback (e.g. missing optional tables in
+        # build_live_ground_truth_snapshot) never triggers a sync lazy-load (xd2s).
+        agent_name = str(agent.name or "")
+        agent_role = str(agent.role or "")
+        agent_channels = list(agent.channels or [])
+        persona = dict(agent.persona or {})
+        soul_text = str(persona.get("soulInstructions") or agent.soul or "")
+        agents_text = str(persona.get("agentInstructions") or agent.rules or "")
+
         # Determine watermark: use explicit lookback_hours or last COMPLETED run watermark
         now = datetime.now(UTC)
         since = now - timedelta(hours=lookback_hours or DEFAULT_LOOKBACK_HOURS)
@@ -786,7 +796,7 @@ async def run_agent_conversation_audit(
             session,
             company_id=company_id,
             agent_id=agent_id,
-            agent_channels=list(agent.channels or []),
+            agent_channels=agent_channels,
             since=since,
             limit=max_conversations,
         )
@@ -830,15 +840,12 @@ async def run_agent_conversation_audit(
             await session.commit()
             return {"success": False, "run_id": str(run_id), "error": "NO_AUDIT_MODEL_AVAILABLE"}
 
-        persona = dict(agent.persona or {})
-        soul_text = str(persona.get("soulInstructions") or agent.soul or "")
-        agents_text = str(persona.get("agentInstructions") or agent.rules or "")
         ground_truth = await build_live_ground_truth_snapshot(
-            session, company_id=company_id, agent_role=agent.role
+            session, company_id=company_id, agent_role=agent_role
         )
         system_prompt = build_auditor_system_prompt(
-            agent_name=agent.name,
-            agent_role=agent.role,
+            agent_name=agent_name,
+            agent_role=agent_role,
             soul_text=soul_text,
             agents_text=agents_text,
             ground_truth_snapshot=ground_truth,
@@ -1006,7 +1013,10 @@ async def run_scheduled_conversation_audits(
                           SELECT 1 FROM ai.conversation_audit_runs r
                           WHERE r.company_id = a.company_id
                             AND r.agent_id = a.id
-                            AND r.created_at >= :cutoff
+                            AND (
+                                (r.status = 'COMPLETED' AND r.created_at >= :cutoff)
+                                OR (r.status = 'RUNNING' AND r.started_at >= NOW() - INTERVAL '15 minutes')
+                            )
                       )
                     ORDER BY a.updated_at DESC
                     LIMIT :lim
