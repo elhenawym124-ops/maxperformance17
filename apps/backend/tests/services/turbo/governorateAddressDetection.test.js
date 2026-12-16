@@ -113,6 +113,77 @@ describe('street-safe governorate detection', () => {
   });
 
   test.each([
+    ['شقة بالإسكندرية', 'الإسكندرية'],
+    ['العنوان بالإسكندرية', 'الإسكندرية'],
+    ['شقة بالقاهرة', 'القاهرة'],
+    ['العين السخنة بالسويس', 'السويس'],
+    ['الحي العاشر بمدينة نصر', 'القاهرة'],
+    ['فبالإسكندرية', 'الإسكندرية'],
+    ['وبالقاهرة', 'القاهرة'],
+    ['وللقاهرة', 'القاهرة'],
+    ['للقاهرة', 'القاهرة'],
+    ['للجيزة', 'الجيزة'],
+    ['سموحة بالإسكندرية', 'الإسكندرية'],
+    ['بمدينة نصر', 'القاهرة'],
+  ])('handles Arabic attached proclitics: "%s" → %s', (text, expected) => {
+    expect(inferGovernorateFromText(text)).toBe(expected);
+    expect(findGovernmentByCity(text)).toBe(expected);
+  });
+
+  test('proclitic matching is only at token starts and does not reopen raw substring matches', () => {
+    expect(inferGovernorateFromText('فيلا بالسويسري')).toBeNull();
+    expect(inferGovernorateFromText('شارع السويس')).toBeNull();
+    expect(inferGovernorateFromText('طريق السويس')).toBeNull();
+    expect(inferGovernorateFromText('شارع بورسعيد')).toBeNull();
+    expect(inferGovernorateFromText('شارع الفيوم')).toBeNull();
+  });
+
+  test.each([
+    ['بالقاهرة', 'القاهرة'],
+    ['بالإسكندرية', 'الإسكندرية'],
+    ['فبالإسكندرية', 'الإسكندرية'],
+    ['وللقاهرة', 'القاهرة'],
+    ['للجيزة', 'الجيزة'],
+    ['بالسويس', 'السويس'],
+    ['شقة بالإسكندرية', 'الإسكندرية'],
+    ['بالقاهرة الجديدة', 'أطراف القاهرة والجيزة'],
+  ])('getTurboGovernorateName handles raw governorate input "%s" → %s', (rawGov, expected) => {
+    expect(getTurboGovernorateName(rawGov, '', '')).toBe(expected);
+  });
+
+  test.each([
+    ['بالقاهرة', 'القاهرة'],
+    ['بالقاهرة الجديدة', 'أطراف القاهرة والجيزة'],
+    ['بالإسكندرية', 'الإسكندرية'],
+  ])('getTurboGovernorateName infers from full address "%s" → %s', (address, expected) => {
+    expect(getTurboGovernorateName('', '', address)).toBe(expected);
+  });
+
+  test.each([
+    ['أوسيم، الجيزة', 'أطراف القاهرة والجيزة', 'أطراف القاهرة والجيزة'],
+    ['الشروق، القاهرة', 'أطراف القاهرة والجيزة', 'أطراف القاهرة والجيزة'],
+    ['الرحاب، القاهرة', 'أطراف القاهرة والجيزة', 'أطراف القاهرة والجيزة'],
+    ['مدينتي، القاهرة', 'أطراف القاهرة والجيزة', 'أطراف القاهرة والجيزة'],
+    ['الصف، الجيزة', 'أطراف القاهرة والجيزة', 'أطراف القاهرة والجيزة'],
+  ])('district/compound zone beats generic governorate token for "%s"', (text, expectedInfer, expectedGetTurbo) => {
+    expect(inferGovernorateFromText(text)).toBe(expectedInfer);
+    expect(findGovernmentByCity(text, governments)).toBe(expectedInfer);
+    expect(getTurboGovernorateName('', '', text)).toBe(expectedGetTurbo);
+  });
+
+  test('getTurboGovernorateName stays consistent with compound zones when raw governorate is Cairo/Giza', () => {
+    expect(getTurboGovernorateName('الجيزة', '', 'أوسيم، الجيزة')).toBe('أطراف القاهرة والجيزة');
+    expect(getTurboGovernorateName('الجيزة', '', 'الصف، الجيزة')).toBe('أطراف القاهرة والجيزة');
+    expect(getTurboGovernorateName('القاهرة', '', 'الشروق، القاهرة')).toBe('أطراف القاهرة والجيزة');
+    expect(getTurboGovernorateName('القاهرة', '', 'الرحاب، القاهرة')).toBe('أطراف القاهرة والجيزة');
+    expect(getTurboGovernorateName('القاهرة', '', 'مدينتي')).toBe('أطراف القاهرة والجيزة');
+    // Explicit non-Cairo/Giza governorate precedence is preserved
+    expect(getTurboGovernorateName('', '', 'السويس، حي فيصل')).toBe('السويس');
+    expect(inferGovernorateFromText('السويس، حي فيصل')).toBe('السويس');
+    expect(findGovernmentByCity('السويس، حي فيصل', governments)).toBe('السويس');
+  });
+
+  test.each([
     ['جسر السويس', 'القاهرة'],
     ['طريق السويس', null],
     ['شارع بورسعيد', null],
@@ -124,6 +195,11 @@ describe('street-safe governorate detection', () => {
     ['٢٥ متفرع من ١٦ الفلكي', 'الإسكندرية'],
     ['السويس', 'السويس'],
     ['القاهرة، شارع الفيوم', 'القاهرة'],
+    ['شقة بالإسكندرية', 'الإسكندرية'],
+    ['العنوان بالإسكندرية', 'الإسكندرية'],
+    ['شقة بالقاهرة', 'القاهرة'],
+    ['العين السخنة بالسويس', 'السويس'],
+    ['سموحة بالإسكندرية', 'الإسكندرية'],
   ])('shippingSanitizer.detectGovernorateFromText(%s) → %s', (text, expected) => {
     expect(detectGovernorateFromText(text)).toBe(expected);
   });

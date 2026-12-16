@@ -22,6 +22,16 @@ describe('checkout governorate auto-detection', () => {
     ['طنطا', 'Gharbiya'],
     ['المنصورة', 'Dakahlia'],
     ['مدينة نصر', 'Cairo'],
+    // Arabic attached proclitics (ب/ل/و/ف/ك and لل)
+    ['سموحة بالإسكندرية', 'Alexandria'],
+    ['العين السخنة بالسويس', 'Suez'],
+    ['شقة بالإسكندرية', 'Alexandria'],
+    ['شقة بالقاهرة', 'Cairo'],
+    ['الحي العاشر بمدينة نصر', 'Cairo'],
+    ['فبالإسكندرية', 'Alexandria'],
+    ['للقاهرة', 'Cairo'],
+    ['وللقاهرة', 'Cairo'],
+    ['للجيزة', 'Giza'],
   ])('detectGovernorateFromAddress(%s) → %s', (text, expected) => {
     expect(detectGovernorateFromAddress(text)).toBe(expected);
   });

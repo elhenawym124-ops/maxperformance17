@@ -125,11 +125,52 @@ const MULTI_WORD_ROAD_TOKENS =
 const MULTI_WORD_PLACE_NAMES =
   '(?:(?:6|السادس\\s+من)\\s+اكتوبر|15\\s+مايو|26\\s+يوليو|بني\\s+سويف|كفر\\s+الشيخ|شرم\\s+الشيخ|مرسي\\s+مطروح|بور\\s+سعيد|برج\\s+العرب|العين\\s+السخنه|العاشر\\s+من\\s+رمضان|الشيخ\\s+زايد|مدينه\\s+نصر|مصر\\s+الجديده|القاهره\\s+الجديده|وادي\\s+النطرون|الوادي\\s+الجديد|البحر\\s+الاحمر|شمال\\s+سيناء|جنوب\\s+سيناء|راس\\s+سدر|مرسي\\s+علم|ابو\\s+تشت|نجع\\s+حمادي|كوم\\s+امبو|شبين\\s+الكوم|شبرا\\s+الخيمه|المحله\\s+الكبري)';
 
+const ARABIC_TERM_RE = /^[\u0621-\u064A]+$/;
+const ARABIC_PROCLITIC_CHARS = ['و', 'ف', 'ب', 'ل', 'ك'];
+const ARABIC_PROCLITIC_PREFIXES = (() => {
+  const prefixes = new Set<string>();
+  for (const first of ['', ...ARABIC_PROCLITIC_CHARS]) {
+    for (const second of ['', ...ARABIC_PROCLITIC_CHARS]) {
+      const prefix = `${first}${second}`;
+      if (prefix) prefixes.add(prefix);
+    }
+  }
+  return prefixes;
+})();
+
+const tokenMatchesArabicWord = (token: string, word: string) => {
+  if (token === word) return true;
+  if (!word || word.length < 2 || !ARABIC_TERM_RE.test(word)) return false;
+  // ل + ال → لل (للقاهرة/للجيزة، وللقاهرة)
+  if (word.startsWith('ال') && word.length > 3) {
+    const bare = word.slice(2);
+    if (token === `لل${bare}` || token === `ولل${bare}` || token === `فلل${bare}`) return true;
+  }
+  // حروف الجر والعطف الملتصقة ببداية الكلمة: ب/ل/و/ف/ك (بالقاهرة، بالإسكندرية، وبالقاهرة، فبالإسكندرية...)
+  if (token.length <= word.length) return false;
+  const prefixLength = token.length - word.length;
+  if (prefixLength > 2 || !token.endsWith(word)) return false;
+  return ARABIC_PROCLITIC_PREFIXES.has(token.slice(0, prefixLength));
+};
+
 const containsArabicTerm = (normalizedText: string, normalizedTerm: string) => {
   if (!normalizedText || !normalizedTerm) return false;
   if (normalizedText === normalizedTerm) return true;
-  const escaped = normalizedTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`).test(normalizedText);
+  const textTokens = String(normalizedText).split(/\s+/).filter(Boolean);
+  const termTokens = String(normalizedTerm).split(/\s+/).filter(Boolean);
+  if (termTokens.length === 0 || termTokens.length > textTokens.length) return false;
+  for (let start = 0; start <= textTokens.length - termTokens.length; start += 1) {
+    if (!tokenMatchesArabicWord(textTokens[start], termTokens[0])) continue;
+    let matched = true;
+    for (let offset = 1; offset < termTokens.length; offset += 1) {
+      if (textTokens[start + offset] !== termTokens[offset]) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return true;
+  }
+  return false;
 };
 
 export const stripStreetAndLandmarkGovPhrases = (value: string) => {

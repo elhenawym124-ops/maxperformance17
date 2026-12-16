@@ -167,9 +167,11 @@ function inferGovernorateFromText(text, allowedGovs = null) {
     }
   }
 
-  // 1+2. أفضل مطابقة (الأطول أولاً) من الأحياء/المدن/المحافظات على النص المنقّى،
+  // 1. أفضل مطابقة من الأحياء/المدن/المناطق المركبة أولاً (الأطول أولاً)،
   // مع استثناء الأحياء ذات الأسماء المركبة كمعالم/شوارع (مثل "جسر السويس"، "ميدان الجيزة"، "سوق العبور")
   // لأنها أسماء أماكن رسمية وليست أسماء شوارع عابرة.
+  // مهم: مطابقة الأحياء/المدن (مثل الشروق/الرحاب/مدينتي/أوسيم/الصف) تتقدم على أسماء المحافظات العامة
+  // (مثل "الجيزة" أو "القاهرة") حتى لا تبتلع المحافظة العامة المنطقة المركبة.
   const best = { gov: null, len: 0 };
   const consider = (gov, nKey) => {
     if (!isAllowed(gov) || nKey.length < 3) return;
@@ -195,8 +197,17 @@ function inferGovernorateFromText(text, allowedGovs = null) {
     }
     for (const [city, gov] of Object.entries(CITY_TO_GOVERNMENT_MAP || {})) {
       const nCity = normalizeArabic(city);
+      // أسماء المحافظات العامة نفسها (القاهرة/الجيزة/الإسكندرية...) تُعامل كأسماء محافظات عامة وليست أحياءً/مدناً،
+      // حتى لا تتغلب على المناطق المركبة مثل الشروق/الرحاب/مدينتي/أوسيم/الصف.
+      if (nCity === normalizeArabic(gov)) continue;
       if (containsArabicTerm(normalizedStripped, nCity)) consider(gov, nCity);
     }
+  }
+
+  if (best.gov) return best.gov;
+
+  // 2. بعد ذلك فقط: أسماء المحافظات/المناطق العامة (القاهرة/الجيزة/أطراف...) على النص المنقّى
+  if (normalizedStripped) {
     for (const [key, gov] of govEntries) {
       const nKey = normalizeArabic(key);
       if (isNumericKey(nKey)) continue;
@@ -207,11 +218,52 @@ function inferGovernorateFromText(text, allowedGovs = null) {
   return best.gov;
 }
 
+const ARABIC_TERM_RE = /^[\u0621-\u064A]+$/;
+const ARABIC_PROCLITIC_CHARS = ['و', 'ف', 'ب', 'ل', 'ك'];
+const ARABIC_PROCLITIC_PREFIXES = (() => {
+  const prefixes = new Set();
+  for (const first of ['', ...ARABIC_PROCLITIC_CHARS]) {
+    for (const second of ['', ...ARABIC_PROCLITIC_CHARS]) {
+      const prefix = `${first}${second}`;
+      if (prefix) prefixes.add(prefix);
+    }
+  }
+  return prefixes;
+})();
+
+function tokenMatchesArabicWord(token, word) {
+  if (token === word) return true;
+  if (!word || word.length < 2 || !ARABIC_TERM_RE.test(word)) return false;
+  // ل + ال → لل (مثل للقاهرة/للجيزة، وللقاهرة)
+  if (word.startsWith('ال') && word.length > 3) {
+    const bare = word.slice(2);
+    if (token === `لل${bare}` || token === `ولل${bare}` || token === `فلل${bare}`) return true;
+  }
+  // حروف الجر والعطف الملتصقة ببداية الكلمة: ب/ل/و/ف/ك ومثلها (بالقاهرة، بالإسكندرية، وبالقاهرة، فبالإسكندرية، كالسويس...)
+  if (token.length <= word.length) return false;
+  const prefixLength = token.length - word.length;
+  if (prefixLength > 2 || !token.endsWith(word)) return false;
+  return ARABIC_PROCLITIC_PREFIXES.has(token.slice(0, prefixLength));
+}
+
 function containsArabicTerm(normalizedText, normalizedTerm) {
   if (!normalizedText || !normalizedTerm) return false;
   if (normalizedText === normalizedTerm) return true;
-  const escaped = normalizedTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`).test(normalizedText);
+  const textTokens = String(normalizedText).split(/\s+/).filter(Boolean);
+  const termTokens = String(normalizedTerm).split(/\s+/).filter(Boolean);
+  if (termTokens.length === 0 || termTokens.length > textTokens.length) return false;
+  for (let start = 0; start <= textTokens.length - termTokens.length; start += 1) {
+    if (!tokenMatchesArabicWord(textTokens[start], termTokens[0])) continue;
+    let matched = true;
+    for (let offset = 1; offset < termTokens.length; offset += 1) {
+      if (textTokens[start + offset] !== termTokens[offset]) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return true;
+  }
+  return false;
 }
 
 /**
@@ -322,6 +374,10 @@ function getTurboGovernorateName(governorate, contextCity = '', fullAddress = ''
       }
     }
   }
+
+  // 4b. استنتاج من نفس المدخل بعد التطبيع (يشمل حروف الجر الملتصقة والمناطق المركبة مثل "بالقاهرة الجديدة")
+  const inferredFromInput = inferGovernorateFromText(cleanedGov);
+  if (inferredFromInput) return inferredFromInput;
 
   // 5. مطابقة بحدود الكلمات مع أسماء المحافظات بعد استبعاد أسماء الشوارع والمعالم
   const nGovStripped = normalizeArabic(stripStreetAndLandmarkGovPhrases(cleanedGov));
