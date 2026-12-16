@@ -10,6 +10,16 @@ const trackShipment = async (req, res) => {
     if (!companyId) return res.status(403).json({ success: false, error: 'Company ID is required' });
     const prisma = getSharedPrismaClient();
     let order = await findOrderByNumber(orderId, companyId);
+    if (!order) {
+      // shipping_customer_answer / shipment_track pass the AWB here, not the order number.
+      order = await safeQuery(() => prisma.order.findFirst({
+        where: {
+          companyId,
+          OR: [{ turboTrackingNumber: orderId }, { turboShipmentId: orderId }],
+        },
+        include: { company: { select: { id: true, turboApiKey: true, turboEnabled: true } } },
+      }), 3);
+    }
     if (!order) order = await safeQuery(() => prisma.order.findUnique({ where: { id: orderId }, include: { company: { select: { id: true, turboApiKey: true, turboEnabled: true } } } }), 3);
     if (!order) return res.status(404).json({ success: false, error: 'Order not found', searchedValue: orderId });
     if (order.companyId !== companyId) return res.status(403).json({ success: false, error: 'Unauthorized access to this order' });
