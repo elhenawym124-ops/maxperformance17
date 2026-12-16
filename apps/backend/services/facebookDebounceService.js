@@ -4,7 +4,6 @@ const { getMetaGraphApiVersion } = require('../config/metaApi');
 
 const DEBOUNCE_MS = parseInt(process.env.FACEBOOK_DEBOUNCE_MS, 10) || 5000;
 const MAX_DEBOUNCE_MS = 120000;
-const GREETING_MIN_WAIT_MS = parseInt(process.env.AI_GREETING_DEBOUNCE_MS, 10) || 7000;
 const DEFAULT_MAX_WAIT_MS = parseInt(process.env.AI_DEBOUNCE_MAX_WAIT_MS, 10) || 15000;
 const LOCK_TTL_SECONDS = 120;
 const QUEUE_TTL_SECONDS = 300;
@@ -44,8 +43,6 @@ end
 return 0
 `;
 
-const OPENING_GREETING_RE = /^(?:السلام\s*عليكم(?:\s*ورحمة\s*الله(?:\s*وبركاته)?)?|سلام\s*عليكم|وعليكم\s*السلام|سلام|اهلا(?:\s*وسهلا|\s*بيك|\s*بيكم|\s*بحضرتك)?|أهلا(?:\s*وسهلا|\s*بيك|\s*بيكم|\s*بحضرتك)?|مرحبا|مرحباً|مساء\s*الخير|مساء\s*النور|صباح\s*الخير|صباح\s*النور|ازيك|إزيك|ازيكم|إزيكم|عامل(?:ين)?\s*ايه|لو\s*سمحت|لو\s*سمحتي|من\s*فضلك|بعد\s*اذنك|بعد\s*إذنك|ممكن\s*سؤال|ممكن\s*استفسار|عندي\s*سؤال|عندي\s*استفسار|الو|ألو|هلو|هاي|hi|hello|hey|good\s*(?:morning|evening|afternoon)|excuse\s*me)$/i;
-
 /**
  * Per-company merge window comes from ai_settings.replyDelaySeconds
  * (Channel Routing). Missing/invalid -> the historical env default.
@@ -56,29 +53,6 @@ function resolveDelayMs(delaySeconds) {
     return DEBOUNCE_MS;
   }
   return Math.min(Math.round(seconds * 1000), MAX_DEBOUNCE_MS);
-}
-
-function isOpeningGreeting(entry) {
-  if (!entry || typeof entry !== 'object') return false;
-  if (Array.isArray(entry.attachments) && entry.attachments.length > 0) return false;
-  const raw = typeof entry.message === 'string' ? entry.message : '';
-  if (!raw || raw.includes('?') || raw.includes('؟') || /\d/.test(raw)) return false;
-  const normalized = raw
-    .replace(/[\u064B-\u065F\u0670]/g, '')
-    .replace(/[.,!،؛…~]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (!normalized || normalized.length > 36) return false;
-  return OPENING_GREETING_RE.test(normalized);
-}
-
-function resolveAdaptiveDelayMs(delaySeconds, entry, batchCount = 1) {
-  const baseWaitMs = resolveDelayMs(delaySeconds);
-  if (baseWaitMs === 0) return 0;
-  if (batchCount === 1 && isOpeningGreeting(entry)) {
-    return Math.min(Math.max(baseWaitMs, GREETING_MIN_WAIT_MS), MAX_DEBOUNCE_MS);
-  }
-  return baseWaitMs;
 }
 
 function resolveMaxWaitMs(waitMs) {
@@ -141,7 +115,7 @@ function accumulateLocal(k, entry, onFire, onExtend, onFlush, delaySeconds) {
     buckets.set(k, bucket);
   }
 
-  const waitMs = resolveAdaptiveDelayMs(delaySeconds, entry, bucket.entries.length);
+  const waitMs = resolveDelayMs(delaySeconds);
   const maxWaitMs = resolveMaxWaitMs(waitMs);
   const elapsed = Math.max(0, now - bucket.firstAt);
   const effectiveWait = waitMs === 0 ? 0 : Math.max(0, Math.min(waitMs, maxWaitMs - elapsed));
@@ -304,11 +278,10 @@ function accumulateRedis(redis, k, entry, onFire, onExtend, onFlush, delaySecond
         String(now),
         String(QUEUE_TTL_SECONDS)
       );
-      const queueLen = Number(enqueueResult?.[0]) || 1;
       const ver = Number(enqueueResult?.[1]) || 1;
       const firstAt = parseInt(enqueueResult?.[2], 10) || now;
 
-      const waitMs = resolveAdaptiveDelayMs(delaySeconds, entry, queueLen);
+      const waitMs = resolveDelayMs(delaySeconds);
       const maxWaitMs = resolveMaxWaitMs(waitMs);
       const elapsed = Math.max(0, now - firstAt);
       const effectiveWait = waitMs === 0 ? 0 : Math.max(0, Math.min(waitMs, maxWaitMs - elapsed));
@@ -400,12 +373,9 @@ module.exports = {
   accumulateChannel,
   senderAction,
   DEBOUNCE_MS,
-  GREETING_MIN_WAIT_MS,
   DEFAULT_MAX_WAIT_MS,
   resolveDelayMs,
-  resolveAdaptiveDelayMs,
   resolveMaxWaitMs,
-  isOpeningGreeting,
   flushSessionKeys,
   __setRedisClientForTesting,
   __resetForTesting,

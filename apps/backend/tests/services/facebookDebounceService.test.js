@@ -1,12 +1,9 @@
 const {
   resolveDelayMs,
-  resolveAdaptiveDelayMs,
-  isOpeningGreeting,
   accumulate,
   accumulateChannel,
   flushSessionKeys,
   DEBOUNCE_MS,
-  GREETING_MIN_WAIT_MS,
   __setRedisClientForTesting,
   __resetForTesting,
 } = require('../../services/facebookDebounceService');
@@ -142,42 +139,26 @@ describe('facebookDebounceService — per-company merge window', () => {
   });
 });
 
-describe('facebookDebounceService — adaptive debounce, max-wait cap & single-flight collect', () => {
+describe('facebookDebounceService — max-wait cap, single-flight collect & Redis', () => {
   afterEach(() => {
     __resetForTesting();
     jest.useRealTimers();
   });
 
-  test('opening greetings extend wait window adaptively while real questions use base delay', () => {
-    expect(isOpeningGreeting({ message: 'السلام عليكم' })).toBe(true);
-    expect(isOpeningGreeting({ message: 'لو سمحت' })).toBe(true);
-    expect(isOpeningGreeting({ message: 'بكام الكوتشي ده؟' })).toBe(false);
-    expect(isOpeningGreeting({ message: 'السلام عليكم', attachments: [{ type: 'image', url: 'https://x/y.jpg' }] })).toBe(false);
-
-    expect(resolveAdaptiveDelayMs(3, { message: 'السلام عليكم' }, 1)).toBe(GREETING_MIN_WAIT_MS);
-    expect(resolveAdaptiveDelayMs(3, { message: 'السلام عليكم' }, 2)).toBe(3000);
-    expect(resolveAdaptiveDelayMs(3, { message: 'بكام الكوتشي مقاس 42؟' }, 1)).toBe(3000);
-    expect(resolveAdaptiveDelayMs(0, { message: 'السلام عليكم' }, 1)).toBe(0);
-  });
-
-  test('greeting waits longer so follow-up question merges into one turn', async () => {
+  test('strictly honors configured replyDelaySeconds regardless of message text', async () => {
     jest.useFakeTimers();
     const onFire = jest.fn();
-    const key = 'co:test:greeting';
+    const key = 'co:test:strict-delay';
 
     accumulate(key, { message: 'السلام عليكم' }, onFire, undefined, undefined, 3);
-    jest.advanceTimersByTime(5000);
+    jest.advanceTimersByTime(2999);
     await Promise.resolve();
     expect(onFire).not.toHaveBeenCalled();
 
-    accumulate(key, { message: 'بكام الكوتشي الأسود مقاس 42؟' }, onFire, undefined, undefined, 3);
-    jest.advanceTimersByTime(3000);
+    jest.advanceTimersByTime(1);
     await Promise.resolve();
     expect(onFire).toHaveBeenCalledTimes(1);
-    expect(onFire.mock.calls[0][0].map((e) => e.message)).toEqual([
-      'السلام عليكم',
-      'بكام الكوتشي الأسود مقاس 42؟',
-    ]);
+    expect(onFire.mock.calls[0][0].map((e) => e.message)).toEqual(['السلام عليكم']);
   });
 
   test('continuous rapid messages flush at max-wait cap instead of starving forever', async () => {
