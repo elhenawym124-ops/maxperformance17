@@ -43,6 +43,7 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
   const [testedProfile, setTestedProfile] = useState<TestedProfile | null>(null);
   const [testingConnection, setTestingConnection] = useState(false);
   const [formData, setFormData] = useState<ShippingCompanyFormData>(INITIAL_SHIPPING_FORM_DATA);
+  const openRequestRef = React.useRef(0);
 
   const handleTestConnection = async (companyId?: string) => {
     const targetId = companyId || editingCompany?.id;
@@ -82,8 +83,27 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
     }
   };
 
-  const handleOpenSettings = (company: ShippingCompany, autoActivate = false) => {
+  const handleOpenSettings = async (company: ShippingCompany, autoActivate = false) => {
+    const requestId = ++openRequestRef.current;
     const settings = parseSettings(company.settings) as any;
+    let aiAreaResolverEnabled = settings.aiAreaResolverEnabled !== false;
+    let aiAreaResolverOnCreate = Boolean(settings.aiAreaResolverOnCreate);
+    if (
+      company.providerKey === 'TURBO' &&
+      (typeof settings.aiAreaResolverEnabled !== 'boolean' || typeof settings.aiAreaResolverOnCreate !== 'boolean')
+    ) {
+      try {
+        const res: any = await apiClient.get('/store-settings/turbo');
+        const data = res?.data?.data || {};
+        if (typeof settings.aiAreaResolverEnabled !== 'boolean' && typeof data.turboAiAreaResolverEnabled === 'boolean') {
+          aiAreaResolverEnabled = data.turboAiAreaResolverEnabled;
+        }
+        if (typeof settings.aiAreaResolverOnCreate !== 'boolean' && typeof data.turboAiAreaResolverOnCreate === 'boolean') {
+          aiAreaResolverOnCreate = data.turboAiAreaResolverOnCreate;
+        }
+      } catch {}
+    }
+    if (requestId !== openRequestRef.current) return;
     setEditingCompany(company);
     setShowAdvanced(false);
     setTestedProfile(null);
@@ -114,8 +134,8 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
       integrationMode: company.integrationMode || 'MANUAL',
       linkedCompanyId: company.linkedCompanyId || settings.linkedCompanyId || '',
       autoCreateShipments: Boolean(settings.autoCreateShipments),
-      aiAreaResolverEnabled: settings.aiAreaResolverEnabled !== false,
-      aiAreaResolverOnCreate: Boolean(settings.aiAreaResolverOnCreate),
+      aiAreaResolverEnabled,
+      aiAreaResolverOnCreate,
       shipmentCreateTrigger: validLoadedTrigger,
       logoUrl: settings.logoUrl || '',
       isActive: autoActivate ? true : company.isActive,
@@ -133,6 +153,7 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
   };
 
   const handleOpenNewModal = () => {
+    openRequestRef.current += 1;
     setEditingCompany(null);
     setShowAdvanced(false);
     setTestedProfile(null);

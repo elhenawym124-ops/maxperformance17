@@ -171,7 +171,8 @@ export const TurboWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFo
         مفتاح الـ API (Turbo API Key) *
       </label>
       <input
-        type="text"
+        type="password"
+        autoComplete="new-password"
         required
         value={formData.apiKey}
         onChange={(e) => setFormData((prev) => ({ ...prev, apiKey: e.target.value }))}
@@ -665,4 +666,3 @@ export const MaxpNetworkWizard: React.FC<CarrierWizardsProps> = ({
     </div>
   );
 };
-

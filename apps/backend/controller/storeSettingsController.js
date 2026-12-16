@@ -412,7 +412,8 @@ exports.getTurboSettings = async (req, res) => {
       let carrierOnCreateFound = false;
       if (prisma.shippingCompany?.findFirst) {
         const turboCarrier = await prisma.shippingCompany.findFirst({
-          where: { companyId, providerKey: 'TURBO' },
+          where: { companyId, providerKey: 'TURBO', isActive: true },
+          orderBy: { updatedAt: 'desc' },
           select: { settings: true }
         }).catch(() => null);
         if (turboCarrier?.settings) {
@@ -588,7 +589,8 @@ exports.updateTurboSettings = async (req, res) => {
     if (prisma.shippingCompany?.findFirst) {
       try {
         const existingCarrier = await prisma.shippingCompany.findFirst({
-          where: { companyId, providerKey: 'TURBO' }
+          where: { companyId, providerKey: 'TURBO', isActive: true },
+          orderBy: { updatedAt: 'desc' }
         });
         if (existingCarrier) {
           let cs = {};

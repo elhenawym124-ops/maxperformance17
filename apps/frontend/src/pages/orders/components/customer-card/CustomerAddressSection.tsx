@@ -18,7 +18,9 @@ const GENERIC_CITY_NAMES = new Set([
   "gharbia", "monufia", "beheira", "kafr el-sheikh", "damietta", "port said",
   "ismailia", "suez", "fayoum", "beni suef", "minya", "asyut", "sohag", "qena",
   "luxor", "aswan", "red sea", "new valley", "matrouh", "north sinai", "south sinai",
-  "القاهرة", "الجيزة", "الاسكندرية", "الإسكندرية", "غير محدد", "غير معروف",
+  "6th of october", "6 october", "sheikh zayed", "zayed",
+  "القاهرة", "الجيزة", "القاهره", "الجيزه", "الاسكندرية", "الإسكندرية",
+  "أطراف القاهرة والجيزة", "اطراف القاهرة والجيزة", "غير محدد", "غير معروف",
 ]);
 
 function parseTurboAreaMeta(rawMetadata: unknown): any {

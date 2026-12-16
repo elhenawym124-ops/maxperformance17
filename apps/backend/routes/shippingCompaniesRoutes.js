@@ -48,6 +48,35 @@ const validateShipmentCreateTrigger = (body) => {
   return { isValid: true };
 };
 
+const syncTurboAiSettingsToCompany = async (prisma, companyId, parsedTurboSettings) => {
+  const patch = {};
+  if (typeof parsedTurboSettings?.aiAreaResolverEnabled === 'boolean') {
+    patch.turboAiAreaResolverEnabled = parsedTurboSettings.aiAreaResolverEnabled;
+  }
+  if (typeof parsedTurboSettings?.aiAreaResolverOnCreate === 'boolean') {
+    patch.turboAiAreaResolverOnCreate = parsedTurboSettings.aiAreaResolverOnCreate;
+  }
+  if (Object.keys(patch).length === 0 || typeof prisma?.company?.findUnique !== 'function' || typeof prisma?.company?.update !== 'function') {
+    return;
+  }
+  try {
+    const company = await prisma.company.findUnique({ where: { id: companyId }, select: { settings: true } });
+    let compSettings = {};
+    try {
+      compSettings = company?.settings
+        ? (typeof company.settings === 'string' ? JSON.parse(company.settings) : company.settings)
+        : {};
+    } catch {}
+    if (!compSettings || typeof compSettings !== 'object' || Array.isArray(compSettings)) compSettings = {};
+    await prisma.company.update({
+      where: { id: companyId },
+      data: { settings: JSON.stringify({ ...compSettings, ...patch }) },
+    });
+  } catch (err) {
+    console.warn('Non-blocking turbo AI settings sync error:', err.message);
+  }
+};
+
 const buildProviderFields = (body, carrier = {}) => {
   const providerKey = shippingProviderService.normalizeProviderKey(body.providerKey || carrier.providerKey, {
     ...carrier,
@@ -617,25 +646,28 @@ router.post('/', verifyToken.authenticateToken, async (req, res) => {
       }).catch(err => console.warn('Non-blocking bosta sync error:', err.message));
     }
 
-    if (providerFields.providerKey === 'TURBO' && apiKey) {
+    if (providerFields.providerKey === 'TURBO') {
       const parsedSettings = shippingProviderService.safeJsonParse(providerFields.settings, {});
-      const autoCreate = parsedSettings.autoCreateShipments !== undefined
-        ? Boolean(parsedSettings.autoCreateShipments)
-        : false;
-      const clientCode = parsedSettings.mainClientCode || parsedSettings.clientCode || parsedSettings.customerId;
-      const parsedClientCode = clientCode ? parseInt(String(clientCode).replace(/\D/g, ''), 10) : undefined;
-      const senderNum = parsedSettings.senderNumber || parsedSettings.phone || parsedSettings.senderPhone || undefined;
+      if (apiKey) {
+        const autoCreate = parsedSettings.autoCreateShipments !== undefined
+          ? Boolean(parsedSettings.autoCreateShipments)
+          : false;
+        const clientCode = parsedSettings.mainClientCode || parsedSettings.clientCode || parsedSettings.customerId;
+        const parsedClientCode = clientCode ? parseInt(String(clientCode).replace(/\D/g, ''), 10) : undefined;
+        const senderNum = parsedSettings.senderNumber || parsedSettings.phone || parsedSettings.senderPhone || undefined;
 
-      await prisma.company.update({
-        where: { id: companyId },
-        data: {
-          turboApiKey: apiKey,
-          turboEnabled: isActive !== undefined ? isActive : true,
-          turboAutoCreate: autoCreate,
-          ...(parsedClientCode && !isNaN(parsedClientCode) ? { turboMainClientCode: parsedClientCode } : {}),
-          ...(senderNum ? { turboSenderNumber: String(senderNum) } : {}),
-        },
-      }).catch(err => console.warn('Non-blocking turbo sync error:', err.message));
+        await prisma.company.update({
+          where: { id: companyId },
+          data: {
+            turboApiKey: apiKey,
+            turboEnabled: isActive !== undefined ? isActive : true,
+            turboAutoCreate: autoCreate,
+            ...(parsedClientCode && !isNaN(parsedClientCode) ? { turboMainClientCode: parsedClientCode } : {}),
+            ...(senderNum ? { turboSenderNumber: String(senderNum) } : {}),
+          },
+        }).catch(err => console.warn('Non-blocking turbo sync error:', err.message));
+      }
+      await syncTurboAiSettingsToCompany(prisma, companyId, parsedSettings);
     }
 
     res.json({ success: true, data: redactHashtagCompany(company) });
@@ -791,6 +823,7 @@ router.put('/:id', verifyToken.authenticateToken, async (req, res) => {
           ...(senderNum ? { turboSenderNumber: String(senderNum) } : {}),
         },
       }).catch(err => console.warn('Non-blocking turbo sync error:', err.message));
+      await syncTurboAiSettingsToCompany(prisma, companyId, parsedSettings);
     }
 
     res.json({ success: true, data: redactHashtagCompany(updated), message: 'تم تحديث إعدادات الشركة بنجاح' });
