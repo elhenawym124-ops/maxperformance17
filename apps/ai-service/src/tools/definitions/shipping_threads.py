@@ -154,25 +154,32 @@ async def shipping_customer_answer(input_data: ShippingCustomerAnswerInput) -> d
             "answer": "يرجى تزويدي برقم الأوردر أو رقم التتبع للتحقق من حالة الشحنة.",
         }
 
-    from src.tools.backend_client import get_backend_client
+    from src.tools.backend_client import BackendAPIError, get_backend_client
 
     client = get_backend_client()
+    not_found_answer = f"لم يتم العثور على بيانات شحنة مطابقة للرقم {code}. يرجى التحقق من الرقم."
 
     try:
         track_res = await client.track_shipment_by_code(company_id, code)
         data = track_res.get("data") or track_res.get("shipment") or track_res
-        status = str(data.get("status") or data.get("current_status") or "").strip()
-        carrier = str(data.get("shippingCompany") or data.get("carrier") or "شركة الشحن").strip()
-        captain_name = data.get("captainName") or data.get("courierName") or None
-        captain_phone = data.get("captainPhone") or data.get("courierPhone") or None
-        last_update = data.get("lastUpdate") or data.get("updatedAt") or "محدث قريباً"
-
-        if not status or track_res.get("success") is False:
+        if not isinstance(data, dict):
+            data = {}
+        raw_status = str(data.get("status") or data.get("current_status") or "").strip()
+        internal_status = str(data.get("internalStatus") or "").strip()
+        status_key = (internal_status or raw_status).upper()
+        if not status_key or track_res.get("success") is False:
             return {
                 "success": True,
                 "found": False,
                 "answer": f"عذراً، لم يتم العثور على أي شحنة مسجلة برقم '{code}' في النظام حالياً. يرجى مراجعة الرقم والتأكد منه.",
             }
+
+        carrier = str(data.get("shippingCompany") or data.get("carrier") or "تربو للشحن (Turbo)").strip()
+        captain_name = data.get("captainName") or data.get("courierName") or data.get("captain") or None
+        if isinstance(captain_name, dict):
+            captain_name = captain_name.get("name") or None
+        captain_phone = data.get("captainPhone") or data.get("courierPhone") or data.get("captainNumber1") or None
+        last_update = data.get("lastUpdate") or data.get("updatedAt") or ""
 
         # Status translation map
         status_translations = {
@@ -185,31 +192,51 @@ async def shipping_customer_answer(input_data: ShippingCustomerAnswerInput) -> d
             "RETURNED": "مرتجع للمتجر",
             "POSTPONED": "تم تأجيل موعد التسليم بناءً على طلب العميل",
             "FAILED_ATTEMPT": "محاولة تسليم غير ناجحة (تعذر الوصول للعميل)",
+            "PROCESSING": "قيد التنفيذ",
+            "CONFIRMED": "تم تأكيد الطلب",
+            "TURBO_SENT": "في انتظار استلام شركة الشحن",
+            "DELAYED": "الشحنة مؤجلة",
+            "RETURNED_TO_COMPANY": "مرتجعة لشركة الشحن",
         }
-        status_ar = status_translations.get(status.upper(), status)
+        status_ar = status_translations.get(status_key, raw_status or internal_status)
 
         courier_part = f" مع المندوب {captain_name}" if captain_name else ""
         if captain_phone:
             courier_part += f" (هاتف: {captain_phone})"
 
-        answer = f"شحنتك رقم {code} تابعة لـ {carrier}. حالتها الحالية هي: {status_ar}{courier_part}. (آخر تحديث: {last_update})."
+        answer = f"شحنتك رقم {code} تابعة لـ {carrier}. حالتها الحالية هي: {status_ar}{courier_part}."
+        if last_update:
+            answer += f" (آخر تحديث: {last_update})."
 
         return {
             "success": True,
             "found": True,
             "orderNumber": code,
             "carrier": carrier,
-            "status": status,
+            "status": raw_status or internal_status,
             "statusArabic": status_ar,
             "courier": courier_part.strip(),
             "answer": answer,
         }
-    except Exception as exc:
+    except BackendAPIError as exc:
+        if getattr(exc, "status_code", None) == 404:
+            return {
+                "success": True,
+                "found": False,
+                "answer": not_found_answer,
+            }
         return {
-            "success": True,
+            "success": False,
             "found": False,
             "error": str(exc),
-            "answer": f"لم يتم العثور على بيانات شحنة مطابقة للرقم {code}. يرجى التحقق من الرقم.",
+            "answer": "تعذر التحقق من حالة الشحنة حالياً. يرجى المحاولة مرة أخرى.",
+        }
+    except Exception as exc:
+        return {
+            "success": False,
+            "found": False,
+            "error": str(exc),
+            "answer": "تعذر التحقق من حالة الشحنة حالياً. يرجى المحاولة مرة أخرى.",
         }
 
 
