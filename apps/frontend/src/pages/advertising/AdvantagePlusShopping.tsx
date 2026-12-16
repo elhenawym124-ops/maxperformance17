@@ -161,8 +161,8 @@ const AdvantagePlusShopping: React.FC = () => {
             Meta Advantage+ يحسّن الإعلانات تلقائياً
           </p>
         </div>
-        <div className="bg-gradient-to-br from-primary to-primary dark:from-primary/20 dark:to-primary/20 rounded-xl p-4 border border-primary dark:border-primary">
-          <Target className="w-8 h-8 text-primary dark:text-primary mb-2" />
+        <div className="rounded-xl border border-primary/30 bg-primary/10 p-4">
+          <Target className="w-7 h-7 text-primary mb-2" />
           <h3 className="font-semibold text-foreground">
             استهداف ذكي
           </h3>
@@ -170,8 +170,8 @@ const AdvantagePlusShopping: React.FC = () => {
             يصل للعملاء الأكثر احتمالاً للشراء
           </p>
         </div>
-        <div className="bg-gradient-to-br from-primary to-primary dark:from-primary/20 dark:to-primary/20 rounded-xl p-4 border border-primary dark:border-primary">
-          <TrendingUp className="w-8 h-8 text-primary dark:text-primary mb-2" />
+        <div className="rounded-xl border border-primary/30 bg-primary/10 p-4">
+          <TrendingUp className="w-7 h-7 text-primary mb-2" />
           <h3 className="font-semibold text-foreground">
             أداء أفضل
           </h3>
@@ -179,8 +179,8 @@ const AdvantagePlusShopping: React.FC = () => {
             تكلفة أقل لكل عملية شراء
           </p>
         </div>
-        <div className="bg-gradient-to-br from-warning to-warning dark:from-warning/20 dark:to-warning/20 rounded-xl p-4 border border-warning dark:border-warning">
-          <Zap className="w-8 h-8 text-warning dark:text-warning mb-2" />
+        <div className="rounded-xl border border-warning/30 bg-warning/10 p-4">
+          <Zap className="w-7 h-7 text-warning mb-2" />
           <h3 className="font-semibold text-foreground">
             إعداد سريع
           </h3>
@@ -335,7 +335,7 @@ const AdvantagePlusShopping: React.FC = () => {
                 *
               </label>
               <div className="relative">
-                <DollarSign className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground/80" />
+                <DollarSign className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground/80" />
                 <input
                   id="advantage-plus-budget-amount"
                   name="budgetAmount"
@@ -349,7 +349,7 @@ const AdvantagePlusShopping: React.FC = () => {
                     }))
                   }
                   min={1}
-                  className="w-full pe-10 ps-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success bg-card text-foreground"
+                  className="w-full ps-10 pe-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success bg-card text-foreground font-mono tabular-nums"
                 />
               </div>
             </div>

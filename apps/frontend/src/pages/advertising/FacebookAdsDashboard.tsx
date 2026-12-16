@@ -556,11 +556,11 @@ const FacebookAdsDashboard: React.FC = () => {
               {normalizedBalanceText && (
                 <Link
                   to={`/advertising/facebook-ads/budget-alerts${selectedAdAccountId ? `?adAccountId=${selectedAdAccountId}` : ""}`}
-                  className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition-colors max-w-full"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition-colors max-w-full"
                   title={normalizedBalanceText}
                 >
                   <CreditCard className="h-3 w-3 shrink-0 text-primary" />
-                  <span className="truncate font-mono tabular-nums" dir="auto">
+                  <span className="truncate sm:overflow-visible sm:whitespace-nowrap font-mono tabular-nums" dir="auto">
                     {normalizedBalanceText}
                   </span>
                 </Link>

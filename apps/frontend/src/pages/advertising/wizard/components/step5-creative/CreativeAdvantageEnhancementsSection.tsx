@@ -230,15 +230,15 @@ export const CreativeAdvantageEnhancementsSection: React.FC<
             <span className="flex items-center gap-1.5">
               <Layers className="h-3.5 w-3.5 shrink-0 text-primary" />
               {isEn
-                ? "Andromeda 2026 tip: Flexible multi-concept ads outperform single-image ads."
-                : "نصيحة Andromeda 2026: تنسيق «مرن (Flexible)» بعدة زوايا مختلفة يحقق وصولاً أعلى من صورة واحدة."}
+                ? "Andromeda 2026 tip: Carousel multi-card ads let Meta test multiple angles cleanly."
+                : "نصيحة Andromeda 2026: الإعلان الدوار (Carousel) بعدة بطاقات وزوايا يتيح للخوارزمية اختبار أفضل عرض."}
             </span>
             <button
               type="button"
-              onClick={() => handleChange("creativeType", "FLEXIBLE")}
+              onClick={() => handleChange("creativeType", "CAROUSEL")}
               className="shrink-0 font-bold text-primary hover:underline cursor-pointer"
             >
-              {isEn ? "Switch to Flexible" : "تحويل إلى مرن"}
+              {isEn ? "Switch to Carousel" : "التحويل إلى دوار"}
             </button>
           </div>
         )}

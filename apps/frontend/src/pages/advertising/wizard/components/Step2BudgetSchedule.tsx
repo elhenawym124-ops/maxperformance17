@@ -349,7 +349,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
       {/* Performance Goal - للمبيعات فقط */}
       {(formData.objective === "OUTCOME_SALES" ||
         formData.objective === "OUTCOME_LEADS") && (
-        <div className="bg-gradient-to-r from-success to-success dark:from-success/20 dark:to-success/20 border border-success dark:border-success/40 rounded-xl p-5">
+        <div className="bg-success/5 border border-success/30 rounded-xl p-5">
           <h4 className="font-medium text-foreground mb-3 flex items-center gap-2">
             <Target className="w-5 h-5 text-success dark:text-success" />
             {isEn ? "Performance Goal" : "هدف الأداء (Performance Goal)"}
@@ -389,7 +389,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
       {/* Facebook Pixel Selection */}
       {(formData.objective === "OUTCOME_SALES" ||
         formData.objective === "OUTCOME_LEADS") && (
-        <div className="bg-gradient-to-r from-primary to-primary dark:from-primary/20 dark:to-primary/20 border border-primary dark:border-primary/40 rounded-xl p-5">
+        <div className="bg-primary/5 border border-primary/30 rounded-xl p-5">
           <h4 className="font-medium text-foreground mb-3 flex items-center gap-2">
             <Target className="w-5 h-5 text-primary" />
             {isEn ? "Facebook Pixel" : "Facebook Pixel"} <span className="text-destructive">*</span>
@@ -536,7 +536,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
       )}
 
       {/* Dynamic Creative */}
-      <div className="bg-gradient-to-r from-primary to-destructive dark:from-primary/20 dark:to-destructive/20 p-4 rounded-xl border border-primary dark:border-primary/40">
+      <div className="bg-primary/5 p-4 rounded-xl border border-primary/30">
         <div className="flex items-center justify-between">
           <div>
             <h4 className="font-medium text-foreground flex items-center gap-2">
@@ -564,7 +564,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
       </div>
 
       {/* Budget Optimization (CBO) */}
-      <div className="bg-gradient-to-r from-primary to-primary dark:from-primary/20 dark:to-primary/20 p-4 rounded-xl border border-primary dark:border-primary/40">
+      <div className="bg-primary/5 p-4 rounded-xl border border-primary/30">
         <div className="flex items-center justify-between">
           <div>
             <h4 className="font-medium text-foreground flex items-center gap-2">
@@ -680,7 +680,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
 
       {/* Existing Customer Budget Cap (ECBC - v26) */}
       {(formData.objective === "OUTCOME_SALES" || formData.objective === "OUTCOME_LEADS") && (
-        <div className="bg-gradient-to-r from-success/70 via-white to-success/70 dark:from-success/20 dark:via-gray-800 dark:to-success/20 border border-success dark:border-success/40 rounded-xl p-4">
+        <div className="bg-success/5 border border-success/30 rounded-xl p-4">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               <h4 className="text-sm font-bold text-foreground">
@@ -688,7 +688,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
                   ? "Existing Customer Budget Cap (Meta v26 ECBC)"
                   : "سقف ميزانية العملاء السابقين (Meta v26 ECBC)"}
               </h4>
-              <span className="rounded bg-success dark:bg-success/60 px-1.5 py-0.5 text-[10px] font-bold text-success dark:text-success">
+              <span className="rounded bg-success/15 px-1.5 py-0.5 text-[10px] font-bold text-success">
                 {isEn ? "Budget Protection" : "حماية الميزانية"}
               </span>
             </div>
