@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from src.api.admin.agent_routing import _resolve_order, _resolve_target
 from src.llm.key_usage_tracker import (
+    clear_rate_limit_marker,
     extract_usage_metrics,
     merge_balance_settings,
     parse_key_usage,
@@ -192,3 +193,39 @@ def test_agent_routing_skips_rate_limited_key():
         ],
     )
     assert fb_key is ds_key and fb_model == "deepseek-v4-flash"
+
+
+def test_clear_rate_limit_marker_preserves_usage_counters():
+    import json
+    from datetime import UTC, datetime, timedelta
+
+    raw = json.dumps({
+        "requests": 42,
+        "total_allowance_usd": 0.25,
+        "rate_limit_window": "monthly",
+        "rate_limit_resets_at": (datetime.now(UTC) + timedelta(days=10)).isoformat(),
+        "rate_limit_message": "Monthly limit",
+    })
+    cleaned = clear_rate_limit_marker(raw)
+    parsed = parse_key_usage(cleaned)
+    assert parsed["requests"] == 42
+    assert parsed["total_allowance_usd"] == 0.25
+    assert parsed["rate_limit_window"] is None
+    assert parsed["rate_limit_resets_at"] is None
+
+
+def test_llm_client_build_openai_client_injects_opencode_headers():
+    from src.llm.client import LLMClient
+
+    oc_client = LLMClient(
+        provider="OPENCODE",
+        model="deepseek-v4.1-flash",
+        api_key="oc_sk_test",
+        base_url="https://opencode.ai/inference/go/openai/v1",
+        company_id="comp_123",
+        key_id="aikey_test",
+    )
+    sdk_client = oc_client._build_openai_client()
+    hdrs = {k.lower(): v for k, v in sdk_client.default_headers.items()}
+    assert hdrs.get("x-opencode-session") == "maxp_comp_123"
+    assert hdrs.get("x-opencode-request", "").startswith("req_")

@@ -1,36 +1,32 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "../../components/ui/button";
+import { useAiKeyAlerts } from "../../hooks/useAiAdminData";
 import { aiAdminService } from "../../services/aiAdminService";
-import type { KeyQuotaAlert } from "../../types/ai-admin";
 
 export function KeyQuotaAlertBanner() {
-  const [alerts, setAlerts] = useState<KeyQuotaAlert[]>([]);
-  const [healthyOc, setHealthyOc] = useState<number | null>(null);
+  const queryClient = useQueryClient();
+  const alertsQuery = typeof useAiKeyAlerts === "function" ? useAiKeyAlerts() : undefined;
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => new Set());
 
-  useEffect(() => {
-    if (typeof aiAdminService.getKeyAlerts !== "function") return;
-    let active = true;
-    aiAdminService
-      .getKeyAlerts(false)
-      .then((res) => {
-        if (!active || !res) return;
-        setAlerts(Array.isArray(res.items) ? res.items : []);
-        setHealthyOc(typeof res.healthy_opencode_keys === "number" ? res.healthy_opencode_keys : null);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  const alerts = (alertsQuery?.data?.items || []).filter((a) => !dismissedIds.has(a.id));
+  const healthyOc = alertsQuery?.data?.healthy_opencode_keys;
 
   async function handleDismiss(id: string) {
-    setAlerts((prev) => prev.filter((a) => a.id !== id));
+    setDismissedIds((prev) => new Set(prev).add(id));
     if (typeof aiAdminService.markKeyAlertRead === "function") {
       try {
         await aiAdminService.markKeyAlertRead(id);
+        queryClient.invalidateQueries({ queryKey: ["ai-admin", "alerts"] });
       } catch {
-        // ignore network errors on dismiss
+        setDismissedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        toast.error("تعذّر تحديث حالة التنبيه");
       }
     }
   }
@@ -41,6 +37,14 @@ export function KeyQuotaAlertBanner() {
     <div className="space-y-2">
       {alerts.slice(0, 3).map((alert) => {
         const isHigh = alert.severity === "high";
+        const alertProvider = typeof alert.metadata?.provider === "string" ? alert.metadata.provider : null;
+        const remaining =
+          typeof alert.metadata?.remaining_healthy_keys === "number"
+            ? alert.metadata.remaining_healthy_keys
+            : alertProvider === "OPENCODE" && typeof healthyOc === "number"
+              ? healthyOc
+              : null;
+
         return (
           <div
             key={alert.id}
@@ -55,10 +59,10 @@ export function KeyQuotaAlertBanner() {
               <div className="min-w-0 space-y-0.5">
                 <p className="font-semibold text-foreground">{alert.title}</p>
                 <p className="text-[11px] text-muted-foreground break-words">{alert.message}</p>
-                {healthyOc !== null && (
+                {remaining !== null && alertProvider && (
                   <p className="text-[10px] text-muted-foreground">
-                    مفاتيح OpenCode السليمة الآن:{" "}
-                    <span className="font-mono tabular-nums font-semibold text-foreground">{healthyOc}</span>
+                    المفاتيح السليمة المتبقية لـ <span className="font-mono">{alertProvider}</span>:{" "}
+                    <span className="font-mono tabular-nums font-semibold text-foreground">{remaining}</span>
                   </p>
                 )}
               </div>

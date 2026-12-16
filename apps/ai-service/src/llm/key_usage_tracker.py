@@ -204,6 +204,20 @@ def parse_provider_rate_limit(exc: Exception) -> dict[str, Any] | None:
     }
 
 
+def clear_rate_limit_marker(raw_usage: str | None) -> str:
+    """Remove persisted rate-limit markers from ``AiKey.usage`` JSON."""
+    try:
+        data = json.loads(raw_usage) if raw_usage else {}
+        if not isinstance(data, dict):
+            data = {}
+    except Exception:
+        data = {}
+    data.pop("rate_limit_window", None)
+    data.pop("rate_limit_resets_at", None)
+    data.pop("rate_limit_message", None)
+    return json.dumps(data)
+
+
 def merge_balance_settings(
     raw_usage: str | None,
     *,
@@ -308,7 +322,7 @@ async def record_key_rate_limit_to_db(
             return
 
         async with async_session() as db:
-            res = await db.execute(select(AiKey).where(AiKey.id == key_id))
+            res = await db.execute(select(AiKey).where(AiKey.id == key_id).with_for_update())
             key_row = res.scalar_one_or_none()
             if key_row is not None:
                 key_name = key_row.name
@@ -398,7 +412,7 @@ async def record_key_usage_to_db(
             return
 
         async with async_session() as db:
-            res = await db.execute(select(AiKey).where(AiKey.id == key_id))
+            res = await db.execute(select(AiKey).where(AiKey.id == key_id).with_for_update())
             key_row = res.scalar_one_or_none()
             if key_row is not None:
                 key_name = key_row.name

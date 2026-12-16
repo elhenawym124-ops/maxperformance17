@@ -37,3 +37,12 @@ export function useAiGlobalConfig() {
     staleTime: 1000 * 60 * 5,
   });
 }
+
+export function useAiKeyAlerts() {
+  return useQuery({
+    queryKey: ["ai-admin", "alerts"],
+    queryFn: () => aiAdminService.getKeyAlerts(false),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+}

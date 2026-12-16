@@ -283,27 +283,7 @@ class LLMClient:
                         )
 
             if self._key_id:
-                try:
-                    from src.llm.model_manager import model_manager
-                    await model_manager.record_success(
-                        self._key_id,
-                        response.usage or {},
-                        response_time_ms=int((time.monotonic() - _t0) * 1000),
-                    )
-                except Exception:
-                    pass
-                try:
-                    from src.llm.key_usage_tracker import record_key_usage_to_db
-                    await record_key_usage_to_db(
-                        key_id=self._key_id,
-                        provider=self.provider,
-                        model=response.model or self.model,
-                        usage=response.usage,
-                        latency_ms=int((time.monotonic() - _t0) * 1000),
-                        company_id=self._company_id,
-                    )
-                except Exception:
-                    pass
+                await self._record_key_success(response, int((time.monotonic() - _t0) * 1000))
 
             # Record live Prometheus LLM metrics & tenant budget ledger usage
             try:
@@ -377,31 +357,7 @@ class LLMClient:
             except Exception:
                 pass
             if self._key_id:
-                try:
-                    from src.llm.key_usage_tracker import (
-                        parse_provider_rate_limit,
-                        record_key_rate_limit_to_db,
-                    )
-                    from src.llm.model_manager import model_manager
-
-                    rl_info = parse_provider_rate_limit(exc)
-                    err_str = str(exc)
-                    if rl_info:
-                        await model_manager.record_failure(
-                            self._key_id,
-                            str(rl_info["status_code"]),
-                            retry_after_ms=int(rl_info["retry_after_s"]) * 1000,
-                        )
-                        await record_key_rate_limit_to_db(
-                            key_id=self._key_id,
-                            provider=self.provider,
-                            info=rl_info,
-                        )
-                    else:
-                        err_type = "429" if ("429" in err_str or "rate" in err_str.lower()) else ("401" if "401" in err_str else "5xx")
-                        await model_manager.record_failure(self._key_id, err_type)
-                except Exception:
-                    pass
+                await self._record_key_failure(exc)
             logger.error("generation_failed_details", error=str(exc), exc_info=True)
             await self._write_provider_log(
                 action="generation_failed",
@@ -492,6 +448,75 @@ class LLMClient:
             sanitized.append(tool_def)
         return sanitized
 
+    def _build_openai_client(self):
+        import httpx
+        import openai
+
+        extra_headers: dict[str, str] = {}
+        if self.provider == "OPENCODE" or (self.base_url and "opencode.ai" in self.base_url):
+            extra_headers["x-opencode-session"] = f"maxp_{self._company_id or 'central'}"
+            extra_headers["x-opencode-request"] = f"req_{uuid.uuid4().hex[:16]}"
+        return openai.AsyncOpenAI(
+            base_url=self.base_url,
+            api_key=self.api_key,
+            timeout=httpx.Timeout(60.0, connect=10.0),
+            default_headers=extra_headers or None,
+        )
+
+    async def _record_key_success(self, response: ProviderResponse, latency_ms: int) -> None:
+        if not self._key_id:
+            return
+        try:
+            from src.llm.model_manager import model_manager
+            await model_manager.record_success(
+                self._key_id,
+                response.usage or {},
+                response_time_ms=latency_ms,
+            )
+        except Exception as rec_exc:
+            logger.warning("model_manager_record_success_failed", key_id=self._key_id, error=str(rec_exc)[:120])
+        try:
+            from src.llm.key_usage_tracker import record_key_usage_to_db
+            await record_key_usage_to_db(
+                key_id=self._key_id,
+                provider=self.provider,
+                model=response.model or self.model,
+                usage=response.usage,
+                latency_ms=latency_ms,
+                company_id=self._company_id,
+            )
+        except Exception as usage_exc:
+            logger.warning("key_usage_tracker_failed", key_id=self._key_id, error=str(usage_exc)[:120])
+
+    async def _record_key_failure(self, exc: Exception) -> None:
+        if not self._key_id:
+            return
+        try:
+            from src.llm.key_usage_tracker import (
+                parse_provider_rate_limit,
+                record_key_rate_limit_to_db,
+            )
+            from src.llm.model_manager import model_manager
+
+            rl_info = parse_provider_rate_limit(exc)
+            err_str = str(exc)
+            if rl_info:
+                await model_manager.record_failure(
+                    self._key_id,
+                    str(rl_info["status_code"]),
+                    retry_after_ms=int(rl_info["retry_after_s"]) * 1000,
+                )
+                await record_key_rate_limit_to_db(
+                    key_id=self._key_id,
+                    provider=self.provider,
+                    info=rl_info,
+                )
+            else:
+                err_type = "429" if ("429" in err_str or "rate" in err_str.lower()) else ("401" if "401" in err_str else "5xx")
+                await model_manager.record_failure(self._key_id, err_type)
+        except Exception as fail_exc:
+            logger.warning("key_failure_tracking_failed", key_id=self._key_id, error=str(fail_exc)[:120])
+
     async def _generate_openai_compat(
         self,
         messages: list[dict[str, Any]],
@@ -506,17 +531,7 @@ class LLMClient:
             nested = opts.pop("options")
             opts.update(nested)
 
-        extra_headers: dict[str, str] = {}
-        if self.provider == "OPENCODE" or (self.base_url and "opencode.ai" in self.base_url):
-            extra_headers["x-opencode-session"] = f"maxp_{self._company_id or 'central'}"
-            extra_headers["x-opencode-request"] = f"req_{uuid.uuid4().hex[:16]}"
-
-        client = openai.AsyncOpenAI(
-            base_url=self.base_url,
-            api_key=self.api_key,
-            timeout=httpx.Timeout(60.0, connect=10.0),
-            default_headers=extra_headers or None,
-        )
+        client = self._build_openai_client()
 
         body_messages = self._normalize_openai_messages(messages)
         openai_tools = self._sanitize_tools(tools) if tools else None
@@ -1142,18 +1157,14 @@ class LLMClient:
           {"type": "done", "response": ProviderResponse}
         """
         if self.provider not in ("GOOGLE", "ANTHROPIC"):
-            import httpx
-            import openai
-
+            _t0 = time.monotonic()
             opts = dict(options)
-            client = openai.AsyncOpenAI(
-                base_url=self.base_url,
-                api_key=self.api_key,
-                timeout=httpx.Timeout(60.0, connect=10.0),
-            )
+            client = self._build_openai_client()
             body_messages = self._normalize_openai_messages(messages)
             openai_tools = self._sanitize_tools(tools) if tools else None
             extra: dict[str, Any] = {"stream": True}
+            if (self.provider or "").upper() in ("OPENCODE", "OPENAI", "DEEPSEEK", "OPENROUTER"):
+                extra["stream_options"] = {"include_usage": True}
             if openai_tools:
                 extra["tools"] = openai_tools
             target_model = self.model
@@ -1164,41 +1175,55 @@ class LLMClient:
             text_chunks: list[str] = []
             tc_acc: dict[int, dict[str, Any]] = {}
             finish_reason = None
-            stream = await client.chat.completions.create(
-                model=target_model,
-                messages=body_messages,
-                temperature=opts.get("temperature"),
-                max_tokens=opts.get("max_tokens"),
-                **extra,
-            )
-            async for chunk in stream:
-                if not chunk.choices:
-                    continue
-                choice = chunk.choices[0]
-                if choice.finish_reason:
-                    finish_reason = choice.finish_reason
-                delta = choice.delta
-                if getattr(delta, "content", None):
-                    text_chunks.append(delta.content)
-                    yield {"type": "text_delta", "delta": delta.content}
-                for tc_delta in (getattr(delta, "tool_calls", None) or []):
-                    idx = getattr(tc_delta, "index", 0) or 0
-                    slot = tc_acc.setdefault(idx, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
-                    if getattr(tc_delta, "id", None):
-                        slot["id"] = tc_delta.id
-                    fn_d = getattr(tc_delta, "function", None)
-                    if fn_d:
-                        if getattr(fn_d, "name", None):
-                            slot["function"]["name"] += fn_d.name
-                        if getattr(fn_d, "arguments", None):
-                            slot["function"]["arguments"] += fn_d.arguments
+            stream_usage: dict[str, Any] | None = None
+            try:
+                stream = await client.chat.completions.create(
+                    model=target_model,
+                    messages=body_messages,
+                    temperature=opts.get("temperature"),
+                    max_tokens=opts.get("max_tokens"),
+                    **extra,
+                )
+                async for chunk in stream:
+                    if getattr(chunk, "usage", None) is not None:
+                        stream_usage = chunk.usage.model_dump()
+                        raw_extra = getattr(chunk.usage, "model_extra", None) or {}
+                        if isinstance(raw_extra, dict):
+                            for extra_k in ("cost", "opencode", "billing_source"):
+                                if extra_k in raw_extra and extra_k not in stream_usage:
+                                    stream_usage[extra_k] = raw_extra[extra_k]
+                    if not chunk.choices:
+                        continue
+                    choice = chunk.choices[0]
+                    if choice.finish_reason:
+                        finish_reason = choice.finish_reason
+                    delta = choice.delta
+                    if getattr(delta, "content", None):
+                        text_chunks.append(delta.content)
+                        yield {"type": "text_delta", "delta": delta.content}
+                    for tc_delta in (getattr(delta, "tool_calls", None) or []):
+                        idx = getattr(tc_delta, "index", 0) or 0
+                        slot = tc_acc.setdefault(idx, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
+                        if getattr(tc_delta, "id", None):
+                            slot["id"] = tc_delta.id
+                        fn_d = getattr(tc_delta, "function", None)
+                        if fn_d:
+                            if getattr(fn_d, "name", None):
+                                slot["function"]["name"] += fn_d.name
+                            if getattr(fn_d, "arguments", None):
+                                slot["function"]["arguments"] += fn_d.arguments
+            except Exception as exc:
+                await self._record_key_failure(exc)
+                raise
             final_resp = ProviderResponse(
                 text="".join(text_chunks),
                 tool_calls=[tc_acc[i] for i in sorted(tc_acc)],
+                usage=stream_usage,
                 model=target_model,
                 provider=self.provider,
                 finish_reason=finish_reason,
             )
+            await self._record_key_success(final_resp, int((time.monotonic() - _t0) * 1000))
             yield {"type": "done", "response": final_resp}
             return
 

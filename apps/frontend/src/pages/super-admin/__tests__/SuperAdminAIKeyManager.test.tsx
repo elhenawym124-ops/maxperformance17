@@ -40,6 +40,10 @@ vi.mock("../../../hooks/useAiAdminData", () => ({
     data: { id: "cfg1", default_provider: "OPENCODE", enable_failover: true, provider_priority: ["OPENCODE", "DEEPSEEK"], settings: {}, updated_at: "" },
     isLoading: false,
   }),
+  useAiKeyAlerts: () => ({
+    data: { items: [], unread_count: 0, rate_limited_keys: 0, healthy_opencode_keys: 3 },
+    isLoading: false,
+  }),
 }));
 
 vi.mock("../../../hooks/useKeyMutations", () => ({

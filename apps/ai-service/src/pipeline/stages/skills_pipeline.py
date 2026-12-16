@@ -988,8 +988,20 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
             # 2026-11-13: gemini first; gpt-oss REMOVED — its Arabic is machine-translation-flavored and reached real customers twice (CodeTreps incidents). deepseek-chat as last resort: excellent Arabic.
             raw_fallbacks = ["gemini-2.5-flash", "deepseek-chat"]
 
+        # First retry the primary model once so ModelManager can rotate to another healthy key
+        # (e.g. OpenCode Go #1 hits 429 -> immediately pick OpenCode Go #3/#4 before downgrading models).
+        primary_model = (
+            getattr(_unwrap_llm_client(ctx.llm_client), "model", None)
+            if ctx.llm_client
+            else None
+        ) or (ctx.agent.model if ctx.agent and hasattr(ctx.agent, "model") else None)
+        retry_candidates: list[Any] = []
+        if primary_model:
+            retry_candidates.append(primary_model)
+        retry_candidates.extend(raw_fallbacks)
+
         recovered = False
-        for fb in raw_fallbacks:
+        for fb in retry_candidates:
             fb_model = fb.get("model") if isinstance(fb, dict) else (str(fb).split("/", 1)[-1] if "/" in str(fb) else str(fb))
             if not fb_model:
                 continue
@@ -1002,6 +1014,8 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                     model=routing.model,
                     api_key=routing.api_key,
                     base_url=routing.base_url,
+                    company_id=ctx.company_id,
+                    key_id=routing.key_id,
                 )
                 logger.info("skills_pipeline_llm_fallback_activated", model=fb_model)
                 provider_response = await _llm_call(ctx, system_prompt, skills)
@@ -1520,6 +1534,8 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
                 model=routing.model,
                 api_key=routing.api_key,
                 base_url=routing.base_url,
+                company_id=ctx.company_id,
+                key_id=routing.key_id,
             )
         except Exception as e:
             logger.error("no_llm_client_available", error=str(e))
@@ -1575,6 +1591,8 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
             model=routing.model,
             api_key=routing.api_key,
             base_url=routing.base_url,
+            company_id=ctx.company_id,
+            key_id=routing.key_id,
         )
 
     # Build tool definitions so DeepSeek can understand tool_call history
@@ -1611,6 +1629,8 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
                     model=routing.model,
                     api_key=routing.api_key,
                     base_url=routing.base_url,
+                    company_id=ctx.company_id,
+                    key_id=routing.key_id,
                 )
                 logger.info("followup_vision_fallback_switched", original_model=client_model, new_model=vision_model)
             except Exception as e:

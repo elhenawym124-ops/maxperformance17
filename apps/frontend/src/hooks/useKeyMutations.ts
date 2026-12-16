@@ -28,6 +28,7 @@ export function useToggleKeyStatus() {
     onSuccess: (_data, variables) => {
       toast.success(variables.isActive ? "تم تفعيل المفتاح" : "تم إلغاء تفعيل المفتاح");
       queryClient.invalidateQueries({ queryKey: ["ai-admin", "keys"] });
+      queryClient.invalidateQueries({ queryKey: ["ai-admin", "alerts"] });
     },
     onError: () => {
       tToast.error("useKeyMutations.failed_update_status_4d28");
@@ -51,9 +52,14 @@ export function useDeleteKey() {
 }
 
 export function useTestKey() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (keyId: string): Promise<AiTestResult> =>
       aiAdminService.testKeyById(keyId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ai-admin", "keys"] });
+      queryClient.invalidateQueries({ queryKey: ["ai-admin", "alerts"] });
+    },
   });
 }
 
@@ -75,6 +81,7 @@ export function useUpdateKey() {
     onSuccess: () => {
       tToast.success("useKeyMutations.success_update_b9b2");
       queryClient.invalidateQueries({ queryKey: ["ai-admin", "keys"] });
+      queryClient.invalidateQueries({ queryKey: ["ai-admin", "alerts"] });
     },
     onError: (err: any) => {
       toast.error(err?.message || "فشل تحديث المفتاح");

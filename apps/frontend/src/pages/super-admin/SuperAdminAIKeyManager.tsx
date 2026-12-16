@@ -71,14 +71,25 @@ export default function SuperAdminAIKeyManager() {
   );
 }
 
-function StatsRibbon({ dashboard }: { dashboard: DashboardStats }) {
+function StatsRibbon({ dashboard, keys }: { dashboard: DashboardStats; keys: AiKey[] }) {
   const providerCount = Object.keys(dashboard.keys_by_provider || {}).length;
+  const inactiveCount = Math.max(dashboard.total_keys - dashboard.active_keys, 0);
+  const rateLimitedCount = keys.filter(
+    (k) => k.is_active && (k.usage_summary?.rate_limit_retry_after_s ?? 0) > 0,
+  ).length;
+  const alertTotal = inactiveCount + rateLimitedCount;
+  const alertSub =
+    rateLimitedCount > 0 && inactiveCount > 0
+      ? `${inactiveCount} متوقف · ${rateLimitedCount} محدود`
+      : rateLimitedCount > 0
+        ? "مفاتيح وصلت للحد المؤقت"
+        : "مفاتيح متوقفة";
 
   const items = [
     { label: "إجمالي المفاتيح", value: dashboard.total_keys, sub: `${dashboard.active_keys} نشط`, icon: KeyRound },
     { label: "المزودون المعتمدون", value: providerCount, sub: "مزود سحابي", icon: Shield },
     { label: "المفاتيح النشطة", value: dashboard.active_keys, sub: "جاهزة للاستعلام", icon: CheckCircle2 },
-    { label: "حالات التنبيه", value: dashboard.total_keys - dashboard.active_keys, sub: "مفاتيح متوقفة", icon: AlertCircle },
+    { label: "حالات التنبيه", value: alertTotal, sub: alertSub, icon: AlertCircle },
   ];
 
   return (
@@ -214,8 +225,8 @@ function KeyManagerContent() {
 
   function usageBarColor(pct: number) {
     if (pct >= 85) return "bg-destructive";
-    if (pct >= 60) return "bg-amber-500";
-    return "bg-emerald-500";
+    if (pct >= 60) return "bg-warning";
+    return "bg-success";
   }
 
   if (providersError || keysError) {
@@ -268,7 +279,7 @@ function KeyManagerContent() {
         <AgentRoutingPanel />
       ) : (
         <>
-      {dashboard && !dashboardLoading ? <StatsRibbon dashboard={dashboard} /> : null}
+      {dashboard && !dashboardLoading ? <StatsRibbon dashboard={dashboard} keys={Array.isArray(keys) ? keys : []} /> : null}
       <KeyQuotaAlertBanner />
       {Array.isArray(keys) && keys.length > 0 ? <ProviderPriorityBar keys={keys} /> : null}
 
@@ -330,7 +341,9 @@ function KeyManagerContent() {
       {/* Floating bulk action bar */}
       {selectedIds.size > 0 && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-foreground text-background shadow-lg ring-1 ring-border/20 text-xs">
-          <span className="font-mono tabular-nums">{selectedIds.size} محدد</span>
+          <span>
+            <span className="font-mono tabular-nums">{selectedIds.size}</span> محدد
+          </span>
           <div className="w-px h-4 bg-background/20" />
           <Button size="sm" variant="ghost" onClick={() => handleBulkToggle(true)} className="h-7 text-background hover:bg-background/15 px-2 text-xs gap-1">
             <ToggleRight className="size-3.5" /> تفعيل

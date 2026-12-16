@@ -56,6 +56,8 @@ class GuardrailTranslator:
                 model=routing.model,
                 api_key=routing.api_key,
                 base_url=routing.base_url,
+                company_id=company_id,
+                key_id=routing.key_id,
             )
             response = await client.generate(messages=messages, tools=None, temperature=0.2)
             reply = (response.text or "").strip()

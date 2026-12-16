@@ -44,7 +44,11 @@ from src.db.session import get_session
 from src.api.admin.auth import verify_admin_jwt
 from src.llm.client import OPENAI_COMPAT_PROVIDERS, LLMClient
 from src.llm.key_resolver import invalidate_key_cache
-from src.llm.key_usage_tracker import merge_balance_settings, parse_key_usage
+from src.llm.key_usage_tracker import (
+    clear_rate_limit_marker,
+    merge_balance_settings,
+    parse_key_usage,
+)
 from src.llm.provider_models_catalog import fetch_provider_models
 
 logger = structlog.get_logger(__name__)
@@ -465,6 +469,9 @@ async def update_key(
     models_update = data.pop("models", None)
     initial_balance_usd = data.pop("initial_balance_usd", None)
     reset_usage_cost = bool(data.pop("reset_usage_cost", False))
+    should_clear_cooldown = bool(
+        reset_usage_cost or "api_key" in data or "base_url" in data or data.get("is_active") is True
+    )
     for field, value in data.items():
         setattr(key, field, value)
     if initial_balance_usd is not None or reset_usage_cost:
@@ -473,6 +480,8 @@ async def update_key(
             initial_balance_usd=initial_balance_usd,
             reset_usage_cost=reset_usage_cost,
         )
+    if "api_key" in data or "base_url" in data:
+        key.usage = clear_rate_limit_marker(key.usage)
     key.updated_at = datetime.now()
 
     if models_update is not None:
@@ -505,6 +514,13 @@ async def update_key(
     )
     await session.commit()
     invalidate_key_cache(key.provider)
+    if should_clear_cooldown:
+        try:
+            from src.llm.model_manager import model_manager
+            model_manager._cooldowns.pop(key.id, None)
+            model_manager._error_counts.pop(key.id, None)
+        except Exception:
+            pass
 
     models_map = await _load_key_models(session, [key.id])
     logger.info("ai_key_updated", key_id=str(key.id), fields=list(data.keys()))
@@ -542,6 +558,13 @@ async def set_key_status(
     await session.commit()
     await session.refresh(key)
     invalidate_key_cache(key.provider)
+    if payload.is_active:
+        try:
+            from src.llm.model_manager import model_manager
+            model_manager._cooldowns.pop(key.id, None)
+            model_manager._error_counts.pop(key.id, None)
+        except Exception:
+            pass
     models_map = await _load_key_models(session, [key.id])
     return _to_read(key, models_map.get(key.id, []))
 

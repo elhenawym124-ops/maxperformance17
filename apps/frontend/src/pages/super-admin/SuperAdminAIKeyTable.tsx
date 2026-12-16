@@ -161,10 +161,10 @@ export function KeyManagerTable({
                       </span>
                     </TableCell>
                     <TableCell>
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
                         k.key_type === "CENTRAL"
-                          ? "bg-purple-500/10 text-primary dark:text-primary border border-primary/20"
-                          : "bg-cyan-500/10 text-info dark:text-info border border-info/20"
+                          ? "bg-primary/10 text-primary border border-primary/20"
+                          : "bg-info/10 text-info border border-info/20"
                       }`}>
                         {k.key_type === "CENTRAL" ? "مركزي" : "شركة"}
                       </span>
@@ -175,7 +175,7 @@ export function KeyManagerTable({
                           onClick={(e) => { e.stopPropagation(); onToggleStatus(k); }}
                           className={`text-[10px] px-2 py-0.5 rounded font-medium transition-colors ${
                             k.is_active
-                              ? "bg-emerald-500/10 text-success dark:text-success border border-success/20 hover:bg-success/20"
+                              ? "bg-success/10 text-success border border-success/20 hover:bg-success/20"
                               : "bg-destructive/10 text-destructive border border-destructive/20 hover:bg-destructive/20"
                           }`}
                         >
@@ -262,7 +262,7 @@ export function KeyManagerTable({
                       <button
                         onClick={(e) => { e.stopPropagation(); onToggleStatus(k); }}
                         className={`text-[10px] px-2 py-0.5 rounded font-medium ${
-                          k.is_active ? "bg-emerald-500/10 text-success border border-success/20" : "bg-destructive/10 text-destructive border border-destructive/20"
+                          k.is_active ? "bg-success/10 text-success border border-success/20" : "bg-destructive/10 text-destructive border border-destructive/20"
                         }`}
                       >
                         {k.is_active ? "نشط" : "متوقف"}

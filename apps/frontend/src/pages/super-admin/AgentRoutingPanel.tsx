@@ -151,8 +151,8 @@ export function AgentRoutingPanel() {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
-            {okCount}/{items.length} مرتبط
+          <span className="text-[11px] text-muted-foreground">
+            <span className="font-mono tabular-nums">{okCount}/{items.length}</span> مرتبط
           </span>
           <Button size="sm" variant="outline" onClick={() => void refetch()} disabled={isFetching} className="h-8 px-2.5 text-xs gap-1">
             <RefreshCw className={`size-3.5 ${isFetching ? "animate-spin" : ""}`} />
@@ -250,7 +250,7 @@ export function AgentRoutingPanel() {
                   </TableCell>
                   <TableCell>
                     {it.resolved_provider ? (
-                      <Badge variant="outline" className="text-[10px] font-mono bg-emerald-500/10 text-success border-success/25 gap-1">
+                      <Badge variant="outline" className="text-[10px] font-mono bg-success/10 text-success border-success/25 gap-1">
                         <CheckCircle2 className="size-3" />
                         {it.resolved_provider}
                       </Badge>
