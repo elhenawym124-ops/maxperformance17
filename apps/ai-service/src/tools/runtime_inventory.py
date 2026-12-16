@@ -53,6 +53,18 @@ SELF_EDIT_ONLY_TOOLS: frozenset[str] = frozenset(
     }
 )
 
+# Store-wide configuration and bulk operations mutations that stay available on
+# merchant/dashboard sessions but must NEVER execute from customer channels
+# or customer_preview mode (protection for customer-facing agents like ياسمين).
+MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
+    {
+        "shipping_zone_set",
+        "shipping_company_connect",
+        "shipping_company_toggle",
+        "orders_bulk_status_update",
+    }
+)
+
 
 def is_manager_training_session(
     channel: Any,

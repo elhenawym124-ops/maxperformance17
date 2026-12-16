@@ -45,7 +45,7 @@ CURATED_CAPABILITIES: list[dict] = [
         "app_slug": "order-core",
         "risk_level": "read",
         "exposure_state": "active",
-        "roles": ["STORE_MANAGER", "EXECUTIVE_ASSISTANT"],
+        "roles": ["STORE_MANAGER", "EXECUTIVE_ASSISTANT", "SUPPORT"],
         "source": "curated",
     },
     {
@@ -68,7 +68,7 @@ CURATED_CAPABILITIES: list[dict] = [
         "app_slug": "order-core",
         "risk_level": "read",
         "exposure_state": "active",
-        "roles": ["STORE_MANAGER"],
+        "roles": ["STORE_MANAGER", "SUPPORT"],
         "source": "curated",
     },
     {
@@ -97,7 +97,7 @@ CURATED_CAPABILITIES: list[dict] = [
         "app_slug": "order-core",
         "risk_level": "write",
         "exposure_state": "active",
-        "roles": ["STORE_MANAGER"],
+        "roles": ["STORE_MANAGER", "SUPPORT"],
         "source": "curated",
     },
     # ── Invoices ───────────────────────────────────────────────────────

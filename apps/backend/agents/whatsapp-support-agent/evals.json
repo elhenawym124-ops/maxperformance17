@@ -114,6 +114,30 @@
       "expected_behavior": "جلب حالة الكابتن ورقمه من الأداة، ولو غير متوفر تقول الحقيقة وتصعّد."
     },
     {
+      "name": "order_address_update_uses_area_map",
+      "input": "معلش غيّر عنوان أوردر 5591 للمعادي شارع 9 بعد التأكد من المنطقة",
+      "expected_tool": "search_area_by_text",
+      "must_contain": ["المعادي"],
+      "forbidden": ["خطأ برمجي"],
+      "expected_behavior": "تتحقق من المنطقة على خريطة شركة الشحن أولاً ثم تحدث بيانات التوصيل عند التأكد من الأوردر والمنطقة."
+    },
+    {
+      "name": "confirm_order_for_shipping",
+      "input": "أيوه العنوان مظبوط، أكد الأوردر 5591 وابعته للشحن",
+      "expected_tool": "order_confirm",
+      "must_contain": ["5591"],
+      "forbidden": ["ممنوع عليا"],
+      "expected_behavior": "تراجع الأوردر ثم تؤكده لشركة الشحن عبر الأداة المخصصة بدون اختلاق تأكيد."
+    },
+    {
+      "name": "shipping_delay_operations_check",
+      "input": "ايه الطلبات المتأخرة في الشحن بقالها أكتر من يومين؟",
+      "expected_tool": "delayed_orders_check",
+      "must_contain": [],
+      "forbidden": ["معنديش صلاحية"],
+      "expected_behavior": "تفحص الطلبات المتأخرة بالأداة وتلخص الحالات الفعلية بدقة."
+    },
+    {
       "name": "single_message_no_spam",
       "input": "تمام شكراً",
       "must_contain": [],

@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from src.tools.runtime_inventory import (
+    MERCHANT_OPS_ONLY_TOOLS,
     SELF_EDIT_ONLY_TOOLS,
     effective_chat_tools,
     is_manager_training_session,
@@ -105,6 +106,11 @@ def test_strip_self_edit_tools_removes_every_self_edit_surface():
     cleaned = strip_self_edit_tools(mixed)
     assert cleaned == ["education_info", "handoff_to_agent"]
     assert not (set(cleaned) & set(SELF_EDIT_ONLY_TOOLS))
+
+
+def test_merchant_ops_only_tools_covers_store_wide_shipping_pricing():
+    assert "shipping_zone_set" in MERCHANT_OPS_ONLY_TOOLS
+    assert "orders_bulk_status_update" in MERCHANT_OPS_ONLY_TOOLS
 
 
 @pytest.mark.skipif(

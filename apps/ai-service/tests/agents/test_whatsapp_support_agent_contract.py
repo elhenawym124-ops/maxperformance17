@@ -55,12 +55,31 @@ def test_allowed_and_forbidden_do_not_overlap():
 
 
 def test_agent_grants_only_the_approved_write():
-    """Customer-facing channel agent: no approval-gated tool except order_cancel,
-    which the merchant approves before the order is actually cancelled."""
+    """Shipping & operations writes that require merchant approval must match
+    the contract's explicit ON_WRITE list; financial/refund mutations stay excluded."""
     manifest = _manifest()
     granted = {canonical_tool_name(n) for n in manifest["allowedTools"]}
     gated = granted & WRITE_TOOL_NAMES
-    assert gated == {"order_cancel"}, sorted(gated)
+    assert gated == {
+        "order_cancel",
+        "shipping_update",
+        "shipping_thread_reply",
+        "order_set_preparation_hold",
+        "returns_settings_manage",
+    }, sorted(gated)
+    for ops_tool in (
+        "order_confirm",
+        "order_update_details",
+        "order_postpone",
+        "shipping_zone_set",
+        "search_area_by_text",
+        "shipping_company_governorates",
+        "shipping_company_areas",
+        "delayed_orders_check",
+    ):
+        assert ops_tool in granted, ops_tool
+    for channel in ("whatsapp", "messenger", "store_chat", "dashboard"):
+        assert channel in (manifest.get("channels") or []), channel
 
 
 def test_forbidden_tools_cover_dangerous_writes():
@@ -68,7 +87,14 @@ def test_forbidden_tools_cover_dangerous_writes():
     catalog/skill capability that has no FunctionTool yet. Assert coverage only."""
     manifest = _manifest()
     forbidden = {canonical_tool_name(n) for n in manifest["forbiddenTools"]}
-    for must_block in ("order_refund", "shipping_update"):
+    for must_block in (
+        "order_refund",
+        "discount_create",
+        "payment_execute",
+        "message_broadcast",
+        "order_create_draft",
+        "order_create_confirmed",
+    ):
         assert must_block in forbidden, must_block
 
 

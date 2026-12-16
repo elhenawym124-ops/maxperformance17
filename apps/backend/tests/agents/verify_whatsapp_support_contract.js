@@ -76,17 +76,38 @@ const unresolved = allowed.filter((n) => !defined.has(n));
 assert.deepStrictEqual(unresolved, [], `allowedTools missing from registry: ${unresolved}`);
 console.log(`  ✅ All ${allowed.length} allowed tools resolve in the tool registry`);
 
-// 5) Safety: no approval-gated tool, no allow/deny overlap
+// 5) Safety: approval-gated sensitive ops/shipping writes, immediate routine shipping ops, financial writes forbidden
 const gated = allowed.filter((n) => writeTools.has(n) && !directWrite.has(n));
 assert.deepStrictEqual(
   gated.sort(),
-  ['order_cancel'],
-  `only order_cancel may be approval-gated (it needs a verified phone + pre-shipment state), got: ${gated}`
+  [
+    'order_cancel',
+    'order_set_preparation_hold',
+    'returns_settings_manage',
+    'shipping_thread_reply',
+    'shipping_update',
+  ],
+  `expected exact approval-gated shipping/ops write set, got: ${gated}`
 );
 const overlap = allowed.filter((n) => forbidden.includes(n));
 assert.deepStrictEqual(overlap, [], `allowed/forbidden overlap: ${overlap}`);
-for (const mustBlock of ['order_refund', 'shipping_update']) {
+for (const mustBlock of ['order_refund', 'discount_create', 'payment_execute', 'message_broadcast', 'order_create_draft', 'order_create_confirmed']) {
   assert.ok(forbidden.includes(mustBlock), `${mustBlock} must be forbidden`);
+}
+for (const shippingOpsTool of [
+  'order_confirm',
+  'order_update_details',
+  'order_postpone',
+  'shipping_zone_set',
+  'search_area_by_text',
+  'shipping_company_governorates',
+  'shipping_company_areas',
+  'delayed_orders_check',
+]) {
+  assert.ok(allowed.includes(shippingOpsTool), `shipping/operations contract needs ${shippingOpsTool}`);
+}
+for (const channel of ['whatsapp', 'messenger', 'store_chat', 'dashboard']) {
+  assert.ok(manifest.channels.includes(channel), `missing required channel: ${channel}`);
 }
 // The channel worker sends the agent's reply; a whatsapp_send tool would post a
 // second bubble (live Swan conversations showed double messages).
@@ -98,7 +119,7 @@ assert.ok(
 for (const carrierTool of ['shipping_customer_answer', 'shipment_track', 'courier_status', 'shipping_ticket_create', 'shipping_ticket_get']) {
   assert.ok(allowed.includes(carrierTool), `carrier follow-up loop needs ${carrierTool}`);
 }
-console.log('  ✅ Safety: zero approval-gated tools, reply tool immediate, 4 dangerous tools blocked, human escalation wired');
+console.log('  ✅ Safety: shipping/ops writes approval-gated, financial writes blocked, channels & human escalation wired');
 
 // 6) Evals
 const evals = JSON.parse(fs.readFileSync(path.join(AGENT_DIR, 'evals.json'), 'utf8'));

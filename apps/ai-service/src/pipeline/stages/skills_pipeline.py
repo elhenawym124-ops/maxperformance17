@@ -221,11 +221,13 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     # (2026-12-12, agentchat_1797113866907_5iyvw). The verified agent from the
     # pipeline context overwrites any value the model supplied.
     from src.tools.names import canonical_tool_name as _canonical_name
-    from src.tools.runtime_inventory import SELF_EDIT_ONLY_TOOLS
+    from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, SELF_EDIT_ONLY_TOOLS
 
-    if _canonical_name(func_name).lower() in SELF_EDIT_ONLY_TOOLS and _is_customer_or_preview(ctx):
+    _canonical_lower = _canonical_name(func_name).lower()
+    if _canonical_lower in (SELF_EDIT_ONLY_TOOLS | MERCHANT_OPS_ONLY_TOOLS) and _is_customer_or_preview(ctx):
+        is_ops_block = _canonical_lower in MERCHANT_OPS_ONLY_TOOLS
         logger.warning(
-            "self_edit_tool_blocked_on_customer_channel",
+            "merchant_ops_tool_blocked_on_customer_channel" if is_ops_block else "self_edit_tool_blocked_on_customer_channel",
             tool=func_name,
             channel=getattr(ctx, "channel", None),
             company_id=ctx.company_id,
@@ -234,8 +236,15 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         return {
             "tool": func_name,
             "status": "forbidden",
-            "error": "Instruction and skill inspection/editing tools are restricted to admin/training channels and forbidden on customer channels.",
-            "result": {"success": False, "error": "SELF_EDIT_FORBIDDEN_ON_CUSTOMER_CHANNEL"},
+            "error": (
+                "Store-wide shipping rate and bulk operations configuration tools are restricted to merchant/dashboard sessions."
+                if is_ops_block
+                else "Instruction and skill inspection/editing tools are restricted to admin/training channels and forbidden on customer channels."
+            ),
+            "result": {
+                "success": False,
+                "error": "MERCHANT_OPS_FORBIDDEN_ON_CUSTOMER_CHANNEL" if is_ops_block else "SELF_EDIT_FORBIDDEN_ON_CUSTOMER_CHANNEL",
+            },
         }
 
     if _canonical_name(func_name) in _SELF_EDIT_ARG_TOOLS:
@@ -864,11 +873,12 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
             if app_slug and app_slug not in active_apps:
                 allowed_names.discard(name)
 
-    # Hard block self-edit tools on customer channels and customer_preview mode
+    # Hard block self-edit and store-wide merchant ops tools on customer channels and customer_preview mode
     if _is_customer_or_preview(ctx):
-        from src.tools.runtime_inventory import SELF_EDIT_ONLY_TOOLS
+        from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, SELF_EDIT_ONLY_TOOLS
 
         allowed_names -= set(SELF_EDIT_ONLY_TOOLS)
+        allowed_names -= set(MERCHANT_OPS_ONLY_TOOLS)
     elif allowed_names:
         # Uniform platform-support capability: EVERY agent in owner/training chat
         # gets `report_platform_request`, regardless of role or template.
@@ -1723,7 +1733,9 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
     block_self_edit = _is_customer_or_preview(ctx)
     _blocked_self_edit = frozenset()
     if block_self_edit:
-        from src.tools.runtime_inventory import SELF_EDIT_ONLY_TOOLS as _blocked_self_edit
+        from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, SELF_EDIT_ONLY_TOOLS
+
+        _blocked_self_edit = SELF_EDIT_ONLY_TOOLS | MERCHANT_OPS_ONLY_TOOLS
 
     registry = get_skill_registry()
     for tool_name in allowed:

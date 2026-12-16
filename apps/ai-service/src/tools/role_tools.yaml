@@ -119,20 +119,49 @@ roles:
 
   SUPPORT:
     - product_search
+    - category_list
+    - inventory_check
     - order_lookup
     - order_lookup_by_phone
+    - order_summary
+    - order_recent_list
     - order_create_pending
-    - shipment_track
+    - order_confirm
+    - order_update_details
+    - order_postpone
     - order_cancel
-    - customer_info
+    - order_set_preparation_hold
+    - shipment_track
+    - shipping_customer_answer
     - shipping_rates
+    - search_area_by_text
+    - shipping_company_governorates
+    - shipping_company_areas
+    - shipping_companies_list
+    - shipping_zone_set
     - shipping_update
-    - whatsapp_send
-    - schedule_followup
-    - handoff_to_agent
+    - courier_status
+    - delayed_orders_check
+    - shipping_ticket_list
+    - shipping_ticket_get
+    - shipping_ticket_create
+    - shipping_ticket_reply
+    - shipping_ticket_categories
+    - shipping_thread_list
+    - shipping_thread_get
+    - shipping_thread_reply
+    - returns_settings_manage
+    - customer_info
+    - customer_upsert_by_phone
     - knowledge_search
     - knowledge_ask_merchant
     - session_search
+    - offers_list_active
+    - coupon_validate
+    - whatsapp_send
+    - schedule_followup
+    - handoff_to_agent
+    - escalate_to_human
 
   ORDER:
     - product_search
