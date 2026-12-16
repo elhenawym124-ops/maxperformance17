@@ -118,6 +118,9 @@ async function resolveAiCandidates(prisma, companyId) {
       apiKey: cfg.apiKey,
       baseUrl: cfg.baseUrl || AI_BASE_URLS[provider] || 'https://api.openai.com/v1',
       model: cfg.model || AI_MODEL_DEFAULTS[provider] || 'gpt-4o-mini',
+      currentUsage: cfg.currentUsage,
+      maxRequestsPerDay: cfg.maxRequestsPerDay,
+      isActive: cfg.isActive,
     });
   };
 
@@ -153,6 +156,51 @@ async function resolveAiCandidates(prisma, companyId) {
   pushCandidate(primary);
 
   return candidates;
+}
+
+async function reserveAiKeyUsage(prisma, aiConfig) {
+  const keyId = aiConfig?.id;
+  const supportsAtomic = Boolean(keyId && prisma?.aiKey && typeof prisma.aiKey.updateMany === 'function');
+  if (!supportsAtomic) {
+    return {
+      reserved: false,
+      tracked: Boolean(keyId && prisma?.aiKey && typeof prisma.aiKey.update === 'function'),
+      exhausted: false,
+    };
+  }
+  const max = Number(aiConfig.maxRequestsPerDay);
+  const where = { id: keyId, isActive: true };
+  if (Number.isFinite(max) && max > 0) {
+    where.currentUsage = { lt: max };
+  }
+  try {
+    const result = await prisma.aiKey.updateMany({
+      where,
+      data: { currentUsage: { increment: 1 } },
+    });
+    const count = typeof result?.count === 'number' ? result.count : 1;
+    if (count > 0) return { reserved: true, tracked: true, exhausted: false };
+    return { reserved: false, tracked: true, exhausted: true };
+  } catch {
+    return {
+      reserved: false,
+      tracked: typeof prisma.aiKey.update === 'function',
+      exhausted: false,
+    };
+  }
+}
+
+async function releaseAiKeyUsage(prisma, aiConfig, reservation) {
+  if (!reservation?.reserved || !aiConfig?.id || typeof prisma?.aiKey?.updateMany !== 'function') return false;
+  try {
+    const result = await prisma.aiKey.updateMany({
+      where: { id: aiConfig.id, currentUsage: { gt: 0 } },
+      data: { currentUsage: { decrement: 1 } },
+    });
+    return typeof result?.count !== 'number' || result.count > 0;
+  } catch {
+    return false;
+  }
 }
 
 const GENERIC_LOCATION_TOKENS = new Set([
@@ -819,7 +867,15 @@ function staysInInferredGov(govObj, inferredGov) {
 
   let aiRawText = null;
   let lastAiError = null;
+  let attemptedProviderCalls = 0;
   for (const aiConfig of aiCandidates) {
+    const reservation = await reserveAiKeyUsage(prisma, aiConfig);
+    if (reservation.exhausted) {
+      lastAiError = lastAiError || new Error('AI key daily quota exhausted');
+      continue;
+    }
+    attemptedProviderCalls += 1;
+    let providerSucceeded = false;
     try {
       aiRawText = await callChatCompletionWithRetry({
         baseUrl: aiConfig.baseUrl,
@@ -831,20 +887,32 @@ function staysInInferredGov(govObj, inferredGov) {
         timeoutMs: 15000,
       });
       if (aiRawText) {
-        if (aiConfig.id && prisma?.aiKey?.update) {
-          void prisma.aiKey.update({
-            where: { id: aiConfig.id },
-            data: { currentUsage: { increment: 1 } },
-          }).catch(() => {});
+        providerSucceeded = true;
+        // Atomic reservation already incremented usage. Only legacy/mocks without
+        // updateMany fall back to incrementing after a real successful call.
+        if (!reservation.reserved && reservation.tracked && aiConfig.id && prisma?.aiKey?.update) {
+          try {
+            await prisma.aiKey.update({
+              where: { id: aiConfig.id },
+              data: { currentUsage: { increment: 1 } },
+            });
+          } catch {}
         }
         break;
       }
     } catch (aiErr) {
       lastAiError = aiErr;
       console.warn(`⚠️ [TURBO-AI-AREA] AI lookup failed (${aiConfig.provider || 'UNKNOWN'}): ${aiErr.message}`);
+    } finally {
+      if (!providerSucceeded && reservation.reserved) {
+        await releaseAiKeyUsage(prisma, aiConfig, reservation);
+      }
     }
   }
   if (!aiRawText) {
+    if (attemptedProviderCalls === 0 && lastAiError?.message === 'AI key daily quota exhausted') {
+      return { skipped: true, resolved: false, transientAiFailure: true, reason: 'NO_ACTIVE_AI_KEY', error: 'AI key daily quota exhausted' };
+    }
     return { skipped: true, resolved: false, transientAiFailure: true, reason: 'AI_CALL_FAILED', error: lastAiError?.message || 'AI lookup failed' };
   }
 

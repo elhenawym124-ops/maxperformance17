@@ -311,6 +311,160 @@ describe('turboAiAreaResolver hardening', () => {
     expect(second.area).toBe('العمرانية');
   });
 
+  function createAtomicQuotaStore({ max = 1, initial = 0 } = {}) {
+    const state = { usage: initial, calls: [] };
+    const updateMany = jest.fn(async ({ where, data }) => {
+      state.calls.push({ where, data });
+      if (where.id !== 'key-1') return { count: 0 };
+      if (where.isActive === true && where.isActive !== undefined) {
+        // The mock key is active unless explicitly marked otherwise by the test.
+      }
+      const increment = data?.currentUsage?.increment;
+      const decrement = data?.currentUsage?.decrement;
+      if (increment) {
+        if (where.currentUsage?.lt !== undefined && !(state.usage < where.currentUsage.lt)) {
+          return { count: 0 };
+        }
+        state.usage += increment;
+        return { count: 1 };
+      }
+      if (decrement) {
+        if (where.currentUsage?.gt !== undefined && !(state.usage > where.currentUsage.gt)) {
+          return { count: 0 };
+        }
+        state.usage -= decrement;
+        return { count: 1 };
+      }
+      return { count: 0 };
+    });
+    return { state, updateMany, max };
+  }
+
+  function quotaKeyRow({ max = 1, currentUsage = 0 } = {}) {
+    return {
+      id: 'key-1',
+      provider: 'GOOGLE',
+      apiKey: 'quota-key',
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+      model: 'gemini-2.5-flash',
+      priority: 1,
+      keyType: 'CENTRAL',
+      isActive: true,
+      currentUsage,
+      maxRequestsPerDay: max,
+    };
+  }
+
+  test('atomically reserves quota before the provider call and keeps it on success', async () => {
+    resolveAiKey.mockResolvedValue(null);
+    const store = createAtomicQuotaStore({ max: 2, initial: 0 });
+    const prisma = createPrisma({
+      aiKey: {
+        findMany: jest.fn().mockResolvedValue([quotaKeyRow({ max: 2, currentUsage: 0 })]),
+        updateMany: store.updateMany,
+        update: jest.fn().mockResolvedValue({}),
+      },
+    });
+    const turboService = createTurboService({ '2': [{ id: '202', name: 'العمرانية' }] });
+    callChatCompletion.mockImplementation(async () => {
+      expect(store.state.usage).toBe(1);
+      return JSON.stringify({ area: 'العمرانية', governorate: 'الجيزة', confidence: 0.9, reason: 'ok' });
+    });
+
+    const result = await resolveTurboLocation({
+      prisma,
+      turboService,
+      companyId: 'comp_1',
+      order: { governorate: 'الجيزة', city: 'الجيزة' },
+      orderData: { governorate: 'الجيزة', city: 'الجيزة', shippingAddress: 'شارع غير معروف' },
+    });
+
+    expect(result.resolved).toBe(true);
+    expect(store.state.usage).toBe(1);
+    expect(store.updateMany).toHaveBeenCalledWith({
+      where: { id: 'key-1', isActive: true, currentUsage: { lt: 2 } },
+      data: { currentUsage: { increment: 1 } },
+    });
+    expect(prisma.aiKey.update).not.toHaveBeenCalled();
+    expect(store.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  test('refunds the atomic reservation when the provider call fails', async () => {
+    resolveAiKey.mockResolvedValue(null);
+    const store = createAtomicQuotaStore({ max: 2, initial: 0 });
+    const prisma = createPrisma({
+      aiKey: {
+        findMany: jest.fn().mockResolvedValue([quotaKeyRow({ max: 2, currentUsage: 0 })]),
+        updateMany: store.updateMany,
+        update: jest.fn().mockResolvedValue({}),
+      },
+    });
+    const turboService = createTurboService({ '2': [{ id: '202', name: 'العمرانية' }] });
+    callChatCompletion.mockRejectedValue(Object.assign(new Error('AI HTTP 402'), { status: 402 }));
+
+    const result = await resolveTurboLocation({
+      prisma,
+      turboService,
+      companyId: 'comp_1',
+      order: { governorate: 'الجيزة', city: 'الجيزة' },
+      orderData: { governorate: 'الجيزة', city: 'الجيزة', shippingAddress: 'شارع غير معروف' },
+    });
+
+    expect(result.resolved).toBe(false);
+    expect(result.transientAiFailure).toBe(true);
+    expect(store.state.usage).toBe(0);
+    expect(store.updateMany).toHaveBeenNthCalledWith(2, {
+      where: { id: 'key-1', currentUsage: { gt: 0 } },
+      data: { currentUsage: { decrement: 1 } },
+    });
+    expect(prisma.aiKey.update).not.toHaveBeenCalled();
+  });
+
+  test('concurrent distinct-address requests cannot overshoot maxRequestsPerDay', async () => {
+    resolveAiKey.mockResolvedValue(null);
+    const store = createAtomicQuotaStore({ max: 1, initial: 0 });
+    const prisma = createPrisma({
+      aiKey: {
+        findMany: jest.fn().mockResolvedValue([quotaKeyRow({ max: 1, currentUsage: 0 })]),
+        updateMany: store.updateMany,
+        update: jest.fn().mockResolvedValue({}),
+      },
+    });
+    const turboService = createTurboService({ '2': [{ id: '202', name: 'العمرانية' }] });
+    callChatCompletion.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return JSON.stringify({ area: 'العمرانية', governorate: 'الجيزة', confidence: 0.9, reason: 'ok' });
+    });
+    const baseArgs = {
+      prisma,
+      turboService,
+      companyId: 'comp_1',
+      order: { governorate: 'الجيزة', city: 'الجيزة' },
+    };
+
+    const [first, second] = await Promise.all([
+      resolveTurboLocation({
+        ...baseArgs,
+        orderData: { governorate: 'الجيزة', city: 'الجيزة', shippingAddress: 'شارع غير معروف أ' },
+      }),
+      resolveTurboLocation({
+        ...baseArgs,
+        orderData: { governorate: 'الجيزة', city: 'الجيزة', shippingAddress: 'شارع غير معروف ب' },
+      }),
+    ]);
+
+    const resolved = [first, second].filter((r) => r.resolved);
+    const rejected = [first, second].filter((r) => !r.resolved);
+    expect(resolved).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0].skipped).toBe(true);
+    expect(rejected[0].transientAiFailure).toBe(true);
+    expect(rejected[0].reason).toBe('NO_ACTIVE_AI_KEY');
+    expect(callChatCompletion).toHaveBeenCalledTimes(1);
+    expect(store.state.usage).toBe(1);
+    expect(store.state.usage).toBeLessThanOrEqual(1);
+  });
+
   test('caches Nominatim reverse-geocode results per rounded coordinates', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
