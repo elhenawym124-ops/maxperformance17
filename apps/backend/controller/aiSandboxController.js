@@ -92,6 +92,60 @@ function normalizeSandboxAttachments(value) {
   });
 }
 
+async function resolveSandboxMessageAndAudio({ message, attachments, audio, audioMimeType, companyId, defaultAttachmentPrompt }) {
+  const trimmedMessage = typeof message === 'string' ? message.trim() : '';
+  if (trimmedMessage.length > MAX_SANDBOX_MESSAGE_CHARS) {
+    throw createHttpError('MESSAGE_REQUIRED_TOO_LONG', 413);
+  }
+  const safeAttachments = normalizeSandboxAttachments(attachments);
+
+  let audioResolution = {
+    hasAudio: false,
+    transcript: '',
+    provider: null,
+    model: null,
+    nonAudioAttachments: safeAttachments,
+  };
+
+  if (audio || safeAttachments.length > 0) {
+    const { resolveTranscriptFromAudioInput } = require('../services/voice/voiceSttService');
+    try {
+      audioResolution = await resolveTranscriptFromAudioInput({
+        audio,
+        audioMimeType,
+        attachments: safeAttachments,
+        companyId,
+      });
+    } catch (sttErr) {
+      const err = createHttpError('VOICE_TRANSCRIPTION_FAILED', 422);
+      err.details = sttErr.message;
+      throw err;
+    }
+  }
+
+  if (audioResolution.hasAudio && !audioResolution.transcript) {
+    throw createHttpError('EMPTY_VOICE_TRANSCRIPT', 422);
+  }
+
+  const remainingAttachments = audioResolution.nonAudioAttachments || [];
+  if (!trimmedMessage && !audioResolution.hasAudio && (!defaultAttachmentPrompt || remainingAttachments.length === 0)) {
+    throw createHttpError('MESSAGE_REQUIRED', 400);
+  }
+
+  const effectiveMessage = audioResolution.hasAudio
+    ? (trimmedMessage ? `${trimmedMessage}\n[رسالة صوتية]: ${audioResolution.transcript}` : audioResolution.transcript)
+    : (trimmedMessage || defaultAttachmentPrompt || '');
+
+  return {
+    effectiveMessage,
+    attachments: remainingAttachments,
+    hasAudio: audioResolution.hasAudio,
+    transcript: audioResolution.transcript,
+    sttProvider: audioResolution.provider,
+    sttModel: audioResolution.model,
+  };
+}
+
 function parseJsonArray(value, fallback = []) {
   if (Array.isArray(value)) return value;
   if (!value) return fallback;
@@ -1615,7 +1669,7 @@ async function deleteSession(req, res) {
 
 async function sendChatMessage(req, res) {
   try {
-    const { sessionId, message, agentId, model, provider, keyId, attachments } = req.body;
+    const { sessionId, message, agentId, model, provider, keyId, attachments, audio, audioMimeType } = req.body;
     const safeSessionId = validateOptionalSessionId(sessionId);
     const companyId = await resolveEffectiveCompanyId(req, agentId, safeSessionId);
     const userId = req.user?.id;
@@ -1623,8 +1677,15 @@ async function sendChatMessage(req, res) {
       return sendCodeError(res, 400, 'COMPANY_ID_REQUIRED');
     }
 
-    const messageText = validateRequiredText(message, 'MESSAGE_REQUIRED', MAX_SANDBOX_MESSAGE_CHARS);
-    const safeAttachments = normalizeSandboxAttachments(attachments);
+    const resolvedInput = await resolveSandboxMessageAndAudio({
+      message,
+      attachments,
+      audio,
+      audioMimeType,
+      companyId,
+    });
+    const messageText = resolvedInput.effectiveMessage;
+    const safeAttachments = resolvedInput.attachments;
     const modelSelection = await resolveSandboxModelSelection(companyId, { provider, model, keyId, agentId });
     const startTime = Date.now();
     const turnResult = await runSandboxChatTurn({
@@ -1643,6 +1704,11 @@ async function sendChatMessage(req, res) {
     return res.json({
       success: true,
       reply: turnResult.reply,
+      ...(resolvedInput.hasAudio ? {
+        transcript: resolvedInput.transcript,
+        sttProvider: resolvedInput.sttProvider,
+        sttModel: resolvedInput.sttModel,
+      } : {}),
       responseAttachments: turnResult.responseAttachments,
       toolCalls: turnResult.toolCalls,
       tokens,
@@ -1669,7 +1735,7 @@ async function sendChatMessage(req, res) {
 async function streamChatMessage(req, res) {
   let sseTimer;
   try {
-    const { sessionId, message, agentId, model, provider, keyId, attachments } = req.body;
+    const { sessionId, message, agentId, model, provider, keyId, attachments, audio, audioMimeType } = req.body;
     const safeSessionId = validateOptionalSessionId(sessionId);
     const companyId = await resolveEffectiveCompanyId(req, agentId, safeSessionId);
     const userId = req.user?.id;
@@ -1677,8 +1743,15 @@ async function streamChatMessage(req, res) {
       return sendCodeError(res, 400, 'COMPANY_ID_REQUIRED');
     }
 
-    const messageText = validateRequiredText(message, 'MESSAGE_REQUIRED', MAX_SANDBOX_MESSAGE_CHARS);
-    const safeAttachments = normalizeSandboxAttachments(attachments);
+    const resolvedInput = await resolveSandboxMessageAndAudio({
+      message,
+      attachments,
+      audio,
+      audioMimeType,
+      companyId,
+    });
+    const messageText = resolvedInput.effectiveMessage;
+    const safeAttachments = resolvedInput.attachments;
     const modelSelection = await resolveSandboxModelSelection(companyId, { provider, model, keyId, agentId });
 
     const existingSession = safeSessionId
@@ -2409,19 +2482,27 @@ async function listAgentChatSessions(req, res) {
 async function sendAgentChatMessage(req, res) {
   try {
     const { agentId } = req.params;
-    const message = String(req.body?.message || '').trim();
-    const attachments = normalizeSandboxAttachments(req.body?.attachments);
     const mode = String(req.body?.mode || 'manager').trim().toLowerCase() === 'customer_preview'
       ? 'customer_preview'
       : 'manager';
 
-    if (!agentId || (!message && attachments.length === 0)) {
+    if (!agentId) {
       return res.status(400).json({ success: false, error: 'agentId and message or attachments required' });
     }
-    const effectiveMessage = message || 'يرجى مراجعة المرفق المرسل والإفادة بالملخص والإجراء المقترح.';
 
     const companyId = await resolveEffectiveCompanyId(req, agentId);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+
+    const resolvedInput = await resolveSandboxMessageAndAudio({
+      message: req.body?.message,
+      attachments: req.body?.attachments,
+      audio: req.body?.audio,
+      audioMimeType: req.body?.audioMimeType,
+      companyId,
+      defaultAttachmentPrompt: 'يرجى مراجعة المرفق المرسل والإفادة بالملخص والإجراء المقترح.',
+    });
+    const effectiveMessage = resolvedInput.effectiveMessage;
+    const attachments = resolvedInput.attachments;
 
     const domain = agentChatDomain(agentId);
     const agentStudioSessionService = require('../services/agentStudioSessionService');
@@ -2488,6 +2569,11 @@ async function sendAgentChatMessage(req, res) {
       success: true,
       sessionId,
       reply,
+      ...(resolvedInput.hasAudio ? {
+        transcript: resolvedInput.transcript,
+        sttProvider: resolvedInput.sttProvider,
+        sttModel: resolvedInput.sttModel,
+      } : {}),
       toolCalls,
       status: result?.status || 'ok',
       error: result?.error || null,
@@ -2502,7 +2588,7 @@ async function sendAgentChatMessage(req, res) {
     return res.status(error?.statusCode || 502).json({
       success: false,
       error: error?.code || 'AGENT_CHAT_FAILED',
-      message: error?.message || 'تعذر إرسال الرسالة للوكيل',
+      message: error?.details || error?.message || 'تعذر إرسال الرسالة للوكيل',
     });
   }
 }
@@ -2519,19 +2605,27 @@ async function streamAgentChatMessage(req, res) {
 
   try {
     const { agentId } = req.params;
-    const message = String(req.body?.message || '').trim();
-    const attachments = normalizeSandboxAttachments(req.body?.attachments);
     const mode = String(req.body?.mode || 'manager').trim().toLowerCase() === 'customer_preview'
       ? 'customer_preview'
       : 'manager';
 
-    if (!agentId || (!message && attachments.length === 0)) {
+    if (!agentId) {
       return res.status(400).json({ success: false, error: 'agentId and message or attachments required' });
     }
-    const effectiveMessage = message || 'يرجى مراجعة المرفق المرسل والإفادة بالملخص والإجراء المقترح.';
 
     const companyId = await resolveEffectiveCompanyId(req, agentId);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+
+    const resolvedInput = await resolveSandboxMessageAndAudio({
+      message: req.body?.message,
+      attachments: req.body?.attachments,
+      audio: req.body?.audio,
+      audioMimeType: req.body?.audioMimeType,
+      companyId,
+      defaultAttachmentPrompt: 'يرجى مراجعة المرفق المرسل والإفادة بالملخص والإجراء المقترح.',
+    });
+    const effectiveMessage = resolvedInput.effectiveMessage;
+    const attachments = resolvedInput.attachments;
 
     const domain = agentChatDomain(agentId);
     const agentStudioSessionService = require('../services/agentStudioSessionService');
@@ -2593,7 +2687,15 @@ async function streamAgentChatMessage(req, res) {
     if (typeof res.flushHeaders === 'function') res.flushHeaders();
 
     // Send session metadata event immediately so the client pins sessionId & ?chat= URL before first token
-    res.write(`event: session_ready\ndata: ${JSON.stringify({ type: 'session_ready', sessionId, mode })}\n\n`);
+    res.write(`event: session_ready\ndata: ${JSON.stringify({
+      type: 'session_ready',
+      sessionId,
+      mode,
+      ...(resolvedInput.hasAudio ? {
+        transcript: resolvedInput.transcript,
+        sttProvider: resolvedInput.sttProvider,
+      } : {}),
+    })}\n\n`);
 
     const reader = upstream.body.getReader();
     const decoder = new TextDecoder();
@@ -2647,7 +2749,7 @@ async function streamAgentChatMessage(req, res) {
       return res.status(error?.statusCode || 502).json({
         success: false,
         error: error?.code || 'AGENT_CHAT_STREAM_FAILED',
-        message: error?.message || 'تعذر إرسال الرسالة للوكيل',
+        message: error?.details || error?.message || 'تعذر إرسال الرسالة للوكيل',
       });
     }
     if (!res.writableEnded) {

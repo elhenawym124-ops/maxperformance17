@@ -701,11 +701,18 @@ async function resolveTranscriptFromAudioInput({ audio, audioMimeType, attachmen
       if (typeof item === 'string') {
         audioInputs.push({ audioSource: item.trim(), mimeType: audioMimeType });
       } else {
-        const src = item.data_url || item.dataUrl || item.url || item.file_url || item.fileUrl;
+        const mime = item.mimeType || item.mime_type || item.contentType || item.content_type || audioMimeType;
+        let src = item.data_url || item.dataUrl || item.url || item.file_url || item.fileUrl;
+        if (!src) {
+          const b64 = String(item.base64_data || item.base64Data || '').trim();
+          if (b64) {
+            src = `data:${cleanMimeType(mime) || 'audio/ogg'};base64,${b64}`;
+          }
+        }
         if (src) {
           audioInputs.push({
             audioSource: String(src).trim(),
-            mimeType: item.mimeType || item.mime_type || item.contentType || item.content_type || audioMimeType,
+            mimeType: mime,
           });
         }
       }
