@@ -98,9 +98,23 @@ exports.requestOvertime = async (req, res) => {
     return res.status(200).json(result);
   } catch (error) {
     console.error('[ShiftController] requestOvertime error:', error);
-    return res.status(400).json({
+    const isValidation = error.statusCode === 400 || (
+      typeof error.message === 'string' && (
+        error.message.includes('المدة لازم') ||
+        error.message.includes('سبب الوردية') ||
+        error.message.includes('نشطة بالفعل') ||
+        error.message.includes('معتمدة سارية')
+      )
+    );
+    if (isValidation) {
+      return res.status(400).json({
+        success: false,
+        error: error.message,
+      });
+    }
+    return res.status(500).json({
       success: false,
-      error: error.message || 'فشل إرسال طلب الوردية الإضافية',
+      error: 'فشل إرسال طلب الوردية الإضافية',
     });
   }
 };

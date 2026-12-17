@@ -295,6 +295,10 @@ describe('ShiftService - Overtime Request & Manager Approval', () => {
     const res = await shiftService.listOvertimeSessions({ companyId: 'comp-1' });
 
     expect(mockPrisma.user.findMany).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.user.findMany.mock.calls[0][0].where).toEqual({
+      id: { in: ['mgr-1'] },
+      companyId: 'comp-1',
+    });
     expect(res.sessions[0].approvedByName).toBe('محمد سعيد');
     expect(res.sessions[1].approvedByName).toBeNull();
   });

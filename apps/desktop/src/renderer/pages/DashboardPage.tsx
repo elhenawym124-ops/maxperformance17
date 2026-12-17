@@ -638,7 +638,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onLogout }) 
         isOpen={showOvertimeModal}
         onClose={() => setShowOvertimeModal(false)}
         onConfirm={confirmStartOvertime}
-        deviceType={trackerState?.deviceType}
       />
     </div>
   );

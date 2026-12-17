@@ -322,10 +322,14 @@ class ShiftService {
   }) {
     const mins = Number(minutes);
     if (!Number.isInteger(mins) || mins < 30 || mins > 480) {
-      throw new Error('المدة لازم تكون بين ٣٠ دقيقة و٨ ساعات');
+      const err = new Error('المدة لازم تكون بين ٣٠ دقيقة و٨ ساعات');
+      err.statusCode = 400;
+      throw err;
     }
     if (typeof reason !== 'string' || !reason.trim()) {
-      throw new Error('يرجى كتابة سبب الوردية الإضافية');
+      const err = new Error('يرجى كتابة سبب الوردية الإضافية');
+      err.statusCode = 400;
+      throw err;
     }
 
     await this.ensureTables();
@@ -381,7 +385,9 @@ class ShiftService {
     });
 
     if (existingActive) {
-      throw new Error('عندك وردية إضافية نشطة بالفعل');
+      const err = new Error('عندك وردية إضافية نشطة بالفعل');
+      err.statusCode = 400;
+      throw err;
     }
 
     const approvedWindow = await db.overtimeSession.findFirst({
@@ -400,7 +406,9 @@ class ShiftService {
             minute: '2-digit',
           })
         : '';
-      throw new Error(`عندك وردية إضافية معتمدة سارية لحد ${untilLabel}`);
+      const err = new Error(`عندك وردية إضافية معتمدة سارية لحد ${untilLabel}`);
+      err.statusCode = 400;
+      throw err;
     }
 
     const requestedEndAt = new Date(now.getTime() + mins * 60000);
@@ -814,7 +822,7 @@ class ShiftService {
     if (approverIds.length > 0 && db.user && typeof db.user.findMany === 'function') {
       try {
         const approvers = await db.user.findMany({
-          where: { id: { in: approverIds } },
+          where: { id: { in: approverIds }, companyId },
           select: { id: true, firstName: true, lastName: true },
         });
         approverMap = new Map(

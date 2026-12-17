@@ -745,7 +745,6 @@ export const CockpitTab: React.FC<CockpitTabProps> = ({
         isOpen={showOvertimeModal}
         onClose={() => setShowOvertimeModal(false)}
         onConfirm={confirmStartOvertime}
-        deviceType={trackerState?.deviceType || 'PERSONAL'}
       />
     </div>
   );

@@ -5,14 +5,12 @@ interface OvertimeModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: (data: { minutes: number; reason: string; taskSummary?: string }) => Promise<void>;
-  deviceType?: 'OFFICE' | 'PERSONAL';
 }
 
 export const OvertimeModal: React.FC<OvertimeModalProps> = ({
   isOpen,
   onClose,
   onConfirm,
-  deviceType = 'PERSONAL',
 }) => {
   const [hoursInput, setHoursInput] = useState<string>('1');
   const [reason, setReason] = useState('');
