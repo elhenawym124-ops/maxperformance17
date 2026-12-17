@@ -2956,6 +2956,30 @@ class AttendanceService {
         overtimeRows = [];
       }
 
+      // 2.5) Resolve approver names (approvedBy is a user id — the report shows a name)
+      const overtimeApproverIds = [
+        ...new Set(overtimeRows.map((r) => r.approvedBy).filter(Boolean)),
+      ];
+      let overtimeApproverNames = {};
+      if (
+        overtimeApproverIds.length > 0 &&
+        this.prisma.user &&
+        typeof this.prisma.user.findMany === "function"
+      ) {
+        try {
+          const approvers = await this.prisma.user.findMany({
+            where: { id: { in: overtimeApproverIds }, companyId },
+            select: { id: true, firstName: true, lastName: true },
+          });
+          (approvers || []).forEach((u) => {
+            overtimeApproverNames[u.id] =
+              `${u.firstName || ""} ${u.lastName || ""}`.trim() || null;
+          });
+        } catch (_approverErr) {
+          overtimeApproverNames = {};
+        }
+      }
+
       // 3. Process data per employee
       const employeeStats = {};
       activeEmployees.forEach((emp) => {
@@ -3026,7 +3050,9 @@ class AttendanceService {
           from: row.requestedStartAt || row.startedAt || null,
           to: row.requestedEndAt || row.endedAt || null,
           hours: roundedSessionHours,
-          approvedBy: row.approvedBy || null,
+          approvedBy: row.approvedBy
+            ? overtimeApproverNames[row.approvedBy] || null
+            : null,
           decidedAt: row.decidedAt || null,
         });
       });
