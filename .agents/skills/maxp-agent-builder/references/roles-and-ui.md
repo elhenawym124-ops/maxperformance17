@@ -185,3 +185,4 @@
 - `ACADEMY_GRADER` — مصحح أكاديمي
 - `COURSE_COACH` — كوتش دورات
 - `STOCK_TARGET_MONITOR` — مراقب المخزون والمستهدفات
+- `GROWTH_DIRECTOR` — مدير النمو والولاء وما بعد البيع (كريم)

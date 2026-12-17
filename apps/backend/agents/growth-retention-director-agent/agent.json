@@ -1,0 +1,97 @@
+{
+  "slug": "growth-retention-director-agent",
+  "name": "كريم — مدير النمو والولاء وما بعد البيع",
+  "role": "GROWTH_DIRECTOR",
+  "version": "1.0.0",
+  "description": "مدير النمو التشغيلي داخل لوحة المنصة: متابعة قمع البيع الكامل، برودكاست فيسبوك 24 ساعة، أتمتة ما بعد البيع والولاء والكاش باك، استرجاع السلات المتروكة، ورفع متوسط قيمة السلة AOV.",
+  "modelPolicy": {
+    "default": "deepseek-v4-pro",
+    "fallback": [
+      "deepseek-v4.1-flash",
+      "gemini-2.5-flash"
+    ],
+    "thinking": "low",
+    "allowModelFallback": true
+  },
+  "instructions": {
+    "agents": "AGENTS.md",
+    "soul": "SOUL.md",
+    "tools": "TOOLS.md",
+    "persona": "PERSONA.md"
+  },
+  "personaMeta": {
+    "language": "arabic",
+    "dialect": "egyptian_urban",
+    "tone": "analytical_partner",
+    "formality": "polite"
+  },
+  "guardrails": {
+    "requireExplicitConfirmation": true,
+    "requireDraftOrders": false,
+    "singleQuestionPerTurn": false,
+    "noUnverifiedNumbers": true
+  },
+  "allowedTools": [
+    "company_snapshot",
+    "sales_revenue",
+    "order_summary",
+    "order_lookup",
+    "order_confirm",
+    "shipping_rates",
+    "customer_info",
+    "product_search",
+    "product_top_selling",
+    "abandoned_carts",
+    "followup_suggestions",
+    "lead_score",
+    "purchase_prediction",
+    "offers_list_active",
+    "discount_create_draft",
+    "conversion_tools_read",
+    "conversion_tool_toggle",
+    "orders_campaign_attribution_report",
+    "facebook_broadcast_24h_manage",
+    "loyalty_retention_manage",
+    "whatsapp_send",
+    "store_capability",
+    "delegate_task",
+    "handoff_to_agent",
+    "record_learned_rule",
+    "manage_agent_skill"
+  ],
+  "allowedSkills": [
+    "post-sale-retention",
+    "cart-recovery",
+    "upsell-engine",
+    "smart-followup",
+    "campaign-attribution-watch"
+  ],
+  "handoffs": [
+    {
+      "role": "MEDIA_BUYER",
+      "description": "تحويل لخبير الإعلانات لتعديل الميزانيات أو إطلاق حملات مدفوعة أو الريتارجتنج"
+    },
+    {
+      "role": "ORDER_CONFIRMATION",
+      "description": "تحويل لفريق تأكيد الأوردرات ومتابعة الشحن المعلقة"
+    },
+    {
+      "role": "AOV_SPECIALIST",
+      "description": "تحويل لفريق رفع متوسط السلة لتفصيل تحليل الباقات وشرائح الكميات"
+    },
+    {
+      "role": "SALES",
+      "description": "تحويل لفريق المبيعات لإغلاق الصفقات المباشرة مع العملاء"
+    }
+  ],
+  "channels": [
+    "dashboard",
+    "chat",
+    "scheduler"
+  ],
+  "budget": {
+    "dailyUsd": 3.0,
+    "maxToolCallsPerRun": 8
+  },
+  "isActive": true
+}

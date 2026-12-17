@@ -412,10 +412,14 @@ class LLMClient:
             tool_call_id = _message_value(msg, "tool_call_id")
             if tool_call_id:
                 m["tool_call_id"] = tool_call_id
-            # reasoning_content is a DeepSeek-specific extension — other providers
-            # (Groq/OpenAI) reject unknown message fields with 400.
+            # reasoning_content is a DeepSeek-specific extension (including DeepSeek
+            # served via OpenCode) — other providers (Groq/OpenAI) reject unknown fields.
             reasoning_content = _message_value(msg, "reasoning_content") or _message_value(msg, "reasoning")
-            if reasoning_content and (self.provider or "").upper().startswith("DEEPSEEK"):
+            _is_deepseek_target = (
+                (self.provider or "").upper().startswith("DEEPSEEK")
+                or "deepseek" in (self.model or "").lower()
+            )
+            if reasoning_content and _is_deepseek_target:
                 m["reasoning_content"] = reasoning_content
             normalized.append(m)
         return normalized
@@ -438,7 +442,7 @@ class LLMClient:
                     "parameters": params,
                 },
             }
-            if self.provider in ("DEEPSEEK", "OPENAI"):
+            if self.provider in ("DEEPSEEK", "OPENAI", "OPENCODE") or "deepseek" in (self.model or "").lower():
                 params.setdefault("additionalProperties", False)
                 tool_def["function"]["strict"] = True
             elif self.provider == "OLLAMA":
@@ -547,6 +551,8 @@ class LLMClient:
             extra_params["tools"] = openai_tools
             if self.provider == "DEEPSEEK":
                 extra_params["parallel_tool_calls"] = bool(opts.get("parallel_tool_calls", False))
+                if tool_choice is not None:
+                    extra_params["tool_choice"] = tool_choice
             else:
                 extra_params["tool_choice"] = tool_choice if tool_choice is not None else "auto"
 

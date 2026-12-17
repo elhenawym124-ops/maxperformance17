@@ -1091,17 +1091,33 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
             skills=[tc.get("function", {}).get("name", "") for tc in provider_response.tool_calls],
         )
 
-        # Identify and set the active skill context from the first executed skill tool call
-        for tc in provider_response.tool_calls:
-            func_name = tc.get("function", {}).get("name", "")
-            skill = registry.get(func_name)
-            if skill:
+        # Identify and set the active skill context via fail-safe resolve_skill_context
+        planned_names = {
+            tc.get("function", {}).get("name", "")
+            for tc in provider_response.tool_calls
+            if tc.get("function", {}).get("name")
+        }
+        agent_allowed_skills = getattr(ctx.agent, "allowed_skills", None) or set()
+        if planned_names and agent_allowed_skills:
+            from src.skills.integration import resolve_skill_context
+            resolved_skill = resolve_skill_context(planned_names, set(agent_allowed_skills))
+            if resolved_skill:
                 ctx.active_skill_context = {
-                    "skillId": skill.name,
-                    "requiresHumanApproval": False,
-                    "maxToolCount": 2,
+                    "skillId": resolved_skill["skill_id"],
+                    "requiresHumanApproval": resolved_skill["requires_human_approval"],
+                    "maxToolCount": resolved_skill["max_tool_count"],
                 }
-                break
+        if not getattr(ctx, "active_skill_context", None):
+            for tc in provider_response.tool_calls:
+                func_name = tc.get("function", {}).get("name", "")
+                skill = registry.get(func_name)
+                if skill:
+                    ctx.active_skill_context = {
+                        "skillId": skill.name,
+                        "requiresHumanApproval": getattr(skill, "approval_mode", "never_require") == "always_require",
+                        "maxToolCount": 2,
+                    }
+                    break
 
         # Per-run tool call budget (agent.json budget.maxToolCallsPerRun)
         call_cap = _max_tool_calls(ctx)
@@ -1425,6 +1441,49 @@ def _resolve_reasoning_effort(ctx: PipelineContext) -> str | None:
     return None
 
 
+_CUSTOMER_FACING_FAST_ROLES: frozenset[str] = frozenset({
+    "SALES",
+    "SUPPORT",
+    "CUSTOMER_SUPPORT",
+    "FACEBOOK_SALES_SUPPORT",
+    "SMART_SELLER",
+    "SALES_REP",
+    "SAS_SALES",
+    "ORDER",
+    "ORDER_CONFIRMATION",
+    "SHIPPING",
+    "VOICE_ORDER_CONFIRMATION",
+    "MEDICAL_CENTER",
+    "PHYSIOTHERAPY",
+    "DENTAL",
+    "AESTHETIC",
+    "MEDICAL_LAB",
+    "MENTAL_HEALTH",
+    "EDUCATION_CENTER",
+    "HOTEL",
+})
+
+
+def _resolve_effective_reasoning_effort(ctx: PipelineContext, client: Any) -> str | None:
+    """Resolve explicit reasoning effort, defaulting DeepSeek Flash customer replies to 'none'.
+
+    DeepSeek V4.1 Flash bills thinking/output tokens at ~200x its cached input rate
+    ($1.20/MTok vs $0.006/MTok). Customer-facing turns without an explicit thinking
+    override disable hidden reasoning (matching Gemini 2's thinking_budget=0 default)
+    to eliminate unnecessary latency and thinking-token cost.
+    """
+    explicit = _resolve_reasoning_effort(ctx)
+    if explicit is not None:
+        return explicit
+    model_lower = str(getattr(client, "model", "") or "").strip().lower()
+    if model_lower not in ("deepseek-v4.1-flash", "deepseek-v4-flash", "deepseek-flash", "deepseek-v4.1-flash-free"):
+        return None
+    role_upper = str(getattr(ctx.agent, "role", "") or "").strip().upper() if ctx and ctx.agent else ""
+    if role_upper in _CUSTOMER_FACING_FAST_ROLES:
+        return "none"
+    return None
+
+
 def _inject_dynamic_tail_into_messages(
     messages: list[dict],
     dynamic_tail: str,
@@ -1597,7 +1656,7 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
     # Persist assembled messages for downstream stages (self-review judge context)
     ctx.messages = list(messages)
 
-    reasoning_effort = _resolve_reasoning_effort(ctx)
+    reasoning_effort = _resolve_effective_reasoning_effort(ctx, client)
     if reasoning_effort:
         ctx.reasoning_effort = reasoning_effort
 
@@ -1688,7 +1747,7 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
     provider = (getattr(client, "provider", None) or "").upper()
     temperature = 1.0 if provider == "OLLAMA" else 0.3
 
-    reasoning_effort = _resolve_reasoning_effort(ctx)
+    reasoning_effort = _resolve_effective_reasoning_effort(ctx, client)
     if reasoning_effort:
         ctx.reasoning_effort = reasoning_effort
 
@@ -1805,7 +1864,17 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
     tools_chars = len(_json.dumps(tool_dicts, ensure_ascii=False))
     tools_tokens = tools_chars // 4
     ctx.tools_budget_tokens = tools_tokens  # exposed for logging/metrics
-    if tools_tokens > 8_000:
+    _role_upper = str(getattr(ctx.agent, "role", "") or "").strip().upper() if ctx and ctx.agent else ""
+    if _role_upper in _CUSTOMER_FACING_FAST_ROLES and (len(tool_dicts) > 15 or tools_tokens > 4_000):
+        logger.warning(
+            "customer_tool_schema_budget_exceeded",
+            role=_role_upper,
+            tools=len(tool_dicts),
+            approx_tokens=tools_tokens,
+            recommended_max_tools=15,
+            hint="keep customer-facing DeepSeek Flash agents <= 15 tools to preserve tool-call accuracy",
+        )
+    elif tools_tokens > 8_000:
         logger.warning(
             "tool_schema_budget_exceeded",
             tools=len(tool_dicts),

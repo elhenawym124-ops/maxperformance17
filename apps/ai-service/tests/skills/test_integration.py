@@ -136,3 +136,72 @@ def test_resolve_skill_context_requires_approval():
     assert ctx is not None
     assert ctx["requires_human_approval"] is True
     assert ctx["max_tool_count"] == 3
+
+
+def test_resolve_skill_context_approval_wins_tie():
+    """Security (2026): when two skills tie on tool overlap, approval-requiring skill wins."""
+    meta_by_id = {
+        "alpha-fast": {
+            "id": "alpha-fast",
+            "name": "Alpha Fast",
+            "allowed_tools": ["order_refund"],
+            "requires_human_approval": False,
+            "max_tool_count": 5,
+            "instructions": "",
+        },
+        "beta-guarded": {
+            "id": "beta-guarded",
+            "name": "Beta Guarded",
+            "allowed_tools": ["order_refund"],
+            "requires_human_approval": True,
+            "max_tool_count": 1,
+            "instructions": "",
+        },
+    }
+    with patch("src.skills.integration._get_skill_meta", side_effect=lambda sid: meta_by_id.get(sid)):
+        ctx = resolve_skill_context({"order_refund"}, {"alpha-fast", "beta-guarded"})
+
+    assert ctx is not None
+    assert ctx["skill_id"] == "beta-guarded"
+    assert ctx["requires_human_approval"] is True
+    assert ctx["max_tool_count"] == 1
+
+
+def test_get_skills_block_parts_progressive_disclosure_keeps_prefix_cache_stable():
+    """When allowed_skills > max_inline_skills, emit compact L0 static index + JIT dynamic load."""
+    from src.skills.integration import get_skills_block_parts
+
+    skills = {
+        f"skill-{i}": {
+            "id": f"skill-{i}",
+            "name": f"Skill {i}",
+            "description": f"Short description {i}.",
+            "allowed_tools": ["product_search"],
+            "trigger_phrases": ["شحن"] if i == 1 else [f"trigger_{i}"],
+            "instructions": f"FULL BODY SKILL {i} " * 20,
+            "requires_human_approval": False,
+            "max_tool_count": 0,
+        }
+        for i in range(1, 6)
+    }
+
+    with patch("src.skills.integration._get_skill_meta", side_effect=lambda sid: skills.get(sid)):
+        static_a, dyn_a = get_skills_block_parts(
+            set(skills.keys()),
+            user_message="بكام التيشيرت ده؟",
+            max_inline_skills=3,
+        )
+        static_b, dyn_b = get_skills_block_parts(
+            set(skills.keys()),
+            user_message="الشحن بكام للمنصورة؟",
+            max_inline_skills=3,
+        )
+
+    assert "<skills_available>" in static_a
+    assert "load_skill('<skill_id>')" in static_a
+    assert "FULL BODY SKILL" not in static_a
+    assert static_a == static_b
+    assert dyn_a == ""
+    assert '<skills mode="jit">' in dyn_b
+    assert "FULL BODY SKILL 1" in dyn_b
+    assert "FULL BODY SKILL 2" not in dyn_b

@@ -5,6 +5,8 @@ from typing import Any
 CONDITIONAL_READ_ACTIONS: dict[str, frozenset[str]] = {
     "returns_settings_manage": frozenset({"GET_SETTINGS", "GET_REASONS"}),
     "bot_automation_manage": frozenset({"READ"}),
+    "facebook_broadcast_24h_manage": frozenset({"PREVIEW_ACTIVE_24H", "LIST_CAMPAIGNS", "GET_ANALYTICS"}),
+    "loyalty_retention_manage": frozenset({"OVERVIEW", "LIST_CUSTOMERS", "RE_ENGAGEMENT_PROSPECTS", "CUSTOMER_PORTAL"}),
 }
 
 

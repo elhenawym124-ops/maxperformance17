@@ -676,3 +676,22 @@ roles:
     memory_policy:
       retain_days: 120
       auto_embed: true
+
+  GROWTH_DIRECTOR:
+    label: "كريم — مدير النمو والولاء وما بعد البيع"
+    domain: "GROWTH"
+    playbook_id: "growth_retention_playbook"
+    playbook_title: "كتيب النمو وبرودكاست 24 ساعة والولاء وما بعد البيع"
+    judge_profile: "merchant_ops"
+    capabilities:
+      episodic_memory: true
+      knowledge_retrieval: true
+      learning: true
+      approvals: true
+    approval_policy:
+      allowed_scopes: ["GROWTH", "STORE_OPS", "AOV", "MARKETING", "ORDERS", "DISCOUNTS"]
+      forbidden_prefixes: ["hr_", "payroll_", "internal_"]
+      forbidden_domains: ["staff", "payroll"]
+    memory_policy:
+      retain_days: 90
+      auto_embed: true

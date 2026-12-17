@@ -99,3 +99,23 @@ class TestToolResolution:
         tools = agent._resolve_tools()
         names = {t.name for t in tools}
         assert "delayed_orders_check" in names
+
+    def test_resolved_tools_are_deterministically_sorted(self):
+        """2026 KV cache law: resolved tool schemas must be deterministically sorted by name."""
+        agent_1 = _make_agent(allowed_tools=["product_search", "order_lookup", "inventory_check"])
+        agent_2 = _make_agent(allowed_tools=["inventory_check", "product_search", "order_lookup"])
+        names_1 = [t.name for t in agent_1._resolve_tools()]
+        names_2 = [t.name for t in agent_2._resolve_tools()]
+        assert names_1 == sorted(names_1, key=str.lower)
+        assert names_1 == names_2
+
+    def test_registry_internal_role_inherits_learning_tools_dynamically(self):
+        """Registered internal roles (e.g. STOCK_TARGET_MONITOR) get learning tools without hardcoding."""
+        internal_agent = _make_agent(role="STOCK_TARGET_MONITOR")
+        customer_agent = _make_agent(role="SALES")
+        internal_names = {t.name for t in internal_agent._resolve_tools()}
+        customer_names = {t.name for t in customer_agent._resolve_tools()}
+        assert "record_learned_rule" in internal_names
+        assert "manage_agent_skill" in internal_names
+        assert "record_learned_rule" not in customer_names
+        assert "manage_agent_skill" not in customer_names

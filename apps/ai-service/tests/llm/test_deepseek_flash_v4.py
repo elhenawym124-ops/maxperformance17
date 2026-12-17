@@ -206,3 +206,45 @@ def test_resolve_reasoning_effort_from_agent_config():
     assert _resolve_reasoning_effort(ctx4) == "max"
 
 
+def test_effective_reasoning_effort_defaults_deepseek_flash_customer_roles_to_none():
+    """Customer-facing roles on deepseek-v4.1-flash disable hidden thinking by default;
+    internal strategy roles or explicit overrides are preserved."""
+    from src.pipeline.context import PipelineContext
+    from src.pipeline.stages.skills_pipeline import _resolve_effective_reasoning_effort
+
+    flash_client = LLMClient(provider="OPENCODE", model="deepseek-v4.1-flash", api_key="dummy")
+
+    sales_agent = MagicMock()
+    sales_agent.role = "SALES"
+    sales_agent.config = {}
+    sales_agent.policies = {}
+    sales_agent.default_options = {}
+    sales_ctx = PipelineContext(message="بكام؟", thread_id="t1", company_id="c1", customer_id="u1", agent=sales_agent)
+    assert _resolve_effective_reasoning_effort(sales_ctx, flash_client) == "none"
+
+    sales_agent.policies = {"model_policy": {"thinking": "low"}}
+    assert _resolve_effective_reasoning_effort(sales_ctx, flash_client) == "low"
+
+    mgr_agent = MagicMock()
+    mgr_agent.role = "MEDIA_BUYER"
+    mgr_agent.config = {}
+    mgr_agent.policies = {}
+    mgr_agent.default_options = {}
+    mgr_ctx = PipelineContext(message="حلل الحملات", thread_id="t2", company_id="c1", customer_id="m1", agent=mgr_agent)
+    assert _resolve_effective_reasoning_effort(mgr_ctx, flash_client) is None
+
+
+def test_opencode_deepseek_preserves_reasoning_content_and_strict_tools():
+    """DeepSeek served via OpenCode keeps reasoning_content in tool loop & strict=True."""
+    client = LLMClient(provider="OPENCODE", model="deepseek-v4.1-flash", api_key="dummy")
+    msgs = client._normalize_openai_messages([
+        {"role": "assistant", "content": "", "reasoning_content": "step1", "tool_calls": []}
+    ])
+    assert msgs[0]["reasoning_content"] == "step1"
+    tools = client._sanitize_tools([
+        {"function": {"name": "order_lookup", "description": "Find order", "parameters": {"type": "object", "properties": {}}}}
+    ])
+    assert tools[0]["function"]["strict"] is True
+    assert tools[0]["function"]["parameters"]["additionalProperties"] is False
+
+

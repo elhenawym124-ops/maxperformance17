@@ -62,6 +62,8 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
         "shipping_company_connect",
         "shipping_company_toggle",
         "orders_bulk_status_update",
+        "facebook_broadcast_24h_manage",
+        "loyalty_retention_manage",
     }
 )
 

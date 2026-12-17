@@ -668,29 +668,44 @@ class BaseAgent:
             for st_name in get_skill_tool_names():
                 allowed.add(st_name.lower())
 
-        # Hermes Self-Learning & Asset Visibility: restrict auto-injected meta-tools
-        # to internal merchant/manager/self-service roles (never customer-facing bots).
+        # Hermes Self-Learning & Asset Visibility: derive internal merchant roles from
+        # the Single Source of Truth (roles.manifest.yaml via role_registry) so newly
+        # registered internal roles (e.g. STOCK_TARGET_MONITOR, GROWTH_DIRECTOR) inherit
+        # learning tools automatically without hardcode drift.
         _role_upper = str(self.role or "").upper()
-        _INTERNAL_MERCHANT_ROLES = {
-            "CEO",
-            "MANAGER",
-            "STORE_MANAGER",
-            "EXECUTIVE_ASSISTANT",
+        _INTERNAL_MERCHANT_DOMAINS = {
+            "EXECUTIVE",
+            "STORE_OPS",
             "MEDIA_BUYER",
             "MARKETING",
             "INVENTORY",
-            "HR_ASSISTANT",
+            "HR",
             "COMPETITOR",
-            "AOV_SPECIALIST",
-            "AOV_ANALYST",
-            "AOV_AUDITOR",
-            "AOV_EXECUTOR",
+            "AOV",
+            "PRODUCT",
+            "GROWTH",
+            "ANALYTICS",
+            "RETENTION",
+            "AGENCY",
+        }
+        _LEGACY_INTERNAL_ROLES = {
+            "MANAGER",
             "STOCK_MONITOR",
-            "PRODUCT_CREATOR",
             "SOCIAL_MEDIA_IMAGE",
             "MEDICAL_CENTER_MANAGER",
         }
-        if _role_upper in _INTERNAL_MERCHANT_ROLES or _role_upper in SELF_SERVICE_SKILL_ROLES:
+        _is_internal_merchant = _role_upper in _LEGACY_INTERNAL_ROLES
+        if not _is_internal_merchant and _role_upper:
+            try:
+                from src.agents.role_registry import get_role as _get_role_spec
+                _spec = _get_role_spec(_role_upper)
+                _is_internal_merchant = (
+                    _spec.domain.upper() in _INTERNAL_MERCHANT_DOMAINS
+                    and bool(_spec.capabilities.get("learning", True))
+                )
+            except Exception:
+                _is_internal_merchant = False
+        if _is_internal_merchant or _role_upper in SELF_SERVICE_SKILL_ROLES:
             allowed.add("record_learned_rule")
             allowed.add("manage_agent_skill")
         if _role_upper in SELF_EDIT_ROLES:
@@ -713,6 +728,21 @@ class BaseAgent:
         # Ensure unlock_advanced_tools is always available (approval-gated)
         if unlock_advanced_tools_tool not in scoped:
             scoped.append(unlock_advanced_tools_tool)
+
+        # Deterministic sort by tool name so DeepSeek / OpenAI automatic KV prefix
+        # caching stays byte-identical across turns and restarts.
+        scoped.sort(key=lambda t: _tool_name(t).lower())
+
+        # Surface tool-bloat early (lightweight models like DeepSeek Flash degrade past ~15 customer tools)
+        _tool_warn_cap = 30 if _is_internal_merchant else 15
+        if len(scoped) > _tool_warn_cap:
+            logger.warning(
+                "agent_tool_budget_exceeded",
+                role=self.role,
+                tool_count=len(scoped),
+                recommended_max=_tool_warn_cap,
+                is_internal=_is_internal_merchant,
+            )
 
         return wrap_tools_for_gateway(
             scoped,

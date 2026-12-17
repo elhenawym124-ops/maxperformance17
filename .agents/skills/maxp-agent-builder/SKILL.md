@@ -142,6 +142,11 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 
 الطبقات المنفذة: `_system_prompt_cache` (TTL 300s — `base.py:92`) · `PromptCacheService` (SHA-256 لكل company+prompt، تكامل Gemini cachedContent) · احتساب `prompt_cache_hit/miss_tokens` في الفوترة. **ممنوع:** حقن نصوص عند تفعيل أداة (Prompt-Patching) — الترخيص عبر المانيفست وحده يحافظ على الكاش 100% (Affordance-Driven Execution).
 
+### معايير 2026 لـ `DeepSeek V4.1 Flash` والنماذج السريعة
+- **التوجيه الطبقي والتفكير:** تعطيل التفكير افتراضيًا لأدوار العملاء السريعة (`skills_pipeline._resolve_effective_reasoning_effort` → `"none"`) لتوفير تكلفة التفكير/الإخراج مقابل الكاش، مع إتاحة `model_policy.thinking` لأدوار التحليل والقرار (`MEDIA_BUYER`, `GROWTH_DIRECTOR`, `CEO`).
+- **ثبات الكاش + الكشف التدريجي (`MAX_INLINE_ALLOWED_SKILLS = 4`):** ترتيب الأدوات حتميًا (`scoped.sort`)؛ وفوق 4 مهارات يُحقَن فهرس `<skills_available>` في البادئة الثابتة وتُحمَّل التفاصيل JIT أو عبر `load_skill` لمنع Context Rot.
+- **ميزانية الأدوات وأمان التعادل:** `<= 15` أداة لوكلاء العملاء (`customer_tool_schema_budget_exceeded`)، و`requires_human_approval=True` تفوز دائمًا عند التعادل في `resolve_skill_context`، واشتقاق أدوار التعلّم من `roles.manifest.yaml`، مع فحص المسارات عبر `apps/ai-service/src/evals/trajectory_eval.py`.
+
 ---
 
 ## ❸ الذاكرة ثلاثية المستويات

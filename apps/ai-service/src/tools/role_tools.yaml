@@ -752,3 +752,31 @@ roles:
     - agency_performance_record
     - agency_payment_record
     - agency_invoice_share_link
+
+  GROWTH_DIRECTOR:
+    - company_snapshot
+    - sales_revenue
+    - order_summary
+    - order_lookup
+    - order_confirm
+    - shipping_rates
+    - customer_info
+    - product_search
+    - product_top_selling
+    - abandoned_carts
+    - followup_suggestions
+    - lead_score
+    - purchase_prediction
+    - offers_list_active
+    - discount_create_draft
+    - conversion_tools_read
+    - conversion_tool_toggle
+    - orders_campaign_attribution_report
+    - facebook_broadcast_24h_manage
+    - loyalty_retention_manage
+    - whatsapp_send
+    - store_capability
+    - delegate_task
+    - handoff_to_agent
+    - record_learned_rule
+    - manage_agent_skill

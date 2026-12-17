@@ -21,6 +21,7 @@ from src.tools.names import canonical_tool_name
 
 _SKILLS_ROOT = Path(__file__).resolve().parent.parent.parent / "skills"
 _SKILL_CACHE_TTL: int = int(os.environ.get("MAXP_SKILL_CACHE_TTL", "300"))
+MAX_INLINE_ALLOWED_SKILLS: int = int(os.environ.get("MAXP_MAX_INLINE_ALLOWED_SKILLS", "4"))
 
 logger = structlog.get_logger(__name__)
 
@@ -288,8 +289,8 @@ def resolve_skill_context(
             candidates.append((overlap, meta))
     if not candidates:
         return None
-    # Largest overlap first; among ties, non-approval skills win
-    candidates.sort(key=lambda x: (-x[0], x[1]["requires_human_approval"]))
+    # Largest overlap first; among ties, approval-requiring skills win (fail-safe)
+    candidates.sort(key=lambda x: (-x[0], not x[1]["requires_human_approval"], x[1]["id"]))
     meta = candidates[0][1]
     return {
         "skill_id": meta["id"],
@@ -381,29 +382,62 @@ def get_skills_block_parts(
     agent_role: str | None = None,
     user_message: str | None = None,
     active_app_slugs: set[str] | None = None,
+    max_inline_skills: int | None = None,
 ) -> tuple[str, str]:
     """Return ``(static_skills_block, dynamic_jit_skills_block)``.
 
     Keeping static agent skills, L0 index, invariant playbooks, and available app
-    skills separate from message-triggered JIT tenant skills prevents per-turn
-    prefix invalidation for DeepSeek / OpenAI / Gemini KV caches.
+    skills separate from message-triggered JIT skills prevents per-turn prefix
+    invalidation for DeepSeek / OpenAI / Gemini KV caches.
+
+    Progressive Disclosure (2026): when an agent has more than ``max_inline_skills``
+    (default ``MAX_INLINE_ALLOWED_SKILLS = 4``) static skills, emit a compact,
+    prefix-stable ``<skills_available>`` L0 index in the static block and inject
+    trigger-matched full skill bodies in the dynamic JIT tail (or on demand via
+    ``load_skill``) to prevent context rot on lightweight models like DeepSeek Flash.
     """
     lines: list[str] = []
+    allowed_l0_lines: list[str] = []
+    allowed_jit_lines: list[str] = []
+    lower_user_msg = (user_message or "").lower()
+    inline_limit = MAX_INLINE_ALLOWED_SKILLS if max_inline_skills is None else max(0, int(max_inline_skills))
+
     if allowed_skills:
-        for meta in _iter_allowed_skills_meta(allowed_skills):
-            if not _visible_for_active_apps(meta.get("app_slug"), active_app_slugs):
-                continue
-            lines.append(f'<skill id="{meta["id"]}">')
-            lines.append(f'<name>{meta["name"]}</name>')
-            lines.append(f'<description>{meta["description"]}</description>')
-            triggers = meta.get("trigger_phrases", [])
-            if triggers:
-                lines.append(f'<trigger_phrases>{" | ".join(triggers[:10])}</trigger_phrases>')
-            allowed = meta.get("allowed_tools", [])
-            if allowed:
-                lines.append(f'<allowed_tools>{" ".join(allowed)}</allowed_tools>')
-            lines.append(meta["instructions"])
-            lines.append("</skill>")
+        visible_metas = [
+            meta
+            for meta in _iter_allowed_skills_meta(allowed_skills)
+            if _visible_for_active_apps(meta.get("app_slug"), active_app_slugs)
+        ]
+        if len(visible_metas) <= inline_limit:
+            for meta in visible_metas:
+                lines.append(f'<skill id="{meta["id"]}">')
+                lines.append(f'<name>{meta["name"]}</name>')
+                lines.append(f'<description>{meta["description"]}</description>')
+                triggers = meta.get("trigger_phrases", [])
+                if triggers:
+                    lines.append(f'<trigger_phrases>{" | ".join(triggers[:10])}</trigger_phrases>')
+                allowed = meta.get("allowed_tools", [])
+                if allowed:
+                    lines.append(f'<allowed_tools>{" ".join(allowed)}</allowed_tools>')
+                lines.append(meta["instructions"])
+                lines.append("</skill>")
+        else:
+            for meta in visible_metas:
+                triggers = [str(t).strip() for t in (meta.get("trigger_phrases") or []) if str(t).strip()]
+                allowed = meta.get("allowed_tools", [])
+                allowed_l0_lines.append(f'  <skill id="{meta["id"]}">')
+                allowed_l0_lines.append(f'    <name>{meta["name"]}</name>')
+                allowed_l0_lines.append(f'    <description>{meta["description"]}</description>')
+                if triggers:
+                    allowed_l0_lines.append(f'    <trigger_phrases>{" | ".join(triggers[:6])}</trigger_phrases>')
+                if allowed:
+                    allowed_l0_lines.append(f'    <allowed_tools>{" ".join(allowed)}</allowed_tools>')
+                allowed_l0_lines.append("  </skill>")
+                if lower_user_msg and triggers and any(t.lower() in lower_user_msg for t in triggers):
+                    allowed_jit_lines.append(f'<skill id="{meta["id"]}">')
+                    allowed_jit_lines.append(f'<name>{meta["name"]}</name>')
+                    allowed_jit_lines.append(meta["instructions"])
+                    allowed_jit_lines.append("</skill>")
 
     # Hermes Multi-Tenant Progressive Disclosure (L0 Index vs L1 Active Skills)
     l0_index_parts: list[str] = []
@@ -518,6 +552,13 @@ def get_skills_block_parts(
     static_result: list[str] = []
     if lines:
         static_result.append("<skills>\n" + "\n".join(lines) + "\n</skills>")
+    if allowed_l0_lines:
+        static_result.append(
+            "<skills_available>\n"
+            "Available skills — call load_skill('<skill_id>') to load full instructions when needed:\n"
+            + "\n".join(allowed_l0_lines)
+            + "\n</skills_available>"
+        )
 
     if l0_index_parts:
         static_result.append(
@@ -541,14 +582,16 @@ def get_skills_block_parts(
             + "\n</available_app_skills>"
         )
 
-    dynamic_result = ""
+    dynamic_parts: list[str] = []
+    if allowed_jit_lines:
+        dynamic_parts.append('<skills mode="jit">\n' + "\n".join(allowed_jit_lines) + "\n</skills>")
     if l1_dynamic_jit_parts:
-        dynamic_result = (
-            "\n\n"
-            + f'<active_tenant_skills company_id="{company_id}" mode="jit">\n'
+        dynamic_parts.append(
+            f'<active_tenant_skills company_id="{company_id}" mode="jit">\n'
             + "\n".join(l1_dynamic_jit_parts)
             + "\n</active_tenant_skills>"
         )
+    dynamic_result = ("\n\n" + "\n\n".join(dynamic_parts)) if dynamic_parts else ""
 
     static_block = ("\n\n" + "\n\n".join(static_result)) if static_result else ""
     return static_block, dynamic_result
@@ -560,6 +603,7 @@ def get_skills_block(
     agent_role: str | None = None,
     user_message: str | None = None,
     active_app_slugs: set[str] | None = None,
+    max_inline_skills: int | None = None,
 ) -> str:
     static_block, dynamic_block = get_skills_block_parts(
         allowed_skills=allowed_skills,
@@ -567,6 +611,7 @@ def get_skills_block(
         agent_role=agent_role,
         user_message=user_message,
         active_app_slugs=active_app_slugs,
+        max_inline_skills=max_inline_skills,
     )
     return static_block + dynamic_block
 
