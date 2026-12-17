@@ -276,6 +276,98 @@ describe('agencyFinanceBridge · recordCollection', () => {
   });
 });
 
+describe('agencyFinanceBridge · manual treasury selection', () => {
+  const SECOND_ACCOUNT = {
+    id: 'acc_bank',
+    companyId: 'company_a',
+    name: 'حساب البنك',
+    type: 'BANK',
+    balance: 500,
+    isActive: true,
+    isDefault: false,
+    createdAt: '2026-01-02',
+  };
+
+  test('AUTO_CONFIRM posts the collection into the selected treasury, not the default one', async () => {
+    const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT, SECOND_ACCOUNT] });
+    const res = await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: PAYMENT,
+      policy: { mode: 'AUTO_CONFIRM' },
+      treasuryAccountId: 'acc_bank',
+    });
+
+    expect(res.status).toBe('POSTED');
+    expect(res.posting.treasuryAccountId).toBe('acc_bank');
+    expect(res.treasuryAccountType).toBe('BANK');
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_bank').balance).toBe(5500);
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_cash').balance).toBe(10000);
+    expect(prisma.state.treasuryTransactions[0].treasuryAccountId).toBe('acc_bank');
+  });
+
+  test('SUGGEST keeps the selected treasury on the pending posting for later confirmation', async () => {
+    const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT, SECOND_ACCOUNT] });
+    const res = await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: PAYMENT,
+      policy: { mode: 'SUGGEST' },
+      treasuryAccountId: 'acc_bank',
+    });
+
+    expect(res.status).toBe('PENDING_CONFIRM');
+    expect(res.posting.treasuryAccountId).toBe('acc_bank');
+    expect(prisma.state.treasuryTransactions).toHaveLength(0);
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_bank').balance).toBe(500);
+  });
+
+  test('a selected account from another company or inactive falls back to the default treasury (tenant isolation)', async () => {
+    const foreign = { ...SECOND_ACCOUNT, id: 'acc_foreign', companyId: 'company_b', balance: 0 };
+    const inactive = { ...SECOND_ACCOUNT, id: 'acc_inactive', isActive: false, balance: 0 };
+    const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT, foreign, inactive] });
+    const res = await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: PAYMENT,
+      policy: { mode: 'AUTO_CONFIRM' },
+      treasuryAccountId: 'acc_foreign',
+    });
+
+    expect(res.status).toBe('POSTED');
+    expect(res.posting.treasuryAccountId).toBe('acc_cash');
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_foreign').balance).toBe(0);
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_inactive').balance).toBe(0);
+  });
+
+  test('AD_FUNDING ignores the manual treasury selection and stays on the ads custody account', async () => {
+    const adsAccount = {
+      id: 'acc_ads',
+      companyId: 'company_a',
+      name: 'أمانات إعلانات',
+      type: 'CUSTODY',
+      balance: 0,
+      isActive: true,
+      isDefault: false,
+      createdAt: '2026-02-01',
+    };
+    const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT, SECOND_ACCOUNT, adsAccount] });
+    const res = await bridge.recordCollection(prisma, {
+      companyId: 'company_a',
+      client: CLIENT,
+      payment: { ...PAYMENT, id: 'pay_ads_manual', kind: 'AD_FUNDING' },
+      policy: { mode: 'AUTO_CONFIRM', adSpendModel: 'AGENCY_PAID', adsTreasuryAccountId: 'acc_ads' },
+      treasuryAccountId: 'acc_bank',
+    });
+
+    expect(res.status).toBe('POSTED');
+    expect(res.fundType).toBe(bridge.FUND_TYPES.AD_CUSTODY);
+    expect(res.posting.treasuryAccountId).toBe('acc_ads');
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_ads').balance).toBe(5000);
+    expect(prisma.state.accounts.find((a) => a.id === 'acc_bank').balance).toBe(500);
+  });
+});
+
 describe('agencyFinanceBridge · reverseCollection', () => {
   test('reversing a pending suggestion only voids it (no money movement)', async () => {
     const prisma = createFakePrisma({ accounts: [ACTIVE_ACCOUNT] });

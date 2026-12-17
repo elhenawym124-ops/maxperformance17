@@ -248,13 +248,17 @@ async function resolveTreasuryAccount(tx, companyId, preferredAccountId = null) 
  * خزينة الدفعة حسب نوعها:
  * - AD_FUNDING => خزينة أمانات الإعلانات المحددة في السياسة فقط (مفيش fallback،
  *   عشان فلوس الإعلانات ما تختلطش أبداً بخزينة الأتعاب).
- * - غير كده => الخزينة الافتراضية زي الأول بالحرف.
+ * - غير كده => الخزينة المختارة يدويًا إن وُجدت، وإلا الافتراضية زي الأول بالحرف.
  */
-async function resolveFundingAccount(tx, companyId, policy, paymentKind) {
+async function resolveFundingAccount(tx, companyId, policy, paymentKind, preferredTreasuryAccountId = null) {
   const isAdFunding = paymentKind === AD_FUNDING_KIND;
   if (!isAdFunding) {
     return {
-      account: await resolveTreasuryAccount(tx, companyId, policy?.defaultTreasuryAccountId),
+      account: await resolveTreasuryAccount(
+        tx,
+        companyId,
+        preferredTreasuryAccountId || policy?.defaultTreasuryAccountId,
+      ),
       fundType: FUND_TYPES.FEES,
       adsAccountMissing: false,
     };
@@ -285,7 +289,7 @@ async function findPosting(tx, companyId, sourceType, sourceId) {
  * ترحيل تحصيل عميل. Idempotent: نفس payment.id => نفس السجل، مهما اتنفذ مرات.
  * بيرجع { posting, mode, status, guard, isDuplicate, newBalance }.
  */
-async function recordCollection(prisma, { companyId, client, payment, userId = null, policy = null }) {
+async function recordCollection(prisma, { companyId, client, payment, userId = null, policy = null, treasuryAccountId = null }) {
   const amount = money(payment?.amount);
   if (!(amount > 0) || !payment?.id) {
     return { posting: null, mode: 'OFF', status: 'OFF', guard: null, skipped: 'INVALID_AMOUNT' };
@@ -317,6 +321,7 @@ async function recordCollection(prisma, { companyId, client, payment, userId = n
       companyId,
       effectivePolicy,
       payment.kind,
+      treasuryAccountId,
     );
     const resolved = resolveMode(effectivePolicy, Boolean(account));
 

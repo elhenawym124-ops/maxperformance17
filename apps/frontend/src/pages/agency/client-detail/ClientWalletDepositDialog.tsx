@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../../components/ui/select";
+import { formatNumber } from "../dashboard/money";
 
 /**
  * شحن محفظة العميل — حساب واحد.
@@ -36,6 +37,15 @@ const METHOD_OPTIONS = [
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 const currentMonth = () => new Date().toISOString().slice(0, 7);
+
+interface TreasuryAccountOption {
+  id: string;
+  name: string;
+  type?: string;
+  currency?: string;
+  balance?: number | string;
+  isDefault?: boolean;
+}
 
 interface Props {
   open: boolean;
@@ -69,6 +79,8 @@ export const ClientWalletDepositDialog: React.FC<Props> = ({
     adSpendModel: string;
     hasAdsTreasury: boolean;
   } | null>(null);
+  const [treasuryAccounts, setTreasuryAccounts] = React.useState<TreasuryAccountOption[]>([]);
+  const [treasuryId, setTreasuryId] = React.useState("");
 
   React.useEffect(() => {
     if (!open) return;
@@ -83,14 +95,30 @@ export const ClientWalletDepositDialog: React.FC<Props> = ({
           adSpendModel: data.policy?.adSpendModel || "CLIENT_DIRECT",
           hasAdsTreasury: Boolean(data.policy?.adsTreasuryAccountId),
         });
+        const accounts: TreasuryAccountOption[] = Array.isArray(data.treasuryAccounts)
+          ? data.treasuryAccounts
+          : [];
+        setTreasuryAccounts(accounts);
+        const defaultId = data.policy?.defaultTreasuryAccountId;
+        const preferred =
+          accounts.find((account) => account.id === defaultId) ||
+          accounts.find((account) => account.isDefault) ||
+          accounts[0];
+        setTreasuryId(preferred?.id || "");
       })
       .catch(() => {
-        if (alive) setPolicy(null);
+        if (!alive) return;
+        setPolicy(null);
+        setTreasuryAccounts([]);
+        setTreasuryId("");
       });
     return () => {
       alive = false;
     };
   }, [open]);
+
+  const showTreasurySelect =
+    policy !== null && policy.mode !== "OFF" && treasuryAccounts.length > 0;
 
   const reset = () => {
     setAmount("");
@@ -150,6 +178,7 @@ export const ClientWalletDepositDialog: React.FC<Props> = ({
         reference: reference.trim(),
         note: note.trim(),
         receiptUrl,
+        ...(showTreasurySelect && treasuryId ? { treasuryAccountId: treasuryId } : {}),
         clientRequestId: `dep_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       });
 
@@ -259,6 +288,29 @@ export const ClientWalletDepositDialog: React.FC<Props> = ({
               />
             </div>
           </div>
+
+          {showTreasurySelect && (
+            <div>
+              <Label htmlFor="deposit-treasury" className="text-[12px] font-bold">
+                الخزينة
+              </Label>
+              <Select value={treasuryId} onValueChange={(value) => setTreasuryId(value || "")}>
+                <SelectTrigger
+                  id="deposit-treasury"
+                  className="mt-1 h-10 w-full rounded-lg bg-card text-[13px] font-semibold sm:h-9"
+                >
+                  <SelectValue placeholder="اختر الخزينة" />
+                </SelectTrigger>
+                <SelectContent>
+                  {treasuryAccounts.map((account) => (
+                    <SelectItem key={account.id} value={account.id}>
+                      {account.name} — {formatNumber(Number(account.balance))} {account.currency || currency}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div>
             <Label htmlFor="deposit-ref" className="text-[12px] font-bold">

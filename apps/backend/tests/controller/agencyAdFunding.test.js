@@ -26,13 +26,40 @@ const prisma = {
     findUnique: async () => globalThis.__ACCOUNTING_SETTINGS__ || null,
   },
   treasuryAccount: {
-    findFirst: async () => globalThis.__ADS_ACCOUNT__ || null,
+    findFirst: async ({ where = {}, orderBy } = {}) => {
+      const list = globalThis.__TREASURY_ACCOUNTS__;
+      if (!Array.isArray(list)) return globalThis.__ADS_ACCOUNT__ || null;
+      let rows = list.filter((acc) => {
+        if (where.id && acc.id !== where.id) return false;
+        if (where.companyId && acc.companyId !== where.companyId) return false;
+        if (where.isActive !== undefined && Boolean(acc.isActive) !== Boolean(where.isActive)) return false;
+        if (where.isDefault !== undefined && Boolean(acc.isDefault) !== Boolean(where.isDefault)) return false;
+        return true;
+      });
+      if (orderBy?.createdAt === 'asc') {
+        rows = rows.slice().sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+      }
+      return rows[0] || null;
+    },
+    findMany: async ({ where = {} } = {}) => {
+      const list = globalThis.__TREASURY_ACCOUNTS__;
+      if (!Array.isArray(list)) return [];
+      return list.filter(
+        (acc) =>
+          (!where.companyId || acc.companyId === where.companyId) &&
+          (where.isActive === undefined || Boolean(acc.isActive) === Boolean(where.isActive)),
+      );
+    },
     update: async ({ where, data }) => {
-      const acc = globalThis.__ADS_ACCOUNT__ || { id: where.id, balance: 0 };
+      const list = globalThis.__TREASURY_ACCOUNTS__;
+      const acc = Array.isArray(list)
+        ? list.find((item) => item.id === where.id)
+        : globalThis.__ADS_ACCOUNT__ || { id: where.id, balance: 0 };
+      if (!acc) throw new Error('ACCOUNT_NOT_FOUND');
       const inc = Number(data?.balance?.increment || 0);
       const dec = Number(data?.balance?.decrement || 0);
       acc.balance = (Number(acc.balance) || 0) + inc - dec;
-      globalThis.__ADS_ACCOUNT__ = acc;
+      if (!Array.isArray(list)) globalThis.__ADS_ACCOUNT__ = acc;
       return acc;
     },
   },
@@ -124,6 +151,7 @@ const seed = (payments = []) => {
 
 beforeEach(() => {
   globalThis.__ADS_ACCOUNT__ = null;
+  globalThis.__TREASURY_ACCOUNTS__ = null;
   globalThis.__POSTING__ = null;
   globalThis.__COMPANY_APPS__ = [];
   globalThis.__ACCOUNTING_SETTINGS__ = null;
@@ -209,6 +237,109 @@ describe('addClientPayment · idempotency', () => {
     expect(res.statusCode).toBe(201);
     expect(client().payments).toHaveLength(1);
     expect(client().payments[0].clientRequestId).toBeUndefined();
+  });
+});
+
+describe('addClientPayment · اختيار الخزينة', () => {
+  const accounts = () => [
+    {
+      id: 'acc_cash',
+      companyId: 'comp1',
+      name: 'الخزينة الرئيسية',
+      type: 'CASH',
+      balance: 1000,
+      isActive: true,
+      isDefault: true,
+      createdAt: '2026-01-01',
+    },
+    {
+      id: 'acc_bank',
+      companyId: 'comp1',
+      name: 'البنك',
+      type: 'BANK',
+      balance: 500,
+      isActive: true,
+      isDefault: false,
+      createdAt: '2026-01-02',
+    },
+  ];
+
+  it('بينزل الدفعة على الخزينة المختارة مش الافتراضية', async () => {
+    globalThis.__TREASURY_ACCOUNTS__ = accounts();
+    financePolicy({
+      mode: 'AUTO_CONFIRM',
+      autoPostEnabledAt: new Date(Date.now() - 30 * 86400000).toISOString(),
+    });
+
+    const res = makeRes();
+    await agencyController.addClientPayment(
+      mockReq({ clientId: 'cli_1' }, { month, amount: 250, kind: 'ADVANCE', treasuryAccountId: 'acc_bank' }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(201);
+    expect(res.body.treasury.status).toBe('POSTED');
+    expect(res.body.treasury.treasuryAccountId).toBe('acc_bank');
+    expect(globalThis.__TREASURY_ACCOUNTS__.find((a) => a.id === 'acc_bank').balance).toBe(750);
+    expect(globalThis.__TREASURY_ACCOUNTS__.find((a) => a.id === 'acc_cash').balance).toBe(1000);
+    expect(client().payments[0].treasuryAccountId).toBe('acc_bank');
+    expect(ledger.posted).toHaveLength(1);
+  });
+
+  it('بيرفض خزينة مش تابعة للشركة أو غير نشطة من غير ما يحفظ الدفعة', async () => {
+    globalThis.__TREASURY_ACCOUNTS__ = [
+      ...accounts(),
+      {
+        id: 'acc_foreign',
+        companyId: 'comp2',
+        name: 'خزينة شركة تانية',
+        type: 'CASH',
+        balance: 0,
+        isActive: true,
+        isDefault: false,
+        createdAt: '2026-01-03',
+      },
+      {
+        id: 'acc_off',
+        companyId: 'comp1',
+        name: 'خزينة مقفولة',
+        type: 'CASH',
+        balance: 0,
+        isActive: false,
+        isDefault: false,
+        createdAt: '2026-01-04',
+      },
+    ];
+    financePolicy({ mode: 'AUTO_CONFIRM' });
+
+    for (const treasuryAccountId of ['acc_foreign', 'acc_off']) {
+      const res = makeRes();
+      await agencyController.addClientPayment(
+        mockReq({ clientId: 'cli_1' }, { month, amount: 250, kind: 'ADVANCE', treasuryAccountId }),
+        res,
+      );
+      expect(res.statusCode).toBe(400);
+      expect(res.body.code).toBe('TREASURY_ACCOUNT_NOT_FOUND');
+    }
+    expect(client().payments).toHaveLength(0);
+  });
+
+  it('من غير اختيار: الخزينة الافتراضية هي اللي بتنزل', async () => {
+    globalThis.__TREASURY_ACCOUNTS__ = accounts();
+    financePolicy({
+      mode: 'AUTO_CONFIRM',
+      autoPostEnabledAt: new Date(Date.now() - 30 * 86400000).toISOString(),
+    });
+
+    const res = makeRes();
+    await agencyController.addClientPayment(
+      mockReq({ clientId: 'cli_1' }, { month, amount: 250, kind: 'ADVANCE' }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(201);
+    expect(res.body.treasury.treasuryAccountId).toBe('acc_cash');
+    expect(globalThis.__TREASURY_ACCOUNTS__.find((a) => a.id === 'acc_cash').balance).toBe(1250);
   });
 });
 

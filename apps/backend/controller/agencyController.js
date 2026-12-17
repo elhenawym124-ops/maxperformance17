@@ -1547,6 +1547,7 @@ const addClientPayment = async (req, res) => {
             reference = '',
             note = '',
             receiptUrl = '',
+            treasuryAccountId = '',
             clientRequestId = '',
         } = req.body || {};
 
@@ -1595,6 +1596,20 @@ const addClientPayment = async (req, res) => {
                 }
             }
 
+            // الخزينة المختارة يدويًا: لازم تكون نشطة وتابعة لنفس الشركة (عزل مستأجرين)
+            const requestedTreasuryId = String(treasuryAccountId || '').trim();
+            let selectedTreasuryId = null;
+            if (requestedTreasuryId) {
+                const treasuryAccount = await tx.treasuryAccount.findFirst({
+                    where: { id: requestedTreasuryId, companyId, isActive: true },
+                    select: { id: true },
+                });
+                if (!treasuryAccount) {
+                    throw httpError(400, 'الخزينة المختارة غير موجودة أو غير نشطة', 'TREASURY_ACCOUNT_NOT_FOUND');
+                }
+                selectedTreasuryId = treasuryAccount.id;
+            }
+
             const payment = {
                 id: `pay_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
                 month,
@@ -1605,6 +1620,7 @@ const addClientPayment = async (req, res) => {
                 reference: String(reference || '').trim(),
                 note: String(note || '').trim(),
                 receiptUrl: String(receiptUrl || '').trim() || null,
+                ...(selectedTreasuryId ? { treasuryAccountId: selectedTreasuryId } : {}),
                 ...(requestKey ? { clientRequestId: requestKey } : {}),
                 createdAt: new Date().toISOString(),
             };
@@ -1646,6 +1662,7 @@ const addClientPayment = async (req, res) => {
                 payment: saved.payment,
                 userId: req.user.id,
                 policy,
+                treasuryAccountId: saved.payment.treasuryAccountId || null,
             });
             treasury = {
                 status: (result && result.status) || 'OFF',
@@ -1653,6 +1670,7 @@ const addClientPayment = async (req, res) => {
                 guard: (result && result.guard) || null,
                 postingId: (result && result.posting && result.posting.id) || null,
                 fundType: (result && result.fundType) || null,
+                treasuryAccountId: (result && result.posting && result.posting.treasuryAccountId) || null,
             };
 
             // 3) قيد اليومية (اختياري حسب بوابة تطبيق المحاسبة للتينانت)
@@ -3843,6 +3861,7 @@ const retryCollection = async (req, res) => {
             payment,
             userId: req.user.id,
             policy,
+            treasuryAccountId: payment.treasuryAccountId || null,
         });
 
         if (result && result.status === 'POSTED') {
