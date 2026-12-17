@@ -27,12 +27,18 @@ const allowMerchantOrSystemAdmin = async (req, res, next) => {
     // 1. SUPER_ADMIN always passes
     if (req.user.role === 'SUPER_ADMIN') return next();
 
-    // 2. Check system-level permission (for internal team roles)
+    // 2. Check system-level permission strictly for verified platform admin roles
+    // (company roles like "Team Lead"/"Project Manager" must never inherit platform admin access)
     const devSettingsService = require("../services/devSettingsService");
     try {
       const settings = await devSettingsService.getSettings();
-      const rolePerms = settings.permissions?.[req.user.role];
-      if (rolePerms?.canAccessSettings) return next();
+      const systemRoles = Array.isArray(settings.platformAdminRoles)
+        ? ["SUPER_ADMIN", ...settings.platformAdminRoles]
+        : ["SUPER_ADMIN"];
+      if (systemRoles.includes(req.user.role)) {
+        const rolePerms = settings.permissions?.[req.user.role];
+        if (rolePerms?.canAccessSettings) return next();
+      }
     } catch { /* ignore */ }
 
     // 3. Merchant admins may manage an agent that belongs to their own company.

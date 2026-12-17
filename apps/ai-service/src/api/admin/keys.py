@@ -47,7 +47,9 @@ from src.llm.key_resolver import invalidate_key_cache
 from src.llm.key_usage_tracker import (
     clear_rate_limit_marker,
     merge_balance_settings,
+    merge_test_result,
     parse_key_usage,
+    validate_provider_base_url,
 )
 from src.llm.provider_models_catalog import fetch_provider_models
 
@@ -85,6 +87,14 @@ def _to_read(
         )
         for m in (models or [])
     ]
+    parsed_usage = parse_key_usage(getattr(key, "usage", None))
+    tested_at = key.last_tested_at
+    if tested_at is None and parsed_usage.get("last_tested_at"):
+        try:
+            tested_at = datetime.fromisoformat(str(parsed_usage["last_tested_at"]).replace("Z", "+00:00"))
+        except Exception:
+            tested_at = None
+    test_status = key.last_test_status or parsed_usage.get("last_test_status")
     return AiKeyRead(
         id=key.id,
         name=key.name,
@@ -97,13 +107,13 @@ def _to_read(
         current_usage=key.current_usage,
         priority=key.priority,
         last_used_at=key.last_used_at,
-        last_tested_at=key.last_tested_at,
-        last_test_status=key.last_test_status,
+        last_tested_at=tested_at,
+        last_test_status=test_status,
         created_at=key.created_at,
         updated_at=key.updated_at,
         api_key_masked=_mask_key(key.api_key),
         models=model_items,
-        usage_summary=KeyUsageSummary(**parse_key_usage(getattr(key, "usage", None))),
+        usage_summary=KeyUsageSummary(**parsed_usage),
     )
 
 
@@ -293,6 +303,11 @@ async def create_key(
             detail="company_id is required when key_type is COMPANY",
         )
 
+    try:
+        validated_base_url = validate_provider_base_url(payload.base_url, provider_name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     initial_usage_json = merge_balance_settings(
         "{}",
         initial_balance_usd=payload.initial_balance_usd,
@@ -302,7 +317,7 @@ async def create_key(
         name=payload.name,
         provider=provider_name,
         api_key=payload.api_key,
-        base_url=payload.base_url or provider.base_url,
+        base_url=validated_base_url or provider.base_url,
         key_type=payload.key_type,
         company_id=payload.company_id,
         max_requests_per_day=payload.max_requests_per_day,
@@ -466,6 +481,11 @@ async def update_key(
         raise HTTPException(status_code=404, detail="Key not found")
 
     data = payload.model_dump(exclude_unset=True)
+    if "base_url" in data:
+        try:
+            data["base_url"] = validate_provider_base_url(data["base_url"], key.provider)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
     models_update = data.pop("models", None)
     initial_balance_usd = data.pop("initial_balance_usd", None)
     reset_usage_cost = bool(data.pop("reset_usage_cost", False))
@@ -614,8 +634,10 @@ async def test_key(
         latency = int((_time.perf_counter() - started) * 1000)
         error_msg = str(exc)[:500]
 
-    key.last_tested_at = datetime.now()
+    tested_dt = datetime.now(UTC)
+    key.last_tested_at = tested_dt
     key.last_test_status = status_label
+    key.usage = merge_test_result(key.usage, status=status_label, tested_at_iso=tested_dt.isoformat())
     await session.commit()
 
     session.add(
@@ -729,23 +751,48 @@ async def get_dashboard(
             by_company[k.company_id] = by_company.get(k.company_id, 0) + 1
 
     today_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    today_naive = today_start.replace(tzinfo=None)
     logs_result = await session.execute(
         select(ProviderLog).where(ProviderLog.created_at >= today_start)
     )
     today_logs = list(logs_result.scalars().all())
     requests_today = len(today_logs)
-    failures_today = sum(1 for log_entry in today_logs if log_entry.status == "error")
+    failures_today = sum(1 for log_entry in today_logs if log_entry.status in ("error", "failed"))
 
     cutoff = datetime.now(UTC) - timedelta(hours=24)
+    cutoff_naive = cutoff.replace(tzinfo=None)
     recent_result = await session.execute(
         select(ProviderLog).where(ProviderLog.created_at >= cutoff)
     )
     recent = list(recent_result.scalars().all())
-    if recent:
-        ok_count = sum(1 for log_entry in recent if log_entry.status == "ok")
-        success_rate = round(ok_count / len(recent) * 100, 2)
-    else:
-        success_rate = 100.0
+    recent_ok = sum(1 for log_entry in recent if log_entry.status in ("ok", "success"))
+    recent_total = len(recent)
+
+    from sqlalchemy import text as _t
+    try:
+        pub_agg = (
+            await session.execute(
+                _t(
+                    """
+                    SELECT
+                      COUNT(*) FILTER (WHERE "createdAt" >= :today) AS req_today,
+                      COUNT(*) FILTER (WHERE "createdAt" >= :today AND status IN ('failed', 'error')) AS fail_today,
+                      COUNT(*) FILTER (WHERE "createdAt" >= :cutoff) AS rec_total,
+                      COUNT(*) FILTER (WHERE "createdAt" >= :cutoff AND status IN ('ok', 'success')) AS rec_ok
+                    FROM public.ai_provider_logs
+                    """
+                ),
+                {"today": today_naive, "cutoff": cutoff_naive},
+            )
+        ).mappings().one()
+        requests_today += int(pub_agg["req_today"] or 0)
+        failures_today += int(pub_agg["fail_today"] or 0)
+        recent_total += int(pub_agg["rec_total"] or 0)
+        recent_ok += int(pub_agg["rec_ok"] or 0)
+    except Exception as pub_exc:
+        logger.warning("dashboard_public_logs_agg_failed", error=str(pub_exc)[:140])
+
+    success_rate = round(recent_ok / recent_total * 100, 2) if recent_total else 100.0
 
     return DashboardStats(
         total_keys=total,
@@ -966,7 +1013,8 @@ async def test_key_raw(
 ) -> KeyTestResponse:
     """Test a raw provider API key by sending a simple completion request. Used by super admin dashboard."""
     try:
-        client = _build_test_client(body.provider, body.api_key, body.model, base_url=body.base_url)
+        safe_base = validate_provider_base_url(body.base_url, body.provider)
+        client = _build_test_client(body.provider, body.api_key, body.model, base_url=safe_base)
     except ValueError as exc:
         return KeyTestResponse(success=False, latency_ms=0, model="", error=str(exc))
 

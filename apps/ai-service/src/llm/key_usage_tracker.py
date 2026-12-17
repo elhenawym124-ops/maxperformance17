@@ -7,12 +7,15 @@ and emits deduplicated quota warnings before keys exhaust.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
+import socket
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 import structlog
@@ -28,6 +31,52 @@ _WINDOW_AR: dict[str, str] = {
     "weekly": "الحد الأسبوعي",
     "monthly": "الحد الشهري",
 }
+
+
+def validate_provider_base_url(base_url: str | None, provider: str) -> str | None:
+    """Validate and normalize a provider Base URL, blocking SSRF to internal/metadata IPs."""
+    raw = (base_url or "").strip()
+    if not raw:
+        return None
+    parsed = urlparse(raw)
+    prov = (provider or "").strip().upper()
+    allowed_schemes = ("https", "http") if prov == "OLLAMA" else ("https",)
+    if parsed.scheme.lower() not in allowed_schemes or not parsed.hostname:
+        raise ValueError(f"Unsupported or invalid base_url scheme for provider '{prov}'")
+
+    host = parsed.hostname.strip().lower()
+    if host in ("metadata.google.internal", "metadata"):
+        raise ValueError("Internal metadata hosts are not allowed in base_url")
+
+    def _is_forbidden_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+        if ip_obj.is_link_local or ip_obj.is_multicast or ip_obj.is_unspecified:
+            return True
+        if prov == "OLLAMA":
+            return False
+        return ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_reserved
+
+    try:
+        ip_lit = ipaddress.ip_address(host)
+    except ValueError:
+        ip_lit = None
+
+    if ip_lit is not None:
+        if _is_forbidden_ip(ip_lit):
+            raise ValueError(f"Forbidden internal/private IP in base_url: {host}")
+    else:
+        if prov != "OLLAMA" and host in ("localhost", "localhost.localdomain"):
+            raise ValueError("Localhost base_url is not allowed for cloud providers")
+        try:
+            infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+            for info in infos:
+                addr = info[4][0].split("%", 1)[0]
+                if _is_forbidden_ip(ipaddress.ip_address(addr)):
+                    raise ValueError(f"base_url host resolves to forbidden internal IP: {addr}")
+        except socket.gaierror:
+            # Allow offline unit tests with synthetic hostnames when DNS is unavailable
+            pass
+
+    return raw.rstrip("/")
 
 
 def parse_key_usage(raw_usage: str | None) -> dict[str, Any]:
@@ -92,6 +141,8 @@ def parse_key_usage(raw_usage: str | None) -> dict[str, Any]:
         "remaining_balance_usd": remaining_balance_usd,
         "last_model": data.get("last_model"),
         "last_used_at": data.get("last_used_at"),
+        "last_tested_at": data.get("last_tested_at"),
+        "last_test_status": data.get("last_test_status"),
         "rate_limit_window": data.get("rate_limit_window") if rate_limit_active else None,
         "rate_limit_resets_at": resets_at_raw if rate_limit_active else None,
         "rate_limit_retry_after_s": retry_after_s,
@@ -218,6 +269,24 @@ def clear_rate_limit_marker(raw_usage: str | None) -> str:
     return json.dumps(data)
 
 
+def merge_test_result(
+    raw_usage: str | None,
+    *,
+    status: str,
+    tested_at_iso: str,
+) -> str:
+    """Persist ``last_tested_at`` and ``last_test_status`` inside ``AiKey.usage`` JSON."""
+    try:
+        data = json.loads(raw_usage) if raw_usage else {}
+        if not isinstance(data, dict):
+            data = {}
+    except Exception:
+        data = {}
+    data["last_tested_at"] = tested_at_iso
+    data["last_test_status"] = status
+    return json.dumps(data)
+
+
 def merge_balance_settings(
     raw_usage: str | None,
     *,
@@ -256,10 +325,24 @@ async def emit_quota_alert(
     metadata: dict[str, Any] | None = None,
 ) -> None:
     """Emit a deduplicated proactive alert to ``public.ai_notifications`` + optional Telegram."""
-    now = time.monotonic()
-    if now - _alert_last_sent.get(dedupe_key, 0.0) < _ALERT_DEDUPE_SECONDS:
-        return
-    _alert_last_sent[dedupe_key] = now
+    deduped = False
+    try:
+        from src.cache.redis_client import redis_client
+        if redis_client.available and redis_client._client is not None:
+            ok_nx = await redis_client._client.set(
+                f"mm:alert:{dedupe_key}", "1", nx=True, ex=int(_ALERT_DEDUPE_SECONDS)
+            )
+            if not ok_nx:
+                return
+            deduped = True
+    except Exception:
+        deduped = False
+
+    if not deduped:
+        now = time.monotonic()
+        if now - _alert_last_sent.get(dedupe_key, 0.0) < _ALERT_DEDUPE_SECONDS:
+            return
+        _alert_last_sent[dedupe_key] = now
 
     try:
         from sqlalchemy import text
@@ -382,6 +465,51 @@ async def record_key_rate_limit_to_db(
             "remaining_healthy_keys": remaining_healthy,
         },
     )
+
+
+async def record_key_failure_to_db(
+    *,
+    key_id: str | None,
+    provider: str,
+    model: str,
+    error_code: str,
+    latency_ms: int = 0,
+    company_id: str | None = None,
+) -> None:
+    """Record a failed provider call in ``ai.ai_usage_events`` so metrics reflect real error rates."""
+    if not key_id:
+        return
+    try:
+        from src.db.models.usage import AiUsageEvent
+        from src.db.session import async_session
+
+        if async_session is None:
+            return
+        async with async_session() as db:
+            db.add(
+                AiUsageEvent(
+                    id=uuid.uuid4(),
+                    request_id=f"llm_{uuid.uuid4().hex[:20]}",
+                    provider=provider.upper(),
+                    model=model,
+                    key_source=f"db:{key_id}",
+                    status="failed",
+                    error_code=str(error_code)[:40],
+                    input_tokens=0,
+                    output_tokens=0,
+                    total_tokens=0,
+                    cost_usd=None,
+                    cost_source=None,
+                    latency_ms=max(int(latency_ms or 0), 0),
+                    fallback_used=False,
+                    fallback_reason=None,
+                    company_id=company_id,
+                    event_metadata={"key_id": key_id},
+                )
+            )
+            await db.commit()
+    except Exception as exc:
+        logger.warning("key_failure_event_persist_failed", key_id=key_id, error=str(exc)[:160])
 
 
 async def record_key_usage_to_db(

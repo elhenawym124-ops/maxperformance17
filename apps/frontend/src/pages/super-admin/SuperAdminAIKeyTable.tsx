@@ -198,7 +198,9 @@ export function KeyManagerTable({
                         </div>
                         {(k.usage_summary?.total_cost_usd || k.usage_summary?.total_allowance_usd || k.usage_summary?.initial_balance_usd != null || k.usage_summary?.billing_source) ? (
                           <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-muted-foreground" dir="ltr">
-                            {k.usage_summary.total_cost_usd > 0 ? (
+                            {k.usage_summary.billing_source === "go" && k.usage_summary.total_allowance_usd && k.usage_summary.total_allowance_usd > 0 ? (
+                              <span>~${k.usage_summary.total_allowance_usd.toFixed(4)}</span>
+                            ) : k.usage_summary.total_cost_usd > 0 ? (
                               <span>${k.usage_summary.total_cost_usd.toFixed(4)}</span>
                             ) : k.usage_summary.total_allowance_usd && k.usage_summary.total_allowance_usd > 0 ? (
                               <span>~${k.usage_summary.total_allowance_usd.toFixed(4)}</span>

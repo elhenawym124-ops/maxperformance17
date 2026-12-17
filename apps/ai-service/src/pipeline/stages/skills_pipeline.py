@@ -1790,7 +1790,41 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
     if reasoning_effort:
         gen_kwargs["reasoning_effort"] = reasoning_effort
 
-    response = await client.generate(**gen_kwargs)
+    try:
+        response = await client.generate(**gen_kwargs)
+    except Exception as raw_exc:
+        from src.llm.client import LLMClient
+        from src.llm.model_manager import model_manager
+
+        retry_model = (
+            getattr(client, "model", None)
+            or (ctx.agent.model if ctx.agent and hasattr(ctx.agent, "model") else "deepseek-flash")
+        )
+        try:
+            routing = await model_manager.get_next_key(retry_model, ctx.company_id)
+            retry_client = LLMClient(
+                provider=routing.provider,
+                model=routing.model,
+                api_key=routing.api_key,
+                base_url=routing.base_url,
+                company_id=ctx.company_id,
+                key_id=routing.key_id,
+            )
+            ctx.llm_client = retry_client
+            if (routing.provider or "").upper() != "GOOGLE":
+                gen_kwargs.pop("cached_content", None)
+            if (routing.provider or "").upper() == "OLLAMA":
+                gen_kwargs["temperature"] = 1.0
+            logger.warning(
+                "skills_pipeline_followup_failover_retry",
+                failed_error=str(raw_exc)[:140],
+                next_provider=routing.provider,
+                next_key=routing.key_name,
+            )
+            response = await retry_client.generate(**gen_kwargs)
+        except Exception:
+            raise raw_exc
+
     if getattr(response, "reasoning_content", None):
         ctx.reasoning_content = response.reasoning_content
     return response

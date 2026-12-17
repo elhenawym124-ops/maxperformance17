@@ -14,6 +14,7 @@ import httpx
 import structlog
 
 from src.llm.client import OPENAI_COMPAT_PROVIDERS
+from src.llm.key_usage_tracker import validate_provider_base_url
 
 logger = structlog.get_logger(__name__)
 
@@ -269,7 +270,12 @@ async def fetch_provider_models(
 ) -> dict[str, Any]:
     """Fetch live models for ``provider`` with caching and graceful fallback."""
     prov = provider.strip().upper()
-    clean_base = (base_url or "").strip().rstrip("/")
+    try:
+        clean_base = validate_provider_base_url(base_url, prov) or ""
+    except ValueError as exc:
+        logger.warning("provider_models_ssrf_blocked", provider=prov, error=str(exc)[:180])
+        return {"provider": prov, "source": "fallback", "models": get_fallback_models(prov)}
+
     cache_key = f"{prov}:{clean_base or 'default'}:{'auth' if api_key else 'pub'}"
 
     if not force_refresh:
@@ -281,7 +287,7 @@ async def fetch_provider_models(
     source = "fallback"
 
     try:
-        async with httpx.AsyncClient(timeout=10.0, trust_env=False) as client:
+        async with httpx.AsyncClient(timeout=10.0, trust_env=False, follow_redirects=False) as client:
             if prov == "OPENCODE":
                 resp = await client.get(OPENCODE_MODELS_ENDPOINT)
                 if resp.status_code == 200:

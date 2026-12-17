@@ -106,6 +106,7 @@ def _resolve_target(
     priority_order: list[str],
     active_keys: list[tuple[AiKey, list[str]]],
     pinned_key_id: str | None = None,
+    company_id: str | None = None,
 ) -> tuple[AiKey | None, str | None]:
     if not model_name:
         return None, None
@@ -148,6 +149,13 @@ def _resolve_target(
                 for key, key_models in pool:
                     if str(key.provider).upper() != prov:
                         continue
+                    # Enforce tenant isolation parity with runtime ModelManager:
+                    # COMPANY keys belong only to their owning company, never templates or other tenants.
+                    key_type = str(getattr(key, "key_type", "CENTRAL") or "CENTRAL").upper()
+                    key_cid = getattr(key, "company_id", None)
+                    if key_type != "CENTRAL" or key_cid:
+                        if not company_id or key_cid != company_id:
+                            continue
                     if pinned_key_id and key.id != pinned_key_id:
                         continue
                     for target_m in candidates:
@@ -188,6 +196,8 @@ async def get_agent_routing(
     available_models: list[AvailableRoutingModel] = []
     seen_pairs: set[tuple[str, str]] = set()
     for key, kmodels in active_keys:
+        if str(getattr(key, "key_type", "CENTRAL") or "CENTRAL").upper() != "CENTRAL" or getattr(key, "company_id", None):
+            continue
         for m in kmodels:
             pair = (str(key.provider).upper(), m)
             if pair in seen_pairs:
@@ -243,7 +253,7 @@ async def get_agent_routing(
         select(Agent)
         .where(Agent.status != "ARCHIVED")
         .order_by(Agent.status.asc(), Agent.name.asc())
-        .limit(200)
+        .limit(2000)
     )
     for ag in agents_res.scalars().all():
         mp = ag.model_policy or {}
@@ -262,6 +272,7 @@ async def get_agent_routing(
             priority_order=priority_order,
             active_keys=active_keys,
             pinned_key_id=str(pinned_key) if pinned_key else None,
+            company_id=ag.company_id,
         )
         items.append(
             AgentRoutingEntry(

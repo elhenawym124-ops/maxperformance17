@@ -229,3 +229,105 @@ def test_llm_client_build_openai_client_injects_opencode_headers():
     hdrs = {k.lower(): v for k, v in sdk_client.default_headers.items()}
     assert hdrs.get("x-opencode-session") == "maxp_comp_123"
     assert hdrs.get("x-opencode-request", "").startswith("req_")
+
+
+def test_validate_provider_base_url_blocks_ssrf():
+    import pytest
+    from src.llm.key_usage_tracker import validate_provider_base_url
+
+    assert validate_provider_base_url("https://opencode.ai/inference/go/openai/v1/", "OPENCODE") == "https://opencode.ai/inference/go/openai/v1"
+    assert validate_provider_base_url("http://localhost:11434/v1", "OLLAMA") == "http://localhost:11434/v1"
+
+    for bad_url in (
+        "http://opencode.ai/inference/go/openai/v1",
+        "https://127.0.0.1:8000/admin",
+        "https://169.254.169.254/latest/meta-data",
+        "https://10.0.0.5/v1",
+        "https://metadata.google.internal/computeMetadata/v1",
+        "https://localhost:3007/api",
+    ):
+        with pytest.raises(ValueError):
+            validate_provider_base_url(bad_url, "OPENCODE")
+
+    with pytest.raises(ValueError):
+        validate_provider_base_url("http://169.254.169.254/latest", "OLLAMA")
+
+
+def test_merge_test_result_persists_last_tested_fields():
+    from src.llm.key_usage_tracker import merge_test_result, parse_key_usage
+
+    raw = merge_test_result('{"requests": 3}', status="ok", tested_at_iso="2026-12-17T03:00:00+00:00")
+    parsed = parse_key_usage(raw)
+    assert parsed["requests"] == 3
+    assert parsed["last_test_status"] == "ok"
+    assert parsed["last_tested_at"] == "2026-12-17T03:00:00+00:00"
+
+
+def test_agent_routing_enforces_tenant_isolation_on_company_keys():
+    co_a_key = SimpleNamespace(
+        id="k_co_a",
+        name="Company A Key",
+        provider="OPENCODE",
+        key_type="COMPANY",
+        company_id="company_a",
+        usage="{}",
+    )
+    central_ds = SimpleNamespace(
+        id="k_ds",
+        name="Central DeepSeek",
+        provider="DEEPSEEK",
+        key_type="CENTRAL",
+        company_id=None,
+        usage="{}",
+    )
+    order = _resolve_order(["OPENCODE", "DEEPSEEK"])
+
+    # Template (company_id=None) and Company B must NOT use Company A's private key
+    k_tpl, m_tpl = _resolve_target(
+        "deepseek-flash",
+        priority_order=order,
+        active_keys=[(co_a_key, ["deepseek-v4.1-flash"]), (central_ds, ["deepseek-v4-flash"])],
+        company_id=None,
+    )
+    assert k_tpl is central_ds and m_tpl == "deepseek-v4-flash"
+
+    k_b, m_b = _resolve_target(
+        "deepseek-flash",
+        priority_order=order,
+        active_keys=[(co_a_key, ["deepseek-v4.1-flash"]), (central_ds, ["deepseek-v4-flash"])],
+        company_id="company_b",
+    )
+    assert k_b is central_ds and m_b == "deepseek-v4-flash"
+
+    # Company A DOES resolve to its own COMPANY key
+    k_a, m_a = _resolve_target(
+        "deepseek-flash",
+        priority_order=order,
+        active_keys=[(co_a_key, ["deepseek-v4.1-flash"]), (central_ds, ["deepseek-v4-flash"])],
+        company_id="company_a",
+    )
+    assert k_a is co_a_key and m_a == "deepseek-v4.1-flash"
+
+
+async def test_llm_client_pooled_per_loop_and_multi_tenant_headers():
+    from src.llm.client import LLMClient
+
+    c1 = LLMClient(
+        provider="OPENCODE",
+        model="deepseek-v4.1-flash",
+        api_key="oc_sk_shared",
+        base_url="https://opencode.ai/inference/go/openai/v1",
+        company_id="comp_1",
+        key_id="k1",
+    )
+    c2 = LLMClient(
+        provider="OPENCODE",
+        model="deepseek-v4.1-flash",
+        api_key="oc_sk_shared",
+        base_url="https://opencode.ai/inference/go/openai/v1",
+        company_id="comp_2",
+        key_id="k1",
+    )
+    assert c1._get_pooled_openai_client() is c2._get_pooled_openai_client()
+    assert c1._opencode_extra_headers()["x-opencode-session"] == "maxp_comp_1"
+    assert c2._opencode_extra_headers()["x-opencode-session"] == "maxp_comp_2"

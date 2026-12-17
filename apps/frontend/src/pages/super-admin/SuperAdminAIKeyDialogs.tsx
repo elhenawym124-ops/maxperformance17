@@ -43,7 +43,11 @@ export function AddKeyDialog({ providers, onClose, onCreated, createKeyMutation 
     setProvider(nextProvider);
     setTestResult(null);
     const meta = providers.find((p) => p.name === nextProvider);
-    setBaseUrl(meta?.base_url || "");
+    setBaseUrl(
+      nextProvider === "OPENCODE"
+        ? "https://opencode.ai/inference/go/openai/v1"
+        : meta?.base_url || "",
+    );
     if (meta?.default_model) {
       setSelectedModels([meta.default_model]);
     } else if (nextProvider === "OPENROUTER") {

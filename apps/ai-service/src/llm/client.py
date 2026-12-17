@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import asyncio
+import hashlib
 import json
 import re
 import time
 import uuid
+import weakref
 from typing import Any
 
 import structlog
@@ -27,6 +30,7 @@ from src.observability.metrics import (
 
 
 logger = structlog.get_logger(__name__)
+_OPENAI_CLIENT_POOL: weakref.WeakKeyDictionary[Any, dict[tuple[Any, ...], Any]] = weakref.WeakKeyDictionary()
 
 @dataclass
 class ProviderResponse:
@@ -357,7 +361,7 @@ class LLMClient:
             except Exception:
                 pass
             if self._key_id:
-                await self._record_key_failure(exc)
+                await self._record_key_failure(exc, _latency_ms)
             logger.error("generation_failed_details", error=str(exc), exc_info=True)
             await self._write_provider_log(
                 action="generation_failed",
@@ -452,20 +456,48 @@ class LLMClient:
             sanitized.append(tool_def)
         return sanitized
 
+    def _opencode_extra_headers(self) -> dict[str, str]:
+        if self.provider == "OPENCODE" or (self.base_url and "opencode.ai" in self.base_url):
+            return {
+                "x-opencode-session": f"maxp_{self._company_id or 'central'}",
+                "x-opencode-request": f"req_{uuid.uuid4().hex[:16]}",
+            }
+        return {}
+
     def _build_openai_client(self):
         import httpx
         import openai
 
-        extra_headers: dict[str, str] = {}
-        if self.provider == "OPENCODE" or (self.base_url and "opencode.ai" in self.base_url):
-            extra_headers["x-opencode-session"] = f"maxp_{self._company_id or 'central'}"
-            extra_headers["x-opencode-request"] = f"req_{uuid.uuid4().hex[:16]}"
+        extra_headers = self._opencode_extra_headers()
         return openai.AsyncOpenAI(
             base_url=self.base_url,
             api_key=self.api_key,
             timeout=httpx.Timeout(60.0, connect=10.0),
             default_headers=extra_headers or None,
         )
+
+    def _get_pooled_openai_client(self):
+        import httpx
+        import openai
+
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return self._build_openai_client()
+
+        key_digest = hashlib.sha256((self.api_key or "").encode("utf-8")).hexdigest()[:16]
+        pool_key = (id(openai.AsyncOpenAI), self.base_url or "", key_digest)
+        loop_pool = _OPENAI_CLIENT_POOL.setdefault(loop, {})
+        client = loop_pool.get(pool_key)
+        if client is None:
+            client = openai.AsyncOpenAI(
+                base_url=self.base_url,
+                api_key=self.api_key,
+                timeout=httpx.Timeout(60.0, connect=10.0),
+            )
+            if len(loop_pool) < 64:
+                loop_pool[pool_key] = client
+        return client
 
     async def _record_key_success(self, response: ProviderResponse, latency_ms: int) -> None:
         if not self._key_id:
@@ -492,12 +524,13 @@ class LLMClient:
         except Exception as usage_exc:
             logger.warning("key_usage_tracker_failed", key_id=self._key_id, error=str(usage_exc)[:120])
 
-    async def _record_key_failure(self, exc: Exception) -> None:
+    async def _record_key_failure(self, exc: Exception, latency_ms: int = 0) -> None:
         if not self._key_id:
             return
         try:
             from src.llm.key_usage_tracker import (
                 parse_provider_rate_limit,
+                record_key_failure_to_db,
                 record_key_rate_limit_to_db,
             )
             from src.llm.model_manager import model_manager
@@ -505,9 +538,10 @@ class LLMClient:
             rl_info = parse_provider_rate_limit(exc)
             err_str = str(exc)
             if rl_info:
+                err_code = str(rl_info["status_code"])
                 await model_manager.record_failure(
                     self._key_id,
-                    str(rl_info["status_code"]),
+                    err_code,
                     retry_after_ms=int(rl_info["retry_after_s"]) * 1000,
                 )
                 await record_key_rate_limit_to_db(
@@ -516,8 +550,18 @@ class LLMClient:
                     info=rl_info,
                 )
             else:
-                err_type = "429" if ("429" in err_str or "rate" in err_str.lower()) else ("401" if "401" in err_str else "5xx")
-                await model_manager.record_failure(self._key_id, err_type)
+                low = err_str.lower()
+                err_code = "429" if ("429" in err_str or "rate" in low) else ("401" if "401" in err_str else ("timeout" if "timeout" in low else "5xx"))
+                await model_manager.record_failure(self._key_id, err_code)
+
+            await record_key_failure_to_db(
+                key_id=self._key_id,
+                provider=self.provider,
+                model=self.model,
+                error_code=err_code,
+                latency_ms=latency_ms,
+                company_id=self._company_id,
+            )
         except Exception as fail_exc:
             logger.warning("key_failure_tracking_failed", key_id=self._key_id, error=str(fail_exc)[:120])
 
@@ -535,7 +579,8 @@ class LLMClient:
             nested = opts.pop("options")
             opts.update(nested)
 
-        client = self._build_openai_client()
+        client = self._get_pooled_openai_client()
+        per_call_headers = self._opencode_extra_headers()
 
         body_messages = self._normalize_openai_messages(messages)
         openai_tools = self._sanitize_tools(tools) if tools else None
@@ -615,6 +660,9 @@ class LLMClient:
             has_tools=bool(extra_params.get("tools")),
             tool_count=len(extra_params.get("tools") or []),
         )
+
+        if per_call_headers:
+            extra_params["extra_headers"] = per_call_headers
 
         response = await client.chat.completions.create(
             model=target_model,
@@ -1165,10 +1213,13 @@ class LLMClient:
         if self.provider not in ("GOOGLE", "ANTHROPIC"):
             _t0 = time.monotonic()
             opts = dict(options)
-            client = self._build_openai_client()
+            client = self._get_pooled_openai_client()
+            per_call_headers = self._opencode_extra_headers()
             body_messages = self._normalize_openai_messages(messages)
             openai_tools = self._sanitize_tools(tools) if tools else None
             extra: dict[str, Any] = {"stream": True}
+            if per_call_headers:
+                extra["extra_headers"] = per_call_headers
             if (self.provider or "").upper() in ("OPENCODE", "OPENAI", "DEEPSEEK", "OPENROUTER"):
                 extra["stream_options"] = {"include_usage": True}
             if openai_tools:
@@ -1219,7 +1270,7 @@ class LLMClient:
                             if getattr(fn_d, "arguments", None):
                                 slot["function"]["arguments"] += fn_d.arguments
             except Exception as exc:
-                await self._record_key_failure(exc)
+                await self._record_key_failure(exc, int((time.monotonic() - _t0) * 1000))
                 raise
             final_resp = ProviderResponse(
                 text="".join(text_chunks),

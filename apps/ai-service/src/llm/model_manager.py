@@ -552,6 +552,12 @@ class ModelManager:
                         tier_entries = tiers[prio]
                         cursor_key = (provider_type, prio)
                         start_idx = self._rr_cursors.get(cursor_key, 0) % len(tier_entries)
+                        if len(tier_entries) > 1 and redis_client.available and redis_client._client is not None:
+                            try:
+                                seq = await redis_client._client.incr(f"mm:rr:{provider_type}:{prio}")
+                                start_idx = (int(seq) - 1) % len(tier_entries)
+                            except Exception:
+                                pass
                         rotated = tier_entries[start_idx:] + tier_entries[:start_idx]
                         for offset, (key, actual_model) in enumerate(rotated):
                             effective_model = actual_model if actual_model in model_candidates else model_name
