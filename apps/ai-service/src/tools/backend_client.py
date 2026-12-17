@@ -1095,12 +1095,28 @@ class BackendClient:
             json_body={**data, "companyId": company_id},
         )
 
-    async def flag_conversation_for_human(self, company_id: str, conversation_id: str, reason: str = "agent_requested") -> dict[str, Any]:
+    async def flag_conversation_for_human(
+        self,
+        company_id: str,
+        conversation_id: str,
+        reason: str = "agent_requested",
+        *,
+        customer_id: str | None = None,
+        customer_request: str | None = None,
+        target_role: str | None = None,
+    ) -> dict[str, Any]:
         """Flag a conversation as needing human follow-up (agent-initiated handoff)."""
+        body: dict[str, Any] = {"companyId": company_id, "reason": reason}
+        if customer_id:
+            body["customerId"] = customer_id
+        if customer_request:
+            body["customerRequest"] = customer_request[:300]
+        if target_role:
+            body["targetRole"] = target_role
         return await self._request(
             "POST",
             f"/api/v1/conversations/{conversation_id}/flag-human",
-            json_body={"companyId": company_id, "reason": reason},
+            json_body=body,
         )
 
     async def notify_knowledge_question(

@@ -199,3 +199,59 @@ test('clearEscalation is a no-op on an unflagged conversation', () => {
   assert.equal(result.cleared, false);
   assert.equal(result.meta.humanHandledAt, undefined);
 });
+
+test('escalate falls back to latest customer conversation when id is external/job id', async () => {
+  const state = { updates: [], logs: [], queries: [] };
+  const realConv = { id: 'conv-real-99', metadata: '{}', assignedUserId: 'u4', channel: 'WHATSAPP' };
+  const prisma = {
+    conversation: {
+      findFirst: async (args) => {
+        state.queries.push(args.where);
+        if (args.where.id === 'conv-real-99') return realConv;
+        if (args.where.customerId === 'cust-42') return realConv;
+        return null;
+      },
+      update: async (args) => { state.updates.push(args); return args; },
+    },
+    activityLog: { create: async (args) => { state.logs.push(args); return args; } },
+  };
+  const notified = [];
+  const result = await escalation.escalate({
+    companyId: 'c1',
+    conversationId: 'job-uuid-123',
+    customerId: 'cust-42',
+    reason: '[human_store_manager] مراجعة أوردر',
+    source: 'tool',
+    prisma,
+    emit: () => {},
+    notifier: { notifyEscalation: async (args) => { notified.push(args); return { ok: true }; } },
+    now: NOW,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.conversationId, 'conv-real-99');
+  assert.equal(state.updates[0].where.id, 'conv-real-99');
+  assert.equal(notified[0].conversationId, 'conv-real-99');
+});
+
+test('allowStandalone delivers team notification with order search link when no conversation exists', async () => {
+  const h = harness(null);
+  const result = await h.run({
+    conversationId: 'job-order-777',
+    customerId: 'order_ORD-824935-452',
+    customerRequest: 'تحديد منطقة الأوردر ORD-824935-452',
+    targetRole: 'human_store_manager',
+    allowStandalone: true,
+    reason: '[human_store_manager] تأكيد منطقة الشحن',
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.standalone, true);
+  assert.equal(result.notified, true);
+  assert.match(result.reviewUrl, /\/orders\?search=ORD-824935-452$/);
+  assert.equal(h.prisma.state.updates.length, 0);
+  assert.equal(h.prisma.state.logs.length, 1);
+  assert.equal(h.notified.length, 1);
+  assert.equal(h.notified[0].conversationId, null);
+  assert.equal(h.notified[0].link, result.reviewUrl);
+});

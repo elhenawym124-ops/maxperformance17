@@ -1101,7 +1101,11 @@ async def _resolve_order_confirmation_agent(
     except Exception:
         logger.warning("order_confirmation_agent_lookup_failed", company_id=company_id, exc_info=True)
 
-    # 2) Fall back to the whatsapp channel agent (registry/DB) or template agent.
+    # 2) Check the whatsapp channel agent ONLY if it actually carries order-confirmation
+    #    area-mapping/update tools; otherwise fall through to the dedicated
+    #    order-confirmation-agent template so generic sales/support bots don't
+    #    blindly escalate every new order due to missing tools.
+    fallback_channel_agent: tuple[str | None, Any | None] = (None, None)
     try:
         from src.services.agent_registry import get_agent_registry
         _id, channel_agent, _src = await _resolve_channel_agent(
@@ -1109,11 +1113,17 @@ async def _resolve_order_confirmation_agent(
             registry=get_agent_registry(), session=session,
         )
         if channel_agent:
-            return _id, channel_agent
+            granted = {
+                str(t).strip().lower()
+                for t in (getattr(getattr(channel_agent, "config", None), "allowed_tools", None) or [])
+            }
+            if {"search_area_by_text", "order_update_details"}.issubset(granted):
+                return _id, channel_agent
+            fallback_channel_agent = (_id, channel_agent)
     except Exception:
         logger.warning("order_created_channel_agent_failed", company_id=company_id, exc_info=True)
 
-    # 3) Last resort: instantiate the order-confirmation template directly.
+    # 3) Instantiate the dedicated order-confirmation template (منى).
     try:
         from src.agents.loader import get_template
 
@@ -1130,6 +1140,9 @@ async def _resolve_order_confirmation_agent(
         return agent.config.id, agent
     except Exception:
         logger.warning("order_confirmation_template_failed", company_id=company_id, exc_info=True)
+
+    if fallback_channel_agent[1] is not None:
+        return fallback_channel_agent
 
     return None, None
 

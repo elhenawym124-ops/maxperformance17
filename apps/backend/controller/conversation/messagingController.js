@@ -2944,6 +2944,10 @@ const flagConversationForHuman = async (req, res) => {
       reason,
       source,
       userId: req.user?.id || null,
+      customerId: req.body?.customerId ? String(req.body.customerId).slice(0, 120) : null,
+      customerRequest: req.body?.customerRequest ? String(req.body.customerRequest).slice(0, 300) : null,
+      targetRole: req.body?.targetRole ? String(req.body.targetRole).slice(0, 60) : null,
+      allowStandalone: source === 'tool',
     });
 
     if (result.reason === 'not_found') {
@@ -2956,7 +2960,8 @@ const flagConversationForHuman = async (req, res) => {
     return res.json({
       success: true,
       flagged: true,
-      conversationId: id,
+      standalone: Boolean(result.standalone),
+      conversationId: result.conversationId || id,
       duplicate: Boolean(result.duplicate),
       notified: Boolean(result.notified),
     });

@@ -33,6 +33,7 @@ class EscalateToHumanInput(BaseModel):
     customer_request: str | None = Field(default=None, description="What the customer asked for, in one short sentence.")
     conversation_id: str | None = Field(default=None, description="Conversation/thread ID (auto-injected when available)")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+    user_id: str | None = Field(default=None, description="Customer/user ID (auto-injected when available)")
 
 
 async def escalate_to_human(input_data: EscalateToHumanInput) -> dict[str, Any]:
@@ -60,6 +61,9 @@ async def escalate_to_human(input_data: EscalateToHumanInput) -> dict[str, Any]:
             company_id=company_id,
             conversation_id=conversation_id,
             reason=f"[{target_role}] {input_data.reason}"[:200],
+            customer_id=input_data.user_id,
+            customer_request=input_data.customer_request,
+            target_role=target_role,
         )
         logger.info(
             "escalate_to_human_flagged",

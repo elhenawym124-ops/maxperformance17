@@ -69,6 +69,16 @@ function buildReviewUrl({ conversationId, meta }) {
   return `${base}/unified-inbox?conversation=${encodeURIComponent(conversationId)}`;
 }
 
+function buildStandaloneReviewUrl({ conversationId = '', reason = '', customerRequest = '' } = {}) {
+  const base = String(process.env.FRONTEND_URL || 'https://maxp.online').replace(/\/+$/, '');
+  const hay = `${reason || ''} ${customerRequest || ''} ${conversationId || ''}`;
+  const orderMatch = hay.match(/\bORD-[A-Z0-9-]+\b/i);
+  if (orderMatch) {
+    return `${base}/orders?search=${encodeURIComponent(orderMatch[0].toUpperCase())}`;
+  }
+  return `${base}/unified-inbox`;
+}
+
 /** Official escalation template — always carries the review link. */
 function buildEscalationMessage({ customerName, reason, channel, flaggedAt, reviewUrl }) {
   const lines = ['🔔 تصعيد بشرى — محادثة تحتاج مراجعة'];
@@ -157,6 +167,10 @@ async function escalate({
   channel = null,
   customerMessage = null,
   userId = null,
+  customerId = null,
+  customerRequest = null,
+  targetRole = null,
+  allowStandalone = false,
   isBump = false,
   pauseHours = DEFAULT_PAUSE_HOURS,
   prisma: prismaOverride = null,
@@ -180,18 +194,112 @@ async function escalate({
       where: { id: conversationId, companyId },
       select: { id: true, metadata: true, assignedUserId: true, channel: true },
     });
+    // Fallback lookup by customerId when called with an external/worker thread ID (e.g. ai.threads.id or job_id)
+    if (!conversation && customerId && !String(customerId).startsWith('order_')) {
+      conversation = await prisma.conversation.findFirst({
+        where: { companyId, customerId: String(customerId) },
+        orderBy: { updatedAt: 'desc' },
+        select: { id: true, metadata: true, assignedUserId: true, channel: true },
+      });
+    }
   } catch (error) {
     return { ok: false, flagged: false, notified: false, duplicate: false, reason: 'lookup_failed', error: error.message };
   }
-  if (!conversation) {
+
+  if (!conversation && !allowStandalone) {
     return { ok: false, flagged: false, notified: false, duplicate: false, reason: 'not_found' };
   }
 
+  let emitFn = emit;
+  if (!emitFn) {
+    const socketService = require('./socketService');
+    emitFn = (cid, event, data) => socketService.emitToCompany(cid, event, data);
+  }
+
+  if (!conversation) {
+    const standaloneReason = customerRequest
+      ? `${cleanReason} — ${String(customerRequest).trim()}`.slice(0, MAX_REASON)
+      : cleanReason;
+    const reviewUrl = buildStandaloneReviewUrl({
+      conversationId,
+      reason: cleanReason,
+      customerRequest,
+    });
+    const messageText = buildEscalationMessage({
+      customerName: '',
+      reason: standaloneReason,
+      channel: channel || targetRole || 'whatsapp',
+      flaggedAt: nowIso,
+      reviewUrl,
+    });
+
+    emitEscalation({
+      emit: emitFn,
+      companyId,
+      source: safeSource,
+      conversationId,
+      reason: standaloneReason,
+      channel: channel || 'whatsapp',
+      customerMessage: customerMessage || customerRequest,
+      nowIso,
+      reviewUrl,
+      messageText,
+    });
+
+    await logEscalation({
+      prisma,
+      companyId,
+      conversationId,
+      source: safeSource,
+      reason: standaloneReason,
+      channel: channel || 'whatsapp',
+      customerMessage: customerMessage || customerRequest,
+      nowIso,
+      userId,
+      reviewUrl,
+    });
+
+    let notified = false;
+    try {
+      const handover = notifier || require('./handoverNotifier');
+      const result = await handover.notifyEscalation({
+        companyId,
+        conversationId: null,
+        reason: standaloneReason,
+        assignedUserId: assignedUserId || null,
+        link: reviewUrl,
+        messageText,
+      });
+      notified = Boolean(result && result.ok);
+    } catch (_) {
+      // notification failure must not break standalone escalation
+    }
+
+    return {
+      ok: true,
+      flagged: true,
+      standalone: true,
+      notified,
+      duplicate: false,
+      source: safeSource,
+      conversationId,
+      reviewUrl,
+    };
+  }
+
+  const resolvedConversationId = conversation.id;
   const meta = parseMetadata(conversation.metadata);
   const effectiveChannel = channel || conversation.channel || null;
 
   if (!isBump && isDuplicate(meta, cleanReason, now)) {
-    return { ok: true, flagged: true, notified: false, duplicate: true, reason: 'duplicate', conversationId };
+    return {
+      ok: true,
+      flagged: true,
+      notified: false,
+      duplicate: true,
+      reason: 'duplicate',
+      conversationId: resolvedConversationId,
+    };
   }
 
   const nextMeta = buildMetadata(meta, {
@@ -202,7 +310,7 @@ async function escalate({
     pauseHours,
     nowMs: now,
   });
-  const reviewUrl = buildReviewUrl({ conversationId, meta: nextMeta });
+  const reviewUrl = buildReviewUrl({ conversationId: resolvedConversationId, meta: nextMeta });
   nextMeta.reviewUrl = reviewUrl;
   const messageText = buildEscalationMessage({
     customerName: nextMeta.customerName || meta.customerName || '',
@@ -213,20 +321,15 @@ async function escalate({
   });
 
   await prisma.conversation.update({
-    where: { id: conversationId },
+    where: { id: resolvedConversationId },
     data: { metadata: JSON.stringify(nextMeta) },
   });
 
-  let emitFn = emit;
-  if (!emitFn) {
-    const socketService = require('./socketService');
-    emitFn = (cid, event, data) => socketService.emitToCompany(cid, event, data);
-  }
   emitEscalation({
     emit: emitFn,
     companyId,
     source: safeSource,
-    conversationId,
+    conversationId: resolvedConversationId,
     reason: cleanReason,
     channel: effectiveChannel,
     customerMessage,
@@ -238,7 +341,7 @@ async function escalate({
   await logEscalation({
     prisma,
     companyId,
-    conversationId,
+    conversationId: resolvedConversationId,
     source: safeSource,
     reason: cleanReason,
     channel: effectiveChannel,
@@ -253,7 +356,7 @@ async function escalate({
     const handover = notifier || require('./handoverNotifier');
     const result = await handover.notifyEscalation({
       companyId,
-      conversationId,
+      conversationId: resolvedConversationId,
       reason: cleanReason,
       assignedUserId: assignedUserId || conversation.assignedUserId || null,
       link: reviewUrl,
@@ -264,7 +367,15 @@ async function escalate({
     // notification failure must not lose the flag
   }
 
-  return { ok: true, flagged: true, notified, duplicate: false, source: safeSource, conversationId, reviewUrl };
+  return {
+    ok: true,
+    flagged: true,
+    notified,
+    duplicate: false,
+    source: safeSource,
+    conversationId: resolvedConversationId,
+    reviewUrl,
+  };
 }
 
 module.exports = {
