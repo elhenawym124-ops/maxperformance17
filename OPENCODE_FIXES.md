@@ -260,3 +260,45 @@ vitest 9/9 · backend 13/13 · commit + push + sha جديد.
 
 **إثبات التحقق:** الـ12 finding كلهم `file:line` موجودين في نفس الكوميت `1d310b76b` (`task-runner/_1216b_verify_oc.py`: 12/12) → التقرير مقبول.
 **الحالة:** متسجل في `state.json` (`oc` تاسك a0ec031f = FIX_FIRST 8/9). الـsteer للأيجنت (Antigravity) مستني رجوع الكوتا (12/17 10:49 ص) — لسه مقفول.
+
+---
+
+# OPENCODE_FIXES — e7d7e173 · صلاحية وردية إضافية (مراجعة 2026-12-17 11:22 على `5485a1656`) — FIX_FIRST
+**النتيجة: FIX_FIRST — 0 BLOCKER / 3 BUG / 3 RISK / 7 NIT** (opencode/deepseek-v4.1-flash-free · 701ث).
+**تحقق Hermes:** 25 `file:line` اتأكدوا في نفس الكوميت (`run-2026-12-17/evidence/e7d7e173/oc_finding_verification.txt`).
+
+## يتصلّح دلوقتي (داخل النطاق)
+| # | النوع | الملاحظة | المطلوب |
+|---|---|---|---|
+| ١ | BUG | `apps/desktop/package.json:3` لسه `1.0.102` رغم تغيير 10 ملفات تحت `apps/desktop/` — AGENTS.md §9 «MUST bump» (electron-updater مش هيوصل الفيتشر) | ارفعها `1.0.103` + ضيف `apps/desktop/package.json` لنطاق البريف |
+| ٢ | NIT | `shiftService.js:816` — استعلام أسماء المعتمدين `findMany` بدون `companyId` | ضيف `companyId` |
+| ٣ | NIT | `shiftController.js:100-104` — `requestOvertime` بيرجّع `error.message` الخام لأخطاء DB غير المتوقعة | للأخطاء غير المتوقعة رجّع الرسالة العربية الثابتة (سيب رسائل الـvalidation) |
+| ٤ | NIT | `OvertimeModal.tsx:8,15` — `deviceType` prop متسجّل ومش مستخدم | شيله |
+| ٥ | NIT | `device.prisma:37-43` — محاذاة حقول فقط | تجميلي |
+
+## مش هيتغيّر — قرارات البريف §1.5 / موروث قبل الكوميت
+- **BUG-1** (`shiftRoutes.js:8` + `shiftService.js:225-272` بيعمل `ACTIVE` + `shiftLock.ts:38-39` بيفتح): البريف §0.3/§1.5 بيقول صريح «Keep the legacy overtime flow working exactly as today» و«`isOvertimeActive` meaning unchanged»، وسطر `shiftLock.ts:38-39` موجود قبل الكوميت. قفل الثغرة = قرار للمالكة (تعطيل/تأمين /overtime/start القديم).
+- **BUG-2** (`shiftService.js:646` fail-open لو `deviceId` ناقص): البريف §1.5 قرر بالحرف `!session.deviceId || !callerDeviceId || session.deviceId === callerDeviceId`. التنفيذ مطابق. التقوية = قرار منتج.
+- **RISK** checkAppAccess على راوتر shifts (`shiftRoutes.js:1` · `server.js:1409-1412`): فجوة قديمة على الراوتر كله مش من الكوميت ده.
+- **RISK** نافذة الموافقة بتبدأ من وقت الطلب (`shiftService.js:406`) + **RISK** lazy expiry على القراءة (`shiftService.js:595-606,765-778`): قرارات البريف §1.5 بالحرف.
+- **NIT** socket broadcast للشركة كلها (`shiftService.js:440`) · **NIT** مفيش index على requestedEndAt (`attendanceService.js:2944`) · **NIT** الـrenderer مش بيعرض `pendingOvertimeRequest` (`main.ts:758`).
+
+## بعد الإصلاح
+`node --check` على كل `.js` متغيّر + `node --test apps/desktop/tests/shiftLock.test.mjs` (13/13) → `git add` للمسارات → commit → `git fetch origin main` → `git rebase origin/main` → `git push origin HEAD:main` → جدول (البند / اتعمل / الدليل / اتحقق إزاي) + sha الجديد.
+---
+
+# OPENCODE_FIXES — e7d7e173 · جولة ٢ (مراجعة 2026-12-17 13:09 على `99e1b300c`) — FIX_FIRST
+
+**النتيجة: FIX_FIRST — 0 BLOCKER / 1 BUG / 1 RISK / 2 NIT** (opencode/flint-v1.1-free · 1592ث · criteria 5/6).
+**تحقق Hermes:** الـ4 findings كلهم `file:line` موجودين في نفس الكوميت `99e1b300c` (`git show 99e1b300c:<file> | sed -n`) → التقرير مقبول.
+
+| # | النوع | الملاحظة | المطلوب |
+|---|---|---|---|
+| ١ | BUG | `apps/desktop/src/shared/shiftLock.ts:33` — `manualShiftEnded` بيتفحص قبل نافذة الوردية المعتمدة (`overtimeUntilIso` في :52-57): لو `shiftEnded=true` ومعاه نافذة سارية → بيرجّع `MANUAL_ENDED` رغم الموافقة | ناقل فحص `overtimeUntilIso` (now < until) قبل فرع `manualShiftEnded` (بعد التحقق من `nowIso`) + تيستين في `shiftLock.test.mjs`: manual+نافذة مستقبلية → OVERTIME unlocked · manual+نافذة ماضية → MANUAL_ENDED |
+| ٢ | RISK | `apps/frontend/src/pages/hr/reports/AttendanceReport.tsx:390` — التقرير بيعرض الإجمالي بس (إضافي معتمد (س)) ومش بيعرض تفاصيل كل وردية (من/إلى/الساعات/مين وافق) رغم إن الـinterface (`:61-68`) والـbackend (`attendanceService.js:2944-2960,3018-3030`) بيوفّروها — المطلوب §0.3 «تظهر في تقرير الحضور» | اعرض `overtimeSessions` تحت صف الموظف (سطر لكل وردية: من HH:mm إلى HH:mm — X س — اعتمدها: فلان) + `decidedAt?: string|null` في الـinterface؛ لو فاضي/مش موجود الجدول ما يتكسرش |
+| ٣ | NIT | `apps/desktop/src/main/main.ts:877` — `console.log('[Main] Requesting overtime window:', { minutes, reason })` بيطبع نص حر | شيل السطر (أو minutes بس) |
+
+**مش هيتغيّر:** NIT رقم ٤ — `apps/backend/prisma/schema/device.prisma:50` مفيش index على `requestedEndAt`: إضافة index في Prisma محتاجة migration على الإنتاج (خارج البريف/بإذن المالكة) — مسجّل للمراجعة.
+
+**بعد الإصلاح:** `node --check` على كل `.js` اتغيّر + `node --test apps/desktop/tests/shiftLock.test.mjs` (لازم 15/15) → `git add` للمسارات بس → commit → `git fetch origin main` → `git rebase origin/main` → `git push origin HEAD:main` → جدول (البند / اتعمل / الدليل / اتحقق إزاي) + sha الجديد.
+**كوتا OpenCode:** deepseek-v4.1-flash-free ضرب «Free usage limit reached» 12:25:27؛ الجولة دي اتعملت بـ`opencode/flint-v1.1-free`.
