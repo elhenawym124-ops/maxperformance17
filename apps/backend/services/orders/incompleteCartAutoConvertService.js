@@ -47,9 +47,9 @@ async function convertSingleIncompleteCart({
     };
   }
   activeIncompleteCartConversions.add(conversionKey);
+  const prisma = getSharedPrismaClient();
 
   try {
-    const prisma = getSharedPrismaClient();
 
     // 🛡️ فحص عدم تكرار التحويل (Idempotency)
     const alreadyConverted = await prisma.cartConversionLog.findFirst({
@@ -278,7 +278,7 @@ async function convertSingleIncompleteCart({
     const rawErrorText = String(responseData?.error || responseData?.message || err.message || '');
     const isPermanentCatalogError =
       (httpStatus === 400 || httpStatus === 404) &&
-      /(الاختيار غير موجود|المنتج غير موجود|VARIANT_NOT_FOUND|PRODUCT_NOT_FOUND|غير متوفر حالياً|نفذت الكمية)/i.test(rawErrorText);
+      /(الاختيار غير موجود|المنتج غير موجود|VARIANT_NOT_FOUND|PRODUCT_NOT_FOUND|غير متوفر حالياً|نفذت الكمية|يرجى اختيار المقاس أو اللون|يجب اختيار المقاس)/i.test(rawErrorText);
 
     if (isPermanentCatalogError) {
       console.warn(`⚠️ [INCOMPLETE-CONVERT] Permanent catalog error for cart ${cartId}:`, rawErrorText);

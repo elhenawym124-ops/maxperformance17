@@ -145,6 +145,51 @@ const detectEnvironment = () => {
   return 'production';
 };
 
+const CUSTOM_DOMAIN_CACHE_TTL_MS = 60 * 1000;
+let customDomainSet = new Set();
+let lastCustomDomainRefreshAt = 0;
+let customDomainRefreshPromise = null;
+
+const refreshCustomDomainsCache = async () => {
+  if (customDomainRefreshPromise) return customDomainRefreshPromise;
+  customDomainRefreshPromise = (async () => {
+    try {
+      const { getSharedPrismaClient } = require('../services/sharedDatabase');
+      const prisma = typeof getSharedPrismaClient === 'function' ? getSharedPrismaClient() : null;
+      if (!prisma?.company?.findMany) return;
+      const rows = await prisma.company.findMany({
+        where: { isActive: true, customDomain: { not: null } },
+        select: { customDomain: true },
+      });
+      const next = new Set();
+      for (const row of rows || []) {
+        const normalized = normalizeDomain(row?.customDomain);
+        if (normalized) next.add(normalized);
+      }
+      customDomainSet = next;
+      lastCustomDomainRefreshAt = Date.now();
+    } catch (_) {
+      lastCustomDomainRefreshAt = Date.now();
+    } finally {
+      customDomainRefreshPromise = null;
+    }
+  })();
+  return customDomainRefreshPromise;
+};
+
+const isAllowedCustomDomainOrigin = (origin, isDevelopment) => {
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== 'https:' && !(isDevelopment && parsed.protocol === 'http:')) {
+      return false;
+    }
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    return customDomainSet.has(host);
+  } catch {
+    return false;
+  }
+};
+
 const createEnvironmentConfig = () => {
   const environment = detectEnvironment();
   const isDevelopment = environment === 'development';
@@ -234,25 +279,40 @@ const createEnvironmentConfig = () => {
     // هذا المتغير (STORES_ENABLED) مخصص للتحويل في المرحلة القادمة فقط بعد اكتمال مرحلة الـ shadow واختبارها.
     storesEnabled: process.env.STORES_ENABLED === 'true',
 
-    // CORS Origins - Allow both www, non-www, and all subdomains
+    // CORS Origins - Allow both www, non-www, and all subdomains (plus active merchant customDomains)
     // Using function to dynamically validate origins
     corsOrigins: function (origin, callback) {
       // Deny requests with no origin (prevents sandboxed iframe / null origin attacks)
       if (!origin) return callback(new Error('CORS: origin required'), false);
 
-      const isAllowed = allowedOriginPatterns.some(pattern => {
+      if (
+        process.env.NODE_ENV !== 'test' &&
+        Date.now() - lastCustomDomainRefreshAt > CUSTOM_DOMAIN_CACHE_TTL_MS
+      ) {
+        refreshCustomDomainsCache().catch(() => {});
+      }
+
+      const isAllowedStatic = allowedOriginPatterns.some(pattern => {
         if (pattern instanceof RegExp) {
           return pattern.test(origin);
         }
         return pattern === origin;
       });
 
-      if (isAllowed) {
+      if (isAllowedStatic || isAllowedCustomDomainOrigin(origin, isDevelopment)) {
         callback(null, true);
       } else {
         console.warn('🚫 [CORS] Blocked origin:', origin);
         callback(new Error('Not allowed by CORS'));
       }
+    },
+
+    refreshCustomDomainsCache,
+    _setCustomDomainsForTest: (domains = []) => {
+      customDomainSet = new Set(
+        (Array.isArray(domains) ? domains : []).map(normalizeDomain).filter(Boolean)
+      );
+      lastCustomDomainRefreshAt = Date.now();
     },
 
     // Database Configuration
@@ -266,6 +326,15 @@ const createEnvironmentConfig = () => {
 
 // إنشاء إعدادات البيئة
 const envConfig = createEnvironmentConfig();
+
+if (process.env.NODE_ENV === 'production') {
+  const warmTimer = setTimeout(() => {
+    refreshCustomDomainsCache().catch(() => {});
+  }, 2000);
+  if (typeof warmTimer.unref === 'function') {
+    warmTimer.unref();
+  }
+}
 
 // تسجيل معلومات البيئة
 console.log('🌍 [BACKEND-ENV] Environment Detection:', {

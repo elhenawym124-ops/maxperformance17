@@ -57,6 +57,47 @@ const FALLBACK_AVATAR_SVG = `
   <path d="M18 82c4-15 16-24 30-24s26 9 30 24" fill="#c7d2e0"/>
 </svg>`.trim();
 let whatsAppSessionColumnSetPromise = null;
+const GRAPH_REFRESH_COOLDOWNS = new Map();
+const MAX_GRAPH_COOLDOWN_ENTRIES = 5000;
+const GRAPH_REFRESH_OAUTH_COOLDOWN_MS = 6 * 60 * 60 * 1000;
+const GRAPH_REFRESH_ERROR_COOLDOWN_MS = 15 * 60 * 1000;
+
+const getTokenFingerprint = (token) =>
+  token ? crypto.createHash("sha256").update(String(token)).digest("hex").slice(0, 16) : "";
+
+const isGraphRefreshCoolingDown = (keys = []) => {
+  const now = Date.now();
+  for (const key of keys) {
+    if (!key) continue;
+    const until = GRAPH_REFRESH_COOLDOWNS.get(key);
+    if (until && until > now) return true;
+    if (until && until <= now) GRAPH_REFRESH_COOLDOWNS.delete(key);
+  }
+  return false;
+};
+
+const isGraphAuthError = (status, failureText) =>
+  status === 401 ||
+  status === 403 ||
+  /(?:"code":\s*190\b|OAuthException)/i.test(String(failureText || ""));
+
+const handleGraphRefreshFailure = (resourceKey, pageAccessToken, status, failureText) => {
+  const isAuthRevoked = isGraphAuthError(status, failureText);
+  const ttl = isAuthRevoked ? GRAPH_REFRESH_OAUTH_COOLDOWN_MS : GRAPH_REFRESH_ERROR_COOLDOWN_MS;
+  const until = Date.now() + ttl;
+  const keys = [
+    resourceKey,
+    isAuthRevoked && pageAccessToken ? `token:${getTokenFingerprint(pageAccessToken)}` : null,
+  ];
+  for (const key of keys) {
+    if (!key) continue;
+    if (GRAPH_REFRESH_COOLDOWNS.size >= MAX_GRAPH_COOLDOWN_ENTRIES) {
+      const oldestKey = GRAPH_REFRESH_COOLDOWNS.keys().next().value;
+      if (oldestKey) GRAPH_REFRESH_COOLDOWNS.delete(oldestKey);
+    }
+    GRAPH_REFRESH_COOLDOWNS.set(key, until);
+  }
+};
 
 const parseJsonSafely = (value, fallback = null) => {
   if (!value || typeof value !== "string") {
@@ -1363,6 +1404,12 @@ const resolveFreshMessageMediaUrl = async (
     return storedMediaUrl || null;
   }
 
+  const tokenCooldownKey = `token:${getTokenFingerprint(pageAccessToken)}`;
+  const mediaCooldownKey = `media:${messageId}`;
+  if (isGraphRefreshCoolingDown([tokenCooldownKey, mediaCooldownKey])) {
+    return storedMediaUrl || null;
+  }
+
   const graphUrl =
     `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${facebookMessageId}` +
     `?fields=attachments{id,image_data{url},file_url,url,payload}` +
@@ -1377,6 +1424,7 @@ const resolveFreshMessageMediaUrl = async (
 
   if (!graphResponse.ok) {
     const failureText = await extractRemoteFailureDetails(graphResponse);
+    handleGraphRefreshFailure(mediaCooldownKey, pageAccessToken, graphResponse.status, failureText);
     console.warn("⚠️ [IMAGE-PROXY] Graph refresh failed for message media:", {
       messageId,
       facebookMessageId,
@@ -1456,6 +1504,12 @@ const resolveFreshCustomerAvatarUrl = async (prisma, customerId) => {
     return metadataAvatar;
   }
 
+  const tokenCooldownKey = `token:${getTokenFingerprint(pageAccessToken)}`;
+  const avatarCooldownKey = `avatar:${customerId}`;
+  if (isGraphRefreshCoolingDown([tokenCooldownKey, avatarCooldownKey])) {
+    return metadataAvatar;
+  }
+
   const graphUrl =
     `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${customer.facebookId}` +
     `?fields=profile_pic&access_token=${encodeURIComponent(pageAccessToken)}`;
@@ -1469,6 +1523,7 @@ const resolveFreshCustomerAvatarUrl = async (prisma, customerId) => {
 
   if (!graphResponse.ok) {
     const failureText = await extractRemoteFailureDetails(graphResponse);
+    handleGraphRefreshFailure(avatarCooldownKey, pageAccessToken, graphResponse.status, failureText);
     console.warn("⚠️ [IMAGE-PROXY] Graph refresh failed for customer avatar:", {
       customerId,
       facebookId: customer.facebookId,
@@ -1829,4 +1884,8 @@ const proxyImage = async (req, res) => {
   }
 };
 
-module.exports = { normalizeImageTransformOptions, proxyImage };
+module.exports = {
+  normalizeImageTransformOptions,
+  proxyImage,
+  _clearGraphRefreshCooldownsForTest: () => GRAPH_REFRESH_COOLDOWNS.clear(),
+};

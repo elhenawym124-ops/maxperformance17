@@ -431,4 +431,48 @@ describe("proxyImageController image transforms", () => {
       } catch {}
     }
   });
+
+  test("cools down repeated Graph avatar refresh calls after OAuth code 190 error", async () => {
+    const controller = require("../../controller/proxyImageController");
+    if (typeof controller._clearGraphRefreshCooldownsForTest === "function") {
+      controller._clearGraphRefreshCooldownsForTest();
+    }
+
+    const prisma = {
+      customer: {
+        findUnique: jest.fn(async () => ({
+          id: "cust-190",
+          companyId: "comp-190",
+          avatar: null,
+          facebookId: "psid-190",
+          metadata: null,
+        })),
+      },
+      conversation: {
+        findFirst: jest.fn(async () => ({
+          companyId: "comp-190",
+          metadata: JSON.stringify({ pageId: "page-190" }),
+        })),
+      },
+      facebookPage: {
+        findFirst: jest.fn(async () => ({
+          pageId: "page-190",
+          pageAccessToken: "expired-page-token-190",
+        })),
+      },
+    };
+    mockGetSharedPrismaClient.mockReturnValue(prisma);
+
+    global.fetch.mockResolvedValue(
+      createJsonResponse(
+        { error: { message: "You cannot access the app till you log in", code: 190 } },
+        400,
+      ),
+    );
+
+    await proxyImage({ method: "GET", query: { customerId: "cust-190" } }, createResponseMock());
+    await proxyImage({ method: "GET", query: { customerId: "cust-190" } }, createResponseMock());
+
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
 });

@@ -6,11 +6,63 @@
 
 const { getSharedPrismaClient } = require('../sharedDatabase');
 
-function buildProviderPatterns(providerUpper) {
+function buildProviderNames(providerUpper) {
   if (providerUpper === 'GOOGLE') {
-    return ['%GOOGLE%', '%GEMINI%'];
+    return ['GOOGLE', 'GEMINI'];
   }
-  return [`%${providerUpper}%`];
+  return [providerUpper];
+}
+
+function isCompatibleVoiceKey(providerUpper, row) {
+  const apiKey = typeof row?.apiKey === 'string' ? row.apiKey.trim() : '';
+  if (!apiKey) return false;
+
+  const rowProvider = String(row?.provider || '').trim().toUpperCase();
+  const allowedProviders = buildProviderNames(providerUpper);
+  if (rowProvider && rowProvider !== 'CUSTOM' && rowProvider !== 'OTHER' && !allowedProviders.includes(rowProvider)) {
+    return false;
+  }
+
+  // Prevent OpenRouter (sk-or-...) or OpenCode (oc_sk_...) tokens named e.g. "openai/..." from hitting OpenAI/Groq/Google endpoints.
+  if (providerUpper === 'OPENAI' || providerUpper === 'GROQ' || providerUpper === 'GOOGLE') {
+    if (/^(sk-or-|oc_sk_)/i.test(apiKey)) {
+      return false;
+    }
+  }
+
+  if (providerUpper === 'OPENAI' && row?.baseUrl) {
+    const base = String(row.baseUrl).trim().toLowerCase();
+    if (base && !base.includes('api.openai.com')) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function buildProviderWhereClause(providerUpper, startParamIndex) {
+  const names = buildProviderNames(providerUpper);
+  const parts = [];
+  const params = [];
+  let idx = startParamIndex;
+
+  for (const name of names) {
+    parts.push(`UPPER(provider::text) = $${idx}`);
+    params.push(name);
+    idx++;
+  }
+
+  // Only inspect key name for untyped/custom providers so e.g. OPENROUTER "openai/gpt-image-2" never leaks into OPENAI STT.
+  for (const name of names) {
+    parts.push(`(UPPER(COALESCE(provider::text, '')) IN ('', 'CUSTOM', 'OTHER') AND name ILIKE $${idx})`);
+    params.push(`%${name}%`);
+    idx++;
+  }
+
+  return {
+    clause: parts.join(' OR '),
+    params,
+  };
 }
 
 function appendUniqueKey(results, seenApiKeys, candidate) {
@@ -44,28 +96,26 @@ async function resolveVoiceKeys(companyId, provider) {
   const providerUpper = String(provider || '').trim().toUpperCase();
   if (!providerUpper) return [];
 
-  const patterns = buildProviderPatterns(providerUpper);
   const results = [];
   const seenApiKeys = new Set();
 
   try {
     // 1. Check company-specific active keys in public.ai_keys
     if (companyId && companyId !== 'default') {
-      const matchClause = patterns
-        .map((_, idx) => `provider::text ILIKE $${idx + 2} OR name ILIKE $${idx + 2}`)
-        .join(' OR ');
+      const companyFilter = buildProviderWhereClause(providerUpper, 2);
       const companyRows = await prisma.$queryRawUnsafe(
         `SELECT id, "apiKey", name, provider, "keyType", "baseUrl"
          FROM public.ai_keys
          WHERE "companyId" = $1
            AND "isActive" = true
-           AND (${matchClause})
+           AND (${companyFilter.clause})
          ORDER BY priority ASC`,
         companyId,
-        ...patterns
+        ...companyFilter.params
       );
 
       for (const row of companyRows || []) {
+        if (!isCompatibleVoiceKey(providerUpper, row)) continue;
         appendUniqueKey(results, seenApiKeys, {
           apiKey: row.apiKey,
           keyId: row.id,
@@ -77,20 +127,19 @@ async function resolveVoiceKeys(companyId, provider) {
     }
 
     // 2. Check central platform active keys in public.ai_keys
-    const centralMatchClause = patterns
-      .map((_, idx) => `provider::text ILIKE $${idx + 1} OR name ILIKE $${idx + 1}`)
-      .join(' OR ');
+    const centralFilter = buildProviderWhereClause(providerUpper, 1);
     const centralRows = await prisma.$queryRawUnsafe(
       `SELECT id, "apiKey", name, provider, "keyType", "baseUrl"
        FROM public.ai_keys
        WHERE ("keyType" = 'CENTRAL' OR "companyId" IS NULL)
          AND "isActive" = true
-         AND (${centralMatchClause})
+         AND (${centralFilter.clause})
        ORDER BY priority ASC`,
-      ...patterns
+      ...centralFilter.params
     );
 
     for (const row of centralRows || []) {
+      if (!isCompatibleVoiceKey(providerUpper, row)) continue;
       appendUniqueKey(results, seenApiKeys, {
         apiKey: row.apiKey,
         keyId: row.id,

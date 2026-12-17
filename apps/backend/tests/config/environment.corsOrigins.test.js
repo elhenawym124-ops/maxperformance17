@@ -76,4 +76,24 @@ describe('environment corsOrigins', () => {
       expect(result.allowed).toBe(true);
     }
   });
+
+  test('allows active merchant customDomain origins (apex and www) and rejects unknown origins', async () => {
+    process.env.NODE_ENV = 'production';
+
+    const envConfig = require('../../config/environment');
+    envConfig._setCustomDomainsForTest(['hawazin.shop']);
+
+    for (const origin of ['https://hawazin.shop', 'https://www.hawazin.shop']) {
+      const result = await runCorsCheck(envConfig, origin);
+      expect(result.error).toBeNull();
+      expect(result.allowed).toBe(true);
+    }
+
+    const rejected = await runCorsCheck(envConfig, 'https://evil-domain.com');
+    expect(rejected.error).toBeInstanceOf(Error);
+    expect(rejected.allowed).toBeUndefined();
+
+    const rejectedHttp = await runCorsCheck(envConfig, 'http://hawazin.shop');
+    expect(rejectedHttp.error).toBeInstanceOf(Error);
+  });
 });
