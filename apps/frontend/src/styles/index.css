@@ -3968,6 +3968,15 @@ select {
     0 0 0 4px var(--color-primary);
 }
 
+/* Phone Polaris header controls stay 44px without growing the 52px bar. */
+@media (min-width: 360px) and (max-width: 639px) {
+  .polaris-top-header button,
+  .polaris-top-header a {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
 [data-theme="business-os-enterprise"] .business-shell-avatar,
 [data-theme="business-os-enterprise"] .business-brand-glyph {
   display: inline-flex;

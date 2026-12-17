@@ -27,6 +27,7 @@ interface DecisionSummarySectionProps {
   performanceSummary: FacebookAdsPerformanceSummary | null;
   selectedCurrency: string;
   selectedAdAccountId?: string;
+  part?: "all" | "decisions" | "alerts";
 }
 
 const DecisionSummarySection: React.FC<DecisionSummarySectionProps> = ({
@@ -34,6 +35,7 @@ const DecisionSummarySection: React.FC<DecisionSummarySectionProps> = ({
   performanceSummary,
   selectedCurrency,
   selectedAdAccountId,
+  part = "all",
 }) => {
   const navigate = useNavigate();
   const { i18n } = useTranslation();
@@ -160,10 +162,18 @@ const DecisionSummarySection: React.FC<DecisionSummarySectionProps> = ({
     }
   };
 
+  const showDecisions = part !== "alerts";
+  const showAlerts = part !== "decisions";
+  const hasDecisionContent =
+    showDecisions && (actionableRows.length > 0 || activeRecs.length === 0);
+  const hasAlertContent = showAlerts && activeRecs.length > 0;
+
+  if (!hasDecisionContent && !hasAlertContent) return null;
+
   return (
     <div className="space-y-2">
       {/* Actionable Decisions Hub — compact when stable, no contradiction with active alerts */}
-      {actionableRows.length > 0 ? (
+      {showDecisions && (actionableRows.length > 0 ? (
         <section className="rounded-xl border border-border/70 bg-card p-3 sm:p-3.5">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -324,10 +334,10 @@ const DecisionSummarySection: React.FC<DecisionSummarySectionProps> = ({
             <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
         </div>
-      ) : null}
+      ) : null)}
 
       {/* High-Impact Alert Banners */}
-      {activeRecs.length > 0 && (
+      {showAlerts && activeRecs.length > 0 && (
         <div className="space-y-2">
           {activeRecs.slice(0, 2).map((item) => (
             <div

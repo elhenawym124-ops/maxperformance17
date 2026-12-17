@@ -471,7 +471,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
         <div className="flex flex-col gap-2.5">
           {/* Status Segmented Control & Summary Counter */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5 py-0.5">
+            <div className="flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
               {statusChips.map((chip) => {
                 const isSelected = filters.statusFilter === chip.value;
                 return (
@@ -492,7 +492,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
               })}
             </div>
 
-            <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+            <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-bold font-mono tabular-nums text-foreground">
                 {formatNumber(currentFilteredCampaignCount)} {isEn ? "campaigns" : "حملة"}
               </span>
@@ -502,8 +502,8 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
           </div>
 
           {/* Search, Sort, and Collapsible Filter Controls */}
-          <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_auto]">
-            <div className="relative h-11 sm:h-9 min-w-0">
+          <div className="flex items-center gap-2">
+            <div className="relative h-11 sm:h-9 min-w-0 flex-1">
               <Search className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3 h-4 w-4 text-muted-foreground" />
               <input
                 type="search"
@@ -519,7 +519,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="flex-1 sm:w-44">
+              <div className="hidden sm:block sm:w-44">
                 <SelectFilter
                   compact
                   icon={Clock3}
@@ -551,7 +551,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                 onClick={handleExportCsv}
                 disabled={filteredCampaigns.length === 0}
                 title={isEn ? "Export filtered campaigns to CSV" : "تصدير الحملات الحالية إلى Excel / CSV"}
-                className="inline-flex h-9 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-45 cursor-pointer"
+                className="inline-flex h-11 w-11 sm:h-9 sm:w-auto shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-0 sm:px-2.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-45 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5 text-primary" />
                 <span className="hidden sm:inline">{isEn ? "CSV" : "تصدير CSV"}</span>
@@ -599,6 +599,17 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
 
           {showExtraFilters && (
             <div id="campaign-extra-filters" className="grid gap-2.5 sm:grid-cols-2 pt-2.5 border-t border-border dark:border-border">
+              <div className="sm:hidden">
+                <SelectFilter
+                  icon={Clock3}
+                  label={isEn ? "Sort By" : "الترتيب"}
+                  value={filters.sortBy}
+                  onChange={(value) => updateFilters({ sortBy: value as CampaignSortKey })}
+                  options={getSortOptions(isEn)}
+                  triggerClassName="min-h-11 sm:min-h-0"
+                />
+              </div>
+
               <SelectFilter
                 icon={Target}
                 label={isEn ? "Objective" : "الهدف الإعلاني"}
