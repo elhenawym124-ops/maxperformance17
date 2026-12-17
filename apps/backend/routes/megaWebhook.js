@@ -1,0 +1,424 @@
+/**
+ * Mega (ميجا) Webhook
+ *
+ * Tenant-scoped: the webhook URL carries ?companyId=<id> (or /webhook/:companyId)
+ * so order lookup never crosses tenants. Mega sends the configured Webhook API
+ * Key Name/Value headers; when both are configured in carrier settings the
+ * header must match or the request is rejected (401). If not configured, the
+ * webhook behaves like Hashtag/LG and accepts the event.
+ *
+ * On a delivered status this handler writes, on the order itself:
+ *   shippingCompanyId / providerKey / trackingNumber / deliveredAt
+ * plus an OrderStatusHistory row tagged with providerKey = MEGA.
+ * Unknown status IDs are a no-op.
+ */
+
+const express = require('express');
+const router = express.Router();
+const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
+const { mapMegaStatus } = require('../services/mega/megaStatusMap');
+const { decryptMegaSettings } = require('../services/mega/megaCredentials');
+
+const PROVIDER_KEY = 'MEGA';
+const DELIVERED_STATUSES = new Set(['DELIVERED', 'PARTIALLY_DELIVERED']);
+
+const firstValue = (payload, keys) => {
+  for (const key of keys) {
+    const value = payload?.[key];
+    if (value !== undefined && value !== null && String(value).trim() !== '') return value;
+  }
+  return null;
+};
+
+const parseMetadata = (raw) => {
+  if (!raw) return {};
+  if (typeof raw === 'object') return { ...raw };
+  try {
+    return JSON.parse(raw) || {};
+  } catch {
+    return {};
+  }
+};
+
+const parseWebhookPayload = (payload = {}) => {
+  const waybill = firstValue(payload, ['waybill', 'tracking_number', 'trackingNumber', 'awb']);
+  const orderId = firstValue(payload, ['order_id', 'orderId', 'order_number', 'orderNumber']);
+  const statusId = firstValue(payload, ['status_id', 'statusId']);
+  const statusAr = firstValue(payload, ['status_ar', 'statusAr']);
+  const statusEn = firstValue(payload, ['status_en', 'statusEn']);
+  const images = Array.isArray(payload.images) ? payload.images : [];
+
+  const orderCandidates = [orderId, waybill]
+    .filter((value) => value !== null && value !== undefined && String(value).trim() !== '')
+    .map((value) => String(value).trim());
+
+  return {
+    trackingNumber: waybill ? String(waybill).trim() : null,
+    orderId: orderId ? String(orderId).trim() : null,
+    orderCandidates: [...new Set(orderCandidates)],
+    statusId: statusId !== null ? String(statusId).trim() : null,
+    statusAr: statusAr ? String(statusAr).trim() : null,
+    statusEn: statusEn ? String(statusEn).trim() : null,
+    rawStatus:
+      (statusAr ? String(statusAr).trim() : null) ||
+      (statusEn ? String(statusEn).trim() : null) ||
+      (statusId !== null ? String(statusId).trim() : null),
+    clientId: firstValue(payload, ['client_id', 'clientId']),
+    store: firstValue(payload, ['store']),
+    reasonId: firstValue(payload, ['reason_id', 'reasonId']),
+    reason: firstValue(payload, ['reason']),
+    scheduled: firstValue(payload, ['scheduled']),
+    notes: firstValue(payload, ['notes']),
+    actualCod: firstValue(payload, ['actual_cod', 'actualCod']),
+    updatedCod: firstValue(payload, ['updated_cod', 'updatedCod']),
+    rawDeliveredAt: firstValue(payload, [
+      'delivered_at', 'deliveredAt', 'delivery_date', 'deliveryDate', 'delivered_time',
+    ]),
+    imagesCount: images.length,
+  };
+};
+
+const getHeaderValue = (headers, name) => {
+  if (!headers || !name) return null;
+  const target = String(name).trim().toLowerCase();
+  if (!target) return null;
+  for (const [key, value] of Object.entries(headers)) {
+    if (String(key).toLowerCase() !== target) continue;
+    if (Array.isArray(value)) return value[0] !== undefined ? String(value[0]) : null;
+    return value !== undefined && value !== null ? String(value) : null;
+  }
+  return null;
+};
+
+const findMegaCarrier = async (prisma, companyId) =>
+  safeQuery(() =>
+    prisma.shippingCompany.findFirst({
+      where: { companyId, providerKey: PROVIDER_KEY },
+      select: { id: true, name: true, settings: true, isActive: true },
+    })
+  , 2);
+
+const findOrder = async (prisma, parsed, companyId) => {
+  const or = [];
+  if (parsed.orderId) {
+    or.push({ orderNumber: parsed.orderId }, { id: parsed.orderId });
+  }
+  for (const candidate of parsed.orderCandidates) {
+    or.push({ orderNumber: candidate }, { trackingNumber: candidate });
+  }
+  if (parsed.trackingNumber) {
+    or.push({ shipments: { some: { trackingNumber: parsed.trackingNumber } } });
+    or.push({ shipments: { some: { externalShipmentId: parsed.trackingNumber } } });
+  }
+  if (or.length === 0) return null;
+
+  return safeQuery(() =>
+    prisma.order.findFirst({
+      where: { ...(companyId ? { companyId } : {}), OR: or },
+      include: {
+        shipments: { orderBy: { createdAt: 'desc' }, take: 5 },
+      },
+    })
+  , 3);
+};
+
+const hasMegaDeliveryHistory = async (prisma, orderId) =>
+  Boolean(
+    await safeQuery(() =>
+      prisma.orderStatusHistory.findFirst({
+        where: {
+          orderId,
+          status: { in: ['DELIVERED', 'PARTIALLY_DELIVERED'] },
+          providerKey: PROVIDER_KEY,
+        },
+        select: { id: true },
+      })
+    , 2),
+  );
+
+const buildMegaMeta = (parsed, targetStatus) => ({
+  megaStatusId: parsed.statusId,
+  megaStatusAr: parsed.statusAr,
+  megaStatusEn: parsed.statusEn,
+  megaProviderStatus: parsed.rawStatus,
+  megaMapsToSystem: targetStatus,
+  megaReasonId: parsed.reasonId !== null ? String(parsed.reasonId) : null,
+  megaReason: parsed.reason ? String(parsed.reason) : null,
+  megaScheduled: parsed.scheduled ? String(parsed.scheduled) : null,
+  megaNotes: parsed.notes ? String(parsed.notes) : null,
+  megaStore: parsed.store ? String(parsed.store) : null,
+  megaActualCod: parsed.actualCod !== null ? String(parsed.actualCod) : null,
+  megaUpdatedCod: parsed.updatedCod !== null ? String(parsed.updatedCod) : null,
+  megaImagesCount: parsed.imagesCount,
+  megaSyncedAt: new Date().toISOString(),
+});
+
+const tagLatestHistoryProvider = async (prisma, orderId, status) => {
+  try {
+    const latest = await safeQuery(() =>
+      prisma.orderStatusHistory.findFirst({
+        where: { orderId, status },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, providerKey: true },
+      })
+    , 2);
+    if (latest && !latest.providerKey) {
+      await safeQuery(() =>
+        prisma.orderStatusHistory.update({
+          where: { id: latest.id },
+          data: { providerKey: PROVIDER_KEY },
+        })
+      , 2);
+    }
+  } catch (error) {
+    console.warn(`[MEGA-WEBHOOK] could not tag history providerKey: ${error.message}`);
+  }
+};
+
+const processMegaWebhook = async (payload = {}, options = {}) => {
+  const prisma = options.prisma || getSharedPrismaClient();
+  const companyId = options.companyId ? String(options.companyId).trim() : '';
+
+  if (!companyId) {
+    console.warn('[MEGA-WEBHOOK] Missing companyId — tenant-scoped webhook URL is required');
+    return { success: false, skipped: 'MISSING_COMPANY_ID' };
+  }
+
+  const carrier = await findMegaCarrier(prisma, companyId);
+  if (!carrier) {
+    console.warn(`[MEGA-WEBHOOK] MEGA carrier is not configured for company ${companyId}`);
+    return { success: false, skipped: 'CARRIER_NOT_CONFIGURED' };
+  }
+
+  const settings = decryptMegaSettings(carrier.settings);
+  const keyName = String(settings.webhookApiKeyName || '').trim();
+  const keyValue = String(settings.webhookApiKeyValue || '').trim();
+  if (keyName && keyValue) {
+    const provided = getHeaderValue(options.headers, keyName) ?? options.webhookKey;
+    if (!provided || String(provided).trim() !== keyValue) {
+      console.warn(`[MEGA-WEBHOOK] Invalid webhook key for company ${companyId}`);
+      return { success: false, skipped: 'INVALID_WEBHOOK_KEY' };
+    }
+  }
+
+  const parsed = parseWebhookPayload(payload);
+  const mapping = mapMegaStatus({
+    statusId: parsed.statusId,
+    statusAr: parsed.statusAr,
+    statusEn: parsed.statusEn,
+  });
+
+  const order = await findOrder(prisma, parsed, companyId);
+  if (!order) {
+    console.warn(`[MEGA-WEBHOOK] No order matched for ${JSON.stringify(parsed.orderCandidates)} in company ${companyId}`);
+    return { success: false, skipped: 'ORDER_NOT_FOUND' };
+  }
+
+  if (!mapping.isKnown) {
+    console.warn(`[MEGA-WEBHOOK] Unknown provider status "${parsed.rawStatus}" (id=${parsed.statusId}) for order ${order.orderNumber} — ignored (no status added).`);
+    return {
+      success: false,
+      skipped: 'UNKNOWN_PROVIDER_STATUS',
+      orderId: order.id,
+      providerStatus: parsed.rawStatus,
+      statusId: parsed.statusId,
+    };
+  }
+
+  const targetStatus = mapping.mapsToSystem;
+  const isDelivery = DELIVERED_STATUSES.has(targetStatus);
+  const parsedDeliveredDate = parsed.rawDeliveredAt ? new Date(parsed.rawDeliveredAt) : null;
+  const deliveredAt = isDelivery
+    ? (parsedDeliveredDate && !Number.isNaN(parsedDeliveredDate.getTime()) ? parsedDeliveredDate : new Date())
+    : null;
+  const trackingNumber = parsed.trackingNumber || order.trackingNumber || null;
+  const megaMeta = buildMegaMeta(parsed, targetStatus);
+
+  const deliveryProof = {
+    shippingCompanyId: carrier.id,
+    courierId: order.courierId || null,
+    trackingNumber,
+    deliveredAt,
+  };
+
+  // 1) Shipment mirror (the provider-facing record).
+  const shipment = order.shipments?.[0] || null;
+  const shipmentMeta = {
+    ...parseMetadata(shipment?.metadata),
+    ...megaMeta,
+  };
+  if (shipment) {
+    await safeQuery(() =>
+      prisma.shipment.update({
+        where: { id: shipment.id },
+        data: {
+          shippingCompanyId: carrier.id,
+          carrierType: PROVIDER_KEY,
+          status: targetStatus,
+          trackingNumber: trackingNumber || shipment.trackingNumber,
+          externalShipmentId: parsed.trackingNumber || shipment.externalShipmentId,
+          metadata: JSON.stringify(shipmentMeta),
+          ...(isDelivery ? { collectedAt: deliveredAt } : {}),
+        },
+      })
+    , 2);
+  } else {
+    await safeQuery(() =>
+      prisma.shipment.create({
+        data: {
+          companyId: order.companyId,
+          orderId: order.id,
+          shippingCompanyId: carrier.id,
+          courierId: order.courierId || null,
+          carrierType: PROVIDER_KEY,
+          status: targetStatus,
+          trackingNumber: trackingNumber || null,
+          externalShipmentId: parsed.trackingNumber || null,
+          destinationGovernorate: order.governorate || null,
+          destinationCity: order.city || null,
+          destinationAddress: order.customerAddress || order.shippingAddress || null,
+          currency: order.currency || 'EGP',
+          metadata: JSON.stringify(megaMeta),
+          ...(isDelivery ? { collectedAt: deliveredAt } : {}),
+        },
+      })
+    , 2);
+  }
+
+  // 2) Order status via the canonical path (history + notifications + side effects).
+  const currentStatus = String(order.status || '').toUpperCase();
+  const alreadyDeliveredByMega =
+    isDelivery && currentStatus === 'DELIVERED' && order.providerKey === PROVIDER_KEY && order.deliveredAt;
+  const statusChanged = currentStatus !== targetStatus && !alreadyDeliveredByMega;
+
+  if (statusChanged) {
+    const orderService = require('../services/orderService');
+    const providerLabel = carrier.name || 'ميجا (Mega)';
+    const reason = isDelivery
+      ? `تم التسليم بواسطة: ${providerLabel} — بوليصة ${trackingNumber || 'غير متوفرة'}`
+      : `تحديث حالة شحنة ميجا إلى ${targetStatus} (${parsed.rawStatus || parsed.statusId})`;
+
+    try {
+      await orderService.updateOrderStatus(
+        order.orderNumber,
+        order.companyId,
+        targetStatus,
+        reason,
+        'SYSTEM',
+        'Mega',
+        null,
+        true,
+        {
+          skipCallAttemptGuard: true,
+          skipTransitionValidation: true,
+          providerKey: PROVIDER_KEY,
+          deliveryProof,
+          source: 'mega_webhook',
+        },
+      );
+      await tagLatestHistoryProvider(prisma, order.id, targetStatus);
+    } catch (error) {
+      console.warn(`[MEGA-WEBHOOK] orderService status update failed, applying direct update: ${error.message}`);
+      await safeQuery(() =>
+        prisma.order.update({
+          where: { id: order.id },
+          data: {
+            status: targetStatus,
+            customStatusCode: null,
+            ...deliveryProof,
+            providerKey: PROVIDER_KEY,
+            statusHistory: {
+              create: {
+                status: targetStatus,
+                oldStatus: order.status,
+                providerKey: PROVIDER_KEY,
+                reason,
+                changedBy: 'SYSTEM',
+                userName: 'Mega',
+              },
+            },
+          },
+        })
+      , 2);
+    }
+  } else if (isDelivery && !(await hasMegaDeliveryHistory(prisma, order.id))) {
+    // Order was already DELIVERED for another reason: never add a second delivery
+    // status row, but the provider proof must still be traceable.
+    await safeQuery(() =>
+      prisma.orderStatusHistory.create({
+        data: {
+          orderId: order.id,
+          status: targetStatus,
+          oldStatus: order.status,
+          providerKey: PROVIDER_KEY,
+          reason: `تم التسليم بواسطة: ${carrier.name || 'ميجا (Mega)'} — بوليصة ${trackingNumber || 'غير متوفرة'}`,
+          changedBy: 'SYSTEM',
+          userName: 'Mega',
+        },
+      })
+    , 2);
+  }
+
+  // 3) Guarantee the proof columns are filled even when the status was a no-op.
+  const orderMetadata = {
+    ...parseMetadata(order.metadata),
+    shippingCarrier: PROVIDER_KEY,
+    providerKey: PROVIDER_KEY,
+    ...(trackingNumber ? { trackingNumber: String(trackingNumber) } : {}),
+    ...megaMeta,
+  };
+
+  await safeQuery(() =>
+    prisma.order.update({
+      where: { id: order.id },
+      data: {
+        shippingCompanyId: carrier.id,
+        providerKey: PROVIDER_KEY,
+        ...(order.courierId ? { courierId: order.courierId } : {}),
+        ...(trackingNumber ? { trackingNumber: String(trackingNumber) } : {}),
+        ...(deliveredAt ? { deliveredAt } : {}),
+        metadata: JSON.stringify(orderMetadata),
+      },
+    })
+  , 2);
+
+  console.log(
+    `[MEGA-WEBHOOK] company=${companyId} order=${order.orderNumber} statusId=${parsed.statusId || '-'} providerStatus="${parsed.rawStatus || '-'}" -> ${targetStatus} tracking=${trackingNumber || '-'} deliveredAt=${deliveredAt ? deliveredAt.toISOString() : '-'}`,
+  );
+
+  return {
+    success: true,
+    orderId: order.id,
+    orderNumber: order.orderNumber,
+    providerStatus: parsed.rawStatus,
+    statusId: parsed.statusId,
+    mapsToSystem: targetStatus,
+    trackingNumber,
+    deliveredAt: deliveredAt ? deliveredAt.toISOString() : null,
+  };
+};
+
+router.post(['/webhook', '/webhook/:companyId', '/', '/:companyId'], async (req, res) => {
+  const companyId = req.query?.companyId || req.params?.companyId || null;
+  try {
+    const result = await processMegaWebhook(req.body || {}, {
+      companyId,
+      headers: req.headers,
+    });
+    if (result.skipped === 'INVALID_WEBHOOK_KEY') {
+      return res.status(401).json({ success: false, error: 'Invalid webhook key', code: 'INVALID_WEBHOOK_KEY' });
+    }
+    if (result.skipped === 'MISSING_COMPANY_ID') {
+      return res.status(400).json({ success: false, error: 'companyId is required', code: 'MISSING_COMPANY_ID' });
+    }
+    return res.status(200).json({ success: true, received: true, result });
+  } catch (error) {
+    console.error('[MEGA-WEBHOOK] Error:', error);
+    // Acknowledge to avoid provider retry storms; details stay in the log.
+    return res.status(200).json({ success: true, received: true, processed: false });
+  }
+});
+
+module.exports = router;
+module.exports.processMegaWebhook = processMegaWebhook;
+module.exports.parseWebhookPayload = parseWebhookPayload;

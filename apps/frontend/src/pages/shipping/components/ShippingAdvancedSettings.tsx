@@ -9,7 +9,7 @@ export interface ShippingAdvancedSettingsProps {
   setShowAdvanced: React.Dispatch<React.SetStateAction<boolean>>;
   formData: ShippingCompanyFormData;
   setFormData: React.Dispatch<React.SetStateAction<ShippingCompanyFormData>>;
-  copyWebhookUrl: () => void;
+  copyWebhookUrl: (providerKey?: string, companyId?: string) => void;
 }
 
 export const ShippingAdvancedSettings: React.FC<ShippingAdvancedSettingsProps> = ({
@@ -63,6 +63,7 @@ export const ShippingAdvancedSettings: React.FC<ShippingAdvancedSettingsProps> =
                 <option value="BOSTA">بوستا (Bosta Courier)</option>
                 <option value="TURBO">تربو (Turbo Courier)</option>
                 <option value="HASHTAG">هاشتاج إكسبريس (Hashtag Express)</option>
+                <option value="MEGA">ميجا (Mega)</option>
                 <option value="LG_EXPRESS">LG Express (Accurate Logistics)</option>
                 <option value="MANUAL">أسطول يدوي / مناديب (Manual)</option>
               </select>
@@ -116,7 +117,7 @@ export const ShippingAdvancedSettings: React.FC<ShippingAdvancedSettingsProps> =
 
           {/* Webhook URL — المسار يختلف لكل شركة، ولا يوجد ويب هوك للشركات التي تعمل بالسحب الدوري */}
           {(() => {
-            const webhookPath = getCarrierWebhookPath(formData.providerKey);
+            const webhookPath = getCarrierWebhookPath(formData.providerKey, formData.companyId);
             if (!webhookPath) {
               return (
                 <div className="p-2.5 bg-muted dark:bg-muted rounded-lg border border-border dark:border-border">
@@ -141,7 +142,7 @@ export const ShippingAdvancedSettings: React.FC<ShippingAdvancedSettingsProps> =
                   />
                   <button
                     type="button"
-                    onClick={() => copyWebhookUrl(formData.providerKey)}
+                    onClick={() => copyWebhookUrl(formData.providerKey, formData.companyId)}
                     className="p-1.5 bg-muted hover:bg-muted rounded text-foreground"
                     title="نسخ"
                   >

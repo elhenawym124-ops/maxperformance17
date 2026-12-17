@@ -1,0 +1,218 @@
+jest.mock('axios', () => ({
+  post: jest.fn(),
+}));
+
+jest.mock('../../services/sharedDatabase', () => ({
+  getSharedPrismaClient: jest.fn(),
+  safeQuery: (op) => op(),
+}));
+
+const axios = require('axios');
+const MegaService = require('../../services/megaService');
+
+describe('MegaService', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('formats an order with COD amount, sanitized phone and contents', () => {
+    const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
+    const formatted = service.formatOrderForMega(
+      {
+        id: 'order-1',
+        orderNumber: 'ORD-100',
+        total: 250,
+        paymentStatus: 'PENDING',
+        customerName: 'أحمد محمد',
+        customerPhone: '01012345678',
+        shippingAddress: 'شارع عباس العقاد - مدينة نصر',
+        governorate: 'القاهرة',
+        notes: '',
+      },
+      {},
+      [{ quantity: 2, product: { name: 'قميص' }, size: 'L', color: 'أحمر' }],
+    );
+
+    expect(formatted.orderNumber).toBe('ORD-100');
+    expect(formatted.recipientName).toBe('أحمد محمد');
+    expect(formatted.recipientPhone).toBe('01012345678');
+    expect(formatted.codAmount).toBe(250);
+    expect(formatted.isPrepaid).toBe(false);
+    expect(formatted.pieces).toBe(2);
+    expect(formatted.contents).toContain('قميص');
+    expect(formatted.governorate).toContain('القاهرة');
+  });
+
+  test('prepaid fully-paid orders have zero COD and paid flag', () => {
+    const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
+    const formatted = service.formatOrderForMega(
+      {
+        id: 'order-2',
+        orderNumber: 'ORD-101',
+        total: 300,
+        paymentStatus: 'COMPLETED',
+        customerName: 'سارة',
+        customerPhone: '01112345678',
+        shippingAddress: 'الجيزة',
+      },
+      {},
+      [],
+    );
+    expect(formatted.codAmount).toBe(0);
+    expect(formatted.isPrepaid).toBe(true);
+
+    const payload = service.buildShipmentPayload(formatted, { sector_id: 12 }, {
+      serviceType: 2,
+      senderName: 'متجر سوان',
+      senderPhone: '01000000000',
+      senderAddress: 'المعادي',
+      senderSector: 'القاهرة',
+      allowOpen: true,
+      pod: true,
+    });
+    expect(payload).toMatchObject({
+      sector_id: 12,
+      service_type: 2,
+      price: 0,
+      paid_online: '1',
+      allow_open: '1',
+      allow_partial: '0',
+      pod: '1',
+      sender_name: 'متجر سوان',
+      order_id: 'ORD-101',
+    });
+    expect(payload.phone_1).toBe(Number('01112345678'));
+  });
+
+  test('buildShipmentPayload maps order fields and rejects missing phone', () => {
+    const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
+    const orderData = {
+      orderNumber: 'ORD-200',
+      recipientName: 'عميل',
+      recipientPhone: '01012345678',
+      recipientPhone2: '01112345678',
+      address: 'مدينة نصر',
+      governorate: 'القاهرة',
+      codAmount: 150.5,
+      pieces: 3,
+      weight: 2,
+      notes: 'ملاحظة',
+      contents: 'منتج',
+      sectorId: null,
+    };
+    const payload = service.buildShipmentPayload(orderData, { sector_id: 55 }, {
+      serviceType: 1,
+      allowOpen: false,
+      allowPartial: true,
+      paidOnline: false,
+    });
+    expect(payload).toMatchObject({
+      sector_id: 55,
+      product_name: 'منتج',
+      phone_1: Number('01012345678'),
+      phone_2: Number('01112345678'),
+      service_type: 1,
+      price: 151,
+      weight: '2',
+      address: 'مدينة نصر',
+      client_name: 'عميل',
+      order_id: 'ORD-200',
+      quantity: 3,
+      allow_open: '0',
+      allow_partial: '1',
+      paid_online: '0',
+    });
+    expect(() =>
+      service.buildShipmentPayload({ ...orderData, recipientPhone: '' }, { sector_id: 55 }, {}),
+    ).toThrow(/رقم هاتف/);
+  });
+
+  test('createShipment calls addBulkShipments and maps waybill response', async () => {
+    axios.post.mockResolvedValue({
+      status: 200,
+      data: [{ waybill: 'WY154830', id: '52', qr_code: 'qr', order_id: 'ORD-1', sector_store_name: 'Nasr' }],
+    });
+    const service = new MegaService({
+      apiName: '145011480',
+      apiPassword: 'HEIC@0818',
+      apiUrl: 'https://hazem-halan.com/api/shipment.php',
+      settings: { sectorId: 55, senderName: 'متجر سوان', serviceType: 1 },
+    });
+
+    const result = await service.createShipment({
+      orderNumber: 'ORD-1',
+      recipientName: 'عميل',
+      recipientPhone: '01012345678',
+      address: 'مدينة نصر',
+      codAmount: 100,
+      pieces: 1,
+      weight: 1,
+      contents: 'منتج',
+    });
+
+    expect(result).toMatchObject({
+      success: true,
+      providerKey: 'MEGA',
+      trackingNumber: 'WY154830',
+      externalShipmentId: '52',
+    });
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    const [url, body] = axios.post.mock.calls[0];
+    expect(url).toContain('action=addBulkShipments');
+    expect(body).toMatchObject({ user: '145011480', password: 'HEIC@0818' });
+    expect(body.shipments).toHaveLength(1);
+    expect(body.shipments[0]).toMatchObject({
+      sector_id: 55,
+      order_id: 'ORD-1',
+      sender_name: 'متجر سوان',
+      price: 100,
+    });
+  });
+
+  test('createShipment surfaces Mega API errors', async () => {
+    axios.post.mockResolvedValue({ status: 401, data: 'User Not Found' });
+    const service = new MegaService({
+      apiName: 'bad',
+      apiPassword: 'bad',
+      settings: { sectorId: 55 },
+    });
+
+    await expect(
+      service.createShipment({ orderNumber: 'ORD-9', recipientPhone: '01012345678', contents: 'x' }),
+    ).rejects.toThrow(/خطأ في ربط ميجا/);
+  });
+
+  test('findMatchingSector matches by governorate, keywords and explicit keyword', () => {
+    const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
+    const sectors = [
+      { id: 11, name: 'مدينة نصر', key_words: 'مدينة نصر,عباس العقاد', gov_name: 'القاهرة' },
+      { id: 22, name: 'الهرم', key_words: 'الهرم,فيصل', gov_name: 'الجيزة' },
+    ];
+    expect(service.findMatchingSector(sectors, 'القاهرة شارع عباس العقاد', '')?.id).toBe(11);
+    expect(service.findMatchingSector(sectors, 'الجيزة فيصل', '')?.id).toBe(22);
+    expect(service.findMatchingSector(sectors, 'عنوان غير معروف', 'الهرم')?.id).toBe(22);
+    expect(service.findMatchingSector(sectors, 'عنوان غير معروف', '')).toBeNull();
+  });
+
+  test('testConnection rejects invalid credentials and 200-null responses', async () => {
+    const service = new MegaService({ apiName: 'bad', apiPassword: 'bad' });
+
+    axios.post.mockResolvedValueOnce({ status: 401, data: 'User Not Found' });
+    await expect(service.testConnection()).rejects.toThrow(/رفض خادم ميجا/);
+
+    axios.post.mockResolvedValueOnce({ status: 200, data: null });
+    await expect(service.testConnection()).rejects.toThrow(/رفض خادم ميجا/);
+
+    axios.post.mockResolvedValueOnce({ status: 200, data: [] });
+    await expect(service.testConnection()).rejects.toThrow(/رفض خادم ميجا/);
+
+    axios.post.mockResolvedValueOnce({ status: 200, data: [{ id: 1 }, { id: 2 }] });
+    const result = await service.testConnection();
+    expect(result).toMatchObject({
+      success: true,
+      status: 'CONNECTED',
+      httpStatus: 200,
+      data: { sectorsCount: 2 },
+    });
+  });
+});

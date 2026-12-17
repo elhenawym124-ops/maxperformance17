@@ -10,6 +10,7 @@ const PROVIDER_KEYS = Object.freeze({
   BOSTA: 'BOSTA',
   QP_EXPRESS: 'QP_EXPRESS',
   HASHTAG: 'HASHTAG',
+  MEGA: 'MEGA',
   LG_EXPRESS: 'LG_EXPRESS',
   BOSTA_DEMO: 'BOSTA_DEMO',
   MYLERZ_DEMO: 'MYLERZ_DEMO',
@@ -108,6 +109,9 @@ const normalizeProviderKey = (value, carrier = {}) => {
   if (text.includes('hashtag') || text.includes('هاشتاج')) {
     return PROVIDER_KEYS.HASHTAG;
   }
+  if (text.includes('mega') || text.includes('ميجا')) {
+    return PROVIDER_KEYS.MEGA;
+  }
   if (text.includes('lg') || text.includes('accurate') || text.includes('لوجستك') || text.includes('اكيوريت')) {
     return PROVIDER_KEYS.LG_EXPRESS;
   }
@@ -127,7 +131,7 @@ const normalizeIntegrationMode = (value, providerKey) => {
 
   if (providerKey === PROVIDER_KEYS.MAXP_NETWORK) return 'INTERNAL';
   if (providerKey && providerKey.endsWith('_DEMO')) return 'DEMO';
-  return providerKey === PROVIDER_KEYS.TURBO ? 'LIVE' : 'MANUAL';
+  return providerKey === PROVIDER_KEYS.TURBO || providerKey === PROVIDER_KEYS.MEGA ? 'LIVE' : 'MANUAL';
 };
 
 const normalizeSettings = (settings, providerKey, integrationMode) => {
@@ -666,6 +670,54 @@ const createProviderShipment = async (prisma, shipmentOrId, options = {}) => {
     }
   }
 
+  if (providerKey === PROVIDER_KEYS.MEGA && integrationMode === 'LIVE') {
+    if (!options.allowLiveCreate) {
+      return updateShipmentFromProviderResult(prisma, shipment, provider, {
+        success: false,
+        skipped: true,
+        reason: 'LIVE_CREATE_REQUIRES_EXPLICIT_CONFIRMATION',
+        serviceLevel: provider.serviceLevel,
+      });
+    }
+
+    const MegaService = require('./megaService');
+    const { decryptMegaSettings } = require('./mega/megaCredentials');
+    const megaSettings = decryptMegaSettings(settings);
+    const megaService = new MegaService({
+      apiName: megaSettings.apiName || megaSettings.username || shippingCompany.apiKey,
+      apiPassword: megaSettings.apiPassword || megaSettings.password,
+      apiUrl: shippingCompany.apiUrl || megaSettings.apiUrl,
+      settings: megaSettings,
+    }, shipment.companyId);
+
+    const formattedOrder = megaService.formatOrderForMega(
+      shipment.order || {},
+      shipment.order?.customer || {},
+      shipment.order?.orderItems || [],
+    );
+
+    try {
+      const result = await megaService.createShipment(formattedOrder);
+      return updateShipmentFromProviderResult(prisma, shipment, provider, {
+        success: true,
+        status: 'CREATED',
+        externalShipmentId: result.externalShipmentId,
+        trackingNumber: result.trackingNumber,
+        labelUrl: result.labelUrl || null,
+        serviceLevel: provider.serviceLevel || result.serviceLevel,
+        cost: result.cost ?? null,
+        data: result.data,
+      });
+    } catch (error) {
+      return updateShipmentFromProviderResult(prisma, shipment, provider, {
+        success: false,
+        skipped: true,
+        reason: `MEGA_API_ERROR: ${error.message}`,
+        serviceLevel: provider.serviceLevel,
+      });
+    }
+  }
+
   if (providerKey === PROVIDER_KEYS.LG_EXPRESS && integrationMode === 'LIVE') {
     if (!options.allowLiveCreate) {
       return updateShipmentFromProviderResult(prisma, shipment, provider, {
@@ -802,7 +854,7 @@ const NON_TURBO_INVALID_ORDER_STATUSES = new Set([
 
 /**
  * Auto-create shipments for any active non-Turbo integrated carrier (BOSTA, QP_EXPRESS,
- * HASHTAG, LG_EXPRESS, MAXP_NETWORK, or *_DEMO) configured with autoCreateShipments + matching stage.
+ * HASHTAG, MEGA, LG_EXPRESS, MAXP_NETWORK, or *_DEMO) configured with autoCreateShipments + matching stage.
  */
 const autoCreateNonTurboShipmentsForOrder = async (prisma, orderOrId, companyId, options = {}) => {
   if (!prisma || !companyId || !options.stage) {

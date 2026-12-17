@@ -1,0 +1,26 @@
+/**
+ * Mega (ميجا) Routes
+ * مسارات الربط المباشر مع شركة ميجا
+ */
+
+const express = require('express');
+const router = express.Router();
+const verifyToken = require('../utils/verifyToken');
+const megaController = require('../controller/megaController');
+
+// خريطة تحويل حالات ميجا للحالات القانونية (قراءة فقط — لا تضيف حالات)
+router.get('/status-map', verifyToken.authenticateToken, megaController.getStatusMap);
+
+// إنشاء بوليصة شحن لأوردر
+router.post('/orders/:orderId/shipment', verifyToken.authenticateToken, megaController.createShipment);
+
+// قراءة بوليصة الأوردر
+router.get('/orders/:orderId/shipment', verifyToken.authenticateToken, megaController.getOrderShipment);
+
+// إنشاء بوالص شحن مجمعة
+router.post('/bulk/create-shipments', verifyToken.authenticateToken, megaController.bulkCreateShipments);
+
+// حالة بوليصة من النسخة المحلية (تحديثات ميجا تصل عبر الويب هوك فقط)
+router.get('/track/:trackingNumber', verifyToken.authenticateToken, megaController.trackShipment);
+
+module.exports = router;

@@ -14,6 +14,7 @@ import {
   BostaWizard,
   TurboWizard,
   HashtagWizard,
+  MegaWizard,
   LgWizard,
   ManualFleetWizard,
   MaxpNetworkWizard,
@@ -32,7 +33,7 @@ export interface ShippingCompanyModalProps {
   testingConnection: boolean;
   handleTestConnection: (companyId?: string) => Promise<void>;
   handleSubmit: (e: React.FormEvent) => Promise<void>;
-  copyWebhookUrl: () => void;
+  copyWebhookUrl: (providerKey?: string, companyId?: string) => void;
   handleTriggerChange?: (trigger: string) => Promise<void>;
 }
 
@@ -88,13 +89,14 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
               <label className="block text-xs font-semibold text-foreground mb-1.5">
                 نوع مزوّد الشحن
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-7 gap-1.5 p-1 bg-muted/40 rounded-xl border border-border/80 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-muted/40 rounded-xl border border-border/80 text-xs">
                 {[
                   { key: "MAXP_NETWORK", label: "شحن على MaxP", badge: "شبكة" },
                   { key: "QP_EXPRESS", label: "كيو بي", badge: "LIVE" },
                   { key: "BOSTA", label: "بوستا", badge: "LIVE" },
                   { key: "TURBO", label: "تربو", badge: "LIVE" },
                   { key: "HASHTAG", label: "هاشتاج", badge: "LIVE" },
+                  { key: "MEGA", label: "ميجا", badge: "LIVE" },
                   { key: "LG_EXPRESS", label: "LG Express", badge: "LIVE" },
                   { key: "MANUAL", label: "أسطول يدوي", badge: "يدوي" },
                 ].map((p) => {
@@ -172,6 +174,14 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
 
           {formData.providerKey === "HASHTAG" && (
             <HashtagWizard
+              formData={formData}
+              setFormData={setFormData}
+              editingCompany={editingCompany}
+            />
+          )}
+
+          {formData.providerKey === "MEGA" && (
+            <MegaWizard
               formData={formData}
               setFormData={setFormData}
               editingCompany={editingCompany}

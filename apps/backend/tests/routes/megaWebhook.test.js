@@ -1,0 +1,323 @@
+jest.mock('../../services/orderService', () => ({
+  updateOrderStatus: jest.fn(),
+}));
+
+let mockSharedPrisma = null;
+jest.mock('../../services/sharedDatabase', () => ({
+  getSharedPrismaClient: () => mockSharedPrisma,
+  safeQuery: (op) => op(),
+}));
+
+const express = require('express');
+const request = require('supertest');
+const orderService = require('../../services/orderService');
+const megaWebhookModule = require('../../routes/megaWebhook');
+const { processMegaWebhook, parseWebhookPayload } = megaWebhookModule;
+
+const makeOrder = (overrides = {}) => ({
+  id: 'order-1',
+  orderNumber: 'ORD-1',
+  companyId: 'comp-1',
+  status: 'SHIPPED',
+  providerKey: 'MEGA',
+  trackingNumber: 'WY1',
+  deliveredAt: null,
+  courierId: null,
+  metadata: '{}',
+  governorate: 'القاهرة',
+  city: 'القاهرة',
+  customerAddress: 'مدينة نصر',
+  shippingAddress: 'مدينة نصر',
+  currency: 'EGP',
+  shipments: [{ id: 'shipment-1', metadata: '{}', trackingNumber: 'WY1', courierId: null }],
+  ...overrides,
+});
+
+const makePrisma = ({ carrier, order } = {}) => ({
+  shippingCompany: {
+    findFirst: jest.fn().mockResolvedValue(
+      carrier === undefined
+        ? { id: 'carrier-mega', name: 'Mega (ميجا)', settings: '{}', isActive: true }
+        : carrier,
+    ),
+  },
+  order: {
+    findFirst: jest.fn().mockResolvedValue(order === undefined ? makeOrder() : order),
+    update: jest.fn(async ({ data }) => ({ id: 'order-1', ...data })),
+  },
+  shipment: {
+    update: jest.fn(async ({ data }) => ({ id: 'shipment-1', ...data })),
+    create: jest.fn(async ({ data }) => ({ id: 'shipment-new', ...data })),
+  },
+  orderStatusHistory: {
+    findFirst: jest.fn().mockResolvedValue(null),
+    update: jest.fn(async () => ({})),
+    create: jest.fn(async () => ({})),
+  },
+});
+
+describe('megaWebhook', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    orderService.updateOrderStatus.mockResolvedValue({});
+  });
+
+  test('parseWebhookPayload extracts Mega fields', () => {
+    const parsed = parseWebhookPayload({
+      waybill: 'TS879292',
+      order_id: 'ORD-1',
+      client_id: '121845',
+      status_id: '13',
+      status_ar: 'فشل التسليم',
+      status_en: 'Delivery Failed',
+      reason_id: '40',
+      reason: 'العميل لا يرد',
+      scheduled: '2024-07-10 05:20 AM',
+      notes: 'Status Note',
+      actual_cod: '150.00',
+      images: ['base64a', 'base64b'],
+    });
+    expect(parsed).toMatchObject({
+      trackingNumber: 'TS879292',
+      orderId: 'ORD-1',
+      statusId: '13',
+      statusAr: 'فشل التسليم',
+      statusEn: 'Delivery Failed',
+      imagesCount: 2,
+      actualCod: '150.00',
+    });
+    expect(parsed.orderCandidates).toEqual(['ORD-1', 'TS879292']);
+  });
+
+  test('requires tenant companyId', async () => {
+    const prisma = makePrisma();
+    const result = await processMegaWebhook({ waybill: 'WY1', status_id: '5' }, { prisma });
+    expect(result).toMatchObject({ success: false, skipped: 'MISSING_COMPANY_ID' });
+    expect(prisma.shippingCompany.findFirst).not.toHaveBeenCalled();
+  });
+
+  test('scopes order lookup to companyId', async () => {
+    const prisma = makePrisma();
+    await processMegaWebhook(
+      { waybill: 'WY1', status_id: '5' },
+      { prisma, companyId: 'comp-1' },
+    );
+    expect(prisma.shippingCompany.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { companyId: 'comp-1', providerKey: 'MEGA' } }),
+    );
+    expect(prisma.order.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ companyId: 'comp-1' }),
+      }),
+    );
+  });
+
+  test('validates configured webhook API key header', async () => {
+    const prisma = makePrisma({
+      carrier: {
+        id: 'carrier-mega',
+        name: 'Mega (ميجا)',
+        settings: JSON.stringify({ webhookApiKeyName: 'X-Mega-Key', webhookApiKeyValue: 'secret-123' }),
+        isActive: true,
+      },
+    });
+    const payload = { waybill: 'WY1', status_id: '5' };
+
+    const missing = await processMegaWebhook(payload, { prisma, companyId: 'comp-1', headers: {} });
+    expect(missing).toMatchObject({ success: false, skipped: 'INVALID_WEBHOOK_KEY' });
+    expect(prisma.order.findFirst).not.toHaveBeenCalled();
+
+    const wrong = await processMegaWebhook(payload, {
+      prisma,
+      companyId: 'comp-1',
+      headers: { 'x-mega-key': 'nope' },
+    });
+    expect(wrong).toMatchObject({ success: false, skipped: 'INVALID_WEBHOOK_KEY' });
+
+    const ok = await processMegaWebhook(payload, {
+      prisma,
+      companyId: 'comp-1',
+      headers: { 'x-mega-key': 'secret-123' },
+    });
+    expect(ok.success).toBe(true);
+    expect(ok.mapsToSystem).toBe('DELIVERED');
+  });
+
+  test('allows webhook without configured key (Hashtag/LG behavior)', async () => {
+    const prisma = makePrisma();
+    const result = await processMegaWebhook(
+      { waybill: 'WY1', status_id: '5' },
+      { prisma, companyId: 'comp-1', headers: {} },
+    );
+    expect(result.success).toBe(true);
+  });
+
+  test('unknown status ID is a no-op (no shipment/order writes)', async () => {
+    const prisma = makePrisma();
+    const result = await processMegaWebhook(
+      { waybill: 'WY1', status_id: '99999', status_ar: 'تسليم ناجح', status_en: 'Delivered' },
+      { prisma, companyId: 'comp-1' },
+    );
+    expect(result).toMatchObject({ success: false, skipped: 'UNKNOWN_PROVIDER_STATUS' });
+    expect(prisma.shipment.update).not.toHaveBeenCalled();
+    expect(prisma.shipment.create).not.toHaveBeenCalled();
+    expect(prisma.order.update).not.toHaveBeenCalled();
+    expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+  });
+
+  test('delivered status writes proof columns, shipment mirror and MEGA history', async () => {
+    const prisma = makePrisma();
+    const result = await processMegaWebhook(
+      {
+        waybill: 'WY154830',
+        order_id: 'ORD-1',
+        status_id: '5',
+        status_ar: 'تسليم ناجح',
+        status_en: 'Delivered',
+        actual_cod: '250.00',
+        updated_cod: '250.00',
+        reason_id: '0',
+        reason: '',
+        images: ['img1'],
+      },
+      { prisma, companyId: 'comp-1' },
+    );
+
+    expect(result).toMatchObject({
+      success: true,
+      orderNumber: 'ORD-1',
+      mapsToSystem: 'DELIVERED',
+      trackingNumber: 'WY154830',
+    });
+    expect(result.deliveredAt).toBeTruthy();
+
+    expect(prisma.shipment.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'shipment-1' },
+        data: expect.objectContaining({
+          shippingCompanyId: 'carrier-mega',
+          carrierType: 'MEGA',
+          status: 'DELIVERED',
+          trackingNumber: 'WY154830',
+          collectedAt: expect.any(Date),
+        }),
+      }),
+    );
+
+    expect(orderService.updateOrderStatus).toHaveBeenCalledWith(
+      'ORD-1',
+      'comp-1',
+      'DELIVERED',
+      expect.stringContaining('ميجا'),
+      'SYSTEM',
+      'Mega',
+      null,
+      true,
+      expect.objectContaining({
+        providerKey: 'MEGA',
+        deliveryProof: expect.objectContaining({
+          shippingCompanyId: 'carrier-mega',
+          trackingNumber: 'WY154830',
+          deliveredAt: expect.any(Date),
+        }),
+      }),
+    );
+
+    const orderUpdateCall = prisma.order.update.mock.calls[prisma.order.update.mock.calls.length - 1][0];
+    expect(orderUpdateCall.data).toMatchObject({
+      shippingCompanyId: 'carrier-mega',
+      providerKey: 'MEGA',
+      trackingNumber: 'WY154830',
+      deliveredAt: expect.any(Date),
+    });
+    const metadata = JSON.parse(orderUpdateCall.data.metadata);
+    expect(metadata).toMatchObject({
+      shippingCarrier: 'MEGA',
+      providerKey: 'MEGA',
+      megaStatusId: '5',
+      megaMapsToSystem: 'DELIVERED',
+      megaActualCod: '250.00',
+      megaUpdatedCod: '250.00',
+      megaImagesCount: 1,
+    });
+  });
+
+  test('falls back to direct order update when orderService fails', async () => {
+    orderService.updateOrderStatus.mockRejectedValue(new Error('workflow blocked'));
+    const prisma = makePrisma();
+    const result = await processMegaWebhook(
+      { waybill: 'WY1', status_id: '13', status_ar: 'فشل التسليم', status_en: 'Delivery Failed' },
+      { prisma, companyId: 'comp-1' },
+    );
+
+    expect(result).toMatchObject({ success: true, mapsToSystem: 'OUT_FOR_DELIVERY' });
+    const directCall = prisma.order.update.mock.calls.find(
+      (call) => call[0]?.data?.statusHistory?.create,
+    );
+    expect(directCall).toBeTruthy();
+    expect(directCall[0].data.statusHistory.create.providerKey).toBe('MEGA');
+    expect(directCall[0].data.providerKey).toBe('MEGA');
+  });
+
+  test('code 7 resolves from label: return vs exchange/fetch', async () => {
+    const prismaReturn = makePrisma();
+    const returned = await processMegaWebhook(
+      { waybill: 'WY1', status_id: '7', status_ar: 'تم الارتجاع' },
+      { prisma: prismaReturn, companyId: 'comp-1' },
+    );
+    expect(returned.mapsToSystem).toBe('RETURNED');
+
+    const prismaExchange = makePrisma({ order: makeOrder({ status: 'PROCESSING' }) });
+    const processing = await processMegaWebhook(
+      { waybill: 'WY1', status_id: '7', status_ar: 'استبدال او جلب طرد' },
+      { prisma: prismaExchange, companyId: 'comp-1' },
+    );
+    expect(processing.mapsToSystem).toBe('PROCESSING');
+  });
+
+  test('returns ORDER_NOT_FOUND when order is outside tenant', async () => {
+    const prisma = makePrisma({ order: null });
+    const result = await processMegaWebhook(
+      { waybill: 'OTHER', status_id: '5' },
+      { prisma, companyId: 'comp-2' },
+    );
+    expect(result).toMatchObject({ success: false, skipped: 'ORDER_NOT_FOUND' });
+    expect(prisma.order.update).not.toHaveBeenCalled();
+  });
+
+  test('route responds 400 without companyId and 401 on invalid key', async () => {
+    const app = express();
+    app.use(express.json());
+    app.use('/api/v1/mega-webhook', megaWebhookModule);
+
+    mockSharedPrisma = makePrisma();
+    const missing = await request(app)
+      .post('/api/v1/mega-webhook/webhook')
+      .send({ waybill: 'WY1', status_id: '5' });
+    expect(missing.status).toBe(400);
+    expect(missing.body.code).toBe('MISSING_COMPANY_ID');
+
+    mockSharedPrisma = makePrisma({
+      carrier: {
+        id: 'carrier-mega',
+        name: 'Mega (ميجا)',
+        settings: JSON.stringify({ webhookApiKeyName: 'X-Mega-Key', webhookApiKeyValue: 'secret-123' }),
+        isActive: true,
+      },
+    });
+    const invalid = await request(app)
+      .post('/api/v1/mega-webhook/webhook?companyId=comp-1')
+      .set('X-Mega-Key', 'wrong')
+      .send({ waybill: 'WY1', status_id: '5' });
+    expect(invalid.status).toBe(401);
+    expect(invalid.body.code).toBe('INVALID_WEBHOOK_KEY');
+
+    const valid = await request(app)
+      .post('/api/v1/mega-webhook/webhook?companyId=comp-1')
+      .set('X-Mega-Key', 'secret-123')
+      .send({ waybill: 'WY1', status_id: '5' });
+    expect(valid.status).toBe(200);
+    expect(valid.body.success).toBe(true);
+    expect(valid.body.result.mapsToSystem).toBe('DELIVERED');
+  });
+});

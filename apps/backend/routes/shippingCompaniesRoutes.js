@@ -9,6 +9,14 @@ const {
   redactHashtagCompany,
   parseSettings: parseHashtagSettings,
 } = require('../services/hashtag/hashtagCredentials');
+const {
+  encryptMegaSettings,
+  decryptMegaSettings,
+  redactMegaCompany,
+  parseSettings: parseMegaSettings,
+} = require('../services/mega/megaCredentials');
+
+const redactShippingCompany = (company) => redactMegaCompany(redactHashtagCompany(company));
 
 const buildSlug = (value) =>
   String(value || '')
@@ -133,6 +141,24 @@ const buildProviderFields = (body, carrier = {}) => {
   if (body.apiKey !== undefined && body.apiKey) settings.apiKey = String(body.apiKey).trim();
   if (body.linkedCompanyId !== undefined) settings.linkedCompanyId = String(body.linkedCompanyId).trim();
 
+  // Mega carrier-specific wire fields
+  if (body.webhookApiKeyName !== undefined) settings.webhookApiKeyName = String(body.webhookApiKeyName).trim();
+  if (body.webhookApiKeyValue !== undefined && String(body.webhookApiKeyValue).trim()) {
+    settings.webhookApiKeyValue = String(body.webhookApiKeyValue).trim();
+  }
+  const MEGA_TOP_LEVEL_TEXT_FIELDS = [
+    'senderName', 'senderPhone', 'senderAddress', 'senderSector', 'sectorKeyword', 'nationalId',
+  ];
+  for (const field of MEGA_TOP_LEVEL_TEXT_FIELDS) {
+    if (body[field] !== undefined) settings[field] = String(body[field]).trim();
+  }
+  if (body.serviceType !== undefined && body.serviceType !== '') {
+    settings.serviceType = Number(body.serviceType) || 1;
+  }
+  for (const field of ['allowOpen', 'allowPartial', 'pod', 'paidOnline']) {
+    if (body[field] !== undefined) settings[field] = Boolean(body[field]);
+  }
+
   const resFields = {
     providerKey,
     integrationMode,
@@ -244,6 +270,24 @@ const ensureDefaultShippingCompanies = async (prisma, companyId) => {
         },
       }).catch((e) => console.warn('Could not auto-seed LG Express:', e.message));
     }
+
+    // 6. Ensure Mega (default inactive)
+    if (!existingKeys.has('MEGA') && !existingSlugs.has('mega')) {
+      await prisma.shippingCompany.create({
+        data: {
+          companyId,
+          name: 'Mega (ميجا)',
+          slug: 'mega',
+          providerKey: 'MEGA',
+          integrationMode: 'LIVE',
+          website: 'https://hazem-halan.com',
+          apiUrl: 'https://hazem-halan.com/api/shipment.php',
+          phone: '',
+          isActive: false,
+        },
+      }).catch((e) => console.warn('Could not auto-seed Mega:', e.message));
+    }
+
     if (company?.turboApiKey) {
       await prisma.shippingCompany.updateMany({
         where: {
@@ -285,7 +329,7 @@ const deduplicateShippingCompanies = (list) => {
     return new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0);
   });
   for (const item of sorted) {
-    if (item.providerKey && ['QP_EXPRESS', 'BOSTA', 'TURBO', 'HASHTAG'].includes(item.providerKey)) {
+    if (item.providerKey && ['QP_EXPRESS', 'BOSTA', 'TURBO', 'HASHTAG', 'MEGA'].includes(item.providerKey)) {
       if (seenStandardKeys.has(item.providerKey)) continue;
       seenStandardKeys.add(item.providerKey);
     }
@@ -306,7 +350,7 @@ router.get('/active-carriers', verifyToken.authenticateToken, async (req, res) =
       orderBy: { createdAt: 'desc' },
     });
 
-    res.json({ success: true, data: deduplicateShippingCompanies(companies).map(redactHashtagCompany) });
+    res.json({ success: true, data: deduplicateShippingCompanies(companies).map(redactShippingCompany) });
   } catch (error) {
     console.error('Error fetching active shipping companies:', error);
     res.status(500).json({ success: false, error: error.message });
@@ -350,7 +394,7 @@ router.get('/', verifyToken.authenticateToken, async (req, res) => {
         where,
         orderBy: { createdAt: 'desc' },
       });
-      return res.json({ success: true, data: deduplicateShippingCompanies(companies).map(redactHashtagCompany) });
+      return res.json({ success: true, data: deduplicateShippingCompanies(companies).map(redactShippingCompany) });
     }
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
@@ -367,7 +411,7 @@ router.get('/', verifyToken.authenticateToken, async (req, res) => {
       }),
     ]);
 
-    const dedupedCompanies = deduplicateShippingCompanies(companies).map(redactHashtagCompany);
+    const dedupedCompanies = deduplicateShippingCompanies(companies).map(redactShippingCompany);
     const totalPages = Math.ceil(total / take) || 1;
 
     res.json({
@@ -532,7 +576,7 @@ router.get('/:idOrSlug', verifyToken.authenticateToken, async (req, res) => {
       return res.status(404).json({ success: false, error: 'لم يتم العثور على الشركة' });
     }
 
-    res.json({ success: true, data: redactHashtagCompany(company) });
+    res.json({ success: true, data: redactShippingCompany(company) });
   } catch (error) {
     console.error('Error fetching shipping company:', error);
     res.status(500).json({ success: false, error: error.message });
@@ -624,6 +668,14 @@ router.post('/', verifyToken.authenticateToken, async (req, res) => {
       providerFields.settings = encryptHashtagSettings(providerFields.settings, null);
     }
 
+    if (providerFields.providerKey === 'MEGA' && !finalApiUrl) {
+      finalApiUrl = 'https://hazem-halan.com/api/shipment.php';
+    }
+
+    if (providerFields.providerKey === 'MEGA') {
+      providerFields.settings = encryptMegaSettings(providerFields.settings, null);
+    }
+
     const company = await prisma.shippingCompany.create({
       data: {
         name,
@@ -631,7 +683,7 @@ router.post('/', verifyToken.authenticateToken, async (req, res) => {
         phone,
         email,
         website,
-        apiKey: providerFields.providerKey === 'HASHTAG' ? null : apiKey,
+        apiKey: providerFields.providerKey === 'HASHTAG' || providerFields.providerKey === 'MEGA' ? null : apiKey,
         apiUrl: finalApiUrl,
         ...providerFields,
         isActive: isActive !== undefined ? isActive : true,
@@ -670,7 +722,7 @@ router.post('/', verifyToken.authenticateToken, async (req, res) => {
       await syncTurboAiSettingsToCompany(prisma, companyId, parsedSettings);
     }
 
-    res.json({ success: true, data: redactHashtagCompany(company) });
+    res.json({ success: true, data: redactShippingCompany(company) });
   } catch (error) {
     console.error('Error creating shipping company:', error);
     res.status(500).json({ success: false, error: error.message });
@@ -774,6 +826,14 @@ router.put('/:id', verifyToken.authenticateToken, async (req, res) => {
       providerFields.settings = encryptHashtagSettings(providerFields.settings, existing.settings);
     }
 
+    if (providerFields.providerKey === 'MEGA' && !finalApiUrl) {
+      finalApiUrl = 'https://hazem-halan.com/api/shipment.php';
+    }
+
+    if (providerFields.providerKey === 'MEGA') {
+      providerFields.settings = encryptMegaSettings(providerFields.settings, existing.settings);
+    }
+
     const updated = await prisma.shippingCompany.update({
       where: { id },
       data: {
@@ -782,7 +842,7 @@ router.put('/:id', verifyToken.authenticateToken, async (req, res) => {
         phone: phone !== undefined ? phone : existing.phone,
         email: email !== undefined ? email : existing.email,
         website: website !== undefined ? website : existing.website,
-        apiKey: providerFields.providerKey === 'HASHTAG' ? null : (apiKey !== undefined ? apiKey : existing.apiKey),
+        apiKey: providerFields.providerKey === 'HASHTAG' || providerFields.providerKey === 'MEGA' ? null : (apiKey !== undefined ? apiKey : existing.apiKey),
         apiUrl: finalApiUrl,
         ...providerFields,
         isActive: isActive !== undefined ? isActive : existing.isActive,
@@ -826,7 +886,7 @@ router.put('/:id', verifyToken.authenticateToken, async (req, res) => {
       await syncTurboAiSettingsToCompany(prisma, companyId, parsedSettings);
     }
 
-    res.json({ success: true, data: redactHashtagCompany(updated), message: 'تم تحديث إعدادات الشركة بنجاح' });
+    res.json({ success: true, data: redactShippingCompany(updated), message: 'تم تحديث إعدادات الشركة بنجاح' });
   } catch (error) {
     console.error('Error updating shipping company:', error);
     res.status(500).json({ success: false, error: error.message });
@@ -872,7 +932,7 @@ router.patch('/:id/toggle', verifyToken.authenticateToken, async (req, res) => {
 
     res.json({
       success: true,
-      data: redactHashtagCompany(updated),
+      data: redactShippingCompany(updated),
       message: newStatus ? 'تم تفعيل العمل مع الشركة بنجاح' : 'تم إيقاف العمل مع الشركة مؤقتاً',
     });
   } catch (error) {
@@ -1121,6 +1181,71 @@ router.post('/:id/test-connection', verifyToken.authenticateToken, async (req, r
       }
     }
 
+    if (providerKey === 'MEGA') {
+      const settings = decryptMegaSettings(company.settings);
+      const apiName =
+        req.body?.apiName ||
+        req.body?.username ||
+        req.body?.apiKey ||
+        settings.apiName ||
+        settings.username ||
+        company.apiKey;
+      const apiPassword =
+        req.body?.apiPassword ||
+        req.body?.password ||
+        settings.apiPassword ||
+        settings.password;
+
+      if (!apiName || !apiPassword) {
+        return res.status(400).json({
+          success: false,
+          error: 'يرجى إدخال اسم الـ API (API NAME) وكلمة المرور (API PASSWORD) الخاصة بشركة ميجا',
+        });
+      }
+
+      try {
+        const MegaService = require('../services/megaService');
+        const mega = new MegaService({
+          apiName,
+          apiPassword,
+          apiUrl: req.body?.apiUrl || company.apiUrl,
+        }, companyId);
+
+        const result = await mega.testConnection({ apiName, apiPassword });
+
+        // Durable audit trail of the real provider ping (time + HTTP status), while
+        // keeping the encrypted credentials untouched.
+        const storedSettings = parseMegaSettings(company.settings);
+        await prisma.shippingCompany.update({
+          where: { id: company.id },
+          data: {
+            settings: JSON.stringify({
+              ...storedSettings,
+              lastConnectionTestAt: result.testedAt || new Date().toISOString(),
+              lastConnectionTestOk: true,
+              lastConnectionTestHttpStatus: result.httpStatus || null,
+            }),
+          },
+        }).catch((e) => console.warn('Non-blocking mega test-log save error:', e.message));
+
+        return res.json({
+          success: true,
+          status: 'CONNECTED',
+          message: result.message || 'تم التحقق من بيانات الاتصال بشركة ميجا بنجاح',
+          data: {
+            apiName,
+            testedAt: result.testedAt,
+            httpStatus: result.httpStatus,
+          },
+        });
+      } catch (err) {
+        return res.status(400).json({
+          success: false,
+          error: `فحص الاتصال بشركة ميجا: ${err.message}`,
+        });
+      }
+    }
+
     if (providerKey === 'LG_EXPRESS') {
       const settings = shippingProviderService.safeJsonParse(company.settings, {});
       const username = req.body?.username || req.body?.apiName || settings.username || settings.apiName || company.apiKey;
@@ -1183,8 +1308,8 @@ router.delete('/:id', verifyToken.authenticateToken, async (req, res) => {
     }
 
     // 403 Forbidden for built-in / integrated providers
-    const BUILTIN_PROVIDER_KEYS = new Set(['TURBO', 'BOSTA', 'QP_EXPRESS', 'HASHTAG', 'LG_EXPRESS', 'BOSTA_DEMO', 'MYLERZ_DEMO', 'ARAMEX_DEMO']);
-    const BUILTIN_SLUGS = new Set(['turbo', 'bosta', 'qp-express', 'qp_express', 'hashtag', 'hashtag-express', 'lg-express']);
+    const BUILTIN_PROVIDER_KEYS = new Set(['TURBO', 'BOSTA', 'QP_EXPRESS', 'HASHTAG', 'MEGA', 'LG_EXPRESS', 'BOSTA_DEMO', 'MYLERZ_DEMO', 'ARAMEX_DEMO']);
+    const BUILTIN_SLUGS = new Set(['turbo', 'bosta', 'qp-express', 'qp_express', 'hashtag', 'hashtag-express', 'mega', 'lg-express']);
     const normKey = String(existing.providerKey || '').trim().toUpperCase();
     const normSlug = String(existing.slug || '').trim().toLowerCase();
     if (BUILTIN_PROVIDER_KEYS.has(normKey) || BUILTIN_SLUGS.has(normSlug)) {

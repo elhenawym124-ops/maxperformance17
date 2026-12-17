@@ -94,6 +94,7 @@ export const useShippingCompaniesData = () => {
       if (item.providerKey === 'TURBO') return 3;
       if (item.providerKey === 'HASHTAG') return 4;
       if (item.providerKey === 'LG_EXPRESS') return 5;
+      if (item.providerKey === 'MEGA') return 6;
       return 10;
     };
 
@@ -105,7 +106,7 @@ export const useShippingCompaniesData = () => {
     });
 
     for (const c of sorted) {
-      if (c.providerKey && ['QP_EXPRESS', 'BOSTA', 'TURBO', 'HASHTAG', 'LG_EXPRESS'].includes(c.providerKey)) {
+      if (c.providerKey && ['QP_EXPRESS', 'BOSTA', 'TURBO', 'HASHTAG', 'LG_EXPRESS', 'MEGA'].includes(c.providerKey)) {
         if (seenStandardKeys.has(c.providerKey)) continue;
         seenStandardKeys.add(c.providerKey);
       }
@@ -115,8 +116,8 @@ export const useShippingCompaniesData = () => {
     return result;
   }, [companies]);
 
-  const copyWebhookUrl = (providerKey?: string) => {
-    const path = getCarrierWebhookPath(providerKey);
+  const copyWebhookUrl = (providerKey?: string, companyId?: string) => {
+    const path = getCarrierWebhookPath(providerKey, companyId);
     if (!path) {
       toast.error('هذه الشركة تعمل بالسحب الدوري ولا تدعم الويب هوك');
       return;

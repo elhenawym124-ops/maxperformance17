@@ -34,6 +34,19 @@ export const INITIAL_SHIPPING_FORM_DATA: ShippingCompanyFormData = {
   pickupAddress: '',
   mainClientCode: '',
   senderNumber: '',
+  companyId: '',
+  webhookApiKeyName: '',
+  webhookApiKeyValue: '',
+  megaSenderName: '',
+  megaSenderPhone: '',
+  megaSenderAddress: '',
+  megaSenderSector: '',
+  megaSectorKeyword: '',
+  megaServiceType: '1',
+  megaAllowOpen: false,
+  megaAllowPartial: false,
+  megaPod: false,
+  megaPaidOnline: false,
 };
 
 export const useShippingCompanyForm = (onSuccess: () => void) => {
@@ -115,6 +128,7 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
     setFormData({
       name: company.name,
       slug: company.slug || '',
+      companyId: company.companyId || '',
       phone: company.phone || '',
       email: company.email || '',
       website: company.website || '',
@@ -127,6 +141,8 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
           ? 'https://app.bosta.co'
           : company.providerKey === 'HASHTAG'
           ? 'https://hashtag-express.com/app'
+          : company.providerKey === 'MEGA'
+          ? 'https://hazem-halan.com/api/shipment.php'
           : company.providerKey === 'LG_EXPRESS'
           ? 'https://a2x.lg.accuratess.com:8443/graphql'
           : ''),
@@ -148,6 +164,19 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
       pickupAddress: settings.pickupAddress || '',
       mainClientCode: settings.mainClientCode ? String(settings.mainClientCode) : '',
       senderNumber: settings.senderNumber || '',
+      webhookApiKeyName: settings.webhookApiKeyName || '',
+      webhookApiKeyValue: '',
+      megaSenderName: settings.senderName || '',
+      megaSenderPhone: settings.senderPhone || '',
+      megaSenderAddress: settings.senderAddress || '',
+      megaSenderSector: settings.senderSector || '',
+      megaSectorKeyword: settings.sectorKeyword || '',
+      megaServiceType: settings.serviceType ? String(settings.serviceType) : '1',
+      megaAllowOpen: Boolean(settings.allowOpen),
+      megaAllowPartial: Boolean(settings.allowPartial),
+      megaPod: Boolean(settings.pod),
+      megaPaidOnline: Boolean(settings.paidOnline),
+      hasWebhookKey: Boolean(company.hasWebhookKey),
     });
     setShowModal(true);
   };
@@ -194,6 +223,22 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
         senderNumber: formData.senderNumber || undefined,
         apiKey: formData.apiKey || undefined,
         linkedCompanyId: formData.linkedCompanyId || undefined,
+        ...(formData.providerKey === 'MEGA'
+          ? {
+              webhookApiKeyName: formData.webhookApiKeyName || undefined,
+              webhookApiKeyValue: formData.webhookApiKeyValue || undefined,
+              senderName: formData.megaSenderName || undefined,
+              senderPhone: formData.megaSenderPhone || undefined,
+              senderAddress: formData.megaSenderAddress || undefined,
+              senderSector: formData.megaSenderSector || undefined,
+              sectorKeyword: formData.megaSectorKeyword || undefined,
+              serviceType: Number(formData.megaServiceType) || 1,
+              allowOpen: Boolean(formData.megaAllowOpen),
+              allowPartial: Boolean(formData.megaAllowPartial),
+              pod: Boolean(formData.megaPod),
+              paidOnline: Boolean(formData.megaPaidOnline),
+            }
+          : {}),
       };
 
       const resolvedIntegrationMode =
@@ -206,6 +251,15 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
           : formData.providerKey === 'TURBO' && formData.apiKey
           ? 'LIVE'
           : formData.providerKey === 'HASHTAG' && (formData.apiName || formData.apiPassword || formData.username || formData.password || formData.apiKey)
+          ? 'LIVE'
+          : formData.providerKey === 'MEGA' && (
+              formData.apiName ||
+              formData.apiPassword ||
+              formData.username ||
+              formData.password ||
+              formData.apiKey ||
+              editingCompany?.hasApiCredentials
+            )
           ? 'LIVE'
           : formData.providerKey === 'LG_EXPRESS' && (formData.username || formData.password || formData.apiKey)
           ? 'LIVE'

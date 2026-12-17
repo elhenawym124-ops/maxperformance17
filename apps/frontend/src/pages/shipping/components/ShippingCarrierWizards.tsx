@@ -300,6 +300,250 @@ export const HashtagWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "set
   </div>
 );
 
+export const MegaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFormData" | "editingCompany">> = ({
+  formData,
+  setFormData,
+  editingCompany,
+}) => {
+  const apiNameValue = formData.apiName || formData.username || "";
+  const apiPasswordValue = formData.apiPassword || formData.password || "";
+  const inputClass =
+    "w-full px-3 py-2 text-xs sm:text-sm border border-border rounded-lg bg-white dark:bg-muted text-foreground focus:ring-2 focus:ring-success";
+
+  return (
+    <div className="space-y-3.5">
+      <div className="p-3.5 bg-gradient-to-r from-success/90 to-success/60 dark:from-success/40 dark:to-success/20 rounded-xl border border-success dark:border-success/60 space-y-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-sm text-success dark:text-success">
+              ميجا (Mega)
+            </span>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/60 dark:text-success font-bold">
+              ربط مباشر حقيقي (LIVE)
+            </span>
+          </div>
+          {apiNameValue ? (
+            <span className="text-xs font-mono font-bold text-success dark:text-success bg-success dark:bg-success/60 px-2.5 py-0.5 rounded-md">
+              الحساب: #{apiNameValue}
+            </span>
+          ) : editingCompany?.hasApiCredentials ? (
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success font-bold">
+              بيانات الاعتماد محفوظة مشفرة
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs font-semibold text-foreground dark:text-muted-foreground mb-1">
+            اسم الـ API (API NAME) *
+          </label>
+          <input
+            type="text"
+            required={!editingCompany?.hasApiCredentials}
+            value={apiNameValue}
+            onChange={(e) => {
+              const val = e.target.value;
+              setFormData((prev) => ({ ...prev, apiName: val, username: val }));
+            }}
+            placeholder={
+              editingCompany?.hasApiCredentials
+                ? "•••••••• (محفوظ مشفر)"
+                : "API NAME من ميجا"
+            }
+            className={`${inputClass} font-mono`}
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-foreground dark:text-muted-foreground mb-1">
+            كلمة مرور الـ API (API PASSWORD) *
+          </label>
+          <input
+            type="password"
+            required={!editingCompany || !editingCompany.hasApiCredentials}
+            value={apiPasswordValue}
+            onChange={(e) => {
+              const val = e.target.value;
+              setFormData((prev) => ({ ...prev, apiPassword: val, password: val }));
+            }}
+            placeholder={
+              editingCompany
+                ? "•••••••• (اتركها للإبقاء على الحالية)"
+                : "API PASSWORD من ميجا"
+            }
+            className={inputClass}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs font-semibold text-foreground dark:text-muted-foreground mb-1">
+            اسم هيدر مفتاح الويب هوك (Webhook API Key Name)
+          </label>
+          <input
+            type="text"
+            value={formData.webhookApiKeyName || ""}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, webhookApiKeyName: e.target.value }))
+            }
+            placeholder="مثال: X-Mega-Key"
+            className={`${inputClass} font-mono`}
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-foreground dark:text-muted-foreground mb-1">
+            قيمة مفتاح الويب هوك (Webhook API Key Value)
+          </label>
+          <input
+            type="password"
+            value={formData.webhookApiKeyValue || ""}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, webhookApiKeyValue: e.target.value }))
+            }
+            placeholder={
+              editingCompany?.hasWebhookKey
+                ? "•••••••• (محفوظ مشفر - اتركه للإبقاء على الحالي)"
+                : "قيمة المفتاح المتفق عليها مع ميجا"
+            }
+            className={`${inputClass} font-mono`}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs font-medium text-foreground mb-1">
+            اسم الراسل (Sender Name)
+          </label>
+          <input
+            type="text"
+            value={formData.megaSenderName || ""}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, megaSenderName: e.target.value }))
+            }
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-foreground mb-1">
+            هاتف الراسل (Sender Phone)
+          </label>
+          <input
+            type="text"
+            value={formData.megaSenderPhone || ""}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, megaSenderPhone: e.target.value }))
+            }
+            className={`${inputClass} font-mono`}
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-foreground mb-1">
+            عنوان الراسل (Sender Address)
+          </label>
+          <input
+            type="text"
+            value={formData.megaSenderAddress || ""}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, megaSenderAddress: e.target.value }))
+            }
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-foreground mb-1">
+            قطاع الراسل (Sender Sector)
+          </label>
+          <input
+            type="text"
+            value={formData.megaSenderSector || ""}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, megaSenderSector: e.target.value }))
+            }
+            className={inputClass}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs font-medium text-foreground mb-1">
+            كلمة مفتاحية لقطاع التوصيل (Sector Keyword)
+          </label>
+          <input
+            type="text"
+            value={formData.megaSectorKeyword || ""}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, megaSectorKeyword: e.target.value }))
+            }
+            placeholder="مثال: مدينة نصر"
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-foreground mb-1">
+            نوع الخدمة (Service Type)
+          </label>
+          <select
+            value={formData.megaServiceType || "1"}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, megaServiceType: e.target.value }))
+            }
+            className={inputClass}
+          >
+            <option value="1">1 - تحصيل وتسليم</option>
+            <option value="2">2 - استبدال شحنة</option>
+            <option value="3">3 - طرد استرجاع</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+        {(
+          [
+            ["megaAllowOpen", "سماح بالفتح"],
+            ["megaAllowPartial", "سماح بالتسليم الجزئي"],
+            ["megaPod", "إثبات التسليم (POD)"],
+            ["megaPaidOnline", "مدفوع أونلاين"],
+          ] as const
+        ).map(([field, label]) => (
+          <label key={field} className="flex items-center gap-1.5 p-2 rounded-lg border border-border bg-muted/30 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={Boolean(formData[field])}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  [field]: e.target.checked,
+                } as ShippingCompanyFormData))
+              }
+              className="h-3.5 w-3.5 rounded border-border text-primary"
+            />
+            <span className="font-medium text-foreground">{label}</span>
+          </label>
+        ))}
+      </div>
+
+      <div>
+        <label className="block text-xs font-medium text-foreground mb-1">
+          ملاحظات التسليم والمعاينة الافتراضية للبوليصة (اختياري)
+        </label>
+        <input
+          type="text"
+          value={formData.defaultNotes}
+          onChange={(e) => setFormData((prev) => ({ ...prev, defaultNotes: e.target.value }))}
+          placeholder="مثال: يسمح بالمعاينة مع المندوب قبل الاستلام"
+          className={inputClass}
+        />
+      </div>
+    </div>
+  );
+};
+
 export const LgWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFormData" | "editingCompany">> = ({
   formData,
   setFormData,

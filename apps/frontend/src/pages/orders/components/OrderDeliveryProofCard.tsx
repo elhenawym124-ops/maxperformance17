@@ -11,11 +11,16 @@ export const OrderDeliveryProofCard: React.FC<OrderDeliveryProofCardProps> = ({ 
   const deliveredAt = order.deliveredAt;
   const trackingNumber = order.trackingNumber;
 
-  if (!deliveredAt && !(providerKey === "HASHTAG" && trackingNumber)) return null;
+  const proofProviders = new Set(["HASHTAG", "MEGA"]);
+  if (!deliveredAt && !(proofProviders.has(providerKey) && trackingNumber)) return null;
 
   const providerName =
     order.shippingCompany?.name ||
-    (providerKey === "HASHTAG" ? "هاشتاج إكسبريس (Hashtag Express)" : providerKey || "شركة الشحن");
+    (providerKey === "HASHTAG"
+      ? "هاشتاج إكسبريس (Hashtag Express)"
+      : providerKey === "MEGA"
+      ? "ميجا (Mega)"
+      : providerKey || "شركة الشحن");
   const courierName = order.courier?.name;
   const formattedDeliveredAt = deliveredAt
     ? new Date(deliveredAt).toLocaleString("ar-EG", {

@@ -237,6 +237,11 @@ export const OrderStatusBadgeRail: React.FC<OrderStatusBadgeRailProps> = ({
           <Truck className="h-3.5 w-3.5 shrink-0" />
           <span>هاشتاج: {sStatus === "DELIVERED" ? "تم التسليم" : `بوليصة #${trackingNumber || ""}`}</span>
         </span>
+      ) : carrier === "MEGA" || firstShipment?.carrierType === "MEGA" ? (
+        <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs font-medium bg-info/10 text-info border border-info/30">
+          <Truck className="h-3.5 w-3.5 shrink-0" />
+          <span>ميجا: {sStatus === "DELIVERED" ? "تم التسليم" : `بوليصة #${trackingNumber || ""}`}</span>
+        </span>
       ) : firstShipment && trackingNumber ? (
         <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs font-medium bg-muted text-foreground border border-border/70 font-mono tabular-nums">
           <Truck className="h-3.5 w-3.5 shrink-0" />

@@ -37,6 +37,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   ARAMEX: 'أرامكس',
   ARAMEX_DEMO: 'أرامكس تجريبي',
   HASHTAG: 'هاشتاج',
+  MEGA: 'ميجا',
   LG_EXPRESS: 'إل جي إكسبريس',
   MAXP_NETWORK: 'شبكة ماكس بي',
 };

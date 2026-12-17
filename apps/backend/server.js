@@ -868,6 +868,8 @@ app.use("/api/v1/bosta-webhook", bostaWebhookRoutes);
 // هاشتاج: الويب هوك كان مكتوب بالكامل لكن غير مربوط في أي مكان (dead code)
 // فلم تكن أي حالة شحن تصل من الشركة. نربطه هنا قبل globalSecurity (مصادقة التوكن داخله).
 app.use("/api/v1/hashtag-webhook", require("./routes/hashtagWebhook"));
+// ميجا: الويب هوك tenant-scoped عبر ?companyId=... (مصادقة هيدر مفتاح الويب هوك داخله).
+app.use("/api/v1/mega-webhook", require("./routes/megaWebhook"));
 app.use("/health", healthRoute);
 app.use("/api/v1/health", healthRoute);
 app.use("/api/health", healthRoute);
@@ -1230,6 +1232,8 @@ app.use("/api/v1/qp-express", qpExpressRoutes);
 app.use("/api/v1/lg", lgRoutes);
 // مسارات هاشتاج الإدارية (كلها محمية بـ verifyToken داخل الملف)
 app.use("/api/v1/hashtag", require("./routes/hashtagRoutes"));
+// مسارات ميجا الإدارية (كلها محمية بـ verifyToken داخل الملف)
+app.use("/api/v1/mega", require("./routes/megaRoutes"));
 
 // Professional Tools
 app.use("/api/v1/appointments", appointmentsRoutes);

@@ -1,5 +1,6 @@
 export interface ShippingCompany {
   id: string;
+  companyId?: string;
   name: string;
   slug?: string;
   phone?: string;
@@ -14,6 +15,7 @@ export interface ShippingCompany {
   isActive: boolean;
   createdAt: string;
   hasApiCredentials?: boolean;
+  hasWebhookKey?: boolean;
 }
 
 export interface ShippingCompanyFormData {
@@ -42,6 +44,20 @@ export interface ShippingCompanyFormData {
   pickupAddress: string;
   mainClientCode: string;
   senderNumber: string;
+  companyId?: string;
+  webhookApiKeyName?: string;
+  webhookApiKeyValue?: string;
+  megaSenderName?: string;
+  megaSenderPhone?: string;
+  megaSenderAddress?: string;
+  megaSenderSector?: string;
+  megaSectorKeyword?: string;
+  megaServiceType?: string;
+  megaAllowOpen?: boolean;
+  megaAllowPartial?: boolean;
+  megaPod?: boolean;
+  megaPaidOnline?: boolean;
+  hasWebhookKey?: boolean;
 }
 
 export interface TestedProfile {
@@ -64,6 +80,7 @@ export const BUILTIN_SHIPPING_PROVIDER_KEYS = new Set([
   'BOSTA',
   'QP_EXPRESS',
   'HASHTAG',
+  'MEGA',
   'LG_EXPRESS',
   'BOSTA_DEMO',
   'MYLERZ_DEMO',
@@ -77,6 +94,7 @@ export const BUILTIN_SHIPPING_SLUGS = new Set([
   'qp_express',
   'hashtag',
   'hashtag-express',
+  'mega',
   'lg-express',
 ]);
 

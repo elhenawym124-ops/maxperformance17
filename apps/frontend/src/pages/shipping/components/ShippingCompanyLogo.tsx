@@ -70,6 +70,9 @@ const resolveBrandLogo = (company?: ShippingCompanyLogoProps['company']): string
   if (key === 'HASHTAG' || slug.includes('hashtag') || name.includes('hashtag') || name.includes('هاشتاج')) {
     return withVersion('hashtag.svg');
   }
+  if (key === 'MEGA' || slug.includes('mega') || name.includes('mega') || name.includes('ميجا')) {
+    return withVersion('mega.svg');
+  }
   if (key === 'LG_EXPRESS' || slug.includes('lg-express') || name.includes('lg express') || name.includes('accurate')) {
     return withVersion('lg-express.svg');
   }

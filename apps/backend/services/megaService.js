@@ -1,0 +1,508 @@
+/**
+ * Mega (ميجا) Shipping Service
+ * https://hazem-halan.com/api/shipment.php
+ *
+ * Supported actions: addBulkShipments, getAllSectors, getDeliveryCost,
+ * getAllDeliveryCost. Status updates are webhook-only (no polling endpoint).
+ */
+
+const axios = require('axios');
+const { getSharedPrismaClient, safeQuery } = require('./sharedDatabase');
+const { calculateCollectableCodAmount } = require('../utils/shippingFinancialUtils');
+const {
+  cleanPhoneNumber,
+  cleanCustomerName,
+  cleanShippingAddress,
+  cleanShippingNotes,
+  resolveBestPhoneNumbers,
+  formatShipmentContents,
+  detectGovernorateFromText,
+} = require('../utils/shippingSanitizer');
+const { decryptMegaSettings } = require('./mega/megaCredentials');
+const { normalizeMegaStatusText } = require('./mega/megaStatusMap');
+
+const DEFAULT_API_URL = 'https://hazem-halan.com/api/shipment.php';
+const SECTORS_TTL_MS = 30 * 60 * 1000;
+
+let sectorsCache = { key: null, fetchedAt: 0, data: [] };
+
+const trimSlash = (value) => String(value || '').replace(/\/+$/, '');
+
+const buildLogSuffix = (settings) =>
+  String(settings?.apiName || settings?.username || settings?.apiKey || '').trim().slice(0, 6) || 'unknown';
+
+const extractErrorText = (body) => {
+  if (body === null || body === undefined) return '';
+  if (typeof body === 'string') return body;
+  if (typeof body === 'object') {
+    if (body.message) return String(body.message);
+    if (body.error) return String(body.error);
+    try {
+      return JSON.stringify(body);
+    } catch {
+      return String(body);
+    }
+  }
+  return String(body);
+};
+
+const toFlag = (value) => {
+  if (value === true || value === 1) return '1';
+  const text = String(value ?? '').trim().toLowerCase();
+  return text === '1' || text === 'true' || text === 'yes' ? '1' : '0';
+};
+
+const splitKeywords = (value) =>
+  String(value || '')
+    .split(/[,،;|\n]+/)
+    .map((part) => normalizeMegaStatusText(part))
+    .filter((part) => part.length >= 2);
+
+class MegaService {
+  constructor(options = {}, companyId = null) {
+    if (typeof options === 'string') {
+      this.apiName = options;
+      this.apiPassword = '';
+      this.apiUrl = trimSlash(process.env.MEGA_API_URL || DEFAULT_API_URL);
+      this.settings = {};
+    } else {
+      const opts = options || {};
+      this.apiName = opts.apiName || opts.username || opts.apiKey || '';
+      this.apiPassword = opts.apiPassword || opts.password || '';
+      this.apiUrl = trimSlash(opts.apiUrl || process.env.MEGA_API_URL || DEFAULT_API_URL);
+      this.settings = opts.settings && typeof opts.settings === 'object' ? { ...opts.settings } : null;
+    }
+    this.companyId = companyId;
+    this.timeout = 25000;
+    this.logPrefix = 'unknown';
+  }
+
+  async ensureCredentials() {
+    if (this.apiName && this.apiPassword) {
+      if (!this.settings) this.settings = {};
+      this.logPrefix = buildLogSuffix(this);
+      return;
+    }
+
+    if (!this.companyId) {
+      throw new Error('لم يتم تحديد معرّف الشركة (Company ID) لاسترجاع بيانات اعتماد ميجا.');
+    }
+
+    const prisma = getSharedPrismaClient();
+    const carrier = await safeQuery(() =>
+      prisma.shippingCompany.findFirst({
+        where: {
+          companyId: this.companyId,
+          providerKey: 'MEGA',
+          isActive: true,
+        },
+      })
+    , 2);
+
+    if (!carrier) {
+      throw new Error('لم يتم العثور على شركة شحن ميجا مفعلة في إعدادات المتجر.');
+    }
+
+    const settings = decryptMegaSettings(carrier.settings);
+    this.apiName = this.apiName || settings.apiName || settings.username || carrier.apiKey || '';
+    this.apiPassword = this.apiPassword || settings.apiPassword || settings.password || '';
+    if (carrier.apiUrl) {
+      this.apiUrl = trimSlash(carrier.apiUrl);
+    }
+    this.settings = { ...settings, ...(this.settings || {}) };
+    this.logPrefix = buildLogSuffix(settings);
+
+    if (!this.apiName || !this.apiPassword) {
+      throw new Error('بيانات الربط (API NAME أو API PASSWORD) الخاصة بميجا غير مكتملة.');
+    }
+  }
+
+  formatOrderForMega(order = {}, customer = {}, items = []) {
+    const rawCustomerName =
+      order.customerName ||
+      customer.name ||
+      (customer.firstName ? `${customer.firstName} ${customer.lastName || ''}`.trim() : null) ||
+      'عميل متجر';
+    const recipientName = cleanCustomerName(rawCustomerName);
+
+    const rawPhone = order.customerPhone || customer.phone || '';
+    const rawAddress = order.shippingAddress || customer.address || order.customerAddress || '';
+    const { primaryPhone, secondaryPhone } = resolveBestPhoneNumbers(
+      rawPhone,
+      order.altPhone || customer.altPhone || null,
+      rawAddress,
+    );
+    const recipientPhone = primaryPhone || cleanPhoneNumber(rawPhone);
+    const recipientPhone2 = secondaryPhone || cleanPhoneNumber(order.altPhone || customer.altPhone || '');
+
+    const address = cleanShippingAddress(
+      order.shippingAddress || customer.address || '',
+      order.customerAddress || null,
+      recipientName,
+    );
+
+    const detectedGov = detectGovernorateFromText(order.governorate || order.city || address);
+    const governorate = detectedGov || order.governorate || order.city || 'القاهرة';
+
+    const codAmount = calculateCollectableCodAmount(order);
+    const orderNumber = String(order.orderNumber || order.id || Date.now());
+    const paymentStatus = String(order.paymentStatus || '').toUpperCase();
+    const isPrepaid = codAmount <= 0 && ['PAID', 'COMPLETED'].includes(paymentStatus);
+
+    const itemCount = Array.isArray(items)
+      ? items.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0)
+      : (Number(order.itemsCount) || 1);
+
+    const notes = cleanShippingNotes(order.notes || order.customerNotes || '');
+    const contents = formatShipmentContents(items, order.metadata || null);
+
+    return {
+      orderId: order.id,
+      orderNumber,
+      recipientName,
+      recipientPhone,
+      recipientPhone2,
+      address,
+      governorate,
+      city: order.city || governorate,
+      codAmount,
+      isPrepaid,
+      pieces: itemCount,
+      weight: Number(order.weight) || 1,
+      notes,
+      contents,
+      customerEmail: customer.email || order.customerEmail || order.email || '',
+      clientId: customer.id || order.customerId || '',
+      location: order.location || '',
+      sectorId: order.sectorId || null,
+      sectorKeyword: order.sectorKeyword || null,
+    };
+  }
+
+  buildActionUrl(action) {
+    const separator = this.apiUrl.includes('?') ? '&' : '?';
+    return `${this.apiUrl}${separator}action=${encodeURIComponent(action)}`;
+  }
+
+  async postAction(action, payload, options = {}) {
+    const targetUrl = this.buildActionUrl(action);
+    const response = await axios.post(targetUrl, payload, {
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/plain, */*',
+        'User-Agent': 'MaxP-ShippingPlatform/2.0',
+      },
+      timeout: options.timeout || this.timeout,
+      validateStatus: (status) => status >= 200 && status < 500,
+    });
+
+    const data = response.data;
+    const text = typeof data === 'string' ? data : JSON.stringify(data ?? '');
+    if (response.status === 401 || /user not found/i.test(text || '')) {
+      const error = new Error('بيانات اعتماد ميجا غير صحيحة (User Not Found)');
+      error.httpStatus = response.status;
+      error.providerBody = data;
+      throw error;
+    }
+    if (response.status >= 400) {
+      const error = new Error(`خطأ من خادم ميجا (HTTP ${response.status}): ${extractErrorText(data)}`);
+      error.httpStatus = response.status;
+      error.providerBody = data;
+      throw error;
+    }
+    return { data, status: response.status };
+  }
+
+  async getAllSectors(options = {}) {
+    await this.ensureCredentials();
+    const cacheKey = `${this.apiUrl}|${this.apiName}`;
+    const useCache = options.useCache !== false;
+    if (useCache && sectorsCache.key === cacheKey && Date.now() - sectorsCache.fetchedAt < SECTORS_TTL_MS) {
+      return sectorsCache.data;
+    }
+
+    const { data } = await this.postAction('getAllSectors', {
+      user: this.apiName,
+      password: this.apiPassword,
+    });
+
+    if (!Array.isArray(data)) {
+      throw new Error('استجابة غير صالحة من خادم ميجا عند جلب القطاعات');
+    }
+    sectorsCache = { key: cacheKey, fetchedAt: Date.now(), data };
+    return data;
+  }
+
+  findMatchingSector(sectors, text, keyword) {
+    const normalizedText = normalizeMegaStatusText(text);
+    const normalizedKeyword = normalizeMegaStatusText(keyword);
+
+    const keywordTokens = (sector) => [
+      ...splitKeywords(sector.key_words),
+      ...splitKeywords(sector.name),
+    ];
+
+    if (normalizedKeyword) {
+      const byKeyword = sectors.find((sector) => {
+        const keys = String(sector.key_words || '')
+          .split(/[,،;|\s]+/)
+          .map((part) => normalizeMegaStatusText(part))
+          .filter(Boolean);
+        return (
+          keys.includes(normalizedKeyword) ||
+          normalizeMegaStatusText(sector.name) === normalizedKeyword ||
+          normalizeMegaStatusText(sector.gov_name) === normalizedKeyword
+        );
+      });
+      if (byKeyword) return byKeyword;
+    }
+
+    if (!normalizedText) return null;
+
+    const govMatches = sectors.filter((sector) => {
+      const gov = normalizeMegaStatusText(sector.gov_name);
+      return gov.length >= 3 && normalizedText.includes(gov);
+    });
+    if (govMatches.length > 0) {
+      const withKeyword = govMatches.find((sector) =>
+        String(sector.key_words || '')
+          .split(/[,،;|\s]+/)
+          .map((part) => normalizeMegaStatusText(part))
+          .some((key) => key.length >= 3 && normalizedText.includes(key)),
+      );
+      return withKeyword || govMatches[0];
+    }
+
+    const areaMatches = sectors.filter((sector) =>
+      keywordTokens(sector).some((token) => token.length >= 3 && normalizedText.includes(token)),
+    );
+    return areaMatches[0] || null;
+  }
+
+  async resolveSector(orderData = {}) {
+    const settings = this.settings || {};
+    const explicitSectorId = orderData.sectorId || settings.sectorId;
+    if (explicitSectorId) return { sector_id: explicitSectorId };
+
+    const keywordSetting = String(orderData.sectorKeyword || settings.sectorKeyword || '').trim();
+    let sectors = [];
+    try {
+      sectors = await this.getAllSectors();
+    } catch (error) {
+      if (keywordSetting) return { keyword: keywordSetting };
+      throw error;
+    }
+
+    if (!Array.isArray(sectors) || sectors.length === 0) {
+      if (keywordSetting) return { keyword: keywordSetting };
+      throw new Error('لا توجد قطاعات متاحة من خادم ميجا لتحديد sector_id');
+    }
+
+    const searchText = [orderData.governorate, orderData.city, orderData.address].filter(Boolean).join(' ');
+    const matched = this.findMatchingSector(sectors, searchText, keywordSetting);
+    if (matched && matched.id !== undefined && matched.id !== null) {
+      return { sector_id: matched.id };
+    }
+    if (keywordSetting) return { keyword: keywordSetting };
+
+    throw new Error('تعذر تحديد قطاع التوصيل (sector_id) من عنوان الطلب. اضبط الكلمة المفتاحية للقطاع في إعدادات ميجا.');
+  }
+
+  buildShipmentPayload(orderData = {}, sector = {}, settings = {}) {
+    const phoneDigits = String(orderData.recipientPhone || '').replace(/\D/g, '');
+    if (!phoneDigits) {
+      throw new Error('رقم هاتف العميل مطلوب لإنشاء شحنة ميجا');
+    }
+    const phone2Digits = String(orderData.recipientPhone2 || '').replace(/\D/g, '');
+    const productName = String(orderData.contents || orderData.notes || 'منتجات متنوعة').slice(0, 250);
+
+    return {
+      ...sector,
+      product_name: productName,
+      product_desc: productName,
+      phone_1: Number(phoneDigits),
+      ...(phone2Digits ? { phone_2: Number(phone2Digits) } : {}),
+      service_type: Number(settings.serviceType) || 1,
+      price: Math.round(Number(orderData.codAmount) || 0),
+      weight: String(orderData.weight || 1),
+      address: orderData.address || '',
+      location: orderData.location || '',
+      notes: orderData.notes || '',
+      client_name: orderData.recipientName || 'عميل متجر',
+      order_id: String(orderData.orderNumber || orderData.orderId || ''),
+      email: orderData.customerEmail || '',
+      client_id: orderData.clientId ? String(orderData.clientId) : '',
+      quantity: Number(orderData.pieces) || 1,
+      sender_name: settings.senderName || '',
+      sender_phone: settings.senderPhone || '',
+      sender_address: settings.senderAddress || '',
+      sender_sector: settings.senderSector || '',
+      allow_open: toFlag(settings.allowOpen),
+      allow_partial: toFlag(settings.allowPartial),
+      paid_online: toFlag(settings.paidOnline) === '1' || orderData.isPrepaid ? '1' : '0',
+      otp: toFlag(settings.otp),
+      pod: toFlag(settings.pod),
+      national_id: settings.nationalId || '',
+    };
+  }
+
+  async createShipment(orderData = {}) {
+    await this.ensureCredentials();
+    const startedAt = new Date().toISOString();
+
+    try {
+      const sector = await this.resolveSector(orderData);
+      const shipment = this.buildShipmentPayload(orderData, sector, this.settings || {});
+      const { data, status } = await this.postAction('addBulkShipments', {
+        user: this.apiName,
+        password: this.apiPassword,
+        shipments: [shipment],
+      });
+
+      const items = Array.isArray(data) ? data : (data && typeof data === 'object' ? [data] : []);
+      const created = items.find((item) => item && (item.waybill || item.id));
+      if (!created) {
+        throw new Error(extractErrorText(data) || 'استجابة غير متوقعة من خادم ميجا');
+      }
+
+      const trackingNumber = String(created.waybill || created.id);
+      return {
+        success: true,
+        providerKey: 'MEGA',
+        status: 'CREATED',
+        providerStatus: null,
+        mapToSystem: null,
+        externalShipmentId: String(created.id || created.waybill),
+        trackingNumber,
+        labelUrl: null,
+        serviceLevel: 'Mega Standard',
+        cost: null,
+        deliveredAt: null,
+        courierName: null,
+        courierPhone: null,
+        requestedAt: startedAt,
+        httpStatus: status,
+        data: created,
+      };
+    } catch (error) {
+      const errorText = error.providerBody
+        ? extractErrorText(error.providerBody)
+        : (error.message || 'خطأ غير معروف');
+      console.error(`[MEGA] createShipment failed at ${startedAt}:`, errorText);
+      throw new Error(`خطأ في ربط ميجا: ${errorText}`);
+    }
+  }
+
+  /**
+   * فحص الاتصال وصحة بيانات الاعتماد عبر getAllSectors (قراءة فقط).
+   * استجابة 200 بقيمة null أو مصفوفة فارغة تُعتبر فشل مصادقة وليس نجاحاً.
+   */
+  async testConnection(customCredentials = {}) {
+    const apiName =
+      customCredentials.apiName ||
+      customCredentials.username ||
+      customCredentials.apiKey ||
+      this.apiName;
+    const apiPassword =
+      customCredentials.apiPassword ||
+      customCredentials.password ||
+      this.apiPassword;
+    const apiUrl = trimSlash(customCredentials.apiUrl || this.apiUrl);
+
+    if (!apiName || !apiPassword) {
+      throw new Error('يرجى إدخال اسم الـ API (API NAME) وكلمة المرور (API PASSWORD)');
+    }
+
+    const testedAt = new Date().toISOString();
+    const targetUrl = `${apiUrl}${apiUrl.includes('?') ? '&' : '?'}action=getAllSectors`;
+
+    try {
+      const response = await axios.post(
+        targetUrl,
+        { user: apiName, password: apiPassword },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json, text/plain, */*',
+            'User-Agent': 'MaxP-ShippingPlatform/2.0',
+          },
+          timeout: 15000,
+          validateStatus: (status) => status >= 200 && status < 500,
+        },
+      );
+
+      const raw = response.data;
+      const text = typeof raw === 'string' ? raw : JSON.stringify(raw ?? '');
+      const accepted =
+        response.status >= 200 &&
+        response.status < 300 &&
+        Array.isArray(raw) &&
+        raw.length > 0 &&
+        !/user not found/i.test(text || '');
+
+      console.log(
+        `[MEGA] test-connection at ${testedAt} | url=${apiUrl} | account=${String(apiName).slice(0, 6)}… | http=${response.status} | ${accepted ? 'AUTH_ACCEPTED' : 'AUTH_REJECTED'} | sectors=${Array.isArray(raw) ? raw.length : 0} | response=${String(text).slice(0, 200)}`,
+      );
+
+      if (!accepted) {
+        const detail =
+          extractErrorText(raw) ||
+          (response.status >= 200 && response.status < 300
+            ? 'استجابة فارغة — تأكد من صحة اسم المستخدم وكلمة المرور'
+            : `HTTP ${response.status}`);
+        throw new Error(`رفض خادم ميجا بيانات الاعتماد (HTTP ${response.status}): ${detail}`);
+      }
+
+      return {
+        success: true,
+        status: 'CONNECTED',
+        httpStatus: response.status,
+        testedAt,
+        message: `تم التحقق من بيانات الاتصال بشركة ميجا بنجاح (${raw.length} قطاع متاح)`,
+        data: { sectorsCount: raw.length },
+      };
+    } catch (error) {
+      if (String(error.message || '').startsWith('رفض خادم ميجا')) {
+        console.error(`[MEGA] test-connection FAILED at ${testedAt} | url=${apiUrl} | ${error.message}`);
+        throw error;
+      }
+      const errText = error.response ? extractErrorText(error.response.data) : error.message;
+      console.error(`[MEGA] test-connection FAILED at ${testedAt} | url=${apiUrl} | ${String(errText).slice(0, 300)}`);
+      throw new Error(`فحص الاتصال بميجا: ${errText}`);
+    }
+  }
+
+  async getDeliveryCost(sectorId) {
+    await this.ensureCredentials();
+    const { data } = await this.postAction('getDeliveryCost', {
+      user: this.apiName,
+      password: this.apiPassword,
+      sector_id: sectorId,
+    });
+    return Array.isArray(data) ? data : [];
+  }
+
+  async getAllDeliveryCost() {
+    await this.ensureCredentials();
+    const { data } = await this.postAction('getAllDeliveryCost', {
+      user: this.apiName,
+      password: this.apiPassword,
+    });
+    return Array.isArray(data) ? data : [];
+  }
+
+  /** Read the saved settings for this tenant, decrypted in memory. */
+  async getSavedSettings() {
+    if (!this.companyId) return {};
+    const prisma = getSharedPrismaClient();
+    const carrier = await safeQuery(() =>
+      prisma.shippingCompany.findFirst({
+        where: { companyId: this.companyId, providerKey: 'MEGA', isActive: true },
+        select: { settings: true },
+      })
+    , 2);
+    return carrier ? decryptMegaSettings(carrier.settings) : {};
+  }
+}
+
+module.exports = MegaService;
