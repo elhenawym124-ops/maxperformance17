@@ -104,7 +104,7 @@ export const ClientFinanceTab: React.FC<Props> = ({
   const categories = useMemo(() => expensesByCategory(expenses), [expenses]);
   const adMoves = useMemo(() => adMovesForMonth(client, selectedMonth), [client, selectedMonth]);
   const custody = useMemo(() => adCustodyTotals(client), [client]);
-  const hasCustody = custody.funded > 0 || custody.toppedUp > 0 || custody.refunded > 0;
+  const hasCustody = custody.toppedUp > 0 || custody.refunded > 0 || custody.adCredit > 0;
   const toppedUpMonth = adMoves
     .filter((m) => m.kind === "AD_TOPUP")
     .reduce((sum, m) => sum + m.amount, 0);
@@ -132,7 +132,7 @@ export const ClientFinanceTab: React.FC<Props> = ({
       </div>
 
       {/* محفظة العميل — الأرصدة من دفتر الحسابات */}
-      <ClientWalletCard clientId={client.id} currency={currency} />
+      <ClientWalletCard clientId={client.id} currency={currency} refreshKey={client.updatedAt} />
 
       {/* أمانة الإعلانات */}
       {hasCustody && (

@@ -146,14 +146,15 @@ export interface AdCustodyTotals {
   adCredit: number;
 }
 
-/** نفس قاعدة الباك إند: الأمانة = الممول − الإنفاق − المردود، والشحن مش بيقللها. */
-export function adCustodyTotals(client: AgencyClientWithExpenses): AdCustodyTotals {
+/** المحفظة موحّدة: كل دفعات العميل بتموّل نفس الرصيد، والشحن مش بيقلل الأمانة. */
+export function adCustodyTotals(
+  client: AgencyClientWithExpenses,
+  nowMonth: string = currentMonthKey(),
+): AdCustodyTotals {
   const payments = Array.isArray(client.payments) ? client.payments : [];
   const logs = Array.isArray(client.monthlyLogs) ? client.monthlyLogs : [];
   const moves = clientAdMoves(client);
-  const funded = payments
-    .filter((p) => p && p.kind === "AD_FUNDING")
-    .reduce((sum, p) => sum + num(p.amount), 0);
+  const funded = payments.reduce((sum, p) => sum + num(p?.amount), 0);
   const spent = logs.reduce((sum, log) => sum + num((log as { adSpend?: number })?.adSpend), 0);
   const toppedUp = moves.filter((m) => m.kind === "AD_TOPUP").reduce((sum, m) => sum + m.amount, 0);
   const refunded = moves.filter((m) => m.kind === "AD_REFUND").reduce((sum, m) => sum + m.amount, 0);
@@ -162,7 +163,7 @@ export function adCustodyTotals(client: AgencyClientWithExpenses): AdCustodyTota
     spent,
     toppedUp,
     refunded,
-    balance: funded - spent - refunded,
+    balance: walletMovements(client, nowMonth).expected,
     adCredit: toppedUp - spent,
   };
 }

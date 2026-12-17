@@ -165,7 +165,7 @@ beforeEach(() => {
 });
 
 describe('agency payouts · AD_TOPUP', () => {
-  it('بيمنع شحن الإعلانات لو العميل بيدفع لميتا مباشرة', async () => {
+  it('بيسجّل شحن الإعلانات ويرحّله لخزينة الأمانات حتى مع CLIENT_DIRECT', async () => {
     setup({ finance: { adSpendModel: 'CLIENT_DIRECT' } });
     const response = res();
 
@@ -174,10 +174,10 @@ describe('agency payouts · AD_TOPUP', () => {
       response,
     );
 
-    expect(response.statusCode).toBe(400);
-    expect(response.body.code).toBe('AD_MODEL_CLIENT_DIRECT');
-    expect(state.postings).toHaveLength(0);
-    expect(state.settings.agencyData.clients[0].expenses).toHaveLength(0);
+    expect(response.statusCode).toBe(201);
+    expect(response.body.treasury.status).toBe('POSTED');
+    expect(acc('acc_ads').balance).toBe(18000);
+    expect(state.settings.agencyData.clients[0].expenses).toHaveLength(1);
   });
 
   it('بيخصم من خزينة أمانات الإعلانات ويترحّل كقيد OUT', async () => {
@@ -256,6 +256,25 @@ describe('agency payouts · AD_REFUND', () => {
     expect(response.statusCode).toBe(400);
     expect(response.body.code).toBe('REFUND_EXCEEDS_CUSTODY');
     expect(state.settings.agencyData.clients[0].expenses).toHaveLength(0);
+  });
+
+  it('بيرد من رصيد المحفظة الموحّدة (شحن المحفظة) مش AD_FUNDING بس', async () => {
+    setup({
+      client: clientFixture({
+        payments: [{ id: 'pay_wallet', kind: 'ADVANCE', amount: 5000, month: '2026-12', date: '2026-12-01' }],
+        monthlyLogs: [{ month: '2026-12', adSpend: 3000 }],
+      }),
+    });
+    const response = res();
+
+    await controller.addClientExpense(
+      req({ kind: 'AD_REFUND', title: 'رد أمانة', amount: 2000, date: '2026-12-06' }),
+      response,
+    );
+
+    expect(response.statusCode).toBe(201);
+    expect(response.body.treasury.status).toBe('POSTED');
+    expect(state.settings.agencyData.clients[0].expenses).toHaveLength(1);
   });
 
   it('بيرد من الخزينة الافتراضية ويقلل أمانة العميل', async () => {

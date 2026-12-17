@@ -43,10 +43,11 @@ const shortDate = (value?: string) => {
   return date.toLocaleDateString("ar-EG", { day: "2-digit", month: "2-digit" });
 };
 
-export const ClientWalletCard: React.FC<{ clientId: string; currency?: string }> = ({
-  clientId,
-  currency = "ج.م",
-}) => {
+export const ClientWalletCard: React.FC<{
+  clientId: string;
+  currency?: string;
+  refreshKey?: string | number;
+}> = ({ clientId, currency = "ج.م", refreshKey }) => {
   const [state, setState] = React.useState<{
     loading: boolean;
     data: WalletPayload | null;
@@ -71,7 +72,7 @@ export const ClientWalletCard: React.FC<{ clientId: string; currency?: string }>
     return () => {
       alive = false;
     };
-  }, [clientId]);
+  }, [clientId, refreshKey]);
 
   const { data, loading, error } = state;
 

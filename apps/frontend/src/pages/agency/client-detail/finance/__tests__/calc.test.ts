@@ -3,6 +3,7 @@ import {
   ClientExpense,
 } from "../types";
 import {
+  adCustodyTotals,
   clientLedger,
   clientExpenses,
   financeTotals,
@@ -140,6 +141,33 @@ describe("client finance calc", () => {
   it("monthRange يرجّع شهور تصاعدية وينتهي بالشهر المطلوب", () => {
     const months = monthRange(3, "2026-02");
     expect(months).toEqual(["2025-12", "2026-01", "2026-02"]);
+  });
+
+  it("adCustodyTotals بتحسب الأمانة من رصيد المحفظة الموحّد", () => {
+    const client = baseClient({
+      createdAt: "2026-12-01T00:00:00.000Z",
+      pricingModel: "RETAINER",
+      baseRetainer: 1000,
+      services: [],
+      extraServices: [],
+      payments: [{ id: "p1", month: "2026-12", amount: 5000, kind: "INVOICE" }],
+      monthlyLogs: [{ month: "2026-12", adSpend: 2000, salesRevenue: 0, ordersCount: 0, unitsSold: 0 }],
+      expenses: [
+        {
+          id: "expRefund",
+          month: "2026-12",
+          date: "2026-12-07",
+          category: "ADS",
+          title: "رد أمانة",
+          amount: 500,
+          kind: "AD_REFUND",
+        },
+      ] as ClientExpense[],
+    });
+    const totals = adCustodyTotals(client, "2026-12");
+    expect(totals.funded).toBe(5000);
+    expect(totals.refunded).toBe(500);
+    expect(totals.balance).toBe(1500);
   });
 
   it("شهر بدون بيانات مالية يرجّع صفر بدل أرقام مخترعة", () => {

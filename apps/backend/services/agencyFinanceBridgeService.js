@@ -545,17 +545,6 @@ async function recordDisbursement(prisma, { companyId, client, expense, userId =
   const sourceId = String(expense.id);
   const effectivePolicy = policy || DEFAULT_POLICY;
 
-  // شحن حساب إعلاني ليه معنى بس لما الوكالة هي اللي بتدفع
-  if (kind === PAYOUT_KINDS.AD_TOPUP && effectivePolicy.adSpendModel !== 'AGENCY_PAID') {
-    return {
-      posting: null,
-      mode: 'OFF',
-      status: 'BLOCKED',
-      guard: 'AD_MODEL_CLIENT_DIRECT',
-      skipped: 'AD_MODEL_CLIENT_DIRECT',
-    };
-  }
-
   return prisma.$transaction(async (tx) => {
     const existing = await findPosting(tx, companyId, sourceType, sourceId);
     if (existing) {

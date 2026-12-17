@@ -206,19 +206,12 @@ const addClientExpense = async (req, res) => {
 
         const policy = agencyFinanceBridge.getPolicy(settingsRaw);
 
-        // شحن حساب إعلاني ليه معنى بس لما الوكالة هي اللي بتدفع
-        if (kind === 'AD_TOPUP' && policy.adSpendModel !== 'AGENCY_PAID') {
-            return res.status(400).json({
-                success: false,
-                message: 'شحن حسابات الإعلانات متاح بس لما «الوكالة بتدفع» في سياسة المالية',
-                code: 'AD_MODEL_CLIENT_DIRECT',
-            });
-        }
-
-        // ممنوع رد أكتر من رصيد الأمانة المتبقي (الرصيد السالب = العميل عليه إنفاق غير ممول)
+        // ممنوع رد أكتر من رصيد محفظة العميل المتبقي (الرصيد السالب = العميل عليه فلوس)
         if (kind === 'AD_REFUND') {
-            const summary = agencyFinanceBridge.summarizeCustody(client, 0);
-            const available = Math.max(0, summary.balance);
+            const currency = parseAgencyData(settingsRaw)?.settings?.billing?.currency || 'EGP';
+            const entries = agencyClientAccount.buildExpectedEntries(client, currency);
+            const walletBalance = agencyClientAccount.summarizeExpected(entries).WALLET || 0;
+            const available = Math.max(0, walletBalance);
             if (amount > available) {
                 return res.status(400).json({
                     success: false,

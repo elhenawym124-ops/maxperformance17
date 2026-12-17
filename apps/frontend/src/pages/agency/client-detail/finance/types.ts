@@ -33,6 +33,7 @@ export interface ClientExpense {
 }
 
 export interface AgencyClientWithExpenses extends AgencyClient {
+  updatedAt?: string;
   expenses?: ClientExpense[];
   payments?: Array<{
     id: string;
