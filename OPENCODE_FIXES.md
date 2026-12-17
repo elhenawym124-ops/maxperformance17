@@ -302,3 +302,25 @@ vitest 9/9 · backend 13/13 · commit + push + sha جديد.
 
 **بعد الإصلاح:** `node --check` على كل `.js` اتغيّر + `node --test apps/desktop/tests/shiftLock.test.mjs` (لازم 15/15) → `git add` للمسارات بس → commit → `git fetch origin main` → `git rebase origin/main` → `git push origin HEAD:main` → جدول (البند / اتعمل / الدليل / اتحقق إزاي) + sha الجديد.
 **كوتا OpenCode:** deepseek-v4.1-flash-free ضرب «Free usage limit reached» 12:25:27؛ الجولة دي اتعملت بـ`opencode/flint-v1.1-free`.
+
+---
+
+# OPENCODE_FIXES — e7d7e173 · جولة ٣ (مراجعة 2026-12-17 14:04 على `6627eb9f9`) — FIX_FIRST
+
+**النتيجة: FIX_FIRST — 0 BLOCKER / 1 BUG / 5 RISK / 4 NIT** (opencode/subq-savant-1.4-free · 699ث · criteria 3/5 · desktop node --test 15/15 RAN · backend jest NOT_RUN).
+**قبلها محاولتين مرفوضتين/محجوبتين:** (أ) flint-v1.1-free وdeepseek-free وhy4-free ضربوا «Free usage limit reached» 13:31+ وopencode-go «subscription ended»؛ (ب) `opencode/nemotron-3.5-lightning-free` رجّع تقرير 242ث بلا اختبارات وBLOCKER بـ`file: N/A` («no companyId visible in the diff») — findings مش مستندة على نفس الكوميت → **مرفوض (`oc_rejected`)**.
+**تحقق Hermes:** findings الـsubq كلها موجودة في نفس الكوميت `6627eb9f9` (`git show 6627eb9f9:<file> | sed -n`) → التقرير مقبول.
+
+## يتصلّح دلوقتي (داخل النطاق)
+| # | النوع | الملاحظة | المطلوب |
+|---|---|---|---|
+| ١ | BUG | `apps/backend/services/hr/attendanceService.js:3029` — `approvedBy: row.approvedBy || null` بيطلّع **user id خام** (cuid) والتقرير بيعرضه «اعتمدها: c17x…» بدل اسم الموافق | resolve أسماء الموافقين في `getMonthlyReport` زي `shiftService.listOvertimeSessions` (`db.user.findMany({where:{id:{in:ids},companyId}})` → firstName+lastName) |
+
+## مش هيتغيّر — قرارات البريف §1.5 / موروث (مسجّلة للمراجعة)
+- **RISK** deviceOk fail-open لو `deviceId` ناقص (`shiftService.js:654`) — قرار بريف §1.5.
+- **RISK** مدير يوافق على طلب نفسه (`shiftService.js:858` لا يفحص `approvedByUserId !== session.userId`) — سلوك قديم مشترك مع legacy؛ قرار مالك/سياسة.
+- **RISK** نوافذ APPROVED لا تُقفل بعد نهايتها (الـlazy expiry للـREQUESTED بس) + **RISK** النافذة بتبدأ من وقت الطلب (`shiftService.js:411/414`) — قرار بريف §1.5.
+- **RISK** مفيش `checkAppAccess` على راوتر shifts (`server.js:1409`) — قديم على الراوتر كله.
+- **NIT**: renderer state غير مستخدم (`main.ts:2127`) · legacy start-overtime IPC بلا caller (`main.ts:849`) · polling 60ث (`main.ts:252`) · index على requestedEndAt (`device.prisma:52`).
+
+**بعد الإصلاح:** `node --check apps/backend/services/hr/attendanceService.js` → `git add` للمسار → commit → `git fetch origin main` → `git rebase origin/main` → `git push origin HEAD:main` → إعادة بوابة ٤.
