@@ -29,14 +29,14 @@ export const InstagramIdentitySelector: React.FC<InstagramIdentitySelectorProps>
         <button
           type="button"
           onClick={() => onInstagramActorIdChange("")}
-          className={`p-2.5 rounded-xl border ${isEn ? "text-left" : "text-right"} transition-all flex items-center justify-between ${
+          className={`p-2.5 rounded-xl border ${isEn ? "text-left" : "text-right"} transition-all flex items-center justify-between cursor-pointer ${
             isUsingPageIdentity
-              ? "border-primary bg-primary/50 dark:bg-primary/30 text-foreground shadow-xs"
-              : "border-border dark:border-border bg-card hover:border-border text-muted-foreground"
+              ? "border-primary bg-primary/10 text-foreground shadow-xs"
+              : "border-border bg-card hover:border-primary/40 text-muted-foreground"
           }`}
         >
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-primary dark:bg-primary/60 text-primary dark:text-primary">
+            <div className="p-1.5 rounded-lg bg-primary/15 text-primary">
               <Instagram className="w-3.5 h-3.5" />
             </div>
             <div>
@@ -60,10 +60,10 @@ export const InstagramIdentitySelector: React.FC<InstagramIdentitySelectorProps>
         <button
           type="button"
           onClick={() => onInstagramActorIdChange(instagramActorId || "manual_ig")}
-          className={`p-2.5 rounded-xl border ${isEn ? "text-left" : "text-right"} transition-all flex items-center justify-between ${
+          className={`p-2.5 rounded-xl border ${isEn ? "text-left" : "text-right"} transition-all flex items-center justify-between cursor-pointer ${
             !isUsingPageIdentity
-              ? "border-primary bg-primary/50 dark:bg-primary/30 text-foreground shadow-xs"
-              : "border-border dark:border-border bg-card hover:border-border text-muted-foreground"
+              ? "border-primary bg-primary/10 text-foreground shadow-xs"
+              : "border-border bg-card hover:border-primary/40 text-muted-foreground"
           }`}
         >
           <div className="flex items-center gap-2">

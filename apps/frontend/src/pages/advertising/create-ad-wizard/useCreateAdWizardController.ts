@@ -529,9 +529,22 @@ export function useCreateAdWizardController() {
   };
 
   const handleNext = () => {
-    if (validateStep(currentStep)) {
+    const outErrors: { current?: CreateAdWizardErrors } = {};
+    if (validateStep(currentStep, outErrors)) {
       setCurrentStep((prev) => Math.min(prev + 1, 6));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
     }
+    const firstMsg = Object.values(outErrors.current || {}).find(Boolean);
+    if (firstMsg) {
+      toast.error(firstMsg);
+    }
+    window.requestAnimationFrame(() => {
+      const errEl = document.querySelector(".border-destructive, .text-destructive");
+      if (errEl && typeof (errEl as HTMLElement).scrollIntoView === "function") {
+        (errEl as HTMLElement).scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
   };
 
   const handleBack = () => {

@@ -229,15 +229,15 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
           className="fixed bottom-6 left-6 z-50 flex h-[640px] max-h-[85vh] w-[94vw] sm:w-[450px] flex-col overflow-hidden rounded-xl border border-border bg-white shadow-2xl backdrop-blur-xl transition-all duration-300 dark:border-border dark:bg-muted"
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-border bg-gradient-to-r from-primary/80 via-primary/40 to-primary/80 p-3.5 dark:border-border dark:from-slate-800/80 dark:to-slate-900/80">
+          <div className="flex items-center justify-between border-b border-border/70 bg-card p-3.5">
             <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-primary text-white shadow-md">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
                 <Bot className="h-5 w-5" />
               </div>
               <div className="overflow-hidden">
                 <div className="flex items-center gap-1.5">
-                  <h3 className="text-xs font-black text-foreground dark:text-white">
-                    Facebook Media Buyer
+                  <h3 className="text-xs font-black text-foreground">
+                    الميديا باير الذكي
                   </h3>
                   <span className="rounded-full bg-success/15 px-1.5 py-0.5 text-[9px] font-bold text-success">
                     أونلاين
@@ -290,10 +290,10 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
                 type="button"
                 onClick={() => setShowSessionsList((prev) => !prev)}
                 title={showSessionsList ? "العودة للمحادثة" : "سجل الجلسات السابقة"}
-                className={`relative rounded-xl p-2 transition-colors ${
+                className={`relative rounded-xl p-2 transition-colors cursor-pointer ${
                   showSessionsList
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-400 hover:bg-muted hover:text-foreground dark:hover:bg-muted dark:hover:text-muted-foreground"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
                 <History className="h-4 w-4" />
@@ -336,13 +336,13 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
             <>
               {/* Quick Suggestion Chips */}
               {activeSession.messages.length <= 2 && (
-                <div className="flex gap-2 overflow-x-auto border-b border-border p-2.5 scrollbar-none dark:border-border">
+                <div className="flex flex-wrap gap-1.5 border-b border-border/70 p-2.5">
                   {QUICK_PROMPTS.map((item, idx) => (
                     <button
                       key={idx}
                       type="button"
                       onClick={() => handleSendMessage(item.prompt)}
-                      className="shrink-0 whitespace-nowrap rounded-xl border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/20 transition-colors cursor-pointer"
+                      className="rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/20 transition-colors cursor-pointer"
                     >
                       {item.label}
                     </button>

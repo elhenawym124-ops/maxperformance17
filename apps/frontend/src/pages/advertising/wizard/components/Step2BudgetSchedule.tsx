@@ -192,7 +192,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
             </p>
           </div>
           {selectedAdAccountIsActive && (
-            <span className="inline-flex items-center rounded-full bg-success dark:bg-success/60 px-3 py-1 text-xs font-medium text-success dark:text-success">
+            <span className="inline-flex items-center rounded-full border border-success/30 bg-success/15 px-3 py-1 text-xs font-semibold text-success">
               {isEn ? "Account Active" : "الحساب مفعل"}
             </span>
           )}
@@ -257,34 +257,34 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
             </select>
 
             {selectedAdAccountId ? (
-              <div className="grid gap-3 rounded-xl border border-primary dark:border-primary/40 bg-primary/70 dark:bg-primary/30 p-4 text-sm text-primary dark:text-primary md:grid-cols-3">
+              <div className="grid gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm text-foreground md:grid-cols-3">
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-primary dark:text-primary">
-                    Business
+                  <div className="text-xs font-semibold text-primary">
+                    {isEn ? "Business Portfolio" : "محفظة الأعمال (Business)"}
                   </div>
                   <div className="mt-1 font-semibold">{selectedBusinessName}</div>
                 </div>
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-primary dark:text-primary">
-                    Ad Account
+                  <div className="text-xs font-semibold text-primary">
+                    {isEn ? "Ad Account" : "الحساب الإعلاني"}
                   </div>
                   <div className="mt-1 font-semibold">
                     {selectedAdAccountName}
                   </div>
-                  <div className="text-xs text-primary dark:text-primary" translate="no">
+                  <div className="text-xs font-mono text-muted-foreground" dir="ltr" translate="no">
                     act_{selectedAdAccountId}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-primary dark:text-primary">
-                    Readiness
+                  <div className="text-xs font-semibold text-primary">
+                    {isEn ? "Readiness" : "الجاهزية"}
                   </div>
                   <div className="mt-1 font-semibold">
                     {selectedAdAccountIsActive
                       ? (isEn ? "Active & Ready" : "مفعل وجاهز")
                       : (isEn ? "Needs activation before publishing" : "يحتاج تفعيل قبل الإرسال")}
                   </div>
-                  <div className="text-xs text-primary dark:text-primary">
+                  <div className="text-xs text-muted-foreground">
                     {selectedAccountHealthLabel}
                   </div>
                 </div>

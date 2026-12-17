@@ -536,8 +536,8 @@ const FacebookAdsDashboard: React.FC = () => {
         {/* Balanced 2-Row Executive Header — zero accidental flex-wrap gaps */}
         <section className="rounded-xl border border-border/70 bg-card p-2.5 sm:p-3.5">
           {/* Row 1: Identity, Live Count, Clean Balance Pill + Primary CTAs */}
-          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 min-w-0">
+          <div className="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
               <h1 className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-foreground sm:text-base">
                 <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary sm:h-7 sm:w-7">
                   <Megaphone className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />

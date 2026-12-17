@@ -246,7 +246,7 @@ const FacebookAdsModuleNav: React.FC<FacebookAdsModuleNavProps> = ({
               end={item.to === "/advertising/facebook-ads"}
               className={({ isActive }) =>
                 [
-                  "group flex min-w-[105px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold tracking-normal transition-all duration-150",
+                  "group flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold tracking-normal transition-all duration-150",
                   isActive
                     ? "active bg-primary text-primary-foreground shadow-xs"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",

@@ -15,21 +15,21 @@ export const MultiAdvertiserToggle: React.FC<MultiAdvertiserToggleProps> = ({
   const isEn = Boolean(i18n.language && i18n.language.startsWith("en"));
 
   return (
-    <div className="p-3.5 bg-primary/50 dark:bg-primary/20 border border-primary/70 dark:border-primary/40 rounded-xl flex items-center justify-between">
+    <div className="p-3.5 bg-primary/5 border border-primary/30 rounded-xl flex items-center justify-between">
       <div className="flex items-center gap-2.5">
-        <div className="p-2 bg-primary dark:bg-primary/60 text-primary dark:text-primary rounded-lg">
+        <div className="p-2 bg-primary/15 text-primary rounded-lg">
           <ShoppingBag className="w-4 h-4" />
         </div>
         <div>
           <div className="flex items-center gap-1.5">
             <h5 className="text-xs font-bold text-foreground">
-              {isEn ? "Multi-advertiser ads" : "إعلانات المعلنين المتعددين (Multi-advertiser ads)"}
+              {isEn ? "Multi-advertiser ads" : "إعلانات المعلنين المتعددين"}
             </h5>
-            <span className="text-[10px] bg-primary dark:bg-primary/60 text-primary dark:text-primary font-semibold px-1.5 py-0.5 rounded">
+            <span className="text-[10px] bg-primary/15 text-primary font-semibold px-1.5 py-0.5 rounded">
               {isEn ? "Recommended" : "موصى به"}
             </span>
           </div>
-          <p className="text-[11px] text-foreground dark:text-muted-foreground mt-0.5">
+          <p className="text-[11px] text-muted-foreground mt-0.5">
             {isEn
               ? "Enable your ad to appear alongside other ads in a shared shopping context for users with high purchase intent."
               : "تمكين إعلانك من الظهور بجانب إعلانات أخرى في سياق تسوق مشترك للمستخدمين ذوي النية الشرائية العالية."}

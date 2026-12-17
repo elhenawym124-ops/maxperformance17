@@ -64,7 +64,7 @@ export const CreativeCopyAndDestinationSection: React.FC<CreativeCopyAndDestinat
           type="url"
           value={formData.linkUrl}
           onChange={(e) => handleChange("linkUrl", e.target.value)}
-          placeholder="https://yourwebsite.com"
+          placeholder="https://store.maxp.online"
           className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground placeholder-muted dark:placeholder-muted ${
             getError("linkUrl") ? "border-destructive" : "border-border"
           }`}
@@ -85,7 +85,7 @@ export const CreativeCopyAndDestinationSection: React.FC<CreativeCopyAndDestinat
             type="text"
             value={formData.displayLink}
             onChange={(e) => handleChange("displayLink", e.target.value)}
-            placeholder={isEn ? "e.g. yoursite.com/sale" : "مثال: yoursite.com/sale"}
+            placeholder={isEn ? "e.g. store.maxp.online/sale" : "مثال: store.maxp.online/sale"}
             className="w-full px-4 py-3 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg focus:ring-2 focus:ring-primary"
           />
           <p className="mt-1 text-xs text-muted-foreground">

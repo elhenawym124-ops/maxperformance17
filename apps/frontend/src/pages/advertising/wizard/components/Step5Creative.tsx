@@ -98,7 +98,7 @@ export const Step5Creative: React.FC<Step5CreativeProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 lg:items-start gap-6">
         {/* Left Column - Form */}
         <div className="space-y-5">
           <CreativePageSelector

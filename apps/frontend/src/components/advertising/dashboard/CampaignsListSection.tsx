@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useCallback } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ArrowUpRight,
@@ -7,8 +7,6 @@ import {
   Clock3,
   Download,
   Edit2,
-  Eye,
-  Filter,
   Loader2,
   Megaphone,
   PauseCircle,
@@ -20,7 +18,6 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import MiniMetric from "./MiniMetric";
 import SelectFilter from "./SelectFilter";
 import CampaignQuickViewModal from "./CampaignQuickViewModal";
 import {
@@ -31,15 +28,11 @@ import {
 } from "../../../services/facebookAdsService";
 import {
   formatCurrency,
-  formatDate,
   formatNumber,
   formatPercentage,
-  getCampaignDeliveryBadge,
-  getCampaignDeliveryLabel,
   getCampaignDeliverySortRank,
   getCampaignEffectiveBudget,
   getCampaignEffectiveStatus,
-  getDeliveryLabel,
   getHealthDecision,
   getPrimaryResultMeta,
   isCampaignDelivering,
@@ -102,7 +95,6 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
   onCampaignUpdated,
   onRefresh,
 }) => {
-  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const isEn = i18n.language?.startsWith("en") || localStorage.getItem("language") === "en";
   const [showExtraFilters, setShowExtraFilters] = useState(false);
@@ -479,7 +471,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
         <div className="flex flex-col gap-2.5">
           {/* Status Segmented Control & Summary Counter */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex max-w-full items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
+            <div className="flex flex-wrap items-center gap-1.5 py-0.5">
               {statusChips.map((chip) => {
                 const isSelected = filters.statusFilter === chip.value;
                 return (
@@ -720,7 +712,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
           </div>
 
           {/* Campaigns Row List */}
-          <div className="divide-y divide-border/70">
+          <div className="divide-y divide-border/70 pb-14 lg:pb-16">
             {visibleCampaigns.map((campaign) => {
               const performance = getCampaignPerformance(campaign);
               const decision = getHealthDecision(performance, campaign.objective);
@@ -878,7 +870,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                           }
                           className="inline-flex flex-col items-center gap-0.5 rounded-lg border border-border/70 bg-muted/60 px-2 py-1 hover:border-primary/40 hover:bg-muted transition-colors cursor-pointer"
                         >
-                          <span className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground" dir="ltr">
+                          <span className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground">
                             {currentBudget > 0
                               ? formatCurrency(currentBudget, selectedCurrency)
                               : isEn
@@ -890,7 +882,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                           </span>
                         </button>
                       ) : (
-                        <div className="group/b flex items-center gap-1 rounded-lg border border-border/70 bg-muted/60 px-2 py-1" dir="ltr">
+                        <div className="group/b flex items-center gap-1 rounded-lg border border-border/70 bg-muted/60 px-2 py-1">
                           <span className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground">
                             {formatCurrency(currentBudget, selectedCurrency)}
                           </span>
@@ -907,7 +899,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                     </div>
 
                     {/* Col 3: Spend */}
-                    <div className="text-center min-w-0" dir="ltr">
+                    <div className="text-center min-w-0">
                       <span className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground">
                         {formatCurrency(performance?.spend || 0, selectedCurrency)}
                       </span>
@@ -916,7 +908,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                     {/* Col 4: Objective-Aware Results & Cost Per Result */}
                     <div className="flex flex-col items-center justify-center text-center min-w-0">
                       <div className="flex items-baseline justify-center gap-1">
-                        <span className="font-mono text-xs font-bold tabular-nums text-foreground" dir="ltr">
+                        <span className="font-mono text-xs font-bold tabular-nums text-foreground">
                           {primaryResult.value > 0
                             ? formatNumber(primaryResult.value)
                             : "—"}
@@ -927,7 +919,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                       </div>
                       <div className="mt-0.5 flex flex-wrap items-center justify-center gap-1 text-[10px] text-muted-foreground">
                         {primaryResult.value > 0 && primaryResult.cost > 0 ? (
-                          <span className="whitespace-nowrap font-mono tabular-nums" dir="ltr">
+                          <span className="whitespace-nowrap font-mono tabular-nums">
                             {formatCurrency(primaryResult.cost, selectedCurrency)} {primaryResult.costUnit}
                           </span>
                         ) : (
@@ -1083,10 +1075,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                     </div>
 
                     {/* Single-depth objective-aware metric row for mobile */}
-                    <div
-                      className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1.05fr)_minmax(0,1.1fr)_minmax(0,0.75fr)] gap-1 border-t border-border/70 pt-2 text-center"
-                      dir="ltr"
-                    >
+                    <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1.05fr)_minmax(0,1.1fr)_minmax(0,0.75fr)] gap-1 border-t border-border/70 pt-2 text-center">
                       <div className="min-w-0">
                         <span className="block text-[11px] text-muted-foreground">{isEn ? "Spend" : "الإنفاق"}</span>
                         <span className="block truncate whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground">
@@ -1140,7 +1129,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                     {/* Mobile Footer with Budget (CBO/ABO) + Reach + Details Link */}
                     <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/70">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground min-w-0">
-                        <span className="inline-flex items-center gap-1" dir="ltr">
+                        <span className="inline-flex items-center gap-1">
                           <span className="font-mono font-bold tabular-nums text-foreground">
                             {currentBudget > 0 || !isAboBudget
                               ? formatCurrency(currentBudget, selectedCurrency)
@@ -1155,7 +1144,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                           )}
                         </span>
                         {(performance?.reach || 0) > 0 && (
-                          <span className="text-[11px] font-mono tabular-nums" dir="ltr">
+                          <span className="text-[11px] font-mono tabular-nums">
                             {isEn ? "Reach" : "وصول"} {formatNumber(performance?.reach || 0)}
                           </span>
                         )}

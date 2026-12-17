@@ -388,10 +388,10 @@ export const getCampaignEffectiveBudget = (
   };
 };
 
-export const formatDate = (date?: string) => {
-  if (!date) return "غير متاح";
+export const formatDate = (date?: string, isEn = false) => {
+  if (!date) return isEn ? "Unavailable" : "غير متاح";
 
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(isEn ? "en-GB" : "ar-EG-u-nu-latn", {
     year: "numeric",
     month: "short",
     day: "numeric",

@@ -49,7 +49,8 @@ export default function MetricCard({
   subtitle,
 }: MetricCardProps) {
   const tone = TONE_STYLES[variant as keyof typeof TONE_STYLES] || TONE_STYLES.default;
-  const tag = badge || delta;
+  const showDelta = Boolean(delta);
+  const tag = delta || badge;
 
   return (
     <div className="group relative min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card p-3 sm:p-3.5 transition-colors hover:border-border">
@@ -64,7 +65,7 @@ export default function MetricCard({
 
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-1.5 min-w-0">
         <p
-          dir="ltr"
+          dir="auto"
           className="min-w-0 max-w-full truncate text-base sm:text-lg font-bold font-mono tracking-tight tabular-nums text-foreground"
           title={value}
         >
@@ -75,16 +76,18 @@ export default function MetricCard({
           <span
             className={cn(
               "inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold font-mono tabular-nums px-1.5 py-0.5 rounded-md",
-              tag.isPositive
-                ? "bg-success/15 text-success border border-success/25"
-                : "bg-destructive/15 text-destructive border border-destructive/25",
+              showDelta
+                ? tag.isPositive
+                  ? "bg-success/15 text-success border border-success/25"
+                  : "bg-destructive/15 text-destructive border border-destructive/25"
+                : "bg-muted/70 text-foreground border border-border/70",
             )}
           >
-            {tag.isPositive ? (
+            {showDelta && (tag.isPositive ? (
               <ArrowUpRight className="size-3 shrink-0" />
             ) : (
               <ArrowDownRight className="size-3 shrink-0" />
-            )}
+            ))}
             <span>{tag.text}</span>
           </span>
         )}

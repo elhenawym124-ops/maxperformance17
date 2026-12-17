@@ -9,45 +9,33 @@ export const WizardStepper: React.FC<WizardStepperProps> = ({ controller }) => {
   const { wizardSteps, currentStep } = controller;
 
   return (
-    <div className="mb-8 overflow-x-auto">
-      <div className="flex items-center justify-between min-w-[700px] max-w-4xl mx-auto px-4">
-        {wizardSteps.map((step, index) => (
-          <React.Fragment key={step.id}>
-            <div className="flex flex-col items-center">
-              <div
-                className={
-                  "w-12 h-12 rounded-full flex items-center justify-center transition-all " +
-                  (currentStep === step.id
-                    ? "bg-primary text-white ring-4 ring-primary dark:ring-primary"
-                    : currentStep > step.id
-                      ? "bg-success text-white"
-                      : "bg-muted dark:bg-muted text-muted-foreground")
-                }
-              >
-                {step.icon}
-              </div>
-              <span
-                className={
-                  "text-xs mt-2 font-medium text-center max-w-[80px] " +
-                  (currentStep === step.id
-                    ? "text-primary dark:text-primary"
-                    : "text-muted-foreground")
-                }
-              >
-                {step.title}
-              </span>
+    <div className="mb-8 w-full">
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 max-w-4xl mx-auto px-2 sm:px-4">
+        {wizardSteps.map((step) => (
+          <div key={step.id} className="flex flex-col items-center relative">
+            <div
+              className={
+                "relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all " +
+                (currentStep === step.id
+                  ? "bg-primary text-primary-foreground ring-4 ring-primary/25"
+                  : currentStep > step.id
+                    ? "bg-success text-white"
+                    : "bg-card border border-border/70 text-muted-foreground")
+              }
+            >
+              {step.icon}
             </div>
-            {index < wizardSteps.length - 1 && (
-              <div
-                className={
-                  "flex-1 h-1 mx-2 transition-all " +
-                  (currentStep > step.id
-                    ? "bg-success"
-                    : "bg-muted dark:bg-muted")
-                }
-              />
-            )}
-          </React.Fragment>
+            <span
+              className={
+                "text-[11px] sm:text-xs mt-1.5 font-medium text-center leading-tight " +
+                (currentStep === step.id
+                  ? "text-primary font-bold"
+                  : "text-muted-foreground")
+              }
+            >
+              {step.title}
+            </span>
+          </div>
         ))}
       </div>
     </div>

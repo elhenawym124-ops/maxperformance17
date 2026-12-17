@@ -40,7 +40,7 @@ export const Step1Campaign: React.FC<Step1CampaignProps> = ({
           type="text"
           value={formData.campaignName}
           onChange={(e) => handleChange("campaignName", e.target.value)}
-          placeholder={isEn ? "e.g. Ramadan Campaign 2024" : "مثال: حملة رمضان 2024"}
+          placeholder={isEn ? "e.g. Seasonal Sales Campaign" : "مثال: حملة مبيعات الموسم"}
           className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground ${
             getError("campaignName")
               ? "border-destructive"
@@ -58,13 +58,13 @@ export const Step1Campaign: React.FC<Step1CampaignProps> = ({
       <div className="grid gap-4 md:grid-cols-2">
         <div>
           <label className="block text-sm font-medium text-foreground mb-2">
-            {isEn ? "Ad Set Name" : "اسم Ad Set"}
+            {isEn ? "Ad Set Name" : "اسم المجموعة الإعلانية"}
           </label>
           <input
             type="text"
             value={formData.adSetName}
             onChange={(e) => handleChange("adSetName", e.target.value)}
-            placeholder={isEn ? "e.g. Women Egypt - Broad" : "مثال: Women Egypt - Broad"}
+            placeholder={isEn ? "e.g. Women Egypt - Broad" : "مثال: جمهور مفتوح - نساء مصر"}
             className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground border-border"
           />
         </div>
@@ -76,7 +76,7 @@ export const Step1Campaign: React.FC<Step1CampaignProps> = ({
             type="text"
             value={formData.adName}
             onChange={(e) => handleChange("adName", e.target.value)}
-            placeholder={isEn ? "e.g. Product Hook V1" : "مثال: Product Hook V1"}
+            placeholder={isEn ? "e.g. Product Hook V1" : "مثال: فيديو العرض الأول"}
             className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground border-border"
           />
         </div>
@@ -207,7 +207,7 @@ export const Step1Campaign: React.FC<Step1CampaignProps> = ({
       <div className="p-4 bg-muted dark:bg-muted border border-border dark:border-border rounded-xl space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-success dark:bg-success/60 text-success dark:text-success">
+            <div className="p-1.5 rounded-lg bg-success/15 text-success">
               <ShieldAlert className="w-4 h-4" />
             </div>
             <div>

@@ -203,7 +203,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
             <label className="block text-xs font-bold text-foreground dark:text-muted-foreground">
               {isEn ? "Platforms" : "المنصات (Platforms)"}
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {PLATFORMS.map((platform) => {
                 const active = isPlatformActive(platform.id);
                 return (
@@ -211,10 +211,10 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                     key={platform.id}
                     type="button"
                     onClick={() => handleTogglePlatform(platform.id)}
-                    className={`p-2.5 rounded-lg border text-xs font-medium flex items-center justify-between transition-all ${
+                    className={`p-2.5 rounded-lg border text-xs font-medium flex items-center justify-between transition-all cursor-pointer ${
                       active
-                        ? "border-primary dark:border-primary bg-card shadow-xs text-foreground"
-                        : "border-border dark:border-border bg-muted dark:bg-muted text-muted-foreground/80 opacity-60"
+                        ? "border-primary bg-primary/10 shadow-xs text-foreground font-semibold"
+                        : "border-border bg-card text-foreground/75 hover:border-primary/40 hover:text-foreground"
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -261,10 +261,10 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                     key={placement.id}
                     type="button"
                     onClick={() => toggleArrayValue("placements", placement.id)}
-                    className={`flex items-center justify-between p-3 border rounded-xl transition-all ${isEn ? "text-left" : "text-right"} ${
+                    className={`flex items-center justify-between p-3 border rounded-xl transition-all cursor-pointer ${isEn ? "text-left" : "text-right"} ${
                       isSelected
-                        ? "border-primary bg-primary/70 dark:bg-primary/40 shadow-xs"
-                        : "border-border dark:border-border hover:border-border bg-card"
+                        ? "border-primary bg-primary/10 shadow-xs"
+                        : "border-border hover:border-primary/40 bg-card"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -296,9 +296,9 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
           </div>
 
           {/* Wi-Fi Only Toggle */}
-          <div className="p-3.5 bg-primary/50 dark:bg-primary/20 border border-primary/70 dark:border-primary/40 rounded-xl flex items-center justify-between">
+          <div className="p-3.5 bg-primary/5 border border-primary/30 rounded-xl flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 bg-primary dark:bg-primary/60 text-primary dark:text-primary rounded-lg">
+              <div className="p-2 bg-primary/15 text-primary rounded-lg">
                 <Wifi className="w-4 h-4" />
               </div>
               <div>
@@ -349,7 +349,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
               id: "STANDARD",
               title: isEn ? "Standard Inventory" : "المخزون القياسي (Standard)",
               badge: isEn ? "Recommended" : "موصى به",
-              badgeColor: "bg-success dark:bg-success/60 text-success dark:text-success",
+              badgeColor: "bg-success/15 text-success border border-success/30",
               desc: isEn
                 ? "Moderate balance between brand safety and broad reach. Excludes excessively explicit or controversial content."
                 : "توازن معتدل بين أمان العلامة التجارية والوصول الجماهيري الواسع. يستبعد المحتوى الصريح والجدلي للغاية.",
@@ -358,7 +358,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
               id: "FULL",
               title: isEn ? "Expanded Inventory" : "المخزون الكامل (Expanded)",
               badge: isEn ? "Max Reach" : "أقصى وصول",
-              badgeColor: "bg-primary dark:bg-primary/60 text-primary dark:text-primary",
+              badgeColor: "bg-primary/15 text-primary border border-primary/30",
               desc: isEn
                 ? "Maximum reach at the lowest possible cost. Suitable when content sensitivity is not a top concern."
                 : "أعلى نسبة وصول بأقل تكلفة ممكنة، مناسب عندما لا تكون حساسية المحتوى أولوية قصوى.",
@@ -367,7 +367,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
               id: "LIMITED",
               title: isEn ? "Limited Inventory" : "المخزون المحدود (Limited)",
               badge: isEn ? "Max Protection" : "أقصى حماية",
-              badgeColor: "bg-warning dark:bg-warning/60 text-warning dark:text-warning",
+              badgeColor: "bg-warning/15 text-warning border border-warning/30",
               desc: isEn
                 ? "Highest level of protection for sensitive corporate brands. Excludes any content with strong language or sensitive topics."
                 : "أعلى درجات الحماية والحذر للعلامات التجارية الكبرى. يستبعد أي محتوى يحتوي على لغة قوية أو مواضيع حساسة.",
@@ -379,10 +379,10 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                 key={tier.id}
                 type="button"
                 onClick={() => handleChange("inventoryFilter", tier.id)}
-                className={`p-3 rounded-xl border ${isEn ? "text-left" : "text-right"} transition-all flex flex-col justify-between ${
+                className={`p-3 rounded-xl border ${isEn ? "text-left" : "text-right"} transition-all flex flex-col justify-between cursor-pointer ${
                   isSelected
-                    ? "border-success bg-success/50 dark:bg-success/30 shadow-xs"
-                    : "border-border dark:border-border bg-card hover:border-border"
+                    ? "border-success bg-success/10 shadow-xs"
+                    : "border-border bg-card hover:border-primary/40"
                 }`}
               >
                 <div>

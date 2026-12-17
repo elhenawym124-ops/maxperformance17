@@ -27,7 +27,7 @@ const CreateAdWizard: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen bg-muted dark:bg-muted py-8"
+      className="min-h-screen bg-muted py-8 pb-24"
       dir={isEn ? "ltr" : "rtl"}
     >
       <div className="w-full px-4">
@@ -44,10 +44,10 @@ const CreateAdWizard: React.FC = () => {
         </div>
 
         {isStorefrontProductLaunch && (
-          <div className="mb-6 rounded-xl border border-primary bg-primary/80 p-4 text-sm text-primary shadow-sm dark:border-primary/60 dark:bg-primary/40 dark:text-primary">
+          <div className="mb-6 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm text-foreground shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary dark:bg-primary/80 dark:text-primary">
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
                   <Sparkles className="h-3.5 w-3.5" />
                   {isEn ? "Storefront Product Scenario" : "سيناريو منتج المتجر"}
                 </span>

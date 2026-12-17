@@ -73,7 +73,7 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
 
   const displayPrimaryText = activeText;
   const displayHeadline = activeHeadline;
-  const displayUrl = formData.displayLink || formData.linkUrl || "yoursite.com";
+  const displayUrl = formData.displayLink || formData.linkUrl || "store.maxp.online";
   const isVideoCreative = formData.creativeType === "SINGLE_VIDEO";
   const displayMediaUrl =
     (isVideoCreative ? formData.videoUrl : formData.imageUrl) ||

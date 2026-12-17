@@ -25,7 +25,7 @@ export const WizardNavButtons: React.FC<WizardNavButtonsProps> = ({
 
   return (
     <div
-      className="flex justify-between items-center"
+      className="flex justify-between items-center gap-3 pb-4 sm:pe-16"
       dir={isEn ? "ltr" : "rtl"}
     >
       <button

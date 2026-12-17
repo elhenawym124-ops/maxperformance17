@@ -177,7 +177,7 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
                           {isEn ? "Campaign CBO Budget" : "ميزانية مجمعة من الحملة (CBO)"}
                         </span>
                       ) : adSet.budgetAmount > 0 ? (
-                        <span className="font-mono font-semibold tabular-nums" dir="ltr">
+                        <span className="font-mono font-semibold tabular-nums">
                           {formatCurrency(adSet.budgetAmount, selectedCurrency)}{" "}
                           <span className="font-sans text-[11px] text-muted-foreground">
                             (
@@ -374,20 +374,13 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
             {isEditingThisAdSet && (
               <div className="p-3.5 sm:p-4 space-y-4">
                 {/* Editor Header */}
-                <div className="flex items-center justify-between border-b border-primary/85 pb-2.5 dark:border-primary/50">
+                <div className="flex items-center justify-between border-b border-border/70 pb-2.5">
                   <div className="flex items-center gap-2">
-                    <SlidersHorizontal className="h-4 w-4 text-primary dark:text-primary" />
-                    <h4 className="text-xs font-black text-foreground dark:text-white">
+                    <SlidersHorizontal className="h-4 w-4 text-primary" />
+                    <h4 className="text-xs font-black text-foreground">
                       {isEn ? "Edit Ad Set & Audience Targeting" : "تعديل إعدادات واستهداف المجموعة"}
                     </h4>
                   </div>
-                  <button
-                    type="button"
-                    onClick={onCancelEditAdSet}
-                    className="text-xs font-bold text-muted-foreground hover:text-foreground dark:hover:text-white"
-                  >
-                    {isEn ? "Cancel" : "إلغاء"}
-                  </button>
                 </div>
 
                 {/* Name & Budget Row */}

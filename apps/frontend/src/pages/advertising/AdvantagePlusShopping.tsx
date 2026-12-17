@@ -11,12 +11,12 @@ import {
   ShoppingBag,
   Sparkles,
   Globe,
-  DollarSign,
+  Coins,
   Target,
   Zap,
   CheckCircle,
   Loader2,
-  ArrowLeft,
+  ArrowRight,
   TrendingUp,
 } from "lucide-react";
 import { facebookAdsService } from "../../services/facebookAdsService";
@@ -35,21 +35,21 @@ const AdvantagePlusShopping: React.FC = () => {
     budgetAmount: 500,
     catalogId: "",
     pixelId: "",
-    countryTargeting: ["EG", "SA", "AE"],
+    countryTargeting: ["EG"],
     existingCustomerBudgetPercentage: 15,
   });
 
   const countries = [
-    { code: "SA", name: "السعودية", flag: "🇸🇦" },
-    { code: "AE", name: "الإمارات", flag: "🇦🇪" },
-    { code: "EG", name: "مصر", flag: "🇪🇬" },
-    { code: "KW", name: "الكويت", flag: "🇰🇼" },
-    { code: "QA", name: "قطر", flag: "🇶🇦" },
-    { code: "BH", name: "البحرين", flag: "🇧🇭" },
-    { code: "OM", name: "عمان", flag: "🇴🇲" },
-    { code: "JO", name: "الأردن", flag: "🇯🇴" },
-    { code: "LB", name: "لبنان", flag: "🇱🇧" },
-    { code: "MA", name: "المغرب", flag: "🇲🇦" },
+    { code: "EG", name: "مصر", iso: "EG" },
+    { code: "SA", name: "السعودية", iso: "SA" },
+    { code: "AE", name: "الإمارات", iso: "AE" },
+    { code: "KW", name: "الكويت", iso: "KW" },
+    { code: "QA", name: "قطر", iso: "QA" },
+    { code: "BH", name: "البحرين", iso: "BH" },
+    { code: "OM", name: "عمان", iso: "OM" },
+    { code: "JO", name: "الأردن", iso: "JO" },
+    { code: "LB", name: "لبنان", iso: "LB" },
+    { code: "MA", name: "المغرب", iso: "MA" },
   ];
 
   useEffect(() => {
@@ -126,25 +126,26 @@ const AdvantagePlusShopping: React.FC = () => {
 
   return (
     <div
-      className="p-6 space-y-6 min-h-screen bg-muted dark:bg-muted"
+      className="p-4 sm:p-6 pb-24 space-y-6 min-h-screen bg-muted"
       dir="rtl"
     >
       <FacebookAdsModuleNav />
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center justify-start gap-3">
         <button
+          type="button"
           onClick={() => navigate("/advertising/facebook-ads")}
           aria-label="العودة إلى إدارة إعلانات Facebook"
-          className="p-2 hover:bg-muted dark:hover:bg-muted rounded-lg"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-card text-foreground hover:bg-muted transition-colors cursor-pointer"
         >
-          <ArrowLeft className="w-5 h-5 text-foreground dark:text-muted-foreground" />
+          <ArrowRight className="w-5 h-5" />
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <ShoppingBag className="w-7 h-7 text-success dark:text-success" />
+          <h1 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
+            <ShoppingBag className="w-6 h-6 text-success" />
             حملة Advantage+ Shopping
           </h1>
-          <p className="text-foreground dark:text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground mt-0.5">
             حملات تسوق تعتمد تحسين Meta التلقائي لتحقيق أفضل النتائج
           </p>
         </div>
@@ -214,7 +215,7 @@ const AdvantagePlusShopping: React.FC = () => {
                 onChange={(e) =>
                   setFormData((prev) => ({ ...prev, name: e.target.value }))
                 }
-                placeholder="مثال: حملة التسوق - رمضان 2025"
+                placeholder="مثال: حملة التسوق الذكية - عروض الموسم"
                 className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success bg-card text-foreground placeholder-muted dark:placeholder-muted"
               />
             </div>
@@ -284,8 +285,8 @@ const AdvantagePlusShopping: React.FC = () => {
         {/* Budget */}
         <div className="p-6 border-b border-border">
           <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-            <DollarSign className="w-5 h-5 text-success dark:text-success" />
-            الميزانية
+            <Coins className="w-5 h-5 text-success" />
+            الميزانية (ج.م)
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -335,7 +336,9 @@ const AdvantagePlusShopping: React.FC = () => {
                 *
               </label>
               <div className="relative">
-                <DollarSign className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground/80" />
+                <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
+                  ج.م
+                </span>
                 <input
                   id="advantage-plus-budget-amount"
                   name="budgetAmount"
@@ -349,7 +352,7 @@ const AdvantagePlusShopping: React.FC = () => {
                     }))
                   }
                   min={1}
-                  className="w-full ps-10 pe-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success bg-card text-foreground font-mono tabular-nums"
+                  className="w-full ps-4 pe-12 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success bg-card text-foreground font-mono tabular-nums"
                 />
               </div>
             </div>
@@ -370,21 +373,28 @@ const AdvantagePlusShopping: React.FC = () => {
               </span>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <input
-                type="range"
-                min={0}
-                max={50}
-                step={5}
-                value={formData.existingCustomerBudgetPercentage}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    existingCustomerBudgetPercentage: Number(e.target.value),
-                  }))
-                }
-                aria-label="سقف ميزانية العملاء الحاليين"
-                className="flex-1 accent-primary cursor-pointer"
-              />
+              <div className="flex-1 min-w-[180px]">
+                <input
+                  type="range"
+                  min={0}
+                  max={50}
+                  step={5}
+                  value={formData.existingCustomerBudgetPercentage}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      existingCustomerBudgetPercentage: Number(e.target.value),
+                    }))
+                  }
+                  aria-label="سقف ميزانية العملاء الحاليين"
+                  className="w-full accent-primary cursor-pointer"
+                />
+                <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-muted-foreground" dir="ltr">
+                  <span>0%</span>
+                  <span>25%</span>
+                  <span>50%</span>
+                </div>
+              </div>
               <div className="flex items-center gap-1.5">
                 {[0, 10, 15, 20].map((pct) => (
                   <button
@@ -431,7 +441,9 @@ const AdvantagePlusShopping: React.FC = () => {
                       : "border-border hover:border-border dark:hover:border-border bg-card"
                   }`}
                 >
-                  <div className="text-2xl mb-1">{country.flag}</div>
+                  <div className="mx-auto mb-1.5 inline-flex h-8 w-10 items-center justify-center rounded-md border border-border/70 bg-muted/60 font-mono text-xs font-bold text-foreground">
+                    {country.iso}
+                  </div>
                   <div
                     className={`text-sm font-medium ${isSelected ? "text-success dark:text-success" : "text-foreground"}`}
                   >
@@ -490,17 +502,19 @@ const AdvantagePlusShopping: React.FC = () => {
         </div>
 
         {/* Actions */}
-        <div className="p-6 bg-muted dark:bg-muted flex gap-3 justify-end">
+        <div className="p-5 sm:p-6 bg-muted/60 flex flex-wrap gap-3 justify-between items-center sm:ps-20">
           <button
+            type="button"
             onClick={() => navigate("/advertising/facebook-ads")}
-            className="px-6 py-2 text-foreground bg-card border border-border rounded-lg hover:bg-muted/50"
+            className="px-6 py-2 text-foreground bg-card border border-border rounded-lg hover:bg-muted/80 cursor-pointer"
           >
             إلغاء
           </button>
           <button
+            type="button"
             onClick={handleSubmit}
             disabled={loading}
-            className="px-6 py-2 text-white bg-success dark:bg-success rounded-lg hover:bg-success dark:hover:bg-success disabled:opacity-50 flex items-center gap-2"
+            className="px-6 py-2 text-white bg-success rounded-lg hover:opacity-90 disabled:opacity-50 flex items-center gap-2 font-semibold cursor-pointer"
           >
             {loading ? (
               <>

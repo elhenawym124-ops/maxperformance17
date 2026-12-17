@@ -144,7 +144,7 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg border border-border/70 bg-card px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-foreground" dir="ltr">
+              <span className="rounded-lg border border-border/70 bg-card px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-foreground">
                 {budgetInfo.amount > 0
                   ? `${formatCurrency(budgetInfo.amount, selectedCurrency)} (ABO${budgetInfo.adSetsCount > 0 ? ` · ${budgetInfo.adSetsCount}` : ""})`
                   : isEn
@@ -381,14 +381,14 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
           </div>
           <div>
             <span className="block text-[11px] text-muted-foreground">{isEn ? "Start Date" : "تاريخ البدء"}</span>
-            <span dir="ltr" className="inline-block font-mono font-bold tabular-nums text-foreground">
-              {formatDate(activeCampaign.facebookStartTime || activeCampaign.startDate || activeCampaign.createdAt)}
+            <span className="inline-block font-mono font-bold tabular-nums text-foreground">
+              {formatDate(activeCampaign.facebookStartTime || activeCampaign.startDate || activeCampaign.createdAt, isEn)}
             </span>
           </div>
           <div>
             <span className="block text-[11px] text-muted-foreground">{isEn ? "Last Sync" : "آخر مزامنة"}</span>
-            <span dir="ltr" className="inline-block font-mono font-bold tabular-nums text-foreground">
-              {formatDate(activeCampaign.facebookUpdatedTime || activeCampaign.lastSyncAt || activeCampaign.updatedAt)}
+            <span className="inline-block font-mono font-bold tabular-nums text-foreground">
+              {formatDate(activeCampaign.facebookUpdatedTime || activeCampaign.lastSyncAt || activeCampaign.updatedAt, isEn)}
             </span>
           </div>
         </div>

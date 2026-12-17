@@ -86,13 +86,13 @@ export const formatAdAccountCurrency = (
   const normalizedCurrency = normalizeCurrencyCode(currency);
   const amount = Number(value) || 0;
   try {
-    return new Intl.NumberFormat(isEn ? "en-US" : "ar-EG", {
+    return new Intl.NumberFormat(isEn ? "en-US" : "ar-EG-u-nu-latn", {
       style: "currency",
       currency: normalizedCurrency,
       maximumFractionDigits: 2,
     }).format(amount);
   } catch {
-    return `${amount.toLocaleString(isEn ? "en-US" : "ar-EG")} ${normalizedCurrency}`;
+    return `${amount.toLocaleString("en-US")} ${normalizedCurrency}`;
   }
 };
 

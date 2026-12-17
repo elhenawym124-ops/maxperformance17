@@ -22,7 +22,7 @@ export const CreativeCallToActionSection: React.FC<CreativeCallToActionSectionPr
         <label className="block text-sm font-medium text-foreground mb-2">
           {isEn ? "Call to Action" : "زر الإجراء"}
         </label>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
           {callToActions.map((cta) => (
             <button
               key={cta.value}

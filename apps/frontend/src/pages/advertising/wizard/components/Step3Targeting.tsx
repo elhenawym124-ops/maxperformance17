@@ -278,13 +278,13 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
               <span>
                 {isEn
                   ? "Local Radius Pin Targeting (km)"
-                  : "الاستهداف المحلي بنطاق الكيلومتر (Custom Radius)"}
+                  : "الاستهداف المحلي بنطاق الكيلومتر"}
               </span>
             </h4>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {isEn
-                ? "Target exact neighborhoods within a custom radius (e.g. Roshdy 7 km, Gleem 5 km) sent as Meta custom_locations."
-                : "استهدف مناطق محددة بنطاق دائري بالكيلومتر (مثل رشدي 7 كم أو جليم 5 كم) — يُرسل مباشرة كـ custom_locations لـ Meta."}
+                ? "Target exact neighborhoods within a custom radius (e.g. Roshdy 7 km, Gleem 5 km)."
+                : "استهدف مناطق محددة بنطاق دائري بالكيلومتر (مثل رشدي 7 كم أو جليم 5 كم)."}
             </p>
           </div>
           {(formData.customLocations?.length || 0) > 0 && (
