@@ -253,7 +253,38 @@
         },
         {
           "type": "collection-tab",
-          "variant": "pills"
+          "variant": "pills",
+          "settings": {
+            "badge": "تسوّق بسرعة",
+            "title": "المكتبة… كل اللي محتاجه في تبويب",
+            "subtitle": "كتب ودفاتر وأقلام ومستلزمات مكتب — طبعات أصلية وورق ٨٠ جرام بأسعار معلنة.",
+            "ctaText": "شوف القسم",
+            "ctaLink": "/shop",
+            "columns": 3,
+            "tabs": [
+              {
+                "label": "كتب",
+                "title": "كتب ومراجع",
+                "subtitle": "طبعات أصلية ومذكرات مراجعة.",
+                "image": "/assets/themes/tpl-095-gulf-market-stationery/tab-1.jpg",
+                "link": "/shop"
+              },
+              {
+                "label": "دفاتر",
+                "title": "دفاتر وورق",
+                "subtitle": "ورق ٨٠ جرام وأغلفة مقوّاة.",
+                "image": "/assets/themes/tpl-095-gulf-market-stationery/tab-2.jpg",
+                "link": "/shop"
+              },
+              {
+                "label": "أقلام",
+                "title": "أقلام ومستلزمات مكتب",
+                "subtitle": "أقلام جاف وسبورات ومستلزمات مكتب.",
+                "image": "/assets/themes/tpl-095-gulf-market-stationery/tab-3.jpg",
+                "link": "/shop"
+              }
+            ]
+          }
         },
         {
           "type": "newsletter",

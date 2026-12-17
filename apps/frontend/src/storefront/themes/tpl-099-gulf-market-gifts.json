@@ -253,7 +253,38 @@
         },
         {
           "type": "collection-tab",
-          "variant": "pills"
+          "variant": "pills",
+          "settings": {
+            "badge": "جهّز هديتك",
+            "title": "بوكسات هدايا جاهزة… لكل مناسبة",
+            "subtitle": "بوكسات وتغليف مخصص للمناسبات — كل هدية بتتغلف وتتكتب عليها بطاقة إهداء.",
+            "ctaText": "شوف البوكس",
+            "ctaLink": "/shop",
+            "columns": 3,
+            "tabs": [
+              {
+                "label": "بوكسات جاهزة",
+                "title": "بوكسات هدايا",
+                "subtitle": "بوكسات مفتوحة جاهزة للتسليم.",
+                "image": "/assets/themes/tpl-099-gulf-market-gifts/tab-1.jpg",
+                "link": "/shop"
+              },
+              {
+                "label": "حرف يدوية",
+                "title": "حرف من صنّاع مصريين",
+                "subtitle": "قطع يدوية وأشغال خشب ونحاس.",
+                "image": "/assets/themes/tpl-099-gulf-market-gifts/tab-2.jpg",
+                "link": "/shop"
+              },
+              {
+                "label": "مناسبات",
+                "title": "هدايا المناسبات",
+                "subtitle": "أعياد ميلاد وسبوع وتخرج — ببطاقة إهداء.",
+                "image": "/assets/themes/tpl-099-gulf-market-gifts/tab-3.jpg",
+                "link": "/shop"
+              }
+            ]
+          }
         },
         {
           "type": "newsletter",

@@ -158,7 +158,7 @@
         },
         {
           "type": "hero-banner",
-          "variant": "centered",
+          "variant": "dawn-image-banner",
           "settings": {
             "eyebrow": "اختيار المحرر",
             "title": "كتاب يستاهل وقته… وورق يستاهل إيدك",

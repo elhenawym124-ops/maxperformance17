@@ -253,7 +253,38 @@
         },
         {
           "type": "collection-tab",
-          "variant": "pills"
+          "variant": "pills",
+          "settings": {
+            "badge": "تسوّق حسب النوع",
+            "title": "كل حاجة لحيوانك… من مكان واحد",
+            "subtitle": "كلاب وقطط وطيور — أكل معتمد وألعاب آمنة ومستلزمات عناية، والنوع والعمر مكتوب على كل صنف.",
+            "ctaText": "شوف القسم",
+            "ctaLink": "/shop",
+            "columns": 3,
+            "tabs": [
+              {
+                "label": "الكلاب",
+                "title": "أكل وألعاب الكلاب",
+                "subtitle": "دراي فود بالوزن ومكافآت تدريب.",
+                "image": "/assets/themes/tpl-083-gulf-market-pets/tab-1.jpg",
+                "link": "/shop"
+              },
+              {
+                "label": "القطط",
+                "title": "رمل وأكل القطط",
+                "subtitle": "رمل متكتل وأكياس بأحجام صغيرة.",
+                "image": "/assets/themes/tpl-083-gulf-market-pets/tab-2.jpg",
+                "link": "/shop"
+              },
+              {
+                "label": "طيور وزواحف",
+                "title": "بذور ومستلزمات أقفاص",
+                "subtitle": "خلطات بذور ومستلزمات أقفاص ونظافة.",
+                "image": "/assets/themes/tpl-083-gulf-market-pets/tab-3.jpg",
+                "link": "/shop"
+              }
+            ]
+          }
         },
         {
           "type": "newsletter",
