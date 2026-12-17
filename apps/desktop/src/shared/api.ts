@@ -1237,6 +1237,27 @@ class MonitorApiClient {
     }
   }
 
+  async requestOvertimeSession(
+    minutes: number,
+    reason: string,
+    taskSummary?: string
+  ): Promise<{ success: boolean; session?: any; message?: string; alreadyPending?: boolean; error?: string }> {
+    try {
+      const base = this.serverUrl;
+      const res = await axios.post(
+        `${base}/api/v1/shifts/overtime/request`,
+        { minutes, reason, taskSummary },
+        {
+          headers: this.getAuthHeaders(),
+          timeout: 10_000,
+        }
+      );
+      return res.data;
+    } catch (err: any) {
+      return { success: false, error: err.response?.data?.error || err.message };
+    }
+  }
+
   async endOvertimeSession(
     taskSummary?: string
   ): Promise<{ success: boolean; session?: any; durationMin?: number; error?: string }> {

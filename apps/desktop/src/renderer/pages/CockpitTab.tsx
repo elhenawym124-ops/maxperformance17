@@ -253,13 +253,17 @@ export const CockpitTab: React.FC<CockpitTabProps> = ({
 
   const [showOvertimeModal, setShowOvertimeModal] = useState(false);
 
-  const confirmStartOvertime = async (data: { reason: string; taskSummary?: string }) => {
+  const confirmStartOvertime = async (data: { minutes: number; reason: string; taskSummary?: string }) => {
     try {
-      if ((window as any).electronAPI?.startOvertime) {
-        await (window as any).electronAPI.startOvertime(data);
+      if ((window as any).electronAPI?.requestOvertime) {
+        const res = await (window as any).electronAPI.requestOvertime(data);
+        if (res && res.success === false) {
+          throw new Error(res.error || 'فشل إرسال طلب الوردية الإضافية');
+        }
       }
     } catch (err) {
-      console.error('Failed to start overtime from CockpitTab:', err);
+      console.error('Failed to request overtime from CockpitTab:', err);
+      throw err;
     }
   };
 

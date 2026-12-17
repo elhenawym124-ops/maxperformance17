@@ -5,6 +5,7 @@ export interface ShiftLockInput {
   nowIso: string;
   scheduledEndAtIso: string | null;
   isOvertimeActive?: boolean;
+  overtimeUntilIso?: string | null;
   manualShiftEnded?: boolean;
 }
 
@@ -46,6 +47,14 @@ export function computeShiftLock(i: ShiftLockInput): ShiftLockResult {
   const nowTime = Date.parse(i.nowIso);
   if (isNaN(nowTime)) {
     return { locked: false, reason: 'BAD_INPUT' };
+  }
+
+  // 3.5 Approved extra-shift window keeps the personal device unlocked until it ends
+  if (i.overtimeUntilIso) {
+    const untilTime = Date.parse(i.overtimeUntilIso);
+    if (!isNaN(untilTime) && nowTime < untilTime) {
+      return { locked: false, reason: 'OVERTIME' };
+    }
   }
 
   // 4. Missing schedule (null / undefined)

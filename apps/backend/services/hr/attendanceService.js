@@ -2918,6 +2918,7 @@ class AttendanceService {
           lateDays: 0,
           averageWorkHours: 0,
           attendanceRate: 0,
+          totalOvertimeHours: 0,
           byDepartment: [],
           employees: [],
         };
@@ -2937,6 +2938,24 @@ class AttendanceService {
         },
       });
 
+      let overtimeRows = [];
+      try {
+        if (this.prisma.overtimeSession && this.prisma.overtimeSession.findMany) {
+          overtimeRows = await this.prisma.overtimeSession.findMany({
+            where: {
+              companyId,
+              status: "APPROVED",
+              startedAt: { gte: startDate, lte: endDate },
+              userId: employeeId
+                ? employeeId
+                : { in: activeEmployees.map((e) => e.id) },
+            },
+          });
+        }
+      } catch (_e) {
+        overtimeRows = [];
+      }
+
       // 3. Process data per employee
       const employeeStats = {};
       activeEmployees.forEach((emp) => {
@@ -2954,6 +2973,8 @@ class AttendanceService {
           totalWorkHours: 0,
           totalLateMinutes: 0,
           attendanceRate: 0,
+          overtimeHours: 0,
+          overtimeSessions: [],
         };
       });
 
@@ -2990,6 +3011,26 @@ class AttendanceService {
         stats.totalLateMinutes += record.lateMinutes || 0;
       });
 
+      let totalOvertimeHours = 0;
+      overtimeRows.forEach((row) => {
+        const stats = employeeStats[row.userId];
+        if (!stats) return;
+        const rawHours = row.requestedMinutes
+          ? Number(row.requestedMinutes) / 60
+          : Number(row.durationSec || 0) / 3600;
+        const roundedSessionHours = Math.round(rawHours * 100) / 100;
+        stats.overtimeHours += rawHours;
+        totalOvertimeHours += rawHours;
+        stats.overtimeSessions.push({
+          id: row.id,
+          from: row.requestedStartAt || row.startedAt || null,
+          to: row.requestedEndAt || row.endedAt || null,
+          hours: roundedSessionHours,
+          approvedBy: row.approvedBy || null,
+          decidedAt: row.decidedAt || null,
+        });
+      });
+
       // Calculate rates per employee (assuming 22 working days if month is not full yet or using month total days)
       const daysInMonth = endDate.getDate();
       Object.values(employeeStats).forEach((stats) => {
@@ -2997,6 +3038,7 @@ class AttendanceService {
           daysInMonth > 0
             ? parseFloat(((stats.presentDays / daysInMonth) * 100).toFixed(1))
             : 0;
+        stats.overtimeHours = Math.round(stats.overtimeHours * 100) / 100;
         // If they have 0 present but it's middle of month, maybe handle differently, but this is a simple report
       });
 
@@ -3045,6 +3087,7 @@ class AttendanceService {
             ? parseFloat((totalWorkHoursSum / totalPresent).toFixed(1))
             : 0,
         attendanceRate: globalAttendanceRate,
+        totalOvertimeHours: Math.round(totalOvertimeHours * 100) / 100,
         byDepartment,
         employees: Object.values(employeeStats),
       };

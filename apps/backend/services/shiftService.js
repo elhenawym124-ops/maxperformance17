@@ -71,6 +71,13 @@ class ShiftService {
         CREATE INDEX IF NOT EXISTS "hr_shift_handovers_userId_shiftDate_idx" ON "hr_shift_handovers"("userId", "shiftDate");
       `);
 
+      await db.$executeRawUnsafe(`
+        ALTER TABLE "hr_overtime_sessions" ADD COLUMN IF NOT EXISTS "requestedMinutes" INTEGER;
+        ALTER TABLE "hr_overtime_sessions" ADD COLUMN IF NOT EXISTS "requestedStartAt" TIMESTAMP(3);
+        ALTER TABLE "hr_overtime_sessions" ADD COLUMN IF NOT EXISTS "requestedEndAt" TIMESTAMP(3);
+        ALTER TABLE "hr_overtime_sessions" ADD COLUMN IF NOT EXISTS "decidedAt" TIMESTAMP(3);
+      `);
+
       this.tablesEnsured = true;
     } catch (err) {
       console.warn('[ShiftService] ensureTables non-fatal notice:', err.message);
@@ -302,6 +309,157 @@ class ShiftService {
   }
 
   /**
+   * Request Extra Shift (Overtime) Window awaiting Manager Approval
+   */
+  async requestOvertime({
+    companyId,
+    userId,
+    deviceId,
+    minutes,
+    reason,
+    taskSummary,
+    deviceType = 'PERSONAL',
+  }) {
+    const mins = Number(minutes);
+    if (!Number.isInteger(mins) || mins < 30 || mins > 480) {
+      throw new Error('المدة لازم تكون بين ٣٠ دقيقة و٨ ساعات');
+    }
+    if (typeof reason !== 'string' || !reason.trim()) {
+      throw new Error('يرجى كتابة سبب الوردية الإضافية');
+    }
+
+    await this.ensureTables();
+    const db = this.getDb();
+    const now = new Date();
+    const today = new Date(now.toISOString().slice(0, 10));
+
+    // Expire any stale REQUESTED windows for this user before checking open requests
+    try {
+      if (db.overtimeSession && typeof db.overtimeSession.updateMany === 'function') {
+        await db.overtimeSession.updateMany({
+          where: {
+            companyId,
+            userId,
+            status: 'REQUESTED',
+            requestedEndAt: { lt: now },
+          },
+          data: {
+            status: 'EXPIRED',
+            decidedAt: now,
+            updatedAt: now,
+          },
+        });
+      }
+    } catch (_expErr) {
+      // non-fatal
+    }
+
+    const open = await db.overtimeSession.findFirst({
+      where: {
+        companyId,
+        userId,
+        status: 'REQUESTED',
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (open) {
+      return {
+        success: true,
+        session: open,
+        alreadyPending: true,
+        message: 'عندك طلب وردية إضافية مستني موافقة المدير.',
+      };
+    }
+
+    const existingActive = await db.overtimeSession.findFirst({
+      where: {
+        companyId,
+        userId,
+        status: 'ACTIVE',
+      },
+    });
+
+    if (existingActive) {
+      throw new Error('عندك وردية إضافية نشطة بالفعل');
+    }
+
+    const approvedWindow = await db.overtimeSession.findFirst({
+      where: {
+        companyId,
+        userId,
+        status: 'APPROVED',
+        requestedEndAt: { gt: now },
+      },
+    });
+
+    if (approvedWindow) {
+      const untilLabel = approvedWindow.requestedEndAt
+        ? new Date(approvedWindow.requestedEndAt).toLocaleTimeString('ar-EG', {
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : '';
+      throw new Error(`عندك وردية إضافية معتمدة سارية لحد ${untilLabel}`);
+    }
+
+    const requestedEndAt = new Date(now.getTime() + mins * 60000);
+    const session = await db.overtimeSession.create({
+      data: {
+        companyId,
+        userId,
+        deviceId: deviceId || null,
+        date: today,
+        startedAt: now,
+        requestedMinutes: mins,
+        requestedStartAt: now,
+        requestedEndAt,
+        reason: String(reason).trim(),
+        taskSummary: taskSummary ? String(taskSummary).trim() : null,
+        status: 'REQUESTED',
+        deviceType: deviceType || 'PERSONAL',
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    try {
+      const io = socketService.getIO();
+      if (io) {
+        const employeeName = session.user
+          ? `${session.user.firstName || ''} ${session.user.lastName || ''}`.trim()
+          : 'موظف';
+        io.to(`company_${companyId}`).emit('overtime_requested', {
+          sessionId: session.id,
+          userId,
+          employeeName,
+          reason: session.reason,
+          requestedMinutes: mins,
+          requestedStartAt: now.toISOString(),
+          requestedEndAt: requestedEndAt.toISOString(),
+          deviceType: session.deviceType,
+        });
+      }
+    } catch (notifErr) {
+      console.warn('[ShiftService] requestOvertime socket notice error:', notifErr.message);
+    }
+
+    return {
+      success: true,
+      session,
+      message: 'تم إرسال طلب الوردية الإضافية للمدير.',
+    };
+  }
+
+  /**
    * End Overtime Shift Session
    */
   async endOvertime({
@@ -425,11 +583,32 @@ class ShiftService {
   /**
    * Get current shift status for user (regular shift, overtime, etc.)
    */
-  async getTodayShiftStatus({ companyId, userId }) {
+  async getTodayShiftStatus({ companyId, userId, deviceId = null }) {
     await this.ensureTables();
     const db = this.getDb();
     const now = new Date();
     const today = new Date(now.toISOString().slice(0, 10));
+
+    // Lazy expiry of stale REQUESTED windows
+    try {
+      if (db.overtimeSession && typeof db.overtimeSession.updateMany === 'function') {
+        await db.overtimeSession.updateMany({
+          where: {
+            companyId,
+            userId,
+            status: 'REQUESTED',
+            requestedEndAt: { lt: now },
+          },
+          data: {
+            status: 'EXPIRED',
+            decidedAt: now,
+            updatedAt: now,
+          },
+        });
+      }
+    } catch (_expErr) {
+      // non-fatal
+    }
 
     const [attendance, activeOvertime, lastHandover, allTodayOvertime] = await Promise.all([
       db.attendance.findFirst({
@@ -448,7 +627,55 @@ class ShiftService {
       }),
     ]);
 
-    const totalOvertimeSec = allTodayOvertime.reduce((acc, curr) => acc + (curr.durationSec || 0), 0);
+    const [pendingRow, approvedWindow] = await Promise.all([
+      db.overtimeSession.findFirst({
+        where: { companyId, userId, status: 'REQUESTED' },
+        orderBy: { createdAt: 'desc' },
+      }),
+      db.overtimeSession.findFirst({
+        where: {
+          companyId,
+          userId,
+          status: 'APPROVED',
+          requestedEndAt: { gt: now },
+        },
+        orderBy: { requestedEndAt: 'desc' },
+      }),
+    ]);
+
+    const deviceOk = (s) => Boolean(s) && (!s.deviceId || !deviceId || s.deviceId === deviceId);
+    const overtimeUntil =
+      deviceOk(approvedWindow) && approvedWindow.requestedEndAt
+        ? new Date(approvedWindow.requestedEndAt).toISOString()
+        : null;
+
+    const pendingOvertimeRequest = pendingRow
+      ? {
+          id: pendingRow.id,
+          requestedMinutes: pendingRow.requestedMinutes ?? null,
+          requestedStartAt: pendingRow.requestedStartAt
+            ? new Date(pendingRow.requestedStartAt).toISOString()
+            : null,
+          requestedEndAt: pendingRow.requestedEndAt
+            ? new Date(pendingRow.requestedEndAt).toISOString()
+            : null,
+          reason: pendingRow.reason,
+          status: pendingRow.status,
+        }
+      : null;
+
+    const todayRows = allTodayOvertime || [];
+    const totalOvertimeSec = todayRows.reduce((acc, curr) => acc + (curr.durationSec || 0), 0);
+    const approvedTodayMinutes = todayRows
+      .filter((curr) => curr.status === 'APPROVED')
+      .reduce((acc, curr) => {
+        const mins =
+          curr.requestedMinutes != null
+            ? Number(curr.requestedMinutes)
+            : Number(curr.durationSec || 0) / 60;
+        return acc + (Number.isFinite(mins) ? mins : 0);
+      }, 0);
+    const overtimeHoursApprovedToday = Math.round((approvedTodayMinutes / 60) * 100) / 100;
 
     let tz = 'Africa/Cairo';
     try {
@@ -508,6 +735,9 @@ class ShiftService {
       scheduledShift,
       scheduledEndAt,
       timezone: tz,
+      overtimeUntil,
+      pendingOvertimeRequest,
+      overtimeHoursApprovedToday,
     };
   }
 
@@ -527,6 +757,27 @@ class ShiftService {
     const db = this.getDb();
     const take = Math.min(Math.max(1, Number(limit) || 50), 100);
     const skip = (Math.max(1, Number(page) || 1) - 1) * take;
+
+    // Lazily expire stale REQUESTED windows for the company
+    try {
+      if (db.overtimeSession && typeof db.overtimeSession.updateMany === 'function') {
+        const expNow = new Date();
+        await db.overtimeSession.updateMany({
+          where: {
+            companyId,
+            status: 'REQUESTED',
+            requestedEndAt: { lt: expNow },
+          },
+          data: {
+            status: 'EXPIRED',
+            decidedAt: expNow,
+            updatedAt: expNow,
+          },
+        });
+      }
+    } catch (_expErr) {
+      // non-fatal
+    }
 
     const where = { companyId };
     if (status) where.status = status;
@@ -558,8 +809,32 @@ class ShiftService {
       }),
     ]);
 
+    const approverIds = [...new Set((sessions || []).map((s) => s.approvedBy).filter(Boolean))];
+    let approverMap = new Map();
+    if (approverIds.length > 0 && db.user && typeof db.user.findMany === 'function') {
+      try {
+        const approvers = await db.user.findMany({
+          where: { id: { in: approverIds } },
+          select: { id: true, firstName: true, lastName: true },
+        });
+        approverMap = new Map(
+          (approvers || []).map((u) => [
+            u.id,
+            `${u.firstName || ''} ${u.lastName || ''}`.trim() || null,
+          ])
+        );
+      } catch (_approverErr) {
+        approverMap = new Map();
+      }
+    }
+
+    const enrichedSessions = (sessions || []).map((s) => ({
+      ...s,
+      approvedByName: s.approvedBy ? (approverMap.get(s.approvedBy) || null) : null,
+    }));
+
     return {
-      sessions,
+      sessions: enrichedSessions,
       pagination: {
         total,
         page: Number(page),
@@ -574,7 +849,9 @@ class ShiftService {
    */
   async updateOvertimeStatus({ companyId, sessionId, status, approvedByUserId }) {
     if (!['APPROVED', 'REJECTED'].includes(status)) {
-      throw new Error('الحالة يجب أن تكون APPROVED أو REJECTED');
+      const err = new Error('الحالة يجب أن تكون APPROVED أو REJECTED');
+      err.statusCode = 400;
+      throw err;
     }
 
     await this.ensureTables();
@@ -585,7 +862,34 @@ class ShiftService {
     });
 
     if (!session) {
-      throw new Error('جلسة العمل الإضافي غير موجودة');
+      const err = new Error('جلسة العمل الإضافي غير موجودة');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (['APPROVED', 'REJECTED', 'EXPIRED'].includes(session.status)) {
+      const err = new Error('تم البت في الطلب قبل كده');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const now = new Date();
+    if (
+      status === 'APPROVED' &&
+      session.requestedEndAt &&
+      new Date(session.requestedEndAt).getTime() <= now.getTime()
+    ) {
+      await db.overtimeSession.update({
+        where: { id: sessionId },
+        data: {
+          status: 'EXPIRED',
+          decidedAt: now,
+          updatedAt: now,
+        },
+      });
+      const err = new Error('انتهت نافذة الوردية الإضافية المطلوبة');
+      err.statusCode = 400;
+      throw err;
     }
 
     const updated = await db.overtimeSession.update({
@@ -593,7 +897,8 @@ class ShiftService {
       data: {
         status,
         approvedBy: approvedByUserId,
-        updatedAt: new Date(),
+        decidedAt: now,
+        updatedAt: now,
       },
       include: {
         user: {

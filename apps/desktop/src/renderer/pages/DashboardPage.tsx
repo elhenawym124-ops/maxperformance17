@@ -206,13 +206,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onLogout }) 
     }
   };
 
-  const confirmStartOvertime = async (data: { reason: string; taskSummary?: string }) => {
+  const confirmStartOvertime = async (data: { minutes: number; reason: string; taskSummary?: string }) => {
     setShiftLoading(true);
     try {
-      await window.electronAPI.startOvertime(data);
+      const res = await window.electronAPI.requestOvertime(data);
+      if (res && res.success === false) {
+        throw new Error(res.error || 'فشل إرسال طلب الوردية الإضافية');
+      }
       await refreshState();
     } catch (err) {
-      console.error('Start overtime error:', err);
+      console.error('Request overtime error:', err);
       throw err;
     } finally {
       setShiftLoading(false);

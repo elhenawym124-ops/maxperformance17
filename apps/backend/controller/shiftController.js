@@ -71,6 +71,41 @@ exports.startOvertime = async (req, res) => {
 };
 
 /**
+ * 📝 Request Overtime Window (Awaiting Manager Approval)
+ * POST /api/v1/shifts/overtime/request
+ */
+exports.requestOvertime = async (req, res) => {
+  try {
+    const { companyId, id: userId } = req.user;
+    const { minutes, reason, taskSummary } = req.body || {};
+    const deviceId = req.user?.deviceId || req.headers['x-device-fingerprint'] || null;
+    const deviceType = req.user?.deviceType || 'PERSONAL';
+
+    if (!companyId || !userId) {
+      return res.status(400).json({ success: false, error: 'بيانات الجلسة غير مكتملة' });
+    }
+
+    const result = await shiftService.requestOvertime({
+      companyId,
+      userId,
+      deviceId,
+      minutes,
+      reason,
+      taskSummary,
+      deviceType,
+    });
+
+    return res.status(200).json(result);
+  } catch (error) {
+    console.error('[ShiftController] requestOvertime error:', error);
+    return res.status(400).json({
+      success: false,
+      error: error.message || 'فشل إرسال طلب الوردية الإضافية',
+    });
+  }
+};
+
+/**
  * 🛑 End Overtime Session
  * POST /api/v1/shifts/overtime/end
  */
@@ -103,11 +138,12 @@ exports.endOvertime = async (req, res) => {
 exports.getShiftStatus = async (req, res) => {
   try {
     const { companyId, id: userId } = req.user;
+    const deviceId = req.user?.deviceId || req.headers['x-device-fingerprint'] || null;
     if (!companyId || !userId) {
       return res.status(400).json({ success: false, error: 'بيانات الجلسة غير مكتملة' });
     }
 
-    const status = await shiftService.getTodayShiftStatus({ companyId, userId });
+    const status = await shiftService.getTodayShiftStatus({ companyId, userId, deviceId });
     return res.status(200).json({ success: true, status });
   } catch (error) {
     console.error('[ShiftController] getShiftStatus error:', error);
@@ -178,7 +214,15 @@ exports.updateOvertimeStatus = async (req, res) => {
     });
   } catch (error) {
     console.error('[ShiftController] updateOvertimeStatus error:', error);
-    return res.status(500).json({
+    const statusCode = error.statusCode || (
+      error.message && (
+        error.message.includes('انتهت') ||
+        error.message.includes('تم البت') ||
+        error.message.includes('غير موجودة') ||
+        error.message.includes('الحالة')
+      ) ? 400 : 500
+    );
+    return res.status(statusCode).json({
       success: false,
       error: error.message || 'فشل تحديث حالة جلسة العمل الإضافي',
     });

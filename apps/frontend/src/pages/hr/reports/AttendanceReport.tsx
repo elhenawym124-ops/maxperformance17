@@ -57,6 +57,14 @@ interface AttendanceReport {
     totalWorkHours: number;
     totalLateMinutes: number;
     attendanceRate: number;
+    overtimeHours?: number;
+    overtimeSessions?: {
+      id: string;
+      from: string | null;
+      to: string | null;
+      hours: number;
+      approvedBy: string | null;
+    }[];
   }[];
 }
 
@@ -327,6 +335,7 @@ const AttendanceReport: React.FC = () => {
                           <TableHead className="text-right">غياب</TableHead>
                           <TableHead className="text-right">تأخير</TableHead>
                           <TableHead className="text-right">الساعات</TableHead>
+                          <TableHead className="text-right">إضافي معتمد (س)</TableHead>
                           <TableHead className="text-right">النسبة</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -377,6 +386,9 @@ const AttendanceReport: React.FC = () => {
                               <TableCell className="">
                                 {emp.totalWorkHours.toFixed(1)}h
                               </TableCell>
+                              <TableCell className="">
+                                {(emp.overtimeHours ?? 0).toFixed(1)}
+                              </TableCell>
                               <TableCell>
                                 <div className="flex items-center gap-2">
                                   <span className="font-semibold text-sm">
@@ -389,7 +401,7 @@ const AttendanceReport: React.FC = () => {
                         ) : (
                           <TableRow>
                             <TableCell
-                              colSpan={7}
+                              colSpan={8}
                               className="text-center py-8 text-muted-foreground"
                             >
                               لا توجد بيانات للموظفين

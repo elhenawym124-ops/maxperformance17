@@ -81,6 +81,15 @@ export interface TrackerState {
   shiftLocked?: boolean;
   shiftLockReason?: string | null;
   scheduledEndAt?: string | null;
+  overtimeUntil?: string | null;
+  pendingOvertimeRequest?: {
+    id: string;
+    requestedMinutes: number;
+    requestedStartAt: string;
+    requestedEndAt: string;
+    reason: string;
+    status: string;
+  } | null;
 }
 
 

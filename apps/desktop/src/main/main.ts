@@ -69,6 +69,16 @@ let shiftEndedAt: string | null = null;
 let shiftLocked = false;
 let shiftLockReason: string | null = null;
 let scheduledEndAt: string | null = null;
+let overtimeUntil: string | null = null;
+let lastUnlockedOvertimeUntil: string | null = null;
+let pendingOvertimeRequest: {
+  id: string;
+  requestedMinutes: number;
+  requestedStartAt: string;
+  requestedEndAt: string;
+  reason: string;
+  status: string;
+} | null = null;
 let isOvertimeActive = false;
 let isOvertime = false;
 let activeOvertimeSession: { id: string; startedAt: string; reason: string; taskSummary?: string | null } | null = null;
@@ -670,6 +680,17 @@ function logout(): void {
   store.delete('user');
   apiClient.configure('', '');
   resetTaskPollerState();
+  shiftEnded = false;
+  shiftEndedAt = null;
+  shiftLocked = false;
+  shiftLockReason = null;
+  scheduledEndAt = null;
+  overtimeUntil = null;
+  lastUnlockedOvertimeUntil = null;
+  pendingOvertimeRequest = null;
+  isOvertimeActive = false;
+  isOvertime = false;
+  activeOvertimeSession = null;
   updateTrayMenu();
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('auth:logged-out');
@@ -733,6 +754,8 @@ function registerIpcHandlers(): void {
       deviceType: currentDeviceType,
       isOvertime,
       activeOvertimeSession,
+      overtimeUntil,
+      pendingOvertimeRequest,
     };
   });
 
@@ -849,6 +872,29 @@ function registerIpcHandlers(): void {
     }
   });
 
+  ipcMain.handle('tracker:request-overtime', async (_, { minutes, reason, taskSummary }: { minutes: number; reason: string; taskSummary?: string }) => {
+    try {
+      console.log('[Main] Requesting overtime window:', { minutes, reason });
+      const res = await apiClient.requestOvertimeSession(minutes, reason, taskSummary);
+      if (res.success && res.session) {
+        await refreshScheduledShift();
+        evaluateShiftLock();
+        sendStateToRenderer();
+        showNotification('MaxP Workspace', res.message || 'تم إرسال طلب الوردية الإضافية للمدير.');
+        return {
+          success: true,
+          session: res.session,
+          message: res.message,
+          alreadyPending: res.alreadyPending,
+        };
+      }
+      return { success: false, error: res.error || 'فشل إرسال طلب الوردية الإضافية' };
+    } catch (err: any) {
+      console.error('[Main] Failed to request overtime:', err);
+      return { success: false, error: err?.message || 'فشل إرسال طلب الوردية الإضافية' };
+    }
+  });
+
   ipcMain.handle('tracker:end-overtime', async (_, { taskSummary } = {}) => {
     try {
       console.log('[Main] Ending overtime session...');
@@ -877,6 +923,22 @@ function registerIpcHandlers(): void {
       if (res.success && res.status) {
         if (res.status.scheduledEndAt !== undefined) {
           scheduledEndAt = res.status.scheduledEndAt;
+        }
+        if (res.status.overtimeUntil !== undefined) {
+          overtimeUntil = res.status.overtimeUntil;
+          if (
+            overtimeUntil &&
+            !isNaN(Date.parse(overtimeUntil)) &&
+            Date.parse(overtimeUntil) > Date.now() &&
+            overtimeUntil !== lastUnlockedOvertimeUntil
+          ) {
+            lastUnlockedOvertimeUntil = overtimeUntil;
+            shiftEnded = false;
+            shiftEndedAt = null;
+          }
+        }
+        if (res.status.pendingOvertimeRequest !== undefined) {
+          pendingOvertimeRequest = res.status.pendingOvertimeRequest;
         }
         if (res.status.isOvertimeActive !== undefined) {
           isOvertime = Boolean(res.status.isOvertimeActive);
@@ -1966,6 +2028,7 @@ function evaluateShiftLock(): boolean {
     nowIso: new Date().toISOString(),
     scheduledEndAtIso: scheduledEndAt,
     isOvertimeActive: effectiveOvertime,
+    overtimeUntilIso: overtimeUntil,
     manualShiftEnded: shiftEnded,
   });
 
@@ -1987,6 +2050,11 @@ function evaluateShiftLock(): boolean {
     sendStateToRenderer();
   } else if (wasLocked && !shiftLocked) {
     console.log('[Main] Shift lock released. Reason:', shiftLockReason);
+    if (shiftLockReason === 'OVERTIME' && !isTracking && !shiftEnded) {
+      startTracking().catch((err) =>
+        console.warn('[Main] Failed to resume tracking on overtime unlock:', err?.message)
+      );
+    }
     sendStateToRenderer();
   }
 
@@ -1999,6 +2067,22 @@ async function refreshScheduledShift(): Promise<void> {
     if (res?.success && res?.status) {
       if (res.status.scheduledEndAt !== undefined) {
         scheduledEndAt = res.status.scheduledEndAt;
+      }
+      if (res.status.overtimeUntil !== undefined) {
+        overtimeUntil = res.status.overtimeUntil;
+        if (
+          overtimeUntil &&
+          !isNaN(Date.parse(overtimeUntil)) &&
+          Date.parse(overtimeUntil) > Date.now() &&
+          overtimeUntil !== lastUnlockedOvertimeUntil
+        ) {
+          lastUnlockedOvertimeUntil = overtimeUntil;
+          shiftEnded = false;
+          shiftEndedAt = null;
+        }
+      }
+      if (res.status.pendingOvertimeRequest !== undefined) {
+        pendingOvertimeRequest = res.status.pendingOvertimeRequest;
       }
       if (res.status.isOvertimeActive !== undefined) {
         isOvertimeActive = Boolean(res.status.isOvertimeActive);
@@ -2041,6 +2125,8 @@ function sendStateToRenderer(): void {
     shiftLocked,
     shiftLockReason,
     scheduledEndAt,
+    overtimeUntil,
+    pendingOvertimeRequest,
   });
 }
 
@@ -2156,6 +2242,15 @@ function handleDayRollover(newDate: string): void {
     // 2. Reset shift status for the fresh day
     shiftEnded = false;
     shiftEndedAt = null;
+    shiftLocked = false;
+    shiftLockReason = null;
+    scheduledEndAt = null;
+    overtimeUntil = null;
+    lastUnlockedOvertimeUntil = null;
+    pendingOvertimeRequest = null;
+    isOvertimeActive = false;
+    isOvertime = false;
+    activeOvertimeSession = null;
     activityTracker.resetSession();
   } catch (err) {
     console.warn('[Main] Error handling day rollover:', err);

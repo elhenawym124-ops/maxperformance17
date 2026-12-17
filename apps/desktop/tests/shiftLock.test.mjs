@@ -139,4 +139,52 @@ test('ShiftLock Test Suite', async (t) => {
       reason: 'BAD_INPUT',
     });
   });
+
+  await t.test('9. PERSONAL device with approved overtimeUntilIso in the future is unlocked with OVERTIME', () => {
+    const res = computeShiftLock({
+      deviceType: 'PERSONAL',
+      nowIso: '2026-11-16T18:00:00.000Z',
+      scheduledEndAtIso: '2026-11-16T17:00:00.000Z',
+      overtimeUntilIso: '2026-11-16T19:00:00.000Z',
+    });
+    assert.deepEqual(res, { locked: false, reason: 'OVERTIME' });
+  });
+
+  await t.test('10. PERSONAL device locks with AFTER_END at or after overtimeUntilIso', () => {
+    const resAt = computeShiftLock({
+      deviceType: 'PERSONAL',
+      nowIso: '2026-11-16T19:00:00.000Z',
+      scheduledEndAtIso: '2026-11-16T17:00:00.000Z',
+      overtimeUntilIso: '2026-11-16T19:00:00.000Z',
+    });
+    assert.deepEqual(resAt, { locked: true, reason: 'AFTER_END' });
+
+    const resAfter = computeShiftLock({
+      deviceType: 'PERSONAL',
+      nowIso: '2026-11-16T19:01:00.000Z',
+      scheduledEndAtIso: '2026-11-16T17:00:00.000Z',
+      overtimeUntilIso: '2026-11-16T19:00:00.000Z',
+    });
+    assert.deepEqual(resAfter, { locked: true, reason: 'AFTER_END' });
+  });
+
+  await t.test('11. Invalid overtimeUntilIso is ignored and falls back to normal schedule check', () => {
+    const res = computeShiftLock({
+      deviceType: 'PERSONAL',
+      nowIso: '2026-11-16T18:00:00.000Z',
+      scheduledEndAtIso: '2026-11-16T17:00:00.000Z',
+      overtimeUntilIso: 'garbage',
+    });
+    assert.deepEqual(res, { locked: true, reason: 'AFTER_END' });
+  });
+
+  await t.test('12. OFFICE device remains unlocked with OFFICE regardless of overtimeUntilIso', () => {
+    const res = computeShiftLock({
+      deviceType: 'OFFICE',
+      nowIso: '2026-11-16T19:30:00.000Z',
+      scheduledEndAtIso: '2026-11-16T17:00:00.000Z',
+      overtimeUntilIso: '2026-11-16T19:00:00.000Z',
+    });
+    assert.deepEqual(res, { locked: false, reason: 'OFFICE' });
+  });
 });

@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Zap, AlertCircle, Play } from 'lucide-react';
 
 interface OvertimeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (data: { reason: string; taskSummary?: string }) => Promise<void>;
+  onConfirm: (data: { minutes: number; reason: string; taskSummary?: string }) => Promise<void>;
   deviceType?: 'OFFICE' | 'PERSONAL';
 }
 
@@ -14,27 +14,43 @@ export const OvertimeModal: React.FC<OvertimeModalProps> = ({
   onConfirm,
   deviceType = 'PERSONAL',
 }) => {
+  const [hoursInput, setHoursInput] = useState<string>('1');
   const [reason, setReason] = useState('');
   const [taskSummary, setTaskSummary] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (isOpen) {
+      setHoursInput('1');
+      setReason('');
+      setTaskSummary('');
+      setError(null);
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const parsedHours = Number(hoursInput);
+    if (!hoursInput.trim() || !Number.isFinite(parsedHours) || parsedHours < 0.5 || parsedHours > 8) {
+      setError('عدد الساعات لازم يكون بين 0.5 و 8 ساعات');
+      return;
+    }
     if (!reason.trim()) {
       setError('يرجى كتابة سبب أو مهمة العمل الإضافي');
       return;
     }
 
+    const minutes = Math.round(parsedHours * 60);
     setLoading(true);
     setError(null);
     try {
-      await onConfirm({ reason: reason.trim(), taskSummary: taskSummary.trim() || undefined });
+      await onConfirm({ minutes, reason: reason.trim(), taskSummary: taskSummary.trim() || undefined });
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'فشل بدء الوردية الإضافية');
+      setError(err?.message || 'فشل إرسال طلب الوردية الإضافية');
     } finally {
       setLoading(false);
     }
@@ -50,11 +66,9 @@ export const OvertimeModal: React.FC<OvertimeModalProps> = ({
               <Zap size={18} color="var(--accent-orange)" />
             </div>
             <div>
-              <h2 style={styles.title}>بدء وردية إضافية (Overtime)</h2>
+              <h2 style={styles.title}>طلب وردية إضافية (بعد الشيفت)</h2>
               <p style={styles.subtitle}>
-                {deviceType === 'PERSONAL'
-                  ? 'العمل خارج المقر من جهازك الشخصي مع توثيق الساعات بشكل مستقل'
-                  : 'العمل ساعات إضافية بعد انتهاء الشيفت الأساسي'}
+                هيتبعت للمدير للموافقة — الصلاحية تفتح تلقائيًا لحد نهاية المدة بعد الموافقة
               </p>
             </div>
           </div>
@@ -77,6 +91,23 @@ export const OvertimeModal: React.FC<OvertimeModalProps> = ({
         )}
 
         <form onSubmit={handleSubmit} style={styles.form}>
+          <div style={styles.field}>
+            <label style={styles.label}>
+              <span>عدد ساعات الوردية الإضافية *</span>
+            </label>
+            <input
+              type="number"
+              min={0.5}
+              max={8}
+              step={0.5}
+              value={hoursInput}
+              onChange={(e) => setHoursInput(e.target.value)}
+              style={styles.input}
+              disabled={loading}
+              required
+            />
+          </div>
+
           <div style={styles.field}>
             <label style={styles.label}>
               <span>سبب العمل الإضافي / المهمة المطلوبة *</span>
@@ -108,10 +139,10 @@ export const OvertimeModal: React.FC<OvertimeModalProps> = ({
           </div>
 
           <div style={styles.infoBox}>
-            <p style={styles.infoTitle}>📌 كيف تُحسب ساعات الوردية الإضافية؟</p>
+            <p style={styles.infoTitle}>📌 آلية عمل طلب الوردية الإضافية</p>
             <p style={styles.infoDesc}>
-              يتم حفظ وقت البداية والنهاية في سجل مستقل (Overtime Log) ولا يُخلط مع ساعات الدوام المكتبي
-              الأساسية. ستظهر الساعات للمدير للمراجعة والاعتماد في مسير الرواتب.
+              بعد الموافقة التطبيق يفضل مفتوح لحد نهاية المدة ثم يقفل لوحده؛ لو اترفض أو انتهت المدة قبل
+              الموافقة الطلب يبان في السجل بحالة «منتهية».
             </p>
           </div>
 
@@ -130,7 +161,7 @@ export const OvertimeModal: React.FC<OvertimeModalProps> = ({
               disabled={loading}
             >
               <Play size={15} />
-              <span>{loading ? 'جاري البدء...' : 'بدء الوردية الإضافية الآن'}</span>
+              <span>{loading ? 'جاري الإرسال...' : 'إرسال الطلب للمدير'}</span>
             </button>
           </div>
         </form>

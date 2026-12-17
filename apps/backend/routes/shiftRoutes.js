@@ -6,6 +6,7 @@ const { authenticateToken, requireRole } = require('../utils/verifyToken');
 // Employee Actions
 router.post('/close', authenticateToken, shiftController.closeShift);
 router.post('/overtime/start', authenticateToken, shiftController.startOvertime);
+router.post('/overtime/request', authenticateToken, shiftController.requestOvertime);
 router.post('/overtime/end', authenticateToken, shiftController.endOvertime);
 router.get('/status', authenticateToken, shiftController.getShiftStatus);
 

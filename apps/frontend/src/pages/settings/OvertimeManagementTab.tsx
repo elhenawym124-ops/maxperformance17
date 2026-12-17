@@ -33,9 +33,14 @@ interface OvertimeSession {
   durationSec: number;
   reason: string;
   taskSummary: string | null;
-  status: "ACTIVE" | "PENDING" | "APPROVED" | "REJECTED";
+  status: "ACTIVE" | "PENDING" | "REQUESTED" | "APPROVED" | "REJECTED" | "EXPIRED";
   deviceType: "OFFICE" | "PERSONAL";
   approvedBy: string | null;
+  requestedMinutes?: number | null;
+  requestedStartAt?: string | null;
+  requestedEndAt?: string | null;
+  decidedAt?: string | null;
+  approvedByName?: string | null;
   createdAt: string;
   user?: OvertimeUser;
 }
@@ -77,11 +82,17 @@ export const OvertimeManagementTab: React.FC = () => {
       if (res.data?.success) {
         toast.success(res.data.message || "تم تحديث حالة الوردية الإضافية");
         setSessions((prev) =>
-          prev.map((s) => (s.id === sessionId ? { ...s, status: newStatus } : s))
+          prev.map((s) =>
+            s.id === sessionId
+              ? { ...s, ...(res.data.session || {}), status: newStatus }
+              : s
+          )
         );
+        fetchSessions();
       }
     } catch (err: any) {
       toast.error(err.response?.data?.error || "فشل تحديث الحالة");
+      fetchSessions();
     } finally {
       setActionId(null);
     }
@@ -102,6 +113,20 @@ export const OvertimeManagementTab: React.FC = () => {
     return `${hours} س و ${mins} د`;
   };
 
+  const formatRequestedHours = (minutes: number): string => {
+    const hrs = minutes / 60;
+    const formatted = Number.isInteger(hrs) ? String(hrs) : hrs.toFixed(1).replace(/\.0$/, "");
+    return `${formatted} س`;
+  };
+
+  const formatTimeShort = (iso?: string | null): string => {
+    if (!iso) return "—";
+    return new Date(iso).toLocaleTimeString("ar-EG", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
   return (
     <div className="space-y-4">
       {/* Control Bar */}
@@ -117,8 +142,8 @@ export const OvertimeManagementTab: React.FC = () => {
               className="w-full pe-8 ps-3 py-1.5 text-xs bg-background border border-border/60 rounded-md outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
-          <div className="flex items-center gap-1">
-            {["ALL", "PENDING", "APPROVED", "REJECTED"].map((st) => (
+          <div className="flex flex-wrap items-center gap-1">
+            {["ALL", "REQUESTED", "PENDING", "APPROVED", "REJECTED", "EXPIRED"].map((st) => (
               <button
                 key={st}
                 onClick={() => setStatusFilter(st)}
@@ -129,9 +154,11 @@ export const OvertimeManagementTab: React.FC = () => {
                 }`}
               >
                 {st === "ALL" && "الكل"}
+                {st === "REQUESTED" && "بانتظار الموافقة"}
                 {st === "PENDING" && "بانتظار الاعتماد"}
                 {st === "APPROVED" && "معتمدة"}
                 {st === "REJECTED" && "مرفوضة"}
+                {st === "EXPIRED" && "منتهية"}
               </button>
             ))}
           </div>
@@ -196,15 +223,26 @@ export const OvertimeManagementTab: React.FC = () => {
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-1 text-foreground font-semibold tabular-nums">
                           <Clock className="h-3 w-3 text-primary" />
-                          <span>{formatDuration(session.durationSec)}</span>
+                          <span>
+                            {session.requestedMinutes != null && session.requestedMinutes > 0
+                              ? formatRequestedHours(session.requestedMinutes)
+                              : formatDuration(session.durationSec)}
+                          </span>
                         </div>
-                        <span className="text-[10px] text-muted-foreground tabular-nums">
-                          {new Date(session.startedAt).toLocaleDateString("ar-EG")} -{" "}
-                          {new Date(session.startedAt).toLocaleTimeString("ar-EG", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
+                        {session.requestedMinutes != null &&
+                        session.requestedStartAt &&
+                        session.requestedEndAt ? (
+                          <span className="text-[10px] text-muted-foreground tabular-nums">
+                            {new Date(session.requestedStartAt).toLocaleDateString("ar-EG")} · من{" "}
+                            {formatTimeShort(session.requestedStartAt)} إلى{" "}
+                            {formatTimeShort(session.requestedEndAt)}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-muted-foreground tabular-nums">
+                            {new Date(session.startedAt).toLocaleDateString("ar-EG")} -{" "}
+                            {formatTimeShort(session.startedAt)}
+                          </span>
+                        )}
                       </div>
                     </td>
 
@@ -248,6 +286,11 @@ export const OvertimeManagementTab: React.FC = () => {
 
                     {/* Status */}
                     <td className="py-2.5 px-3">
+                      {session.status === "REQUESTED" && (
+                        <Badge variant="outline" className="border-warning/40 text-warning bg-warning/10 text-[10px]">
+                          بانتظار الموافقة
+                        </Badge>
+                      )}
                       {session.status === "PENDING" && (
                         <Badge variant="outline" className="border-warning/40 text-warning bg-warning/10 text-[10px]">
                           بانتظار الاعتماد
@@ -263,6 +306,11 @@ export const OvertimeManagementTab: React.FC = () => {
                           مرفوضة
                         </Badge>
                       )}
+                      {session.status === "EXPIRED" && (
+                        <Badge variant="outline" className="border-border text-muted-foreground bg-muted/40 text-[10px]">
+                          منتهية
+                        </Badge>
+                      )}
                       {session.status === "ACTIVE" && (
                         <Badge variant="outline" className="border-primary/40 text-primary bg-primary/10 text-[10px] animate-pulse">
                           نشطة حالياً
@@ -272,7 +320,7 @@ export const OvertimeManagementTab: React.FC = () => {
 
                     {/* Actions */}
                     <td className="py-2.5 px-3 text-center">
-                      {session.status === "PENDING" ? (
+                      {session.status === "PENDING" || session.status === "REQUESTED" ? (
                         <div className="flex items-center justify-center gap-1.5">
                           <Button
                             size="sm"
@@ -297,7 +345,13 @@ export const OvertimeManagementTab: React.FC = () => {
                         </div>
                       ) : (
                         <span className="text-[11px] text-muted-foreground">
-                          {session.status === "APPROVED" ? "تم الاعتماد" : "تم الرفض"}
+                          {session.status === "APPROVED"
+                            ? `اعتمدها: ${session.approvedByName || "—"}`
+                            : session.status === "EXPIRED"
+                              ? "انتهت المدة"
+                              : session.status === "ACTIVE"
+                                ? "جارية الآن"
+                                : "تم الرفض"}
                         </span>
                       )}
                     </td>

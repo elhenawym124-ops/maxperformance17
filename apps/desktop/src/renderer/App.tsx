@@ -13,6 +13,7 @@ declare global {
       resumeTracking: () => Promise<void>;
       endShift: () => Promise<{ success: boolean; error?: string; message?: string }>;
       startShift: () => Promise<{ success: boolean; error?: string }>;
+      requestOvertime: (data: { minutes: number; reason: string; taskSummary?: string }) => Promise<{ success: boolean; session?: any; message?: string; alreadyPending?: boolean; error?: string }>;
       getDailySummary: (date?: string, endDate?: string) => Promise<any>;
       getAppsSummary: (date?: string) => Promise<{ appName: string; durationSeconds: number; category: string }[]>;
       getWebsitesSummary: (date?: string) => Promise<{ domain: string; durationSeconds: number; category: string }[]>;

@@ -34,10 +34,14 @@ model OvertimeSession {
   durationSec   Int       @default(0)
   reason        String
   taskSummary   String?   @db.Text
-  status        String    @default("PENDING") // ACTIVE, PENDING, APPROVED, REJECTED
-  deviceType    String?   @default("PERSONAL")
-  approvedBy    String?
-  createdAt     DateTime  @default(now())
+  status           String    @default("PENDING") // ACTIVE, PENDING, APPROVED, REJECTED, REQUESTED, EXPIRED
+  deviceType       String?   @default("PERSONAL")
+  approvedBy       String?
+  requestedMinutes Int?
+  requestedStartAt DateTime?
+  requestedEndAt   DateTime?
+  decidedAt        DateTime?
+  createdAt        DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
   company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)

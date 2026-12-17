@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   startShift: () => ipcRenderer.invoke('tracker:start-shift'),
   startOvertime: (data: { reason: string; taskSummary?: string }) =>
     ipcRenderer.invoke('tracker:start-overtime', data),
+  requestOvertime: (data: { minutes: number; reason: string; taskSummary?: string }) =>
+    ipcRenderer.invoke('tracker:request-overtime', data),
   endOvertime: (data?: { taskSummary?: string }) =>
     ipcRenderer.invoke('tracker:end-overtime', data),
   getShiftStatus: () => ipcRenderer.invoke('tracker:get-shift-status'),
