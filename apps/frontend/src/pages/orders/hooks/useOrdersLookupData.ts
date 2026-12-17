@@ -394,6 +394,17 @@ export const useOrdersLookupData = ({
     );
   }, [activeCarriers]);
 
+  const hasActiveMega = useMemo(() => {
+    return activeCarriers.some(
+      (c) =>
+        c.isActive &&
+        (c.providerKey === "MEGA" ||
+          c.slug === "mega" ||
+          c.name?.toLowerCase().includes("mega") ||
+          c.name?.includes("ميجا")),
+    );
+  }, [activeCarriers]);
+
   return {
     orderStatuses,
     paymentStatuses,
@@ -412,6 +423,7 @@ export const useOrdersLookupData = ({
     hasActiveTurbo,
     hasActiveQpExpress,
     hasActiveBosta,
+    hasActiveMega,
   };
 };
 

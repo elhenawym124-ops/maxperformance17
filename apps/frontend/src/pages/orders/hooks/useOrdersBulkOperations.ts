@@ -36,6 +36,7 @@ export interface UseOrdersBulkOperationsReturn {
   handleBulkResolveTurboAreas?: () => Promise<void>;
   handleBulkCreateQpExpressShipments: () => Promise<void>;
   handleBulkCreateBostaShipments: () => Promise<void>;
+  handleBulkCreateMegaShipments: () => Promise<void>;
 }
 
 export const useOrdersBulkOperations = ({
@@ -71,6 +72,7 @@ export const useOrdersBulkOperations = ({
     handleBulkResolveTurboAreas,
     handleBulkCreateQpExpressShipments,
     handleBulkCreateBostaShipments,
+    handleBulkCreateMegaShipments,
   } = useOrdersBulkShipments({
     selectedOrders,
     setSelectedOrders,
@@ -282,6 +284,7 @@ export const useOrdersBulkOperations = ({
     handleBulkResolveTurboAreas,
     handleBulkCreateQpExpressShipments,
     handleBulkCreateBostaShipments,
+    handleBulkCreateMegaShipments,
   };
 };
 

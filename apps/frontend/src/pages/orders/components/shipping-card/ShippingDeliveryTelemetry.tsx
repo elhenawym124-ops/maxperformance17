@@ -107,7 +107,7 @@ export const ShippingDeliveryTelemetry: React.FC<
               <ChatBubbleBottomCenterTextIcon className="h-4 w-4 text-warning dark:text-warning shrink-0 mt-0.5" />
               <div className="text-xs">
                 <span className="font-semibold text-warning dark:text-warning">
-                  ملاحظة المندوب الميدانية:{" "}
+                  {liveStatus.source === "mega" ? "ملاحظات شركة الشحن (ميجا): " : "ملاحظة المندوب الميدانية: "}
                 </span>
                 <span className="text-foreground dark:dark:text-muted-foreground">
                   {liveStatus.statusNote}

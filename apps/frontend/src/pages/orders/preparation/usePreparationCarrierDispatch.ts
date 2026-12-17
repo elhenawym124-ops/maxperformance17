@@ -91,6 +91,10 @@ export function usePreparationCarrierDispatch({
           response = await apiClient.post("/turbo/bulk/create-shipments", {
             orderIds: selectedOrders,
           });
+        } else if (carrier.providerKey === "MEGA") {
+          response = await apiClient.post("/mega/bulk/create-shipments", {
+            orderIds: selectedOrders,
+          });
         } else {
           let successCount = 0;
           for (const orderId of selectedOrders) {

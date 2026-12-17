@@ -103,6 +103,7 @@ export const useOrdersPageController = () => {
     hasActiveTurbo,
     hasActiveQpExpress,
     hasActiveBosta,
+    hasActiveMega,
   } = useOrdersLookupData({
     companyId,
     isAdmin,
@@ -348,6 +349,7 @@ export const useOrdersPageController = () => {
       hasActiveTurbo,
       hasActiveQpExpress,
       hasActiveBosta,
+      hasActiveMega,
       loading,
       columnsToRender,
       tableColumnCount,

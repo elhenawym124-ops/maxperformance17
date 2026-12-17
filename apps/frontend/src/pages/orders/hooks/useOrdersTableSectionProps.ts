@@ -20,10 +20,12 @@ export interface UseOrdersTableSectionPropsParams {
   hasActiveTurbo: boolean;
   hasActiveQpExpress: boolean;
   hasActiveBosta: boolean;
+  hasActiveMega?: boolean;
   handleBulkCreateTurboShipments: () => void;
   handleBulkResolveTurboAreas?: () => void;
   handleBulkCreateQpExpressShipments: () => void;
   handleBulkCreateBostaShipments: () => void;
+  handleBulkCreateMegaShipments?: () => void;
 
   displayedOrders: Order[];
   loading: boolean;
@@ -73,11 +75,13 @@ export function useOrdersTableSectionProps(
       hasActiveTurbo: params.hasActiveTurbo,
       hasActiveQpExpress: params.hasActiveQpExpress,
       hasActiveBosta: params.hasActiveBosta,
+      hasActiveMega: params.hasActiveMega ?? false,
       handleBulkCreateTurboShipments: params.handleBulkCreateTurboShipments,
       handleBulkResolveTurboAreas: params.handleBulkResolveTurboAreas,
       handleBulkCreateQpExpressShipments:
         params.handleBulkCreateQpExpressShipments,
       handleBulkCreateBostaShipments: params.handleBulkCreateBostaShipments,
+      handleBulkCreateMegaShipments: params.handleBulkCreateMegaShipments,
       displayedOrders: params.displayedOrders,
       loading: params.loading,
       ordersLoadError: params.ordersLoadError,
@@ -117,9 +121,11 @@ export function useOrdersTableSectionProps(
       params.hasActiveTurbo,
       params.hasActiveQpExpress,
       params.hasActiveBosta,
+      params.hasActiveMega,
       params.handleBulkCreateTurboShipments,
       params.handleBulkCreateQpExpressShipments,
       params.handleBulkCreateBostaShipments,
+      params.handleBulkCreateMegaShipments,
       params.displayedOrders,
       params.loading,
       params.ordersLoadError,

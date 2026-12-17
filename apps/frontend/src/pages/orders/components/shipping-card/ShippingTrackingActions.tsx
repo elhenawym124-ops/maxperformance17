@@ -17,6 +17,7 @@ export interface ShippingTrackingActionsProps {
   isQpExpress: boolean;
   isBosta: boolean;
   isTurbo: boolean;
+  isMega?: boolean;
   resending: boolean;
   syncing: boolean;
   onResendShipment: () => void;
@@ -36,6 +37,7 @@ export const ShippingTrackingActions: React.FC<
   isQpExpress,
   isBosta,
   isTurbo,
+  isMega = false,
   resending,
   syncing,
   onResendShipment,
@@ -47,18 +49,20 @@ export const ShippingTrackingActions: React.FC<
 }) => {
   return (
     <div className="flex flex-wrap items-center gap-2 pt-1">
-      <button
-        type="button"
-        onClick={onResendShipment}
-        disabled={resending || syncing}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary/10 dark:bg-primary/50 text-primary dark:text-primary border border-primary dark:border-primary hover:bg-primary dark:hover:bg-primary/60 transition disabled:opacity-50 active:scale-97"
-        title="إعادة إرسال وتحديث بيانات الشحنة والعنوان لشركة الشحن"
-      >
-        <PaperAirplaneIcon
-          className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`}
-        />
-        <span>{resending ? "جاري الإرسال..." : "إعادة إرسال الشحنة"}</span>
-      </button>
+      {!isMega && (
+        <button
+          type="button"
+          onClick={onResendShipment}
+          disabled={resending || syncing}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary/10 dark:bg-primary/50 text-primary dark:text-primary border border-primary dark:border-primary hover:bg-primary dark:hover:bg-primary/60 transition disabled:opacity-50 active:scale-97"
+          title="إعادة إرسال وتحديث بيانات الشحنة والعنوان لشركة الشحن"
+        >
+          <PaperAirplaneIcon
+            className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`}
+          />
+          <span>{resending ? "جاري الإرسال..." : "إعادة إرسال الشحنة"}</span>
+        </button>
+      )}
 
       <button
         type="button"
@@ -143,6 +147,25 @@ export const ShippingTrackingActions: React.FC<
           <span>طباعة ستيكر QP (80×50 مم)</span>
         </button>
       )}
+
+      {isMega && existingTracking && (() => {
+        const authToken = tokenManager.getAccessToken();
+        const waybillHref = `/api/v1/mega/orders/${encodeURIComponent(
+          order?.orderNumber || order?.id
+        )}/waybill${authToken ? `?token=${encodeURIComponent(authToken)}` : ""}`;
+        return (
+          <a
+            href={waybillHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-destructive/10 text-destructive border border-destructive/30 hover:bg-destructive/20 transition shadow-xs active:scale-97"
+            title="طباعة بوليصة شحن ميجا"
+          >
+            <PrinterIcon className="h-3.5 w-3.5" />
+            <span>طباعة بوليصة ميجا AWB</span>
+          </a>
+        );
+      })()}
 
       {isTurbo &&
         (order?.turboTrackingNumber ||

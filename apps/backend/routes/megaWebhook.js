@@ -240,6 +240,11 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     trackingNumber,
     deliveredAt,
   };
+  const collectedAmount = isDelivery
+    ? (parsed.actualCod !== null && parsed.actualCod !== undefined && !Number.isNaN(Number(parsed.actualCod))
+        ? Number(parsed.actualCod)
+        : (Number(order.total) || 0))
+    : null;
 
   // 1) Shipment mirror (the provider-facing record).
   const shipment = order.shipments?.[0] || null;
@@ -247,6 +252,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     ...parseMetadata(shipment?.metadata),
     ...megaMeta,
   };
+  let shipmentId = shipment?.id || null;
   if (shipment) {
     await safeQuery(() =>
       prisma.shipment.update({
@@ -258,12 +264,14 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
           trackingNumber: trackingNumber || shipment.trackingNumber,
           externalShipmentId: parsed.trackingNumber || shipment.externalShipmentId,
           metadata: JSON.stringify(shipmentMeta),
-          ...(isDelivery ? { collectedAt: deliveredAt } : {}),
+          ...(isDelivery
+            ? { collectedAt: deliveredAt, ...(collectedAmount > 0 ? { collectedAmount } : {}) }
+            : {}),
         },
       })
     , 2);
   } else {
-    await safeQuery(() =>
+    const createdShipment = await safeQuery(() =>
       prisma.shipment.create({
         data: {
           companyId: order.companyId,
@@ -279,10 +287,30 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
           destinationAddress: order.customerAddress || order.shippingAddress || null,
           currency: order.currency || 'EGP',
           metadata: JSON.stringify(megaMeta),
-          ...(isDelivery ? { collectedAt: deliveredAt } : {}),
+          ...(isDelivery
+            ? { collectedAt: deliveredAt, ...(collectedAmount > 0 ? { collectedAmount } : {}) }
+            : {}),
         },
       })
     , 2);
+    shipmentId = createdShipment?.id || null;
+  }
+
+  try {
+    const { recordShipmentEvent } = require('../services/shipping/shipmentEventService');
+    if (shipmentId) {
+      await recordShipmentEvent(prisma, {
+        companyId: order.companyId,
+        shipmentId,
+        fromStatus: shipment?.status || null,
+        toStatus: targetStatus,
+        notes: `تحديث حالة ميجا (${parsed.rawStatus || parsed.statusId || targetStatus})`,
+        actorType: 'SYSTEM',
+        metadata: { providerKey: PROVIDER_KEY, source: 'webhook', statusId: parsed.statusId || null },
+      });
+    }
+  } catch (eventError) {
+    console.warn(`[MEGA-WEBHOOK] recordShipmentEvent warning: ${eventError.message}`);
   }
 
   // 2) Order status via the canonical path (history + notifications + side effects).
@@ -377,6 +405,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
         ...(order.courierId ? { courierId: order.courierId } : {}),
         ...(trackingNumber ? { trackingNumber: String(trackingNumber) } : {}),
         ...(deliveredAt ? { deliveredAt } : {}),
+        ...(targetStatus === 'DELIVERED' ? { paymentStatus: 'COMPLETED' } : {}),
         metadata: JSON.stringify(orderMetadata),
       },
     })

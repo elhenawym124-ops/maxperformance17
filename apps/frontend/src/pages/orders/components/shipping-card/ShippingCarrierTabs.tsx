@@ -7,6 +7,7 @@ export interface ShippingCarrierTabsProps {
   setCourierMode: (mode: CourierMode) => void;
   setIsManualCourier: (isManual: boolean) => void;
   turboCompany?: ShippingCompany;
+  megaCompany?: ShippingCompany;
   qpCompany?: ShippingCompany;
   bostaCompany?: ShippingCompany;
   customCompanies?: ShippingCompany[];
@@ -21,6 +22,7 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
     setCourierMode,
     setIsManualCourier,
     turboCompany,
+    megaCompany,
     qpCompany,
     bostaCompany,
     customCompanies,
@@ -34,6 +36,7 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
         list = [...companies];
       } else {
         if (turboCompany) list.push(turboCompany);
+        if (megaCompany) list.push(megaCompany);
         if (qpCompany) list.push(qpCompany);
         if (bostaCompany) list.push(bostaCompany);
         if (customCompanies && customCompanies.length > 0) {
@@ -46,7 +49,7 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
         seen.add(c.id);
         return c.isActive !== false;
       });
-    }, [companies, turboCompany, qpCompany, bostaCompany, customCompanies]);
+    }, [companies, turboCompany, megaCompany, qpCompany, bostaCompany, customCompanies]);
 
     const getTabTitle = (company: ShippingCompany) => {
       const normKey = (company.providerKey || "").toUpperCase();
@@ -55,6 +58,9 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
 
       if (normKey === "TURBO" || normSlug === "turbo" || normName.includes("turbo") || normName.includes("تربو")) {
         return company.name.includes("(") ? company.name : "تربو (Turbo)";
+      }
+      if (normKey === "MEGA" || normSlug === "mega" || normName.includes("mega") || normName.includes("ميجا")) {
+        return company.name.includes("(") ? company.name : "ميجا (Mega)";
       }
       if (normKey === "QP_EXPRESS" || normSlug === "qp" || normName.includes("qp") || normName.includes("كيو بي")) {
         return company.name.includes("(") ? company.name : "كيو بي (QP Express)";
@@ -77,6 +83,9 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
       if (courierMode === "turbo" && (normKey === "TURBO" || normSlug === "turbo" || normName.includes("turbo") || normName.includes("تربو"))) {
         return true;
       }
+      if (courierMode === "mega" && (normKey === "MEGA" || normSlug === "mega" || normName.includes("mega") || normName.includes("ميجا"))) {
+        return true;
+      }
       if (courierMode === "qp" && (normKey === "QP_EXPRESS" || normSlug === "qp" || normName.includes("qp") || normName.includes("كيو بي"))) {
         return true;
       }
@@ -97,6 +106,8 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
 
       if (normKey === "TURBO" || normSlug === "turbo" || normName.includes("turbo") || normName.includes("تربو")) {
         setCourierMode("turbo");
+      } else if (normKey === "MEGA" || normSlug === "mega" || normName.includes("mega") || normName.includes("ميجا")) {
+        setCourierMode("mega");
       } else if (normKey === "QP_EXPRESS" || normSlug === "qp" || normName.includes("qp") || normName.includes("كيو بي")) {
         setCourierMode("qp");
       } else if (normKey === "BOSTA" || normSlug === "bosta" || normName.includes("bosta") || normName.includes("بوستا")) {
@@ -113,6 +124,9 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
 
       if (normKey === "TURBO" || normSlug === "turbo" || normName.includes("turbo") || normName.includes("تربو")) {
         return <TruckIcon className="h-3.5 w-3.5 text-primary" />;
+      }
+      if (normKey === "MEGA" || normSlug === "mega" || normName.includes("mega") || normName.includes("ميجا")) {
+        return <TruckIcon className="h-3.5 w-3.5 text-destructive" />;
       }
       if (normKey === "QP_EXPRESS" || normSlug === "qp" || normName.includes("qp") || normName.includes("كيو بي")) {
         return <BoltIcon className="h-3.5 w-3.5 text-warning" />;

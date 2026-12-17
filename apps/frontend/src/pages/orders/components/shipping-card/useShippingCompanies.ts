@@ -46,6 +46,8 @@ export function useShippingCompanies() {
             setCourierMode("qp");
           } else if (normKey === "BOSTA" || normSlug === "bosta" || normName.includes("bosta") || normName.includes("بوستا")) {
             setCourierMode("bosta");
+          } else if (normKey === "MEGA" || normSlug === "mega" || normName.includes("mega") || normName.includes("ميجا")) {
+            setCourierMode("mega");
           } else {
             setCourierMode(first.id);
           }
@@ -86,11 +88,18 @@ export function useShippingCompanies() {
     [companies]
   );
 
+  const megaCompany = useMemo(
+    () => companies.find(
+      (c) => c.providerKey === "MEGA" || c.slug === "mega" || c.name?.toLowerCase().includes("mega") || c.name?.includes("ميجا")
+    ),
+    [companies]
+  );
+
   const customCompanies = useMemo(
     () => companies.filter(
-      (c) => c !== qpCompany && c !== bostaCompany && c !== turboCompany
+      (c) => c !== qpCompany && c !== bostaCompany && c !== turboCompany && c !== megaCompany
     ),
-    [companies, qpCompany, bostaCompany, turboCompany]
+    [companies, qpCompany, bostaCompany, turboCompany, megaCompany]
   );
 
   const qpSettings = useMemo(() => {
@@ -115,6 +124,7 @@ export function useShippingCompanies() {
     qpCompany,
     bostaCompany,
     turboCompany,
+    megaCompany,
     customCompanies,
     qpSettings,
   };

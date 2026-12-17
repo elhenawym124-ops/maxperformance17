@@ -3,6 +3,7 @@ import React, { useMemo } from "react";
 import { ShippingCompany, CourierMode } from "./shippingCardTypes";
 import { ShippingCarrierTabs } from "./ShippingCarrierTabs";
 import { TurboDirectShipmentCard } from "./TurboDirectShipmentCard";
+import { MegaDirectShipmentCard } from "./MegaDirectShipmentCard";
 import { QpExpressDirectShipmentCard } from "./QpExpressDirectShipmentCard";
 import { BostaDirectShipmentCard } from "./BostaDirectShipmentCard";
 import { CustomCourierShipmentCard } from "./CustomCourierShipmentCard";
@@ -14,6 +15,7 @@ export interface ShippingCarrierSelectorProps {
   setCourierMode: (mode: CourierMode) => void;
   setIsManualCourier: (isManual: boolean) => void;
   turboCompany?: ShippingCompany;
+  megaCompany?: ShippingCompany;
   qpCompany?: ShippingCompany;
   bostaCompany?: ShippingCompany;
   customCompanies?: ShippingCompany[];
@@ -29,6 +31,7 @@ export interface ShippingCarrierSelectorProps {
   setSelectedCompanyId: (id: string) => void;
   loading: boolean;
   onTurboDirectShipment: () => void;
+  onMegaDirectShipment?: () => void;
   onQpExpressDirectShipment: () => void;
   onBostaDirectShipment: () => void;
   onCreateShipment: () => void;
@@ -40,6 +43,7 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
   setCourierMode,
   setIsManualCourier,
   turboCompany,
+  megaCompany,
   qpCompany,
   bostaCompany,
   customCompanies = [],
@@ -55,6 +59,7 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
   setSelectedCompanyId,
   loading,
   onTurboDirectShipment,
+  onMegaDirectShipment,
   onQpExpressDirectShipment,
   onBostaDirectShipment,
   onCreateShipment,
@@ -65,6 +70,7 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
       list = [...companies];
     } else {
       if (turboCompany) list.push(turboCompany);
+      if (megaCompany) list.push(megaCompany);
       if (qpCompany) list.push(qpCompany);
       if (bostaCompany) list.push(bostaCompany);
       if (customCompanies && customCompanies.length > 0) {
@@ -77,7 +83,7 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
       seen.add(c.id);
       return c.isActive !== false;
     });
-  }, [companies, turboCompany, qpCompany, bostaCompany, customCompanies]);
+  }, [companies, turboCompany, megaCompany, qpCompany, bostaCompany, customCompanies]);
 
   const activeSelectedCompany = useMemo(() => {
     if (selectedCompanyId) {
@@ -92,6 +98,17 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
           const s = (c.slug || "").toLowerCase();
           const n = (c.name || "").toLowerCase();
           return k === "TURBO" || s === "turbo" || n.includes("turbo") || n.includes("تربو");
+        })
+      );
+    }
+    if (courierMode === "mega") {
+      return (
+        megaCompany ||
+        allActiveCompanies.find((c) => {
+          const k = (c.providerKey || "").toUpperCase();
+          const s = (c.slug || "").toLowerCase();
+          const n = (c.name || "").toLowerCase();
+          return k === "MEGA" || s === "mega" || n.includes("mega") || n.includes("ميجا");
         })
       );
     }
@@ -118,7 +135,7 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
       );
     }
     return allActiveCompanies.find((c) => c.id === courierMode);
-  }, [allActiveCompanies, selectedCompanyId, courierMode, turboCompany, qpCompany, bostaCompany]);
+  }, [allActiveCompanies, selectedCompanyId, courierMode, turboCompany, megaCompany, qpCompany, bostaCompany]);
 
   const isTurboActive =
     courierMode === "turbo" ||
@@ -127,6 +144,14 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
         (activeSelectedCompany.slug || "").toLowerCase() === "turbo" ||
         (activeSelectedCompany.name || "").toLowerCase().includes("turbo") ||
         (activeSelectedCompany.name || "").includes("تربو")));
+
+  const isMegaActive =
+    courierMode === "mega" ||
+    (activeSelectedCompany &&
+      ((activeSelectedCompany.providerKey || "").toUpperCase() === "MEGA" ||
+        (activeSelectedCompany.slug || "").toLowerCase() === "mega" ||
+        (activeSelectedCompany.name || "").toLowerCase().includes("mega") ||
+        (activeSelectedCompany.name || "").includes("ميجا")));
 
   const isQpActive =
     courierMode === "qp" ||
@@ -153,6 +178,7 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
         setCourierMode={setCourierMode}
         setIsManualCourier={setIsManualCourier}
         turboCompany={turboCompany}
+        megaCompany={megaCompany}
         qpCompany={qpCompany}
         bostaCompany={bostaCompany}
         customCompanies={customCompanies}
@@ -166,6 +192,14 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
           orderTotal={order?.total || 0}
           loading={loading}
           onTurboDirectShipment={onTurboDirectShipment}
+        />
+      )}
+
+      {isMegaActive && onMegaDirectShipment && (
+        <MegaDirectShipmentCard
+          orderTotal={order?.total || 0}
+          loading={loading}
+          onMegaDirectShipment={onMegaDirectShipment}
         />
       )}
 
@@ -186,7 +220,7 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
         />
       )}
 
-      {!isTurboActive && !isQpActive && !isBostaActive && !isManualActive && (
+      {!isTurboActive && !isMegaActive && !isQpActive && !isBostaActive && !isManualActive && (
         <CustomCourierShipmentCard
           customCompanies={allActiveCompanies}
           selectedCompany={activeSelectedCompany}

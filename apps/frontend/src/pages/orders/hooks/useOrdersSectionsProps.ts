@@ -54,6 +54,7 @@ export interface UseOrdersSectionsPropsOptions {
   hasActiveTurbo: boolean;
   hasActiveQpExpress: boolean;
   hasActiveBosta: boolean;
+  hasActiveMega?: boolean;
   loading: boolean;
   columnsToRender: string[];
   tableColumnCount: number;
@@ -117,6 +118,7 @@ export function useOrdersSectionsProps({
   hasActiveTurbo,
   hasActiveQpExpress,
   hasActiveBosta,
+  hasActiveMega = false,
   loading,
   columnsToRender,
   tableColumnCount,
@@ -187,10 +189,12 @@ export function useOrdersSectionsProps({
     hasActiveTurbo,
     hasActiveQpExpress,
     hasActiveBosta,
+    hasActiveMega,
     handleBulkCreateTurboShipments: operations.handleBulkCreateTurboShipments,
     handleBulkResolveTurboAreas: operations.handleBulkResolveTurboAreas,
     handleBulkCreateQpExpressShipments: operations.handleBulkCreateQpExpressShipments,
     handleBulkCreateBostaShipments: operations.handleBulkCreateBostaShipments,
+    handleBulkCreateMegaShipments: operations.handleBulkCreateMegaShipments,
     displayedOrders: operations.displayedOrders,
     loading,
     ordersLoadError,

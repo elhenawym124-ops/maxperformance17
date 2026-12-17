@@ -6,10 +6,12 @@ export interface OrdersBulkCommandPaletteProps {
   hasActiveTurbo: boolean;
   hasActiveQpExpress: boolean;
   hasActiveBosta: boolean;
+  hasActiveMega?: boolean;
   handleBulkPrintInvoices: () => void;
   handleBulkCreateTurboShipments: () => void;
   handleBulkCreateQpExpressShipments: () => void;
   handleBulkCreateBostaShipments: () => void;
+  handleBulkCreateMegaShipments?: () => void;
   handleBulkDelete: () => void;
 }
 
@@ -17,10 +19,12 @@ export const OrdersBulkCommandPalette: React.FC<OrdersBulkCommandPaletteProps> =
   hasActiveTurbo,
   hasActiveQpExpress,
   hasActiveBosta,
+  hasActiveMega = false,
   handleBulkPrintInvoices,
   handleBulkCreateTurboShipments,
   handleBulkCreateQpExpressShipments,
   handleBulkCreateBostaShipments,
+  handleBulkCreateMegaShipments,
   handleBulkDelete,
 }) => {
   const { t } = useTranslation();
@@ -62,6 +66,16 @@ export const OrdersBulkCommandPalette: React.FC<OrdersBulkCommandPaletteProps> =
                 group: "bulk",
                 label: "شحن الطلبات المحددة عبر بوستا (Bosta)",
                 onSelect: () => handleBulkCreateBostaShipments(),
+              },
+            ]
+          : []),
+        ...(hasActiveMega && handleBulkCreateMegaShipments
+          ? [
+              {
+                id: "bulk-mega",
+                group: "bulk",
+                label: "شحن الطلبات المحددة عبر ميجا (Mega)",
+                onSelect: () => handleBulkCreateMegaShipments(),
               },
             ]
           : []),

@@ -46,15 +46,18 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
     isQpExpress,
     isBosta,
     isTurbo,
+    isMega,
     existingCarrierName,
     qpCompany,
     bostaCompany,
     turboCompany,
+    megaCompany,
     customCompanies,
     qpSettings,
     shipmentStatus,
     copyTracking,
     handleTurboDirectShipment,
+    handleMegaDirectShipment,
     handleQpExpressDirectShipment,
     handleBostaDirectShipment,
     handlePrintBostaAWB,
@@ -92,6 +95,7 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
               String(shipmentStatus).toLowerCase().includes("return") ||
               String(shipmentStatus).includes("مرتجع") ||
+              String(shipmentStatus).includes("ارتجاع") ||
               order?.turboShipmentStatus === "returned_to_company" ||
               order?.turboShipmentStatus === "5"
                 ? "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive"
@@ -116,6 +120,7 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
           isQpExpress={isQpExpress}
           isBosta={isBosta}
           isTurbo={isTurbo}
+          isMega={isMega}
           shipmentMeta={shipmentMeta}
           liveStatus={liveStatus}
           resending={resending}
@@ -143,6 +148,7 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
             setCourierMode={setCourierMode}
             setIsManualCourier={setIsManualCourier}
             turboCompany={turboCompany}
+            megaCompany={megaCompany}
             qpCompany={qpCompany}
             bostaCompany={bostaCompany}
             customCompanies={customCompanies}
@@ -158,6 +164,7 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
             setSelectedCompanyId={setSelectedCompanyId}
             loading={loading}
             onTurboDirectShipment={handleTurboDirectShipment}
+            onMegaDirectShipment={handleMegaDirectShipment}
             onQpExpressDirectShipment={handleQpExpressDirectShipment}
             onBostaDirectShipment={handleBostaDirectShipment}
             onCreateShipment={handleCreateShipment}

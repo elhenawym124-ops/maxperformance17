@@ -8,7 +8,9 @@ export function useShipmentDetection(order: any) {
     shipment?.trackingNumber ||
     order?.trackingNumber ||
     order?.turboTrackingNumber ||
+    order?.megaTrackingNumber ||
     order?.metadata?.trackingNumber ||
+    shipment?.externalShipmentId ||
     null;
 
   const shipmentMeta = useMemo(() => {
@@ -22,7 +24,32 @@ export function useShipmentDetection(order: any) {
     }
   }, [shipment?.metadata, order?.metadata]);
 
-  const liveStatus = shipmentMeta?.liveStatus || shipmentMeta?.qpExpress || null;
+  const isMega =
+    shipment?.carrierType === "MEGA" ||
+    order?.shippingCarrier === "MEGA" ||
+    order?.carrierType === "MEGA" ||
+    order?.providerKey === "MEGA" ||
+    shipmentMeta?.shippingCarrier === "MEGA" ||
+    shipmentMeta?.providerKey === "MEGA" ||
+    Boolean(shipmentMeta?.megaTrackingNumber || order?.megaTrackingNumber) ||
+    Boolean(shipment?.shippingCompany?.providerKey === "MEGA") ||
+    shipment?.shippingCompany?.name?.toLowerCase().includes("mega") ||
+    shipment?.shippingCompany?.name?.includes("ميجا") ||
+    order?.shippingCompany?.name?.toLowerCase().includes("mega") ||
+    order?.shippingCompany?.name?.includes("ميجا");
+
+  const megaLiveStatus = isMega && (shipmentMeta?.megaProviderStatus || shipmentMeta?.megaMapsToSystem || shipmentMeta?.megaStatusAr)
+    ? {
+        providerKey: "MEGA",
+        statusLabel: shipmentMeta?.megaStatusAr || shipmentMeta?.megaStatusEn || shipmentMeta?.megaMapsToSystem || null,
+        statusNote: shipmentMeta?.megaNotes || shipmentMeta?.megaReason || null,
+        providerStatus: shipmentMeta?.megaProviderStatus || null,
+        statusId: shipmentMeta?.megaStatusId || null,
+        source: "mega",
+      }
+    : null;
+
+  const liveStatus = shipmentMeta?.liveStatus || shipmentMeta?.qpExpress || megaLiveStatus || null;
 
   const shippingAutoError = useMemo<ShippingAutoError | null>(() => {
     if (shipmentMeta?.shippingAutoError) {
@@ -89,6 +116,7 @@ export function useShipmentDetection(order: any) {
     (isQpExpress ? "كيو بي إكسبريس (QP Express)" : null) ||
     (isBosta ? "بوسطة (Bosta)" : null) ||
     (isTurbo ? "تربو (Turbo)" : null) ||
+    (isMega ? "ميجا (Mega)" : null) ||
     (order?.carrierType && order.carrierType !== "MANUAL" ? order.carrierType : null) ||
     (shipment?.carrierType && shipment.carrierType !== "MANUAL" ? shipment.carrierType : null) ||
     "شركة الشحن";
@@ -109,6 +137,7 @@ export function useShipmentDetection(order: any) {
     isQpExpress,
     isBosta,
     isTurbo,
+    isMega,
     existingCarrierName,
     shipmentStatus,
   };

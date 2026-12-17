@@ -1,8 +1,10 @@
 import React from "react";
-import { CheckCircleIcon } from "@heroicons/react/24/outline";
+import { CheckCircleIcon, ClipboardDocumentIcon } from "@heroicons/react/24/outline";
 import { apiClient } from "../../../services/apiClient";
+import { envConfig } from "../../../config/environment";
 import { toast } from "sonner";
 import type { ShippingCompany, ShippingCompanyFormData, TestedProfile } from "../types";
+import { getCarrierWebhookPath } from "../utils/carrierWebhookPaths";
 
 export interface CarrierWizardsProps {
   formData: ShippingCompanyFormData;
@@ -309,6 +311,8 @@ export const MegaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFor
   const apiPasswordValue = formData.apiPassword || formData.password || "";
   const inputClass =
     "w-full px-3 py-2 text-xs sm:text-sm border border-border rounded-lg bg-white dark:bg-muted text-foreground focus:ring-2 focus:ring-success";
+  const webhookPath = getCarrierWebhookPath("MEGA", formData.companyId || editingCompany?.companyId);
+  const webhookUrl = webhookPath ? `${envConfig.backendUrl}${webhookPath}` : "";
 
   return (
     <div className="space-y-3.5">
@@ -540,6 +544,34 @@ export const MegaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFor
           className={inputClass}
         />
       </div>
+
+      {webhookUrl && (
+        <div className="p-2.5 rounded-lg border border-border bg-muted/40 space-y-1">
+          <label className="block text-xs font-semibold text-foreground">
+            رابط الـ Webhook الخاص بميجا (ضعه في لوحة ميجا)
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              readOnly
+              value={webhookUrl}
+              dir="ltr"
+              className="flex-1 px-2 py-1.5 text-[11px] bg-card border border-border rounded font-mono text-muted-foreground"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(webhookUrl);
+                toast.success("تم نسخ رابط الـ Webhook");
+              }}
+              className="p-2 rounded-lg bg-card border border-border text-foreground hover:bg-muted active:scale-95"
+              title="نسخ رابط الويب هوك"
+            >
+              <ClipboardDocumentIcon className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

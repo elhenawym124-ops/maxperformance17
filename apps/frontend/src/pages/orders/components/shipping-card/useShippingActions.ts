@@ -10,6 +10,7 @@ interface UseShippingActionsProps {
   canManageShipments?: boolean;
   existingTracking: string | null;
   isTurbo: boolean;
+  isMega: boolean;
   isQpExpress: boolean;
   isBosta: boolean;
   existingCarrierName: string;
@@ -25,6 +26,7 @@ export function useShippingActions({
   canManageShipments = true,
   existingTracking,
   isTurbo,
+  isMega,
   isQpExpress,
   isBosta,
   existingCarrierName,
@@ -73,6 +75,35 @@ export function useShippingActions({
         err?.response?.data?.error ||
         err?.response?.data?.message ||
         "حدث خطأ أثناء الشحن عبر Turbo"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [canManageShipments, order, onOrderUpdated]);
+
+  const handleMegaDirectShipment = useCallback(async () => {
+    if (!canManageShipments) {
+      toast.error("ليس لديك صلاحية إدارة الشحن");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const orderIdentifier = order?.orderNumber || order?.id;
+      const res: any = await apiClient.post(`/mega/orders/${encodeURIComponent(orderIdentifier)}/shipment`);
+
+      if (res.data?.success) {
+        toast.success(res.data.message || "تم إنشاء بوليصة الشحن بنجاح لدى ميجا");
+        if (onOrderUpdated) onOrderUpdated();
+      } else {
+        toast.error(res.data?.error || "تعذر إنشاء الشحنة مع ميجا");
+      }
+    } catch (err: any) {
+      console.error("Mega dispatch error:", err);
+      toast.error(
+        err?.response?.data?.error ||
+        err?.response?.data?.message ||
+        "حدث خطأ أثناء الشحن عبر ميجا"
       );
     } finally {
       setLoading(false);
@@ -203,6 +234,15 @@ export function useShippingActions({
           if (onOrderUpdated) onOrderUpdated();
           return;
         }
+      } else if (isMega && existingTracking) {
+        const res: any = await apiClient.get(`/mega/track/${encodeURIComponent(existingTracking)}`);
+        if (res.data?.success) {
+          toast.success("تمت قراءة أحدث حالة مسجلة لشحنة ميجا (تصل تلقائياً عبر الويب هوك)");
+          if (onOrderUpdated) onOrderUpdated();
+          return;
+        } else {
+          toast.error(res.data?.error || "تعذر مزامنة الشحنة");
+        }
       }
       toast.error("لا توجد شحنة مسجلة للمزامنة");
     } catch (err: any) {
@@ -210,7 +250,7 @@ export function useShippingActions({
     } finally {
       setSyncing(false);
     }
-  }, [isBosta, existingTracking, shipment?.id, isQpExpress, order?.turboTrackingNumber, order?.id, onOrderUpdated]);
+  }, [isBosta, existingTracking, shipment?.id, isQpExpress, isMega, order?.turboTrackingNumber, order?.id, onOrderUpdated]);
 
   const handleCancelShipment = useCallback(async () => {
     setCancelling(true);
@@ -358,6 +398,7 @@ export function useShippingActions({
     setCancelReason,
     copyTracking,
     handleTurboDirectShipment,
+    handleMegaDirectShipment,
     handleQpExpressDirectShipment,
     handleBostaDirectShipment,
     handlePrintBostaAWB,

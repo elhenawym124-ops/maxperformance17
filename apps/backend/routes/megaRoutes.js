@@ -11,11 +11,17 @@ const megaController = require('../controller/megaController');
 // خريطة تحويل حالات ميجا للحالات القانونية (قراءة فقط — لا تضيف حالات)
 router.get('/status-map', verifyToken.authenticateToken, megaController.getStatusMap);
 
+// قطاعات ميجا المتاحة (قراءة فقط)
+router.get('/sectors', verifyToken.authenticateToken, megaController.getSectors);
+
 // إنشاء بوليصة شحن لأوردر
 router.post('/orders/:orderId/shipment', verifyToken.authenticateToken, megaController.createShipment);
 
 // قراءة بوليصة الأوردر
 router.get('/orders/:orderId/shipment', verifyToken.authenticateToken, megaController.getOrderShipment);
+
+// طباعة بوليصة ميجا AWB
+router.get('/orders/:orderId/waybill', verifyToken.authenticateToken, megaController.printWaybill);
 
 // إنشاء بوالص شحن مجمعة
 router.post('/bulk/create-shipments', verifyToken.authenticateToken, megaController.bulkCreateShipments);

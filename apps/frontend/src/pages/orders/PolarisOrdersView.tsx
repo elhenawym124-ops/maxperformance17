@@ -114,10 +114,12 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
     hasActiveTurbo,
     hasActiveQpExpress,
     hasActiveBosta,
+    hasActiveMega,
     handleBulkCreateTurboShipments,
     handleBulkResolveTurboAreas,
     handleBulkCreateQpExpressShipments,
     handleBulkCreateBostaShipments,
+    handleBulkCreateMegaShipments,
     displayedOrders,
     loading,
     activeFilterCount,
@@ -467,6 +469,9 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
             onCreateBostaShipments={
               hasActiveBosta ? handleBulkCreateBostaShipments : undefined
             }
+            onCreateMegaShipments={
+              hasActiveMega ? handleBulkCreateMegaShipments : undefined
+            }
             onDelete={onBulkDelete}
           />
         )}
@@ -545,10 +550,12 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
           hasActiveTurbo={hasActiveTurbo}
           hasActiveQpExpress={hasActiveQpExpress}
           hasActiveBosta={hasActiveBosta}
+          hasActiveMega={hasActiveMega}
           handleBulkPrintInvoices={onBulkPrintInvoices}
           handleBulkCreateTurboShipments={handleBulkCreateTurboShipments}
           handleBulkCreateQpExpressShipments={handleBulkCreateQpExpressShipments}
           handleBulkCreateBostaShipments={handleBulkCreateBostaShipments}
+          handleBulkCreateMegaShipments={handleBulkCreateMegaShipments}
           handleBulkDelete={onBulkDelete}
         />
       )}

@@ -200,6 +200,7 @@ describe('megaWebhook', () => {
           status: 'DELIVERED',
           trackingNumber: 'WY154830',
           collectedAt: expect.any(Date),
+          collectedAmount: 250,
         }),
       }),
     );
@@ -229,6 +230,7 @@ describe('megaWebhook', () => {
       providerKey: 'MEGA',
       trackingNumber: 'WY154830',
       deliveredAt: expect.any(Date),
+      paymentStatus: 'COMPLETED',
     });
     const metadata = JSON.parse(orderUpdateCall.data.metadata);
     expect(metadata).toMatchObject({

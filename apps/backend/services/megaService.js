@@ -279,20 +279,12 @@ class MegaService {
     return areaMatches[0] || null;
   }
 
-  async resolveSector(orderData = {}) {
+  resolveSectorFromList(orderData = {}, sectors = []) {
     const settings = this.settings || {};
     const explicitSectorId = orderData.sectorId || settings.sectorId;
     if (explicitSectorId) return { sector_id: explicitSectorId };
 
     const keywordSetting = String(orderData.sectorKeyword || settings.sectorKeyword || '').trim();
-    let sectors = [];
-    try {
-      sectors = await this.getAllSectors();
-    } catch (error) {
-      if (keywordSetting) return { keyword: keywordSetting };
-      throw error;
-    }
-
     if (!Array.isArray(sectors) || sectors.length === 0) {
       if (keywordSetting) return { keyword: keywordSetting };
       throw new Error('لا توجد قطاعات متاحة من خادم ميجا لتحديد sector_id');
@@ -306,6 +298,22 @@ class MegaService {
     if (keywordSetting) return { keyword: keywordSetting };
 
     throw new Error('تعذر تحديد قطاع التوصيل (sector_id) من عنوان الطلب. اضبط الكلمة المفتاحية للقطاع في إعدادات ميجا.');
+  }
+
+  async resolveSector(orderData = {}) {
+    const settings = this.settings || {};
+    const explicitSectorId = orderData.sectorId || settings.sectorId;
+    if (explicitSectorId) return { sector_id: explicitSectorId };
+
+    const keywordSetting = String(orderData.sectorKeyword || settings.sectorKeyword || '').trim();
+    let sectors = [];
+    try {
+      sectors = await this.getAllSectors();
+    } catch (error) {
+      if (keywordSetting) return { keyword: keywordSetting };
+      throw error;
+    }
+    return this.resolveSectorFromList(orderData, sectors);
   }
 
   buildShipmentPayload(orderData = {}, sector = {}, settings = {}) {
@@ -391,6 +399,115 @@ class MegaService {
       console.error(`[MEGA] createShipment failed at ${startedAt}:`, errorText);
       throw new Error(`خطأ في ربط ميجا: ${errorText}`);
     }
+  }
+
+  /**
+   * إنشاء عدة شحنات في طلب addBulkShipments واحد (الحد الأقصى 1000 شحنة).
+   * يرجع مصفوفة بنفس ترتيب الطلبات: نجاح لكل طلب أو خطأ مستقل.
+   */
+  async createShipmentsBulk(orderDatas = []) {
+    await this.ensureCredentials();
+    const list = Array.isArray(orderDatas) ? orderDatas : [];
+    const results = new Array(list.length).fill(null);
+    if (list.length === 0) return results;
+
+    const settings = this.settings || {};
+    let sectors = [];
+    const needsSectors = list.some((orderData) => !(orderData?.sectorId || settings.sectorId));
+    if (needsSectors) {
+      try {
+        sectors = await this.getAllSectors();
+      } catch (error) {
+        const hasKeywordFallback = (orderData) =>
+          Boolean(orderData?.sectorId || orderData?.sectorKeyword || settings.sectorId || settings.sectorKeyword);
+        if (!list.every(hasKeywordFallback)) {
+          const message = error.providerBody
+            ? extractErrorText(error.providerBody)
+            : (error.message || 'تعذر جلب قطاعات ميجا');
+          return list.map(() => ({ success: false, error: `خطأ في ربط ميجا: ${message}` }));
+        }
+      }
+    }
+
+    const prepared = [];
+    for (let index = 0; index < list.length; index += 1) {
+      const orderData = list[index] || {};
+      try {
+        const sector = this.resolveSectorFromList(
+          { ...orderData, sectorKeyword: orderData.sectorKeyword || settings.sectorKeyword },
+          sectors,
+        );
+        const payload = this.buildShipmentPayload(orderData, sector, settings);
+        prepared.push({
+          index,
+          orderNumber: String(orderData.orderNumber || orderData.orderId || ''),
+          payload,
+        });
+      } catch (error) {
+        results[index] = { success: false, error: error.message || 'بيانات الطلب غير مكتملة لشحن ميجا' };
+      }
+    }
+
+    if (prepared.length === 0) {
+      return results.map((r) => r || { success: false, error: 'لم تتم معالجة الطلب' });
+    }
+
+    const startedAt = new Date().toISOString();
+    try {
+      const { data, status } = await this.postAction('addBulkShipments', {
+        user: this.apiName,
+        password: this.apiPassword,
+        shipments: prepared.map((entry) => entry.payload),
+      });
+
+      const createdList = Array.isArray(data) ? data : (data && typeof data === 'object' ? [data] : []);
+      const byOrderId = new Map();
+      for (const item of createdList) {
+        if (item && item.order_id !== undefined && item.order_id !== null) {
+          byOrderId.set(String(item.order_id), item);
+        }
+      }
+
+      prepared.forEach((entry, idx) => {
+        const item = byOrderId.get(entry.orderNumber) || createdList[idx] || null;
+        if (item && (item.waybill || item.id)) {
+          const trackingNumber = String(item.waybill || item.id);
+          results[entry.index] = {
+            success: true,
+            providerKey: 'MEGA',
+            status: 'CREATED',
+            providerStatus: null,
+            mapToSystem: null,
+            externalShipmentId: String(item.id || item.waybill),
+            trackingNumber,
+            labelUrl: null,
+            serviceLevel: 'Mega Standard',
+            cost: null,
+            deliveredAt: null,
+            courierName: null,
+            courierPhone: null,
+            requestedAt: startedAt,
+            httpStatus: status,
+            data: item,
+          };
+        } else {
+          results[entry.index] = {
+            success: false,
+            error: extractErrorText(item || data) || 'لم يُرجع خادم ميجا بوليصة لهذا الطلب',
+          };
+        }
+      });
+    } catch (error) {
+      const errorText = error.providerBody
+        ? extractErrorText(error.providerBody)
+        : (error.message || 'خطأ غير معروف');
+      console.error(`[MEGA] createShipmentsBulk failed at ${startedAt}:`, errorText);
+      prepared.forEach((entry) => {
+        results[entry.index] = { success: false, error: `خطأ في ربط ميجا: ${errorText}` };
+      });
+    }
+
+    return results.map((r) => r || { success: false, error: 'لم تتم معالجة الطلب' });
   }
 
   /**

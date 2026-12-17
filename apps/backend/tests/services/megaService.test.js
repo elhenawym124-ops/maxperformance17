@@ -182,6 +182,40 @@ describe('MegaService', () => {
     ).rejects.toThrow(/خطأ في ربط ميجا/);
   });
 
+  test('createShipmentsBulk sends one addBulkShipments request and maps by order_id', async () => {
+    axios.post.mockResolvedValue({
+      status: 200,
+      data: [
+        { waybill: 'WY200', id: '60', order_id: 'ORD-20', qr_code: 'q20', sector_store_name: 'Nasr' },
+        { waybill: 'WY201', id: '61', order_id: 'ORD-21', qr_code: 'q21', sector_store_name: 'Haram' },
+      ],
+    });
+    const service = new MegaService({
+      apiName: '145011480',
+      apiPassword: 'HEIC@0818',
+      settings: { sectorId: 55, senderName: 'متجر سوان', serviceType: 1 },
+    });
+
+    const results = await service.createShipmentsBulk([
+      { orderNumber: 'ORD-20', recipientName: 'عميل 1', recipientPhone: '01012345678', address: 'مدينة نصر', codAmount: 100, contents: 'منتج 1' },
+      { orderNumber: 'ORD-21', recipientName: 'عميل 2', recipientPhone: '01112345678', address: 'الهرم', codAmount: 200, contents: 'منتج 2' },
+      { orderNumber: 'ORD-22', recipientName: 'عميل 3', recipientPhone: '', address: 'عنوان', codAmount: 50, contents: 'منتج 3' },
+    ]);
+
+    expect(results).toHaveLength(3);
+    expect(results[0]).toMatchObject({ success: true, trackingNumber: 'WY200', externalShipmentId: '60' });
+    expect(results[1]).toMatchObject({ success: true, trackingNumber: 'WY201', externalShipmentId: '61' });
+    expect(results[2]).toMatchObject({ success: false });
+    expect(results[2].error).toMatch(/رقم هاتف/);
+
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    const [url, body] = axios.post.mock.calls[0];
+    expect(url).toContain('action=addBulkShipments');
+    expect(body.shipments).toHaveLength(2);
+    expect(body.shipments[0]).toMatchObject({ order_id: 'ORD-20', sector_id: 55, price: 100 });
+    expect(body.shipments[1]).toMatchObject({ order_id: 'ORD-21', sector_id: 55, price: 200 });
+  });
+
   test('findMatchingSector matches by governorate, keywords and explicit keyword', () => {
     const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
     const sectors = [

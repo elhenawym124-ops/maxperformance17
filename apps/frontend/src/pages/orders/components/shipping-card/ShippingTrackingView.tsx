@@ -12,6 +12,7 @@ export interface ShippingTrackingViewProps {
   isQpExpress: boolean;
   isBosta: boolean;
   isTurbo: boolean;
+  isMega?: boolean;
   shipmentMeta: any;
   liveStatus: any;
   resending: boolean;
@@ -33,6 +34,7 @@ export const ShippingTrackingView: React.FC<ShippingTrackingViewProps> = ({
   isQpExpress,
   isBosta,
   isTurbo,
+  isMega = false,
   shipmentMeta,
   liveStatus,
   resending,
@@ -55,6 +57,7 @@ export const ShippingTrackingView: React.FC<ShippingTrackingViewProps> = ({
         isQpExpress={isQpExpress}
         isBosta={isBosta}
         isTurbo={isTurbo}
+        isMega={isMega}
         onCopyTracking={onCopyTracking}
       />
 
@@ -73,6 +76,7 @@ export const ShippingTrackingView: React.FC<ShippingTrackingViewProps> = ({
         isQpExpress={isQpExpress}
         isBosta={isBosta}
         isTurbo={isTurbo}
+        isMega={isMega}
         resending={resending}
         syncing={syncing}
         onResendShipment={onResendShipment}

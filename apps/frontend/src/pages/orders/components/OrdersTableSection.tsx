@@ -22,10 +22,12 @@ export interface OrdersTableSectionProps {
   hasActiveTurbo: boolean;
   hasActiveQpExpress: boolean;
   hasActiveBosta: boolean;
+  hasActiveMega?: boolean;
   handleBulkCreateTurboShipments: () => void;
   handleBulkResolveTurboAreas?: () => void;
   handleBulkCreateQpExpressShipments: () => void;
   handleBulkCreateBostaShipments: () => void;
+  handleBulkCreateMegaShipments?: () => void;
 
   displayedOrders: Order[];
   loading: boolean;
@@ -72,10 +74,12 @@ export const OrdersTableSection: React.FC<OrdersTableSectionProps> = ({
   hasActiveTurbo,
   hasActiveQpExpress,
   hasActiveBosta,
+  hasActiveMega = false,
   handleBulkCreateTurboShipments,
   handleBulkResolveTurboAreas,
   handleBulkCreateQpExpressShipments,
   handleBulkCreateBostaShipments,
+  handleBulkCreateMegaShipments,
 
   displayedOrders,
   loading,
@@ -131,6 +135,9 @@ export const OrdersTableSection: React.FC<OrdersTableSectionProps> = ({
           onCreateBostaShipments={
             hasActiveBosta ? handleBulkCreateBostaShipments : undefined
           }
+          onCreateMegaShipments={
+            hasActiveMega ? handleBulkCreateMegaShipments : undefined
+          }
           onDelete={onBulkDelete}
         />
       )}
@@ -140,10 +147,12 @@ export const OrdersTableSection: React.FC<OrdersTableSectionProps> = ({
         hasActiveTurbo={hasActiveTurbo}
         hasActiveQpExpress={hasActiveQpExpress}
         hasActiveBosta={hasActiveBosta}
+        hasActiveMega={hasActiveMega}
         handleBulkPrintInvoices={onBulkPrintInvoices}
         handleBulkCreateTurboShipments={handleBulkCreateTurboShipments}
         handleBulkCreateQpExpressShipments={handleBulkCreateQpExpressShipments}
         handleBulkCreateBostaShipments={handleBulkCreateBostaShipments}
+        handleBulkCreateMegaShipments={handleBulkCreateMegaShipments}
         handleBulkDelete={onBulkDelete}
       />
 

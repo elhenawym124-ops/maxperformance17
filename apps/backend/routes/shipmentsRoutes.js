@@ -940,6 +940,23 @@ router.post('/:id/sync', verifyToken.authenticateToken, blockCourierMobileToken,
       }
     }
 
+    // Mega Live Sync — webhook-only provider; return the latest webhook-synced state.
+    if (providerKey === 'MEGA' || shipment.carrierType === 'MEGA') {
+      const meta = shippingProviderService.safeJsonParse(shipment.metadata, {});
+      return res.json({
+        success: true,
+        tracking: {
+          providerKey: 'MEGA',
+          status: shipment.status,
+          providerStatus: meta.megaStatusAr || meta.megaStatusEn || meta.megaStatusId || null,
+          statusId: meta.megaStatusId || null,
+          syncedAt: meta.megaSyncedAt || null,
+          source: 'webhook',
+        },
+        message: 'تحديثات حالة شحنات ميجا تصل تلقائياً عبر الويب هوك — هذه أحدث حالة مسجلة',
+      });
+    }
+
     res.json({
       success: true,
       message: 'تم فحص الشحنة (لا يدعم هذا المزود المزامنة الحية المباشرة)',

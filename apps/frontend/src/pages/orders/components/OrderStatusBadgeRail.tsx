@@ -238,10 +238,30 @@ export const OrderStatusBadgeRail: React.FC<OrderStatusBadgeRailProps> = ({
           <span>هاشتاج: {sStatus === "DELIVERED" ? "تم التسليم" : `بوليصة #${trackingNumber || ""}`}</span>
         </span>
       ) : carrier === "MEGA" || firstShipment?.carrierType === "MEGA" ? (
-        <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs font-medium bg-info/10 text-info border border-info/30">
-          <Truck className="h-3.5 w-3.5 shrink-0" />
-          <span>ميجا: {sStatus === "DELIVERED" ? "تم التسليم" : `بوليصة #${trackingNumber || ""}`}</span>
-        </span>
+        (() => {
+          const s = String(sStatus || "").toUpperCase();
+          const megaStatusAr = (order as any).metadata?.megaStatusAr || "";
+          const megaLabel =
+            s === "DELIVERED" ? "تم التسليم"
+            : s === "PARTIALLY_DELIVERED" ? "تسليم جزئي"
+            : s === "RETURNED" || s === "PARTIALLY_RETURNED" ? "مرتجع"
+            : s === "CANCELLED" ? "ملغي"
+            : s === "LOST" ? "مفقود"
+            : s === "OUT_FOR_DELIVERY" ? "قيد التوصيل"
+            : s === "SHIPPED" ? "في الطريق"
+            : s === "ON_HOLD" ? "مؤجل"
+            : megaStatusAr || null;
+          const tone =
+            s === "DELIVERED" ? "bg-success/10 text-success border-success/30"
+            : ["RETURNED", "PARTIALLY_RETURNED", "CANCELLED", "LOST"].includes(s) ? "bg-destructive/10 text-destructive border-destructive/30"
+            : "bg-info/10 text-info border-info/30";
+          return (
+            <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs font-medium border ${tone}`}>
+              <Truck className="h-3.5 w-3.5 shrink-0" />
+              <span>ميجا: {megaLabel || `بوليصة #${trackingNumber || ""}`}</span>
+            </span>
+          );
+        })()
       ) : firstShipment && trackingNumber ? (
         <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs font-medium bg-muted text-foreground border border-border/70 font-mono tabular-nums">
           <Truck className="h-3.5 w-3.5 shrink-0" />

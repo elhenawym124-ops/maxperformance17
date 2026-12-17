@@ -42,6 +42,8 @@ export interface BulkActionBarProps {
   onCreateQpExpressShipments?: () => void;
   /** Create Bosta shipments for the whole selection. */
   onCreateBostaShipments?: () => void;
+  /** Create Mega shipments for the whole selection. */
+  onCreateMegaShipments?: () => void;
   /** Soft-delete the selection (or hard-delete when in trash view). */
   onDelete: () => void;
   /** Render flat inside an existing card without outer border/radius/shadow. */
@@ -61,6 +63,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
   onResolveTurboAreas,
   onCreateQpExpressShipments,
   onCreateBostaShipments,
+  onCreateMegaShipments,
   onDelete,
   embedded = false,
 }) => {
@@ -196,6 +199,20 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
           >
             <Truck className="h-3.5 w-3.5" />
             <span>{busy ? "جاري الشحن..." : "شحن بوستا (Bosta)"}</span>
+          </Button>
+        )}
+
+        {!isTrashView && onCreateMegaShipments && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onCreateMegaShipments}
+            disabled={busy}
+            className="min-h-[36px] justify-center gap-1.5 text-xs font-semibold rounded-lg border-destructive/30 text-destructive hover:bg-destructive/10"
+          >
+            <Truck className="h-3.5 w-3.5" />
+            <span>{busy ? "جاري الشحن..." : "شحن ميجا (Mega)"}</span>
           </Button>
         )}
 

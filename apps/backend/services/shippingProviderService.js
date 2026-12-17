@@ -383,6 +383,12 @@ const updateShipmentFromProviderResult = async (prisma, shipment, provider, resu
 
       existingOrderMeta.trackingNumber = String(finalTrackingNumber);
       existingOrderMeta.shippingCarrier = provider.providerKey;
+      if (provider.providerKey === 'MEGA') {
+        existingOrderMeta.providerKey = 'MEGA';
+        existingOrderMeta.megaTrackingNumber = String(finalTrackingNumber);
+        existingOrderMeta.megaExternalShipmentId =
+          result.externalShipmentId || result.shipmentId || shipment.externalShipmentId || null;
+      }
 
       await prisma.order.update({
         where: { id: shipment.orderId },
@@ -390,6 +396,13 @@ const updateShipmentFromProviderResult = async (prisma, shipment, provider, resu
           status: 'SHIPPED',
           customStatusCode: null,
           metadata: JSON.stringify(existingOrderMeta),
+          ...(provider.providerKey === 'MEGA'
+            ? {
+                shippingCompanyId: provider.id || shipment.shippingCompanyId || undefined,
+                providerKey: 'MEGA',
+                trackingNumber: String(finalTrackingNumber),
+              }
+            : {}),
           ...(provider.providerKey === 'TURBO'
             ? {
                 turboTrackingNumber: String(finalTrackingNumber),
@@ -401,6 +414,7 @@ const updateShipmentFromProviderResult = async (prisma, shipment, provider, resu
             create: {
               status: 'SHIPPED',
               oldStatus: shipment.order?.status || 'PENDING',
+              ...(provider.providerKey === 'MEGA' ? { providerKey: 'MEGA', userName: 'Mega' } : {}),
               reason: `تم إنشاء الشحنة وتوجيهها لشركة ${provider.providerKey} بنجاح (رقم التتبع: ${finalTrackingNumber})`,
               changedBy: 'SYSTEM',
             },

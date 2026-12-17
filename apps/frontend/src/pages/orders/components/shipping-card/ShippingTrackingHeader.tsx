@@ -10,6 +10,7 @@ export interface ShippingTrackingHeaderProps {
   isQpExpress: boolean;
   isBosta: boolean;
   isTurbo: boolean;
+  isMega?: boolean;
   onCopyTracking: () => void;
 }
 
@@ -20,6 +21,7 @@ export const ShippingTrackingHeader: React.FC<ShippingTrackingHeaderProps> = ({
   isQpExpress,
   isBosta,
   isTurbo,
+  isMega = false,
   onCopyTracking,
 }) => {
   const { formatPrice } = useCurrency();
@@ -45,6 +47,11 @@ export const ShippingTrackingHeader: React.FC<ShippingTrackingHeaderProps> = ({
           {isTurbo && (
             <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-primary/10 text-primary border border-primary/25 font-mono">
               Turbo API
+            </span>
+          )}
+          {isMega && (
+            <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-destructive/10 text-destructive border border-destructive/25 font-mono">
+              Mega API
             </span>
           )}
         </div>

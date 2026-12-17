@@ -22,6 +22,7 @@ export function useShippingCardData({
     canManageShipments,
     existingTracking: detection.existingTracking,
     isTurbo: detection.isTurbo,
+    isMega: detection.isMega,
     isQpExpress: detection.isQpExpress,
     isBosta: detection.isBosta,
     existingCarrierName: detection.existingCarrierName,

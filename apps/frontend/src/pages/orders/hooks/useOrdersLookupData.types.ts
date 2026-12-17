@@ -60,4 +60,5 @@ export interface UseOrdersLookupDataReturn {
   hasActiveTurbo: boolean;
   hasActiveQpExpress: boolean;
   hasActiveBosta: boolean;
+  hasActiveMega: boolean;
 }

@@ -16,6 +16,7 @@ export interface UseOrdersBulkShipmentsReturn {
   handleBulkResolveTurboAreas: () => Promise<void>;
   handleBulkCreateQpExpressShipments: () => Promise<void>;
   handleBulkCreateBostaShipments: () => Promise<void>;
+  handleBulkCreateMegaShipments: () => Promise<void>;
 }
 
 export const useOrdersBulkShipments = ({
@@ -133,6 +134,45 @@ export const useOrdersBulkShipments = ({
     }
   }, [selectedOrders, fetchOrders, setSelectedOrders, setBulkProcessing, getApiErrorMessage]);
 
+  const handleBulkCreateMegaShipments = useCallback(async () => {
+    if (
+      !window.confirm(
+        `هل تريد تأكيد إرسال ${selectedOrders.length} طلب إلى شركة ميجا (Mega) وتوليد البوالص آلياً؟`,
+      )
+    ) {
+      return;
+    }
+
+    try {
+      setBulkProcessing(true);
+      const response: any = await apiClient.post("/mega/bulk/create-shipments", {
+        orderIds: selectedOrders,
+      });
+
+      if (response.data?.success) {
+        const { success = 0, failed = 0, skipped = 0, results } = response.data.data || {};
+        let message = `تم إنشاء ${success} بوليصة شحن لدى ميجا بنجاح`;
+        if (failed > 0) message += `\nفشل: ${failed}`;
+        if (skipped > 0) message += `\nتم تخطيها: ${skipped}`;
+        const failedPreview = (results?.failed || [])
+          .slice(0, 5)
+          .map((item: any) => `• ${item.orderNumber || item.orderId}: ${item.error || item.reason || "خطأ"}`)
+          .join("\n");
+        if (failedPreview) message += `\n${failedPreview}`;
+        alert(message);
+        setSelectedOrders([]);
+        await fetchOrders();
+      } else {
+        alert(response.data?.error || "تعذر الشحن الجماعي لدى ميجا");
+      }
+    } catch (error: unknown) {
+      console.error("Error bulk creating Mega shipments:", error);
+      alert(getApiErrorMessage(error, "فشل إنشاء شحنات ميجا المجمعة"));
+    } finally {
+      setBulkProcessing(false);
+    }
+  }, [selectedOrders, fetchOrders, setSelectedOrders, setBulkProcessing, getApiErrorMessage]);
+
   const handleBulkResolveTurboAreas = useCallback(async () => {
     if (selectedOrders.length === 0) return;
     try {
@@ -161,5 +201,6 @@ export const useOrdersBulkShipments = ({
     handleBulkResolveTurboAreas,
     handleBulkCreateQpExpressShipments,
     handleBulkCreateBostaShipments,
+    handleBulkCreateMegaShipments,
   };
 };
