@@ -64,6 +64,7 @@ interface AttendanceReport {
       to: string | null;
       hours: number;
       approvedBy: string | null;
+      decidedAt?: string | null;
     }[];
   }[];
 }
@@ -82,6 +83,14 @@ const months = [
   "نوفمبر",
   "ديسمبر",
 ];
+
+const fmtOvertimeWindow = (iso: string | null): string => {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "—";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 
 const AttendanceReport: React.FC = () => {
   const [loading, setLoading] = useState(false);
@@ -342,8 +351,8 @@ const AttendanceReport: React.FC = () => {
                       <TableBody>
                         {report.employees && report.employees.length > 0 ? (
                           report.employees.map((emp) => (
+                            <React.Fragment key={emp.id}>
                             <TableRow
-                              key={emp.id}
                               className="hover:bg-muted/50/50"
                             >
                               <TableCell>
@@ -397,6 +406,27 @@ const AttendanceReport: React.FC = () => {
                                 </div>
                               </TableCell>
                             </TableRow>
+                            {emp.overtimeSessions && emp.overtimeSessions.length > 0 && (
+                              <TableRow className="bg-muted/20 hover:bg-muted/20">
+                                <TableCell colSpan={8} className="py-2">
+                                  <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+                                    {emp.overtimeSessions.map((s) => (
+                                      <div key={s.id} className="flex flex-wrap items-center gap-2">
+                                        <span className="font-medium text-foreground">
+                                          وردية إضافية: {fmtOvertimeWindow(s.from)} إلى {fmtOvertimeWindow(s.to)}
+                                        </span>
+                                        <span>— {Number(s.hours || 0).toFixed(1)} س</span>
+                                        <span>— اعتمدها: {s.approvedBy || "—"}</span>
+                                        {s.decidedAt ? (
+                                          <span>— بتاريخ {fmtOvertimeWindow(s.decidedAt)}</span>
+                                        ) : null}
+                                      </div>
+                                    ))}
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            )}
+                            </React.Fragment>
                           ))
                         ) : (
                           <TableRow>

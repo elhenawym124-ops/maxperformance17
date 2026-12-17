@@ -187,4 +187,26 @@ test('ShiftLock Test Suite', async (t) => {
     });
     assert.deepEqual(res, { locked: false, reason: 'OFFICE' });
   });
+
+  await t.test('13. Approved overtime window wins over manualShiftEnded while now < overtimeUntilIso', () => {
+    const res = computeShiftLock({
+      deviceType: 'PERSONAL',
+      nowIso: '2026-11-16T18:00:00.000Z',
+      scheduledEndAtIso: '2026-11-16T17:00:00.000Z',
+      overtimeUntilIso: '2026-11-16T19:00:00.000Z',
+      manualShiftEnded: true,
+    });
+    assert.deepEqual(res, { locked: false, reason: 'OVERTIME' });
+  });
+
+  await t.test('14. manualShiftEnded still locks once the approved overtime window has passed', () => {
+    const res = computeShiftLock({
+      deviceType: 'PERSONAL',
+      nowIso: '2026-11-16T19:30:00.000Z',
+      scheduledEndAtIso: '2026-11-16T17:00:00.000Z',
+      overtimeUntilIso: '2026-11-16T19:00:00.000Z',
+      manualShiftEnded: true,
+    });
+    assert.deepEqual(res, { locked: true, reason: 'MANUAL_ENDED' });
+  });
 });

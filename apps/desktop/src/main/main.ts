@@ -874,7 +874,6 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tracker:request-overtime', async (_, { minutes, reason, taskSummary }: { minutes: number; reason: string; taskSummary?: string }) => {
     try {
-      console.log('[Main] Requesting overtime window:', { minutes, reason });
       const res = await apiClient.requestOvertimeSession(minutes, reason, taskSummary);
       if (res.success && res.session) {
         await refreshScheduledShift();

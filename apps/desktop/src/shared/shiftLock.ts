@@ -29,17 +29,12 @@ export function computeShiftLock(i: ShiftLockInput): ShiftLockResult {
   }
 
   // PERSONAL device logic:
-  // 1. Manual shift ended takes precedence
-  if (i.manualShiftEnded === true) {
-    return { locked: true, reason: 'MANUAL_ENDED' };
-  }
-
-  // 2. Active approved overtime keeps the device unlocked
+  // 1. Active approved overtime keeps the device unlocked
   if (i.isOvertimeActive === true) {
     return { locked: false, reason: 'OVERTIME' };
   }
 
-  // 3. Validate nowIso
+  // 2. Validate nowIso
   if (typeof i.nowIso !== 'string' || !i.nowIso.trim()) {
     return { locked: false, reason: 'BAD_INPUT' };
   }
@@ -49,7 +44,7 @@ export function computeShiftLock(i: ShiftLockInput): ShiftLockResult {
     return { locked: false, reason: 'BAD_INPUT' };
   }
 
-  // 3.5 Approved extra-shift window keeps the personal device unlocked until it ends
+  // 3. Approved extra-shift window keeps the personal device unlocked until it ends
   if (i.overtimeUntilIso) {
     const untilTime = Date.parse(i.overtimeUntilIso);
     if (!isNaN(untilTime) && nowTime < untilTime) {
@@ -57,7 +52,12 @@ export function computeShiftLock(i: ShiftLockInput): ShiftLockResult {
     }
   }
 
-  // 4. Missing schedule (null / undefined)
+  // 4. Manual shift ended (only wins when no approved overtime window is active)
+  if (i.manualShiftEnded === true) {
+    return { locked: true, reason: 'MANUAL_ENDED' };
+  }
+
+  // 5. Missing schedule (null / undefined)
   if (i.scheduledEndAtIso === null || i.scheduledEndAtIso === undefined) {
     return { locked: false, reason: 'NO_SCHEDULE' };
   }
@@ -71,7 +71,7 @@ export function computeShiftLock(i: ShiftLockInput): ShiftLockResult {
     return { locked: false, reason: 'BAD_INPUT' };
   }
 
-  // 5. Check if current time has reached or passed scheduled shift end
+  // 6. Check if current time has reached or passed scheduled shift end
   if (nowTime >= endTime) {
     return { locked: true, reason: 'AFTER_END' };
   }
