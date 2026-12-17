@@ -5,7 +5,7 @@ import asyncio
 import hashlib
 import re
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import structlog
@@ -24,6 +24,8 @@ VALID_STATUSES = frozenset(
 )
 OPEN_STATUSES = ("submitted", "triaging", "confirmed_for_devs")
 UPDATE_NOTIFY_STATUSES = ("answered", "confirmed_for_devs", "shipped")
+MAX_DAILY_ESCALATIONS_PER_COMPANY = 15
+_BACKGROUND_TRIAGE_TASKS: set[asyncio.Task[Any]] = set()
 
 _PHONE_RE = re.compile(r"(?<!\d)(?:\+?20|0)?1[0125]\d{8}(?!\d)|(?<!\d)\+?\d{10,15}(?!\d)")
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
@@ -48,6 +50,29 @@ def compute_dedup_key(category: str, title: str, failed_tool: str | None = None)
     norm_tool = (failed_tool or "").strip().lower()
     raw = f"{(category or 'missing_feature').lower()}|{norm_tool}|{norm_title[:120]}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
+
+
+def _schedule_background_triage(escalation_id: str) -> None:
+    """Retry triage asynchronously if the synchronous approval turn timed out."""
+    async def _run() -> None:
+        try:
+            from src.db import session as db_session
+
+            if db_session.async_session is None:
+                await db_session.init_db()
+            if db_session.async_session is None:
+                return
+            async with db_session.async_session() as bg_session:
+                await triage_existing_escalation(bg_session, escalation_id)
+        except Exception as exc:
+            logger.warning("background_triage_retry_failed", escalation_id=escalation_id, error=str(exc))
+
+    try:
+        task = asyncio.create_task(_run())
+    except RuntimeError:
+        return
+    _BACKGROUND_TRIAGE_TASKS.add(task)
+    task.add_done_callback(_BACKGROUND_TRIAGE_TASKS.discard)
 
 
 _TABLE_READY = False
@@ -239,6 +264,21 @@ async def create_or_merge_escalation(
             "triaged_sync": False,
         }
 
+    cutoff = now - timedelta(hours=24)
+    quota_stmt = select(func.count(PlatformEscalation.id)).where(
+        PlatformEscalation.company_id == company_id,
+        PlatformEscalation.created_at >= cutoff,
+    )
+    recent_count = (await session.execute(quota_stmt)).scalar()
+    if isinstance(recent_count, int) and recent_count >= MAX_DAILY_ESCALATIONS_PER_COMPANY:
+        return {
+            "escalation": None,
+            "rate_limited": True,
+            "limit": MAX_DAILY_ESCALATIONS_PER_COMPANY,
+            "deduplicated": False,
+            "triaged_sync": False,
+        }
+
     esc_id = f"esc_{uuid.uuid4().hex[:12]}"
     row = PlatformEscalation(
         id=esc_id,
@@ -285,6 +325,7 @@ async def create_or_merge_escalation(
             triaged_sync = True
         except asyncio.TimeoutError:
             logger.info("triage_sync_timeout_queued_for_review", escalation_id=row.id)
+            _schedule_background_triage(row.id)
         except Exception as exc:
             logger.warning("triage_sync_failed", escalation_id=row.id, error=str(exc))
 
@@ -293,6 +334,20 @@ async def create_or_merge_escalation(
         "deduplicated": False,
         "triaged_sync": triaged_sync,
     }
+
+
+async def get_escalation_by_id(
+    session: AsyncSession,
+    escalation_id: str,
+) -> dict[str, Any] | None:
+    """Fetch a single escalation row directly by primary key."""
+    await ensure_table_exists(session)
+    row = (
+        await session.execute(
+            select(PlatformEscalation).where(PlatformEscalation.id == escalation_id)
+        )
+    ).scalar_one_or_none()
+    return serialize_escalation(row) if row else None
 
 
 async def triage_existing_escalation(
@@ -520,6 +575,45 @@ def build_merchant_updates_prompt_block(updates: list[dict[str, Any]]) -> str:
         )
     lines.append("</platform_support_updates>")
     return "\n".join(lines)
+
+
+def ensure_updates_mentioned_in_reply(reply_text: str, updates: list[dict[str, Any]]) -> str:
+    """Guarantee un-notified platform updates appear in the first reply if the LLM skipped them."""
+    reply = (reply_text or "").strip()
+    if not reply or not updates:
+        return reply
+
+    missing: list[dict[str, Any]] = []
+    for item in updates:
+        esc_id = str(item.get("id") or "").strip()
+        title = str(item.get("title") or "").strip()
+        snippet = str(item.get("platform_reply") or "").strip()[:32]
+        mentioned = (
+            (esc_id and esc_id in reply)
+            or (len(title) >= 6 and title[:18] in reply)
+            or (len(snippet) >= 10 and snippet in reply)
+        )
+        if not mentioned:
+            missing.append(item)
+
+    if not missing:
+        return reply
+
+    status_labels = {
+        "answered": "تم الرد بحل مباشر",
+        "confirmed_for_devs": "تم التأكيد وتحويله للمطورين",
+        "shipped": "تم التطوير والإطلاق",
+    }
+    footer_lines = ["", "---", "تحديث من فريق منصة MaxP:"]
+    for item in missing:
+        st = status_labels.get(str(item.get("status") or ""), str(item.get("status") or ""))
+        title = str(item.get("title") or "").strip()
+        platform_reply = str(item.get("platform_reply") or "").strip()
+        eid = str(item.get("id") or "").strip()
+        footer_lines.append(
+            f"- [{eid}] «{title}» ({st})" + (f": {platform_reply}" if platform_reply else "")
+        )
+    return f"{reply}\n" + "\n".join(footer_lines)
 
 
 PLATFORM_SUPPORT_POLICY_BLOCK = """<platform_support_policy>

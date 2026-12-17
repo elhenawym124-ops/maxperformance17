@@ -1344,8 +1344,14 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
         and not getattr(ctx, "escalation_requested", False)
     ):
         try:
-            from src.services.platform_escalation_service import mark_updates_notified
+            from src.services.platform_escalation_service import (
+                ensure_updates_mentioned_in_reply,
+                mark_updates_notified,
+            )
 
+            pending_updates = getattr(ctx, "pending_platform_updates", None) or []
+            if pending_updates:
+                ctx.final_reply = ensure_updates_mentioned_in_reply(ctx.final_reply or "", pending_updates)
             await mark_updates_notified(ctx.session, list(ctx.pending_platform_update_ids))
         except Exception as notify_err:
             logger.warning("platform_updates_mark_notified_failed", error=str(notify_err))

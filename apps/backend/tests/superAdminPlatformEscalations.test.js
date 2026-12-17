@@ -22,11 +22,21 @@ describe('SuperAdmin Platform Escalations & Approval Wiring', () => {
     assert(approvalSrc.includes('report_platform_request:'));
   });
 
-  it('exposes listPlatformEscalations, triagePlatformEscalation, decidePlatformEscalation in aiServiceAdminClient.js', () => {
+  it('exposes listPlatformEscalations, getPlatformEscalation, triagePlatformEscalation, decidePlatformEscalation in aiServiceAdminClient.js', () => {
     const client = require('../services/aiServiceAdminClient');
     assert.strictEqual(typeof client.listPlatformEscalations, 'function');
+    assert.strictEqual(typeof client.getPlatformEscalation, 'function');
     assert.strictEqual(typeof client.triagePlatformEscalation, 'function');
     assert.strictEqual(typeof client.decidePlatformEscalation, 'function');
+  });
+
+  it('includes scoped platform-escalations options in External API types.ts', () => {
+    const typesSrc = fs.readFileSync(
+      path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'super-admin', 'external-api', 'types.ts'),
+      'utf8'
+    );
+    assert(typesSrc.includes("'admin:platform-escalations:read'"));
+    assert(typesSrc.includes("'admin:platform-escalations:write'"));
   });
 
   it('registers external platform-escalation routes before /:domain and exports admin scopes', () => {

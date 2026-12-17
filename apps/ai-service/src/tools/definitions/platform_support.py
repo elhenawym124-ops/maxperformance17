@@ -123,6 +123,17 @@ async def report_platform_request(input_data: ReportPlatformRequestInput) -> dic
             triage_timeout_seconds=10.0,
         )
 
+    if outcome.get("rate_limited"):
+        limit = outcome.get("limit", 15)
+        return {
+            "success": False,
+            "rate_limited": True,
+            "error": (
+                f"تم الوصول للحد اليومي لرفع البلاغات ({limit} بلاغ خلال 24 ساعة). "
+                "يرجى متابعة البلاغات المفتوحة أولاً."
+            ),
+        }
+
     esc = outcome["escalation"]
     esc_id = esc["id"]
     status = esc["status"]

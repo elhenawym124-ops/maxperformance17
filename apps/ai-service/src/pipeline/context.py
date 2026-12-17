@@ -91,3 +91,4 @@ class PipelineContext:
 
     # Platform escalation updates surfaced to the merchant in this turn
     pending_platform_update_ids: list[str] = field(default_factory=list)
+    pending_platform_updates: list[dict[str, Any]] = field(default_factory=list)

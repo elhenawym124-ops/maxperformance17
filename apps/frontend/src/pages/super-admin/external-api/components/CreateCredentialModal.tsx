@@ -38,7 +38,9 @@ export const CreateCredentialModal: React.FC<Props> = ({
 
   if (!isOpen) return null;
 
-  const hasHighPrivilege = selectedScopes.includes('*') || selectedScopes.includes('platform:read');
+  const hasHighPrivilege = selectedScopes.some(
+    (s) => s === '*' || s === 'platform:read' || s.startsWith('admin:')
+  );
 
   const toggleScope = (scopeVal: string) => {
     if (scopeVal === '*') {

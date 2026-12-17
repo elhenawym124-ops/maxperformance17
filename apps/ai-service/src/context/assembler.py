@@ -602,9 +602,9 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                     updates_block = build_merchant_updates_prompt_block(pending_updates)
                     if updates_block:
                         dynamic_sections.append(("platform_support_updates", f"\n{updates_block}"))
-                        ctx.pending_platform_update_ids = [
-                            str(u["id"]) for u in pending_updates if u.get("id")
-                        ]
+                        update_rows = [u for u in pending_updates if u.get("id")]
+                        ctx.pending_platform_update_ids = [str(u["id"]) for u in update_rows]
+                        ctx.pending_platform_updates = update_rows
         except Exception as exc:
             logger.debug("platform_support_context_skipped", error=str(exc))
 

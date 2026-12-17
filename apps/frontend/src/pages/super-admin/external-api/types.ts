@@ -110,6 +110,24 @@ export const AVAILABLE_SCOPES: { value: string; label: string; description: stri
     isHighPrivilege: true
   },
   {
+    value: 'admin:platform-escalations:read',
+    label: 'قراءة بلاغات وتقييمات المنصة (Platform Escalations Read)',
+    description: 'استعراض البلاغات والتقييمات المرفوعة من وكلاء المتاجر عبر السوبر أدمن فقط',
+    isHighPrivilege: true
+  },
+  {
+    value: 'admin:platform-escalations:write',
+    label: 'تحديث والرد على بلاغات المنصة (Platform Escalations Write)',
+    description: 'تشغيل التقييم الذكي وتحديث حالة البلاغات والرد على وكلاء المتاجر',
+    isHighPrivilege: true
+  },
+  {
+    value: 'admin:*',
+    label: 'صلاحيات الإدارة المركزية (admin:*)',
+    description: 'الوصول لجميع مسارات إدارة المنصة /api/v1/admin-api/*',
+    isHighPrivilege: true
+  },
+  {
     value: '*',
     label: 'صلاحية كاملة لكل المسارات (*)',
     description: 'وصول كامل لجميع المسارات الخارجية مع سجل تدقيق مشدد',

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import get_session
 from src.services.platform_escalation_service import (
+    get_escalation_by_id,
     list_escalations,
     list_grouped_escalations,
     triage_existing_escalation,
@@ -48,6 +49,17 @@ async def get_platform_escalations(
     if grouped:
         data["grouped"] = await list_grouped_escalations(session, limit=limit)
     return data
+
+
+@router.get("/platform-escalations/{escalation_id}")
+async def get_platform_escalation(
+    escalation_id: str,
+    session: AsyncSession = Depends(get_session),  # noqa: B008
+):
+    item = await get_escalation_by_id(session, escalation_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Platform escalation not found")
+    return {"item": item}
 
 
 @router.post("/platform-escalations/{escalation_id}/triage")

@@ -91,14 +91,17 @@ async function decideEscalation(req, res) {
 async function getEscalationById(req, res) {
   try {
     const id = String(req.params.id || '').trim();
-    const data = await aiServiceAdminClient.listPlatformEscalations({ search: id, limit: 25 });
-    const match = (data?.items || []).find((item) => item.id === id);
+    const data = await aiServiceAdminClient.getPlatformEscalation(id);
+    const match = data?.item;
     if (!match) {
       return res.status(404).json({ success: false, error: 'Platform escalation not found' });
     }
     const [enriched] = await enrichWithCompanyNames([match]);
     return res.json({ success: true, data: enriched || match });
   } catch (err) {
+    if (err.statusCode === 404) {
+      return res.status(404).json({ success: false, error: 'Platform escalation not found' });
+    }
     console.error('[PLATFORM-ESCALATIONS] getEscalationById error:', err.message);
     return res.status(err.statusCode || 502).json({
       success: false,

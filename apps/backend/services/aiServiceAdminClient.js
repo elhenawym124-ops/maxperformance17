@@ -749,6 +749,10 @@ async function listPlatformEscalations(params = {}) {
   return request('GET', `/admin/platform-escalations${suffix}`);
 }
 
+async function getPlatformEscalation(escalationId) {
+  return request('GET', `/admin/platform-escalations/${encodeURIComponent(escalationId)}`);
+}
+
 async function triagePlatformEscalation(escalationId) {
   return request('POST', `/admin/platform-escalations/${encodeURIComponent(escalationId)}/triage`, {});
 }
@@ -842,6 +846,7 @@ module.exports = {
   listAgentAuditFindings,
   updateAgentAuditFinding,
   listPlatformEscalations,
+  getPlatformEscalation,
   triagePlatformEscalation,
   decidePlatformEscalation,
 };

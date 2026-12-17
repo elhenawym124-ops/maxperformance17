@@ -19,9 +19,12 @@ from src.pipeline.stages.skills_pipeline import (
     _filter_skills_for_agent,
 )
 from src.services.platform_escalation_service import (
+    MAX_DAILY_ESCALATIONS_PER_COMPANY,
     build_merchant_updates_prompt_block,
     compute_dedup_key,
     create_or_merge_escalation,
+    ensure_updates_mentioned_in_reply,
+    get_escalation_by_id,
     scrub_pii,
     update_escalation_decision,
 )
@@ -350,3 +353,92 @@ async def test_update_escalation_decision_resets_notified_flag_for_redelivery():
     assert updated["notified_merchant_at"] is None
     block = build_merchant_updates_prompt_block([updated])
     assert "تم تنفيذ التطوير وإطلاقه" in block
+
+
+@pytest.mark.asyncio
+async def test_create_escalation_enforces_daily_quota_and_schedules_timeout_retry():
+    no_dup = MagicMock()
+    no_dup.scalar_one_or_none.return_value = None
+    quota_hit = MagicMock()
+    quota_hit.scalar.return_value = MAX_DAILY_ESCALATIONS_PER_COMPANY
+
+    session_limited = AsyncMock()
+    session_limited.execute = AsyncMock(side_effect=[no_dup, quota_hit])
+
+    limited = await create_or_merge_escalation(
+        session_limited,
+        company_id="comp_spam",
+        category="bug",
+        title="مشكلة متكررة",
+        user_goal="اختبار الحد اليومي",
+        summary="تفاصيل بلاغ جديد",
+    )
+    assert limited["rate_limited"] is True
+    assert limited["escalation"] is None
+
+    # Timeout schedules async background triage instead of losing evaluation
+    quota_ok = MagicMock()
+    quota_ok.scalar.return_value = 0
+    session_timeout = AsyncMock()
+    session_timeout.execute = AsyncMock(side_effect=[no_dup, quota_ok])
+    session_timeout.add = MagicMock()
+    session_timeout.commit = AsyncMock()
+    session_timeout.refresh = AsyncMock()
+
+    with (
+        patch("src.services.platform_escalation_service.evaluate_escalation", new_callable=AsyncMock, side_effect=TimeoutError),
+        patch("src.services.platform_escalation_service._schedule_background_triage") as sched_mock,
+    ):
+        res_timeout = await create_or_merge_escalation(
+            session_timeout,
+            company_id="comp_slow",
+            category="bug",
+            title="بطء التقييم المتزامن",
+            user_goal="رفع بلاغ",
+            summary="ملخص البلاغ",
+        )
+    assert res_timeout["escalation"]["status"] == "submitted"
+    assert res_timeout["triaged_sync"] is False
+    sched_mock.assert_called_once_with(res_timeout["escalation"]["id"])
+
+
+def test_ensure_updates_mentioned_in_reply_appends_only_when_omitted():
+    updates = [
+        {
+            "id": "esc_777",
+            "title": "إصلاح تصدير الطلبات",
+            "status": "shipped",
+            "platform_reply": "التصدير أصبح يعمل مباشرة من صفحة الطلبات.",
+        }
+    ]
+    already_mentioned = "أهلاً بك! بخصوص طلبك esc_777 الخاص بتصدير الطلبات، تم إطلاقه ويعمل الآن."
+    assert ensure_updates_mentioned_in_reply(already_mentioned, updates) == already_mentioned
+
+    omitted = "وعليكم السلام! أقدر أساعدك إزاي النهاردة؟"
+    guaranteed = ensure_updates_mentioned_in_reply(omitted, updates)
+    assert "esc_777" in guaranteed
+    assert "التصدير أصبح يعمل مباشرة" in guaranteed
+
+
+@pytest.mark.asyncio
+async def test_get_escalation_by_id_direct_lookup():
+    row = PlatformEscalation(
+        id="esc_direct1",
+        company_id="comp_1",
+        category="bug",
+        severity="medium",
+        title="اختبار مباشر",
+        user_goal="هدف",
+        summary="ملخص",
+        dedup_key="k1",
+        occurrences_count=1,
+        status="submitted",
+        ai_matched_capabilities=[],
+    )
+    session = AsyncMock()
+    res_mock = MagicMock()
+    res_mock.scalar_one_or_none.return_value = row
+    session.execute = AsyncMock(return_value=res_mock)
+
+    found = await get_escalation_by_id(session, "esc_direct1")
+    assert found is not None and found["id"] == "esc_direct1"
