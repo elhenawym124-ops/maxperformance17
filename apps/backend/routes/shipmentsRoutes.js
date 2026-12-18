@@ -986,6 +986,16 @@ router.post('/:id/cancel', verifyToken.authenticateToken, blockCourierMobileToke
 
     const providerKey = shipment.shippingCompany?.providerKey || shipment.carrierType;
 
+    // Mega's API has no cancel action. Refuse instead of marking the shipment CANCELLED
+    // locally, which would mislead the merchant while the parcel is still active at Mega.
+    if (providerKey === 'MEGA' || shipment.carrierType === 'MEGA') {
+      return res.status(400).json({
+        success: false,
+        code: 'MEGA_CANCEL_UNSUPPORTED',
+        error: 'إلغاء شحنة ميجا من MaxP غير مدعوم. احذف الشحنة من لوحة ميجا (الشحنات ← حذف) عشان تتلغى فعليًا.',
+      });
+    }
+
     if (providerKey === 'MAXP_NETWORK') {
       const maxpNetworkAdapter = require('../services/shipping/adapters/maxpNetworkAdapter');
       await maxpNetworkAdapter.cancelShipment({

@@ -187,5 +187,23 @@ describe('Unified Shipments Routes (/api/v1/shipments)', () => {
         }),
       );
     });
+
+    it('rejects local cancel for MEGA because Mega has no cancel API', async () => {
+      mockPrisma.shipment.findFirst.mockResolvedValue({
+        id: 'ship-mega-1',
+        companyId: 'test-company-1',
+        carrierType: 'MEGA',
+        metadata: '{}',
+        shippingCompany: { providerKey: 'MEGA' },
+      });
+
+      const res = await request(app)
+        .post('/api/v1/shipments/ship-mega-1/cancel')
+        .send({ reason: 'Test' });
+
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('MEGA_CANCEL_UNSUPPORTED');
+      expect(mockPrisma.shipment.update).not.toHaveBeenCalled();
+    });
   });
 });
