@@ -233,8 +233,16 @@ describe('MegaService', () => {
     const sectors = [
       { id: 33224, name: '15 مايو', key_words: '', gov_name: 'القاهرة' },
       { id: 33260, name: 'مدينة نصر', key_words: '', gov_name: 'القاهرة' },
+      { id: 33241, name: 'القاهرة الجديدة', key_words: '', gov_name: 'القاهرة' },
+      { id: 33286, name: 'الجمرك', key_words: '', gov_name: 'الإسكندرية' },
+      { id: 44363, name: 'الإسكندرية', key_words: '', gov_name: 'الإسكندرية' },
+      { id: 33303, name: 'بنها', key_words: '', gov_name: 'القليوبية' },
+      { id: 44731, name: 'قليوب', key_words: '', gov_name: 'القليوبية' },
     ];
     expect(service.findMatchingSector(sectors, 'القاهرة مدينة نصر - عنوان اختبار', '')?.id).toBe(33260);
+    expect(service.findMatchingSector(sectors, 'القاهرة القاهرة الجديدة - عنوان اختبار', '')?.id).toBe(33241);
+    expect(service.findMatchingSector(sectors, 'الإسكندرية الجمرك - عنوان اختبار', '')?.id).toBe(33286);
+    expect(service.findMatchingSector(sectors, 'القليوبية بنها - عنوان اختبار', '')?.id).toBe(33303);
     expect(service.findMatchingSector(sectors, 'القاهرة', '')?.id).toBe(33224);
   });
 

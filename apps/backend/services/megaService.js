@@ -266,13 +266,19 @@ class MegaService {
 
     // Area names and keywords are more specific than the governorate. Try them first
     // so "القاهرة مدينة نصر" does not resolve to the first Cairo sector (e.g. 15 مايو).
+    // Ignore matches that only exist inside the governorate word (e.g. قليوب in القليوبية).
     const areaMatches = sectors
-      .map((sector) => ({
-        sector,
-        score: keywordTokens(sector)
-          .filter((token) => token.length >= 3)
-          .reduce((best, token) => (normalizedText.includes(token) ? Math.max(best, token.length) : best), 0),
-      }))
+      .map((sector) => {
+        const gov = normalizeMegaStatusText(sector.gov_name);
+        const withoutGov = gov ? normalizedText.split(gov).join('') : normalizedText;
+        const score = keywordTokens(sector)
+          .filter((token) => token.length >= 3 && token !== gov)
+          .reduce((best, token) => {
+            const haystack = gov && gov.includes(token) ? withoutGov : normalizedText;
+            return haystack.includes(token) ? Math.max(best, token.length) : best;
+          }, 0);
+        return { sector, score };
+      })
       .filter(({ score }) => score > 0)
       .sort((a, b) =>
         (Number(mentionsGovernorate(b.sector)) - Number(mentionsGovernorate(a.sector))) || (b.score - a.score),
@@ -280,7 +286,11 @@ class MegaService {
     if (areaMatches.length > 0) return areaMatches[0].sector;
 
     const govMatches = sectors.filter(mentionsGovernorate);
-    return govMatches[0] || null;
+    return (
+      govMatches.find((sector) => normalizeMegaStatusText(sector.name) === normalizeMegaStatusText(sector.gov_name)) ||
+      govMatches[0] ||
+      null
+    );
   }
 
   resolveSectorFromList(orderData = {}, sectors = []) {
