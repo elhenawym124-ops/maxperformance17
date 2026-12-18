@@ -327,7 +327,9 @@ async def emit_quota_alert(
     """Emit a deduplicated proactive alert to ``public.ai_notifications`` + optional Telegram."""
     deduped = False
     try:
-        from src.cache.redis_client import redis_client
+        from src.services.redis_client import redis_client
+        if not redis_client.available:
+            await redis_client.connect()
         if redis_client.available and redis_client._client is not None:
             ok_nx = await redis_client._client.set(
                 f"mm:alert:{dedupe_key}", "1", nx=True, ex=int(_ALERT_DEDUPE_SECONDS)

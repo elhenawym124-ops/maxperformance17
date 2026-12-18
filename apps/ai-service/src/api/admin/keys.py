@@ -661,7 +661,7 @@ async def test_key(
         reply=reply_text,
         latency_ms=latency,
         error=error_msg,
-        tested_at=key.last_tested_at,
+        tested_at=tested_dt,
     )
 
 

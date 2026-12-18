@@ -331,3 +331,38 @@ async def test_llm_client_pooled_per_loop_and_multi_tenant_headers():
     assert c1._get_pooled_openai_client() is c2._get_pooled_openai_client()
     assert c1._opencode_extra_headers()["x-opencode-session"] == "maxp_comp_1"
     assert c2._opencode_extra_headers()["x-opencode-session"] == "maxp_comp_2"
+
+
+async def test_emit_quota_alert_uses_redis_services_dedupe(monkeypatch):
+    from src.llm import key_usage_tracker
+    from src.services import redis_client as redis_mod
+
+    seen_keys: dict[str, str] = {}
+
+    class FakeRawRedis:
+        async def set(self, key: str, value: str, nx: bool = False, ex: int | None = None):
+            if nx and key in seen_keys:
+                return None
+            seen_keys[key] = value
+            return True
+
+    fake_client = type("FakeRedisClient", (), {"available": True, "_client": FakeRawRedis()})()
+    monkeypatch.setattr(redis_mod, "redis_client", fake_client)
+
+    key_usage_tracker._alert_last_sent.clear()
+    # First call claims NX key in Redis (falls through DB/Telegram silently in unit test env)
+    await key_usage_tracker.emit_quota_alert(
+        dedupe_key="unit-test-dedupe",
+        severity="warning",
+        title="t",
+        message="m",
+    )
+    assert "mm:alert:unit-test-dedupe" in seen_keys
+    # Second call sees Redis NX fail and returns before touching in-memory fallback
+    await key_usage_tracker.emit_quota_alert(
+        dedupe_key="unit-test-dedupe",
+        severity="warning",
+        title="t",
+        message="m",
+    )
+    assert "unit-test-dedupe" not in key_usage_tracker._alert_last_sent
