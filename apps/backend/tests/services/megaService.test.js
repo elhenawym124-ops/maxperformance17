@@ -253,6 +253,19 @@ describe('MegaService', () => {
     expect(body.shipments[1]).toMatchObject({ order_id: 'ORD-21', sector_id: 55, price: 200 });
   });
 
+  test('getDeliveryCost normalizes the single-object response returned by the live API', async () => {
+    axios.post.mockResolvedValue({
+      status: 200,
+      data: { sector_name: 'مدينة نصر', costing_delivery: 75, costing_replace: 75, sector_id: 33260 },
+    });
+    const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
+    const result = await service.getDeliveryCost(33260);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ sector_id: 33260, costing_delivery: 75 });
+    expect(axios.post.mock.calls[0][0]).toContain('action=getDeliveryCost');
+    expect(axios.post.mock.calls[0][1]).toMatchObject({ sector_id: 33260 });
+  });
+
   test('findMatchingSector matches by governorate, keywords and explicit keyword', () => {
     const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
     const sectors = [

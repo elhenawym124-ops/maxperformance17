@@ -616,7 +616,9 @@ class MegaService {
       password: this.apiPassword,
       sector_id: sectorId,
     });
-    return Array.isArray(data) ? data : [];
+    // The live endpoint returns a single cost object (the PDF example wraps it in an array).
+    if (Array.isArray(data)) return data;
+    return data && typeof data === 'object' ? [data] : [];
   }
 
   async getAllDeliveryCost() {
@@ -625,7 +627,8 @@ class MegaService {
       user: this.apiName,
       password: this.apiPassword,
     });
-    return Array.isArray(data) ? data : [];
+    if (Array.isArray(data)) return data;
+    return data && typeof data === 'object' ? [data] : [];
   }
 
   /** Read the saved settings for this tenant, decrypted in memory. */
