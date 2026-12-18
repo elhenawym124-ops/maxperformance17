@@ -81,7 +81,7 @@ describe('MegaService', () => {
       sender_name: 'متجر سوان',
       order_id: 'ORD-101',
     });
-    expect(payload.phone_1).toBe(Number('01112345678'));
+    expect(payload.phone_1).toBe('01112345678');
   });
 
   test('buildShipmentPayload maps order fields and rejects missing phone', () => {
@@ -109,22 +109,59 @@ describe('MegaService', () => {
     expect(payload).toMatchObject({
       sector_id: 55,
       product_name: 'منتج',
-      phone_1: Number('01012345678'),
-      phone_2: Number('01112345678'),
+      phone_1: '01012345678',
+      phone_2: '01112345678',
       service_type: 1,
       price: 151,
       weight: '2',
       address: 'مدينة نصر',
       client_name: 'عميل',
       order_id: 'ORD-200',
-      quantity: 3,
+      quantity: '3',
       allow_open: '0',
       allow_partial: '1',
       paid_online: '0',
+      otp: null,
+      national_id: '0',
     });
+    expect(payload.client_id).toBeUndefined();
     expect(() =>
       service.buildShipmentPayload({ ...orderData, recipientPhone: '' }, { sector_id: 55 }, {}),
     ).toThrow(/رقم هاتف/);
+  });
+
+  test('buildShipmentPayload keeps phones with leading zero and only sends numeric client_id/OTP code', () => {
+    const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
+    const payload = service.buildShipmentPayload(
+      {
+        orderNumber: 'ORD-201',
+        recipientName: 'عميل',
+        recipientPhone: '01040477108',
+        recipientPhone2: '01111111111',
+        address: 'مدينة نصر',
+        codAmount: 100,
+        pieces: 1,
+        weight: 1,
+        contents: 'منتج',
+        clientId: '12345',
+      },
+      { sector_id: 55 },
+      { otp: '4321', nationalId: true },
+    );
+    expect(payload.phone_1).toBe('01040477108');
+    expect(payload.phone_2).toBe('01111111111');
+    expect(payload.client_id).toBe(12345);
+    expect(payload.otp).toBe('4321');
+    expect(payload.national_id).toBe('1');
+
+    const noNumericClient = service.buildShipmentPayload(
+      { recipientPhone: '01000000009', clientId: 'cmxsbx3vj0008ju6ygyn9hv6o' },
+      { sector_id: 55 },
+      {},
+    );
+    expect(noNumericClient.client_id).toBeUndefined();
+    expect(noNumericClient.otp).toBeNull();
+    expect(noNumericClient.national_id).toBe('0');
   });
 
   test('createShipment calls addBulkShipments and maps waybill response', async () => {

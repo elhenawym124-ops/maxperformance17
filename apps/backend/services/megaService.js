@@ -337,24 +337,29 @@ class MegaService {
     }
     const phone2Digits = String(orderData.recipientPhone2 || '').replace(/\D/g, '');
     const productName = String(orderData.contents || orderData.notes || 'منتجات متنوعة').slice(0, 250);
+    const rawClientId = String(orderData.clientId ?? '').trim();
+    const clientId = /^\d+$/.test(rawClientId) ? Number(rawClientId) : null;
+    const otpCode = typeof settings.otp === 'string' && settings.otp.trim() ? settings.otp.trim() : null;
 
     return {
       ...sector,
       product_name: productName,
       product_desc: productName,
-      phone_1: Number(phoneDigits),
-      ...(phone2Digits ? { phone_2: Number(phone2Digits) } : {}),
+      // Keep phones as strings so the leading 0 survives (Request Example uses "010...");
+      // Number() turned 01040477108 into 1040477108 on Mega's dashboard.
+      phone_1: phoneDigits,
+      ...(phone2Digits ? { phone_2: phone2Digits } : {}),
       service_type: Number(settings.serviceType) || 1,
       price: Math.round(Number(orderData.codAmount) || 0),
       weight: String(orderData.weight || 1),
       address: orderData.address || '',
       location: orderData.location || '',
       notes: orderData.notes || '',
-      client_name: orderData.recipientName || 'عميل متجر',
+      client_name: String(orderData.recipientName || 'عميل متجر').slice(0, 250),
       order_id: String(orderData.orderNumber || orderData.orderId || ''),
       email: orderData.customerEmail || '',
-      client_id: orderData.clientId ? String(orderData.clientId) : '',
-      quantity: Number(orderData.pieces) || 1,
+      ...(clientId !== null ? { client_id: clientId } : {}),
+      quantity: String(Number(orderData.pieces) || 1),
       sender_name: settings.senderName || '',
       sender_phone: settings.senderPhone || '',
       sender_address: settings.senderAddress || '',
@@ -362,9 +367,10 @@ class MegaService {
       allow_open: toFlag(settings.allowOpen),
       allow_partial: toFlag(settings.allowPartial),
       paid_online: toFlag(settings.paidOnline) === '1' || orderData.isPrepaid ? '1' : '0',
-      otp: toFlag(settings.otp),
+      // OTP is an optional code string, not a boolean flag. Sending "0" here sets a real OTP code.
+      otp: otpCode,
       pod: toFlag(settings.pod),
-      national_id: settings.nationalId || '',
+      national_id: toFlag(settings.nationalId),
     };
   }
 
