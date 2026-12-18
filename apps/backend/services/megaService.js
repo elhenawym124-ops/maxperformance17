@@ -259,24 +259,28 @@ class MegaService {
 
     if (!normalizedText) return null;
 
-    const govMatches = sectors.filter((sector) => {
+    const mentionsGovernorate = (sector) => {
       const gov = normalizeMegaStatusText(sector.gov_name);
       return gov.length >= 3 && normalizedText.includes(gov);
-    });
-    if (govMatches.length > 0) {
-      const withKeyword = govMatches.find((sector) =>
-        String(sector.key_words || '')
-          .split(/[,،;|\s]+/)
-          .map((part) => normalizeMegaStatusText(part))
-          .some((key) => key.length >= 3 && normalizedText.includes(key)),
-      );
-      return withKeyword || govMatches[0];
-    }
+    };
 
-    const areaMatches = sectors.filter((sector) =>
-      keywordTokens(sector).some((token) => token.length >= 3 && normalizedText.includes(token)),
-    );
-    return areaMatches[0] || null;
+    // Area names and keywords are more specific than the governorate. Try them first
+    // so "القاهرة مدينة نصر" does not resolve to the first Cairo sector (e.g. 15 مايو).
+    const areaMatches = sectors
+      .map((sector) => ({
+        sector,
+        score: keywordTokens(sector)
+          .filter((token) => token.length >= 3)
+          .reduce((best, token) => (normalizedText.includes(token) ? Math.max(best, token.length) : best), 0),
+      }))
+      .filter(({ score }) => score > 0)
+      .sort((a, b) =>
+        (Number(mentionsGovernorate(b.sector)) - Number(mentionsGovernorate(a.sector))) || (b.score - a.score),
+      );
+    if (areaMatches.length > 0) return areaMatches[0].sector;
+
+    const govMatches = sectors.filter(mentionsGovernorate);
+    return govMatches[0] || null;
   }
 
   resolveSectorFromList(orderData = {}, sectors = []) {

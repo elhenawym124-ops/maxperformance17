@@ -228,6 +228,16 @@ describe('MegaService', () => {
     expect(service.findMatchingSector(sectors, 'عنوان غير معروف', '')).toBeNull();
   });
 
+  test('findMatchingSector prefers the area name over the governorate', () => {
+    const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
+    const sectors = [
+      { id: 33224, name: '15 مايو', key_words: '', gov_name: 'القاهرة' },
+      { id: 33260, name: 'مدينة نصر', key_words: '', gov_name: 'القاهرة' },
+    ];
+    expect(service.findMatchingSector(sectors, 'القاهرة مدينة نصر - عنوان اختبار', '')?.id).toBe(33260);
+    expect(service.findMatchingSector(sectors, 'القاهرة', '')?.id).toBe(33224);
+  });
+
   test('testConnection rejects invalid credentials and 200-null responses', async () => {
     const service = new MegaService({ apiName: 'bad', apiPassword: 'bad' });
 
