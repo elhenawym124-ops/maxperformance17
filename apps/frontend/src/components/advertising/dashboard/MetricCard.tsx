@@ -11,6 +11,8 @@ export interface MetricCardProps {
   delta?: { text: string; isPositive?: boolean };
   badge?: { text: string; isPositive?: boolean };
   subtitle?: string;
+  subtitleDir?: "ltr" | "rtl" | "auto";
+  subtitleClassName?: string;
 }
 
 export default function MetricCard({
@@ -22,6 +24,8 @@ export default function MetricCard({
   delta,
   badge,
   subtitle,
+  subtitleDir,
+  subtitleClassName,
 }: MetricCardProps) {
   const showDelta = Boolean(delta);
   const tag = delta || badge;
@@ -76,7 +80,14 @@ export default function MetricCard({
       </div>
 
       {subtitle && (
-        <p className="mt-1 text-[11px] leading-snug text-muted-foreground/85 break-words" title={subtitle}>
+        <p
+          dir={subtitleDir}
+          className={cn(
+            "mt-1 text-[11px] leading-snug text-muted-foreground/85 break-words",
+            subtitleClassName,
+          )}
+          title={subtitle}
+        >
           {subtitle}
         </p>
       )}

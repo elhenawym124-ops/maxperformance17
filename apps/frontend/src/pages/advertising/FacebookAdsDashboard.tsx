@@ -54,7 +54,9 @@ import {
   normalizeFundingDisplay,
 } from "../../utils/facebookAdsHelpers";
 import {
+  getFacebookAdsDateLabel,
   getFacebookAdsDatePresets,
+  isFacebookAdsExplicitDateRange,
   type FacebookAdsDatePreset,
   readStoredFacebookAdsFilters,
   resolveFacebookAdsDateRange,
@@ -160,6 +162,18 @@ const FacebookAdsDashboard: React.FC = () => {
 
   const updateFilters = (patch: Partial<DashboardFilters>) => {
     setFilters((current) => ({ ...current, ...patch }));
+  };
+
+  const handleDatePresetChange = (value: FacebookAdsDatePreset) => {
+    if (value === "custom") {
+      updateFilters({
+        datePreset: value,
+        startDate: filters.startDate || dateRange.startDate,
+        endDate: filters.endDate || dateRange.endDate,
+      });
+      return;
+    }
+    updateFilters({ datePreset: value });
   };
 
   const loadCampaigns = useCallback(
@@ -403,14 +417,24 @@ const FacebookAdsDashboard: React.FC = () => {
     [isEn],
   );
 
-  const selectedDateLabel = useMemo(() => {
-    const matched = datePresets.find((item) => item.value === filters.datePreset);
-    if (matched) return matched.label;
-    if (filters.startDate && filters.endDate) {
-      return `${filters.startDate} - ${filters.endDate}`;
-    }
-    return datePresets[0]?.label || "آخر 30 يوم";
-  }, [datePresets, filters.datePreset, filters.endDate, filters.startDate]);
+  const selectedDateLabel = useMemo(
+    () =>
+      getFacebookAdsDateLabel(
+        {
+          preset: filters.datePreset,
+          startDate: filters.startDate,
+          endDate: filters.endDate,
+        },
+        datePresets,
+        datePresets[0]?.label || (isEn ? "Last 30 Days" : "آخر 30 يوم"),
+      ),
+    [datePresets, filters.datePreset, filters.endDate, filters.startDate, isEn],
+  );
+  const hasExplicitDateRange = isFacebookAdsExplicitDateRange({
+    preset: filters.datePreset,
+    startDate: filters.startDate,
+    endDate: filters.endDate,
+  });
 
   const handleManualRefresh = async () => {
     try {
@@ -708,7 +732,7 @@ const FacebookAdsDashboard: React.FC = () => {
                   icon={CalendarDays}
                   label={isEn ? "Date Range" : "الفترة"}
                   value={filters.datePreset}
-                  onChange={(val) => updateFilters({ datePreset: val as FacebookAdsDatePreset })}
+                  onChange={(val) => handleDatePresetChange(val as FacebookAdsDatePreset)}
                   options={datePresets}
                   triggerClassName="min-h-11 sm:min-h-0"
                 />
@@ -730,6 +754,33 @@ const FacebookAdsDashboard: React.FC = () => {
 
             </div>
           </div>
+
+          {filters.datePreset === "custom" && (
+            <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-border/50 pt-2.5">
+              <label className="flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-muted-foreground">
+                <span>{isEn ? "Start date" : "من تاريخ"}</span>
+                <input
+                  type="date"
+                  dir="ltr"
+                  value={filters.startDate || ""}
+                  max={filters.endDate || undefined}
+                  onChange={(event) => updateFilters({ startDate: event.target.value || undefined })}
+                  className="h-11 w-full rounded-lg border border-border/70 bg-card px-2.5 text-xs text-foreground sm:h-9"
+                />
+              </label>
+              <label className="flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-muted-foreground">
+                <span>{isEn ? "End date" : "إلى تاريخ"}</span>
+                <input
+                  type="date"
+                  dir="ltr"
+                  value={filters.endDate || ""}
+                  min={filters.startDate || undefined}
+                  onChange={(event) => updateFilters({ endDate: event.target.value || undefined })}
+                  className="h-11 w-full rounded-lg border border-border/70 bg-card px-2.5 text-xs text-foreground sm:h-9"
+                />
+              </label>
+            </div>
+          )}
 
           {/* Expandable Account Health & Opportunity Tips */}
           {showHealthTips && accountHealth && accountHealth.tips.length > 0 && (
@@ -825,6 +876,8 @@ const FacebookAdsDashboard: React.FC = () => {
                 ? `${selectedDateLabel} · CPM ${formatCurrency(totalCpm, selectedCurrency)}`
                 : selectedDateLabel
             }
+            subtitleDir={hasExplicitDateRange ? "ltr" : undefined}
+            subtitleClassName={hasExplicitDateRange ? "font-mono tabular-nums" : undefined}
           />
           {hasSalesFocus ? (
             <>
@@ -965,7 +1018,7 @@ const FacebookAdsDashboard: React.FC = () => {
         {accountsError && adAccounts.length === 0 ? (
           <section
             role="alert"
-            className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center"
+            className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 sm:p-6 text-center"
           >
             <AlertTriangle className="mx-auto h-8 w-8 text-destructive" />
             <h2 className="mt-2 text-sm font-bold">
@@ -993,7 +1046,7 @@ const FacebookAdsDashboard: React.FC = () => {
             </div>
           </section>
         ) : !selectedAdAccountId ? (
-          <section className="rounded-xl border border-dashed border-border bg-card p-6 text-center">
+          <section className="rounded-xl border border-dashed border-border bg-card p-4 sm:p-6 text-center">
             <h3 className="text-sm font-bold">
               {isEn ? "No Ad Account Selected" : "لم يتم اختيار حساب إعلاني"}
             </h3>
@@ -1015,7 +1068,7 @@ const FacebookAdsDashboard: React.FC = () => {
         ) : campaignsError && campaigns.length === 0 ? (
           <section
             role="alert"
-            className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center"
+            className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 sm:p-6 text-center"
           >
             <AlertTriangle className="mx-auto h-8 w-8 text-destructive" />
             <h2 className="mt-2 text-sm font-bold">

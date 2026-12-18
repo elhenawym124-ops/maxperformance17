@@ -44,6 +44,23 @@ export interface FacebookAdsStoredDateFilter {
   endDate?: string;
 }
 
+export function isFacebookAdsExplicitDateRange(
+  filter: Pick<FacebookAdsStoredDateFilter, "preset" | "startDate" | "endDate">,
+): boolean {
+  return filter.preset === "custom" && Boolean(filter.startDate && filter.endDate);
+}
+
+export function getFacebookAdsDateLabel(
+  filter: Pick<FacebookAdsStoredDateFilter, "preset" | "startDate" | "endDate">,
+  presets: Array<{ value: FacebookAdsDatePreset; label: string }>,
+  fallbackLabel: string,
+): string {
+  if (isFacebookAdsExplicitDateRange(filter) && filter.startDate && filter.endDate) {
+    return `${filter.startDate} - ${filter.endDate}`;
+  }
+  return presets.find((item) => item.value === filter.preset)?.label ?? fallbackLabel;
+}
+
 const getLocalDateInput = (date: Date) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");

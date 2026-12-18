@@ -1055,4 +1055,18 @@
 - **الإصلاح المقترح:** على جذر الصفحة فقط: `margin-inline: calc(-1 * var(--layout-gutter))` و`padding-inline: var(--layout-gutter)` مع `background-color: var(--p-canvas)`؛ بدون لمس `Layout.tsx`.
 - **الحالة:** ✅ متصلح ومتحقق محليًا 2026-12-18 (الجذر x=0 بعرض 360/375/390/414 و1200 على 1440، الخلفية `#f1f1f1` فاتح و`#1a1a1a` داكن، صفر overflow)
 
-*العدد الكلي: 108 بند. محتاجة قرار من مختار: MOB-055 · MOB-057 · MOB-059 · MOB-060 · MOB-061 · MOB-064.
+### MOB-115 🟡 (code review) label التاريخ بياخد mono/LTR غلط في custom range
+- **الجزء:** `pages/advertising/FacebookAdsDashboard.tsx` · `components/advertising/dashboard/CampaignsListSection.tsx` · `utils/facebookAdsReportFilters.ts`
+- **العيب:** `selectedDateLabel` كان بيدوّر في `datePresets` قبل explicit dates، فـ`datePreset: "custom"` كان بيرجّع لابل «فترة مخصصة» مش المدى. ومع stored dates، الشرط الجديد كان بيدّي اللابل العربي `font-mono` و`dir="ltr"`. كمان الـcustom preset كان من غير start/end inputs، فالتاريخ الفعلي كان بيرجع لـfallback.
+- **الدليل:** `FacebookAdsDashboard.tsx:406-413` و`CampaignsListSection.tsx:500-509` قبل الإصلاح.
+- **الإصلاح المطبق:** helper مشترك `getFacebookAdsDateLabel` / `isFacebookAdsExplicitDateRange`، أولوية للـexplicit range، mono/LTR مشروط بالمدى الحقيقي، وإضافة start/end date inputs لما `datePreset === "custom"`.
+- **الحالة:** ✅ متصلح ومتحقق محليًا 2026-12-18 (الـcustom UI فيه 2 date inputs بارتفاع 44px؛ اللابل `2026-11-01 - 2026-11-15` مع `dir=ltr` و`font-mono`؛ KPI subtitle بقى `dir=ltr` و`font-mono`؛ Vitest 4/4؛ API طلبت التواريخ الصح؛ صفر overflow)
+
+### MOB-116 🟢 (code review) p-6 ثابت في حالات empty/error على الموبايل
+- **الجزء:** `pages/advertising/FacebookAdsDashboard.tsx` · `components/advertising/dashboard/CampaignsListSection.tsx`
+- **العيب:** 5 مواضع `p-6` ثابتة في empty/error states، مخالفة لـguardrail MOB-015؛ مش في الهنكس المتغيرة في الدفعات.
+- **الدليل:** `FacebookAdsDashboard.tsx:968,996,1018` و`CampaignsListSection.tsx:658,681` قبل الإصلاح.
+- **الإصلاح المطبق:** `p-4 sm:p-6` لكروت error/no-account و`p-4 sm:p-12` لحالات القائمة الفارغة.
+- **الحالة:** ✅ متصلح ومتحقق محليًا 2026-12-18 (empty state padding بقى 16px على 390؛ مفيش static `p-6` في الملفات المتغيرة؛ الـguardrail المتبقي هو حجم الصفحة 1148 سطر وهو pre-existing)
+
+*العدد الكلي: 110 بند. محتاجة قرار من مختار: MOB-055 · MOB-057 · MOB-059 · MOB-060 · MOB-061 · MOB-064.

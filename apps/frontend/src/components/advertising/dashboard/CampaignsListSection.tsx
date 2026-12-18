@@ -44,6 +44,7 @@ import type {
   CampaignSortKey,
   DashboardFilters,
 } from "../../../utils/facebookAdsDashboardTypes";
+import { isFacebookAdsExplicitDateRange } from "../../../utils/facebookAdsReportFilters";
 
 interface CampaignsListSectionProps {
   campaigns: FacebookCampaign[];
@@ -97,6 +98,11 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
 }) => {
   const { i18n } = useTranslation();
   const isEn = i18n.language?.startsWith("en") || localStorage.getItem("language") === "en";
+  const hasExplicitDateRange = isFacebookAdsExplicitDateRange({
+    preset: filters.datePreset,
+    startDate: filters.startDate,
+    endDate: filters.endDate,
+  });
   const [showExtraFilters, setShowExtraFilters] = useState(false);
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
   const statusChips = useMemo(() => getDeliveryFilterOptions(isEn), [isEn]);
@@ -498,11 +504,9 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
               </span>
               <span>•</span>
               <span
-                dir="ltr"
+                dir={hasExplicitDateRange ? "ltr" : undefined}
                 className={`text-xs font-medium ${
-                  filters.datePreset === "custom" && filters.startDate && filters.endDate
-                    ? "font-mono tabular-nums"
-                    : ""
+                  hasExplicitDateRange ? "font-mono tabular-nums" : ""
                 }`}
               >
                 {selectedDateLabel}
@@ -655,7 +659,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
 
       {/* Campaigns Listing */}
       {campaigns.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 p-6 sm:p-12 text-center">
+        <div className="flex flex-col items-center gap-3 p-4 sm:p-12 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary shadow-xs">
             <Megaphone className="h-6 w-6" />
           </div>
@@ -678,7 +682,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
           </div>
         </div>
       ) : currentVisibleCampaignCount === 0 ? (
-        <div className="flex flex-col items-center gap-3 p-6 sm:p-12 text-center">
+        <div className="flex flex-col items-center gap-3 p-4 sm:p-12 text-center">
           <Search className="h-10 w-10 text-muted-foreground dark:text-foreground" />
           <h3 className="text-base font-bold text-foreground dark:text-white">
             {isEn ? "No matching campaigns" : "لا توجد حملات مطابقة"}

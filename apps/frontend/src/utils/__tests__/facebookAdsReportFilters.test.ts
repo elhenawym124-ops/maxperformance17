@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  getFacebookAdsDateLabel,
+  getFacebookAdsDatePresets,
+  isFacebookAdsExplicitDateRange,
   resolveFacebookAdsDateRange,
   toFacebookAdsDateInput,
 } from "../facebookAdsReportFilters";
@@ -31,5 +34,29 @@ describe("facebookAdsReportFilters", () => {
       startDate: "2026-05-05",
       endDate: "2026-05-05",
     });
+  });
+
+  it("uses explicit custom range dates instead of the custom preset label", () => {
+    const presets = getFacebookAdsDatePresets(true);
+    const filter = {
+      preset: "custom" as const,
+      startDate: "2026-11-19",
+      endDate: "2026-12-18",
+    };
+
+    expect(isFacebookAdsExplicitDateRange(filter)).toBe(true);
+    expect(getFacebookAdsDateLabel(filter, presets, "Last 30 Days")).toBe(
+      "2026-11-19 - 2026-12-18",
+    );
+  });
+
+  it("keeps the custom preset label when no explicit dates are stored", () => {
+    const presets = getFacebookAdsDatePresets(true);
+    const filter = { preset: "custom" as const };
+
+    expect(isFacebookAdsExplicitDateRange(filter)).toBe(false);
+    expect(getFacebookAdsDateLabel(filter, presets, "Last 30 Days")).toBe(
+      "Custom Range",
+    );
   });
 });
