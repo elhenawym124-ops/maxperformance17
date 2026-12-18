@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveResumeState, RESUME_STATUS } from '../resumeConfirmation.ts';
+import { resolveResumeState, RESUME_STATUS } from '../resumeConfirmation';
 
 test('confirms resume only when the server sync succeeded', () => {
   const state = resolveResumeState({ syncOk: true, wasPaused: true });
