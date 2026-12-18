@@ -1006,4 +1006,32 @@
 - **الإصلاح المقترح:** قاعدة mobile-only (360–639px) ترفع `min-width/min-height` لأزرار وروابط الهيدر لـ 44px بدون تغيير ارتفاع الهيدر (52px)؛ التحقق على 360/390 + فتح قوائم البروفايل/الإشعارات/اللغة.
 - **الحالة:** ✅ متصلح ومتحقق محليًا 2026-12-17 (build + 390/360/375/414 + /apps؛ كل أزرار الهيدر 44×44 وارتفاع الهيدر 52px، صفر overflow؛ قوائم البروفايل/اللغة/الإشعارات اتفحصت ومفيش أزرار أقل من 44).
 
-*العدد الكلي: 101 بند. محتاجة قرار من مختار: MOB-055 · MOB-057 · MOB-059 · MOB-060 · MOB-061 · MOB-064.
+### MOB-108 🟡 (taste-skill) ألوان Tailwind خام في مكوّنات صفحة إعلانات Meta
+- **الجزء:** `components/advertising/dashboard/MetricCard.tsx` · `CampaignsListSection.tsx` · `components/advertising/MediaBuyerCopilotWidget.tsx` · `components/advertising/dashboard/CampaignQuickViewModal.tsx`
+- **العيب:** Section 16.5 + Section 15.2 يفرضون صفر ألوان palette خام؛ الفحص الحالي: 17 مخالفة (10 في `MetricCard`، 1 في `CampaignsListSection`، 3 في copilot، 3 في quick view). أمثلة: `bg-blue-500/10`, `text-violet-600`, `text-amber-600`, `border-blue-600`, `bg-emerald-600`, `placeholder:text-slate-400`. فيه كمان `accent` غير مستخدم في `MetricCard`.
+- **الدليل:** `MetricCard.tsx:11-28` · `CampaignsListSection.tsx:1081` · `MediaBuyerCopilotWidget.tsx:447-448,515` · `CampaignQuickViewModal.tsx:652,665,687`
+- **الإصلاح المقترح:** استخدام توكنات `primary/success/warning/card/muted/foreground`، وحذف حقول `accent` غير المستخدمة.
+- **الحالة:** ✅ متصلح ومتحقق محليًا 2026-12-18 (build + 390/360/375/414/1440 + dark؛ 17 palette→0 في الملفات الأربعة، و`paletteHits=0` في DOM الصفحة)
+
+### MOB-109 🟡 (taste-skill) `min-h-screen` + `<main>` متداخل في جذر صفحة Ads
+- **الجزء:** `pages/advertising/FacebookAdsDashboard.tsx`
+- **العيب:** فرعا التحميل والعرض بيبدأوا بـ`div.min-h-screen bg-background` جوه شِل بيملك الارتفاع والسكرول أصلًا (Section 15.1 Zero Layout Leakage)، وجوّاهم `<main>` تاني داخل `<main class="business-shell-main">` (landmark متداخل).
+- **الدليل:** `FacebookAdsDashboard.tsx:462-463` و`538-539`
+- **الإصلاح المقترح:** استبدال `min-h-screen` بـ`flex-1` والحفاظ على `bg-background` للكانفاس، وتحويل الـ`main` الداخلي إلى `div` في الفرعين.
+- **الحالة:** ✅ متصلح ومتحقق محليًا 2026-12-18 (min-h-screen 2→0، main متداخل 2→0، `mainCount=1`، الجذر `flex-1`، صفر overflow، أول كارت حملة 588px من غير تغيير)
+
+### MOB-110 🟡 (taste-skill) عنوان الصفحة أصغر من Executive Action Header
+- **الجزء:** `pages/advertising/FacebookAdsDashboard.tsx`
+- **العيب:** الـ`h1` حاليًا `text-sm sm:text-base` بدل `text-xl sm:text-2xl` في Section 16.3، ومعاه أيقونة مكبّر الصوت اللي بتاخد مساحة على الموبايل. تكبير العنوان لوحده كان هيلفّ شريحة الصحة لسطر جديد على 360.
+- **الدليل:** `FacebookAdsDashboard.tsx:545` + قياس 360: صف العنوان كان 44px والعنوان 24px.
+- **الإصلاح المقترح:** `h1 text-xl tracking-tight sm:text-2xl` مع إخفاء أيقونة العنوان تحت `sm`؛ القياس المتوقع 360: 282px داخل 286px من غير لفّ.
+- **الحالة:** ✅ متصلح ومتحقق محليًا 2026-12-18 (h1 20px على 360/390 و24px على 1440، الأيقونة مخفية تحت `sm`، صف العنوان 282px داخل 286px على 360 وارتفاعه 44px)
+
+### MOB-111 🟢 (taste-skill) شرطات em dash في نصوص الصفحة + health tips box متداخل
+- **الجزء:** `FacebookAdsDashboard.tsx` · `CampaignsListSection.tsx` · `DecisionSummarySection.tsx`
+- **العيب:** 20 شرطة `—` في الملفات (9+8+3)، منها نصوص ظاهرة (قيم KPI الناقصة، tooltips، شريط الاستقرار) وهو عكس Section 9.G، ولوحة تفاصيل صحة الحساب داخل كارت الهيدر عبارة عن صندوق متداخل بحدود وخلفية (Box-in-Box، Section 15.1).
+- **الدليل:** `FacebookAdsDashboard.tsx:807,821,835,863,882,921,935` · `CampaignsListSection.tsx:879,880,925,937,1000,1103,1125` · `DecisionSummarySection.tsx:318,319`
+- **الإصلاح المقترح:** استخدام `-` لقيم النقص و`: ` أو `،` للنصوص/التلميحات بدل em dash، وتحويل لوحة الصحة إلى قسم بفاصل علوي بدون إطار/خلفية مع `aria-expanded` و`aria-controls`.
+- **الحالة:** ✅ متصلح ومتحقق محليًا 2026-12-18 (20 شرطة→0 في ملفات الصفحة، `emDashInMain=false` على الموبايل؛ لوحة الصحة border-top 1px/radius 0/bg transparent وaria-expanded/controls شغالين، زر الإخفاء 44px)
+
+*العدد الكلي: 105 بند. محتاجة قرار من مختار: MOB-055 · MOB-057 · MOB-059 · MOB-060 · MOB-061 · MOB-064.

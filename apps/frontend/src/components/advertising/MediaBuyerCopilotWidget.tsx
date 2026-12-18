@@ -444,8 +444,8 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
                                     onClick={() => handlePublishDraft(draft.draft_id)}
                                     className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-bold text-white shadow-xs active:scale-95 disabled:opacity-50 ${
                                       publishedDraftIds.has(draft.draft_id)
-                                        ? "bg-slate-700 hover:bg-muted text-muted-foreground cursor-default"
-                                        : "bg-emerald-600 hover:bg-success"
+                                        ? "bg-muted hover:bg-muted text-muted-foreground cursor-default"
+                                        : "bg-success hover:bg-success/90"
                                     }`}
                                   >
                                     {publishingDraftId === draft.draft_id ? (
@@ -512,7 +512,7 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
                     onChange={(e) => setInputMessage(e.target.value)}
                     placeholder="اطلب إعلاناً لمنتج، ميزانية، أو خطة تسويقية..."
                     disabled={loading}
-                    className="flex-1 rounded-xl border border-border bg-white px-3.5 py-2.5 text-xs text-foreground placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary dark:border-border dark:bg-muted dark:text-white dark:focus:ring-primary"
+                    className="flex-1 rounded-xl border border-border bg-card px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary dark:border-border dark:bg-muted dark:text-foreground dark:focus:ring-primary"
                   />
                   <button
                     type="submit"

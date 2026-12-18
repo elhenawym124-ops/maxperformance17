@@ -497,7 +497,16 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                 {formatNumber(currentFilteredCampaignCount)} {isEn ? "campaigns" : "حملة"}
               </span>
               <span>•</span>
-              <span dir="ltr" className="text-xs font-medium">{selectedDateLabel}</span>
+              <span
+                dir="ltr"
+                className={`text-xs font-medium ${
+                  filters.datePreset === "custom" && filters.startDate && filters.endDate
+                    ? "font-mono tabular-nums"
+                    : ""
+                }`}
+              >
+                {selectedDateLabel}
+              </span>
             </div>
           </div>
 
@@ -690,7 +699,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
       ) : (
         <div className="lg:overflow-x-auto">
           <div className="lg:min-w-[780px]">
-          {/* Desktop Table Header — Objective-Aware Complete Telemetry */}
+          {/* Desktop Table Header - Objective-Aware Complete Telemetry */}
           <div className="hidden lg:grid grid-cols-[minmax(190px,2fr)_104px_88px_142px_98px_78px_72px] items-center gap-1.5 border-b border-border/70 bg-muted/60 px-3 py-2 text-xs font-bold text-muted-foreground">
             <div className="sticky start-0 z-10 flex items-center gap-2 bg-muted/95 pe-2">
               <input
@@ -876,8 +885,8 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                           onClick={() => handleOpenQuickView(campaign)}
                           title={
                             isEn
-                              ? "Ad Set Budget (ABO) — click to manage ad set budgets"
-                              : "ميزانية المجموعات (ABO) — اضغط لإدارة ميزانية كل مجموعة"
+                            ? "Ad Set Budget (ABO): click to manage ad set budgets"
+                            : "ميزانية المجموعات (ABO): اضغط لإدارة ميزانية كل مجموعة"
                           }
                           className="inline-flex flex-col items-center gap-0.5 rounded-lg border border-border/70 bg-muted/60 px-2 py-1 hover:border-primary/40 hover:bg-muted transition-colors cursor-pointer"
                         >
@@ -922,7 +931,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                         <span className="font-mono text-xs font-bold tabular-nums text-foreground">
                           {primaryResult.value > 0
                             ? formatNumber(primaryResult.value)
-                            : "—"}
+                            : "-"}
                         </span>
                         <span className="text-[11px] font-medium text-muted-foreground">
                           {primaryResult.label}
@@ -934,7 +943,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                             {formatCurrency(primaryResult.cost, selectedCurrency)} {primaryResult.costUnit}
                           </span>
                         ) : (
-                          <span>—</span>
+                          <span>-</span>
                         )}
                         {(isSalesRow || hasPurchaseValue) && (
                           <span
@@ -997,7 +1006,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                           ? `3s ${formatPercentage(performance?.thumbStopRate || 0)}`
                           : (performance?.clicks || 0) > 0
                             ? formatCurrency(performance?.cpc || 0, selectedCurrency)
-                            : "—"}
+                            : "-"}
                       </span>
                     </div>
 
@@ -1078,7 +1087,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                           {!campaign.facebookCampaignId && (
                             <>
                               <span>•</span>
-                              <span className="text-amber-600 font-bold">{isEn ? "Local" : "محلي"}</span>
+                            <span className="text-warning font-bold">{isEn ? "Local" : "محلي"}</span>
                             </>
                           )}
                         </div>
@@ -1100,7 +1109,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                         <span className="block truncate whitespace-nowrap font-mono text-xs font-bold tabular-nums text-foreground">
                           {primaryResult.value > 0
                             ? formatNumber(primaryResult.value)
-                            : "—"}
+                            : "-"}
                         </span>
                       </div>
                       <div className="min-w-0">
@@ -1122,7 +1131,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                             ? `${formatNumber(performance?.roas || 0, 2)}x`
                             : primaryResult.value > 0 && primaryResult.cost > 0
                               ? formatCurrency(primaryResult.cost, selectedCurrency)
-                              : "—"}
+                              : "-"}
                         </span>
                       </div>
                       <div className="min-w-0">

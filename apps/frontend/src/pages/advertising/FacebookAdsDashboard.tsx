@@ -459,8 +459,8 @@ const FacebookAdsDashboard: React.FC = () => {
 
   if (showInitialSkeleton) {
     return (
-      <div className="min-h-screen bg-background text-foreground" dir={isEn ? "ltr" : "rtl"}>
-        <main className="mx-auto flex max-w-7xl flex-col gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:p-4">
+      <div className="flex-1 bg-background text-foreground" dir={isEn ? "ltr" : "rtl"}>
+        <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:p-4">
           <p className="sr-only" role="status">
             {isEn ? "Loading Meta ads..." : "جاري تحميل إعلانات Meta..."}
           </p>
@@ -500,7 +500,7 @@ const FacebookAdsDashboard: React.FC = () => {
               </div>
             ))}
           </section>
-        </main>
+        </div>
       </div>
     );
   }
@@ -535,15 +535,15 @@ const FacebookAdsDashboard: React.FC = () => {
     summaryError || (campaignsError && campaigns.length > 0 ? campaignsError : null);
 
   return (
-    <div className="min-h-screen bg-background text-foreground" dir={isEn ? "ltr" : "rtl"}>
-      <main className="mx-auto flex max-w-7xl flex-col gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:p-4">
-        {/* Balanced 2-Row Executive Header — zero accidental flex-wrap gaps */}
+    <div className="flex-1 bg-background text-foreground" dir={isEn ? "ltr" : "rtl"}>
+      <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:p-4">
+        {/* Balanced 2-Row Executive Header - zero accidental flex-wrap gaps */}
         <section className="rounded-xl border border-border/70 bg-card p-2.5 sm:p-3.5">
           {/* Row 1: Identity, Live Count, Clean Balance Pill + Primary CTAs */}
           <div className="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1 sm:gap-2 min-w-0">
-              <h1 className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-foreground sm:text-base">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary sm:h-7 sm:w-7">
+              <h1 className="inline-flex shrink-0 items-center gap-1.5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                <span className="hidden h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary sm:inline-flex sm:h-7 sm:w-7">
                   <Megaphone className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                 </span>
                 <span>{isEn ? "Meta Ads" : "إعلانات Meta"}</span>
@@ -576,6 +576,13 @@ const FacebookAdsDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowHealthTips((prev) => !prev)}
+                  aria-expanded={showHealthTips}
+                  aria-controls="facebook-ads-account-health-tips"
+                  aria-label={
+                    isEn
+                      ? `Account health ${accountHealth.score} out of 100`
+                      : `مؤشر صحة الحساب ${accountHealth.score} من 100`
+                  }
                   title={isEn ? "Meta 2026 Account Health & Opportunity Score" : "مؤشر صحة الحساب وفرص التحسين (Meta 2026)"}
                   className={`inline-flex min-h-11 sm:min-h-0 shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
                     accountHealth.score >= 85
@@ -720,7 +727,7 @@ const FacebookAdsDashboard: React.FC = () => {
 
           {/* Expandable Account Health & Opportunity Tips */}
           {showHealthTips && accountHealth && accountHealth.tips.length > 0 && (
-            <div className="mt-2.5 rounded-lg border border-border/70 bg-muted/40 p-2.5">
+            <div id="facebook-ads-account-health-tips" className="mt-2.5 border-t border-border/70 pt-2.5">
               <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-foreground">
                 <span className="flex items-center gap-1.5">
                   <ShieldCheck className="h-3.5 w-3.5 text-primary" />
@@ -731,7 +738,7 @@ const FacebookAdsDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowHealthTips(false)}
-                  className="text-[11px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="inline-flex min-h-11 items-center text-[11px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer sm:min-h-0"
                 >
                   {isEn ? "Hide" : "إخفاء"}
                 </button>
@@ -804,7 +811,7 @@ const FacebookAdsDashboard: React.FC = () => {
         <section className="grid grid-cols-2 gap-2 sm:gap-2.5 xl:grid-cols-4">
           <MetricCard
             label={isEn ? "Total Spend" : "إجمالي الإنفاق"}
-            value={totals ? formatCurrency(totals.spend || 0, selectedCurrency) : "—"}
+            value={totals ? formatCurrency(totals.spend || 0, selectedCurrency) : "-"}
             icon={Wallet}
             variant="spend"
             delta={formatDelta(deltas?.spend, false)}
@@ -818,7 +825,7 @@ const FacebookAdsDashboard: React.FC = () => {
             <>
               <MetricCard
                 label={isEn ? "Tracked Purchases" : "المبيعات المسجلة"}
-                value={totals ? formatNumber(totals.purchases || 0) : "—"}
+                value={totals ? formatNumber(totals.purchases || 0) : "-"}
                 icon={ShoppingBag}
                 variant="results"
                 subtitle={
@@ -832,7 +839,7 @@ const FacebookAdsDashboard: React.FC = () => {
                 value={
                   (totals?.purchaseValue || 0) > 0
                     ? formatNumber(totals?.roas || 0, 2) + "x"
-                    : "—"
+                    : "-"
                 }
                 icon={TrendingUp}
                 variant="roas"
@@ -860,7 +867,7 @@ const FacebookAdsDashboard: React.FC = () => {
                 value={
                   (totals?.purchases || 0) > 0
                     ? formatCurrency(totals?.cpa || 0, selectedCurrency)
-                    : "—"
+                    : "-"
                 }
                 icon={Target}
                 variant="cpa"
@@ -879,7 +886,7 @@ const FacebookAdsDashboard: React.FC = () => {
                     ? `Results (${primaryTotalResult.label})`
                     : `النتائج (${primaryTotalResult.label})`
                 }
-                value={totals ? formatNumber(primaryTotalResult.value) : "—"}
+                value={totals ? formatNumber(primaryTotalResult.value) : "-"}
                 icon={Target}
                 variant="results"
                 badge={
@@ -918,7 +925,7 @@ const FacebookAdsDashboard: React.FC = () => {
               />
               <MetricCard
                 label={isEn ? "Reach & Impressions" : "الوصول والظهور"}
-                value={totals ? formatNumber(totals.reach || totals.impressions || 0) : "—"}
+                value={totals ? formatNumber(totals.reach || totals.impressions || 0) : "-"}
                 icon={Eye}
                 variant="roas"
                 delta={formatDelta(deltas?.reach, false)}
@@ -932,7 +939,7 @@ const FacebookAdsDashboard: React.FC = () => {
               />
               <MetricCard
                 label={isEn ? "Clicks & CPC" : "النقرات وتكلفة النقرة"}
-                value={totals ? formatNumber(totals.clicks || 0) : "—"}
+                value={totals ? formatNumber(totals.clicks || 0) : "-"}
                 icon={MousePointerClick}
                 variant="cpa"
                 badge={
@@ -1071,9 +1078,9 @@ const FacebookAdsDashboard: React.FC = () => {
             />
           </>
         )}
-      </main>
+      </div>
 
-      {/* AI Media Buyer Copilot Drawer (triggered cleanly from header — zero bottom FAB overlap) */}
+      {/* AI Media Buyer Copilot Drawer (triggered cleanly from header - zero bottom FAB overlap) */}
       <MediaBuyerCopilotWidget
         hideFloatingTrigger
         open={copilotOpen}

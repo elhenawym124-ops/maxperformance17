@@ -5,27 +5,21 @@ import { cn } from "@/lib/utils";
 const TONE_STYLES = {
   default: {
     iconBg: "bg-muted text-muted-foreground",
-    accent: "text-muted-foreground",
   },
   spend: {
-    iconBg: "bg-blue-500/10 text-primary dark:text-primary border border-primary/20",
-    accent: "text-blue-600 dark:text-primary",
+    iconBg: "bg-primary/10 text-primary border border-primary/20",
   },
   purchases: {
-    iconBg: "bg-emerald-500/10 text-success dark:text-success border border-success/20",
-    accent: "text-emerald-600 dark:text-success",
+    iconBg: "bg-success/10 text-success border border-success/20",
   },
   results: {
-    iconBg: "bg-emerald-500/10 text-success dark:text-success border border-success/20",
-    accent: "text-emerald-600 dark:text-success",
+    iconBg: "bg-success/10 text-success border border-success/20",
   },
   roas: {
-    iconBg: "bg-violet-500/10 text-primary dark:text-primary border border-primary/20",
-    accent: "text-violet-600 dark:text-primary",
+    iconBg: "bg-primary/10 text-primary border border-primary/20",
   },
   cpa: {
-    iconBg: "bg-amber-500/10 text-warning dark:text-warning border border-warning/20",
-    accent: "text-amber-600 dark:text-warning",
+    iconBg: "bg-warning/10 text-warning border border-warning/20",
   },
 };
 

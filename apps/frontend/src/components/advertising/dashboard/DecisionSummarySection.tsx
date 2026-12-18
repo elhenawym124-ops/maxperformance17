@@ -172,7 +172,7 @@ const DecisionSummarySection: React.FC<DecisionSummarySectionProps> = ({
 
   return (
     <div className="space-y-2">
-      {/* Actionable Decisions Hub — compact when stable, no contradiction with active alerts */}
+      {/* Actionable Decisions Hub - compact when stable, no contradiction with active alerts */}
       {showDecisions && (actionableRows.length > 0 ? (
         <section className="rounded-xl border border-border/70 bg-card p-3 sm:p-3.5">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -315,8 +315,8 @@ const DecisionSummarySection: React.FC<DecisionSummarySectionProps> = ({
             <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
             <span className="text-xs font-medium text-foreground">
               {isEn
-                ? "Campaigns are running stably — no urgent interventions needed"
-                : "حالة الحملات مستقرة — لا توجد تدخلات فورية مطلوبة"}
+                ? "Campaigns are running stably: no urgent interventions needed"
+                : "حالة الحملات مستقرة: لا توجد تدخلات فورية مطلوبة"}
             </span>
           </div>
           <button

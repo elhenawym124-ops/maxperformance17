@@ -649,7 +649,7 @@ export const CampaignQuickViewModal: React.FC<CampaignQuickViewModalProps> = ({
             onClick={() => setActiveTab("summary")}
             className={`inline-flex items-center gap-2 border-b-2 px-3 py-2 text-xs font-bold transition-all ${
               activeTab === "summary"
-                ? "border-blue-600 text-primary dark:border-primary dark:text-primary"
+                ? "border-primary text-primary dark:border-primary dark:text-primary"
                 : "border-transparent text-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-muted-foreground"
             }`}
           >
@@ -662,7 +662,7 @@ export const CampaignQuickViewModal: React.FC<CampaignQuickViewModalProps> = ({
             onClick={() => setActiveTab("weaknesses")}
             className={`inline-flex items-center gap-2 border-b-2 px-3 py-2 text-xs font-bold transition-all ${
               activeTab === "weaknesses"
-                ? "border-amber-600 text-warning dark:border-warning dark:text-warning"
+                ? "border-warning text-warning dark:border-warning dark:text-warning"
                 : "border-transparent text-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-muted-foreground"
             }`}
           >
@@ -684,7 +684,7 @@ export const CampaignQuickViewModal: React.FC<CampaignQuickViewModalProps> = ({
             onClick={() => setActiveTab("structure")}
             className={`inline-flex items-center gap-2 border-b-2 px-3 py-2 text-xs font-bold transition-all ${
               activeTab === "structure"
-                ? "border-blue-600 text-primary dark:border-primary dark:text-primary"
+                ? "border-primary text-primary dark:border-primary dark:text-primary"
                 : "border-transparent text-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-muted-foreground"
             }`}
           >
