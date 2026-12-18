@@ -9,16 +9,19 @@
  * - التحقق من حجم الملفات
  */
 
+// Baileys v7 ESM-only: lazy dynamic import (sync require fails on older Node 20.x)
 let downloadMediaMessage;
-if (process.env.NODE_ENV !== 'test') {
-    try {
-        ({ downloadMediaMessage } = require('@whiskeysockets/baileys'));
-    } catch (error) {
-        console.warn('⚠️ Baileys not available - media download disabled');
-        downloadMediaMessage = null;
+async function getDownloadMediaMessage() {
+    if (process.env.NODE_ENV === 'test') return null;
+    if (downloadMediaMessage === undefined) {
+        try {
+            ({ downloadMediaMessage } = await import('@whiskeysockets/baileys'));
+        } catch (error) {
+            console.warn('⚠️ Baileys not available - media download disabled');
+            downloadMediaMessage = null;
+        }
     }
-} else {
-    downloadMediaMessage = null;
+    return downloadMediaMessage;
 }
 const fs = require('fs').promises;
 const path = require('path');
@@ -256,12 +259,13 @@ async function downloadMedia(message, sessionId) {
             throw new Error('نوع الوسائط غير مدعوم');
         }
 
-        if (!downloadMediaMessage) {
+        const baileysDownloadMediaMessage = await getDownloadMediaMessage();
+        if (!baileysDownloadMediaMessage) {
             throw new Error('تحميل الوسائط غير متاح حالياً');
         }
 
         // تحميل الوسائط
-        const buffer = await downloadMediaMessage(
+        const buffer = await baileysDownloadMediaMessage(
             message,
             'buffer',
             {},

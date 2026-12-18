@@ -2209,11 +2209,11 @@ async function sendInteractiveButtons(sessionId, to, data, options = {}) {
 
         let messageId;
         if (generateWAMsg && proto) {
-            const interactiveMessage = proto.Message.InteractiveMessage.fromObject({
-                body: proto.Message.InteractiveMessage.Body.fromObject({ text: text || '' }),
-                footer: footer ? proto.Message.InteractiveMessage.Footer.fromObject({ text: footer }) : undefined,
-                header: title ? proto.Message.InteractiveMessage.Header.fromObject({ title: title, hasMediaAttachment: false }) : undefined,
-                nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.fromObject({
+            const interactiveMessage = proto.Message.InteractiveMessage.create({
+                body: proto.Message.InteractiveMessage.Body.create({ text: text || '' }),
+                footer: footer ? proto.Message.InteractiveMessage.Footer.create({ text: footer }) : undefined,
+                header: title ? proto.Message.InteractiveMessage.Header.create({ title: title, hasMediaAttachment: false }) : undefined,
+                nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
                     buttons: nativeButtons
                 })
             });

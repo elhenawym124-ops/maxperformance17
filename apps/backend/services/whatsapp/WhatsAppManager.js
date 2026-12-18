@@ -44,9 +44,8 @@ const initBaileys = async () => {
     const baileys = await import('@whiskeysockets/baileys');
     makeWASocket = baileys.makeWASocket;
     DisconnectReason = baileys.DisconnectReason;
-    // نسخة الواتساب المدمجة مع نسخة المكتبة المثبتة.
-    // ملاحظة: fetchLatestBaileysVersion تجلب النسخة من master برانش (v7) — مش متوافقة مع إصدار مثبت ثابت.
-    baileysDefaultVersion = baileys.DEFAULT_CONNECTION_CONFIG?.version || [2, 3000, 1043857760];
+    // نسخة الواتساب الافتراضية المدمجة مع إصدار المكتبة المثبت.
+    baileysDefaultVersion = baileys.DEFAULT_CONNECTION_CONFIG?.version;
     downloadMediaMessage = baileys.downloadMediaMessage;
     Browsers = baileys.Browsers;
     isJidNewsletter = baileys.isJidNewsletter;
@@ -1554,6 +1553,38 @@ function getSessionPath(sessionId) {
 }
 
 /**
+ * يرجّع رسالة خارجة محفوظة فقط لأجل retry receipts (Baileys v7 يرفض إعادة إرسال الواردة).
+ */
+async function getOutgoingMessageForRetry(key) {
+    try {
+        const prisma = getSharedPrismaClient();
+        const msg = await prisma.whatsAppMessage.findUnique({
+            where: { messageId: key.id },
+            select: { metadata: true, content: true, messageType: true, remoteJid: true, fromMe: true }
+        });
+        if (!msg || msg.fromMe !== true) return undefined;
+        if (msg.metadata) {
+            try {
+                const parsed = JSON.parse(msg.metadata);
+                if (parsed?.key && parsed.key.fromMe !== true) return undefined;
+                if (parsed && (parsed.key || parsed.message)) return parsed;
+            } catch { /* malformed metadata — fall through to fallback */ }
+        }
+        // Fallback: بناء رسالة صغرى من الحقول المحفوظة حتى يتمكن بايليز
+        // من إعادة الإرسال/الإصلاح (retry) للرسائل الخارجة التي لا تتوفر
+        // لها الـ WAMessage الكاملة في metadata.
+        if (msg.content && (!msg.messageType || msg.messageType === 'TEXT')) {
+            return {
+                key: { remoteJid: msg.remoteJid || key.remoteJid, fromMe: true, id: key.id },
+                message: { conversation: msg.content },
+                messageTimestamp: Math.floor(Date.now() / 1000)
+            };
+        }
+    } catch { /* return undefined */ }
+    return undefined;
+}
+
+/**
  * إنشاء جلسة WhatsApp جديدة
  * @param {string} sessionId - معرف الجلسة
  * @param {string} companyId - معرف الشركة
@@ -1609,9 +1640,8 @@ async function createSession(sessionId, companyId, options = {}) {
         // تحميل حالة المصادقة من قاعدة البيانات
         const { state, saveCreds } = await useDatabaseAuthState(sessionId);
 
-        // استخدام نسخة الواتساب المدمجة مع نسخة المكتبة المثبتة (متوافقة دائماً مع الكود الفعلي).
-        // fetchLatestBaileysVersion تجلب من master برانش — تتسبب في mismatch مع إصدار مثبت ثابت.
-        const version = baileysDefaultVersion || [2, 3000, 1043857760];
+        // استخدام نسخة الواتساب الافتراضية المدمجة مع إصدار المكتبة المثبت.
+        const version = baileysDefaultVersion;
         console.log(`📦 Using Baileys version: ${version.join('.')}`);
 
         // إعدادات Socket
@@ -1628,32 +1658,7 @@ async function createSession(sessionId, companyId, options = {}) {
             markOnlineOnConnect: process.env.WHATSAPP_MARK_ONLINE !== 'false',
             syncFullHistory,
             shouldSyncHistoryMessage: () => syncFullHistory,
-            getMessage: async (key) => {
-                try {
-                    const prisma = getSharedPrismaClient();
-                    const msg = await prisma.whatsAppMessage.findUnique({
-                        where: { messageId: key.id },
-                        select: { metadata: true, content: true, messageType: true, remoteJid: true, fromMe: true }
-                    });
-                    if (msg?.metadata) {
-                        try {
-                            const parsed = JSON.parse(msg.metadata);
-                            if (parsed && (parsed.key || parsed.message)) return parsed;
-                        } catch { /* malformed metadata — fall through to fallback */ }
-                    }
-                    // Fallback: بناء رسالة صغرى من الحقول المحفوظة حتى يتمكن بايليز
-                    // من إعادة الإرسال/الإصلاح (retry) للرسائل الخارجة التي لا تتوفر
-                    // لها الـ WAMessage الكاملة في metadata.
-                    if (msg?.content && (!msg.messageType || msg.messageType === 'TEXT')) {
-                        return {
-                            key: { remoteJid: msg.remoteJid || key.remoteJid, fromMe: true, id: key.id },
-                            message: { conversation: msg.content },
-                            messageTimestamp: Math.floor(Date.now() / 1000)
-                        };
-                    }
-                } catch { /* return undefined */ }
-                return undefined;
-            },
+            getMessage: (key) => getOutgoingMessageForRetry(key),
             cachedGroupMetadata: async (jid) => {
                 try {
                     const prisma = getSharedPrismaClient();
@@ -2567,7 +2572,9 @@ async function handleMessagingHistorySet(sessionId, companyId, history, sock) {
     // ====== End Sprint 2 ======
 
     // تجميع كل mappings المتاحة من جميع المصادر (protobuf + contacts + chats + messages):
-    const allLidMappings = [...(history?.phoneNumberToLidMappings || [])];
+    const allLidMappings = (history?.lidPnMappings || [])
+        .map((m) => ({ pnJid: m?.pn, lidJid: m?.lid }))
+        .filter((m) => m.pnJid || m.lidJid);
 
     for (const c of contacts) {
         if (!c) continue;
@@ -7366,6 +7373,7 @@ module.exports = {
         getFallbackEnableHistorySync: (sessionStatus, metadata) => {
             const meta = typeof metadata === 'string' ? (() => { try { return JSON.parse(metadata); } catch (e) { return {}; } })() : (metadata || {});
             return meta.importHistoryOnLink === true && (sessionStatus === 'QR_PENDING' || sessionStatus === 'CONNECTING');
-        }
+        },
+        getOutgoingMessageForRetry
     }
 };
