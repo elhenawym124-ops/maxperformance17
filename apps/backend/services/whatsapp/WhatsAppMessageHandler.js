@@ -965,6 +965,19 @@ async function sendButtons(sessionId, to, text, buttons, options = {}) {
  * @param {object} options - خيارات إضافية
  */
 async function sendList(sessionId, to, text, buttonText, sections, options = {}) {
+    // NotificationService calls sendList(sessionId, jid, listDataObject).
+    if (text && typeof text === 'object') {
+        const listData = text;
+        text = listData.text ?? listData.body ?? '';
+        buttonText = listData.buttonText ?? listData.button_text ?? buttonText;
+        sections = listData.sections ?? [];
+        options = {
+            ...options,
+            title: listData.title ?? options.title,
+            footer: listData.footer ?? options.footer,
+            description: listData.description ?? options.description
+        };
+    }
     try {
         const { session: dbSession, provider } = await getSessionProvider(sessionId);
         const jid = await resolveAndValidateOutgoingJid(sessionId, to);
@@ -1030,14 +1043,7 @@ async function sendList(sessionId, to, text, buttonText, sections, options = {})
             }
         }
 
-        const messageOptions = {
-            text,
-            sections,
-            buttonText,
-            title: options.title || text,
-            footer: options.footer,
-            description: options.description
-        };
+        const messageOptions = buildListContent({ text, buttonText, sections, options });
 
         session = assertSessionReadyAfterPrep(sessionId, 'media prep');
         const result = await session.sock.sendMessage(jid, messageOptions);
@@ -1094,24 +1100,22 @@ async function sendProduct(sessionId, to, product, options = {}) {
 
         let session = await getSendableBaileysSession(sessionId, dbSession);
 
-        // بناء رسالة المنتج
-        const messageOptions = {
-            text: `*${product.name}*\n\n${product.description || ''}\n\n💰 السعر: ${product.price || 'غير محدد'}`,
-            footer: options.footer || 'منتج من متجرنا'
-        };
-
-        // إضافة صورة المنتج إذا كانت موجودة
-        if (product.imageUrl) {
-            messageOptions.image = { url: product.imageUrl };
-        }
-
-        // إضافة أزرار تفاعلية
+        // بناء رسالة المنتج (v7: المحتوى النصي يتجاهل image/buttons، فنستخدم interactive أو image+caption)
+        const caption = `*${product.name}*\n\n${product.description || ''}\n\n💰 السعر: ${product.price || 'غير محدد'}`;
+        let messageOptions;
         if (options.buttons && options.buttons.length > 0) {
-            const buttonRows = options.buttons.map(btn => ({
-                id: btn.id || btn.text,
-                title: btn.text
-            }));
-            messageOptions.buttons = buttonRows;
+            messageOptions = {
+                interactive: {
+                    header: product.imageUrl ? { image: { url: product.imageUrl } } : undefined,
+                    body: caption,
+                    footer: options.footer || 'منتج من متجرنا',
+                    nativeFlow: { buttons: buildNativeFlowButtons(options.buttons) }
+                }
+            };
+        } else if (product.imageUrl) {
+            messageOptions = { image: { url: product.imageUrl }, caption };
+        } else {
+            messageOptions = { text: caption };
         }
 
         session = assertSessionReadyAfterPrep(sessionId, 'media prep');
@@ -2149,6 +2153,72 @@ async function unpinMessage(sessionId, jid, messageId) {
 // ==================== Native Flow Interactive Messages ====================
 
 /**
+ * يبني أزرار native flow بصيغة Baileys v7 (name + buttonParamsJson).
+ */
+function buildNativeFlowButtons(buttons = []) {
+    return buttons.map((btn, index) => {
+        const btnType = btn.type || 'quick_reply';
+        if (btnType === 'copy' || btnType === 'cta_copy') {
+            return {
+                name: 'cta_copy',
+                buttonParamsJson: JSON.stringify({
+                    display_text: btn.displayText || btn.text || 'نسخ الكود',
+                    id: btn.id || `copy_${index + 1}`,
+                    copy_code: btn.code || btn.copyCode || ''
+                })
+            };
+        } else if (btnType === 'url' || btnType === 'cta_url') {
+            return {
+                name: 'cta_url',
+                buttonParamsJson: JSON.stringify({
+                    display_text: btn.displayText || btn.text || 'زيارة الرابط',
+                    url: btn.url || '',
+                    merchant_url: btn.url || ''
+                })
+            };
+        } else if (btnType === 'call' || btnType === 'cta_call') {
+            return {
+                name: 'cta_call',
+                buttonParamsJson: JSON.stringify({
+                    display_text: btn.displayText || btn.text || 'اتصال',
+                    phone_number: btn.phoneNumber || btn.phone || ''
+                })
+            };
+        }
+        return {
+            name: 'quick_reply',
+            buttonParamsJson: JSON.stringify({
+                display_text: btn.displayText || btn.text || btn.title || `خيار ${index + 1}`,
+                id: btn.id || `reply_${index + 1}`
+            })
+        };
+    });
+}
+
+function buildInteractiveContent({ text, title, footer, buttons = [] }) {
+    return {
+        interactive: {
+            header: title ? { title } : undefined,
+            body: text || '',
+            footer: footer || undefined,
+            nativeFlow: { buttons: buildNativeFlowButtons(buttons) }
+        }
+    };
+}
+
+function buildListContent({ text, buttonText, sections, options = {} }) {
+    return {
+        list: {
+            title: options.title || text,
+            body: text,
+            footer: options.footer,
+            buttonText,
+            sections
+        }
+    };
+}
+
+/**
  * إرسال رسالة بأزرار تفاعلية حديثة (Native Flow Interactive Messages)
  * تدعم: نسخ كود/كوبون (cta_copy)، رابط (cta_url)، اتصال هاتفي (cta_call)، رد سريع (quick_reply)
  */
@@ -2165,75 +2235,14 @@ async function sendInteractiveButtons(sessionId, to, data, options = {}) {
         let session = await getSendableBaileysSession(sessionId, dbSession);
         session = assertSessionReadyAfterPrep(sessionId, 'interactive prep');
 
-        const nativeButtons = buttons.map((btn, index) => {
-            const btnType = btn.type || 'quick_reply';
-            if (btnType === 'copy' || btnType === 'cta_copy') {
-                return {
-                    name: 'cta_copy',
-                    buttonParamsJson: JSON.stringify({
-                        display_text: btn.displayText || btn.text || 'نسخ الكود',
-                        id: btn.id || `copy_${index + 1}`,
-                        copy_code: btn.code || btn.copyCode || ''
-                    })
-                };
-            } else if (btnType === 'url' || btnType === 'cta_url') {
-                return {
-                    name: 'cta_url',
-                    buttonParamsJson: JSON.stringify({
-                        display_text: btn.displayText || btn.text || 'زيارة الرابط',
-                        url: btn.url || '',
-                        merchant_url: btn.url || ''
-                    })
-                };
-            } else if (btnType === 'call' || btnType === 'cta_call') {
-                return {
-                    name: 'cta_call',
-                    buttonParamsJson: JSON.stringify({
-                        display_text: btn.displayText || btn.text || 'اتصال',
-                        phone_number: btn.phoneNumber || btn.phone || ''
-                    })
-                };
-            } else {
-                return {
-                    name: 'quick_reply',
-                    buttonParamsJson: JSON.stringify({
-                        display_text: btn.displayText || btn.text || `خيار ${index + 1}`,
-                        id: btn.id || `reply_${index + 1}`
-                    })
-                };
-            }
-        });
-
-        const proto = WhatsAppManager.getBaileysProto();
-        const generateWAMsg = WhatsAppManager.getGenerateWAMessageFromContent();
-
-        let messageId;
-        if (generateWAMsg && proto) {
-            const interactiveMessage = proto.Message.InteractiveMessage.create({
-                body: proto.Message.InteractiveMessage.Body.create({ text: text || '' }),
-                footer: footer ? proto.Message.InteractiveMessage.Footer.create({ text: footer }) : undefined,
-                header: title ? proto.Message.InteractiveMessage.Header.create({ title: title, hasMediaAttachment: false }) : undefined,
-                nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
-                    buttons: nativeButtons
-                })
-            });
-
-            const waMsg = generateWAMsg(jid, {
-                viewOnceMessage: {
-                    message: {
-                        messageContextInfo: {
-                            deviceListMetadata: {},
-                            deviceListMetadataVersion: 2
-                        },
-                        interactiveMessage
-                    }
-                }
-            }, { userJid: session.sock.user?.id });
-
-            messageId = waMsg.key.id;
-            await session.sock.relayMessage(jid, waMsg.message, { messageId });
-        } else {
-            return await sendButtons(sessionId, to, text, buttons, { ...options, footer });
+        // Baileys v7 يبني wire format الصحيح (native_flow + <biz>) — relayMessage اليدوي القديم كان بيفقدها.
+        const result = await enqueueSessionSend(sessionId, () => session.sock.sendMessage(
+            jid,
+            buildInteractiveContent({ text, title, footer, buttons })
+        ));
+        const messageId = result?.key?.id;
+        if (!messageId) {
+            throw new Error('Interactive message was sent without a message id');
         }
 
         const savedMessage = await saveOutgoingMessage(sessionId, jid, {
@@ -2288,6 +2297,10 @@ module.exports = {
     // Advanced Baileys Features
     pinMessage,
     unpinMessage,
-    sendInteractiveButtons
+    sendInteractiveButtons,
+    __testing: {
+        buildNativeFlowButtons,
+        buildInteractiveContent,
+        buildListContent
+    }
 };
-
