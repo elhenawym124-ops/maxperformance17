@@ -67,6 +67,12 @@ import type {
 
 const FILTER_STORAGE_KEY = "facebookAds.dashboard.filters.v2";
 
+const pageCanvasStyle: React.CSSProperties = {
+  marginInline: "calc(-1 * var(--layout-gutter))",
+  paddingInline: "var(--layout-gutter)",
+  backgroundColor: "var(--p-canvas)",
+};
+
 const defaultFilters: DashboardFilters = {
   searchTerm: "",
   statusFilter: "ALL",
@@ -459,7 +465,7 @@ const FacebookAdsDashboard: React.FC = () => {
 
   if (showInitialSkeleton) {
     return (
-      <div className="flex-1 bg-background text-foreground" dir={isEn ? "ltr" : "rtl"}>
+      <div className="flex-1 text-foreground" dir={isEn ? "ltr" : "rtl"} style={pageCanvasStyle}>
         <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:p-4">
           <p className="sr-only" role="status">
             {isEn ? "Loading Meta ads..." : "جاري تحميل إعلانات Meta..."}
@@ -474,12 +480,12 @@ const FacebookAdsDashboard: React.FC = () => {
               <div className="h-9 w-28 animate-pulse rounded-lg bg-muted" />
             </div>
           </section>
-          <section className="grid grid-cols-2 gap-2 sm:gap-2.5 xl:grid-cols-4">
+          <section className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/70 xl:grid-cols-4">
             {[0, 1, 2, 3].map((item) => (
-              <div key={item} className="rounded-xl border border-border/70 bg-card p-3 sm:p-3.5">
+              <div key={item} className="bg-card p-3 sm:p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="h-3 w-20 animate-pulse rounded bg-muted" />
-                  <div className="h-7 w-7 animate-pulse rounded-lg bg-muted" />
+                  <div className="h-4 w-4 animate-pulse rounded bg-muted" />
                 </div>
                 <div className="mt-2 h-5 w-24 animate-pulse rounded bg-muted" />
               </div>
@@ -535,7 +541,7 @@ const FacebookAdsDashboard: React.FC = () => {
     summaryError || (campaignsError && campaigns.length > 0 ? campaignsError : null);
 
   return (
-    <div className="flex-1 bg-background text-foreground" dir={isEn ? "ltr" : "rtl"}>
+    <div className="flex-1 text-foreground" dir={isEn ? "ltr" : "rtl"} style={pageCanvasStyle}>
       <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:p-4">
         {/* Balanced 2-Row Executive Header - zero accidental flex-wrap gaps */}
         <section className="rounded-xl border border-border/70 bg-card p-2.5 sm:p-3.5">
@@ -806,14 +812,13 @@ const FacebookAdsDashboard: React.FC = () => {
           </section>
         )}
 
-        {/* 4 Complete Objective-Aware KPI Cards */}
+        {/* Objective-Aware KPI Strip (single surface, one accent) */}
         {selectedAdAccountId && !(campaignsError && campaigns.length === 0) && (
-        <section className="grid grid-cols-2 gap-2 sm:gap-2.5 xl:grid-cols-4">
-          <MetricCard
+        <section className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/70 xl:grid-cols-4">
+          <MetricCard embedded
             label={isEn ? "Total Spend" : "إجمالي الإنفاق"}
             value={totals ? formatCurrency(totals.spend || 0, selectedCurrency) : "-"}
             icon={Wallet}
-            variant="spend"
             delta={formatDelta(deltas?.spend, false)}
             subtitle={
               totalCpm > 0
@@ -823,18 +828,17 @@ const FacebookAdsDashboard: React.FC = () => {
           />
           {hasSalesFocus ? (
             <>
-              <MetricCard
+              <MetricCard embedded
                 label={isEn ? "Tracked Purchases" : "المبيعات المسجلة"}
                 value={totals ? formatNumber(totals.purchases || 0) : "-"}
                 icon={ShoppingBag}
-                variant="results"
                 subtitle={
                   totals && (totals.purchaseValue || 0) > 0
                     ? `${isEn ? "Value:" : "القيمة:"} ${formatCurrency(totals.purchaseValue, selectedCurrency)}`
                     : undefined
                 }
               />
-              <MetricCard
+              <MetricCard embedded
                 label={isEn ? "Blended ROAS" : "عائد الإنفاق ROAS"}
                 value={
                   (totals?.purchaseValue || 0) > 0
@@ -842,7 +846,7 @@ const FacebookAdsDashboard: React.FC = () => {
                     : "-"
                 }
                 icon={TrendingUp}
-                variant="roas"
+                featured
                 badge={
                   (totals?.purchaseValue || 0) > 0
                     ? {
@@ -862,7 +866,7 @@ const FacebookAdsDashboard: React.FC = () => {
                     : undefined
                 }
               />
-              <MetricCard
+              <MetricCard embedded
                 label="CPA"
                 value={
                   (totals?.purchases || 0) > 0
@@ -870,7 +874,6 @@ const FacebookAdsDashboard: React.FC = () => {
                     : "-"
                 }
                 icon={Target}
-                variant="cpa"
                 subtitle={
                   totals && (totals.clicks || 0) > 0
                     ? `CPC ${formatCurrency(totals.cpc || 0, selectedCurrency)} · CTR ${formatPercentage(totals.ctr || 0)}`
@@ -880,7 +883,7 @@ const FacebookAdsDashboard: React.FC = () => {
             </>
           ) : (
             <>
-              <MetricCard
+              <MetricCard embedded
                 label={
                   isEn
                     ? `Results (${primaryTotalResult.label})`
@@ -888,7 +891,7 @@ const FacebookAdsDashboard: React.FC = () => {
                 }
                 value={totals ? formatNumber(primaryTotalResult.value) : "-"}
                 icon={Target}
-                variant="results"
+                featured
                 badge={
                   primaryTotalResult.value > 0 && primaryTotalResult.cost > 0
                     ? {
@@ -923,11 +926,10 @@ const FacebookAdsDashboard: React.FC = () => {
                   return parts.slice(0, 2).join(" · ") || primaryTotalResult.costUnit;
                 })() : undefined}
               />
-              <MetricCard
+              <MetricCard embedded
                 label={isEn ? "Reach & Impressions" : "الوصول والظهور"}
                 value={totals ? formatNumber(totals.reach || totals.impressions || 0) : "-"}
                 icon={Eye}
-                variant="roas"
                 delta={formatDelta(deltas?.reach, false)}
                 subtitle={
                   totals
@@ -937,11 +939,10 @@ const FacebookAdsDashboard: React.FC = () => {
                     : undefined
                 }
               />
-              <MetricCard
+              <MetricCard embedded
                 label={isEn ? "Clicks & CPC" : "النقرات وتكلفة النقرة"}
                 value={totals ? formatNumber(totals.clicks || 0) : "-"}
                 icon={MousePointerClick}
-                variant="cpa"
                 badge={
                   (totals?.ctr || 0) > 0
                     ? {

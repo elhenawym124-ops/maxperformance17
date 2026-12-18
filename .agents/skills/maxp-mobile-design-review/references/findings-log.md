@@ -1034,4 +1034,25 @@
 - **الإصلاح المقترح:** استخدام `-` لقيم النقص و`: ` أو `،` للنصوص/التلميحات بدل em dash، وتحويل لوحة الصحة إلى قسم بفاصل علوي بدون إطار/خلفية مع `aria-expanded` و`aria-controls`.
 - **الحالة:** ✅ متصلح ومتحقق محليًا 2026-12-18 (20 شرطة→0 في ملفات الصفحة، `emDashInMain=false` على الموبايل؛ لوحة الصحة border-top 1px/radius 0/bg transparent وaria-expanded/controls شغالين، زر الإخفاء 44px)
 
-*العدد الكلي: 105 بند. محتاجة قرار من مختار: MOB-055 · MOB-057 · MOB-059 · MOB-060 · MOB-061 · MOB-064.
+### MOB-112 🟡 (taste-skill) الـKPI strip أربع كروت منفصلة بألوان accent متعددة
+- **الجزء:** `pages/advertising/FacebookAdsDashboard.tsx` · `components/advertising/dashboard/MetricCard.tsx`
+- **العيب:** Section 16.3 Recipe A بيطلب metric strip واحد بخلايا على سطح الكارت ولون accent واحد للـKPI اللي بيقود القرار؛ الحالي 4 كروت مستقلة بأيقونات ملوّنة (primary/success/warning) و4 خلفيات ملوّنة.
+- **الدليل:** `review5-mobile-390.png` (قبل) + `review6-mobile-390.png` (بعد) + `MetricCard.tsx` + `FacebookAdsDashboard.tsx` KPI section.
+- **الإصلاح المقترح:** كارت واحد `grid` بخلايا مفصولة بـ`gap-px`، أيقونات neutral، و`featured` واحد فقط (ROAS في وضع المبيعات، Results في وضع non-sales) بلا أيقونات ملوّنة لكل خلية؛ تحديث loading skeleton بنفس الشكل.
+- **الحالة:** ✅ متصلح ومتحقق محليًا 2026-12-18 (Vite build + prerender؛ KPI strip واحد فيه 4 خلايا، `featuredIcons=1` و`neutralIcons=3`، الارتفاع 166px على 390 و101px على 1440، وأول كارت حملة نزل من 588 إلى 555px)
+
+### MOB-113 🟢 (taste-skill) شرطتا em dash في لابلين السايدبار المشترك على الديسكتوب
+- **الجزء:** `locales/ar/sections/settings/sidebar.json` (والمفتاح الإنجليزي المقابل)
+- **العيب:** آخر شرطتي em dash ظاهرتين في body الصفحة على 1440: «حاسبة المشاريع — نقطة التعادل» و«B-EV المنتج — CAC و ROAS» في السايدبار المشترك؛ خارج ملفات الصفحة لكن ظاهرتين جوه الصفحة.
+- **الدليل:** DOM at 1440: sidebar anchors `a[href="/tools/break-even"]` و`a[href="/tools/product-break-even"]`.
+- **الإصلاح المقترح:** استبدال الشرطة بنقطتين في مفاتيح الترجمة (`sidebar.projectBreakEven` / `sidebar.productBreakEven`) وتحديث الملفات المدمجة.
+- **الحالة:** ✅ متصلح ومتحقق محليًا 2026-12-18 (اللابلين بقوا بنقطتين، و`visibleLeavesWithEmDash=[]` على 360/375/414/1440)
+
+### MOB-114 🟡 (taste-skill) الكانفاس الفاتح مش `#f1f1f1` والـcanvas مش full-bleed
+- **الجزء:** `pages/advertising/FacebookAdsDashboard.tsx` جذر الصفحة
+- **العيب:** القياس قبل الإصلاح: جذر الصفحة `x=16 / w=358` على 390 و`x=0 / w=1200` جوه main على 1440، فالـgutter بيفضل بلون الشِل مش الكانفاس؛ والـlight background محسوب `oklch(0.977...)` مش Polaris canvas `#f1f1f1`.
+- **الدليل:** `review5-mobile-390.png` (قبل) + `review6-mobile-390.png` / `review6-desktop.png` (بعد) + قياس DOM على 390/1440.
+- **الإصلاح المقترح:** على جذر الصفحة فقط: `margin-inline: calc(-1 * var(--layout-gutter))` و`padding-inline: var(--layout-gutter)` مع `background-color: var(--p-canvas)`؛ بدون لمس `Layout.tsx`.
+- **الحالة:** ✅ متصلح ومتحقق محليًا 2026-12-18 (الجذر x=0 بعرض 360/375/390/414 و1200 على 1440، الخلفية `#f1f1f1` فاتح و`#1a1a1a` داكن، صفر overflow)
+
+*العدد الكلي: 108 بند. محتاجة قرار من مختار: MOB-055 · MOB-057 · MOB-059 · MOB-060 · MOB-061 · MOB-064.

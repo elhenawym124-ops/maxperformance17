@@ -2,32 +2,12 @@ import React from "react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const TONE_STYLES = {
-  default: {
-    iconBg: "bg-muted text-muted-foreground",
-  },
-  spend: {
-    iconBg: "bg-primary/10 text-primary border border-primary/20",
-  },
-  purchases: {
-    iconBg: "bg-success/10 text-success border border-success/20",
-  },
-  results: {
-    iconBg: "bg-success/10 text-success border border-success/20",
-  },
-  roas: {
-    iconBg: "bg-primary/10 text-primary border border-primary/20",
-  },
-  cpa: {
-    iconBg: "bg-warning/10 text-warning border border-warning/20",
-  },
-};
-
 export interface MetricCardProps {
   label: string;
   value: string;
   icon?: React.ComponentType<{ className?: string }>;
-  variant?: "default" | "spend" | "purchases" | "results" | "roas" | "cpa" | string;
+  embedded?: boolean;
+  featured?: boolean;
   delta?: { text: string; isPositive?: boolean };
   badge?: { text: string; isPositive?: boolean };
   subtitle?: string;
@@ -37,23 +17,31 @@ export default function MetricCard({
   label,
   value,
   icon: Icon,
-  variant = "default",
+  embedded = false,
+  featured = false,
   delta,
   badge,
   subtitle,
 }: MetricCardProps) {
-  const tone = TONE_STYLES[variant as keyof typeof TONE_STYLES] || TONE_STYLES.default;
   const showDelta = Boolean(delta);
   const tag = delta || badge;
 
   return (
-    <div className="group relative min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card p-3 sm:p-3.5 transition-colors hover:border-border">
+    <div
+      className={cn(
+        "group relative min-w-0 bg-card p-3 sm:p-3.5 transition-colors",
+        embedded ? "" : "overflow-hidden rounded-xl border border-border/70 hover:border-border",
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{label}</span>
         {Icon && (
-          <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg", tone.iconBg)}>
-            <Icon className="size-3.5" />
-          </span>
+          <Icon
+            className={cn(
+              "size-4 shrink-0",
+              featured ? "text-primary" : "text-muted-foreground",
+            )}
+          />
         )}
       </div>
 
