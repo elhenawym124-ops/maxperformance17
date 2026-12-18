@@ -212,7 +212,7 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
                 <TrendingDown className="h-3.5 w-3.5 text-muted-foreground" />
               </div>
               <div className="mt-1 font-mono text-base font-black tabular-nums text-foreground" dir="ltr">
-                {effectiveCpa > 0 ? formatCurrency(effectiveCpa, selectedCurrency) : "—"}
+                {effectiveCpa > 0 ? formatCurrency(effectiveCpa, selectedCurrency) : "-"}
               </div>
               <span className="mt-0.5 block text-[10px] text-muted-foreground">
                 {metrics.purchases > 0
@@ -228,7 +228,7 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
                 <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
               </div>
               <div className={`mt-1 font-mono text-base font-black tabular-nums ${getRoasColor(metrics.roas)}`} dir="ltr">
-                {metrics.purchaseValue > 0 && metrics.roas > 0 ? `${formatNumber(metrics.roas, 2)}x` : "—"}
+                {metrics.purchaseValue > 0 && metrics.roas > 0 ? `${formatNumber(metrics.roas, 2)}x` : "-"}
               </div>
               <span className="mt-0.5 block text-[10px] text-muted-foreground">
                 {metrics.purchaseValue > 0
@@ -250,7 +250,7 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
                 <Sparkles className="h-3.5 w-3.5 text-success" />
               </div>
               <div className="mt-1 font-mono text-base font-black tabular-nums text-success">
-                {primaryResult.value > 0 ? formatNumber(primaryResult.value) : "—"}
+                {primaryResult.value > 0 ? formatNumber(primaryResult.value) : "-"}
               </div>
               <span className="mt-0.5 block text-[10px] text-muted-foreground">
                 {primaryResult.label}
@@ -268,7 +268,7 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
               <div className="mt-1 font-mono text-base font-black tabular-nums text-foreground" dir="ltr">
                 {primaryResult.value > 0 && primaryResult.cost > 0
                   ? formatCurrency(primaryResult.cost, selectedCurrency)
-                  : "—"}
+                  : "-"}
               </div>
               <span className="mt-0.5 block text-[10px] text-muted-foreground">
                 {primaryResult.costUnit}
@@ -315,7 +315,7 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
           <span className="mt-0.5 block text-[10px] text-muted-foreground">
             {metrics.cpc > 0
               ? `${formatCurrency(metrics.cpc, selectedCurrency)} ${isEn ? "CPC" : "للنقرة"}`
-              : "—"}
+              : "-"}
           </span>
         </div>
 

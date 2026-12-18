@@ -173,7 +173,7 @@ const getCampaigns = async (req, res) => {
           accountScoped: false,
           adAccount: null,
           localOnly: true,
-          hint: 'لا يوجد حساب إعلاني مربوط — تُعرض الحملات المحلية فقط.',
+          hint: 'لا يوجد حساب إعلاني مربوط: تُعرض الحملات المحلية فقط.',
         },
       });
     }

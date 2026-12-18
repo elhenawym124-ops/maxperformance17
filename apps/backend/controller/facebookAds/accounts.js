@@ -377,7 +377,7 @@ const getSavedAdAccounts = async (req, res) => {
 
 /**
  * GET /api/v1/facebook-ads/connection/status
- * حالة ربط الإعلانات المعزول — المصادر + الحسابات المحفوظة + صحة التوكنات.
+ * حالة ربط الإعلانات المعزول: المصادر + الحسابات المحفوظة + صحة التوكنات.
  * لا يُرجِع أي access token إلى المتصفح.
  */
 const getAdsConnectionStatus = async (req, res) => {
@@ -615,7 +615,7 @@ const getAdsConnectionStatus = async (req, res) => {
 
 /**
  * DELETE /api/v1/facebook-ads/connection/sources/:sourceId
- * فصل مصدر إعلانات معزول — لا يمس توكنات الصفحات/الماسنجر.
+ * فصل مصدر إعلانات معزول: لا يمس توكنات الصفحات/الماسنجر.
  */
 const disconnectAdsConnectionSource = async (req, res) => {
   try {
@@ -758,7 +758,7 @@ const setPrimaryAdsConnectionSource = async (req, res) => {
       return res.status(400).json({
         success: false,
         error: "Source is not connected",
-        message: "هذا الحساب غير متصل حالياً — أعد ربطه أولاً",
+        message: "هذا الحساب غير متصل حالياً: أعد ربطه أولاً",
       });
     }
 

@@ -387,8 +387,8 @@ function buildAccountHealthScore(summary, campaigns = []) {
     score -= 18;
     tips.push({
       id: "low-ctr",
-      text: `متوسط CTR منخفض (${Number(summary.ctr || 0).toFixed(2)}%) — جرّب زوايا كرييتيف جديدة ومقاسات 9:16.`,
-      textEn: `Low average CTR (${Number(summary.ctr || 0).toFixed(2)}%) — test distinct creative angles in 9:16.`,
+      text: `متوسط CTR منخفض (${Number(summary.ctr || 0).toFixed(2)}%): جرّب زوايا كرييتيف جديدة ومقاسات 9:16.`,
+      textEn: `Low average CTR (${Number(summary.ctr || 0).toFixed(2)}%): test distinct creative angles in 9:16.`,
       impact: "HIGH",
     });
   } else if ((summary.ctr || 0) < 1.5) {
@@ -406,16 +406,16 @@ function buildAccountHealthScore(summary, campaigns = []) {
     score -= 18;
     tips.push({
       id: "high-freq",
-      text: `التكرار مرتفع (${Number(summary.frequency || 0).toFixed(2)}x) — الجمهور يتشبع؛ أضف كرييتيف جديد أو وسّع Advantage+ Audience.`,
-      textEn: `High frequency (${Number(summary.frequency || 0).toFixed(2)}x) — refresh creatives or broaden Advantage+ Audience.`,
+      text: `التكرار مرتفع (${Number(summary.frequency || 0).toFixed(2)}x): الجمهور يتشبع؛ أضف كرييتيف جديد أو وسّع Advantage+ Audience.`,
+      textEn: `High frequency (${Number(summary.frequency || 0).toFixed(2)}x): refresh creatives or broaden Advantage+ Audience.`,
       impact: "HIGH",
     });
   } else if ((summary.frequency || 0) >= 2.5) {
     score -= 8;
     tips.push({
       id: "watch-freq",
-      text: `التكرار يقترب من التشبع (${Number(summary.frequency || 0).toFixed(2)}x) — حضّر 3 زوايا إعلانية جديدة.`,
-      textEn: `Frequency approaching fatigue (${Number(summary.frequency || 0).toFixed(2)}x) — prepare 3 fresh angles.`,
+      text: `التكرار يقترب من التشبع (${Number(summary.frequency || 0).toFixed(2)}x): حضّر 3 زوايا إعلانية جديدة.`,
+      textEn: `Frequency approaching fatigue (${Number(summary.frequency || 0).toFixed(2)}x): prepare 3 fresh angles.`,
       impact: "MEDIUM",
     });
   }
@@ -426,8 +426,8 @@ function buildAccountHealthScore(summary, campaigns = []) {
     score -= 10;
     tips.push({
       id: "creative-diversity",
-      text: `عدد الإعلانات النشطة قليل (${totalActiveAds}) — محرك Andromeda يفضل 5+ زوايا متنوعة لتحسين التوزيع.`,
-      textEn: `Low active creative count (${totalActiveAds}) — Andromeda rewards 5+ distinct creative angles.`,
+      text: `عدد الإعلانات النشطة قليل (${totalActiveAds}): محرك Andromeda يفضل 5+ زوايا متنوعة لتحسين التوزيع.`,
+      textEn: `Low active creative count (${totalActiveAds}): Andromeda rewards 5+ distinct creative angles.`,
       impact: "MEDIUM",
     });
   }
@@ -440,8 +440,8 @@ function buildAccountHealthScore(summary, campaigns = []) {
     score -= 15;
     tips.push({
       id: "zero-result-spend",
-      text: `${zeroResultActiveSpend.length} حملة نشطة تنفق بدون نتائج مسجلة — راجع هدف التحسين أو البيكسل.`,
-      textEn: `${zeroResultActiveSpend.length} active campaign(s) spending with 0 results — audit optimization goal or Pixel.`,
+      text: `${zeroResultActiveSpend.length} حملة نشطة تنفق بدون نتائج مسجلة: راجع هدف التحسين أو البيكسل.`,
+      textEn: `${zeroResultActiveSpend.length} active campaign(s) spending with 0 results: audit optimization goal or Pixel.`,
       impact: "HIGH",
     });
   }
@@ -458,8 +458,8 @@ function buildAccountHealthScore(summary, campaigns = []) {
   if (tips.length === 0) {
     tips.push({
       id: "healthy-scale",
-      text: "الحساب في حالة صحية ممتازة — حافظ على إضافة 2-3 زوايا كرييتيف جديدة أسبوعياً للتوسع الآمن.",
-      textEn: "Account is healthy — keep introducing 2-3 fresh creative angles weekly to scale safely.",
+      text: "الحساب في حالة صحية ممتازة: حافظ على إضافة 2-3 زوايا كرييتيف جديدة أسبوعياً للتوسع الآمن.",
+      textEn: "Account is healthy: keep introducing 2-3 fresh creative angles weekly to scale safely.",
       impact: "LOW",
     });
   }

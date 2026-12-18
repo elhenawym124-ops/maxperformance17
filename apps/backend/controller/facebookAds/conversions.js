@@ -229,7 +229,7 @@ const getFacebookPages = async (req, res) => {
 
     const accessToken = await getCompanyPageAccessToken(companyId);
     if (!accessToken) {
-      // لا يوجد ربط بعد — قائمة فاضية بدل 400 (كانت تلوّث الكونسول وتُظهر «خطأ»)
+      // لا يوجد ربط بعد: قائمة فاضية بدل 400 (كانت تلوّث الكونسول وتُظهر «خطأ»)
       return res.status(200).json({
         success: true,
         data: [],

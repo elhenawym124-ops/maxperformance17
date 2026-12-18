@@ -322,7 +322,7 @@ const listLeadForms = async (req, res) => {
         });
         pageName = pageResponse.data?.name || null;
       } catch (pageError) {
-        // اسم الصفحة معلومات إضافية فقط — لا نُفشل الطلب بسببها
+        // اسم الصفحة معلومات إضافية فقط: لا نُفشل الطلب بسببها
         pageName = null;
       }
     }

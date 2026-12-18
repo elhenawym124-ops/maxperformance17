@@ -615,7 +615,7 @@ async function validateFullAdAssetReadiness({ companyId, pageId, pixelId, adAcco
       };
     }
 
-    // توكِن الصفحة المخزّن أو المسكوب من السيستم يوزر هو الصحيح لجلب الصفحات — توكِن المستخدم/الإعلانات
+    // توكِن الصفحة المخزّن أو المسكوب من السيستم يوزر هو الصحيح لجلب الصفحات: توكِن المستخدم/الإعلانات
     // ممكن مايقدرش يجلبها (scopes مختلفة) فيفشل النشر بـ NOT_ACCESSIBLE بلا سبب
     const effectiveStoredPageToken = await resolvePageAccessTokenWithSystemUser(storedPage, {
       requiredScopes: ["pages_manage_ads", "ads_management"],
@@ -628,7 +628,7 @@ async function validateFullAdAssetReadiness({ companyId, pageId, pixelId, adAcco
       const pages = Array.isArray(pagesResult?.data) ? pagesResult.data : [];
       let selectedPage = pages.find((page) => String(page.id) === String(pageId));
 
-      // Page Token لا يستطيع تعداد الحسابات عبر /me/accounts — يرجع قائمة فارغة دائماً.
+      // Page Token لا يستطيع تعداد الحسابات عبر /me/accounts: يرجع قائمة فارغة دائماً.
       // نتحقق من الصفحة مباشرة عبر /me باستخدام توكن الصفحة الفعّال.
       if (!selectedPage && effectiveStoredPageToken) {
         try {
@@ -653,7 +653,7 @@ async function validateFullAdAssetReadiness({ companyId, pageId, pixelId, adAcco
         }
       }
 
-      // الصفحة متصلة في MaxP ولها توكن صفحة تم التحقق منه عند الربط — نثق بالسجل المحلي
+      // الصفحة متصلة في MaxP ولها توكن صفحة تم التحقق منه عند الربط: نثق بالسجل المحلي
       // بدل منع النشر بسبب فشل فحص مباشر (شبكة/صلاحيات قراءة إضافية غير ضرورية للنشر).
       if (!selectedPage && !effectiveStoredPageToken) {
         return {
