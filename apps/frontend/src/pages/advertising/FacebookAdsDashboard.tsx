@@ -9,6 +9,7 @@ import {
   Eye,
   Megaphone,
   MousePointerClick,
+  MoreVertical,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -35,6 +36,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "../../components/ui/dropdown-menu";
 import { useFacebookAdsAccountContext } from "../../hooks/useFacebookAdsAccountContext";
 import {
   type FacebookAdsDecisionSummary,
@@ -47,9 +55,7 @@ import {
   formatNumber,
   formatPercentage,
   getApiErrorMessage,
-  getCampaignEffectiveStatus,
   getPrimaryResultMeta,
-  isCampaignDelivering,
   isSalesCampaignObjective,
   normalizeFundingDisplay,
 } from "../../utils/facebookAdsHelpers";
@@ -381,37 +387,6 @@ const FacebookAdsDashboard: React.FC = () => {
     return Array.from(groups.entries());
   }, [adAccounts, isEn]);
 
-  const stats = useMemo(() => {
-    const delivering = campaigns.filter(isCampaignDelivering).length;
-    const activeButBlocked = campaigns.filter(
-      (campaign) =>
-        getCampaignEffectiveStatus(campaign) === "ACTIVE" &&
-        !isCampaignDelivering(campaign),
-    ).length;
-    const activeDailyBudget = campaigns.reduce(
-      (sum, campaign) =>
-        isCampaignDelivering(campaign) && campaign.budgetType === "DAILY"
-          ? sum + campaign.budgetAmount
-          : sum,
-      0,
-    );
-    const activeLifetimeBudget = campaigns.reduce(
-      (sum, campaign) =>
-        isCampaignDelivering(campaign) && campaign.budgetType === "LIFETIME"
-          ? sum + campaign.budgetAmount
-          : sum,
-      0,
-    );
-
-    return {
-      total: campaigns.length,
-      delivering,
-      activeButBlocked,
-      activeDailyBudget,
-      activeLifetimeBudget,
-    };
-  }, [campaigns]);
-
   const datePresets = useMemo(
     () => getFacebookAdsDatePresets(isEn),
     [isEn],
@@ -567,81 +542,19 @@ const FacebookAdsDashboard: React.FC = () => {
   return (
     <div className="flex-1 text-foreground" dir={isEn ? "ltr" : "rtl"} style={pageCanvasStyle}>
       <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:p-4">
-        {/* Balanced 2-Row Executive Header - zero accidental flex-wrap gaps */}
-        <section className="rounded-xl border border-border/70 bg-card p-2.5 sm:p-3.5">
-          {/* Row 1: Identity, Live Count, Clean Balance Pill + Primary CTAs */}
-          <div className="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1 sm:gap-2 min-w-0">
+        {/* Executive header */}
+        <section className="rounded-xl border border-border/70 bg-card p-2.5 sm:p-3.5 xl:flex xl:flex-wrap xl:items-center xl:justify-between xl:gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 xl:contents">
+            <div className="flex min-w-0 items-center gap-1 sm:gap-2 xl:order-1">
               <h1 className="inline-flex shrink-0 items-center gap-1.5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                 <span className="hidden h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary sm:inline-flex sm:h-7 sm:w-7">
                   <Megaphone className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                 </span>
                 <span>{isEn ? "Meta Ads" : "إعلانات Meta"}</span>
               </h1>
-
-              {stats.delivering > 0 && (
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
-                  <span className="font-mono tabular-nums">{stats.delivering}</span>
-                  <span>{isEn ? "active" : "حملة نشطة"}</span>
-                </span>
-              )}
-
-              {normalizedBalanceText && (
-                <Link
-                  to={`/advertising/facebook-ads/budget-alerts${selectedAdAccountId ? `?adAccountId=${selectedAdAccountId}` : ""}`}
-                  className="inline-flex min-h-11 sm:min-h-0 shrink-0 items-center gap-1.5 rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition-colors max-w-full"
-                  title={normalizedBalanceText}
-                  aria-label={normalizedBalanceText}
-                >
-                  <CreditCard className="h-3 w-3 shrink-0 text-primary" />
-                  <span className="truncate sm:overflow-visible sm:whitespace-nowrap font-mono tabular-nums" dir="auto">
-                    <span className="sm:hidden">{compactBalanceText}</span>
-                    <span className="hidden sm:inline">{normalizedBalanceText}</span>
-                  </span>
-                </Link>
-              )}
-
-              {accountHealth && (
-                <button
-                  type="button"
-                  onClick={() => setShowHealthTips((prev) => !prev)}
-                  aria-expanded={showHealthTips}
-                  aria-controls="facebook-ads-account-health-tips"
-                  aria-label={
-                    isEn
-                      ? `Account health ${accountHealth.score} out of 100`
-                      : `مؤشر صحة الحساب ${accountHealth.score} من 100`
-                  }
-                  title={isEn ? "Meta 2026 Account Health & Opportunity Score" : "مؤشر صحة الحساب وفرص التحسين (Meta 2026)"}
-                  className={`inline-flex min-h-11 sm:min-h-0 shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
-                    accountHealth.score >= 85
-                      ? "border-success/30 bg-success/10 text-success hover:bg-success/15"
-                      : accountHealth.score >= 70
-                        ? "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
-                        : "border-warning/40 bg-warning/10 text-warning hover:bg-warning/15"
-                  }`}
-                >
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                  <span className="font-mono tabular-nums">{accountHealth.score}/100</span>
-                  <span className="hidden md:inline">
-                    · {isEn ? accountHealth.labelEn : accountHealth.label}
-                  </span>
-                </button>
-              )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <button
-                type="button"
-                onClick={() => setCopilotOpen(true)}
-                className="inline-flex h-11 sm:h-9 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors active:scale-[0.97] cursor-pointer"
-                title={isEn ? "Open AI Media Buyer Copilot" : "الميديا باير الذكي"}
-              >
-                <Bot className="h-3.5 w-3.5 text-primary" />
-                <span className="whitespace-nowrap">{isEn ? "AI Copilot" : "الميديا باير الذكي"}</span>
-              </button>
-
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 xl:order-3">
               <button
                 type="button"
                 onClick={() =>
@@ -658,22 +571,71 @@ const FacebookAdsDashboard: React.FC = () => {
                 <span>{isEn ? "Create Ad" : "إنشاء إعلان"}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={handleManualRefresh}
-                disabled={refreshing}
-                title={isEn ? "Refresh" : "تحديث"}
-                aria-label={isEn ? "Refresh" : "تحديث"}
-                className="inline-flex h-11 w-11 sm:h-9 sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-0 sm:px-2.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors active:scale-[0.97] cursor-pointer"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-                <span className="hidden sm:inline">{isEn ? "Refresh" : "تحديث"}</span>
-              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    title={isEn ? "More actions" : "خيارات إضافية"}
+                    aria-label={isEn ? "More actions" : "خيارات إضافية"}
+                    className="inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-border/70 bg-card text-foreground hover:bg-muted transition-colors active:scale-[0.97] cursor-pointer"
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60">
+                  {accountHealth && (
+                    <DropdownMenuItem
+                      onClick={() => setShowHealthTips((prev) => !prev)}
+                      className="min-h-11 cursor-pointer"
+                    >
+                      <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+                      <span>{isEn ? "Account health" : "صحة الحساب"}</span>
+                      <span className="ms-auto font-mono tabular-nums text-xs text-muted-foreground">
+                        {accountHealth.score}/100
+                      </span>
+                    </DropdownMenuItem>
+                  )}
+                  {normalizedBalanceText && (
+                    <DropdownMenuItem
+                      onClick={() =>
+                        navigate(
+                          `/advertising/facebook-ads/budget-alerts${
+                            selectedAdAccountId ? `?adAccountId=${selectedAdAccountId}` : ""
+                          }`,
+                        )
+                      }
+                      className="min-h-11 cursor-pointer"
+                    >
+                      <CreditCard className="h-4 w-4 text-muted-foreground" />
+                      <span>{isEn ? "Available balance" : "الرصيد المتوفر"}</span>
+                      <span className="ms-auto font-mono tabular-nums text-xs text-muted-foreground">
+                        {compactBalanceText}
+                      </span>
+                    </DropdownMenuItem>
+                  )}
+                  {(accountHealth || normalizedBalanceText) && <DropdownMenuSeparator />}
+                  <DropdownMenuItem
+                    onClick={() => setCopilotOpen(true)}
+                    className="min-h-11 cursor-pointer"
+                  >
+                    <Bot className="h-4 w-4 text-primary" />
+                    <span>{isEn ? "Media Buyer" : "الميديا باير"}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => void handleManualRefresh()}
+                    disabled={refreshing}
+                    className="min-h-11 cursor-pointer"
+                  >
+                    <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+                    <span>{isEn ? "Refresh data" : "تحديث البيانات"}</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
 
           {/* Row 2: Account Selector, Date Preset + Sync Action */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2.5">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2.5 xl:order-2 xl:mt-0 xl:flex-1 xl:flex-nowrap xl:border-t-0 xl:pt-0">
             <div className="flex flex-1 flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
               <div className="min-w-0 flex-1 sm:flex-none sm:w-56">
                 <Select
@@ -756,7 +718,7 @@ const FacebookAdsDashboard: React.FC = () => {
           </div>
 
           {filters.datePreset === "custom" && (
-            <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-border/50 pt-2.5">
+            <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-border/50 pt-2.5 sm:grid-cols-[11rem_11rem] xl:order-4 xl:basis-full">
               <label className="flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-muted-foreground">
                 <span>{isEn ? "Start date" : "من تاريخ"}</span>
                 <input
@@ -784,7 +746,7 @@ const FacebookAdsDashboard: React.FC = () => {
 
           {/* Expandable Account Health & Opportunity Tips */}
           {showHealthTips && accountHealth && accountHealth.tips.length > 0 && (
-            <div id="facebook-ads-account-health-tips" className="mt-2.5 border-t border-border/70 pt-2.5">
+            <div id="facebook-ads-account-health-tips" className="mt-2.5 border-t border-border/70 pt-2.5 xl:order-5 xl:basis-full">
               <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-foreground">
                 <span className="flex items-center gap-1.5">
                   <ShieldCheck className="h-3.5 w-3.5 text-primary" />

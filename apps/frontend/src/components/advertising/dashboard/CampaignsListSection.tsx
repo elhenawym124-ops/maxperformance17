@@ -106,6 +106,10 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
   const [showExtraFilters, setShowExtraFilters] = useState(false);
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
   const statusChips = useMemo(() => getDeliveryFilterOptions(isEn), [isEn]);
+  const activeFilterCount =
+    (filters.statusFilter !== "ALL" ? 1 : 0) +
+    (filters.objectiveFilter !== "ALL" ? 1 : 0) +
+    (filters.sourceFilter !== "ALL" ? 1 : 0);
 
   // Quick View / Edit & Diagnosis Modal state
   const [quickViewCampaign, setQuickViewCampaign] = useState<FacebookCampaign | null>(null);
@@ -271,6 +275,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
         .sort(),
     [campaigns],
   );
+  const hasMultipleObjectives = objectiveOptions.length > 1;
 
   const filteredCampaigns = useMemo(() => {
     const search = filters.searchTerm.trim().toLowerCase();
@@ -475,30 +480,9 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
       {/* Integrated Unified Toolbar */}
       <div className="border-b border-border/70 p-2.5 sm:p-3.5">
         <div className="flex flex-col gap-2.5">
-          {/* Status Segmented Control & Summary Counter */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-              {statusChips.map((chip) => {
-                const isSelected = filters.statusFilter === chip.value;
-                return (
-                  <button
-                    key={chip.value}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => updateFilters({ statusFilter: chip.value })}
-                    className={`inline-flex min-h-11 sm:min-h-0 shrink-0 whitespace-nowrap items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      isSelected
-                        ? "bg-primary text-primary-foreground"
-                        : "border border-border/70 bg-card text-foreground hover:bg-muted"
-                    }`}
-                  >
-                    {chip.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+          {/* Search, filters, and export */}
+          <div className="flex items-center gap-2">
+            <div className="hidden xl:flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-bold font-mono tabular-nums text-foreground">
                 {formatNumber(currentFilteredCampaignCount)} {isEn ? "campaigns" : "حملة"}
               </span>
@@ -512,10 +496,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                 {selectedDateLabel}
               </span>
             </div>
-          </div>
 
-          {/* Search, Sort, and Collapsible Filter Controls */}
-          <div className="flex items-center gap-2">
             <div className="relative h-11 sm:h-9 min-w-0 flex-1">
               <Search className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3 h-4 w-4 text-muted-foreground" />
               <input
@@ -557,6 +538,11 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 <span>{showExtraFilters ? (isEn ? "Fewer" : "أقل") : (isEn ? "Filters" : "فلاتر")}</span>
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex min-w-4 items-center justify-center rounded-full bg-primary/15 px-1 text-[10px] font-bold font-mono tabular-nums text-primary">
+                    {activeFilterCount}
+                  </span>
+                )}
               </button>
 
               <button
@@ -612,6 +598,27 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
 
           {showExtraFilters && (
             <div id="campaign-extra-filters" className="grid gap-2.5 sm:grid-cols-2 pt-2.5 border-t border-border dark:border-border">
+              <div className="flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 sm:col-span-2">
+                {statusChips.map((chip) => {
+                  const isSelected = filters.statusFilter === chip.value;
+                  return (
+                    <button
+                      key={chip.value}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => updateFilters({ statusFilter: chip.value })}
+                      className={`inline-flex min-h-11 sm:min-h-0 shrink-0 whitespace-nowrap items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                        isSelected
+                          ? "bg-primary text-primary-foreground"
+                          : "border border-border/70 bg-card text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className="sm:hidden">
                 <SelectFilter
                   icon={Clock3}
@@ -762,6 +769,11 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
               const isToggling = togglingId === campaign.id;
               const isSalesRow = isSalesCampaignObjective(campaign.objective);
               const hasPurchaseValue = (performance?.purchaseValue || 0) > 0;
+              const showDesktopMetadata =
+                hasMultipleObjectives ||
+                Boolean(decision.label && decision.label !== "مستقر") ||
+                !campaign.facebookCampaignId ||
+                Boolean(blockerText && !isCampaignDelivering(campaign) && isActive);
 
               return (
                 <article
@@ -815,18 +827,16 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                         </button>
 
                         {/* Metadata & status sub-row */}
+                        {showDesktopMetadata && (
                         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                          <span className="font-semibold text-foreground/80">
-                            {getObjectiveLabel(campaign.objective)}
-                          </span>
+                          {hasMultipleObjectives && (
+                            <span className="font-semibold text-foreground/80">
+                              {getObjectiveLabel(campaign.objective)}
+                            </span>
+                          )}
                           {decision.label && decision.label !== "مستقر" && (
                             <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${decision.className}`}>
                               {isEn ? decision.labelEn : decision.label}
-                            </span>
-                          )}
-                          {!isActive && (
-                            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                              {isEn ? "Paused" : "متوقف"}
                             </span>
                           )}
                           {!campaign.facebookCampaignId && (
@@ -849,6 +859,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                             </span>
                           )}
                         </div>
+                        )}
                       </div>
                     </div>
 
@@ -1075,26 +1086,21 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                               {isEn ? decision.labelEn : decision.label}
                             </span>
                           )}
-                          {!isActive && (
-                            <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-bold text-muted-foreground dark:bg-muted dark:text-muted-foreground">
-                              {isEn ? "Paused" : "متوقف"}
-                            </span>
-                          )}
                         </div>
 
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground dark:text-muted-foreground">
-                          <span>
-                            {isEn
-                              ? `Objective: ${getObjectiveLabel(campaign.objective)}`
-                              : `الهدف: ${getObjectiveLabel(campaign.objective)}`}
-                          </span>
-                          {!campaign.facebookCampaignId && (
-                            <>
-                              <span>•</span>
-                            <span className="text-warning font-bold">{isEn ? "Local" : "محلي"}</span>
-                            </>
-                          )}
-                        </div>
+                        {(hasMultipleObjectives || !campaign.facebookCampaignId) && (
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground dark:text-muted-foreground">
+                            {hasMultipleObjectives && (
+                              <span>{getObjectiveLabel(campaign.objective)}</span>
+                            )}
+                            {!campaign.facebookCampaignId && (
+                              <>
+                                {hasMultipleObjectives && <span>•</span>}
+                                <span className="text-warning font-bold">{isEn ? "Local" : "محلي"}</span>
+                              </>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 
