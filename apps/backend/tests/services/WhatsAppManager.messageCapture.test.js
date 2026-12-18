@@ -347,6 +347,21 @@ describe('WhatsAppManager message capture helpers', () => {
         });
         expect(snapshot.sock.fetchStatus).toBeDefined();
     });
+
+    test('retry lookup only returns messages this account sent', async () => {
+        const findUnique = jest.fn()
+            .mockResolvedValueOnce({ fromMe: false, metadata: null, content: 'in', messageType: 'TEXT', remoteJid: 'a@s.whatsapp.net' })
+            .mockResolvedValueOnce({ fromMe: true, metadata: JSON.stringify({ key: { fromMe: false, id: 'STALE' } }), content: 'in', messageType: 'TEXT', remoteJid: 'a@s.whatsapp.net' })
+            .mockResolvedValueOnce({ fromMe: true, metadata: null, content: 'out', messageType: 'TEXT', remoteJid: 'b@s.whatsapp.net' });
+        getSharedPrismaClient.mockReturnValue({ whatsAppMessage: { findUnique } });
+
+        await expect(__testing.getOutgoingMessageForRetry({ id: 'IN', remoteJid: 'a@s.whatsapp.net' })).resolves.toBeUndefined();
+        await expect(__testing.getOutgoingMessageForRetry({ id: 'STALE', remoteJid: 'a@s.whatsapp.net' })).resolves.toBeUndefined();
+        await expect(__testing.getOutgoingMessageForRetry({ id: 'OUT', remoteJid: 'b@s.whatsapp.net' })).resolves.toMatchObject({
+            key: { fromMe: true, id: 'OUT', remoteJid: 'b@s.whatsapp.net' },
+            message: { conversation: 'out' }
+        });
+    });
 });
 
 describe('WhatsAppInboundService status helpers', () => {
