@@ -9,6 +9,7 @@ const multer = require('multer');
 const verifyToken = require("../utils/verifyToken");
 const { checkAppAccess } = require('../middleware/checkAppAccess');
 const turboController = require('../controller/turboController');
+const { rejectCrossCarrierBulk } = require('../middleware/rejectCrossCarrierBulk');
 
 // 🛡️ [SECURITY] مسارات التشخيص: ممنوعة في الإنتاج ومحصورة بمدير النظام.
 // كانت مفتوحة في الإنتاج، وGET /debug/ghost-orders?action=mark_delivered
@@ -92,7 +93,7 @@ router.post('/orders/:orderId/shipment', verifyToken.authenticateToken, checkApp
  * POST /api/turbo/bulk/create-shipments
  * إنشاء شحنات لعدة طلبات دفعة واحدة
  */
-router.post('/bulk/create-shipments', verifyToken.authenticateToken, checkAppAccess('order-shipping-turbo'), turboController.bulkCreateShipments);
+router.post('/bulk/create-shipments', verifyToken.authenticateToken, checkAppAccess('order-shipping-turbo'), rejectCrossCarrierBulk('TURBO'), turboController.bulkCreateShipments);
 
 /**
  * GET /api/turbo/orders/:orderId/track

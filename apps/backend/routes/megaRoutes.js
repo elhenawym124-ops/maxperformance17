@@ -7,6 +7,7 @@ const express = require('express');
 const router = express.Router();
 const verifyToken = require('../utils/verifyToken');
 const megaController = require('../controller/megaController');
+const { rejectCrossCarrierBulk } = require('../middleware/rejectCrossCarrierBulk');
 
 // خريطة تحويل حالات ميجا للحالات القانونية (قراءة فقط — لا تضيف حالات)
 router.get('/status-map', verifyToken.authenticateToken, megaController.getStatusMap);
@@ -30,7 +31,7 @@ router.get('/orders/:orderId/shipment', verifyToken.authenticateToken, megaContr
 router.get('/orders/:orderId/waybill', verifyToken.authenticateToken, megaController.printWaybill);
 
 // إنشاء بوالص شحن مجمعة
-router.post('/bulk/create-shipments', verifyToken.authenticateToken, megaController.bulkCreateShipments);
+router.post('/bulk/create-shipments', verifyToken.authenticateToken, rejectCrossCarrierBulk('MEGA'), megaController.bulkCreateShipments);
 
 // حالة بوليصة من النسخة المحلية (تحديثات ميجا تصل عبر الويب هوك فقط)
 router.get('/track/:trackingNumber', verifyToken.authenticateToken, megaController.trackShipment);

@@ -19,6 +19,9 @@ export interface UseOrdersBulkShipmentsReturn {
   handleBulkCreateMegaShipments: () => Promise<void>;
 }
 
+const providerFamily = (value: unknown) =>
+  String(value || "").trim().toUpperCase().replace(/_DEMO$/, "");
+
 export const useOrdersBulkShipments = ({
   selectedOrders,
   setSelectedOrders,
@@ -27,160 +30,116 @@ export const useOrdersBulkShipments = ({
   getApiErrorMessage,
   t,
 }: UseOrdersBulkShipmentsParams): UseOrdersBulkShipmentsReturn => {
-  const handleBulkCreateTurboShipments = useCallback(async () => {
-    if (
-      !window.confirm(
-        t("orders.confirmTurboShipments", {
-          count: selectedOrders.length,
-          defaultValue: `هل تريد إرسال ${selectedOrders.length} طلب إلى تيربو؟`,
-        }),
-      )
-    ) {
-      return;
-    }
+  const dispatchSelectedOrders = useCallback(
+    async (providerKey: string, carrierLabel: string, confirmMessage: string) => {
+      if (!window.confirm(confirmMessage)) return;
 
-    try {
-      setBulkProcessing(true);
-      const response = await apiClient.post("/turbo/bulk/create-shipments", {
-        orderIds: selectedOrders,
-      });
+      try {
+        setBulkProcessing(true);
+        const carriersResponse: any = await apiClient.get(
+          "/shipping-companies/active-carriers",
+          { params: { includeAllAccounts: "true" } },
+        );
+        const carriers: any[] = Array.isArray(carriersResponse?.data?.data)
+          ? carriersResponse.data.data
+          : [];
+        const targetCarrier = carriers.find(
+          (carrier) => providerFamily(carrier?.providerKey) === providerKey,
+        );
+        if (!targetCarrier) {
+          alert(`شركة ${carrierLabel} غير مفعّلة حاليًا`);
+          return;
+        }
 
-      if (response.data.success) {
-        const { success, failed, skipped } = response.data.data;
-        let message = t("orders.shipmentsCreated", { success, defaultValue: `تم إنشاء ${success} شحنة بنجاح` });
-        if (failed > 0) {
-          message += `\n${t("orders.shipmentsFailed", { failed, defaultValue: `فشل: ${failed}` })}`;
+        const response: any = await apiClient.post("/shipments/bulk-dispatch", {
+          orderIds: selectedOrders,
+          shippingCompanyId: targetCarrier.id,
+        });
+
+        if (!response?.data?.success) {
+          alert(response?.data?.error || `تعذر إرسال الطلبات إلى ${carrierLabel}`);
+          return;
         }
-        if (skipped > 0) {
-          message += `\n${t("orders.shipmentsSkipped", { skipped, defaultValue: `تم تخطيها: ${skipped}` })}`;
+
+        const data = response.data.data || {};
+        const successCount = Number(data.success || 0);
+        const failedCount = Number(data.failed || 0);
+        const skippedCount = Number(data.skipped || 0);
+        const failedList: any[] = Array.isArray(data.results?.failed) ? data.results.failed : [];
+        const skippedList: any[] = Array.isArray(data.results?.skipped) ? data.results.skipped : [];
+
+        let message = t("orders.shipmentsCreated", {
+          success: successCount,
+          defaultValue: `تم إنشاء ${successCount} شحنة بنجاح`,
+        });
+        if (failedCount > 0) {
+          message += `\n${t("orders.shipmentsFailed", { failed: failedCount, defaultValue: `فشل: ${failedCount}` })}`;
         }
+        if (skippedCount > 0) {
+          message += `\n${t("orders.shipmentsSkipped", { skipped: skippedCount, defaultValue: `تم تخطيها: ${skippedCount}` })}`;
+        }
+        const problemLines = [
+          ...failedList.map((item) => `• ${item?.orderNumber || ""}: ${item?.error || item?.reason || "تعذر الإرسال"}`),
+          ...skippedList.map((item) => `• ${item?.orderNumber || ""}: ${item?.reason || "تم التخطي"}`),
+        ].slice(0, 6);
+        if (problemLines.length > 0) message += `\n${problemLines.join("\n")}`;
         alert(message);
+
         setSelectedOrders([]);
         await fetchOrders();
+      } catch (error: unknown) {
+        console.error("Error bulk creating shipments:", error);
+        alert(getApiErrorMessage(error, `فشل إرسال الطلبات إلى ${carrierLabel}`));
+      } finally {
+        setBulkProcessing(false);
       }
-    } catch (error: unknown) {
-      console.error("Error bulk creating shipments:", error);
-      alert(getApiErrorMessage(error, t("orders.createShipmentsFailed", { defaultValue: "فشل إنشاء الشحنات لدى تيربو" })));
-    } finally {
-      setBulkProcessing(false);
-    }
-  }, [selectedOrders, t, fetchOrders, setSelectedOrders, setBulkProcessing, getApiErrorMessage]);
+    },
+    [selectedOrders, fetchOrders, setSelectedOrders, setBulkProcessing, getApiErrorMessage, t],
+  );
+
+  const handleBulkCreateTurboShipments = useCallback(async () => {
+    await dispatchSelectedOrders(
+      "TURBO",
+      "تيربو (Turbo)",
+      t("orders.confirmTurboShipments", {
+        count: selectedOrders.length,
+        defaultValue: `هل تريد إرسال ${selectedOrders.length} طلب إلى تيربو؟`,
+      }),
+    );
+  }, [dispatchSelectedOrders, selectedOrders.length, t]);
 
   const handleBulkCreateQpExpressShipments = useCallback(async () => {
-    if (
-      !window.confirm(
-        `هل تريد تأكيد إرسال ${selectedOrders.length} طلب إلى شركة كيو بي إكسبريس (QP Express) وتوليد البوالص آلياً؟`,
-      )
-    ) {
-      return;
-    }
-
-    try {
-      setBulkProcessing(true);
-      const response: any = await apiClient.post("/qp-express/bulk/create-shipments", {
-        orderIds: selectedOrders,
-      });
-
-      if (response.data?.success) {
-        const { success, failed, skipped } = response.data.data;
-        let message = `تم إنشاء ${success} بوليصة شحن لدى QP Express بنجاح`;
-        if (failed > 0) message += `\nفشل: ${failed}`;
-        if (skipped > 0) message += `\nتم تخطيها (مشحونة مسبقاً): ${skipped}`;
-        alert(message);
-        setSelectedOrders([]);
-        await fetchOrders();
-      } else {
-        alert(response.data?.error || "تعذر الشحن الجماعي لدى QP Express");
-      }
-    } catch (error: unknown) {
-      console.error("Error bulk creating QP Express shipments:", error);
-      alert(getApiErrorMessage(error, "فشل إنشاء شحنات QP Express المجمعة"));
-    } finally {
-      setBulkProcessing(false);
-    }
-  }, [selectedOrders, fetchOrders, setSelectedOrders, setBulkProcessing, getApiErrorMessage]);
+    await dispatchSelectedOrders(
+      "QP_EXPRESS",
+      "QP Express",
+      `هل تريد تأكيد إرسال ${selectedOrders.length} طلب إلى شركة كيو بي إكسبريس (QP Express) وتوليد البوالص آلياً؟`,
+    );
+  }, [dispatchSelectedOrders, selectedOrders.length]);
 
   const handleBulkCreateBostaShipments = useCallback(async () => {
-    if (
-      !window.confirm(
-        `هل تريد تأكيد إرسال ${selectedOrders.length} طلب إلى شركة بوستا (Bosta) وتوليد البوالص آلياً؟`,
-      )
-    ) {
-      return;
-    }
-
-    try {
-      setBulkProcessing(true);
-      const response: any = await apiClient.post("/bosta/bulk/create-shipments", {
-        orderIds: selectedOrders,
-      });
-
-      if (response.data?.success) {
-        const { success, failed, skipped } = response.data.data;
-        let message = `تم إنشاء ${success} بوليصة شحن لدى بوستا بنجاح`;
-        if (failed > 0) message += `\nفشل: ${failed}`;
-        if (skipped > 0) message += `\nتم تخطيها (مشحونة مسبقاً): ${skipped}`;
-        alert(message);
-        setSelectedOrders([]);
-        await fetchOrders();
-      } else {
-        alert(response.data?.error || "تعذر الشحن الجماعي لدى بوستا");
-      }
-    } catch (error: unknown) {
-      console.error("Error bulk creating Bosta shipments:", error);
-      alert(getApiErrorMessage(error, "فشل إنشاء شحنات بوستا المجمعة"));
-    } finally {
-      setBulkProcessing(false);
-    }
-  }, [selectedOrders, fetchOrders, setSelectedOrders, setBulkProcessing, getApiErrorMessage]);
+    await dispatchSelectedOrders(
+      "BOSTA",
+      "بوسطة (Bosta)",
+      `هل تريد تأكيد إرسال ${selectedOrders.length} طلب إلى شركة بوسطة (Bosta) وتوليد البوالص آلياً؟`,
+    );
+  }, [dispatchSelectedOrders, selectedOrders.length]);
 
   const handleBulkCreateMegaShipments = useCallback(async () => {
-    if (
-      !window.confirm(
-        `هل تريد تأكيد إرسال ${selectedOrders.length} طلب إلى شركة ميجا (Mega) وتوليد البوالص آلياً؟`,
-      )
-    ) {
-      return;
-    }
-
-    try {
-      setBulkProcessing(true);
-      const response: any = await apiClient.post("/mega/bulk/create-shipments", {
-        orderIds: selectedOrders,
-      });
-
-      if (response.data?.success) {
-        const { success = 0, failed = 0, skipped = 0, results } = response.data.data || {};
-        let message = `تم إنشاء ${success} بوليصة شحن لدى ميجا بنجاح`;
-        if (failed > 0) message += `\nفشل: ${failed}`;
-        if (skipped > 0) message += `\nتم تخطيها: ${skipped}`;
-        const failedPreview = (results?.failed || [])
-          .slice(0, 5)
-          .map((item: any) => `• ${item.orderNumber || item.orderId}: ${item.error || item.reason || "خطأ"}`)
-          .join("\n");
-        if (failedPreview) message += `\n${failedPreview}`;
-        alert(message);
-        setSelectedOrders([]);
-        await fetchOrders();
-      } else {
-        alert(response.data?.error || "تعذر الشحن الجماعي لدى ميجا");
-      }
-    } catch (error: unknown) {
-      console.error("Error bulk creating Mega shipments:", error);
-      alert(getApiErrorMessage(error, "فشل إنشاء شحنات ميجا المجمعة"));
-    } finally {
-      setBulkProcessing(false);
-    }
-  }, [selectedOrders, fetchOrders, setSelectedOrders, setBulkProcessing, getApiErrorMessage]);
+    await dispatchSelectedOrders(
+      "MEGA",
+      "ميجا (Mega)",
+      `هل تريد تأكيد إرسال ${selectedOrders.length} طلب إلى شركة ميجا (Mega) وتوليد البوالص آلياً؟`,
+    );
+  }, [dispatchSelectedOrders, selectedOrders.length]);
 
   const handleBulkResolveTurboAreas = useCallback(async () => {
     if (selectedOrders.length === 0) return;
     try {
       setBulkProcessing(true);
-      const response = await apiClient.post("/turbo/bulk/resolve-areas", {
+      const response: any = await apiClient.post("/turbo/bulk/resolve-areas", {
         orderIds: selectedOrders.slice(0, 25),
       });
-      if (response.data?.success) {
+      if (response?.data?.success) {
         const { resolved, needsDetails, skipped } = response.data.data || {};
         alert(
           `تم تحديد ${resolved ?? 0} طلب بالذكاء الاصطناعي\nيحتاج تفاصيل أكثر: ${needsDetails ?? 0}\nتم التخطي: ${skipped ?? 0}`,

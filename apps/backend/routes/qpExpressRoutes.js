@@ -7,12 +7,13 @@ const express = require('express');
 const router = express.Router();
 const verifyToken = require('../utils/verifyToken');
 const qpExpressController = require('../controller/qpExpressController');
+const { rejectCrossCarrierBulk } = require('../middleware/rejectCrossCarrierBulk');
 
 // إنشاء بوليصة شحن لأوردر
 router.post('/orders/:orderId/shipment', verifyToken.authenticateToken, qpExpressController.createShipment);
 
 // إنشاء بوالص شحن مجمعة لمجموعة أوردرات
-router.post('/bulk/create-shipments', verifyToken.authenticateToken, qpExpressController.bulkCreateShipments);
+router.post('/bulk/create-shipments', verifyToken.authenticateToken, rejectCrossCarrierBulk('QP_EXPRESS'), qpExpressController.bulkCreateShipments);
 
 // تتبع شحنة برقم البوليصة
 router.get('/track/:trackingNumber', verifyToken.authenticateToken, qpExpressController.trackShipment);

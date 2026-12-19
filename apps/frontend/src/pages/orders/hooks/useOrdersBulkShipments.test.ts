@@ -4,9 +4,17 @@ import { apiClient } from "../../../services/apiClient";
 
 jest.mock("../../../services/apiClient", () => ({
   apiClient: {
+    get: jest.fn(),
     post: jest.fn(),
   },
 }));
+
+const CARRIERS = [
+  { id: "carrier-turbo", providerKey: "TURBO" },
+  { id: "carrier-qp", providerKey: "QP_EXPRESS" },
+  { id: "carrier-bosta", providerKey: "BOSTA" },
+  { id: "carrier-mega", providerKey: "MEGA" },
+];
 
 describe("useOrdersBulkShipments", () => {
   const mockFetchOrders = jest.fn();
@@ -17,6 +25,20 @@ describe("useOrdersBulkShipments", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    (apiClient.get as jest.Mock).mockResolvedValue({
+      data: { success: true, data: CARRIERS },
+    });
+    (apiClient.post as jest.Mock).mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          success: 2,
+          failed: 0,
+          skipped: 0,
+          results: { success: [], failed: [], skipped: [] },
+        },
+      },
+    });
     jest.spyOn(window, "confirm").mockImplementation(() => true);
     jest.spyOn(window, "alert").mockImplementation(() => {});
   });
@@ -34,67 +56,41 @@ describe("useOrdersBulkShipments", () => {
     t: mockT as any,
   };
 
-  it("handles bulk create Turbo shipments successfully", async () => {
-    (apiClient.post as jest.Mock).mockResolvedValueOnce({
-      data: {
-        success: true,
-        data: { success: 2, failed: 0, skipped: 0 },
-      },
-    });
-
+  const expectUnifiedDispatch = async (
+    handler: "handleBulkCreateTurboShipments" | "handleBulkCreateQpExpressShipments" | "handleBulkCreateBostaShipments" | "handleBulkCreateMegaShipments",
+    shippingCompanyId: string,
+  ) => {
     const { result } = renderHook(() => useOrdersBulkShipments(defaultProps));
 
     await act(async () => {
-      await result.current.handleBulkCreateTurboShipments();
+      await result.current[handler]();
     });
 
-    expect(apiClient.post).toHaveBeenCalledWith("/turbo/bulk/create-shipments", {
+    expect(apiClient.get).toHaveBeenCalledWith("/shipping-companies/active-carriers", {
+      params: { includeAllAccounts: "true" },
+    });
+    expect(apiClient.post).toHaveBeenCalledWith("/shipments/bulk-dispatch", {
       orderIds: ["ord-1", "ord-2"],
+      shippingCompanyId,
     });
     expect(mockSetSelectedOrders).toHaveBeenCalledWith([]);
     expect(mockFetchOrders).toHaveBeenCalled();
+  };
+
+  it("dispatches selected orders to Turbo through the unified bulk-dispatch endpoint", async () => {
+    await expectUnifiedDispatch("handleBulkCreateTurboShipments", "carrier-turbo");
   });
 
-  it("handles bulk create QP Express shipments successfully", async () => {
-    (apiClient.post as jest.Mock).mockResolvedValueOnce({
-      data: {
-        success: true,
-        data: { success: 2, failed: 0, skipped: 0 },
-      },
-    });
-
-    const { result } = renderHook(() => useOrdersBulkShipments(defaultProps));
-
-    await act(async () => {
-      await result.current.handleBulkCreateQpExpressShipments();
-    });
-
-    expect(apiClient.post).toHaveBeenCalledWith("/qp-express/bulk/create-shipments", {
-      orderIds: ["ord-1", "ord-2"],
-    });
-    expect(mockSetSelectedOrders).toHaveBeenCalledWith([]);
-    expect(mockFetchOrders).toHaveBeenCalled();
+  it("dispatches selected orders to QP Express through the unified bulk-dispatch endpoint", async () => {
+    await expectUnifiedDispatch("handleBulkCreateQpExpressShipments", "carrier-qp");
   });
 
-  it("handles bulk create Bosta shipments successfully", async () => {
-    (apiClient.post as jest.Mock).mockResolvedValueOnce({
-      data: {
-        success: true,
-        data: { success: 2, failed: 0, skipped: 0 },
-      },
-    });
+  it("dispatches selected orders to Bosta through the unified bulk-dispatch endpoint", async () => {
+    await expectUnifiedDispatch("handleBulkCreateBostaShipments", "carrier-bosta");
+  });
 
-    const { result } = renderHook(() => useOrdersBulkShipments(defaultProps));
-
-    await act(async () => {
-      await result.current.handleBulkCreateBostaShipments();
-    });
-
-    expect(apiClient.post).toHaveBeenCalledWith("/bosta/bulk/create-shipments", {
-      orderIds: ["ord-1", "ord-2"],
-    });
-    expect(mockSetSelectedOrders).toHaveBeenCalledWith([]);
-    expect(mockFetchOrders).toHaveBeenCalled();
+  it("dispatches selected orders to Mega through the unified bulk-dispatch endpoint", async () => {
+    await expectUnifiedDispatch("handleBulkCreateMegaShipments", "carrier-mega");
   });
 
   it("does not proceed if user cancels confirmation", async () => {
@@ -106,7 +102,23 @@ describe("useOrdersBulkShipments", () => {
       await result.current.handleBulkCreateTurboShipments();
     });
 
+    expect(apiClient.get).not.toHaveBeenCalled();
     expect(apiClient.post).not.toHaveBeenCalled();
     expect(mockSetSelectedOrders).not.toHaveBeenCalled();
+  });
+
+  it("warns instead of dispatching when the selected carrier is not active", async () => {
+    (apiClient.get as jest.Mock).mockResolvedValue({
+      data: { success: true, data: [{ id: "carrier-mega", providerKey: "MEGA" }] },
+    });
+
+    const { result } = renderHook(() => useOrdersBulkShipments(defaultProps));
+
+    await act(async () => {
+      await result.current.handleBulkCreateTurboShipments();
+    });
+
+    expect(apiClient.post).not.toHaveBeenCalled();
+    expect(window.alert).toHaveBeenCalledWith(expect.stringContaining("غير مفعّلة"));
   });
 });
