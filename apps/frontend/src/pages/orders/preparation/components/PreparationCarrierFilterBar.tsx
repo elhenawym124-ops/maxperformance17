@@ -45,7 +45,6 @@ export const PreparationCarrierFilterBar: React.FC<PreparationCarrierFilterBarPr
         {carrierOptions.map((option) => (
           <option key={option.id} value={option.id}>
             {option.name}
-            {option.isActive === false ? " (غير مفعّلة)" : ""}
           </option>
         ))}
         <option value="__unassigned__">بدون شركة شحن</option>

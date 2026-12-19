@@ -45,21 +45,34 @@ export function usePreparationCarrierFilter() {
     const load = async () => {
       try {
         const response = await apiClient.get("/shipping-companies", {
-          params: { all: "true", includeAllAccounts: "true" },
+          params: { all: "true", includeAllAccounts: "true", status: "active" },
         });
         if (cancelled) return;
         const payload = response.data as { data?: unknown } | undefined;
         const list = Array.isArray(payload?.data) ? (payload.data as any[]) : [];
         const mapped: PreparationCarrierOption[] = list
-          .filter((c: any) => c && c.id && c.name)
+          .filter((c: any) => c && c.id && c.name && c.isActive !== false)
           .map((c: any) => ({
             id: String(c.id),
             name: String(c.name),
             providerKey: c.providerKey || null,
             integrationMode: c.integrationMode || null,
-            isActive: c.isActive !== false,
+            isActive: true,
           }));
         setCarrierOptions(mapped);
+        const storedCarrier = readStoredCarrier();
+        if (
+          storedCarrier &&
+          storedCarrier !== "__unassigned__" &&
+          !mapped.some((option) => option.id === storedCarrier)
+        ) {
+          try {
+            window.localStorage.removeItem(STORAGE_KEY);
+          } catch {
+            // ignore storage access errors
+          }
+          setCarrierFilterState("");
+        }
       } catch (error) {
         console.warn("Failed to load carriers for preparation filter:", error);
       } finally {
