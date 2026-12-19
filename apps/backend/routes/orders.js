@@ -4813,7 +4813,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
           },
           orderItems: {
             include: {
-              product: { select: { id: true, name: true, images: true, mainImage: true } },
+              product: { select: { id: true, name: true, images: true, mainImage: true, weight: true } },
               productVariant: { select: { id: true, name: true, sku: true, images: true, metadata: true } }
             }
           },
@@ -5710,6 +5710,10 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
             price: item.price,
             quantity: item.quantity,
             total: item.total,
+            weight:
+              item.product?.weight !== null && item.product?.weight !== undefined
+                ? Number(item.product.weight)
+                : null,
             metadata: {
               ...parsedMetadata,
               color: resolvedColor,

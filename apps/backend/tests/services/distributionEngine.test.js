@@ -3,6 +3,7 @@ const {
   groupMatchesScope,
   computeStrategySelection,
   buildOrderContext,
+  resolveCarrierForOrder,
 } = require('../../services/shipping/distributionEngine');
 
 const member = (id, extra = {}) => ({
@@ -229,5 +230,81 @@ describe('distributionEngine.computeStrategySelection', () => {
     const result = computeStrategySelection({ strategy: 'ROUND_ROBIN', candidates: [] });
     expect(result.selected).toBeNull();
     expect(result.reason).toBe('NO_ELIGIBLE_MEMBER');
+  });
+});
+
+describe('distributionEngine.resolveCarrierForOrder carrier fallback policy', () => {
+  const quoteCarrier = (id, name) => ({
+    id,
+    name,
+    providerKey: 'QP_EXPRESS',
+    integrationMode: 'LIVE',
+    isActive: true,
+    settings: '{}',
+  });
+
+  const buildPrisma = (allowCarrierFallback) => {
+    const carriers = [quoteCarrier('c1', 'Carrier One'), quoteCarrier('fb', 'Fallback Co')];
+    const group = {
+      id: 'g-fallback',
+      name: 'Fallback test',
+      isActive: true,
+      priority: 1,
+      strategy: 'QUOTA_BATCH',
+      resetPeriod: 'NONE',
+      onExhausted: 'NEXT_MEMBER',
+      allowCarrierFallback,
+      scope: '{}',
+      fallbackCarrierIds: JSON.stringify(['fb']),
+      // Exhausted quota forces selection to decide whether fallback is allowed.
+      members: [{
+        id: 'm1',
+        shippingCompanyId: 'c1',
+        isActive: true,
+        priority: 100,
+        weight: 1,
+        quota: 0,
+        cost: null,
+        etaDays: null,
+        batchOrder: 0,
+      }],
+    };
+    return {
+      shippingDistributionGroup: { findMany: jest.fn().mockResolvedValue([group]) },
+      shippingCompany: { findMany: jest.fn().mockResolvedValue(carriers) },
+      shippingDistributionGroupState: { findUnique: jest.fn().mockResolvedValue(null) },
+      shippingDistributionMemberState: { findMany: jest.fn().mockResolvedValue([]) },
+      shipment: { groupBy: jest.fn().mockResolvedValue([]) },
+    };
+  };
+
+  const order = { id: 'o1', governorate: 'القاهرة', city: 'مدينة نصر', total: 300 };
+
+  test('does NOT switch to fallbackCarrierIds or next group when disabled (default)', async () => {
+    const prisma = buildPrisma(false);
+    const result = await resolveCarrierForOrder({
+      prisma,
+      companyId: 'company-1',
+      order,
+      dryRun: true,
+    });
+    expect(result.found).toBe(false);
+    expect(result.carrier).toBeNull();
+    expect(result.reason).toBe('GROUP_QUOTA_EXHAUSTED');
+    expect(result.final).toBe(true);
+  });
+
+  test('uses fallbackCarrierIds only when the group explicitly allows carrier fallback', async () => {
+    const prisma = buildPrisma(true);
+    const result = await resolveCarrierForOrder({
+      prisma,
+      companyId: 'company-1',
+      order,
+      dryRun: true,
+    });
+    expect(result.found).toBe(true);
+    expect(result.carrier.id).toBe('fb');
+    expect(result.fallback).toBe(true);
+    expect(result.allowCarrierFallback).toBe(true);
   });
 });

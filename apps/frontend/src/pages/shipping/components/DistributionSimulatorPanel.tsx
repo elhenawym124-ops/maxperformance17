@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ArrowPathIcon, BeakerIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
+import {
+  ArrowPathIcon,
+  BeakerIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  XCircleIcon,
+} from "@heroicons/react/24/outline";
 import { toast } from "sonner";
 import { apiClient } from "../../../services/apiClient";
 
@@ -13,7 +19,14 @@ interface SimulationResult {
   periodKey?: string | null;
   sequence?: number | null;
   counters?: { usedBefore?: number | null; usedAfter?: number | null; quota?: number | null; cursorAfter?: number | null } | null;
-  evaluation?: Array<{ memberId?: string; carrierId?: string; carrierName?: string | null; eligible?: boolean; reason?: string | null }>;
+  evaluation?: Array<{
+    memberId?: string;
+    carrierId?: string;
+    carrierName?: string | null;
+    name?: string | null;
+    eligible?: boolean;
+    reason?: string | null;
+  }>;
 }
 
 interface DecisionRow {
@@ -74,10 +87,128 @@ const STATUS_LABELS: Record<string, string> = {
 const labelReason = (reason?: string | null) =>
   (reason && REASON_LABELS[reason]) || reason || "—";
 
+const CONTROL_CLASS =
+  "h-11 w-full rounded-lg border border-border/80 bg-background px-3 text-base text-foreground outline-hidden transition-colors caret-petrol placeholder:text-muted-foreground focus:border-petrol focus:ring-2 focus:ring-petrol/15 sm:h-9 sm:px-2.5 sm:text-xs";
+const NUMBER_CLASS = `${CONTROL_CLASS} text-start font-mono tabular-nums`;
+const FIELD_LABEL = "mb-1 block text-[11px] font-semibold text-foreground";
+
+const EvaluationList: React.FC<{ items?: SimulationResult["evaluation"] }> = ({ items }) => {
+  if (!items || items.length === 0) return null;
+  return (
+    <div className="mt-3 border-t border-border/60 pt-3">
+      <p className="text-[10px] font-semibold text-muted-foreground">أهلية الأعضاء</p>
+      <ul className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        {items.map((item, index) => {
+          const eligible = Boolean(item.eligible);
+          return (
+            <li
+              key={`${item.memberId || item.carrierId || index}`}
+              className="flex min-w-0 items-start gap-1.5 text-[11px] leading-5"
+            >
+              {eligible ? (
+                <CheckCircleIcon className="mt-0.5 size-3.5 shrink-0 text-petrol" aria-hidden="true" />
+              ) : (
+                <XCircleIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              )}
+              <span className={`min-w-0 ${eligible ? "text-foreground" : "text-muted-foreground"}`}>
+                <span className="font-medium">{item.carrierName || item.name || "شركة"}</span>
+                <span> — {eligible ? "مؤهلة" : labelReason(item.reason)}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
+const SimulationResultView: React.FC<{ result: SimulationResult }> = ({ result }) => {
+  if (result.found && result.carrier) {
+    const usedAfter = result.counters?.usedAfter;
+    return (
+      <div
+        data-testid="distribution-simulate-result"
+        className="mt-4 rounded-xl border border-petrol/15 bg-petrol-tint/60 p-4"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-petrol/80">
+              <CheckCircleIcon className="size-4 shrink-0" aria-hidden="true" />
+              الشركة التالية
+            </div>
+            <p className="mt-1 text-base font-bold leading-6 text-petrol">{result.carrier.name}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {result.group ? (
+              <span className="rounded-md border border-petrol/15 bg-card/70 px-2 py-1 text-[10px] font-semibold text-petrol">
+                {result.group.name}
+              </span>
+            ) : null}
+            {result.fallback ? (
+              <span className="rounded-md border border-petrol/15 bg-card/70 px-2 py-1 text-[10px] font-medium text-petrol">
+                بديل
+              </span>
+            ) : null}
+          </div>
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-petrol/10 pt-3 text-[11px]">
+          <div>
+            <dt className="text-petrol/80">الاستراتيجية</dt>
+            <dd className="mt-0.5 font-medium text-petrol">
+              {STRATEGY_LABELS[result.strategy || ""] || result.strategy || "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-petrol/80">السبب</dt>
+            <dd className="mt-0.5 font-medium text-petrol">{labelReason(result.reason)}</dd>
+          </div>
+          {result.periodKey && result.group?.resetPeriod && result.group.resetPeriod !== "NONE" ? (
+            <div>
+              <dt className="text-petrol/80">الفترة</dt>
+              <dd className="mt-0.5 font-mono font-medium text-petrol">
+                <bdi dir="ltr">{result.periodKey}</bdi>
+              </dd>
+            </div>
+          ) : null}
+          {usedAfter !== null && usedAfter !== undefined ? (
+            <div>
+              <dt className="text-petrol/80">الاستخدام بعد الاختيار</dt>
+              <dd className="mt-0.5 font-mono font-medium tabular-nums text-petrol">
+                <bdi dir="ltr">
+                  {usedAfter}
+                  {result.counters?.quota ? `/${result.counters.quota}` : ""}
+                </bdi>
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+        <EvaluationList items={result.evaluation} />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-testid="distribution-simulate-result"
+      className="mt-4 rounded-xl border border-destructive/25 bg-destructive/5 p-4"
+    >
+      <div className="flex items-start gap-2.5">
+        <XCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-destructive">لم يتم اختيار شركة</p>
+          <p className="mt-1 text-sm font-medium text-foreground">{labelReason(result.reason)}</p>
+        </div>
+      </div>
+      <EvaluationList items={result.evaluation} />
+    </div>
+  );
+};
+
 const DistributionSimulatorPanel: React.FC = () => {
   const [governorate, setGovernorate] = useState("القاهرة");
   const [city, setCity] = useState("");
   const [total, setTotal] = useState("1500");
+  const [weightKg, setWeightKg] = useState("");
   const [simulating, setSimulating] = useState(false);
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [decisions, setDecisions] = useState<DecisionRow[]>([]);
@@ -110,6 +241,7 @@ const DistributionSimulatorPanel: React.FC = () => {
         governorate,
         city,
         total: total === "" ? 0 : Number(total),
+        weightKg: weightKg === "" ? 0 : Number(weightKg),
       });
       if (response?.data?.success) {
         setResult(response.data.data || null);
@@ -124,25 +256,27 @@ const DistributionSimulatorPanel: React.FC = () => {
   };
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border/70 bg-card" data-testid="distribution-simulator-panel">
-      <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-2">
-        <div>
-          <h2 className="flex items-center gap-1.5 text-sm font-bold text-foreground">
-            <BeakerIcon className="h-4 w-4 text-primary" aria-hidden="true" />
-            محاكي التوزيع
-          </h2>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            يعرض الشركة التالية حسب العدادات الحالية بدون استهلاك أي حصة.
-          </p>
-          <form
-            className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void handleSimulate();
-            }}
-          >
+    <section
+      className="grid grid-cols-1 lg:grid-cols-12"
+      data-testid="distribution-simulator-panel"
+    >
+      <div className="px-4 py-4 sm:px-5 lg:col-span-5">
+        <div className="flex items-center gap-2">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-petrol-tint text-petrol" aria-hidden="true">
+            <BeakerIcon className="size-4" />
+          </span>
+          <h2 className="text-sm font-bold text-foreground">محاكي التوزيع</h2>
+        </div>
+        <form
+          className="mt-4 space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSimulate();
+          }}
+        >
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="sim-governorate" className="mb-1 block text-[10px] font-semibold text-muted-foreground">
+              <label htmlFor="sim-governorate" className={FIELD_LABEL}>
                 المحافظة
               </label>
               <input
@@ -151,11 +285,11 @@ const DistributionSimulatorPanel: React.FC = () => {
                 value={governorate}
                 onChange={(event) => setGovernorate(event.target.value)}
                 placeholder="القاهرة"
-                className="h-8 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
+                className={CONTROL_CLASS}
               />
             </div>
             <div>
-              <label htmlFor="sim-city" className="mb-1 block text-[10px] font-semibold text-muted-foreground">
+              <label htmlFor="sim-city" className={FIELD_LABEL}>
                 المدينة (اختياري)
               </label>
               <input
@@ -164,11 +298,11 @@ const DistributionSimulatorPanel: React.FC = () => {
                 value={city}
                 onChange={(event) => setCity(event.target.value)}
                 placeholder="مدينة نصر"
-                className="h-8 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
+                className={CONTROL_CLASS}
               />
             </div>
             <div>
-              <label htmlFor="sim-total" className="mb-1 block text-[10px] font-semibold text-muted-foreground">
+              <label htmlFor="sim-total" className={FIELD_LABEL}>
                 مبلغ الطلب / COD
               </label>
               <input
@@ -176,147 +310,125 @@ const DistributionSimulatorPanel: React.FC = () => {
                 data-testid="simulate-total"
                 type="number"
                 min={0}
+                dir="ltr"
                 value={total}
                 onChange={(event) => setTotal(event.target.value)}
-                className="h-8 w-full rounded-lg border border-border bg-background px-2 text-xs tabular-nums text-foreground outline-none focus:border-primary"
+                className={NUMBER_CLASS}
               />
             </div>
-            <div className="col-span-2 flex items-center gap-2 sm:col-span-3">
-              <button
-                type="submit"
-                data-testid="distribution-simulate"
-                disabled={simulating}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition hover:opacity-90 active:scale-[0.98] disabled:opacity-50"
-              >
-                {simulating ? (
-                  <ArrowPathIcon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <BeakerIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                معاينة الاختيار
-              </button>
+            <div>
+              <label htmlFor="sim-weight" className={FIELD_LABEL}>
+                الوزن (كجم)
+              </label>
+              <input
+                id="sim-weight"
+                data-testid="simulate-weight"
+                type="number"
+                min={0}
+                step="0.1"
+                dir="ltr"
+                value={weightKg}
+                onChange={(event) => setWeightKg(event.target.value)}
+                placeholder="اختياري"
+                className={NUMBER_CLASS}
+              />
             </div>
-          </form>
-
-          {result ? (
-            <div
-              data-testid="distribution-simulate-result"
-              className="mt-3 rounded-lg border border-border/70 bg-background p-3 text-xs"
-            >
-              {result.found && result.carrier ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <CheckCircleIcon className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <span className="text-muted-foreground">الشركة التالية:</span>
-                  <span className="font-bold text-foreground">{result.carrier.name}</span>
-                  {result.group ? (
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                      {result.group.name}
-                    </span>
-                  ) : null}
-                  {result.fallback ? (
-                    <span className="rounded-full border border-border/70 px-2 py-0.5 text-[10px] text-muted-foreground">
-                      بديل
-                    </span>
-                  ) : null}
-                </div>
-              ) : (
-                <div className="font-semibold text-destructive">
-                  لم يتم اختيار شركة — {labelReason(result.reason)}
-                </div>
-              )}
-              <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
-                <span>الاستراتيجية: {STRATEGY_LABELS[result.strategy || ""] || result.strategy || "—"}</span>
-                <span>السبب: {labelReason(result.reason)}</span>
-                {result.periodKey ? (
-                  <span className="font-mono" dir="ltr">{result.periodKey}</span>
-                ) : null}
-                {result.counters && result.counters.usedAfter !== null && result.counters.usedAfter !== undefined ? (
-                  <span>
-                    الاستخدام بعد الاختيار: {result.counters.usedAfter}
-                    {result.counters.quota ? `/${result.counters.quota}` : ""}
-                  </span>
-                ) : null}
-              </div>
-              {result.evaluation && result.evaluation.length > 0 ? (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {result.evaluation.map((item, index) => (
-                    <span
-                      key={`${item.memberId || index}`}
-                      className={`rounded-md border px-1.5 py-0.5 text-[10px] ${
-                        item.eligible
-                          ? "border-primary/30 bg-primary/5 text-primary"
-                          : "border-border/70 text-muted-foreground"
-                      }`}
-                    >
-                      {item.carrierName || item.carrierId || "شركة"}
-                      {item.eligible ? " — مؤهلة" : ` — ${labelReason(item.reason)}`}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-
-        <div className="border-t border-border/60 pt-4 lg:border-s-0 lg:border-t-0 lg:border-s lg:border-border/60 lg:ps-4 lg:pt-0">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold text-foreground">آخر قرارات التوزيع</h3>
-            <button
-              type="button"
-              onClick={() => void loadDecisions()}
-              disabled={loadingDecisions}
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-border/80 bg-background px-2 text-[10px] font-medium text-foreground hover:bg-muted disabled:opacity-50"
-            >
-              <ArrowPathIcon className={`h-3 w-3 ${loadingDecisions ? "animate-spin" : ""}`} aria-hidden="true" />
-              تحديث
-            </button>
           </div>
-          {decisions.length === 0 ? (
-            <div className="mt-3 rounded-lg border border-dashed border-border/70 p-4 text-center text-[11px] text-muted-foreground">
-              لا توجد قرارات توزيع مسجلة بعد.
-            </div>
-          ) : (
-            <div className="mt-2 overflow-x-auto">
-              <table className="w-full text-start text-[11px]" data-testid="distribution-decisions-table">
-                <thead className="text-[10px] text-muted-foreground">
-                  <tr className="border-b border-border/60">
-                    <th className="py-1.5 pe-2 text-start font-medium">الطلب</th>
-                    <th className="py-1.5 pe-2 text-start font-medium">الشركة</th>
-                    <th className="py-1.5 pe-2 text-start font-medium">النتيجة</th>
-                    <th className="py-1.5 text-start font-medium">الحالة</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {decisions.map((decision) => (
-                    <tr key={decision.id} className="border-b border-border/40 last:border-b-0">
-                      <td className="py-1.5 pe-2 font-mono text-[10px] text-foreground" dir="ltr">
-                        {decision.orderNumber || decision.orderId || "—"}
-                      </td>
-                      <td className="py-1.5 pe-2 text-foreground">{decision.carrierName || "—"}</td>
-                      <td className="py-1.5 pe-2 text-muted-foreground">
-                        {STRATEGY_LABELS[decision.strategy || ""] || decision.strategy || "—"}
-                        {decision.sequence ? ` #${decision.sequence}` : ""}
-                      </td>
-                      <td className="py-1.5">
-                        <span
-                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
-                            decision.status === "CONFIRMED"
-                              ? "bg-primary/10 text-primary"
-                              : decision.status === "RELEASED"
-                                ? "border border-border/70 text-muted-foreground"
-                                : "border border-border/70 text-foreground"
-                          }`}
-                        >
-                          {STATUS_LABELS[decision.status || ""] || decision.status || "—"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <button
+            type="submit"
+            data-testid="distribution-simulate"
+            disabled={simulating}
+            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-petrol px-3.5 text-xs font-semibold text-on-petrol transition-colors hover:bg-petrol-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] disabled:opacity-50 sm:h-10"
+          >
+            {simulating ? (
+              <ArrowPathIcon className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <BeakerIcon className="size-3.5" aria-hidden="true" />
+            )}
+            معاينة الاختيار
+          </button>
+        </form>
+        {result ? <SimulationResultView result={result} /> : null}
+      </div>
+
+      <div className="border-t border-border/60 px-4 py-4 sm:px-5 lg:col-span-7 lg:border-s lg:border-t-0">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm font-bold text-foreground">آخر قرارات التوزيع</h3>
+          <button
+            type="button"
+            onClick={() => void loadDecisions()}
+            disabled={loadingDecisions}
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] disabled:opacity-50 sm:h-8"
+          >
+            <ArrowPathIcon className={`size-3.5 ${loadingDecisions ? "animate-spin" : ""}`} aria-hidden="true" />
+            تحديث
+          </button>
         </div>
+
+        {loadingDecisions && decisions.length === 0 ? (
+          <div className="mt-3 space-y-2.5" aria-label="جاري تحميل القرارات">
+            {[0, 1, 2].map((item) => (
+              <div key={item} className="flex animate-pulse items-center gap-4 py-1.5">
+                <div className="h-2.5 w-20 rounded bg-muted/70" />
+                <div className="h-2.5 w-24 rounded bg-muted/60" />
+                <div className="h-2.5 flex-1 rounded bg-muted/50" />
+              </div>
+            ))}
+          </div>
+        ) : decisions.length === 0 ? (
+          <div className="mt-4 flex items-center gap-3 rounded-xl border border-dashed border-border/70 px-3.5 py-4">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground" aria-hidden="true">
+              <ClockIcon className="size-4" />
+            </span>
+            <p className="text-xs text-muted-foreground">لا توجد قرارات مسجلة بعد.</p>
+          </div>
+        ) : (
+          <div className="mt-2 overflow-x-auto" data-testid="distribution-decisions-table">
+            <table className="w-full text-start text-[11px]">
+              <thead className="text-[10px] text-muted-foreground">
+                <tr className="border-b border-border/60">
+                  <th className="pb-2 pe-3 text-start font-medium">الطلب</th>
+                  <th className="pb-2 pe-3 text-start font-medium">الشركة</th>
+                  <th className="pb-2 pe-3 text-start font-medium">النتيجة</th>
+                  <th className="pb-2 text-start font-medium">الحالة</th>
+                </tr>
+              </thead>
+              <tbody>
+                {decisions.map((decision) => (
+                  <tr key={decision.id} className="border-b border-border/40 last:border-b-0">
+                    <td className="whitespace-nowrap py-2 pe-3 font-mono text-[10px] text-foreground">
+                      <bdi dir="ltr">{decision.orderNumber || decision.orderId || "—"}</bdi>
+                    </td>
+                    <td className="py-2 pe-3 font-medium text-foreground">
+                      {decision.carrierName || "—"}
+                    </td>
+                    <td className="py-2 pe-3 text-muted-foreground">
+                      {STRATEGY_LABELS[decision.strategy || ""] || decision.strategy || "—"}
+                      {decision.sequence ? (
+                        <bdi dir="ltr" className="font-mono">
+                          {" "}#{decision.sequence}
+                        </bdi>
+                      ) : null}
+                    </td>
+                    <td className="py-2">
+                      <span
+                        className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-medium ${
+                          decision.status === "CONFIRMED"
+                            ? "bg-petrol-tint text-petrol"
+                            : decision.status === "RELEASED"
+                              ? "border border-border/70 text-muted-foreground"
+                              : "border border-border/70 text-foreground"
+                        }`}
+                      >
+                        {STATUS_LABELS[decision.status || ""] || decision.status || "—"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </section>
   );

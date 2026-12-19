@@ -2956,7 +2956,7 @@ class EnhancedOrderService {
                 include: {
                   customer: true,
                   conversation: true,
-                  orderItems: true,
+                  orderItems: { include: { product: { select: { weight: true } } } },
                   shippingCompany: { select: { id: true, name: true, providerKey: true } },
                   shipments: {
                     orderBy: { createdAt: 'desc' },
@@ -2984,7 +2984,7 @@ class EnhancedOrderService {
           include: {
             customer: true,
             conversation: true,
-            orderItems: true,
+            orderItems: { include: { product: { select: { weight: true } } } },
             shippingCompany: { select: { id: true, name: true, providerKey: true } },
             shipments: {
               orderBy: { createdAt: 'desc' },

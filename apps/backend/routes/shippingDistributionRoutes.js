@@ -86,7 +86,9 @@ function normalizeGroupPayload(body, carriersById) {
   if (!name) return { error: 'اسم مجموعة التوزيع مطلوب' };
   const strategy = asUpper(body?.strategy, STRATEGIES, 'PRIORITY');
   const resetPeriod = asUpper(body?.resetPeriod, RESET_PERIODS, 'NONE');
-  const onExhausted = asUpper(body?.onExhausted, ON_EXHAUSTED, 'NEXT_MEMBER');
+  const allowCarrierFallback = body?.allowCarrierFallback === true || String(body?.allowCarrierFallback || '').toLowerCase() === 'true';
+  let onExhausted = asUpper(body?.onExhausted, ON_EXHAUSTED, 'NEXT_MEMBER');
+  if (!allowCarrierFallback && onExhausted === 'FALLBACK_CARRIER') onExhausted = 'STOP_AND_ALERT';
   const scopeRaw = body?.scope;
   let scope = null;
   if (scopeRaw !== undefined && scopeRaw !== null && scopeRaw !== '') {
@@ -113,6 +115,7 @@ function normalizeGroupPayload(body, carriersById) {
       strategy,
       resetPeriod,
       onExhausted,
+      allowCarrierFallback,
       scope,
       fallbackCarrierIds: fallbackCarrierIds.length ? JSON.stringify(fallbackCarrierIds) : null,
     },
@@ -168,6 +171,7 @@ async function serializeGroup(prisma, group, carriersMap, timeZone) {
     strategy: group.strategy,
     resetPeriod: group.resetPeriod,
     onExhausted: group.onExhausted,
+    allowCarrierFallback: Boolean(group.allowCarrierFallback),
     scope: parseJsonObject(group.scope),
     fallbackCarrierIds: parseJsonArray(group.fallbackCarrierIds).map(String),
     createdAt: group.createdAt,
@@ -331,6 +335,7 @@ router.post('/simulate', verifyToken.authenticateToken, async (req, res) => {
     const { companyId } = req.user;
     const body = req.body || {};
     const total = Math.max(0, Number(body.total ?? body.codAmount ?? 0) || 0);
+    const weightKg = Math.max(0, Number(body.weightKg ?? body.totalWeightKg ?? 0) || 0);
     const order = {
       id: 'simulation',
       orderNumber: 'SIMULATION',
@@ -341,6 +346,7 @@ router.post('/simulate', verifyToken.authenticateToken, async (req, res) => {
       paymentMethod: 'CASH',
       paymentStatus: 'PENDING',
       storeId: body.storeId ? String(body.storeId) : null,
+      totalWeightKg: weightKg || undefined,
     };
     const timeZone = await getCompanyTimeZone(prisma, companyId);
     const result = await resolveCarrierForOrder({

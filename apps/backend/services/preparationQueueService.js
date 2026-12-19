@@ -1050,6 +1050,10 @@ const mapRegularOrderToSimple = (order, { merchantScope = null } = {}) => {
               price: item.price,
               quantity: item.quantity,
               total: item.total,
+              weight:
+                item.product?.weight !== null && item.product?.weight !== undefined
+                  ? Number(item.product.weight)
+                  : null,
               carModel: customAttrData.carModel,
               customAttributes: customAttrData.customAttributes,
               attributes: customAttrData.attributes,
@@ -1986,7 +1990,7 @@ const fetchPreparationBatchOrders = async (candidateRows, { merchantId } = {}) =
           },
           orderItems: {
             include: {
-              product: { select: { id: true, name: true, images: true } },
+              product: { select: { id: true, name: true, images: true, weight: true } },
               productVariant: { select: { id: true, name: true, type: true } }
             }
           },

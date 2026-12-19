@@ -924,7 +924,7 @@ const autoCreateShipmentsViaDistribution = async ({ prisma, orderId, companyId, 
     const order = await prisma.order.findFirst({
       where: { id: orderId, companyId },
       include: {
-        shipments: { select: { id: true, trackingNumber: true, externalShipmentId: true, status: true } },
+        shipments: { select: { id: true, trackingNumber: true, externalShipmentId: true, status: true, metadata: true } },
         orderItems: {
           select: {
             productId: true,
@@ -956,6 +956,19 @@ const autoCreateShipmentsViaDistribution = async ({ prisma, orderId, companyId, 
         skipped: true,
         reason: 'ALREADY_HAS_SHIPMENT',
         trackingNumber: existingDispatched.trackingNumber,
+      };
+    }
+
+    const needsReconcile = (order.shipments || []).find(
+      (s) =>
+        !['CANCELLED', 'FAILED'].includes(String(s.status || '').toUpperCase()) &&
+        safeJsonParse(s.metadata, {}).needsReconcile === true,
+    );
+    if (needsReconcile) {
+      return {
+        skipped: true,
+        reason: 'NEEDS_RECONCILE',
+        shipmentId: needsReconcile.id,
       };
     }
 
@@ -1100,12 +1113,48 @@ const autoCreateShipmentsViaDistribution = async ({ prisma, orderId, companyId, 
         };
       }
 
-      lastError =
-        dispatchError?.message ||
+      const providerFailureReason =
         updatedMeta.providerSkipReason ||
         updatedMeta?.providerResponse?.message ||
         updatedMeta?.providerResponse?.error ||
+        dispatchError?.message ||
         `PROVIDER_DISPATCH_FAILED:${carrier.name}`;
+      const explicitSkip =
+        providerStatus === 'SKIPPED' ||
+        dispatchResult?.skipped === true ||
+        Boolean(updatedMeta.providerSkipReason);
+      const unknownOutcome =
+        Boolean(dispatchError) ||
+        !explicitSkip ||
+        /(API_ERROR|TIMEOUT|NETWORK|ECONN|ENOTFOUND|ETIMEDOUT|ABORT|SOCKET)/i.test(String(providerFailureReason || ''));
+      if (unknownOutcome) {
+        // The provider may have accepted the shipment even though we got no usable
+        // reference. Never retry on another carrier automatically; require reconciliation.
+        try {
+          await prisma.shipment.update({
+            where: { id: shipment.id },
+            data: {
+              metadata: JSON.stringify({
+                ...updatedMeta,
+                needsReconcile: true,
+                needsReconcileAt: new Date().toISOString(),
+                reconcileReason: providerFailureReason,
+              }),
+            },
+          });
+        } catch (_) {}
+        return {
+          skipped: false,
+          success: false,
+          reason: 'NEEDS_RECONCILE',
+          needsReconcile: true,
+          error: providerFailureReason,
+          attempts: attempt + 1,
+          routing: decision,
+        };
+      }
+
+      lastError = providerFailureReason;
       if (decision.decisionId) {
         await releaseCarrierDecision(prisma, decision.decisionId, { reason: lastError }).catch(() => {});
       }
@@ -1132,6 +1181,16 @@ const autoCreateShipmentsViaDistribution = async ({ prisma, orderId, companyId, 
         });
       } catch (_) {}
       excludedCarrierIds.push(carrier.id);
+      if (decision.allowCarrierFallback !== true && decision.group?.allowCarrierFallback !== true) {
+        return {
+          skipped: false,
+          success: false,
+          reason: 'PROVIDER_DISPATCH_FAILED',
+          error: lastError,
+          attempts: attempt + 1,
+          routing: decision,
+        };
+      }
     }
 
     return {

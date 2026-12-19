@@ -29,6 +29,7 @@ const STRATEGIES = Object.freeze([
 const RESET_PERIODS = Object.freeze(['NONE', 'DAILY', 'WEEKLY', 'MONTHLY']);
 const ON_EXHAUSTED = Object.freeze(['NEXT_MEMBER', 'FALLBACK_CARRIER', 'STOP_AND_ALERT']);
 const SERIALIZABLE_RETRIES = 8;
+const STALE_RESERVATION_MS = 30 * 60 * 1000;
 const SERIALIZABLE_RETRY_CODES = new Set(['P2034', 'P2028']);
 
 function parseJsonObject(raw) {
@@ -555,6 +556,54 @@ async function readMemberStates(tx, memberIds, periodKey) {
   return map;
 }
 
+/**
+ * Release reservations left RESERVED by a crashed worker. Must be called inside
+ * the group/period advisory-locked transaction so it cannot race an active confirm.
+ */
+async function expireStaleReservations(tx, groupId, periodKey, cutoff) {
+  if (
+    typeof tx.shippingDistributionDecision?.findMany !== 'function' ||
+    typeof tx.shippingDistributionDecision?.updateMany !== 'function'
+  ) {
+    return 0;
+  }
+  const stale = await tx.shippingDistributionDecision.findMany({
+    where: {
+      groupId,
+      periodKey,
+      status: 'RESERVED',
+      createdAt: { lt: cutoff },
+    },
+    take: 200,
+  });
+  let expired = 0;
+  for (const decision of stale || []) {
+    if (decision.memberId) {
+      const state = await tx.shippingDistributionMemberState.findUnique({
+        where: {
+          memberId_periodKey: { memberId: decision.memberId, periodKey },
+        },
+      });
+      if (state && Number(state.usedCount || 0) > 0) {
+        await tx.shippingDistributionMemberState.update({
+          where: { id: state.id },
+          data: { usedCount: { decrement: 1 } },
+        });
+      }
+    }
+    const updated = await tx.shippingDistributionDecision.updateMany({
+      where: { id: decision.id, status: 'RESERVED' },
+      data: {
+        status: 'EXPIRED',
+        releasedAt: new Date(),
+        reason: 'RESERVATION_TIMEOUT',
+      },
+    });
+    expired += Number(updated?.count || 0);
+  }
+  return expired;
+}
+
 function decisionDetails({ group, carrier, member, selection, periodKey, quotaBefore, fallback }) {
   return JSON.stringify({
     groupName: group.name,
@@ -595,6 +644,7 @@ async function resolveCarrierForOrder({
   timeZone = 'Africa/Cairo',
   allowManual = false,
   preloaded = null,
+  simulateStateAdvance = false,
 }) {
   if (!prisma || !companyId || !order) {
     return { found: false, carrier: null, reason: 'MISSING_ARGS' };
@@ -648,6 +698,7 @@ async function resolveCarrierForOrder({
     const periodKey = getPeriodKey(group.resetPeriod, timeZone, now);
     const strategy = normalizeStrategy(group.strategy);
     const onExhausted = normalizeOnExhausted(group.onExhausted);
+    const allowCarrierFallback = group.allowCarrierFallback === true;
     const candidates = [];
     const evaluation = [];
 
@@ -673,9 +724,11 @@ async function resolveCarrierForOrder({
       candidates.push(indexedMember(member, carrier, eligibility.policy, candidates.length));
     }
 
-    const fallbackIds = parseJsonArray(group.fallbackCarrierIds)
-      .map((id) => String(id))
-      .filter((id) => id && !excludeSet.has(id));
+    const fallbackIds = allowCarrierFallback
+      ? parseJsonArray(group.fallbackCarrierIds)
+        .map((id) => String(id))
+        .filter((id) => id && !excludeSet.has(id))
+      : [];
     const fallbackCandidates = [];
     for (const fallbackId of fallbackIds) {
       const carrier = carrierById.get(fallbackId) || null;
@@ -698,6 +751,16 @@ async function resolveCarrierForOrder({
         try {
           const lockKey = `dist:${group.id}:${periodKey}`;
           await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))::text AS lock_result`;
+        } catch (_) {}
+      }
+      if (!dryRun) {
+        try {
+          await expireStaleReservations(
+            tx,
+            group.id,
+            periodKey,
+            new Date(now.getTime() - STALE_RESERVATION_MS),
+          );
         } catch (_) {}
       }
       let groupState;
@@ -745,6 +808,29 @@ async function resolveCarrierForOrder({
       if (selection.selected) {
         const selected = selection.selected;
         const periodBefore = memberStates.get(selected.member.id) || { usedCount: 0, currentWeight: 0 };
+
+        if (dryRun && simulateStateAdvance && preloaded?.stateCache instanceof Map) {
+          const cached = preloaded.stateCache.get(`${group.id}:${periodKey}`);
+          if (cached) {
+            cached.groupState = {
+              ...groupState,
+              cursor: selection.nextCursor,
+              decisionSeq: sequence,
+            };
+            const nextMemberStates = new Map(cached.memberStates || []);
+            for (const update of selection.stateUpdates || []) {
+              const previous = nextMemberStates.get(update.memberId) || {};
+              nextMemberStates.set(update.memberId, {
+                ...previous,
+                memberId: update.memberId,
+                periodKey,
+                usedCount: update.usedCount,
+                currentWeight: update.currentWeight,
+              });
+            }
+            cached.memberStates = nextMemberStates;
+          }
+        }
 
         if (!dryRun) {
           await tx.shippingDistributionGroupState.update({
@@ -813,6 +899,7 @@ async function resolveCarrierForOrder({
           decisionId,
           dryRun,
           fallback: false,
+          allowCarrierFallback,
           reason: selection.reason,
           counters: {
             usedBefore: Number(periodBefore.usedCount || 0),
@@ -833,6 +920,8 @@ async function resolveCarrierForOrder({
           strategy,
           periodKey,
           reason: 'GROUP_EXHAUSTED_STOP',
+          final: true,
+          allowCarrierFallback,
           evaluation,
         };
       }
@@ -887,6 +976,7 @@ async function resolveCarrierForOrder({
           decisionId,
           dryRun,
           fallback: true,
+          allowCarrierFallback: true,
           reason: selection.reason || 'FALLBACK_CARRIER',
           counters: { usedBefore: null, usedAfter: null, quota: null, cursorAfter: Number(groupState.cursor || 0) },
           evaluation,
@@ -900,6 +990,8 @@ async function resolveCarrierForOrder({
         strategy,
         periodKey,
         reason: selection.reason || 'NO_ELIGIBLE_MEMBER',
+        final: !allowCarrierFallback,
+        allowCarrierFallback,
         evaluation,
       };
     };
@@ -911,10 +1003,10 @@ async function resolveCarrierForOrder({
     if (result.found) {
       return { ...result, dryRun };
     }
-    if (result.reason === 'GROUP_EXHAUSTED_STOP') {
+    if (result.reason === 'GROUP_EXHAUSTED_STOP' || result.final) {
       return { ...result, dryRun };
     }
-    // Otherwise try the next matching group.
+    // Only groups that explicitly allow carrier fallback continue to lower groups.
   }
 
   return {
@@ -1099,6 +1191,7 @@ async function attachCarrierSuggestions(prisma, companyId, orders, options = {})
         timeZone,
         now,
         preloaded,
+        simulateStateAdvance: true,
       });
     } catch (_) {
       resolution = null;

@@ -4173,6 +4173,19 @@ class OrderService {
    */
   async autoCreateTurboShipmentForGuestOrder(guestOrderOrId, companyId, options = {}) {
     const prisma = this.getPrisma();
+    // Guest Turbo orders share the same tenant but have no dedicated distribution
+    // groups pipeline. Never bypass active groups with the legacy Turbo path.
+    try {
+      if (prisma?.shippingDistributionGroup?.findFirst) {
+        const activeGroup = await prisma.shippingDistributionGroup.findFirst({
+          where: { companyId, isActive: true },
+          select: { id: true },
+        });
+        if (activeGroup) {
+          return { skipped: true, reason: 'DISTRIBUTION_GROUPS_ACTIVE' };
+        }
+      }
+    } catch (_) {}
     const { acquireDispatchLock, releaseDispatchLock, syncTurboShipmentRecord } = require('./shipping/shipmentDispatchLock');
     let guest = guestOrderOrId;
     const targetGuestId = typeof guestOrderOrId === 'string' ? guestOrderOrId : (guestOrderOrId?.id || guestOrderOrId?.orderNumber);

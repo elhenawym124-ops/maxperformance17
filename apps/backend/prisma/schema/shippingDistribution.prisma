@@ -11,6 +11,7 @@ model ShippingDistributionGroup {
   strategy           String                        @default("PRIORITY")
   resetPeriod        String                        @default("NONE")
   onExhausted        String                        @default("NEXT_MEMBER")
+  allowCarrierFallback Boolean                     @default(false)
   scope              String?                       @db.Text
   fallbackCarrierIds String?                       @db.Text
   createdBy          String?
