@@ -33,6 +33,8 @@ roles:
     - search_area_by_text
     - shipping_ticket_list
     - shipping_ticket_get
+    - shipment_conversation_list
+    - shipment_conversation_get
     - offers_list_active
     - knowledge_search
     - knowledge_ask_merchant
@@ -147,6 +149,9 @@ roles:
     - shipping_ticket_create
     - shipping_ticket_reply
     - shipping_ticket_categories
+    - shipment_conversation_list
+    - shipment_conversation_get
+    - shipment_conversation_send
     - shipping_thread_list
     - shipping_thread_get
     - shipping_thread_reply
@@ -193,6 +198,8 @@ roles:
     - search_area_by_text
     - shipping_ticket_list
     - shipping_ticket_get
+    - shipment_conversation_list
+    - shipment_conversation_get
     - customer_info
     - whatsapp_send
     - schedule_followup
@@ -212,6 +219,9 @@ roles:
     - shipping_ticket_get
     - shipping_ticket_list
     - shipping_ticket_categories
+    - shipment_conversation_list
+    - shipment_conversation_get
+    - shipment_conversation_send
     - order_lookup
     - order_lookup_by_phone
     - order_recent_list
@@ -543,6 +553,8 @@ roles:
     - shipping_zone_set
     - shipping_ticket_list
     - shipping_ticket_get
+    - shipment_conversation_list
+    - shipment_conversation_get
     - knowledge_search
     - knowledge_ask_merchant
     - knowledge_create_faq

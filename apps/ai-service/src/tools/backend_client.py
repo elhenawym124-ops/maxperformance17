@@ -745,12 +745,15 @@ class BackendClient:
         )
 
     async def get_shipping_tickets(
-        self, company_id: str, page: int = 1, per_page: int = 15, status: str = "all"
+        self, company_id: str, page: int = 1, per_page: int = 15, status: str = "all", search: str | None = None
     ) -> dict[str, Any]:
         """Fetch support tickets from the shipping carrier (Turbo)."""
+        params: dict[str, Any] = {"companyId": company_id, "page": page, "per_page": per_page, "status": status}
+        if search:
+            params["search"] = search
         return await self._request(
             "GET", "/api/v1/turbo/tickets",
-            params={"companyId": company_id, "page": page, "per_page": per_page, "status": status},
+            params=params,
             headers={"x-company-id": company_id},
         )
 
@@ -809,6 +812,50 @@ class BackendClient:
         """Send a reply to an existing shipping ticket."""
         return await self._request(
             "POST", f"/api/v1/turbo/tickets/{ticket_id}/reply",
+            json_body={"message": message, "companyId": company_id},
+            params={"companyId": company_id},
+            headers={"x-company-id": company_id},
+        )
+
+    async def get_shipment_conversations(
+        self,
+        company_id: str,
+        page: int = 1,
+        per_page: int = 15,
+        read_status: str = "all",
+        code: str | None = None,
+    ) -> dict[str, Any]:
+        """Fetch direct shipment conversations (محادثات الشحنات) from Turbo."""
+        params: dict[str, Any] = {
+            "companyId": company_id,
+            "page": page,
+            "per_page": per_page,
+            "readStatus": read_status,
+        }
+        if code:
+            params["code"] = str(code).strip()
+        return await self._request(
+            "GET", "/api/v1/turbo/shipment-conversations",
+            params=params,
+            headers={"x-company-id": company_id},
+        )
+
+    async def get_shipment_conversation_messages(
+        self, company_id: str, code: str
+    ) -> dict[str, Any]:
+        """Fetch messages and linked order details for a specific shipment conversation."""
+        return await self._request(
+            "GET", f"/api/v1/turbo/shipment-conversations/{str(code).strip()}/messages",
+            params={"companyId": company_id},
+            headers={"x-company-id": company_id},
+        )
+
+    async def send_shipment_conversation_message(
+        self, company_id: str, code: str, message: str
+    ) -> dict[str, Any]:
+        """Send a direct message on a shipment conversation to Turbo courier/branch."""
+        return await self._request(
+            "POST", f"/api/v1/turbo/shipment-conversations/{str(code).strip()}/send",
             json_body={"message": message, "companyId": company_id},
             params={"companyId": company_id},
             headers={"x-company-id": company_id},

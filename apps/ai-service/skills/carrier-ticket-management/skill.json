@@ -9,6 +9,9 @@
     "shipping_ticket_get",
     "shipping_ticket_list",
     "shipping_ticket_categories",
+    "shipment_conversation_list",
+    "shipment_conversation_get",
+    "shipment_conversation_send",
     "whatsapp_send",
     "escalate_to_human"
   ],

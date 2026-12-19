@@ -59,6 +59,8 @@
     "search.area.by.text",
     "shipping.ticket.list",
     "shipping.ticket.get",
+    "shipment_conversation_list",
+    "shipment_conversation_get",
     "offers.list.active",
     "knowledge.search",
     "knowledge.ask.merchant",

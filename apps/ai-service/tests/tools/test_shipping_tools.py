@@ -177,3 +177,69 @@ async def test_shipping_company_toggle_tool():
 def test_unclassified_mutating_tools_guard():
     offending = unclassified_mutating_tools()
     assert offending == []
+
+
+@pytest.mark.asyncio
+async def test_shipment_conversation_tools():
+    from src.tools.definitions.shipping import (
+        ShipmentConversationListInput,
+        ShipmentConversationGetInput,
+        ShipmentConversationSendInput,
+        shipment_conversation_list,
+        shipment_conversation_get,
+        shipment_conversation_send,
+    )
+
+    fake_client = AsyncMock()
+    fake_client.get_shipment_conversations.return_value = {
+        "success": True,
+        "conversations": [
+            {
+                "code": "39370588",
+                "status_label": "قيد التنفيذ",
+                "area_name": "مصر الجديدة",
+                "collected_amount": 651,
+                "last_message_text": "تأجيل إلى (20-12-2026)",
+                "last_message_at": "2026-12-19T10:00:00Z",
+                "un_read_messages_count": 1,
+                "matchedOrderSummary": {"orderNumber": "SWN-101"},
+            }
+        ],
+        "pagination": {"page": 1, "total": 1, "lastPage": 1},
+    }
+    fake_client.get_shipment_conversation_messages.return_value = {
+        "success": True,
+        "can_send": True,
+        "messages": [
+            {"id": 1, "sender_name": "المندوب", "message": "العميل لا يرد", "your_message": 0}
+        ],
+        "matchedOrder": {"orderNumber": "SWN-101"},
+    }
+    fake_client.send_shipment_conversation_message.return_value = {
+        "success": True,
+        "message": "تم الإرسال",
+    }
+
+    with patch("src.tools.backend_client.get_backend_client", return_value=fake_client):
+        list_res = await shipment_conversation_list(
+            ShipmentConversationListInput(read_status="unread", company_id="comp_1")
+        )
+        assert list_res["success"] is True
+        assert list_res["count"] == 1
+        assert list_res["conversations"][0]["code"] == "39370588"
+
+        get_res = await shipment_conversation_get(
+            ShipmentConversationGetInput(code="#39370588", company_id="comp_1")
+        )
+        assert get_res["success"] is True
+        assert get_res["code"] == "39370588"
+        assert get_res["messages"][0]["message"] == "العميل لا يرد"
+
+        send_res = await shipment_conversation_send(
+            ShipmentConversationSendInput(code="#39370588", message="توصيل غداً", company_id="comp_1")
+        )
+        assert send_res["status"] == "EXECUTED"
+        assert send_res["action"] == "SHIPMENT_CONVERSATION_SEND"
+        fake_client.send_shipment_conversation_message.assert_awaited_once_with(
+            company_id="comp_1", code="39370588", message="توصيل غداً"
+        )

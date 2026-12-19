@@ -145,6 +145,9 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "shipping_thread_list",
     "shipping_thread_get",
     "shipping_customer_answer",
+    # Turbo direct shipment conversations (محادثات الشحنات)
+    "shipment_conversation_list",
+    "shipment_conversation_get",
     # Voice order confirmation postpone
     "order_postpone",
 }
@@ -317,6 +320,7 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     # order_update_details: routine, non-financial, reversible.
     "shipping_ticket_create",
     "shipping_ticket_reply",
+    "shipment_conversation_send",
     "delayed_orders_check",
     "order_target_settings",
     "manage_todo",

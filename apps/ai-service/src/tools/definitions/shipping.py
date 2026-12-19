@@ -114,8 +114,38 @@ class ShippingTicketCategoriesInput(BaseModel):
 
 class ShippingTicketListInput(BaseModel):
     status: str = Field(default="all", description="Filter by status: 'all', 'open', 'closed'")
+    search: str | None = Field(default=None, description="Optional shipment code, order number, or ticket search keyword")
     page: int = Field(default=1, description="Page number (default 1)")
     per_page: int = Field(default=10, description="Items per page (1-50, default 10)")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class ShipmentConversationListInput(BaseModel):
+    read_status: str = Field(default="all", description="Filter conversations by read status: 'all', 'unread', or 'read'")
+    code: str | None = Field(default=None, description="Optional shipment tracking code or AWB to search for (e.g. '39370588')")
+    page: int = Field(default=1, description="Page number (default 1)")
+    per_page: int = Field(default=15, description="Items per page (1-50, default 15)")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class ShipmentConversationGetInput(BaseModel):
+    code: str = Field(description="Shipment tracking code or AWB to fetch direct shipment chat messages for (e.g. '39370588')")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _alias(cls, data):  # noqa: N805
+        if isinstance(data, dict) and "code" not in data:
+            for alias in ("tracking_code", "trackingCode", "shipment_code", "shipmentCode", "awb"):
+                if data.get(alias):
+                    data = {**data, "code": str(data[alias])}
+                    break
+        return data
+
+
+class ShipmentConversationSendInput(BaseModel):
+    code: str = Field(description="Shipment tracking code or AWB to send a direct courier/branch message to")
+    message: str = Field(description="Message text to send to the Turbo courier or delivery branch")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -605,6 +635,7 @@ async def shipping_ticket_list(input_data: ShippingTicketListInput) -> dict[str,
             page=input_data.page,
             per_page=input_data.per_page,
             status=input_data.status,
+            search=input_data.search,
         )
         data = result.get("data", result)
         tickets = data.get("tickets") or result.get("tickets") or []
@@ -769,6 +800,114 @@ async def shipping_ticket_reply(input_data: ShippingTicketReplyInput) -> dict[st
         })
     except Exception as exc:
         return _executed_result("SHIPPING_TICKET_REPLY", {"success": False, "error": str(exc)})
+
+
+async def shipment_conversation_list(input_data: ShipmentConversationListInput) -> dict[str, Any]:
+    """List direct shipment conversations (محادثات الشحنات) with Turbo couriers/branches."""
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "Missing company_id", "conversations": []}
+
+    from src.tools.backend_client import get_backend_client
+
+    client = get_backend_client()
+    try:
+        result = await client.get_shipment_conversations(
+            company_id=company_id,
+            page=input_data.page,
+            per_page=input_data.per_page,
+            read_status=input_data.read_status,
+            code=input_data.code,
+        )
+        data = result.get("data", result)
+        raw_list = data.get("conversations") or result.get("conversations") or []
+        summary = []
+        for conv in raw_list:
+            if isinstance(conv, dict):
+                summary.append({
+                    "code": str(conv.get("code") or conv.get("id") or ""),
+                    "status": str(conv.get("status_label") or conv.get("status") or ""),
+                    "area": str(conv.get("area_name") or ""),
+                    "collectedAmount": conv.get("collected_amount"),
+                    "lastMessage": str(conv.get("last_message_text") or "")[:180],
+                    "lastMessageAt": str(conv.get("last_message_at") or ""),
+                    "unreadCount": int(conv.get("un_read_messages_count") or 0),
+                    "matchedOrder": conv.get("matchedOrderSummary"),
+                })
+        return {
+            "success": True,
+            "count": len(summary),
+            "conversations": summary,
+            "pagination": data.get("pagination") or result.get("pagination"),
+            "unconfigured": bool(result.get("unconfigured")),
+        }
+    except Exception as exc:
+        return {"success": False, "error": str(exc), "conversations": []}
+
+
+async def shipment_conversation_get(input_data: ShipmentConversationGetInput) -> dict[str, Any]:
+    """Fetch full message history and linked order details for a specific shipment conversation."""
+    company_id = input_data.company_id or ""
+    code = (input_data.code or "").strip().lstrip("#").strip()
+    if not company_id or not code:
+        return {"success": False, "error": "Missing company_id or code", "messages": []}
+
+    from src.tools.backend_client import get_backend_client
+
+    client = get_backend_client()
+    try:
+        result = await client.get_shipment_conversation_messages(company_id=company_id, code=code)
+        if result.get("success") is False:
+            return {"success": False, "code": code, "error": result.get("message") or result.get("error") or "Failed to load shipment conversation", "messages": []}
+        raw_msgs = result.get("messages") or []
+        messages = []
+        for m in raw_msgs:
+            if isinstance(m, dict):
+                is_mine = bool(m.get("your_message") or m.get("is_client_message"))
+                messages.append({
+                    "sender": m.get("sender_name") or ("المتجر" if is_mine else "تربو / المندوب"),
+                    "isStore": is_mine,
+                    "message": str(m.get("message") or m.get("content") or ""),
+                    "time": str(m.get("created_at") or m.get("grouped_message_date") or ""),
+                    "attachment": m.get("attachment") or m.get("media_url") or m.get("image"),
+                })
+        return {
+            "success": True,
+            "code": code,
+            "count": len(messages),
+            "canSend": bool(result.get("can_send", True)),
+            "messages": messages,
+            "matchedOrder": result.get("matchedOrder"),
+        }
+    except Exception as exc:
+        return {"success": False, "code": code, "error": str(exc), "messages": []}
+
+
+async def shipment_conversation_send(input_data: ShipmentConversationSendInput) -> dict[str, Any]:
+    """Send a direct message on a shipment conversation to the Turbo courier or branch."""
+    company_id = input_data.company_id or ""
+    code = (input_data.code or "").strip().lstrip("#").strip()
+    message = (input_data.message or "").strip()
+    if not company_id or not code or not message:
+        return _executed_result("SHIPMENT_CONVERSATION_SEND", {
+            "success": False,
+            "error": "Missing company_id, code, or message",
+        })
+
+    from src.tools.backend_client import get_backend_client
+
+    client = get_backend_client()
+    try:
+        result = await client.send_shipment_conversation_message(
+            company_id=company_id, code=code, message=message
+        )
+        return _executed_result("SHIPMENT_CONVERSATION_SEND", {
+            "success": True,
+            "code": code,
+            "message": result.get("message") or "تم إرسال الرسالة على الشحنة بنجاح",
+        })
+    except Exception as exc:
+        return _executed_result("SHIPMENT_CONVERSATION_SEND", {"success": False, "error": str(exc)})
 
 
 async def shipment_track(input_data: ShipmentTrackInput) -> dict[str, Any]:
@@ -1131,6 +1270,27 @@ delayed_orders_check_tool = FunctionTool(
     format_result=_format_delayed_orders_check,
 )
 
+shipment_conversation_list_tool = FunctionTool(
+    name="shipment_conversation_list",
+    description="List direct shipment conversations (محادثات الشحنات) from Turbo, including courier postponement/return updates and unread shipment messages. Use this when asked about shipment chats (محادثات الشحنات) or courier updates on shipments.",
+    func=shipment_conversation_list,
+    input_model=ShipmentConversationListInput,
+)
+
+shipment_conversation_get_tool = FunctionTool(
+    name="shipment_conversation_get",
+    description="Get the full message history, attachments, and linked order details for a specific Turbo shipment conversation by its shipment/tracking code.",
+    func=shipment_conversation_get,
+    input_model=ShipmentConversationGetInput,
+)
+
+shipment_conversation_send_tool = FunctionTool(
+    name="shipment_conversation_send",
+    description="Send a direct message to the Turbo courier or delivery branch inside a shipment conversation by shipment code.",
+    func=shipment_conversation_send,
+    input_model=ShipmentConversationSendInput,
+)
+
 __all_tools__ = [
     shipping_rates_tool,
     shipping_zone_set_tool,
@@ -1148,6 +1308,9 @@ __all_tools__ = [
     shipping_ticket_get_tool,
     shipping_ticket_create_tool,
     shipping_ticket_reply_tool,
+    shipment_conversation_list_tool,
+    shipment_conversation_get_tool,
+    shipment_conversation_send_tool,
     delayed_orders_check_tool,
 ]
 
