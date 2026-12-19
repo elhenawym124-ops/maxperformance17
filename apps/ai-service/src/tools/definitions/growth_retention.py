@@ -1,27 +1,70 @@
-"""Coarse-grained composite tools for Growth, Retention, 24h Facebook Broadcast & Loyalty.
+"""Coarse-grained composite tools for Growth, Retention, 24h Facebook Broadcast, Loyalty & Automation.
 
 Follows 2026 DeepSeek Flash & Context Engineering laws:
 - Keep tool count compact via cohesive composite tools (action enums via Pydantic Literal).
 - Structured English JSON outputs for reliable LLM reasoning (never prose-only strings).
-- Fail-closed hard guards inside code (Meta 24h Messenger window enforcement, cashback/points caps).
+- Fail-closed hard guards inside code (Meta 24h Messenger window enforcement, cashback/discount/points caps,
+  schedule interval bounds, strict tenant isolation).
 - Mutating actions stay behind WRITE_TOOL_NAMES; read-only actions explicitly allowlisted in
   ``src/pipeline/approval_policy.py::CONDITIONAL_READ_ACTIONS``.
 """
 from __future__ import annotations
 
 import asyncio
+import json
+import re
+import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
 import structlog
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
+from sqlalchemy import text
 
+import src.db.session as _db_mod
 from src.tools.backend_client import get_backend_client
 
 logger = structlog.get_logger(__name__)
 
 _MAX_AI_CASHBACK_PERCENT = 50.0
+_MAX_AI_DISCOUNT_PERCENT = 50.0
 _MAX_AI_POINTS_DELTA = 10_000
+_DEFAULT_TZ = "Africa/Cairo"
+_TIME_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+
+_WA_ENGINE_KEYS = Literal[
+    "lead_followup",
+    "abandoned_cart",
+    "order_lifecycle",
+    "product_auto_send",
+    "retention_cadence",
+    "birthday_automation",
+    "occasions_campaigns",
+]
+
+
+def _compute_next_run_utc(
+    schedule_type: str,
+    interval_minutes: int,
+    target_time: str | None,
+    tz_name: str = _DEFAULT_TZ,
+) -> datetime:
+    """Compute naive UTC timestamp matching Prisma timestamp-without-tz column."""
+    now_utc = datetime.now(timezone.utc)
+    if schedule_type == "DAILY" and target_time:
+        try:
+            tz = ZoneInfo(tz_name or _DEFAULT_TZ)
+        except Exception:
+            tz = timezone(timedelta(hours=2))
+        hh, mm = (int(p) for p in target_time.split(":"))
+        local_now = now_utc.astimezone(tz)
+        candidate = local_now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+        if candidate <= local_now:
+            candidate += timedelta(days=1)
+        return candidate.astimezone(timezone.utc).replace(tzinfo=None)
+    return (now_utc + timedelta(minutes=max(15, interval_minutes))).replace(tzinfo=None)
 
 
 class FacebookBroadcast24hManageInput(BaseModel):
@@ -34,19 +77,28 @@ class FacebookBroadcast24hManageInput(BaseModel):
         default="PREVIEW_ACTIVE_24H",
         description=(
             "Action: PREVIEW_ACTIVE_24H (inspect count of active Messenger conversations within 24h), "
-            "LIST_CAMPAIGNS, GET_ANALYTICS, or CREATE_AND_SEND_24H (REQUIRES MERCHANT APPROVAL)."
+            "LIST_CAMPAIGNS, GET_ANALYTICS, or CREATE_AND_SEND_24H (one-shot, scheduled, or recurring "
+            "daily/weekly 24h broadcast — REQUIRES MERCHANT APPROVAL)."
         ),
     )
     campaign_name: str | None = Field(default=None, description="Campaign name for CREATE_AND_SEND_24H")
     message: str | None = Field(default=None, description="Arabic broadcast message text (supports {firstName})")
-    scheduled_at: str | None = Field(default=None, description="Optional ISO timestamp to schedule instead of immediate send")
-    max_recipients: int = Field(default=500, description="Max recipients cap (1..5000)")
+    scheduled_at: str | None = Field(default=None, description="Optional ISO timestamp for one-shot scheduled send")
+    recurrence: Literal["none", "daily", "weekly", "monthly"] | None = Field(
+        default=None,
+        description="Optional recurring schedule (daily/weekly/monthly). When set != 'none', BroadcastSchedulerService runs automatically.",
+    )
+    recurrence_interval: int = Field(default=1, description="Interval between recurrences (1..12)")
+    send_hour: int | None = Field(default=None, description="Send hour 0..23 required for recurring broadcasts")
+    send_minute: int = Field(default=0, description="Send minute 0..59 for recurring broadcasts")
+    only_new: bool | None = Field(default=None, description="For dynamic recurring broadcasts: send only to newly eligible contacts")
+    max_recipients: int = Field(default=500, description="Max recipients cap per run (1..5000)")
     limit: int = Field(default=10, description="Max campaigns when listing")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
 async def facebook_broadcast_24h_manage(input_data: FacebookBroadcast24hManageInput) -> dict[str, Any]:
-    """Manage Facebook Messenger 24-hour active-window broadcasts and analytics."""
+    """Manage Facebook Messenger 24-hour active-window broadcasts (one-shot, scheduled, recurring) and analytics."""
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "COMPANY_ID_REQUIRED"}
@@ -100,10 +152,18 @@ async def facebook_broadcast_24h_manage(input_data: FacebookBroadcast24hManageIn
             data = res.get("data", res) if isinstance(res, dict) else res
             return {"success": True, "action": "GET_ANALYTICS", "analytics": data}
 
-        # CREATE_AND_SEND_24H — fail-closed Meta 24h window guard + empty-audience guard
+        # CREATE_AND_SEND_24H — fail-closed Meta 24h window guard + empty-audience guard (for immediate send)
         msg = (input_data.message or "").strip()
         if not msg:
             return {"success": False, "error": "MESSAGE_TEXT_REQUIRED"}
+
+        recurrence = (input_data.recurrence or "none").strip().lower()
+        is_recurring = recurrence in ("daily", "weekly", "monthly")
+        if is_recurring:
+            if input_data.send_hour is None or not (0 <= int(input_data.send_hour) <= 23):
+                return {"success": False, "error": "SEND_HOUR_REQUIRED_0_23"}
+            if not (0 <= int(input_data.send_minute or 0) <= 59):
+                return {"success": False, "error": "INVALID_SEND_MINUTE_0_59"}
 
         lists_res = await client._request("GET", "/api/v1/broadcast/customer-lists", params=params_base)
         lists_data = lists_res.get("data", lists_res) if isinstance(lists_res, dict) else lists_res
@@ -114,7 +174,7 @@ async def facebook_broadcast_24h_manage(input_data: FacebookBroadcast24hManageIn
                     active_24h_count = int(item.get("count") or 0)
                     break
 
-        if active_24h_count <= 0 and not input_data.scheduled_at:
+        if active_24h_count <= 0 and not input_data.scheduled_at and not is_recurring:
             return {
                 "success": False,
                 "error": "EMPTY_AUDIENCE_24H",
@@ -132,10 +192,15 @@ async def facebook_broadcast_24h_manage(input_data: FacebookBroadcast24hManageIn
             "targetAudience": "all",
             "audienceMode": "dynamic",
             "audienceCriteria": {"type": "active", "hours": 24},
-            "onlyNew": False,
+            "onlyNew": bool(input_data.only_new) if input_data.only_new is not None else is_recurring,
             "maxRecipientsPerRun": capped_max,
         }
-        if input_data.scheduled_at:
+        if is_recurring:
+            create_payload["recurrence"] = recurrence
+            create_payload["recurrenceInterval"] = max(1, min(12, int(input_data.recurrence_interval or 1)))
+            create_payload["sendHour"] = int(input_data.send_hour)
+            create_payload["sendMinute"] = int(input_data.send_minute or 0)
+        elif input_data.scheduled_at:
             create_payload["scheduledAt"] = input_data.scheduled_at
 
         created_res = await client._request("POST", "/api/v1/broadcast/campaigns", json_body=create_payload)
@@ -143,6 +208,20 @@ async def facebook_broadcast_24h_manage(input_data: FacebookBroadcast24hManageIn
         campaign_id = str(created_data.get("id") or "")
         if not campaign_id:
             return {"success": False, "error": "CAMPAIGN_CREATE_NO_ID", "response": created_res}
+
+        if is_recurring:
+            return {
+                "success": True,
+                "action": "CREATE_AND_SEND_24H",
+                "status": "recurring_scheduled",
+                "campaignId": campaign_id,
+                "recurrence": recurrence,
+                "recurrenceInterval": create_payload["recurrenceInterval"],
+                "sendHour": create_payload["sendHour"],
+                "sendMinute": create_payload["sendMinute"],
+                "active24hCount": active_24h_count,
+                "nextRunAt": created_data.get("nextRunAt"),
+            }
 
         if input_data.scheduled_at:
             return {
@@ -178,6 +257,9 @@ class LoyaltyRetentionManageInput(BaseModel):
         "LIST_CUSTOMERS",
         "RE_ENGAGEMENT_PROSPECTS",
         "CUSTOMER_PORTAL",
+        "GET_NOTIFICATION_SCHEDULES",
+        "UPDATE_LOYALTY_CONFIG",
+        "UPDATE_NOTIFICATION_SCHEDULE",
         "UPDATE_CASHBACK",
         "UPDATE_POINTS",
         "ADD_POINTS",
@@ -188,28 +270,51 @@ class LoyaltyRetentionManageInput(BaseModel):
     ] = Field(
         default="OVERVIEW",
         description=(
-            "Read actions: OVERVIEW, LIST_CUSTOMERS, RE_ENGAGEMENT_PROSPECTS, CUSTOMER_PORTAL. "
-            "Write actions (REQUIRE MERCHANT APPROVAL): UPDATE_CASHBACK, UPDATE_POINTS, "
-            "ADD_POINTS, REDEEM_POINTS, ENROLL_CUSTOMER, SEND_TIER_CARD, UPDATE_REENGAGEMENT."
+            "Read actions: OVERVIEW, LIST_CUSTOMERS, RE_ENGAGEMENT_PROSPECTS, CUSTOMER_PORTAL, GET_NOTIFICATION_SCHEDULES. "
+            "Write actions (REQUIRE MERCHANT APPROVAL): UPDATE_LOYALTY_CONFIG (toggle tiers/autoDiscount/redeemPoints/cashback), "
+            "UPDATE_NOTIFICATION_SCHEDULE (toggle/delay automatic loyalty/cashback WhatsApp notifications), "
+            "UPDATE_CASHBACK, UPDATE_POINTS, ADD_POINTS, REDEEM_POINTS, ENROLL_CUSTOMER, SEND_TIER_CARD, UPDATE_REENGAGEMENT."
         ),
     )
     customer_id: str | None = Field(default=None, description="Customer ID (for portal/points/enroll/card actions)")
     program_id: str | None = Field(default=None, description="Loyalty program ID for ENROLL_CUSTOMER")
     points: int | None = Field(default=None, description="Points delta for ADD_POINTS or REDEEM_POINTS (1..10000)")
     reason: str | None = Field(default=None, description="Reason for points grant/redemption")
+    # Cashback / points rules
     cashback_percent: float | None = Field(default=None, description="Cashback percent (0..50)")
     cashback_max_per_order: float | None = Field(default=None, description="Optional max cashback amount per order")
     cashback_base: Literal["total", "subtotal"] | None = Field(default=None, description="Cashback calculation base")
     points_per_purchase: float | None = Field(default=None, description="Points earned per EGP spent")
     redemption_rate: float | None = Field(default=None, description="Points needed per 1 EGP discount")
     minimum_points: int | None = Field(default=None, description="Minimum points required to redeem")
-    silence_days: int | None = Field(default=None, description="Inactive days threshold for re-engagement win-back")
+    # Unified loyalty-config master switches
+    tiers_enabled: bool | None = Field(default=None, description="Enable/disable loyalty tiers (UPDATE_LOYALTY_CONFIG)")
+    auto_discount_enabled: bool | None = Field(default=None, description="Enable/disable post-delivery auto discount coupon")
+    redeem_points_enabled: bool | None = Field(default=None, description="Enable/disable customer points redemption at checkout")
+    cashback_enabled: bool | None = Field(default=None, description="Enable/disable CASHBACK loyalty program")
+    discount_percent: float | None = Field(default=None, description="Auto discount percent (0..50)")
+    validity_days: int | None = Field(default=None, description="Auto discount coupon validity days (1..90)")
+    convert_expired_to_cashback: bool | None = Field(default=None, description="Convert expired auto-discount coupon to cashback")
+    discount_combination: Literal["BEST", "ADDITIVE", "COMPOUND"] | None = Field(default=None, description="Discount combination mode")
+    max_total_discount_percent: float | None = Field(default=None, description="Max combined discount percent (0..50)")
+    # Loyalty notification schedule (13 automatic WhatsApp events)
+    event_type: str | None = Field(default=None, description="Notification eventType e.g. LOYALTY_POINTS_AWARDED, CASHBACK_CREDITED, LOYALTY_TIER_UPGRADED")
+    enabled: bool | None = Field(default=None, description="Enable/disable notification event")
+    active_channel: Literal["AUTO", "BAILEYS", "META_CLOUD"] | None = Field(default=None, description="Notification channel")
+    delay_value: int | None = Field(default=None, description="Notification delay value (>=0)")
+    delay_unit: Literal["MINUTES", "HOURS", "DAYS"] | None = Field(default=None, description="Notification delay unit")
+    # Re-engagement settings
+    inactive_days: int | None = Field(default=None, description="Inactive days threshold for win-back (1..365)")
+    silence_days: int | None = Field(default=None, description="Alias for inactive_days (backwards compatible)")
+    loop_occasion: bool | None = Field(default=None, description="Enable/disable occasion re-engagement loop")
+    loop_inactive: bool | None = Field(default=None, description="Enable/disable inactive win-back loop")
+    loop_points: bool | None = Field(default=None, description="Enable/disable points-holder re-engagement loop")
     limit: int = Field(default=20, description="Max rows for list actions")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
 async def loyalty_retention_manage(input_data: LoyaltyRetentionManageInput) -> dict[str, Any]:
-    """Read or update customer loyalty programs, tiers, cashback, points, and re-engagement flows."""
+    """Read or update customer loyalty programs, master config, notification schedules, cashback, points, and win-back flows."""
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "COMPANY_ID_REQUIRED"}
@@ -225,7 +330,7 @@ async def loyalty_retention_manage(input_data: LoyaltyRetentionManageInput) -> d
 
     try:
         if action == "OVERVIEW":
-            keys = ("programs", "tiers", "cashback", "points", "config", "reEngagement")
+            keys = ("programs", "tiers", "cashback", "points", "config", "reEngagement", "reEngagementSettings")
             results = await asyncio.gather(
                 _cap("GET", "/api/v1/hr/customer-loyalty/programs", params=params_base),
                 _cap("GET", "/api/v1/hr/customer-loyalty/tiers", params=params_base),
@@ -233,6 +338,7 @@ async def loyalty_retention_manage(input_data: LoyaltyRetentionManageInput) -> d
                 _cap("GET", "/api/v1/hr/customer-loyalty/points/settings", params=params_base),
                 _cap("GET", "/api/v1/hr/customer-loyalty/loyalty-config", params=params_base),
                 _cap("GET", "/api/v1/hr/customer-loyalty/re-engagement/counts", params=params_base),
+                _cap("GET", "/api/v1/hr/customer-loyalty/re-engagement/settings", params=params_base),
                 return_exceptions=True,
             )
             overview: dict[str, Any] = {}
@@ -273,7 +379,69 @@ async def loyalty_retention_manage(input_data: LoyaltyRetentionManageInput) -> d
             data = res.get("data", res) if isinstance(res, dict) else res
             return {"success": True, "action": "CUSTOMER_PORTAL", "customerId": input_data.customer_id, "portal": data}
 
+        if action == "GET_NOTIFICATION_SCHEDULES":
+            res = await _cap("GET", "/api/v1/hr/customer-loyalty/notifications/schedule", params=params_base)
+            data = res.get("data", res) if isinstance(res, dict) else res
+            return {"success": True, "action": "GET_NOTIFICATION_SCHEDULES", "schedules": data}
+
         # ── Write actions (approval-gated) with hard policy bounds ───────────
+        if action == "UPDATE_LOYALTY_CONFIG":
+            body: dict[str, Any] = {"companyId": company_id}
+            if input_data.tiers_enabled is not None:
+                body["tiersEnabled"] = bool(input_data.tiers_enabled)
+            if input_data.auto_discount_enabled is not None:
+                body["autoDiscountEnabled"] = bool(input_data.auto_discount_enabled)
+            if input_data.redeem_points_enabled is not None:
+                body["redeemPointsEnabled"] = bool(input_data.redeem_points_enabled)
+            if input_data.cashback_enabled is not None:
+                body["cashbackEnabled"] = bool(input_data.cashback_enabled)
+            if input_data.discount_percent is not None:
+                pct = float(input_data.discount_percent)
+                if pct < 0 or pct > _MAX_AI_DISCOUNT_PERCENT:
+                    return {
+                        "success": False,
+                        "error": "POLICY_VIOLATION_DISCOUNT_RANGE",
+                        "maxAllowedPercent": _MAX_AI_DISCOUNT_PERCENT,
+                    }
+                body["discountPercent"] = pct
+            if input_data.validity_days is not None:
+                body["validityDays"] = max(1, min(90, int(input_data.validity_days)))
+            if input_data.convert_expired_to_cashback is not None:
+                body["convertExpiredToCashback"] = bool(input_data.convert_expired_to_cashback)
+            if input_data.discount_combination is not None:
+                body["discountCombination"] = input_data.discount_combination
+            if input_data.max_total_discount_percent is not None:
+                max_pct = float(input_data.max_total_discount_percent)
+                if max_pct < 0 or max_pct > _MAX_AI_DISCOUNT_PERCENT:
+                    return {
+                        "success": False,
+                        "error": "POLICY_VIOLATION_MAX_DISCOUNT_RANGE",
+                        "maxAllowedPercent": _MAX_AI_DISCOUNT_PERCENT,
+                    }
+                body["maxTotalDiscountPercent"] = max_pct
+            if len(body) <= 1:
+                return {"success": False, "error": "NO_LOYALTY_CONFIG_FIELDS_PROVIDED"}
+            res = await _cap("PUT", "/api/v1/hr/customer-loyalty/loyalty-config", json_body=body)
+            return {"success": True, "action": "UPDATE_LOYALTY_CONFIG", "result": res}
+
+        if action == "UPDATE_NOTIFICATION_SCHEDULE":
+            ev = (input_data.event_type or "").strip().upper()
+            if not ev:
+                return {"success": False, "error": "EVENT_TYPE_REQUIRED"}
+            body = {"companyId": company_id, "eventType": ev}
+            if input_data.enabled is not None:
+                body["enabled"] = bool(input_data.enabled)
+            if input_data.active_channel is not None:
+                body["activeChannel"] = input_data.active_channel
+            if input_data.delay_value is not None:
+                body["delayValue"] = max(0, min(365, int(input_data.delay_value)))
+            if input_data.delay_unit is not None:
+                body["delayUnit"] = input_data.delay_unit
+            if len(body) <= 2:
+                return {"success": False, "error": "NO_SCHEDULE_FIELDS_PROVIDED"}
+            res = await _cap("PUT", "/api/v1/hr/customer-loyalty/notifications/schedule", json_body=body)
+            return {"success": True, "action": "UPDATE_NOTIFICATION_SCHEDULE", "result": res}
+
         if action == "UPDATE_CASHBACK":
             if input_data.cashback_percent is None:
                 return {"success": False, "error": "CASHBACK_PERCENT_REQUIRED"}
@@ -284,7 +452,7 @@ async def loyalty_retention_manage(input_data: LoyaltyRetentionManageInput) -> d
                     "error": "POLICY_VIOLATION_CASHBACK_RANGE",
                     "maxAllowedPercent": _MAX_AI_CASHBACK_PERCENT,
                 }
-            body: dict[str, Any] = {"companyId": company_id, "cashbackPercent": pct, "status": "ACTIVE"}
+            body = {"companyId": company_id, "cashbackPercent": pct, "status": "ACTIVE"}
             if input_data.cashback_max_per_order is not None:
                 body["maxPerOrder"] = max(0.0, float(input_data.cashback_max_per_order))
             if input_data.cashback_base is not None:
@@ -344,11 +512,22 @@ async def loyalty_retention_manage(input_data: LoyaltyRetentionManageInput) -> d
             return {"success": True, "action": "SEND_TIER_CARD", "result": res}
 
         if action == "UPDATE_REENGAGEMENT":
+            # Backend customerLoyaltyController reads `inactiveDays` and `loops.{occasion,inactive,points}`.
             body = {"companyId": company_id}
-            if input_data.silence_days is not None:
-                body["silenceDays"] = max(1, min(365, int(input_data.silence_days)))
+            days_val = input_data.inactive_days if input_data.inactive_days is not None else input_data.silence_days
+            if days_val is not None:
+                body["inactiveDays"] = max(1, min(365, int(days_val)))
+            loops: dict[str, bool] = {}
+            if input_data.loop_occasion is not None:
+                loops["occasion"] = bool(input_data.loop_occasion)
+            if input_data.loop_inactive is not None:
+                loops["inactive"] = bool(input_data.loop_inactive)
+            if input_data.loop_points is not None:
+                loops["points"] = bool(input_data.loop_points)
+            if loops:
+                body["loops"] = loops
             if len(body) <= 1:
-                return {"success": False, "error": "SILENCE_DAYS_REQUIRED"}
+                return {"success": False, "error": "REENGAGEMENT_FIELDS_REQUIRED"}
             res = await _cap("PUT", "/api/v1/hr/customer-loyalty/re-engagement/settings", json_body=body)
             return {"success": True, "action": "UPDATE_REENGAGEMENT", "result": res}
 
@@ -358,10 +537,256 @@ async def loyalty_retention_manage(input_data: LoyaltyRetentionManageInput) -> d
         return {"success": False, "action": action, "error": str(exc)}
 
 
+class GrowthAutomationManageInput(BaseModel):
+    action: Literal[
+        "READ_WHATSAPP_ENGINES",
+        "TOGGLE_WHATSAPP_ENGINE",
+        "LIST_SCHEDULES",
+        "UPSERT_SCHEDULE",
+        "TOGGLE_SCHEDULE",
+    ] = Field(
+        default="READ_WHATSAPP_ENGINES",
+        description=(
+            "Read actions: READ_WHATSAPP_ENGINES (inspect all 8 WhatsApp automation engines + telemetry), "
+            "LIST_SCHEDULES (list active/paused AI agent cron schedules). "
+            "Write actions (REQUIRE MERCHANT APPROVAL): TOGGLE_WHATSAPP_ENGINE, UPSERT_SCHEDULE (creates a real "
+            "DAILY or INTERVAL schedule in ai_agent_schedules executed 24/7 by scheduler_worker), TOGGLE_SCHEDULE."
+        ),
+    )
+    # WhatsApp unified automation engine controls
+    engine_key: _WA_ENGINE_KEYS | None = Field(default=None, description="WhatsApp automation engine key for TOGGLE_WHATSAPP_ENGINE")
+    enabled: bool | None = Field(default=None, description="Enable/disable target engine or schedule")
+    # ai_agent_schedules controls
+    schedule_id: str | None = Field(default=None, description="Existing schedule ID for TOGGLE_SCHEDULE or updating UPSERT_SCHEDULE")
+    agent_id: str | None = Field(default=None, description="Target AI agent ID (defaults to current agent)")
+    task_type: Literal["DAILY_BRIEFING", "DAILY_REPORT", "GROWTH_DIRECTOR", "GENERAL"] | None = Field(
+        default="DAILY_BRIEFING",
+        description="Scheduled task type executed by agent_worker",
+    )
+    schedule_type: Literal["DAILY", "INTERVAL"] | None = Field(
+        default="DAILY",
+        description="DAILY (at target_time HH:MM Africa/Cairo) or INTERVAL (every interval_minutes >= 15)",
+    )
+    target_time: str | None = Field(default="09:00", description="HH:MM 24h time in timezone for DAILY schedules")
+    interval_minutes: int = Field(default=60, description="Interval minutes (15..1440) for INTERVAL schedules")
+    timezone_name: str = Field(default=_DEFAULT_TZ, description="IANA timezone (default Africa/Cairo)")
+    prompt_instruction: str | None = Field(default=None, description="Instruction stored in schedule context JSON")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> dict[str, Any]:
+    """Inspect/toggle WhatsApp automation engines and manage real 24/7 ai_agent_schedules."""
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "COMPANY_ID_REQUIRED"}
+
+    client = get_backend_client()
+    action = input_data.action
+
+    try:
+        if action == "READ_WHATSAPP_ENGINES":
+            res = await client._request(
+                "GET",
+                "/api/v1/whatsapp/automation/unified-overview",
+                params={"companyId": company_id},
+            )
+            data = res.get("data", res) if isinstance(res, dict) else res
+            return {"success": True, "action": action, "overview": data}
+
+        if action == "TOGGLE_WHATSAPP_ENGINE":
+            if not input_data.engine_key:
+                return {"success": False, "error": "ENGINE_KEY_REQUIRED"}
+            if input_data.enabled is None:
+                return {"success": False, "error": "ENABLED_FLAG_REQUIRED"}
+            res = await client._request(
+                "POST",
+                f"/api/v1/whatsapp/automation/engines/{input_data.engine_key}/toggle",
+                json_body={"companyId": company_id, "enabled": bool(input_data.enabled)},
+            )
+            return {
+                "success": True,
+                "action": action,
+                "engineKey": input_data.engine_key,
+                "enabled": bool(input_data.enabled),
+                "result": res,
+            }
+
+        if _db_mod.async_session is None:
+            return {"success": False, "error": "SCHEDULER_DB_UNAVAILABLE"}
+
+        if action == "LIST_SCHEDULES":
+            async with _db_mod.async_session() as sess:
+                rows = (
+                    await sess.execute(
+                        text(
+                            """
+                            SELECT id, "agentId", "taskType", "scheduleType", "targetTime",
+                                   "intervalMinutes", timezone, enabled, "nextRunAt",
+                                   "lastRunAt", "lastStatus", "successCount", "failureCount", context
+                            FROM ai_agent_schedules
+                            WHERE "companyId" = :cid
+                            ORDER BY "createdAt" DESC
+                            LIMIT 50
+                            """
+                        ),
+                        {"cid": company_id},
+                    )
+                ).mappings().all()
+            schedules = [
+                {
+                    **dict(r),
+                    "nextRunAt": r["nextRunAt"].isoformat() if r["nextRunAt"] else None,
+                    "lastRunAt": r["lastRunAt"].isoformat() if r["lastRunAt"] else None,
+                }
+                for r in rows
+            ]
+            return {"success": True, "action": action, "count": len(schedules), "schedules": schedules}
+
+        if action == "TOGGLE_SCHEDULE":
+            if not input_data.schedule_id:
+                return {"success": False, "error": "SCHEDULE_ID_REQUIRED"}
+            if input_data.enabled is None:
+                return {"success": False, "error": "ENABLED_FLAG_REQUIRED"}
+            async with _db_mod.async_session() as sess:
+                res = await sess.execute(
+                    text(
+                        """
+                        UPDATE ai_agent_schedules
+                        SET enabled = :enabled, "updatedAt" = NOW()
+                        WHERE id = :sid AND "companyId" = :cid
+                        RETURNING id, enabled, "taskType", "scheduleType", "targetTime"
+                        """
+                    ),
+                    {"sid": input_data.schedule_id, "cid": company_id, "enabled": bool(input_data.enabled)},
+                )
+                row = res.mappings().first()
+                await sess.commit()
+            if not row:
+                return {"success": False, "error": "SCHEDULE_NOT_FOUND"}
+            return {"success": True, "action": action, "schedule": dict(row)}
+
+        # UPSERT_SCHEDULE — real row polled by scheduler_worker.py every 30s
+        sched_type = (input_data.schedule_type or "DAILY").upper()
+        task_type = (input_data.task_type or "DAILY_BRIEFING").upper()
+        tz_name = (input_data.timezone_name or _DEFAULT_TZ).strip() or _DEFAULT_TZ
+        target_time = (input_data.target_time or "09:00").strip() if sched_type == "DAILY" else None
+        if sched_type == "DAILY" and (not target_time or not _TIME_RE.match(target_time)):
+            return {"success": False, "error": "INVALID_TARGET_TIME_HH_MM"}
+        interval_min = max(15, min(1440, int(input_data.interval_minutes or 60)))
+        next_run_at = _compute_next_run_utc(sched_type, interval_min, target_time, tz_name)
+        is_enabled = True if input_data.enabled is None else bool(input_data.enabled)
+        context_obj = {
+            "source": "growth_automation_manage",
+            "instruction": (input_data.prompt_instruction or "").strip()[:1000],
+        }
+        context_json = json.dumps(context_obj, ensure_ascii=False)
+
+        async with _db_mod.async_session() as sess:
+            target_agent_id = (input_data.agent_id or "").strip()
+            if not target_agent_id:
+                row_agent = (
+                    await sess.execute(
+                        text(
+                            """
+                            SELECT id FROM ai.agents
+                            WHERE company_id = :cid AND role = 'GROWTH_DIRECTOR' AND status = 'ACTIVE'
+                            ORDER BY created_at DESC LIMIT 1
+                            """
+                        ),
+                        {"cid": company_id},
+                    )
+                ).first()
+                target_agent_id = str(row_agent[0]) if row_agent else ""
+            if not target_agent_id:
+                return {"success": False, "error": "NO_ACTIVE_GROWTH_AGENT_FOUND"}
+
+            if input_data.schedule_id:
+                upd = await sess.execute(
+                    text(
+                        """
+                        UPDATE ai_agent_schedules
+                        SET "taskType" = :task_type,
+                            "scheduleType" = :sched_type,
+                            "targetTime" = :target_time,
+                            "intervalMinutes" = :interval_min,
+                            timezone = :tz_name,
+                            enabled = :enabled,
+                            "nextRunAt" = :next_run,
+                            context = CAST(:ctx AS jsonb),
+                            "updatedAt" = NOW()
+                        WHERE id = :sid AND "companyId" = :cid
+                        RETURNING id, "agentId", "taskType", "scheduleType", "targetTime", "intervalMinutes", enabled, "nextRunAt"
+                        """
+                    ),
+                    {
+                        "sid": input_data.schedule_id,
+                        "cid": company_id,
+                        "task_type": task_type,
+                        "sched_type": sched_type,
+                        "target_time": target_time,
+                        "interval_min": interval_min,
+                        "tz_name": tz_name,
+                        "enabled": is_enabled,
+                        "next_run": next_run_at,
+                        "ctx": context_json,
+                    },
+                )
+                row = upd.mappings().first()
+                await sess.commit()
+                if not row:
+                    return {"success": False, "error": "SCHEDULE_NOT_FOUND"}
+                return {
+                    "success": True,
+                    "action": action,
+                    "schedule": {**dict(row), "nextRunAt": row["nextRunAt"].isoformat() if row["nextRunAt"] else None},
+                }
+
+            new_id = f"gsched_{uuid.uuid4().hex[:16]}"
+            ins = await sess.execute(
+                text(
+                    """
+                    INSERT INTO ai_agent_schedules (
+                        id, "companyId", "agentId", "taskType", "scheduleType",
+                        "targetTime", "intervalMinutes", timezone, enabled,
+                        "nextRunAt", context, "createdBy", "createdAt", "updatedAt"
+                    ) VALUES (
+                        :id, :cid, :agent_id, :task_type, :sched_type,
+                        :target_time, :interval_min, :tz_name, :enabled,
+                        :next_run, CAST(:ctx AS jsonb), 'growth_director', NOW(), NOW()
+                    )
+                    RETURNING id, "agentId", "taskType", "scheduleType", "targetTime", "intervalMinutes", enabled, "nextRunAt"
+                    """
+                ),
+                {
+                    "id": new_id,
+                    "cid": company_id,
+                    "agent_id": target_agent_id,
+                    "task_type": task_type,
+                    "sched_type": sched_type,
+                    "target_time": target_time,
+                    "interval_min": interval_min,
+                    "tz_name": tz_name,
+                    "enabled": is_enabled,
+                    "next_run": next_run_at,
+                    "ctx": context_json,
+                },
+            )
+            row = ins.mappings().first()
+            await sess.commit()
+            return {
+                "success": True,
+                "action": action,
+                "schedule": {**dict(row), "nextRunAt": row["nextRunAt"].isoformat() if row["nextRunAt"] else None},
+            }
+    except Exception as exc:
+        logger.error("growth_automation_manage_failed", action=action, error=str(exc))
+        return {"success": False, "action": action, "error": str(exc)}
+
+
 facebook_broadcast_24h_manage_tool = FunctionTool(
     name="facebook_broadcast_24h_manage",
     description=(
-        "Preview active-24h Messenger audience, list campaigns, read analytics, or create and send "
+        "Preview active-24h Messenger audience, list campaigns, read analytics, or create/send/schedule/recur "
         "a 24-hour Facebook Messenger broadcast campaign (CREATE_AND_SEND_24H REQUIRES MERCHANT APPROVAL)."
     ),
     func=facebook_broadcast_24h_manage,
@@ -371,14 +796,27 @@ facebook_broadcast_24h_manage_tool = FunctionTool(
 loyalty_retention_manage_tool = FunctionTool(
     name="loyalty_retention_manage",
     description=(
-        "Inspect loyalty programs, tiers, cashback, points, customer portal balances, and win-back prospects; "
-        "propose approval-gated updates to cashback, points rules, customer points, or tier cards."
+        "Inspect loyalty programs, tiers, cashback, points, notification schedules, and win-back prospects; "
+        "propose approval-gated updates to loyalty-config master switches (tiers/autoDiscount/redeemPoints/cashback), "
+        "notification schedules, cashback/points rules, re-engagement loops, customer points, or tier cards."
     ),
     func=loyalty_retention_manage,
     input_model=LoyaltyRetentionManageInput,
 )
 
+growth_automation_manage_tool = FunctionTool(
+    name="growth_automation_manage",
+    description=(
+        "Inspect or toggle the 8 unified WhatsApp automation engines (lead_followup, abandoned_cart, order_lifecycle, "
+        "product_auto_send, retention_cadence, birthday_automation, occasions_campaigns) and manage real 24/7 "
+        "ai_agent_schedules (DAILY/INTERVAL). All writes REQUIRE MERCHANT APPROVAL."
+    ),
+    func=growth_automation_manage,
+    input_model=GrowthAutomationManageInput,
+)
+
 __all_tools__ = [
     facebook_broadcast_24h_manage_tool,
     loyalty_retention_manage_tool,
+    growth_automation_manage_tool,
 ]

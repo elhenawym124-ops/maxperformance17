@@ -76,9 +76,11 @@ def test_growth_director_tool_budget_and_progressive_skills():
     resolved_names = {t.name for t in resolved}
     assert "facebook_broadcast_24h_manage" in resolved_names
     assert "loyalty_retention_manage" in resolved_names
+    assert "growth_automation_manage" in resolved_names
     assert "record_learned_rule" in resolved_names
     assert "manage_agent_skill" in resolved_names
-    assert len(resolved) <= 35
+    # Compact composite tools keep total resolved tools tight (growth_automation_manage adds +1).
+    assert len(resolved) <= 36
 
     static_block, _ = get_skills_block_parts(set(manifest["allowedSkills"]), user_message="الأداء عامل إيه؟")
     assert "<skills_available>" in static_block  # >4 skills activates progressive L0 disclosure

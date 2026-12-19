@@ -274,9 +274,10 @@ WRITE_TOOL_NAMES: set[str] = {
     "order_set_preparation_hold",
     "bot_automation_manage",
     "returns_settings_manage",
-    # Growth, 24h Broadcast & Loyalty Retention (conditional reads via approval_policy.py)
+    # Growth, 24h Broadcast, Loyalty Retention & Automation (conditional reads via approval_policy.py)
     "facebook_broadcast_24h_manage",
     "loyalty_retention_manage",
+    "growth_automation_manage",
 }
 
 DIRECT_WRITE_TOOL_NAMES: set[str] = {

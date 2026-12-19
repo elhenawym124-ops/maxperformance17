@@ -64,6 +64,7 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
         "orders_bulk_status_update",
         "facebook_broadcast_24h_manage",
         "loyalty_retention_manage",
+        "growth_automation_manage",
     }
 )
 
