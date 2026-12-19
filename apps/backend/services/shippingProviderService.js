@@ -912,6 +912,15 @@ const autoCreateShipmentsViaDistribution = async ({ prisma, orderId, companyId, 
       where: { id: orderId, companyId },
       include: {
         shipments: { select: { id: true, trackingNumber: true, externalShipmentId: true, status: true } },
+        orderItems: {
+          select: {
+            productId: true,
+            variantId: true,
+            quantity: true,
+            product: { select: { weight: true } },
+            productVariant: { select: { weight: true } },
+          },
+        },
       },
     });
     if (!order) return { skipped: false, reason: 'ORDER_NOT_FOUND' };

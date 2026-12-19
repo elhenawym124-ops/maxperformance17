@@ -5,7 +5,7 @@ import { CustomerRatingBadge } from "../../../../components/orders/CustomerRatin
 import type { Order } from "../../Orders";
 import type { OrdersMobileListHelpers } from "../OrdersMobileList";
 import { resolveOrderDiscountDisplay } from "../../utils/discountDisplay";
-import { getOrderCarrierLabel } from "../../../../utils/carrierDisplay";
+import { getOrderCarrierLabel, getSuggestedCarrierLabel } from "../../../../utils/carrierDisplay";
 
 export interface OrdersMobileCompactItemProps {
   order: Order;
@@ -49,6 +49,7 @@ export const OrdersMobileCompactItem: React.FC<OrdersMobileCompactItemProps> = (
     (order.affiliate as any)?.company?.name ||
     null;
   const carrierName = getOrderCarrierLabel(order);
+  const suggestedCarrierName = carrierName ? null : getSuggestedCarrierLabel(order);
 
   return (
     <>
@@ -107,6 +108,14 @@ export const OrdersMobileCompactItem: React.FC<OrdersMobileCompactItemProps> = (
               data-testid="order-mobile-carrier"
             >
               {carrierName}
+            </span>
+          ) : suggestedCarrierName ? (
+            <span
+              className="inline-flex max-w-[120px] items-center truncate rounded-full border border-dashed border-border/80 bg-muted/30 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground shrink-0"
+              title={`الشركة المقترحة حسب قواعد التوزيع: ${suggestedCarrierName}`}
+              data-testid="order-mobile-suggested-carrier"
+            >
+              مقترحة: {suggestedCarrierName}
             </span>
           ) : null}
         </div>

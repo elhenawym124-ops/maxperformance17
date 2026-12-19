@@ -37,6 +37,8 @@ const STRATEGY_LABELS: Record<string, string> = {
   WEIGHTED: "توزيع بأوزان",
   QUOTA_BATCH: "دفعات بحصص",
   LEAST_USED: "الأقل استخداماً",
+  CHEAPEST: "الأقل تكلفة",
+  FASTEST: "الأسرع توصيلاً",
   LEGACY_PRIORITY: "الترتيب القديم",
 };
 const REASON_LABELS: Record<string, string> = {
@@ -45,6 +47,8 @@ const REASON_LABELS: Record<string, string> = {
   QUOTA_BATCH_TURN: "دور الدفعة",
   LEAST_USED: "الأقل استخداماً",
   PRIORITY_ORDER: "الأولوية",
+  LOWEST_COST: "أقل تكلفة",
+  FASTEST_ETA: "أسرع مدة توصيل",
   FALLBACK_CARRIER: "شركة بديلة",
   LEGACY_RULES: "قواعد الشركة القديمة",
   OUT_OF_COVERAGE: "خارج التغطية",

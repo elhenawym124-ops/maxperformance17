@@ -2,7 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { summarizeOrderDocumentItems } from "../../../../../utils/orderDocumentQuantityOffers";
 import { hasPostPurchaseOffer } from "../../../../../utils/postPurchaseOfferBadge";
-import { getCarrierLabel } from "../../../../../utils/carrierDisplay";
+import { getCarrierLabel, getSuggestedCarrierLabel } from "../../../../../utils/carrierDisplay";
 import type { Order } from "../../../Orders";
 
 interface OrdersTableOrderNumberCellProps {
@@ -40,6 +40,7 @@ export const OrdersTableOrderNumberCell: React.FC<OrdersTableOrderNumberCellProp
     carrierProviderKey,
     order.shippingCompany?.name || activeShipment?.shippingCompany?.name || null,
   );
+  const suggestedCarrierName = carrierName ? null : getSuggestedCarrierLabel(order);
 
   return (
     <td className={cellPadding}>
@@ -107,6 +108,14 @@ export const OrdersTableOrderNumberCell: React.FC<OrdersTableOrderNumberCellProp
             data-testid="order-row-carrier"
           >
             <span className="truncate">{carrierName}</span>
+          </div>
+        ) : suggestedCarrierName ? (
+          <div
+            className="inline-flex max-w-[180px] items-center gap-1 self-start rounded-md border border-dashed border-border/80 bg-muted/30 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+            title={`الشركة المقترحة حسب قواعد التوزيع: ${suggestedCarrierName}`}
+            data-testid="order-row-suggested-carrier"
+          >
+            <span className="truncate">مقترحة: {suggestedCarrierName}</span>
           </div>
         ) : null}
         {orderItemsSummary.hasQuantityOffers && (

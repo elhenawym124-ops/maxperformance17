@@ -4,7 +4,7 @@ import { ChevronLeft, Copy, Undo2 } from "lucide-react";
 import type { Order } from "../../Orders";
 import type { OrdersMobileListHelpers } from "../OrdersMobileList";
 import { resolveOrderDiscountDisplay } from "../../utils/discountDisplay";
-import { getOrderCarrierLabel } from "../../../../utils/carrierDisplay";
+import { getOrderCarrierLabel, getSuggestedCarrierLabel } from "../../../../utils/carrierDisplay";
 
 export interface OrdersMobileComfortableItemProps {
   order: Order;
@@ -52,6 +52,7 @@ export const OrdersMobileComfortableItem: React.FC<OrdersMobileComfortableItemPr
     (order.affiliate as any)?.company?.name ||
     null;
   const carrierName = getOrderCarrierLabel(order);
+  const suggestedCarrierName = carrierName ? null : getSuggestedCarrierLabel(order);
 
   return (
     <>
@@ -112,6 +113,14 @@ export const OrdersMobileComfortableItem: React.FC<OrdersMobileComfortableItemPr
                 data-testid="order-mobile-carrier"
               >
                 {carrierName}
+              </span>
+            ) : suggestedCarrierName ? (
+              <span
+                className="inline-flex max-w-[140px] items-center truncate rounded-full border border-dashed border-border/80 bg-muted/30 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground shrink-0"
+                title={`الشركة المقترحة حسب قواعد التوزيع: ${suggestedCarrierName}`}
+                data-testid="order-mobile-suggested-carrier"
+              >
+                مقترحة: {suggestedCarrierName}
               </span>
             ) : null}
           </div>

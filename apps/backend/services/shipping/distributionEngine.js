@@ -9,11 +9,23 @@
  * oversell a quota or skip a turn.
  */
 
-const { getCarrierRoutingPolicy, getTodayCarrierCounts } = require('./carrierRoutingService');
+const {
+  getCarrierRoutingPolicy,
+  getTodayCarrierCounts,
+  selectCarrierForOrder,
+} = require('./carrierRoutingService');
 const { normalizeGovernorateName } = require('../../utils/orderLocationNormalizer');
 const { calculateCollectableCodAmount } = require('../../utils/shippingFinancialUtils');
 
-const STRATEGIES = Object.freeze(['PRIORITY', 'ROUND_ROBIN', 'WEIGHTED', 'QUOTA_BATCH', 'LEAST_USED']);
+const STRATEGIES = Object.freeze([
+  'PRIORITY',
+  'ROUND_ROBIN',
+  'WEIGHTED',
+  'QUOTA_BATCH',
+  'LEAST_USED',
+  'CHEAPEST',
+  'FASTEST',
+]);
 const RESET_PERIODS = Object.freeze(['NONE', 'DAILY', 'WEEKLY', 'MONTHLY']);
 const ON_EXHAUSTED = Object.freeze(['NEXT_MEMBER', 'FALLBACK_CARRIER', 'STOP_AND_ALERT']);
 const SERIALIZABLE_RETRIES = 8;
@@ -93,6 +105,25 @@ function getPeriodKey(resetPeriod, timeZone = 'Africa/Cairo', now = new Date()) 
   return `W:${date.toISOString().slice(0, 10)}`;
 }
 
+function parseTimeParts(now = new Date(), timeZone = 'Africa/Cairo') {
+  try {
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: timeZone || 'Africa/Cairo',
+      hour: '2-digit',
+      hourCycle: 'h23',
+      weekday: 'short',
+    });
+    const parts = formatter.formatToParts(new Date(now));
+    const weekdayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? 0);
+    const weekday = weekdayMap[parts.find((part) => part.type === 'weekday')?.value] ?? 0;
+    return { hour: Number.isFinite(hour) ? hour : 0, weekday };
+  } catch (_) {
+    const date = new Date(now);
+    return { hour: date.getUTCHours(), weekday: date.getUTCDay() };
+  }
+}
+
 function buildOrderContext(order = {}) {
   const normalizedGovernorate =
     normalizeGovernorateName(
@@ -106,16 +137,47 @@ function buildOrderContext(order = {}) {
   } catch (_) {
     codAmount = Math.max(0, Number(order.total || 0));
   }
+  const itemRows = Array.isArray(order.items)
+    ? order.items
+    : Array.isArray(order.orderItems)
+      ? order.orderItems
+      : [];
+  let calculatedWeightKg = 0;
+  const productIds = new Set();
+  for (const item of itemRows) {
+    const productId = item?.productId || item?.product?.id || item?.variant?.productId;
+    if (productId) productIds.add(String(productId));
+    const variantId = item?.variantId || item?.productVariantId;
+    if (variantId) productIds.add(String(variantId));
+    const quantity = Math.max(0, Number(item?.quantity ?? 1) || 0);
+    const rawWeight =
+      item?.weight ??
+      item?.weightKg ??
+      item?.productVariant?.weight ??
+      item?.variant?.weight ??
+      item?.product?.weight ??
+      0;
+    const weight = Number(rawWeight);
+    if (Number.isFinite(weight) && weight > 0) calculatedWeightKg += weight * quantity;
+  }
+  const metadata = parseJsonObject(order.metadata);
+  const explicitWeight = Number(
+    order.totalWeightKg ?? order.weightKg ?? metadata.totalWeightKg ?? metadata.weightKg ?? 0,
+  );
+  const weightKg =
+    Number.isFinite(explicitWeight) && explicitWeight > 0 ? explicitWeight : calculatedWeightKg;
   return {
     normalizedGovernorate,
     city: normalizeText(order.city),
     codAmount,
     orderTotal: Math.max(0, Number(order.total || 0)),
     storeId: order.storeId ? String(order.storeId) : null,
+    weightKg: Number.isFinite(weightKg) ? weightKg : 0,
+    productIds: [...productIds],
   };
 }
 
-function groupMatchesScope(scopeRaw, order, ctx) {
+function groupMatchesScope(scopeRaw, order, ctx, { now = new Date(), timeZone = 'Africa/Cairo' } = {}) {
   const scope = parseJsonObject(scopeRaw);
   if (Object.keys(scope).length === 0) return true;
 
@@ -145,6 +207,37 @@ function groupMatchesScope(scopeRaw, order, ctx) {
   if (Number.isFinite(minTotal) && minTotal > 0 && ctx.orderTotal < minTotal) return false;
   const maxTotal = Number(scope.maxOrderTotal);
   if (Number.isFinite(maxTotal) && maxTotal > 0 && ctx.orderTotal > maxTotal) return false;
+
+  const minWeight = Number(scope.minWeightKg);
+  if (Number.isFinite(minWeight) && minWeight > 0 && Number(ctx.weightKg || 0) < minWeight) return false;
+  const maxWeight = Number(scope.maxWeightKg);
+  if (Number.isFinite(maxWeight) && maxWeight > 0 && Number(ctx.weightKg || 0) > maxWeight) return false;
+
+  const weekdaysRaw = Array.isArray(scope.weekdays)
+    ? scope.weekdays
+    : Array.isArray(scope.workingDays)
+      ? scope.workingDays
+      : [];
+  const weekdays = weekdaysRaw.map((day) => Number(day)).filter((day) => Number.isInteger(day) && day >= 0 && day <= 6);
+  const hasHourWindow =
+    scope.hourStart !== undefined && scope.hourStart !== null && String(scope.hourStart).trim() !== '' &&
+    scope.hourEnd !== undefined && scope.hourEnd !== null && String(scope.hourEnd).trim() !== '';
+  if (weekdays.length > 0 || hasHourWindow) {
+    const { hour, weekday } = parseTimeParts(now, timeZone);
+    if (weekdays.length > 0 && !weekdays.includes(weekday)) return false;
+    if (hasHourWindow) {
+      const start = Math.max(0, Math.min(23, Math.floor(Number(scope.hourStart))));
+      const end = Math.max(0, Math.min(23, Math.floor(Number(scope.hourEnd))));
+      const inWindow = start <= end ? hour >= start && hour <= end : hour >= start || hour <= end;
+      if (!inWindow) return false;
+    }
+  }
+
+  const orderProductIds = new Set((ctx.productIds || []).map(String));
+  const includeProducts = normalizeList(scope.productIds ?? scope.includeProductIds).map(String);
+  if (includeProducts.length > 0 && !includeProducts.some((id) => orderProductIds.has(id))) return false;
+  const excludeProducts = normalizeList(scope.excludeProductIds).map(String);
+  if (excludeProducts.length > 0 && excludeProducts.some((id) => orderProductIds.has(id))) return false;
 
   return true;
 }
@@ -213,6 +306,14 @@ function indexedMember(member, carrier, policy, index) {
       member.quota === null || member.quota === undefined || member.quota === ''
         ? null
         : Math.max(0, Math.floor(Number(member.quota))),
+    cost:
+      member.cost === null || member.cost === undefined || member.cost === '' || !Number.isFinite(Number(member.cost))
+        ? null
+        : Math.max(0, Number(member.cost)),
+    etaDays:
+      member.etaDays === null || member.etaDays === undefined || member.etaDays === '' || !Number.isFinite(Number(member.etaDays))
+        ? null
+        : Math.max(0, Math.floor(Number(member.etaDays))),
   };
 }
 
@@ -356,6 +457,39 @@ function computeStrategySelection({
     };
   }
 
+  if (normalized === 'CHEAPEST' || normalized === 'FASTEST') {
+    const sorted = sortMembers(candidates, 'order');
+    const metricKey = normalized === 'CHEAPEST' ? 'cost' : 'etaDays';
+    let chosen = sorted[0];
+    let chosenMetric = Number(chosen[metricKey]);
+    if (chosen[metricKey] === null || chosen[metricKey] === undefined || !Number.isFinite(chosenMetric)) {
+      chosenMetric = Number.POSITIVE_INFINITY;
+    }
+    for (const item of sorted.slice(1)) {
+      const rawMetric = item[metricKey];
+      const metric = rawMetric === null || rawMetric === undefined || !Number.isFinite(Number(rawMetric))
+        ? Number.POSITIVE_INFINITY
+        : Number(rawMetric);
+      if (metric < chosenMetric) {
+        chosen = item;
+        chosenMetric = metric;
+      }
+    }
+    const before = readState(chosen.member.id);
+    return {
+      selected: chosen,
+      nextCursor: Number(groupState.cursor || 0),
+      stateUpdates: [
+        {
+          memberId: chosen.member.id,
+          usedCount: Number(before.usedCount || 0) + 1,
+          currentWeight: Number(before.currentWeight || 0),
+        },
+      ],
+      reason: normalized === 'CHEAPEST' ? 'LOWEST_COST' : 'FASTEST_ETA',
+    };
+  }
+
   // PRIORITY (default)
   const sorted = sortMembers(candidates, 'priority');
   const selected = sorted[0];
@@ -460,44 +594,56 @@ async function resolveCarrierForOrder({
   now = new Date(),
   timeZone = 'Africa/Cairo',
   allowManual = false,
+  preloaded = null,
 }) {
   if (!prisma || !companyId || !order) {
     return { found: false, carrier: null, reason: 'MISSING_ARGS' };
   }
-  if (!prisma.shippingDistributionGroup?.findMany) {
+  if (!prisma.shippingDistributionGroup?.findMany && !preloaded) {
     return { found: false, carrier: null, reason: 'MODEL_UNAVAILABLE' };
   }
 
   let groups = [];
-  try {
-    groups = await prisma.shippingDistributionGroup.findMany({
-      where: { companyId, isActive: true },
-      include: { members: { where: { isActive: true } } },
-      orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
-    });
-  } catch (error) {
-    console.warn('[DISTRIBUTION] could not load groups:', error.message);
-    return { found: false, carrier: null, reason: 'ENGINE_UNAVAILABLE', error: error.message };
-  }
-  if (!groups || groups.length === 0) {
-    return { found: false, carrier: null, reason: 'NO_DISTRIBUTION_GROUP' };
-  }
+  let carrierById;
+  let todayCounts;
+  if (preloaded) {
+    groups = preloaded.groups || [];
+    if (!groups.length) {
+      return { found: false, carrier: null, reason: 'NO_DISTRIBUTION_GROUP' };
+    }
+    carrierById = preloaded.carrierById || new Map((preloaded.activeCarriers || []).map((c) => [c.id, c]));
+    todayCounts = preloaded.todayCounts || new Map();
+  } else {
+    try {
+      groups = await prisma.shippingDistributionGroup.findMany({
+        where: { companyId, isActive: true },
+        include: { members: { where: { isActive: true } } },
+        orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      });
+    } catch (error) {
+      console.warn('[DISTRIBUTION] could not load groups:', error.message);
+      return { found: false, carrier: null, reason: 'ENGINE_UNAVAILABLE', error: error.message };
+    }
+    if (!groups || groups.length === 0) {
+      return { found: false, carrier: null, reason: 'NO_DISTRIBUTION_GROUP' };
+    }
 
-  let activeCarriers = [];
-  try {
-    activeCarriers = await prisma.shippingCompany.findMany({ where: { companyId, isActive: true } });
-  } catch (error) {
-    console.warn('[DISTRIBUTION] could not load carriers:', error.message);
-    return { found: false, carrier: null, reason: 'CARRIERS_UNAVAILABLE', error: error.message };
+    let activeCarriers = [];
+    try {
+      activeCarriers = await prisma.shippingCompany.findMany({ where: { companyId, isActive: true } });
+    } catch (error) {
+      console.warn('[DISTRIBUTION] could not load carriers:', error.message);
+      return { found: false, carrier: null, reason: 'CARRIERS_UNAVAILABLE', error: error.message };
+    }
+    carrierById = new Map((activeCarriers || []).map((carrier) => [carrier.id, carrier]));
+    todayCounts = await getTodayCarrierCounts(prisma, companyId, activeCarriers || []);
   }
-  const carrierById = new Map((activeCarriers || []).map((carrier) => [carrier.id, carrier]));
-  const todayCounts = await getTodayCarrierCounts(prisma, companyId, activeCarriers || []);
   const ctx = buildOrderContext(order);
   const excludeSet = new Set((excludeCarrierIds || []).filter(Boolean));
 
   for (const group of groups) {
     if (String(group.isActive) !== 'true' && group.isActive !== true) continue;
-    if (!groupMatchesScope(group.scope, order, ctx)) continue;
+    if (!groupMatchesScope(group.scope, order, ctx, { now, timeZone })) continue;
 
     const periodKey = getPeriodKey(group.resetPeriod, timeZone, now);
     const strategy = normalizeStrategy(group.strategy);
@@ -554,8 +700,27 @@ async function resolveCarrierForOrder({
           await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))::text AS lock_result`;
         } catch (_) {}
       }
-      let groupState = await readGroupState(tx, group.id, periodKey);
-      const memberStates = await readMemberStates(tx, candidates.map((c) => c.member.id), periodKey);
+      let groupState;
+      let memberStates;
+      if (dryRun && preloaded?.stateCache instanceof Map) {
+        const cacheKey = `${group.id}:${periodKey}`;
+        let cached = preloaded.stateCache.get(cacheKey);
+        if (!cached) {
+          const cachedGroupState = await readGroupState(tx, group.id, periodKey);
+          const cachedMemberStates = await readMemberStates(
+            tx,
+            (group.members || []).map((member) => member.id),
+            periodKey,
+          );
+          cached = { groupState: cachedGroupState, memberStates: cachedMemberStates };
+          preloaded.stateCache.set(cacheKey, cached);
+        }
+        groupState = cached.groupState;
+        memberStates = cached.memberStates;
+      } else {
+        groupState = await readGroupState(tx, group.id, periodKey);
+        memberStates = await readMemberStates(tx, candidates.map((c) => c.member.id), periodKey);
+      }
 
       if (!dryRun) {
         if (!groupState?.id) {
@@ -813,12 +978,152 @@ async function releaseCarrierDecision(prisma, decisionId, { reason = 'PROVIDER_F
   }
 }
 
+/** Load groups/carriers/today counts once for batch suggestions (no writes). */
+async function preloadCarrierResolution(prisma, companyId) {
+  let groups = [];
+  let activeCarriers = [];
+  try {
+    if (prisma?.shippingDistributionGroup?.findMany) {
+      groups = await prisma.shippingDistributionGroup.findMany({
+        where: { companyId, isActive: true },
+        include: { members: { where: { isActive: true } } },
+        orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      });
+    }
+  } catch (_) {
+    groups = [];
+  }
+  try {
+    activeCarriers = await prisma.shippingCompany.findMany({ where: { companyId, isActive: true } });
+  } catch (_) {
+    activeCarriers = [];
+  }
+  let todayCounts = new Map();
+  try {
+    todayCounts = await getTodayCarrierCounts(prisma, companyId, activeCarriers || []);
+  } catch (_) {
+    todayCounts = new Map();
+  }
+  return {
+    groups: groups || [],
+    activeCarriers: activeCarriers || [],
+    carrierById: new Map((activeCarriers || []).map((carrier) => [carrier.id, carrier])),
+    todayCounts,
+    stateCache: new Map(),
+  };
+}
+
+function orderHasAssignedCarrier(order) {
+  if (!order) return false;
+  if (
+    order.carrierCompanyId ||
+    order.carrierProviderKey ||
+    order.carrierTrackingNumber ||
+    order.shippingCompanyId ||
+    order.shippingCompany?.id ||
+    order.providerKey ||
+    order.trackingNumber ||
+    order.turboTrackingNumber
+  ) {
+    return true;
+  }
+  if (Array.isArray(order.shipments)) {
+    return order.shipments.some((shipment) => {
+      const status = String(shipment?.status || '').toUpperCase();
+      if (status === 'CANCELLED' || status === 'FAILED') return false;
+      return Boolean(
+        shipment?.shippingCompanyId ||
+        shipment?.shippingCompany?.id ||
+        shipment?.carrierType ||
+        shipment?.trackingNumber ||
+        shipment?.externalShipmentId,
+      );
+    });
+  }
+  return false;
+}
+
+/**
+ * Attach read-only suggested carrier fields to orders without touching counters.
+ * Uses active distribution groups; falls back to the legacy per-carrier rules.
+ */
+async function attachCarrierSuggestions(prisma, companyId, orders, options = {}) {
+  if (!prisma || !companyId || !Array.isArray(orders) || orders.length === 0) return orders;
+  const timeZone = options.timeZone || 'Africa/Cairo';
+  const now = options.now || new Date();
+  let preloaded = options.preloaded || null;
+  if (!preloaded) {
+    try {
+      preloaded = await preloadCarrierResolution(prisma, companyId);
+    } catch (_) {
+      return orders;
+    }
+  }
+  const activeCarriers = preloaded.activeCarriers || [...preloaded.carrierById.values()];
+  const legacyCarriers = activeCarriers.filter((carrier) => {
+    const providerKey = String(carrier.providerKey || 'MANUAL').toUpperCase();
+    const mode = String(carrier.integrationMode || '').toUpperCase();
+    return providerKey !== 'MANUAL' && mode !== 'MANUAL';
+  });
+
+  for (const order of orders) {
+    if (!order || orderHasAssignedCarrier(order)) continue;
+    let resolution = null;
+    try {
+      resolution = await resolveCarrierForOrder({
+        prisma,
+        companyId,
+        order,
+        dryRun: true,
+        timeZone,
+        now,
+        preloaded,
+      });
+    } catch (_) {
+      resolution = null;
+    }
+    if (resolution?.found && resolution.carrier) {
+      order.suggestedCarrierId = resolution.carrier.id;
+      order.suggestedCarrierName = resolution.carrier.name || null;
+      order.suggestedCarrierProviderKey = resolution.carrier.providerKey || null;
+      order.suggestedCarrierStrategy = resolution.strategy || null;
+      order.suggestedCarrierGroupName = resolution.group?.name || null;
+      order.suggestedCarrierReason = resolution.reason || null;
+      continue;
+    }
+    if (
+      !resolution ||
+      ['NO_DISTRIBUTION_GROUP', 'MODEL_UNAVAILABLE', 'ENGINE_UNAVAILABLE'].includes(resolution.reason)
+    ) {
+      try {
+        if (legacyCarriers.length > 0) {
+          const legacy = selectCarrierForOrder({
+            order,
+            carriers: legacyCarriers,
+            todayCounts: preloaded.todayCounts || new Map(),
+          });
+          if (legacy?.carrier) {
+            order.suggestedCarrierId = legacy.carrier.id;
+            order.suggestedCarrierName = legacy.carrier.name || null;
+            order.suggestedCarrierProviderKey = legacy.carrier.providerKey || null;
+            order.suggestedCarrierStrategy = 'LEGACY_PRIORITY';
+            order.suggestedCarrierGroupName = null;
+            order.suggestedCarrierReason = 'LEGACY_RULES';
+          }
+        }
+      } catch (_) {}
+    }
+  }
+  return orders;
+}
+
 module.exports = {
   STRATEGIES,
   RESET_PERIODS,
   ON_EXHAUSTED,
   parseJsonObject,
   parseJsonArray,
+  parseTimeParts,
   getPeriodKey,
   buildOrderContext,
   groupMatchesScope,
@@ -827,4 +1132,7 @@ module.exports = {
   resolveCarrierForOrder,
   confirmCarrierDecision,
   releaseCarrierDecision,
+  preloadCarrierResolution,
+  orderHasAssignedCarrier,
+  attachCarrierSuggestions,
 };

@@ -57,12 +57,24 @@ function normalizeMembers(rawMembers, carriersById, fallbackBatch = true) {
       quotaRaw === null || quotaRaw === undefined || String(quotaRaw).trim() === ''
         ? null
         : asInt(quotaRaw, 0, 0);
+    const costRaw = raw?.cost;
+    const cost =
+      costRaw === null || costRaw === undefined || String(costRaw).trim() === '' || !Number.isFinite(Number(costRaw))
+        ? null
+        : Math.max(0, Number(costRaw));
+    const etaRaw = raw?.etaDays;
+    const etaDays =
+      etaRaw === null || etaRaw === undefined || String(etaRaw).trim() === '' || !Number.isFinite(Number(etaRaw))
+        ? null
+        : Math.max(0, Math.floor(Number(etaRaw)));
     members.push({
       shippingCompanyId,
       isActive: raw?.isActive !== false,
       priority: asInt(raw?.priority, 100, 0),
       weight: Math.max(1, asInt(raw?.weight, 1, 1)),
       quota,
+      cost,
+      etaDays,
       batchOrder: asInt(raw?.batchOrder, fallbackBatch ? index : 0, 0),
     });
   });
@@ -137,6 +149,8 @@ async function serializeGroup(prisma, group, carriersMap, timeZone) {
         priority: member.priority,
         weight: member.weight,
         quota: member.quota,
+        cost: member.cost ?? null,
+        etaDays: member.etaDays ?? null,
         batchOrder: member.batchOrder,
         usedCount: Number(state?.usedCount || 0),
         currentWeight: Number(state?.currentWeight || 0),

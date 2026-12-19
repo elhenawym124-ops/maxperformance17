@@ -1,6 +1,6 @@
 import React from "react";
 import { TruckIcon } from "@heroicons/react/24/outline";
-import { getCarrierLabel } from "../../../../utils/carrierDisplay";
+import { getCarrierLabel, getSuggestedCarrierLabel } from "../../../../utils/carrierDisplay";
 import type { PreparationOrder } from "../types";
 
 interface PreparationCarrierBadgeProps {
@@ -12,6 +12,10 @@ interface PreparationCarrierBadgeProps {
     | "carrierShipmentStatus"
     | "turboTrackingNumber"
     | "shipments"
+    | "suggestedCarrierName"
+    | "suggestedCarrierProviderKey"
+    | "suggestedCarrierStrategy"
+    | "suggestedCarrierGroupName"
   >;
   className?: string;
   showTracking?: boolean;
@@ -28,6 +32,21 @@ export const PreparationCarrierBadge: React.FC<PreparationCarrierBadgeProps> = (
     order.turboTrackingNumber ||
     order.shipments?.find((s) => String(s.status || "").toUpperCase() !== "CANCELLED")?.trackingNumber ||
     null;
+
+  const suggestedCarrierName = carrierName ? null : getSuggestedCarrierLabel(order);
+
+  if (!carrierName && suggestedCarrierName) {
+    return (
+      <span
+        className={`inline-flex max-w-full items-center gap-1 rounded-md border border-dashed border-border/80 bg-muted/30 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground ${className}`}
+        title={`الشركة المقترحة حسب قواعد التوزيع: ${suggestedCarrierName}${order.suggestedCarrierGroupName ? ` — ${order.suggestedCarrierGroupName}` : ""}`}
+        data-testid="prep-suggested-carrier"
+      >
+        <TruckIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span className="truncate">مقترحة: {suggestedCarrierName}</span>
+      </span>
+    );
+  }
 
   if (!carrierName) {
     return (

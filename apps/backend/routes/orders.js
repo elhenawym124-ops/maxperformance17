@@ -6033,6 +6033,17 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
       console.log(`📊 [ORDERS] Returning ${paginatedOrders.length} orders (Page ${page}/${Math.ceil(totalOrders / limit)})`);
     }
 
+    try {
+      if (Array.isArray(paginatedOrders) && paginatedOrders.length > 0) {
+        const { attachCarrierSuggestions } = require('../services/shipping/distributionEngine');
+        await attachCarrierSuggestions(getSharedPrismaClient(), companyId, paginatedOrders, {
+          timeZone: companyTimezone || 'Africa/Cairo',
+        });
+      }
+    } catch (suggestionError) {
+      console.warn('[ORDERS] /simple carrier suggestions failed:', suggestionError.message);
+    }
+
     const responsePayload = {
       success: true,
       data: paginatedOrders,

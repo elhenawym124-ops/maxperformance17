@@ -72,6 +72,29 @@ describe('distributionEngine.groupMatchesScope', () => {
     expect(groupMatchesScope(JSON.stringify({ maxCod: 1000 }), {}, ctx)).toBe(false);
     expect(groupMatchesScope(JSON.stringify({ minCod: 1000, maxCod: 2000 }), {}, ctx)).toBe(true);
   });
+
+  test('weight, products, working days and hours filters apply from order context', () => {
+    const weightedCtx = buildOrderContext({
+      governorate: 'القاهرة',
+      total: 1000,
+      metadata: { totalWeightKg: 4.5 },
+      items: [{ productId: 'prod-1', quantity: 1 }, { productId: 'prod-2', quantity: 2 }],
+    });
+    expect(groupMatchesScope(JSON.stringify({ maxWeightKg: 5 }), {}, weightedCtx)).toBe(true);
+    expect(groupMatchesScope(JSON.stringify({ maxWeightKg: 3 }), {}, weightedCtx)).toBe(false);
+    expect(groupMatchesScope(JSON.stringify({ minWeightKg: 4 }), {}, weightedCtx)).toBe(true);
+    expect(groupMatchesScope(JSON.stringify({ productIds: ['prod-2'] }), {}, weightedCtx)).toBe(true);
+    expect(groupMatchesScope(JSON.stringify({ productIds: ['prod-9'] }), {}, weightedCtx)).toBe(false);
+    expect(groupMatchesScope(JSON.stringify({ excludeProductIds: ['prod-1'] }), {}, weightedCtx)).toBe(false);
+
+    // 2026-12-19 10:00 UTC = Saturday 12:00 in Africa/Cairo
+    const now = new Date('2026-12-19T10:00:00.000Z');
+    expect(groupMatchesScope(JSON.stringify({ weekdays: [6] }), {}, weightedCtx, { now })).toBe(true);
+    expect(groupMatchesScope(JSON.stringify({ weekdays: [0] }), {}, weightedCtx, { now })).toBe(false);
+    expect(groupMatchesScope(JSON.stringify({ hourStart: 10, hourEnd: 14 }), {}, weightedCtx, { now })).toBe(true);
+    expect(groupMatchesScope(JSON.stringify({ hourStart: 14, hourEnd: 18 }), {}, weightedCtx, { now })).toBe(false);
+    expect(groupMatchesScope(JSON.stringify({ hourStart: 22, hourEnd: 13 }), {}, weightedCtx, { now })).toBe(true);
+  });
 });
 
 describe('distributionEngine.computeStrategySelection', () => {
@@ -188,6 +211,18 @@ describe('distributionEngine.computeStrategySelection', () => {
       memberStates: new Map([['a', { usedCount: 5, currentWeight: 0 }], ['b', { usedCount: 2, currentWeight: 0 }]]),
     });
     expect(result.selected.member.id).toBe('b');
+  });
+
+  test('CHEAPEST picks the lowest configured cost and FASTEST picks the shortest ETA', () => {
+    const candidates = [
+      { ...candidate('a', { batchOrder: 0 }), cost: 45, etaDays: 4 },
+      { ...candidate('b', { batchOrder: 1 }), cost: 30, etaDays: 6 },
+      { ...candidate('c', { batchOrder: 2 }), cost: 38, etaDays: 2 },
+    ];
+    const cheapest = computeStrategySelection({ strategy: 'CHEAPEST', candidates });
+    expect(cheapest.selected.member.id).toBe('b');
+    const fastest = computeStrategySelection({ strategy: 'FASTEST', candidates });
+    expect(fastest.selected.member.id).toBe('c');
   });
 
   test('returns NO_ELIGIBLE_MEMBER for empty candidate list', () => {

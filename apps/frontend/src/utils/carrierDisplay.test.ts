@@ -1,4 +1,4 @@
-import { getOrderCarrierLabel } from "./carrierDisplay";
+import { getOrderCarrierLabel, getSuggestedCarrierLabel } from "./carrierDisplay";
 
 describe("getOrderCarrierLabel", () => {
   it("prefers the order's configured shipping company name", () => {
@@ -30,5 +30,22 @@ describe("getOrderCarrierLabel", () => {
   it("returns null for unassigned orders", () => {
     expect(getOrderCarrierLabel({})).toBeNull();
     expect(getOrderCarrierLabel(null)).toBeNull();
+  });
+});
+
+describe("getSuggestedCarrierLabel", () => {
+  it("returns the proposed carrier name or derives it from the provider key", () => {
+    expect(
+      getSuggestedCarrierLabel({
+        suggestedCarrierName: "QP Express",
+        suggestedCarrierProviderKey: "QP_EXPRESS",
+      }),
+    ).toBe("QP Express");
+    expect(getSuggestedCarrierLabel({ suggestedCarrierProviderKey: "MEGA" })).toBe("Mega");
+  });
+
+  it("returns null when no suggestion was attached", () => {
+    expect(getSuggestedCarrierLabel({})).toBeNull();
+    expect(getSuggestedCarrierLabel(null)).toBeNull();
   });
 });

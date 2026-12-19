@@ -3050,6 +3050,17 @@ class EnhancedOrderService {
 
       console.log('✅ [ENHANCED-ORDER] Total count:', total);
 
+      try {
+        if (Array.isArray(orders) && orders.length > 0) {
+          const { attachCarrierSuggestions } = require('./shipping/distributionEngine');
+          await attachCarrierSuggestions(this.getPrisma(), companyId, orders, {
+            timeZone: options.timezone || 'Africa/Cairo',
+          });
+        }
+      } catch (suggestionError) {
+        console.warn('⚠️ [ENHANCED-ORDER] carrier suggestions failed:', suggestionError.message);
+      }
+
       return {
         orders,
         pagination: {

@@ -1544,8 +1544,11 @@ const matchesPreparationFilters = ({
         : null);
     if (normalizedCarrierFilter === '__unassigned__') {
       if (resolvedCompanyId) return false;
-    } else if (resolvedCompanyId !== normalizedCarrierFilter) {
-      return false;
+    } else {
+      const effectiveCompanyId = resolvedCompanyId || order.suggestedCarrierId || null;
+      if (effectiveCompanyId !== normalizedCarrierFilter) {
+        return false;
+      }
     }
   }
 
@@ -2148,6 +2151,25 @@ const getPreparationQueue = async ({ user, query }) => {
     customStageMap,
   } = await loadPreparationCustomStatusContext(companyId);
 
+  let suggestionEngine = null;
+  let suggestionPreload = null;
+  let suggestionTimeZone = 'Africa/Cairo';
+  try {
+    suggestionEngine = require('./shipping/distributionEngine');
+    const companyRow = await getSharedPrismaClient().company.findUnique({
+      where: { id: companyId },
+      select: { timezone: true },
+    }).catch(() => null);
+    suggestionTimeZone = companyRow?.timezone || 'Africa/Cairo';
+    suggestionPreload = await suggestionEngine.preloadCarrierResolution(
+      getSharedPrismaClient(),
+      companyId,
+    );
+  } catch (suggestionInitError) {
+    suggestionEngine = null;
+    suggestionPreload = null;
+  }
+
   while (true) {
     const candidateRows = await fetchPreparationCandidateRows({
       companyId,
@@ -2211,6 +2233,19 @@ const getPreparationQueue = async ({ user, query }) => {
         )
       )
       .filter(Boolean);
+
+    if (suggestionEngine && suggestionPreload && batchPreparationOrders.length > 0) {
+      try {
+        await suggestionEngine.attachCarrierSuggestions(
+          getSharedPrismaClient(),
+          companyId,
+          batchPreparationOrders,
+          { timeZone: suggestionTimeZone, preloaded: suggestionPreload },
+        );
+      } catch (suggestionError) {
+        console.warn('[PREPARATION] suggestion attach failed:', suggestionError.message);
+      }
+    }
 
     batchPreparationOrders.forEach((order) => {
       if (order.warehouseMatch) {

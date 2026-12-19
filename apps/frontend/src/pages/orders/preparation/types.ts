@@ -74,6 +74,12 @@ export interface SimpleOrder {
   carrierProviderKey?: string | null;
   carrierTrackingNumber?: string | null;
   carrierShipmentStatus?: string | null;
+  suggestedCarrierId?: string | null;
+  suggestedCarrierName?: string | null;
+  suggestedCarrierProviderKey?: string | null;
+  suggestedCarrierStrategy?: string | null;
+  suggestedCarrierGroupName?: string | null;
+  suggestedCarrierReason?: string | null;
   shipments?: SimpleOrderShipment[];
   printCount?: number;
   printedAt?: string | null;
@@ -308,6 +314,12 @@ export interface ApiOrderResponse {
   carrierProviderKey?: string | null;
   carrierTrackingNumber?: string | null;
   carrierShipmentStatus?: string | null;
+  suggestedCarrierId?: string | null;
+  suggestedCarrierName?: string | null;
+  suggestedCarrierProviderKey?: string | null;
+  suggestedCarrierStrategy?: string | null;
+  suggestedCarrierGroupName?: string | null;
+  suggestedCarrierReason?: string | null;
   shipments?: ApiOrderShipmentResponse[] | null;
   printCount?: number;
   printedAt?: string | null;

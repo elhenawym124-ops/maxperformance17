@@ -162,6 +162,12 @@ export const normalizeSimpleOrder = (order: ApiOrderResponse): SimpleOrder => {
       (order.trackingNumber ? String(order.trackingNumber) : null) ||
       null,
     carrierShipmentStatus: order.carrierShipmentStatus || activeCarrierShipment?.status || null,
+    suggestedCarrierId: order.suggestedCarrierId || null,
+    suggestedCarrierName: order.suggestedCarrierName || null,
+    suggestedCarrierProviderKey: order.suggestedCarrierProviderKey || null,
+    suggestedCarrierStrategy: order.suggestedCarrierStrategy || null,
+    suggestedCarrierGroupName: order.suggestedCarrierGroupName || null,
+    suggestedCarrierReason: order.suggestedCarrierReason || null,
     shipments,
     // «استبدال» كنوع عمل - الباك بيرجّع workType/requestType، والـ metadata fallback
     // للنصوص القديمة (task 69cc5d36)

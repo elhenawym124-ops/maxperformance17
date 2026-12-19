@@ -32,6 +32,8 @@ model ShippingDistributionMember {
   priority          Int                             @default(100)
   weight            Int                             @default(1)
   quota             Int?
+  cost              Float?
+  etaDays           Int?
   batchOrder        Int                             @default(0)
   createdAt         DateTime                        @default(now())
   updatedAt         DateTime                        @updatedAt

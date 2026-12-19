@@ -205,6 +205,12 @@ export const transformOrder = (order: RawOrder): Order => {
         (shipment: any) => shipment?.shippingCompany && String(shipment?.status || "").toUpperCase() !== "CANCELLED",
       )?.shippingCompany ||
       null,
+    suggestedCarrierId: order.suggestedCarrierId || null,
+    suggestedCarrierName: order.suggestedCarrierName || null,
+    suggestedCarrierProviderKey: order.suggestedCarrierProviderKey || null,
+    suggestedCarrierStrategy: order.suggestedCarrierStrategy || null,
+    suggestedCarrierGroupName: order.suggestedCarrierGroupName || null,
+    suggestedCarrierReason: order.suggestedCarrierReason || null,
     shipment: order.shipment || order.shipments?.[0] || undefined,
     shipments: order.shipments || [],
     notes: order.notes || "",

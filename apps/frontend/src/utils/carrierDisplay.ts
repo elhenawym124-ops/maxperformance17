@@ -48,3 +48,10 @@ export function getOrderCarrierLabel(order: any): string | null {
     null;
   return getCarrierLabel(providerKey, explicitName);
 }
+
+/** Read-only carrier proposed by distribution rules for an order not assigned yet. */
+export function getSuggestedCarrierLabel(order: any): string | null {
+  if (!order || typeof order !== "object") return null;
+  if (!order.suggestedCarrierName && !order.suggestedCarrierProviderKey) return null;
+  return getCarrierLabel(order.suggestedCarrierProviderKey, order.suggestedCarrierName);
+}

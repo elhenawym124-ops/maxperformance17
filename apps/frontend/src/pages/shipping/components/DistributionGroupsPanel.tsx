@@ -28,6 +28,8 @@ interface GroupMember {
   priority: number;
   weight: number;
   quota: number | null;
+  cost?: number | null;
+  etaDays?: number | null;
   batchOrder: number;
   usedCount?: number;
 }
@@ -55,6 +57,8 @@ interface MemberEditor {
   priority: string;
   weight: string;
   quota: string;
+  cost: string;
+  etaDays: string;
   batchOrder: string;
 }
 
@@ -72,6 +76,13 @@ interface GroupEditorState {
   scopeStoreIds: string;
   minCod: string;
   maxCod: string;
+  minWeight: string;
+  maxWeight: string;
+  weekdays: number[];
+  hourStart: string;
+  hourEnd: string;
+  productIds: string;
+  excludeProductIds: string;
   fallbackCarrierIds: string[];
   members: MemberEditor[];
 }
@@ -82,7 +93,10 @@ const STRATEGY_LABELS: Record<string, string> = {
   WEIGHTED: "توزيع بأوزان",
   QUOTA_BATCH: "دفعات بحصص",
   LEAST_USED: "الأقل استخداماً",
+  CHEAPEST: "الأقل تكلفة",
+  FASTEST: "الأسرع توصيلاً",
 };
+const WEEKDAY_LABELS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 const RESET_LABELS: Record<string, string> = {
   NONE: "بدون تصفير",
   DAILY: "تصفير يومي",
@@ -111,6 +125,8 @@ const blankMember = (carrierId: string, index: number): MemberEditor => ({
   priority: "100",
   weight: "1",
   quota: "",
+  cost: "",
+  etaDays: "",
   batchOrder: String(index),
 });
 
@@ -127,6 +143,13 @@ const blankEditor = (carriers: CarrierOption[]): GroupEditorState => ({
   scopeStoreIds: "",
   minCod: "",
   maxCod: "",
+  minWeight: "",
+  maxWeight: "",
+  weekdays: [],
+  hourStart: "",
+  hourEnd: "",
+  productIds: "",
+  excludeProductIds: "",
   fallbackCarrierIds: [],
   members: carriers.length > 0 ? [blankMember(carriers[0].id, 0)] : [],
 });
@@ -147,6 +170,16 @@ const editorFromGroup = (group: DistributionGroup): GroupEditorState => {
     scopeStoreIds: listToText(scope.storeIds),
     minCod: scope.minCod ? String(scope.minCod) : "",
     maxCod: scope.maxCod ? String(scope.maxCod) : "",
+    minWeight: scope.minWeightKg ? String(scope.minWeightKg) : "",
+    maxWeight: scope.maxWeightKg ? String(scope.maxWeightKg) : "",
+    weekdays: Array.isArray(scope.weekdays)
+      ? scope.weekdays.map(Number).filter((day: number) => Number.isInteger(day) && day >= 0 && day <= 6)
+      : [],
+    hourStart:
+      scope.hourStart === undefined || scope.hourStart === null ? "" : String(scope.hourStart),
+    hourEnd: scope.hourEnd === undefined || scope.hourEnd === null ? "" : String(scope.hourEnd),
+    productIds: listToText(scope.productIds ?? scope.includeProductIds),
+    excludeProductIds: listToText(scope.excludeProductIds),
     fallbackCarrierIds: Array.isArray(group.fallbackCarrierIds) ? group.fallbackCarrierIds : [],
     members: (group.members || []).map((member, index) => ({
       shippingCompanyId: member.shippingCompanyId,
@@ -154,6 +187,8 @@ const editorFromGroup = (group: DistributionGroup): GroupEditorState => {
       priority: String(member.priority ?? 100),
       weight: String(member.weight ?? 1),
       quota: member.quota === null || member.quota === undefined ? "" : String(member.quota),
+      cost: member.cost === null || member.cost === undefined ? "" : String(member.cost),
+      etaDays: member.etaDays === null || member.etaDays === undefined ? "" : String(member.etaDays),
       batchOrder: String(member.batchOrder ?? index),
     })),
   };
@@ -229,6 +264,17 @@ const DistributionGroupsPanel: React.FC = () => {
     if (storeIds.length) scope.storeIds = storeIds;
     if (Number(editor.minCod) > 0) scope.minCod = Number(editor.minCod);
     if (Number(editor.maxCod) > 0) scope.maxCod = Number(editor.maxCod);
+    if (Number(editor.minWeight) > 0) scope.minWeightKg = Number(editor.minWeight);
+    if (Number(editor.maxWeight) > 0) scope.maxWeightKg = Number(editor.maxWeight);
+    if (editor.weekdays.length > 0) scope.weekdays = editor.weekdays;
+    if (editor.hourStart !== "" && editor.hourEnd !== "") {
+      scope.hourStart = Number(editor.hourStart);
+      scope.hourEnd = Number(editor.hourEnd);
+    }
+    const productIds = textToList(editor.productIds);
+    const excludeProductIds = textToList(editor.excludeProductIds);
+    if (productIds.length) scope.productIds = productIds;
+    if (excludeProductIds.length) scope.excludeProductIds = excludeProductIds;
 
     const payload = {
       name: editor.name.trim(),
@@ -245,6 +291,8 @@ const DistributionGroupsPanel: React.FC = () => {
         priority: member.priority === "" ? 100 : Number(member.priority),
         weight: member.weight === "" ? 1 : Number(member.weight),
         quota: member.quota.trim() === "" ? null : Number(member.quota),
+        cost: member.cost.trim() === "" ? null : Number(member.cost),
+        etaDays: member.etaDays.trim() === "" ? null : Number(member.etaDays),
         batchOrder: member.batchOrder === "" ? index : Number(member.batchOrder),
       })),
     };
@@ -503,6 +551,100 @@ const DistributionGroupsPanel: React.FC = () => {
                 className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs tabular-nums text-foreground outline-none focus:border-primary"
               />
             </div>
+            <div>
+              <span className="mb-1 block text-[11px] font-semibold text-foreground">أقل وزن (كجم)</span>
+              <input
+                data-testid="group-min-weight"
+                type="number"
+                min={0}
+                step="0.1"
+                value={editor.minWeight}
+                onChange={(event) => patchEditor({ minWeight: event.target.value })}
+                placeholder="بدون حد"
+                className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs tabular-nums text-foreground outline-none focus:border-primary"
+              />
+            </div>
+            <div>
+              <span className="mb-1 block text-[11px] font-semibold text-foreground">أقصى وزن (كجم)</span>
+              <input
+                data-testid="group-max-weight"
+                type="number"
+                min={0}
+                step="0.1"
+                value={editor.maxWeight}
+                onChange={(event) => patchEditor({ maxWeight: event.target.value })}
+                placeholder="بدون حد"
+                className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs tabular-nums text-foreground outline-none focus:border-primary"
+              />
+            </div>
+            <div>
+              <span className="mb-1 block text-[11px] font-semibold text-foreground">من الساعة</span>
+              <input
+                data-testid="group-hour-start"
+                type="number"
+                min={0}
+                max={23}
+                value={editor.hourStart}
+                onChange={(event) => patchEditor({ hourStart: event.target.value })}
+                placeholder="0 — 23"
+                className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs tabular-nums text-foreground outline-none focus:border-primary"
+              />
+            </div>
+            <div>
+              <span className="mb-1 block text-[11px] font-semibold text-foreground">إلى الساعة</span>
+              <input
+                data-testid="group-hour-end"
+                type="number"
+                min={0}
+                max={23}
+                value={editor.hourEnd}
+                onChange={(event) => patchEditor({ hourEnd: event.target.value })}
+                placeholder="0 — 23"
+                className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs tabular-nums text-foreground outline-none focus:border-primary"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <span className="mb-1 block text-[11px] font-semibold text-foreground">أيام العمل</span>
+              <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1.5">
+                {WEEKDAY_LABELS.map((label, day) => (
+                  <label key={label} className="inline-flex items-center gap-1 text-[11px] text-foreground">
+                    <input
+                      type="checkbox"
+                      data-testid={`group-weekday-${day}`}
+                      checked={editor.weekdays.includes(day)}
+                      onChange={(event) => {
+                        const next = event.target.checked
+                          ? [...new Set([...editor.weekdays, day])]
+                          : editor.weekdays.filter((value) => value !== day);
+                        patchEditor({ weekdays: next });
+                      }}
+                      className="h-3.5 w-3.5 rounded border-border accent-primary"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className="sm:col-span-2">
+              <span className="mb-1 block text-[11px] font-semibold text-foreground">معرّفات منتجات محددة</span>
+              <input
+                data-testid="group-product-ids"
+                value={editor.productIds}
+                onChange={(event) => patchEditor({ productIds: event.target.value })}
+                placeholder="فاضي = كل المنتجات"
+                className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-primary"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <span className="mb-1 block text-[11px] font-semibold text-foreground">منتجات مستبعدة</span>
+              <input
+                data-testid="group-exclude-product-ids"
+                value={editor.excludeProductIds}
+                onChange={(event) => patchEditor({ excludeProductIds: event.target.value })}
+                placeholder="معرّفات مفصولة بفاصلة"
+                className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-primary"
+              />
+            </div>
             <label className="flex items-center gap-2 self-end pb-2 text-[11px] font-semibold text-foreground">
               <input
                 type="checkbox"
@@ -589,6 +731,31 @@ const DistributionGroupsPanel: React.FC = () => {
                       value={member.quota}
                       onChange={(event) => patchMember(index, { quota: event.target.value })}
                       placeholder="بلا حد"
+                      className="h-8 w-full rounded-md border border-border bg-card px-2 text-[11px] tabular-nums text-foreground outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-[10px] text-muted-foreground">التكلفة (ج.م)</label>
+                    <input
+                      data-testid={`member-cost-${index}`}
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={member.cost}
+                      onChange={(event) => patchMember(index, { cost: event.target.value })}
+                      placeholder="اختياري"
+                      className="h-8 w-full rounded-md border border-border bg-card px-2 text-[11px] tabular-nums text-foreground outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-[10px] text-muted-foreground">مدة التوصيل (يوم)</label>
+                    <input
+                      data-testid={`member-eta-${index}`}
+                      type="number"
+                      min={0}
+                      value={member.etaDays}
+                      onChange={(event) => patchMember(index, { etaDays: event.target.value })}
+                      placeholder="اختياري"
                       className="h-8 w-full rounded-md border border-border bg-card px-2 text-[11px] tabular-nums text-foreground outline-none focus:border-primary"
                     />
                   </div>
