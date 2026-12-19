@@ -888,9 +888,249 @@ const NON_TURBO_INVALID_ORDER_STATUSES = new Set([
   'EXCHANGED', 'CANCELLED', 'DUPLICATE_ORDER', 'RETURNED', 'REFUNDED', 'TRASH', 'LOST',
 ]);
 
+const AUTO_CREATE_FALLBACK_LEGACY = Symbol('AUTO_CREATE_FALLBACK_LEGACY');
+
+/**
+ * Route an order through distribution groups (round robin / weighted / quota batches / priority).
+ * Used only when the tenant has at least one active ShippingDistributionGroup; otherwise the
+ * legacy per-carrier auto-create path below keeps working unchanged.
+ */
+const autoCreateShipmentsViaDistribution = async ({ prisma, orderId, companyId, options }) => {
+  const { acquireDispatchLock, releaseDispatchLock } = require('./shipping/shipmentDispatchLock');
+  const {
+    resolveCarrierForOrder,
+    confirmCarrierDecision,
+    releaseCarrierDecision,
+  } = require('./shipping/distributionEngine');
+  const { recordShipmentEvent } = require('./shipping/shipmentEventService');
+
+  const lock = await acquireDispatchLock([`provider:${companyId}:${orderId}`]);
+  if (!lock.acquired) return { skipped: true, reason: 'IN_FLIGHT' };
+
+  try {
+    const order = await prisma.order.findFirst({
+      where: { id: orderId, companyId },
+      include: {
+        shipments: { select: { id: true, trackingNumber: true, externalShipmentId: true, status: true } },
+      },
+    });
+    if (!order) return { skipped: false, reason: 'ORDER_NOT_FOUND' };
+
+    const statusUpper = String(order.status || '').toUpperCase();
+    if (NON_TURBO_INVALID_ORDER_STATUSES.has(statusUpper)) {
+      return { skipped: true, reason: 'INVALID_STATUS', status: statusUpper };
+    }
+    const orderMeta = safeJsonParse(order.metadata, {});
+    if (orderMeta.discountApprovalStatus === 'PENDING_APPROVAL') {
+      return { skipped: true, reason: 'DISCOUNT_APPROVAL_PENDING' };
+    }
+
+    const existingDispatched = (order.shipments || []).find(
+      (s) =>
+        !['CANCELLED', 'FAILED'].includes(String(s.status || '').toUpperCase()) &&
+        (s.trackingNumber || s.externalShipmentId),
+    );
+    if (existingDispatched) {
+      return {
+        skipped: true,
+        reason: 'ALREADY_HAS_SHIPMENT',
+        trackingNumber: existingDispatched.trackingNumber,
+      };
+    }
+
+    const excludedCarrierIds = [];
+    let lastError = null;
+    let lastDecision = null;
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      let decision;
+      try {
+        decision = await resolveCarrierForOrder({
+          prisma,
+          companyId,
+          order,
+          stage: options.stage,
+          excludeCarrierIds: excludedCarrierIds,
+          timeZone: options.timeZone || 'Africa/Cairo',
+        });
+      } catch (engineError) {
+        console.warn('[AUTO-CREATE] distribution engine error:', engineError.message);
+        return AUTO_CREATE_FALLBACK_LEGACY;
+      }
+      lastDecision = decision;
+
+      if (!decision?.found) {
+        if (
+          attempt === 0 &&
+          ['ENGINE_UNAVAILABLE', 'MODEL_UNAVAILABLE', 'NO_DISTRIBUTION_GROUP'].includes(decision?.reason)
+        ) {
+          return AUTO_CREATE_FALLBACK_LEGACY;
+        }
+        return {
+          skipped: !lastError,
+          success: false,
+          reason: decision?.reason || (lastError ? 'ALL_CARRIERS_FAILED' : 'NO_ELIGIBLE_CARRIER_IN_GROUPS'),
+          error: lastError || undefined,
+          attempts: attempt + 1,
+          routing: decision,
+        };
+      }
+
+      const carrier = decision.carrier;
+      const pKey = normalizeProviderKey(carrier.providerKey, carrier);
+      const distributionMeta = {
+        groupId: decision.group?.id || null,
+        groupName: decision.group?.name || null,
+        strategy: decision.strategy || null,
+        periodKey: decision.periodKey || null,
+        sequence: decision.sequence || null,
+        fallback: Boolean(decision.fallback),
+        decisionId: decision.decisionId || null,
+      };
+
+      let shipment = null;
+      if (attempt === 0) {
+        shipment = await prisma.shipment.findFirst({
+          where: {
+            orderId: order.id,
+            companyId,
+            status: 'PENDING',
+            trackingNumber: null,
+            externalShipmentId: null,
+          },
+          orderBy: { createdAt: 'desc' },
+        });
+      }
+      if (shipment) {
+        shipment = await prisma.shipment.update({
+          where: { id: shipment.id },
+          data: {
+            shippingCompanyId: carrier.id,
+            carrierType: pKey,
+            destinationGovernorate: order.governorate || null,
+            destinationCity: order.city || null,
+            destinationAddress: order.customerAddress || order.shippingAddress || null,
+            cost: order.shipping !== undefined && order.shipping !== null ? Number(order.shipping) : null,
+            currency: order.currency || 'EGP',
+            metadata: JSON.stringify({
+              source: 'AUTO_CREATE_DISTRIBUTION',
+              routing: distributionMeta,
+            }),
+          },
+        });
+      } else {
+        shipment = await prisma.shipment.create({
+          data: {
+            companyId,
+            orderId: order.id,
+            shippingCompanyId: carrier.id,
+            carrierType: pKey,
+            status: 'PENDING',
+            destinationGovernorate: order.governorate || null,
+            destinationCity: order.city || null,
+            destinationAddress: order.customerAddress || order.shippingAddress || null,
+            cost: order.shipping !== undefined && order.shipping !== null ? Number(order.shipping) : null,
+            currency: order.currency || 'EGP',
+            metadata: JSON.stringify({
+              source: 'AUTO_CREATE_DISTRIBUTION',
+              routing: distributionMeta,
+            }),
+          },
+        });
+      }
+
+      let dispatchResult = null;
+      let dispatchError = null;
+      try {
+        dispatchResult = await createProviderShipment(prisma, shipment.id, {
+          allowLiveCreate: true,
+          force: Boolean(options.force),
+        });
+      } catch (err) {
+        dispatchError = err;
+      }
+
+      let updated = null;
+      try {
+        updated = await prisma.shipment.findUnique({ where: { id: shipment.id } });
+      } catch (_) {}
+      updated = updated || dispatchResult || shipment;
+      const updatedMeta = safeJsonParse(updated?.metadata, {});
+      const providerStatus = String(updatedMeta.providerStatus || updated?.status || '').toUpperCase();
+      const hasReference = Boolean(updated?.trackingNumber || updated?.externalShipmentId);
+      const ok =
+        !dispatchError &&
+        hasReference &&
+        providerStatus !== 'SKIPPED' &&
+        !['CANCELLED', 'FAILED'].includes(String(updated?.status || '').toUpperCase());
+
+      if (ok) {
+        if (decision.decisionId) {
+          await confirmCarrierDecision(prisma, decision.decisionId, { shipmentId: shipment.id }).catch(() => {});
+        }
+        return {
+          ...(dispatchResult || {}),
+          success: true,
+          shipmentId: shipment.id,
+          trackingNumber: updated?.trackingNumber || updated?.externalShipmentId || dispatchResult?.trackingNumber,
+          shippingCompanyId: carrier.id,
+          carrierName: carrier.name,
+          distribution: distributionMeta,
+        };
+      }
+
+      lastError =
+        dispatchError?.message ||
+        updatedMeta.providerSkipReason ||
+        updatedMeta?.providerResponse?.message ||
+        updatedMeta?.providerResponse?.error ||
+        `PROVIDER_DISPATCH_FAILED:${carrier.name}`;
+      if (decision.decisionId) {
+        await releaseCarrierDecision(prisma, decision.decisionId, { reason: lastError }).catch(() => {});
+      }
+      try {
+        await prisma.shipment.update({
+          where: { id: shipment.id },
+          data: {
+            status: 'CANCELLED',
+            metadata: JSON.stringify({
+              ...updatedMeta,
+              failedAt: new Date().toISOString(),
+              failureReason: lastError,
+            }),
+          },
+        });
+        await recordShipmentEvent(prisma, {
+          companyId,
+          shipmentId: shipment.id,
+          fromStatus: 'PENDING',
+          toStatus: 'CANCELLED',
+          reasonCode: 'PROVIDER_DISPATCH_FAILED',
+          notes: `فشل الإرسال إلى ${carrier.name}: ${lastError}`,
+          actorType: 'SYSTEM',
+        });
+      } catch (_) {}
+      excludedCarrierIds.push(carrier.id);
+    }
+
+    return {
+      skipped: false,
+      success: false,
+      reason: 'ALL_CARRIERS_FAILED',
+      error: lastError || 'PROVIDER_DISPATCH_FAILED',
+      attempts: excludedCarrierIds.length,
+      routing: lastDecision,
+    };
+  } finally {
+    await releaseDispatchLock(lock);
+  }
+};
+
 /**
  * Auto-create shipments for any active non-Turbo integrated carrier (BOSTA, QP_EXPRESS,
  * HASHTAG, MEGA, LG_EXPRESS, MAXP_NETWORK, or *_DEMO) configured with autoCreateShipments + matching stage.
+ * When active distribution groups exist, ALL integrated carriers (including Turbo) are routed by
+ * distributionEngine instead.
  */
 const autoCreateNonTurboShipmentsForOrder = async (prisma, orderOrId, companyId, options = {}) => {
   if (!prisma || !companyId || !options.stage) {
@@ -902,6 +1142,27 @@ const autoCreateNonTurboShipmentsForOrder = async (prisma, orderOrId, companyId,
 
   const orderId = typeof orderOrId === 'string' ? orderOrId : orderOrId?.id;
   if (!orderId) return { skipped: true, reason: 'MISSING_ORDER_ID' };
+
+  // Unified distribution groups take precedence over the legacy per-carrier path.
+  if (prisma.shippingDistributionGroup?.findFirst) {
+    try {
+      const hasActiveGroup = await prisma.shippingDistributionGroup.findFirst({
+        where: { companyId, isActive: true },
+        select: { id: true },
+      });
+      if (hasActiveGroup) {
+        const distributed = await autoCreateShipmentsViaDistribution({
+          prisma,
+          orderId,
+          companyId,
+          options,
+        });
+        if (distributed !== AUTO_CREATE_FALLBACK_LEGACY) return distributed;
+      }
+    } catch (distError) {
+      console.warn('[AUTO-CREATE] distribution lookup failed, using legacy path:', distError.message);
+    }
+  }
 
   const activeCarriers = await prisma.shippingCompany.findMany({
     where: {

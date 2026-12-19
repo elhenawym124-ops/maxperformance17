@@ -32,7 +32,21 @@ export function usePreparationCarrierDispatch({
         params: { includeAllAccounts: "true" },
       });
       if (res.data?.success) {
-        setActiveCarriers(res.data.data || []);
+        const carriers = Array.isArray(res.data.data) ? res.data.data : [];
+        setActiveCarriers(
+          carriers.length > 0
+            ? [
+                ...carriers,
+                {
+                  id: "AUTO",
+                  name: "توزيع تلقائي حسب القواعد",
+                  providerKey: "AUTO",
+                  integrationMode: "AUTO",
+                  isActive: true,
+                },
+              ]
+            : [],
+        );
       }
     } catch (e) {
       console.warn("Failed to fetch active shipping carriers:", e);

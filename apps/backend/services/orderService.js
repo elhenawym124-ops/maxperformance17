@@ -3719,6 +3719,30 @@ class OrderService {
    */
   async autoCreateTurboShipmentForOrder(orderOrId, companyId, options = {}) {
     const prisma = this.getPrisma();
+    // With unified distribution groups active, Turbo is a normal member of the routing
+    // engine — delegate the whole auto-create decision so no separate Turbo path races it.
+    try {
+      if (prisma?.shippingDistributionGroup?.findFirst) {
+        const activeGroup = await prisma.shippingDistributionGroup.findFirst({
+          where: { companyId, isActive: true },
+          select: { id: true },
+        });
+        if (activeGroup) {
+          let targetOrderId = typeof orderOrId === 'string' ? orderOrId : (orderOrId?.id || orderOrId?.orderNumber);
+          if (typeof orderOrId === 'string') {
+            const foundOrder = await prisma.order.findFirst({
+              where: { companyId, OR: [{ id: orderOrId }, { orderNumber: orderOrId }] },
+              select: { id: true },
+            });
+            if (foundOrder?.id) targetOrderId = foundOrder.id;
+          }
+          const { autoCreateNonTurboShipmentsForOrder } = require('./shippingProviderService');
+          return await autoCreateNonTurboShipmentsForOrder(prisma, targetOrderId, companyId, options);
+        }
+      }
+    } catch (distributionErr) {
+      console.warn('⚠️ [TURBO-AUTO] distribution delegation failed, using legacy Turbo path:', distributionErr.message);
+    }
     const { acquireDispatchLock, releaseDispatchLock, syncTurboShipmentRecord } = require('./shipping/shipmentDispatchLock');
     let order = orderOrId;
     const targetOrderId = typeof orderOrId === 'string' ? orderOrId : (orderOrId?.id || orderOrId?.orderNumber);

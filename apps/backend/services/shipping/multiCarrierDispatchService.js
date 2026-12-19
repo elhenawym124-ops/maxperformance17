@@ -231,11 +231,15 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
     error.statusCode = 400;
     throw error;
   }
-  const target = await prisma.shippingCompany.findFirst({ where: { id: shippingCompanyId, companyId, isActive: true } });
-  if (!target) {
-    const error = new Error('شركة الشحن المطلوبة غير موجودة أو غير مفعّلة');
-    error.statusCode = 400;
-    throw error;
+  const autoMode = String(shippingCompanyId || '').trim().toUpperCase() === 'AUTO';
+  let fixedTarget = null;
+  if (!autoMode) {
+    fixedTarget = await prisma.shippingCompany.findFirst({ where: { id: shippingCompanyId, companyId, isActive: true } });
+    if (!fixedTarget) {
+      const error = new Error('شركة الشحن المطلوبة غير موجودة أو غير مفعّلة');
+      error.statusCode = 400;
+      throw error;
+    }
   }
   const uniqueRefs = [...new Set((Array.isArray(orderRefs) ? orderRefs : []).map((v) => String(v || '').trim()).filter(Boolean))];
   if (uniqueRefs.length === 0) {
@@ -248,10 +252,6 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
     error.statusCode = 400;
     throw error;
   }
-
-  const targetProviderKey = shippingProviderService.normalizeProviderKey(target.providerKey, target);
-  const targetMode = shippingProviderService.normalizeIntegrationMode(target.integrationMode, targetProviderKey);
-  const isManualTarget = targetMode === 'MANUAL' || targetProviderKey === 'MANUAL';
 
   const orders = await prisma.order.findMany({
     where: { companyId, OR: [{ id: { in: uniqueRefs } }, { orderNumber: { in: uniqueRefs } }] },
@@ -273,7 +273,9 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
     success: 0,
     failed: 0,
     skipped: 0,
-    targetCarrier: { id: target.id, name: target.name, providerKey: target.providerKey },
+    targetCarrier: autoMode
+      ? { id: 'AUTO', name: 'توزيع تلقائي حسب القواعد', providerKey: 'AUTO' }
+      : { id: fixedTarget.id, name: fixedTarget.name, providerKey: fixedTarget.providerKey },
     results: { success: [], failed: [], skipped: [] },
   };
 
@@ -316,13 +318,85 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
       continue;
     }
 
+    let autoDecision = null;
+    let autoDecisionSettled = false;
+    const releaseAutoDecision = async (why) => {
+      if (!autoDecision?.decisionId || autoDecisionSettled) return;
+      autoDecisionSettled = true;
+      const { releaseCarrierDecision } = require('./distributionEngine');
+      await releaseCarrierDecision(prisma, autoDecision.decisionId, { reason: why }).catch(() => {});
+    };
+    const confirmAutoDecision = async (shipmentId) => {
+      if (!autoDecision?.decisionId || autoDecisionSettled) return;
+      autoDecisionSettled = true;
+      const { confirmCarrierDecision } = require('./distributionEngine');
+      await confirmCarrierDecision(prisma, autoDecision.decisionId, { shipmentId }).catch(() => {});
+    };
+
     try {
+      let target = fixedTarget;
+      if (autoMode) {
+        const {
+          resolveCarrierForOrder,
+        } = require('./distributionEngine');
+        let decision = null;
+        try {
+          decision = await resolveCarrierForOrder({
+            prisma,
+            companyId,
+            order,
+            stage: null,
+            timeZone: 'Africa/Cairo',
+          });
+        } catch (engineErr) {
+          decision = { found: false, reason: 'ENGINE_ERROR', error: engineErr.message };
+        }
+
+        if (decision?.found) {
+          target = decision.carrier;
+          autoDecision = decision;
+        } else if (
+          ['NO_DISTRIBUTION_GROUP', 'MODEL_UNAVAILABLE', 'ENGINE_UNAVAILABLE'].includes(decision?.reason)
+        ) {
+          // Legacy routing fallback when no distribution groups are configured.
+          const { selectCarrierForOrder, getTodayCarrierCounts } = require('./carrierRoutingService');
+          const active = await prisma.shippingCompany.findMany({ where: { companyId, isActive: true } });
+          const eligible = (active || []).filter((carrier) => {
+            const pKey = shippingProviderService.normalizeProviderKey(carrier.providerKey, carrier);
+            const mode = shippingProviderService.normalizeIntegrationMode(carrier.integrationMode, pKey);
+            return pKey !== 'MANUAL' && mode !== 'MANUAL';
+          });
+          if (eligible.length > 0) {
+            const counts = await getTodayCarrierCounts(prisma, companyId, eligible);
+            const legacy = selectCarrierForOrder({ order, carriers: eligible, todayCounts: counts });
+            if (legacy.carrier) target = legacy.carrier;
+          }
+        }
+
+        if (!target) {
+          summary.skipped += 1;
+          summary.results.skipped.push({
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            reason: decision?.reason === 'GROUP_EXHAUSTED_STOP'
+              ? 'حصة التوزيع التلقائي انتهت لهذه الفترة'
+              : 'لا توجد شركة شحن مؤهلة حسب قواعد التوزيع',
+          });
+          continue;
+        }
+      }
+
+      const targetProviderKey = shippingProviderService.normalizeProviderKey(target.providerKey, target);
+      const targetMode = shippingProviderService.normalizeIntegrationMode(target.integrationMode, targetProviderKey);
+      const isManualTarget = targetMode === 'MANUAL' || targetProviderKey === 'MANUAL';
+
       const activeShipments = (order.shipments || []).filter(
         (s) => String(s.status || '').toUpperCase() !== 'CANCELLED',
       );
 
       // If every active shipment already points to this company, skip (even without shippingCompanyId).
       if (activeShipments.length > 0 && activeShipments.every((s) => s.shippingCompanyId === target.id || (!s.shippingCompanyId && shippingProviderService.normalizeProviderKey(s.carrierType, {}) === targetProviderKey))) {
+        await releaseAutoDecision('ALREADY_ON_TARGET');
         summary.skipped += 1;
         summary.results.skipped.push({
           orderId: order.id,
@@ -371,6 +445,7 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
         const errorMessage = cancelledPrevious.length > 0
           ? `${switchBlocked} (تم إلغاء ${cancelledPrevious.map((c) => c.carrierName).join('، ')} بالفعل)`
           : switchBlocked;
+        await releaseAutoDecision('SWITCH_BLOCKED');
         summary.failed += 1;
         summary.results.failed.push({ orderId: order.id, orderNumber: order.orderNumber, error: errorMessage });
         continue;
@@ -427,6 +502,7 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
             ...(targetProviderKey === 'MANUAL' ? {} : {}),
           },
         });
+        await confirmAutoDecision(created.id);
         summary.success += 1;
         summary.results.success.push({
           orderId: order.id,
@@ -481,6 +557,7 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
           actorType: 'SYSTEM',
           metadata: { reason: rawReason || null },
         }).catch(() => {});
+        await releaseAutoDecision('PROVIDER_FAILED');
         summary.failed += 1;
         summary.results.failed.push({
           orderId: order.id,
@@ -492,6 +569,7 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
         continue;
       }
 
+      await confirmAutoDecision(created.id);
       summary.success += 1;
       summary.results.success.push({
         orderId: order.id,
@@ -499,9 +577,21 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
         trackingNumber: updated.trackingNumber || updated.externalShipmentId || null,
         carrierName: target.name,
         cancelledPrevious,
+        ...(autoDecision?.group
+          ? {
+              distribution: {
+                groupId: autoDecision.group.id,
+                groupName: autoDecision.group.name,
+                strategy: autoDecision.strategy,
+                periodKey: autoDecision.periodKey,
+                sequence: autoDecision.sequence,
+              },
+            }
+          : {}),
       });
     } catch (itemError) {
       console.error('[MULTI-CARRIER-DISPATCH] item error:', itemError);
+      await releaseAutoDecision('ITEM_ERROR');
       summary.failed += 1;
       summary.results.failed.push({
         orderId: order.id,
@@ -509,6 +599,7 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
         error: itemError.message || 'تعذر إرسال الطلب',
       });
     } finally {
+      await releaseAutoDecision('UNSETTLED');
       await releaseDispatchLock(lock);
     }
   }
