@@ -166,7 +166,12 @@ describe('megaWebhook', () => {
   });
 
   test('delivered status writes proof columns, shipment mirror and MEGA history', async () => {
-    const prisma = makePrisma();
+    const prisma = makePrisma({
+      order: makeOrder({
+        trackingNumber: 'WY154830',
+        shipments: [{ id: 'shipment-1', carrierType: 'MEGA', metadata: '{}', trackingNumber: 'WY154830', courierId: null }],
+      }),
+    });
     const result = await processMegaWebhook(
       {
         waybill: 'WY154830',
@@ -275,6 +280,69 @@ describe('megaWebhook', () => {
       { prisma: prismaExchange, companyId: 'comp-1' },
     );
     expect(processing.mapsToSystem).toBe('PROCESSING');
+  });
+
+  test('updates the shipment matching the waybill, not the latest shipment of another carrier', async () => {
+    const prisma = makePrisma({
+      order: makeOrder({
+        shipments: [
+          { id: 'turbo-latest', carrierType: 'TURBO', trackingNumber: 'TB-9', metadata: '{}' },
+          { id: 'mega-old', carrierType: 'MEGA', trackingNumber: 'WY1', metadata: '{}' },
+        ],
+      }),
+    });
+    await processMegaWebhook({ waybill: 'WY1', status_id: '4' }, { prisma, companyId: 'comp-1' });
+    expect(prisma.shipment.update).toHaveBeenCalledTimes(1);
+    expect(prisma.shipment.update.mock.calls[0][0].where.id).toBe('mega-old');
+  });
+
+  test('ignores a stale waybill after the order was re-shipped elsewhere', async () => {
+    const prisma = makePrisma({
+      order: makeOrder({
+        providerKey: 'TURBO',
+        trackingNumber: 'TB-9',
+        shipments: [{ id: 'turbo-1', carrierType: 'TURBO', trackingNumber: 'TB-9', metadata: '{}' }],
+      }),
+    });
+    const result = await processMegaWebhook({ waybill: 'WY-OLD', order_id: 'ORD-1', status_id: '5' }, { prisma, companyId: 'comp-1' });
+    expect(result).toMatchObject({ success: false, skipped: 'STALE_WAYBILL' });
+    expect(prisma.shipment.update).not.toHaveBeenCalled();
+    expect(prisma.shipment.create).not.toHaveBeenCalled();
+    expect(prisma.order.update).not.toHaveBeenCalled();
+    expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+  });
+
+  test('an old Mega booking updates its own shipment but not an order re-shipped elsewhere', async () => {
+    const prisma = makePrisma({
+      order: makeOrder({
+        providerKey: 'TURBO',
+        trackingNumber: 'TB-9',
+        shipments: [
+          { id: 'turbo-1', carrierType: 'TURBO', trackingNumber: 'TB-9', metadata: '{}' },
+          { id: 'mega-old', carrierType: 'MEGA', trackingNumber: 'WY1', metadata: '{}' },
+        ],
+      }),
+    });
+    const result = await processMegaWebhook({ waybill: 'WY1', status_id: '24' }, { prisma, companyId: 'comp-1' });
+    expect(result.skipped).toBe('ORDER_ON_NEWER_WAYBILL');
+    expect(prisma.shipment.update.mock.calls[0][0].where.id).toBe('mega-old');
+    expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+    expect(prisma.order.update).not.toHaveBeenCalled();
+  });
+
+  test('a late in-transit event never moves a delivered/cancelled order backwards', async () => {
+    for (const status of ['DELIVERED', 'CANCELLED']) {
+      jest.clearAllMocks();
+      const prisma = makePrisma({ order: makeOrder({ status }) });
+      await processMegaWebhook({ waybill: 'WY1', status_id: '16' }, { prisma, companyId: 'comp-1' });
+      expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+    }
+  });
+
+  test('"waiting for the call" never puts a booked order back to PENDING', async () => {
+    const prisma = makePrisma();
+    const result = await processMegaWebhook({ waybill: 'WY1', status_id: '100' }, { prisma, companyId: 'comp-1' });
+    expect(result.mapsToSystem).toBe('PROCESSING');
   });
 
   test('returns ORDER_NOT_FOUND when order is outside tenant', async () => {

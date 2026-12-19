@@ -188,6 +188,69 @@ describe('megaRoutes', () => {
     expect(createShipment).not.toHaveBeenCalled();
   });
 
+  test('POST /orders/:orderId/shipment refuses an order already booked with another carrier', async () => {
+    mockPrisma.order.findFirst.mockResolvedValue({
+      id: 'order-1',
+      orderNumber: 'ORD-1',
+      status: 'SHIPPED',
+      metadata: '{}',
+      customer: {},
+      orderItems: [],
+      shipments: [{ id: 'sh-t', carrierType: 'TURBO', trackingNumber: 'TB-1', status: 'turbo_sent' }],
+    });
+
+    const res = await request(app).post('/api/v1/mega/orders/ORD-1/shipment');
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('SHIPPED_WITH_OTHER_CARRIER');
+    expect(createShipment).not.toHaveBeenCalled();
+  });
+
+  test('POST /orders/:orderId/shipment allows re-shipping after the other carrier shipment was cancelled', async () => {
+    mockPrisma.order.findFirst.mockResolvedValue({
+      id: 'order-1',
+      orderNumber: 'ORD-1',
+      status: 'CONFIRMED',
+      metadata: '{}',
+      customer: {},
+      orderItems: [],
+      shipments: [{ id: 'sh-t', carrierType: 'TURBO', trackingNumber: 'TB-1', status: 'CANCELLED' }],
+    });
+    createShipment.mockResolvedValue({ success: true, trackingNumber: 'WY301', externalShipmentId: '71', data: {} });
+
+    const res = await request(app).post('/api/v1/mega/orders/ORD-1/shipment');
+    expect(res.status).toBe(200);
+    expect(createShipment).toHaveBeenCalledTimes(1);
+  });
+
+  test('POST /orders/:orderId/shipment books once when two requests race', async () => {
+    mockPrisma.order.findFirst.mockResolvedValue({
+      id: 'order-race',
+      orderNumber: 'ORD-RACE',
+      status: 'CONFIRMED',
+      metadata: '{}',
+      customer: {},
+      orderItems: [],
+      shipments: [],
+    });
+    let release;
+    createShipment.mockImplementation(
+      () => new Promise((resolve) => {
+        release = () => resolve({ success: true, trackingNumber: 'WY-R', externalShipmentId: '9', data: {} });
+      }),
+    );
+
+    const first = request(app).post('/api/v1/mega/orders/ORD-RACE/shipment').then((r) => r);
+    await new Promise((r) => setTimeout(r, 50));
+    const second = await request(app).post('/api/v1/mega/orders/ORD-RACE/shipment');
+    release();
+    const firstRes = await first;
+
+    expect(firstRes.status).toBe(200);
+    expect(second.status).toBe(409);
+    expect(second.body.code).toBe('SHIPMENT_IN_FLIGHT');
+    expect(createShipment).toHaveBeenCalledTimes(1);
+  });
+
   test('POST /orders/:orderId/shipment creates and persists a Mega shipment', async () => {
     mockPrisma.order.findFirst.mockResolvedValue({
       id: 'order-1',

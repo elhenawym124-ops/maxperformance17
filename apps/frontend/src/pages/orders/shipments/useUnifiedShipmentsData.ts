@@ -23,7 +23,7 @@ export function useUnifiedShipmentsData() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [shipments, setShipments] = useState<ShipmentRowItem[]>([]);
-  const [companies, setCompanies] = useState<ShippingCompanyRef[]>([]);
+  const [allCompanies, setCompanies] = useState<ShippingCompanyRef[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [bulkSyncing, setBulkSyncing] = useState(false);
@@ -57,6 +57,13 @@ export function useUnifiedShipmentsData() {
   const [localDateTo, setLocalDateTo] = useState(dateTo);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+
+  // Only carriers the merchant enabled (seeded catalog carriers are inactive). The selected
+  // one stays so a deep link to a since-disabled carrier still shows its history.
+  const companies = useMemo(
+    () => allCompanies.filter((c) => c.isActive !== false || c.id === selectedCompanyId),
+    [allCompanies, selectedCompanyId],
+  );
 
   // Active shipping company object
   const activeCompany = useMemo(() => {

@@ -13,14 +13,36 @@
  * Unknown status IDs are a no-op.
  */
 
+const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
-const { mapMegaStatus } = require('../services/mega/megaStatusMap');
+const { mapMegaStatus, FINAL_SYSTEM_STATUSES } = require('../services/mega/megaStatusMap');
 const { decryptMegaSettings } = require('../services/mega/megaCredentials');
 
 const PROVIDER_KEY = 'MEGA';
 const DELIVERED_STATUSES = new Set(['DELIVERED', 'PARTIALLY_DELIVERED']);
+// Order states a late/out-of-order carrier event must not revive.
+const LOCKED_ORDER_STATUSES = new Set([...FINAL_SYSTEM_STATUSES, 'TRASH', 'DUPLICATE_ORDER']);
+
+const safeEqual = (a, b) => {
+  const left = Buffer.from(String(a));
+  const right = Buffer.from(String(b));
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+};
+
+/**
+ * The Mega shipment this event belongs to: match the waybill first, then the latest
+ * Mega shipment. Never the latest shipment of another carrier.
+ */
+const pickMegaShipment = (shipments, waybill) => {
+  const list = Array.isArray(shipments) ? shipments : [];
+  if (waybill) {
+    const exact = list.find((s) => s.trackingNumber === waybill || s.externalShipmentId === waybill);
+    if (exact) return exact;
+  }
+  return list.find((s) => String(s.carrierType || '').toUpperCase() === PROVIDER_KEY) || null;
+};
 
 const firstValue = (payload, keys) => {
   for (const key of keys) {
@@ -195,7 +217,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
   const keyValue = String(settings.webhookApiKeyValue || '').trim();
   if (keyName && keyValue) {
     const provided = getHeaderValue(options.headers, keyName) ?? options.webhookKey;
-    if (!provided || String(provided).trim() !== keyValue) {
+    if (!provided || !safeEqual(String(provided).trim(), keyValue)) {
       console.warn(`[MEGA-WEBHOOK] Invalid webhook key for company ${companyId}`);
       return { success: false, skipped: 'INVALID_WEBHOOK_KEY' };
     }
@@ -225,6 +247,17 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     };
   }
 
+  const shipment = pickMegaShipment(order.shipments, parsed.trackingNumber);
+  // The order was re-shipped with another waybill/carrier: this event is about an old
+  // Mega booking and must not take over the order.
+  const dispatchedElsewhere =
+    (order.trackingNumber && order.trackingNumber !== parsed.trackingNumber) ||
+    (order.shipments || []).some((s) => s.trackingNumber || s.externalShipmentId);
+  if (!shipment && parsed.trackingNumber && dispatchedElsewhere) {
+    console.warn(`[MEGA-WEBHOOK] Stale waybill ${parsed.trackingNumber} for order ${order.orderNumber} (current ${order.trackingNumber}) — ignored.`);
+    return { success: false, skipped: 'STALE_WAYBILL', orderId: order.id, trackingNumber: parsed.trackingNumber };
+  }
+
   const targetStatus = mapping.mapsToSystem;
   const isDelivery = DELIVERED_STATUSES.has(targetStatus);
   const parsedDeliveredDate = parsed.rawDeliveredAt ? new Date(parsed.rawDeliveredAt) : null;
@@ -247,7 +280,6 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     : null;
 
   // 1) Shipment mirror (the provider-facing record).
-  const shipment = order.shipments?.[0] || null;
   const shipmentMeta = {
     ...parseMetadata(shipment?.metadata),
     ...megaMeta,
@@ -313,11 +345,24 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     console.warn(`[MEGA-WEBHOOK] recordShipmentEvent warning: ${eventError.message}`);
   }
 
+  // The order now points at a newer waybill (Mega has no cancel API, so re-shipping leaves the
+  // old booking alive): keep that shipment's history, leave the order alone.
+  if (parsed.trackingNumber && order.trackingNumber && order.trackingNumber !== parsed.trackingNumber) {
+    console.warn(`[MEGA-WEBHOOK] order=${order.orderNumber} now on ${order.trackingNumber}; ${parsed.trackingNumber} updated on its shipment only.`);
+    return { success: true, orderId: order.id, shipmentId, skipped: 'ORDER_ON_NEWER_WAYBILL', mapsToSystem: targetStatus };
+  }
+
   // 2) Order status via the canonical path (history + notifications + side effects).
   const currentStatus = String(order.status || '').toUpperCase();
   const alreadyDeliveredByMega =
     isDelivery && currentStatus === 'DELIVERED' && order.providerKey === PROVIDER_KEY && order.deliveredAt;
-  const statusChanged = currentStatus !== targetStatus && !alreadyDeliveredByMega;
+  // Webhooks arrive out of order: an "in transit" event after delivery/return/cancel is history,
+  // not a new state for the order.
+  const blockedRegression = LOCKED_ORDER_STATUSES.has(currentStatus) && !FINAL_SYSTEM_STATUSES.has(targetStatus);
+  if (blockedRegression) {
+    console.warn(`[MEGA-WEBHOOK] order=${order.orderNumber} is ${currentStatus}; ignoring non-final ${targetStatus} for the order status.`);
+  }
+  const statusChanged = currentStatus !== targetStatus && !alreadyDeliveredByMega && !blockedRegression;
 
   if (statusChanged) {
     const orderService = require('../services/orderService');

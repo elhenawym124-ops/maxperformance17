@@ -316,22 +316,20 @@ export const MegaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFor
 
   return (
     <div className="space-y-3.5">
-      <div className="p-3.5 bg-gradient-to-r from-success/90 to-success/60 dark:from-success/40 dark:to-success/20 rounded-xl border border-success dark:border-success/60 space-y-2">
-        <div className="flex items-center justify-between">
+      <div className="p-3.5 bg-success/10 rounded-xl border border-success/30">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-sm text-success dark:text-success">
-              ميجا (Mega)
-            </span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/60 dark:text-success font-bold">
+            <span className="font-bold text-sm text-foreground">ميجا (Mega)</span>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/15 text-success font-bold">
               ربط مباشر حقيقي (LIVE)
             </span>
           </div>
           {apiNameValue ? (
-            <span className="text-xs font-mono font-bold text-success dark:text-success bg-success dark:bg-success/60 px-2.5 py-0.5 rounded-md">
-              الحساب: #{apiNameValue}
+            <span className="text-xs font-bold text-success bg-success/15 px-2.5 py-0.5 rounded-md">
+              الحساب: <span className="font-mono tabular-nums">#{apiNameValue}</span>
             </span>
           ) : editingCompany?.hasApiCredentials ? (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success font-bold">
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/15 text-success font-bold">
               بيانات الاعتماد محفوظة مشفرة
             </span>
           ) : null}
@@ -402,19 +400,36 @@ export const MegaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFor
           <label className="block text-xs font-semibold text-foreground dark:text-muted-foreground mb-1">
             قيمة مفتاح الويب هوك (Webhook API Key Value)
           </label>
-          <input
-            type="password"
-            value={formData.webhookApiKeyValue || ""}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, webhookApiKeyValue: e.target.value }))
-            }
-            placeholder={
-              editingCompany?.hasWebhookKey
-                ? "•••••••• (محفوظ مشفر - اتركه للإبقاء على الحالي)"
-                : "قيمة المفتاح المتفق عليها مع ميجا"
-            }
-            className={`${inputClass} font-mono`}
-          />
+          <div className="flex items-center gap-2">
+            <input
+              type="password"
+              value={formData.webhookApiKeyValue || ""}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, webhookApiKeyValue: e.target.value }))
+              }
+              placeholder={
+                editingCompany?.hasWebhookKey
+                  ? "•••••••• (محفوظ مشفر - اتركه للإبقاء على الحالي)"
+                  : "قيمة المفتاح المتفق عليها مع ميجا"
+              }
+              className={`${inputClass} font-mono`}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const bytes = new Uint8Array(24);
+                crypto.getRandomValues(bytes);
+                const value = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+                const name = formData.webhookApiKeyName?.trim() || "X-MaxP-Key";
+                setFormData((prev) => ({ ...prev, webhookApiKeyName: name, webhookApiKeyValue: value }));
+                void navigator.clipboard.writeText(`${name}: ${value}`);
+                toast.success("تم توليد المفتاح ونسخه — الصقه في لوحة ميجا ثم احفظ");
+              }}
+              className="shrink-0 px-2.5 py-2 rounded-lg border border-border bg-card text-xs font-medium text-foreground hover:bg-muted active:scale-[0.97]"
+            >
+              توليد
+            </button>
+          </div>
         </div>
       </div>
 
@@ -460,10 +475,13 @@ export const MegaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFor
         </div>
         <div>
           <label className="block text-xs font-medium text-foreground mb-1">
-            قطاع الراسل (Sender Sector)
+            رقم قطاع الراسل (Sender Sector ID)
           </label>
           <input
             type="text"
+            inputMode="numeric"
+            dir="ltr"
+            placeholder="36078"
             value={formData.megaSenderSector || ""}
             onChange={(e) =>
               setFormData((prev) => ({ ...prev, megaSenderSector: e.target.value }))
@@ -476,7 +494,7 @@ export const MegaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFor
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="block text-xs font-medium text-foreground mb-1">
-            كلمة مفتاحية لقطاع التوصيل (Sector Keyword)
+            القطاع الافتراضي عند تعذر مطابقة العنوان
           </label>
           <input
             type="text"

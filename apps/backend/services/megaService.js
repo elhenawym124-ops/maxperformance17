@@ -23,8 +23,10 @@ const { normalizeMegaStatusText } = require('./mega/megaStatusMap');
 
 const DEFAULT_API_URL = 'https://hazem-halan.com/api/shipment.php';
 const SECTORS_TTL_MS = 30 * 60 * 1000;
+const MAX_BULK_SHIPMENTS = 1000;
 
-let sectorsCache = { key: null, fetchedAt: 0, data: [] };
+// Per-account cache: one shared slot made tenants evict each other and burn the 50 req/min limit.
+const sectorsCache = new Map();
 
 const trimSlash = (value) => String(value || '').replace(/\/+$/, '');
 
@@ -198,6 +200,11 @@ class MegaService {
 
     const data = response.data;
     const text = typeof data === 'string' ? data : JSON.stringify(data ?? '');
+    if (response.status === 429) {
+      const error = new Error('تم تجاوز حد طلبات ميجا (50 طلب/دقيقة). أعد المحاولة بعد دقيقة.');
+      error.httpStatus = 429;
+      throw error;
+    }
     if (response.status === 401 || /user not found/i.test(text || '')) {
       const error = new Error('بيانات اعتماد ميجا غير صحيحة (User Not Found)');
       error.httpStatus = response.status;
@@ -217,8 +224,9 @@ class MegaService {
     await this.ensureCredentials();
     const cacheKey = `${this.apiUrl}|${this.apiName}`;
     const useCache = options.useCache !== false;
-    if (useCache && sectorsCache.key === cacheKey && Date.now() - sectorsCache.fetchedAt < SECTORS_TTL_MS) {
-      return sectorsCache.data;
+    const cached = sectorsCache.get(cacheKey);
+    if (useCache && cached && Date.now() - cached.fetchedAt < SECTORS_TTL_MS) {
+      return cached.data;
     }
 
     const { data } = await this.postAction('getAllSectors', {
@@ -229,7 +237,7 @@ class MegaService {
     if (!Array.isArray(data)) {
       throw new Error('استجابة غير صالحة من خادم ميجا عند جلب القطاعات');
     }
-    sectorsCache = { key: cacheKey, fetchedAt: Date.now(), data };
+    sectorsCache.set(cacheKey, { fetchedAt: Date.now(), data });
     return data;
   }
 
@@ -298,18 +306,24 @@ class MegaService {
     const explicitSectorId = orderData.sectorId || settings.sectorId;
     if (explicitSectorId) return { sector_id: explicitSectorId };
 
-    const keywordSetting = String(orderData.sectorKeyword || settings.sectorKeyword || '').trim();
+    const orderKeyword = String(orderData.sectorKeyword || '').trim();
+    // The tenant keyword is a last-resort default. As a preferred match it routed every
+    // shipment to the same sector regardless of the customer's address.
+    const defaultKeyword = String(settings.sectorKeyword || '').trim();
+    const fallbackKeyword = orderKeyword || defaultKeyword;
     if (!Array.isArray(sectors) || sectors.length === 0) {
-      if (keywordSetting) return { keyword: keywordSetting };
+      if (fallbackKeyword) return { keyword: fallbackKeyword };
       throw new Error('لا توجد قطاعات متاحة من خادم ميجا لتحديد sector_id');
     }
 
     const searchText = [orderData.governorate, orderData.city, orderData.address].filter(Boolean).join(' ');
-    const matched = this.findMatchingSector(sectors, searchText, keywordSetting);
+    const matched =
+      this.findMatchingSector(sectors, searchText, orderKeyword) ||
+      (defaultKeyword ? this.findMatchingSector(sectors, '', defaultKeyword) : null);
     if (matched && matched.id !== undefined && matched.id !== null) {
       return { sector_id: matched.id };
     }
-    if (keywordSetting) return { keyword: keywordSetting };
+    if (fallbackKeyword) return { keyword: fallbackKeyword };
 
     throw new Error('تعذر تحديد قطاع التوصيل (sector_id) من عنوان الطلب. اضبط الكلمة المفتاحية للقطاع في إعدادات ميجا.');
   }
@@ -340,6 +354,7 @@ class MegaService {
     const rawClientId = String(orderData.clientId ?? '').trim();
     const clientId = /^\d+$/.test(rawClientId) ? Number(rawClientId) : null;
     const otpCode = typeof settings.otp === 'string' && settings.otp.trim() ? settings.otp.trim() : null;
+    const price = Math.round(Number(orderData.codAmount) || 0);
 
     return {
       ...sector,
@@ -350,7 +365,7 @@ class MegaService {
       phone_1: phoneDigits,
       ...(phone2Digits ? { phone_2: phone2Digits } : {}),
       service_type: Number(settings.serviceType) || 1,
-      price: Math.round(Number(orderData.codAmount) || 0),
+      price,
       weight: String(orderData.weight || 1),
       address: orderData.address || '',
       location: orderData.location || '',
@@ -366,7 +381,8 @@ class MegaService {
       sender_sector: settings.senderSector || '',
       allow_open: toFlag(settings.allowOpen),
       allow_partial: toFlag(settings.allowPartial),
-      paid_online: toFlag(settings.paidOnline) === '1' || orderData.isPrepaid ? '1' : '0',
+      // A COD shipment is never "paid online": the courier would skip collecting the amount.
+      paid_online: price <= 0 && (orderData.isPrepaid || toFlag(settings.paidOnline) === '1') ? '1' : '0',
       // OTP is an optional code string, not a boolean flag. Sending "0" here sets a real OTP code.
       otp: otpCode,
       pod: toFlag(settings.pod),
@@ -453,10 +469,7 @@ class MegaService {
     for (let index = 0; index < list.length; index += 1) {
       const orderData = list[index] || {};
       try {
-        const sector = this.resolveSectorFromList(
-          { ...orderData, sectorKeyword: orderData.sectorKeyword || settings.sectorKeyword },
-          sectors,
-        );
+        const sector = this.resolveSectorFromList(orderData, sectors);
         const payload = this.buildShipmentPayload(orderData, sector, settings);
         prepared.push({
           index,
@@ -472,6 +485,14 @@ class MegaService {
       return results.map((r) => r || { success: false, error: 'لم تتم معالجة الطلب' });
     }
 
+    for (let offset = 0; offset < prepared.length; offset += MAX_BULK_SHIPMENTS) {
+      await this.sendBulkChunk(prepared.slice(offset, offset + MAX_BULK_SHIPMENTS), results);
+    }
+
+    return results.map((r) => r || { success: false, error: 'لم تتم معالجة الطلب' });
+  }
+
+  async sendBulkChunk(prepared, results) {
     const startedAt = new Date().toISOString();
     try {
       const { data, status } = await this.postAction('addBulkShipments', {
@@ -487,9 +508,16 @@ class MegaService {
           byOrderId.set(String(item.order_id), item);
         }
       }
+      // Position is trusted only when Mega answered every shipment and the row carries no
+      // order_id. Otherwise a rejected shipment shifts the list and hands its neighbour's waybill
+      // to the wrong order.
+      const sameLength = createdList.length === prepared.length;
 
       prepared.forEach((entry, idx) => {
-        const item = byOrderId.get(entry.orderNumber) || createdList[idx] || null;
+        const positional = sameLength ? createdList[idx] : null;
+        const item =
+          byOrderId.get(entry.orderNumber) ||
+          (positional && (positional.order_id === undefined || positional.order_id === null) ? positional : null);
         if (item && (item.waybill || item.id)) {
           const trackingNumber = String(item.waybill || item.id);
           results[entry.index] = {
@@ -513,7 +541,10 @@ class MegaService {
         } else {
           results[entry.index] = {
             success: false,
-            error: extractErrorText(item || data) || 'لم يُرجع خادم ميجا بوليصة لهذا الطلب',
+            error: item
+              ? extractErrorText(item)
+              : (!Array.isArray(data) && extractErrorText(data)) ||
+                'لم يُرجع خادم ميجا بوليصة لهذا الطلب — راجع لوحة ميجا قبل إعادة الإرسال لتجنب التكرار',
           };
         }
       });
@@ -526,8 +557,6 @@ class MegaService {
         results[entry.index] = { success: false, error: `خطأ في ربط ميجا: ${errorText}` };
       });
     }
-
-    return results.map((r) => r || { success: false, error: 'لم تتم معالجة الطلب' });
   }
 
   /**

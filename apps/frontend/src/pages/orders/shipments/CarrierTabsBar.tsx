@@ -9,6 +9,7 @@ export interface ShippingCompanyRef {
   integrationMode?: string;
   phone?: string;
   website?: string;
+  isActive?: boolean;
 }
 
 interface CarrierTabsBarProps {

@@ -253,6 +253,73 @@ describe('MegaService', () => {
     expect(body.shipments[1]).toMatchObject({ order_id: 'ORD-21', sector_id: 55, price: 200 });
   });
 
+  test('createShipmentsBulk never hands a neighbour waybill to a rejected order', async () => {
+    // Mega accepted ORD-30 and ORD-32 but dropped ORD-31 from the response.
+    axios.post.mockResolvedValue({
+      status: 200,
+      data: [
+        { waybill: 'WY300', id: '70', order_id: 'ORD-30' },
+        { waybill: 'WY302', id: '72', order_id: 'ORD-32' },
+      ],
+    });
+    const service = new MegaService({ apiName: 'u', apiPassword: 'p', settings: { sectorId: 55 } });
+    const order = (n) => ({ orderNumber: `ORD-${n}`, recipientPhone: '01012345678', codAmount: 10, contents: 'x' });
+
+    const results = await service.createShipmentsBulk([order(30), order(31), order(32)]);
+
+    expect(results[0]).toMatchObject({ success: true, trackingNumber: 'WY300' });
+    expect(results[1]).toMatchObject({ success: false });
+    expect(results[1].trackingNumber).toBeUndefined();
+    expect(results[2]).toMatchObject({ success: true, trackingNumber: 'WY302' });
+  });
+
+  test('createShipmentsBulk splits more than 1000 shipments into separate requests', async () => {
+    axios.post.mockImplementation((_url, body) =>
+      Promise.resolve({
+        status: 200,
+        data: body.shipments.map((s) => ({ waybill: `WY-${s.order_id}`, id: s.order_id, order_id: s.order_id })),
+      }),
+    );
+    const service = new MegaService({ apiName: 'u', apiPassword: 'p', settings: { sectorId: 55 } });
+    const orders = Array.from({ length: 1001 }, (_, i) => ({
+      orderNumber: `B-${i}`, recipientPhone: '01012345678', codAmount: 10, contents: 'x',
+    }));
+
+    const results = await service.createShipmentsBulk(orders);
+
+    expect(axios.post).toHaveBeenCalledTimes(2);
+    expect(axios.post.mock.calls[0][1].shipments).toHaveLength(1000);
+    expect(axios.post.mock.calls[1][1].shipments).toHaveLength(1);
+    expect(results.every((r) => r.success)).toBe(true);
+    expect(results[1000].trackingNumber).toBe('WY-B-1000');
+  });
+
+  test('tenant sector keyword is a fallback, not an override of the customer address', () => {
+    const service = new MegaService({ apiName: 'u', apiPassword: 'p', settings: { sectorKeyword: 'مدينة نصر' } });
+    const sectors = [
+      { id: 11, name: 'مدينة نصر', key_words: '', gov_name: 'القاهرة' },
+      { id: 22, name: 'الهرم', key_words: 'فيصل', gov_name: 'الجيزة' },
+    ];
+    expect(service.resolveSectorFromList({ governorate: 'الجيزة', address: 'شارع فيصل' }, sectors)).toEqual({ sector_id: 22 });
+    expect(service.resolveSectorFromList({ address: 'عنوان غير معروف' }, sectors)).toEqual({ sector_id: 11 });
+  });
+
+  test('COD shipments are never flagged paid_online, even with the tenant toggle on', () => {
+    const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
+    const cod = service.buildShipmentPayload({ recipientPhone: '01012345678', codAmount: 300 }, { sector_id: 1 }, { paidOnline: true });
+    expect(cod).toMatchObject({ price: 300, paid_online: '0' });
+    const prepaid = service.buildShipmentPayload({ recipientPhone: '01012345678', codAmount: 0 }, { sector_id: 1 }, { paidOnline: true });
+    expect(prepaid).toMatchObject({ price: 0, paid_online: '1' });
+  });
+
+  test('HTTP 429 surfaces a clear rate-limit error', async () => {
+    axios.post.mockResolvedValue({ status: 429, data: 'Too Many Requests' });
+    const service = new MegaService({ apiName: 'u', apiPassword: 'p', settings: { sectorId: 55 } });
+    await expect(
+      service.createShipment({ orderNumber: 'ORD-429', recipientPhone: '01012345678', contents: 'x' }),
+    ).rejects.toThrow(/50 طلب/);
+  });
+
   test('getDeliveryCost normalizes the single-object response returned by the live API', async () => {
     axios.post.mockResolvedValue({
       status: 200,

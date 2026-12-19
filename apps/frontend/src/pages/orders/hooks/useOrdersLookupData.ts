@@ -242,11 +242,10 @@ export const useOrdersLookupData = ({
 
     const fetchActiveCarriers = async () => {
       const cacheKey = ["active-carriers", companyId];
+      // Paint the cached list, then always refetch: a carrier enabled/disabled in
+      // /shipping-companies must show up here without a full page reload.
       const cached = queryClient.getQueryData<ActiveCarrierOption[]>(cacheKey);
-      if (cached && cached.length > 0) {
-        if (isMounted) setActiveCarriers(cached);
-        return;
-      }
+      if (cached && cached.length > 0 && isMounted) setActiveCarriers(cached);
 
       try {
         let activeList: ActiveCarrierOption[] = [];

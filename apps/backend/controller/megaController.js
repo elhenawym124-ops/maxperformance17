@@ -40,6 +40,26 @@ const hasExistingMegaShipment = (order, existingShipment) => {
   return String(order?.providerKey || '').toUpperCase() === 'MEGA' && Boolean(order?.trackingNumber);
 };
 
+const INACTIVE_SHIPMENT_STATUSES = new Set(['CANCELLED', 'FAILED', 'RETURNED']);
+const isMegaShipment = (shipment) => String(shipment?.carrierType || '').toUpperCase() === 'MEGA';
+
+/** A live booking with another carrier: shipping it to Mega too would double-dispatch the parcel. */
+const findOtherCarrierDispatch = (shipments = []) =>
+  shipments.find(
+    (s) =>
+      !isMegaShipment(s) &&
+      (s.trackingNumber || s.externalShipmentId) &&
+      !INACTIVE_SHIPMENT_STATUSES.has(String(s.status || '').toUpperCase()),
+  ) || null;
+
+// Same keys as the auto-create and Turbo dispatch paths so a click, a bulk run and an
+// automation can never book the same order twice.
+const dispatchLockKeys = (companyId, order) => [
+  `provider:${companyId}:${order.id}`,
+  `${companyId}:${order.id}`,
+  order.orderNumber ? `${companyId}:${order.orderNumber}` : null,
+];
+
 const persistMegaShipmentResult = async ({
   prisma,
   companyId,
@@ -142,69 +162,83 @@ const persistMegaShipmentResult = async ({
   };
 };
 
+const shippingError = (message, statusCode, code) =>
+  Object.assign(new Error(message), { statusCode, ...(code ? { code } : {}) });
+
+// Every check runs inside the dispatch lock: checking first and locking after let a second
+// click pass the check, wait for the first request to release, then book the order again.
 const createShipmentForOrder = async ({ prisma, companyId, userId, orderId }) => {
+  const ref = await safeQuery(() =>
+    prisma.order.findFirst({
+      where: { companyId, OR: [{ id: String(orderId) }, { orderNumber: String(orderId) }] },
+      select: { id: true, orderNumber: true },
+    })
+  , 2);
+  if (!ref) throw shippingError('الطلب غير موجود', 404);
+
+  const { acquireDispatchLock, releaseDispatchLock } = require('../services/shipping/shipmentDispatchLock');
+  const lock = await acquireDispatchLock(dispatchLockKeys(companyId, ref));
+  if (!lock.acquired) {
+    throw shippingError('جاري إرسال هذا الطلب لشركة الشحن بالفعل. انتظر لحظات ثم حدّث الصفحة.', 409, 'SHIPMENT_IN_FLIGHT');
+  }
+  try {
+    return await createShipmentLocked({ prisma, companyId, userId, orderId: ref.id });
+  } finally {
+    await releaseDispatchLock(lock);
+  }
+};
+
+const createShipmentLocked = async ({ prisma, companyId, userId, orderId }) => {
   const order = await safeQuery(() =>
     prisma.order.findFirst({
-      where: {
-        companyId,
-        OR: [{ id: String(orderId) }, { orderNumber: String(orderId) }],
-      },
+      where: { companyId, id: String(orderId) },
       include: {
         customer: true,
         orderItems: { include: { product: true } },
-        shipments: {
-          where: { carrierType: 'MEGA' },
-          orderBy: { createdAt: 'desc' },
-          take: 1,
-        },
+        shipments: { orderBy: { createdAt: 'desc' }, take: 10 },
       },
     })
   , 2);
-
-  if (!order) {
-    const error = new Error('الطلب غير موجود');
-    error.statusCode = 404;
-    throw error;
-  }
+  if (!order) throw shippingError('الطلب غير موجود', 404);
 
   if (INVALID_SHIPPING_STATUSES.includes(String(order.status || '').toUpperCase())) {
-    const error = new Error(`لا يمكن شحن هذا الطلب لميجا لأن حالته هي: ${order.status}`);
-    error.statusCode = 400;
-    error.code = 'INVALID_ORDER_STATUS_FOR_SHIPPING';
-    throw error;
+    throw shippingError(`لا يمكن شحن هذا الطلب لميجا لأن حالته هي: ${order.status}`, 400, 'INVALID_ORDER_STATUS_FOR_SHIPPING');
   }
 
   if (parseMetadata(order.metadata).discountApprovalStatus === 'PENDING_APPROVAL') {
-    const error = new Error('لا يمكن شحن هذا الطلب لميجا قبل اعتماد الخصم من قِبل الإدارة أو إلغائه');
-    error.statusCode = 400;
-    error.code = 'DISCOUNT_APPROVAL_PENDING';
-    throw error;
+    throw shippingError('لا يمكن شحن هذا الطلب لميجا قبل اعتماد الخصم من قِبل الإدارة أو إلغائه', 400, 'DISCOUNT_APPROVAL_PENDING');
   }
 
   const carrier = await getMegaCarrier(prisma, companyId);
   if (!carrier) {
-    const error = new Error('لم يتم تفعيل شركة شحن ميجا لهذا المتجر. فعّلها وأدخل بيانات الاعتماد أولاً.');
-    error.statusCode = 400;
-    error.code = 'MEGA_NOT_CONFIGURED';
-    throw error;
+    throw shippingError('لم يتم تفعيل شركة شحن ميجا لهذا المتجر. فعّلها وأدخل بيانات الاعتماد أولاً.', 400, 'MEGA_NOT_CONFIGURED');
   }
 
-  const existingShipment = order.shipments?.[0] || null;
+  const shipments = order.shipments || [];
+  const existingShipment = shipments.find(isMegaShipment) || null;
   if (hasExistingMegaShipment(order, existingShipment)) {
-    const error = new Error(`يوجد شحنة ميجا مسجلة بالفعل لهذا الطلب${existingShipment?.trackingNumber || order.trackingNumber ? ` (بوليصة #${existingShipment?.trackingNumber || order.trackingNumber})` : ''}`);
-    error.statusCode = 400;
-    error.code = 'SHIPMENT_ALREADY_EXISTS';
-    throw error;
+    const existingTracking = existingShipment?.trackingNumber || order.trackingNumber;
+    throw shippingError(
+      `يوجد شحنة ميجا مسجلة بالفعل لهذا الطلب${existingTracking ? ` (بوليصة #${existingTracking})` : ''}`,
+      400,
+      'SHIPMENT_ALREADY_EXISTS',
+    );
+  }
+
+  const otherDispatch = findOtherCarrierDispatch(shipments);
+  if (otherDispatch) {
+    throw shippingError(
+      `الطلب مشحون بالفعل مع شركة أخرى (${otherDispatch.carrierType || 'غير محدد'} — بوليصة #${otherDispatch.trackingNumber || otherDispatch.externalShipmentId}). ألغِ الشحنة الحالية أولاً.`,
+      400,
+      'SHIPPED_WITH_OTHER_CARRIER',
+    );
   }
 
   const service = new MegaService(null, companyId);
   const payload = service.formatOrderForMega(order, order.customer || {}, order.orderItems || []);
   const result = await service.createShipment(payload);
-
   if (!result.success || !result.trackingNumber) {
-    const error = new Error('لم يُرجع خادم ميجا رقم بوليصة صالح');
-    error.statusCode = 502;
-    throw error;
+    throw shippingError('لم يُرجع خادم ميجا رقم بوليصة صالح', 502);
   }
 
   return persistMegaShipmentResult({
@@ -262,128 +296,162 @@ exports.bulkCreateShipments = async (req, res) => {
       });
     }
 
-    const orders = await safeQuery(() =>
+    const refs = await safeQuery(() =>
       prisma.order.findMany({
         where: {
           companyId,
           OR: [{ id: { in: orderIds } }, { orderNumber: { in: orderIds } }],
         },
-        include: {
-          customer: true,
-          orderItems: { include: { product: true, productVariant: true } },
-          shipments: {
-            where: { carrierType: 'MEGA' },
-            orderBy: { createdAt: 'desc' },
-            take: 1,
-          },
-        },
-        take: 500,
+        select: { id: true, orderNumber: true },
+        take: 1000,
       })
     , 2) || [];
 
-    const byId = new Map();
-    for (const order of orders) {
-      byId.set(String(order.id), order);
-      if (order.orderNumber) byId.set(String(order.orderNumber), order);
+    const refById = new Map();
+    for (const ref of refs) {
+      refById.set(String(ref.id), ref);
+      if (ref.orderNumber) refById.set(String(ref.orderNumber), ref);
+    }
+
+    // Lock before reading eligibility so a concurrent click/automation cannot book the same order.
+    const { acquireDispatchLock, releaseDispatchLock } = require('../services/shipping/shipmentDispatchLock');
+    const locks = [];
+    const inFlight = new Set();
+    for (const ref of refs) {
+      const lock = await acquireDispatchLock(dispatchLockKeys(companyId, ref));
+      if (lock.acquired) locks.push(lock);
+      else inFlight.add(String(ref.id));
     }
 
     const buckets = { success: [], failed: [], skipped: [] };
-    const service = new MegaService(null, companyId);
-    const candidates = [];
+    try {
+      const lockedIds = refs.map((ref) => String(ref.id)).filter((id) => !inFlight.has(id));
+      const orders = lockedIds.length === 0 ? [] : (await safeQuery(() =>
+        prisma.order.findMany({
+          where: { companyId, id: { in: lockedIds } },
+          include: {
+            customer: true,
+            orderItems: { include: { product: true, productVariant: true } },
+            shipments: { orderBy: { createdAt: 'desc' }, take: 10 },
+          },
+        })
+      , 2)) || [];
+      const byId = new Map(orders.map((order) => [String(order.id), order]));
 
-    for (const requestedId of orderIds) {
-      const order = byId.get(requestedId);
-      if (!order) {
-        buckets.failed.push({ orderId: requestedId, orderNumber: requestedId, error: 'الطلب غير موجود' });
-        continue;
-      }
+      const service = new MegaService(null, companyId);
+      const candidates = [];
+      const seen = new Set();
 
-      if (INVALID_SHIPPING_STATUSES.includes(String(order.status || '').toUpperCase())) {
-        buckets.skipped.push({
-          orderId: order.id,
-          orderNumber: order.orderNumber,
-          reason: `حالة الطلب غير مؤهلة للشحن (${order.status})`,
-        });
-        continue;
-      }
+      for (const requestedId of orderIds) {
+        const ref = refById.get(requestedId);
+        const order = ref ? byId.get(String(ref.id)) : null;
+        if (ref && seen.has(String(ref.id))) continue;
+        if (ref) seen.add(String(ref.id));
 
-      if (parseMetadata(order.metadata).discountApprovalStatus === 'PENDING_APPROVAL') {
-        buckets.skipped.push({
-          orderId: order.id,
-          orderNumber: order.orderNumber,
-          reason: 'الطلب بانتظار اعتماد الخصم من قِبل الإدارة',
-        });
-        continue;
-      }
-
-      const existingShipment = order.shipments?.[0] || null;
-      if (hasExistingMegaShipment(order, existingShipment)) {
-        buckets.skipped.push({
-          orderId: order.id,
-          orderNumber: order.orderNumber,
-          reason: 'يوجد شحنة ميجا مسجلة بالفعل',
-          trackingNumber: existingShipment?.trackingNumber || order.trackingNumber || null,
-        });
-        continue;
-      }
-
-      candidates.push({
-        order,
-        existingShipment,
-        orderData: service.formatOrderForMega(order, order.customer || {}, order.orderItems || []),
-      });
-    }
-
-    if (candidates.length > 0) {
-      let bulkResults = [];
-      try {
-        bulkResults = await service.createShipmentsBulk(candidates.map((c) => c.orderData));
-      } catch (error) {
-        console.error('[MEGA] bulkCreateShipments service error:', error);
-        for (const candidate of candidates) {
-          buckets.failed.push({
-            orderId: candidate.order.id,
-            orderNumber: candidate.order.orderNumber,
-            error: error.message || 'فشل في إنشاء الشحنة',
-          });
+        if (ref && inFlight.has(String(ref.id))) {
+          buckets.skipped.push({ orderId: ref.id, orderNumber: ref.orderNumber, reason: 'جاري إرسال هذا الطلب لشركة الشحن بالفعل' });
+          continue;
         }
-      }
+        if (!order) {
+          buckets.failed.push({ orderId: requestedId, orderNumber: requestedId, error: 'الطلب غير موجود' });
+          continue;
+        }
 
-      for (let i = 0; i < candidates.length; i += 1) {
-        const candidate = candidates[i];
-        const result = bulkResults[i];
-        if (!result || !result.success || !result.trackingNumber) {
-          buckets.failed.push({
-            orderId: candidate.order.id,
-            orderNumber: candidate.order.orderNumber,
-            error: result?.error || 'فشل في إنشاء الشحنة',
+        if (INVALID_SHIPPING_STATUSES.includes(String(order.status || '').toUpperCase())) {
+          buckets.skipped.push({
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            reason: `حالة الطلب غير مؤهلة للشحن (${order.status})`,
           });
           continue;
         }
+
+        if (parseMetadata(order.metadata).discountApprovalStatus === 'PENDING_APPROVAL') {
+          buckets.skipped.push({
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            reason: 'الطلب بانتظار اعتماد الخصم من قِبل الإدارة',
+          });
+          continue;
+        }
+
+        const shipments = order.shipments || [];
+        const existingShipment = shipments.find(isMegaShipment) || null;
+        if (hasExistingMegaShipment(order, existingShipment)) {
+          buckets.skipped.push({
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            reason: 'يوجد شحنة ميجا مسجلة بالفعل',
+            trackingNumber: existingShipment?.trackingNumber || order.trackingNumber || null,
+          });
+          continue;
+        }
+
+        const otherDispatch = findOtherCarrierDispatch(shipments);
+        if (otherDispatch) {
+          buckets.skipped.push({
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            reason: `مشحون بالفعل مع ${otherDispatch.carrierType || 'شركة أخرى'}`,
+            trackingNumber: otherDispatch.trackingNumber || otherDispatch.externalShipmentId || null,
+          });
+          continue;
+        }
+
+        candidates.push({
+          order,
+          existingShipment,
+          orderData: service.formatOrderForMega(order, order.customer || {}, order.orderItems || []),
+        });
+      }
+
+      if (candidates.length > 0) {
+        let bulkResults = [];
         try {
-          const saved = await persistMegaShipmentResult({
-            prisma,
-            companyId,
-            userId: req.user?.id,
-            order: candidate.order,
-            carrier,
-            result,
-            existingShipment: candidate.existingShipment,
-          });
-          buckets.success.push({
-            orderId: saved.orderId,
-            orderNumber: saved.orderNumber,
-            shipmentId: saved.shipmentId,
-            trackingNumber: saved.trackingNumber,
-          });
+          bulkResults = await service.createShipmentsBulk(candidates.map((c) => c.orderData));
         } catch (error) {
-          buckets.failed.push({
-            orderId: candidate.order.id,
-            orderNumber: candidate.order.orderNumber,
-            error: `تعذر حفظ الشحنة: ${error.message}`,
-          });
+          console.error('[MEGA] bulkCreateShipments service error:', error);
+          bulkResults = candidates.map(() => ({ success: false, error: error.message || 'فشل في إنشاء الشحنة' }));
+        }
+
+        for (let i = 0; i < candidates.length; i += 1) {
+          const candidate = candidates[i];
+          const result = bulkResults[i];
+          if (!result || !result.success || !result.trackingNumber) {
+            buckets.failed.push({
+              orderId: candidate.order.id,
+              orderNumber: candidate.order.orderNumber,
+              error: result?.error || 'فشل في إنشاء الشحنة',
+            });
+            continue;
+          }
+          try {
+            const saved = await persistMegaShipmentResult({
+              prisma,
+              companyId,
+              userId: req.user?.id,
+              order: candidate.order,
+              carrier,
+              result,
+              existingShipment: candidate.existingShipment,
+            });
+            buckets.success.push({
+              orderId: saved.orderId,
+              orderNumber: saved.orderNumber,
+              shipmentId: saved.shipmentId,
+              trackingNumber: saved.trackingNumber,
+            });
+          } catch (error) {
+            buckets.failed.push({
+              orderId: candidate.order.id,
+              orderNumber: candidate.order.orderNumber,
+              error: `تعذر حفظ الشحنة: ${error.message}`,
+            });
+          }
         }
       }
+    } finally {
+      for (const lock of locks) await releaseDispatchLock(lock);
     }
 
     const total = orderIds.length;
@@ -529,13 +597,11 @@ exports.printWaybill = async (req, res) => {
     }
 
     const shipments = Array.isArray(order.shipments) ? order.shipments : [];
-    const megaShipment =
-      shipments.find((sh) => String(sh.carrierType || '').toUpperCase() === 'MEGA') ||
-      shipments.find((sh) => Boolean(sh.trackingNumber)) ||
-      null;
+    // Never print another carrier's tracking number on a Mega label.
+    const megaShipment = shipments.find(isMegaShipment) || null;
     const trackingNumber =
       megaShipment?.trackingNumber ||
-      order.trackingNumber ||
+      (String(order.providerKey || '').toUpperCase() === 'MEGA' ? order.trackingNumber : null) ||
       null;
 
     if (!trackingNumber) {

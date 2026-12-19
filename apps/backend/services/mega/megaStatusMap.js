@@ -21,8 +21,10 @@ const FINAL_SYSTEM_STATUSES = new Set([
 
 // [status_id, MaxP status, Arabic label, English label]
 const MEGA_STATUS_ENTRIES = [
-  [100, 'PENDING', 'بانتظار المكالمة', 'Waiting for the call'],
-  [120, 'PENDING', 'بانتظار التسليم', 'Waiting for the delivery'],
+  // Carrier-side queue states after booking. PENDING would put a booked order back in
+  // the "new / unconfirmed" queue (confirmation calls, auto-ship ON_ORDER).
+  [100, 'PROCESSING', 'بانتظار المكالمة', 'Waiting for the call'],
+  [120, 'PROCESSING', 'بانتظار التسليم', 'Waiting for the delivery'],
   [1, 'PROCESSING', 'طلب بيك اب', 'Pickup request'],
   [7, 'PROCESSING', 'استبدال او جلب طرد', 'Exchange or fetch parcel'],
   [7, 'RETURNED', 'تم الارتجاع', 'Returned'],
