@@ -324,3 +324,21 @@ vitest 9/9 · backend 13/13 · commit + push + sha جديد.
 - **NIT**: renderer state غير مستخدم (`main.ts:2127`) · legacy start-overtime IPC بلا caller (`main.ts:849`) · polling 60ث (`main.ts:252`) · index على requestedEndAt (`device.prisma:52`).
 
 **بعد الإصلاح:** `node --check apps/backend/services/hr/attendanceService.js` → `git add` للمسار → commit → `git fetch origin main` → `git rebase origin/main` → `git push origin HEAD:main` → إعادة بوابة ٤.
+
+---
+
+# OPENCODE_FIXES — e7d7e173 · جولة ٥ (مراجعة 2026-12-19 12:10 على `a6a13fe5c`) — FIX_FIRST
+
+**النتيجة: FIX_FIRST — 0 BLOCKER / 2 BUG / 5 RISK / 5 NIT · معايير 3/5** (opencode/deepseek-v4.1-flash-free · 740ث · desktop node --test 15/15 RAN · backend jest NOT_RUN).
+**تحقق Hermes:** الـ2 BUG متأكدين في نفس الكوميت `a6a13fe5c` (`git show a6a13fe5c:<file> | sed -n` + `git grep -n "shiftEnded = true"`) → التقرير مقبول.
+ملاحظة على المعيار ٥: السكرين شوتس موجودة كمرفقات على الكارت (4 صور in run-2026-12-19/evidence/g2_1219_*.png) مش متكومتة في الريبو.
+
+| # | النوع | الملاحظة | الإصلاح | الدليل |
+|---|---|---|---|---|
+| ١ | BUG | `OvertimeModal.tsx:180` zIndex 9999 تحت طبقة قفل الشيفت `CockpitTab.tsx:1186` (zIndex 999999) → زرار «طلب وقت إضافي» جوه القفل بيفتح مودال تحت الطبقة | zIndex 1000001 (فوق 999999) | `git show 9fa62472a -- OvertimeModal.tsx` |
+| ٢ | BUG | بعد القفل التلقائي (`evaluateShiftLock`) على التاب الافتراضي (tasks) مفيش زرار «وردية إضافية»: `DashboardPage.tsx:398` شرطه `trackerState.shiftEnded`، و`shiftEnded=true` بيتحدد بس في الإنهاء اليدوي (`main.ts:783,903`)؛ و`GET_TRACKER_STATE` (`main.ts:738-759`) مكانش بيرجّع `shiftLocked` أصلاً | (أ) `GET_TRACKER_STATE` بقى يرجّع `shiftLocked/shiftLockReason/scheduledEndAt` · (ب) الشرط بقى `shiftEnded \|\| shiftLocked` والشريحة بتقول «الشيفت مقفول»، وزرار «بدء وردية جديدة» بيظهر بس لو `shiftEnded` | `git show 9fa62472a -- DashboardPage.tsx main.ts` |
+
+**مش هيتغيّر (RISK قديمة / قرارات بريف §1.5):** #3 checkAppAccess على راوتر shifts (`server.js:1409`) · #4 deviceOk fail-open · #5 مدير يوافق على طلبه · #6 النافذة من وقت الطلب + APPROVED مش بتتقفل · #7 backend jest NOT_RUN (`node_modules` فاضي). **NIT** #8–#12 تجميلية.
+**ملاحظة:** المراجعة دي كانت على `a6a13fe5c` (docs commit) — الكود الفعلي في `c2865e6e0` وسوابقه، والـfindings اتأكدت على شجرة نفس الكوميت.
+
+**الدليل بعد الإصلاح:** esbuild parse OK للملفات الثلاثة · `node --test apps/desktop/tests/shiftLock.test.mjs` 15/15 · push `9fa62472a` على origin/main (ls-remote + merge-base ✓).
