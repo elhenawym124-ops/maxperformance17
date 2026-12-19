@@ -4,9 +4,18 @@ import { toast } from "sonner";
 import { apiClient } from "../../../services/apiClient";
 import { TurboTicketListPanel, TurboCategoryTab } from "./TurboTicketListPanel";
 import { TurboTicketChatPanel } from "./TurboTicketChatPanel";
+import { TurboShipmentConversationPanel } from "./TurboShipmentConversationPanel";
 import { TurboNewTicketModal } from "./TurboNewTicketModal";
 import { TurboTicketLogsModal } from "./TurboTicketLogsModal";
-import { TurboTicketItem, TurboAccountItem } from "./types";
+import {
+  TurboTicketItem,
+  TurboAccountItem,
+  TurboCockpitMode,
+  TurboShipmentConversationItem,
+  TurboShipmentMessageItem,
+  TurboShipmentReadFilter,
+  TurboMatchedOrder,
+} from "./types";
 import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
 import { playTicketNotificationChime } from "./ticketSoundUtils";
 import {
@@ -38,10 +47,15 @@ export const TurboTicketsCockpit: React.FC = () => {
     searchParams.get("create") === "1";
   const urlShipmentCode =
     searchParams.get("code") || searchParams.get("shipmentCode") || "";
+  const urlTab = (searchParams.get("tab") || searchParams.get("mode") || "").toLowerCase();
+  const initialMode: TurboCockpitMode =
+    urlTab === "shipments" || urlTab === "orders" ? "shipments" : "tickets";
 
   // Settings & Status
   const [turboEnabled, setTurboEnabled] = useState<boolean | null>(null);
+  const [mode, setMode] = useState<TurboCockpitMode>(initialMode);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [shipmentUnreadCount, setShipmentUnreadCount] = useState(0);
 
   // Multi-account Turbo state
   const [accounts, setAccounts] = useState<TurboAccountItem[]>([]);
@@ -60,6 +74,22 @@ export const TurboTicketsCockpit: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState<TurboCategoryTab>("all");
   const [searchQuery, setSearchQuery] = useState(urlSearch);
+
+  // Shipment Conversations state
+  const [shipmentConversations, setShipmentConversations] = useState<TurboShipmentConversationItem[]>([]);
+  const [loadingShipments, setLoadingShipments] = useState(false);
+  const [shipmentPage, setShipmentPage] = useState(1);
+  const [shipmentTotal, setShipmentTotal] = useState(0);
+  const [shipmentPerPage, setShipmentPerPage] = useState(15);
+  const [shipmentReadFilter, setShipmentReadFilter] = useState<TurboShipmentReadFilter>("all");
+  const [selectedShipmentCode, setSelectedShipmentCode] = useState<string | null>(null);
+  const [activeShipmentConv, setActiveShipmentConv] = useState<TurboShipmentConversationItem | null>(null);
+  const [shipmentMessages, setShipmentMessages] = useState<TurboShipmentMessageItem[]>([]);
+  const [shipmentCanSend, setShipmentCanSend] = useState(true);
+  const [shipmentMatchedOrder, setShipmentMatchedOrder] = useState<TurboMatchedOrder | null>(null);
+  const [loadingShipmentMessages, setLoadingShipmentMessages] = useState(false);
+  const selectedShipmentCodeRef = useRef<string | null>(null);
+  selectedShipmentCodeRef.current = selectedShipmentCode;
 
   // Active Ticket state & Fast Cache
   const [selectedTicketId, setSelectedTicketId] = useState<number | null>(null);
@@ -126,6 +156,7 @@ export const TurboTicketsCockpit: React.FC = () => {
       if (res.data?.success) {
         const counts = res.data.data?.counts || res.data.counts || {};
         setUnreadCount(Number(counts.tickets || 0));
+        setShipmentUnreadCount(Number(counts.orders || counts.missions || 0));
       }
     } catch {
       // ignore
@@ -337,6 +368,79 @@ export const TurboTicketsCockpit: React.FC = () => {
   );
 
 
+  // 5b. Fetch Shipment Conversations List
+  const loadShipmentConversations = useCallback(
+    async (
+      currentPage = 1,
+      currentReadFilter: TurboShipmentReadFilter = shipmentReadFilter,
+      currentSearch = searchQuery,
+      isSilent = false
+    ) => {
+      try {
+        if (!isSilent) setLoadingShipments(true);
+        let url = `/turbo/shipment-conversations?page=${currentPage}&per_page=15`;
+        if (currentReadFilter && currentReadFilter !== "all") {
+          url += `&readStatus=${encodeURIComponent(currentReadFilter)}`;
+        }
+        if (currentSearch.trim()) {
+          url += `&search=${encodeURIComponent(currentSearch.trim())}`;
+        }
+
+        const res = await apiClient.get<any>(url);
+        if (res.data?.success) {
+          const list: TurboShipmentConversationItem[] =
+            res.data.data?.conversations || res.data.conversations || [];
+          const pagination = res.data.data?.pagination || res.data.pagination || {};
+          setShipmentConversations(Array.isArray(list) ? list : []);
+          setShipmentTotal(Number(pagination.total ?? list.length));
+          setShipmentPerPage(Number(pagination.per_page ?? pagination.perPage ?? 15) || 15);
+
+          if (!selectedShipmentCodeRef.current && list.length > 0 && window.innerWidth >= 768) {
+            const first = list[0];
+            if (first?.code) {
+              setSelectedShipmentCode(first.code);
+              setActiveShipmentConv(first);
+            }
+          }
+        } else {
+          setShipmentConversations([]);
+          setShipmentTotal(0);
+        }
+      } catch (err: any) {
+        const errMsg =
+          err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          "تعذر جلب محادثات الشحنات من تربو";
+        if (!isSilent) toast.error(errMsg);
+        setShipmentConversations([]);
+        setShipmentTotal(0);
+      } finally {
+        if (!isSilent) setLoadingShipments(false);
+      }
+    },
+    [shipmentReadFilter, searchQuery]
+  );
+
+  // 5c. Fetch Shipment Conversation Messages
+  const loadShipmentMessages = useCallback(async (code: string, isSilent = false) => {
+    if (!code) return;
+    try {
+      if (!isSilent) setLoadingShipmentMessages(true);
+      const res = await apiClient.get<any>(
+        `/turbo/shipment-conversations/${encodeURIComponent(code)}/messages`
+      );
+      if (res.data?.success) {
+        setShipmentMessages(Array.isArray(res.data.messages) ? res.data.messages : []);
+        setShipmentCanSend(res.data.can_send !== undefined ? Boolean(res.data.can_send) : true);
+        setShipmentMatchedOrder(res.data.matchedOrder || null);
+      }
+    } catch {
+      // keep existing messages on transient error
+    } finally {
+      if (!isSilent) setLoadingShipmentMessages(false);
+    }
+  }, []);
+
   // Initial Load
   useEffect(() => {
     let isMounted = true;
@@ -345,7 +449,11 @@ export const TurboTicketsCockpit: React.FC = () => {
       if (isMounted && enabled) {
         loadAccounts();
         loadUnreadCount();
-        loadTickets(1, statusFilter, urlSearch, "all", "all");
+        if (initialMode === "shipments") {
+          loadShipmentConversations(1, shipmentReadFilter, urlSearch);
+        } else {
+          loadTickets(1, statusFilter, urlSearch, "all", "all");
+        }
       }
     })();
     return () => {
@@ -355,14 +463,26 @@ export const TurboTicketsCockpit: React.FC = () => {
 
   // When selectedTicketId changes, load details
   useEffect(() => {
+    if (mode !== "tickets") return;
     if (selectedTicketId) {
       loadActiveTicketDetails(selectedTicketId);
     } else {
       setActiveTicket(null);
     }
-  }, [selectedTicketId, loadActiveTicketDetails]);
+  }, [mode, selectedTicketId, loadActiveTicketDetails]);
 
-  // Periodic Background Polling (every 20s) for live updates and notifications
+  // When selectedShipmentCode changes in shipments mode, load messages
+  useEffect(() => {
+    if (mode !== "shipments") return;
+    if (selectedShipmentCode) {
+      loadShipmentMessages(selectedShipmentCode);
+    } else {
+      setShipmentMessages([]);
+      setShipmentMatchedOrder(null);
+    }
+  }, [mode, selectedShipmentCode, loadShipmentMessages]);
+
+  // Periodic Background Polling for live updates and notifications
   useEffect(() => {
     if (!turboEnabled) return;
 
@@ -371,7 +491,11 @@ export const TurboTicketsCockpit: React.FC = () => {
     const poll = () => {
       if (document.hidden) return;
       loadUnreadCount();
-      loadTickets(page, statusFilter, searchQuery, selectedAccount, categoryFilter, true);
+      if (mode === "shipments") {
+        loadShipmentConversations(shipmentPage, shipmentReadFilter, searchQuery, true);
+      } else {
+        loadTickets(page, statusFilter, searchQuery, selectedAccount, categoryFilter, true);
+      }
     };
 
     const interval = setInterval(poll, 60000);
@@ -390,28 +514,37 @@ export const TurboTicketsCockpit: React.FC = () => {
     };
   }, [
     turboEnabled,
+    mode,
     page,
+    shipmentPage,
+    shipmentReadFilter,
     statusFilter,
     searchQuery,
     selectedAccount,
     categoryFilter,
     loadUnreadCount,
     loadTickets,
+    loadShipmentConversations,
   ]);
 
-  // التذكرة المفتوحة فقط كل 20 ثانية — هي اللي المستخدم مستني يحدّثها فعليًا
+  // المحادثة المفتوحة فقط كل 20 ثانية — هي اللي المستخدم مستني يحدّثها فعليًا
   useEffect(() => {
     if (!turboEnabled) return;
 
     const pollActive = () => {
       if (document.hidden) return;
-      const curId = selectedTicketIdRef.current;
-      if (curId) loadActiveTicketDetails(curId, true);
+      if (mode === "shipments") {
+        const curCode = selectedShipmentCodeRef.current;
+        if (curCode) loadShipmentMessages(curCode, true);
+      } else {
+        const curId = selectedTicketIdRef.current;
+        if (curId) loadActiveTicketDetails(curId, true);
+      }
     };
 
     const interval = setInterval(pollActive, 20000);
     return () => clearInterval(interval);
-  }, [turboEnabled, loadActiveTicketDetails]);
+  }, [turboEnabled, mode, loadActiveTicketDetails, loadShipmentMessages]);
 
   const handleSelectTicket = (t: TurboTicketItem) => {
     setSelectedTicketId(t.id);
@@ -452,6 +585,35 @@ export const TurboTicketsCockpit: React.FC = () => {
     }, 1200);
   };
 
+  const handleModeChange = (nextMode: TurboCockpitMode) => {
+    setMode(nextMode);
+    setMobileView("list");
+    if (nextMode === "shipments") {
+      loadShipmentConversations(1, shipmentReadFilter, searchQuery);
+    } else {
+      loadTickets(1, statusFilter, searchQuery, selectedAccount, categoryFilter);
+    }
+  };
+
+  const handleSelectShipmentConversation = (conv: TurboShipmentConversationItem) => {
+    setSelectedShipmentCode(conv.code);
+    setActiveShipmentConv(conv);
+    setMobileView("chat");
+    setShipmentConversations((prev) =>
+      prev.map((item) =>
+        item.code === conv.code
+          ? { ...item, un_read_messages_count: 0, unread_messages_count: 0, is_seen: true }
+          : item
+      )
+    );
+  };
+
+  const handleShipmentReadFilterChange = (filter: TurboShipmentReadFilter) => {
+    setShipmentReadFilter(filter);
+    setShipmentPage(1);
+    loadShipmentConversations(1, filter, searchQuery);
+  };
+
   const handleCategoryChange = (cat: TurboCategoryTab) => {
     setCategoryFilter(cat);
     setPage(1);
@@ -472,6 +634,14 @@ export const TurboTicketsCockpit: React.FC = () => {
 
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
+    if (mode === "shipments") {
+      setShipmentPage(1);
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = setTimeout(() => {
+        loadShipmentConversations(1, shipmentReadFilter, query);
+      }, 400);
+      return;
+    }
     setPage(1);
     // Debounce: بدون كده كل حرف = نداء كامل لـ Turbo API
     if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
@@ -481,6 +651,11 @@ export const TurboTicketsCockpit: React.FC = () => {
   };
 
   const handlePageChange = (newPage: number) => {
+    if (mode === "shipments") {
+      setShipmentPage(newPage);
+      loadShipmentConversations(newPage, shipmentReadFilter, searchQuery);
+      return;
+    }
     setPage(newPage);
     loadTickets(newPage, statusFilter, searchQuery, selectedAccount, categoryFilter);
   };
@@ -555,14 +730,26 @@ export const TurboTicketsCockpit: React.FC = () => {
             onSelectTicket={handleSelectTicket}
             onOpenNewTicket={() => setIsNewModalOpen(true)}
             unreadCount={unreadCount}
-            loading={loadingList}
+            shipmentUnreadCount={shipmentUnreadCount}
+            mode={mode}
+            onChangeMode={handleModeChange}
+            shipmentConversations={shipmentConversations}
+            selectedShipmentCode={selectedShipmentCode}
+            onSelectShipmentConversation={handleSelectShipmentConversation}
+            shipmentReadFilter={shipmentReadFilter}
+            onChangeShipmentReadFilter={handleShipmentReadFilterChange}
+            loading={mode === "shipments" ? loadingShipments : loadingList}
             onRefresh={() => {
-              loadTickets(page, statusFilter, searchQuery, selectedAccount, categoryFilter);
+              if (mode === "shipments") {
+                loadShipmentConversations(shipmentPage, shipmentReadFilter, searchQuery);
+              } else {
+                loadTickets(page, statusFilter, searchQuery, selectedAccount, categoryFilter);
+              }
               loadUnreadCount();
             }}
-            page={page}
-            total={total}
-            perPage={15}
+            page={mode === "shipments" ? shipmentPage : page}
+            total={mode === "shipments" ? shipmentTotal : total}
+            perPage={mode === "shipments" ? shipmentPerPage : 15}
             onPageChange={handlePageChange}
             statusFilter={statusFilter}
             onChangeStatusFilter={handleFilterChange}
@@ -585,15 +772,29 @@ export const TurboTicketsCockpit: React.FC = () => {
             mobileView === "list" ? "hidden md:flex" : "flex w-full"
           }`}
         >
-          <TurboTicketChatPanel
-            ticket={activeTicket}
-            loading={loadingTicket}
-            onRefreshTicket={() => {
-              if (selectedTicketId) loadActiveTicketDetails(selectedTicketId);
-            }}
-            onBackToList={() => setMobileView("list")}
-            onOpenLogs={() => setIsLogsModalOpen(true)}
-          />
+          {mode === "shipments" ? (
+            <TurboShipmentConversationPanel
+              conversation={activeShipmentConv}
+              messages={shipmentMessages}
+              canSend={shipmentCanSend}
+              matchedOrder={shipmentMatchedOrder}
+              loading={loadingShipmentMessages}
+              onRefresh={() => {
+                if (selectedShipmentCode) loadShipmentMessages(selectedShipmentCode);
+              }}
+              onBackToList={() => setMobileView("list")}
+            />
+          ) : (
+            <TurboTicketChatPanel
+              ticket={activeTicket}
+              loading={loadingTicket}
+              onRefreshTicket={() => {
+                if (selectedTicketId) loadActiveTicketDetails(selectedTicketId);
+              }}
+              onBackToList={() => setMobileView("list")}
+              onOpenLogs={() => setIsLogsModalOpen(true)}
+            />
+          )}
         </div>
       </div>
 

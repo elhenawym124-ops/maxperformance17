@@ -119,6 +119,42 @@ export interface TurboAccountItem {
   isCurrent?: boolean;
 }
 
+export type TurboCockpitMode = "tickets" | "shipments";
+export type TurboShipmentReadFilter = "all" | "unread" | "read";
+
+export interface TurboShipmentMessageItem {
+  id: number | string;
+  sender_name?: string;
+  message?: string;
+  content?: string;
+  created_at?: string;
+  grouped_message_date?: string;
+  your_message?: number | boolean;
+  is_client_message?: number | boolean;
+  attachment?: string | null;
+  media_url?: string | null;
+  image?: string | null;
+  file?: string | null;
+}
+
+export interface TurboShipmentConversationItem {
+  id: number | string;
+  code: string;
+  last_message_text?: string;
+  last_message_at?: string | null;
+  attachment?: string | null;
+  un_read_messages_count?: number;
+  unread_messages_count?: number;
+  is_seen?: boolean;
+  status_label?: string;
+  area_name?: string;
+  collected_amount?: number | string | null;
+  storeName?: string;
+  clientCode?: number | string;
+  companyId?: string;
+  matchedOrderSummary?: TurboTicketItem["matchedOrderSummary"];
+}
+
 export interface TurboMatchedOrderItem {
   id: string;
   productName: string;

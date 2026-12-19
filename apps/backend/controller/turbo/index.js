@@ -19,6 +19,11 @@ const {
   rateTicket,
   getTurboAccounts,
 } = require('./ticketHandlers');
+const {
+  getShipmentConversations,
+  getShipmentConversationMessages,
+  sendShipmentConversationMessage,
+} = require('./shipmentMessageHandlers');
 
 module.exports = {
   getRecords,
@@ -53,4 +58,7 @@ module.exports = {
   getTotalOpenTickets,
   rateTicket,
   getTurboAccounts,
+  getShipmentConversations,
+  getShipmentConversationMessages,
+  sendShipmentConversationMessage,
 };

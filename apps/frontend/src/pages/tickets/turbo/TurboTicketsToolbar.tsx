@@ -7,11 +7,20 @@ import {
   BellIcon,
 } from "@heroicons/react/24/outline";
 import { BellAlertIcon } from "@heroicons/react/24/solid";
-import type { TurboAccountItem } from "./types";
+import type {
+  TurboAccountItem,
+  TurboCockpitMode,
+  TurboShipmentReadFilter,
+} from "./types";
 import type { TurboCategoryTab } from "./TurboTicketListPanel";
 
 interface TurboTicketsToolbarProps {
   unreadCount: number;
+  shipmentUnreadCount?: number;
+  mode?: TurboCockpitMode;
+  onChangeMode?: (mode: TurboCockpitMode) => void;
+  shipmentReadFilter?: TurboShipmentReadFilter;
+  onChangeShipmentReadFilter?: (filter: TurboShipmentReadFilter) => void;
   loading: boolean;
   onRefresh: () => void;
   onOpenNewTicket: () => void;
@@ -30,8 +39,19 @@ interface TurboTicketsToolbarProps {
   onRequestNotificationPermission?: () => void;
 }
 
+const SHIPMENT_READ_TABS: { key: TurboShipmentReadFilter; label: string }[] = [
+  { key: "all", label: "جميع الرسائل" },
+  { key: "unread", label: "غير مقروءة" },
+  { key: "read", label: "مقروءة" },
+];
+
 export const TurboTicketsToolbar: React.FC<TurboTicketsToolbarProps> = ({
   unreadCount,
+  shipmentUnreadCount = 0,
+  mode = "tickets",
+  onChangeMode,
+  shipmentReadFilter = "all",
+  onChangeShipmentReadFilter,
   loading,
   onRefresh,
   onOpenNewTicket,
@@ -49,6 +69,8 @@ export const TurboTicketsToolbar: React.FC<TurboTicketsToolbarProps> = ({
   desktopNotificationPermission,
   onRequestNotificationPermission,
 }) => {
+  const totalUnreadBadge =
+    mode === "shipments" ? shipmentUnreadCount || unreadCount : unreadCount;
   const chipClass = (isActive: boolean) =>
     `flex-1 min-w-max py-1 px-2.5 rounded-md transition text-center whitespace-nowrap text-xs ${
       isActive
@@ -65,9 +87,9 @@ export const TurboTicketsToolbar: React.FC<TurboTicketsToolbarProps> = ({
           </div>
           <h2 className="text-sm font-bold text-foreground flex items-center gap-1.5">
             <span>تذاكر وشات تربو</span>
-            {unreadCount > 0 ? (
+            {totalUnreadBadge > 0 ? (
               <span className="font-mono tabular-nums px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-destructive text-white">
-                {unreadCount}
+                {totalUnreadBadge}
               </span>
             ) : (
               <span className="size-1.5 rounded-full bg-success" />
@@ -127,6 +149,35 @@ export const TurboTicketsToolbar: React.FC<TurboTicketsToolbarProps> = ({
         </div>
       </div>
 
+      {onChangeMode && (
+        <div className="flex items-center gap-1 p-0.5 bg-muted rounded-lg text-xs font-medium border border-border">
+          <button
+            type="button"
+            onClick={() => onChangeMode("shipments")}
+            className={`${chipClass(mode === "shipments")} flex items-center justify-center gap-1.5`}
+          >
+            <span>محادثات الشحنات</span>
+            {shipmentUnreadCount > 0 && (
+              <span className="tabular-nums px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-destructive text-white">
+                {shipmentUnreadCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeMode("tickets")}
+            className={`${chipClass(mode === "tickets")} flex items-center justify-center gap-1.5`}
+          >
+            <span>محادثات الشكاوى</span>
+            {unreadCount > 0 && (
+              <span className="tabular-nums px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-destructive text-white">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
+
       {accounts && accounts.length > 1 && (
         <div className="flex items-center gap-1 p-0.5 bg-muted rounded-lg text-[11px] font-medium overflow-x-auto scrollbar-none border border-border">
           <button
@@ -155,52 +206,83 @@ export const TurboTicketsToolbar: React.FC<TurboTicketsToolbarProps> = ({
         </div>
       )}
 
-      <div className="flex items-center gap-1 p-0.5 bg-muted rounded-lg text-[11px] font-medium overflow-x-auto scrollbar-none">
-        {categoryTabs.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => onSelectCategory(tab.key)}
-            className={`${chipClass(activeCategory === tab.key)} flex items-center justify-center gap-1 shrink-0`}
-          >
-            <span>{tab.label}</span>
-            {tab.key === "unread" && (tab.count ?? 0) > 0 && (
-              <span className="tabular-nums px-1 py-0.2 rounded-full text-[9px] font-bold bg-destructive text-white">
-                {tab.count}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      {mode === "tickets" ? (
+        <>
+          <div className="flex items-center gap-1 p-0.5 bg-muted rounded-lg text-[11px] font-medium overflow-x-auto scrollbar-none">
+            {categoryTabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => onSelectCategory(tab.key)}
+                className={`${chipClass(activeCategory === tab.key)} flex items-center justify-center gap-1 shrink-0`}
+              >
+                <span>{tab.label}</span>
+                {tab.key === "unread" && (tab.count ?? 0) > 0 && (
+                  <span className="tabular-nums px-1 py-0.2 rounded-full text-[9px] font-bold bg-destructive text-white">
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
 
-      <div className="relative">
-        <MagnifyingGlassIcon className="absolute end-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => onChangeSearchQuery(e.target.value)}
-          placeholder="بحث برقم التذكرة، الشحنة، أو الأوردر..."
-          aria-label="بحث في التذاكر"
-          className="w-full pe-8 ps-3 py-1.5 text-xs rounded-lg border border-border bg-muted text-foreground placeholder-muted focus:outline-hidden focus:border-border transition"
-        />
-      </div>
+          <div className="relative">
+            <MagnifyingGlassIcon className="absolute end-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => onChangeSearchQuery(e.target.value)}
+              placeholder="بحث برقم التذكرة، الشحنة، أو الأوردر..."
+              aria-label="بحث في التذاكر"
+              className="w-full pe-8 ps-3 py-1.5 text-xs rounded-lg border border-border bg-muted text-foreground placeholder-muted focus:outline-hidden focus:border-border transition"
+            />
+          </div>
 
-      <div className="flex items-center gap-1 p-0.5 bg-muted rounded-lg text-[10.5px] font-medium overflow-x-auto scrollbar-none">
-        {statusTabs.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => onChangeStatusFilter(tab.key)}
-            className={`flex-1 min-w-max py-0.5 px-1.5 rounded transition text-center whitespace-nowrap shrink-0 ${
-              statusFilter === tab.key
-                ? "bg-card text-foreground shadow-xs font-semibold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+          <div className="flex items-center gap-1 p-0.5 bg-muted rounded-lg text-[10.5px] font-medium overflow-x-auto scrollbar-none">
+            {statusTabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => onChangeStatusFilter(tab.key)}
+                className={`flex-1 min-w-max py-0.5 px-1.5 rounded transition text-center whitespace-nowrap shrink-0 ${
+                  statusFilter === tab.key
+                    ? "bg-card text-foreground shadow-xs font-semibold"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="relative">
+            <MagnifyingGlassIcon className="absolute end-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => onChangeSearchQuery(e.target.value)}
+              placeholder="بحث بكود الشحنة..."
+              aria-label="بحث في محادثات الشحنات"
+              className="w-full pe-8 ps-3 py-1.5 text-xs rounded-lg border border-border bg-muted text-foreground placeholder-muted focus:outline-hidden focus:border-border transition"
+            />
+          </div>
+
+          <div className="flex items-center gap-1 p-0.5 bg-muted rounded-lg text-[11px] font-medium overflow-x-auto scrollbar-none">
+            {SHIPMENT_READ_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => onChangeShipmentReadFilter?.(tab.key)}
+                className={chipClass(shipmentReadFilter === tab.key)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 };

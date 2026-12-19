@@ -276,6 +276,24 @@ router.get('/tickets/:id', verifyToken.authenticateToken, checkAppAccess('order-
 router.get('/accounts', verifyToken.authenticateToken, checkAppAccess('order-shipping-turbo'), turboController.getTurboAccounts);
 
 /**
+ * GET /api/turbo/shipment-conversations
+ * جلب قائمة محادثات الشحنات المباشرة من Turbo
+ */
+router.get('/shipment-conversations', verifyToken.authenticateToken, checkAppAccess('order-shipping-turbo'), turboController.getShipmentConversations);
+
+/**
+ * GET /api/turbo/shipment-conversations/:code/messages
+ * جلب رسائل محادثة شحنة محددة من Turbo
+ */
+router.get('/shipment-conversations/:code/messages', verifyToken.authenticateToken, checkAppAccess('order-shipping-turbo'), turboController.getShipmentConversationMessages);
+
+/**
+ * POST /api/turbo/shipment-conversations/:code/send
+ * إرسال رسالة في محادثة شحنة محددة عبر Turbo
+ */
+router.post('/shipment-conversations/:code/send', verifyToken.authenticateToken, checkAppAccess('order-shipping-turbo'), turboController.sendShipmentConversationMessage);
+
+/**
  * GET /api/turbo/tickets
  * جلب قائمة التذاكر من Turbo (يدعم التجميع عبر جميع الحسابات)
  */

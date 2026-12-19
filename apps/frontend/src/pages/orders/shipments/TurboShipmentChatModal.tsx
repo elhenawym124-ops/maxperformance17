@@ -13,9 +13,14 @@ interface MessageItem {
   id: number | string;
   sender_name?: string;
   message?: string;
+  content?: string;
   created_at?: string;
   grouped_message_date?: string;
   your_message?: number | boolean;
+  attachment?: string | null;
+  media_url?: string | null;
+  image?: string | null;
+  file?: string | null;
 }
 
 interface TurboShipmentChatModalProps {
@@ -42,12 +47,18 @@ export const TurboShipmentChatModal: React.FC<TurboShipmentChatModalProps> = ({
     try {
       const res = await apiClient.get<any>(`/shipments/${shipmentId}/messages`);
       if (res.data?.success) {
-        setMessages(res.data.messages || []);
+        const rawMsgs =
+          res.data.messages ||
+          res.data.feed?.messages ||
+          res.data.data?.messages ||
+          res.data.data ||
+          [];
+        setMessages(Array.isArray(rawMsgs) ? rawMsgs : []);
         if (res.data.can_send !== undefined) {
           setCanSend(Boolean(res.data.can_send));
         }
       } else {
-        toast.error(res.data?.message || "تعذر جلب رسائل الشحنة");
+        toast.error(res.data?.message || res.data?.error || "تعذر جلب رسائل الشحنة");
       }
     } catch (err: any) {
       toast.error(err.response?.data?.error || "حدث خطأ أثناء تحميل المحادثة");
@@ -180,7 +191,16 @@ export const TurboShipmentChatModal: React.FC<TurboShipmentChatModalProps> = ({
                         : "bg-card text-foreground border /80/80border-border dark:dark:border-border rounded-bl-xs"
                     }`}
                   >
-                    {m.message}
+                    {(m.message || m.content) && (
+                      <p className="whitespace-pre-wrap break-words">{m.message || m.content}</p>
+                    )}
+                    {(m.attachment || m.image || m.media_url || m.file) && (
+                      <img
+                        src={String(m.attachment || m.image || m.media_url || m.file)}
+                        alt="مرفق الشحنة"
+                        className="mt-2 max-h-40 rounded-lg object-contain border border-border/50"
+                      />
+                    )}
                   </div>
                 </div>
               );

@@ -65,21 +65,70 @@ class TurboMessageService {
       const mainClientCode = await this._client.getMainClientCode();
       const headers = await this._client.getHeaders();
 
+      const page = Math.max(1, Number(options.page) || 1);
       const payload = {
         authentication_key: apiKey,
         main_client_code: String(mainClientCode || ''),
-        page: options.page || 1,
+        page,
       };
 
-      if (options.code) payload.code = String(options.code);
-      if (options.isRead !== undefined) payload.is_read = options.isRead ? 1 : 0;
+      const searchCode = options.code || options.search;
+      if (searchCode) payload.code = String(searchCode).trim();
+      if (options.isRead !== undefined && options.isRead !== null && options.isRead !== '') {
+        payload.is_read = options.isRead ? 1 : 0;
+      }
 
       const response = await axios.post(
         `${this._client.baseUrl}/shipment-messages/conversations`,
         payload,
-        { headers, timeout: this._client.timeout }
+        { headers, timeout: this._client.timeout, validateStatus: (status) => status < 500 }
       );
-      return response.data;
+      const result = response.data || {};
+      if (response.status === 404) {
+        return {
+          success: true,
+          conversations: [],
+          pagination: { page, perPage: 15, total: 0, lastPage: 0 },
+          data: result,
+        };
+      }
+      if (result.success === 0 || result.success === false) {
+        throw new Error(`Turbo API error: ${result.error_msg || result.message || 'Unknown error'}`);
+      }
+
+      const rawList =
+        result.feed?.data ||
+        result.conversations?.data ||
+        (Array.isArray(result.conversations) ? result.conversations : null) ||
+        result.data?.data ||
+        (Array.isArray(result.data) ? result.data : null) ||
+        (Array.isArray(result.feed) ? result.feed : null) ||
+        (Array.isArray(result) ? result : []);
+
+      const conversations = Array.isArray(rawList) ? rawList : [];
+      const meta =
+        result.meta ||
+        (result.feed && !Array.isArray(result.feed) ? result.feed : null) ||
+        (result.conversations && !Array.isArray(result.conversations) ? result.conversations : null) ||
+        result.pagination ||
+        {};
+      const perPage = Number(meta.per_page ?? meta.perPage ?? options.perPage ?? (conversations.length || 15));
+      const total = Number(meta.total ?? conversations.length);
+      const lastPage = Number(meta.last_page ?? meta.lastPage ?? (perPage > 0 ? Math.ceil(total / perPage) : 1));
+      const currentPage = Number(meta.current_page ?? meta.page ?? page);
+
+      return {
+        ...result,
+        success: true,
+        conversations,
+        pagination: {
+          page: currentPage,
+          perPage,
+          total,
+          lastPage: Math.max(1, lastPage || 1),
+        },
+        data: result,
+      };
     } catch (error) {
       handleError(error, 'Turbo Get Conversations');
     }
@@ -104,9 +153,51 @@ class TurboMessageService {
       const response = await axios.post(
         `${this._client.baseUrl}/shipment-messages/messages`,
         payload,
-        { headers, timeout: this._client.timeout }
+        { headers, timeout: this._client.timeout, validateStatus: (status) => status < 500 }
       );
-      return response.data;
+      const result = response.data || {};
+      if (response.status === 404) {
+        return {
+          success: true,
+          messages: [],
+          can_send: true,
+          data: result,
+        };
+      }
+      if (result.success === 0 || result.success === false) {
+        return {
+          ...result,
+          success: false,
+          error: result.error_msg || result.message || 'تعذر جلب رسائل الشحنة من تربو',
+          messages: [],
+          can_send: false,
+          data: result,
+        };
+      }
+
+      const rawMessages =
+        result.messages ||
+        result.feed?.messages ||
+        result.feed?.data ||
+        (Array.isArray(result.feed) ? result.feed : null) ||
+        result.data?.messages ||
+        (Array.isArray(result.data) ? result.data : null) ||
+        [];
+
+      const canSendRaw =
+        result.can_send !== undefined
+          ? result.can_send
+          : result.feed?.can_send !== undefined
+          ? result.feed.can_send
+          : result.data?.can_send;
+
+      return {
+        ...result,
+        success: true,
+        messages: Array.isArray(rawMessages) ? rawMessages : [],
+        can_send: canSendRaw !== undefined ? Boolean(canSendRaw) : true,
+        data: result,
+      };
     } catch (error) {
       handleError(error, 'Turbo Get Shipment Messages');
     }
@@ -134,7 +225,16 @@ class TurboMessageService {
         payload,
         { headers, timeout: this._client.timeout }
       );
-      return response.data;
+      const result = response.data || {};
+      if (result.success === 0 || result.success === false) {
+        throw new Error(`Turbo API error: ${result.error_msg || result.message || 'Unknown error'}`);
+      }
+      return {
+        ...result,
+        success: true,
+        message: result.message || 'تم إرسال الرسالة بنجاح',
+        data: result,
+      };
     } catch (error) {
       handleError(error, 'Turbo Send Shipment Message');
     }
