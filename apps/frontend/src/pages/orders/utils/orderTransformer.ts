@@ -199,6 +199,12 @@ export const transformOrder = (order: RawOrder): Order => {
       order.metadata?.shippingCarrier ||
       order.shipments?.[0]?.carrierType ||
       (order.turboTrackingNumber ? "TURBO" : undefined),
+    shippingCompany:
+      order.shippingCompany ||
+      (order.shipments || []).find(
+        (shipment: any) => shipment?.shippingCompany && String(shipment?.status || "").toUpperCase() !== "CANCELLED",
+      )?.shippingCompany ||
+      null,
     shipment: order.shipment || order.shipments?.[0] || undefined,
     shipments: order.shipments || [],
     notes: order.notes || "",

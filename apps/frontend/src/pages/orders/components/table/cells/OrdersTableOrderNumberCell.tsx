@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { summarizeOrderDocumentItems } from "../../../../../utils/orderDocumentQuantityOffers";
 import { hasPostPurchaseOffer } from "../../../../../utils/postPurchaseOfferBadge";
+import { getCarrierLabel } from "../../../../../utils/carrierDisplay";
 import type { Order } from "../../../Orders";
 
 interface OrdersTableOrderNumberCellProps {
@@ -26,6 +27,19 @@ export const OrdersTableOrderNumberCell: React.FC<OrdersTableOrderNumberCellProp
     order.affiliate?.user?.company?.name ||
     (order.affiliate as any)?.company?.name ||
     null;
+  const activeShipment = (order.shipments || []).find(
+    (shipment: any) => String(shipment?.status || "").toUpperCase() !== "CANCELLED",
+  );
+  const carrierProviderKey =
+    order.shippingCompany?.providerKey ||
+    activeShipment?.shippingCompany?.providerKey ||
+    activeShipment?.carrierType ||
+    order.carrierType ||
+    null;
+  const carrierName = getCarrierLabel(
+    carrierProviderKey,
+    order.shippingCompany?.name || activeShipment?.shippingCompany?.name || null,
+  );
 
   return (
     <td className={cellPadding}>
@@ -86,6 +100,15 @@ export const OrdersTableOrderNumberCell: React.FC<OrdersTableOrderNumberCellProp
             </span>
           )}
         </div>
+        {carrierName ? (
+          <div
+            className="inline-flex max-w-[180px] items-center gap-1 self-start rounded-md border border-primary/30 bg-primary/5 px-1.5 py-0.5 text-[10px] font-semibold text-primary"
+            title={`شركة الشحن: ${carrierName}`}
+            data-testid="order-row-carrier"
+          >
+            <span className="truncate">{carrierName}</span>
+          </div>
+        ) : null}
         {orderItemsSummary.hasQuantityOffers && (
           <div
             className="max-w-[175px] truncate text-[11px] text-muted-foreground"

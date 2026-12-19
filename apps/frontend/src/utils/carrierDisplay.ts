@@ -23,3 +23,28 @@ export function getCarrierLabel(providerKey?: string | null, fallbackName?: stri
   if (CARRIER_LABELS[demoBase]) return `${CARRIER_LABELS[demoBase]} (تجريبي)`;
   return key;
 }
+
+/** Resolve the display name of the order's (or active shipment's) shipping company. */
+export function getOrderCarrierLabel(order: any): string | null {
+  if (!order || typeof order !== "object") return null;
+  const shipments: any[] = Array.isArray(order.shipments) ? order.shipments : [];
+  const activeShipment = shipments.find(
+    (shipment) => String(shipment?.status || "").toUpperCase() !== "CANCELLED" && (shipment?.shippingCompany || shipment?.carrierType),
+  );
+  const providerKey =
+    order.shippingCompany?.providerKey ||
+    activeShipment?.shippingCompany?.providerKey ||
+    activeShipment?.carrierType ||
+    order.carrierType ||
+    order.providerKey ||
+    order.metadata?.shippingCarrier ||
+    order.shipment?.carrierType ||
+    null;
+  const explicitName =
+    order.shippingCompany?.name ||
+    activeShipment?.shippingCompany?.name ||
+    order.carrierName ||
+    order.shipment?.shippingCompany?.name ||
+    null;
+  return getCarrierLabel(providerKey, explicitName);
+}

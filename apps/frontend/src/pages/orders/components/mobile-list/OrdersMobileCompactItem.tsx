@@ -5,6 +5,7 @@ import { CustomerRatingBadge } from "../../../../components/orders/CustomerRatin
 import type { Order } from "../../Orders";
 import type { OrdersMobileListHelpers } from "../OrdersMobileList";
 import { resolveOrderDiscountDisplay } from "../../utils/discountDisplay";
+import { getOrderCarrierLabel } from "../../../../utils/carrierDisplay";
 
 export interface OrdersMobileCompactItemProps {
   order: Order;
@@ -47,6 +48,7 @@ export const OrdersMobileCompactItem: React.FC<OrdersMobileCompactItemProps> = (
     order.affiliate?.user?.company?.name ||
     (order.affiliate as any)?.company?.name ||
     null;
+  const carrierName = getOrderCarrierLabel(order);
 
   return (
     <>
@@ -98,6 +100,15 @@ export const OrdersMobileCompactItem: React.FC<OrdersMobileCompactItemProps> = (
               title={t("orders.newLabel")}
             />
           )}
+          {carrierName ? (
+            <span
+              className="inline-flex max-w-[100px] items-center truncate rounded-full border border-primary/30 bg-primary/5 px-1.5 py-0.5 text-[10px] font-semibold text-primary shrink-0"
+              title={`شركة الشحن: ${carrierName}`}
+              data-testid="order-mobile-carrier"
+            >
+              {carrierName}
+            </span>
+          ) : null}
         </div>
 
         <div className="flex items-center gap-1 min-w-0 flex-1">

@@ -2956,7 +2956,19 @@ class EnhancedOrderService {
                 include: {
                   customer: true,
                   conversation: true,
-                  orderItems: true
+                  orderItems: true,
+                  shippingCompany: { select: { id: true, name: true, providerKey: true } },
+                  shipments: {
+                    orderBy: { createdAt: 'desc' },
+                    take: 5,
+                    select: {
+                      id: true,
+                      status: true,
+                      carrierType: true,
+                      trackingNumber: true,
+                      shippingCompany: { select: { id: true, name: true, providerKey: true } }
+                    }
+                  }
                 }
               });
               const orderMap = new Map(fetchedOrders.map(o => [o.id, o]));
@@ -2972,7 +2984,19 @@ class EnhancedOrderService {
           include: {
             customer: true,
             conversation: true,
-            orderItems: true
+            orderItems: true,
+            shippingCompany: { select: { id: true, name: true, providerKey: true } },
+            shipments: {
+              orderBy: { createdAt: 'desc' },
+              take: 5,
+              select: {
+                id: true,
+                status: true,
+                carrierType: true,
+                trackingNumber: true,
+                shippingCompany: { select: { id: true, name: true, providerKey: true } }
+              }
+            }
           },
           orderBy: { createdAt: 'desc' },
           skip: (page - 1) * limit,

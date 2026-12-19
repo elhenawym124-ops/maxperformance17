@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { TruckIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import type { PreparationCarrierOption } from "../usePreparationCarrierFilter";
 
@@ -60,6 +61,13 @@ export const PreparationCarrierFilterBar: React.FC<PreparationCarrierFilterBarPr
           مسح الفلتر
         </button>
       ) : null}
+      <Link
+        to="/shipping-companies/auto-distribution"
+        className="ms-auto inline-flex h-8 items-center gap-1 rounded-lg border border-primary/30 bg-primary/5 px-2.5 text-[11px] font-semibold text-primary transition hover:bg-primary/10 active:scale-[0.98]"
+      >
+        <TruckIcon className="h-3.5 w-3.5" aria-hidden="true" />
+        قواعد التوزيع التلقائي
+      </Link>
     </div>
   );
 };

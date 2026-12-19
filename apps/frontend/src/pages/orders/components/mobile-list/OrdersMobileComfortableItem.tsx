@@ -4,6 +4,7 @@ import { ChevronLeft, Copy, Undo2 } from "lucide-react";
 import type { Order } from "../../Orders";
 import type { OrdersMobileListHelpers } from "../OrdersMobileList";
 import { resolveOrderDiscountDisplay } from "../../utils/discountDisplay";
+import { getOrderCarrierLabel } from "../../../../utils/carrierDisplay";
 
 export interface OrdersMobileComfortableItemProps {
   order: Order;
@@ -50,6 +51,7 @@ export const OrdersMobileComfortableItem: React.FC<OrdersMobileComfortableItemPr
     order.affiliate?.user?.company?.name ||
     (order.affiliate as any)?.company?.name ||
     null;
+  const carrierName = getOrderCarrierLabel(order);
 
   return (
     <>
@@ -103,6 +105,15 @@ export const OrdersMobileComfortableItem: React.FC<OrdersMobileComfortableItemPr
                 title={t("orders.newLabel")}
               />
             )}
+            {carrierName ? (
+              <span
+                className="inline-flex max-w-[120px] items-center truncate rounded-full border border-primary/30 bg-primary/5 px-1.5 py-0.5 text-[10px] font-semibold text-primary shrink-0"
+                title={`شركة الشحن: ${carrierName}`}
+                data-testid="order-mobile-carrier"
+              >
+                {carrierName}
+              </span>
+            ) : null}
           </div>
 
           <span className="truncate text-xs sm:text-sm font-semibold text-foreground min-w-0 flex-1">

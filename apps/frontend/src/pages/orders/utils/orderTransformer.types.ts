@@ -168,6 +168,7 @@ export interface Order {
   turboReturnReason?: string | null;
   turboDelayReason?: string | null;
   carrierType?: string;
+  shippingCompany?: { id?: string; name?: string; providerKey?: string | null } | null;
   shipment?: any;
   shipments?: any[];
   affiliateId?: string;
@@ -269,6 +270,7 @@ export type RawOrder = {
   turboShipmentStatus?: string;
   turboTrackingNumber?: string;
   carrierType?: string;
+  shippingCompany?: { id?: string; name?: string; providerKey?: string | null } | null;
   shipment?: any;
   shipments?: any[];
   orderSource?: string;
