@@ -358,3 +358,30 @@ async def test_build_live_ground_truth_formats_demo_days_in_cairo_time():
     assert "Demo Day Gleem" in snapshot
     assert "07:00 PM" in snapshot
     assert "توقيت مصر" in snapshot
+
+
+@pytest.mark.asyncio
+async def test_build_live_ground_truth_queries_public_policies_and_faqs():
+    """Must query public.policies and public.faqs (not missing ai.policies/ai.faqs tables)."""
+    from src.services.conversation_auditor import build_live_ground_truth_snapshot
+
+    seen_sql: list[str] = []
+
+    async def _fake_query(_session, sql, _params):
+        seen_sql.append(sql)
+        if "public.policies" in sql:
+            return [{"title": "سياسة الاستبدال", "content": "خلال 14 يوم"}]
+        if "public.faqs" in sql:
+            return [{"question": "الشحن كام؟", "answer": "70 جنيه"}]
+        return []
+
+    with patch("src.services.conversation_auditor._safe_query_rows", AsyncMock(side_effect=_fake_query)):
+        snapshot = await build_live_ground_truth_snapshot(
+            AsyncMock(), company_id="comp_1", agent_role="SUPPORT"
+        )
+
+    assert any("public.policies" in s for s in seen_sql)
+    assert any("public.faqs" in s for s in seen_sql)
+    assert all("ai.policies" not in s and "ai.faqs" not in s for s in seen_sql)
+    assert "سياسة الاستبدال" in snapshot
+    assert "الشحن كام؟" in snapshot

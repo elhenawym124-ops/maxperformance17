@@ -258,13 +258,13 @@ async def build_live_ground_truth_snapshot(
             ]
             sections.append("الخدمات والأسعار الحية:\n" + "\n".join(svc_lines))
 
-    # 4. Company FAQs & Policies (universal across verticals)
+    # 4. Company FAQs & Policies (universal across verticals — live tables in public schema)
     policies = await _safe_query_rows(
         session,
         """
-        SELECT title, content FROM ai.policies
-        WHERE company_id = :cid
-        ORDER BY updated_at DESC NULLS LAST
+        SELECT title, content FROM public.policies
+        WHERE "companyId" = :cid AND "isActive" IS TRUE
+        ORDER BY "updatedAt" DESC NULLS LAST
         LIMIT 8
         """,
         {"cid": company_id},
@@ -280,9 +280,9 @@ async def build_live_ground_truth_snapshot(
     faqs = await _safe_query_rows(
         session,
         """
-        SELECT question, answer FROM ai.faqs
-        WHERE company_id = :cid
-        ORDER BY updated_at DESC NULLS LAST
+        SELECT question, answer FROM public.faqs
+        WHERE "companyId" = :cid AND "isActive" IS TRUE
+        ORDER BY "updatedAt" DESC NULLS LAST
         LIMIT 12
         """,
         {"cid": company_id},
