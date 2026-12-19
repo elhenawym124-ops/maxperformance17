@@ -9,6 +9,8 @@ import {
 } from "@heroicons/react/24/outline";
 import { toast } from "sonner";
 import { apiClient } from "../../services/apiClient";
+import DistributionGroupsPanel from "./components/DistributionGroupsPanel";
+import DistributionSimulatorPanel from "./components/DistributionSimulatorPanel";
 
 interface CarrierRow {
   id: string;
@@ -169,7 +171,7 @@ const AutoDistributionRules: React.FC = () => {
             قواعد التوزيع التلقائي للشحن
           </h1>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
-            لما أكتر من شركة تكون جاهزة للشحن التلقائي، النظام يختار الشركة المؤهلة الأعلى أولوية.
+            مجموعات التوزيع تحدد الشركة لكل طلب: أولوية، تبادل متساوٍ، أوزان، أو دفعات بحصص.
           </p>
         </div>
         <button
@@ -185,10 +187,10 @@ const AutoDistributionRules: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-2 rounded-xl border border-border/70 bg-card p-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { n: "1", title: "شركة مفعّلة + إنشاء تلقائي", desc: "وتوقيت الإنشاء مطابق لمرحلة الطلب" },
-          { n: "2", title: "تغطية المحافظة", desc: "وفوق حد COD وتحت الحد اليومي" },
-          { n: "3", title: "الأولوية الأقل", desc: "رقم أصغر = يتقدم في الاختيار" },
-          { n: "4", title: "الأقدم عند التساوي", desc: "ثم معرف الشركة لضمان ثبات الاختيار" },
+          { n: "1", title: "شركة مفعّلة وإنشاء تلقائي", desc: "وتوقيت الإنشاء مطابق لمرحلة الطلب" },
+          { n: "2", title: "أهلية الشركة", desc: "التغطية، حد COD، والحد اليومي" },
+          { n: "3", title: "المجموعة النشطة", desc: "تبادل / أوزان / دفعات بحصص / أولوية" },
+          { n: "4", title: "الاحتياطي عند النفاد", desc: "العضو التالي، شركة بديلة، أو إيقاف وتنبيه" },
         ].map((step) => (
           <div key={step.n} className="flex items-start gap-2">
             <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
@@ -204,8 +206,20 @@ const AutoDistributionRules: React.FC = () => {
 
       <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
         <ExclamationTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
-        القواعد دي بتطبّق على الإنشاء التلقائي لباقي شركات الشحن. Turbo ليه مسار إنشاء تلقائي منفصل؛ والشحن اليدوي أو الجماعي بتختار فيه الشركة بنفسك.
+        مع وجود مجموعة نشطة، كل الشركات المتكاملة (بما فيها Turbo) تدخل نفس محرك التوزيع. بدون مجموعات، Turbo يظل بمساره التلقائي المنفصل.
       </p>
+
+      <DistributionGroupsPanel />
+      <DistributionSimulatorPanel />
+
+      <div className="flex flex-wrap items-end justify-between gap-2 pt-1">
+        <div>
+          <h2 className="text-sm font-bold text-foreground">إعدادات أهلية الشركات</h2>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            التغطية، حد COD، الحد اليومي، والتوقيت لكل شركة قبل ما تدخل في المجموعات.
+          </p>
+        </div>
+      </div>
 
       {loading ? (
         <div className="rounded-xl border border-border/70 bg-card p-8 text-center text-xs text-muted-foreground">

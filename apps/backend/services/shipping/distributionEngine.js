@@ -174,13 +174,13 @@ function checkCarrierEligibility({ carrier, order, ctx, stage, todayCounts, excl
   if (excludeSet && excludeSet.has(carrier.id)) return { eligible: false, reason: 'EXCLUDED' };
 
   const providerKey = String(carrier.providerKey || 'MANUAL').toUpperCase();
-  if (providerKey === 'MANUAL' && !allowManual) return { eligible: false, reason: 'MANUAL_NOT_ROUTED' };
+  const integrationMode = String(carrier.integrationMode || '').toUpperCase();
+  if ((providerKey === 'MANUAL' || integrationMode === 'MANUAL') && !allowManual) {
+    return { eligible: false, reason: 'MANUAL_NOT_ROUTED' };
+  }
 
   const policy = getCarrierRoutingPolicy(carrier);
   if (stage) {
-    if (normalizeText(providerKey) !== 'manual') {
-      // evaluated below via triggerMatchesStage
-    }
     if (!triggerMatchesStage(carrier, stage)) return { eligible: false, reason: 'AUTO_CREATE_TRIGGER_MISMATCH' };
   }
   if (policy.coverageGovernorates.length > 0) {
@@ -655,6 +655,7 @@ async function resolveCarrierForOrder({
             quota: selected.member.quota ?? null,
             cursorAfter: selection.nextCursor,
           },
+          evaluation,
         };
       }
 
@@ -723,6 +724,7 @@ async function resolveCarrierForOrder({
           fallback: true,
           reason: selection.reason || 'FALLBACK_CARRIER',
           counters: { usedBefore: null, usedAfter: null, quota: null, cursorAfter: Number(groupState.cursor || 0) },
+          evaluation,
         };
       }
 

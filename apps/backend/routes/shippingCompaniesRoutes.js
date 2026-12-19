@@ -17,6 +17,7 @@ const {
 } = require('../services/mega/megaCredentials');
 
 const redactShippingCompany = (company) => redactMegaCompany(redactHashtagCompany(company));
+router.use('/distribution', require('./shippingDistributionRoutes'));
 
 const buildSlug = (value) =>
   String(value || '')
