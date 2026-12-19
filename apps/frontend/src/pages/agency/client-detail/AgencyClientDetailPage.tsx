@@ -741,6 +741,7 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
         onSave={d.saveExpense}
         saving={d.savingExpense}
         currency={d.currency}
+        availableRefund={Math.max(0, walletMoves.expected)}
       />
 
       <ClientWalletDepositDialog

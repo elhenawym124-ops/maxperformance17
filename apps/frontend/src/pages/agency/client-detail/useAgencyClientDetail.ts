@@ -356,10 +356,11 @@ export function useAgencyClientDetail(
     }
     try {
       setSavingExpense(true);
-      const res = await apiClient.post(`/agency/clients/${client.id}/expenses`, {
-        ...expenseForm,
-        amount: Number(expenseForm.amount),
-      });
+      const res = await apiClient.post(
+        `/agency/clients/${client.id}/expenses`,
+        { ...expenseForm, amount: Number(expenseForm.amount) },
+        { _skipErrorToast: true } as any,
+      );
       if (res.data?.success) {
         const treasury = res.data?.treasury;
         if (treasury?.status === "POSTED") {

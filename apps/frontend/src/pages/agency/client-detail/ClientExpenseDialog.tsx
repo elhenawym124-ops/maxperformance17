@@ -25,6 +25,7 @@ import {
   ExpenseKind,
 } from "./finance/types";
 import { monthLabel } from "./finance/calc";
+import { formatNumber } from "../dashboard/money";
 
 export interface ExpenseForm {
   month: string;
@@ -46,6 +47,7 @@ interface Props {
   onFormChange: (form: ExpenseForm) => void;
   onSave: () => void;
   saving: boolean;
+  availableRefund?: number;
 }
 
 const KIND_TITLE: Record<ExpenseKind, string> = {
@@ -73,11 +75,14 @@ export const ClientExpenseDialog: React.FC<Props> = ({
   onFormChange,
   onSave,
   saving,
+  availableRefund = 0,
 }) => {
   const set = (patch: Partial<ExpenseForm>) => onFormChange({ ...form, ...patch });
-  const valid = form.title.trim().length > 0 && Number(form.amount) > 0;
   const kind: ExpenseKind = form.kind || "EXPENSE";
   const isPnl = kind === "EXPENSE";
+  const refundAvailable = Math.max(0, Number(availableRefund) || 0);
+  const refundExceeds = kind === "AD_REFUND" && Number(form.amount) > refundAvailable;
+  const valid = form.title.trim().length > 0 && Number(form.amount) > 0 && !refundExceeds;
 
   const changeKind = (next: ExpenseKind) => {
     const previousDefault = KIND_DEFAULT_TITLE[kind];
@@ -164,6 +169,14 @@ export const ClientExpenseDialog: React.FC<Props> = ({
               </div>
             )}
           </div>
+
+          {kind === "AD_REFUND" && (
+            <p className={`text-[12px] font-semibold tabular-nums ${refundExceeds ? "text-warning" : "text-muted-foreground"}`}>
+              {refundAvailable > 0
+                ? `المتاح للرد من المحفظة: ${formatNumber(refundAvailable)} ${currency}`
+                : "مفيش رصيد متاح للرد في محفظة العميل"}
+            </p>
+          )}
 
           <div>
             <Label htmlFor="expense-date" className="text-[12px] font-bold">
