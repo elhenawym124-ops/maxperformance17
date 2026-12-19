@@ -37,7 +37,7 @@ const TRIGGER_LABELS: Record<RoutingDraft["shipmentCreateTrigger"], string> = {
 };
 
 const CONTROL_CLASS =
-  "h-11 w-full rounded-lg border border-border/80 bg-background px-3 text-base text-foreground outline-hidden transition-colors caret-petrol placeholder:text-muted-foreground focus:border-petrol focus:ring-2 focus:ring-petrol/15 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:px-2.5 sm:text-xs";
+  "h-11 w-full rounded-lg border border-border/80 bg-background px-3 text-base text-foreground outline-hidden transition-colors caret-primary placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:px-2.5 sm:text-xs";
 const NUMBER_CLASS = `${CONTROL_CLASS} font-mono tabular-nums`;
 const LABEL_CLASS = "mb-1 block text-[11px] font-semibold text-foreground";
 
@@ -181,7 +181,7 @@ const CarrierEligibilityPanel: React.FC = () => {
           type="button"
           onClick={() => void loadCarriers()}
           disabled={loading}
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] disabled:opacity-50 sm:h-8"
+          className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] disabled:opacity-50 sm:h-8"
         >
           <ArrowPathIcon className={`size-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
           تحديث
@@ -219,14 +219,14 @@ const CarrierEligibilityPanel: React.FC = () => {
       ) : carriers.length === 0 ? (
         <div className="flex flex-col items-start gap-3 border-t border-border/60 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-petrol-tint text-petrol">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <TruckIcon className="size-5" aria-hidden="true" />
             </span>
             <h3 className="text-sm font-semibold text-foreground">لا توجد شركات شحن مفعّلة</h3>
           </div>
           <Link
             to="/shipping-companies"
-            className="inline-flex h-10 items-center rounded-lg bg-petrol px-3.5 text-xs font-semibold text-on-petrol transition-colors hover:bg-petrol-hover active:scale-[0.98] sm:h-9"
+            className="inline-flex h-10 items-center rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:opacity-90 active:scale-[0.98] sm:h-9"
           >
             شركات الشحن
           </Link>
@@ -250,7 +250,7 @@ const CarrierEligibilityPanel: React.FC = () => {
               return (
                 <div key={carrier.id} className="border-t border-border/60 first:border-t-0" data-testid={`carrier-rule-${carrier.id}`}>
                   <div className="flex items-start gap-3 px-4 py-3.5 sm:px-5">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-petrol/15 bg-petrol-tint text-petrol" aria-hidden="true">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/10 text-primary" aria-hidden="true">
                       <TruckIcon className="size-[18px]" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -261,7 +261,7 @@ const CarrierEligibilityPanel: React.FC = () => {
                             onClick={toggle}
                             aria-expanded={expanded}
                             aria-controls={panelId}
-                            className="rounded-sm text-start underline-offset-4 transition-colors hover:text-petrol hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70"
+                            className="rounded-sm text-start underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70"
                           >
                             {carrier.name}
                           </button>
@@ -269,7 +269,7 @@ const CarrierEligibilityPanel: React.FC = () => {
                         <span className="font-mono text-[10px] text-muted-foreground" dir="ltr">
                           {carrier.providerKey || "MANUAL"}
                         </span>
-                        <span className="rounded-md border border-petrol/15 bg-petrol-tint px-2 py-0.5 text-[10px] font-semibold text-petrol">
+                        <span className="rounded-md border border-primary/15 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
                           مفعّلة
                         </span>
                       </div>
@@ -304,7 +304,7 @@ const CarrierEligibilityPanel: React.FC = () => {
                       aria-label={expanded ? `إغلاق إعدادات ${carrier.name}` : `فتح إعدادات ${carrier.name}`}
                       aria-expanded={expanded}
                       aria-controls={panelId}
-                      className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.97] sm:size-8"
+                      className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.97] sm:size-8"
                     >
                       <ChevronDownIcon className={`size-4 transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
                     </button>
@@ -331,7 +331,7 @@ const CarrierEligibilityPanel: React.FC = () => {
                           />
                           <span
                             aria-hidden="true"
-                            className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-border/70 bg-muted transition-colors after:absolute after:start-0.5 after:top-0.5 after:size-3.5 after:rounded-full after:bg-card after:shadow-xs after:transition-[inset-inline-start] peer-checked:border-petrol peer-checked:bg-petrol peer-checked:after:start-[1.125rem] peer-focus-visible:ring-2 peer-focus-visible:ring-petrol/70 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background"
+                            className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-border/70 bg-muted transition-colors after:absolute after:start-0.5 after:top-0.5 after:size-3.5 after:rounded-full after:bg-card after:shadow-xs after:transition-[inset-inline-start] peer-checked:border-primary peer-checked:bg-primary peer-checked:after:start-[1.125rem] peer-focus-visible:ring-2 peer-focus-visible:ring-primary/70 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background"
                           />
                           إنشاء الشحنات تلقائياً
                         </label>
@@ -429,7 +429,7 @@ const CarrierEligibilityPanel: React.FC = () => {
                         <button
                           type="submit"
                           disabled={saving || !dirty}
-                          className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-petrol px-4 text-xs font-semibold text-on-petrol transition-colors hover:bg-petrol-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 sm:h-9"
+                          className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 sm:h-9"
                         >
                           {saving ? (
                             <ArrowPathIcon className="size-3.5 animate-spin" aria-hidden="true" />
@@ -440,7 +440,7 @@ const CarrierEligibilityPanel: React.FC = () => {
                         </button>
                         {dirty ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                            <span className="size-1.5 rounded-full bg-persimmon" aria-hidden="true" />
+                            <span className="size-1.5 rounded-full bg-destructive" aria-hidden="true" />
                             تغييرات غير محفوظة
                           </span>
                         ) : null}

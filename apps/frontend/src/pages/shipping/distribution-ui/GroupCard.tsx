@@ -23,7 +23,7 @@ interface GroupCardProps {
 }
 
 const SECONDARY_BUTTON =
-  "inline-flex h-10 items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] disabled:opacity-45 sm:h-8";
+  "inline-flex h-10 items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] disabled:opacity-45 sm:h-8";
 
 const GroupCard: React.FC<GroupCardProps> = ({
   group,
@@ -47,14 +47,14 @@ const GroupCard: React.FC<GroupCardProps> = ({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <span
-              className={`size-2 shrink-0 rounded-full ${group.isActive ? "bg-petrol" : "bg-muted-foreground/40"}`}
+              className={`size-2 shrink-0 rounded-full ${group.isActive ? "bg-primary" : "bg-muted-foreground/40"}`}
               aria-hidden="true"
             />
             <h3 className="min-w-0 text-sm font-bold text-foreground">{group.name}</h3>
             <span
               className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
                 group.isActive
-                  ? "border-petrol/15 bg-petrol-tint text-petrol"
+                  ? "border-primary/15 bg-primary/10 text-primary"
                   : "border-border/70 bg-muted/40 text-muted-foreground"
               }`}
             >
@@ -153,7 +153,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
                   <div
                     className={`h-full rounded-full transition-all ${
-                      quotaValue !== null && used >= quotaValue ? "bg-persimmon" : "bg-petrol"
+                      quotaValue !== null && used >= quotaValue ? "bg-destructive" : "bg-primary"
                     }`}
                     style={{ width: `${percent}%` }}
                   />

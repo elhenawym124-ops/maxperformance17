@@ -38,17 +38,17 @@ interface GroupEditorSheetProps {
 }
 
 const CONTROL_CLASS =
-  "h-11 w-full rounded-lg border border-border/80 bg-background px-3 text-base text-foreground outline-hidden transition-colors caret-petrol placeholder:text-muted-foreground focus:border-petrol focus:ring-2 focus:ring-petrol/15 sm:h-9 sm:px-2.5 sm:text-xs";
+  "h-11 w-full rounded-lg border border-border/80 bg-background px-3 text-base text-foreground outline-hidden transition-colors caret-primary placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 sm:h-9 sm:px-2.5 sm:text-xs";
 const NUMBER_CLASS = `${CONTROL_CLASS} text-start font-mono tabular-nums`;
 const FIELD_LABEL = "mb-1 block text-[11px] font-semibold text-foreground";
 const MEMBER_FIELD =
-  "h-10 w-full rounded-lg border border-border/80 bg-background px-2.5 text-base text-foreground outline-hidden transition-colors caret-petrol placeholder:text-muted-foreground focus:border-petrol focus:ring-2 focus:ring-petrol/15 sm:h-9 sm:px-2 sm:text-xs";
+  "h-10 w-full rounded-lg border border-border/80 bg-background px-2.5 text-base text-foreground outline-hidden transition-colors caret-primary placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 sm:h-9 sm:px-2 sm:text-xs";
 const MEMBER_NUMBER = `${MEMBER_FIELD} text-start font-mono tabular-nums`;
 const MEMBER_LABEL = "mb-1 block text-[10px] font-medium text-muted-foreground";
 const PRIMARY_BUTTON =
-  "inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-petrol px-4 text-xs font-semibold text-on-petrol transition-colors hover:bg-petrol-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 sm:h-9";
+  "inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 sm:h-9";
 const SECONDARY_BUTTON =
-  "inline-flex h-11 items-center justify-center rounded-lg border border-border/80 bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] disabled:opacity-50 sm:h-9";
+  "inline-flex h-11 items-center justify-center rounded-lg border border-border/80 bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] disabled:opacity-50 sm:h-9";
 
 const GroupEditorSheet: React.FC<GroupEditorSheetProps> = ({
   editor,
@@ -131,7 +131,7 @@ const GroupEditorSheet: React.FC<GroupEditorSheetProps> = ({
               onClick={onClose}
               disabled={saving}
               aria-label="إغلاق المحرر"
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.97] disabled:opacity-40 sm:size-8"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.97] disabled:opacity-40 sm:size-8"
             >
               <XMarkIcon className="size-4" aria-hidden="true" />
             </button>
@@ -233,7 +233,7 @@ const GroupEditorSheet: React.FC<GroupEditorSheetProps> = ({
                       type="checkbox"
                       checked={editor.isActive}
                       onChange={(event) => update({ isActive: event.target.checked })}
-                      className="size-4 rounded border-border accent-petrol"
+                      className="size-4 rounded border-border accent-primary"
                     />
                     المجموعة نشطة
                   </label>
@@ -253,7 +253,7 @@ const GroupEditorSheet: React.FC<GroupEditorSheetProps> = ({
                     data-testid="add-group-member"
                     onClick={addMember}
                     disabled={activeCarriers.length === 0}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border/80 bg-background px-3 text-[11px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] disabled:opacity-40 sm:h-8"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border/80 bg-background px-3 text-[11px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] disabled:opacity-40 sm:h-8"
                   >
                     <PlusIcon className="size-3.5" aria-hidden="true" />
                     إضافة عضو
@@ -298,7 +298,7 @@ const GroupEditorSheet: React.FC<GroupEditorSheetProps> = ({
                               type="checkbox"
                               checked={member.isActive}
                               onChange={(event) => updateMember(index, { isActive: event.target.checked })}
-                              className="size-4 rounded border-border accent-petrol"
+                              className="size-4 rounded border-border accent-primary"
                             />
                             نشط
                           </label>
@@ -418,12 +418,12 @@ const GroupEditorSheet: React.FC<GroupEditorSheetProps> = ({
               </section>
 
               <details className="group border-t border-border/60 pt-4">
-                <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-xs font-bold text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-xs font-bold text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 [&::-webkit-details-marker]:hidden">
                   <span className="flex items-center gap-2">
-                    <AdjustmentsHorizontalIcon className="size-4 text-petrol" aria-hidden="true" />
+                    <AdjustmentsHorizontalIcon className="size-4 text-primary" aria-hidden="true" />
                     شروط التطبيق
                     {scopeFilterCount > 0 ? (
-                      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-petrol-tint px-1.5 font-mono text-[10px] font-semibold tabular-nums text-petrol">
+                      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-primary/10 px-1.5 font-mono text-[10px] font-semibold tabular-nums text-primary">
                         {scopeFilterCount}
                       </span>
                     ) : null}
@@ -586,9 +586,9 @@ const GroupEditorSheet: React.FC<GroupEditorSheetProps> = ({
                         return (
                           <label
                             key={label}
-                            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition-colors focus-within:ring-2 focus-within:ring-petrol/70 sm:min-h-8 ${
+                            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition-colors focus-within:ring-2 focus-within:ring-primary/70 sm:min-h-8 ${
                               selected
-                                ? "border-petrol bg-petrol text-on-petrol"
+                                ? "border-primary bg-primary text-primary-foreground"
                                 : "border-border/70 bg-background text-foreground hover:bg-muted/40"
                             }`}
                           >
@@ -683,7 +683,7 @@ const GroupEditorSheet: React.FC<GroupEditorSheetProps> = ({
                             : {}),
                         });
                       }}
-                      className="size-4 rounded border-border accent-petrol"
+                      className="size-4 rounded border-border accent-primary"
                     />
                     مسموح
                   </label>
@@ -700,9 +700,9 @@ const GroupEditorSheet: React.FC<GroupEditorSheetProps> = ({
                         return (
                           <label
                             key={carrier.id}
-                            className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-[11px] font-medium transition-colors focus-within:ring-2 focus-within:ring-petrol/70 sm:min-h-9 ${
+                            className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-[11px] font-medium transition-colors focus-within:ring-2 focus-within:ring-primary/70 sm:min-h-9 ${
                               checked
-                                ? "border-petrol bg-petrol text-on-petrol"
+                                ? "border-primary bg-primary text-primary-foreground"
                                 : "border-border/70 bg-background text-foreground hover:bg-muted/40"
                             }`}
                           >

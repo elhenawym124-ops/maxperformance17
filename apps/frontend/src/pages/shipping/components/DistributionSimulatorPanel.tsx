@@ -88,7 +88,7 @@ const labelReason = (reason?: string | null) =>
   (reason && REASON_LABELS[reason]) || reason || "—";
 
 const CONTROL_CLASS =
-  "h-11 w-full rounded-lg border border-border/80 bg-background px-3 text-base text-foreground outline-hidden transition-colors caret-petrol placeholder:text-muted-foreground focus:border-petrol focus:ring-2 focus:ring-petrol/15 sm:h-9 sm:px-2.5 sm:text-xs";
+  "h-11 w-full rounded-lg border border-border/80 bg-background px-3 text-base text-foreground outline-hidden transition-colors caret-primary placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 sm:h-9 sm:px-2.5 sm:text-xs";
 const NUMBER_CLASS = `${CONTROL_CLASS} text-start font-mono tabular-nums`;
 const FIELD_LABEL = "mb-1 block text-[11px] font-semibold text-foreground";
 
@@ -106,7 +106,7 @@ const EvaluationList: React.FC<{ items?: SimulationResult["evaluation"] }> = ({ 
               className="flex min-w-0 items-start gap-1.5 text-[11px] leading-5"
             >
               {eligible ? (
-                <CheckCircleIcon className="mt-0.5 size-3.5 shrink-0 text-petrol" aria-hidden="true" />
+                <CheckCircleIcon className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
               ) : (
                 <XCircleIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               )}
@@ -128,52 +128,52 @@ const SimulationResultView: React.FC<{ result: SimulationResult }> = ({ result }
     return (
       <div
         data-testid="distribution-simulate-result"
-        className="mt-4 rounded-xl border border-petrol/15 bg-petrol-tint/60 p-4"
+        className="mt-4 rounded-xl border border-primary/15 bg-primary/5 p-4"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-petrol/80">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-primary">
               <CheckCircleIcon className="size-4 shrink-0" aria-hidden="true" />
               الشركة التالية
             </div>
-            <p className="mt-1 text-base font-bold leading-6 text-petrol">{result.carrier.name}</p>
+            <p className="mt-1 text-base font-bold leading-6 text-primary">{result.carrier.name}</p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {result.group ? (
-              <span className="rounded-md border border-petrol/15 bg-card/70 px-2 py-1 text-[10px] font-semibold text-petrol">
+              <span className="rounded-md border border-primary/15 bg-card/70 px-2 py-1 text-[10px] font-semibold text-primary">
                 {result.group.name}
               </span>
             ) : null}
             {result.fallback ? (
-              <span className="rounded-md border border-petrol/15 bg-card/70 px-2 py-1 text-[10px] font-medium text-petrol">
+              <span className="rounded-md border border-primary/15 bg-card/70 px-2 py-1 text-[10px] font-medium text-primary">
                 بديل
               </span>
             ) : null}
           </div>
         </div>
-        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-petrol/10 pt-3 text-[11px]">
+        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-primary/10 pt-3 text-[11px]">
           <div>
-            <dt className="text-petrol/80">الاستراتيجية</dt>
-            <dd className="mt-0.5 font-medium text-petrol">
+            <dt className="text-primary">الاستراتيجية</dt>
+            <dd className="mt-0.5 font-medium text-primary">
               {STRATEGY_LABELS[result.strategy || ""] || result.strategy || "—"}
             </dd>
           </div>
           <div>
-            <dt className="text-petrol/80">السبب</dt>
-            <dd className="mt-0.5 font-medium text-petrol">{labelReason(result.reason)}</dd>
+            <dt className="text-primary">السبب</dt>
+            <dd className="mt-0.5 font-medium text-primary">{labelReason(result.reason)}</dd>
           </div>
           {result.periodKey && result.group?.resetPeriod && result.group.resetPeriod !== "NONE" ? (
             <div>
-              <dt className="text-petrol/80">الفترة</dt>
-              <dd className="mt-0.5 font-mono font-medium text-petrol">
+              <dt className="text-primary">الفترة</dt>
+              <dd className="mt-0.5 font-mono font-medium text-primary">
                 <bdi dir="ltr">{result.periodKey}</bdi>
               </dd>
             </div>
           ) : null}
           {usedAfter !== null && usedAfter !== undefined ? (
             <div>
-              <dt className="text-petrol/80">الاستخدام بعد الاختيار</dt>
-              <dd className="mt-0.5 font-mono font-medium tabular-nums text-petrol">
+              <dt className="text-primary">الاستخدام بعد الاختيار</dt>
+              <dd className="mt-0.5 font-mono font-medium tabular-nums text-primary">
                 <bdi dir="ltr">
                   {usedAfter}
                   {result.counters?.quota ? `/${result.counters.quota}` : ""}
@@ -262,7 +262,7 @@ const DistributionSimulatorPanel: React.FC = () => {
     >
       <div className="px-4 py-4 sm:px-5 lg:col-span-5">
         <div className="flex items-center gap-2">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-petrol-tint text-petrol" aria-hidden="true">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
             <BeakerIcon className="size-4" />
           </span>
           <h2 className="text-sm font-bold text-foreground">محاكي التوزيع</h2>
@@ -338,7 +338,7 @@ const DistributionSimulatorPanel: React.FC = () => {
             type="submit"
             data-testid="distribution-simulate"
             disabled={simulating}
-            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-petrol px-3.5 text-xs font-semibold text-on-petrol transition-colors hover:bg-petrol-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] disabled:opacity-50 sm:h-10"
+            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] disabled:opacity-50 sm:h-10"
           >
             {simulating ? (
               <ArrowPathIcon className="size-3.5 animate-spin" aria-hidden="true" />
@@ -358,7 +358,7 @@ const DistributionSimulatorPanel: React.FC = () => {
             type="button"
             onClick={() => void loadDecisions()}
             disabled={loadingDecisions}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] disabled:opacity-50 sm:h-8"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] disabled:opacity-50 sm:h-8"
           >
             <ArrowPathIcon className={`size-3.5 ${loadingDecisions ? "animate-spin" : ""}`} aria-hidden="true" />
             تحديث
@@ -414,7 +414,7 @@ const DistributionSimulatorPanel: React.FC = () => {
                       <span
                         className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-medium ${
                           decision.status === "CONFIRMED"
-                            ? "bg-petrol-tint text-petrol"
+                            ? "bg-primary/10 text-primary"
                             : decision.status === "RELEASED"
                               ? "border border-border/70 text-muted-foreground"
                               : "border border-border/70 text-foreground"

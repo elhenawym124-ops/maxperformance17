@@ -156,7 +156,7 @@ const DistributionGroupsPanel: React.FC<DistributionGroupsPanelProps> = ({
             type="button"
             onClick={() => void loadGroups()}
             disabled={loading}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] disabled:opacity-50 sm:h-9"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] disabled:opacity-50 sm:h-9"
           >
             <ArrowPathIcon className={`size-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
             تحديث
@@ -167,7 +167,7 @@ const DistributionGroupsPanel: React.FC<DistributionGroupsPanelProps> = ({
               data-testid="new-distribution-group"
               onClick={() => setEditor(blankEditor(activeCarriers))}
               disabled={activeCarriers.length === 0}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-petrol px-3.5 text-xs font-semibold text-on-petrol transition-colors hover:bg-petrol-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 sm:h-9"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 sm:h-9"
             >
               <PlusIcon className="size-4" aria-hidden="true" />
               مجموعة جديدة
@@ -205,11 +205,11 @@ const DistributionGroupsPanel: React.FC<DistributionGroupsPanelProps> = ({
       ) : groups.length === 0 ? (
         <div className="flex flex-col items-center justify-center border-t border-border/60 px-4 py-10 text-center">
           <span
-            className="relative flex size-14 shrink-0 items-center justify-center rounded-2xl bg-petrol-tint text-petrol"
+            className="relative flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"
             aria-hidden="true"
           >
             <Square3Stack3DIcon className="size-6" />
-            <span className="absolute -bottom-1 -end-1 flex size-6 items-center justify-center rounded-lg bg-petrol text-on-petrol ring-4 ring-card">
+            <span className="absolute -bottom-1 -end-1 flex size-6 items-center justify-center rounded-lg bg-primary text-primary-foreground ring-4 ring-card">
               <PlusIcon className="size-3.5" />
             </span>
           </span>
@@ -222,7 +222,7 @@ const DistributionGroupsPanel: React.FC<DistributionGroupsPanelProps> = ({
             data-testid="new-distribution-group"
             onClick={() => setEditor(blankEditor(activeCarriers))}
             disabled={activeCarriers.length === 0}
-            className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-lg bg-petrol px-4 text-xs font-semibold text-on-petrol transition-colors hover:bg-petrol-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
+            className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
           >
             <PlusIcon className="size-4" aria-hidden="true" />
             إنشاء أول مجموعة

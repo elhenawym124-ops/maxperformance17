@@ -73,10 +73,10 @@ const GovernorateMultiSelect: React.FC<GovernorateMultiSelectProps> = ({
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => setOpen((previous) => !previous)}
-        className="flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-border/80 bg-background px-3 text-start text-base text-foreground outline-hidden transition-colors hover:border-petrol/40 focus:border-petrol focus:ring-2 focus:ring-petrol/15 sm:h-9 sm:px-2.5 sm:text-xs"
+        className="flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-border/80 bg-background px-3 text-start text-base text-foreground outline-hidden transition-colors hover:border-primary/40 focus:border-primary focus:ring-2 focus:ring-primary/15 sm:h-9 sm:px-2.5 sm:text-xs"
       >
         <span className="flex min-w-0 items-center gap-1.5">
-          <MapPinIcon className="size-4 shrink-0 text-petrol sm:size-3.5" aria-hidden="true" />
+          <MapPinIcon className="size-4 shrink-0 text-primary sm:size-3.5" aria-hidden="true" />
           <span className="truncate">
             {value.length > 0 ? `${value.length} محافظة محددة` : emptyLabel}
           </span>
@@ -107,7 +107,7 @@ const GovernorateMultiSelect: React.FC<GovernorateMultiSelectProps> = ({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="بحث عن محافظة..."
-                className="h-11 w-full rounded-lg border border-border/80 bg-background pe-8 ps-3 text-base text-foreground outline-hidden transition-colors placeholder:text-muted-foreground focus:border-petrol focus:ring-2 focus:ring-petrol/15 sm:h-9 sm:px-2.5 sm:text-xs"
+                className="h-11 w-full rounded-lg border border-border/80 bg-background pe-8 ps-3 text-base text-foreground outline-hidden transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 sm:h-9 sm:px-2.5 sm:text-xs"
               />
             </div>
             <button
@@ -116,7 +116,7 @@ const GovernorateMultiSelect: React.FC<GovernorateMultiSelectProps> = ({
                 const names = filtered.map((gov) => gov.nameAr);
                 onChange([...new Set([...value, ...names])]);
               }}
-              className="inline-flex h-11 shrink-0 items-center rounded-lg border border-border/80 bg-background px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] sm:h-9 sm:text-[10px]"
+              className="inline-flex h-11 shrink-0 items-center rounded-lg border border-border/80 bg-background px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] sm:h-9 sm:text-[10px]"
             >
               تحديد المعروض
             </button>
@@ -136,10 +136,10 @@ const GovernorateMultiSelect: React.FC<GovernorateMultiSelectProps> = ({
                     aria-selected={active}
                     data-testid={`${testId}-option-${gov.id}`}
                     onClick={() => toggle(gov.nameAr)}
-                    className={`flex min-h-11 items-center justify-between gap-1 rounded-lg border px-2 py-1 text-start text-[12px] font-medium transition active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 sm:min-h-8 sm:text-[11px] ${
+                    className={`flex min-h-11 items-center justify-between gap-1 rounded-lg border px-2 py-1 text-start text-[12px] font-medium transition active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 sm:min-h-8 sm:text-[11px] ${
                       active
-                        ? "border-petrol bg-petrol text-on-petrol"
-                        : "border-border/70 bg-background text-foreground hover:border-petrol/40 hover:bg-muted/40"
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border/70 bg-background text-foreground hover:border-primary/40 hover:bg-muted/40"
                     }`}
                     title={gov.nameEn}
                   >
@@ -159,7 +159,7 @@ const GovernorateMultiSelect: React.FC<GovernorateMultiSelectProps> = ({
               type="button"
               data-testid={`${testId}-done`}
               onClick={() => setOpen(false)}
-              className="inline-flex h-11 items-center rounded-lg bg-petrol px-3.5 text-[11px] font-semibold text-on-petrol transition-colors hover:bg-petrol-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70 active:scale-[0.98] sm:h-9"
+              className="inline-flex h-11 items-center rounded-lg bg-primary px-3.5 text-[11px] font-semibold text-primary-foreground transition-colors hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] sm:h-9"
             >
               تم
             </button>
@@ -172,7 +172,7 @@ const GovernorateMultiSelect: React.FC<GovernorateMultiSelectProps> = ({
           {value.map((name) => (
             <span
               key={name}
-              className="inline-flex min-h-7 items-center gap-1 rounded-md border border-petrol/15 bg-petrol-tint px-2 text-[11px] font-medium text-petrol"
+              className="inline-flex min-h-7 items-center gap-1 rounded-md border border-primary/15 bg-primary/10 px-2 text-[11px] font-medium text-primary"
             >
               {name}
               <button
@@ -180,7 +180,7 @@ const GovernorateMultiSelect: React.FC<GovernorateMultiSelectProps> = ({
                 aria-label={`إزالة ${name}`}
                 data-testid={`${testId}-remove-${name}`}
                 onClick={() => onChange(value.filter((item) => item !== name))}
-                className="-me-1 inline-flex size-6 items-center justify-center rounded-md transition-colors hover:bg-petrol/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-petrol/70"
+                className="-me-1 inline-flex size-6 items-center justify-center rounded-md transition-colors hover:bg-primary/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70"
               >
                 <XMarkIcon className="size-3" aria-hidden="true" />
               </button>
