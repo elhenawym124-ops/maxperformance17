@@ -294,11 +294,15 @@ class MegaService {
       );
     if (areaMatches.length > 0) return areaMatches[0].sector;
 
-    const govMatches = sectors.filter(mentionsGovernorate);
+    // Governorate only: accept a sector that IS the governorate (e.g. "الإسكندرية"), never the
+    // first area of it. Cairo has 65 sectors and no catch-all, so "القاهرة + landmark" used to
+    // land on "15 مايو" and send the courier to the wrong side of the city.
     return (
-      govMatches.find((sector) => normalizeMegaStatusText(sector.name) === normalizeMegaStatusText(sector.gov_name)) ||
-      govMatches[0] ||
-      null
+      sectors.find(
+        (sector) =>
+          mentionsGovernorate(sector) &&
+          normalizeMegaStatusText(sector.name) === normalizeMegaStatusText(sector.gov_name),
+      ) || null
     );
   }
 
@@ -345,7 +349,7 @@ class MegaService {
     }
     if (fallbackKeyword) return keywordResult();
 
-    throw new Error('تعذر تحديد قطاع التوصيل (sector_id) من عنوان الطلب. اضبط الكلمة المفتاحية للقطاع في إعدادات ميجا.');
+    throw new Error('عنوان الطلب لا يحدد المنطقة (مثل: مدينة نصر، فيصل). عدّل العنوان أو المدينة ثم أعد الإرسال.');
   }
 
   resolveSectorFromList(orderData = {}, sectors = []) {

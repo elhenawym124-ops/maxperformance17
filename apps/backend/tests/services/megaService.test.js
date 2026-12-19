@@ -359,7 +359,7 @@ describe('MegaService', () => {
     const unresolved = new MegaService({ apiName: 'preview-c', apiPassword: 'p' });
     const result = await unresolved.previewShipment({ address: 'عنوان غير معروف' });
     expect(result.sectorId).toBeNull();
-    expect(result.error).toMatch(/تعذر تحديد قطاع/);
+    expect(result.error).toMatch(/لا يحدد المنطقة/);
   });
 
   test('getDeliveryCost normalizes the single-object response returned by the live API', async () => {
@@ -402,7 +402,22 @@ describe('MegaService', () => {
     expect(service.findMatchingSector(sectors, 'القاهرة القاهرة الجديدة - عنوان اختبار', '')?.id).toBe(33241);
     expect(service.findMatchingSector(sectors, 'الإسكندرية الجمرك - عنوان اختبار', '')?.id).toBe(33286);
     expect(service.findMatchingSector(sectors, 'القليوبية بنها - عنوان اختبار', '')?.id).toBe(33303);
-    expect(service.findMatchingSector(sectors, 'القاهرة', '')?.id).toBe(33224);
+    // Governorate alone never picks an arbitrary area of it...
+    expect(service.findMatchingSector(sectors, 'القاهرة', '')).toBeNull();
+    // ...but a sector that is the governorate itself is a valid match.
+    expect(service.findMatchingSector(sectors, 'الإسكندرية', '')?.id).toBe(44363);
+  });
+
+  test('a landmark-only Cairo address is refused instead of being sent to "15 مايو"', () => {
+    const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
+    const sectors = [
+      { id: 33224, name: '15 مايو', key_words: '', gov_name: 'القاهرة' },
+      { id: 33260, name: 'مدينة نصر', key_words: '', gov_name: 'القاهرة' },
+      { id: 33241, name: 'القاهرة الجديدة', key_words: '', gov_name: 'القاهرة' },
+    ];
+    // Real order seen in production: governorate + city "Cairo" + landmarks only.
+    const order = { governorate: 'القاهرة', city: 'Cairo', address: 'العشرين كشري رسلان بعد أسواق العبد' };
+    expect(() => service.resolveSectorFromList(order, sectors)).toThrow(/لا يحدد المنطقة/);
   });
 
   test('testConnection rejects invalid credentials and 200-null responses', async () => {
