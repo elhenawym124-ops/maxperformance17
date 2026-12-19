@@ -482,9 +482,11 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
     from src.tools.runtime_inventory import (
         is_manager_training_session,
         manager_chat_binding,
+        merge_role_shipping_tools,
         strip_self_edit_tools,
     )
 
+    allowed_tools = merge_role_shipping_tools(allowed_tools, cfg.get("role"))
     is_training = is_manager_training_session(body.channel, body.memory_context)
     if is_training:
         allowed_tools = manager_chat_binding(allowed_tools)

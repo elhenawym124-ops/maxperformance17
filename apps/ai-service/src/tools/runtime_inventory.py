@@ -131,6 +131,66 @@ def _add(names: list[str], value: Any) -> None:
         names.append(name)
 
 
+def merge_role_shipping_tools(
+    allowed_tools: list[str] | None,
+    role: str | None = None,
+) -> list[str]:
+    """Ensure persisted DB agents receive newly added Turbo ticket & shipment chat tools.
+
+    Existing DB agents carry a saved `allowed_tools` snapshot from spawn time and
+    skip the `if not allowed_tools` role fallback, so newly introduced tools like
+    `shipment_conversation_*` never reached live agent-profile chats.
+    """
+    from src.tools.names import canonical_tool_name
+
+    tools: list[str] = []
+    for tool in allowed_tools or []:
+        _add(tools, tool)
+
+    canonical_set = {canonical_tool_name(t).lower() for t in tools}
+
+    role_granted: set[str] = set()
+    if role:
+        try:
+            from src.tools.role_config import get_tool_names_for_role
+
+            role_granted = {
+                canonical_tool_name(t).lower()
+                for t in get_tool_names_for_role(str(role).upper())
+            }
+        except Exception:
+            role_granted = set()
+
+    shipping_signal = {
+        "shipping_ticket_list",
+        "shipping_ticket_get",
+        "shipping_thread_list",
+        "shipment_track",
+        "courier_status",
+    }
+    has_shipping_surface = bool(canonical_set & shipping_signal) or bool(
+        role_granted & {"shipment_conversation_list", "shipment_conversation_get"}
+    )
+
+    if has_shipping_surface:
+        for candidate in ("shipment_conversation_list", "shipment_conversation_get"):
+            if candidate not in canonical_set:
+                _add(tools, candidate)
+                canonical_set.add(candidate)
+
+        if "shipment_conversation_send" in role_granted or "shipping_ticket_reply" in canonical_set:
+            if "shipment_conversation_send" not in canonical_set:
+                _add(tools, "shipment_conversation_send")
+                canonical_set.add("shipment_conversation_send")
+
+    for ticket_tool in ("shipping_ticket_list", "shipping_ticket_get"):
+        if ticket_tool in role_granted and ticket_tool not in canonical_set:
+            _add(tools, ticket_tool)
+            canonical_set.add(ticket_tool)
+
+    return tools
+
+
 def manager_chat_binding(allowed_tools: list[str] | None) -> list[str]:
     """Exactly what `_load_chat_agent` appends before building the agent."""
     tools: list[str] = []
@@ -153,7 +213,7 @@ def effective_chat_tools(
     restricted to tools that exist in the registry (the filter drops the rest,
     so advertising them would be the same lie in a new place).
     """
-    names = manager_chat_binding(allowed_tools)
+    names = manager_chat_binding(merge_role_shipping_tools(allowed_tools, role))
 
     skills = [str(skill) for skill in (allowed_skills or []) if str(skill).strip()]
     if skills:

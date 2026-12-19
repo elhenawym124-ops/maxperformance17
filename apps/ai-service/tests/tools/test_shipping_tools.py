@@ -243,3 +243,20 @@ async def test_shipment_conversation_tools():
         fake_client.send_shipment_conversation_message.assert_awaited_once_with(
             company_id="comp_1", code="39370588", message="توصيل غداً"
         )
+
+
+def test_merge_role_shipping_tools_populates_persisted_agents():
+    from src.tools.runtime_inventory import merge_role_shipping_tools
+
+    # Existing DB agent with old saved shipping_ticket_list gets shipment_conversation_*
+    merged = merge_role_shipping_tools(["order_lookup", "shipping_ticket_list", "shipping_ticket_reply"], "CUSTOM")
+    assert "shipment_conversation_list" in merged
+    assert "shipment_conversation_get" in merged
+    assert "shipment_conversation_send" in merged
+
+    # Existing DB agent with role SHIPPING gets full shipment chat + ticket tools
+    merged_role = merge_role_shipping_tools(["order_lookup"], "SHIPPING")
+    assert "shipment_conversation_list" in merged_role
+    assert "shipment_conversation_get" in merged_role
+    assert "shipment_conversation_send" in merged_role
+    assert "shipping_ticket_list" in merged_role

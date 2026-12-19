@@ -116,7 +116,7 @@ class ShippingTicketListInput(BaseModel):
     status: str = Field(default="all", description="Filter by status: 'all', 'open', 'closed'")
     search: str | None = Field(default=None, description="Optional shipment code, order number, or ticket search keyword")
     page: int = Field(default=1, description="Page number (default 1)")
-    per_page: int = Field(default=10, description="Items per page (1-50, default 10)")
+    per_page: int = Field(default=15, description="Items per page (1-50, default 15)")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -650,6 +650,10 @@ async def shipping_ticket_list(input_data: ShippingTicketListInput) -> dict[str,
                     "content": str(t.get("content") or t.get("description") or "")[:120],
                     "createdAt": str(t.get("created_at") or t.get("createdAt") or ""),
                 })
+        summary.sort(
+            key=lambda item: int(item["ticketId"]) if str(item.get("ticketId", "")).isdigit() else -1,
+            reverse=True,
+        )
         return {
             "success": True,
             "count": len(summary),
