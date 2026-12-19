@@ -959,7 +959,22 @@ const autoCreateNonTurboShipmentsForOrder = async (prisma, orderOrId, companyId,
       return { skipped: true, reason: 'ALREADY_HAS_SHIPMENT', trackingNumber: existingDispatched.trackingNumber };
     }
 
-    const carrier = eligibleCarriers[0];
+    const { selectCarrierForOrder, getTodayCarrierCounts } = require('./shipping/carrierRoutingService');
+    const todayCarrierCounts = await getTodayCarrierCounts(prisma, companyId, eligibleCarriers);
+    const routingDecision = selectCarrierForOrder({
+      order,
+      carriers: eligibleCarriers,
+      todayCounts: todayCarrierCounts,
+    });
+    if (!routingDecision.carrier) {
+      return {
+        skipped: true,
+        reason: 'NO_CARRIER_MATCHED_RULES',
+        evaluated: routingDecision.evaluated,
+      };
+    }
+
+    const carrier = routingDecision.carrier;
     const pKey = normalizeProviderKey(carrier.providerKey, carrier);
     let shipment = await prisma.shipment.findFirst({
       where: { orderId: order.id, companyId },
@@ -978,6 +993,16 @@ const autoCreateNonTurboShipmentsForOrder = async (prisma, orderOrId, companyId,
           destinationAddress: order.customerAddress || order.shippingAddress || null,
           cost: order.shipping !== undefined && order.shipping !== null ? Number(order.shipping) : null,
           currency: order.currency || 'EGP',
+          metadata: JSON.stringify({
+            source: 'AUTO_CREATE',
+            routing: {
+              priority: routingDecision.priority,
+              governorate: routingDecision.normalizedGovernorate,
+              codAmount: routingDecision.codAmount,
+              eligibleCount: routingDecision.eligibleCount,
+              evaluated: routingDecision.evaluated,
+            },
+          }),
         },
       });
     }

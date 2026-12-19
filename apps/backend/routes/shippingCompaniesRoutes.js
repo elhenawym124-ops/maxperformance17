@@ -141,6 +141,38 @@ const buildProviderFields = (body, carrier = {}) => {
   if (body.apiKey !== undefined && body.apiKey) settings.apiKey = String(body.apiKey).trim();
   if (body.linkedCompanyId !== undefined) settings.linkedCompanyId = String(body.linkedCompanyId).trim();
 
+  // Deterministic auto-dispatch routing rules (stored in settings JSON, no migration).
+  if (body.routingPriority !== undefined) {
+    const priority = Number(body.routingPriority);
+    if (body.routingPriority === '' || body.routingPriority === null) delete settings.routingPriority;
+    else if (Number.isFinite(priority) && priority >= 0) settings.routingPriority = priority;
+  }
+  if (body.coverageGovernorates !== undefined) {
+    let rawList = body.coverageGovernorates;
+    if (typeof rawList === 'string' && rawList.trim().startsWith('[')) {
+      try {
+        const parsed = JSON.parse(rawList);
+        if (Array.isArray(parsed)) rawList = parsed;
+      } catch (_) {}
+    }
+    const list = Array.isArray(rawList)
+      ? rawList
+      : String(rawList || '').split(/[,،\n]+/);
+    settings.coverageGovernorates = list
+      .map((item) => String(item || '').trim())
+      .filter(Boolean);
+  }
+  if (body.maxCodAmount !== undefined) {
+    const maxCod = Number(body.maxCodAmount);
+    if (body.maxCodAmount === '' || body.maxCodAmount === null) delete settings.maxCodAmount;
+    else if (Number.isFinite(maxCod) && maxCod > 0) settings.maxCodAmount = maxCod;
+  }
+  if (body.dailyLimit !== undefined) {
+    const dailyLimit = Number(body.dailyLimit);
+    if (body.dailyLimit === '' || body.dailyLimit === null) delete settings.dailyLimit;
+    else if (Number.isFinite(dailyLimit) && dailyLimit > 0) settings.dailyLimit = Math.floor(dailyLimit);
+  }
+
   // Mega carrier-specific wire fields
   if (body.webhookApiKeyName !== undefined) settings.webhookApiKeyName = String(body.webhookApiKeyName).trim();
   if (body.webhookApiKeyValue !== undefined && String(body.webhookApiKeyValue).trim()) {
