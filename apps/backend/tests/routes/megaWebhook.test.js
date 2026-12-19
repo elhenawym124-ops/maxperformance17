@@ -345,6 +345,69 @@ describe('megaWebhook', () => {
     expect(result.mapsToSystem).toBe('PROCESSING');
   });
 
+  const carrierWith = (settings) => ({
+    id: 'carrier-mega',
+    name: 'Mega (ميجا)',
+    settings: JSON.stringify(settings),
+    isActive: true,
+  });
+
+  test('a valid token URL authenticates and locks the tenant to authenticated-only', async () => {
+    const prisma = makePrisma({ carrier: carrierWith({ webhookToken: 'tok-123' }) });
+    prisma.shippingCompany.update = jest.fn(async () => ({}));
+
+    const result = await processMegaWebhook(
+      { waybill: 'WY1', status_id: '4' },
+      { prisma, companyId: 'comp-1', webhookToken: 'tok-123' },
+    );
+
+    expect(result.success).toBe(true);
+    expect(prisma.shippingCompany.update).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(prisma.shippingCompany.update.mock.calls[0][0].data.settings)).toMatchObject({
+      webhookToken: 'tok-123',
+      webhookAuthLocked: true,
+    });
+  });
+
+  test('once locked, calls without the token are rejected; before the lock the old URL keeps working', async () => {
+    const locked = makePrisma({ carrier: carrierWith({ webhookToken: 'tok-123', webhookAuthLocked: true }) });
+    const rejected = await processMegaWebhook({ waybill: 'WY1', status_id: '5' }, { prisma: locked, companyId: 'comp-1' });
+    expect(rejected).toMatchObject({ success: false, skipped: 'INVALID_WEBHOOK_KEY' });
+    const wrong = await processMegaWebhook(
+      { waybill: 'WY1', status_id: '5' },
+      { prisma: locked, companyId: 'comp-1', webhookToken: 'guess' },
+    );
+    expect(wrong.skipped).toBe('INVALID_WEBHOOK_KEY');
+    expect(locked.order.update).not.toHaveBeenCalled();
+
+    const open = makePrisma({ carrier: carrierWith({ webhookToken: 'tok-123' }) });
+    const accepted = await processMegaWebhook({ waybill: 'WY1', status_id: '4' }, { prisma: open, companyId: 'comp-1' });
+    expect(accepted.success).toBe(true);
+  });
+
+  test('stores status images on the shipment and the order metadata', async () => {
+    const fs = require('fs');
+    const os = require('os');
+    const path = require('path');
+    const proofDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mega-wh-'));
+    const png =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+    try {
+      const prisma = makePrisma();
+      await processMegaWebhook(
+        { waybill: 'WY1', status_id: '25', images: [png, 'garbage'] },
+        { prisma, companyId: 'comp-1', proofDir },
+      );
+      const shipmentMeta = JSON.parse(prisma.shipment.update.mock.calls[0][0].data.metadata);
+      expect(shipmentMeta.megaImages).toHaveLength(1);
+      expect(shipmentMeta.megaImages[0]).toMatchObject({ statusId: '25' });
+      const orderMeta = JSON.parse(prisma.order.update.mock.calls.at(-1)[0].data.metadata);
+      expect(orderMeta.megaImages[0].url).toBe(shipmentMeta.megaImages[0].url);
+    } finally {
+      fs.rmSync(proofDir, { recursive: true, force: true });
+    }
+  });
+
   test('returns ORDER_NOT_FOUND when order is outside tenant', async () => {
     const prisma = makePrisma({ order: null });
     const result = await processMegaWebhook(

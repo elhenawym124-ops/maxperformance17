@@ -45,6 +45,7 @@ export function useShipmentDetection(order: any) {
         statusNote: shipmentMeta?.megaNotes || shipmentMeta?.megaReason || null,
         providerStatus: shipmentMeta?.megaProviderStatus || null,
         statusId: shipmentMeta?.megaStatusId || null,
+        images: Array.isArray(shipmentMeta?.megaImages) ? shipmentMeta.megaImages : [],
         source: "mega",
       }
     : null;

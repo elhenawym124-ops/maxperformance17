@@ -51,6 +51,7 @@ const prismaMock = {
   order: { findFirst: jest.fn() },
   shipment: { findFirst: jest.fn() },
   company: { findUnique: jest.fn() },
+  shippingCompany: { findFirst: jest.fn() },
   $executeRawUnsafe: jest.fn(),
 };
 
@@ -177,6 +178,21 @@ describe('carrier inbox API', () => {
         canSync: false,
         reason: 'PROVIDER_UNSUPPORTED',
       });
+    });
+
+    it('hands over the carrier support phone when the carrier has no reply API', async () => {
+      prismaMock.carrierTicket.findFirst.mockResolvedValue({ ...TURBO_THREAD, providerKey: 'MEGA' });
+      prismaMock.carrierTicketMessage.findMany.mockResolvedValue([]);
+      prismaMock.shippingCompany.findFirst.mockResolvedValue({ name: 'Mega (ميجا)', phone: '01000000000' });
+      getTicketAdapter.mockReturnValue(require('../../services/shipping/adapters/manualTicketAdapter'));
+
+      const res = await request(app).get('/api/v1/shipping-agent/threads/thread-1');
+
+      expect(res.body.capabilities).toMatchObject({
+        reason: 'PROVIDER_UNSUPPORTED',
+        supportContact: { name: 'Mega (ميجا)', phone: '01000000000' },
+      });
+      expect(prismaMock.shippingCompany.findFirst.mock.calls[0][0].where).toMatchObject({ providerKey: 'MEGA' });
     });
 
     it('resolves the order from the subject when the carrier ticket carries no orderId', async () => {

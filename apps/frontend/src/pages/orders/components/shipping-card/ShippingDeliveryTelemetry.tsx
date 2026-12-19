@@ -5,6 +5,7 @@ import {
   UserIcon,
   ChatBubbleBottomCenterTextIcon,
 } from "@heroicons/react/24/outline";
+import { getImageUrl } from "../../../../utils/imageUrl";
 
 export interface ShippingDeliveryTelemetryProps {
   order: any;
@@ -21,8 +22,11 @@ export const ShippingDeliveryTelemetry: React.FC<
       shipmentMeta?.returnReason
   );
 
+  const proofImages: Array<{ url: string; statusId?: string | null; at?: string }> = Array.isArray(liveStatus?.images)
+    ? liveStatus.images.filter((image: any) => image?.url)
+    : [];
   const hasDriverDetails = Boolean(
-    liveStatus?.driverName || liveStatus?.driverPhone || liveStatus?.statusNote
+    liveStatus?.driverName || liveStatus?.driverPhone || liveStatus?.statusNote || proofImages.length > 0
   );
 
   if (!hasReturnOrDelay && !hasDriverDetails) {
@@ -112,6 +116,28 @@ export const ShippingDeliveryTelemetry: React.FC<
                 <span className="text-foreground dark:dark:text-muted-foreground">
                   {liveStatus.statusNote}
                 </span>
+              </div>
+            </div>
+          )}
+
+          {proofImages.length > 0 && (
+            <div className="sm:col-span-2 pt-1 border-t border-primary/60 dark:border-primary/30">
+              <span className="text-xs font-semibold text-foreground">صور الحالة</span>
+              <div className="mt-1.5 flex gap-2 overflow-x-auto scrollbar-none" data-testid="mega-proof-images">
+                {proofImages.map((image) => {
+                  const src = getImageUrl(image.url) || image.url;
+                  return (
+                    <a
+                      key={image.url}
+                      href={src}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="shrink-0 overflow-hidden rounded-md border border-border/70 active:scale-[0.97]"
+                    >
+                      <img src={src} alt="صورة حالة الشحنة" loading="lazy" className="h-16 w-16 object-cover" />
+                    </a>
+                  );
+                })}
               </div>
             </div>
           )}

@@ -10,7 +10,7 @@
 const { encryptField, decryptField } = require('../../utils/fieldEncryption');
 
 const ENCRYPTED_PREFIX = 'enc:v1:';
-const SECRET_FIELDS = ['apiName', 'apiPassword', 'username', 'password', 'apiKey', 'webhookApiKeyValue'];
+const SECRET_FIELDS = ['apiName', 'apiPassword', 'username', 'password', 'apiKey', 'webhookApiKeyValue', 'webhookToken'];
 
 const parseSettings = (raw) => {
   if (!raw) return {};

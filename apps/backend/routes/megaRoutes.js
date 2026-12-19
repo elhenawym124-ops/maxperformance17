@@ -14,6 +14,12 @@ router.get('/status-map', verifyToken.authenticateToken, megaController.getStatu
 // قطاعات ميجا المتاحة (قراءة فقط)
 router.get('/sectors', verifyToken.authenticateToken, megaController.getSectors);
 
+// رابط الويب هوك بالتوكن السري + حالة الحماية
+router.get('/webhook-config', verifyToken.authenticateToken, megaController.getWebhookConfig);
+
+// معاينة قبل الإرسال: القطاع وتكلفة ميجا ومبلغ التحصيل (قراءة فقط)
+router.get('/orders/:orderId/preview', verifyToken.authenticateToken, megaController.previewShipment);
+
 // إنشاء بوليصة شحن لأوردر
 router.post('/orders/:orderId/shipment', verifyToken.authenticateToken, megaController.createShipment);
 

@@ -18,7 +18,8 @@ const express = require('express');
 const router = express.Router();
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const { mapMegaStatus, FINAL_SYSTEM_STATUSES } = require('../services/mega/megaStatusMap');
-const { decryptMegaSettings } = require('../services/mega/megaCredentials');
+const { decryptMegaSettings, parseSettings } = require('../services/mega/megaCredentials');
+const { saveMegaProofImages, mergeProofImages } = require('../services/mega/megaProofImages');
 
 const PROVIDER_KEY = 'MEGA';
 const DELIVERED_STATUSES = new Set(['DELIVERED', 'PARTIALLY_DELIVERED']);
@@ -97,7 +98,21 @@ const parseWebhookPayload = (payload = {}) => {
       'delivered_at', 'deliveredAt', 'delivery_date', 'deliveryDate', 'delivered_time',
     ]),
     imagesCount: images.length,
+    images,
   };
+};
+
+/** First call that proves it holds the secret switches the tenant to authenticated-only. */
+const lockWebhookAuth = async (prisma, carrier) => {
+  try {
+    const raw = parseSettings(carrier.settings);
+    raw.webhookAuthLocked = true;
+    await safeQuery(() =>
+      prisma.shippingCompany.update({ where: { id: carrier.id }, data: { settings: JSON.stringify(raw) } })
+    , 2);
+  } catch (error) {
+    console.warn(`[MEGA-WEBHOOK] could not lock webhook auth: ${error.message}`);
+  }
 };
 
 const getHeaderValue = (headers, name) => {
@@ -215,12 +230,21 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
   const settings = decryptMegaSettings(carrier.settings);
   const keyName = String(settings.webhookApiKeyName || '').trim();
   const keyValue = String(settings.webhookApiKeyValue || '').trim();
-  if (keyName && keyValue) {
-    const provided = getHeaderValue(options.headers, keyName) ?? options.webhookKey;
-    if (!provided || !safeEqual(String(provided).trim(), keyValue)) {
-      console.warn(`[MEGA-WEBHOOK] Invalid webhook key for company ${companyId}`);
-      return { success: false, skipped: 'INVALID_WEBHOOK_KEY' };
-    }
+  const token = String(settings.webhookToken || '').trim();
+  const providedKey = keyName ? getHeaderValue(options.headers, keyName) ?? options.webhookKey : null;
+  const headerOk = Boolean(keyName && keyValue && providedKey && safeEqual(String(providedKey).trim(), keyValue));
+  const tokenOk = Boolean(token && options.webhookToken && safeEqual(String(options.webhookToken).trim(), token));
+  const authenticated = headerOk || tokenOk;
+  // A configured header key, or a tenant whose Mega panel already sent the token once:
+  // an unauthenticated call is then forged. Tenants still on the old URL keep working.
+  if (!authenticated && ((keyName && keyValue) || settings.webhookAuthLocked)) {
+    console.warn(`[MEGA-WEBHOOK] Invalid webhook key for company ${companyId}`);
+    return { success: false, skipped: 'INVALID_WEBHOOK_KEY' };
+  }
+  if (authenticated && !settings.webhookAuthLocked) {
+    await lockWebhookAuth(prisma, carrier);
+  } else if (!authenticated) {
+    console.warn(`[MEGA-WEBHOOK] Unauthenticated call accepted for company ${companyId}: put the token URL in the Mega panel.`);
   }
 
   const parsed = parseWebhookPayload(payload);
@@ -267,6 +291,22 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
   const trackingNumber = parsed.trackingNumber || order.trackingNumber || null;
   const megaMeta = buildMegaMeta(parsed, targetStatus);
 
+  // Status photos are the merchant's evidence in delivery/refusal disputes: keep them.
+  let proofImages = [];
+  try {
+    proofImages = await saveMegaProofImages({
+      companyId: order.companyId,
+      trackingNumber,
+      statusId: parsed.statusId,
+      images: parsed.images,
+      baseDir: options.proofDir,
+    });
+  } catch (error) {
+    console.warn(`[MEGA-WEBHOOK] could not save status images for ${order.orderNumber}: ${error.message}`);
+  }
+  const withImages = (existingMeta) =>
+    proofImages.length > 0 ? { megaImages: mergeProofImages(existingMeta?.megaImages, proofImages) } : {};
+
   const deliveryProof = {
     shippingCompanyId: carrier.id,
     courierId: order.courierId || null,
@@ -280,9 +320,11 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     : null;
 
   // 1) Shipment mirror (the provider-facing record).
+  const existingShipmentMeta = parseMetadata(shipment?.metadata);
   const shipmentMeta = {
-    ...parseMetadata(shipment?.metadata),
+    ...existingShipmentMeta,
     ...megaMeta,
+    ...withImages(existingShipmentMeta),
   };
   let shipmentId = shipment?.id || null;
   if (shipment) {
@@ -318,7 +360,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
           destinationCity: order.city || null,
           destinationAddress: order.customerAddress || order.shippingAddress || null,
           currency: order.currency || 'EGP',
-          metadata: JSON.stringify(megaMeta),
+          metadata: JSON.stringify(shipmentMeta),
           ...(isDelivery
             ? { collectedAt: deliveredAt, ...(collectedAmount > 0 ? { collectedAmount } : {}) }
             : {}),
@@ -433,12 +475,14 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
   }
 
   // 3) Guarantee the proof columns are filled even when the status was a no-op.
+  const existingOrderMeta = parseMetadata(order.metadata);
   const orderMetadata = {
-    ...parseMetadata(order.metadata),
+    ...existingOrderMeta,
     shippingCarrier: PROVIDER_KEY,
     providerKey: PROVIDER_KEY,
     ...(trackingNumber ? { trackingNumber: String(trackingNumber) } : {}),
     ...megaMeta,
+    ...withImages(existingOrderMeta),
   };
 
   await safeQuery(() =>
@@ -478,6 +522,7 @@ router.post(['/webhook', '/webhook/:companyId', '/', '/:companyId'], async (req,
     const result = await processMegaWebhook(req.body || {}, {
       companyId,
       headers: req.headers,
+      webhookToken: req.query?.token || null,
     });
     if (result.skipped === 'INVALID_WEBHOOK_KEY') {
       return res.status(401).json({ success: false, error: 'Invalid webhook key', code: 'INVALID_WEBHOOK_KEY' });

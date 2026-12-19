@@ -27,6 +27,7 @@ const MAX_BULK_SHIPMENTS = 1000;
 
 // Per-account cache: one shared slot made tenants evict each other and burn the 50 req/min limit.
 const sectorsCache = new Map();
+const deliveryCostCache = new Map();
 
 const trimSlash = (value) => String(value || '').replace(/\/+$/, '');
 
@@ -301,31 +302,107 @@ class MegaService {
     );
   }
 
-  resolveSectorFromList(orderData = {}, sectors = []) {
+  /**
+   * Same resolution as resolveSectorFromList, plus the matched sector row and where the
+   * match came from: 'order' (explicit), 'address', 'default' (tenant fallback).
+   */
+  resolveSectorDetailed(orderData = {}, sectors = []) {
     const settings = this.settings || {};
-    const explicitSectorId = orderData.sectorId || settings.sectorId;
-    if (explicitSectorId) return { sector_id: explicitSectorId };
+    const list = Array.isArray(sectors) ? sectors : [];
+    const rowById = (id) => list.find((sector) => String(sector.id) === String(id)) || null;
+    const hasId = (sector) => Boolean(sector) && sector.id !== undefined && sector.id !== null;
+
+    if (orderData.sectorId) {
+      return { payload: { sector_id: orderData.sectorId }, sector: rowById(orderData.sectorId), source: 'order' };
+    }
+    if (settings.sectorId) {
+      return { payload: { sector_id: settings.sectorId }, sector: rowById(settings.sectorId), source: 'default' };
+    }
 
     const orderKeyword = String(orderData.sectorKeyword || '').trim();
     // The tenant keyword is a last-resort default. As a preferred match it routed every
     // shipment to the same sector regardless of the customer's address.
     const defaultKeyword = String(settings.sectorKeyword || '').trim();
     const fallbackKeyword = orderKeyword || defaultKeyword;
-    if (!Array.isArray(sectors) || sectors.length === 0) {
-      if (fallbackKeyword) return { keyword: fallbackKeyword };
+    const keywordResult = () => ({
+      payload: { keyword: fallbackKeyword },
+      sector: null,
+      source: orderKeyword ? 'order' : 'default',
+    });
+    if (list.length === 0) {
+      if (fallbackKeyword) return keywordResult();
       throw new Error('لا توجد قطاعات متاحة من خادم ميجا لتحديد sector_id');
     }
 
     const searchText = [orderData.governorate, orderData.city, orderData.address].filter(Boolean).join(' ');
-    const matched =
-      this.findMatchingSector(sectors, searchText, orderKeyword) ||
-      (defaultKeyword ? this.findMatchingSector(sectors, '', defaultKeyword) : null);
-    if (matched && matched.id !== undefined && matched.id !== null) {
-      return { sector_id: matched.id };
+    const byAddress = this.findMatchingSector(list, searchText, orderKeyword);
+    if (hasId(byAddress)) {
+      return { payload: { sector_id: byAddress.id }, sector: byAddress, source: orderKeyword ? 'order' : 'address' };
     }
-    if (fallbackKeyword) return { keyword: fallbackKeyword };
+    const byDefault = defaultKeyword ? this.findMatchingSector(list, '', defaultKeyword) : null;
+    if (hasId(byDefault)) {
+      return { payload: { sector_id: byDefault.id }, sector: byDefault, source: 'default' };
+    }
+    if (fallbackKeyword) return keywordResult();
 
     throw new Error('تعذر تحديد قطاع التوصيل (sector_id) من عنوان الطلب. اضبط الكلمة المفتاحية للقطاع في إعدادات ميجا.');
+  }
+
+  resolveSectorFromList(orderData = {}, sectors = []) {
+    return this.resolveSectorDetailed(orderData, sectors).payload;
+  }
+
+  async getCachedDeliveryCost(sectorId) {
+    await this.ensureCredentials();
+    const cacheKey = `${this.apiUrl}|${this.apiName}|${sectorId}`;
+    const cached = deliveryCostCache.get(cacheKey);
+    if (cached && Date.now() - cached.fetchedAt < SECTORS_TTL_MS) return cached.data;
+    const [row] = await this.getDeliveryCost(sectorId);
+    const toAmount = (value) => (value === undefined || value === null || value === '' || Number.isNaN(Number(value)) ? null : Number(value));
+    const data = row ? { delivery: toAmount(row.costing_delivery), replace: toAmount(row.costing_replace) } : null;
+    deliveryCostCache.set(cacheKey, { fetchedAt: Date.now(), data });
+    return data;
+  }
+
+  /**
+   * Read-only pre-dispatch check: the sector Mega will get and its delivery cost.
+   * Never throws for resolution problems: they come back as `error` for the UI.
+   */
+  async previewShipment(orderData = {}) {
+    await this.ensureCredentials();
+    let resolved;
+    try {
+      let sectors = [];
+      try {
+        sectors = await this.getAllSectors();
+      } catch (error) {
+        if (!(orderData.sectorId || (this.settings || {}).sectorId || orderData.sectorKeyword || (this.settings || {}).sectorKeyword)) {
+          throw error;
+        }
+      }
+      resolved = this.resolveSectorDetailed(orderData, sectors);
+    } catch (error) {
+      return { sectorId: null, sectorName: null, governorate: null, keyword: null, source: null, deliveryCost: null, error: error.message };
+    }
+
+    let deliveryCost = null;
+    if (resolved.payload.sector_id) {
+      try {
+        deliveryCost = await this.getCachedDeliveryCost(resolved.payload.sector_id);
+      } catch (error) {
+        console.warn(`[MEGA] delivery cost lookup failed for sector ${resolved.payload.sector_id}: ${error.message}`);
+      }
+    }
+
+    return {
+      sectorId: resolved.payload.sector_id ?? null,
+      sectorName: resolved.sector?.name || null,
+      governorate: resolved.sector?.gov_name || null,
+      keyword: resolved.payload.keyword || null,
+      source: resolved.source,
+      deliveryCost,
+      error: null,
+    };
   }
 
   async resolveSector(orderData = {}) {

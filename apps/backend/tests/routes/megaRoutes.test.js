@@ -16,6 +16,7 @@ const mockPrisma = {
   },
   shippingCompany: {
     findFirst: jest.fn(),
+    update: jest.fn(async ({ data }) => ({ id: 'carrier-mega', ...data })),
   },
 };
 
@@ -23,6 +24,7 @@ jest.mock('../../services/megaService', () => {
   const createShipment = jest.fn();
   const createShipmentsBulk = jest.fn();
   const getAllSectors = jest.fn();
+  const previewShipment = jest.fn();
   const MegaService = jest.fn().mockImplementation(() => ({
     formatOrderForMega: jest.fn((order = {}) => ({
       orderId: order.id,
@@ -40,8 +42,9 @@ jest.mock('../../services/megaService', () => {
     createShipment,
     createShipmentsBulk,
     getAllSectors,
+    previewShipment,
   }));
-  MegaService.__mocks = { createShipment, createShipmentsBulk, getAllSectors };
+  MegaService.__mocks = { createShipment, createShipmentsBulk, getAllSectors, previewShipment };
   return MegaService;
 });
 
@@ -58,7 +61,7 @@ const request = require('supertest');
 const MegaService = require('../../services/megaService');
 const megaRoutes = require('../../routes/megaRoutes');
 
-const { createShipment, createShipmentsBulk, getAllSectors } = MegaService.__mocks;
+const { createShipment, createShipmentsBulk, getAllSectors, previewShipment } = MegaService.__mocks;
 
 const app = express();
 app.use(express.json());
@@ -336,5 +339,38 @@ describe('megaRoutes', () => {
     expect(createShipmentsBulk).toHaveBeenCalledTimes(1);
     expect(createShipmentsBulk.mock.calls[0][0]).toHaveLength(2);
     expect(mockPrisma.order.update).toHaveBeenCalledTimes(1);
+  });
+
+  test('GET /orders/:orderId/preview returns sector, delivery cost and the collectable amount', async () => {
+    mockPrisma.order.findFirst.mockResolvedValue({ id: 'order-1', orderNumber: 'ORD-1', customer: {}, orderItems: [] });
+    previewShipment.mockResolvedValue({
+      sectorId: 22, sectorName: 'الهرم', governorate: 'الجيزة', keyword: null, source: 'address',
+      deliveryCost: { delivery: 65, replace: 30 }, error: null,
+    });
+
+    const res = await request(app).get('/api/v1/mega/orders/ORD-1/preview');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ sectorName: 'الهرم', deliveryCost: { delivery: 65 }, codAmount: 150 });
+  });
+
+  test('GET /webhook-config creates the token once and reports the lock state', async () => {
+    mockPrisma.shippingCompany.findFirst.mockResolvedValueOnce({ id: 'carrier-mega', settings: '{}' });
+    const first = await request(app).get('/api/v1/mega/webhook-config');
+    expect(first.status).toBe(200);
+    expect(first.body.data.path).toMatch(/^\/api\/v1\/mega-webhook\/webhook\?companyId=comp-1&token=[a-f0-9]{48}$/);
+    expect(first.body.data.locked).toBe(false);
+    const stored = JSON.parse(mockPrisma.shippingCompany.update.mock.calls[0][0].data.settings);
+    expect(stored.webhookToken).toBeTruthy();
+
+    mockPrisma.shippingCompany.update.mockClear();
+    mockPrisma.shippingCompany.findFirst.mockResolvedValueOnce({
+      id: 'carrier-mega',
+      settings: JSON.stringify({ webhookToken: 'kept-token', webhookAuthLocked: true }),
+    });
+    const second = await request(app).get('/api/v1/mega/webhook-config');
+    expect(second.body.data).toMatchObject({ locked: true });
+    expect(second.body.data.path).toContain('token=kept-token');
+    expect(mockPrisma.shippingCompany.update).not.toHaveBeenCalled();
   });
 });

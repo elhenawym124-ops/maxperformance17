@@ -311,7 +311,24 @@ export const MegaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFor
   const apiPasswordValue = formData.apiPassword || formData.password || "";
   const inputClass =
     "w-full px-3 py-2 text-xs sm:text-sm border border-border rounded-lg bg-white dark:bg-muted text-foreground focus:ring-2 focus:ring-success";
-  const webhookPath = getCarrierWebhookPath("MEGA", formData.companyId || editingCompany?.companyId);
+  // Saved carrier: the server hands out the URL with the tenant's secret token and whether
+  // Mega has already called it (after which unauthenticated calls are refused).
+  const [webhookConfig, setWebhookConfig] = React.useState<{ path: string; locked: boolean } | null>(null);
+  React.useEffect(() => {
+    if (!editingCompany?.id) return undefined;
+    let cancelled = false;
+    apiClient
+      .get("/mega/webhook-config", { _skipErrorToast: true } as any)
+      .then((res: any) => {
+        if (!cancelled && res.data?.success) setWebhookConfig(res.data.data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [editingCompany?.id]);
+  const webhookPath =
+    webhookConfig?.path || getCarrierWebhookPath("MEGA", formData.companyId || editingCompany?.companyId);
   const webhookUrl = webhookPath ? `${envConfig.backendUrl}${webhookPath}` : "";
 
   return (
@@ -563,18 +580,43 @@ export const MegaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFor
         />
       </div>
 
+      <div>
+        <label className="block text-xs font-medium text-foreground mb-1">رقم دعم ميجا</label>
+        <input
+          type="tel"
+          inputMode="tel"
+          dir="ltr"
+          value={formData.phone || ""}
+          onChange={(e) => setFormData((prev) => ({ ...prev, phone: e.target.value }))}
+          placeholder="01xxxxxxxxx"
+          className={`${inputClass} font-mono tabular-nums`}
+        />
+      </div>
+
       {webhookUrl && (
         <div className="p-2.5 rounded-lg border border-border bg-muted/40 space-y-1">
-          <label className="block text-xs font-semibold text-foreground">
-            رابط الـ Webhook الخاص بميجا (ضعه في لوحة ميجا)
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="block text-xs font-semibold text-foreground">
+              رابط الـ Webhook الخاص بميجا (ضعه في لوحة ميجا)
+            </label>
+            {webhookConfig && (
+              <span
+                data-testid="mega-webhook-status"
+                className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                  webhookConfig.locked ? "bg-success/15 text-success" : "bg-warning/15 text-warning"
+                }`}
+              >
+                {webhookConfig.locked ? "محمي" : "غير محمي — حدّث الرابط في لوحة ميجا"}
+              </span>
+            )}
+          </div>
           <div className="flex items-center gap-2">
             <input
               type="text"
               readOnly
               value={webhookUrl}
               dir="ltr"
-              className="flex-1 px-2 py-1.5 text-[11px] bg-card border border-border rounded font-mono text-muted-foreground"
+              className="min-w-0 flex-1 px-2 py-1.5 text-[11px] bg-card border border-border rounded font-mono text-muted-foreground"
             />
             <button
               type="button"

@@ -197,6 +197,7 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
 
       {isMegaActive && onMegaDirectShipment && (
         <MegaDirectShipmentCard
+          orderId={order?.orderNumber || order?.id}
           orderTotal={order?.total || 0}
           loading={loading}
           onMegaDirectShipment={onMegaDirectShipment}

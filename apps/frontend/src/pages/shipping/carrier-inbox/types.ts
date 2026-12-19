@@ -63,6 +63,8 @@ export interface ThreadCapabilities {
   canSync: boolean;
   canClose: boolean;
   reason: string | null;
+  /** Carrier support number when the carrier has no reply API. */
+  supportContact?: { name: string | null; phone: string } | null;
 }
 
 export interface ProviderSummary {

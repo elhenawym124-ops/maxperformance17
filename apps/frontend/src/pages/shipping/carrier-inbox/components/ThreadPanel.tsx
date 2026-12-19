@@ -91,6 +91,8 @@ export function ThreadPanel({
       : capabilities?.reason === 'PROVIDER_UNSUPPORTED'
         ? 'شركة الشحن غير مربوطة برد آلي — تواصل معها من قناتها الرسمية'
         : null;
+  const supportPhone =
+    capabilities?.reason === 'PROVIDER_UNSUPPORTED' ? capabilities.supportContact?.phone || null : null;
 
   return (
     <>
@@ -190,6 +192,32 @@ export function ThreadPanel({
         )}
       </div>
 
+      {supportPhone && (
+        <div
+          data-testid="carrier-support-contact"
+          className="flex items-center gap-2 border-t border-border/70 px-3.5 py-2 text-xs"
+        >
+          <span className="text-muted-foreground">دعم الشركة</span>
+          <span className="font-mono tabular-nums text-foreground" dir="ltr">
+            {supportPhone}
+          </span>
+          <a
+            href={`tel:${supportPhone}`}
+            className="ms-auto rounded-lg border border-border/70 px-2.5 py-1 font-medium text-foreground hover:bg-muted active:scale-[0.97]"
+          >
+            اتصال
+          </a>
+          <a
+            href={`https://wa.me/${toWhatsAppNumber(supportPhone)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg border border-border/70 px-2.5 py-1 font-medium text-foreground hover:bg-muted active:scale-[0.97]"
+          >
+            واتساب
+          </a>
+        </div>
+      )}
+
       <ReplyComposer
         disabled={Boolean(disabled)}
         disabledHint={disabledHint}
@@ -198,4 +226,10 @@ export function ThreadPanel({
       />
     </>
   );
+}
+
+/** Egyptian local numbers (01xxxxxxxxx) to the international form wa.me expects. */
+function toWhatsAppNumber(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  return digits.startsWith('0') ? `2${digits}` : digits;
 }

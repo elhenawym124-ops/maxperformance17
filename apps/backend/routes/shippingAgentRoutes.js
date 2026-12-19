@@ -98,6 +98,21 @@ router.get('/threads/:id', async (req, res) => {
     }
 
     const { supported } = resolveTicketAdapter(result.thread.providerKey);
+    // No reply API (e.g. Mega): hand the merchant the carrier's own support number instead.
+    let supportContact = null;
+    if (!supported && result.thread.providerKey) {
+      try {
+        const carrier = await getSharedPrismaClient().shippingCompany.findFirst({
+          where: { companyId, providerKey: String(result.thread.providerKey).toUpperCase() },
+          select: { name: true, phone: true },
+        });
+        if (carrier?.phone && String(carrier.phone).trim()) {
+          supportContact = { name: carrier.name || null, phone: String(carrier.phone).trim() };
+        }
+      } catch (contactErr) {
+        console.warn('[SHIPPING-AGENT-ROUTE] carrier support contact lookup failed:', contactErr.message);
+      }
+    }
     return res.json({
       ...result,
       capabilities: {
@@ -105,6 +120,7 @@ router.get('/threads/:id', async (req, res) => {
         canSync: supported,
         canClose: result.thread.status !== 'CLOSED',
         reason: supported ? null : 'PROVIDER_UNSUPPORTED',
+        supportContact,
       },
     });
   } catch (err) {

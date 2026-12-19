@@ -320,6 +320,48 @@ describe('MegaService', () => {
     ).rejects.toThrow(/50 طلب/);
   });
 
+  const PREVIEW_SECTORS = [
+    { id: 11, name: 'مدينة نصر', key_words: '', gov_name: 'القاهرة' },
+    { id: 22, name: 'الهرم', key_words: 'فيصل', gov_name: 'الجيزة' },
+  ];
+  const mockPreviewApi = () =>
+    axios.post.mockImplementation((url) => {
+      if (url.includes('getAllSectors')) return Promise.resolve({ status: 200, data: PREVIEW_SECTORS });
+      if (url.includes('getDeliveryCost')) {
+        return Promise.resolve({ status: 200, data: { sector_id: 22, costing_delivery: '65', costing_replace: '30' } });
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    });
+
+  test('previewShipment reports the matched sector, its source and a cached delivery cost', async () => {
+    mockPreviewApi();
+    const service = new MegaService({ apiName: 'preview-a', apiPassword: 'p' });
+
+    const preview = await service.previewShipment({ governorate: 'الجيزة', address: 'شارع فيصل' });
+    await service.previewShipment({ governorate: 'الجيزة', address: 'شارع فيصل' });
+
+    expect(preview).toMatchObject({
+      sectorId: 22,
+      sectorName: 'الهرم',
+      governorate: 'الجيزة',
+      source: 'address',
+      deliveryCost: { delivery: 65, replace: 30 },
+      error: null,
+    });
+    expect(axios.post.mock.calls.filter(([url]) => url.includes('getDeliveryCost'))).toHaveLength(1);
+  });
+
+  test('previewShipment flags the tenant fallback sector and returns resolution errors instead of throwing', async () => {
+    mockPreviewApi();
+    const fallback = new MegaService({ apiName: 'preview-b', apiPassword: 'p', settings: { sectorKeyword: 'مدينة نصر' } });
+    expect(await fallback.previewShipment({ address: 'عنوان غير معروف' })).toMatchObject({ sectorId: 11, source: 'default' });
+
+    const unresolved = new MegaService({ apiName: 'preview-c', apiPassword: 'p' });
+    const result = await unresolved.previewShipment({ address: 'عنوان غير معروف' });
+    expect(result.sectorId).toBeNull();
+    expect(result.error).toMatch(/تعذر تحديد قطاع/);
+  });
+
   test('getDeliveryCost normalizes the single-object response returned by the live API', async () => {
     axios.post.mockResolvedValue({
       status: 200,

@@ -975,6 +975,7 @@ const PRIVATE_UPLOAD_PREFIXES = [
   '/courier-documents/',
   '/dental-lab/',
   '/support/',
+  '/shipping-proof/',
 ];
 const NO_CACHE_UPLOAD_PREFIXES = ['/conversations/', '/whatsapp/', '/companies/', '/tasks/', '/dev-tasks/'];
 

@@ -2,6 +2,8 @@ const MegaService = require('../services/megaService');
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const { MEGA_STATUS_MAP } = require('../services/mega/megaStatusMap');
 const { generateMegaWaybillHTML } = require('./mega/waybillTemplate');
+const crypto = require('crypto');
+const { parseSettings, encryptCredential, decryptCredential } = require('../services/mega/megaCredentials');
 
 const INVALID_SHIPPING_STATUSES = [
   'DUPLICATE_ORDER',
@@ -648,6 +650,79 @@ exports.printWaybill = async (req, res) => {
     return res.send(generateMegaWaybillHTML(waybillData));
   } catch (error) {
     console.error('[MEGA] printWaybill error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/**
+ * Read-only pre-dispatch preview for the order card: the Mega sector the order will be
+ * routed to, Mega's delivery cost for it and the amount the courier will collect.
+ */
+exports.previewShipment = async (req, res) => {
+  try {
+    const companyId = getRequestCompanyId(req);
+    const prisma = getSharedPrismaClient();
+    const orderId = String(req.params.orderId || '').trim();
+
+    const order = await safeQuery(() =>
+      prisma.order.findFirst({
+        where: { companyId, OR: [{ id: orderId }, { orderNumber: orderId }] },
+        include: { customer: true, orderItems: { include: { product: true } } },
+      })
+    , 2);
+    if (!order) return res.status(404).json({ success: false, error: 'الطلب غير موجود' });
+
+    const carrier = await getMegaCarrier(prisma, companyId);
+    if (!carrier) {
+      return res.status(400).json({ success: false, code: 'MEGA_NOT_CONFIGURED', error: 'شركة ميجا غير مفعلة لهذا المتجر' });
+    }
+
+    const service = new MegaService(null, companyId);
+    const orderData = service.formatOrderForMega(order, order.customer || {}, order.orderItems || []);
+    const preview = await service.previewShipment(orderData);
+    res.json({ success: true, data: { ...preview, codAmount: orderData.codAmount, isPrepaid: orderData.isPrepaid } });
+  } catch (error) {
+    console.error('[MEGA] previewShipment error:', error.message);
+    res.status(400).json({ success: false, error: error.message });
+  }
+};
+
+/**
+ * Tenant webhook URL with a secret token. The token is created once and kept; the webhook
+ * starts rejecting unauthenticated calls after the first call that carries it.
+ */
+exports.getWebhookConfig = async (req, res) => {
+  try {
+    const companyId = getRequestCompanyId(req);
+    const prisma = getSharedPrismaClient();
+    const carrier = await safeQuery(() =>
+      prisma.shippingCompany.findFirst({
+        where: { companyId, providerKey: 'MEGA' },
+        select: { id: true, settings: true },
+      })
+    , 2);
+    if (!carrier) return res.status(404).json({ success: false, error: 'شركة ميجا غير مضافة لهذا المتجر' });
+
+    const raw = parseSettings(carrier.settings);
+    let token = raw.webhookToken ? String(decryptCredential(raw.webhookToken) || '') : '';
+    if (!token) {
+      token = crypto.randomBytes(24).toString('hex');
+      raw.webhookToken = encryptCredential(token);
+      await safeQuery(() =>
+        prisma.shippingCompany.update({ where: { id: carrier.id }, data: { settings: JSON.stringify(raw) } })
+      , 2);
+    }
+
+    res.json({
+      success: true,
+      data: {
+        path: `/api/v1/mega-webhook/webhook?companyId=${encodeURIComponent(companyId)}&token=${token}`,
+        locked: Boolean(raw.webhookAuthLocked),
+        hasHeaderKey: Boolean(raw.webhookApiKeyName && raw.webhookApiKeyValue),
+      },
+    });
+  } catch (error) {
+    console.error('[MEGA] getWebhookConfig error:', error.message);
     res.status(500).json({ success: false, error: error.message });
   }
 };
