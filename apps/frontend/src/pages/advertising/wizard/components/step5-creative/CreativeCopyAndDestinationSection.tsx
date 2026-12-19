@@ -62,10 +62,11 @@ export const CreativeCopyAndDestinationSection: React.FC<CreativeCopyAndDestinat
         </label>
         <input
           type="url"
+          dir="ltr"
           value={formData.linkUrl}
           onChange={(e) => handleChange("linkUrl", e.target.value)}
           placeholder="https://store.maxp.online"
-          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground placeholder-muted dark:placeholder-muted ${
+          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground text-left placeholder:text-muted-foreground/70 ${
             getError("linkUrl") ? "border-destructive" : "border-border"
           }`}
         />

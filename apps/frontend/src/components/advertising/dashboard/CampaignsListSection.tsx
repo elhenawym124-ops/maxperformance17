@@ -598,7 +598,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
 
           {showExtraFilters && (
             <div id="campaign-extra-filters" className="grid gap-2.5 sm:grid-cols-2 pt-2.5 border-t border-border dark:border-border">
-              <div className="flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 sm:col-span-2">
+              <div className="flex flex-wrap min-w-0 max-w-full items-center gap-1.5 py-0.5 sm:col-span-2">
                 {statusChips.map((chip) => {
                   const isSelected = filters.statusFilter === chip.value;
                   return (
@@ -708,11 +708,11 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
           </button>
         </div>
       ) : (
-        <div className="lg:overflow-x-auto">
-          <div className="lg:min-w-[780px]">
+        <div className="xl:overflow-x-auto">
+          <div className="xl:min-w-[780px]">
           {/* Desktop Table Header - Objective-Aware Complete Telemetry */}
-          <div className="hidden lg:grid grid-cols-[minmax(190px,2fr)_104px_88px_142px_98px_78px_72px] items-center gap-1.5 border-b border-border/70 bg-muted/60 px-3 py-2 text-xs font-bold text-muted-foreground">
-            <div className="sticky start-0 z-10 flex items-center gap-2 bg-muted/95 pe-2">
+          <div className="hidden xl:grid grid-cols-[minmax(190px,2fr)_104px_88px_142px_98px_78px_72px] items-center gap-1.5 border-b border-border/70 bg-muted px-3 py-2 text-xs font-bold text-muted-foreground">
+            <div className="sticky start-0 z-10 flex items-center gap-2 bg-muted pe-2">
               <input
                 type="checkbox"
                 checked={allVisibleSelected}
@@ -743,7 +743,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
           </div>
 
           {/* Campaigns Row List */}
-          <div className="divide-y divide-border/70 pb-14 lg:pb-16">
+          <div className="divide-y divide-border/70 pb-20">
             {visibleCampaigns.map((campaign) => {
               const performance = getCampaignPerformance(campaign);
               const decision = getHealthDecision(performance, campaign.objective);
@@ -778,10 +778,10 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
               return (
                 <article
                   key={campaign.id}
-                  className="p-3 lg:px-3 lg:py-2.5 transition-colors hover:bg-muted/40"
+                  className="p-3 xl:px-3 xl:py-2.5 transition-colors hover:bg-muted/40"
                 >
-                  {/* Desktop Grid Layout (lg+) */}
-                  <div className="hidden lg:grid grid-cols-[minmax(190px,2fr)_104px_88px_142px_98px_78px_72px] items-center gap-1.5">
+                  {/* Desktop Grid Layout (xl+) */}
+                  <div className="hidden xl:grid grid-cols-[minmax(190px,2fr)_104px_88px_142px_98px_78px_72px] items-center gap-1.5">
                     {/* Col 1: Select + Switch + Campaign Info (Sticky on horizontal scroll) */}
                     <div className="sticky start-0 z-10 flex items-start gap-2 min-w-0 bg-card pe-2">
                       <input
@@ -1039,8 +1039,8 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                     </div>
                   </div>
 
-                  {/* Mobile & Tablet Card Layout (< lg) */}
-                  <div className="flex flex-col gap-2.5 lg:hidden">
+                  {/* Mobile & Tablet Card Layout (< xl) */}
+                  <div className="flex flex-col gap-2.5 xl:hidden">
                     {/* Top line: Switch + Title + Badges */}
                     <div className="flex items-start gap-2 min-w-0">
                       <button

@@ -230,12 +230,13 @@ export const CreativeMediaUploadSection: React.FC<CreativeMediaUploadSectionProp
         </div>
         <input
           type="url"
+          dir="ltr"
           value={isImage ? formData.imageUrl : formData.videoUrl}
           onChange={(e) =>
             handleChange(isImage ? "imageUrl" : "videoUrl", e.target.value)
           }
           placeholder="https://..."
-          className="w-full px-3.5 py-2 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg focus:ring-2 focus:ring-primary text-sm"
+          className="w-full px-3.5 py-2 border border-border bg-card text-foreground text-left placeholder:text-muted-foreground/70 rounded-lg focus:ring-2 focus:ring-primary text-sm"
         />
         {isImage && getError("imageUrl") && (
           <p className="mt-1 text-xs text-destructive">

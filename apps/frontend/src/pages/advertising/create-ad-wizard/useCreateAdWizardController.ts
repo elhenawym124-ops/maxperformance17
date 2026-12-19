@@ -540,7 +540,7 @@ export function useCreateAdWizardController() {
       toast.error(firstMsg);
     }
     window.requestAnimationFrame(() => {
-      const errEl = document.querySelector(".border-destructive, .text-destructive");
+      const errEl = document.querySelector("input.border-destructive, select.border-destructive, textarea.border-destructive, p.text-destructive");
       if (errEl && typeof (errEl as HTMLElement).scrollIntoView === "function") {
         (errEl as HTMLElement).scrollIntoView({ behavior: "smooth", block: "center" });
       }

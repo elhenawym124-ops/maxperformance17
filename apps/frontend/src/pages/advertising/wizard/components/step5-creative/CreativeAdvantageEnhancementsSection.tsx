@@ -164,12 +164,16 @@ export const CreativeAdvantageEnhancementsSection: React.FC<
       {/* Granular AI Feature Checkboxes */}
       {!isExistingPost && (
         <div className="grid grid-cols-1 gap-2 border-t border-border/60 pt-3 sm:grid-cols-2">
-          {visibleFeatures.map((feat) => {
+          {visibleFeatures.map((feat, idx) => {
             const isChecked = Boolean(formData[feat.field]);
+            const isLastOdd =
+              visibleFeatures.length % 2 === 1 && idx === visibleFeatures.length - 1;
             return (
               <label
                 key={String(feat.field)}
                 className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-xs transition-colors ${
+                  isLastOdd ? "sm:col-span-2" : ""
+                } ${
                   isChecked
                     ? "border-primary/40 bg-card"
                     : "border-border/60 bg-card/60 hover:bg-card"

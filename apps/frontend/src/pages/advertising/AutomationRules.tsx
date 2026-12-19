@@ -334,28 +334,28 @@ const AutomationRules: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen space-y-8 bg-[#f8fafc] px-4 py-8 dark:bg-[#030712] sm:px-6 lg:px-8" dir={isEn ? "ltr" : "rtl"}>
+    <div className="min-h-screen space-y-6 bg-background px-4 py-6 sm:px-6 lg:px-8" dir={isEn ? "ltr" : "rtl"}>
       <FacebookAdsModuleNav />
       {/* Elite Command Bar */}
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between rounded-xl bg-white/70 p-6 backdrop-blur-xl border border-border shadow-sm dark:bg-muted dark:border-border">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between rounded-xl bg-card p-5 border border-border/70">
         <div>
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning text-warning dark:bg-warning/50 dark:text-warning">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-warning/30 bg-warning/15 text-warning">
               <Zap className="h-5 w-5" />
             </div>
-            <h1 className="text-2xl font-black tracking-tight text-foreground dark:text-white">
+            <h1 className="text-2xl font-black tracking-tight text-foreground">
               {isEn ? (
                 <>
-                  Automation <span className="text-transparent bg-clip-text bg-gradient-to-r from-warning to-warning">Rules</span>
+                  Automation <span className="text-warning">Rules</span>
                 </>
               ) : (
                 <>
-                  قواعد <span className="text-transparent bg-clip-text bg-gradient-to-r from-warning to-warning">الأتمتة</span>
+                  قواعد <span className="text-warning">الأتمتة</span>
                 </>
               )}
             </h1>
           </div>
-          <p className="mt-2 text-sm font-medium text-muted-foreground dark:text-muted-foreground max-w-2xl">
+          <p className="mt-2 text-sm font-medium text-muted-foreground max-w-2xl">
             {isEn
               ? "Automate campaign management. Create rules to pause losing ads, scale profitable ads, or send notifications."
               : "أتمتة إدارة الحملات. أنشئ قواعد لإيقاف الإعلانات الخاسرة، زيادة ميزانية الإعلانات الرابحة، أو إرسال إشعارات."}
@@ -363,8 +363,9 @@ const AutomationRules: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <button
+            type="button"
             onClick={() => setShowCreateModal(true)}
-            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-muted px-6 text-sm font-bold text-white shadow-md shadow-slate-900/20 transition-all hover:bg-muted hover:shadow-lg dark:bg-muted dark:text-foreground dark:hover:bg-white dark:shadow-none"
+            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-bold text-primary-foreground shadow-sm transition-all hover:opacity-90 cursor-pointer"
           >
             <Plus className="h-5 w-5" />
             {isEn ? "New Rule" : "قاعدة جديدة"}
@@ -394,8 +395,9 @@ const AutomationRules: React.FC = () => {
                 : "قم بإنشاء قاعدة جديدة لتبدأ في إدارة حملاتك آلياً وحماية ميزانيتك على مدار الساعة."}
             </p>
             <button
+              type="button"
               onClick={() => setShowCreateModal(true)}
-              className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-warning px-6 font-bold text-white shadow-md shadow-warning/20 transition-all hover:bg-warning hover:shadow-lg dark:shadow-none"
+              className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-bold text-primary-foreground shadow-sm transition-all hover:opacity-90 cursor-pointer"
             >
               <Plus className="h-5 w-5" />
               {isEn ? "Create Rule" : "إنشاء قاعدة"}

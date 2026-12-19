@@ -373,7 +373,7 @@ const AdvantagePlusShopping: React.FC = () => {
               </span>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <div className="flex-1 min-w-[180px]">
+              <div className="flex-1 min-w-[180px]" dir="ltr">
                 <input
                   type="range"
                   min={0}
@@ -389,7 +389,7 @@ const AdvantagePlusShopping: React.FC = () => {
                   aria-label="سقف ميزانية العملاء الحاليين"
                   className="w-full accent-primary cursor-pointer"
                 />
-                <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-muted-foreground" dir="ltr">
+                <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-muted-foreground">
                   <span>0%</span>
                   <span>25%</span>
                   <span>50%</span>

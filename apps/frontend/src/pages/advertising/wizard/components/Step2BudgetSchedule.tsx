@@ -372,9 +372,9 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
                   onChange={(e) =>
                     handleChange("performanceGoal", e.target.value)
                   }
-                  className="mt-1 text-success"
+                  className="mt-1 shrink-0 accent-success"
                 />
-                <div className={isEn ? "ms-3" : "me-3"}>
+                <div className="ms-3 min-w-0 flex-1">
                   <div className="font-medium text-foreground">{goal.label}</div>
                   <div className="text-sm text-muted-foreground">
                     {goal.description}
@@ -521,7 +521,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
                   }
                   className="mt-1 text-warning"
                 />
-                <div className={isEn ? "ms-3" : "me-3"}>
+                <div className="ms-3 min-w-0 flex-1">
                   <div className="font-medium text-sm text-foreground">
                     {window.label}
                   </div>
@@ -743,9 +743,9 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
                 value={strategy.value}
                 checked={formData.bidStrategy === strategy.value}
                 onChange={(e) => handleChange("bidStrategy", e.target.value)}
-                className="mt-1 text-primary"
+                className="mt-1 shrink-0 accent-primary"
               />
-              <div className={isEn ? "ms-3" : "me-3"}>
+              <div className="ms-3 min-w-0 flex-1">
                 <div className="font-medium text-foreground">{strategy.label}</div>
                 <div className="text-sm text-muted-foreground">
                   {strategy.description}

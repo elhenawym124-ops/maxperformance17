@@ -234,7 +234,7 @@ const FacebookAdsModuleNav: React.FC<FacebookAdsModuleNavProps> = ({
       aria-label="Meta Ads module navigation"
       className="relative rounded-xl border border-border/70 bg-card/95 backdrop-blur-md p-1.5 shadow-xs"
     >
-      <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+      <div className="flex flex-wrap items-center gap-1.5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const label = isEn ? item.labelEn : item.labelAr;
@@ -246,7 +246,7 @@ const FacebookAdsModuleNav: React.FC<FacebookAdsModuleNavProps> = ({
               end={item.to === "/advertising/facebook-ads"}
               className={({ isActive }) =>
                 [
-                  "group flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold tracking-normal transition-all duration-150",
+                  "group flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold tracking-normal transition-all duration-150",
                   isActive
                     ? "active bg-primary text-primary-foreground shadow-xs"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
@@ -270,7 +270,7 @@ const FacebookAdsModuleNav: React.FC<FacebookAdsModuleNavProps> = ({
             aria-controls="facebook-ads-tools-launcher"
             onClick={() => setIsToolsOpen((current) => !current)}
             className={[
-              "group flex min-w-[105px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold tracking-normal transition-all duration-150 cursor-pointer",
+              "group flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold tracking-normal transition-all duration-150 cursor-pointer",
               isToolsOpen || isToolActive
                 ? "bg-primary text-primary-foreground shadow-xs"
                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
