@@ -904,6 +904,19 @@ const autoCreateShipmentsViaDistribution = async ({ prisma, orderId, companyId, 
   } = require('./shipping/distributionEngine');
   const { recordShipmentEvent } = require('./shipping/shipmentEventService');
 
+  let distributionTimeZone = options.timeZone;
+  if (!distributionTimeZone) {
+    try {
+      const companyRow = await prisma.company.findUnique({
+        where: { id: companyId },
+        select: { timezone: true },
+      });
+      distributionTimeZone = companyRow?.timezone || 'Africa/Cairo';
+    } catch (_) {
+      distributionTimeZone = 'Africa/Cairo';
+    }
+  }
+
   const lock = await acquireDispatchLock([`provider:${companyId}:${orderId}`]);
   if (!lock.acquired) return { skipped: true, reason: 'IN_FLIGHT' };
 
@@ -918,7 +931,6 @@ const autoCreateShipmentsViaDistribution = async ({ prisma, orderId, companyId, 
             variantId: true,
             quantity: true,
             product: { select: { weight: true } },
-            productVariant: { select: { weight: true } },
           },
         },
       },
@@ -960,7 +972,7 @@ const autoCreateShipmentsViaDistribution = async ({ prisma, orderId, companyId, 
           order,
           stage: options.stage,
           excludeCarrierIds: excludedCarrierIds,
-          timeZone: options.timeZone || 'Africa/Cairo',
+          timeZone: distributionTimeZone || 'Africa/Cairo',
         });
       } catch (engineError) {
         console.warn('[AUTO-CREATE] distribution engine error:', engineError.message);

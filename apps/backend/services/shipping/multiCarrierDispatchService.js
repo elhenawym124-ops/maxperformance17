@@ -268,6 +268,19 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
     orderByRef.set(String(order.orderNumber), order);
   }
 
+  let autoTimeZone = 'Africa/Cairo';
+  if (autoMode) {
+    try {
+      const companyRow = await prisma.company.findUnique({
+        where: { id: companyId },
+        select: { timezone: true },
+      });
+      autoTimeZone = companyRow?.timezone || 'Africa/Cairo';
+    } catch (_) {
+      autoTimeZone = 'Africa/Cairo';
+    }
+  }
+
   const summary = {
     total: uniqueRefs.length,
     success: 0,
@@ -346,7 +359,7 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
             companyId,
             order,
             stage: null,
-            timeZone: 'Africa/Cairo',
+            timeZone: autoTimeZone,
           });
         } catch (engineErr) {
           decision = { found: false, reason: 'ENGINE_ERROR', error: engineErr.message };

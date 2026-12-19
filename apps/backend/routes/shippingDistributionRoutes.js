@@ -95,10 +95,13 @@ function normalizeGroupPayload(body, carriersById) {
       scope = JSON.stringify(parsed);
     }
   }
-  const fallbackInput = Array.isArray(body?.fallbackCarrierIds)
-    ? body.fallbackCarrierIds
-    : String(body?.fallbackCarrierIds || '').split(/[,،\n]+/);
-  const fallbackCarrierIds = [...new Set(fallbackInput.map((v) => String(v || '').trim()).filter((id) => carriersById.has(id)))];
+  const rawFallback = body?.fallbackCarrierIds;
+  const fallbackList = Array.isArray(rawFallback)
+    ? rawFallback
+    : typeof rawFallback === 'string' && rawFallback.trim().startsWith('[')
+      ? parseJsonArray(rawFallback)
+      : String(rawFallback || '').split(/[,،\n]+/);
+  const fallbackCarrierIds = [...new Set(fallbackList.map((v) => String(v || '').trim()).filter((id) => carriersById.has(id)))];
   const members = normalizeMembers(body?.members, carriersById, true);
   if (members.length === 0) return { error: 'أضف شركة شحن واحدة على الأقل للمجموعة' };
   return {

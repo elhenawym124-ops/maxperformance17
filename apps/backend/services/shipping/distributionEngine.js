@@ -925,19 +925,35 @@ async function resolveCarrierForOrder({
   };
 }
 
+async function lockDistributionScope(tx, groupId, periodKey) {
+  if (!groupId || !periodKey || typeof tx.$queryRaw !== 'function') return;
+  try {
+    const lockKey = `dist:${groupId}:${periodKey}`;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))::text AS lock_result`;
+  } catch (_) {}
+}
+
 /** Mark a reserved distribution slot as confirmed after the shipment was created successfully. */
 async function confirmCarrierDecision(prisma, decisionId, { shipmentId = null } = {}) {
-  if (!decisionId || !prisma?.shippingDistributionDecision?.update) return null;
+  if (!decisionId || !prisma?.shippingDistributionDecision?.findUnique) return null;
   try {
-    const existing = await prisma.shippingDistributionDecision.findUnique({ where: { id: decisionId } });
-    if (!existing) return null;
-    let details = existing.details;
-    try {
-      details = JSON.stringify({ ...parseJsonObject(existing.details), shipmentId });
-    } catch (_) {}
-    return await prisma.shippingDistributionDecision.update({
-      where: { id: decisionId },
-      data: { status: 'CONFIRMED', confirmedAt: new Date(), details },
+    return await withSerializableTransaction(prisma, async (tx) => {
+      const initial = await tx.shippingDistributionDecision.findUnique({ where: { id: decisionId } });
+      if (!initial) return null;
+      if (initial.status !== 'RESERVED') return initial;
+      await lockDistributionScope(tx, initial.groupId, initial.periodKey);
+      const existing = await tx.shippingDistributionDecision.findUnique({ where: { id: decisionId } });
+      if (!existing) return null;
+      if (existing.status !== 'RESERVED') return existing;
+      let details = existing.details;
+      try {
+        details = JSON.stringify({ ...parseJsonObject(existing.details), shipmentId });
+      } catch (_) {}
+      await tx.shippingDistributionDecision.updateMany({
+        where: { id: decisionId, status: 'RESERVED' },
+        data: { status: 'CONFIRMED', confirmedAt: new Date(), details },
+      });
+      return await tx.shippingDistributionDecision.findUnique({ where: { id: decisionId } });
     });
   } catch (error) {
     console.warn('[DISTRIBUTION] confirm failed:', error.message);
@@ -950,6 +966,10 @@ async function releaseCarrierDecision(prisma, decisionId, { reason = 'PROVIDER_F
   if (!decisionId || !prisma?.shippingDistributionDecision?.findUnique) return null;
   try {
     return await withSerializableTransaction(prisma, async (tx) => {
+      const initial = await tx.shippingDistributionDecision.findUnique({ where: { id: decisionId } });
+      if (!initial) return null;
+      if (initial.status !== 'RESERVED') return initial;
+      await lockDistributionScope(tx, initial.groupId, initial.periodKey);
       const decision = await tx.shippingDistributionDecision.findUnique({ where: { id: decisionId } });
       if (!decision || decision.status !== 'RESERVED') return decision || null;
       if (decision.memberId && decision.groupId && decision.periodKey) {
@@ -959,7 +979,7 @@ async function releaseCarrierDecision(prisma, decisionId, { reason = 'PROVIDER_F
         if (state && Number(state.usedCount || 0) > 0) {
           await tx.shippingDistributionMemberState.update({
             where: { id: state.id },
-            data: { usedCount: Number(state.usedCount) - 1 },
+            data: { usedCount: { decrement: 1 } },
           });
         }
       }
@@ -967,10 +987,11 @@ async function releaseCarrierDecision(prisma, decisionId, { reason = 'PROVIDER_F
       try {
         details = JSON.stringify({ ...parseJsonObject(decision.details), releaseReason: reason });
       } catch (_) {}
-      return await tx.shippingDistributionDecision.update({
-        where: { id: decisionId },
+      await tx.shippingDistributionDecision.updateMany({
+        where: { id: decisionId, status: 'RESERVED' },
         data: { status: 'RELEASED', releasedAt: new Date(), reason, details },
       });
+      return await tx.shippingDistributionDecision.findUnique({ where: { id: decisionId } });
     });
   } catch (error) {
     console.warn('[DISTRIBUTION] release failed:', error.message);
