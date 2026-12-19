@@ -1,0 +1,98 @@
+/// Multi-carrier distribution groups: equal rotation, weighted shares, quota batches.
+/// State rows make allocation atomic under concurrent orders.
+
+model ShippingDistributionGroup {
+  id                 String                        @id @default(cuid())
+  companyId          String
+  name               String
+  description        String?
+  isActive           Boolean                       @default(true)
+  priority           Int                           @default(100)
+  strategy           String                        @default("PRIORITY")
+  resetPeriod        String                        @default("NONE")
+  onExhausted        String                        @default("NEXT_MEMBER")
+  scope              String?                       @db.Text
+  fallbackCarrierIds String?                       @db.Text
+  createdBy          String?
+  createdAt          DateTime                      @default(now())
+  updatedAt          DateTime                      @updatedAt
+  members            ShippingDistributionMember[]
+  groupStates        ShippingDistributionGroupState[]
+  decisions          ShippingDistributionDecision[]
+
+  @@index([companyId, isActive, priority])
+  @@map("shipping_distribution_groups")
+}
+
+model ShippingDistributionMember {
+  id                String                          @id @default(cuid())
+  groupId           String
+  shippingCompanyId String
+  isActive          Boolean                         @default(true)
+  priority          Int                             @default(100)
+  weight            Int                             @default(1)
+  quota             Int?
+  batchOrder        Int                             @default(0)
+  createdAt         DateTime                        @default(now())
+  updatedAt         DateTime                        @updatedAt
+  group             ShippingDistributionGroup       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  states            ShippingDistributionMemberState[]
+
+  @@unique([groupId, shippingCompanyId])
+  @@index([groupId, isActive, batchOrder, priority])
+  @@index([shippingCompanyId])
+  @@map("shipping_distribution_members")
+}
+
+model ShippingDistributionGroupState {
+  id          String                   @id @default(cuid())
+  groupId     String
+  periodKey   String
+  cursor      Int                      @default(0)
+  decisionSeq Int                      @default(0)
+  updatedAt   DateTime                 @updatedAt
+  group       ShippingDistributionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, periodKey])
+  @@map("shipping_distribution_group_states")
+}
+
+model ShippingDistributionMemberState {
+  id            String                     @id @default(cuid())
+  memberId      String
+  periodKey     String
+  usedCount     Int                        @default(0)
+  currentWeight Int                        @default(0)
+  updatedAt     DateTime                   @updatedAt
+  member        ShippingDistributionMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, periodKey])
+  @@index([periodKey])
+  @@map("shipping_distribution_member_states")
+}
+
+model ShippingDistributionDecision {
+  id            String                    @id @default(cuid())
+  companyId     String
+  groupId       String?
+  group         ShippingDistributionGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  memberId      String?
+  carrierId     String
+  orderId       String?
+  orderNumber   String?
+  strategy      String
+  periodKey     String?
+  sequence      Int                       @default(0)
+  status        String                    @default("RESERVED")
+  reason        String?
+  fallback      Boolean                   @default(false)
+  details       String?                   @db.Text
+  createdAt     DateTime                  @default(now())
+  confirmedAt   DateTime?
+  releasedAt    DateTime?
+
+  @@index([companyId, createdAt])
+  @@index([orderId])
+  @@index([groupId, periodKey])
+  @@map("shipping_distribution_decisions")
+}
