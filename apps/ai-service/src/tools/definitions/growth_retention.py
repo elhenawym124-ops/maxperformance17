@@ -71,6 +71,26 @@ async def _resolve_meta_session_id(client: Any, company_id: str, explicit: str |
     """Resolve explicit or first connected META_CLOUD WhatsApp session ID for the tenant."""
     if explicit and explicit.strip():
         return explicit.strip()
+    if _db_mod.async_session is not None:
+        try:
+            async with _db_mod.async_session() as sess:
+                row = (
+                    await sess.execute(
+                        text(
+                            """
+                            SELECT id FROM whatsapp_sessions
+                            WHERE "companyId" = :cid AND provider = 'META_CLOUD'
+                            ORDER BY CASE WHEN status = 'CONNECTED' THEN 0 ELSE 1 END, "updatedAt" DESC
+                            LIMIT 1
+                            """
+                        ),
+                        {"cid": company_id},
+                    )
+                ).first()
+                if row and row[0]:
+                    return str(row[0])
+        except Exception as exc:
+            logger.warning("resolve_meta_session_db_failed", company_id=company_id, error=str(exc))
     try:
         res = await client._request("GET", "/api/v1/whatsapp/sessions", params={"companyId": company_id})
         rows = res.get("sessions", res.get("data", res)) if isinstance(res, dict) else res
