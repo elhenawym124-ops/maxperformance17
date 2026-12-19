@@ -35,8 +35,15 @@ def test_growth_retention_tools_classified_fail_closed():
     assert is_read_action("loyalty_retention_manage", {"action": "UPDATE_NOTIFICATION_SCHEDULE"}) is False
     assert is_read_action("loyalty_retention_manage", {"action": "UPDATE_CASHBACK"}) is False
     assert is_read_action("growth_automation_manage", {"action": "READ_WHATSAPP_ENGINES"}) is True
+    assert is_read_action("growth_automation_manage", {"action": "LIST_META_TEMPLATES"}) is True
+    assert is_read_action("growth_automation_manage", {"action": "LIST_FLOWS"}) is True
     assert is_read_action("growth_automation_manage", {"action": "LIST_SCHEDULES"}) is True
     assert is_read_action("growth_automation_manage", {"action": "TOGGLE_WHATSAPP_ENGINE"}) is False
+    assert is_read_action("growth_automation_manage", {"action": "CREATE_META_TEMPLATE"}) is False
+    assert is_read_action("growth_automation_manage", {"action": "SYNC_META_TEMPLATES"}) is False
+    assert is_read_action("growth_automation_manage", {"action": "BIND_META_TEMPLATE"}) is False
+    assert is_read_action("growth_automation_manage", {"action": "CREATE_FLOW"}) is False
+    assert is_read_action("growth_automation_manage", {"action": "ADD_FLOW_STEP"}) is False
     assert is_read_action("growth_automation_manage", {"action": "UPSERT_SCHEDULE"}) is False
     assert is_read_action("growth_automation_manage", {"action": "TOGGLE_SCHEDULE"}) is False
 
@@ -248,3 +255,74 @@ async def test_growth_automation_toggle_and_schedule_validation():
         )
     assert bad_time["success"] is False
     assert bad_time["error"] == "INVALID_TARGET_TIME_HH_MM"
+
+
+@pytest.mark.asyncio
+async def test_growth_automation_meta_templates_and_flows():
+    fake_client = AsyncMock()
+    fake_client._request = AsyncMock(side_effect=[
+        {"success": True, "template": {"id": "tpl_1"}},
+        {"success": True, "status": "PENDING"},
+        {"success": True, "data": {"id": "flow_1"}},
+        {"success": True, "data": {"id": "step_1"}},
+        {
+            "success": True,
+            "data": {
+                "hasMetaSession": True,
+                "engines": [
+                    {"key": f"e{i}", "stage": "s", "title": f"Engine {i}", "isEnabled": True, "items": [{"huge": i}] * 20}
+                    for i in range(8)
+                ],
+            },
+        },
+    ])
+    with patch("src.tools.definitions.growth_retention.get_backend_client", return_value=fake_client):
+        t_res = await growth_automation_manage(
+            GrowthAutomationManageInput(
+                action="CREATE_META_TEMPLATE",
+                template_name="Cashback Notice",
+                template_category="UTILITY",
+                event_type="cashback_credited",
+                content="تم إضافة {{1}} جنيه كاش باك لحسابك!",
+                publish_to_meta=True,
+                company_id="comp_swan",
+            )
+        )
+        assert t_res["success"] is True
+        assert t_res["templateId"] == "tpl_1"
+        assert t_res["publishedToMeta"] is True
+        assert fake_client._request.await_args_list[0].args == ("POST", "/api/v1/whatsapp-notifications/templates")
+        assert fake_client._request.await_args_list[1].args == ("POST", "/api/v1/whatsapp-notifications/templates/tpl_1/publish")
+
+        f_res = await growth_automation_manage(
+            GrowthAutomationManageInput(
+                action="CREATE_FLOW",
+                flow_name="Post Purchase Loyalty",
+                is_general=False,
+                channels=["WHATSAPP"],
+                company_id="comp_swan",
+            )
+        )
+        assert f_res["success"] is True
+        assert fake_client._request.await_args_list[2].args == ("POST", "/api/v1/whatsapp/automation/flows")
+
+        s_res = await growth_automation_manage(
+            GrowthAutomationManageInput(
+                action="ADD_FLOW_STEP",
+                flow_id="flow_1",
+                delay_days=2,
+                delay_unit="DAYS",
+                content="إيه رأيك في الطلب؟",
+                step_order=1,
+                company_id="comp_swan",
+            )
+        )
+        assert s_res["success"] is True
+        assert fake_client._request.await_args_list[3].args == ("POST", "/api/v1/whatsapp/automation/flows/flow_1/steps")
+
+        ov = await growth_automation_manage(
+            GrowthAutomationManageInput(action="READ_WHATSAPP_ENGINES", company_id="comp_swan")
+        )
+        assert ov["success"] is True
+        assert ov["overview"]["enginesCount"] == 8
+        assert "items" not in ov["overview"]["engines"][0]

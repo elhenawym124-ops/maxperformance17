@@ -13,7 +13,12 @@ CONDITIONAL_READ_ACTIONS: dict[str, frozenset[str]] = {
         "CUSTOMER_PORTAL",
         "GET_NOTIFICATION_SCHEDULES",
     }),
-    "growth_automation_manage": frozenset({"READ_WHATSAPP_ENGINES", "LIST_SCHEDULES"}),
+    "growth_automation_manage": frozenset({
+        "READ_WHATSAPP_ENGINES",
+        "LIST_META_TEMPLATES",
+        "LIST_FLOWS",
+        "LIST_SCHEDULES",
+    }),
 }
 
 

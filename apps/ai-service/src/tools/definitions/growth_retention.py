@@ -541,21 +541,53 @@ class GrowthAutomationManageInput(BaseModel):
     action: Literal[
         "READ_WHATSAPP_ENGINES",
         "TOGGLE_WHATSAPP_ENGINE",
+        "LIST_META_TEMPLATES",
+        "CREATE_META_TEMPLATE",
+        "SYNC_META_TEMPLATES",
+        "BIND_META_TEMPLATE",
+        "LIST_FLOWS",
+        "CREATE_FLOW",
+        "ADD_FLOW_STEP",
         "LIST_SCHEDULES",
         "UPSERT_SCHEDULE",
         "TOGGLE_SCHEDULE",
     ] = Field(
         default="READ_WHATSAPP_ENGINES",
         description=(
-            "Read actions: READ_WHATSAPP_ENGINES (inspect all 8 WhatsApp automation engines + telemetry), "
-            "LIST_SCHEDULES (list active/paused AI agent cron schedules). "
-            "Write actions (REQUIRE MERCHANT APPROVAL): TOGGLE_WHATSAPP_ENGINE, UPSERT_SCHEDULE (creates a real "
-            "DAILY or INTERVAL schedule in ai_agent_schedules executed 24/7 by scheduler_worker), TOGGLE_SCHEDULE."
+            "Read actions: READ_WHATSAPP_ENGINES (all 8 unified WhatsApp engines + telemetry), "
+            "LIST_META_TEMPLATES (local + approved Meta HSM templates), LIST_FLOWS (customer journey flows), "
+            "LIST_SCHEDULES (ai_agent_schedules). "
+            "Write actions (REQUIRE MERCHANT APPROVAL): TOGGLE_WHATSAPP_ENGINE, CREATE_META_TEMPLATE, "
+            "SYNC_META_TEMPLATES, BIND_META_TEMPLATE, CREATE_FLOW, ADD_FLOW_STEP, UPSERT_SCHEDULE, TOGGLE_SCHEDULE."
         ),
     )
     # WhatsApp unified automation engine controls
     engine_key: _WA_ENGINE_KEYS | None = Field(default=None, description="WhatsApp automation engine key for TOGGLE_WHATSAPP_ENGINE")
     enabled: bool | None = Field(default=None, description="Enable/disable target engine or schedule")
+    # Meta WhatsApp template controls
+    template_id: str | None = Field(default=None, description="Local template ID for BIND_META_TEMPLATE or ADD_FLOW_STEP")
+    template_name: str | None = Field(default=None, description="Local template display name for CREATE_META_TEMPLATE")
+    template_category: Literal["UTILITY", "MARKETING", "AUTHENTICATION"] | None = Field(
+        default="UTILITY",
+        description="Meta template category (UTILITY/MARKETING/AUTHENTICATION)",
+    )
+    event_type: str | None = Field(default=None, description="Event type e.g. LOYALTY_POINTS_AWARDED, CASHBACK_CREDITED, POST_DELIVERY_FOLLOWUP")
+    content: str | None = Field(default=None, description="Template body or flow step message text")
+    publish_to_meta: bool = Field(default=False, description="Also submit the created template to Meta for approval")
+    session_id: str | None = Field(default=None, description="Connected Meta WhatsApp session ID for BIND_META_TEMPLATE")
+    meta_template_name: str | None = Field(default=None, description="Approved Meta template name for BIND_META_TEMPLATE")
+    meta_template_language: str = Field(default="ar", description="Template language code (default 'ar')")
+    # Journey flow & step controls
+    flow_id: str | None = Field(default=None, description="Journey flow ID for ADD_FLOW_STEP")
+    flow_name: str | None = Field(default=None, description="Journey flow name for CREATE_FLOW")
+    is_general: bool = Field(default=False, description="Whether CREATE_FLOW creates the company's general post-purchase flow")
+    channels: list[str] | None = Field(default=None, description="Flow channels e.g. ['WHATSAPP']")
+    delay_days: int = Field(default=0, description="Step delay days (>=0)")
+    delay_hours: int = Field(default=0, description="Step delay hours (>=0)")
+    delay_unit: Literal["HOURS", "DAYS"] = Field(default="HOURS", description="Step delay unit")
+    step_order: int = Field(default=1, description="Step order inside flow (>=1)")
+    expect_reply: bool = Field(default=False, description="Wait for customer reply on this step")
+    reply_keywords: list[str] | None = Field(default=None, description="Optional trigger keywords for reply branching")
     # ai_agent_schedules controls
     schedule_id: str | None = Field(default=None, description="Existing schedule ID for TOGGLE_SCHEDULE or updating UPSERT_SCHEDULE")
     agent_id: str | None = Field(default=None, description="Target AI agent ID (defaults to current agent)")
@@ -575,7 +607,7 @@ class GrowthAutomationManageInput(BaseModel):
 
 
 async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> dict[str, Any]:
-    """Inspect/toggle WhatsApp automation engines and manage real 24/7 ai_agent_schedules."""
+    """Inspect/toggle WhatsApp engines, manage Meta templates & journey flows, and schedule 24/7 AI runs."""
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "COMPANY_ID_REQUIRED"}
@@ -591,6 +623,33 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
                 params={"companyId": company_id},
             )
             data = res.get("data", res) if isinstance(res, dict) else res
+            if isinstance(data, dict) and isinstance(data.get("engines"), list):
+                # Keep all 8 engines compact so output never truncates before the last engine.
+                slim_engines = [
+                    {
+                        "key": e.get("key"),
+                        "stage": e.get("stage"),
+                        "title": e.get("title"),
+                        "isEnabled": e.get("isEnabled"),
+                        "canToggle": e.get("canToggle"),
+                        "templateHealth": e.get("templateHealth"),
+                        "metaTemplateName": e.get("metaTemplateName"),
+                        "stats": e.get("stats"),
+                        **({"flowsCount": e.get("flowsCount"), "activeEnrollments": e.get("activeEnrollments")} if "flowsCount" in e else {}),
+                    }
+                    for e in data["engines"]
+                    if isinstance(e, dict)
+                ]
+                data = {
+                    "hasMetaSession": data.get("hasMetaSession"),
+                    "connectedSessionsCount": data.get("connectedSessionsCount"),
+                    "guardrails": data.get("guardrails"),
+                    "telemetry7d": data.get("telemetry7d"),
+                    "templateHealthSummary": data.get("templateHealthSummary"),
+                    "journeyStatusSummary": data.get("journeyStatusSummary"),
+                    "enginesCount": len(slim_engines),
+                    "engines": slim_engines,
+                }
             return {"success": True, "action": action, "overview": data}
 
         if action == "TOGGLE_WHATSAPP_ENGINE":
@@ -610,6 +669,160 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
                 "enabled": bool(input_data.enabled),
                 "result": res,
             }
+
+        if action == "LIST_META_TEMPLATES":
+            local_res, meta_res = await asyncio.gather(
+                client._request("GET", "/api/v1/whatsapp-notifications/templates", params={"companyId": company_id}),
+                client._request("GET", "/api/v1/whatsapp-notifications/templates/meta-available", params={"companyId": company_id}),
+                return_exceptions=True,
+            )
+            local_list = []
+            if not isinstance(local_res, Exception):
+                raw_local = local_res.get("templates", local_res.get("data", local_res)) if isinstance(local_res, dict) else local_res
+                if isinstance(raw_local, list):
+                    local_list = [
+                        {
+                            "id": t.get("id"),
+                            "name": t.get("name"),
+                            "eventType": t.get("eventType"),
+                            "category": t.get("category"),
+                            "metaTemplateName": t.get("metaTemplateName"),
+                            "metaTemplateStatus": t.get("metaTemplateStatus"),
+                        }
+                        for t in raw_local[:40]
+                        if isinstance(t, dict)
+                    ]
+            meta_list = []
+            if not isinstance(meta_res, Exception):
+                raw_meta = meta_res.get("templates", meta_res.get("data", meta_res)) if isinstance(meta_res, dict) else meta_res
+                if isinstance(raw_meta, list):
+                    meta_list = [
+                        {
+                            "name": t.get("name"),
+                            "status": t.get("status"),
+                            "category": t.get("category"),
+                            "language": t.get("language"),
+                        }
+                        for t in raw_meta[:40]
+                        if isinstance(t, dict)
+                    ]
+            return {
+                "success": True,
+                "action": action,
+                "localTemplatesCount": len(local_list),
+                "localTemplates": local_list,
+                "metaAvailableCount": len(meta_list),
+                "metaAvailable": meta_list,
+                "metaError": str(meta_res) if isinstance(meta_res, Exception) else None,
+            }
+
+        if action == "CREATE_META_TEMPLATE":
+            name = (input_data.template_name or "").strip()
+            ev = (input_data.event_type or "").strip().upper()
+            body_text = (input_data.content or "").strip()
+            if not name or not ev or not body_text:
+                return {"success": False, "error": "TEMPLATE_NAME_EVENT_AND_CONTENT_REQUIRED"}
+            created = await client._request(
+                "POST",
+                "/api/v1/whatsapp-notifications/templates",
+                json_body={
+                    "companyId": company_id,
+                    "name": name[:120],
+                    "category": input_data.template_category or "UTILITY",
+                    "eventType": ev,
+                    "content": body_text,
+                    "channel": "META_CLOUD",
+                },
+            )
+            tpl_data = created.get("template", created.get("data", created)) if isinstance(created, dict) else {}
+            tpl_id = str(tpl_data.get("id") or "")
+            publish_res = None
+            if input_data.publish_to_meta and tpl_id:
+                publish_res = await client._request(
+                    "POST",
+                    f"/api/v1/whatsapp-notifications/templates/{tpl_id}/publish",
+                    json_body={"companyId": company_id},
+                )
+            return {
+                "success": True,
+                "action": action,
+                "templateId": tpl_id,
+                "publishedToMeta": bool(input_data.publish_to_meta and publish_res is not None),
+                "template": tpl_data,
+                "publishResult": publish_res,
+            }
+
+        if action == "SYNC_META_TEMPLATES":
+            res = await client._request(
+                "POST",
+                "/api/v1/whatsapp-notifications/templates/sync-status",
+                json_body={"companyId": company_id},
+            )
+            return {"success": True, "action": action, "result": res}
+
+        if action == "BIND_META_TEMPLATE":
+            if not input_data.template_id or not input_data.session_id or not input_data.meta_template_name:
+                return {"success": False, "error": "TEMPLATE_ID_SESSION_AND_META_NAME_REQUIRED"}
+            res = await client._request(
+                "POST",
+                f"/api/v1/whatsapp-notifications/templates/{input_data.template_id}/bind-meta",
+                json_body={
+                    "companyId": company_id,
+                    "sessionId": input_data.session_id,
+                    "metaTemplateName": input_data.meta_template_name,
+                    "metaTemplateLanguage": input_data.meta_template_language or "ar",
+                },
+            )
+            return {"success": True, "action": action, "result": res}
+
+        if action == "LIST_FLOWS":
+            res = await client._request(
+                "GET",
+                "/api/v1/whatsapp/automation/flows",
+                params={"companyId": company_id},
+            )
+            data = res.get("data", res) if isinstance(res, dict) else res
+            return {"success": True, "action": action, "flows": data}
+
+        if action == "CREATE_FLOW":
+            fname = (input_data.flow_name or "").strip()
+            if not fname:
+                return {"success": False, "error": "FLOW_NAME_REQUIRED"}
+            res = await client._request(
+                "POST",
+                "/api/v1/whatsapp/automation/flows",
+                json_body={
+                    "companyId": company_id,
+                    "name": fname[:120],
+                    "isGeneral": bool(input_data.is_general),
+                    "channels": input_data.channels or ["WHATSAPP"],
+                },
+            )
+            return {"success": True, "action": action, "result": res}
+
+        if action == "ADD_FLOW_STEP":
+            if not input_data.flow_id:
+                return {"success": False, "error": "FLOW_ID_REQUIRED"}
+            step_content = (input_data.content or "").strip()
+            if not step_content and not input_data.template_id:
+                return {"success": False, "error": "STEP_CONTENT_OR_TEMPLATE_ID_REQUIRED"}
+            res = await client._request(
+                "POST",
+                f"/api/v1/whatsapp/automation/flows/{input_data.flow_id}/steps",
+                json_body={
+                    "companyId": company_id,
+                    "delayDays": max(0, min(365, int(input_data.delay_days or 0))),
+                    "delayHours": max(0, min(8760, int(input_data.delay_hours or 0))),
+                    "delayUnit": input_data.delay_unit or "HOURS",
+                    "content": step_content or None,
+                    "templateId": input_data.template_id or None,
+                    "eventType": (input_data.event_type or "").strip().upper() or None,
+                    "stepOrder": max(1, int(input_data.step_order or 1)),
+                    "expectReply": bool(input_data.expect_reply),
+                    "replyKeywords": input_data.reply_keywords or None,
+                },
+            )
+            return {"success": True, "action": action, "result": res}
 
         if _db_mod.async_session is None:
             return {"success": False, "error": "SCHEDULER_DB_UNAVAILABLE"}

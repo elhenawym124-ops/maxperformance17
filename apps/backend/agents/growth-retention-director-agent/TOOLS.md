@@ -13,11 +13,13 @@
   - `UPDATE_CASHBACK` (بحد أقصى 50%)، `UPDATE_POINTS`، `ADD_POINTS`، `REDEEM_POINTS`، `ENROLL_CUSTOMER`، `SEND_TIER_CARD`.
   - `UPDATE_REENGAGEMENT`: ضبط `inactive_days` ومفاتيح حلقات الاسترجاع (`loop_occasion`، `loop_inactive`، `loop_points`).
 
-## 3. أتمتة واتساب والجدولة اليومية 24/7 (`growth_automation_manage`)
-- قراءة فورية: `READ_WHATSAPP_ENGINES` (قراءة جميع محركات أتمتة واتساب الموحدة وحالتها وإحصائيات 7 أيام)، `LIST_SCHEDULES` (عرض مهام الجدول الزمني `ai_agent_schedules`).
+## 3. أتمتة واتساب وقوالب ميتا ورحلة العميل والجدولة 24/7 (`growth_automation_manage`)
+- قراءة فورية: `READ_WHATSAPP_ENGINES` (كل محركات أتمتة واتساب الـ 8 وحالتها وإحصائيات 7 أيام)، `LIST_META_TEMPLATES` (القوالب المحلية وقوالب ميتا المعتمدة)، `LIST_FLOWS` (رحلات ما بعد الشراء الحالية)، `LIST_SCHEDULES` (`ai_agent_schedules`).
 - تعديل واعتماد (**يتطلب اعتماد التاجر**):
   - `TOGGLE_WHATSAPP_ENGINE`: تشغيل/إيقاف محركات `lead_followup`، `abandoned_cart`، `order_lifecycle`، `product_auto_send`، `retention_cadence`، `birthday_automation`، `occasions_campaigns`.
-  - `UPSERT_SCHEDULE` / `TOGGLE_SCHEDULE`: إنشاء أو تعديل أو إيقاف جدولة حقيقية في `ai_agent_schedules` (`DAILY` بتوقيت `Africa/Cairo` أو `INTERVAL` بحد أدنى 15 دقيقة) ينفذها `scheduler_worker` تلقائياً 24/7.
+  - `CREATE_META_TEMPLATE` (مع خيار `publish_to_meta=true`)، `SYNC_META_TEMPLATES`، `BIND_META_TEMPLATE` لإنشاء وربط قوالب ميتا واتساب.
+  - `CREATE_FLOW`، `ADD_FLOW_STEP` لبناء خطوات رحلة العميل وما بعد الشراء كاملة.
+  - `UPSERT_SCHEDULE` / `TOGGLE_SCHEDULE`: جدولة حقيقية في `ai_agent_schedules` (`DAILY` بتوقيت `Africa/Cairo` أو `INTERVAL` بحد أدنى 15 دقيقة).
 
 ## 4. ما بعد البيع والسلات المتروكة وقمع البيع وAOV
 - `abandoned_carts` + `followup_suggestions` + `purchase_prediction` + `lead_score` + `whatsapp_send`: استخراج السلات المتروكة والعملاء المرشحين لإعادة الشراء أو الاسترجاع.
