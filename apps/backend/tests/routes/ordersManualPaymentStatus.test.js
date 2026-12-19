@@ -127,6 +127,9 @@ describe('Orders Manual Payment Status Guard — POST /orders-new/simple/:orderN
     const updateArgs = mockPrisma.order.update.mock.calls[0][0];
     expect(updateArgs.where).toEqual({ id: 'ord-cod-1' });
     expect(updateArgs.data.paymentStatus).toBe('COMPLETED');
+    // The payment note goes to statusHistory only, never over the order's own notes.
+    expect(updateArgs.data.notes).toBeUndefined();
+    expect(updateArgs.data.statusHistory.create.reason).toContain('تم التحصيل نقداً عند الاستلام');
     expect(updateArgs.data.total).toBeUndefined();
     expect(updateArgs.data.discount).toBeUndefined();
     expect(updateArgs.data.statusHistory.create).toEqual(
@@ -142,6 +145,37 @@ describe('Orders Manual Payment Status Guard — POST /orders-new/simple/:orderN
       companyId: 'company-1',
       changedBy: 'user-admin-1',
     });
+  });
+
+  test('"في انتظار الدفع" (PAYMENT_PENDING) is stored as PENDING instead of crashing', async () => {
+    mockPrisma.order.findFirst.mockResolvedValueOnce({
+      id: 'ord-pp-1', orderNumber: 'ORD-PP-1', companyId: 'company-1', status: 'CANCELLED',
+      paymentMethod: 'CASH', paymentStatus: 'COMPLETED', discountStatus: null, onlineDiscountAmount: 0, metadata: '{}',
+    });
+
+    const res = await request(app)
+      .post('/orders-new/simple/ORD-PP-1/payment-status')
+      .send({ paymentStatus: 'PAYMENT_PENDING', notes: 'لم يُحصَّل' });
+
+    expect(res.status).toBe(200);
+    const updateArgs = mockPrisma.order.update.mock.calls[0][0];
+    expect(updateArgs.data.paymentStatus).toBe('PENDING');
+    expect(updateArgs.data.notes).toBeUndefined();
+  });
+
+  test('payment statuses the order enum cannot store are refused with 400, not a 500', async () => {
+    mockPrisma.order.findFirst.mockResolvedValueOnce({
+      id: 'ord-oh-1', orderNumber: 'ORD-OH-1', companyId: 'company-1', status: 'CONFIRMED',
+      paymentMethod: 'CASH', paymentStatus: 'PENDING', discountStatus: null, onlineDiscountAmount: 0, metadata: '{}',
+    });
+
+    const res = await request(app)
+      .post('/orders-new/simple/ORD-OH-1/payment-status')
+      .send({ paymentStatus: 'ON_HOLD' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(mockPrisma.order.update).not.toHaveBeenCalled();
   });
 
   test('manual FAILED on an order without pending online discount updates paymentStatus directly without revoking or touching total', async () => {

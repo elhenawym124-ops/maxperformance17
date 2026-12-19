@@ -6969,7 +6969,17 @@ router.post('/simple/:orderNumber/payment-status', verifyToken.authenticateToken
 
       const upperPaymentStatus = paymentStatus.toUpperCase();
       const prismaClient = getSharedPrismaClient();
-      const normalizedPrismaPaymentStatus = upperPaymentStatus === 'PAID' ? 'COMPLETED' : upperPaymentStatus;
+      // The UI list (DEFAULT_PAYMENT_STATUSES) uses codes the order enum stores under another
+      // name; anything outside the enum used to crash prisma with a 500.
+      const PAYMENT_STATUS_ALIASES = { PAID: 'COMPLETED', PAYMENT_PENDING: 'PENDING' };
+      const ORDER_PAYMENT_STATUSES = new Set(['PENDING', 'COMPLETED', 'PARTIALLY_PAID', 'FAILED', 'REFUNDED']);
+      const normalizedPrismaPaymentStatus = PAYMENT_STATUS_ALIASES[upperPaymentStatus] || upperPaymentStatus;
+      if (!ORDER_PAYMENT_STATUSES.has(normalizedPrismaPaymentStatus)) {
+        return res.status(400).json({
+          success: false,
+          message: `حالة الدفع "${paymentStatus}" غير متاحة للطلبات`,
+        });
+      }
       const orderMeta = safeParseOrderMetadata(existingRegularOrder.metadata);
       const hasPendingOnlineDiscount =
         String(existingRegularOrder.discountStatus || orderMeta?.discountStatus || '').toUpperCase() === 'PENDING' ||
@@ -6996,8 +7006,9 @@ router.post('/simple/:orderNumber/payment-status', verifyToken.authenticateToken
         await prismaClient.order.update({
           where: { id: existingRegularOrder.id },
           data: {
+            // The payment note lives in statusHistory.reason below. Writing it to order.notes
+            // replaced the customer's note, which is what the courier sees on the waybill.
             paymentStatus: normalizedPrismaPaymentStatus,
-            notes: notes || undefined,
             updatedAt: new Date(),
             statusHistory: {
               create: {
