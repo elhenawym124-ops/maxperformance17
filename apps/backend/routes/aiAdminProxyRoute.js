@@ -51,7 +51,7 @@ const allowMerchantOrSystemAdmin = async (req, res, next) => {
           const aiServiceAdminClient = require("../services/aiServiceAdminClient");
           const agent = await aiServiceAdminClient.getAgent(companyId, agentId);
           const owner = agent?.company_id || agent?.companyId || null;
-          if (agent && (!owner || String(owner) === String(companyId))) return next();
+          if (agent && owner && String(owner) === String(companyId)) return next();
         } catch (err) {
           console.warn('[ai-admin-proxy] ownership check failed:', err.message);
         }

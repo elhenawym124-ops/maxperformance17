@@ -304,7 +304,7 @@ async def create_key(
         )
 
     try:
-        validated_base_url = validate_provider_base_url(payload.base_url, provider_name)
+        validated_base_url = await asyncio.to_thread(validate_provider_base_url, payload.base_url, provider_name)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -483,7 +483,7 @@ async def update_key(
     data = payload.model_dump(exclude_unset=True)
     if "base_url" in data:
         try:
-            data["base_url"] = validate_provider_base_url(data["base_url"], key.provider)
+            data["base_url"] = await asyncio.to_thread(validate_provider_base_url, data["base_url"], key.provider)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
     models_update = data.pop("models", None)
@@ -612,11 +612,12 @@ async def test_key(
     used_model: str | None = target_model
     latency: int | None = None
     try:
+        safe_base = await asyncio.to_thread(validate_provider_base_url, target_base, key.provider)
         client = _build_test_client(
             key.provider,
             key.api_key,
             target_model,
-            base_url=target_base,
+            base_url=safe_base,
             key_id=key.id,
         )
         used_model = client.model
@@ -752,23 +753,41 @@ async def get_dashboard(
 
     today_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
     today_naive = today_start.replace(tzinfo=None)
-    logs_result = await session.execute(
-        select(ProviderLog).where(ProviderLog.created_at >= today_start)
-    )
-    today_logs = list(logs_result.scalars().all())
-    requests_today = len(today_logs)
-    failures_today = sum(1 for log_entry in today_logs if log_entry.status in ("error", "failed"))
-
     cutoff = datetime.now(UTC) - timedelta(hours=24)
     cutoff_naive = cutoff.replace(tzinfo=None)
-    recent_result = await session.execute(
-        select(ProviderLog).where(ProviderLog.created_at >= cutoff)
-    )
-    recent = list(recent_result.scalars().all())
-    recent_ok = sum(1 for log_entry in recent if log_entry.status in ("ok", "success"))
-    recent_total = len(recent)
 
-    from sqlalchemy import text as _t
+    from sqlalchemy import case, text as _t
+    ai_agg = (
+        await session.execute(
+            select(
+                func.count(case((ProviderLog.created_at >= today_start, 1))).label("req_today"),
+                func.count(
+                    case(
+                        (
+                            (ProviderLog.created_at >= today_start)
+                            & ProviderLog.status.in_(("error", "failed")),
+                            1,
+                        )
+                    )
+                ).label("fail_today"),
+                func.count(case((ProviderLog.created_at >= cutoff, 1))).label("rec_total"),
+                func.count(
+                    case(
+                        (
+                            (ProviderLog.created_at >= cutoff)
+                            & ProviderLog.status.in_(("ok", "success")),
+                            1,
+                        )
+                    )
+                ).label("rec_ok"),
+            )
+        )
+    ).mappings().one()
+    requests_today = int(ai_agg["req_today"] or 0)
+    failures_today = int(ai_agg["fail_today"] or 0)
+    recent_total = int(ai_agg["rec_total"] or 0)
+    recent_ok = int(ai_agg["rec_ok"] or 0)
+
     try:
         pub_agg = (
             await session.execute(
@@ -1013,7 +1032,7 @@ async def test_key_raw(
 ) -> KeyTestResponse:
     """Test a raw provider API key by sending a simple completion request. Used by super admin dashboard."""
     try:
-        safe_base = validate_provider_base_url(body.base_url, body.provider)
+        safe_base = await asyncio.to_thread(validate_provider_base_url, body.base_url, body.provider)
         client = _build_test_client(body.provider, body.api_key, body.model, base_url=safe_base)
     except ValueError as exc:
         return KeyTestResponse(success=False, latency_ms=0, model="", error=str(exc))

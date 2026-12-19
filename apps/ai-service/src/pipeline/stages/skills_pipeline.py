@@ -1793,6 +1793,24 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
     try:
         response = await client.generate(**gen_kwargs)
     except Exception as raw_exc:
+        err_low = str(raw_exc).lower()
+        status_code = getattr(raw_exc, "status_code", None)
+        non_retryable = status_code in (400, 404, 422) or any(
+            tok in err_low
+            for tok in (
+                "invalid_request",
+                "bad request",
+                "context_length",
+                "maximum context",
+                "token limit",
+                "invalid schema",
+                "tool schema",
+                "error code: 400",
+            )
+        )
+        if non_retryable:
+            raise
+
         from src.llm.client import LLMClient
         from src.llm.model_manager import model_manager
 
@@ -1810,7 +1828,6 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
                 company_id=ctx.company_id,
                 key_id=routing.key_id,
             )
-            ctx.llm_client = retry_client
             if (routing.provider or "").upper() != "GOOGLE":
                 gen_kwargs.pop("cached_content", None)
             if (routing.provider or "").upper() == "OLLAMA":
@@ -1822,7 +1839,13 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
                 next_key=routing.key_name,
             )
             response = await retry_client.generate(**gen_kwargs)
-        except Exception:
+            ctx.llm_client = retry_client
+        except Exception as retry_exc:
+            logger.warning(
+                "skills_pipeline_followup_failover_failed",
+                failed_error=str(raw_exc)[:140],
+                retry_error=str(retry_exc)[:140],
+            )
             raise raw_exc
 
     if getattr(response, "reasoning_content", None):

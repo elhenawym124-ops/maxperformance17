@@ -7,6 +7,7 @@ import re
 import time
 import uuid
 import weakref
+from collections import OrderedDict
 from typing import Any
 
 import structlog
@@ -30,7 +31,7 @@ from src.observability.metrics import (
 
 
 logger = structlog.get_logger(__name__)
-_OPENAI_CLIENT_POOL: weakref.WeakKeyDictionary[Any, dict[tuple[Any, ...], Any]] = weakref.WeakKeyDictionary()
+_OPENAI_CLIENT_POOL: weakref.WeakKeyDictionary[Any, OrderedDict[tuple[Any, ...], Any]] = weakref.WeakKeyDictionary()
 
 @dataclass
 class ProviderResponse:
@@ -469,10 +470,15 @@ class LLMClient:
         import openai
 
         extra_headers = self._opencode_extra_headers()
+        http_client = httpx.AsyncClient(
+            timeout=httpx.Timeout(60.0, connect=10.0),
+            follow_redirects=False,
+        )
         return openai.AsyncOpenAI(
             base_url=self.base_url,
             api_key=self.api_key,
             timeout=httpx.Timeout(60.0, connect=10.0),
+            http_client=http_client,
             default_headers=extra_headers or None,
         )
 
@@ -487,16 +493,31 @@ class LLMClient:
 
         key_digest = hashlib.sha256((self.api_key or "").encode("utf-8")).hexdigest()[:16]
         pool_key = (id(openai.AsyncOpenAI), self.base_url or "", key_digest)
-        loop_pool = _OPENAI_CLIENT_POOL.setdefault(loop, {})
+        loop_pool = _OPENAI_CLIENT_POOL.setdefault(loop, OrderedDict())
         client = loop_pool.get(pool_key)
-        if client is None:
-            client = openai.AsyncOpenAI(
-                base_url=self.base_url,
-                api_key=self.api_key,
-                timeout=httpx.Timeout(60.0, connect=10.0),
-            )
-            if len(loop_pool) < 64:
-                loop_pool[pool_key] = client
+        if client is not None:
+            loop_pool.move_to_end(pool_key)
+            return client
+
+        http_client = httpx.AsyncClient(
+            timeout=httpx.Timeout(60.0, connect=10.0),
+            follow_redirects=False,
+        )
+        client = openai.AsyncOpenAI(
+            base_url=self.base_url,
+            api_key=self.api_key,
+            timeout=httpx.Timeout(60.0, connect=10.0),
+            http_client=http_client,
+        )
+        loop_pool[pool_key] = client
+        if len(loop_pool) > 64:
+            _, evicted = loop_pool.popitem(last=False)
+            if hasattr(evicted, "close"):
+                try:
+                    task = loop.create_task(evicted.close())
+                    task.add_done_callback(lambda t: t.exception() if not t.cancelled() else None)
+                except Exception:
+                    pass
         return client
 
     async def _record_key_success(self, response: ProviderResponse, latency_ms: int) -> None:

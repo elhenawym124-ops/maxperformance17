@@ -329,6 +329,8 @@ async def test_llm_client_pooled_per_loop_and_multi_tenant_headers():
         key_id="k1",
     )
     assert c1._get_pooled_openai_client() is c2._get_pooled_openai_client()
+    assert c1._get_pooled_openai_client()._client.follow_redirects is False
+    assert c1._build_openai_client()._client.follow_redirects is False
     assert c1._opencode_extra_headers()["x-opencode-session"] == "maxp_comp_1"
     assert c2._opencode_extra_headers()["x-opencode-session"] == "maxp_comp_2"
 
