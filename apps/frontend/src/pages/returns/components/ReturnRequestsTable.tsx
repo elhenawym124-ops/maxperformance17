@@ -7,13 +7,15 @@ import type {
 import { ReturnRequestsTableRow } from "./ReturnRequestsTableRow";
 import { ReturnRequestsPagination } from "./ReturnRequestsPagination";
 
+export type ReturnDetailsTabKey = "details" | "contact" | "activity" | "whatsapp";
+
 export interface ReturnRequestsTableProps {
   requests: ReturnRequest[];
   loading: boolean;
   displayConfig: ReviewDisplayConfig | null;
   responsiblePartyLabel: (role?: string | null) => string;
   copyTracking: (value: string) => Promise<void>;
-  onSelectRequest: (request: ReturnRequest) => void;
+  onSelectRequest: (request: ReturnRequest, tab?: ReturnDetailsTabKey) => void;
   page: number;
   setPage: React.Dispatch<React.SetStateAction<number>>;
   totalPages: number;
@@ -57,6 +59,9 @@ export const ReturnRequestsTable: React.FC<ReturnRequestsTableProps> = ({
               )}
               {displayConfig?.showFinancialColumn !== false && (
                 <th className="px-4 py-2.5">{t("returns.k_227")}</th>
+              )}
+              {displayConfig?.showWhatsappColumn !== false && (
+                <th className="px-4 py-2.5">إشعارات الواتساب</th>
               )}
               {displayConfig?.showDateColumn !== false && (
                 <th className="px-4 py-2.5">{t("returns.k_65")}</th>

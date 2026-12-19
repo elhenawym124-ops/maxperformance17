@@ -6,8 +6,11 @@ import {
   returnService,
   type ContactAttempt,
   type ActivityLog,
+  type ReturnWhatsappLogItem,
+  type ReturnWhatsappSummary,
 } from '../../../services/returnService';
 import { useReturnShippingSelection } from './useReturnShippingSelection';
+import type { ReturnDetailsTabKey } from '../components/ReturnRequestsTable';
 
 export interface ReturnDropdownCategory {
   id: string;
@@ -24,12 +27,19 @@ export interface ReturnDropdownReason {
 
 export const useReturnDetailsModal = (
   request: ReturnRequest,
-  onUpdate: () => void
+  onUpdate: () => void,
+  initialTab: ReturnDetailsTabKey = 'details'
 ) => {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<'details' | 'contact' | 'activity'>('details');
+  const [activeTab, setActiveTab] = useState<ReturnDetailsTabKey>(initialTab);
   const [contactHistory, setContactHistory] = useState<ContactAttempt[]>([]);
   const [activityLog, setActivityLog] = useState<ActivityLog[]>([]);
+  const [whatsappLogs, setWhatsappLogs] = useState<ReturnWhatsappLogItem[]>(
+    request.whatsappLogs ?? []
+  );
+  const [whatsappSummary, setWhatsappSummary] = useState<ReturnWhatsappSummary | undefined>(
+    request.whatsappSummary
+  );
   const [loadingLogs, setLoadingLogs] = useState(false);
 
   // Contact Form
@@ -80,6 +90,15 @@ export const useReturnDetailsModal = (
   // Activity Log Filter
   const [activityFilter, setActivityFilter] = useState<string>('');
 
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab, request.id]);
+
+  useEffect(() => {
+    setWhatsappLogs(request.whatsappLogs ?? []);
+    setWhatsappSummary(request.whatsappSummary);
+  }, [request.id, request.whatsappLogs, request.whatsappSummary]);
+
   const fetchLogs = useCallback(async () => {
     setLoadingLogs(true);
     try {
@@ -89,13 +108,17 @@ export const useReturnDetailsModal = (
       } else if (activeTab === 'activity') {
         const res = await returnService.getActivityLog(request.id);
         setActivityLog(res.data);
+      } else if (activeTab === 'whatsapp' && request.whatsappLogs === undefined && typeof returnService.getRequest === 'function') {
+        const res = await returnService.getRequest(request.id);
+        setWhatsappLogs(res.data?.whatsappLogs ?? []);
+        setWhatsappSummary(res.data?.whatsappSummary);
       }
     } catch (error) {
       console.error(error);
     } finally {
       setLoadingLogs(false);
     }
-  }, [activeTab, request.id]);
+  }, [activeTab, request.id, request.whatsappLogs]);
 
   useEffect(() => {
     if (activeTab !== 'details') {
@@ -160,6 +183,8 @@ export const useReturnDetailsModal = (
     setActiveTab,
     contactHistory,
     activityLog,
+    whatsappLogs,
+    whatsappSummary,
     loadingLogs,
     contactMethod,
     setContactMethod,

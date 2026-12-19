@@ -99,6 +99,12 @@ export const getDisplayFields = (t: (k: string) => string): {
     section: 'columns',
   },
   {
+    key: 'showWhatsappColumn',
+    label: 'عمود إشعارات الواتساب',
+    description: 'إظهار حالة وسجل إشعارات الواتساب التلقائية للطلب والمرتجع في الجدول',
+    section: 'columns',
+  },
+  {
     key: 'showDateColumn',
     label: t('returns.k_65'),
     description: t('returns.k_66'),

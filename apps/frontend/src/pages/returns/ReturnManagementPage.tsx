@@ -12,10 +12,14 @@ const ReturnManagementPage: React.FC = () => {
     loading,
     selectedRequest,
     setSelectedRequest,
+    selectedRequestTab,
+    handleSelectRequest,
     displayConfig,
     responsiblePartyLabel,
     orderStatusFilter,
     setOrderStatusFilter,
+    whatsappStatusFilter,
+    setWhatsappStatusFilter,
     searchTerm,
     setSearchTerm,
     dateFrom,
@@ -183,6 +187,19 @@ const ReturnManagementPage: React.FC = () => {
                 </select>
               )}
 
+              <select
+                value={whatsappStatusFilter}
+                onChange={(e) => setWhatsappStatusFilter(e.target.value)}
+                aria-label="حالة إشعار الواتساب"
+                className="h-8 px-2 text-xs border border-border/80 rounded-lg bg-background/80 text-foreground"
+              >
+                <option value="">كل حالات الواتساب</option>
+                <option value="SENT">تم إرسال واتساب</option>
+                <option value="NOT_SENT">لم يُرسل واتساب</option>
+                <option value="FAILED">فشل إرسال واتساب</option>
+                <option value="PENDING">قيد الإرسال</option>
+              </select>
+
               <div className="flex items-center gap-1 text-xs text-muted-foreground">
                 <DateInput
                   value={dateFrom}
@@ -217,7 +234,7 @@ const ReturnManagementPage: React.FC = () => {
           displayConfig={displayConfig}
           responsiblePartyLabel={responsiblePartyLabel}
           copyTracking={copyTracking}
-          onSelectRequest={setSelectedRequest}
+          onSelectRequest={handleSelectRequest}
           page={page}
           setPage={setPage}
           totalPages={totalPages}
@@ -230,6 +247,7 @@ const ReturnManagementPage: React.FC = () => {
       {selectedRequest && (
         <ReturnDetailsModal
           request={selectedRequest}
+          initialTab={selectedRequestTab}
           onClose={() => setSelectedRequest(null)}
           onUpdate={fetchData}
         />

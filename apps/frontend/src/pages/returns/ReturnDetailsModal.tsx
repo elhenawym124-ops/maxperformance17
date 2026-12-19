@@ -6,15 +6,19 @@ import { useReturnDetailsModal } from './hooks/useReturnDetailsModal';
 import { ReturnDetailsTab } from './components/ReturnDetailsTab';
 import { ReturnContactHistoryTab } from './components/ReturnContactHistoryTab';
 import { ReturnActivityTimelineTab } from './components/ReturnActivityTimelineTab';
+import { ReturnWhatsappLogsTab } from './components/ReturnWhatsappLogsTab';
+import type { ReturnDetailsTabKey } from './components/ReturnRequestsTable';
 
 export interface ReturnDetailsModalProps {
   request: ReturnRequest;
+  initialTab?: ReturnDetailsTabKey;
   onClose: () => void;
   onUpdate: () => void;
 }
 
 const ReturnDetailsModal: React.FC<ReturnDetailsModalProps> = ({
   request,
+  initialTab = 'details',
   onClose,
   onUpdate,
 }) => {
@@ -24,6 +28,8 @@ const ReturnDetailsModal: React.FC<ReturnDetailsModalProps> = ({
     setActiveTab,
     contactHistory,
     activityLog,
+    whatsappLogs,
+    whatsappSummary,
     loadingLogs,
     contactMethod,
     setContactMethod,
@@ -58,7 +64,7 @@ const ReturnDetailsModal: React.FC<ReturnDetailsModalProps> = ({
     getSuggestedCost,
     handleSaveReview,
     handleAddContact,
-  } = useReturnDetailsModal(request, onUpdate);
+  } = useReturnDetailsModal(request, onUpdate, initialTab);
 
   return (
     <div
@@ -116,6 +122,21 @@ const ReturnDetailsModal: React.FC<ReturnDetailsModalProps> = ({
           >
             {t('returns.k_192')}
           </button>
+          <button
+            onClick={() => setActiveTab('whatsapp')}
+            className={`flex-1 py-3 text-sm font-medium transition-colors border-b-2 flex items-center justify-center gap-1.5 ${
+              activeTab === 'whatsapp'
+                ? 'border-blue-600 dark:border-primary text-primary dark:text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground'
+            }`}
+          >
+            <span>إشعارات الواتساب</span>
+            {whatsappLogs.length > 0 && (
+              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-foreground border border-border/60">
+                {whatsappLogs.length}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* Content Body */}
@@ -172,6 +193,14 @@ const ReturnDetailsModal: React.FC<ReturnDetailsModalProps> = ({
               reasons={reasons}
               shippingCompanies={shippingCompanies}
               returnTypes={returnTypes}
+            />
+          )}
+
+          {activeTab === 'whatsapp' && (
+            <ReturnWhatsappLogsTab
+              logs={whatsappLogs}
+              summary={whatsappSummary}
+              loading={loadingLogs}
             />
           )}
         </div>

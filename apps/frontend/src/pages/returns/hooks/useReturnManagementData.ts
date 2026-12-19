@@ -8,12 +8,14 @@ import {
   ReviewDisplayConfig,
 } from "../../../services/returnService";
 import { apiClient } from "../../../services/apiClient";
+import type { ReturnDetailsTabKey } from "../components/ReturnRequestsTable";
 
 export const useReturnManagementData = () => {
   const { t } = useTranslation();
   const [requests, setRequests] = useState<ReturnRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRequest, setSelectedRequest] = useState<ReturnRequest | null>(null);
+  const [selectedRequestTab, setSelectedRequestTab] = useState<ReturnDetailsTabKey>("details");
 
   // Display Config
   const [displayConfig, setDisplayConfig] = useState<ReviewDisplayConfig | null>(null);
@@ -31,6 +33,7 @@ export const useReturnManagementData = () => {
   // Filters & Search
   const [searchParams, setSearchParams] = useSearchParams();
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>("");
+  const [whatsappStatusFilter, setWhatsappStatusFilter] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState(searchParams.get("search") ?? "");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -66,6 +69,7 @@ export const useReturnManagementData = () => {
       const params: Record<string, any> = { page, limit: 20 };
       params.isReviewed = reviewTab === "reviewed" ? "true" : "false";
       if (orderStatusFilter) params.orderStatus = orderStatusFilter;
+      if (whatsappStatusFilter) params.whatsappStatus = whatsappStatusFilter;
       if (searchTerm) params.search = searchTerm;
       if (dateFrom) params.dateFrom = dateFrom;
       if (dateTo) params.dateTo = dateTo;
@@ -87,11 +91,11 @@ export const useReturnManagementData = () => {
 
   useEffect(() => {
     setPage(1);
-  }, [searchTerm, orderStatusFilter, dateFrom, dateTo, reviewTab]);
+  }, [searchTerm, orderStatusFilter, whatsappStatusFilter, dateFrom, dateTo, reviewTab]);
 
   useEffect(() => {
     fetchData();
-  }, [searchTerm, orderStatusFilter, dateFrom, dateTo, page, displayConfig, reviewTab]);
+  }, [searchTerm, orderStatusFilter, whatsappStatusFilter, dateFrom, dateTo, page, displayConfig, reviewTab]);
 
   // Load order statuses for secondary filter
   useEffect(() => {
@@ -136,16 +140,25 @@ export const useReturnManagementData = () => {
     }
   };
 
+  const handleSelectRequest = (request: ReturnRequest, tab: ReturnDetailsTabKey = "details") => {
+    setSelectedRequestTab(tab);
+    setSelectedRequest(request);
+  };
+
   return {
     t,
     requests,
     loading,
     selectedRequest,
     setSelectedRequest,
+    selectedRequestTab,
+    handleSelectRequest,
     displayConfig,
     responsiblePartyLabel,
     orderStatusFilter,
     setOrderStatusFilter,
+    whatsappStatusFilter,
+    setWhatsappStatusFilter,
     searchTerm,
     setSearchTerm,
     dateFrom,

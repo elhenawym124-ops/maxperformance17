@@ -27,6 +27,42 @@ export interface PaginatedResponse<T> {
   totalPages: number;
 }
 
+export type ReturnWhatsappStatus =
+  | "NOT_SENT"
+  | "PENDING"
+  | "SENT"
+  | "DELIVERED"
+  | "READ"
+  | "FAILED";
+
+export interface ReturnWhatsappLogItem {
+  id: string;
+  orderId?: string | null;
+  eventType: string;
+  rawEventType?: string | null;
+  status: Exclude<ReturnWhatsappStatus, "NOT_SENT">;
+  recipientPhone?: string | null;
+  content?: string | null;
+  sentAt?: string | null;
+  deliveredAt?: string | null;
+  readAt?: string | null;
+  failedAt?: string | null;
+  failureReason?: string | null;
+  errorCode?: string | null;
+  createdAt: string;
+}
+
+export interface ReturnWhatsappSummary {
+  status: ReturnWhatsappStatus;
+  totalCount: number;
+  sentCount: number;
+  failedCount: number;
+  pendingCount: number;
+  hasReturnNotification: boolean;
+  latestLog: ReturnWhatsappLogItem | null;
+  latestReturnLog: ReturnWhatsappLogItem | null;
+}
+
 export interface ReturnRequest {
   id: string;
   orderId: string;
@@ -77,6 +113,8 @@ export interface ReturnRequest {
     firstName: string;
     lastName: string;
   };
+  whatsappLogs?: ReturnWhatsappLogItem[];
+  whatsappSummary?: ReturnWhatsappSummary;
 }
 
 export type ReturnTypeCode = "SENDER_PAYS" | "RECIPIENT_PAYS" | "CANCELLED" | "CUSTOM" | "EXCHANGE";
@@ -113,9 +151,13 @@ export const returnService = {
     status?: string;
     orderId?: string;
     customerId?: string;
-    isReviewed?: boolean;
+    isReviewed?: boolean | string;
     search?: string;
     orderStatus?: string;
+    whatsappStatus?: string;
+    dateFrom?: string;
+    dateTo?: string;
+    startDate?: string;
     page?: number;
     limit?: number;
   }) =>
@@ -123,6 +165,8 @@ export const returnService = {
       "/returns/requests",
       { params },
     ),
+  getRequest: (id: string) =>
+    apiClient.get<ReturnRequest>(`/returns/requests/${id}`),
   createRequest: (data: any) => apiClient.post("/returns/requests", data),
   updateRequest: (id: string, data: any) =>
     apiClient.put(`/returns/requests/${id}`, data),
@@ -238,6 +282,7 @@ export interface ReviewDisplayConfig {
   showActionsColumn: boolean;
   showTrackingColumn?: boolean;
   showFinancialColumn?: boolean;
+  showWhatsappColumn?: boolean;
   visibleOrderStatuses?: string[];
   ordersStartDate?: string;
 }

@@ -134,4 +134,26 @@ describe("ReturnManagementPage Suite", () => {
 
     expect(screen.getByTestId("mock-return-details-modal")).toBeInTheDocument();
   });
+
+  it("filters requests by whatsapp notification status", async () => {
+    const user = userEvent.setup();
+    render(
+      <BrowserRouter>
+        <ReturnManagementPage />
+      </BrowserRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("ORD-1001")).toBeInTheDocument();
+    });
+
+    const waFilter = screen.getByLabelText("حالة إشعار الواتساب");
+    await user.selectOptions(waFilter, "SENT");
+
+    await waitFor(() => {
+      expect(returnService.getRequests).toHaveBeenCalledWith(
+        expect.objectContaining({ whatsappStatus: "SENT" })
+      );
+    });
+  });
 });

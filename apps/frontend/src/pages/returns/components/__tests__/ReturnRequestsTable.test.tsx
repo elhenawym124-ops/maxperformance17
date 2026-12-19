@@ -41,6 +41,28 @@ describe("ReturnRequestsTable", () => {
       status: "PENDING",
       createdAt: "2026-10-15T10:00:00Z",
       updatedAt: "2026-10-15T10:00:00Z",
+      whatsappSummary: {
+        status: "SENT",
+        totalCount: 2,
+        sentCount: 2,
+        failedCount: 0,
+        pendingCount: 0,
+        hasReturnNotification: true,
+        latestLog: {
+          id: "log-1",
+          eventType: "ORDER_RETURNED",
+          status: "SENT",
+          sentAt: "2026-10-15T11:00:00Z",
+          createdAt: "2026-10-15T11:00:00Z",
+        },
+        latestReturnLog: {
+          id: "log-1",
+          eventType: "ORDER_RETURNED",
+          status: "SENT",
+          sentAt: "2026-10-15T11:00:00Z",
+          createdAt: "2026-10-15T11:00:00Z",
+        },
+      },
     } as ReturnRequest,
   ];
 
@@ -87,7 +109,51 @@ describe("ReturnRequestsTable", () => {
     expect(screen.getAllByText("العميل").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("RT-100200")).toBeInTheDocument();
     expect(screen.getByText("350 EGP")).toBeInTheDocument();
+    expect(screen.getByText("إشعارات الواتساب")).toBeInTheDocument();
+    expect(screen.getByText("تم الإرسال")).toBeInTheDocument();
+    expect(screen.getByText("إشعار مرتجع")).toBeInTheDocument();
+    expect(screen.getByText("+1")).toBeInTheDocument();
     expect(screen.getByText(/إجمالي النتائج: 25/)).toBeInTheDocument();
+  });
+
+  it("opens details modal directly on whatsapp tab when clicking whatsapp badge", () => {
+    render(<ReturnRequestsTable {...defaultProps} />);
+
+    const waBtn = screen.getByTitle("عرض سجل إشعارات الواتساب لهذا الطلب");
+    fireEvent.click(waBtn);
+
+    expect(defaultProps.onSelectRequest).toHaveBeenCalledWith(mockRequests[0], "whatsapp");
+  });
+
+  it("renders NOT_SENT badge when no whatsappSummary exists and hides column when configured", () => {
+    const noWaRequest = { ...mockRequests[0], whatsappSummary: undefined };
+    const { rerender } = render(
+      <ReturnRequestsTable {...defaultProps} requests={[noWaRequest]} />
+    );
+
+    expect(screen.getByText("لم يُرسل")).toBeInTheDocument();
+
+    rerender(
+      <ReturnRequestsTable
+        {...defaultProps}
+        requests={[noWaRequest]}
+        displayConfig={{
+          showOrderColumn: true,
+          showCustomerColumn: true,
+          showCustomerRating: true,
+          showCustomerSuccessScore: true,
+          showCustomerPhone: true,
+          showReasonColumn: true,
+          showResponsiblePartyColumn: true,
+          showReviewColumn: true,
+          showDateColumn: true,
+          showActionsColumn: true,
+          showWhatsappColumn: false,
+        }}
+      />
+    );
+
+    expect(screen.queryByText("إشعارات الواتساب")).not.toBeInTheDocument();
   });
 
   it("triggers onSelectRequest when clicking view button", () => {

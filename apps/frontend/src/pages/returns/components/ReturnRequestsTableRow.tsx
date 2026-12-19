@@ -4,13 +4,20 @@ import type {
   ReturnRequest,
   ReviewDisplayConfig,
 } from "../../../services/returnService";
+import type { ReturnDetailsTabKey } from "./ReturnRequestsTable";
+import {
+  ReturnWhatsappStatusBadge,
+  formatWhatsappTimestamp,
+  getWhatsappEventLabel,
+  getWhatsappLogTimestamp,
+} from "./returnWhatsappUtils";
 
 export interface ReturnRequestsTableRowProps {
   request: ReturnRequest;
   displayConfig: ReviewDisplayConfig | null;
   responsiblePartyLabel: (role?: string | null) => string;
   copyTracking: (value: string) => Promise<void>;
-  onSelectRequest: (request: ReturnRequest) => void;
+  onSelectRequest: (request: ReturnRequest, tab?: ReturnDetailsTabKey) => void;
   t: (key: string) => string;
 }
 
@@ -201,6 +208,50 @@ export const ReturnRequestsTableRow: React.FC<ReturnRequestsTableRowProps> = ({
           )}
         </td>
       )}
+
+      {displayConfig?.showWhatsappColumn !== false && (() => {
+        const summary = request.whatsappSummary;
+        const status = summary?.status || "NOT_SENT";
+        const primaryLog = summary?.latestReturnLog || summary?.latestLog || null;
+        const timestamp = getWhatsappLogTimestamp(primaryLog);
+        const totalCount = summary?.totalCount ?? 0;
+
+        return (
+          <td className="px-4 py-3 whitespace-nowrap">
+            <button
+              type="button"
+              onClick={() => onSelectRequest(request, "whatsapp")}
+              className="text-right group focus:outline-none"
+              title={
+                primaryLog?.failureReason ||
+                "عرض سجل إشعارات الواتساب لهذا الطلب"
+              }
+            >
+              <div className="flex items-center gap-1.5">
+                <ReturnWhatsappStatusBadge
+                  status={status}
+                  title={primaryLog?.failureReason || undefined}
+                />
+                {totalCount > 1 && (
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/60">
+                    +{totalCount - 1}
+                  </span>
+                )}
+              </div>
+              {primaryLog && (
+                <div className="mt-1 text-[10px] text-muted-foreground group-hover:text-foreground transition-colors">
+                  <span>{getWhatsappEventLabel(primaryLog)}</span>
+                  {timestamp && (
+                    <span className="font-mono tabular-nums ms-1">
+                      • {formatWhatsappTimestamp(timestamp)}
+                    </span>
+                  )}
+                </div>
+              )}
+            </button>
+          </td>
+        );
+      })()}
 
       {displayConfig?.showDateColumn !== false && (
         <td

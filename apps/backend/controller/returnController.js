@@ -5,6 +5,112 @@ const { calculateCustomerScore } = require('../services/customerRatingService');
 const cashbackService = require('../services/cashbackService');
 const customerLoyaltyService = require('../services/hr/customerLoyaltyService');
 
+const RETURN_WHATSAPP_EVENT_TYPES = new Set([
+    'ORDER_RETURNED',
+    'RETURN_REQUESTED',
+    'RETURN_UNDER_REVIEW',
+    'RETURN_APPROVED',
+    'RETURN_REJECTED',
+    'RETURN_PICKUP_SCHEDULED',
+    'RETURN_IN_TRANSIT',
+    'RETURN_RECEIVED',
+    'RETURN_INSPECTED',
+    'REFUND_PROCESSING',
+    'ORDER_REFUNDED',
+    'PARTIAL_REFUND',
+    'EXCHANGE_REQUESTED',
+    'RETURNED_TO_SENDER'
+]);
+
+const WHATSAPP_SENT_STATUSES = new Set(['SENT', 'DELIVERED', 'READ']);
+
+function isReturnWhatsAppEvent(log) {
+    if (!log) return false;
+    if (RETURN_WHATSAPP_EVENT_TYPES.has(log.eventType)) return true;
+    const raw = String(log.rawEventType || '').toUpperCase();
+    return raw.includes('RETURN') || raw.includes('REFUND') || raw.includes('EXCHANGE');
+}
+
+function buildWhatsappNotificationSummary(logs = []) {
+    if (!Array.isArray(logs) || logs.length === 0) {
+        return {
+            status: 'NOT_SENT',
+            totalCount: 0,
+            sentCount: 0,
+            failedCount: 0,
+            pendingCount: 0,
+            hasReturnNotification: false,
+            latestLog: null,
+            latestReturnLog: null
+        };
+    }
+
+    const sentCount = logs.filter((l) => WHATSAPP_SENT_STATUSES.has(l.status)).length;
+    const failedCount = logs.filter((l) => l.status === 'FAILED').length;
+    const pendingCount = logs.filter((l) => l.status === 'PENDING').length;
+    const latestLog = logs[0] || null;
+    const latestReturnLog = logs.find(isReturnWhatsAppEvent) || null;
+    const primaryLog = latestReturnLog || latestLog;
+
+    return {
+        status: primaryLog?.status || 'NOT_SENT',
+        totalCount: logs.length,
+        sentCount,
+        failedCount,
+        pendingCount,
+        hasReturnNotification: Boolean(latestReturnLog),
+        latestLog,
+        latestReturnLog
+    };
+}
+
+async function fetchWhatsappLogsByOrderIds(prismaClient, companyId, orderIds = []) {
+    const map = new Map();
+    const uniqueOrderIds = [...new Set(orderIds.filter(Boolean))];
+    if (uniqueOrderIds.length === 0 || !prismaClient?.whatsAppNotificationLog?.findMany) {
+        return map;
+    }
+
+    try {
+        const logs = await prismaClient.whatsAppNotificationLog.findMany({
+            where: {
+                companyId,
+                orderId: { in: uniqueOrderIds }
+            },
+            select: {
+                id: true,
+                orderId: true,
+                eventType: true,
+                rawEventType: true,
+                status: true,
+                recipientPhone: true,
+                content: true,
+                sentAt: true,
+                deliveredAt: true,
+                readAt: true,
+                failedAt: true,
+                failureReason: true,
+                errorCode: true,
+                createdAt: true
+            },
+            orderBy: { createdAt: 'desc' }
+        });
+
+        for (const log of logs) {
+            if (!log.orderId) continue;
+            const list = map.get(log.orderId) || [];
+            if (list.length < 20) {
+                list.push(log);
+                map.set(log.orderId, list);
+            }
+        }
+    } catch (err) {
+        console.warn('⚠️ [RETURNS-WHATSAPP] Failed to load WhatsApp notification logs:', err.message);
+    }
+
+    return map;
+}
+
 // Return Reason Categories
 exports.getCategories = async (req, res) => {
     try {
@@ -357,7 +463,7 @@ async function ensureShippingReturnRequestsSynced(companyId) {
 // Return Requests
 exports.getReturnRequests = async (req, res) => {
     try {
-        const { orderId, customerId, search, orderStatus, status, isReviewed, dateFrom, dateTo, page: pageStr, limit: limitStr } = req.query;
+        const { orderId, customerId, search, orderStatus, status, isReviewed, whatsappStatus, dateFrom, dateTo, page: pageStr, limit: limitStr } = req.query;
         const effectiveCompanyId = req.user.effectiveCompanyId || req.user.companyId;
 
         // Auto-sync any returned shipping orders for company
@@ -419,6 +525,71 @@ exports.getReturnRequests = async (req, res) => {
             });
         }
 
+        if (whatsappStatus === 'SENT') {
+            andConditions.push({
+                order: {
+                    notificationLogs: {
+                        some: {
+                            companyId: effectiveCompanyId,
+                            status: { in: ['SENT', 'DELIVERED', 'READ'] }
+                        }
+                    }
+                }
+            });
+        } else if (whatsappStatus === 'NOT_SENT') {
+            andConditions.push({
+                order: {
+                    notificationLogs: {
+                        none: {
+                            companyId: effectiveCompanyId
+                        }
+                    }
+                }
+            });
+        } else if (whatsappStatus === 'FAILED') {
+            andConditions.push({
+                order: {
+                    notificationLogs: {
+                        some: {
+                            companyId: effectiveCompanyId,
+                            status: 'FAILED'
+                        }
+                    }
+                }
+            });
+            andConditions.push({
+                order: {
+                    notificationLogs: {
+                        none: {
+                            companyId: effectiveCompanyId,
+                            status: { in: ['SENT', 'DELIVERED', 'READ'] }
+                        }
+                    }
+                }
+            });
+        } else if (whatsappStatus === 'PENDING') {
+            andConditions.push({
+                order: {
+                    notificationLogs: {
+                        some: {
+                            companyId: effectiveCompanyId,
+                            status: 'PENDING'
+                        }
+                    }
+                }
+            });
+            andConditions.push({
+                order: {
+                    notificationLogs: {
+                        none: {
+                            companyId: effectiveCompanyId,
+                            status: { in: ['SENT', 'DELIVERED', 'READ', 'FAILED'] }
+                        }
+                    }
+                }
+            });
+        }
+
         if (andConditions.length > 0) {
             where.AND = andConditions;
         }
@@ -457,17 +628,28 @@ exports.getReturnRequests = async (req, res) => {
             getPrisma().returnRequest.count({ where })
         ]);
 
-        const mappedRequests = requests.map(r => ({
-            ...r,
-            order: r.order ? {
-                ...r.order,
-                shippingCost: r.order.shipping != null ? Number(r.order.shipping) : 0
-            } : null,
-            reason: r.returnReason ? {
-                ...r.returnReason,
-                category: r.returnReason.returnReasonCategory
-            } : null
-        }));
+        const logsByOrderId = await fetchWhatsappLogsByOrderIds(
+            getPrisma(),
+            effectiveCompanyId,
+            requests.map((r) => r.orderId)
+        );
+
+        const mappedRequests = requests.map(r => {
+            const whatsappLogs = logsByOrderId.get(r.orderId) || [];
+            return {
+                ...r,
+                order: r.order ? {
+                    ...r.order,
+                    shippingCost: r.order.shipping != null ? Number(r.order.shipping) : 0
+                } : null,
+                reason: r.returnReason ? {
+                    ...r.returnReason,
+                    category: r.returnReason.returnReasonCategory
+                } : null,
+                whatsappLogs,
+                whatsappSummary: buildWhatsappNotificationSummary(whatsappLogs)
+            };
+        });
 
         res.json({
             data: mappedRequests,
@@ -597,7 +779,18 @@ exports.getReturnRequest = async (req, res) => {
             return res.status(404).json({ error: 'Return request not found' });
         }
 
-        res.json(request);
+        const logsByOrderId = await fetchWhatsappLogsByOrderIds(
+            getPrisma(),
+            effectiveCompanyId,
+            request.orderId ? [request.orderId] : []
+        );
+        const whatsappLogs = logsByOrderId.get(request.orderId) || [];
+
+        res.json({
+            ...request,
+            whatsappLogs,
+            whatsappSummary: buildWhatsappNotificationSummary(whatsappLogs)
+        });
     } catch (error) {
         console.error('❌ [GET_RETURN_REQUEST] ERROR:', error.message);
         res.status(500).json({ error: 'Failed to fetch return request details' });

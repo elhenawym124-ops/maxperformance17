@@ -26,6 +26,7 @@ export const useReturnSettingsDisplay = () => {
       showResponsiblePartyColumn: true,
       showStatusColumn: true,
       showReviewColumn: true,
+      showWhatsappColumn: true,
       showDateColumn: true,
       showActionsColumn: true,
     }),

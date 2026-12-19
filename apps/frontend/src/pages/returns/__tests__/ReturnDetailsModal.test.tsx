@@ -131,6 +131,35 @@ describe('ReturnDetailsModal Suite', () => {
       codDepositAmount: 50,
       codDepositRefunded: true,
     },
+    whatsappSummary: {
+      status: 'FAILED',
+      totalCount: 1,
+      sentCount: 0,
+      failedCount: 1,
+      pendingCount: 0,
+      hasReturnNotification: true,
+      latestLog: {
+        id: 'wa-1',
+        eventType: 'ORDER_RETURNED',
+        status: 'FAILED',
+        recipientPhone: '201012345678',
+        content: 'تم تسجيل مرتجع للطلب ORD-998877',
+        failureReason: 'Outside 24h window',
+        createdAt: new Date().toISOString(),
+      },
+      latestReturnLog: null,
+    },
+    whatsappLogs: [
+      {
+        id: 'wa-1',
+        eventType: 'ORDER_RETURNED',
+        status: 'FAILED',
+        recipientPhone: '201012345678',
+        content: 'تم تسجيل مرتجع للطلب ORD-998877',
+        failureReason: 'Outside 24h window',
+        createdAt: new Date().toISOString(),
+      },
+    ],
   } as unknown as Parameters<typeof ReturnDetailsModal>[0]['request'];
 
   const mockOnClose = vi.fn();
@@ -253,5 +282,26 @@ describe('ReturnDetailsModal Suite', () => {
     fireEvent.click(closeBtn);
 
     expect(mockOnClose).toHaveBeenCalled();
+  });
+
+  it('switches to whatsapp tab and displays notification log details', async () => {
+    await act(async () => {
+      render(
+        <ReturnDetailsModal
+          request={mockRequest}
+          onClose={mockOnClose}
+          onUpdate={mockOnUpdate}
+        />
+      );
+    });
+
+    const waTabBtn = screen.getByRole('button', { name: /إشعارات الواتساب/i });
+    await act(async () => {
+      fireEvent.click(waTabBtn);
+    });
+
+    expect(screen.getByText(/تم تسجيل مرتجع للطلب ORD-998877/)).toBeInTheDocument();
+    expect(screen.getByText('Outside 24h window')).toBeInTheDocument();
+    expect(screen.getAllByText('فشل الإرسال').length).toBeGreaterThanOrEqual(2);
   });
 });
