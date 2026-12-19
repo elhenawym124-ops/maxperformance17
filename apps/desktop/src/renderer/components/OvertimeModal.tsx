@@ -177,7 +177,8 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 9999,
+    // فوق طبقة قفل الشيفت في CockpitTab (zIndex 999999) — الطلب لازم يبان وهو مقفول
+    zIndex: 1000001,
     padding: 16,
     direction: 'rtl',
   },

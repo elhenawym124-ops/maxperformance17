@@ -395,11 +395,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onLogout }) 
                   <span>إنهاء الإضافي</span>
                 </button>
               </div>
-            ) : trackerState?.shiftEnded ? (
+            ) : (trackerState?.shiftEnded || trackerState?.shiftLocked) ? (
               <div style={styles.breakStatusGroup}>
-                <div style={styles.shiftEndedActiveChip} title="تم إنهاء وردية عمل اليوم وتسجيل الانصراف بنجاح">
+                <div
+                  style={styles.shiftEndedActiveChip}
+                  title={trackerState?.shiftEnded
+                    ? 'تم إنهاء وردية عمل اليوم وتسجيل الانصراف بنجاح'
+                    : 'الشيفت مقفول تلقائيًا — تقدر تطلب وردية إضافية معتمدة من المدير'}
+                >
                   <CheckCircle2 size={13} color="var(--accent-green)" />
-                  <span>انتهت وردية اليوم</span>
+                  <span>{trackerState?.shiftEnded ? 'انتهت وردية اليوم' : 'الشيفت مقفول'}</span>
                 </div>
                 <button
                   onClick={() => setShowOvertimeModal(true)}
@@ -412,17 +417,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onLogout }) 
                   <Zap size={13} color="var(--accent-orange)" />
                   <span>وردية إضافية</span>
                 </button>
-                <button
-                  onClick={handleStartShift}
-                  disabled={shiftLoading}
-                  style={styles.resumeWorkBtn}
-                  title="بدء وردية أساسية جديدة"
-                  onMouseDown={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(0.97)'; }}
-                  onMouseUp={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; }}
-                >
-                  <Play size={13} fill="var(--accent-green)" color="var(--accent-green)" />
-                  <span>بدء وردية جديدة</span>
-                </button>
+                {trackerState?.shiftEnded && (
+                  <button
+                    onClick={handleStartShift}
+                    disabled={shiftLoading}
+                    style={styles.resumeWorkBtn}
+                    title="بدء وردية أساسية جديدة"
+                    onMouseDown={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(0.97)'; }}
+                    onMouseUp={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; }}
+                  >
+                    <Play size={13} fill="var(--accent-green)" color="var(--accent-green)" />
+                    <span>بدء وردية جديدة</span>
+                  </button>
+                )}
               </div>
             ) : isPaused ? (
               <div style={styles.breakStatusGroup}>

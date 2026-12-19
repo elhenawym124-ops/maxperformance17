@@ -756,6 +756,9 @@ function registerIpcHandlers(): void {
       activeOvertimeSession,
       overtimeUntil,
       pendingOvertimeRequest,
+      shiftLocked,
+      shiftLockReason,
+      scheduledEndAt,
     };
   });
 
