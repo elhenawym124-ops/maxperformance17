@@ -359,4 +359,24 @@ vitest 9/9 · backend 13/13 · commit + push + sha جديد.
 **RISK (كلها §1.5 / موروثة):** deviceId fail-open (§1.5 Device scope) · APPROVED مش بتتقفل + التقرير بيجمع requestedMinutes (§1.5 Attendance report) · مفيش checkAppAccess على راوتر shifts (قديم) · مدير يوافق على طلبه (قرار) · polling 60ث (قديم).
 **NIT:** `pendingOvertimeRequest` مش معروض في renderer · zIndex magic number + ألوان خام (قديم).
 
-**بوابة ٤ جولة ٧:** على كوميت البَمب (1.0.106).
+**بوابة ٤ جولة ٧:** على كوميت البَمب (1.0.106) — النتيجة تحت.
+
+---
+
+# OPENCODE_FIXES — e7d7e173 · جولة ٧ (مراجعة 2026-12-19 13:03 على `e848a9590`) — FIX_FIRST
+
+**النتيجة: FIX_FIRST — 0 BLOCKER / 5 BUG / 4 RISK / 4 NIT · معايير 2/5** (opencode/deepseek-v4.1-flash-free · 1006ث · desktop 15/15 RAN · backend jest NOT_RUN).
+**تحقق Hermes:** كل الـ5 BUG متأكدين في نفس الكوميت `e848a9590` (`git show e848a9590:<file> | sed -n`): #1 `shiftService.js:414,421` · #2 `shiftService.js:654` · #3 `shiftRoutes.js:8` + `shiftService.js:209-292` · #4 `main.ts:2073-2085` + `shiftLock.ts:48-58` · #5 `shiftService.js:485-511` → التقرير مقبول. (المراجع نفسه كتب إن بريف التاسك مش ضمن حزمة المراجعة فمش قادر يتحقق من قرارات §1.5.)
+
+| # | النوع | الملاحظة | القرار |
+|---|---|---|---|
+| ١ | BUG | نافذة الموافقة بتبدأ من وقت الطلب مش وقت الموافقة (`shiftService.js:414,421`) | **مش هيتغير — بريف §1.5 Minutes rule** (`requestedStartAt = now`) → قرار للمالكة |
+| ٢ | BUG | `deviceOk` fail-open لو الجهاز/الطلب من غير fingerprint (`shiftService.js:654`) | **مش هيتغير — بريف §1.5 Device scope بالحرف** → قرار للمالكة |
+| ٣ | BUG | legacy `/overtime/start` بيفتح `ACTIVE` من غير موافقة مدير (`shiftRoutes.js:8`) | **مش هيتغير — بريف §0.3 + §1.5 Forbidden** → قرار للمالكة |
+| ٤ | BUG | بعد انتهاء نافذة الوردية الإضافية الجهاز ممكن يفضل مفتوح لو الموظف أنهى ورديته يدويًا بدري: `refreshScheduledShift` بتصفّر `shiftEnded=false` عند ظهور `overtimeUntil` (`main.ts:2073-2085`) و`computeShiftLock` بعدها بيرجع `BEFORE_END` (مفتوح) | **اتصلح**: متغير `manualShiftEnded` منفصل بيتسجّل true وقت الإنهاء اليدوي (endShift/endOvertime) وبيتصفّر بس مع بدء وردية جديدة/خروج/تقليب اليوم؛ `evaluateShiftLock` بيمرّره بدل `shiftEnded` → بعد النافذة يقفل `MANUAL_ENDED` |
+| ٥ | BUG | `endOvertime` بيحوّل أي جلسة لـ`PENDING` من غير فحص حالة (`shiftService.js:485-511`) → طلب مرفوض/منتهي/معلق يرجع طابور الموافقة | **اتصلح**: حرس `session.status !== 'ACTIVE'` → «الجلسة دي مش وردية إضافية نشطة لإنهائها.» |
+
+**RISK (قديمة/قرارات):** #1 APPROVED مش بتتقفل + التقرير بيجمع `requestedMinutes` (§1.5) · #2 مدير يوافق على طلبه · #3 مفيش checkAppAccess على الراوتر · #4 polling 60ث.
+**NIT:** index على requestedEndAt · `pendingOvertimeRequest` مش معروض في renderer · raw `error.message` في 500 · مفيش سكرين شوت للديسكتوب (Electron مش بيتشغل هنا).
+**بَمب:** `apps/desktop/package.json` 1.0.106 → 1.0.107 (تعديل main.ts في نفس الكوميت).
+**الدليل:** `node --check apps/backend/services/shiftService.js` OK · esbuild parse `main.ts` OK · `node --test apps/desktop/tests/shiftLock.test.mjs` 15/15 · push على origin/main (ls-remote + merge-base).
