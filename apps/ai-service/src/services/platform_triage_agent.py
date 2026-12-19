@@ -55,7 +55,7 @@ async def build_platform_capabilities_snapshot(session: Any | None = None) -> st
         app_lines = []
         for slug, card in sorted(APP_CARDS.items()):
             name_ar = str(card.get("name_ar") or slug)
-            summary_ar = str(card.get("summary_ar") or "")[:120]
+            summary_ar = str(card.get("summary_ar") or "")[:90]
             app_lines.append(f"- {slug}: {name_ar} — {summary_ar}")
         if app_lines:
             lines.append("Platform Apps:\n" + "\n".join(app_lines[:60]))
@@ -69,11 +69,11 @@ async def build_platform_capabilities_snapshot(session: Any | None = None) -> st
         tool_lines = []
         for tool in get_all_tools():
             name = str(getattr(tool, "name", "") or "").strip()
-            desc = " ".join(str(getattr(tool, "description", "") or "").split())[:75]
+            desc = " ".join(str(getattr(tool, "description", "") or "").split())[:65]
             if name and not name.startswith("mcp_"):
                 tool_lines.append(f"- {name}: {desc}")
         if tool_lines:
-            lines.append("Registered Agent Tools:\n" + "\n".join(tool_lines[:250]))
+            lines.append("Registered Agent Tools:\n" + "\n".join(tool_lines[:260]))
     except Exception:
         pass
 
@@ -95,14 +95,14 @@ async def build_platform_capabilities_snapshot(session: Any | None = None) -> st
             )
             cat_lines = []
             for row in res.fetchall():
-                hint = str(row[3] or row[2] or "").strip()[:75]
+                hint = str(row[3] or row[2] or "").strip()[:60]
                 cat_lines.append(f"- {row[0]} [{row[1]}]: {hint}")
             if cat_lines:
                 lines.append("Active Store Capability Catalog (store_capability):\n" + "\n".join(cat_lines))
         except Exception as exc:
             logger.debug("triage_catalog_snapshot_skipped", error=str(exc))
 
-    return "\n\n".join(lines)[:22000]
+    return "\n\n".join(lines)[:36000]
 
 
 def _extract_json(raw: str) -> dict[str, Any] | None:
