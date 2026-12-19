@@ -280,6 +280,79 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
             )}
           </div>
 
+          {/* Auto-dispatch routing rules (used when multiple carriers are eligible) */}
+          <div className="space-y-3 p-3 rounded-xl border border-border bg-muted/30">
+            <div>
+              <h4 className="text-xs font-bold text-foreground">قواعد الاختيار في الشحن التلقائي</h4>
+              <p className="text-[11px] text-muted-foreground">
+                عند تفعيل «إنشاء الشحنات تلقائياً» لأكتر من شركة، النظام يختار الشركة الأعلى أولوية والمطابقة للتغطية وحدود التحصيل.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label htmlFor="modalRoutingPriority" className="block text-[11px] font-semibold text-foreground mb-1">
+                  الأولوية (الرقم الأقل يتقدم)
+                </label>
+                <input
+                  id="modalRoutingPriority"
+                  type="number"
+                  min={0}
+                  step={1}
+                  inputMode="numeric"
+                  value={formData.routingPriority ?? ''}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, routingPriority: e.target.value }))}
+                  placeholder="100"
+                  className="w-full h-9 px-2.5 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
+                />
+              </div>
+              <div>
+                <label htmlFor="modalDailyLimit" className="block text-[11px] font-semibold text-foreground mb-1">
+                  الحد اليومي لعدد الشحنات
+                </label>
+                <input
+                  id="modalDailyLimit"
+                  type="number"
+                  min={0}
+                  step={1}
+                  inputMode="numeric"
+                  value={formData.dailyLimit ?? ''}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, dailyLimit: e.target.value }))}
+                  placeholder="بدون حد"
+                  className="w-full h-9 px-2.5 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
+                />
+              </div>
+              <div>
+                <label htmlFor="modalMaxCodAmount" className="block text-[11px] font-semibold text-foreground mb-1">
+                  أقصى مبلغ تحصيل COD (ج.م)
+                </label>
+                <input
+                  id="modalMaxCodAmount"
+                  type="number"
+                  min={0}
+                  step={1}
+                  inputMode="numeric"
+                  value={formData.maxCodAmount ?? ''}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, maxCodAmount: e.target.value }))}
+                  placeholder="بدون حد"
+                  className="w-full h-9 px-2.5 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
+                />
+              </div>
+              <div>
+                <label htmlFor="modalCoverageGovernorates" className="block text-[11px] font-semibold text-foreground mb-1">
+                  المحافظات المغطاة
+                </label>
+                <input
+                  id="modalCoverageGovernorates"
+                  type="text"
+                  value={formData.coverageGovernorates ?? ''}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, coverageGovernorates: e.target.value }))}
+                  placeholder="فارغ = كل المحافظات"
+                  className="w-full h-9 px-2.5 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Standalone AI Area Resolver Service Toggle (Turbo only) */}
           {formData.providerKey === 'TURBO' && (
             <div className="space-y-2 p-3 rounded-xl border border-border bg-muted/40">

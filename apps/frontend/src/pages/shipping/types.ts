@@ -29,6 +29,10 @@ export interface ShippingCompanyFormData {
   providerKey: string;
   integrationMode: string;
   linkedCompanyId?: string;
+  routingPriority?: string | number;
+  coverageGovernorates?: string;
+  maxCodAmount?: string | number;
+  dailyLimit?: string | number;
   autoCreateShipments: boolean;
   aiAreaResolverEnabled?: boolean;
   aiAreaResolverOnCreate?: boolean;

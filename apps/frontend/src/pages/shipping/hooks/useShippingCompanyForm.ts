@@ -19,6 +19,10 @@ export const INITIAL_SHIPPING_FORM_DATA: ShippingCompanyFormData = {
   providerKey: 'MANUAL',
   integrationMode: 'MANUAL',
   linkedCompanyId: '',
+  routingPriority: '',
+  coverageGovernorates: '',
+  maxCodAmount: '',
+  dailyLimit: '',
   autoCreateShipments: false,
   aiAreaResolverEnabled: true,
   aiAreaResolverOnCreate: false,
@@ -149,6 +153,21 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
       providerKey: company.providerKey || 'MANUAL',
       integrationMode: company.integrationMode || 'MANUAL',
       linkedCompanyId: company.linkedCompanyId || settings.linkedCompanyId || '',
+      routingPriority:
+        settings.routingPriority !== undefined && settings.routingPriority !== null
+          ? String(settings.routingPriority)
+          : '',
+      coverageGovernorates: Array.isArray(settings.coverageGovernorates)
+        ? settings.coverageGovernorates.join('، ')
+        : settings.coverageGovernorates || '',
+      maxCodAmount:
+        settings.maxCodAmount !== undefined && settings.maxCodAmount !== null
+          ? String(settings.maxCodAmount)
+          : '',
+      dailyLimit:
+        settings.dailyLimit !== undefined && settings.dailyLimit !== null
+          ? String(settings.dailyLimit)
+          : '',
       autoCreateShipments: Boolean(settings.autoCreateShipments),
       aiAreaResolverEnabled,
       aiAreaResolverOnCreate,
