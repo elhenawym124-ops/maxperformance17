@@ -1,4 +1,7 @@
-const { resolvePreparationCarrier } = require('../../services/preparationQueueService');
+const {
+  matchesPreparationFilters,
+  resolvePreparationCarrier,
+} = require('../../services/preparationQueueService');
 
 describe('preparationQueueService.resolvePreparationCarrier', () => {
   test('picks the latest non-cancelled shipment carrier and tracking number', () => {
@@ -70,5 +73,114 @@ describe('preparationQueueService.resolvePreparationCarrier', () => {
 
   test('returns null when the order has no carrier information at all', () => {
     expect(resolvePreparationCarrier({ shipments: [], order: {}, metadata: {} })).toBeNull();
+  });
+
+  test('infers Turbo for legacy orders that only carry a turbo tracking number', () => {
+    const carrier = resolvePreparationCarrier({
+      shipments: [],
+      order: { turboTrackingNumber: '39458856' },
+      metadata: {},
+    });
+    expect(carrier).toMatchObject({
+      carrierCompanyId: null,
+      carrierName: 'Turbo',
+      carrierProviderKey: 'TURBO',
+      carrierTrackingNumber: '39458856',
+    });
+  });
+});
+
+describe('preparationQueueService.matchesPreparationFilters carrier filter', () => {
+  const baseFilters = {
+    stockFilter: 'all',
+    shortageReasonFilter: 'all',
+    shortageFollowUpFilter: 'all',
+    itemCountFilter: 'all',
+    workTypeFilter: 'all',
+  };
+  const baseOrder = {
+    warehouseMatch: true,
+    itemInsights: [],
+    shipments: [],
+    metadata: {},
+  };
+  const providerMap = new Map([
+    ['TURBO', new Set(['turbo-old', 'turbo-new'])],
+    ['MEGA', new Set(['mega-1'])],
+  ]);
+
+  test('matches every carrier row sharing the order provider even when the order has no carrier FK', () => {
+    const legacyOrder = { ...baseOrder, carrierProviderKey: 'TURBO' };
+    expect(
+      matchesPreparationFilters({
+        ...baseFilters,
+        order: legacyOrder,
+        carrierFilter: 'turbo-old',
+        carrierProviderMap: providerMap,
+      }),
+    ).toBe(true);
+    expect(
+      matchesPreparationFilters({
+        ...baseFilters,
+        order: legacyOrder,
+        carrierFilter: 'turbo-new',
+        carrierProviderMap: providerMap,
+      }),
+    ).toBe(true);
+    expect(
+      matchesPreparationFilters({
+        ...baseFilters,
+        order: legacyOrder,
+        carrierFilter: 'mega-1',
+        carrierProviderMap: providerMap,
+      }),
+    ).toBe(false);
+  });
+
+  test('unassigned filter excludes orders with a carrier identity even if no carrier row exists', () => {
+    const legacyOrder = { ...baseOrder, carrierProviderKey: 'TURBO' };
+    expect(
+      matchesPreparationFilters({
+        ...baseFilters,
+        order: legacyOrder,
+        carrierFilter: '__unassigned__',
+        carrierProviderMap: new Map(),
+      }),
+    ).toBe(false);
+    expect(
+      matchesPreparationFilters({
+        ...baseFilters,
+        order: { ...baseOrder, carrierCompanyId: 'deleted-carrier' },
+        carrierFilter: '__unassigned__',
+        carrierProviderMap: new Map(),
+      }),
+    ).toBe(false);
+    expect(
+      matchesPreparationFilters({
+        ...baseFilters,
+        order: { ...baseOrder, suggestedCarrierId: 'mega-1' },
+        carrierFilter: '__unassigned__',
+        carrierProviderMap: providerMap,
+      }),
+    ).toBe(true);
+  });
+
+  test('a suggested carrier drives filter matching only for orders with no carrier yet', () => {
+    expect(
+      matchesPreparationFilters({
+        ...baseFilters,
+        order: { ...baseOrder, suggestedCarrierId: 'mega-1' },
+        carrierFilter: 'mega-1',
+        carrierProviderMap: providerMap,
+      }),
+    ).toBe(true);
+    expect(
+      matchesPreparationFilters({
+        ...baseFilters,
+        order: { ...baseOrder, carrierCompanyId: 'turbo-old', suggestedCarrierId: 'mega-1' },
+        carrierFilter: 'mega-1',
+        carrierProviderMap: providerMap,
+      }),
+    ).toBe(false);
   });
 });

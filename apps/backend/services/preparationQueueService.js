@@ -967,7 +967,7 @@ const resolvePreparationCarrier = ({ shipments = [], order = {}, metadata = {} }
     shippingCompany?.providerKey ||
     metadata?.shippingCarrier ||
     metadata?.providerKey ||
-    null;
+    (order.turboTrackingNumber ? 'TURBO' : null);
   const providerKey = rawProviderKey ? String(rawProviderKey).toUpperCase() : null;
   const trackingNumber =
     shipment?.trackingNumber ||
@@ -999,7 +999,9 @@ const loadPreparationCarrierProviderMap = async (companyId) => {
     });
     for (const carrier of carriers) {
       const key = String(carrier.providerKey || '').toUpperCase();
-      if (key && !map.has(key)) map.set(key, carrier.id);
+      if (!key) continue;
+      if (!map.has(key)) map.set(key, new Set());
+      map.get(key).add(carrier.id);
     }
   } catch (_) {}
   return map;
@@ -1537,18 +1539,39 @@ const matchesPreparationFilters = ({
 
   const normalizedCarrierFilter = String(carrierFilter || '').trim();
   if (normalizedCarrierFilter && normalizedCarrierFilter !== 'all') {
-    const resolvedCompanyId =
-      order.carrierCompanyId ||
-      (order.carrierProviderKey && carrierProviderMap
-        ? carrierProviderMap.get(String(order.carrierProviderKey).toUpperCase()) || null
-        : null);
+    const orderProviderKey = String(order.carrierProviderKey || '').trim().toUpperCase();
+    const providerCarrierIds =
+      orderProviderKey && carrierProviderMap instanceof Map
+        ? carrierProviderMap.get(orderProviderKey) || null
+        : null;
+    const hasAssignedCarrier = Boolean(
+      order.carrierCompanyId || orderProviderKey || order.carrierName,
+    );
     if (normalizedCarrierFilter === '__unassigned__') {
-      if (resolvedCompanyId) return false;
+      if (hasAssignedCarrier) return false;
     } else {
-      const effectiveCompanyId = resolvedCompanyId || order.suggestedCarrierId || null;
-      if (effectiveCompanyId !== normalizedCarrierFilter) {
-        return false;
+      let matchesCarrier = order.carrierCompanyId === normalizedCarrierFilter;
+      if (!matchesCarrier && providerCarrierIds?.has(normalizedCarrierFilter)) {
+        matchesCarrier = true;
       }
+      // Carrier rows can share one provider key (duplicate accounts / re-created row);
+      // either row represents the same provider for filtering.
+      if (!matchesCarrier && orderProviderKey && carrierProviderMap instanceof Map) {
+        for (const [providerKey, carrierIds] of carrierProviderMap.entries()) {
+          if (carrierIds.has(normalizedCarrierFilter)) {
+            matchesCarrier = providerKey === orderProviderKey;
+            break;
+          }
+        }
+      }
+      if (
+        !matchesCarrier &&
+        !hasAssignedCarrier &&
+        order.suggestedCarrierId === normalizedCarrierFilter
+      ) {
+        matchesCarrier = true;
+      }
+      if (!matchesCarrier) return false;
     }
   }
 
@@ -2754,6 +2777,7 @@ module.exports = {
   normalizePreparationStage,
   getMappedRegularOrderStatus,
   mapRegularOrderToSimple,
+  matchesPreparationFilters,
   resolvePreparationCarrier,
   stripPreparationTransientFields,
 };
