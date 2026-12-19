@@ -342,3 +342,21 @@ vitest 9/9 · backend 13/13 · commit + push + sha جديد.
 **ملاحظة:** المراجعة دي كانت على `a6a13fe5c` (docs commit) — الكود الفعلي في `c2865e6e0` وسوابقه، والـfindings اتأكدت على شجرة نفس الكوميت.
 
 **الدليل بعد الإصلاح:** esbuild parse OK للملفات الثلاثة · `node --test apps/desktop/tests/shiftLock.test.mjs` 15/15 · push `9fa62472a` على origin/main (ls-remote + merge-base ✓).
+
+---
+
+# OPENCODE_FIXES — e7d7e173 · جولة ٦ (مراجعة 2026-12-19 12:45 على `9fa62472a`) — FIX_FIRST
+
+**النتيجة: FIX_FIRST — 0 BLOCKER / 3 BUG / 5 RISK / 2 NIT · معايير 3/5** (opencode/deepseek-v4.1-flash-free · 476ث · desktop node --test 15/15 RAN · backend jest NOT_RUN).
+**تحقق Hermes:** المراجع أكّد إن الـ2 BUG بتوع جولة ٥ اتصلحوا («Fix is correct for the default tasks tab…», «Correct»). الـ3 BUG الجداد: #1 متحقق في نفس الكوميت (`apps/desktop/package.json:3` = 1.0.105 و`git diff 9fa62472a^ 9fa62472a -- apps/desktop/package.json` = 0 سطر) ✓؛ #2 و#3 منصوص عليهم حرفيًا في بريف التاسك §0.3/§1.5 (تحت).
+
+| # | النوع | الملاحظة | القرار |
+|---|---|---|---|
+| ١ | BUG | `apps/desktop/package.json:3` = `1.0.105` من غير bump رغم تعديل `apps/desktop` (AGENTS §9) → electron-updater مش هيوصل الفيكس | **اتصلح**: `1.0.106` |
+| ٢ | BUG | legacy `POST /api/v1/shifts/overtime/start` (`shiftRoutes.js:8`) بيفتح `ACTIVE` من غير موافقة مدير | **مش هيتغير — منصوص عليه في البريف**: §0.3 «Keep the legacy overtime flow (`/overtime/start` + `/overtime/end` + statuses `ACTIVE`/`PENDING`) working exactly as today — the new flow is additive» + §1.5 Forbidden «changing legacy `/overtime/start` semantics» → قرار منتج للمالكة (تعطيل/تأمين legacy) |
+| ٣ | BUG | نافذة الموافقة بتبدأ من وقت الطلب مش وقت الموافقة (`shiftService.js:414,423`) | **مش هيتغير — منصوص عليه في البريف**: §1.5 Minutes rule «`requestedStartAt = now`; `requestedEndAt = now + minutes*60000`» + Approve rule «if `requestedEndAt <= now` → mark `EXPIRED`» → قرار منتج للمالكة |
+
+**RISK (كلها §1.5 / موروثة):** deviceId fail-open (§1.5 Device scope) · APPROVED مش بتتقفل + التقرير بيجمع requestedMinutes (§1.5 Attendance report) · مفيش checkAppAccess على راوتر shifts (قديم) · مدير يوافق على طلبه (قرار) · polling 60ث (قديم).
+**NIT:** `pendingOvertimeRequest` مش معروض في renderer · zIndex magic number + ألوان خام (قديم).
+
+**بوابة ٤ جولة ٧:** على كوميت البَمب (1.0.106).
