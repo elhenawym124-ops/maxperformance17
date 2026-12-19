@@ -66,6 +66,8 @@ let remindedForThisIdleEpisode = false;
 // ── Shift & Day Lifecycle State ───────────────────────────────
 let shiftEnded = false;
 let shiftEndedAt: string | null = null;
+// إنهاء يدوي للوردية: مايتشالش لما نافذة وردية إضافية معتمدة تفتح (عشان بعد انتهاء النافذة يقفل MANUAL_ENDED)
+let manualShiftEnded = false;
 let shiftLocked = false;
 let shiftLockReason: string | null = null;
 let scheduledEndAt: string | null = null;
@@ -682,6 +684,7 @@ function logout(): void {
   resetTaskPollerState();
   shiftEnded = false;
   shiftEndedAt = null;
+  manualShiftEnded = false;
   shiftLocked = false;
   shiftLockReason = null;
   scheduledEndAt = null;
@@ -785,6 +788,7 @@ function registerIpcHandlers(): void {
       const today = getLocalDateString();
       shiftEnded = true;
       shiftEndedAt = new Date().toISOString();
+      manualShiftEnded = true;
       isOvertime = false;
       activeOvertimeSession = null;
       localDb.markShiftEnded(today, shiftEndedAt);
@@ -905,6 +909,7 @@ function registerIpcHandlers(): void {
       activeOvertimeSession = null;
       shiftEnded = true;
       shiftEndedAt = new Date().toISOString();
+      manualShiftEnded = true;
       evaluateShiftLock();
       activityTracker.stop();
       windowTracker.stop();
@@ -980,6 +985,7 @@ function registerIpcHandlers(): void {
       console.log('[Main] Starting new shift...');
       shiftEnded = false;
       shiftEndedAt = null;
+      manualShiftEnded = false;
       evaluateShiftLock();
       sessionStartedAt = new Date().toISOString();
       await startTracking();
@@ -2031,7 +2037,7 @@ function evaluateShiftLock(): boolean {
     scheduledEndAtIso: scheduledEndAt,
     isOvertimeActive: effectiveOvertime,
     overtimeUntilIso: overtimeUntil,
-    manualShiftEnded: shiftEnded,
+    manualShiftEnded,
   });
 
   const wasLocked = shiftLocked;

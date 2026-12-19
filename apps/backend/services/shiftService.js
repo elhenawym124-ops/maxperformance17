@@ -498,6 +498,11 @@ class ShiftService {
       throw new Error('لا توجد جلسة عمل إضافية نشطة لإنهائها.');
     }
 
+    // حالات الطلب الجديد (REQUESTED/EXPIRED/REJECTED/APPROVED) مش بتتقفل من هنا — كان ممكن ترجع PENDING وتدخل طابور الموافقة تاني
+    if (session.status !== 'ACTIVE') {
+      throw new Error('الجلسة دي مش وردية إضافية نشطة لإنهائها.');
+    }
+
     const durationSec = Math.max(0, Math.round((now.getTime() - new Date(session.startedAt).getTime()) / 1000));
     const overtimeHoursDecimal = Math.round((durationSec / 3600) * 100) / 100;
 
