@@ -48,4 +48,103 @@ describe('shippingProviderService - MEGA', () => {
     expect(metadata.providerSkipReason).toBe('LIVE_CREATE_REQUIRES_EXPLICIT_CONFIRMATION');
     expect(updated.carrierType).toBe('MEGA');
   });
+
+  test('creating a demo waybill confirms a pending order instead of marking it shipped', async () => {
+    const prisma = {
+      shipment: {
+        update: jest.fn(async ({ data }) => ({ id: 'shipment-demo', ...data })),
+      },
+      order: {
+        update: jest.fn(async () => ({ id: 'order-1' })),
+      },
+    };
+    const shipment = {
+      id: 'shipment-demo',
+      companyId: 'company-1',
+      orderId: 'order-1',
+      trackingNumber: null,
+      externalShipmentId: null,
+      labelUrl: null,
+      serviceLevel: null,
+      cost: null,
+      metadata: null,
+      shippingCompany: {
+        id: 'carrier-demo',
+        name: 'Demo Carrier',
+        providerKey: 'BOSTA_DEMO',
+        integrationMode: 'DEMO',
+        settings: JSON.stringify({ autoCreateShipments: true }),
+      },
+      order: {
+        id: 'order-1',
+        orderNumber: 'ORD-1',
+        status: 'PENDING',
+        customStatusCode: 'BDONKODTERBO',
+        metadata: '{}',
+        customer: {},
+        orderItems: [],
+      },
+    };
+
+    const updated = await shippingProviderService.createProviderShipment(prisma, shipment);
+
+    expect(updated.trackingNumber).toBeTruthy();
+    expect(prisma.order.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'order-1' },
+        data: expect.objectContaining({
+          status: 'CONFIRMED',
+          customStatusCode: null,
+          statusHistory: expect.objectContaining({
+            create: expect.objectContaining({ status: 'CONFIRMED', oldStatus: 'PENDING' }),
+          }),
+        }),
+      }),
+    );
+  });
+
+  test('creating a waybill never downgrades an order that is already shipped or delivered', async () => {
+    for (const currentStatus of ['SHIPPED', 'DELIVERED']) {
+      const prisma = {
+        shipment: {
+          update: jest.fn(async ({ data }) => ({ id: 'shipment-demo', ...data })),
+        },
+        order: {
+          update: jest.fn(async () => ({ id: 'order-1' })),
+        },
+      };
+      const shipment = {
+        id: 'shipment-demo',
+        companyId: 'company-1',
+        orderId: 'order-1',
+        trackingNumber: null,
+        externalShipmentId: null,
+        labelUrl: null,
+        serviceLevel: null,
+        cost: null,
+        metadata: null,
+        shippingCompany: {
+          id: 'carrier-demo',
+          name: 'Demo Carrier',
+          providerKey: 'BOSTA_DEMO',
+          integrationMode: 'DEMO',
+          settings: JSON.stringify({ autoCreateShipments: true }),
+        },
+        order: {
+          id: 'order-1',
+          orderNumber: 'ORD-1',
+          status: currentStatus,
+          metadata: '{}',
+          customer: {},
+          orderItems: [],
+        },
+      };
+
+      await shippingProviderService.createProviderShipment(prisma, shipment);
+
+      expect(prisma.order.update).toHaveBeenCalledTimes(1);
+      expect(prisma.order.update.mock.calls[0][0].data.status).toBeUndefined();
+      expect(prisma.order.update.mock.calls[0][0].data.statusHistory).toBeUndefined();
+    }
+  });
 });

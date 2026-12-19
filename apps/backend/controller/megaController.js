@@ -127,7 +127,27 @@ const persistMegaShipmentResult = async ({
     megaExternalShipmentId: result.externalShipmentId,
   };
 
-  const nextOrderStatus = String(order.status || '').toUpperCase() === 'DELIVERED' ? 'DELIVERED' : 'SHIPPED';
+  const currentOrderStatus = String(order.status || '').toUpperCase();
+  const postShipmentStatuses = new Set([
+    'SHIPPED',
+    'OUT_FOR_DELIVERY',
+    'DELIVERED',
+    'PARTIALLY_DELIVERED',
+    'RETURNED',
+    'PARTIALLY_RETURNED',
+    'REFUNDED',
+    'PARTIALLY_REFUNDED',
+    'CANCELLED',
+    'LOST',
+    'EXCHANGED',
+    'TRASH',
+    'DUPLICATE_ORDER',
+  ]);
+  // Generating a Mega waybill confirms the order; it becomes SHIPPED only
+  // when Mega reports an actual pickup/transit status via webhook.
+  const nextOrderStatus = postShipmentStatuses.has(currentOrderStatus) ? currentOrderStatus : 'CONFIRMED';
+  const shouldRecordStatusChange =
+    nextOrderStatus !== currentOrderStatus || Boolean(order.customStatusCode);
   await safeQuery(() =>
     prisma.order.update({
       where: { id: order.id },
@@ -138,16 +158,20 @@ const persistMegaShipmentResult = async ({
         providerKey: 'MEGA',
         trackingNumber: String(result.trackingNumber),
         metadata: JSON.stringify(orderMetadata),
-        statusHistory: {
-          create: {
-            status: nextOrderStatus,
-            oldStatus: order.status,
-            providerKey: 'MEGA',
-            reason: `تم إنشاء بوليصة ميجا برقم ${result.trackingNumber}`,
-            changedBy: userId || 'SYSTEM',
-            userName: 'Mega',
-          },
-        },
+        ...(shouldRecordStatusChange
+          ? {
+              statusHistory: {
+                create: {
+                  status: nextOrderStatus,
+                  oldStatus: order.status,
+                  providerKey: 'MEGA',
+                  reason: `تم إنشاء بوليصة ميجا برقم ${result.trackingNumber}`,
+                  changedBy: userId || 'SYSTEM',
+                  userName: 'Mega',
+                },
+              },
+            }
+          : {}),
       },
     })
   , 2);

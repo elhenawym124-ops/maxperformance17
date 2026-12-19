@@ -289,7 +289,7 @@ describe('megaRoutes', () => {
     );
     expect(mockPrisma.order.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ providerKey: 'MEGA', trackingNumber: 'WY300', status: 'SHIPPED' }),
+        data: expect.objectContaining({ providerKey: 'MEGA', trackingNumber: 'WY300', status: 'CONFIRMED' }),
       }),
     );
   });

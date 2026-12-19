@@ -392,18 +392,27 @@ const updateShipmentFromProviderResult = async (prisma, shipment, provider, resu
 
       // Single carrier link for every provider (was MEGA-only): the order points at
       // the active shipment's carrier + tracking number, regardless of provider.
+      // A generated waybill only confirms the order; SHIPPED is reserved for an
+      // actual carrier pickup/transit update from the provider.
       const currentOrderStatus = String(shipment.order?.status || 'PENDING').toUpperCase();
       const protectedOrderStatuses = new Set([
+        'SHIPPED',
+        'OUT_FOR_DELIVERY',
         'DELIVERED',
         'PARTIALLY_DELIVERED',
         'RETURNED',
+        'PARTIALLY_RETURNED',
         'REFUNDED',
+        'PARTIALLY_REFUNDED',
         'CANCELLED',
         'LOST',
         'TRASH',
         'DUPLICATE_ORDER',
+        'EXCHANGED',
       ]);
-      const canMarkShipped = !protectedOrderStatuses.has(currentOrderStatus);
+      const canMarkConfirmed = !protectedOrderStatuses.has(currentOrderStatus);
+      const shouldUpdateOrderStatus =
+        canMarkConfirmed && (currentOrderStatus !== 'CONFIRMED' || Boolean(shipment.order?.customStatusCode));
       const linkedShippingCompanyId = provider.id || shipment.shippingCompanyId || undefined;
 
       await prisma.order.update({
@@ -412,7 +421,7 @@ const updateShipmentFromProviderResult = async (prisma, shipment, provider, resu
           ...(linkedShippingCompanyId ? { shippingCompanyId: linkedShippingCompanyId } : {}),
           providerKey: provider.providerKey,
           trackingNumber: String(finalTrackingNumber),
-          ...(canMarkShipped ? { status: 'SHIPPED', customStatusCode: null } : {}),
+          ...(canMarkConfirmed ? { status: 'CONFIRMED', customStatusCode: null } : {}),
           metadata: JSON.stringify(existingOrderMeta),
           ...(provider.providerKey === 'MEGA'
             ? {
@@ -427,11 +436,11 @@ const updateShipmentFromProviderResult = async (prisma, shipment, provider, resu
                 turboShipmentStatus: 'turbo_sent',
               }
             : {}),
-          ...(canMarkShipped
+          ...(shouldUpdateOrderStatus
             ? {
                 statusHistory: {
                   create: {
-                    status: 'SHIPPED',
+                    status: 'CONFIRMED',
                     oldStatus: currentOrderStatus,
                     ...(provider.providerKey === 'MEGA' ? { providerKey: 'MEGA', userName: 'Mega' } : {}),
                     ...(provider.providerKey === 'TURBO' ? { providerKey: 'TURBO', userName: 'Turbo' } : {}),
