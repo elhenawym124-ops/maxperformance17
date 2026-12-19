@@ -21,7 +21,7 @@ const CompanyProtectedRoute: React.FC<CompanyProtectedRouteProps> = ({
 }) => {
   const { user, isAuthenticated, isLoading } = useAuth();
 
-  if (isLoading) {
+  if (isLoading || (isAuthenticated && !user)) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background/95 p-4 text-foreground" dir="rtl">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -132,7 +132,7 @@ export const RoleProtectedRoute: React.FC<RoleProtectedRouteProps> = ({
 }) => {
   const { user, isAuthenticated, isLoading } = useAuth();
 
-  if (isLoading) {
+  if (isLoading || (isAuthenticated && !user)) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background/95 p-4 text-foreground" dir="rtl">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -184,7 +184,7 @@ export const PermissionProtectedRoute: React.FC<PermissionProtectedRouteProps> =
 }) => {
   const { user, isAuthenticated, isLoading } = useAuth();
 
-  if (isLoading) {
+  if (isLoading || (isAuthenticated && !user)) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background/95 p-4 text-foreground" dir="rtl">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />

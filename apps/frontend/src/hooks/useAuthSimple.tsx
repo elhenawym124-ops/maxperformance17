@@ -145,7 +145,7 @@ const isExplicitAuthFailureResponse = async (res: Response): Promise<boolean> =>
 };
 
 const hasValidInitialSession = (cachedUser: User | null): boolean => {
-  if (!cachedUser) return false;
+  if (!cachedUser || !cachedUser.role) return false;
   try {
     const token = tokenManager.getAccessToken();
     if (!token) return false;

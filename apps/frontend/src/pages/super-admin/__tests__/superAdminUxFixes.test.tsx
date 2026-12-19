@@ -26,6 +26,7 @@ import { formatUptime } from "../../super-admin-dashboard/SuperAdminSystemHealth
 import { SuperAdminSystemServices } from "../../super-admin-dashboard/SuperAdminSystemServices";
 import { formatAlertCategory } from "../../super-admin-dashboard/SuperAdminAlertsPanel";
 import { SuperAdminUsersTelemetry } from "../../super-admin-users/SuperAdminUsersTelemetry";
+import { getRoleLabel as getUsersRoleLabel } from "../../super-admin-users/types";
 import { MarketplaceAppsToolbar } from "../marketplace/components/MarketplaceAppsToolbar";
 import { DailyOrdersStats } from "../daily-orders/DailyOrdersStats";
 import { getSuperAdminMenuGroups } from "../../../config/superAdminMenuConfig";
@@ -223,5 +224,12 @@ describe("Super Admin UX fixes", () => {
     );
     expect(screen.getByText("الاستهلاك والتسعير")).toBeTruthy();
     expect(screen.getByText("المفاتيح والـ API")).toBeTruthy();
+  });
+
+  it("super-admin-users getRoleLabel translates OWNER and standard roles cleanly in Arabic", () => {
+    expect(getUsersRoleLabel("OWNER")).toBe("مالك الشركة");
+    expect(getUsersRoleLabel("SUPER_ADMIN")).toBe("مسؤول عام");
+    expect(getUsersRoleLabel("COMPANY_ADMIN")).toBe("مدير شركة");
+    expect(getUsersRoleLabel(null)).toBe("غير محدد");
   });
 });

@@ -1,4 +1,5 @@
 import tokenManager from "@/utils/tokenManager";
+import { getRoleLabel as getSharedRoleLabel } from "@/utils/roleLabel";
 
 export type AvailabilityValue = "available" | "busy" | "away" | "offline";
 
@@ -132,18 +133,8 @@ export const formatDateTime = (value?: string | null): string => {
 };
 
 export const getRoleLabel = (role?: string | null): string => {
-  switch (role) {
-    case "SUPER_ADMIN":
-      return "سوبر أدمن";
-    case "COMPANY_ADMIN":
-      return "مدير شركة";
-    case "MANAGER":
-      return "مدير";
-    case "AGENT":
-      return "موظف";
-    default:
-      return role?.replace(/_/g, " ") || "غير محدد";
-  }
+  if (!role || !String(role).trim()) return "غير محدد";
+  return getSharedRoleLabel(role);
 };
 
 export const getAvailabilityLabel = (value?: string | null): string => {
@@ -165,6 +156,8 @@ export const getRoleClassName = (role?: string | null): string => {
   switch (role) {
     case "SUPER_ADMIN":
       return "border-violet-200 bg-violet-500/10 text-violet-700";
+    case "OWNER":
+      return "border-indigo-200 bg-indigo-500/10 text-indigo-700";
     case "COMPANY_ADMIN":
       return "border-sky-200 bg-sky-500/10 text-sky-700";
     case "MANAGER":
@@ -185,7 +178,7 @@ export const getAvailabilityClassName = (value?: string | null): string => {
     case "away":
       return "border-amber-200 bg-amber-500/10 text-warning";
     case "offline":
-      return "border-border/70 bg-muted/300/10 text-foreground";
+      return "border-border/70 bg-muted/60 text-foreground";
     default:
       return "border-border bg-muted text-foreground";
   }
@@ -194,4 +187,4 @@ export const getAvailabilityClassName = (value?: string | null): string => {
 export const getStatusClassName = (isActive: boolean): string =>
   isActive
     ? "border-emerald-200 bg-emerald-500/10 text-success"
-    : "border-border/70 bg-muted/300/10 text-foreground";
+    : "border-border/70 bg-muted/60 text-foreground";
