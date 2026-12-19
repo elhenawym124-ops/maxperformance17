@@ -359,7 +359,9 @@ const deduplicateShippingCompanies = (list) => {
   const deduped = [];
   const sorted = [...list].sort((a, b) => {
     if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
-    return new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0);
+    const byCreatedAt = new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+    if (byCreatedAt !== 0) return byCreatedAt;
+    return String(a.id || '').localeCompare(String(b.id || ''));
   });
   for (const item of sorted) {
     if (item.providerKey && ['QP_EXPRESS', 'BOSTA', 'TURBO', 'HASHTAG', 'MEGA'].includes(item.providerKey)) {

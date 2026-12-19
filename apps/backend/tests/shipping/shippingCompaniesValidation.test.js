@@ -204,4 +204,41 @@ describe('Shipping Companies Validation & Built-in Deletion Protection', () => {
       expect(mockPrisma.shippingCompany.delete).toHaveBeenCalledWith({ where: { id: 'sc-custom' } });
     });
   });
+
+  describe('GET /api/v1/shipping-companies/active-carriers - stable default order', () => {
+    test('keeps the oldest active carrier first even when a newer carrier was updated more recently', async () => {
+      const turbo = {
+        id: 'carrier-turbo',
+        name: 'Turbo',
+        slug: 'turbo',
+        providerKey: 'TURBO',
+        isActive: true,
+        createdAt: new Date('2026-08-22T11:04:31.844Z'),
+        updatedAt: new Date('2026-12-01T00:00:00.000Z'),
+        settings: '{}',
+      };
+      const mega = {
+        id: 'carrier-mega',
+        name: 'Mega',
+        slug: 'mega',
+        providerKey: 'MEGA',
+        isActive: true,
+        createdAt: new Date('2026-12-17T08:05:55.529Z'),
+        updatedAt: new Date('2026-12-19T12:00:00.000Z'),
+        settings: '{}',
+      };
+      mockPrisma.shippingCompany.findMany.mockResolvedValue([mega, turbo]);
+      mockPrisma.company.findUnique.mockResolvedValue({
+        id: 'comp-1',
+        turboApiKey: null,
+        bostaApiKey: null,
+      });
+
+      const res = await request(app).get('/api/v1/shipping-companies/active-carriers');
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.map((carrier) => carrier.id)).toEqual(['carrier-turbo', 'carrier-mega']);
+    });
+  });
 });
