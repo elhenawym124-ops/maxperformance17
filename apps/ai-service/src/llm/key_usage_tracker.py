@@ -13,6 +13,7 @@ import os
 import socket
 import time
 import uuid
+from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlparse
@@ -24,6 +25,7 @@ logger = structlog.get_logger(__name__)
 
 _ALERT_DEDUPE_SECONDS = 1800.0
 _alert_last_sent: dict[str, float] = {}
+current_agent_id: ContextVar[str | None] = ContextVar("current_agent_id", default=None)
 
 _WINDOW_AR: dict[str, str] = {
     "5h": "حد الـ 5 ساعات",
@@ -477,10 +479,15 @@ async def record_key_failure_to_db(
     error_code: str,
     latency_ms: int = 0,
     company_id: str | None = None,
+    agent_id: str | None = None,
 ) -> None:
     """Record a failed provider call in ``ai.ai_usage_events`` so metrics reflect real error rates."""
     if not key_id:
         return
+    eff_agent_id = agent_id or current_agent_id.get()
+    meta: dict[str, Any] = {"key_id": key_id}
+    if eff_agent_id:
+        meta["agent_id"] = str(eff_agent_id)
     try:
         from src.db.models.usage import AiUsageEvent
         from src.db.session import async_session
@@ -506,7 +513,7 @@ async def record_key_failure_to_db(
                     fallback_used=False,
                     fallback_reason=None,
                     company_id=company_id,
-                    event_metadata={"key_id": key_id},
+                    event_metadata=meta,
                 )
             )
             await db.commit()
@@ -522,11 +529,13 @@ async def record_key_usage_to_db(
     usage: dict[str, Any] | None,
     latency_ms: int = 0,
     company_id: str | None = None,
+    agent_id: str | None = None,
 ) -> None:
     """Persist per-call cost/tokens/allowance onto ``public.ai_keys.usage`` + ``ai.ai_usage_events``."""
     if not key_id:
         return
 
+    eff_agent_id = agent_id or current_agent_id.get()
     metrics = extract_usage_metrics(usage)
     now_iso = datetime.now(UTC).isoformat()
     key_name = key_id
@@ -616,6 +625,7 @@ async def record_key_usage_to_db(
                         "billing_source": metrics["billing_source"],
                         "allowance_usd": metrics["allowance_usd"],
                         "cached_tokens": metrics["cached_tokens"],
+                        **({"agent_id": str(eff_agent_id)} if eff_agent_id else {}),
                     },
                 )
             )

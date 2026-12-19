@@ -368,3 +368,56 @@ async def test_emit_quota_alert_uses_redis_services_dedupe(monkeypatch):
         message="m",
     )
     assert "unit-test-dedupe" not in key_usage_tracker._alert_last_sent
+
+
+async def test_record_usage_and_failure_attach_agent_id_metadata(monkeypatch):
+    from src.db import session as session_mod
+    from src.llm import key_usage_tracker
+
+    captured = []
+
+    class FakeResult:
+        def scalar_one_or_none(self):
+            return None
+
+    class FakeDB:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def execute(self, *args, **kwargs):
+            return FakeResult()
+
+        def add(self, obj):
+            captured.append(obj)
+
+        async def commit(self):
+            pass
+
+    monkeypatch.setattr(session_mod, "async_session", FakeDB)
+
+    tok = key_usage_tracker.current_agent_id.set("agent_ctx_123")
+    try:
+        await key_usage_tracker.record_key_usage_to_db(
+            key_id="k1",
+            provider="OPENCODE",
+            model="deepseek-v4.1-flash",
+            usage={"prompt_tokens": 10, "completion_tokens": 5},
+            company_id="comp_1",
+        )
+        await key_usage_tracker.record_key_failure_to_db(
+            key_id="k1",
+            provider="OPENCODE",
+            model="deepseek-v4.1-flash",
+            error_code="429",
+            company_id="comp_1",
+            agent_id="agent_explicit_456",
+        )
+    finally:
+        key_usage_tracker.current_agent_id.reset(tok)
+
+    assert len(captured) == 2
+    assert captured[0].event_metadata["agent_id"] == "agent_ctx_123"
+    assert captured[1].event_metadata["agent_id"] == "agent_explicit_456"

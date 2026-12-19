@@ -123,6 +123,7 @@ class LLMClient:
 
         self._company_id: str | None = kwargs.get("company_id")
         self._key_id: str | None = kwargs.get("key_id")
+        self._agent_id: str | None = kwargs.get("agent_id")
 
         if self.provider == "OLLAMA":
             raw_url = (base_url or "http://localhost:11434").rstrip("/")
@@ -541,6 +542,7 @@ class LLMClient:
                 usage=response.usage,
                 latency_ms=latency_ms,
                 company_id=self._company_id,
+                agent_id=self._agent_id,
             )
         except Exception as usage_exc:
             logger.warning("key_usage_tracker_failed", key_id=self._key_id, error=str(usage_exc)[:120])
@@ -582,6 +584,7 @@ class LLMClient:
                 error_code=err_code,
                 latency_ms=latency_ms,
                 company_id=self._company_id,
+                agent_id=self._agent_id,
             )
         except Exception as fail_exc:
             logger.warning("key_failure_tracking_failed", key_id=self._key_id, error=str(fail_exc)[:120])

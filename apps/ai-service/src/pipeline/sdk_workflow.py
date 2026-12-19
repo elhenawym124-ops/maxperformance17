@@ -262,7 +262,17 @@ class PipelineStageExecutor(Executor):
             session=self._runtime_refs.session,
             llm_client=self._runtime_refs.llm_client,
         )
-        next_ctx = await self.stage(ctx)
+        from src.llm.key_usage_tracker import current_agent_id
+
+        _agent_tok = None
+        _stage_agent_id = getattr(ctx.agent, "id", None) if ctx.agent is not None else None
+        if _stage_agent_id:
+            _agent_tok = current_agent_id.set(str(_stage_agent_id))
+        try:
+            next_ctx = await self.stage(ctx)
+        finally:
+            if _agent_tok is not None:
+                current_agent_id.reset(_agent_tok)
         self._runtime_refs.llm_client = next_ctx.llm_client
         self._latest_ctx = next_ctx
         workflow_ctx.set_state("thread_id", next_ctx.thread_id)
