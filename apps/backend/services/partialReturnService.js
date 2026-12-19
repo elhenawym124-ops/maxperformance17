@@ -55,6 +55,26 @@ async function ensureReturnOrder(originalOrder, rCode, turboStatus) {
   );
 
   console.log(`✅ [PARTIAL-RETURN] Created return order ${returnOrderNum} for ${rCode}`);
+
+  // Immediately create a ReturnRequest if neither this return order nor the original order has one
+  try {
+    const existingOrigReturn = await prisma.returnRequest.findFirst({
+      where: { companyId: originalOrder.companyId, orderId: originalOrder.id },
+      select: { id: true }
+    });
+    if (!existingOrigReturn && newOrder.customerId) {
+      const orderService = require('./orderService');
+      await orderService.autoCreateReturnRequest(
+        newOrder,
+        'SYSTEM',
+        'RETURNED',
+        `مرتجع جزئي تلقائي من شركة الشحن (${rCode}) للطلب ${originalOrder.orderNumber}`
+      );
+    }
+  } catch (err) {
+    console.warn(`⚠️ [PARTIAL-RETURN] Failed to auto-create returnRequest for ${returnOrderNum}:`, err.message);
+  }
+
   return newOrder;
 }
 

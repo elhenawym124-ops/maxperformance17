@@ -455,6 +455,15 @@ async function syncTurboStatusToOrder({
           isReturnOrderSync: true
         });
         console.log(`✅ [TURBO-SYNC] Return order ${returnOrder.orderNumber} synced: ${returnSyncResult.turboStatus}`);
+        return {
+          success: true,
+          isGuestOrder: false,
+          isPartialReturn: true,
+          returnOrderNumber: returnOrder.orderNumber,
+          turboStatus: returnSyncResult.turboStatus,
+          orderStatus: existingOrder.status,
+          paymentStatus: existingOrder.paymentStatus
+        };
       }
     } catch (e) {
       console.error(`❌ [TURBO-SYNC] Failed to create return order for ${turboCode}:`, e.message);

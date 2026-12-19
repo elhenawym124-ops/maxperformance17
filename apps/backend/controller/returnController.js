@@ -176,7 +176,26 @@ exports.deleteReturnReason = async (req, res) => {
     }
 };
 
-// Helper to auto-sync returned orders from shipping into returnRequest table
+const RETURN_TURBO_STATUSES = [
+    'returned_to_company', 'returned_received', 'returned_to_customer',
+    'returned_missing', 'returned_destroyed', 'returned',
+    'status_5', '5', 'status_11', '11', 'status_12', '12',
+    'status_14', '14', 'status_16', '16', 'status_17', '17',
+    'status_20', '20'
+];
+
+const RETURN_SHIPMENT_STATUSES = [
+    'RETURNED', 'RETURNED_AT_COMPANY', 'RETURNED_RECEIVED',
+    'RETURNED_DAMAGED', 'RETURNED_LOST', 'RETURNED_TO_COMPANY', 'RETURNED_TO_CUSTOMER',
+    'returned', 'returned_to_company', 'returned_received',
+    'returned_to_customer', 'returned_missing', 'returned_destroyed'
+];
+
+const RECEIVED_RETURN_STATUSES = new Set([
+    'returned_received', 'RETURNED_RECEIVED', 'status_20', '20'
+]);
+
+// Helper to auto-sync returned orders from ANY shipping company into returnRequest table
 async function ensureShippingReturnRequestsSynced(companyId) {
     try {
         const prisma = getPrisma();
@@ -184,14 +203,6 @@ async function ensureShippingReturnRequestsSynced(companyId) {
             where: { companyId }
         });
         const ordersStartDate = settings?.reviewDisplayConfig?.ordersStartDate;
-
-        const orderWhere = {
-            companyId,
-            OR: [
-                { status: 'RETURNED' },
-                { turboShipmentStatus: { in: ['returned_to_company', 'status_5', '5', 'status_14', '14', 'returned'] } }
-            ]
-        };
 
         // Cutoff: ordersStartDate, bounded by at most 30 days lookback to prevent resurrecting historical orders
         const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
@@ -202,17 +213,63 @@ async function ensureShippingReturnRequestsSynced(companyId) {
                 cutoffDate = parsed;
             }
         }
-        orderWhere.createdAt = { gte: cutoffDate };
+
+        const orderWhere = {
+            companyId,
+            AND: [
+                {
+                    OR: [
+                        { status: 'RETURNED' },
+                        { turboShipmentStatus: { in: RETURN_TURBO_STATUSES } },
+                        { shipments: { some: { status: { in: RETURN_SHIPMENT_STATUSES } } } }
+                    ]
+                },
+                {
+                    OR: [
+                        { createdAt: { gte: cutoffDate } },
+                        { updatedAt: { gte: cutoffDate } }
+                    ]
+                }
+            ]
+        };
 
         const returnedOrders = await prisma.order.findMany({
             where: orderWhere,
-            select: { id: true, orderNumber: true, customerId: true, createdAt: true, turboTrackingNumber: true }
+            select: {
+                id: true,
+                orderNumber: true,
+                customerId: true,
+                createdAt: true,
+                turboTrackingNumber: true,
+                turboShipmentStatus: true
+            }
         });
 
         if (!returnedOrders.length) return;
 
-        // Ignore partial return mirror orders (e.g. R-ORD-...) if original order exists or already handled
-        const eligibleOrders = returnedOrders.filter(o => !o.orderNumber?.startsWith('R-'));
+        // Include R- partial return orders when their original order has no returnRequest yet
+        const rBaseNumbers = Array.from(new Set(
+            returnedOrders
+                .filter(o => o.orderNumber?.startsWith('R-'))
+                .map(o => o.orderNumber.replace(/^R-/, ''))
+                .filter(Boolean)
+        ));
+        let origOrderNumbersWithRR = new Set();
+        if (rBaseNumbers.length) {
+            const origWithRR = await prisma.returnRequest.findMany({
+                where: {
+                    companyId,
+                    order: { orderNumber: { in: rBaseNumbers } }
+                },
+                select: { order: { select: { orderNumber: true } } }
+            });
+            origOrderNumbersWithRR = new Set(origWithRR.map(r => r.order?.orderNumber).filter(Boolean));
+        }
+
+        const eligibleOrders = returnedOrders.filter(o => {
+            if (!o.orderNumber?.startsWith('R-')) return true;
+            return !origOrderNumbersWithRR.has(o.orderNumber.replace(/^R-/, ''));
+        });
         if (!eligibleOrders.length) return;
 
         const existingReqs = await prisma.returnRequest.findMany({
@@ -227,15 +284,33 @@ async function ensureShippingReturnRequestsSynced(companyId) {
 
         if (!missingOrders.length) return;
 
-        // Resolve shipping company for returned orders from their shipments
+        // Resolve shipping company, tracking number, and received status from shipments (works for all carriers)
         const shipments = await prisma.shipment.findMany({
             where: {
-                orderId: { in: missingOrders.map(o => o.id) },
-                shippingCompanyId: { not: null }
+                orderId: { in: missingOrders.map(o => o.id) }
             },
-            select: { orderId: true, shippingCompanyId: true }
+            select: { orderId: true, shippingCompanyId: true, trackingNumber: true, status: true },
+            orderBy: { updatedAt: 'desc' }
         });
-        const orderShippingCompanyMap = new Map(shipments.map(s => [s.orderId, s.shippingCompanyId]));
+        const orderShipmentMap = new Map();
+        for (const s of shipments) {
+            if (!orderShipmentMap.has(s.orderId)) {
+                orderShipmentMap.set(s.orderId, s);
+            } else if (!orderShipmentMap.get(s.orderId).shippingCompanyId && s.shippingCompanyId) {
+                orderShipmentMap.set(s.orderId, s);
+            }
+        }
+
+        const needsTurboCarrier = missingOrders.some(o => o.turboTrackingNumber && !orderShipmentMap.get(o.id)?.shippingCompanyId);
+        let turboCarrierId = null;
+        if (needsTurboCarrier) {
+            const turboCarrier = await prisma.shippingCompany.findFirst({
+                where: { companyId, OR: [{ slug: 'turbo' }, { providerKey: 'TURBO' }] },
+                select: { id: true }
+            });
+            turboCarrierId = turboCarrier?.id || null;
+        }
+
         let globalFallbackCustomerId = null;
         const records = [];
         for (const o of missingOrders) {
@@ -249,6 +324,9 @@ async function ensureShippingReturnRequestsSynced(companyId) {
             }
 
             if (customerId) {
+                const shipment = orderShipmentMap.get(o.id);
+                const isPartial = Boolean(o.orderNumber?.startsWith('R-'));
+                const isReceived = RECEIVED_RETURN_STATUSES.has(o.turboShipmentStatus) || RECEIVED_RETURN_STATUSES.has(shipment?.status);
                 records.push({
                     companyId,
                     orderId: o.id,
@@ -256,10 +334,10 @@ async function ensureShippingReturnRequestsSynced(companyId) {
                     reasonId: null,
                     status: 'PENDING',
                     responsibleParty: null,
-                    adminNotes: 'مرتجع تلقائي من شركة الشحن',
-                    trackingNumber: o.turboTrackingNumber || null,
-                    shippingCompanyId: orderShippingCompanyMap.get(o.id) || null,
-                    receivedStatus: 'IN_TRANSIT',
+                    adminNotes: isPartial ? 'مرتجع جزئي تلقائي من شركة الشحن' : 'مرتجع تلقائي من شركة الشحن',
+                    trackingNumber: o.turboTrackingNumber || shipment?.trackingNumber || null,
+                    shippingCompanyId: shipment?.shippingCompanyId || (o.turboTrackingNumber ? turboCarrierId : null),
+                    receivedStatus: isReceived ? 'RECEIVED' : 'IN_TRANSIT',
                     createdAt: new Date()
                 });
             }

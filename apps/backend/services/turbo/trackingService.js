@@ -171,13 +171,20 @@ class TrackingService {
         const batchCodes = new Set(shipments.map(s => s.code).filter(Boolean));
         try {
           const prisma = getSharedPrismaClient();
-          const [dbOrders, dbGuestOrders] = await Promise.all([
+          const terminalTurboStatuses = [
+            'delivered', 'cancelled', 'returned', 'returned_received',
+            'returned_destroyed', 'returned_missing', 'remitted', 'archived'
+          ];
+          const activeNotIn = [...terminalTurboStatuses, 'returned_to_company'];
+          // Fetch active shipments FIRST so thousands of returned_to_company rows
+          // can never starve the Cloudflare-throttled /search-order quota.
+          const [activeOrders, activeGuestOrders] = await Promise.all([
             safeQuery(() =>
               prisma.order.findMany({
                 where: {
                   companyId: this.companyId,
                   turboShipmentId: { not: null },
-                  turboShipmentStatus: { notIn: ['delivered', 'cancelled', 'returned', 'remitted', 'archived'] }
+                  turboShipmentStatus: { notIn: activeNotIn }
                 },
                 select: { turboShipmentId: true, turboTrackingNumber: true },
                 // 🚨 PRODUCTION-FIX (turbo-sync-rotation): الأقدم تحديثًا أولى — كده
@@ -192,7 +199,7 @@ class TrackingService {
                 where: {
                   companyId: this.companyId,
                   turboShipmentId: { not: null },
-                  turboShipmentStatus: { notIn: ['delivered', 'cancelled', 'returned', 'remitted', 'archived'] }
+                  turboShipmentStatus: { notIn: activeNotIn }
                 },
                 select: { turboShipmentId: true, turboTrackingNumber: true },
                 orderBy: { updatedAt: 'asc' },
@@ -201,7 +208,22 @@ class TrackingService {
             ).catch(() => [])
           ]);
 
-          const allDbCandidates = [...(dbOrders || []), ...(dbGuestOrders || [])];
+          let allDbCandidates = [...(activeOrders || []), ...(activeGuestOrders || [])];
+          if (allDbCandidates.length < 60) {
+            const fallbackOrders = await safeQuery(() =>
+              prisma.order.findMany({
+                where: {
+                  companyId: this.companyId,
+                  turboShipmentId: { not: null },
+                  turboShipmentStatus: 'returned_to_company'
+                },
+                select: { turboShipmentId: true, turboTrackingNumber: true },
+                orderBy: { updatedAt: 'asc' },
+                take: 60
+              }), 3
+            ).catch(() => []);
+            allDbCandidates = allDbCandidates.concat(fallbackOrders || []);
+          }
           // ☁️ Cloudflare WAF على backoffice.turbo-eg.com بيحظر بـ 429 عند الطلبات
           // المتلاحقة — قللنا حجم الجولة (60 بدل 100) والتزامن (2 بدل 5) مع
           // pacing بين الدفعات وbackoff عند 429. 60/30 دقيقة = ~2,880 كود/يوم.

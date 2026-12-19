@@ -9,7 +9,16 @@ const TurboService = require('./turboService');
 const { syncTurboStatusToOrder } = require('./turboStatusSyncService');
 const { isShipmentNotFoundError } = require('../utils/turbo/errorHandler');
 
-const TERMINAL_TURBO_STATUSES = ['delivered', 'cancelled', 'returned', 'remitted'];
+const TERMINAL_TURBO_STATUSES = [
+  'delivered',
+  'cancelled',
+  'returned',
+  'returned_received',
+  'returned_destroyed',
+  'returned_missing',
+  'remitted',
+  'archived'
+];
 
 class TurboTrackingScheduler {
   constructor() {

@@ -15,12 +15,22 @@ function runSuppressed(fn) {
   return suppressionStorage.run(true, fn);
 }
 
+const NETWORK_RETURN_STATUSES = [
+  'RETURNED',
+  'RETURNED_AT_COMPANY',
+  'RETURNED_RECEIVED',
+  'RETURNED_DAMAGED',
+  'RETURNED_LOST',
+  'RETURNED_TO_COMPANY',
+  'RETURNED_TO_CUSTOMER',
+];
+
 function mapCarrierStatusToStoreStatus(carrierStatus) {
   const norm = String(carrierStatus || '').trim().toUpperCase();
   if (norm === 'DELIVERED') {
     return { orderStatus: 'DELIVERED', paymentStatus: 'COMPLETED', isCancelled: false };
   }
-  if (norm === 'RETURNED') {
+  if (NETWORK_RETURN_STATUSES.includes(norm)) {
     return { orderStatus: 'RETURNED', paymentStatus: null, isCancelled: false };
   }
   if (['IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DISPATCHED', 'SHIPPED'].includes(norm)) {
@@ -115,6 +125,20 @@ async function syncNetworkShipmentToStore(prismaClient, shipmentOrId, toStatus, 
             reason: options.reason || `تحديث حالة الشحنة عبر شبكة MaxP (${normalizedStatus})`,
           },
         });
+
+        if (orderNeedsUpdate && orderStatus === 'RETURNED' && storeOrder.customerId) {
+          try {
+            const orderService = require('../orderService');
+            await orderService.autoCreateReturnRequest(
+              storeOrder,
+              options.actorId || 'SYSTEM',
+              'RETURNED',
+              options.reason || `مرتجع تلقائي من شركة الشحن عبر شبكة MaxP (${normalizedStatus})`
+            );
+          } catch (retErr) {
+            console.warn('⚠️ [NETWORK-SYNC] autoCreateReturnRequest warning:', retErr.message);
+          }
+        }
       } else if (isCancelled) {
         // Record event for cancellation without changing order status
         await prisma.orderStatusHistory.create({

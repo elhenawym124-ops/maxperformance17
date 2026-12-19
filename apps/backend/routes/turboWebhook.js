@@ -4,11 +4,9 @@
  *
  * 🔒 SECURITY (turbo-webhook-tenant-isolation):
  * الهوية تُثبت من التوكن فقط — لا من الطلب.
- * قبل كده كان أي شخص على الإنترنت يقدر يبعت payload فيه رقم طلب أي شركة،
- * والكود يستخرج companyId من الطلب نفسه ويقبل التحديث (تعديل عبر المستأجرين
- * بدون توثيق: status=DELIVERED + paymentStatus=COMPLETED + مسح بيانات المندوب).
- * دلوقتي: توكن صالح ⇒ شركة محددة ⇒ الطلب لازم يكون تابع لنفس الشركة.
- * وبدون توكن: الـ payload يُهمَل (مع تسجيل الحدث) لحين مزامنة الـ scheduler الدورية.
+ * وندعم الحسابات المشتركة (أكثر من شركة تشارك نفس حساب/توكن تربو مثل Flora و Swan و H2m):
+ * نسترجع كل الشركات المطابقة للتوكن (findMany)، ثم نقصر البحث عن الطلب على تلك الشركات فقط.
+ * وبدون توكن صالح: الـ payload يُهمَل (مع تسجيل الحدث) لحين مزامنة الـ scheduler الدورية.
  * مفتاح رجوع طارئ: TURBO_WEBHOOK_ALLOW_UNTOKENED=true
  */
 
@@ -48,7 +46,7 @@ const buildLookupCandidates = (webhookData) =>
     (v) => v !== null && v !== undefined && v !== '' && v !== '0' && v !== 0 && v !== 'undefined'
   );
 
-const findOrderForCompany = async (prisma, companyId, candidates) => {
+const findOrderForCompanies = async (prisma, companyIds, candidates) => {
   if (!candidates.length) return null;
   const orClauses = candidates.flatMap((val) => [
     { orderNumber: String(val) },
@@ -56,8 +54,12 @@ const findOrderForCompany = async (prisma, companyId, candidates) => {
     { turboShipmentId: String(val) },
     { id: String(val) }
   ]);
-  // 🛡️ companyId شرط إلزامي: لا مطابقة عابرة للشركات
-  const where = { companyId, OR: orClauses };
+  // 🛡️ companyId شرط إلزامي في المسار الموثّق: لا مطابقة خارج الشركات المصرح لها بالتوكن
+  const where = Array.isArray(companyIds)
+    ? { companyId: { in: companyIds }, OR: orClauses }
+    : companyIds
+      ? { companyId: companyIds, OR: orClauses }
+      : { OR: orClauses };
 
   const order = await safeQuery(
     () => prisma.order.findFirst({ where, select: { id: true, orderNumber: true, companyId: true } }),
@@ -119,32 +121,30 @@ router.post(['/webhook', '/'], async (req, res) => {
     const token = extractWebhookToken(req);
     const prisma = getSharedPrismaClient();
 
-    // 1️⃣ إثبات هوية الشركة من التوكن (لا من الطلب)
-    const company = token
+    // 1️⃣ إثبات هوية الشركات المصرح لها من التوكن (يدعم الحسابات المشتركة بأمان)
+    const authorizedCompanies = token
       ? await safeQuery(
           () =>
-            prisma.company.findFirst({
+            prisma.company.findMany({
               where: { OR: [{ turboWebhookToken: token }, { turboApiKey: token }] },
               select: { id: true, name: true }
             }),
           3
         )
-      : null;
+      : [];
 
-    if (!company) {
+    if (!authorizedCompanies.length) {
       if (!allowUntokenedWebhook()) {
-        // 🔒 لا توكن صالح ⇒ لا تعديل حالة. المزامنة الدورية (30 دقيقة) تعوّض.
         console.warn(
           `🔒 [TURBO-WEBHOOK] Rejected unauthenticated webhook for order "${searchOrderNumber}" (no valid tenant token). Periodic Turbo scheduler will reconcile status.`
         );
         return;
       }
 
-      // ⚠️ مسار رجوع طارئ فقط — نفس السلوك القديم غير الآمن
       console.warn(
         `⚠️ [TURBO-WEBHOOK] TURBO_WEBHOOK_ALLOW_UNTOKENED=true — accepting unauthenticated webhook for order "${searchOrderNumber}" (legacy mode)`
       );
-      const legacyMatch = await findOrderForCompany(prisma, undefined, buildLookupCandidates(webhookData));
+      const legacyMatch = await findOrderForCompanies(prisma, undefined, buildLookupCandidates(webhookData));
       if (!legacyMatch) {
         console.warn(`🔒 [TURBO-WEBHOOK] Dropping untrusted webhook for order "${searchOrderNumber}": no matching order.`);
         return;
@@ -158,23 +158,28 @@ router.post(['/webhook', '/'], async (req, res) => {
       return;
     }
 
-    // 2️⃣ الطلب لازم يكون تابع لنفس الشركة المثبتة بالتوكن
-    const match = await findOrderForCompany(prisma, company.id, buildLookupCandidates(webhookData));
+    const authorizedIds = authorizedCompanies.map((c) => c.id);
+    const companyById = new Map(authorizedCompanies.map((c) => [c.id, c]));
+
+    // 2️⃣ الطلب لازم يكون تابع لإحدى الشركات المثبتة بالتوكن فقط
+    const match = await findOrderForCompanies(prisma, authorizedIds, buildLookupCandidates(webhookData));
     if (!match) {
+      const names = authorizedCompanies.map((c) => `${c.name} (${c.id})`).join(', ');
       console.warn(
-        `🔒 [TURBO-WEBHOOK] Token is valid for ${company.name} (${company.id}) but order "${searchOrderNumber}" does not belong to it — dropped.`
+        `🔒 [TURBO-WEBHOOK] Token is valid for [${names}] but order "${searchOrderNumber}" does not belong to any of them — dropped.`
       );
       return;
     }
 
+    const matchedCompany = companyById.get(match.record.companyId);
     console.log(
-      `📦 [TURBO-WEBHOOK] ${company.name} → ${match.kind} ${match.record.orderNumber} | turbo=${turboOrderNumber || '-'} status=${statusCode}`
+      `📦 [TURBO-WEBHOOK] ${matchedCompany?.name || match.record.companyId} → ${match.kind} ${match.record.orderNumber} | turbo=${turboOrderNumber || '-'} status=${statusCode}`
     );
 
     await enqueueSync({
       searchOrderNumber,
       turboOrderNumber,
-      companyId: company.id,
+      companyId: match.record.companyId,
       webhookData
     });
   } catch (error) {
