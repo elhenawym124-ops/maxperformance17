@@ -141,8 +141,9 @@ const getSummary = async (req, res) => {
     if (!companyId) return res.status(400).json({ success: false, message: 'معرف الشركة مفقود' });
     const prisma = getSharedPrismaClient();
 
+    // Only working carriers belong on the settlement screen (cards + KPIs).
     const companies = await prisma.shippingCompany.findMany({
-      where: { companyId },
+      where: { companyId, isActive: true },
       select: { id: true, name: true, providerKey: true }
     });
 
@@ -258,7 +259,12 @@ const listOrders = async (req, res) => {
     if (includeShipments) {
       // Internal-courier shipments settle exclusively through the fleet module
       // (courier custody → treasury remittance); they must never appear here.
-      const shipmentWhere = { companyId, carrierType: { not: 'INTERNAL_COURIER' } };
+      // Keep the orders list on the same carriers as the summary cards above.
+      const shipmentWhere = {
+        companyId,
+        carrierType: { not: 'INTERNAL_COURIER' },
+        shippingCompany: { is: { isActive: true } }
+      };
       if (!isTurboFilter && shippingCompanyId) shipmentWhere.shippingCompanyId = shippingCompanyId;
 
       // Turbo settlements written before the Shipment ledger live on the order's

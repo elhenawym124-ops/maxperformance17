@@ -70,6 +70,10 @@ describe('shippingSettlementController', () => {
       await getSummary(baseReq(), res);
 
       expect(res.status).not.toHaveBeenCalled();
+      expect(mockPrisma.shippingCompany.findMany).toHaveBeenCalledWith({
+        where: { companyId: 'c-1', isActive: true },
+        select: { id: true, name: true, providerKey: true },
+      });
       const data = res.json.mock.calls[0][0].data;
       expect(data).toHaveLength(2);
 
@@ -224,6 +228,24 @@ describe('shippingSettlementController', () => {
         providerKey: 'BOSTA',
       });
       expect(body.data[0].cost).toBe(25);
+    });
+
+    test('lists shipment rows for active carriers only', async () => {
+      mockPrisma.shipment.findMany.mockResolvedValue([]);
+      mockPrisma.order.findMany.mockResolvedValue([]);
+
+      const res = mockRes();
+      await listOrders(
+        baseReq({ query: { page: '1', limit: '20', shippingCompanyId: 'sc-inactive' } }),
+        res,
+      );
+
+      const where = mockPrisma.shipment.findMany.mock.calls[0][0].where;
+      expect(where).toMatchObject({
+        companyId: 'c-1',
+        shippingCompanyId: 'sc-inactive',
+        shippingCompany: { is: { isActive: true } },
+      });
     });
 
     test('settlementStatus=SETTLED accepts Shipment and legacy Turbo settlements', async () => {
