@@ -67,6 +67,27 @@ def _compute_next_run_utc(
     return (now_utc + timedelta(minutes=max(15, interval_minutes))).replace(tzinfo=None)
 
 
+async def _resolve_meta_session_id(client: Any, company_id: str, explicit: str | None = None) -> str | None:
+    """Resolve explicit or first connected META_CLOUD WhatsApp session ID for the tenant."""
+    if explicit and explicit.strip():
+        return explicit.strip()
+    try:
+        res = await client._request("GET", "/api/v1/whatsapp/sessions", params={"companyId": company_id})
+        rows = res.get("sessions", res.get("data", res)) if isinstance(res, dict) else res
+        if isinstance(rows, list):
+            for s in rows:
+                if not isinstance(s, dict):
+                    continue
+                if str(s.get("provider") or "").upper() == "META_CLOUD" and str(s.get("status") or "").upper() == "CONNECTED":
+                    return str(s.get("id") or "") or None
+            for s in rows:
+                if isinstance(s, dict) and str(s.get("provider") or "").upper() == "META_CLOUD":
+                    return str(s.get("id") or "") or None
+    except Exception as exc:
+        logger.warning("resolve_meta_session_failed", company_id=company_id, error=str(exc))
+    return None
+
+
 class FacebookBroadcast24hManageInput(BaseModel):
     action: Literal[
         "PREVIEW_ACTIVE_24H",
@@ -78,9 +99,18 @@ class FacebookBroadcast24hManageInput(BaseModel):
         description=(
             "Action: PREVIEW_ACTIVE_24H (inspect count of active Messenger conversations within 24h), "
             "LIST_CAMPAIGNS, GET_ANALYTICS, or CREATE_AND_SEND_24H (one-shot, scheduled, or recurring "
-            "daily/weekly 24h broadcast — REQUIRES MERCHANT APPROVAL)."
+            "daily/weekly broadcast on channel='facebook' 24h window OR channel='whatsapp' with approved "
+            "Meta HSM wa_template_name — REQUIRES MERCHANT APPROVAL)."
         ),
     )
+    channel: Literal["facebook", "whatsapp"] = Field(
+        default="facebook",
+        description="Broadcast channel: 'facebook' (24h Messenger window) or 'whatsapp' (requires approved wa_template_name)",
+    )
+    wa_template_name: str | None = Field(default=None, description="Approved Meta WhatsApp template name (required when channel='whatsapp')")
+    wa_language_code: str = Field(default="ar", description="WhatsApp template language code (default 'ar')")
+    whatsapp_session_id: str | None = Field(default=None, description="Optional Meta WhatsApp session ID (auto-resolved if omitted)")
+    audience_list_id: str | None = Field(default=None, description="Optional saved broadcast customer list ID (for WhatsApp campaigns)")
     campaign_name: str | None = Field(default=None, description="Campaign name for CREATE_AND_SEND_24H")
     message: str | None = Field(default=None, description="Arabic broadcast message text (supports {firstName})")
     scheduled_at: str | None = Field(default=None, description="Optional ISO timestamp for one-shot scheduled send")
@@ -98,7 +128,7 @@ class FacebookBroadcast24hManageInput(BaseModel):
 
 
 async def facebook_broadcast_24h_manage(input_data: FacebookBroadcast24hManageInput) -> dict[str, Any]:
-    """Manage Facebook Messenger 24-hour active-window broadcasts (one-shot, scheduled, recurring) and analytics."""
+    """Manage Facebook 24h Messenger & WhatsApp Meta-template broadcasts (one-shot, scheduled, recurring) and analytics."""
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "COMPANY_ID_REQUIRED"}
@@ -152,10 +182,17 @@ async def facebook_broadcast_24h_manage(input_data: FacebookBroadcast24hManageIn
             data = res.get("data", res) if isinstance(res, dict) else res
             return {"success": True, "action": "GET_ANALYTICS", "analytics": data}
 
-        # CREATE_AND_SEND_24H — fail-closed Meta 24h window guard + empty-audience guard (for immediate send)
+        channel = (input_data.channel or "facebook").strip().lower()
+        is_wa = channel == "whatsapp"
+        if is_wa and not (input_data.wa_template_name or "").strip():
+            return {"success": False, "error": "WA_TEMPLATE_NAME_REQUIRED"}
+
+        # CREATE_AND_SEND_24H — fail-closed Meta 24h window guard (Facebook) / HSM template guard (WhatsApp)
         msg = (input_data.message or "").strip()
-        if not msg:
+        if not msg and not is_wa:
             return {"success": False, "error": "MESSAGE_TEXT_REQUIRED"}
+        if is_wa and not msg:
+            msg = f"WhatsApp broadcast: {input_data.wa_template_name.strip()}"
 
         recurrence = (input_data.recurrence or "none").strip().lower()
         is_recurring = recurrence in ("daily", "weekly", "monthly")
@@ -165,36 +202,56 @@ async def facebook_broadcast_24h_manage(input_data: FacebookBroadcast24hManageIn
             if not (0 <= int(input_data.send_minute or 0) <= 59):
                 return {"success": False, "error": "INVALID_SEND_MINUTE_0_59"}
 
-        lists_res = await client._request("GET", "/api/v1/broadcast/customer-lists", params=params_base)
-        lists_data = lists_res.get("data", lists_res) if isinstance(lists_res, dict) else lists_res
         active_24h_count = 0
-        if isinstance(lists_data, list):
-            for item in lists_data:
-                if isinstance(item, dict) and item.get("id") == "active-24h":
-                    active_24h_count = int(item.get("count") or 0)
-                    break
+        if not is_wa:
+            lists_res = await client._request("GET", "/api/v1/broadcast/customer-lists", params=params_base)
+            lists_data = lists_res.get("data", lists_res) if isinstance(lists_res, dict) else lists_res
+            if isinstance(lists_data, list):
+                for item in lists_data:
+                    if isinstance(item, dict) and item.get("id") == "active-24h":
+                        active_24h_count = int(item.get("count") or 0)
+                        break
 
-        if active_24h_count <= 0 and not input_data.scheduled_at and not is_recurring:
-            return {
-                "success": False,
-                "error": "EMPTY_AUDIENCE_24H",
-                "active24hCount": 0,
-            }
+            if active_24h_count <= 0 and not input_data.scheduled_at and not is_recurring:
+                return {
+                    "success": False,
+                    "error": "EMPTY_AUDIENCE_24H",
+                    "active24hCount": 0,
+                }
 
         capped_max = max(1, min(5000, int(input_data.max_recipients or 500)))
-        create_payload: dict[str, Any] = {
-            "companyId": company_id,
-            "name": (input_data.campaign_name or "Facebook 24h Broadcast").strip()[:120],
-            "channel": "facebook",
-            "message": msg,
-            # Backend broadcastController requires targetAudience='all' + audienceMode='dynamic'
-            # so prepareCampaignRecipients computes live <=24h active Facebook threads server-side.
-            "targetAudience": "all",
-            "audienceMode": "dynamic",
-            "audienceCriteria": {"type": "active", "hours": 24},
-            "onlyNew": bool(input_data.only_new) if input_data.only_new is not None else is_recurring,
-            "maxRecipientsPerRun": capped_max,
-        }
+        if is_wa:
+            wa_session = await _resolve_meta_session_id(client, company_id, input_data.whatsapp_session_id)
+            create_payload: dict[str, Any] = {
+                "companyId": company_id,
+                "name": (input_data.campaign_name or f"WA Broadcast {input_data.wa_template_name}").strip()[:120],
+                "channel": "whatsapp",
+                "message": msg,
+                "waTemplateName": input_data.wa_template_name.strip(),
+                "waLanguageCode": (input_data.wa_language_code or "ar").strip(),
+                "targetAudience": input_data.audience_list_id or "all",
+                "audienceMode": "dynamic" if input_data.audience_list_id else "fixed",
+                "onlyNew": bool(input_data.only_new) if input_data.only_new is not None else is_recurring,
+                "maxRecipientsPerRun": capped_max,
+            }
+            if wa_session:
+                create_payload["whatsAppSessionId"] = wa_session
+            if input_data.audience_list_id:
+                create_payload["audienceListId"] = input_data.audience_list_id
+        else:
+            create_payload = {
+                "companyId": company_id,
+                "name": (input_data.campaign_name or "Facebook 24h Broadcast").strip()[:120],
+                "channel": "facebook",
+                "message": msg,
+                # Backend broadcastController requires targetAudience='all' + audienceMode='dynamic'
+                # so prepareCampaignRecipients computes live <=24h active Facebook threads server-side.
+                "targetAudience": "all",
+                "audienceMode": "dynamic",
+                "audienceCriteria": {"type": "active", "hours": 24},
+                "onlyNew": bool(input_data.only_new) if input_data.only_new is not None else is_recurring,
+                "maxRecipientsPerRun": capped_max,
+            }
         if is_recurring:
             create_payload["recurrence"] = recurrence
             create_payload["recurrenceInterval"] = max(1, min(12, int(input_data.recurrence_interval or 1)))
@@ -213,6 +270,7 @@ async def facebook_broadcast_24h_manage(input_data: FacebookBroadcast24hManageIn
             return {
                 "success": True,
                 "action": "CREATE_AND_SEND_24H",
+                "channel": channel,
                 "status": "recurring_scheduled",
                 "campaignId": campaign_id,
                 "recurrence": recurrence,
@@ -227,6 +285,7 @@ async def facebook_broadcast_24h_manage(input_data: FacebookBroadcast24hManageIn
             return {
                 "success": True,
                 "action": "CREATE_AND_SEND_24H",
+                "channel": channel,
                 "status": "scheduled",
                 "campaignId": campaign_id,
                 "scheduledAt": input_data.scheduled_at,
@@ -241,6 +300,7 @@ async def facebook_broadcast_24h_manage(input_data: FacebookBroadcast24hManageIn
         return {
             "success": True,
             "action": "CREATE_AND_SEND_24H",
+            "channel": channel,
             "status": "sending",
             "campaignId": campaign_id,
             "active24hCount": active_24h_count,
@@ -547,6 +607,7 @@ class GrowthAutomationManageInput(BaseModel):
         "BIND_META_TEMPLATE",
         "LIST_FLOWS",
         "CREATE_FLOW",
+        "TOGGLE_FLOW",
         "ADD_FLOW_STEP",
         "LIST_SCHEDULES",
         "UPSERT_SCHEDULE",
@@ -671,9 +732,13 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
             }
 
         if action == "LIST_META_TEMPLATES":
+            resolved_session = await _resolve_meta_session_id(client, company_id, input_data.session_id)
+            meta_params: dict[str, Any] = {"companyId": company_id}
+            if resolved_session:
+                meta_params["sessionId"] = resolved_session
             local_res, meta_res = await asyncio.gather(
                 client._request("GET", "/api/v1/whatsapp-notifications/templates", params={"companyId": company_id}),
-                client._request("GET", "/api/v1/whatsapp-notifications/templates/meta-available", params={"companyId": company_id}),
+                client._request("GET", "/api/v1/whatsapp-notifications/templates/meta-available", params=meta_params),
                 return_exceptions=True,
             )
             local_list = []
@@ -799,6 +864,24 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
                 },
             )
             return {"success": True, "action": action, "result": res}
+
+        if action == "TOGGLE_FLOW":
+            if not input_data.flow_id:
+                return {"success": False, "error": "FLOW_ID_REQUIRED"}
+            if input_data.enabled is None:
+                return {"success": False, "error": "ENABLED_FLAG_REQUIRED"}
+            res = await client._request(
+                "PUT",
+                f"/api/v1/whatsapp/automation/flows/{input_data.flow_id}",
+                json_body={"companyId": company_id, "isEnabled": bool(input_data.enabled)},
+            )
+            return {
+                "success": True,
+                "action": action,
+                "flowId": input_data.flow_id,
+                "isEnabled": bool(input_data.enabled),
+                "result": res,
+            }
 
         if action == "ADD_FLOW_STEP":
             if not input_data.flow_id:

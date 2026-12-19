@@ -3,7 +3,7 @@
 ## 1. برودكاست فيسبوك 24 ساعة (`facebook_broadcast_24h_manage`)
 - `PREVIEW_ACTIVE_24H`: فحص عدد العملاء النشطين على ماسنجر خلال آخر 24 ساعة قبل إنشاء أي حملة.
 - `LIST_CAMPAIGNS` / `GET_ANALYTICS`: مراجعة الحملات السابقة ونسب الوصول والفتح.
-- `CREATE_AND_SEND_24H`: إنشاء وإرسال حملة فورية أو مجدولة مرة واحدة (`scheduled_at`) أو متكررة تلقائياً (`recurrence: daily|weekly|monthly`, `send_hour`, `send_minute`, `only_new`) داخل نافذة 24 ساعة فقط (**يتطلب اعتماد التاجر**).
+- `CREATE_AND_SEND_24H`: إنشاء وإرسال حملة فورية أو مجدولة مرة واحدة (`scheduled_at`) أو متكررة تلقائياً (`recurrence: daily|weekly|monthly`, `send_hour`, `send_minute`, `only_new`) على قناة `facebook` (نافذة 24 ساعة) أو `whatsapp` (بقالب ميتا معتمد `wa_template_name` + `audience_list_id`) (**يتطلب اعتماد التاجر**).
 
 ## 2. نظام الولاء والكاش باك وإعادة الاستهداف (`loyalty_retention_manage`)
 - قراءة فورية: `OVERVIEW` (البرامج، المستويات، إعدادات الكاش باك والنقاط، مفاتيح `loyalty-config`، وإعدادات وأعداد إعادة الاستهداف)، `LIST_CUSTOMERS`، `RE_ENGAGEMENT_PROSPECTS`، `CUSTOMER_PORTAL`، `GET_NOTIFICATION_SCHEDULES`.
@@ -18,7 +18,7 @@
 - تعديل واعتماد (**يتطلب اعتماد التاجر**):
   - `TOGGLE_WHATSAPP_ENGINE`: تشغيل/إيقاف محركات `lead_followup`، `abandoned_cart`، `order_lifecycle`، `product_auto_send`، `retention_cadence`، `birthday_automation`، `occasions_campaigns`.
   - `CREATE_META_TEMPLATE` (مع خيار `publish_to_meta=true`)، `SYNC_META_TEMPLATES`، `BIND_META_TEMPLATE` لإنشاء وربط قوالب ميتا واتساب.
-  - `CREATE_FLOW`، `ADD_FLOW_STEP` لبناء خطوات رحلة العميل وما بعد الشراء كاملة.
+  - `CREATE_FLOW`، `TOGGLE_FLOW`، `ADD_FLOW_STEP` لبناء وتفعيل/إيقاف خطوات رحلة العميل وما بعد الشراء كاملة.
   - `UPSERT_SCHEDULE` / `TOGGLE_SCHEDULE`: جدولة حقيقية في `ai_agent_schedules` (`DAILY` بتوقيت `Africa/Cairo` أو `INTERVAL` بحد أدنى 15 دقيقة).
 
 ## 4. ما بعد البيع والسلات المتروكة وقمع البيع وAOV

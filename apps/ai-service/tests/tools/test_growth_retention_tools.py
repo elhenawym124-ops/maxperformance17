@@ -43,6 +43,7 @@ def test_growth_retention_tools_classified_fail_closed():
     assert is_read_action("growth_automation_manage", {"action": "SYNC_META_TEMPLATES"}) is False
     assert is_read_action("growth_automation_manage", {"action": "BIND_META_TEMPLATE"}) is False
     assert is_read_action("growth_automation_manage", {"action": "CREATE_FLOW"}) is False
+    assert is_read_action("growth_automation_manage", {"action": "TOGGLE_FLOW"}) is False
     assert is_read_action("growth_automation_manage", {"action": "ADD_FLOW_STEP"}) is False
     assert is_read_action("growth_automation_manage", {"action": "UPSERT_SCHEDULE"}) is False
     assert is_read_action("growth_automation_manage", {"action": "TOGGLE_SCHEDULE"}) is False
@@ -326,3 +327,68 @@ async def test_growth_automation_meta_templates_and_flows():
         assert ov["success"] is True
         assert ov["overview"]["enginesCount"] == 8
         assert "items" not in ov["overview"]["engines"][0]
+
+
+@pytest.mark.asyncio
+async def test_whatsapp_scheduled_broadcast_toggle_flow_and_auto_session():
+    fake_client = AsyncMock()
+    fake_client._request = AsyncMock(side_effect=[
+        {"sessions": [{"id": "sess_meta_1", "provider": "META_CLOUD", "status": "CONNECTED"}]},
+        {"data": {"id": "camp_wa_1", "nextRunAt": "2026-12-20T17:00:00Z"}},
+        {"success": True, "data": {"id": "flow_1", "isEnabled": True}},
+        {"sessions": [{"id": "sess_meta_1", "provider": "META_CLOUD", "status": "CONNECTED"}]},
+        {"templates": [{"id": "l1", "name": "Local 1"}]},
+        {"templates": [{"name": "meta_approved_1", "status": "APPROVED", "category": "UTILITY", "language": "ar"}]},
+    ])
+    with patch("src.tools.definitions.growth_retention.get_backend_client", return_value=fake_client):
+        wa_missing = await facebook_broadcast_24h_manage(
+            FacebookBroadcast24hManageInput(
+                action="CREATE_AND_SEND_24H",
+                channel="whatsapp",
+                company_id="comp_swan",
+            )
+        )
+        assert wa_missing["success"] is False
+        assert wa_missing["error"] == "WA_TEMPLATE_NAME_REQUIRED"
+
+        wa_ok = await facebook_broadcast_24h_manage(
+            FacebookBroadcast24hManageInput(
+                action="CREATE_AND_SEND_24H",
+                channel="whatsapp",
+                wa_template_name="loyalty_reminder_v1",
+                audience_list_id="list_points_3826",
+                recurrence="weekly",
+                send_hour=19,
+                send_minute=0,
+                company_id="comp_swan",
+            )
+        )
+        assert wa_ok["success"] is True
+        assert wa_ok["channel"] == "whatsapp"
+        assert wa_ok["status"] == "recurring_scheduled"
+        wa_body = fake_client._request.await_args_list[1].kwargs["json_body"]
+        assert wa_body["channel"] == "whatsapp"
+        assert wa_body["waTemplateName"] == "loyalty_reminder_v1"
+        assert wa_body["whatsAppSessionId"] == "sess_meta_1"
+        assert wa_body["audienceListId"] == "list_points_3826"
+        assert wa_body["recurrence"] == "weekly"
+
+        tf_res = await growth_automation_manage(
+            GrowthAutomationManageInput(
+                action="TOGGLE_FLOW",
+                flow_id="flow_1",
+                enabled=True,
+                company_id="comp_swan",
+            )
+        )
+        assert tf_res["success"] is True
+        assert fake_client._request.await_args_list[2].args == ("PUT", "/api/v1/whatsapp/automation/flows/flow_1")
+        assert fake_client._request.await_args_list[2].kwargs["json_body"] == {"companyId": "comp_swan", "isEnabled": True}
+
+        tpl_res = await growth_automation_manage(
+            GrowthAutomationManageInput(action="LIST_META_TEMPLATES", company_id="comp_swan")
+        )
+        assert tpl_res["success"] is True
+        assert tpl_res["metaAvailableCount"] == 1
+        assert tpl_res["metaError"] is None
+        assert fake_client._request.await_args_list[5].kwargs["params"]["sessionId"] == "sess_meta_1"
