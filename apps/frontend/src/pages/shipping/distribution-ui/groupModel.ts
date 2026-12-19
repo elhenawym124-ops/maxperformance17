@@ -123,30 +123,33 @@ export const blankMember = (carrierId: string, index: number): MemberEditor => (
   batchOrder: String(index),
 });
 
-export const blankEditor = (carriers: CarrierOption[]): GroupEditorState => ({
-  name: "",
-  isActive: true,
-  priority: "100",
-  strategy: "ROUND_ROBIN",
-  resetPeriod: "NONE",
-  onExhausted: "NEXT_MEMBER",
-  allowCarrierFallback: false,
-  scopeGovs: "",
-  scopeExcluded: "",
-  scopeCities: "",
-  scopeStoreIds: "",
-  minCod: "",
-  maxCod: "",
-  minWeight: "",
-  maxWeight: "",
-  weekdays: [],
-  hourStart: "",
-  hourEnd: "",
-  productIds: "",
-  excludeProductIds: "",
-  fallbackCarrierIds: [],
-  members: carriers.length > 0 ? [blankMember(carriers[0].id, 0)] : [],
-});
+export const blankEditor = (carriers: CarrierOption[]): GroupEditorState => {
+  const firstCarrier = carriers[0];
+  return {
+    name: "",
+    isActive: true,
+    priority: "100",
+    strategy: "ROUND_ROBIN",
+    resetPeriod: "NONE",
+    onExhausted: "NEXT_MEMBER",
+    allowCarrierFallback: false,
+    scopeGovs: "",
+    scopeExcluded: "",
+    scopeCities: "",
+    scopeStoreIds: "",
+    minCod: "",
+    maxCod: "",
+    minWeight: "",
+    maxWeight: "",
+    weekdays: [],
+    hourStart: "",
+    hourEnd: "",
+    productIds: "",
+    excludeProductIds: "",
+    fallbackCarrierIds: [],
+    members: firstCarrier ? [blankMember(firstCarrier.id, 0)] : [],
+  };
+};
 
 export const editorFromGroup = (group: DistributionGroup): GroupEditorState => {
   const scope = group.scope && typeof group.scope === "object" ? group.scope : {};
@@ -189,8 +192,24 @@ export const editorFromGroup = (group: DistributionGroup): GroupEditorState => {
   };
 };
 
+interface GroupScopePayload {
+  governorates?: string[];
+  excludedGovernorates?: string[];
+  cities?: string[];
+  storeIds?: string[];
+  minCod?: number;
+  maxCod?: number;
+  minWeightKg?: number;
+  maxWeightKg?: number;
+  weekdays?: number[];
+  hourStart?: number;
+  hourEnd?: number;
+  productIds?: string[];
+  excludeProductIds?: string[];
+}
+
 export const buildGroupPayload = (editor: GroupEditorState) => {
-  const scope: Record<string, unknown> = {};
+  const scope: GroupScopePayload = {};
   const govs = textToList(editor.scopeGovs);
   const excluded = textToList(editor.scopeExcluded);
   const cities = textToList(editor.scopeCities);
