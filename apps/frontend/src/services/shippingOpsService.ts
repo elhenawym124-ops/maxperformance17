@@ -666,6 +666,8 @@ export interface DeliveryFailureReasonItem {
 export interface PublicTrackingResponse {
   waybill: string;
   trackingNumber: string;
+  carrierName?: string | null;
+  carrierProviderKey?: string | null;
   status: string;
   customerStatus?: string;
   customerStatusEn?: string;

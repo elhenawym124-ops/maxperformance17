@@ -67,6 +67,8 @@ describe('Public Shipment Tracking (SHIP-W3 Acceptance Gates 1-3)', () => {
         barcode: 'WB-CAIRO-9921',
         trackingNumber: 'TRK-2026-X9921',
         status: 'OUT_FOR_DELIVERY',
+        carrierType: 'QP_EXPRESS',
+        shippingCompany: { name: 'QP Express', providerKey: 'QP_EXPRESS' },
         recipientName: 'أحمد محمد علي',
         recipientPhone: '01012345432',
         destinationGovernorate: 'القاهرة',
@@ -113,6 +115,8 @@ describe('Public Shipment Tracking (SHIP-W3 Acceptance Gates 1-3)', () => {
       expect(data.waybill).toBe('WB-CAIRO-9921');
       expect(data.trackingNumber).toBe('TRK-2026-X9921');
       expect(data.status).toBe('OUT_FOR_DELIVERY');
+      expect(data.carrierName).toBe('QP Express');
+      expect(data.carrierProviderKey).toBe('QP_EXPRESS');
 
       // 2. Destination
       expect(data.destinationGovernorate).toBe('القاهرة');

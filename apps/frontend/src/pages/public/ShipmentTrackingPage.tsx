@@ -257,6 +257,12 @@ export const ShipmentTrackingPage: React.FC = () => {
                       {trackingData.waybill}
                     </span>
                   </div>
+                  {trackingData.carrierName ? (
+                    <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300" data-testid="public-tracking-carrier">
+                      <span className="text-slate-400 dark:text-slate-500">شركة الشحن:</span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-100">{trackingData.carrierName}</span>
+                    </div>
+                  ) : null}
                 </div>
 
                 {statusConfig && (

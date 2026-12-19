@@ -5,6 +5,7 @@
  */
 
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
+const { getCarrierLabel } = require('../utils/carrierLabels');
 
 /**
  * Mask recipient name: first name + first character of family name + asterisks
@@ -72,6 +73,8 @@ async function trackShipmentByWaybill(req, res) {
         recipientPhone: true,
         destinationGovernorate: true,
         destinationCity: true,
+        carrierType: true,
+        shippingCompany: { select: { name: true, providerKey: true } },
         updatedAt: true,
         createdAt: true,
         events: {
@@ -101,12 +104,18 @@ async function trackShipmentByWaybill(req, res) {
     const waybill = shipment.barcode || shipment.trackingNumber;
     const { getCustomerFacingStatus } = require('../services/shipping/shippingStatusMachine');
     const customerStatus = getCustomerFacingStatus(shipment.status);
+    const carrierProviderKey = shipment.shippingCompany?.providerKey || shipment.carrierType || null;
+    const carrierName =
+      shipment.shippingCompany?.name ||
+      (carrierProviderKey ? getCarrierLabel(carrierProviderKey, carrierProviderKey) : null);
 
     return res.json({
       success: true,
       data: {
         waybill,
         trackingNumber: shipment.trackingNumber,
+        carrierName,
+        carrierProviderKey,
         status: shipment.status,
         customerStatus: customerStatus.customerLabelAr,
         statusLabel: customerStatus.labelAr,
