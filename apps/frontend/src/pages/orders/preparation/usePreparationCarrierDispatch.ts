@@ -28,7 +28,9 @@ export function usePreparationCarrierDispatch({
 
   const fetchActiveCarriers = useCallback(async () => {
     try {
-      const res = await apiClient.get("/shipping-companies/active-carriers");
+      const res = await apiClient.get("/shipping-companies/active-carriers", {
+        params: { includeAllAccounts: "true" },
+      });
       if (res.data?.success) {
         setActiveCarriers(res.data.data || []);
       }
@@ -60,72 +62,45 @@ export function usePreparationCarrierDispatch({
 
       try {
         setSendingToTurbo(true);
-        let response: {
+        const response: {
           data?: {
             success?: boolean;
             data?: {
               success?: number;
               failed?: number;
+              skipped?: number;
               results?: {
+                success?: Array<{ orderNumber: string; trackingNumber?: string | null }>;
                 failed?: Array<{ orderNumber: string; error?: string; reason?: string }>;
                 skipped?: Array<{ orderNumber: string; reason?: string }>;
               };
             };
             error?: string;
           };
-        };
-
-        if (carrier.providerKey === "QP_EXPRESS") {
-          response = await apiClient.post("/qp-express/bulk/create-shipments", {
-            orderIds: selectedOrders,
-          });
-        } else if (carrier.providerKey === "LG_EXPRESS") {
-          response = await apiClient.post("/lg/bulk/create-shipments", {
-            orderIds: selectedOrders,
-          });
-        } else if (carrier.providerKey === "BOSTA") {
-          response = await apiClient.post("/bosta/bulk/create-shipments", {
-            orderIds: selectedOrders,
-          });
-        } else if (carrier.providerKey === "TURBO") {
-          response = await apiClient.post("/turbo/bulk/create-shipments", {
-            orderIds: selectedOrders,
-          });
-        } else if (carrier.providerKey === "MEGA") {
-          response = await apiClient.post("/mega/bulk/create-shipments", {
-            orderIds: selectedOrders,
-          });
-        } else {
-          let successCount = 0;
-          for (const orderId of selectedOrders) {
-            try {
-              await apiClient.post("/shipments/create", {
-                orderId,
-                shippingCompanyId: carrier.id,
-              });
-              successCount++;
-            } catch (err) {
-              console.warn(`Failed to create shipment for order ${orderId}:`, err);
-            }
-          }
-          response = {
-            data: {
-              success: true,
-              data: { success: successCount, failed: selectedOrders.length - successCount },
-            },
-          };
-        }
+        } = await apiClient.post("/shipments/bulk-dispatch", {
+          orderIds: selectedOrders,
+          shippingCompanyId: carrier.id,
+        });
 
         if (response.data?.success) {
           const data = response.data.data || {};
-          const successCount = data.success ?? selectedOrders.length;
-          const failedCount = data.failed ?? 0;
-          const failedList = data.results?.failed || [];
+          const successCount = Number(data.success ?? 0);
+          const failedCount = Number(data.failed ?? 0);
+          const skippedCount = Number(data.skipped ?? 0);
+          const failedList: Array<{ orderNumber: string; error?: string; reason?: string }> =
+            data.results?.failed || [];
+          const skippedList: Array<{ orderNumber: string; reason?: string }> =
+            data.results?.skipped || [];
 
-          toast.success(
-            `تم بنجاح إرسال ${successCount} طلب إلى ${carrier.name}` +
-              (failedCount > 0 ? ` (فشل ${failedCount})` : ""),
-          );
+          if (successCount > 0) {
+            toast.success(
+              `تم بنجاح إرسال ${successCount} طلب إلى ${carrier.name}` +
+                (failedCount > 0 ? ` (فشل ${failedCount})` : "") +
+                (skippedCount > 0 ? ` (تم تخطي ${skippedCount})` : ""),
+            );
+          } else if (failedCount === 0 && skippedCount > 0) {
+            toast.warning(`لم يُرسل أي طلب جديد إلى ${carrier.name}`);
+          }
 
           if (failedList.length > 0) {
             const preview = failedList
@@ -135,12 +110,26 @@ export function usePreparationCarrierDispatch({
             const remainder = failedList.length > 5 ? `\n... و ${failedList.length - 5} طلبات أخرى` : "";
             toast.error(
               `تعذر إرسال ${failedList.length} طلب إلى ${carrier.name}:\n${preview}${remainder}`,
+              { duration: 12000 },
+            );
+          }
+
+          if (skippedList.length > 0) {
+            const preview = skippedList
+              .slice(0, 5)
+              .map((item) => `• طلب #${item.orderNumber}: ${item.reason || "تم تخطيه"}`)
+              .join("\n");
+            const remainder = skippedList.length > 5 ? `\n... و ${skippedList.length - 5} طلبات أخرى` : "";
+            toast.warning(
+              `تم تخطي ${skippedList.length} طلب:\n${preview}${remainder}`,
               { duration: 10000 },
             );
           }
 
-          setShowDispatchModal(false);
-          clearBulkControls();
+          if (failedCount === 0) {
+            setShowDispatchModal(false);
+            clearBulkControls();
+          }
           void fetchAll();
         } else {
           toast.error(response.data?.error || `فشل إرسال الشحنات إلى ${carrier.name}`);

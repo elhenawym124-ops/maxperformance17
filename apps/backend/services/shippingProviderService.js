@@ -390,15 +390,32 @@ const updateShipmentFromProviderResult = async (prisma, shipment, provider, resu
           result.externalShipmentId || result.shipmentId || shipment.externalShipmentId || null;
       }
 
+      // Single carrier link for every provider (was MEGA-only): the order points at
+      // the active shipment's carrier + tracking number, regardless of provider.
+      const currentOrderStatus = String(shipment.order?.status || 'PENDING').toUpperCase();
+      const protectedOrderStatuses = new Set([
+        'DELIVERED',
+        'PARTIALLY_DELIVERED',
+        'RETURNED',
+        'REFUNDED',
+        'CANCELLED',
+        'LOST',
+        'TRASH',
+        'DUPLICATE_ORDER',
+      ]);
+      const canMarkShipped = !protectedOrderStatuses.has(currentOrderStatus);
+      const linkedShippingCompanyId = provider.id || shipment.shippingCompanyId || undefined;
+
       await prisma.order.update({
         where: { id: shipment.orderId },
         data: {
-          status: 'SHIPPED',
-          customStatusCode: null,
+          ...(linkedShippingCompanyId ? { shippingCompanyId: linkedShippingCompanyId } : {}),
+          providerKey: provider.providerKey,
+          trackingNumber: String(finalTrackingNumber),
+          ...(canMarkShipped ? { status: 'SHIPPED', customStatusCode: null } : {}),
           metadata: JSON.stringify(existingOrderMeta),
           ...(provider.providerKey === 'MEGA'
             ? {
-                shippingCompanyId: provider.id || shipment.shippingCompanyId || undefined,
                 providerKey: 'MEGA',
                 trackingNumber: String(finalTrackingNumber),
               }
@@ -410,15 +427,20 @@ const updateShipmentFromProviderResult = async (prisma, shipment, provider, resu
                 turboShipmentStatus: 'turbo_sent',
               }
             : {}),
-          statusHistory: {
-            create: {
-              status: 'SHIPPED',
-              oldStatus: shipment.order?.status || 'PENDING',
-              ...(provider.providerKey === 'MEGA' ? { providerKey: 'MEGA', userName: 'Mega' } : {}),
-              reason: `تم إنشاء الشحنة وتوجيهها لشركة ${provider.providerKey} بنجاح (رقم التتبع: ${finalTrackingNumber})`,
-              changedBy: 'SYSTEM',
-            },
-          },
+          ...(canMarkShipped
+            ? {
+                statusHistory: {
+                  create: {
+                    status: 'SHIPPED',
+                    oldStatus: currentOrderStatus,
+                    ...(provider.providerKey === 'MEGA' ? { providerKey: 'MEGA', userName: 'Mega' } : {}),
+                    ...(provider.providerKey === 'TURBO' ? { providerKey: 'TURBO', userName: 'Turbo' } : {}),
+                    reason: `تم إنشاء الشحنة وتوجيهها لشركة ${provider.providerKey} بنجاح (رقم التتبع: ${finalTrackingNumber})`,
+                    changedBy: 'SYSTEM',
+                  },
+                },
+              }
+            : {}),
         },
       });
     } catch (orderSyncErr) {

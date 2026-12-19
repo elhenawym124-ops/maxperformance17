@@ -39,6 +39,9 @@ export interface MerchantFulfillmentView {
 }
 
 export interface SimpleOrderShipment {
+  id?: string | null;
+  shippingCompanyId?: string | null;
+  shippingCompanyName?: string | null;
   trackingNumber: string | null;
   externalShipmentId: string | null;
   status: string;
@@ -65,6 +68,12 @@ export interface SimpleOrder {
   turboTrackingNumber?: string | null;
   turboShipmentId?: string | null;
   turboShipmentStatus?: string | null;
+  trackingNumber?: string | null;
+  carrierCompanyId?: string | null;
+  carrierName?: string | null;
+  carrierProviderKey?: string | null;
+  carrierTrackingNumber?: string | null;
+  carrierShipmentStatus?: string | null;
   shipments?: SimpleOrderShipment[];
   printCount?: number;
   printedAt?: string | null;
@@ -261,6 +270,9 @@ export interface ApiOrderItemResponse {
 }
 
 export interface ApiOrderShipmentResponse {
+  id?: string | null;
+  shippingCompanyId?: string | null;
+  shippingCompanyName?: string | null;
   trackingNumber?: string | null;
   externalShipmentId?: string | null;
   status?: string;
@@ -290,6 +302,12 @@ export interface ApiOrderResponse {
   turboTrackingNumber?: string | null;
   turboShipmentId?: string | null;
   turboShipmentStatus?: string | null;
+  trackingNumber?: string | null;
+  carrierCompanyId?: string | null;
+  carrierName?: string | null;
+  carrierProviderKey?: string | null;
+  carrierTrackingNumber?: string | null;
+  carrierShipmentStatus?: string | null;
   shipments?: ApiOrderShipmentResponse[] | null;
   printCount?: number;
   printedAt?: string | null;

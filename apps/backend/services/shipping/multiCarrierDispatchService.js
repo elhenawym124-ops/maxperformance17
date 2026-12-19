@@ -1,0 +1,524 @@
+/**
+ * Unified multi-carrier bulk dispatch.
+ *
+ * Sends selected orders to a chosen shipping company. If an order already has
+ * an active shipment with another carrier, that shipment is cancelled at the
+ * carrier first (or refused with a clear reason) and kept in history as a
+ * separate CANCELLED row; the new carrier gets its own Shipment row.
+ */
+
+const crypto = require('crypto');
+const { getSharedPrismaClient } = require('../sharedDatabase');
+const shippingProviderService = require('../shippingProviderService');
+const { recordShipmentEvent } = require('./shipmentEventService');
+const { acquireDispatchLock, releaseDispatchLock } = require('./shipmentDispatchLock');
+const { getCarrierLabel } = require('../../utils/carrierLabels');
+
+const BLOCKED_ORDER_STATUSES = new Set([
+  'DUPLICATE_ORDER',
+  'CANCELLED',
+  'RETURNED',
+  'REFUNDED',
+  'TRASH',
+  'LOST',
+  'DELIVERED',
+  'PARTIALLY_DELIVERED',
+]);
+
+const SWITCHABLE_SHIPMENT_STATUSES = new Set(['PENDING', 'CREATED']);
+
+const STATUS_LABELS_AR = {
+  PENDING: 'قيد الانتظار',
+  CREATED: 'تم إنشاء البوليصة',
+  ASSIGNED: 'تم الإسناد',
+  PICKED_UP: 'تم الاستلام',
+  SHIPPED: 'تم الشحن',
+  IN_TRANSIT: 'قيد النقل',
+  OUT_FOR_DELIVERY: 'مع مندوب التوصيل',
+  DELIVERED: 'تم التسليم',
+  PARTIALLY_DELIVERED: 'تسليم جزئي',
+  RETURNED: 'مرتجعة',
+  RETURNED_AT_COMPANY: 'مرتجعة للشركة',
+  CANCELLED: 'ملغاة',
+  FAILED: 'فشلت',
+  LOST: 'مفقودة',
+  REFUNDED: 'مستردة',
+};
+
+const statusLabelAr = (status) => STATUS_LABELS_AR[String(status || '').toUpperCase()] || status || 'غير معروفة';
+
+const parseSettings = (raw) => {
+  if (!raw) return {};
+  if (typeof raw === 'object') return raw;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const parseMetadata = (raw) => parseSettings(raw);
+
+const buildLocalTracking = () =>
+  `TRK-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+
+const providerFailureToArabic = (reason, carrierName) => {
+  const raw = String(reason || '').trim();
+  if (!raw) return `تعذر إنشاء الشحنة عند ${carrierName}`;
+  if (/MISSING_API_KEY|NOT_CONFIGURED|API_KEY/i.test(raw)) return `بيانات اعتماد ${carrierName} غير مكتملة`;
+  if (/VALIDATION_FAILED/i.test(raw)) return `بيانات الطلب ناقصة لدى ${carrierName}: ${raw.replace(/^VALIDATION_FAILED:?\s*/i, '')}`;
+  if (/SKIPPED|AUTO_CREATE/i.test(raw)) return `إنشاء الشحنات غير متاح لـ ${carrierName} (${raw})`;
+  return raw;
+};
+
+/**
+ * Cancel the existing shipment at its provider (or locally when it never left).
+ * @returns {Promise<{ok: boolean, mode?: 'provider'|'local', error?: string, code?: string}>}
+ */
+async function cancelShipmentForSwitch(prisma, { companyId, shipment, reason }) {
+  const status = String(shipment.status || 'PENDING').toUpperCase();
+  if (!SWITCHABLE_SHIPMENT_STATUSES.has(status)) {
+    return {
+      ok: false,
+      code: 'SHIPMENT_ALREADY_PICKED_UP',
+      error: `الشحنة الحالية في مرحلة «${statusLabelAr(status)}» ولا يمكن تحويلها لشركة أخرى.`,
+    };
+  }
+
+  let carrier = shipment.shippingCompany || null;
+  if (!carrier && shipment.shippingCompanyId) {
+    carrier = await prisma.shippingCompany.findFirst({ where: { id: shipment.shippingCompanyId, companyId } });
+  }
+  if (!carrier && shipment.carrierType) {
+    carrier = await prisma.shippingCompany.findFirst({
+      where: { companyId, providerKey: shipment.carrierType },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  const rawProviderKey = carrier?.providerKey || shipment.carrierType || 'MANUAL';
+  const providerKey = shippingProviderService.normalizeProviderKey(rawProviderKey, carrier || {});
+  const integrationMode = shippingProviderService.normalizeIntegrationMode(carrier?.integrationMode, providerKey);
+  const settings = shippingProviderService.normalizeSettings(carrier?.settings, providerKey, integrationMode);
+  const hasExternalReference = Boolean(shipment.externalShipmentId || shipment.trackingNumber);
+
+  // Manual / demo shipments, and rows that were never dispatched, can be cancelled locally.
+  if (!hasExternalReference || integrationMode === 'MANUAL' || integrationMode === 'DEMO') {
+    return { ok: true, mode: 'local' };
+  }
+
+  const carrierName = carrier?.name || getCarrierLabel(providerKey, rawProviderKey);
+  const reference = shipment.externalShipmentId || shipment.trackingNumber;
+  const order = shipment.order || null;
+
+  try {
+    if (providerKey === 'TURBO') {
+      const TurboService = require('../turboService');
+      const company = await prisma.company.findUnique({ where: { id: companyId }, select: { turboApiKey: true } });
+      const apiKey = settings.apiKey || carrier?.apiKey || company?.turboApiKey;
+      if (!apiKey) return { ok: false, code: 'MISSING_CREDENTIALS', error: `مفتاح API الخاص بـ ${carrierName} غير مضبوط، تعذر إلغاء الشحنة الحالية.` };
+      const service = new TurboService(apiKey, companyId);
+      const result = await service.cancelShipment(shipment.trackingNumber || shipment.externalShipmentId, reason || 'تحويل الطلب لشركة شحن أخرى');
+      if (result && result.success === false) {
+        return { ok: false, code: 'PROVIDER_CANCEL_FAILED', error: `رفضت ${carrierName} إلغاء الشحنة: ${result.message || result.error || result.error_msg || ''}` };
+      }
+      return { ok: true, mode: 'provider' };
+    }
+
+    if (providerKey === 'BOSTA') {
+      const BostaService = require('../bostaService');
+      const service = new BostaService(settings.apiKey || carrier?.apiKey || null, companyId);
+      let deliveryId = shipment.externalShipmentId || null;
+      if (!deliveryId && shipment.trackingNumber) {
+        try {
+          const tracked = await service.trackDelivery(shipment.trackingNumber);
+          deliveryId = tracked?._id || tracked?.data?._id || tracked?.delivery?._id || null;
+        } catch (_) {}
+      }
+      if (!deliveryId) {
+        return { ok: false, code: 'PROVIDER_CANCEL_UNSUPPORTED', error: `تعذر تحديد رقم شحنة ${carrierName} لإلغائها. ألغِ الشحنة من لوحة ${carrierName} ثم أعد المحاولة.` };
+      }
+      const result = await service.terminateDelivery(deliveryId);
+      if (result && result.success === false) {
+        return { ok: false, code: 'PROVIDER_CANCEL_FAILED', error: `رفضت ${carrierName} إلغاء الشحنة: ${result.message || result.error || ''}` };
+      }
+      return { ok: true, mode: 'provider' };
+    }
+
+    if (providerKey === 'QP_EXPRESS') {
+      const QpExpressService = require('../qpExpressService');
+      const service = new QpExpressService({
+        username: settings.username || carrier?.apiKey,
+        password: settings.password,
+        customerId: settings.customerId,
+      }, companyId);
+      const result = await service.cancelShipment(shipment.externalShipmentId || shipment.trackingNumber);
+      if (result && result.success === false) {
+        return { ok: false, code: 'PROVIDER_CANCEL_FAILED', error: `رفضت ${carrierName} إلغاء الشحنة: ${result.message || result.error || ''}` };
+      }
+      return { ok: true, mode: 'provider' };
+    }
+
+    if (providerKey === 'MAXP_NETWORK') {
+      const maxpNetworkAdapter = require('./adapters/maxpNetworkAdapter');
+      const result = await maxpNetworkAdapter.cancelShipment({
+        shipmentId: shipment.id,
+        trackingNumber: shipment.trackingNumber,
+        storeCompanyId: companyId,
+        reason: reason || 'تحويل الطلب لشركة شحن أخرى',
+      });
+      if (result && result.success === false) {
+        return { ok: false, code: 'PROVIDER_CANCEL_FAILED', error: `رفضت ${carrierName} إلغاء الشحنة: ${result.error || ''}` };
+      }
+      return { ok: true, mode: 'provider' };
+    }
+
+    return {
+      ok: false,
+      code: 'PROVIDER_CANCEL_UNSUPPORTED',
+      error: `شركة ${carrierName} لا تدعم إلغاء الشحنة تلقائيًا من MaxP. ألغِ الشحنة من لوحة ${carrierName}${order?.orderNumber ? ` للطلب #${order.orderNumber}` : ''} ثم أعد المحاولة.`,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      code: 'PROVIDER_CANCEL_FAILED',
+      error: `تعذر إلغاء الشحنة الحالية عند ${carrierName}: ${error.message}`,
+    };
+  }
+}
+
+async function markShipmentCancelled(prisma, { companyId, shipment, mode, reason, actorId, actorName, nextCarrierName }) {
+  const metadata = {
+    ...parseMetadata(shipment.metadata),
+    cancelledAt: new Date().toISOString(),
+    cancelReason: reason || 'تحويل الطلب لشركة شحن أخرى',
+    cancelledBy: actorName || 'SYSTEM',
+    cancellationMode: mode === 'provider' ? 'PROVIDER_API' : 'LOCAL',
+    switchedToCarrier: nextCarrierName || null,
+  };
+  const updated = await prisma.shipment.update({
+    where: { id: shipment.id },
+    data: { status: 'CANCELLED', metadata: JSON.stringify(metadata) },
+  });
+  await recordShipmentEvent(prisma, {
+    companyId,
+    shipmentId: shipment.id,
+    fromStatus: shipment.status || null,
+    toStatus: 'CANCELLED',
+    reasonCode: 'SWITCHED_CARRIER',
+    notes: `${mode === 'provider' ? 'أُلغيت عند الشركة' : 'أُلغيت محليًا'} قبل التحويل إلى ${nextCarrierName || 'شركة أخرى'}${reason ? ` — ${reason}` : ''}`,
+    actorType: actorName ? 'ADMIN' : 'SYSTEM',
+    actorId: actorId || null,
+    actorName: actorName || null,
+    metadata: { mode, nextCarrierName: nextCarrierName || null, reason: reason || null },
+  });
+  return updated;
+}
+
+/**
+ * @param {Object} params
+ * @param {string} params.companyId
+ * @param {string[]} params.orderRefs Order IDs or order numbers
+ * @param {string} params.shippingCompanyId Target shipping company ID
+ * @param {Object} [params.user]
+ * @param {string} [params.reason]
+ */
+async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId, user = null, reason = null }) {
+  const prisma = getSharedPrismaClient();
+  if (!companyId) {
+    const error = new Error('معرف الشركة مطلوب');
+    error.statusCode = 400;
+    throw error;
+  }
+  const target = await prisma.shippingCompany.findFirst({ where: { id: shippingCompanyId, companyId, isActive: true } });
+  if (!target) {
+    const error = new Error('شركة الشحن المطلوبة غير موجودة أو غير مفعّلة');
+    error.statusCode = 400;
+    throw error;
+  }
+  const uniqueRefs = [...new Set((Array.isArray(orderRefs) ? orderRefs : []).map((v) => String(v || '').trim()).filter(Boolean))];
+  if (uniqueRefs.length === 0) {
+    const error = new Error('يرجى تحديد طلب واحد على الأقل للشحن');
+    error.statusCode = 400;
+    throw error;
+  }
+  if (uniqueRefs.length > 100) {
+    const error = new Error('الحد الأقصى 100 طلب في العملية الواحدة');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const targetProviderKey = shippingProviderService.normalizeProviderKey(target.providerKey, target);
+  const targetMode = shippingProviderService.normalizeIntegrationMode(target.integrationMode, targetProviderKey);
+  const isManualTarget = targetMode === 'MANUAL' || targetProviderKey === 'MANUAL';
+
+  const orders = await prisma.order.findMany({
+    where: { companyId, OR: [{ id: { in: uniqueRefs } }, { orderNumber: { in: uniqueRefs } }] },
+    include: {
+      customer: true,
+      orderItems: { include: { product: true } },
+      shipments: { orderBy: { createdAt: 'asc' }, include: { shippingCompany: true } },
+    },
+    take: 100,
+  });
+  const orderByRef = new Map();
+  for (const order of orders) {
+    orderByRef.set(String(order.id), order);
+    orderByRef.set(String(order.orderNumber), order);
+  }
+
+  const summary = {
+    total: uniqueRefs.length,
+    success: 0,
+    failed: 0,
+    skipped: 0,
+    targetCarrier: { id: target.id, name: target.name, providerKey: target.providerKey },
+    results: { success: [], failed: [], skipped: [] },
+  };
+
+  for (const ref of uniqueRefs) {
+    const order = orderByRef.get(ref);
+    if (!order) {
+      summary.failed += 1;
+      summary.results.failed.push({ orderId: ref, orderNumber: ref, error: 'الطلب غير موجود' });
+      continue;
+    }
+
+    const orderStatus = String(order.status || '').toUpperCase();
+    if (BLOCKED_ORDER_STATUSES.has(orderStatus)) {
+      summary.skipped += 1;
+      summary.results.skipped.push({
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        reason: `حالة الطلب «${statusLabelAr(orderStatus)}» غير مؤهلة للشحن`,
+      });
+      continue;
+    }
+    if (parseMetadata(order.metadata).discountApprovalStatus === 'PENDING_APPROVAL') {
+      summary.skipped += 1;
+      summary.results.skipped.push({
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        reason: 'الطلب بانتظار اعتماد الخصم من الإدارة',
+      });
+      continue;
+    }
+
+    const lock = await acquireDispatchLock([`provider:${companyId}:${order.id}`]);
+    if (!lock.acquired) {
+      summary.failed += 1;
+      summary.results.failed.push({
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        error: 'عملية شحن أخرى جارية لنفس الطلب، أعد المحاولة بعد قليل',
+      });
+      continue;
+    }
+
+    try {
+      const activeShipments = (order.shipments || []).filter(
+        (s) => String(s.status || '').toUpperCase() !== 'CANCELLED',
+      );
+
+      // If every active shipment already points to this company, skip (even without shippingCompanyId).
+      if (activeShipments.length > 0 && activeShipments.every((s) => s.shippingCompanyId === target.id || (!s.shippingCompanyId && shippingProviderService.normalizeProviderKey(s.carrierType, {}) === targetProviderKey))) {
+        summary.skipped += 1;
+        summary.results.skipped.push({
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          reason: `الطلب مسجل بالفعل على ${target.name}`,
+          trackingNumber: activeShipments[0].trackingNumber || null,
+        });
+        continue;
+      }
+
+      // 1) Cancel the current carrier shipment(s) before switching.
+      let switchBlocked = null;
+      const cancelledPrevious = [];
+      for (const existing of activeShipments) {
+        const existingCarrierName = existing.shippingCompany?.name || getCarrierLabel(existing.carrierType, existing.carrierType);
+        // Same provider but a different account (e.g. two Bosta accounts): still a real switch.
+        const cancelResult = await cancelShipmentForSwitch(prisma, {
+          companyId,
+          shipment: { ...existing, order },
+          reason,
+        });
+        if (!cancelResult.ok) {
+          switchBlocked = cancelResult.error;
+          break;
+        }
+        await markShipmentCancelled(prisma, {
+          companyId,
+          shipment: existing,
+          mode: cancelResult.mode,
+          reason,
+          actorId: user?.id || null,
+          actorName: user?.name || null,
+          nextCarrierName: target.name,
+        });
+        cancelledPrevious.push({
+          shipmentId: existing.id,
+          carrierName: existingCarrierName,
+          trackingNumber: existing.trackingNumber || null,
+          mode: cancelResult.mode,
+        });
+      }
+
+      if (switchBlocked) {
+        // Roll forward is safe: nothing was cancelled for this order because the loop stops on first failure.
+        // (If a previous carrier was cancelled before a later one failed, report that explicitly.)
+        const errorMessage = cancelledPrevious.length > 0
+          ? `${switchBlocked} (تم إلغاء ${cancelledPrevious.map((c) => c.carrierName).join('، ')} بالفعل)`
+          : switchBlocked;
+        summary.failed += 1;
+        summary.results.failed.push({ orderId: order.id, orderNumber: order.orderNumber, error: errorMessage });
+        continue;
+      }
+
+      // 2) Create a fresh shipment row for the target carrier (previous rows stay as history).
+      const newMetadata = {
+        source: 'BULK_REDISPATCH',
+        requestedBy: user?.id || null,
+        requestedAt: new Date().toISOString(),
+        previousShipments: cancelledPrevious,
+        switchReason: reason || null,
+      };
+      const created = await prisma.shipment.create({
+        data: {
+          companyId,
+          orderId: order.id,
+          shippingCompanyId: target.id,
+          carrierType: targetProviderKey,
+          status: 'PENDING',
+          trackingNumber: isManualTarget ? buildLocalTracking() : null,
+          destinationGovernorate: order.governorate || null,
+          destinationCity: order.city || null,
+          destinationAddress: order.customerAddress || order.shippingAddress || null,
+          cost: order.shipping !== null && order.shipping !== undefined ? Number(order.shipping) : null,
+          currency: order.currency || 'EGP',
+          weight: order.weight !== null && order.weight !== undefined ? order.weight : null,
+          codAmount: order.total !== null && order.total !== undefined ? Number(order.total) : null,
+          metadata: JSON.stringify(newMetadata),
+        },
+        include: { shippingCompany: true },
+      });
+      await recordShipmentEvent(prisma, {
+        companyId,
+        shipmentId: created.id,
+        fromStatus: null,
+        toStatus: 'PENDING',
+        reasonCode: cancelledPrevious.length > 0 ? 'CREATED_AFTER_CARRIER_SWITCH' : 'CREATED',
+        notes: cancelledPrevious.length > 0
+          ? `إنشاء شحنة جديدة عبر ${target.name} بعد إلغاء ${cancelledPrevious.map((c) => c.carrierName).join('، ')}`
+          : `إنشاء شحنة عبر ${target.name}`,
+        actorType: user ? 'ADMIN' : 'SYSTEM',
+        actorId: user?.id || null,
+        actorName: user?.name || null,
+      });
+
+      if (isManualTarget) {
+        await prisma.order.update({
+          where: { id: order.id },
+          data: {
+            shippingCompanyId: target.id,
+            providerKey: targetProviderKey,
+            trackingNumber: created.trackingNumber,
+            ...(targetProviderKey === 'MANUAL' ? {} : {}),
+          },
+        });
+        summary.success += 1;
+        summary.results.success.push({
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          trackingNumber: created.trackingNumber,
+          carrierName: target.name,
+          cancelledPrevious,
+        });
+        continue;
+      }
+
+      // 3) Dispatch through the unified provider engine.
+      let dispatchError = null;
+      let updated = created;
+      try {
+        // Explicit user action: bypass the auto-create schedule setting for this target carrier.
+        await shippingProviderService.createProviderShipment(prisma, created.id, {
+          force: true,
+          allowLiveCreate: true,
+        });
+        updated = await prisma.shipment.findUnique({ where: { id: created.id } });
+      } catch (dispatchErr) {
+        dispatchError = dispatchErr.message || 'فشل إنشاء الشحنة عند الشركة';
+      }
+
+      const updatedMeta = parseMetadata(updated?.metadata);
+      const providerStatus = String(updatedMeta.providerStatus || updated?.status || '').toUpperCase();
+      const hasReference = Boolean(updated?.trackingNumber || updated?.externalShipmentId);
+      const ok = !dispatchError && hasReference && providerStatus !== 'SKIPPED' && updated?.status !== 'CANCELLED' && updated?.status !== 'FAILED';
+
+      if (!ok) {
+        const rawReason = dispatchError || updatedMeta.providerSkipReason || updatedMeta.providerResponse?.message || updatedMeta.providerResponse?.error || '';
+        const userMessage = providerFailureToArabic(rawReason, target.name);
+        await prisma.shipment.update({
+          where: { id: created.id },
+          data: {
+            status: 'CANCELLED',
+            metadata: JSON.stringify({
+              ...updatedMeta,
+              failedAt: new Date().toISOString(),
+              failureReason: rawReason || 'PROVIDER_DISPATCH_FAILED',
+            }),
+          },
+        }).catch(() => {});
+        await recordShipmentEvent(prisma, {
+          companyId,
+          shipmentId: created.id,
+          fromStatus: 'PENDING',
+          toStatus: 'CANCELLED',
+          reasonCode: 'PROVIDER_DISPATCH_FAILED',
+          notes: userMessage,
+          actorType: 'SYSTEM',
+          metadata: { reason: rawReason || null },
+        }).catch(() => {});
+        summary.failed += 1;
+        summary.results.failed.push({
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          error: cancelledPrevious.length > 0
+            ? `${userMessage} (تم إلغاء الشحنة السابقة عند ${cancelledPrevious.map((c) => c.carrierName).join('، ')})`
+            : userMessage,
+        });
+        continue;
+      }
+
+      summary.success += 1;
+      summary.results.success.push({
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        trackingNumber: updated.trackingNumber || updated.externalShipmentId || null,
+        carrierName: target.name,
+        cancelledPrevious,
+      });
+    } catch (itemError) {
+      console.error('[MULTI-CARRIER-DISPATCH] item error:', itemError);
+      summary.failed += 1;
+      summary.results.failed.push({
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        error: itemError.message || 'تعذر إرسال الطلب',
+      });
+    } finally {
+      await releaseDispatchLock(lock);
+    }
+  }
+
+  return summary;
+}
+
+module.exports = {
+  bulkDispatchOrders,
+  cancelShipmentForSwitch,
+  BLOCKED_ORDER_STATUSES,
+  SWITCHABLE_SHIPMENT_STATUSES,
+};

@@ -1962,6 +1962,7 @@ async function printShipmentPdf(req, res) {
       },
       include: {
         company: { select: { id: true, name: true, phone: true, address: true } },
+        shippingCompany: { select: { id: true, name: true, providerKey: true } },
         merchant: { select: { id: true, name: true, phone: true } },
         order: {
           include: {
@@ -2068,6 +2069,7 @@ async function printBatchShipmentsPdf(req, res) {
       },
       include: {
         company: { select: { id: true, name: true, phone: true, address: true } },
+        shippingCompany: { select: { id: true, name: true, providerKey: true } },
         merchant: { select: { id: true, name: true, phone: true } },
         order: {
           include: {

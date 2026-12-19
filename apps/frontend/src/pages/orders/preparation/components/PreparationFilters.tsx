@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo, type ReactNode } from "react";
 import { PreparationTabsBar } from "./PreparationTabsBar";
 import { PreparationToggleBar } from "./PreparationToggleBar";
 import { PreparationAdvancedGrid } from "./PreparationAdvancedGrid";
@@ -47,6 +47,7 @@ export interface PreparationFiltersProps {
   sortBy: SortBy;
   sortOrder: SortOrder;
   warehouses: WarehouseOption[];
+  carrierFilterSlot?: ReactNode;
   visibleFilterSections?: PreparationFilterSection[];
   onFilterChange: (filter: string) => void;
   onSearchChange: (value: string) => void;
@@ -101,6 +102,7 @@ export const PreparationFilters = ({
   sortBy,
   sortOrder,
   warehouses,
+  carrierFilterSlot,
   visibleFilterSections = ["tabs", "search", "toggleButtons", "advanced"],
   onFilterChange,
   onSearchChange,
@@ -235,6 +237,13 @@ export const PreparationFilters = ({
         visibleFilterSections={visibleFilterSections}
         onFilterChange={onFilterChange}
       />
+
+      {/* Carrier filter — page-scoped, independent from the shared filter state */}
+      {carrierFilterSlot ? (
+        <div className="border-b border-border/60 px-3 py-2">
+          {carrierFilterSlot}
+        </div>
+      ) : null}
 
       {/* Quick Toggles & Product Search */}
       <PreparationToggleBar

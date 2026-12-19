@@ -350,7 +350,9 @@ router.get('/active-carriers', verifyToken.authenticateToken, async (req, res) =
       orderBy: { createdAt: 'desc' },
     });
 
-    res.json({ success: true, data: deduplicateShippingCompanies(companies).map(redactShippingCompany) });
+    const includeAllAccounts = String(req.query.includeAllAccounts || '') === 'true';
+    const list = includeAllAccounts ? companies : deduplicateShippingCompanies(companies);
+    res.json({ success: true, data: list.map(redactShippingCompany) });
   } catch (error) {
     console.error('Error fetching active shipping companies:', error);
     res.status(500).json({ success: false, error: error.message });
@@ -389,12 +391,16 @@ router.get('/', verifyToken.authenticateToken, async (req, res) => {
     // If 'all' is explicitly requested or no pagination query is passed, return full list (for dropdowns)
     const isPaginated = page !== undefined || (limit !== undefined && all !== 'true');
 
+    const includeAllAccounts = String(req.query.includeAllAccounts || '') === 'true';
     if (!isPaginated) {
       const companies = await prisma.shippingCompany.findMany({
         where,
         orderBy: { createdAt: 'desc' },
       });
-      return res.json({ success: true, data: deduplicateShippingCompanies(companies).map(redactShippingCompany) });
+      return res.json({
+        success: true,
+        data: (includeAllAccounts ? companies : deduplicateShippingCompanies(companies)).map(redactShippingCompany),
+      });
     }
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
@@ -411,7 +417,7 @@ router.get('/', verifyToken.authenticateToken, async (req, res) => {
       }),
     ]);
 
-    const dedupedCompanies = deduplicateShippingCompanies(companies).map(redactShippingCompany);
+    const dedupedCompanies = (includeAllAccounts ? companies : deduplicateShippingCompanies(companies)).map(redactShippingCompany);
     const totalPages = Math.ceil(total / take) || 1;
 
     res.json({

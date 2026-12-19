@@ -113,6 +113,10 @@ export const DispatchCarrierModal: React.FC<DispatchCarrierModalProps> = ({
               )}
             </div>
 
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              لو الطلب مسجل على شركة شحن أخرى، هنلغي الشحنة القديمة عند الشركة أولاً ثم ننشئ شحنة جديدة. ولو الشحنة القديمة استلمها المندوب بالفعل مش هينفع التحويل وهنعرض السبب.
+            </p>
+
             <div className="space-y-2 max-h-60 overflow-y-auto pe-1">
               {carriers.map((carrier) => {
                 const isSelected = carrier.id === selectedCarrierId;

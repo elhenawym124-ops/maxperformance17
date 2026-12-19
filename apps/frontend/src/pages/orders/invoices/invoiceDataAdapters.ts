@@ -1,4 +1,5 @@
 import { type InvoiceData } from "../../../components/orders/InvoiceContent";
+import { getCarrierLabel } from "../../../utils/carrierDisplay";
 import {
   GuestOrderPrint,
   GuestPrintCompanyInfo,
@@ -30,7 +31,18 @@ export interface ApiInvoice {
   order: {
     orderNumber: string;
     trackingNumber?: string | null;
+    providerKey?: string | null;
+    shippingCompanyId?: string | null;
     turboTrackingNumber?: string | null;
+    shippingCompany?: { id?: string; name?: string | null; providerKey?: string | null } | null;
+    shipments?: Array<{
+      id?: string;
+      status?: string;
+      trackingNumber?: string | null;
+      carrierType?: string | null;
+      createdAt?: string | null;
+      shippingCompany?: { id?: string; name?: string | null; providerKey?: string | null } | null;
+    }> | null;
     notes?: string | null;
     metadata?: any;
     shippingAddress?: any;
@@ -54,6 +66,27 @@ export interface ApiInvoice {
 
 /** Convert API Invoice to InvoiceData shape */
 export function toInvoiceData(inv: ApiInvoice): InvoiceData {
+  const shipments = Array.isArray(inv.order?.shipments) ? inv.order.shipments : [];
+  const activeShipment =
+    shipments.find((s) => String(s.status || "").toUpperCase() !== "CANCELLED") || null;
+  const carrierProviderKey =
+    activeShipment?.carrierType ||
+    activeShipment?.shippingCompany?.providerKey ||
+    inv.order?.shippingCompany?.providerKey ||
+    inv.order?.providerKey ||
+    (inv.order?.metadata && typeof inv.order.metadata === "object"
+      ? (inv.order.metadata as any).shippingCarrier
+      : null) ||
+    null;
+  const shippingCompanyName =
+    activeShipment?.shippingCompany?.name || inv.order?.shippingCompany?.name || null;
+  const carrierName = getCarrierLabel(carrierProviderKey, shippingCompanyName);
+  const activeTrackingNumber =
+    activeShipment?.trackingNumber ||
+    inv.order?.trackingNumber ||
+    inv.order?.turboTrackingNumber ||
+    null;
+
   return {
     id: inv.id,
     invoiceNumber: inv.invoiceNumber,
@@ -89,8 +122,10 @@ export function toInvoiceData(inv: ApiInvoice): InvoiceData {
       shipping: (inv.order as any)?.shipping != null ? (inv.order as any).shipping : inv.shipping,
       discount: (inv.order as any)?.discount != null ? (inv.order as any).discount : inv.discount,
       tax: (inv.order as any)?.tax != null ? (inv.order as any).tax : inv.tax,
-      trackingNumber: (inv.order as any)?.trackingNumber || inv.order?.turboTrackingNumber || null,
+      trackingNumber: activeTrackingNumber,
       turboTrackingNumber: inv.order?.turboTrackingNumber,
+      carrierName,
+      carrierProviderKey: carrierProviderKey ? String(carrierProviderKey).toUpperCase() : null,
       notes: (() => {
         const orderNotes = cleanBulkNotes(inv.order?.notes);
         const invoiceNotes = cleanBulkNotes(inv.notes);
@@ -164,6 +199,22 @@ export function toInvoiceData(inv: ApiInvoice): InvoiceData {
 
 /** Convert a guest order (from bulk-generate) to InvoiceData using company info */
 export function guestOrderToInvoiceData(guest: GuestOrderPrint, company: GuestPrintCompanyInfo): InvoiceData {
+  let guestMeta: any = guest.metadata || null;
+  if (typeof guestMeta === "string") {
+    try { guestMeta = JSON.parse(guestMeta); } catch { guestMeta = null; }
+  }
+  const guestProviderKey =
+    (guest as any).carrierProviderKey ||
+    (guest as any).carrierType ||
+    (guest as any).shippingCarrier ||
+    guestMeta?.shippingCarrier ||
+    guestMeta?.carrier ||
+    null;
+  const guestCarrierName = getCarrierLabel(
+    guestProviderKey,
+    (guest as any).carrierName || (guest as any).shippingCompanyName || null,
+  );
+
   return {
     id: guest.id,
     invoiceNumber: guest.orderNumber,
@@ -190,6 +241,8 @@ export function guestOrderToInvoiceData(guest: GuestOrderPrint, company: GuestPr
       orderNumber: guest.orderNumber,
       trackingNumber: guest.trackingNumber || guest.turboTrackingNumber || null,
       turboTrackingNumber: guest.turboTrackingNumber,
+      carrierName: guestCarrierName,
+      carrierProviderKey: guestProviderKey ? String(guestProviderKey).toUpperCase() : null,
       notes: cleanBulkNotes(guest.notes) || null,
       metadata: guest.metadata || null,
       shippingAddress: guest.shippingAddress || null,

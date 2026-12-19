@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle } from "lucide-react";
 import { SOURCE_LABEL_KEYS } from "../constants";
 import { getAgeLabel } from "../helpers";
+import PreparationCarrierBadge from "./PreparationCarrierBadge";
 import { summarizeOrderDocumentItems } from "../../../../utils/orderDocumentQuantityOffers";
 import { getStatusDisplay } from "../../../../utils/statusRegistry";
 import type {
@@ -115,6 +116,7 @@ const PreparationOrderCardHeader = ({
               {t(SOURCE_LABEL_KEYS[(order.sourceType || "unknown").toLowerCase()]) ||
                 order.sourceType}
             </span>
+            <PreparationCarrierBadge order={order} className="text-[11px] px-2 py-0.5" />
 
             {merchantFulfillment ? (
               <span

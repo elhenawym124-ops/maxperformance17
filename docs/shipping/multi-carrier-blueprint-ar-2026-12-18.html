@@ -1,0 +1,1200 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>تصور: أكتر من شركة شحن على MaxP — التعارضات والفجوات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --petrol:#013735;
+  --petrol-hover:#014744;
+  --petrol-tint:#e6f1ef;
+  --petrol-tint-2:#d4e7e4;
+  --accent:#e2603f;
+  --accent-hover:#cb5334;
+  --accent-tint:#fef0eb;
+  --accent-ink:#b83d1c;
+  --accent-on-dark:#ff9a7f;
+  --paper:#f1f4f2;
+  --surface:#ffffff;
+  --ink:#10201f;
+  --ink-soft:#2c3e3c;
+  --muted:#586967;
+  --line:rgba(1,55,53,.16);
+  --line-soft:rgba(1,55,53,.09);
+  --sev-critical-ink:#9a2b12;
+  --sev-critical-bg:#fdebe6;
+  --sev-high-ink:#8a4b08;
+  --sev-high-bg:#fdf3e2;
+  --sev-med-ink:#014744;
+  --sev-med-bg:#e6f1ef;
+  --font-ar:'IBM Plex Sans Arabic','Segoe UI',Tahoma,system-ui,sans-serif;
+  --font-code:'IBM Plex Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+  --wrap:1160px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-ar);font-size:16px;line-height:1.75;font-weight:400;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p{margin:0}
+a{color:var(--petrol)}
+code{font-family:var(--font-code);font-size:.86em;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.en{direction:ltr;unicode-bidi:isolate;font-family:var(--font-code);font-variant-numeric:tabular-nums}
+.num{font-family:var(--font-code);font-variant-numeric:tabular-nums}
+::selection{background:var(--accent-tint);color:var(--accent-ink)}
+.skip{position:absolute;inset-inline-start:16px;top:8px;z-index:99;background:var(--surface);color:var(--petrol);padding:8px 14px;border:1px solid var(--line);transform:translateY(-300%);opacity:0;pointer-events:none}
+.skip:focus{transform:none;opacity:1;pointer-events:auto}
+.wrap{max-width:var(--wrap);margin-inline:auto;padding-inline:clamp(16px,4vw,44px)}
+
+/* ============ HERO ============ */
+.hero{background:var(--petrol);color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:
+  repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 120px);
+  pointer-events:none}
+.hero .wrap{position:relative;padding-top:clamp(26px,4vw,44px);padding-bottom:clamp(28px,4vw,44px)}
+.brandline{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;font-size:13px;margin-bottom:clamp(34px,6vw,62px)}
+.brand{font-weight:700;font-size:20px;letter-spacing:.01em}
+.brand-sep{opacity:.45}
+.doc-type{color:rgba(255,255,255,.82);font-weight:500}
+.doc-chip{margin-inline-start:auto;border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:4px 12px;font-size:12px;color:rgba(255,255,255,.86);white-space:nowrap}
+.kicker{color:var(--accent-on-dark);font-weight:600;font-size:14px;letter-spacing:.01em;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.kicker::before{content:"";width:26px;height:2px;background:var(--accent-on-dark);display:inline-block}
+.hero h1{font-size:clamp(32px,5.4vw,58px);line-height:1.22;font-weight:700;max-width:900px;letter-spacing:-.01em;text-wrap:balance}
+.hero h1 em{font-style:normal;color:var(--accent-on-dark)}
+.hero .lead{max-width:800px;margin-top:clamp(16px,2.4vw,24px);font-size:clamp(15.5px,1.8vw,18.5px);line-height:1.9;color:rgba(255,255,255,.86);font-weight:300}
+.hero .lead b{font-weight:600;color:#fff}
+.verdict-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:clamp(30px,4.6vw,52px);border-top:1px solid rgba(255,255,255,.2)}
+.vcell{padding:18px 22px 0 0;border-inline-start:1px solid rgba(255,255,255,.14)}
+.vcell:first-child{border-inline-start:0;padding-inline-start:0}
+.vcell .vnum{font-family:var(--font-code);font-size:clamp(26px,3.4vw,38px);font-weight:600;color:var(--accent-on-dark);line-height:1.2;font-variant-numeric:tabular-nums;direction:ltr;text-align:right;unicode-bidi:isolate}
+.vcell p{font-size:13.5px;line-height:1.75;color:rgba(255,255,255,.82);margin-top:6px;max-width:330px}
+.vcell p b{color:#fff;font-weight:600}
+
+/* ============ TOC ============ */
+.toc{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.toc-scroll{display:flex;gap:6px;overflow-x:auto;padding-block:10px;scrollbar-width:none;-ms-overflow-style:none}
+.toc-scroll::-webkit-scrollbar{display:none}
+.toc a{flex:0 0 auto;text-decoration:none;color:var(--ink-soft);font-size:13px;font-weight:500;padding:5px 12px;border-radius:999px;border:1px solid transparent;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+.toc a:hover{background:var(--petrol-tint);color:var(--petrol)}
+.toc a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.toc a .tnum{font-family:var(--font-code);font-size:11px;color:var(--muted);margin-inline-end:4px}
+
+/* ============ SHEET / SECTIONS ============ */
+.sheet{background:var(--surface);border-bottom:1px solid var(--line)}
+section.block{padding-block:clamp(36px,5.2vw,66px);border-top:1px solid var(--line)}
+section.block:first-child{border-top:0}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.sec-num{font-family:var(--font-code);font-size:13px;font-weight:600;color:var(--accent-ink);letter-spacing:.06em;direction:ltr}
+.sec-head h2{font-size:clamp(24px,3.4vw,34px);line-height:1.35;font-weight:700;letter-spacing:-.005em;text-wrap:balance}
+.sec-desc{color:var(--muted);max-width:800px;font-size:15.5px;line-height:1.85;margin-bottom:clamp(22px,3vw,34px)}
+.sec-desc b{color:var(--ink);font-weight:600}
+.callout{background:var(--petrol-tint);border-inline-start:3px solid var(--petrol);padding:16px 20px;border-radius:2px;font-size:15px;line-height:1.85;color:var(--ink-soft)}
+.callout b{color:var(--petrol);font-weight:600}
+.callout.warn{background:var(--accent-tint);border-inline-start-color:var(--accent)}
+.callout.warn b{color:var(--accent-ink)}
+.callout .ctitle{display:block;font-weight:600;color:inherit;margin-bottom:2px;font-size:14px}
+.callout + .callout{margin-top:10px}
+
+/* ============ TENETS ============ */
+.tenets{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,3vw,38px);margin-bottom:26px}
+.tenet{border-top:2px solid var(--petrol);padding-top:14px}
+.tenet .tnum{font-family:var(--font-code);font-size:12px;color:var(--accent-ink);font-weight:600;display:block;margin-bottom:6px}
+.tenet h3{font-size:18px;font-weight:600;line-height:1.55;margin-bottom:6px}
+.tenet p{font-size:14.5px;color:var(--muted);line-height:1.85}
+
+/* ============ FLOW DIAGRAM ============ */
+.flow{display:grid;grid-template-columns:1fr 26px 1.08fr 26px 1.18fr 26px 1.04fr;align-items:stretch;margin-top:8px}
+.stage{display:flex;flex-direction:column;gap:8px;min-width:0}
+.stage-title{font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.01em;margin-bottom:2px;display:flex;align-items:center;gap:6px}
+.stage-title .stnum{font-family:var(--font-code);color:var(--accent-ink);font-size:11px}
+.fnode{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface);font-size:13.5px;line-height:1.6;font-weight:500;color:var(--ink)}
+.fnode small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;line-height:1.65;margin-top:2px}
+.fnode code{font-size:11.5px;background:var(--petrol-tint);padding:1px 5px;border-radius:4px;color:var(--petrol)}
+.fnode.is-danger{border-color:rgba(226,96,63,.5);background:var(--accent-tint)}
+.fnode.is-hub{background:var(--petrol);color:#fff;border-color:var(--petrol);padding:15px 14px}
+.fnode.is-hub .hub-title{font-weight:600;font-size:14.5px;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.fnode.is-hub small{color:rgba(255,255,255,.78)}
+.fnode.is-hub + .fnode.is-hub{margin-top:0}
+.hub-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.hub-tags code{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22);padding:2px 6px;font-size:10.5px;border-radius:4px}
+.hub-note{margin-top:10px;font-size:11.5px;color:rgba(255,255,255,.72);line-height:1.6}
+.flow-arrow{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:19px;font-family:var(--font-code);line-height:1;user-select:none}
+.arrow-v{display:none}
+.pin{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--font-code);font-size:10.5px;font-weight:600;flex:0 0 auto;line-height:1;vertical-align:middle}
+.pin-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line-soft);font-size:12.5px;color:var(--muted)}
+.pin-legend span{display:inline-flex;align-items:center;gap:6px}
+
+/* ============ CONFLICTS ============ */
+.filterbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.filterbar button{font-family:var(--font-ar);font-size:13px;font-weight:500;padding:5px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.6}
+.filterbar button:hover{border-color:var(--petrol);color:var(--petrol)}
+.filterbar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.filterbar button[aria-pressed="true"]{background:var(--petrol);border-color:var(--petrol);color:#fff}
+.filterbar button .fc{font-family:var(--font-code);font-size:11px;opacity:.75}
+.filterbar .fcount{margin-inline-start:auto;font-size:12px;color:var(--muted)}
+.filterbar .fcount b{font-family:var(--font-code);color:var(--ink)}
+.conflict{display:grid;grid-template-columns:132px minmax(0,1fr);gap:6px 28px;padding-block:26px;border-top:1px solid var(--line)}
+.conflict[hidden]{display:none}
+.conflict:first-of-type{border-top:1px solid var(--line)}
+.cmeta{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.cnum{font-family:var(--font-code);font-size:28px;font-weight:600;color:var(--petrol);line-height:1;letter-spacing:-.02em}
+.sev{display:inline-flex;align-items:center;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;line-height:1.7;white-space:nowrap}
+.sev-critical{background:var(--sev-critical-bg);color:var(--sev-critical-ink)}
+.sev-high{background:var(--sev-high-bg);color:var(--sev-high-ink)}
+.sev-medium{background:var(--sev-med-bg);color:var(--sev-med-ink)}
+.cat{font-size:11.5px;color:var(--muted);line-height:1.5}
+.cbody h3{font-size:clamp(17.5px,2vw,20px);font-weight:600;line-height:1.55;margin-bottom:8px;text-wrap:balance}
+.cbody .scenario{font-size:14px;color:var(--muted);margin-bottom:10px}
+.cbody .scenario b{color:var(--ink);font-weight:600}
+.cbody .kb{font-size:14.5px;line-height:1.95;color:var(--ink-soft)}
+.cbody .kb > b{display:block;font-size:12px;font-weight:600;color:var(--petrol);letter-spacing:.01em;margin-bottom:2px}
+.cbody{min-width:0}
+.cbody h3,.cbody .scenario,.cbody .kb{overflow-wrap:anywhere}
+.cbody .kb code{background:var(--petrol-tint);color:var(--petrol);padding:1px 5px;border-radius:4px;font-size:11.8px;white-space:normal;overflow-wrap:anywhere}
+.impact{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.impact p{font-size:13px;line-height:1.8;color:var(--ink-soft);background:var(--paper);border-radius:6px;padding:8px 12px}
+.impact p b{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:1px}
+.refs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.refs code{font-size:10.8px;background:transparent;border:1px solid var(--line);color:var(--muted);padding:2px 7px;border-radius:5px;line-height:1.7;white-space:normal;overflow-wrap:anywhere;word-break:break-word;max-width:100%;direction:ltr;unicode-bidi:isolate}
+.link-note{font-size:13px;color:var(--accent-ink);font-weight:600}
+.pin-inline{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--font-code);font-size:10px;font-weight:600;vertical-align:middle;margin-inline:2px}
+
+/* ============ CAPABILITY TABLE ============ */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%}
+.cap-table{min-width:880px;font-size:13px;line-height:1.6}
+.cap-table thead th{background:var(--petrol);color:#fff;font-weight:600;font-size:12.5px;text-align:start;padding:10px 12px;white-space:nowrap;vertical-align:bottom}
+.cap-table thead th:first-child{min-width:152px}
+.cap-table tbody td{padding:11px 12px;border-top:1px solid var(--line-soft);vertical-align:top;color:var(--ink-soft)}
+.cap-table tbody tr:nth-child(even) td{background:rgba(230,241,239,.28)}
+.carrier-cell b{display:block;color:var(--ink);font-weight:600;font-size:13.5px;line-height:1.5}
+.carrier-cell .en{font-size:10.5px;color:var(--muted);letter-spacing:.02em}
+.cap{display:inline;font-size:12.5px;line-height:1.65}
+.cap::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-inline-end:5px;margin-top:-1px;vertical-align:middle;background:var(--muted)}
+.cap.y{color:var(--petrol);font-weight:500}
+.cap.y::before{background:var(--petrol)}
+.cap.p{color:var(--ink-soft)}
+.cap.p::before{background:var(--accent)}
+.cap.n{color:var(--muted)}
+.cap.n::before{background:transparent;border:1px solid var(--muted);width:5px;height:5px}
+.cap small{display:block;padding-inline-start:11px;font-size:11px;color:var(--muted);font-weight:400;line-height:1.55;margin-top:2px}
+.table-note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.8}
+.contrast-band{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:22px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.contrast-band > div{padding:16px 18px}
+.contrast-band .has{background:var(--petrol-tint)}
+.contrast-band .missing{background:var(--surface)}
+.contrast-band .missing{border-inline-start:1px solid var(--line)}
+.contrast-band h4{font-size:13px;font-weight:600;margin-bottom:4px;color:var(--petrol)}
+.contrast-band .missing h4{color:var(--accent-ink)}
+.contrast-band p{font-size:13px;line-height:1.85;color:var(--ink-soft)}
+
+/* ============ GAPS ============ */
+.phase-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:26px 0 4px}
+.phase-title:first-of-type{margin-top:6px}
+.phase-tag{font-family:var(--font-code);font-size:11px;font-weight:600;padding:3px 9px;border-radius:4px;letter-spacing:.02em;direction:ltr}
+.phase-0 .phase-tag{background:var(--sev-critical-bg);color:var(--sev-critical-ink)}
+.phase-1 .phase-tag{background:var(--petrol-tint);color:var(--petrol)}
+.phase-2 .phase-tag{background:var(--sev-high-bg);color:var(--sev-high-ink)}
+.phase-title h3{font-size:16.5px;font-weight:600}
+.phase-title span.psub{font-size:12.5px;color:var(--muted)}
+.gap{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:4px 16px;padding-block:14px;border-top:1px solid var(--line-soft);align-items:start}
+.gap:first-of-type{border-top:0}
+.gap .gid{font-family:var(--font-code);font-size:12px;font-weight:600;color:var(--accent-ink);padding-top:3px;direction:ltr;text-align:right}
+.gap h4{font-size:15px;font-weight:600;line-height:1.6;color:var(--ink)}
+.gap p{font-size:13.5px;line-height:1.85;color:var(--muted);margin-top:2px}
+.gap p b{color:var(--ink-soft);font-weight:500}
+.gap p code{background:var(--petrol-tint);padding:1px 5px;border-radius:4px;color:var(--petrol);font-size:11.5px}
+.gsize{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 9px;white-space:nowrap;margin-top:5px;line-height:1.8}
+
+/* ============ TARGET FLOW ============ */
+.target-flow{display:grid;grid-template-columns:1fr 26px 1.2fr 26px 1.12fr 26px 1fr 26px 1fr;align-items:stretch;margin:8px 0 24px}
+.tnode{border:1px solid var(--line);border-radius:8px;padding:12px 13px;background:var(--surface);font-size:13.5px;line-height:1.65}
+.tnode .ttag{display:block;font-family:var(--font-code);font-size:10px;color:var(--accent-ink);font-weight:600;margin-bottom:3px;letter-spacing:.03em}
+.tnode > b{display:block;font-weight:600;font-size:14px;color:var(--ink);line-height:1.55}
+.tnode > small{display:block;font-size:12px;color:var(--muted);line-height:1.7;margin-top:2px}
+.tnode.is-core{background:var(--petrol);border-color:var(--petrol);color:#fff}
+.tnode.is-core > b{color:#fff}
+.tnode.is-core > small{color:rgba(255,255,255,.78)}
+.tnode.is-core .ttag{color:var(--accent-on-dark)}
+.tnode.is-legs{border-color:var(--petrol);background:var(--surface)}
+.tnode.is-legs > .ttag{color:var(--accent-ink)}
+.leg-stack{display:flex;flex-direction:column;gap:6px}
+.leg{border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:12.5px;background:var(--surface);line-height:1.6}
+.leg.is-active{border-color:var(--petrol);background:var(--petrol-tint)}
+.leg .ltop{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600}
+.leg small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}
+.leg .lstate{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.leg .lstate.ok{background:var(--petrol);color:#fff}
+.leg .lstate.off{background:var(--paper);color:var(--muted);border:1px solid var(--line)}
+.laws{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 26px;margin-bottom:clamp(26px,4vw,42px)}
+.law{border-top:1px solid var(--line);padding-top:10px;font-size:13.5px;line-height:1.85;color:var(--muted)}
+.law b{display:block;color:var(--ink);font-weight:600;font-size:14px;margin-bottom:1px}
+.law .ln{font-family:var(--font-code);font-size:11px;color:var(--accent-ink);font-weight:600;margin-inline-end:5px}
+
+/* ============ MOCKUP ============ */
+.mock-label{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.mock-label .ml-tag{font-size:11px;font-weight:600;color:var(--accent-ink);background:var(--accent-tint);padding:2px 9px;border-radius:999px}
+.mockup{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;max-width:920px}
+.mock-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:13px 18px;border-bottom:1px solid var(--line-soft);background:var(--paper)}
+.mock-head .mh-title{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mock-head .mh-title .oid{font-family:var(--font-code);font-size:12px;color:var(--muted);font-weight:500}
+.status-pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--petrol-tint);color:var(--petrol)}
+.status-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--petrol)}
+.mock-body{padding:16px 18px 18px}
+.mock-suggest{font-size:13.5px;line-height:1.8;color:var(--ink-soft);display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.mock-suggest .why{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--petrol);background:var(--petrol-tint);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.compare{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.cmp{border:1px solid var(--line-soft);border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.7;background:var(--surface)}
+.cmp.is-best{border-color:var(--petrol);background:var(--petrol-tint)}
+.cmp .cname{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;color:var(--ink);font-size:13px}
+.cmp .cname .best{font-size:10px;font-weight:600;color:#fff;background:var(--petrol);padding:0 7px;border-radius:999px;line-height:1.8;white-space:nowrap}
+.cmp .cprice{font-family:var(--font-code);font-size:16px;font-weight:600;color:var(--ink);direction:ltr;unicode-bidi:isolate;display:inline-block;margin-top:2px;font-variant-numeric:tabular-nums}
+.cmp .cprice small{font-family:var(--font-ar);font-size:11px;font-weight:400;color:var(--muted);margin-inline-start:2px}
+.cmp .cmeta2{display:block;color:var(--muted);font-size:11.5px;line-height:1.6}
+.mock-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px;align-items:center}
+.btn{font-size:12.5px;font-weight:600;padding:7px 16px;border-radius:8px;line-height:1.6;border:1px solid transparent}
+.btn-primary{background:var(--petrol);color:#fff}
+.btn-ghost{border-color:var(--line);color:var(--ink-soft);background:var(--surface)}
+.btn-link{color:var(--petrol);font-weight:500;padding-inline:2px}
+.mock-legs{margin-top:16px;border-top:1px solid var(--line-soft);padding-top:12px}
+.mock-legs .ml-title{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:7px}
+.mleg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 11px;border:1px solid var(--line-soft);border-radius:8px;font-size:12.5px;line-height:1.7}
+.mleg + .mleg{margin-top:6px}
+.mleg.is-active{border-color:var(--petrol);background:var(--petrol-tint)}
+.mleg .mno{font-family:var(--font-code);font-size:10.5px;font-weight:600;color:var(--muted);background:var(--paper);border-radius:4px;padding:1px 7px;direction:ltr}
+.mleg.is-active .mno{background:var(--petrol);color:#fff}
+.mleg b{font-weight:600}
+.mleg .mawb{font-family:var(--font-code);font-size:11.5px;color:var(--muted);direction:ltr;unicode-bidi:isolate}
+.mleg .mstate{margin-inline-start:auto;font-size:11px;font-weight:600;color:var(--muted)}
+.mleg.is-active .mstate{color:var(--petrol)}
+.mleg .mnote{flex-basis:100%;font-size:11.5px;color:var(--muted);padding-inline-start:2px}
+.mock-foot{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.7}
+
+/* ============ USER KNOWLEDGE TABLE ============ */
+.know-table{min-width:760px;font-size:13.5px;line-height:1.8}
+.know-table thead th{background:var(--petrol-tint);color:var(--petrol);font-weight:600;font-size:12.5px;text-align:start;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.know-table tbody td{padding:12px 14px;border-top:1px solid var(--line-soft);vertical-align:top;color:var(--ink-soft)}
+.know-table tbody tr:nth-child(even) td{background:rgba(230,241,239,.22)}
+.know-table td:first-child{font-weight:600;color:var(--ink);width:22%}
+.know-table td:nth-child(2){color:var(--muted);width:39%}
+.know-table td:nth-child(3){color:var(--ink-soft)}
+.know-table td b{color:var(--petrol);font-weight:600}
+.know-table code{background:var(--petrol-tint);padding:1px 5px;border-radius:4px;color:var(--petrol);font-size:11.5px}
+
+/* ============ ROADMAP / CHECKLIST ============ */
+.roadmap{min-width:780px;font-size:13.5px;line-height:1.8}
+.roadmap thead th{background:var(--petrol);color:#fff;font-weight:600;font-size:12.5px;text-align:start;padding:10px 14px;white-space:nowrap}
+.roadmap tbody td{padding:13px 14px;border-top:1px solid var(--line-soft);vertical-align:top;color:var(--ink-soft)}
+.roadmap .rphase{font-weight:600;color:var(--ink);white-space:nowrap}
+.roadmap .rphase small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.roadmap .rnum{font-family:var(--font-code);color:var(--accent-ink);font-weight:600}
+.checklist{list-style:none;margin:26px 0 0;padding:0;counter-reset:chk}
+.checklist li{position:relative;padding:11px 40px 11px 0;border-top:1px solid var(--line-soft);font-size:14px;line-height:1.85;color:var(--ink-soft);counter-increment:chk}
+.checklist li::before{content:"";position:absolute;inset-inline-start:0;top:16px;width:15px;height:15px;border:1.5px solid var(--petrol);border-radius:4px}
+.checklist li::after{content:counter(chk);position:absolute;inset-inline-start:0;top:15px;width:15px;text-align:center;font-family:var(--font-code);font-size:10px;font-weight:600;color:var(--petrol);line-height:18px}
+.checklist li b{color:var(--ink);font-weight:600}
+
+/* ============ APPENDIX ============ */
+.ev-table{min-width:820px;font-size:12.5px;line-height:1.75}
+.ev-table thead th{background:var(--paper);color:var(--ink-soft);font-weight:600;font-size:12px;text-align:start;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ev-table tbody td{padding:9px 12px;border-top:1px solid var(--line-soft);vertical-align:top;color:var(--ink-soft)}
+.ev-table td.evpath{direction:ltr;unicode-bidi:isolate;text-align:left;font-family:var(--font-code);font-size:11px;color:var(--petrol);white-space:nowrap}
+.ev-table td.evpath span.ln{color:var(--accent-ink);font-weight:600}
+.ev-table td.evwhat{min-width:230px}
+.ev-table td.evwhy{min-width:260px}
+.foot{margin-top:18px;font-size:12.5px;color:var(--muted);line-height:1.9}
+
+/* ============ FOOTER ============ */
+footer.site{background:var(--petrol);color:rgba(255,255,255,.78);padding:26px 0;font-size:12.5px;line-height:1.9}
+footer.site .fw{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;align-items:baseline}
+footer.site b{color:#fff;font-weight:600}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width:1000px){
+  .flow{grid-template-columns:1fr;gap:0}
+  .flow-arrow{padding-block:5px;font-size:17px}
+  .arrow-h{display:none}
+  .arrow-v{display:inline}
+  .target-flow{grid-template-columns:1fr;gap:0}
+  .tenets{grid-template-columns:1fr;gap:16px}
+  .laws{grid-template-columns:1fr;gap:10px}
+  .verdict-strip{grid-template-columns:1fr;gap:0}
+  .vcell{border-inline-start:0;border-top:1px solid rgba(255,255,255,.14);padding:14px 0 0}
+  .vcell:first-child{border-top:0}
+  .vcell p{max-width:none}
+}
+@media (max-width:760px){
+  body{font-size:15.5px}
+  .doc-chip{margin-inline-start:0}
+  .brandline{margin-bottom:30px}
+  .conflict{grid-template-columns:minmax(0,1fr);gap:8px;padding-block:22px}
+  .cmeta{flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px 10px}
+  .cnum{font-size:20px}
+  .impact{grid-template-columns:1fr}
+  .gap{grid-template-columns:44px minmax(0,1fr);gap:4px 10px}
+  .gid{font-size:11.5px}
+  .gsize{grid-column:2;justify-self:start;margin-top:2px}
+  .compare{grid-template-columns:1fr}
+  .contrast-band{grid-template-columns:1fr}
+  .contrast-band .missing{border-inline-start:0;border-top:1px solid var(--line)}
+  .filterbar .fcount{flex-basis:100%;margin-inline-start:0}
+  .mleg .mstate{margin-inline-start:0}
+  .sec-head{flex-direction:column;gap:2px;align-items:flex-start}
+}
+@media (max-width:390px){
+  .wrap{padding-inline:14px}
+  .hero h1{font-size:29px}
+  .btn{padding:7px 12px}
+}
+
+/* ============ REDUCED MOTION / PRINT ============ */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important;animation:none!important}
+}
+@media print{
+  :root{--paper:#fff;--petrol-tint:#f0f5f4}
+  html{scroll-padding-top:0}
+  body{background:#fff;font-size:11.5pt}
+  .toc,.skip,.filterbar{display:none!important}
+  .hero{background:#fff!important;color:#10201f;border-bottom:2px solid var(--petrol);padding-top:0}
+  .hero::before{display:none}
+  .brand{color:var(--petrol)}
+  .doc-type,.doc-chip,.hero .lead{color:var(--ink-soft)}
+  .hero .lead b{color:var(--ink)}
+  .vcell .vnum,.kicker,.kicker::before{color:var(--accent-ink)}
+  .kicker::before{background:var(--accent-ink)}
+  .hero h1 em{color:var(--accent-ink)}
+  .doc-chip{border-color:var(--line)}
+  .verdict-strip{border-top-color:var(--line)}
+  .vcell{border-color:var(--line)}
+  .vcell p{color:var(--ink-soft)}
+  .vcell p b{color:var(--ink)}
+  .conflict,.gap,.tenet,.fnode,.tnode,.mockup,.callout,tr{break-inside:avoid}
+  section.block{padding-block:24px}
+  .sheet{border:0}
+  .table-wrap{overflow:visible}
+  .cap-table,.know-table,.roadmap,.ev-table{min-width:0;font-size:9.5pt}
+  .cap-table thead th,.roadmap thead th{background:#e6f1ef!important;color:var(--ink)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .target-flow{grid-template-columns:1fr 18px 1.2fr 18px 1.12fr 18px 1fr 18px 1fr}
+  .flow{grid-template-columns:1fr 20px 1.08fr 20px 1.18fr 20px 1.04fr}
+  .arrow-h{display:inline}
+  .arrow-v{display:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="brandline">
+      <span class="brand">MaxP</span>
+      <span class="brand-sep">·</span>
+      <span class="doc-type">تصور معماري</span>
+      <span class="doc-chip">مراجعة كود محلي · 18 ديسمبر 2026</span>
+    </div>
+    <p class="kicker">الشحن متعدد الشركات</p>
+    <h1>أكتر من شركة شحن… <em>مين اللي بيشحن الأوردر؟</em></h1>
+    <p class="lead">السيستم حاليًا مكتوب على أساس إن كل أوردر ليه <b>شركة شحن واحدة</b>. لو فعّلت أكتر من شركة، الشغل هيمشي — بس <b>بالصدفة</b>: الاختيار بيقع على أول شركة، والبيانات بتتكتب على صف واحد، والعميل بياخد رقم تتبع واحد. ده التصور الكامل للتعارضات والفجوات، واللي محتاج يتظبط قبل التفعيل.</p>
+    <div class="verdict-strip" role="list">
+      <div class="vcell" role="listitem">
+        <div class="vnum">1 → 1</div>
+        <p><b>أوردر واحد = شحنة واحدة</b> في أغلب المسارات. حقول الشركة والمزوّد والتتبع على الأوردر مفردة.</p>
+      </div>
+      <div class="vcell" role="listitem">
+        <div class="vnum">0</div>
+        <p><b>قواعد توجيه بين الشركات.</b> لا أولوية، لا تغطية محافظات، لا حدود وزن/COD، ولا سعة — الاختيار التلقائي = أول عنصر في القائمة.</p>
+      </div>
+      <div class="vcell" role="listitem">
+        <div class="vnum">3 / 7</div>
+        <p><b>مزوّدين بس عندهم إلغاء حقيقي</b> مربوط بالمسار الموحّد: Turbo وQP Express وMaxP Network. الباقي إلغاء محلي أو مرفوض.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="محتويات التصور">
+  <div class="wrap">
+    <div class="toc-scroll">
+      <a href="#verdict"><span class="tnum">01</span>الحكم باختصار</a>
+      <a href="#flow"><span class="tnum">02</span>الصورة الحالية</a>
+      <a href="#conflicts"><span class="tnum">03</span>خريطة التعارضات</a>
+      <a href="#capabilities"><span class="tnum">04</span>قدرات المزوّدين</a>
+      <a href="#gaps"><span class="tnum">05</span>فجوات مطلوب سدّها</a>
+      <a href="#target"><span class="tnum">06</span>التصور المقترح</a>
+      <a href="#know"><span class="tnum">07</span>المستخدم يعرف إيه؟</a>
+      <a href="#roadmap"><span class="tnum">08</span>الأولويات والقبول</a>
+      <a href="#appendix"><span class="tnum">09</span>ملحق الأدلة</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main" class="sheet">
+
+<!-- ================= 01 VERDICT ================= -->
+<section class="block" id="verdict">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">01</span><h2>الحكم باختصار</h2></div>
+    <p class="sec-desc">السيستم <b>بيسمح</b> بتفعيل أكتر من شركة شحن، لكنه <b>مش مبني</b> عليها. دي مش مشكلة شاشة ناقصة — دي مشكلة في نموذج البيانات والكتابة.</p>
+    <div class="tenets">
+      <article class="tenet">
+        <span class="tnum">T-01</span>
+        <h3>المشكلة مش في عدد الشركات… المشكلة في مكان الكتابة</h3>
+        <p>الأوردر والشحنة بيتم التعامل معاهم كسجل واحد. أي شركة تانية بتحاول تشتغل على نفس السجل: الإنشاء بيكتب فوق الأول، والـ webhook بياخد «أول شحنة للطلب» ويكتب عليها.</p>
+      </article>
+      <article class="tenet">
+        <span class="tnum">T-02</span>
+        <h3>الاختيار التلقائي مش قرار… ده أول عنصر في القائمة</h3>
+        <p>مفيش قاعدة بتقول «مين الأنسب»: الشركة المؤهلة الأولى بترد على كل الطلبات. وTurbo شغال بمسار تلقائي منفصل عن باقي الشركات، فالاتنين مش بيمروا من نفس البوابة.</p>
+      </article>
+      <article class="tenet">
+        <span class="tnum">T-03</span>
+        <h3>المستخدم هيشوف شغل شغّال… لحد أول تعارض</h3>
+        <p>شحنة تتبعت فعلًا، وبعدها webhook قديم يقلب حالة شحنة تانية، أو «إلغاء محلي» يخلّي العميل يستقبل مندوبين، أو كشف حساب يخلط COD ورسوم شركتين.</p>
+      </article>
+    </div>
+    <div class="callout warn">
+      <b>الخلاصة اللي بني عليها التصور:</b> قبل أي تحسين في الشكل، لازم يبقى للأوردر «رحلة»، والرحلة فيها أكتر من «محاولة شحن». كل محاولة ليها شركة وبوليصة وحالة وتكلفة مستقلة، والأوردر بيشاور على المحاولة النشطة. لما ده يحصل، الشركات التانية تبقى قابلة للاستخدام فعلًا؛ قبل كده، أي أكتر من شركة = <b>تعارض مؤجّل</b>.
+    </div>
+  </div>
+</section>
+
+<!-- ================= 02 CURRENT FLOW ================= -->
+<section class="block" id="flow">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">02</span><h2>الصورة الحالية: رحلة الأوردر لما يكون فيه أكتر من شركة</h2></div>
+    <p class="sec-desc">اقرأ المخطط من اليمين للشمال. كل مسار من مصادر الإنشاء أو التحديث بينتهي عند نفس المكان: <b>سجل الشحنة الواحد</b>، وبعده المخرجات بتقرأ من حقول متفرقة.</p>
+
+    <div class="flow" role="img" aria-label="مخطط مسار الشحنة الحالي: مصادر الإنشاء تختار شركة ثم تكتب على صف شحنة واحد ثم تقرأ منه المخرجات">
+      <div class="stage">
+        <div class="stage-title"><span class="stnum">١</span>مصادر الحدث</div>
+        <div class="fnode">الطلب يتأكد / يبقى جاهز<div><small>Auto Create عند <code>ON_CONFIRM</code> أو <code>ON_READY</code> أو <code>ON_ORDER</code></small></div></div>
+        <div class="fnode">التاجر يضغط «إنشاء شحنة»<div><small><code>POST /shipments/create</code></small></div></div>
+        <div class="fnode is-danger"><span class="pin">3</span> Webhook راجع من شركة<div><small>Turbo · Bosta · Mega · Hashtag · LG</small></div></div>
+      </div>
+      <div class="flow-arrow"><span class="arrow-h">←</span><span class="arrow-v">↓</span></div>
+      <div class="stage">
+        <div class="stage-title"><span class="stnum">٢</span>مين اشتغل؟</div>
+        <div class="fnode is-danger"><span class="pin">1</span> تلقائي — Turbo<div><small><code>findFirst(providerKey:'TURBO')</code> · مسار منفصل في <code>orderService</code></small></div></div>
+        <div class="fnode is-danger"><span class="pin">1</span> تلقائي — الباقي<div><small><code>eligibleCarriers[0]</code> بترتيب قاعدة البيانات، من غير قواعد</small></div></div>
+        <div class="fnode is-danger"><span class="pin">2</span> يدوي<div><small>أول صف شحنة للطلب — <code>findFirst({ orderId })</code></small></div></div>
+      </div>
+      <div class="flow-arrow"><span class="arrow-h">←</span><span class="arrow-v">↓</span></div>
+      <div class="stage">
+        <div class="stage-title"><span class="stnum">٣</span>السجل</div>
+        <div class="fnode is-hub">
+          <div class="hub-title"><span class="pin">2</span> Shipment واحد لكل أوردر</div>
+          <small>كل المسارات بتكتب على نفس الصف — وويبهوكات ميجا وهاشتاج بتاخد <code style="direction:ltr">order.shipments[0]</code> بغض النظر عن شركتها.</small>
+          <div class="hub-tags">
+            <code>shippingCompanyId</code><code>carrierType</code><code>trackingNumber</code><code>externalShipmentId</code><code>status</code>
+          </div>
+          <div class="hub-note">وعلى الأوردر: <span class="en">shippingCompanyId · providerKey · trackingNumber</span> + حقول Turbo خاصة. الـ schema يسمح بأكتر من شحنة، لكن الكود بيعاملها كواحدة.</div>
+        </div>
+      </div>
+      <div class="flow-arrow"><span class="arrow-h">←</span><span class="arrow-v">↓</span></div>
+      <div class="stage">
+        <div class="stage-title"><span class="stnum">٤</span>المخرجات</div>
+        <div class="fnode is-danger"><span class="pin">4</span> تتبع العميل<div><small>رقم واحد من مصدر غير موحّد؛ البحث العام بدون شركة</small></div></div>
+        <div class="fnode is-danger"><span class="pin">4</span> الإشعارات<div><small>قوالب بتقرأ <code>order.trackingNumber</code> وأخرى بتقرأ حقول Turbo</small></div></div>
+        <div class="fnode is-danger"><span class="pin">5</span> التسويات<div><small>كشف للعميل فقط — مفيش بُعد شركة شحن</small></div></div>
+        <div class="fnode"><span class="pin">5</span> التقارير<div><small>آخر شركة كتبت هي اللي بتظهر</small></div></div>
+      </div>
+    </div>
+
+    <div class="pin-legend" aria-label="دليل النقاط المرقّمة">
+      <span><span class="pin">1</span> اختيار بأول شركة / أول حساب</span>
+      <span><span class="pin">2</span> الكتابة على أول صف شحنة للطلب</span>
+      <span><span class="pin">3</span> webhook شركة يكتب على صف شركة تانية</span>
+      <span><span class="pin">4</span> رقم تتبع واحد بمصادر كتابة مختلفة</span>
+      <span><span class="pin">5</span> تسعير وتسوية بدون بُعد الشركة</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 03 CONFLICTS ================= -->
+<section class="block" id="conflicts">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">03</span><h2>خريطة التعارضات: 9 تعارضات مؤكدة من الكود</h2></div>
+    <p class="sec-desc">كل تعارض هنا مربوط بسلوك موجود فعلًا في الكود المحلي، ومش تخمين. <b>«حاسم»</b> = بيفسد بيانات أو بيسبب شحنة/تكلفة غلط. <b>«مرتفع»</b> = بيمنع الاستخدام الصح أو بيضلّل المستخدم. <b>«متوسط»</b> = فجوة تجربة وقرار.</p>
+
+    <div class="filterbar" role="group" aria-label="تصفية التعارضات حسب الخطورة">
+      <button type="button" data-filter="all" aria-pressed="true">الكل <span class="fc">9</span></button>
+      <button type="button" data-filter="critical" aria-pressed="false">حاسم <span class="fc">4</span></button>
+      <button type="button" data-filter="high" aria-pressed="false">مرتفع <span class="fc">4</span></button>
+      <button type="button" data-filter="medium" aria-pressed="false">متوسط <span class="fc">1</span></button>
+      <span class="fcount">ظاهر: <b id="conf-count">9</b> من 9</span>
+    </div>
+
+    <div id="conflict-list">
+      <!-- C01 -->
+      <article class="conflict" data-sev="critical">
+        <div class="cmeta"><span class="cnum">01</span><span class="sev sev-critical">حاسم</span><span class="cat">الاختيار والتوجيه</span></div>
+        <div class="cbody">
+          <h3>الاختيار التلقائي: أول شركة مؤهلة، مش الأنسب</h3>
+          <p class="scenario"><b>السيناريو:</b> فعّلت Turbo وBosta وQP وكلهم Auto Create عند تأكيد الطلب. الطلب الجديد بيروح لمين؟</p>
+          <div class="kb"><b>اللي بيحصل في الكود</b>
+            الإنشاء التلقائي لباقي الشركات بيجيب كل المؤهلين لنفس المرحلة، وبعدين ياخد <code>eligibleCarriers[0]</code> بترتيب قاعدة البيانات — مفيش <code>orderBy</code>، ولا أولوية، ولا تغطية محافظات، ولا وزن/COD، ولا مقارنة سعر، ولا سعة. وTurbo مستثنى من الدالة دي وله مسار منفصل في <code>orderService</code> بياخد أول حساب TURBO نشط. النتيجة: الاختيار عامل زي قرعة ثابتة.
+          </div>
+          <div class="impact">
+            <p><b>على التاجر</b>شركة واحدة تاخد كل الأوردرات والتفعيل يبقى شكلي؛ أي تغيير في ترتيب/حذف صف يغيّر التوزيع فجأة.</p>
+            <p><b>على التشغيل</b>مفيش fallback لو الشركة رفضت الشحنة، ومفيش سبب مكتوب يفسّر ليه الطلب راح لشركة معينة.</p>
+          </div>
+          <div class="refs">
+            <code>apps/backend/services/shippingProviderService.js:884-960</code>
+            <code>apps/backend/services/orderService.js:3859-3895</code>
+            <code>apps/backend/routes/shippingCompaniesRoutes.js:104-126</code>
+          </div>
+        </div>
+      </article>
+
+      <!-- C02 -->
+      <article class="conflict" data-sev="critical">
+        <div class="cmeta"><span class="cnum">02</span><span class="sev sev-critical">حاسم</span><span class="cat">سلامة البيانات</span></div>
+        <div class="cbody">
+          <h3>صف شحنة واحد لكل أوردر: كل الطرق بتكتب فوق بعضها</h3>
+          <p class="scenario"><b>السيناريو:</b> أوردر عليه شحنة Turbo، وبعدين اتشحن Bosta — أو جه webhook قديم من Turbo بعد ما بيانات الشحنة اتغيّرت.</p>
+          <div class="kb"><b>اللي بيحصل في الكود</b>
+            Bosta وQP وTurbo بيدوروا على شحنة الطلب بـ <code>findFirst({ orderId })</code> وبيكتبوا فوق نفس الصف. وwebhooks ميجا وهاشتاج بتاخد <code>order.shipments[0]</code> — أول شحنة للطلب — وتكتب عليها <code>carrierType</code> و<code>trackingNumber</code> و<code>status</code> بغض النظر عن الشركة اللي الشحنة أصلًا بتاعتها. الـ schema بيسمح بأكتر من Shipment للطلب، لكن المسارات كلها بتعاملها كأنها واحدة.
+          </div>
+          <div class="impact">
+            <p><b>على التاجر</b>بيانات شحنة شركة بتتمسح أو تتقلب من webhook شركة تانية؛ سجل التتبع يختلط؛ الشركة الأولى مش هتلاقي شحنتها في MaxP.</p>
+            <p><b>على التقارير</b>أداء الشركات والتسليم والمرتجعات بيتحسبوا على سجل ملوّث — ومين شحن ومين سلّم يبقى غير معروف.</p>
+          </div>
+          <div class="refs">
+            <code>apps/backend/controller/bostaController.js:63-93</code>
+            <code>apps/backend/controller/qpExpressController.js:130-154</code>
+            <code>apps/backend/routes/megaWebhook.js:249-272</code>
+            <code>apps/backend/routes/hashtagWebhook.js:189-214</code>
+            <code>apps/backend/routes/shipmentsRoutes.js:659-706</code>
+          </div>
+        </div>
+      </article>
+
+      <!-- C03 -->
+      <article class="conflict" data-sev="critical">
+        <div class="cmeta"><span class="cnum">03</span><span class="sev sev-critical">حاسم</span><span class="cat">دورة الشحنة</span></div>
+        <div class="cbody">
+          <h3>تبديل الشركة أو إعادة الشحن: الباب مقفول… والإلغاء مش دايمًا حقيقي</h3>
+          <p class="scenario"><b>السيناريو:</b> شحنة Bosta اتعلقت أو العميل طلب شركة أسرع، والتاجر عايز يشحنها QP أو يعيد الشحن.</p>
+          <div class="kb"><b>اللي بيحصل في الكود</b>
+            <code>POST /shipments/create</code> بيرجّع <code>409</code> لو فيه أي شحنة للطلب مش <code>CANCELLED</code>. ولمّا التاجر يلغي، المسار الموحّد <code>/shipments/:id/cancel</code> بينادي API الشركة فعلًا لـ Turbo وQP وMaxP Network فقط؛ Bosta وHashtag وLG واليدوي بيتكتبوا <code>CANCELLED</code> محليًا بس، وميجا بيرفض الإلغاء <code>400</code> لأن مفيش API. بعد «الإلغاء المحلي» الإنشاء التاني مسموح — والنتيجة شحنتين حقيقيتين عند شركتين. كمان <code>createProviderShipment</code> بيتنادى بـ <code>force: true</code> فبيتخطى حماية «فيه مرجع شحنة بالفعل».
+          </div>
+          <div class="impact">
+            <p><b>على التاجر</b>مندوبين متوقعين لنفس العميل وتكلفة مضاعفة؛ بوليصة مكررة أو مرتجعة بسبب إلغاء مش حقيقي؛ فواتير من شركة التاجر فاكر إنه ألغاها.</p>
+            <p><b>على العميل</b>مكالمات ورسائل من أكتر من شركة، وتتبع متضارب لنفس الطلب.</p>
+          </div>
+          <div class="refs">
+            <code>apps/backend/routes/shipmentsRoutes.js:494-511</code>
+            <code>apps/backend/routes/shipmentsRoutes.js:710-714</code>
+            <code>apps/backend/routes/shipmentsRoutes.js:989-1027</code>
+            <code>apps/backend/services/shippingProviderService.js:453-460</code>
+          </div>
+        </div>
+      </article>
+
+      <!-- C04 -->
+      <article class="conflict" data-sev="critical">
+        <div class="cmeta"><span class="cnum">04</span><span class="sev sev-critical">حاسم</span><span class="cat">حالة الأوردر والإشعارات</span></div>
+        <div class="cbody">
+          <h3>حالة الأوردر وإثبات التسليم: آخر شركة تكتب هي اللي تكسب</h3>
+          <p class="scenario"><b>السيناريو:</b> محاولة A اتسلّمت ومحاولة B اتلغت أو رجعت مرتجع — أو العكس. مين بيحدد حالة الأوردر النهائية؟</p>
+          <div class="kb"><b>اللي بيحصل في الكود</b>
+            إنشاء شحنة عبر مزوّد بيكتب <code>Order.status = 'SHIPPED'</code> مباشرة حتى لو الأوردر <code>DELIVERED</code> أصلًا. والـ webhooks بتحدّث حالة الأوردر وتكتب <code>providerKey</code> و<code>shippingCompanyId</code> و<code>deliveredAt</code> عليه. الحارس في <code>carrierStatusSync</code> بيحمي الشحنة نفسها من الرجوع لورا، لكن مفيش حارس «الشحنة المالكة» على الأوردر، وحارس <code>alreadyDeliveredByMega</code> بيخص ميجا بس.
+          </div>
+          <div class="impact">
+            <p><b>على التاجر</b>أوردر متسلّم يرجع <code>SHIPPED</code>؛ تسليم/مرتجع يتقلبوا حسب ترتيب وصول الـ webhook؛ <code>paymentStatus</code> و<code>deliveredAt</code> ممكن يتغيروا من شركة مش شايلة الشحنة.</p>
+            <p><b>على العميل</b>إشعارات متضاربة: «تم التسليم» بعدها «جاري التوصيل» أو «مرتجع».</p>
+          </div>
+          <div class="refs">
+            <code>apps/backend/services/shippingProviderService.js:359-427</code>
+            <code>apps/backend/services/shipping/carrierStatusSync.js:73-91</code>
+            <code>apps/backend/services/shipping/carrierStatusSync.js:196-232</code>
+            <code>apps/backend/routes/megaWebhook.js:316-411</code>
+          </div>
+        </div>
+      </article>
+
+      <!-- C05 -->
+      <article class="conflict" data-sev="high">
+        <div class="cmeta"><span class="cnum">05</span><span class="sev sev-high">مرتفع</span><span class="cat">التتبع والعميل</span></div>
+        <div class="cbody">
+          <h3>رقم التتبع الواحد: العميل بيدور على بوليصة… والكتابة في أماكن مختلفة</h3>
+          <p class="scenario"><b>السيناريو:</b> العميل يسأل عن الشحنة، أو الإشعار يتبعت له، أو يفتح صفحة التتبع العامة.</p>
+          <div class="kb"><b>اللي بيحصل في الكود</b>
+            الحقول على الأوردر مفردة: <code>trackingNumber</code> و<code>providerKey</code> و<code>shippingCompanyId</code> + حقول Turbo خاصة. والكتابة مش موحّدة: مسار الإنشاء العام <strong>مش</strong> بيكتب <code>Order.trackingNumber</code> غير لميجا (وبيحط حقول Turbo في حالتها)، وBosta وQP بيكتبوا <code>metadata.trackingNumber</code> بس. التتبع العام <code>/public/shipments/track/:waybill</code> بيبحث بـ <code>trackingNumber</code> أو <code>barcode</code> من غير <code>companyId</code> ولا شركة، و<code>trackingNumber</code> مش عليه قيد unique (الـ unique على <code>barcode</code>).
+          </div>
+          <div class="impact">
+            <p><b>على التاجر</b>إشعارات من غير رقم بوليصة حسب المزوّد والقالب؛ صفحة التتبع ممكن تلاقي شحنة تانية بنفس الرقم — لشركة أو مستأجر تاني.</p>
+            <p><b>على العميل</b>مش شايف غير رقم واحد من أصل محاولتين، وغالبًا من غير اسم الشركة اللي شايلة الشحنة.</p>
+          </div>
+          <div class="refs">
+            <code>apps/backend/services/shippingProviderService.js:373-427</code>
+            <code>apps/backend/controller/bostaController.js:117-142</code>
+            <code>apps/backend/controller/qpExpressController.js:180-205</code>
+            <code>apps/backend/controller/publicShipmentTrackingController.js:43-65</code>
+            <code>apps/backend/prisma/schema/products.prisma:759-875</code>
+            <code>apps/backend/services/whatsapp/WhatsAppNotificationService.js:3171, 5098-5099</code>
+          </div>
+        </div>
+      </article>
+
+      <!-- C06 -->
+      <article class="conflict" data-sev="high">
+        <div class="cmeta"><span class="cnum">06</span><span class="sev sev-high">مرتفع</span><span class="cat">الحسابات والإعدادات</span></div>
+        <div class="cbody">
+          <h3>أكتر من حساب لنفس الشركة: بيختفي من الواجهة وبيتلخبط في الخلفية</h3>
+          <p class="scenario"><b>السيناريو:</b> عندك حسابين Bosta لفرعين أو محفظتين، أو حسابين Turbo، وعايز توزّع الشحن بينهم.</p>
+          <div class="kb"><b>اللي بيحصل في الكود</b>
+            قوائم الشركات النشطة بتشيل أي حساب تاني لنفس الـ <code>providerKey</code> لخمسة مزودين قياسيين (Turbo, Bosta, QP, Hashtag, Mega) — فالحساب التاني مش ظاهر أصلًا. لكن الـ webhooks والإنشاء التلقائي بيعملوا <code>findFirst({ companyId, providerKey })</code> بدون ترتيب. إنشاء حساب Bosta أو Turbo جديد بيكتب المفتاح على حقول الشركة القديمة (<code>Company.bostaApiKey</code> / <code>turboApiKey</code> / <code>turboAutoCreate</code>). والتذاكر مربوطة بـ <code>providerKey</code> مش بحساب.
+          </div>
+          <div class="impact">
+            <p><b>على التاجر</b>الردود ممكن تروح لحساب غير اللي في الواجهة؛ إعداد أو مفتاح حساب يغطي على التاني؛ مستحيل تفرّق فواتير أو تذاكر الفرعين.</p>
+            <p><b>على التشغيل</b>«الشركة» في الشاشة مش بالضرورة نفس الحساب اللي الشحنة اتبعتت عليه فعلًا.</p>
+          </div>
+          <div class="refs">
+            <code>apps/backend/routes/shippingCompaniesRoutes.js:323-339</code>
+            <code>apps/backend/routes/shippingCompaniesRoutes.js:694-723</code>
+            <code>apps/backend/routes/megaWebhook.js:93-99</code>
+            <code>apps/backend/services/orderService.js:3859-3865</code>
+            <code>apps/backend/prisma/schema/shipping.prisma:32-51</code>
+          </div>
+        </div>
+      </article>
+
+      <!-- C07 -->
+      <article class="conflict" data-sev="high">
+        <div class="cmeta"><span class="cnum">07</span><span class="sev sev-high">مرتفع</span><span class="cat">التسعير والمالية</span></div>
+        <div class="cbody">
+          <h3>التسعير والتسويات: مفيش «شركة» في المعادلة</h3>
+          <p class="scenario"><b>السيناريو:</b> Bosta أغلى من QP في الصعيد وأرخص في القاهرة، أو عندك باقة شهرية لعميل بيشحن معاكم بأكتر من شركة.</p>
+          <div class="kb"><b>اللي بيحصل في الكود</b>
+            مناطق وأسعار المتجر (<code>ShippingZone</code>) وبطاقات أسعار العملاء (<code>ClientRateCard</code>) والباقات (<code>ClientPricingPackage</code>) وملف العميل (<code>ClientProfile</code>) كلها من غير <code>shippingCompanyId</code>. ومحرك السعر <code>quotePrice</code> بيحوّل على العميل والمحافظة/المدينة والوزن والـ COD وبس. عدّاد الباقة الشهرية بيحسب كل شحنات العميل غير الملغاة مهما كانت الشركة. والتسوية (<code>ShippingSettlement</code>) مربوطة بالعميل فقط، والمعاينة بتجمع كل شحناته <code>DELIVERED/RETURNED</code>. وتكلفة الشحنة المتكاملة بتيجي من رد المزوّد أو إدخال يدوي، مش من محرك السعر.
+          </div>
+          <div class="impact">
+            <p><b>على التاجر</b>مفيش مقارنة تكلفة ولا اختيار «الأرخص/الأسرع»؛ العميل بيستهلك الباقته من شركتين والـ overage يتحسب غلط.</p>
+            <p><b>على الحسابات</b>كشف حساب واحد يخلط COD ورسوم شركتين؛ مفيش مستحقات/مرتجعات لكل شركة على حدة، ولا هامش ربح حقيقي لكل شحنة.</p>
+          </div>
+          <div class="refs">
+            <code>apps/backend/services/shipping/policyService.js:194-289</code>
+            <code>apps/backend/prisma/schema/orders.prisma:559-582</code>
+            <code>apps/backend/prisma/schema/shippingPricing.prisma:1-39</code>
+            <code>apps/backend/services/shipping/settlementService.js:142-269</code>
+            <code>apps/backend/prisma/schema/shipping.prisma:212-261</code>
+          </div>
+        </div>
+      </article>
+
+      <!-- C08 -->
+      <article class="conflict" data-sev="high">
+        <div class="cmeta"><span class="cnum">08</span><span class="sev sev-high">مرتفع</span><span class="cat">القدرات والسياسات</span></div>
+        <div class="cbody">
+          <h3>السياسات والقدرات مش واحدة لكل الشركات — والتاجر مش عارف قبل ما يشحن</h3>
+          <p class="scenario"><b>السيناريو:</b> Turbo عنده طباعة بوليصة وتذاكر وإلغاء، وميجا مفيش عندها API إلغاء، وQP مفيش عندها webhook. هل الشاشة بتقول ده للتاجر؟</p>
+          <div class="kb"><b>اللي بيحصل في الكود</b>
+            إعدادات السياسة (<code>ShippingPolicySettings</code>) صف واحد لكل شركة: حدود الوزن والـ COD، عدد محاولات التسليم، OTP، فتح الشحنة… نفس القواعد على كل الشحنات. القدرات مختلفة جوهريًا (الجدول تحت): المزامنة التلقائية عبر webhooks لميجا وهاشتاج وبوسطة وLG وTurbo، وQP مزامنتها يدوية فقط؛ Hashtag مفيهاش فرع في مسار الـ sync الموحّد؛ صندوق التذاكر Turbo فقط؛ والإلغاء الحقيقي في المسار الموحّد لـ Turbo وQP وMaxP Network.
+          </div>
+          <div class="impact">
+            <p><b>على التاجر</b>اختيار شركة لطلب ممكن يفشل بعد الشحن في الإلغاء أو الطباعة أو التحديث؛ مفيش فرق واضح بين «الشركة مش بتدعم» و«البيانات ناقصة».</p>
+            <p><b>على موظف الشحن</b>بيتعلم قدرات كل شركة بالتجربة والخطأ، وبيشتغل بإيميلات الشركة بدل السيستم.</p>
+          </div>
+          <div class="refs">
+            <code>apps/backend/prisma/schema/shipping.prisma:115-156</code>
+            <code>apps/backend/services/shippingProviderService.js:842-863</code>
+            <code>apps/backend/routes/shipmentsRoutes.js:754-1045</code>
+          </div>
+        </div>
+      </article>
+
+      <!-- C09 -->
+      <article class="conflict" data-sev="medium">
+        <div class="cmeta"><span class="cnum">09</span><span class="sev sev-medium">متوسط</span><span class="cat">تجربة المستخدم</span></div>
+        <div class="cbody">
+          <h3>صفحة «شركات الشحن» قائمة إعدادات، مش لوحة قرار</h3>
+          <p class="scenario"><b>السيناريو:</b> التاجر داخل يظبط: أنهي شركة لأي طلبات؟ وأنهي واحدة الافتراضية؟ وهل التوزيع شغال صح؟</p>
+          <div class="kb"><b>اللي بيحصل في الكود</b>
+            نموذج الشركة فيه الاسم والبيانات والمفاتيح + Auto Create + توقيت الإنشاء فقط. مفيش: شركة افتراضية، أولوية، تغطية محافظات/مدن، حدود وزن/COD، أيام أو ساعات، مقارنة سعر، ولا شرح لقرار التوزيع. شريحة الشحن بتختار <code>activeOnes[0]</code> (الأحدث تحديثًا، مش بالضرورة الافتراضية)، وتعريف بعض المزودين بيتم بفحص الاسم (<code>includes('bosta')</code> / <code>includes('turbo')</code>) — فشركة مخصصة اسمها فيه «Turbo» تتعامل كأنها Turbo.
+          </div>
+          <div class="impact">
+            <p><b>على التاجر</b>مش عارف ليه الطلب راح لشركة معينة ولا إزاي يوجّه QP لبورسعيد وBosta للقاهرة؛ وممكن يستخدم مزوّد غلط بالخطأ.</p>
+            <p><b>على القيمة</b>تفعيل شركتين من غير قواعد = تعقيد بلا فايدة تشغيلية.</p>
+          </div>
+          <div class="refs">
+            <code>apps/frontend/src/pages/shipping/components/ShippingCompanyModal.tsx:232-263</code>
+            <code>apps/frontend/src/pages/orders/components/shipping-card/useShippingCompanies.ts:34-103</code>
+            <code>apps/backend/services/shippingProviderService.js:91-124</code>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="callout" style="margin-top:26px">
+      <b>فرصة موجودة بالفعل — مش بديل:</b> فيه توزيع تلقائي ذكي للمناديب الداخليين (<code>autoAssignService</code>): تغطية محافظة + سعة يومية + استراتيجيات <code>LEAST_LOAD</code> / <code>ROUND_ROBIN</code> / <code>ZONE_PRIORITY</code>. بس فيه <b>صفر إشارة</b> لشركات الشحن الخارجية. الفكرة والقواعد اللي فيه هي نفسها المطلوبة لمحرك توجيه الشركات — بس على مستوى الشركة والبوليصة، مش المندوب.
+    </div>
+  </div>
+</section>
+
+<!-- ================= 04 CAPABILITIES ================= -->
+<section class="block" id="capabilities">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">04</span><h2>مصفوفة القدرات الفعلية لكل مزوّد</h2></div>
+    <p class="sec-desc">«كل المزوّدين شغالين» مش دقيقة. دي اللي بيعمله الكود فعلًا لكل مزوّد من غير ما تعدّل حاجة. <b>يدعم</b> = موجود في الكود المحلي، <b>جزئي</b> = موجود بمسار منفصل أو بشروط، <b>لا</b> = مش موجود.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="مصفوفة قدرات مزودي الشحن">
+      <table class="cap-table">
+        <thead>
+          <tr>
+            <th scope="col">المزوّد</th>
+            <th scope="col">إنشاء شحنة</th>
+            <th scope="col">تحديث تلقائي</th>
+            <th scope="col">مزامنة يدوية</th>
+            <th scope="col">إلغاء عند الشركة</th>
+            <th scope="col">طباعة بوليصة</th>
+            <th scope="col">صندوق التذاكر</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="carrier-cell"><b>Turbo</b><span class="en">TURBO</span></td>
+            <td><span class="cap y">يدعم</span></td>
+            <td><span class="cap y">يدعم</span><small>Webhook + مزامنة دورية</small></td>
+            <td><span class="cap y">يدعم</span></td>
+            <td><span class="cap y">يدعم</span><small>في المسار الموحّد</small></td>
+            <td><span class="cap y">يدعم</span><small>label + waybill</small></td>
+            <td><span class="cap y">يدعم</span><small>المحوّل الحقيقي الوحيد</small></td>
+          </tr>
+          <tr>
+            <td class="carrier-cell"><b>Bosta</b><span class="en">BOSTA</span></td>
+            <td><span class="cap y">يدعم</span></td>
+            <td><span class="cap y">يدعم</span><small>Webhook</small></td>
+            <td><span class="cap y">يدعم</span></td>
+            <td><span class="cap p">جزئي</span><small>مسار منفصل موجود (cancel/:deliveryId) — الموحّد بيلغي محليًا فقط</small></td>
+            <td><span class="cap p">جزئي</span><small>مسار AWB منفصل؛ الإنشاء العام مش بيحفظ labelUrl</small></td>
+            <td><span class="cap n">لا</span><small>محوّل يدوي</small></td>
+          </tr>
+          <tr>
+            <td class="carrier-cell"><b>QP Express</b><span class="en">QP_EXPRESS</span></td>
+            <td><span class="cap y">يدعم</span></td>
+            <td><span class="cap n">لا</span><small>مفيش webhook</small></td>
+            <td><span class="cap y">يدعم</span><small>يدوي فقط</small></td>
+            <td><span class="cap y">يدعم</span></td>
+            <td><span class="cap p">جزئي</span><small>waybill routes منفصلة</small></td>
+            <td><span class="cap n">لا</span></td>
+          </tr>
+          <tr>
+            <td class="carrier-cell"><b>Hashtag Express</b><span class="en">HASHTAG</span></td>
+            <td><span class="cap y">يدعم</span></td>
+            <td><span class="cap y">يدعم</span><small>Webhook</small></td>
+            <td><span class="cap n">لا</span><small>webhook فقط — مفيش فرع في مسار sync</small></td>
+            <td><span class="cap p">جزئي</span><small>محلي فقط في المسار الموحّد</small></td>
+            <td><span class="cap p">جزئي</span><small>رابط من رد المزوّد</small></td>
+            <td><span class="cap n">لا</span></td>
+          </tr>
+          <tr>
+            <td class="carrier-cell"><b>Mega</b><span class="en">MEGA</span></td>
+            <td><span class="cap y">يدعم</span></td>
+            <td><span class="cap y">يدعم</span><small>Webhook</small></td>
+            <td><span class="cap n">لا</span><small>webhook فقط — الـ sync بيرجّع آخر حالة</small></td>
+            <td><span class="cap n">لا</span><small>مرفوض صراحةً: مفيش API إلغاء</small></td>
+            <td><span class="cap p">جزئي</span><small>لو المزوّد أعاد رابط</small></td>
+            <td><span class="cap n">لا</span></td>
+          </tr>
+          <tr>
+            <td class="carrier-cell"><b>LG Express</b><span class="en">LG_EXPRESS</span></td>
+            <td><span class="cap y">يدعم</span></td>
+            <td><span class="cap y">يدعم</span><small>Webhook</small></td>
+            <td><span class="cap y">يدعم</span></td>
+            <td><span class="cap p">جزئي</span><small>محلي فقط في المسار الموحّد</small></td>
+            <td><span class="cap p">جزئي</span><small>رابط من رد المزوّد</small></td>
+            <td><span class="cap n">لا</span></td>
+          </tr>
+          <tr>
+            <td class="carrier-cell"><b>MaxP Network</b><span class="en">MAXP_NETWORK</span></td>
+            <td><span class="cap y">يدعم</span></td>
+            <td><span class="cap n">لا ينطبق</span><small>شبكة داخلية</small></td>
+            <td><span class="cap y">يدعم</span></td>
+            <td><span class="cap y">يدعم</span></td>
+            <td><span class="cap y">يدعم</span><small>رابط من الإنشاء</small></td>
+            <td><span class="cap n">لا</span></td>
+          </tr>
+          <tr>
+            <td class="carrier-cell"><b>تجريبي</b><span class="en">*_DEMO</span></td>
+            <td><span class="cap y">يدعم</span><small>وهمي</small></td>
+            <td><span class="cap n">لا</span></td>
+            <td><span class="cap n">لا</span></td>
+            <td><span class="cap p">جزئي</span><small>محلي فقط</small></td>
+            <td><span class="cap p">جزئي</span><small>رابط وهمي</small></td>
+            <td><span class="cap p">جزئي</span><small>محوّل تجريبي</small></td>
+          </tr>
+          <tr>
+            <td class="carrier-cell"><b>يدوي</b><span class="en">MANUAL</span></td>
+            <td><span class="cap y">يدعم</span><small>إدخال يدوي</small></td>
+            <td><span class="cap n">لا</span></td>
+            <td><span class="cap n">لا</span></td>
+            <td><span class="cap p">جزئي</span><small>محلي فقط</small></td>
+            <td><span class="cap n">لا</span></td>
+            <td><span class="cap n">لا</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">المصفوفة مستخرجة من الكود المحلي (الراوتس والخدمات والمحوّلات)، مش من اختبار حي على حسابات المزوّدين. «طباعة» هنا تعني وجود مسار/رابط بوليصة داخل MaxP، و«تحديث تلقائي» يعني وصول حالة الشحنة للسيستم بدون ضغط زر.</p>
+
+    <div class="contrast-band">
+      <div class="has">
+        <h4>اللي موجود بالفعل في صفحة الشحنات</h4>
+        <p>تابات لكل شركة شحن + فلتر بالشركة في قائمة الشحنات، وشريحة موحدة لبعض الشحنات. الأساس البصري موجود — الناقص إنه يبقى مربوط بقرار الاختيار وحالة الأوردر.</p>
+      </div>
+      <div class="missing">
+        <h4>اللي مش موجود</h4>
+        <p>مقارنة شركات على نفس الطلب، سبب ترشيح شركة، Company default حقيقي، إعادة شحن بشركة تانية من نفس الشاشة، ولا عرض موحّد لمحاولات الأوردر الواحد.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 05 GAPS ================= -->
+<section class="block" id="gaps">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">05</span><h2>فجوات النظام المطلوب سدّها</h2></div>
+    <p class="sec-desc">14 فجوة موزّعة على 3 مراحل. <b>P0</b> مش تحسينات رفاهية — دي شروط أدنى عشان أكتر من شركة تشتغل من غير ما تفسد بيانات أو تحمّل التاجر تكلفة مضاعفة. «الحجم» تقدير نسبي للتنفيذ مش مدة.</p>
+
+    <div class="phase-title phase-0"><span class="phase-tag">P0</span><h3>قبل التفعيل — لازم</h3><span class="psub">إصلاح نموذج البيانات والكتابة</span></div>
+    <div class="gaps">
+      <div class="gap">
+        <span class="gid">G1</span>
+        <div><h4>«محاولة الشحن» تبقى سجل مستقل</h4><p>كل محاولة شحن = صف <code>Shipment</code> جديد بشركته ومزوّده وبوليصلته ومفتاحه الخارجي وحالته وتكلفته ورقم المحاولة وسبب الإلغاء. الأوردر يشاور على النشطة (<code>activeShipmentId</code>) بدل ما يكتب فوق القديمة. كل <code>findFirst({ orderId })</code> تتحول لمحاولة محددة أو للنشطة فقط.</p></div>
+        <span class="gsize">كبير</span>
+      </div>
+      <div class="gap">
+        <span class="gid">G2</span>
+        <div><h4>محرك توجيه موحّد يشتغل على كل المزوّدين</h4><p>دالة واحدة <code>resolveCarrier(order)</code> تاخد القواعد بالترتيب: أولوية، تغطية محافظة/مدينة، حدود وزن/COD، سعر/تكلفة، سعة يومية، ثم fallback. ترجّع <b>الشركة + سبب القرار</b>. Turbo يبقى ضمن نفس المحرك مش مسار منفصل.</p></div>
+        <span class="gsize">كبير</span>
+      </div>
+      <div class="gap">
+        <span class="gid">G3</span>
+        <div><h4>دورة إلغاء وتبديل آمنة</h4><p>قبل إنشاء شحنة بديلة: لازم تأكيد إلغاء الشحنة النشطة عند الشركة (أو إلغاء يدوي موثّق لميجا مع خطواته). ممنوع وجود شحنتين نشطتين لنفس الأوردر. بعد الإلغاء الأوردر يرجع «جاهز للشحن» مش يفضل <code>SHIPPED</code>. ومفيش <code>force: true</code> بيتخطى الحماية في المسار العادي.</p></div>
+        <span class="gsize">متوسط</span>
+      </div>
+      <div class="gap">
+        <span class="gid">G4</span>
+        <div><h4>مالك واحد لحالة الأوردر</h4><p>كل كتابة على <code>Order.status</code> و<code>providerKey</code> و<code>shippingCompanyId</code> و<code>trackingNumber</code> و<code>deliveredAt</code> تمر من خدمة واحدة. حالة الأوردر تُشتق من الشحنة النشطة (أو من قاعدة صريحة لكل الشحنات)، ومفيش webhook لشركة يعدّل أوردرًا شحنته النشطة مع شركة تانية. واستحالة رجوع <code>DELIVERED</code> إلى <code>SHIPPED</code> بالشحن.</p></div>
+        <span class="gsize">متوسط</span>
+      </div>
+      <div class="gap">
+        <span class="gid">G5</span>
+        <div><h4>مصدر واحد للتتبع</h4><p>الحقيقة في <code>Shipment</code> مش في حقول متفرقة على الأوردر. دالة واحدة <code>getActiveShipment(orderId)</code>. الـ webhooks تتطابق بـ <code>externalShipmentId/trackingNumber + shippingCompanyId</code>. الـ tracking العام يبقى بمعرّف فريد مقيد بالشركة، وممنوع يعرض شحنة شركة تانية لنفس الرقم.</p></div>
+        <span class="gsize">متوسط</span>
+      </div>
+      <div class="gap">
+        <span class="gid">G6</span>
+        <div><h4>تعدد الحسابات لنفس المزوّد</h4><p>إلغاء الـ dedupe بالـ <code>providerKey</code>، وربط الإعدادات والـ webhooks والتذاكر والمفاتيح بـ <code>shippingCompanyId</code> مش بالمزوّد، وشيل الاعتماد على حقول <code>Company.bostaApiKey/turboApiKey</code> القديمة، ومنع تحديد المزوّد من الاسم. كل حساب يبقى له مسار webhook/توكن مستقل.</p></div>
+        <span class="gsize">متوسط</span>
+      </div>
+    </div>
+
+    <div class="phase-title phase-1"><span class="phase-tag">P1</span><h3>عشان المستخدم يعرف ويقرر</h3><span class="psub">شفافية القرار والتكلفة</span></div>
+    <div class="gaps">
+      <div class="gap">
+        <span class="gid">G7</span>
+        <div><h4>لوحة شركات الشحن تبقى لوحة قرار</h4><p>لكل شركة: مفعّلة ولا متوقفة، الافتراضية، الأولوية، التغطية (محافظات/مدن/استثناءات)، وزن/COD، أيام وساعات التسليم، التكلفة المتوقعة، حالة التكامل، آخر مزامنة، وعدد شحنات اليوم. وتقارير أداء: نسبة تسليم/مرتجع/تأخير لكل شركة.</p></div>
+        <span class="gsize">متوسط</span>
+      </div>
+      <div class="gap">
+        <span class="gid">G8</span>
+        <div><h4>مقارنة واختيار على مستوى الأوردر</h4><p>في شريحة الشحن يظهر: الشركة المقترحة + سبب الاقتراح + مقارنة (تكلفة متوقعة، مدة، تغطية) + تغيير يدوي مسموح قبل الإرسال. أي تخطي للقاعدة يُسجَّل في الـ timeline.</p></div>
+        <span class="gsize">متوسط</span>
+      </div>
+      <div class="gap">
+        <span class="gid">G9</span>
+        <div><h4>Timeline موحّد لمحاولات الأوردر</h4><p>كل المحاولات في مكان واحد: الشركة، البوليصة، الحالة، سبب الإلغاء/الفشل، والتكلفة. أزرار «إلغاء عند الشركة» و«إعادة شحن بشركة تانية» من نفس المكان. المحاولة الملغاة مش بتتمسح.</p></div>
+        <span class="gsize">متوسط</span>
+      </div>
+      <div class="gap">
+        <span class="gid">G10</span>
+        <div><h4>تسعير وتسويات ببُعد الشركة</h4><p>بطاقات أسعار/مناطق/باقات للعميل بشرط <code>shippingCompanyId</code> (أو جدول CarrierRateCard)، وعدّاد الباقة لكل شركة أو حسب اختيار الباقة. كشف حساب ومستحقات لكل شركة: COD محصّل، رسوم، مرتجعات، صافي. وربح الشحنة = المحصّل − تكلفة الشركة.</p></div>
+        <span class="gsize">متوسط</span>
+      </div>
+      <div class="gap">
+        <span class="gid">G11</span>
+        <div><h4>سياسة لكل شركة ورسائل سبب واضحة</h4><p>حدود وزن/COD، محاولات التسليم، OTP/POD، فتح الشحنة، قواعد RTO — لكل شركة. عند الرفض: «الوزن 12kg أكبر من حد Bosta (10kg)» بدل رسالة API مبهمة، مع اقتراح أقرب شركة مؤهلة.</p></div>
+        <span class="gsize">صغير–متوسط</span>
+      </div>
+      <div class="gap">
+        <span class="gid">G12</span>
+        <div><h4>توحيد القدرات وصندوق التذاكر</h4><p>QP تحتاج webhook أو polling، وراوت sync يغطي Hashtag، وإلغاء Bosta/LG/Hashtag يتربط بالمسار الموحّد لو الـ API متاح. صندوق التذاكر يدعم كل المزوّدين مش Turbo بس. والواجهة توضّح بوضوح: «الإلغاء من لوحة ميجا فقط» مثلًا.</p></div>
+        <span class="gsize">متوسط</span>
+      </div>
+    </div>
+
+    <div class="phase-title phase-2"><span class="phase-tag">P2</span><h3>تجربة العميل</h3><span class="psub">تتبع وإشعارات تخبّر بالحقيقة</span></div>
+    <div class="gaps">
+      <div class="gap">
+        <span class="gid">G13</span>
+        <div><h4>صفحة التتبع والإشعارات تعرض الشحنة النشطة صح</h4><p>اسم الشركة الناقلة + رقم البوليصة الصحيح + حالة مبسّطة + آخر تحديثات. لو فيه محاولة سابقة ملغاة: يظهر سطر مختصر «تم تغيير شركة الشحن» من غير أرقام بوليصات ملغاة. قوالب الإشعارات تقرا من نفس المصدر.</p></div>
+        <span class="gsize">صغير–متوسط</span>
+      </div>
+      <div class="gap">
+        <span class="gid">G14</span>
+        <div><h4>عمود وفلتر الشركة في الطلبات والشحنات</h4><p>فلتر بالشركة في قائمة الطلبات كمان، وعرض «الشحنة النشطة» في صف الطلب، وربط تابات صفحة الشحنات بمنطق الاختيار والـ timeline الموحّد.</p></div>
+        <span class="gsize">صغير</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 06 TARGET ================= -->
+<section class="block" id="target">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">06</span><h2>التصور المقترح: الأوردر له رحلة… والرحلة لها محاولات</h2></div>
+    <p class="sec-desc">الشكل اللي لو اتنفّذ، «أكتر من شركة شحن» تبقى ميزة حقيقية مش قنبلة موقوتة. الفكرة كلها في 4 خطوات، وبعدها شكل الشاشة اللي التاجر يشوفها.</p>
+
+    <div class="target-flow" role="img" aria-label="المخطط المقترح: الأوردر إلى محرك القواعد إلى محاولات شحن مستقلة إلى حالة موحدة ثم المخرجات">
+      <div class="tnode"><span class="ttag">01</span><b>الأوردر</b><small>جاهز للشحن — محتاج شركة</small></div>
+      <div class="flow-arrow"><span class="arrow-h">←</span><span class="arrow-v">↓</span></div>
+      <div class="tnode is-core"><span class="ttag">02</span><b>محرك القواعد</b><small>تغطية · وزن · COD · سعر · أولوية · سعة → يرجّع الشركة + سبب القرار</small></div>
+      <div class="flow-arrow"><span class="arrow-h">←</span><span class="arrow-v">↓</span></div>
+      <div class="tnode is-legs">
+        <span class="ttag">03</span><b style="margin-bottom:5px">محاولات الشحن</b>
+        <div class="leg-stack">
+          <div class="leg"><div class="ltop"><span>Bosta</span><span class="lstate off">ملغاة</span></div><small>محاولة 01 · <span class="en">B-9312</span> · أُلغيت عند الشركة</small></div>
+          <div class="leg is-active"><div class="ltop"><span>QP Express</span><span class="lstate ok">نشطة</span></div><small>محاولة 02 · <span class="en">QP-7710</span> · قيد التوصيل</small></div>
+        </div>
+      </div>
+      <div class="flow-arrow"><span class="arrow-h">←</span><span class="arrow-v">↓</span></div>
+      <div class="tnode"><span class="ttag">04</span><b>حالة موحّدة</b><small>الشحنة النشطة تقود حالة الأوردر؛ webhook كل شركة يكتب على محاولته هو فقط</small></div>
+      <div class="flow-arrow"><span class="arrow-h">←</span><span class="arrow-v">↓</span></div>
+      <div class="tnode"><span class="ttag">05</span><b>المخرجات</b><small>تتبع العميل · إشعارات · تسوية وربح لكل شركة · تقارير نظيفة</small></div>
+    </div>
+
+    <div class="laws">
+      <div class="law"><span class="ln">L1</span><b>الأوردر له رحلة، والرحلة لها محاولات.</b>المحاولة الملغاة لا تتمسح؛ تفضل في السجل بحالتها وسببها وتاريخها.</div>
+      <div class="law"><span class="ln">L2</span><b>الحالة تُشتق من النشطة، والمزوّد يكتب على شحنته فقط.</b>مفيش «آخر من كتب يكسب»؛ ومفيش شحنة جديدة والأولى لسه نشطة عند الشركة.</div>
+      <div class="law"><span class="ln">L3</span><b>المستخدم يشوف «ليه».</b>قبل الشحن: الشركة المقترحة وسببها وسعرها. بعده: كل محاولة ومين شايلها. العميل يشوف النشطة فقط باسم شركتها.</div>
+    </div>
+
+    <div class="mock-label"><span class="ml-tag">تصور مبدئي للشكل</span> شكل شريحة الشحن داخل الأوردر بعد التنفيذ — <span class="num">الأرقام والأسماء هنا توضيحية للعرض فقط</span>.</div>
+    <div class="mockup" role="group" aria-label="نموذج توضيحي لشريحة الشحن متعددة الشركات">
+      <div class="mock-head">
+        <div class="mh-title"><span class="oid">#1042</span> شريحة الشحن <span class="status-pill">جاهز للشحن</span></div>
+        <div class="muted" style="font-size:12px;color:var(--muted)">القاهرة · مدينة نصر · 1.5 كجم · COD 420 ج.م</div>
+      </div>
+      <div class="mock-body">
+        <div class="mock-suggest">
+          <span>الاقتراح: <b>QP Express</b> — أرخص شركة مؤهلة للقاعدة.</span>
+          <span class="why">السبب: القاهرة · ≤ 5 كجم · تغطية مؤكدة · سعر أقل بـ 18 ج.م</span>
+        </div>
+        <div class="compare">
+          <div class="cmp is-best">
+            <div class="cname"><span>QP Express</span><span class="best">الأنسب</span></div>
+            <span class="cprice">58 <small>ج.م</small></span>
+            <span class="cmeta2">متوقع 2 يوم · تغطية القاهرة · نشطة</span>
+          </div>
+          <div class="cmp">
+            <div class="cname"><span>Bosta</span></div>
+            <span class="cprice">65 <small>ج.م</small></span>
+            <span class="cmeta2">متوقع 3 أيام · تغطية القاهرة · نشطة</span>
+          </div>
+          <div class="cmp">
+            <div class="cname"><span>Turbo</span></div>
+            <span class="cprice">78 <small>ج.م</small></span>
+            <span class="cmeta2">متوقع 1–2 يوم · تغطية القاهرة · نشطة</span>
+          </div>
+        </div>
+        <div class="mock-actions">
+          <span class="btn btn-primary">اشحن مع QP Express</span>
+          <span class="btn btn-ghost">اختيار شركة أخرى</span>
+          <span class="btn-link" style="font-size:12.5px;font-weight:500">عرض القواعد المطبقة</span>
+        </div>
+        <div class="mock-legs">
+          <div class="ml-title">محاولات الشحن لهذا الأوردر</div>
+          <div class="mleg">
+            <span class="mno">#1</span><b>Bosta</b><span class="mawb">B-9312</span>
+            <span class="mstate">أُلغيت عند الشركة · 10:42</span>
+            <span class="mnote">السبب: العميل طلب شركة أسرع — تم تأكيد الإلغاء من Bosta قبل إنشاء المحاولة التالية.</span>
+          </div>
+          <div class="mleg is-active">
+            <span class="mno">#2</span><b>QP Express</b><span class="mawb">QP-7710</span>
+            <span class="mstate">نشطة · قيد التوصيل</span>
+            <span class="mnote">آخر تحديث 14:20 — «مع مندوب التوصيل». العميل شايف: QP Express · QP-7710 · «جاري التوصيل».</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="mock-foot">الفكرة إن القرار والتبرير والسجل يبقوا في نفس المكان — مش في إعدادات شركة بعيدة وفي إيميلات وواتساب خارج السيستم.</p>
+  </div>
+</section>
+
+<!-- ================= 07 USER KNOWS ================= -->
+<section class="block" id="know">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">07</span><h2>«عشان المستخدم يعرف» — إيه اللي لازم يظهر ومين يشوفه</h2></div>
+    <p class="sec-desc">الفجوة مش بس تقنية؛ التاجر وموظف الشحن والعميل دلوقتي بيتعرفوا على التعارض <b>بعد</b> ما يحصل. دي الأسئلة اللي في دماغ كل واحد وفيه إيه النهارده، والمفروض يبقى إيه.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="جدول ما يعرفه المستخدم الآن وبعد التحسين">
+      <table class="know-table">
+        <thead>
+          <tr><th scope="col">المستخدم بيسأل</th><th scope="col">دلوقتي</th><th scope="col">بعد التنفيذ — يلاقي إيه</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>الطلب ده رايح لمين؟ وليه؟</td>
+            <td>مفيش شاشة بتقول السبب. غالبًا أول شركة في القائمة أو أول حساب TURBO — والاختيار مش قابل للتفسير.</td>
+            <td><b>الشركة المقترحة + سبب القرار</b> (القاعدة، التغطية، الوزن، السعر) وإمكانية تغييرها قبل الشحن.</td>
+          </tr>
+          <tr>
+            <td>أقدر أغيّر الشركة؟</td>
+            <td>ممنوع لو فيه شحنة نشطة. و«الإلغاء» لبعض الشركات محلي فقط أو مرفوض — الشحنة الحقيقية تفضل شغالة عند الشركة.</td>
+            <td><b>خطوة إلغاء مؤكدة عند الشركة</b> ثم «إعادة شحن» بشركة تانية، مع منع وجود شحنتين نشطتين.</td>
+          </tr>
+          <tr>
+            <td>فين بوليصة الطلب؟</td>
+            <td>رقم واحد على الأوردر بمصادر كتابة مختلفة حسب المزوّد؛ المحاولة القديمة ممكن تضيع أو تتمسح.</td>
+            <td><b>Timeline بكل المحاولات</b> (شركة، بوليصة، حالة، سبب) والبوليصات الملغاة محفوظة.</td>
+          </tr>
+          <tr>
+            <td>إيه اللي العميل هيشوفه؟</td>
+            <td>غالبًا رقم واحد بدون اسم الشركة، وممكن يفتح على شحنة غلط لو الرقم مكرر بين شركتين.</td>
+            <td><b>الشحنة النشطة فقط:</b> اسم الشركة الناقلة + رقم البوليصة الصحيح + حالة مبسّطة. سطر مختصر لو اتغيرت الشركة.</td>
+          </tr>
+          <tr>
+            <td>حساب كل شركة إيه؟</td>
+            <td>التسوية للعميل فقط، وكل الشركات متجمّعة؛ لا مستحقات ولا مرتجعات لكل شركة.</td>
+            <td><b>كشف لكل شركة:</b> COD محصّل، رسوم، مرتجعات، صافي مستحق، وربح الشحنة.</td>
+          </tr>
+          <tr>
+            <td>الشركة دي بتقبل إيه؟</td>
+            <td>مفيش عرض للقدرات أو الحدود. تعرف بالتجربة أو من إيميل الشركة.</td>
+            <td><b>بطاقة قدرات وسياسة لكل شركة</b> قبل الاختيار: وزن/COD، إلغاء، طباعة، تتبع تلقائي، مدة متوقعة.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 08 ROADMAP ================= -->
+<section class="block" id="roadmap">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">08</span><h2>الأولويات ومعايير القبول</h2></div>
+    <p class="sec-desc">مش لازم كل حاجة مرة واحدة. لكن <b>المرحلة صفر مش قابلة للتأجيل</b> لو هتفعّل أكتر من شركة على شغل حقيقي. بعدها نبني الشفافية والعميل.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="جدول مراحل التنفيذ">
+      <table class="roadmap">
+        <thead>
+          <tr><th scope="col">المرحلة</th><th scope="col">تشمل</th><th scope="col">المخرج</th><th scope="col">معيار القبول الأساسي</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="rphase">المرحلة 0<small>إيقاف التعارض — قبل التفعيل</small></td>
+            <td><span class="rnum">G1</span> · <span class="rnum">G2</span> · <span class="rnum">G3</span> · <span class="rnum">G4</span> · <span class="rnum">G5</span> · <span class="rnum">G6</span></td>
+            <td>محاولة شحن مستقلة + محرك توجيه + إلغاء آمن + حالة موحدة + تتبع موحد + حسابات مزوّد متعددة</td>
+            <td>شحنتان متتاليتان لنفس الأوردر لا تمسح إحداهما الأخرى، وwebhook من الأولى لا يعدّل الثانية.</td>
+          </tr>
+          <tr>
+            <td class="rphase">المرحلة 1<small>تمكين القرار</small></td>
+            <td><span class="rnum">G7</span> · <span class="rnum">G8</span> · <span class="rnum">G9</span> · <span class="rnum">G10</span> · <span class="rnum">G11</span> · <span class="rnum">G12</span></td>
+            <td>لوحة شركات + مقارنة واختيار + timeline + تسعير وتسوية لكل شركة + سياسات + توحيد القدرات</td>
+            <td>التاجر يعرف قبل الضغط: مين هتشحن؟ بكام؟ وليه؟ ويقدر يغيّر بأمان.</td>
+          </tr>
+          <tr>
+            <td class="rphase">المرحلة 2<small>تجربة العميل</small></td>
+            <td><span class="rnum">G13</span> · <span class="rnum">G14</span></td>
+            <td>تتبع وإشعارات بالشحنة النشطة + فلاتر وعرض الشركة في الطلبات والشحنات</td>
+            <td>العميل يشوف اسم الشركة ورقم الشحنة النشطة فقط — مش رقم قديم ولا شركة غلط.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="font-size:17px;font-weight:600;margin-top:32px">قائمة قبول قبل ما تقول «التفعيل المتعدد جاهز»</h3>
+    <ol class="checklist">
+      <li><b>شركتان بـ Auto Create:</b> كل طلب بيروح للشركة المطابقة لقاعدة الأولوية/التغطية، ومفيش طلب بيقع على «أول شركة» بدون قاعدة، وسبب الاختيار ظاهر.</li>
+      <li><b>تبديل الشركة:</b> إنشاء شحنة B والأوردر عليه شحنة A نشطة → مرفوض برسالة عربية واضحة بتسمّي الشركة. بعد إلغاء A فعليًا عندها → مسموح، وA تفضل في السجل.</li>
+      <li><b>عزل الـ webhooks:</b> webhook من A لا يلمس شحنة B ولا يغيّر حالة الأوردر لو B هي النشطة.</li>
+      <li><b>إلغاء صادق:</b> شركة لا تدعم الإلغاء → رسالة صريحة بالخطوات اليدوية، ومفيش <code>CANCELLED</code> محلي كاذب ولا شحنة بديلة بالتوازي.</li>
+      <li><b>العميل:</b> التتبع العام والإشعارات بترجّع اسم الشركة ورقم البوليصة الصحيح للنشطة، ومش ممكن رقم بوليصة يفتح شحنة شركة/مستأجر تاني.</li>
+      <li><b>الفلوس:</b> كشف حساب كل شركة منفصل: COD ورسوم ومرتجعات وصافي مستحق، والباقة الشهرية بتتحسب صح عبر الشركات.</li>
+      <li><b>نظافة الكود:</b> أي كتابة مباشرة على <code>Order.status</code> أو <code>Order.trackingNumber</code> من ملفات المزوّدين = صفر بعد النقل للخدمة الموحدة.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ================= 09 APPENDIX ================= -->
+<section class="block" id="appendix">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">09</span><h2>ملحق الأدلة — من فين جبت كل استنتاج</h2></div>
+    <p class="sec-desc">مراجعة ساكنة (Static Review) على الكود المحلي بتاريخ 18 ديسمبر 2026، مرجع آخر كوميت <code>2369543e4</code>. المسارات نسبية لجذر المستودع. لم يتم إجراء اختبار حي على حسابات شركات الشحن أو تعديل بيانات.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="جدول أدلة الكود">
+      <table class="ev-table">
+        <thead>
+          <tr><th scope="col">الملف والسطور</th><th scope="col">اللي فيه</th><th scope="col">يثبت إيه</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="evpath">apps/backend/services/shippingProviderService.js <span class="ln">:884-960</span></td><td class="evwhat">autoCreateNonTurboShipmentsForOrder بدون orderBy، وتختار eligibleCarriers[0]</td><td class="evwhy">التعارض 01 — الاختيار بأول شركة، من غير قواعد</td></tr>
+          <tr><td class="evpath">apps/backend/services/shippingProviderService.js <span class="ln">:359-427</span></td><td class="evwhat">updateShipmentFromProviderResult بتكتب Order.status='SHIPPED' وبيانات الأوردر</td><td class="evwhy">التعارض 04 و05 — حالة الأوردر ومصدر التتبع</td></tr>
+          <tr><td class="evpath">apps/backend/services/orderService.js <span class="ln">:3859-3895</span></td><td class="evwhat">مسار Turbo التلقائي المستقل: findFirst TURBO + فحص التوقيت</td><td class="evwhy">التعارض 01 و06 — مسار منفصل وأول حساب فقط</td></tr>
+          <tr><td class="evpath">apps/backend/controller/bostaController.js <span class="ln">:63-142</span></td><td class="evwhat">يستخدم order.shipments[0] أو findFirst(orderId) ويكتب metadata.trackingNumber</td><td class="evwhy">التعارض 02 و05 — الكتابة فوق الصف ومصدر التتبع</td></tr>
+          <tr><td class="evpath">apps/backend/controller/qpExpressController.js <span class="ln">:119-205</span></td><td class="evwhat">findFirst(orderId) للشحنة القائمة + كتابة metadata فقط</td><td class="evwhy">التعارض 02 و05</td></tr>
+          <tr><td class="evpath">apps/backend/routes/megaWebhook.js <span class="ln">:93-99, 249-296, 316-411</span></td><td class="evwhat">findMegaCarrier بـ providerKey، استخدام shipment[0]، تحديث الأوردر والـ providerKey</td><td class="evwhy">التعارض 02 و04 و06</td></tr>
+          <tr><td class="evpath">apps/backend/routes/hashtagWebhook.js <span class="ln">:150-236</span></td><td class="evwhat">findHashtagCarrier بـ providerKey واستخدام order.shipments[0]</td><td class="evwhy">التعارض 02 و06</td></tr>
+          <tr><td class="evpath">apps/backend/routes/shipmentsRoutes.js <span class="ln">:494-511, 659-714</span></td><td class="evwhat">منع 409 للشحنة النشطة، ثم إعادة استخدام/تحديث أول صف وإنشاء بـ force:true</td><td class="evwhy">التعارض 02 و03</td></tr>
+          <tr><td class="evpath">apps/backend/routes/shipmentsRoutes.js <span class="ln">:772-780, 943-958</span></td><td class="evwhat">داخل /sync: فرع MAXP_NETWORK بينادي cancelShipment بمتغير reason غير معرّف؛ وفرع MEGA بيرجّع آخر حالة</td><td class="evwhy">فجوة في المزامنة الموحّدة (انظر الملاحظة تحت)</td></tr>
+          <tr><td class="evpath">apps/backend/routes/shipmentsRoutes.js <span class="ln">:989-1027</span></td><td class="evwhat">رفض إلغاء ميجا، إلغاء فعلي لـ Turbo/QP/MaxP Network فقط، ثم تحديث محلي CANCELLED</td><td class="evwhy">التعارض 03 و08</td></tr>
+          <tr><td class="evpath">apps/backend/routes/shippingCompaniesRoutes.js <span class="ln">:323-339, 694-723</span></td><td class="evwhat">deduplicateShippingCompanies بالـ providerKey وكتابة مفاتيح Bosta/Turbo على Company</td><td class="evwhy">التعارض 06</td></tr>
+          <tr><td class="evpath">apps/backend/controller/publicShipmentTrackingController.js <span class="ln">:43-65</span></td><td class="evwhat">بحث عام بـ barcode أو trackingNumber بدون companyId</td><td class="evwhy">التعارض 05</td></tr>
+          <tr><td class="evpath">apps/backend/services/shipping/policyService.js <span class="ln">:194-289</span></td><td class="evwhat">quotePrice بمدخلات العميل والموقع والوزن والـ COD فقط، والعدّاد الشهري لكل الشحنات</td><td class="evwhy">التعارض 07</td></tr>
+          <tr><td class="evpath">apps/backend/services/shipping/settlementService.js <span class="ln">:142-269</span></td><td class="evwhat">preview للتسوية لكل merchantId بدون فلتر شركة</td><td class="evwhy">التعارض 07</td></tr>
+          <tr><td class="evpath">apps/backend/prisma/schema/shipping.prisma <span class="ln">:115-156, 212-261</span></td><td class="evwhat">ShippingPolicySettings بـ companyId unique وShippingSettlement بدون company/carrier</td><td class="evwhy">التعارض 07 و08</td></tr>
+          <tr><td class="evpath">apps/backend/prisma/schema/products.prisma <span class="ln">:759-875</span></td><td class="evwhat">Shipment: trackingNumber مفهرس فقط، والـ unique على barcode و(clientReference)</td><td class="evwhy">التعارض 05</td></tr>
+          <tr><td class="evpath">apps/backend/services/shippingProviderService.js <span class="ln">:842-863</span></td><td class="evwhat">getTicketAdapter: Turbo للـ TURBO، ديمو للديمو، والباقي manual</td><td class="evwhy">التعارض 08 — صندوق التذاكر</td></tr>
+          <tr><td class="evpath">apps/frontend/src/pages/shipping/components/ShippingCompanyModal.tsx <span class="ln">:232-263</span></td><td class="evwhat">خيارات النموذج: Auto Create + التوقيت فقط</td><td class="evwhy">التعارض 09</td></tr>
+          <tr><td class="evpath">apps/frontend/src/pages/orders/components/shipping-card/useShippingCompanies.ts <span class="ln">:34-103</span></td><td class="evwhat">اختيار activeOnes[0] وتعريف المزوّد بفحص الاسم</td><td class="evwhy">التعارض 09</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn" style="margin-top:22px">
+      <b>ملاحظة منفصلة لقيتها أثناء المراجعة (مش جزء من قائمة التعارضات):</b> في <code>POST /api/v1/shipments/:id/sync</code> — مسار «المزامنة» — فيه فرع مكتوب بالغلط لـ <code>MAXP_NETWORK</code> بينادي <code>cancelShipment</code> ويستخدم متغير <code>reason</code> مش موجود في الـ scope، فالمزامنة اليدوية لشحنة MaxP Network بترمي خطأ وترجع 500، والفرع الصحيح بتاع المزامنة بعده مش بيتنفّذ. شبه نسخ بالخطأ من مسار الإلغاء. يستاهل إصلاح مستقل باختبار.
+    </div>
+
+    <p class="foot">منهجية القراءة: راجعنا نموذج البيانات (Order, Shipment, ShippingCompany, ShippingPolicySettings, ShippingSettlement, ClientRateCard/PricingPackage/ShippingZone)، مسارات الإنشاء والإلغاء والمزامنة الموحّدة، كونترولارات وويبهوكات المزوّدين، محركي التوجيه الداخلي والتسعير، وشاشات إعداد الشركات وشريحة الشحن. أي تعديل على الكود بعد تاريخ المراجعة لازم يتقارن بالأدلة فوق.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap fw">
+    <div><b>MaxP</b> · تصور الشحن متعدد الشركات · التعارضات والفجوات</div>
+    <div>مراجعة كود محلية · 18 ديسمبر 2026 · مستند للقراءة فقط — لم يتم تعديل أي كود تشغيلي</div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-filter]'));
+  var items = Array.prototype.slice.call(document.querySelectorAll('#conflict-list .conflict'));
+  var countEl = document.getElementById('conf-count');
+  if (!buttons.length || !items.length) return;
+  function apply(filter) {
+    var shown = 0;
+    items.forEach(function (el) {
+      var match = filter === 'all' || el.getAttribute('data-sev') === filter;
+      el.hidden = !match;
+      if (match) shown += 1;
+    });
+    if (countEl) countEl.textContent = String(shown);
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-filter') === filter ? 'true' : 'false');
+    });
+  }
+  buttons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      apply(btn.getAttribute('data-filter') || 'all');
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -293,7 +293,20 @@ async function generateInvoiceForOrder(orderIdOrNumber, userId = null) {
                   productVariant: true
                 }
               },
-              customer: true
+              customer: true,
+              shippingCompany: { select: { id: true, name: true, providerKey: true } },
+              shipments: {
+                orderBy: { createdAt: 'desc' },
+                take: 5,
+                select: {
+                  id: true,
+                  status: true,
+                  trackingNumber: true,
+                  carrierType: true,
+                  createdAt: true,
+                  shippingCompany: { select: { id: true, name: true, providerKey: true } }
+                }
+              }
             }
           }
         }
@@ -343,7 +356,20 @@ async function getInvoiceByOrderId(orderId) {
                   productVariant: true
                 }
               },
-              customer: true
+              customer: true,
+              shippingCompany: { select: { id: true, name: true, providerKey: true } },
+              shipments: {
+                orderBy: { createdAt: 'desc' },
+                take: 5,
+                select: {
+                  id: true,
+                  status: true,
+                  trackingNumber: true,
+                  carrierType: true,
+                  createdAt: true,
+                  shippingCompany: { select: { id: true, name: true, providerKey: true } }
+                }
+              }
             }
           }
         }
@@ -381,7 +407,20 @@ async function getInvoiceById(invoiceId) {
                   productVariant: true
                 }
               },
-              customer: true
+              customer: true,
+              shippingCompany: { select: { id: true, name: true, providerKey: true } },
+              shipments: {
+                orderBy: { createdAt: 'desc' },
+                take: 5,
+                select: {
+                  id: true,
+                  status: true,
+                  trackingNumber: true,
+                  carrierType: true,
+                  createdAt: true,
+                  shippingCompany: { select: { id: true, name: true, providerKey: true } }
+                }
+              }
             }
           }
         }
@@ -419,7 +458,20 @@ async function getInvoiceByNumber(invoiceNumber) {
                   productVariant: true
                 }
               },
-              customer: true
+              customer: true,
+              shippingCompany: { select: { id: true, name: true, providerKey: true } },
+              shipments: {
+                orderBy: { createdAt: 'desc' },
+                take: 5,
+                select: {
+                  id: true,
+                  status: true,
+                  trackingNumber: true,
+                  carrierType: true,
+                  createdAt: true,
+                  shippingCompany: { select: { id: true, name: true, providerKey: true } }
+                }
+              }
             }
           }
         }

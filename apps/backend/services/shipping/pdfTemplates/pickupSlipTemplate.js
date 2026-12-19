@@ -14,6 +14,7 @@ const {
   drawBanner,
   drawDivider,
 } = require('./pdfShared');
+const { getCarrierLabel } = require('../../../utils/carrierLabels');
 
 /**
  * Render Pickup Slip A6 page onto PDFKit document
@@ -26,7 +27,11 @@ function renderPickupSlipPage(doc, shipment, qrBuffer) {
   drawOuterBorder(doc);
 
   const companyName = shipment.company?.name || shipment.senderName || 'MaxP Express';
-  drawBanner(doc, 'إذن استلام وتسليم طرد', 'PICKUP SLIP', companyName);
+  const carrierName =
+    shipment.shippingCompany?.name ||
+    getCarrierLabel(shipment.shippingCompany?.providerKey || shipment.carrierType, shipment.carrierType) ||
+    'غير محددة';
+  drawBanner(doc, 'إذن استلام وتسليم طرد', 'PICKUP SLIP', `شركة الشحن: ${carrierName}`);
 
   const trackingNumber = shipment.trackingNumber || `TRK-${shipment.id.slice(-8).toUpperCase()}`;
   const barcodeValue = shipment.barcode || trackingNumber;

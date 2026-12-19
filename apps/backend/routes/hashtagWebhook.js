@@ -187,7 +187,16 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
   };
 
   // 1) Shipment mirror (the provider-facing record).
-  const shipment = order.shipments?.[0] || null;
+  // Match the HASHTAG shipment only; never write HASHTAG status over another carrier's row.
+  const shipment =
+    (order.shipments || []).find(
+      (s) =>
+        String(s.carrierType || '').toUpperCase() === 'HASHTAG' ||
+        (carrier.id && s.shippingCompanyId === carrier.id),
+    ) ||
+    // Legacy rows created before carrierType/shippingCompanyId were populated.
+    (order.shipments || []).find((s) => !s.carrierType && !s.shippingCompanyId) ||
+    null;
   const shipmentMeta = {
     ...parseMetadata(shipment?.metadata),
     hashtagProviderStatus: parsed.rawStatus ? String(parsed.rawStatus) : null,

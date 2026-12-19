@@ -26,6 +26,7 @@ import { usePreparationDraftSync } from "./usePreparationDraftSync";
 import { usePreparationLocalMutations } from "./usePreparationLocalMutations";
 import { usePreparationSectionsProps } from "./usePreparationSectionsProps";
 import { usePreparationDerivedState } from "./usePreparationDerivedState";
+import { usePreparationCarrierFilter } from "./usePreparationCarrierFilter";
 import {
   getInitialPreparationState,
   usePreparationUrlSync,
@@ -56,6 +57,7 @@ export function usePreparationQueueController() {
   );
 
   const deferredSearch = useDeferredValue(uiState.search);
+  const carrierFilterState = usePreparationCarrierFilter();
 
   const {
     orders,
@@ -93,6 +95,7 @@ export function usePreparationQueueController() {
     itemCountFilter: uiState.itemCountFilter,
     notPrintedFilter: uiState.notPrintedFilter,
     noShippingCodeFilter: uiState.noShippingCodeFilter,
+    carrierFilter: carrierFilterState.carrierFilter,
     workTypeFilter: uiState.workTypeFilter,
     search: deferredSearch,
     sortBy: uiState.sortBy,
@@ -271,7 +274,10 @@ export function usePreparationQueueController() {
     enrichedOrders,
     clearBulkControls: uiActions.clearBulkControls,
     paginationTotal: pagination.total,
-    getFiltersPayload: () => buildPreparationFiltersPayload({ uiState, deferredSearch }),
+    getFiltersPayload: () => ({
+      ...buildPreparationFiltersPayload({ uiState, deferredSearch }),
+      carrier: carrierFilterState.carrierFilter || undefined,
+    }),
   });
   handleSingleStatusUpdateRef.current = statusOps.handleSingleStatusUpdate;
 
@@ -345,12 +351,20 @@ export function usePreparationQueueController() {
     fulfillmentOps,
   });
 
+  const carrierFilterProps = {
+    carrierFilter: carrierFilterState.carrierFilter,
+    carrierOptions: carrierFilterState.carrierOptions,
+    loading: carrierFilterState.carriersLoading,
+    onChange: carrierFilterState.setCarrierFilter,
+  };
+
   return {
     isMerchantUser,
     formatPrice,
     formatDate,
     alertBannersProps,
     filtersContainerProps,
+    carrierFilterProps,
     selectionBarProps,
     ordersContainerProps,
     dialogsProps,

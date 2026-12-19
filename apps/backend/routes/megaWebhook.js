@@ -320,6 +320,8 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     : null;
 
   // 1) Shipment mirror (the provider-facing record).
+  // Upstream `pickMegaShipment(...)` already scopes this webhook to the MEGA shipment
+  // (or a legacy row with no carrier) and rejects stale waybills from other carriers.
   const existingShipmentMeta = parseMetadata(shipment?.metadata);
   const shipmentMeta = {
     ...existingShipmentMeta,

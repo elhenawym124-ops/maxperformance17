@@ -14,11 +14,13 @@ import type {
 export type PreparationQueueFiltersContainerProps =
   | (PreparationFiltersProps & {
       showFilters: boolean;
+      carrierFilterSlot?: React.ReactNode;
       uiState?: never;
       uiActions?: never;
     })
   | {
       showFilters: boolean;
+      carrierFilterSlot?: React.ReactNode;
       uiState: PreparationQueueUiState;
       uiActions: PreparationQueueUiActions;
       statusCounts: Record<string, number>;
@@ -64,6 +66,7 @@ export const PreparationQueueFiltersContainer: React.FC<
         shortageOwnerOptions={props.shortageOwnerOptions}
         productSuggestions={props.productSuggestions}
         warehouses={props.warehouseOptions}
+        carrierFilterSlot={props.carrierFilterSlot}
         products={[]}
         productsLoading={false}
         onFilterChange={uiActions.setActiveStage}

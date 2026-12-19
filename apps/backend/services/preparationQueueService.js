@@ -13,6 +13,7 @@ const {
   isMerchantUser,
   requireMerchantAccountForUser
 } = require('../utils/merchantAccountScope');
+const { getCarrierLabel } = require('../utils/carrierLabels');
 
 const PREPARATION_STATUS_METADATA_KEY = 'preparationStatus';
 const PREPARATION_SHORTAGE_HOLD_METADATA_KEY = 'preparationShortageHold';
@@ -950,6 +951,60 @@ const mapMerchantScopedOrderItems = (order, merchantFulfillment) => {
   });
 };
 
+const resolvePreparationCarrier = ({ shipments = [], order = {}, metadata = {} } = {}) => {
+  const activeShipments = (Array.isArray(shipments) ? shipments : [])
+    .filter((s) => String(s?.status || '').toUpperCase() !== 'CANCELLED')
+    .sort((a, b) => {
+      const aTime = new Date(a?.updatedAt || a?.createdAt || 0).getTime() || 0;
+      const bTime = new Date(b?.updatedAt || b?.createdAt || 0).getTime() || 0;
+      return bTime - aTime;
+    });
+  const shipment = activeShipments[0] || null;
+  const shippingCompany = shipment?.shippingCompany || order.shippingCompany || null;
+  const rawProviderKey =
+    shipment?.carrierType ||
+    order.providerKey ||
+    shippingCompany?.providerKey ||
+    metadata?.shippingCarrier ||
+    metadata?.providerKey ||
+    null;
+  const providerKey = rawProviderKey ? String(rawProviderKey).toUpperCase() : null;
+  const trackingNumber =
+    shipment?.trackingNumber ||
+    order.trackingNumber ||
+    order.turboTrackingNumber ||
+    metadata?.trackingNumber ||
+    metadata?.megaTrackingNumber ||
+    null;
+  const companyId = shippingCompany?.id || order.shippingCompanyId || null;
+  const name = shippingCompany?.name || (providerKey ? getCarrierLabel(providerKey, providerKey) : null);
+  if (!companyId && !providerKey && !trackingNumber) return null;
+  return {
+    carrierCompanyId: companyId,
+    carrierName: name,
+    carrierProviderKey: providerKey,
+    carrierTrackingNumber: trackingNumber,
+    carrierShipmentStatus: shipment?.status || null,
+  };
+};
+
+const loadPreparationCarrierProviderMap = async (companyId) => {
+  const map = new Map();
+  if (!companyId) return map;
+  try {
+    const carriers = await getSharedPrismaClient().shippingCompany.findMany({
+      where: { companyId },
+      select: { id: true, providerKey: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    for (const carrier of carriers) {
+      const key = String(carrier.providerKey || '').toUpperCase();
+      if (key && !map.has(key)) map.set(key, carrier.id);
+    }
+  } catch (_) {}
+  return map;
+};
+
 const mapRegularOrderToSimple = (order, { merchantScope = null } = {}) => {
   let shippingAddress = order.shippingAddress || '';
   try {
@@ -1069,8 +1124,22 @@ const mapRegularOrderToSimple = (order, { merchantScope = null } = {}) => {
     turboTrackingNumber: order.turboTrackingNumber || null,
     turboShipmentId: order.turboShipmentId || null,
     turboShipmentStatus: order.turboShipmentStatus || null,
+    ...(resolvePreparationCarrier({
+      shipments: order.shipments,
+      order,
+      metadata: parsedRegularMetadata,
+    }) || {
+      carrierCompanyId: null,
+      carrierName: null,
+      carrierProviderKey: null,
+      carrierTrackingNumber: null,
+      carrierShipmentStatus: null,
+    }),
     shipments: Array.isArray(order.shipments)
       ? order.shipments.map(s => ({
+          id: s.id || null,
+          shippingCompanyId: s.shippingCompanyId || null,
+          shippingCompanyName: s.shippingCompany?.name || null,
           trackingNumber: s.trackingNumber || null,
           externalShipmentId: s.externalShipmentId || null,
           status: s.status,
@@ -1209,6 +1278,17 @@ const mapGuestOrderToSimple = (order) => {
     turboTrackingNumber: order.turboTrackingNumber || null,
     turboShipmentId: order.turboShipmentId || null,
     turboShipmentStatus: order.turboShipmentStatus || null,
+    ...(resolvePreparationCarrier({
+      shipments: [],
+      order,
+      metadata,
+    }) || {
+      carrierCompanyId: null,
+      carrierName: null,
+      carrierProviderKey: null,
+      carrierTrackingNumber: null,
+      carrierShipmentStatus: null,
+    }),
     shipments: [],
     notes: order.notes || '',
     createdAt: order.createdAt,
@@ -1450,8 +1530,24 @@ const matchesPreparationFilters = ({
   productIdFilter,
   variantIdFilter,
   workTypeFilter = 'all',
+  carrierFilter = '',
+  carrierProviderMap = null,
 }) => {
   if (!order.warehouseMatch) return false;
+
+  const normalizedCarrierFilter = String(carrierFilter || '').trim();
+  if (normalizedCarrierFilter && normalizedCarrierFilter !== 'all') {
+    const resolvedCompanyId =
+      order.carrierCompanyId ||
+      (order.carrierProviderKey && carrierProviderMap
+        ? carrierProviderMap.get(String(order.carrierProviderKey).toUpperCase()) || null
+        : null);
+    if (normalizedCarrierFilter === '__unassigned__') {
+      if (resolvedCompanyId) return false;
+    } else if (resolvedCompanyId !== normalizedCarrierFilter) {
+      return false;
+    }
+  }
 
   if (workTypeFilter === PREPARATION_WORK_TYPE_EXCHANGE && order.workType !== PREPARATION_WORK_TYPE_EXCHANGE) {
     return false;
@@ -1871,13 +1967,21 @@ const fetchPreparationBatchOrders = async (candidateRows, { merchantId } = {}) =
           orderInvoice: {
             select: { printCount: true, printedAt: true }
           },
+          shippingCompany: {
+            select: { id: true, name: true, providerKey: true }
+          },
           shipments: {
+            orderBy: { createdAt: 'desc' },
             select: {
               id: true,
               trackingNumber: true,
               externalShipmentId: true,
               status: true,
               carrierType: true,
+              shippingCompanyId: true,
+              createdAt: true,
+              updatedAt: true,
+              shippingCompany: { select: { id: true, name: true, providerKey: true } },
             }
           },
           merchantOrders: merchantId
@@ -1990,6 +2094,7 @@ const getPreparationQueue = async ({ user, query }) => {
   const sizeFilter = String(query.sizeFilter || '').trim().toLowerCase();
   const productIdFilter = (query.productId || '').trim();
   const variantIdFilter = (query.variantId || '').trim();
+  const carrierFilter = String(query.carrier || query.shippingCompanyId || '').trim();
 
   let affiliateId = query.affiliateId;
   let merchantId = null;
@@ -2017,6 +2122,7 @@ const getPreparationQueue = async ({ user, query }) => {
   }
 
   const requestedVisibleLimit = Math.max(limit, page * limit);
+  const carrierProviderMap = await loadPreparationCarrierProviderMap(companyId);
   const batchSize = Math.max(PREPARATION_BATCH_SIZE, limit * 4);
   const stageCounts = createPreparationStageCounts();
   const statusCounts = {};
@@ -2137,6 +2243,8 @@ const getPreparationQueue = async ({ user, query }) => {
         productIdFilter,
         variantIdFilter,
         workTypeFilter,
+        carrierFilter,
+        carrierProviderMap,
       });
 
       if (!matchesFilters) {
@@ -2287,6 +2395,7 @@ const bulkUpdateByFilters = async ({ user, query, targetStatus, notes, userId, u
   const sizeFilter = String(query.sizeFilter || '').trim().toLowerCase();
   const productIdFilter = (query.productId || '').trim();
   const variantIdFilter = (query.variantId || '').trim();
+  const carrierFilter = String(query.carrier || query.shippingCompanyId || '').trim();
 
   const normalizedStatus = String(targetStatus || '').trim().toUpperCase();
   if (!normalizedStatus) {
@@ -2322,6 +2431,7 @@ const bulkUpdateByFilters = async ({ user, query, targetStatus, notes, userId, u
   const batchSize = PREPARATION_BATCH_SIZE;
   let candidateOffset = 0;
   const matchingOrderNumbers = [];
+  const carrierProviderMap = await loadPreparationCarrierProviderMap(companyId);
 
   const {
     customStatusMap,
@@ -2406,6 +2516,8 @@ const bulkUpdateByFilters = async ({ user, query, targetStatus, notes, userId, u
         productIdFilter,
         variantIdFilter,
         workTypeFilter,
+        carrierFilter,
+        carrierProviderMap,
       });
 
       if (!matchesFilters) return;
@@ -2607,5 +2719,6 @@ module.exports = {
   normalizePreparationStage,
   getMappedRegularOrderStatus,
   mapRegularOrderToSimple,
+  resolvePreparationCarrier,
   stripPreparationTransientFields,
 };

@@ -7,6 +7,7 @@ import { getStatusDisplay } from "../../../../../utils/statusRegistry";
 import { SOURCE_LABEL_KEYS, type PreparationTableColumn } from "../../constants";
 import { getAgeLabel } from "../../helpers";
 import PreparationOrdersProblemCell from "./PreparationOrdersProblemCell";
+import PreparationCarrierBadge from "../PreparationCarrierBadge";
 import type {
   PreparationOrder,
   ProblemHoldDetails,
@@ -82,6 +83,7 @@ export const PreparationOrdersTableRowMainCells: React.FC<PreparationOrdersTable
           <span className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[10px] font-mono font-medium text-muted-foreground">
             {t(SOURCE_LABEL_KEYS[(order.sourceType || "unknown").toLowerCase()]) || order.sourceType}
           </span>
+          <PreparationCarrierBadge order={order} />
           {shortageFollowUpVisual ? (
             <span className="rounded border border-warning/20 bg-warning/10 px-1.5 py-0.2 text-[10px] font-mono font-semibold text-warning dark:border-warning/60 dark:bg-warning/60 dark:text-warning">
               {shortageFollowUpVisual.label}

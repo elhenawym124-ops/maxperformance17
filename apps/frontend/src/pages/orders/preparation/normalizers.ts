@@ -1,10 +1,12 @@
 import i18n from "../../../i18n";
+import { getCarrierLabel } from "../../../utils/carrierDisplay";
 import { DEFAULT_PREPARATION_QUEUE_SETTINGS } from "./constants";
 import { parseMaybeJsonObject, toNumber, toUpper } from "./helpers";
 import type {
   ApiInventoryResponse,
   ApiOrderItemResponse,
   ApiOrderResponse,
+  ApiOrderShipmentResponse,
   ApiStatusResponse,
   ApiWarehouseResponse,
   InventoryRecord,
@@ -95,7 +97,10 @@ const normalizeMerchantFulfillment = (
   };
 };
 
-const normalizeShipment = (shipment: Record<string, unknown>): SimpleOrderShipment => ({
+const normalizeShipment = (shipment: ApiOrderShipmentResponse): SimpleOrderShipment => ({
+  id: String(shipment.id || "") || null,
+  shippingCompanyId: String(shipment.shippingCompanyId || "") || null,
+  shippingCompanyName: String(shipment.shippingCompanyName || "") || null,
   trackingNumber: String(shipment.trackingNumber || "") || null,
   externalShipmentId: String(shipment.externalShipmentId || "") || null,
   status: String(shipment.status || "PENDING"),
@@ -110,6 +115,18 @@ const toOptionalLowerString = (value: unknown): string | null =>
 
 export const normalizeSimpleOrder = (order: ApiOrderResponse): SimpleOrder => {
   const metadata = parseMaybeJsonObject(order.metadata);
+  const shipments = Array.isArray(order.shipments) ? order.shipments.map(normalizeShipment) : [];
+  const activeCarrierShipment = shipments.find((s) => String(s.status || "").toUpperCase() !== "CANCELLED") || null;
+  const fallbackProviderKey =
+    order.carrierProviderKey ||
+    activeCarrierShipment?.carrierType ||
+    (typeof metadata["shippingCarrier"] === "string" ? metadata["shippingCarrier"] : null) ||
+    null;
+  const carrierName =
+    order.carrierName ||
+    activeCarrierShipment?.shippingCompanyName ||
+    getCarrierLabel(fallbackProviderKey) ||
+    null;
 
   return {
     id: String(order.id || order.orderNumber || ""),
@@ -133,7 +150,19 @@ export const normalizeSimpleOrder = (order: ApiOrderResponse): SimpleOrder => {
     turboTrackingNumber: String(order.turboTrackingNumber || "") || null,
     turboShipmentId: String(order.turboShipmentId || "") || null,
     turboShipmentStatus: String(order.turboShipmentStatus || "") || null,
-    shipments: Array.isArray(order.shipments) ? order.shipments.map(normalizeShipment) : [],
+    carrierCompanyId:
+      order.carrierCompanyId ||
+      activeCarrierShipment?.shippingCompanyId ||
+      null,
+    carrierName,
+    carrierProviderKey: fallbackProviderKey ? String(fallbackProviderKey).toUpperCase() : null,
+    carrierTrackingNumber:
+      order.carrierTrackingNumber ||
+      activeCarrierShipment?.trackingNumber ||
+      (order.trackingNumber ? String(order.trackingNumber) : null) ||
+      null,
+    carrierShipmentStatus: order.carrierShipmentStatus || activeCarrierShipment?.status || null,
+    shipments,
     // «استبدال» كنوع عمل - الباك بيرجّع workType/requestType، والـ metadata fallback
     // للنصوص القديمة (task 69cc5d36)
     originalOrderId: order.originalOrderId || toOptionalString(metadata.originalOrderId),

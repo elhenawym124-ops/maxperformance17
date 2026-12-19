@@ -46,7 +46,13 @@ router.post('/webhook', async (req, res) => {
     const bostaService = new BostaService(null, companyId);
     const mappedStatus = String(bostaService.mapStatus(status) || '').toUpperCase();
 
-    const where = { trackingNumber };
+    const where = {
+      trackingNumber,
+      OR: [
+        { carrierType: 'BOSTA' },
+        { carrierType: { equals: null } },
+      ],
+    };
     if (companyId) where['companyId'] = companyId;
 
     const shipment = await safeQuery(() =>

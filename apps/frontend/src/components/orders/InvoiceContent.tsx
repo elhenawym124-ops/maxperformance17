@@ -77,6 +77,8 @@ export interface InvoiceData {
     status?: string;
     trackingNumber?: string | null;
     turboTrackingNumber?: string | null;
+    carrierName?: string | null;
+    carrierProviderKey?: string | null;
     notes?: string | null;
     metadata?: any;
     shippingAddress?: any;
@@ -275,6 +277,20 @@ const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, 
                <img src={invoice.companyLogo} alt="" style={{ maxHeight: compact ? "30px" : "40px", maxWidth: "120px", objectFit: "contain" }} />
              )}
               <div style={{ fontSize: compact ? "12px" : "14px", fontWeight: 800, color: "#000" }}>{i18n.t("invoiceContent.sender", { companyName: invoice.companyName })}</div>
+              <div
+                data-testid="invoice-carrier-name"
+                style={{
+                  fontSize: compact ? "11px" : "13px",
+                  fontWeight: 800,
+                  color: "#000",
+                  border: "1.5px solid #000",
+                  padding: compact ? "1px 6px" : "2px 8px",
+                  lineHeight: 1.35,
+                  maxWidth: "100%",
+                }}
+              >
+                شركة الشحن: {invoice.order?.carrierName || (invoice.order?.carrierProviderKey ? invoice.order.carrierProviderKey : "غير محددة")}
+              </div>
            </div>
            <div style={{ display: "flex", gap: "12px", alignItems: "center", justifyContent: "center" }}>
              {showOrderBarcode && (

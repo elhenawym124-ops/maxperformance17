@@ -4,6 +4,7 @@ import { groupOrderDocumentQuantityOffers } from "./orderDocumentQuantityOffers"
 import JsBarcode from "jsbarcode";
 import { resolveCustomFieldsForDisplay } from "./orderCustomFields";
 import { isPersonalDevice } from "./deviceFingerprint";
+import { getCarrierLabel } from "./carrierDisplay";
 
 export interface SimpleOrderForLabel {
   id: string;
@@ -39,6 +40,10 @@ export interface SimpleOrderForLabel {
   }>;
   trackingNumber?: string | null;
   carrierType?: string | null;
+  carrierName?: string | null;
+  carrierProviderKey?: string | null;
+  carrierTrackingNumber?: string | null;
+  shippingCompany?: { id: string; name: string; providerKey?: string | null } | null;
   turboTrackingNumber?: string | null;
   shipping?: number | string;
   subtotal?: number | string;
@@ -147,11 +152,29 @@ export function toOrderDetailsType(order: SimpleOrderForLabel): OrderDetailsType
       (typeof order.metadata === 'object' && order.metadata ? (order.metadata as any).trackingNumber : null) ||
       null,
     carrierType:
+      order.carrierProviderKey ||
       order.carrierType ||
       (order as any).shipment?.carrierType ||
+      (order as any).shipments?.find?.((s: any) => String(s.status || '').toUpperCase() !== 'CANCELLED')?.carrierType ||
       (order as any).shipments?.[0]?.carrierType ||
       (typeof order.metadata === 'object' && order.metadata ? (order.metadata as any).shippingCarrier : null) ||
       null,
+    carrierName:
+      order.carrierName ||
+      order.shippingCompany?.name ||
+      (order as any).shipment?.shippingCompany?.name ||
+      null,
+    carrierProviderKey:
+      order.carrierProviderKey ||
+      order.carrierType ||
+      order.shippingCompany?.providerKey ||
+      null,
+    carrierTrackingNumber:
+      order.carrierTrackingNumber ||
+      (order as any).shipment?.trackingNumber ||
+      order.trackingNumber ||
+      null,
+    shippingCompany: order.shippingCompany || null,
     turboTrackingNumber: order.turboTrackingNumber || (order as any).shipment?.trackingNumber || null,
     shippingAddress: order.shippingAddress || "",
     metadata: (order as any).metadata || null,
@@ -654,6 +677,12 @@ function buildShippingLabelPageMarkup(
     ? `<div style="text-align:center;margin-bottom:4px">${generateBarcodeSvg(String(trackingNumberVal))}<div style="font-size:10px;font-weight:600;color:#000">كود الشحن (${escapeHtml(trackingNumberVal)})</div></div>`
     : "";
 
+  const carrierProviderKey =
+    order.carrierProviderKey || order.carrierType || (order as any).providerKey || null;
+  const carrierName =
+    getCarrierLabel(carrierProviderKey, order.carrierName || order.shippingCompany?.name) ||
+    "بدون شركة شحن";
+
   const personalWatermark = isPersonalDevice()
     ? `<div class="personal-device-watermark">معاينة فقط — جهاز شخصي غير معتمد للشحن</div>`
     : "";
@@ -673,6 +702,15 @@ function buildShippingLabelPageMarkup(
             ${shippingBarcode}
             ${orderBarcode}
           </div>
+        </div>
+
+        <!-- Row 1b: Shipping Company (carrier) — must be visible on every printed label -->
+        <div style="border-bottom:2px solid #000;padding:6px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f8fafc;">
+          <span style="font-size:12px;font-weight:700;color:#334155;">شركة الشحن</span>
+          <span style="font-size:17px;font-weight:900;color:#000;line-height:1.2;text-align:left;">
+            ${escapeHtml(carrierName)}
+            ${carrierProviderKey ? `<span style="font-size:11px;font-weight:700;color:#475569;direction:ltr;unicode-bidi:isolate;"> (${escapeHtml(String(carrierProviderKey))})</span>` : ""}
+          </span>
         </div>
 
         <!-- Row 2: Customer Data (4 columns) -->

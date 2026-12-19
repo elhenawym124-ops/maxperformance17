@@ -66,6 +66,7 @@ export interface UsePreparationQueueDataParams {
   itemCountFilter: ItemCountFilter;
   notPrintedFilter: NotPrintedFilter;
   noShippingCodeFilter: NoShippingCodeFilter;
+  carrierFilter?: string;
   workTypeFilter: WorkTypeFilter;
   search: string;
   sortBy: SortBy;
@@ -166,6 +167,7 @@ export const buildOrdersQueryKey = (
     params.itemCountFilter,
     params.notPrintedFilter,
     params.noShippingCodeFilter,
+    (params.carrierFilter || "").trim(),
     params.workTypeFilter,
     (params.search || "").trim().toLowerCase(),
     prioritizeShortageOrders ? "prioritized" : "chronological",
@@ -197,6 +199,7 @@ export const fetchOrdersData = async (
         itemCountFilter: params.itemCountFilter,
         notPrinted: params.notPrintedFilter === "not_printed" || undefined,
         noShippingCode: params.noShippingCodeFilter === "no_shipping_code" || undefined,
+        carrier: (params.carrierFilter || "").trim() || undefined,
         workType: params.workTypeFilter === "exchange" ? "exchange" : undefined,
         search: (params.search || "").trim() || undefined,
         prioritizeShortageOrders,

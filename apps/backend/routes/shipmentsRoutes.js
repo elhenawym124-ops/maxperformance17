@@ -751,6 +751,31 @@ router.post('/create', verifyToken.authenticateToken, blockCourierMobileToken, a
   }
 });
 
+// POST /api/v1/shipments/bulk-dispatch - Send selected orders to a chosen carrier.
+// Safely cancels any active shipment on another carrier (at the provider when supported)
+// before creating a new shipment row for the target carrier. Existing rows stay in history.
+router.post('/bulk-dispatch', verifyToken.authenticateToken, blockCourierMobileToken, async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const { orderIds, shippingCompanyId, reason } = req.body || {};
+    const multiCarrierDispatchService = require('../services/shipping/multiCarrierDispatchService');
+    const result = await multiCarrierDispatchService.bulkDispatchOrders({
+      companyId,
+      orderRefs: orderIds,
+      shippingCompanyId,
+      user: req.user,
+      reason,
+    });
+    return res.json({ success: true, data: result });
+  } catch (error) {
+    console.error('[SHIPMENTS] bulk-dispatch error:', error);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'تعذر إرسال الطلبات لشركة الشحن',
+    });
+  }
+});
+
 // POST /api/v1/shipments/:id/sync - Sync shipment status with carrier
 router.post('/:id/sync', verifyToken.authenticateToken, blockCourierMobileToken, async (req, res) => {
   try {
@@ -770,15 +795,7 @@ router.post('/:id/sync', verifyToken.authenticateToken, blockCourierMobileToken,
     const providerKey = shipment.shippingCompany?.providerKey || shipment.carrierType;
 
     // Turbo Live Sync
-    if (providerKey === 'MAXP_NETWORK') {
-      const maxpNetworkAdapter = require('../services/shipping/adapters/maxpNetworkAdapter');
-      await maxpNetworkAdapter.cancelShipment({
-        shipmentId: shipment.id,
-        trackingNumber: shipment.trackingNumber,
-        storeCompanyId: companyId,
-        reason,
-      });
-    } else if (providerKey === 'TURBO' && shipment.trackingNumber) {
+    if (providerKey === 'TURBO' && shipment.trackingNumber) {
       const company = await prisma.company.findUnique({ where: { id: companyId } });
       const turboApiKey = shipment.shippingCompany?.apiKey || company?.turboApiKey;
       const turboService = new TurboService(turboApiKey, companyId);

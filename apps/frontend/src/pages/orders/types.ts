@@ -208,6 +208,10 @@ export interface OrderDetailsType {
     name: string;
     providerKey?: string | null;
   } | null;
+  /** Active carrier resolved from the current shipment (used by print labels/invoices). */
+  carrierName?: string | null;
+  carrierProviderKey?: string | null;
+  carrierTrackingNumber?: string | null;
   courier?: {
     id: string;
     name: string;

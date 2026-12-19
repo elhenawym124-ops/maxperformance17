@@ -5,6 +5,7 @@ import MerchantOperationsSummary from "./preparation/components/MerchantOperatio
 import PreparationAlertBanners from "./preparation/components/PreparationAlertBanners";
 import PreparationQueueDialogsContainer from "./preparation/components/PreparationQueueDialogsContainer";
 import { usePreparationQueueController } from "./preparation/usePreparationQueueController";
+import PreparationCarrierFilterBar from "./preparation/components/PreparationCarrierFilterBar";
 
 export const PreparationQueue: React.FC = () => {
   const {
@@ -13,6 +14,7 @@ export const PreparationQueue: React.FC = () => {
     formatDate,
     alertBannersProps,
     filtersContainerProps,
+    carrierFilterProps,
     selectionBarProps,
     ordersContainerProps,
     dialogsProps,
@@ -28,7 +30,10 @@ export const PreparationQueue: React.FC = () => {
       ) : null}
 
       <PreparationAlertBanners {...alertBannersProps} />
-      <PreparationQueueFiltersContainer {...filtersContainerProps} />
+      <PreparationQueueFiltersContainer
+        {...filtersContainerProps}
+        carrierFilterSlot={<PreparationCarrierFilterBar {...carrierFilterProps} />}
+      />
       <PreparationQueueTableSection
         selectionBarProps={selectionBarProps}
         ordersContainerProps={ordersContainerProps}
