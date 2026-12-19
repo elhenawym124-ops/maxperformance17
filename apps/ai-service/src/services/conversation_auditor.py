@@ -201,11 +201,21 @@ async def build_live_ground_truth_snapshot(
             {"cid": company_id},
         )
         if demo_days:
-            dd_lines = [
-                f"- {d.get('title')} | النوع: {d.get('location_type')} | الموعد: {str(d.get('scheduled_at'))[:16]} "
-                f"| الحالة: {d.get('status')} | السعة: {d.get('capacity')}"
-                for d in demo_days
-            ]
+            from src.tools.datetime_labels import DEFAULT_COMPANY_TIMEZONE, local_labels, parse_datetime
+
+            dd_lines = []
+            for d in demo_days:
+                raw_sched = d.get("scheduled_at")
+                parsed_dt = parse_datetime(raw_sched)
+                if parsed_dt is not None:
+                    labels = local_labels(parsed_dt, DEFAULT_COMPANY_TIMEZONE)
+                    sched_display = f"{labels.get('date', '')} {labels.get('time', '')} (توقيت مصر)"
+                else:
+                    sched_display = str(raw_sched)[:16]
+                dd_lines.append(
+                    f"- {d.get('title')} | النوع: {d.get('location_type')} | الموعد: {sched_display} "
+                    f"| الحالة: {d.get('status')} | السعة: {d.get('capacity')}"
+                )
             sections.append("الفعاليات والديمو داي الحية:\n" + "\n".join(dd_lines))
 
     # 2. Active company branches (used across Education, Clinics, Retail, Hotels)

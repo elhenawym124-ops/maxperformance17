@@ -322,3 +322,39 @@ async def test_run_agent_conversation_audit_survives_orm_expiry_after_rollback()
 
     assert outcome["success"] is True
     assert outcome["conversations_scanned"] == 1
+
+
+@pytest.mark.asyncio
+async def test_build_live_ground_truth_formats_demo_days_in_cairo_time():
+    """Demo days must be converted from UTC to Africa/Cairo so the auditor matches education_tools."""
+    from src.services.conversation_auditor import build_live_ground_truth_snapshot
+
+    utc_dt = datetime(2026, 12, 19, 17, 0, tzinfo=UTC)
+
+    async def _fake_query(_session, sql, _params):
+        if "education_demo_days" in sql:
+            return [
+                {
+                    "title": "Demo Day Gleem",
+                    "scheduled_at": utc_dt,
+                    "location_type": "OFFLINE",
+                    "status": "SCHEDULED",
+                    "capacity": 20,
+                    "room": "A1",
+                }
+            ]
+        return []
+
+    from datetime import timedelta, timezone as _tz
+
+    with (
+        patch("src.services.conversation_auditor._safe_query_rows", AsyncMock(side_effect=_fake_query)),
+        patch("src.tools.datetime_labels.resolve_tz", return_value=_tz(timedelta(hours=2))),
+    ):
+        snapshot = await build_live_ground_truth_snapshot(
+            AsyncMock(), company_id="comp_codetreps", agent_role="EDUCATION_CENTER"
+        )
+
+    assert "Demo Day Gleem" in snapshot
+    assert "07:00 PM" in snapshot
+    assert "توقيت مصر" in snapshot

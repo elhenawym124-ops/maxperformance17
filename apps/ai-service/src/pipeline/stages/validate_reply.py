@@ -28,6 +28,12 @@ _THOUGHT_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"<function\b[^>]*>.*?</function>", re.IGNORECASE | re.DOTALL),
     re.compile(r"</?function\b[^>]*>", re.IGNORECASE),
 )
+# Structural scratchpad prefix: leading warning marker + horizontal rule divider (language-agnostic).
+_SCRATCHPAD_WARNING_PREFIX_RE = re.compile(
+    r"^\s*⚠\ufe0f?.*?(?:(?:\r?\n|\s)---+(?:\r?\n|\s))+",
+    re.DOTALL,
+)
+_QUOTED_REVISION_LINE_RE = re.compile(r"^[^\n:]{0,60}:\s*(?:>|&gt;)\s*", re.DOTALL)
 
 # Security Perimeter: secrets, credentials, and stack traces must never reach customers.
 _SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
@@ -171,6 +177,10 @@ def _strip_internal_tags(text: str) -> str:
     cleaned = text
     for pat in _THOUGHT_PATTERNS:
         cleaned = pat.sub("", cleaned)
+    # Strip warning-prefixed internal scratchpad separated by `---` (language-agnostic).
+    if _SCRATCHPAD_WARNING_PREFIX_RE.match(cleaned):
+        cleaned = _SCRATCHPAD_WARNING_PREFIX_RE.sub("", cleaned, count=1)
+        cleaned = _QUOTED_REVISION_LINE_RE.sub("", cleaned, count=1)
     return cleaned.strip()
 
 
