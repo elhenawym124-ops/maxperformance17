@@ -25,62 +25,54 @@ export const ShippingTrackingHeader: React.FC<ShippingTrackingHeaderProps> = ({
   onCopyTracking,
 }) => {
   const { formatPrice } = useCurrency();
+  const providerTag = isQpExpress
+    ? "QP API"
+    : isBosta
+      ? "Bosta API"
+      : isTurbo
+        ? "Turbo API"
+        : isMega
+          ? "Mega API"
+          : null;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-muted/40 rounded-lg border border-border/70">
-      <div>
-        <p className="text-xs text-muted-foreground">شركة الشحن</p>
-        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-          <p className="text-sm font-semibold text-foreground">
-            {existingCarrierName}
-          </p>
-          {isQpExpress && (
-            <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-primary/10 text-primary border border-primary/25 font-mono">
-              QP API
+    <div className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg border border-border/70 bg-muted/20 p-3 sm:grid-cols-3">
+      <div className="col-span-2 min-w-0 sm:col-span-1">
+        <p className="text-[11px] text-muted-foreground">شركة الشحن</p>
+        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+          <p className="text-sm font-semibold text-foreground">{existingCarrierName}</p>
+          {providerTag ? (
+            <span className="rounded border border-border/70 bg-background px-1.5 py-0.5 font-mono text-[9px] font-medium text-muted-foreground">
+              {providerTag}
             </span>
-          )}
-          {isBosta && (
-            <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-warning/10 text-warning border border-warning/25 font-mono">
-              Bosta API
-            </span>
-          )}
-          {isTurbo && (
-            <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-primary/10 text-primary border border-primary/25 font-mono">
-              Turbo API
-            </span>
-          )}
-          {isMega && (
-            <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-destructive/10 text-destructive border border-destructive/25 font-mono">
-              Mega API
-            </span>
-          )}
+          ) : null}
         </div>
       </div>
 
-      <div>
-        <p className="text-xs text-muted-foreground">
-          رقم التتبع (AWB)
-        </p>
-        <div className="flex items-center gap-1.5 mt-0.5">
-          <span className="text-sm font-mono tabular-nums font-bold text-primary">
+      <div className="min-w-0">
+        <p className="text-[11px] text-muted-foreground">رقم التتبع (AWB)</p>
+        <div className="mt-0.5 flex items-center gap-1">
+          <span
+            className="truncate font-mono text-sm font-bold tabular-nums text-primary"
+            dir="ltr"
+          >
             {existingTracking}
           </span>
           <button
             type="button"
             onClick={onCopyTracking}
-            className="text-muted-foreground hover:text-foreground p-1 rounded transition active:scale-90"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.97]"
             title="نسخ رقم التتبع"
+            aria-label="نسخ رقم التتبع"
           >
-            <ClipboardDocumentIcon className="h-4 w-4" />
+            <ClipboardDocumentIcon className="size-4" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <div>
-        <p className="text-xs text-muted-foreground">
-          قيمة التحصيل (COD)
-        </p>
-        <p className="text-sm font-semibold font-mono tabular-nums text-foreground mt-0.5">
+      <div className="min-w-0">
+        <p className="text-[11px] text-muted-foreground">قيمة التحصيل (COD)</p>
+        <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-foreground">
           {formatPrice(order?.total || 0)}
         </p>
       </div>

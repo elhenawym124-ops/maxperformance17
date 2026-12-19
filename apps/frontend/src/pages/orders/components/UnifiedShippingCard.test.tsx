@@ -92,4 +92,42 @@ describe("UnifiedShippingCard", () => {
     expect(screen.getByText("تأكيد إلغاء الشحنة")).toBeInTheDocument();
     expect(screen.getByText("تأكيد الإلغاء")).toBeInTheDocument();
   });
+
+  it("shows the auto-distribution suggested carrier before dispatch", () => {
+    render(
+      <UnifiedShippingCard
+        order={{
+          id: "ord-4",
+          orderNumber: "ORD-004",
+          total: 500,
+          suggestedCarrierId: "carrier-mega",
+          suggestedCarrierName: "Mega (ميجا)",
+          suggestedCarrierProviderKey: "MEGA",
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("shipping-suggested-carrier")).toHaveTextContent(
+      "الشركة المقترحة تلقائيًا:",
+    );
+    expect(screen.getByTestId("shipping-suggested-carrier")).toHaveTextContent("Mega (ميجا)");
+  });
+
+  it("shows a localized shipment status instead of the raw provider status", () => {
+    render(
+      <UnifiedShippingCard
+        order={{
+          id: "ord-5",
+          orderNumber: "ORD-005",
+          total: 750,
+          trackingNumber: "HZ6003224",
+          carrierType: "MEGA",
+          shipmentStatus: "CREATED",
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("shipment-status-badge")).toHaveTextContent("تم إنشاء البوليصة");
+    expect(screen.queryByTestId("shipment-status-badge")).not.toHaveTextContent("CREATED");
+  });
 });

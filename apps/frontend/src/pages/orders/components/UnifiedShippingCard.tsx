@@ -1,12 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
-import { TruckIcon } from "@heroicons/react/24/outline";
+import { SparklesIcon, TruckIcon } from "@heroicons/react/24/outline";
 import { UnifiedShippingCardProps } from "./shipping-card/shippingCardTypes";
 import { useShippingCardData } from "./shipping-card/useShippingCardData";
 import { ShippingErrorBanner } from "./shipping-card/ShippingErrorBanner";
 import { ShippingTrackingView } from "./shipping-card/ShippingTrackingView";
 import { ShippingCarrierSelector } from "./shipping-card/ShippingCarrierSelector";
 import { ShippingCancelModal } from "./shipping-card/ShippingCancelModal";
+import { localizeShipmentStatus } from "./shipping-card/shippingStatusLabels";
 
 export type { UnifiedShippingCardProps };
 
@@ -71,17 +72,34 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
     onOrderUpdated,
     canManageShipments,
   });
+  const displayedStatus = localizeShipmentStatus(shipmentStatus);
+  const statusText = `${String(shipmentStatus || "")} ${displayedStatus}`;
+  const isReturnStatus =
+    statusText.toLowerCase().includes("return") ||
+    displayedStatus.includes("مرتجع") ||
+    displayedStatus.includes("ارتجاع") ||
+    shipmentStatus === "returned_to_company" ||
+    shipmentStatus === "5";
+  const isDeliveredStatus =
+    statusText.toLowerCase().includes("deliver") ||
+    displayedStatus.includes("تسليم") ||
+    shipmentStatus === "delivered";
+  const suggestedCarrierName = !existingTracking ? order?.suggestedCarrierName || null : null;
 
   return (
-    <div className="bg-card text-card-foreground rounded-xl border border-border/70 shadow-xs p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+    <div
+      id="shipping-management"
+      data-testid="unified-shipping-card"
+      className="space-y-3 rounded-xl border border-border/70 bg-card p-3.5 text-card-foreground shadow-xs sm:space-y-4 sm:p-5"
+    >
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-2.5 sm:pb-3">
+      <div className="flex items-start justify-between gap-2 border-b border-border/70 pb-2.5 sm:pb-3">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="p-1.5 sm:p-2 rounded-lg bg-primary/10 text-primary shrink-0">
-            <TruckIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary sm:size-9">
+            <TruckIcon className="size-4 sm:size-[18px]" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm sm:text-base font-bold text-foreground">
+            <h3 className="text-sm font-bold text-foreground sm:text-base">
               إدارة الشحن والتوصيل
             </h3>
             <p className="sr-only">
@@ -92,20 +110,16 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
 
         {existingTracking && (
           <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-              String(shipmentStatus).toLowerCase().includes("return") ||
-              String(shipmentStatus).includes("مرتجع") ||
-              String(shipmentStatus).includes("ارتجاع") ||
-              order?.turboShipmentStatus === "returned_to_company" ||
-              order?.turboShipmentStatus === "5"
-                ? "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive"
-                : String(shipmentStatus).toLowerCase().includes("deliver") ||
-                  String(shipmentStatus).includes("تسليم")
-                ? "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success"
-                : "bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary"
+            data-testid="shipment-status-badge"
+            className={`inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+              isReturnStatus
+                ? "border-destructive/20 bg-destructive/10 text-destructive"
+                : isDeliveredStatus
+                  ? "border-success/20 bg-success/10 text-success"
+                  : "border-primary/20 bg-primary/10 text-primary"
             }`}
           >
-            {shipmentStatus}
+            {displayedStatus}
           </span>
         )}
       </div>
@@ -135,12 +149,25 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
         />
       ) : (
         /* Case 2: Order NOT shipped yet - Select courier and dispatch */
-        <div className="space-y-4">
+        <div className="space-y-3">
           <ShippingErrorBanner
             shippingAutoError={shippingAutoError}
             companiesCount={companies.length}
             loadingCompanies={loadingCompanies}
           />
+
+          {suggestedCarrierName ? (
+            <div
+              data-testid="shipping-suggested-carrier"
+              className="flex items-start gap-1.5 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 text-xs leading-5 text-primary"
+            >
+              <SparklesIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>
+                <span className="font-medium">الشركة المقترحة تلقائيًا:</span>{" "}
+                <span className="font-bold">{suggestedCarrierName}</span>
+              </span>
+            </div>
+          ) : null}
 
           <ShippingCarrierSelector
             order={order}

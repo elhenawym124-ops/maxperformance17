@@ -65,9 +65,17 @@ export const MegaDirectShipmentCard: React.FC<MegaDirectShipmentCardProps> = Rea
     const pending = previewLoading && !preview && !requestError;
 
     return (
-      <div className="rounded-lg border border-border/70 bg-muted/40 p-3.5 space-y-3">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-          <TruckIcon className="h-4 w-4 text-primary" />
+      <div
+        data-testid="mega-direct-shipment"
+        className="space-y-3 rounded-xl border border-border/70 bg-muted/20 p-3.5 sm:p-4"
+      >
+        <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+          <span
+            className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+            aria-hidden="true"
+          >
+            <TruckIcon className="size-4" />
+          </span>
           إرسال إلى ميجا (Mega)
         </div>
 
@@ -109,7 +117,7 @@ export const MegaDirectShipmentCard: React.FC<MegaDirectShipmentCardProps> = Rea
           type="button"
           onClick={onMegaDirectShipment}
           disabled={loading}
-          className="w-full sm:w-auto px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition flex items-center justify-center gap-2 active:scale-[0.97]"
+          className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98] disabled:opacity-50 sm:h-10 sm:w-auto"
         >
           <PaperAirplaneIcon className="h-4 w-4 rotate-180" />
           <span>{loading ? "جاري الإرسال لميجا..." : "إرسال وتوليد البوليصة"}</span>

@@ -123,22 +123,26 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
       const normName = (company.name || "").toLowerCase();
 
       if (normKey === "TURBO" || normSlug === "turbo" || normName.includes("turbo") || normName.includes("تربو")) {
-        return <TruckIcon className="h-3.5 w-3.5 text-primary" />;
+        return <TruckIcon className="hidden size-3.5 shrink-0 sm:block" />;
       }
       if (normKey === "MEGA" || normSlug === "mega" || normName.includes("mega") || normName.includes("ميجا")) {
-        return <TruckIcon className="h-3.5 w-3.5 text-destructive" />;
+        return <TruckIcon className="hidden size-3.5 shrink-0 sm:block" />;
       }
       if (normKey === "QP_EXPRESS" || normSlug === "qp" || normName.includes("qp") || normName.includes("كيو بي")) {
-        return <BoltIcon className="h-3.5 w-3.5 text-warning" />;
+        return <BoltIcon className="hidden size-3.5 shrink-0 sm:block" />;
       }
       if (normKey === "BOSTA" || normSlug === "bosta" || normName.includes("bosta") || normName.includes("بوستا")) {
-        return <TruckIcon className="h-3.5 w-3.5 text-warning" />;
+        return <TruckIcon className="hidden size-3.5 shrink-0 sm:block" />;
       }
-      return <TruckIcon className="h-3.5 w-3.5 text-muted-foreground" />;
+      return <TruckIcon className="hidden size-3.5 shrink-0 sm:block" />;
     };
 
     return (
-      <div className="flex flex-wrap gap-1.5 p-1 bg-muted dark:bg-muted rounded-lg text-xs font-medium">
+      <div
+        role="group"
+        aria-label="شركات الشحن المتاحة"
+        className="flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-xs font-medium scrollbar-none"
+      >
         {activeCompanies.map((company) => {
           const active = isCompanyActive(company);
           return (
@@ -146,10 +150,11 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
               key={company.id}
               type="button"
               onClick={() => handleCompanyClick(company)}
-              className={`py-2 px-3.5 rounded-md transition flex items-center justify-center gap-1.5 active:scale-97 ${
+              aria-pressed={active}
+              className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98] sm:min-h-9 sm:px-3.5 ${
                 active
-                  ? "bg-white dark:bg-muted text-primary dark:text-primary font-bold shadow-xs border border-border/70"
-                  : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
+                  ? "border border-border/70 bg-card font-bold text-primary shadow-2xs"
+                  : "border border-transparent text-muted-foreground hover:bg-card/70 hover:text-foreground"
               }`}
             >
               {renderCompanyIcon(company)}
@@ -164,13 +169,14 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
             setCourierMode("manual");
             setIsManualCourier(true);
           }}
-          className={`py-2 px-3.5 rounded-md transition flex items-center justify-center gap-1.5 active:scale-97 ${
+          aria-pressed={courierMode === "manual"}
+          className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98] sm:min-h-9 sm:px-3.5 ${
             courierMode === "manual"
-              ? "bg-white dark:bg-muted text-primary font-bold shadow-xs border border-border/70"
-              : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
+              ? "border border-border/70 bg-card font-bold text-primary shadow-2xs"
+              : "border border-transparent text-muted-foreground hover:bg-card/70 hover:text-foreground"
           }`}
         >
-          <UserIcon className="h-3.5 w-3.5" />
+          <UserIcon className="hidden size-3.5 shrink-0 sm:block" />
           <span>شحن يدوي / خاص</span>
         </button>
       </div>

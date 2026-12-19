@@ -13,44 +13,46 @@ export const TurboDirectShipmentCard: React.FC<TurboDirectShipmentCardProps> = R
     const { formatPrice } = useCurrency();
 
     return (
-      <div className="p-3.5 rounded-lg border border-primary dark:border-primary/60 bg-primary/30 dark:bg-primary/20 space-y-3">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-primary dark:text-primary flex items-center gap-1.5">
-            <TruckIcon className="h-4 w-4 text-primary" />
-            إرسال فوري إلى شركة تربو (Turbo Courier)
-          </span>
-          <span className="text-[11px] text-success dark:text-success font-medium flex items-center gap-1.5">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-success" />
-            الحساب مفعل وجاهز
+      <div
+        data-testid="turbo-direct-shipment"
+        className="space-y-3 rounded-xl border border-border/70 bg-muted/20 p-3.5 sm:p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+            <span
+              className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+              aria-hidden="true"
+            >
+              <TruckIcon className="size-4" />
+            </span>
+            إرسال إلى تربو (Turbo)
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-success">
+            <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
+            الحساب جاهز
           </span>
         </div>
 
-        <p className="text-xs text-foreground dark:dark:text-muted-foreground">
-          سيتم إرسال بيانات العميل والمنتجات ومبلغ التحصيل (
-          <span className="font-mono tabular-nums font-semibold">
-            {formatPrice(orderTotal)}
-          </span>
-          ) فوراً إلى حسابك لدى تربو وتوليد رقم التتبع وبوليصة الشحن.
-        </p>
-
-        <div className="pt-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-muted-foreground">
+            قيمة التحصيل:{" "}
+            <span className="font-mono font-semibold tabular-nums text-foreground">
+              {formatPrice(orderTotal)}
+            </span>
+          </p>
           <button
             type="button"
             onClick={onTurboDirectShipment}
             disabled={loading}
-            className="w-full sm:w-auto px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-primary text-white hover:bg-primary disabled:opacity-50 transition shadow-xs flex items-center justify-center gap-2 active:scale-97"
+            className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98] disabled:opacity-50 sm:h-10 sm:w-auto"
           >
-            <PaperAirplaneIcon className="h-4 w-4 rotate-180" />
-            <span>
-              {loading
-                ? "جاري الإرسال لتربو وتوليد البوليصة..."
-                : "إرسال إلى شركة تربو وتوليد البوليصة"}
-            </span>
+            <PaperAirplaneIcon className="size-4 rotate-180" aria-hidden="true" />
+            <span>{loading ? "جاري إرسال الشحنة..." : "إرسال وتوليد البوليصة"}</span>
           </button>
         </div>
       </div>
     );
-  }
+  },
 );
 
 TurboDirectShipmentCard.displayName = "TurboDirectShipmentCard";

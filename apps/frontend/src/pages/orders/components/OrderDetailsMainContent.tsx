@@ -52,6 +52,14 @@ export const OrderDetailsMainContent: React.FC<OrderDetailsMainContentProps> = (
         loading={updating}
       />
 
+      {/* Unified Multi-Carrier Shipping Panel */}
+      <UnifiedShippingCard
+        order={order}
+        onOrderUpdated={fetchOrderDetails}
+        canManageShipments={canManageTurboShipping}
+        onOpenTicket={() => setShowTicketModal(true)}
+      />
+
       {/* Items Card */}
       <OrderItemsCard
         isEditing={canEditOrderDetails && isEditing}
@@ -90,14 +98,6 @@ export const OrderDetailsMainContent: React.FC<OrderDetailsMainContentProps> = (
           merchantOrder={merchantOrderScope}
         />
       )}
-
-      {/* Unified Multi-Carrier Shipping Panel */}
-      <UnifiedShippingCard
-        order={order}
-        onOrderUpdated={fetchOrderDetails}
-        canManageShipments={canManageTurboShipping}
-        onOpenTicket={() => setShowTicketModal(true)}
-      />
     </div>
   );
 };

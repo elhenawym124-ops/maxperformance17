@@ -48,7 +48,7 @@ export const ShippingTrackingView: React.FC<ShippingTrackingViewProps> = ({
   onCopyTracking,
 }) => {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* 3-Column Info Header */}
       <ShippingTrackingHeader
         order={order}

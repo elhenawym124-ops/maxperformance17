@@ -48,13 +48,13 @@ describe("ShippingCarrierSelector", () => {
     expect(screen.getByText("كيو بي (QP Express)")).toBeInTheDocument();
     expect(screen.getByText("بوستا (Bosta)")).toBeInTheDocument();
     expect(screen.getByText("شحن يدوي / خاص")).toBeInTheDocument();
-    expect(screen.getByText("إرسال فوري إلى شركة تربو (Turbo Courier)")).toBeInTheDocument();
+    expect(screen.getByText("إرسال إلى تربو (Turbo)")).toBeInTheDocument();
   });
 
   it("triggers onTurboDirectShipment when dispatch button is clicked", () => {
     render(<ShippingCarrierSelector {...defaultProps} />);
 
-    const dispatchBtn = screen.getByText("إرسال إلى شركة تربو وتوليد البوليصة");
+    const dispatchBtn = screen.getByText("إرسال وتوليد البوليصة");
     fireEvent.click(dispatchBtn);
 
     expect(defaultProps.onTurboDirectShipment).toHaveBeenCalled();

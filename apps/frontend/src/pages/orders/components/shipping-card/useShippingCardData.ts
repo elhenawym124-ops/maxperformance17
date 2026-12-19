@@ -15,7 +15,7 @@ export function useShippingCardData({
   canManageShipments = true,
 }: UseShippingCardDataProps) {
   const detection = useShipmentDetection(order);
-  const companiesData = useShippingCompanies();
+  const companiesData = useShippingCompanies(order);
   const actions = useShippingActions({
     order,
     onOrderUpdated,

@@ -71,13 +71,23 @@ describe("OrderDetailsMainContent", () => {
     setShowTicketModal: jest.fn(),
   };
 
-  it("renders discount banner, items card, and shipping card", () => {
+  it("renders discount banner, then shipping card, then items card", () => {
     render(<OrderDetailsMainContent {...defaultProps} />);
 
     expect(screen.getByTestId("discount-banner")).toBeInTheDocument();
     expect(screen.getByTestId("items-card")).toBeInTheDocument();
     expect(screen.getByTestId("shipping-card")).toBeInTheDocument();
     expect(screen.queryByTestId("partner-card")).not.toBeInTheDocument();
+    expect(
+      screen
+        .getByTestId("discount-banner")
+        .compareDocumentPosition(screen.getByTestId("shipping-card")) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByTestId("shipping-card")
+        .compareDocumentPosition(screen.getByTestId("items-card")) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("renders partner operations card when showPartnerOperationsCard is true", () => {

@@ -1,14 +1,35 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { apiClient } from "../../../../services/apiClient";
 import { ShippingCompany, CourierMode } from "./shippingCardTypes";
 
-export function useShippingCompanies() {
+function getCourierModeForCompany(company: ShippingCompany): CourierMode {
+  const normKey = (company.providerKey || "").toUpperCase();
+  const normSlug = (company.slug || "").toLowerCase();
+  const normName = (company.name || "").toLowerCase();
+
+  if (normKey === "TURBO" || normSlug === "turbo" || normName.includes("turbo") || normName.includes("تربو")) {
+    return "turbo";
+  }
+  if (normKey === "QP_EXPRESS" || normSlug === "qp" || normName.includes("qp") || normName.includes("كيو بي")) {
+    return "qp";
+  }
+  if (normKey === "BOSTA" || normSlug === "bosta" || normName.includes("bosta") || normName.includes("بوستا")) {
+    return "bosta";
+  }
+  if (normKey === "MEGA" || normSlug === "mega" || normName.includes("mega") || normName.includes("ميجا")) {
+    return "mega";
+  }
+  return company.id;
+}
+
+export function useShippingCompanies(order?: any) {
   const [companies, setCompanies] = useState<ShippingCompany[]>([]);
   const [loadingCompanies, setLoadingCompanies] = useState(true);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>("");
   const [courierMode, setCourierMode] = useState<CourierMode>("manual");
   const [isManualCourier, setIsManualCourier] = useState(false);
+  const initialOrderRef = useRef(order);
 
   useEffect(() => {
     let cancelled = false;
@@ -32,24 +53,18 @@ export function useShippingCompanies() {
         setCompanies(activeOnes);
 
         if (activeOnes.length > 0) {
-          const first = activeOnes[0];
-          setSelectedCompanyId(first.id);
-          setIsManualCourier(false);
-
-          const normKey = (first.providerKey || "").toUpperCase();
-          const normSlug = (first.slug || "").toLowerCase();
-          const normName = (first.name || "").toLowerCase();
-
-          if (normKey === "TURBO" || normSlug === "turbo" || normName.includes("turbo") || normName.includes("تربو")) {
-            setCourierMode("turbo");
-          } else if (normKey === "QP_EXPRESS" || normSlug === "qp" || normName.includes("qp") || normName.includes("كيو بي")) {
-            setCourierMode("qp");
-          } else if (normKey === "BOSTA" || normSlug === "bosta" || normName.includes("bosta") || normName.includes("بوستا")) {
-            setCourierMode("bosta");
-          } else if (normKey === "MEGA" || normSlug === "mega" || normName.includes("mega") || normName.includes("ميجا")) {
-            setCourierMode("mega");
-          } else {
-            setCourierMode(first.id);
+          const suggestedId = String(initialOrderRef.current?.suggestedCarrierId || "");
+          const suggestedKey = String(initialOrderRef.current?.suggestedCarrierProviderKey || "").toUpperCase();
+          const preferred =
+            activeOnes.find(
+              (company) =>
+                (suggestedId && company.id === suggestedId) ||
+                (suggestedKey && String(company.providerKey || "").toUpperCase() === suggestedKey),
+            ) || activeOnes[0];
+          if (preferred) {
+            setSelectedCompanyId(preferred.id);
+            setIsManualCourier(false);
+            setCourierMode(getCourierModeForCompany(preferred));
           }
         } else {
           setCourierMode("manual");

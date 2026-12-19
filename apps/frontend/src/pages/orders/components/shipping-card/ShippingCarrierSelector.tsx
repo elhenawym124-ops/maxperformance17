@@ -172,7 +172,7 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
   const isManualActive = courierMode === "manual";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <ShippingCarrierTabs
         courierMode={courierMode}
         setCourierMode={setCourierMode}

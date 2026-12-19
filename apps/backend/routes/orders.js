@@ -9468,6 +9468,20 @@ router.get('/simple/:orderNumber', verifyToken.authenticateToken, async (req, re
       { isMerchant: Boolean(merchant) }
     );
 
+    try {
+      const prismaForSuggestion = getSharedPrismaClient();
+      const companyRow = await prismaForSuggestion.company.findUnique({
+        where: { id: companyId },
+        select: { timezone: true },
+      });
+      const { attachCarrierSuggestions } = require('../services/shipping/distributionEngine');
+      await attachCarrierSuggestions(prismaForSuggestion, companyId, [responseOrder], {
+        timeZone: companyRow?.timezone || 'Africa/Cairo',
+      });
+    } catch (suggestionError) {
+      console.warn('[ORDER-DETAIL] carrier suggestion failed:', suggestionError.message);
+    }
+
     res.json({
       success: true,
       data: responseOrder
@@ -11495,7 +11509,6 @@ router._buildRegularSourceCondition = buildRegularSourceCondition;
 router._resolveUserTargetCompanies = resolveUserTargetCompanies;
 
 module.exports = router;
-
 
 
 
