@@ -6,6 +6,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { getTicketAdapter } = require('../services/shippingProviderService');
 const ticketThreadService = require('../services/shipping/ticketThreadService');
 const carrierTicketSyncCron = require('../cron/carrierTicketSyncCron');
+const autonomousSupportService = require('../services/shipping/autonomousSupportService');
 const manualTicketAdapter = require('../services/shipping/adapters/manualTicketAdapter');
 const { extractVerifiedAgentIdentity, appendAgentSignature } = require('../utils/agentAttribution');
 
@@ -366,6 +367,13 @@ router.put('/settings', async (req, res) => {
     if (typeof body.enabled === 'boolean') updates.enabled = body.enabled;
     if (typeof body.autoReply === 'boolean') updates.autoReply = body.autoReply;
     if (typeof body.autoDiscover === 'boolean') updates.autoDiscover = body.autoDiscover;
+    if (typeof body.autoReturns === 'boolean') updates.autoReturns = body.autoReturns;
+    if (typeof body.autoShipmentConversations === 'boolean') {
+      updates.autoShipmentConversations = body.autoShipmentConversations;
+    }
+    if (body.autonomousAgentId !== undefined) {
+      updates.autonomousAgentId = body.autonomousAgentId ? String(body.autonomousAgentId).trim() : null;
+    }
     if (Array.isArray(body.autoReplyIntents)) {
       const allowed = ['ADDRESS', 'APPOINTMENT', 'POSTPONE_CONFIRM', 'RETURN_CHECK'];
       updates.autoReplyIntents = body.autoReplyIntents.filter((intent) => allowed.includes(intent));
@@ -381,6 +389,28 @@ router.put('/settings', async (req, res) => {
     const updated = await ticketThreadService.updateSettings(companyId, updates);
     return res.json({ success: true, settings: updated });
   } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * POST /api/v1/shipping-agent/run-autonomous
+ * Run one guarded autonomous support cycle immediately (returns + carrier tickets + shipment conversations)
+ */
+router.post('/run-autonomous', async (req, res) => {
+  try {
+    const companyId = req.user.companyId;
+    const { discover } = req.body || {};
+    if (discover === true) {
+      await carrierTicketSyncCron.discoverTickets({ companyId, providerKey: 'TURBO', limit: 15 }).catch(() => null);
+    }
+    const result = await autonomousSupportService.runCompanyCycle(companyId, {
+      force: true,
+      manual: true,
+    });
+    return res.json(result);
+  } catch (err) {
+    console.error('[SHIPPING-AGENT-ROUTE] Error running autonomous support:', err);
     return res.status(500).json({ success: false, error: err.message });
   }
 });

@@ -18,6 +18,7 @@ export const CarrierInboxPage: React.FC = () => {
 
   const [syncing, setSyncing] = useState(false);
   const [discovering, setDiscovering] = useState(false);
+  const [runningAutonomous, setRunningAutonomous] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const selectedId = detail.threadId;
@@ -115,6 +116,29 @@ export const CarrierInboxPage: React.FC = () => {
     void settingsState.load();
   }, [settingsState]);
 
+  const handleRunAutonomous = useCallback(async () => {
+    setRunningAutonomous(true);
+    try {
+      const res = await carrierInboxApi.runAutonomous({ discover: true });
+      if (res.skipped) {
+        toast.info('لا توجد مهام جديدة معلّقة حالياً أو الوكيل متوقف.');
+      } else if (res.success) {
+        const p = res.processed || { returns: 0, shipmentConversations: 0, tickets: 0 };
+        toast.success(
+          `نفّذت ${res.agentName || 'ياسمين'}: ${p.returns} مرتجع · ${p.shipmentConversations} محادثة شحنة · ${p.tickets} تذكرة`,
+        );
+        await threadsState.reload();
+        await detail.refresh();
+      } else {
+        toast.error('تعذر تشغيل الوكيل التلقائي');
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'تعذر تشغيل الوكيل التلقائي');
+    } finally {
+      setRunningAutonomous(false);
+    }
+  }, [threadsState, detail]);
+
   return (
     <div className="mx-auto w-full max-w-[1600px] p-2.5 sm:p-4">
       <section
@@ -198,7 +222,9 @@ export const CarrierInboxPage: React.FC = () => {
         settings={settingsState.settings}
         loading={settingsState.loading}
         saving={settingsState.saving}
+        runningNow={runningAutonomous}
         onSave={settingsState.save}
+        onRunNow={handleRunAutonomous}
       />
     </div>
   );

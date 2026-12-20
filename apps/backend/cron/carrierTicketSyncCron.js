@@ -1,6 +1,7 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { getTicketAdapter } = require('../services/shippingProviderService');
 const ticketThreadService = require('../services/shipping/ticketThreadService');
+const autonomousSupportService = require('../services/shipping/autonomousSupportService');
 
 let cronInterval = null;
 let isRunning = false;
@@ -102,10 +103,20 @@ async function syncThreadMessages({ prisma, companyId, thread, adapter, settings
       console.warn(`[CARRIER-SYNC] Notification creation failed:`, notifErr.message);
     }
 
-    // 4) Apply reply policy (deterministic)
+    // 4) Apply reply policy (deterministic): defer intelligent replies to Yasmin autonomous support cycle
     const policy = ticketThreadService.applyReplyPolicy(thread, msg, settings);
 
-    if (policy === 'AUTO_REPLY') {
+    if (policy === 'AUTO_REPLY' && settings.enabled === true) {
+      await prisma.carrierTicket.update({
+        where: { id: thread.id },
+        data: { status: 'OPEN' },
+      });
+
+      await prisma.aiRuntimeLedger.update({
+        where: { idempotencyKey },
+        data: { status: 'COMPLETED', completedAt: new Date() },
+      });
+    } else if (policy === 'AUTO_REPLY') {
       try {
         const replyText = 'العنوان ورقم الهاتف مؤكد، التسليم متاح غداً.';
         const replyRes = await adapter.reply({
@@ -240,7 +251,18 @@ async function syncTickets(options = {}) {
     }
   }
 
-  return { success: true, syncedThreads, totalNewMessages };
+  let autonomous = null;
+  try {
+    if (companyId) {
+      autonomous = await autonomousSupportService.runCompanyCycle(companyId);
+    } else {
+      autonomous = await autonomousSupportService.runEnabledCompanies();
+    }
+  } catch (autoErr) {
+    console.warn('[CARRIER-SYNC] Autonomous support cycle failed:', autoErr.message);
+  }
+
+  return { success: true, syncedThreads, totalNewMessages, autonomous };
 }
 
 /**
@@ -316,7 +338,7 @@ async function discoverTickets({ companyId, providerKey = 'TURBO', limit = 10 } 
 
 function start() {
   if (cronInterval) return;
-  console.log('🚀 [CARRIER-SYNC] Starting carrier ticket sync cron (every 15 min)...');
+  console.log('🚀 [CARRIER-SYNC] Starting carrier sync & autonomous support cron (every 10 min)...');
 
   cronInterval = setInterval(async () => {
     if (isRunning) return;
@@ -328,7 +350,7 @@ function start() {
     } finally {
       isRunning = false;
     }
-  }, 15 * 60 * 1000);
+  }, 10 * 60 * 1000);
 }
 
 function stop() {

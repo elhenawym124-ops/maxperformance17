@@ -91,6 +91,10 @@ export interface ThreadDetailResponse {
 export interface AgentSettings {
   enabled: boolean;
   autoReply: boolean;
+  autoDiscover: boolean;
+  autoReturns: boolean;
+  autoShipmentConversations: boolean;
+  autonomousAgentId?: string | null;
   autoReplyIntents: string[];
   maxPerRun: number;
 }

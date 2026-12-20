@@ -5,6 +5,9 @@ const DEFAULT_SETTINGS = {
   enabled: false,
   autoReply: false,
   autoDiscover: false,
+  autoReturns: false,
+  autoShipmentConversations: false,
+  autonomousAgentId: null,
   autoReplyIntents: ['ADDRESS', 'APPOINTMENT', 'POSTPONE_CONFIRM'],
   maxPerRun: 25,
 };

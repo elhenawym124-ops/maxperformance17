@@ -15,12 +15,16 @@ interface AgentSettingsDialogProps {
   settings: AgentSettings | null;
   loading: boolean;
   saving: boolean;
+  runningNow?: boolean;
   onSave: (patch: Partial<AgentSettings>) => Promise<boolean>;
+  onRunNow?: () => Promise<void>;
 }
 
 const INTENT_LABELS: Array<{ key: string; label: string }> = [
   { key: 'ADDRESS', label: 'تأكيد العنوان' },
   { key: 'APPOINTMENT', label: 'تأكيد الموعد / الهاتف' },
+  { key: 'POSTPONE_CONFIRM', label: 'تأكيد وتدقيق التأجيلات' },
+  { key: 'RETURN_CHECK', label: 'فحص أسباب المرتجعات' },
 ];
 
 export function AgentSettingsDialog({
@@ -29,7 +33,9 @@ export function AgentSettingsDialog({
   settings,
   loading,
   saving,
+  runningNow = false,
   onSave,
+  onRunNow,
 }: AgentSettingsDialogProps) {
   const [draft, setDraft] = useState<AgentSettings | null>(settings);
 
@@ -54,7 +60,10 @@ export function AgentSettingsDialog({
     if (!draft) return;
     const saved = await onSave({
       enabled: draft.enabled,
+      autoDiscover: Boolean(draft.autoDiscover),
       autoReply: draft.autoReply,
+      autoShipmentConversations: Boolean(draft.autoShipmentConversations),
+      autoReturns: Boolean(draft.autoReturns),
       autoReplyIntents: draft.autoReplyIntents,
       maxPerRun: draft.maxPerRun,
     });
@@ -65,20 +74,21 @@ export function AgentSettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>إعدادات وكيل الشحن</DialogTitle>
+          <DialogTitle>إعدادات وكيل الشحن والمرتجعات</DialogTitle>
           <DialogDescription className="sr-only">
-            إعداد متابعة تذاكر شركات الشحن والردود التلقائية
+            إعداد التشغيل التلقائي لمتابعة التذاكر ومحادثات الشحنات والمرتجعات
           </DialogDescription>
         </DialogHeader>
 
         {loading || !draft ? (
           <p className="py-6 text-center text-sm text-muted-foreground">جاري التحميل…</p>
         ) : (
-          <div className="space-y-4 py-1">
+          <div className="space-y-3.5 py-1">
             <label className="flex items-center justify-between gap-3 text-sm text-foreground">
-              <span>متابعة المحادثات</span>
+              <span>تشغيل الوكيل تلقائياً في الخلفية (كل 10 دقائق)</span>
               <input
                 type="checkbox"
+                data-testid="settings-enabled"
                 checked={draft.enabled}
                 onChange={(event) =>
                   setDraft({ ...draft, enabled: event.target.checked })
@@ -88,12 +98,52 @@ export function AgentSettingsDialog({
             </label>
 
             <label className="flex items-center justify-between gap-3 text-sm text-foreground">
-              <span>ردود تلقائية</span>
+              <span>جلب تذاكر شركة الشحن تلقائياً</span>
               <input
                 type="checkbox"
+                data-testid="settings-autodiscover"
+                checked={Boolean(draft.autoDiscover)}
+                onChange={(event) =>
+                  setDraft({ ...draft, autoDiscover: event.target.checked })
+                }
+                className="size-4 accent-primary"
+              />
+            </label>
+
+            <label className="flex items-center justify-between gap-3 text-sm text-foreground">
+              <span>ردود ياسمين التلقائية على تذاكر الشحن</span>
+              <input
+                type="checkbox"
+                data-testid="settings-autoreply"
                 checked={draft.autoReply}
                 onChange={(event) =>
                   setDraft({ ...draft, autoReply: event.target.checked })
+                }
+                className="size-4 accent-primary"
+              />
+            </label>
+
+            <label className="flex items-center justify-between gap-3 text-sm text-foreground">
+              <span>ردود ياسمين التلقائية على محادثات الشحنات</span>
+              <input
+                type="checkbox"
+                data-testid="settings-autoshipconv"
+                checked={Boolean(draft.autoShipmentConversations)}
+                onChange={(event) =>
+                  setDraft({ ...draft, autoShipmentConversations: event.target.checked })
+                }
+                className="size-4 accent-primary"
+              />
+            </label>
+
+            <label className="flex items-center justify-between gap-3 text-sm text-foreground">
+              <span>مراجعة وتحديث المرتجعات تلقائياً (/returns)</span>
+              <input
+                type="checkbox"
+                data-testid="settings-autoreturns"
+                checked={Boolean(draft.autoReturns)}
+                onChange={(event) =>
+                  setDraft({ ...draft, autoReturns: event.target.checked })
                 }
                 className="size-4 accent-primary"
               />
@@ -133,23 +183,37 @@ export function AgentSettingsDialog({
           </div>
         )}
 
-        <DialogFooter>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="rounded-lg border border-border/70 px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted"
-          >
-            إلغاء
-          </button>
-          <button
-            type="button"
-            data-testid="settings-save"
-            onClick={() => void save()}
-            disabled={saving || loading || !draft}
-            className="rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.97] disabled:opacity-60"
-          >
-            {saving ? 'جاري الحفظ…' : 'حفظ'}
-          </button>
+        <DialogFooter className="flex flex-wrap items-center justify-between gap-2">
+          {onRunNow ? (
+            <button
+              type="button"
+              data-testid="run-autonomous-now"
+              onClick={() => void onRunNow()}
+              disabled={runningNow || saving || loading || !draft}
+              className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary/20 disabled:opacity-60"
+            >
+              {runningNow ? 'جاري تشغيل ياسمين…' : 'تشغيل ياسمين الآن'}
+            </button>
+          ) : <span />}
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              className="rounded-lg border border-border/70 px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted"
+            >
+              إلغاء
+            </button>
+            <button
+              type="button"
+              data-testid="settings-save"
+              onClick={() => void save()}
+              disabled={saving || loading || !draft}
+              className="rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.97] disabled:opacity-60"
+            >
+              {saving ? 'جاري الحفظ…' : 'حفظ'}
+            </button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

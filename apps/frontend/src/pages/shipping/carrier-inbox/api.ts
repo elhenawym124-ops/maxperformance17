@@ -115,4 +115,18 @@ export const carrierInboxApi = {
       body: JSON.stringify(patch),
     });
   },
+
+  runAutonomous(payload: { discover?: boolean } = {}): Promise<{
+    success: boolean;
+    skipped?: boolean;
+    reason?: string;
+    agentName?: string;
+    processed?: { returns: number; shipmentConversations: number; tickets: number };
+    reply?: string;
+  }> {
+    return request(`/run-autonomous`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
 };
