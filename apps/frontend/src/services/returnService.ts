@@ -76,6 +76,8 @@ export interface ReturnRequest {
   isReviewed: boolean;
   reviewedAt?: string;
   reviewedBy?: string;
+  reviewedByName?: string | null;
+  reviewedByIsAi?: boolean;
   rejectionReason?: string;
   trackingNumber?: string;
   shippingReturnCost?: number;

@@ -93,12 +93,33 @@ export const ReturnActivityTimelineTab: React.FC<ReturnActivityTimelineTabProps>
                     dotClass: 'bg-gray-400 dark:bg-muted',
                   };
                   const ActionIcon = actionMeta.icon;
-                  const isSystem = !log.user || !log.user.id;
-                  const fullName = log.user
-                    ? [log.user.firstName, log.user.lastName].filter(Boolean).join(' ') ||
-                      log.user.email ||
-                      'مستخدم'
-                    : 'النظام الآلي';
+                  let parsedDetails: Record<string, unknown> | null = null;
+                  if (log.details && typeof log.details === 'object') {
+                    parsedDetails = log.details as Record<string, unknown>;
+                  } else if (typeof log.details === 'string') {
+                    try {
+                      const candidate = JSON.parse(log.details);
+                      if (candidate && typeof candidate === 'object') {
+                        parsedDetails = candidate as Record<string, unknown>;
+                      }
+                    } catch {
+                      parsedDetails = null;
+                    }
+                  }
+                  const aiActorName =
+                    parsedDetails?.actorType === 'AI_AGENT' &&
+                    typeof parsedDetails?.actorName === 'string' &&
+                    parsedDetails.actorName.trim()
+                      ? parsedDetails.actorName.trim()
+                      : null;
+                  const isSystem = Boolean(aiActorName) || !log.user || !log.user.id;
+                  const fullName =
+                    aiActorName ||
+                    (log.user
+                      ? [log.user.firstName, log.user.lastName].filter(Boolean).join(' ') ||
+                        log.user.email ||
+                        'مستخدم'
+                      : 'النظام الآلي');
                   const initials = fullName
                     .split(' ')
                     .filter(Boolean)
@@ -132,7 +153,7 @@ export const ReturnActivityTimelineTab: React.FC<ReturnActivityTimelineTabProps>
                         {/* Who did it */}
                         <div className="flex items-center gap-2.5 pt-0.5">
                           {isSystem ? (
-                            <div className="w-8 h-8 rounded-full bg-primary dark:bg-primary/60 flex items-center justify-center text-primary dark:text-primary shrink-0 border border-primary dark:border-primary/40">
+                            <div className="w-8 h-8 rounded-full bg-primary/15 dark:bg-primary/40 flex items-center justify-center text-primary shrink-0 border border-primary/30">
                               <Bot size={16} />
                             </div>
                           ) : (
@@ -144,13 +165,13 @@ export const ReturnActivityTimelineTab: React.FC<ReturnActivityTimelineTabProps>
                             <span className="font-bold text-sm text-foreground">
                               {fullName}
                             </span>
-                            {log.user?.role && renderRoleBadge(log.user.role)}
+                            {!aiActorName && log.user?.role && renderRoleBadge(log.user.role)}
                             {isSystem && (
-                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary dark:bg-primary/40 dark:text-primary dark:border-primary/40">
-                                تلقائي
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/30 dark:bg-primary/40 dark:text-primary dark:border-primary/40">
+                                {aiActorName ? 'وكيل ذكي' : 'تلقائي'}
                               </span>
                             )}
-                            {log.user?.email && (
+                            {!aiActorName && log.user?.email && (
                               <span
                                 className="text-xs text-muted-foreground/80 hidden sm:inline"
                                 dir="ltr"

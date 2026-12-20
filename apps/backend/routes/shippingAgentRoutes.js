@@ -7,6 +7,7 @@ const { getTicketAdapter } = require('../services/shippingProviderService');
 const ticketThreadService = require('../services/shipping/ticketThreadService');
 const carrierTicketSyncCron = require('../cron/carrierTicketSyncCron');
 const manualTicketAdapter = require('../services/shipping/adapters/manualTicketAdapter');
+const { extractVerifiedAgentIdentity, appendAgentSignature } = require('../utils/agentAttribution');
 
 const ALLOWED_ROLES = ['OWNER', 'COMPANY_ADMIN', 'MANAGER', 'AGENT', 'SUPER_ADMIN', 'AI_SERVICE'];
 
@@ -186,13 +187,23 @@ router.post('/threads/:id/reply', async (req, res) => {
       });
     }
 
+    const agentAttr = extractVerifiedAgentIdentity(req);
+    const outboundMessage =
+      agentAttr.isAiAgent && agentAttr.agentName
+        ? appendAgentSignature(message, agentAttr.agentName)
+        : String(message).trim();
+    const authorName =
+      agentAttr.isAiAgent && agentAttr.agentName
+        ? `${agentAttr.agentName} (AI)`
+        : req.user.name || 'المتجر';
+
     // 1) Send reply via carrier adapter — a failed send must never be recorded as sent
     let replyResult = null;
     try {
       replyResult = await adapter.reply({
         companyId,
         ticketId: thread.externalId,
-        message: String(message).trim(),
+        message: outboundMessage,
       });
     } catch (sendErr) {
       console.error('[SHIPPING-AGENT-ROUTE] Carrier reply threw:', sendErr.message);
@@ -216,8 +227,8 @@ router.post('/threads/:id/reply', async (req, res) => {
       companyId,
       direction: 'OUTBOUND',
       externalId: replyResult?.externalId || `out-${Date.now()}`,
-      body: String(message).trim(),
-      authorName: req.user.name || 'المتجر',
+      body: outboundMessage,
+      authorName,
       sentAt: new Date(),
     });
 

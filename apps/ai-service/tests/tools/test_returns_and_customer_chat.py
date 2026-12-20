@@ -189,3 +189,67 @@ def test_customer_chat_history_calls_internal_endpoint():
         )
     assert res["success"] is True
     assert res["counts"]["whatsapp"] == 2
+
+
+def test_agent_scope_attribution_and_signing():
+    import base64
+    from src.pipeline.agent_scope import (
+        agent_attribution_headers,
+        agent_scope,
+        current_agent_short_name,
+        sign_agent_message,
+    )
+    from src.tools.definitions.shipping import (
+        ShipmentConversationSendInput,
+        ShippingTicketReplyInput,
+        shipment_conversation_send,
+        shipping_ticket_reply,
+    )
+
+    assert current_agent_short_name() is None
+    assert agent_attribution_headers() == {}
+    assert sign_agent_message("مرحبا") == "مرحبا"
+
+    mock_client = SimpleNamespace(
+        reply_shipping_ticket=AsyncMock(return_value={"success": True}),
+        send_shipment_conversation_message=AsyncMock(return_value={"success": True}),
+        request_capability=AsyncMock(return_value={"id": "ret_1", "order": {"orderNumber": "ORD-1"}}),
+    )
+
+    with agent_scope("agent_y", "SUPPORT", "ياسمين — مسؤولة الدعم الفني"):
+        assert current_agent_short_name() == "ياسمين"
+        hdrs = agent_attribution_headers()
+        assert hdrs["x-agent-id"] == "agent_y"
+        assert base64.b64decode(hdrs["x-agent-name-b64"]).decode("utf-8") == "ياسمين"
+        assert sign_agent_message("برجاء المتابعة") == "برجاء المتابعة\n— ياسمين"
+        assert sign_agent_message("برجاء المتابعة\n— ياسمين") == "برجاء المتابعة\n— ياسمين"
+
+        with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
+            asyncio.run(
+                shipping_ticket_reply(
+                    ShippingTicketReplyInput(company_id="comp_1", ticket_id="3196810", message="تم المتابعة")
+                )
+            )
+            asyncio.run(
+                shipment_conversation_send(
+                    ShipmentConversationSendInput(company_id="comp_1", code="39440565", message="برجاء إعادة المحاولة")
+                )
+            )
+            asyncio.run(
+                return_request_update(
+                    ReturnRequestUpdateInput(company_id="comp_1", return_id_or_order="ret_1", admin_notes="مراجعة دقيقة")
+                )
+            )
+            asyncio.run(
+                return_request_update(
+                    ReturnRequestUpdateInput(company_id="comp_1", return_id_or_order="ret_1", admin_notes="")
+                )
+            )
+
+    assert mock_client.reply_shipping_ticket.call_args.kwargs["message"] == "تم المتابعة\n— ياسمين"
+    assert mock_client.send_shipment_conversation_message.call_args.kwargs["message"] == "برجاء إعادة المحاولة\n— ياسمين"
+    first_put = mock_client.request_capability.call_args_list[1].kwargs["json_body"]
+    assert first_put["adminNotes"] == "مراجعة دقيقة [بواسطة: ياسمين]"
+    second_put = mock_client.request_capability.call_args_list[3].kwargs["json_body"]
+    assert second_put["adminNotes"] == ""
+

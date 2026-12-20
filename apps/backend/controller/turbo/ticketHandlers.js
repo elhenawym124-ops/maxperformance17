@@ -8,6 +8,7 @@ const {
   buildMatchedOrderSummaryMap,
   findMatchedOrderDetail,
 } = require('./ticketOrderMatcher');
+const { extractVerifiedAgentIdentity, appendAgentSignature } = require('../../utils/agentAttribution');
 
 const getTurboAccounts = async (req, res) => {
   try {
@@ -435,6 +436,11 @@ const replyToTicket = async (req, res) => {
         finalMessage = 'مرفق صورة / لقطة شاشة';
       } else {
         return res.status(400).json({ success: false, error: 'Message or image is required', message: 'يرجى كتابة رد أو إرفاق صورة' });
+      }
+    } else {
+      const agentAttr = extractVerifiedAgentIdentity(req);
+      if (agentAttr.isAiAgent && agentAttr.agentName) {
+        finalMessage = appendAgentSignature(finalMessage, agentAttr.agentName);
       }
     }
 

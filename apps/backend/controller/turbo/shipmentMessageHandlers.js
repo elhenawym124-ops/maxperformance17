@@ -10,6 +10,7 @@ const {
   buildMatchedOrderSummaryMap,
   findMatchedOrderDetail,
 } = require('./ticketOrderMatcher');
+const { extractVerifiedAgentIdentity, appendAgentSignature } = require('../../utils/agentAttribution');
 
 const extractUnreadCount = (conv = {}) => {
   if (conv.un_read_messages_count !== undefined && conv.un_read_messages_count !== null) {
@@ -283,8 +284,13 @@ const sendShipmentConversationMessage = async (req, res) => {
     }
 
     const comp = accessibleCompanies[0];
+    const agentAttr = extractVerifiedAgentIdentity(req);
+    const finalMessage =
+      agentAttr.isAiAgent && agentAttr.agentName
+        ? appendAgentSignature(messageText, agentAttr.agentName)
+        : messageText;
     const turboService = new TurboService(null, comp.id);
-    const result = await turboService.sendShipmentMessage(code, messageText);
+    const result = await turboService.sendShipmentMessage(code, finalMessage);
 
     res.json({
       success: true,

@@ -788,14 +788,16 @@ async def shipping_ticket_reply(input_data: ShippingTicketReplyInput) -> dict[st
     if not company_id or not ticket_id or not message:
         return _executed_result("SHIPPING_TICKET_REPLY", {"success": False, "error": "Missing company_id, ticket_id, or message"})
 
+    from src.pipeline.agent_scope import sign_agent_message
     from src.tools.backend_client import get_backend_client
 
+    signed_message = sign_agent_message(message)
     client = get_backend_client()
     try:
         result = await client.reply_shipping_ticket(
             company_id=company_id,
             ticket_id=ticket_id,
-            message=message,
+            message=signed_message,
         )
         return _executed_result("SHIPPING_TICKET_REPLY", {
             "success": True,
@@ -898,12 +900,14 @@ async def shipment_conversation_send(input_data: ShipmentConversationSendInput) 
             "error": "Missing company_id, code, or message",
         })
 
+    from src.pipeline.agent_scope import sign_agent_message
     from src.tools.backend_client import get_backend_client
 
+    signed_message = sign_agent_message(message)
     client = get_backend_client()
     try:
         result = await client.send_shipment_conversation_message(
-            company_id=company_id, code=code, message=message
+            company_id=company_id, code=code, message=signed_message
         )
         return _executed_result("SHIPMENT_CONVERSATION_SEND", {
             "success": True,

@@ -1,5 +1,5 @@
 import React from "react";
-import { Eye, Copy } from "lucide-react";
+import { Eye, Copy, Bot } from "lucide-react";
 import type {
   ReturnRequest,
   ReviewDisplayConfig,
@@ -258,7 +258,15 @@ export const ReturnRequestsTableRow: React.FC<ReturnRequestsTableRowProps> = ({
           className="px-4 py-3 whitespace-nowrap font-mono text-xs text-muted-foreground"
           title={t("returns.k_222")}
         >
-          {new Date(request.createdAt).toLocaleDateString()}
+          <div>{new Date(request.createdAt).toLocaleDateString()}</div>
+          {request.reviewedByName && (
+            <div className="mt-1 inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-1.5 py-0.5 font-sans text-[10px] font-medium text-foreground">
+              {request.reviewedByIsAi && (
+                <Bot size={11} className="text-primary shrink-0" />
+              )}
+              <span>{request.reviewedByName}</span>
+            </div>
+          )}
         </td>
       )}
 

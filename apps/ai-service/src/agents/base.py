@@ -1080,7 +1080,7 @@ class BaseAgent:
 
         if self._should_use_sdk_runtime(task):
             try:
-                with skill_scope(self.company_id, self.allowed_skills), agent_scope(self.id, self.role):
+                with skill_scope(self.company_id, self.allowed_skills), agent_scope(self.id, self.role, self.name):
                     return await self._run_with_sdk_agent(message, thread_id, task, run_id)
             except Exception as exc:
                 logger.warning(
@@ -1135,7 +1135,7 @@ class BaseAgent:
 
         # Bind the verified agent identity for tool calls (self-edit tools must
         # never guess which agent they are editing), then release the scope.
-        with skill_scope(self.company_id, self.allowed_skills), agent_scope(self.id, self.role):
+        with skill_scope(self.company_id, self.allowed_skills), agent_scope(self.id, self.role, self.name):
             ctx = await execute_pipeline(
                 ctx,
                 [

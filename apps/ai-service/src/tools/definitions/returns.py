@@ -370,7 +370,18 @@ async def return_request_update(input_data: ReturnRequestUpdateInput) -> dict[st
         if input_data.customer_notes is not None:
             payload["customerNotes"] = input_data.customer_notes
         if input_data.admin_notes is not None:
-            payload["adminNotes"] = input_data.admin_notes
+            from src.pipeline.agent_scope import current_agent_short_name
+
+            notes_text = str(input_data.admin_notes)
+            agent_tag = current_agent_short_name()
+            if (
+                notes_text.strip()
+                and agent_tag
+                and f"[{agent_tag}]" not in notes_text
+                and f"بواسطة: {agent_tag}" not in notes_text
+            ):
+                notes_text = f"{notes_text.rstrip()} [بواسطة: {agent_tag}]"
+            payload["adminNotes"] = notes_text
 
         updated = await client.request_capability(
             "PUT",

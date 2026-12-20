@@ -151,11 +151,13 @@ class BackendClient:
             company_id = str(params["companyId"])
         elif json_body and json_body.get("companyId"):
             company_id = str(json_body["companyId"])
-        headers: dict[str, str] | None = None
+        from src.pipeline.agent_scope import agent_attribution_headers
+
+        headers: dict[str, str] = agent_attribution_headers()
         if company_id:
             bridge_token = await self._get_bridge_session(company_id)
             if bridge_token:
-                headers = {"Authorization": f"Bearer {bridge_token}"}
+                headers["Authorization"] = f"Bearer {bridge_token}"
             elif _strict_capability_identity.get():
                 raise BackendAPIError(
                     "Permissioned tenant session unavailable — refusing to run "
@@ -163,7 +165,13 @@ class BackendClient:
                     status_code=503,
                     error_code="CAPABILITY_IDENTITY_UNAVAILABLE",
                 )
-        return await self._request(method.upper(), path, params=params, json_body=json_body, headers=headers)
+        return await self._request(
+            method.upper(),
+            path,
+            params=params,
+            json_body=json_body,
+            headers=headers or None,
+        )
 
     async def _request(
         self,
@@ -810,11 +818,14 @@ class BackendClient:
         self, company_id: str, ticket_id: str | int, message: str
     ) -> dict[str, Any]:
         """Send a reply to an existing shipping ticket."""
+        from src.pipeline.agent_scope import agent_attribution_headers
+
+        headers = {"x-company-id": company_id, **agent_attribution_headers()}
         return await self._request(
             "POST", f"/api/v1/turbo/tickets/{ticket_id}/reply",
             json_body={"message": message, "companyId": company_id},
             params={"companyId": company_id},
-            headers={"x-company-id": company_id},
+            headers=headers,
         )
 
     async def get_shipment_conversations(
@@ -854,11 +865,14 @@ class BackendClient:
         self, company_id: str, code: str, message: str
     ) -> dict[str, Any]:
         """Send a direct message on a shipment conversation to Turbo courier/branch."""
+        from src.pipeline.agent_scope import agent_attribution_headers
+
+        headers = {"x-company-id": company_id, **agent_attribution_headers()}
         return await self._request(
             "POST", f"/api/v1/turbo/shipment-conversations/{str(code).strip()}/send",
             json_body={"message": message, "companyId": company_id},
             params={"companyId": company_id},
-            headers={"x-company-id": company_id},
+            headers=headers,
         )
 
     async def track_shipment_by_code(
@@ -899,10 +913,13 @@ class BackendClient:
         self, company_id: str, thread_id: str, message: str
     ) -> dict[str, Any]:
         """Send a reply to a carrier ticket thread."""
+        from src.pipeline.agent_scope import agent_attribution_headers
+
+        headers = {"x-company-id": company_id, **agent_attribution_headers()}
         return await self._request(
             "POST", f"/api/v1/shipping-agent/threads/{thread_id}/reply",
             json_body={"message": message},
-            headers={"x-company-id": company_id},
+            headers=headers,
         )
 
     async def get_customer_chat_history(

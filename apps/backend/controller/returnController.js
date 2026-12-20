@@ -4,6 +4,7 @@ const getPrisma = () => getSharedPrismaClient();
 const { calculateCustomerScore } = require('../services/customerRatingService');
 const cashbackService = require('../services/cashbackService');
 const customerLoyaltyService = require('../services/hr/customerLoyaltyService');
+const { extractVerifiedAgentIdentity } = require('../utils/agentAttribution');
 
 const RETURN_WHATSAPP_EVENT_TYPES = new Set([
     'ORDER_RETURNED',
@@ -106,6 +107,80 @@ async function fetchWhatsappLogsByOrderIds(prismaClient, companyId, orderIds = [
         }
     } catch (err) {
         console.warn('⚠️ [RETURNS-WHATSAPP] Failed to load WhatsApp notification logs:', err.message);
+    }
+
+    return map;
+}
+
+function resolveActivityActorInfo(log) {
+    if (!log) return { name: null, isAi: false };
+    let parsedDetails = log.details;
+    if (typeof parsedDetails === 'string') {
+        try {
+            parsedDetails = JSON.parse(parsedDetails);
+        } catch {
+            parsedDetails = null;
+        }
+    }
+    const aiActor =
+        parsedDetails &&
+        typeof parsedDetails === 'object' &&
+        parsedDetails.actorType === 'AI_AGENT' &&
+        parsedDetails.actorName
+            ? String(parsedDetails.actorName).trim()
+            : null;
+    const email = String(log.user?.email || '').toLowerCase();
+    const isBridgeUser = email.endsWith('@ai-bridge.internal.maxp');
+    if (aiActor) {
+        return { name: aiActor, isAi: true };
+    }
+    if (isBridgeUser) {
+        return { name: 'AI Bridge', isAi: true };
+    }
+    const userName = log.user
+        ? [log.user.firstName, log.user.lastName].filter(Boolean).join(' ').trim() || log.user.email || null
+        : null;
+    return { name: userName, isAi: false };
+}
+
+async function fetchReturnReviewerMap(prismaClient, returnRequestIds = []) {
+    const map = new Map();
+    const uniqueIds = [...new Set(returnRequestIds.filter(Boolean))];
+    if (uniqueIds.length === 0 || !prismaClient?.returnActivityLog?.findMany) {
+        return map;
+    }
+
+    try {
+        const logs = await prismaClient.returnActivityLog.findMany({
+            where: {
+                returnRequestId: { in: uniqueIds },
+                action: { in: ['REVIEWED', 'UPDATED'] }
+            },
+            orderBy: { createdAt: 'desc' },
+            select: {
+                returnRequestId: true,
+                action: true,
+                details: true,
+                user: {
+                    select: { firstName: true, lastName: true, email: true }
+                }
+            }
+        });
+
+        for (const log of logs) {
+            if (!log.returnRequestId) continue;
+            const existing = map.get(log.returnRequestId);
+            if (existing && existing.action === 'REVIEWED') continue;
+            const actor = resolveActivityActorInfo(log);
+            if (!actor.name) continue;
+            map.set(log.returnRequestId, {
+                action: log.action,
+                reviewedByName: actor.name,
+                reviewedByIsAi: actor.isAi
+            });
+        }
+    } catch (err) {
+        console.warn('⚠️ [RETURNS-REVIEWER] Failed to load return reviewer map:', err.message);
     }
 
     return map;
@@ -628,16 +703,25 @@ exports.getReturnRequests = async (req, res) => {
             getPrisma().returnRequest.count({ where })
         ]);
 
-        const logsByOrderId = await fetchWhatsappLogsByOrderIds(
-            getPrisma(),
-            effectiveCompanyId,
-            requests.map((r) => r.orderId)
-        );
+        const [logsByOrderId, reviewerByRequestId] = await Promise.all([
+            fetchWhatsappLogsByOrderIds(
+                getPrisma(),
+                effectiveCompanyId,
+                requests.map((r) => r.orderId)
+            ),
+            fetchReturnReviewerMap(
+                getPrisma(),
+                requests.map((r) => r.id)
+            )
+        ]);
 
         const mappedRequests = requests.map(r => {
             const whatsappLogs = logsByOrderId.get(r.orderId) || [];
+            const reviewerInfo = reviewerByRequestId.get(r.id) || null;
             return {
                 ...r,
+                reviewedByName: reviewerInfo?.reviewedByName || null,
+                reviewedByIsAi: Boolean(reviewerInfo?.reviewedByIsAi),
                 order: r.order ? {
                     ...r.order,
                     shippingCost: r.order.shipping != null ? Number(r.order.shipping) : 0
@@ -779,15 +863,21 @@ exports.getReturnRequest = async (req, res) => {
             return res.status(404).json({ error: 'Return request not found' });
         }
 
-        const logsByOrderId = await fetchWhatsappLogsByOrderIds(
-            getPrisma(),
-            effectiveCompanyId,
-            request.orderId ? [request.orderId] : []
-        );
+        const [logsByOrderId, reviewerByRequestId] = await Promise.all([
+            fetchWhatsappLogsByOrderIds(
+                getPrisma(),
+                effectiveCompanyId,
+                request.orderId ? [request.orderId] : []
+            ),
+            fetchReturnReviewerMap(getPrisma(), [request.id])
+        ]);
         const whatsappLogs = logsByOrderId.get(request.orderId) || [];
+        const reviewerInfo = reviewerByRequestId.get(request.id) || null;
 
         res.json({
             ...request,
+            reviewedByName: reviewerInfo?.reviewedByName || null,
+            reviewedByIsAi: Boolean(reviewerInfo?.reviewedByIsAi),
             whatsappLogs,
             whatsappSummary: buildWhatsappNotificationSummary(whatsappLogs)
         });
@@ -840,8 +930,19 @@ exports.updateReturnRequest = async (req, res) => {
             }
         });
 
+        const agentAttr = extractVerifiedAgentIdentity(req);
+        const withActorAttribution = (detailsObj) =>
+            agentAttr.isAiAgent && agentAttr.agentName
+                ? {
+                      ...detailsObj,
+                      actorType: 'AI_AGENT',
+                      actorName: agentAttr.agentName,
+                      ...(agentAttr.agentId ? { agentId: agentAttr.agentId } : {})
+                  }
+                : detailsObj;
+
         if (isReviewed && !oldRequest.isReviewed) {
-            const reviewDetails = {
+            const reviewDetails = withActorAttribution({
                 responsibleParty: updatedRequest.responsibleParty,
                 reason: updatedRequest.returnReason?.reason || null,
                 shippingCompany: updatedRequest.shippingCompany?.name || null,
@@ -851,7 +952,7 @@ exports.updateReturnRequest = async (req, res) => {
                 adminNotes: updatedRequest.adminNotes,
                 customerNotes: updatedRequest.customerNotes,
                 refundAmount: updatedRequest.refundAmount
-            };
+            });
             await logReturnActivity(getPrisma(), id, req.user.id, 'REVIEWED', reviewDetails);
         } else if (oldRequest.isReviewed) {
             // Track modifications to an already-reviewed return request
@@ -882,18 +983,30 @@ exports.updateReturnRequest = async (req, res) => {
             }
 
             if (Object.keys(changes).length > 0) {
-                await logReturnActivity(getPrisma(), id, req.user.id, 'UPDATED', {
-                    description: 'تعديل بيانات مراجعة طلب الإرجاع',
-                    changes
-                });
+                await logReturnActivity(
+                    getPrisma(),
+                    id,
+                    req.user.id,
+                    'UPDATED',
+                    withActorAttribution({
+                        description: 'تعديل بيانات مراجعة طلب الإرجاع',
+                        changes
+                    })
+                );
             }
         }
 
         if (adminNotes && adminNotes !== oldRequest.adminNotes && !oldRequest.isReviewed && !isReviewed) {
-            await logReturnActivity(getPrisma(), id, req.user.id, 'NOTE_ADDED', {
-                note: adminNotes,
-                previous: oldRequest.adminNotes
-            });
+            await logReturnActivity(
+                getPrisma(),
+                id,
+                req.user.id,
+                'NOTE_ADDED',
+                withActorAttribution({
+                    note: adminNotes,
+                    previous: oldRequest.adminNotes
+                })
+            );
         }
 
         if (isReviewed && !oldRequest.isReviewed) {
@@ -1330,7 +1443,18 @@ exports.addContactAttempt = async (req, res) => {
         });
 
         // Log this action in the general Audit Log as well
-        await logReturnActivity(getPrisma(), id, userId, 'CONTACT_ATTEMPT', { method, result });
+        const agentAttr = extractVerifiedAgentIdentity(req);
+        const contactDetails =
+            agentAttr.isAiAgent && agentAttr.agentName
+                ? {
+                      method,
+                      result,
+                      actorType: 'AI_AGENT',
+                      actorName: agentAttr.agentName,
+                      ...(agentAttr.agentId ? { agentId: agentAttr.agentId } : {})
+                  }
+                : { method, result };
+        await logReturnActivity(getPrisma(), id, userId, 'CONTACT_ATTEMPT', contactDetails);
 
         res.json(attempt);
     } catch (error) {
