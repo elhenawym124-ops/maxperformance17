@@ -42,7 +42,9 @@ function safeParseJson(raw) {
 async function persistInboundTranscript({ prisma, conversationId, messageId, channel, transcribedText, sttProvider }) {
   if (!prisma) return;
 
-  if (messageId && channel === 'WHATSAPP' && prisma.whatsAppMessage?.updateMany) {
+  const isWhatsAppChannel = channel === 'WHATSAPP' || channel === 'WHATSAPP_ADMIN';
+
+  if (messageId && isWhatsAppChannel && prisma.whatsAppMessage?.updateMany) {
     await prisma.whatsAppMessage.updateMany({
       where: { messageId },
       data: {
@@ -52,7 +54,7 @@ async function persistInboundTranscript({ prisma, conversationId, messageId, cha
     });
   }
 
-  if (conversationId && channel !== 'WHATSAPP' && prisma.message?.findFirst && prisma.message?.update) {
+  if (conversationId && prisma.message?.findFirst && prisma.message?.update) {
     let inboundMsg = messageId
       ? await prisma.message.findFirst({
           where: { conversationId, externalMessageId: messageId },
@@ -210,12 +212,14 @@ async function processInboundVoiceMessage(params) {
     senderId,
     pageId,
     channelAccountId,
+    agentId = null,
     accessToken,
     pushName,
     memoryContext,
   } = params;
 
   const prisma = getSharedPrismaClient();
+  const isWhatsAppChannel = channel === 'WHATSAPP' || channel === 'WHATSAPP_ADMIN';
 
   console.log(`🎙️ [VOICE-PIPELINE] Starting voice processing for ${channel} message ${messageId || ''}...`);
 
@@ -227,6 +231,7 @@ async function processInboundVoiceMessage(params) {
       companyId,
       sessionId,
       mimeType,
+      messageId,
     });
   } catch (sttError) {
     console.error('❌ [VOICE-PIPELINE] STT transcription failed:', sttError.message);
@@ -238,6 +243,7 @@ async function processInboundVoiceMessage(params) {
       senderId,
       pageId,
       accessToken,
+      agentId,
       replyText: STT_FAILURE_REPLY,
       conversationId,
       companyId,
@@ -257,6 +263,7 @@ async function processInboundVoiceMessage(params) {
       senderId,
       pageId,
       accessToken,
+      agentId,
       replyText: STT_FAILURE_REPLY,
       conversationId,
       companyId,
@@ -302,6 +309,7 @@ async function processInboundVoiceMessage(params) {
     message: transcribedText,
     threadId: conversationId,
     channel,
+    ...(agentId ? { agentId } : {}),
     channelAccountId: channelAccountId || pageId || sessionId || null,
     memoryContext: {
       ...(memoryContext || {}),
@@ -339,6 +347,7 @@ async function processInboundVoiceMessage(params) {
     rawReplyText,
     agentResponse.response_attachments || agentResponse.responseAttachments
   );
+  const attributedAgentId = agentResponse?.agent_id || agentResponse?.agentId || agentId || null;
 
   console.log(`💬 [VOICE-PIPELINE] Agent reply text: "${replyText.substring(0, 80)}..."`);
 
@@ -361,6 +370,7 @@ async function processInboundVoiceMessage(params) {
       senderId,
       pageId,
       accessToken,
+      agentId: attributedAgentId,
       replyText,
       conversationId,
       companyId,
@@ -374,14 +384,15 @@ async function processInboundVoiceMessage(params) {
   // ── Step 5: Dispatch Outbound Voice Note (Push-To-Talk) ───────────────────
   console.log(`🚀 [VOICE-PIPELINE] Dispatching voice note (PTT) to customer on ${channel}...`);
 
-  if (channel === 'WHATSAPP' && sessionId && remoteJid) {
+  if (isWhatsAppChannel && sessionId && remoteJid) {
     const WhatsAppMessageHandler = require('../whatsapp/WhatsAppMessageHandler');
     let waAudioSent = false;
+    let waSentMessage = null;
     try {
       // Send as authentic WhatsApp Voice Note (PTT = true)
       // sendAudio expects an object source: { buffer } for Baileys/Meta upload,
       // { filePath } | { url } as fallback — never a bare string.
-      await WhatsAppMessageHandler.sendAudio(
+      waSentMessage = await WhatsAppMessageHandler.sendAudio(
         sessionId,
         remoteJid,
         {
@@ -401,27 +412,39 @@ async function processInboundVoiceMessage(params) {
     } catch (waSendErr) {
       console.error('❌ [VOICE-PIPELINE] Failed to send WhatsApp voice note:', waSendErr.message);
       // Fallback: send text if voice send failed
-      await WhatsAppMessageHandler.sendText(sessionId, remoteJid, replyText, { isAIResponse: true }).catch(() => {});
+      waSentMessage = await WhatsAppMessageHandler.sendText(sessionId, remoteJid, replyText, {
+        isAIResponse: true,
+        metadata: {
+          isAIResponse: true,
+          source: 'ai_text_fallback',
+          customerTranscript: transcribedText,
+          sttProvider: sttResult.provider,
+          ...(attributedAgentId ? { agentId: attributedAgentId } : {}),
+        },
+      }).catch(() => null);
     }
 
-    await saveAndEmitOutboundMessage({
-      prisma,
-      companyId,
-      conversationId,
-      content: replyText,
-      type: waAudioSent ? 'AUDIO' : 'TEXT',
-      attachments: waAudioSent ? [{ type: 'audio', url: ttsResult.publicUrl, mimeType: ttsResult.mimeType }] : undefined,
-      metadata: {
-        platform: 'whatsapp',
-        source: waAudioSent ? 'ai_voice_reply' : 'ai_text_fallback',
-        isVoiceNote: waAudioSent,
-        transcript: replyText,
-        customerTranscript: transcribedText,
-        ...(waAudioSent ? { audioUrl: ttsResult.publicUrl, ttsProvider: ttsResult.provider } : {}),
-        sttProvider: sttResult.provider,
-      },
-      channel: 'WHATSAPP',
-    });
+    if (!waSentMessage?.id && !waSentMessage?.duplicate) {
+      await saveAndEmitOutboundMessage({
+        prisma,
+        companyId,
+        conversationId,
+        content: replyText,
+        type: waAudioSent ? 'AUDIO' : 'TEXT',
+        attachments: waAudioSent ? [{ type: 'audio', url: ttsResult.publicUrl, mimeType: ttsResult.mimeType }] : undefined,
+        metadata: {
+          platform: 'whatsapp',
+          source: waAudioSent ? 'ai_voice_reply' : 'ai_text_fallback',
+          isVoiceNote: waAudioSent,
+          transcript: replyText,
+          customerTranscript: transcribedText,
+          ...(attributedAgentId ? { agentId: attributedAgentId } : {}),
+          ...(waAudioSent ? { audioUrl: ttsResult.publicUrl, ttsProvider: ttsResult.provider } : {}),
+          sttProvider: sttResult.provider,
+        },
+        channel: 'WHATSAPP',
+      });
+    }
   } else if (channel === 'FACEBOOK' && senderId && pageId && accessToken) {
     const { sendProductionFacebookMessage } = require('../../utils/production-facebook-fix');
     let fbAudioSent = false;
@@ -485,7 +508,7 @@ async function processInboundVoiceMessage(params) {
     for (const att of attachments) {
       if (att.type === 'image' && att.url && !att.url.startsWith('data:')) {
         try {
-          if (channel === 'WHATSAPP' && sessionId && remoteJid) {
+          if (isWhatsAppChannel && sessionId && remoteJid) {
             const WhatsAppMessageHandler = require('../whatsapp/WhatsAppMessageHandler');
             await WhatsAppMessageHandler.sendImage(sessionId, remoteJid, { url: att.url }, '', { isAIResponse: true });
           } else if (channel === 'FACEBOOK' && senderId && pageId && accessToken) {
@@ -524,6 +547,7 @@ async function fallbackSendTextReply(opts) {
     replyText,
     conversationId,
     companyId,
+    agentId = null,
     source = 'ai_text_fallback',
     sttError,
     transcript,
@@ -531,9 +555,21 @@ async function fallbackSendTextReply(opts) {
   } = opts;
   try {
     let facebookMessageId = null;
-    if (channel === 'WHATSAPP' && sessionId && remoteJid) {
+    let waSentMessage = null;
+    const isWhatsAppChannel = channel === 'WHATSAPP' || channel === 'WHATSAPP_ADMIN';
+    if (isWhatsAppChannel && sessionId && remoteJid) {
       const WhatsAppMessageHandler = require('../whatsapp/WhatsAppMessageHandler');
-      await WhatsAppMessageHandler.sendText(sessionId, remoteJid, replyText, { isAIResponse: true });
+      waSentMessage = await WhatsAppMessageHandler.sendText(sessionId, remoteJid, replyText, {
+        isAIResponse: true,
+        metadata: {
+          isAIResponse: true,
+          source,
+          ...(sttError ? { sttError } : {}),
+          ...(transcript ? { customerTranscript: transcript } : {}),
+          ...(sttProvider ? { sttProvider } : {}),
+          ...(agentId ? { agentId } : {}),
+        },
+      });
     } else if (channel === 'FACEBOOK' && senderId && pageId && accessToken) {
       const { sendProductionFacebookMessage } = require('../../utils/production-facebook-fix');
       const fbRes = await sendProductionFacebookMessage(senderId, replyText, 'TEXT', pageId, accessToken);
@@ -544,6 +580,10 @@ async function fallbackSendTextReply(opts) {
       await TelegramBotService.sendReply(conversationId, replyText);
     }
 
+    if (isWhatsAppChannel && (waSentMessage?.id || waSentMessage?.duplicate)) {
+      return;
+    }
+
     const prisma = getSharedPrismaClient();
     await saveAndEmitOutboundMessage({
       prisma,
@@ -552,13 +592,14 @@ async function fallbackSendTextReply(opts) {
       content: replyText,
       type: 'TEXT',
       metadata: {
-        platform: String(channel || '').toLowerCase(),
+        platform: isWhatsAppChannel ? 'whatsapp' : String(channel || '').toLowerCase(),
         source,
         ...(sttError ? { sttError } : {}),
         ...(transcript ? { customerTranscript: transcript } : {}),
         ...(sttProvider ? { sttProvider } : {}),
+        ...(agentId ? { agentId } : {}),
       },
-      channel,
+      channel: isWhatsAppChannel ? 'WHATSAPP' : channel,
       facebookMessageId,
     });
   } catch (err) {

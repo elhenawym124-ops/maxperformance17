@@ -165,10 +165,11 @@ function normalizeMetaMessage(msg) {
     mediaType = 'video';
     mediaMimeType = msg.video?.mime_type || null;
     mediaUrl = msg.video?.id ? `meta-media:${msg.video.id}` : msg.video?.link;
-  } else if (type === 'audio') {
+  } else if (type === 'audio' || type === 'voice') {
+    const audioPayload = msg.audio || msg.voice || {};
     mediaType = 'audio';
-    mediaMimeType = msg.audio?.mime_type || null;
-    mediaUrl = msg.audio?.id ? `meta-media:${msg.audio.id}` : msg.audio?.link;
+    mediaMimeType = audioPayload.mime_type || null;
+    mediaUrl = audioPayload.id ? `meta-media:${audioPayload.id}` : audioPayload.link;
   } else if (type === 'document') {
     content = msg.document?.caption || null;
     mediaType = 'document';

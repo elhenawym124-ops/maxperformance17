@@ -326,10 +326,12 @@ describe('Egyptian Voice Chat Pipeline', () => {
 
     it('cleans meta non-speech Gemini refusals and extracts non-thought candidate text', () => {
       jest.resetModules();
+      jest.dontMock('../../services/voice/voiceSttService');
       const { cleanTranscriptText, extractGeminiCandidateText } = require('../../services/voice/voiceSttService');
       expect(cleanTranscriptText('الصوت غير واضح')).toBe('');
       expect(cleanTranscriptText('[صوت غير واضح]')).toBe('');
       expect(cleanTranscriptText('[inaudible]')).toBe('');
+      expect(cleanTranscriptText('NO_SPEECH')).toBe('');
       expect(cleanTranscriptText('[موسيقى] الأسعار عندكم بكام؟')).toBe('الأسعار عندكم بكام؟');
       expect(extractGeminiCandidateText({
         candidates: [{
@@ -341,6 +343,130 @@ describe('Egyptian Voice Chat Pipeline', () => {
           },
         }],
       })).toBe('الأسعار عندكم بكام؟');
+    });
+
+    it('decrypts encrypted WhatsApp Meta session access tokens before fetching meta-media audio', async () => {
+      jest.resetModules();
+      jest.dontMock('../../services/voice/voiceSttService');
+      const fakeWavHeader = Buffer.concat([Buffer.from('RIFF\x24\x00\x00\x00WAVEfmt '), Buffer.alloc(64)]);
+      const mockDecryptField = jest.fn((v) => (v === 'enc:v1:cipher_token' ? 'EAAG_DECRYPTED_TOKEN' : v));
+      const mockPrisma = {
+        whatsAppMessage: {
+          findUnique: jest.fn().mockResolvedValue(null),
+        },
+        whatsAppSession: {
+          findUnique: jest.fn().mockResolvedValue({
+            metaAccessToken: 'enc:v1:cipher_token',
+            metaApiVersion: 'v22.0',
+            metadata: null,
+          }),
+        },
+      };
+
+      jest.doMock('axios', () => ({
+        get: jest.fn()
+          .mockResolvedValueOnce({ data: { url: 'https://lookaside.fbsbx.com/meta/audio123', mime_type: 'audio/ogg; codecs=opus' } })
+          .mockResolvedValueOnce({ data: fakeWavHeader }),
+      }));
+      jest.doMock('../../utils/fieldEncryption', () => ({ decryptField: mockDecryptField }));
+      jest.doMock('../../services/sharedDatabase', () => ({ getSharedPrismaClient: () => mockPrisma }));
+
+      const mockedAxios = require('axios');
+      const { fetchAudioBuffer } = require('../../services/voice/voiceSttService');
+      const audio = await fetchAudioBuffer('meta-media:media-999', { sessionId: 'wa-sess-1', messageId: 'wamid.999' });
+
+      expect(mockDecryptField).toHaveBeenCalledWith('enc:v1:cipher_token');
+      expect(mockedAxios.get).toHaveBeenNthCalledWith(
+        1,
+        'https://graph.facebook.com/v22.0/media-999',
+        expect.objectContaining({ headers: { Authorization: 'Bearer EAAG_DECRYPTED_TOKEN' } })
+      );
+      expect(mockedAxios.get).toHaveBeenNthCalledWith(
+        2,
+        'https://lookaside.fbsbx.com/meta/audio123',
+        expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer EAAG_DECRYPTED_TOKEN' }) })
+      );
+      expect(audio.mimeType).toBe('audio/ogg; codecs=opus');
+      expect(Buffer.isBuffer(audio.buffer)).toBe(true);
+    });
+
+    it('forwards session agentId, WHATSAPP_ADMIN channel, and claim dedupe from dispatchInboundVoiceAutoReply', async () => {
+      jest.resetModules();
+      const mockProcessInboundVoiceMessage = jest.fn().mockResolvedValue({ success: true });
+      const mockClaimInboundAutoReply = jest.fn().mockResolvedValue({ duplicate: false });
+      const mockPrisma = {
+        conversation: {
+          findUnique: jest.fn().mockResolvedValue({ aiEnabled: true, metadata: null }),
+        },
+        whatsAppSession: {
+          findUnique: jest.fn().mockResolvedValue({
+            aiEnabled: true,
+            autoReply: true,
+            metadata: JSON.stringify({ agentId: 'agent_clinic_1' }),
+          }),
+        },
+        user: {
+          findMany: jest.fn().mockResolvedValue([{ phone: '01001234567' }]),
+        },
+        $queryRaw: jest.fn().mockResolvedValue([]),
+      };
+
+      jest.doMock('../../services/sharedDatabase', () => ({
+        getSharedPrismaClient: () => mockPrisma,
+        executeWithRetry: (fn) => fn(),
+      }));
+      jest.doMock('../../services/aiSettingsResolver', () => ({
+        getEffectiveAiAutoReplySetting: jest.fn().mockResolvedValue({ autoReplyEnabled: true }),
+      }));
+      jest.doMock('../../services/aiReplyPolicy', () => ({
+        resolveChannelPolicy: jest.fn().mockReturnValue({ replyDelaySeconds: 0 }),
+        isWithinWorkingHours: jest.fn().mockReturnValue(true),
+      }));
+      jest.doMock('../../services/whatsapp/aiGate', () => ({
+        resolveAiGate: jest.fn().mockResolvedValue({ allowed: true }),
+      }));
+      jest.doMock('../../services/inboundDeduplicationGuard', () => ({
+        claimInboundMessage: jest.fn(),
+        releaseInboundClaim: jest.fn(),
+        claimInboundAutoReply: mockClaimInboundAutoReply,
+        filterUnclaimedAutoReplyEntries: jest.fn(),
+        logDuplicateSkipped: jest.fn(),
+      }));
+      jest.doMock('../../services/voice/voiceChatPipelineService', () => ({
+        processInboundVoiceMessage: mockProcessInboundVoiceMessage,
+      }));
+
+      const { dispatchInboundVoiceAutoReply } = require('../../services/whatsapp/WhatsAppInboundService');
+      dispatchInboundVoiceAutoReply({
+        companyId: 'comp-1',
+        customerId: 'cust-1',
+        customerPhone: '201001234567',
+        conversationId: 'conv-1',
+        sessionId: 'wa-sess-1',
+        remoteJid: '201001234567@s.whatsapp.net',
+        audioSource: '/uploads/whatsapp/audio/test.ogg',
+        mimeType: 'audio/ogg; codecs=opus',
+        messageId: 'wamid.baileys.1',
+        pushName: 'د. سارة',
+        logPrefix: '[BAILEYS-VOICE]',
+      });
+
+      await new Promise((resolve) => setImmediate(resolve));
+      await new Promise((resolve) => setTimeout(resolve, 25));
+
+      expect(mockClaimInboundAutoReply).toHaveBeenCalledWith(expect.objectContaining({
+        companyId: 'comp-1',
+        channel: 'whatsapp',
+        externalMessageId: 'wamid.baileys.1',
+      }));
+      expect(mockProcessInboundVoiceMessage).toHaveBeenCalledWith(expect.objectContaining({
+        companyId: 'comp-1',
+        channel: 'WHATSAPP_ADMIN',
+        agentId: 'agent_clinic_1',
+        channelAccountId: 'wa-sess-1',
+        audioSource: '/uploads/whatsapp/audio/test.ogg',
+        messageId: 'wamid.baileys.1',
+      }));
     });
   });
 });

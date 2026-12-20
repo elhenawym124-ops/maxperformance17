@@ -2500,14 +2500,21 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
       }
 
       // ── 🎙️ Egyptian Voice AI Pipeline for Facebook Messenger ──
+      const hasRawVideoAudioclip = Array.isArray(attachments) && attachments.some((rawAtt) => {
+        if (!rawAtt || String(rawAtt.type || '').toLowerCase() !== 'video') return false;
+        const rawUrl = rawAtt.payload?.url || rawAtt.file_url || rawAtt.url || '';
+        return /audioclip/i.test(rawUrl);
+      });
       const fbAudioMatcher = (a) => {
         if (!a) return false;
         const attType = String(a.type || '').toLowerCase();
         if (attType === 'audio') return true;
-        if (attType === 'video') return /audioclip/i.test(a.url || '');
+        if (attType === 'video') return /audioclip/i.test(a.url || '') || hasRawVideoAudioclip;
         return /audioclip|\.mp4|\.m4a|\.mp3|\.opus|\.ogg|\.wav|\.aac/i.test(a.url || '');
       };
-      const fbAudioAttachment = Array.isArray(attachmentsData) ? attachmentsData.find(fbAudioMatcher) : null;
+      const fbAudioAttachment = Array.isArray(attachmentsData)
+        ? attachmentsData.find(fbAudioMatcher)
+        : null;
       const isFbVoiceNote = Boolean(
         fbAudioAttachment ||
         (messageType !== 'VIDEO' &&

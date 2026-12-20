@@ -573,27 +573,13 @@ async function saveIncomingMessage(payload) {
           console.log(`🟢 [WA-DEBOUNCE] Processing ${entries.length} debounced message(s) as one request`);
 
           // ponytail: admin routing — match sender phone against company admin users
-          let channel = 'WHATSAPP';
-          try {
-            const senderPhone = (first.customerPhone || first.normalizedJid.split('@')[0]).replace(/\D/g, '');
-            const adminUsers = await prisma.user.findMany({
-              where: { companyId: first.companyId, role: { in: ['OWNER', 'COMPANY_ADMIN', 'MANAGER'] }, phone: { not: null } },
-              select: { phone: true },
-              take: 20,
-            });
-            const adminPhones = adminUsers.map(u => {
-              const p = u.phone.replace(/\D/g, '');
-              return p.startsWith('0') ? '20' + p.slice(1) : p;
-            }).filter(Boolean);
-            if (adminPhones.includes(senderPhone)) {
-              channel = 'WHATSAPP_ADMIN';
-              console.log(`🔵 [WA-DEBOUNCE] Sender ${senderPhone} is admin → routing to WHATSAPP_ADMIN`);
-            } else {
-              console.log(`⚪ [WA-DEBOUNCE] Sender ${senderPhone} not in admin users → WHATSAPP`);
-            }
-          } catch (e) {
-            console.warn('⚠️ [WA-DEBOUNCE] Admin channel resolution failed, defaulting to WHATSAPP:', e.message);
-          }
+          const channel = await resolveWhatsAppAdminChannel({
+            prisma,
+            companyId: first.companyId,
+            phone: first.customerPhone,
+            remoteJid: first.normalizedJid,
+            logPrefix: '[WA-DEBOUNCE]',
+          });
 
           // ── AI handover: a team member answering a pending knowledge question ──
           try {
@@ -651,28 +637,15 @@ async function saveIncomingMessage(payload) {
           }
 
           // Session-level routing: check if this WhatsApp session has a dedicated agent or disabled auto-reply
-          let sessionAgentId = null;
-          if (first.sessionId) {
-            try {
-              const waSession = await prisma.whatsAppSession.findUnique({
-                where: { id: first.sessionId },
-                select: { autoReply: true, aiEnabled: true, metadata: true },
-              });
-              if (waSession) {
-                if (waSession.aiEnabled === false || waSession.autoReply === false) {
-                  console.log(`🟡 [WA-DEBOUNCE] AI or autoReply disabled for session ${first.sessionId}`);
-                  return;
-                }
-                const meta = typeof waSession.metadata === 'string' ? JSON.parse(waSession.metadata) : waSession.metadata;
-                if (meta?.agentId) {
-                  sessionAgentId = meta.agentId;
-                  console.log(`🤖 [WA-DEBOUNCE] Session ${first.sessionId} routed to dedicated agent: ${sessionAgentId}`);
-                }
-              }
-            } catch (err) {
-              console.warn('[WA-DEBOUNCE] Error checking session agent:', err.message);
-            }
+          const sessionRouting = await resolveWhatsAppSessionRouting({
+            prisma,
+            sessionId: first.sessionId,
+            logPrefix: '[WA-DEBOUNCE]',
+          });
+          if (sessionRouting.blocked) {
+            return;
           }
+          const sessionAgentId = sessionRouting.agentId;
 
           const { entriesToProcess } = await filterUnclaimedAutoReplyEntries({
             companyId: first.companyId,
@@ -776,70 +749,18 @@ async function saveIncomingMessage(payload) {
   // ── 🎙️ Egyptian Voice AI Pipeline (STT -> Agent LLM -> TTS -> Voice Note PTT) ──────────
   const isIncomingVoice = (messageType === 'AUDIO' || mediaType === 'audio' || (mediaMimeType && mediaMimeType.startsWith('audio/'))) && (mediaUrl || payload.buffer);
   if (isIncomingVoice && syncedCustomer?.companyId && !botHandled) {
-    setImmediate(async () => {
-      try {
-        const { getSharedPrismaClient } = require('../sharedDatabase');
-        const prisma = getSharedPrismaClient();
-        const aiSetting = await getEffectiveAiAutoReplySetting(syncedCustomer.companyId, prisma);
-        if (!aiSetting?.autoReplyEnabled) {
-          console.log('🟡 [WA-VOICE] AI auto-reply disabled for company');
-          return;
-        }
-
-        // Working hours check
-        const { resolveChannelPolicy, isWithinWorkingHours } = require('../aiReplyPolicy');
-        const voiceChannelPolicy = resolveChannelPolicy(aiSetting, 'WHATSAPP');
-        try {
-          if (!isWithinWorkingHours(voiceChannelPolicy)) { console.log('🟡 [WA-VOICE] Outside working hours'); return; }
-        } catch(e) {}
-
-        if (syncedConversation?.id) {
-          const conversation = await prisma.conversation.findUnique({
-            where: { id: syncedConversation.id },
-            select: { aiEnabled: true, metadata: true }
-          });
-          const gate = await resolveAiGate({ prisma, conversation, conversationId: syncedConversation.id, policy: voiceChannelPolicy });
-          if (!gate.allowed) {
-            if (gate.reason === 'paused') {
-              console.log(`🟡 [WA-VOICE] AI agent is paused until ${gate.until}`);
-            } else {
-              console.log(`🟡 [WA-VOICE] AI auto-reply disabled for conversation ${syncedConversation.id}`);
-            }
-            return;
-          }
-          if (gate.resumed) {
-            console.log(`🟢 [WA-VOICE] AI resumed after handover pause expired on conversation ${syncedConversation.id}`);
-          }
-        }
-
-        // Check ignore list
-        try {
-          const _ignorePhone = String(syncedCustomer.phone || normalizedJid.split('@')[0] || '').replace(/\D/g, '');
-          if (_ignorePhone) {
-            const _ignoredRows = await prisma.$queryRaw`SELECT 1 FROM ai.whatsapp_ai_ignore_list WHERE company_id = ${syncedCustomer.companyId} AND phone_number = ${_ignorePhone} LIMIT 1`;
-            if (Array.isArray(_ignoredRows) && _ignoredRows.length > 0) {
-              console.log(`🚫 [WA-VOICE] Sender ${_ignorePhone} is on AI ignore list → skipping voice reply`);
-              return;
-            }
-          }
-        } catch (_) {}
-
-        const { processInboundVoiceMessage } = require('../voice/voiceChatPipelineService');
-        await processInboundVoiceMessage({
-          companyId: syncedCustomer.companyId,
-          customerId: syncedCustomer.id,
-          conversationId: syncedConversation?.id,
-          channel: 'WHATSAPP',
-          audioSource: mediaUrl || payload.buffer,
-          mimeType: mediaMimeType,
-          messageId,
-          sessionId,
-          remoteJid: normalizedJid,
-          pushName,
-        });
-      } catch (voiceErr) {
-        console.error('❌ [WA-VOICE] Error processing incoming voice note:', voiceErr.message);
-      }
+    dispatchInboundVoiceAutoReply({
+      companyId: syncedCustomer.companyId,
+      customerId: syncedCustomer.id,
+      customerPhone: syncedCustomer?.phone || normalizedJid.split('@')[0],
+      conversationId: syncedConversation?.id,
+      sessionId,
+      remoteJid: normalizedJid,
+      audioSource: mediaUrl || payload.buffer,
+      mimeType: mediaMimeType,
+      messageId,
+      pushName,
+      logPrefix: '[WA-VOICE]',
     });
   }
 
@@ -1061,11 +982,180 @@ async function updateMessageStatus(companyId, messageId, status, options = {}) {
   }
 }
 
+async function resolveWhatsAppAdminChannel({ prisma, companyId, phone, remoteJid, logPrefix = '[WA-DEBOUNCE]' }) {
+  try {
+    const senderPhone = String(phone || String(remoteJid || '').split('@')[0]).replace(/\D/g, '');
+    if (!senderPhone || !companyId || !prisma?.user?.findMany) return 'WHATSAPP';
+
+    const adminUsers = await prisma.user.findMany({
+      where: { companyId, role: { in: ['OWNER', 'COMPANY_ADMIN', 'MANAGER'] }, phone: { not: null } },
+      select: { phone: true },
+      take: 20,
+    });
+    const adminPhones = adminUsers.map((u) => {
+      const p = u.phone.replace(/\D/g, '');
+      return p.startsWith('0') ? '20' + p.slice(1) : p;
+    }).filter(Boolean);
+    if (adminPhones.includes(senderPhone)) {
+      console.log(`🔵 ${logPrefix} Sender ${senderPhone} is admin → routing to WHATSAPP_ADMIN`);
+      return 'WHATSAPP_ADMIN';
+    }
+    console.log(`⚪ ${logPrefix} Sender ${senderPhone} not in admin users → WHATSAPP`);
+  } catch (e) {
+    console.warn(`⚠️ ${logPrefix} Admin channel resolution failed, defaulting to WHATSAPP:`, e.message);
+  }
+  return 'WHATSAPP';
+}
+
+async function resolveWhatsAppSessionRouting({ prisma, sessionId, logPrefix = '[WA-DEBOUNCE]' }) {
+  if (!sessionId || !prisma?.whatsAppSession?.findUnique) {
+    return { blocked: false, agentId: null };
+  }
+  try {
+    const waSession = await prisma.whatsAppSession.findUnique({
+      where: { id: sessionId },
+      select: { autoReply: true, aiEnabled: true, metadata: true },
+    });
+    if (waSession) {
+      if (waSession.aiEnabled === false || waSession.autoReply === false) {
+        console.log(`🟡 ${logPrefix} AI or autoReply disabled for session ${sessionId}`);
+        return { blocked: true, agentId: null };
+      }
+      const meta = typeof waSession.metadata === 'string' ? JSON.parse(waSession.metadata) : waSession.metadata;
+      if (meta?.agentId) {
+        console.log(`🤖 ${logPrefix} Session ${sessionId} routed to dedicated agent: ${meta.agentId}`);
+        return { blocked: false, agentId: meta.agentId };
+      }
+    }
+  } catch (err) {
+    console.warn(`${logPrefix} Error checking session agent:`, err.message);
+  }
+  return { blocked: false, agentId: null };
+}
+
+function dispatchInboundVoiceAutoReply({
+  companyId,
+  customerId,
+  customerPhone,
+  conversationId,
+  sessionId,
+  remoteJid,
+  audioSource,
+  mimeType,
+  messageId,
+  pushName,
+  logPrefix = '[WA-VOICE]',
+}) {
+  if (!companyId || !audioSource) return;
+
+  setImmediate(async () => {
+    try {
+      const { getSharedPrismaClient } = require('../sharedDatabase');
+      const prisma = getSharedPrismaClient();
+      const aiSetting = await getEffectiveAiAutoReplySetting(companyId, prisma);
+      if (!aiSetting?.autoReplyEnabled) {
+        console.log(`🟡 ${logPrefix} AI auto-reply disabled for company`);
+        return;
+      }
+
+      const { resolveChannelPolicy, isWithinWorkingHours } = require('../aiReplyPolicy');
+      const voiceChannelPolicy = resolveChannelPolicy(aiSetting, 'WHATSAPP');
+      try {
+        if (!isWithinWorkingHours(voiceChannelPolicy)) {
+          console.log(`🟡 ${logPrefix} Outside working hours`);
+          return;
+        }
+      } catch (e) {}
+
+      if (conversationId) {
+        const conversation = await prisma.conversation.findUnique({
+          where: { id: conversationId },
+          select: { aiEnabled: true, metadata: true }
+        });
+        const gate = await resolveAiGate({ prisma, conversation, conversationId, policy: voiceChannelPolicy });
+        if (!gate.allowed) {
+          if (gate.reason === 'paused') {
+            console.log(`🟡 ${logPrefix} AI agent is paused until ${gate.until}`);
+          } else {
+            console.log(`🟡 ${logPrefix} AI auto-reply disabled for conversation ${conversationId}`);
+          }
+          return;
+        }
+        if (gate.resumed) {
+          console.log(`🟢 ${logPrefix} AI resumed after handover pause expired on conversation ${conversationId}`);
+        }
+      }
+
+      // Check ignore list
+      try {
+        const _ignorePhone = String(customerPhone || String(remoteJid || '').split('@')[0] || '').replace(/\D/g, '');
+        if (_ignorePhone) {
+          const _ignoredRows = await prisma.$queryRaw`SELECT 1 FROM ai.whatsapp_ai_ignore_list WHERE company_id = ${companyId} AND phone_number = ${_ignorePhone} LIMIT 1`;
+          if (Array.isArray(_ignoredRows) && _ignoredRows.length > 0) {
+            console.log(`🚫 ${logPrefix} Sender ${_ignorePhone} is on AI ignore list → skipping voice reply`);
+            return;
+          }
+        }
+      } catch (_) {}
+
+      const sessionRouting = await resolveWhatsAppSessionRouting({
+        prisma,
+        sessionId,
+        logPrefix,
+      });
+      if (sessionRouting.blocked) return;
+
+      const channel = await resolveWhatsAppAdminChannel({
+        prisma,
+        companyId,
+        phone: customerPhone,
+        remoteJid,
+        logPrefix,
+      });
+
+      if (messageId) {
+        const claim = await claimInboundAutoReply({
+          companyId,
+          channel: 'whatsapp',
+          externalMessageId: messageId,
+          conversationId,
+          prisma,
+        }).catch(() => null);
+        if (claim?.duplicate) {
+          console.log(`⏭️ ${logPrefix} Skipping duplicate voice auto-reply for ${messageId}`);
+          return;
+        }
+      }
+
+      const { processInboundVoiceMessage } = require('../voice/voiceChatPipelineService');
+      await processInboundVoiceMessage({
+        companyId,
+        customerId,
+        conversationId,
+        channel,
+        agentId: sessionRouting.agentId,
+        channelAccountId: sessionId || null,
+        audioSource,
+        mimeType,
+        messageId,
+        sessionId,
+        remoteJid,
+        pushName,
+      });
+    } catch (voiceErr) {
+      console.error(`❌ ${logPrefix} Error processing incoming voice note:`, voiceErr.message);
+    }
+  });
+}
+
 module.exports = {
   saveIncomingMessage,
   updateMessageStatus,
+  dispatchInboundVoiceAutoReply,
   __testing: {
     shouldApplyMessageStatus,
-    buildStatusMetadata
+    buildStatusMetadata,
+    resolveWhatsAppAdminChannel,
+    resolveWhatsAppSessionRouting
   }
 };

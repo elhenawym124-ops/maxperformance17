@@ -3596,6 +3596,27 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                 });
             }
 
+            // ── 🎙️ Egyptian Voice AI Pipeline for Baileys sessions ───────────────
+            const isIncomingVoice = !fromMe && !importHistory && shouldNotifyAndReply && syncedCustomer?.companyId && !isNewsletter &&
+                (messageContent.type === 'AUDIO' || messageContent.mediaType === 'audio' || (messageContent.mimetype && String(messageContent.mimetype).startsWith('audio/'))) &&
+                Boolean(messageContent.mediaUrl);
+            if (isIncomingVoice) {
+                const { dispatchInboundVoiceAutoReply } = require('./WhatsAppInboundService');
+                dispatchInboundVoiceAutoReply({
+                    companyId: syncedCustomer.companyId,
+                    customerId: syncedCustomer.id,
+                    customerPhone: syncedCustomer?.phone || remoteJid.split('@')[0],
+                    conversationId: syncedConversation?.id,
+                    sessionId,
+                    remoteJid,
+                    audioSource: messageContent.mediaUrl,
+                    mimeType: messageContent.mimetype,
+                    messageId,
+                    pushName: msg.pushName,
+                    logPrefix: '[BAILEYS-VOICE]',
+                });
+            }
+
             // معالجة التفاعلات (أزرار/قوائم) إذا كان مفعلاً
             if (!fromMe && !importHistory && shouldNotifyAndReply && (messageContent.type === 'BUTTON_RESPONSE' || messageContent.type === 'LIST_RESPONSE')) {
                 const WhatsAppInteractionService = require('./WhatsAppInteractionService');

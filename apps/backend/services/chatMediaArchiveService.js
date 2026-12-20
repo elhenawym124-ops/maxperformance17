@@ -32,7 +32,11 @@ const EXT_BY_MIME = {
     'video/mp4': '.mp4',
     'audio/mpeg': '.mp3',
     'audio/ogg': '.ogg',
+    'audio/opus': '.ogg',
     'audio/mp4': '.m4a',
+    'audio/x-m4a': '.m4a',
+    'audio/webm': '.webm',
+    'audio/aac': '.aac',
     'application/pdf': '.pdf'
 };
 

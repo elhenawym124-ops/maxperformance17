@@ -119,7 +119,7 @@ async function fetchAudioBuffer(audioSource, options = {}) {
   // 1. Meta Media Reference (meta-media:ID)
   if (trimmedSource.startsWith('meta-media:')) {
     const mediaId = trimmedSource.replace('meta-media:', '').trim();
-    return await downloadMetaMediaBuffer(mediaId, options.sessionId);
+    return await downloadMetaMediaBuffer(mediaId, options.sessionId, options.messageId);
   }
 
   // 2. Local /uploads/... path inside HTTP URL (avoids external hairpin call when stored on this backend)
@@ -181,67 +181,153 @@ async function fetchAudioBuffer(audioSource, options = {}) {
   throw new Error(`Audio source not found or accessible: ${audioSource}`);
 }
 
+function safeDecryptMetaToken(rawToken) {
+  if (!rawToken || typeof rawToken !== 'string') return '';
+  const trimmed = rawToken.trim();
+  if (!trimmed) return '';
+  try {
+    const { decryptField } = require('../../utils/fieldEncryption');
+    const decrypted = decryptField(trimmed);
+    return typeof decrypted === 'string' && decrypted.trim() && !decrypted.startsWith('enc:v1:')
+      ? decrypted.trim()
+      : (decrypted && !String(decrypted).startsWith('enc:v1:') ? String(decrypted).trim() : '');
+  } catch (_) {
+    return trimmed.startsWith('enc:v1:') ? '' : trimmed;
+  }
+}
+
 /**
  * Downloads audio media directly from Meta Cloud Graph API using session credentials.
  */
-async function downloadMetaMediaBuffer(mediaId, sessionId) {
+async function downloadMetaMediaBuffer(mediaId, sessionId, messageId) {
   const prisma = getSharedPrismaClient();
-  let accessToken = null;
+  let resolvedSessionId = sessionId || null;
 
-  if (sessionId) {
+  // Fast path: if metaMediaPrefetch already persisted this message's local audio file, read it directly.
+  if (prisma?.whatsAppMessage) {
+    try {
+      const cachedMsg = messageId && typeof prisma.whatsAppMessage.findUnique === 'function'
+        ? await prisma.whatsAppMessage.findUnique({
+            where: { messageId },
+            select: { sessionId: true, mediaUrl: true, mediaMimeType: true },
+          })
+        : (!resolvedSessionId && typeof prisma.whatsAppMessage.findFirst === 'function'
+            ? await prisma.whatsAppMessage.findFirst({
+                where: { mediaUrl: `meta-media:${mediaId}` },
+                orderBy: { createdAt: 'desc' },
+                select: { sessionId: true, mediaUrl: true, mediaMimeType: true },
+              })
+            : null);
+
+      if (cachedMsg) {
+        resolvedSessionId = resolvedSessionId || cachedMsg.sessionId || null;
+        if (cachedMsg.mediaUrl && !String(cachedMsg.mediaUrl).startsWith('meta-media:')) {
+          const localCachedFile = resolveLocalUploadPath(cachedMsg.mediaUrl);
+          if (localCachedFile) {
+            const buffer = fs.readFileSync(localCachedFile);
+            if (buffer && buffer.length > 0) {
+              const ext = path.extname(localCachedFile).replace('.', '').toLowerCase() || 'ogg';
+              const mimeType = cleanMimeType(cachedMsg.mediaMimeType) || getMimeFromExtension(ext);
+              return {
+                buffer,
+                mimeType,
+                fileName: path.basename(localCachedFile),
+              };
+            }
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  const tokenCandidates = [];
+  const seenTokens = new Set();
+  const pushTokenCandidate = (rawToken) => {
+    const token = safeDecryptMetaToken(rawToken);
+    if (token && !seenTokens.has(token)) {
+      seenTokens.add(token);
+      tokenCandidates.push(token);
+    }
+  };
+
+  let apiVersion = 'v21.0';
+  try {
+    const { getMetaGraphApiVersion } = require('../../config/metaApi');
+    if (typeof getMetaGraphApiVersion === 'function') {
+      apiVersion = getMetaGraphApiVersion() || apiVersion;
+    }
+  } catch (_) {}
+
+  if (resolvedSessionId && prisma?.whatsAppSession?.findUnique) {
     const session = await prisma.whatsAppSession.findUnique({
-      where: { id: sessionId },
-      select: { metaAccessToken: true, metadata: true },
+      where: { id: resolvedSessionId },
+      select: { metaAccessToken: true, metaApiVersion: true, metadata: true },
     });
-    if (session?.metaAccessToken) {
-      accessToken = session.metaAccessToken;
-    } else if (session?.metadata) {
+    if (session?.metaApiVersion) {
+      apiVersion = session.metaApiVersion;
+    }
+    pushTokenCandidate(session?.metaAccessToken);
+    if (session?.metadata) {
       try {
         const meta = typeof session.metadata === 'string' ? JSON.parse(session.metadata) : session.metadata;
-        accessToken = meta?.accessToken || meta?.pageAccessToken;
+        pushTokenCandidate(meta?.metaAccessToken);
+        pushTokenCandidate(meta?.accessToken);
+        pushTokenCandidate(meta?.pageAccessToken);
       } catch (_) {}
     }
   }
 
-  if (!accessToken) {
-    const facebookAppConfig = require('../../config/facebookAppConfig');
-    const oauthConfig = facebookAppConfig.getFacebookOAuthConfig();
-    accessToken = oauthConfig.systemUserToken || oauthConfig.appSecret;
+  if (tokenCandidates.length === 0) {
+    try {
+      const facebookAppConfig = require('../../config/facebookAppConfig');
+      const oauthConfig = facebookAppConfig.getFacebookOAuthConfig();
+      pushTokenCandidate(oauthConfig?.systemUserToken);
+    } catch (_) {}
   }
 
-  if (!accessToken) {
+  if (tokenCandidates.length === 0) {
     throw new Error('No access token available to download Meta media');
   }
 
-  // 1. Get media URL
-  const metaApiUrl = `https://graph.facebook.com/v21.0/${encodeURIComponent(mediaId)}`;
-  const metaMetaRes = await axios.get(metaApiUrl, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    timeout: 15000,
-  });
+  const metaApiUrl = `https://graph.facebook.com/${apiVersion}/${encodeURIComponent(mediaId)}`;
+  let lastErr = null;
 
-  const downloadUrl = metaMetaRes.data?.url;
-  const mimeType = metaMetaRes.data?.mime_type || 'audio/ogg';
-  if (!downloadUrl) {
-    throw new Error(`Meta media URL not returned for ID: ${mediaId}`);
+  for (const accessToken of tokenCandidates) {
+    try {
+      // 1. Get media URL
+      const metaMetaRes = await axios.get(metaApiUrl, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        timeout: 15000,
+      });
+
+      const downloadUrl = metaMetaRes.data?.url;
+      const mimeType = metaMetaRes.data?.mime_type || 'audio/ogg';
+      if (!downloadUrl) {
+        throw new Error(`Meta media URL not returned for ID: ${mediaId}`);
+      }
+
+      // 2. Download binary media (Meta requires Authorization header and User-Agent)
+      const binaryRes = await axios.get(downloadUrl, {
+        responseType: 'arraybuffer',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'User-Agent': 'curl/7.64.1',
+        },
+        timeout: 30000,
+      });
+
+      const ext = getExtensionFromMime(mimeType);
+      return {
+        buffer: Buffer.from(binaryRes.data),
+        mimeType,
+        fileName: `meta_voice_${mediaId}.${ext}`,
+      };
+    } catch (err) {
+      lastErr = err;
+    }
   }
 
-  // 2. Download binary media (Meta requires Authorization header and User-Agent)
-  const binaryRes = await axios.get(downloadUrl, {
-    responseType: 'arraybuffer',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'User-Agent': 'curl/7.64.1',
-    },
-    timeout: 30000,
-  });
-
-  const ext = getExtensionFromMime(mimeType);
-  return {
-    buffer: Buffer.from(binaryRes.data),
-    mimeType,
-    fileName: `meta_voice_${mediaId}.${ext}`,
-  };
+  throw lastErr || new Error(`Failed to download Meta media ${mediaId}`);
 }
 
 function getExtensionFromMime(mime, fallbackUrl = '') {
@@ -309,8 +395,8 @@ const TRANSCODE_TARGET_MIMES = new Set([
 async function runFfmpegTranscode(ffmpegBin, inputPath, outputPath, useSpeechFilter = true) {
   const args = ['-y', '-i', inputPath, '-vn'];
   if (useSpeechFilter) {
-    // Trim low-frequency mic rumble (<80Hz) and normalize quiet/short speech bursts for cleaner STT.
-    args.push('-af', 'highpass=f=80,dynaudnorm=f=150:g=15');
+    // Trim low-frequency mic rumble (<80Hz) while preserving short 1-2s voice bursts cleanly.
+    args.push('-af', 'highpass=f=80');
   }
   args.push('-ar', '16000', '-ac', '1', '-b:a', '64k', '-f', 'mp3', outputPath);
 
@@ -455,10 +541,10 @@ async function transcribeWithOpenAI(audioData, apiKey) {
 }
 
 const TRANSCRIPTION_PROMPT =
-  'أنت مفرغ صوتي محترف للعامية المصرية لمحادثات التجارة وخدمة العملاء (مثل: الأسعار عندكم بكام، بكام ده، عرض، كرتونة، الشحن، التوصيل، العنوان، المقاسات، الألوان، متاح، عايز أطلب، رقم التليفون، تمام، شكراً). فرغ هذا المقطع الصوتي بدقة تامة وباللهجة العامية المصرية كما نطقها المتحدث بدون تلخيص وبدون تحويل لفصحى. اكتب فقط النص المنطوق نفسه مباشرة دون أي تعليقات أو وصف للأصوات أو عبارات مثل الصوت غير واضح.';
+  'أنت مفرغ صوتي محترف للعامية المصرية واللغة العربية والإنجليزية في محادثات خدمة العملاء. فرّغ الكلمات المنطوقة فعلياً في هذا المقطع الصوتي بدقة تامة وبنفس لهجة المتحدث دون تلخيص ودون تحويل لفصحى ودون اختلاق أو تخمين أي كلمات غير مسموعة. اكتب فقط النص المنطوق نفسه مباشرة دون أي مقدمات أو تعليقات. إذا كان المقطع صمتاً أو ضوضاء فقط بلا كلام بشري واضح فاكتب: NO_SPEECH';
 
 const NON_SPEECH_META_RE =
-  /^[\s.،؛:!؟\-_"'\[\]()]*((?:ال)?صوت\s*(?:غير\s*واضح|مش\s*واضح|غير\s*مسموع|منخفض|ضعيف)|(?:لا\s*يوجد|مفيش)\s*(?:كلام|صوت)(?:\s*واضح|\s*مسموع)?|غير\s*مفهوم|inaudible|unintelligible|no\s*speech|silence|empty\s*audio)[\s.،؛:!؟\-_"'\[\]()]*$/i;
+  /^[\s.،؛:!؟\-_"'\[\]()]*((?:ال)?صوت\s*(?:غير\s*واضح|مش\s*واضح|غير\s*مسموع|منخفض|ضعيف)|(?:لا\s*يوجد|مفيش)\s*(?:كلام|صوت)(?:\s*واضح|\s*مسموع)?|غير\s*مفهوم|inaudible|unintelligible|no[_\s]*speech|silence|empty\s*audio)[\s.،؛:!؟\-_"'\[\]()]*$/i;
 
 const INLINE_META_BRACKET_RE =
   /[\[(]\s*(?:صوت\s*(?:غير\s*واضح|مش\s*واضح)|غير\s*واضح|غير\s*مسموع|موسيقى|ضوضاء|inaudible|unintelligible|music|silence)\s*[\])]/gi;
@@ -588,13 +674,13 @@ async function transcribeWithOpenRouter(audioData, apiKey, baseUrl) {
  * @returns {Promise<{ text: string, provider: string, language: string, model?: string, raw?: any }>}
  */
 async function transcribeAudio(params = {}) {
-  const { audioSource, companyId, sessionId, mimeType } = params;
+  const { audioSource, companyId, sessionId, mimeType, messageId } = params;
 
   if (!audioSource) {
     throw new Error('audioSource is required for STT transcription');
   }
 
-  const rawAudioData = await fetchAudioBuffer(audioSource, { sessionId, companyId, mimeType });
+  const rawAudioData = await fetchAudioBuffer(audioSource, { sessionId, companyId, mimeType, messageId });
   if (!rawAudioData.buffer || rawAudioData.buffer.length === 0) {
     throw new Error('Audio buffer is empty');
   }
