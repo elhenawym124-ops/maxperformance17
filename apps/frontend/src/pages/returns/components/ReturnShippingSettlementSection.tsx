@@ -85,11 +85,11 @@ export const ReturnShippingSettlementSection: React.FC<ReturnShippingSettlementS
       </div>
 
       {suggestedCost !== null && (
-        <p className="text-xs text-primary dark:text-primary flex items-center gap-1.5 font-medium bg-primary/80 dark:bg-primary/20 p-2.5 rounded-md border border-primary dark:border-primary/40">
-          <Truck size={14} className="shrink-0 text-primary dark:text-primary" />
+        <p className="text-xs text-foreground flex items-center gap-1.5 font-medium bg-primary/10 p-2.5 rounded-md border border-primary/30">
+          <Truck size={14} className="shrink-0 text-primary" />
           <span>
             {t('returns.k_256')}:{' '}
-            <strong className="font-bold text-primary dark:text-primary underline decoration-primary tabular-nums font-mono">
+            <strong className="font-bold text-primary tabular-nums font-mono">
               {suggestedCost} {currency}
             </strong>
           </span>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { ReturnRequest } from '../../services/returnService';
@@ -64,18 +64,40 @@ const ReturnDetailsModal: React.FC<ReturnDetailsModalProps> = ({
     getSuggestedCost,
     handleSaveReview,
     handleAddContact,
+    isDirty,
   } = useReturnDetailsModal(request, onUpdate, initialTab);
+
+  const requestClose = useCallback(() => {
+    if (isDirty && !window.confirm('لديك تعديلات غير محفوظة. هل تريد الإغلاق دون حفظ؟')) return;
+    onClose();
+  }, [isDirty, onClose]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [requestClose]);
 
   return (
     <div
       className="fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-50 p-4"
       dir="rtl"
     >
-      <div className="bg-card rounded-lg w-full max-w-2xl h-[80vh] flex flex-col shadow-xl mx-2 md:mx-0">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="return-details-title"
+        className="bg-card rounded-lg w-full max-w-2xl h-[80vh] flex flex-col shadow-xl mx-2 md:mx-0"
+      >
         {/* Header */}
         <div className="p-4 border-b border-border dark:border-border flex justify-between items-center bg-muted dark:bg-muted rounded-t-lg">
           <div>
-            <h2 className="text-lg font-bold text-foreground dark:text-white flex items-center gap-2">
+            <h2
+              id="return-details-title"
+              className="text-lg font-bold text-foreground dark:text-white flex items-center gap-2"
+            >
               {t('returns.k_189')}{request.order?.orderNumber}
             </h2>
             <p className="text-sm text-muted-foreground tabular-nums">
@@ -83,7 +105,10 @@ const ReturnDetailsModal: React.FC<ReturnDetailsModalProps> = ({
             </p>
           </div>
           <button
-            onClick={onClose}
+            type="button"
+            onClick={requestClose}
+            aria-label={String(t('returns.k_220'))}
+            autoFocus
             className="text-muted-foreground/80 hover:text-foreground dark:hover:text-muted-foreground transition-colors"
           >
             <X size={24} />
@@ -208,7 +233,7 @@ const ReturnDetailsModal: React.FC<ReturnDetailsModalProps> = ({
         {/* Footer */}
         <div className="p-4 border-t border-border dark:border-border bg-muted dark:bg-muted rounded-b-lg flex justify-end gap-2">
           <button
-            onClick={onClose}
+            onClick={requestClose}
             className="px-4 py-2 bg-card border border-border rounded-md text-sm text-foreground hover:bg-muted/50 transition-colors"
           >
             {t('returns.k_220')}

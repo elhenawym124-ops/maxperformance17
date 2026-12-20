@@ -43,7 +43,14 @@ export const ReturnReasonAndNotesSection: React.FC<ReturnReasonAndNotesSectionPr
   setAdminNotes,
   t,
 }) => {
-  const matchingCategories = categories.filter((cat) => cat.defaultRole === responsibleParty);
+  // Keep the saved reason's category visible even when it doesn't match the party,
+  // otherwise the select silently shows the placeholder and saving drops the reason.
+  const currentReasonCategoryId = reasons.find((r) => r.id === reasonId)?.categoryId;
+  const matchingCategories = categories.filter(
+    (cat) =>
+      cat.defaultRole !== 'OTHER' &&
+      (cat.defaultRole === responsibleParty || cat.id === currentReasonCategoryId),
+  );
   const otherReasons = reasons.filter((r) => {
     const cat = categories.find((c) => c.id === r.categoryId);
     return !cat || cat.defaultRole === 'OTHER';

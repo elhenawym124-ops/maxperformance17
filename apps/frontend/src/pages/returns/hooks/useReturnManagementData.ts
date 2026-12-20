@@ -35,6 +35,11 @@ export const useReturnManagementData = () => {
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>("");
   const [whatsappStatusFilter, setWhatsappStatusFilter] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState(searchParams.get("search") ?? "");
+  const [debouncedSearch, setDebouncedSearch] = useState(searchTerm);
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    return () => clearTimeout(id);
+  }, [searchTerm]);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
@@ -45,6 +50,9 @@ export const useReturnManagementData = () => {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  // Total of the other review tab (same filters), so both KPI counts are real.
+  const [otherTabTotal, setOtherTabTotal] = useState<number | null>(null);
+  const requestSeq = useRef(0);
 
   // Review Tab: "pending" = unreviewed (default), "reviewed" = completed
   const [reviewTab, setReviewTab] = useState<"pending" | "reviewed">(
@@ -64,38 +72,54 @@ export const useReturnManagementData = () => {
   };
 
   const fetchData = async () => {
+    const seq = ++requestSeq.current;
     setLoading(true);
     try {
       const params: Record<string, any> = { page, limit: 20 };
       params.isReviewed = reviewTab === "reviewed" ? "true" : "false";
       if (orderStatusFilter) params.orderStatus = orderStatusFilter;
       if (whatsappStatusFilter) params.whatsappStatus = whatsappStatusFilter;
-      if (searchTerm) params.search = searchTerm;
+      if (debouncedSearch) params.search = debouncedSearch;
       if (dateFrom) params.dateFrom = dateFrom;
       if (dateTo) params.dateTo = dateTo;
       if (displayConfig?.ordersStartDate) params.startDate = displayConfig.ordersStartDate;
-      const reqRes = await returnService.getRequests(params);
+      const otherParams = {
+        ...params,
+        page: 1,
+        limit: 1,
+        isReviewed: reviewTab === "reviewed" ? "false" : "true",
+      };
+      const [reqRes, otherRes] = await Promise.all([
+        returnService.getRequests(params),
+        returnService.getRequests(otherParams).catch(() => null),
+      ]);
+      // A newer request started while this one was in flight: drop the stale result.
+      if (seq !== requestSeq.current) return;
       setRequests(reqRes.data.data);
       setTotal(reqRes.data.total);
       setTotalPages(reqRes.data.totalPages);
+      setOtherTabTotal(otherRes?.data?.total ?? null);
       if (previewRequested && !previewAppliedRef.current && reqRes.data.data.length > 0) {
         previewAppliedRef.current = true;
         setSelectedRequest(reqRes.data.data[0]);
       }
     } catch (error) {
-      toast.error("Failed to load data");
+      if (seq === requestSeq.current) toast.error("Failed to load data");
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
   };
 
   useEffect(() => {
     setPage(1);
-  }, [searchTerm, orderStatusFilter, whatsappStatusFilter, dateFrom, dateTo, reviewTab]);
+  }, [debouncedSearch, orderStatusFilter, whatsappStatusFilter, dateFrom, dateTo, reviewTab]);
 
   useEffect(() => {
     fetchData();
-  }, [searchTerm, orderStatusFilter, whatsappStatusFilter, dateFrom, dateTo, page, displayConfig, reviewTab]);
+  }, [debouncedSearch, orderStatusFilter, whatsappStatusFilter, dateFrom, dateTo, page, displayConfig, reviewTab]);
+
+  const pendingTotal = reviewTab === "pending" ? total : otherTabTotal;
+  const reviewedTotal = reviewTab === "reviewed" ? total : otherTabTotal;
 
   // Load order statuses for secondary filter
   useEffect(() => {
@@ -170,6 +194,8 @@ export const useReturnManagementData = () => {
     setPage,
     totalPages,
     total,
+    pendingTotal,
+    reviewedTotal,
     reviewTab,
     handleReviewTabChange,
     fetchData,

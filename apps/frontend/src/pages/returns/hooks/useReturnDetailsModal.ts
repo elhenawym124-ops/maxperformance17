@@ -65,6 +65,12 @@ export const useReturnDetailsModal = (
   const isReviewed = true;
   const [submittingReview, setSubmittingReview] = useState(false);
 
+  // Unsaved-changes guard: compare user-edited review fields with the last saved values.
+  // Shipping cost is left out because it is auto-filled from the return type.
+  const reviewSnapshot = [reasonId, responsibleParty, customerNotes, adminNotes, settlementAmount].join('\u0001');
+  const [savedSnapshot, setSavedSnapshot] = useState(reviewSnapshot);
+  const isDirty = reviewSnapshot !== savedSnapshot || contactNotes.trim() !== '';
+
   // Shipping & Return Type sub-hook
   const {
     shippingCompanies,
@@ -152,6 +158,7 @@ export const useReturnDetailsModal = (
           settlementAmount === '' ? null : parseFloat(settlementAmount),
       });
       toast.success(t('returns.k_119'));
+      setSavedSnapshot(reviewSnapshot);
       onUpdate();
     } catch {
       toast.error(t('returns.k_120'));
@@ -205,6 +212,7 @@ export const useReturnDetailsModal = (
     settlementAmount,
     setSettlementAmount,
     submittingReview,
+    isDirty,
     shippingCompanies,
     returnTypes,
     shippingCompanyId,

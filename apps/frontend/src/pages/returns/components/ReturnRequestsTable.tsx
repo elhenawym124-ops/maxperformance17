@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Package, RefreshCw } from "lucide-react";
 import type {
   ReturnRequest,
@@ -6,8 +6,26 @@ import type {
 } from "../../../services/returnService";
 import { ReturnRequestsTableRow } from "./ReturnRequestsTableRow";
 import { ReturnRequestsPagination } from "./ReturnRequestsPagination";
+import { ReturnRequestsMobileList } from "./ReturnRequestsMobileList";
 
 export type ReturnDetailsTabKey = "details" | "contact" | "activity" | "whatsapp";
+
+const SM_DOWN = "(max-width: 639px)";
+
+/** True below Tailwind's `sm` breakpoint; renders one view instead of both. */
+const useIsBelowSm = () => {
+  const [matches, setMatches] = useState(
+    () => typeof window !== "undefined" && Boolean(window.matchMedia?.(SM_DOWN).matches),
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.(SM_DOWN);
+    if (!mq) return;
+    const onChange = () => setMatches(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return matches;
+};
 
 export interface ReturnRequestsTableProps {
   requests: ReturnRequest[];
@@ -36,8 +54,37 @@ export const ReturnRequestsTable: React.FC<ReturnRequestsTableProps> = ({
   total,
   t,
 }) => {
+  const isMobile = useIsBelowSm();
+  const loadingState = (
+    <div className="text-center py-12 text-muted-foreground space-y-2">
+      <RefreshCw className="size-5 animate-spin mx-auto text-primary" />
+      <p>{t("returns.k_144")}</p>
+    </div>
+  );
+  const emptyState = (
+    <div className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
+      <Package size={32} className="opacity-40" />
+      <span className="text-xs">{t("returns.k_145")}</span>
+    </div>
+  );
+
   return (
     <>
+      {isMobile ? (
+        loading ? (
+          loadingState
+        ) : requests.length === 0 ? (
+          emptyState
+        ) : (
+          <ReturnRequestsMobileList
+            requests={requests}
+            displayConfig={displayConfig}
+            responsiblePartyLabel={responsiblePartyLabel}
+            onSelectRequest={onSelectRequest}
+            t={t}
+          />
+        )
+      ) : (
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-border/60 text-right">
           <thead className="bg-muted/30 text-xs font-semibold text-muted-foreground">
@@ -74,22 +121,11 @@ export const ReturnRequestsTable: React.FC<ReturnRequestsTableProps> = ({
           <tbody className="divide-y divide-border/60 text-xs">
             {loading ? (
               <tr>
-                <td
-                  colSpan={99}
-                  className="text-center py-12 text-muted-foreground space-y-2"
-                >
-                  <RefreshCw className="size-5 animate-spin mx-auto text-primary" />
-                  <p>{t("returns.k_144")}</p>
-                </td>
+                <td colSpan={99}>{loadingState}</td>
               </tr>
             ) : requests.length === 0 ? (
               <tr>
-                <td colSpan={99} className="text-center py-12">
-                  <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                    <Package size={32} className="opacity-40" />
-                    <span className="text-xs">{t("returns.k_145")}</span>
-                  </div>
-                </td>
+                <td colSpan={99}>{emptyState}</td>
               </tr>
             ) : (
               requests.map((request) => (
@@ -107,6 +143,7 @@ export const ReturnRequestsTable: React.FC<ReturnRequestsTableProps> = ({
           </tbody>
         </table>
       </div>
+      )}
 
       {/* Unified Pagination Bar */}
       <ReturnRequestsPagination

@@ -21,7 +21,7 @@ export interface ReturnRequestsTableRowProps {
   t: (key: string) => string;
 }
 
-const getRatingBadge = (
+export const getRatingBadge = (
   rating: string | undefined,
   t: (key: string) => string
 ) => {
@@ -29,13 +29,13 @@ const getRatingBadge = (
   switch (rating) {
     case "EXCELLENT":
       return (
-        <span className="me-2 text-xs bg-primary dark:bg-primary/30 text-primary dark:text-primary px-2 py-0.5 rounded-full">
+        <span className="me-2 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
           {t("returns.k_136")}
         </span>
       );
     case "GOOD":
       return (
-        <span className="me-2 text-xs bg-primary dark:bg-primary/30 text-primary dark:text-primary px-2 py-0.5 rounded-full">
+        <span className="me-2 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
           {t("returns.k_137")}
         </span>
       );
@@ -47,7 +47,7 @@ const getRatingBadge = (
       );
     case "BAD":
       return (
-        <span className="me-2 text-xs bg-destructive dark:bg-destructive/30 text-destructive dark:text-destructive px-2 py-0.5 rounded-full">
+        <span className="me-2 text-xs bg-destructive/10 text-destructive px-2 py-0.5 rounded-full">
           {t("returns.k_139")}
         </span>
       );

@@ -14,7 +14,7 @@ export const ReturnRequestsPagination: React.FC<
   if (totalPages <= 1) return null;
 
   return (
-    <div className="border-t border-border/70 p-3 bg-muted/10 flex items-center justify-between">
+    <div className="border-t border-border/70 p-3 bg-muted/10 flex flex-wrap items-center justify-between gap-2">
       <span className="text-xs font-mono text-muted-foreground">
         {t("returns.k_149")} {total} · صفحة {page} من {totalPages}
       </span>

@@ -170,4 +170,22 @@ describe("ReturnRequestsTable", () => {
 
     expect(screen.getByText("لا توجد طلبات إرجاع")).toBeInTheDocument();
   });
+
+  it("renders a tappable card list instead of the table below sm", () => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }) as unknown as typeof window.matchMedia;
+    try {
+      render(<ReturnRequestsTable {...defaultProps} />);
+
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByText("ORD-998877"));
+      expect(defaultProps.onSelectRequest).toHaveBeenCalledWith(mockRequests[0]);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
 });

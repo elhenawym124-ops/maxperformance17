@@ -1,5 +1,5 @@
 import React from "react";
-import { Package, RefreshCw, Clock, CalendarDays } from "lucide-react";
+import { Package, RefreshCw } from "lucide-react";
 import { useReturnManagementData } from "./hooks/useReturnManagementData";
 import { ReturnRequestsTable } from "./components/ReturnRequestsTable";
 import ReturnDetailsModal from "./ReturnDetailsModal";
@@ -31,6 +31,8 @@ const ReturnManagementPage: React.FC = () => {
     setPage,
     totalPages,
     total,
+    pendingTotal,
+    reviewedTotal,
     reviewTab,
     handleReviewTabChange,
     fetchData,
@@ -38,28 +40,16 @@ const ReturnManagementPage: React.FC = () => {
   } = useReturnManagementData();
 
   return (
-    <div className="p-4 md:p-6 space-y-4" dir="rtl">
+    <div className="space-y-4" dir="rtl">
       {/* Unified Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-xl border border-border/80 bg-muted/40 text-foreground">
             <Package className="size-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-foreground">
-                {t("returns.k_140")}
-              </h1>
-              <span className="font-mono text-xs tabular-nums px-1.5 py-0.5 rounded border border-border/60 text-muted-foreground bg-muted/30">
-                {total}
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {reviewTab === "pending"
-                ? "طلبات الإرجاع التي لم تراجع بعد"
-                : "طلبات الإرجاع التي تمت مراجعتها"}
-            </p>
-          </div>
+          <h1 className="text-xl font-bold tracking-tight text-foreground">
+            {t("returns.k_140")}
+          </h1>
         </div>
 
         <div className="flex items-center gap-2">
@@ -77,64 +67,32 @@ const ReturnManagementPage: React.FC = () => {
       </div>
 
       {/* Single-Surface Telemetry Bar */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 rounded-xl border border-border/80 dark:border-border/60 bg-card/60 backdrop-blur-xs divide-y lg:divide-y-0 lg:divide-x divide-border/60 overflow-hidden shadow-2xs">
-        <div className="p-3.5 sm:p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>إجمالي المرتجعات</span>
-            <Package className="size-3.5 text-primary" />
+      <div className="grid grid-cols-3 rounded-xl border border-border/70 bg-card overflow-hidden shadow-2xs">
+        {[
+          { label: "بانتظار المراجعة", value: pendingTotal, dot: "bg-warning" },
+          { label: "تمت المراجعة", value: reviewedTotal, dot: "bg-success" },
+          {
+            label: "إجمالي المرتجعات",
+            value:
+              pendingTotal != null && reviewedTotal != null
+                ? pendingTotal + reviewedTotal
+                : null,
+            dot: "bg-primary",
+          },
+        ].map((kpi, i) => (
+          <div
+            key={kpi.label}
+            className={`p-3 sm:p-4 space-y-1 ${i > 0 ? "border-s border-border/60" : ""}`}
+          >
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className={`size-1.5 shrink-0 rounded-full ${kpi.dot}`} />
+              <span className="truncate">{kpi.label}</span>
+            </div>
+            <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground">
+              {kpi.value ?? "—"}
+            </p>
           </div>
-          <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground">
-            {total}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            كافة طلبات المرتجعات المسجلة
-          </p>
-        </div>
-
-        <div className="p-3.5 sm:p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-warning" />
-              بانتظار المراجعة
-            </span>
-            <Clock className="size-3.5 text-warning" />
-          </div>
-          <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground">
-            {reviewTab === "pending" ? total : "…"}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            تحتاج اتخاذ قرار مالي أو إداري
-          </p>
-        </div>
-
-        <div className="p-3.5 sm:p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-success" />
-              تمت المراجعة
-            </span>
-            <Package className="size-3.5 text-success" />
-          </div>
-          <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground">
-            {reviewTab === "reviewed" ? total : "…"}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            تم فحصها واعتماد التسوية
-          </p>
-        </div>
-
-        <div className="p-3.5 sm:p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>الصفحة الحالية</span>
-            <CalendarDays className="size-3.5 text-primary" />
-          </div>
-          <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground">
-            {page} / {totalPages}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            20 طلب في الصفحة
-          </p>
-        </div>
+        ))}
       </div>
 
       {/* Main Single Chassis: Integrated Ribbon + Table + Pagination */}
@@ -200,19 +158,18 @@ const ReturnManagementPage: React.FC = () => {
                 <option value="PENDING">قيد الإرسال</option>
               </select>
 
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              {/* DateInput draws its own bordered input: pass sizing only, no border. */}
+              <div className="flex items-center gap-1 text-xs text-muted-foreground w-full sm:w-auto">
                 <DateInput
                   value={dateFrom}
                   onChange={(e) => setDateFrom(e.target.value)}
-                  className="h-8 w-28 px-2 text-xs border border-border/80 rounded-lg bg-background/80 text-foreground font-mono"
-                  title={t("returns.k_150")}
+                  className="flex-1 sm:flex-none sm:w-40"
                 />
                 <span>-</span>
                 <DateInput
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}
-                  className="h-8 w-28 px-2 text-xs border border-border/80 rounded-lg bg-background/80 text-foreground font-mono"
-                  title={t("returns.k_151")}
+                  className="flex-1 sm:flex-none sm:w-40"
                 />
               </div>
 
@@ -221,7 +178,7 @@ const ReturnManagementPage: React.FC = () => {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder={t("returns.k_19")}
-                className="h-8 px-3 text-xs border border-border/80 rounded-lg bg-background/80 text-foreground placeholder-muted-foreground max-w-xs flex-1"
+                className="h-8 px-3 text-xs border border-border/80 rounded-lg bg-background/80 text-foreground placeholder-muted-foreground w-full sm:w-auto sm:max-w-xs sm:flex-1"
               />
             </div>
           </div>

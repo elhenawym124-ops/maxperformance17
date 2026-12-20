@@ -127,4 +127,24 @@ describe("ReturnDetailsTab", () => {
     fireEvent.change(costInput, { target: { value: "45" } });
     expect(defaultProps.setShippingReturnCost).toHaveBeenCalledWith("45");
   });
+
+  it("keeps the saved reason selected when it belongs to another party's category", () => {
+    render(
+      <ReturnDetailsTab
+        {...defaultProps}
+        responsibleParty="SHIPPING"
+        reasonId="reas-store"
+        reasons={[
+          ...defaultProps.reasons,
+          { id: "reas-store", reason: "الخامه وحشه", categoryId: "cat-store" },
+        ]}
+        categories={[
+          ...defaultProps.categories,
+          { id: "cat-store", name: "المخزن", defaultRole: "STORE" },
+        ]}
+      />,
+    );
+
+    expect(screen.getByDisplayValue("الخامه وحشه")).toBeInTheDocument();
+  });
 });

@@ -278,7 +278,7 @@ describe('ReturnDetailsModal Suite', () => {
       );
     });
 
-    const closeBtn = screen.getByRole('button', { name: /إغلاق/i });
+    const [closeBtn] = screen.getAllByRole('button', { name: /إغلاق/i });
     fireEvent.click(closeBtn);
 
     expect(mockOnClose).toHaveBeenCalled();
