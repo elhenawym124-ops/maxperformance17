@@ -1,10 +1,11 @@
 /**
  * Autonomous Support & Shipping Operations Service
  *
- * Periodically inspects pending/unreviewed returns, unread Turbo shipment conversations,
- * and unread/pending carrier tickets for opted-in companies. Only wakes the company's
- * active support AI agent (e.g., ياسمين) when actionable, un-processed work exists,
- * guarding every item with ai_runtime_ledger idempotency keys.
+ * Inspects pending/unreviewed returns, unread Turbo shipment conversations,
+ * and unread/pending carrier tickets for opted-in companies. Executes each item
+ * as a small focused micro-task against the active support agent (e.g. ياسمين)
+ * so the per-turn tool limit is never exhausted before saving writes, and verifies
+ * persisted DB writes before marking ledger keys COMPLETED.
  */
 
 const { getSharedPrismaClient } = require('../sharedDatabase');
@@ -23,8 +24,8 @@ const FINANCIAL_PROHIBITION_RE =
   /(مبلغ|تعويض|فلوس|استرداد|خصم|refund|compensation|money|penalty)/i;
 const COOLDOWN_HOURS = 12;
 const MAX_RETURNS_PER_CYCLE = 3;
-const MAX_SHIP_CONVS_PER_CYCLE = 4;
-const MAX_TICKETS_PER_CYCLE = 4;
+const MAX_SHIP_CONVS_PER_CYCLE = 3;
+const MAX_TICKETS_PER_CYCLE = 3;
 
 const inFlightCompanies = new Set();
 const scheduledCompanyTimers = new Map();
@@ -47,8 +48,7 @@ function resolveSupportAgentFromList(agents = [], preferredId = null) {
 
   if (preferredId) {
     const exact = active.find((a) => a.id === preferredId);
-    if (exact) return exact;
-    return null;
+    return exact || null;
   }
 
   return (
@@ -67,6 +67,7 @@ async function resolveSupportAgent(companyId, settings = {}, deps = {}) {
 async function collectPendingWork(companyId, settings = {}, deps = {}) {
   const prisma = deps.prisma || getSharedPrismaClient();
   const threadSvc = deps.ticketThreadService || ticketThreadService;
+
   const sinceCooldown = new Date(Date.now() - COOLDOWN_HOURS * 60 * 60 * 1000);
   const returns = [];
   const tickets = [];
@@ -89,7 +90,7 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
 
     for (const reqRow of candidates) {
       if (returns.length >= MAX_RETURNS_PER_CYCLE) break;
-      const key = `autosupport:ret:${companyId}:${reqRow.id}`;
+      const key = `autosupport:v2:ret:${companyId}:${reqRow.id}`;
       const existing = prisma.aiRuntimeLedger?.findFirst
         ? await prisma.aiRuntimeLedger.findFirst({
             where: {
@@ -108,17 +109,19 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
         id: reqRow.id,
         orderNumber: reqRow.order?.orderNumber || reqRow.id,
         trackingNumber: reqRow.trackingNumber || reqRow.order?.turboTrackingNumber || null,
+        prevAdminNotes: reqRow.adminNotes || '',
         ledgerKey: key,
       });
     }
   }
 
-  // 2) Unread / pending carrier tickets (excluding financial/compensation disputes)
+  // 2) Unread / fresh open carrier tickets (excluding financial/compensation disputes)
   if (settings.autoReply === true && prisma.carrierTicket?.findMany) {
     const openTickets = await prisma.carrierTicket.findMany({
       where: {
         companyId,
         status: { notIn: ['RESOLVED', 'CLOSED'] },
+        OR: [{ unreadCount: { gt: 0 } }, { status: 'OPEN' }],
       },
       orderBy: [{ unreadCount: 'desc' }, { lastMessageAt: 'desc' }],
       take: 12,
@@ -140,7 +143,7 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
       }
 
       const msgStamp = latestMsg.externalId || latestMsg.id;
-      const key = `autosupport:ticket:${companyId}:${ticket.id}:${msgStamp}`;
+      const key = `autosupport:v2:ticket:${companyId}:${ticket.id}:${msgStamp}`;
       const existing = prisma.aiRuntimeLedger?.findUnique
         ? await prisma.aiRuntimeLedger.findUnique({ where: { idempotencyKey: key }, select: { id: true } }).catch(() => null)
         : null;
@@ -187,7 +190,7 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
           )
             .replace(/[^a-zA-Z0-9_-]/g, '')
             .slice(0, 40);
-          const key = `autosupport:shipconv:${companyId}:${code}:${stamp || 'u'}`;
+          const key = `autosupport:v2:shipconv:${companyId}:${code}:${stamp || 'u'}`;
           const existing = prisma.aiRuntimeLedger?.findUnique
             ? await prisma.aiRuntimeLedger.findUnique({ where: { idempotencyKey: key }, select: { id: true } }).catch(() => null)
             : null;
@@ -210,50 +213,44 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
   return { returns, tickets, shipmentConversations };
 }
 
-async function claimLedgerItems(prisma, companyId, items, kind) {
-  const claimed = [];
-  for (const item of items) {
-    if (!prisma.aiRuntimeLedger?.upsert && !prisma.aiRuntimeLedger?.create) {
-      claimed.push(item);
-      continue;
-    }
-    try {
-      const existing = await prisma.aiRuntimeLedger.findUnique({
-        where: { idempotencyKey: item.ledgerKey },
-        select: { id: true, status: true },
-      }).catch(() => null);
+async function claimLedgerItem(prisma, companyId, item, kind) {
+  if (!prisma.aiRuntimeLedger?.create) return true;
+  try {
+    const existing = await prisma.aiRuntimeLedger.findUnique({
+      where: { idempotencyKey: item.ledgerKey },
+      select: { id: true, status: true },
+    }).catch(() => null);
 
-      if (existing) {
-        if (existing.status === 'RUNNING') continue;
-        await prisma.aiRuntimeLedger.update({
-          where: { id: existing.id },
-          data: { status: 'RUNNING', lockedAt: new Date(), completedAt: null },
-        });
-      } else {
-        await prisma.aiRuntimeLedger.create({
-          data: {
-            companyId,
-            idempotencyKey: item.ledgerKey,
-            channel: 'AUTONOMOUS_SUPPORT',
-            status: 'RUNNING',
-            metadata: JSON.stringify({ kind, itemId: item.id || item.code }),
-          },
-        });
-      }
-      claimed.push(item);
-    } catch (err) {
-      if (err.code === 'P2002') continue;
-      console.warn(`[AUTONOMOUS-SUPPORT] Ledger claim error (${item.ledgerKey}):`, err.message);
+    if (existing) {
+      if (existing.status === 'RUNNING') return false;
+      await prisma.aiRuntimeLedger.update({
+        where: { id: existing.id },
+        data: { status: 'RUNNING', lockedAt: new Date(), completedAt: null },
+      });
+    } else {
+      await prisma.aiRuntimeLedger.create({
+        data: {
+          companyId,
+          idempotencyKey: item.ledgerKey,
+          channel: 'AUTONOMOUS_SUPPORT',
+          status: 'RUNNING',
+          metadata: JSON.stringify({ kind, itemId: item.id || item.code }),
+        },
+      });
     }
+    return true;
+  } catch (err) {
+    if (err.code === 'P2002') return false;
+    console.warn(`[AUTONOMOUS-SUPPORT] Ledger claim error (${item.ledgerKey}):`, err.message);
+    return false;
   }
-  return claimed;
 }
 
-async function finalizeLedgerItems(prisma, keys, status) {
-  if (!keys.length || !prisma.aiRuntimeLedger?.updateMany) return;
+async function finalizeLedgerItem(prisma, key, status) {
+  if (!key || !prisma.aiRuntimeLedger?.updateMany) return;
   try {
     await prisma.aiRuntimeLedger.updateMany({
-      where: { idempotencyKey: { in: keys } },
+      where: { idempotencyKey: key },
       data: {
         status,
         ...(status === 'COMPLETED' ? { completedAt: new Date() } : {}),
@@ -264,40 +261,59 @@ async function finalizeLedgerItems(prisma, keys, status) {
   }
 }
 
-function buildAutonomousPrompt({ returns, tickets, shipmentConversations }) {
-  const sections = [
-    'تشغيل تلقائي مجدول للوكيل — نفّذي المهام المحددة بدقة وبدون سؤال المالك إلا إذا كانت حالة مالية متنازع عليها تحتاج اعتماد بشري:',
-  ];
+function buildReturnMicroPrompt(ret) {
+  return [
+    `مهمة تلقائية لمرتجع واحد فقط على /returns: ${ret.orderNumber}${ret.trackingNumber ? ` (شحنة ${ret.trackingNumber})` : ''}.`,
+    'الخطوات المطلوبة فوراً بالترتيب:',
+    '1) استدعي return_request_get و return_options_list و return_courier_audit و customer_chat_history لهذا الطلب.',
+    '2) حدّدي القرار بناءً على شات الواتساب وتيربو:',
+    '   - إذا تبيّن تلاعب أو كذب من المندوب أو عدم تواصل مع العميل رغم تأكيده في الواتساب: اجعلي المسؤول SHIPPING والنوع «علي الراسل».',
+    '   - إذا رفض العميل فعلاً في الواتساب أو طلب الإلغاء/التبديل لأسباب العميل: اجعلي المسؤول CUSTOMER والنوع المناسب من return_options_list.',
+    '3) يجب تنفيذ return_request_update الآن حفظاً للنتيجة: مرري responsible_party و reason_id و return_type_id و shipping_company_id و admin_notes (ملخص الدليل) و is_reviewed: true (إلا لو يوجد نزاع مالي يحتاج المالك فقط، وقتها اكتبي التنبيه في admin_notes مع is_reviewed: false).',
+  ].join('\n');
+}
 
-  if (returns.length > 0) {
-    const retLines = returns
-      .map((r) => `- ${r.orderNumber}${r.trackingNumber ? ` (شحنة ${r.trackingNumber})` : ''}`)
-      .join('\n');
-    sections.push(
-      `1) المرتجعات غير المُراجَعة في /returns (تجنبي تماماً تعديل الطلبات المُراجَعة سابقاً):\n${retLines}\nلكل طلب: افحصي return_request_get و return_options_list و return_courier_audit و customer_chat_history، ثم حدّثي الطلب عبر return_request_update (تحديد الجهة المسؤولة، السبب، نوع المرتجع، ملاحظات إدارية توثق دليل الواتساب وتيربو أو أي تلاعب من المندوب، و is_reviewed: true إذا كان القرار واضحاً ومؤكداً؛ ولو هناك نزاع مالي أو التباس اكتبي ملاحظة توضيحية واتركي is_reviewed: false).`
-    );
+function buildShipConvMicroPrompt(conv) {
+  return [
+    `مهمة تلقائية لمحادثة شحنة واحدة على Turbo: كود الشحنة ${conv.code}${conv.lastMessagePreview ? ` ("${conv.lastMessagePreview}")` : ''}.`,
+    '1) اقرئي shipment_conversation_get و shipment_track و customer_chat_history.',
+    '2) ردّي فوراً عبر shipment_conversation_send برد مهني ومباشر وفق حقيقة شات العميل (تزويد رقم العميل/تأكيد الموعد المتفق عليه، الاعتراض وطلب سجل المكالمات إذا كذّب المندوب، أو إيقاف التسليم لو ألغى العميل)، بدون وعود مالية.',
+  ].join('\n');
+}
+
+function buildTicketMicroPrompt(ticket) {
+  return [
+    `مهمة تلقائية لتذكرة شحن واحدة: تذكرة ${ticket.externalId || ticket.id}${ticket.code ? ` (شحنة ${ticket.code})` : ''}${ticket.latestMessagePreview ? ` ("${ticket.latestMessagePreview}")` : ''}.`,
+    '1) راجعي shipping_ticket_get و customer_chat_history.',
+    '2) ردّي عبر shipping_ticket_reply بالمعلومات أو التأكيدات أو الاعتراض المطلوب (بدون الموافقة على أي خصم أو تعويض مالي).',
+  ].join('\n');
+}
+
+async function runSingleMicroTask({ prisma, companyId, agent, item, kind, prompt, threadPrefix, chatWithAgent, verifyFn }) {
+  const claimed = await claimLedgerItem(prisma, companyId, item, kind);
+  if (!claimed) return { executed: false, verified: false };
+
+  const threadId = `${threadPrefix}-${companyId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  try {
+    const res = await chatWithAgent({
+      companyId,
+      agentId: agent.id,
+      message: prompt,
+      threadId,
+      conversationId: threadId,
+      customerId: 'autonomous-cron',
+      channel: 'dashboard',
+      memoryContext: { chatMode: 'manager', source: 'autonomous_cron' },
+    });
+
+    const verified = verifyFn ? await verifyFn(res) : Boolean(res && res.success !== false);
+    await finalizeLedgerItem(prisma, item.ledgerKey, verified ? 'COMPLETED' : 'FAILED');
+    return { executed: true, verified, reply: res?.reply || res?.result?.reply || '' };
+  } catch (err) {
+    await finalizeLedgerItem(prisma, item.ledgerKey, 'FAILED');
+    console.warn(`[AUTONOMOUS-SUPPORT] Micro-task ${kind} failed (${item.id || item.code}):`, err.message);
+    return { executed: true, verified: false, error: err.message };
   }
-
-  if (shipmentConversations.length > 0) {
-    const convLines = shipmentConversations
-      .map((c) => `- شحنة ${c.code}${c.lastMessagePreview ? `: "${c.lastMessagePreview}"` : ''}`)
-      .join('\n');
-    sections.push(
-      `2) محادثات الشحنات غير المقروءة (Turbo):\n${convLines}\nلكل شحنة: اقرئي shipment_conversation_get و shipment_track و customer_chat_history أولاً، ثم ردّي فعلياً عبر shipment_conversation_send برد مهني موثق بحقائق شات العميل (تأكيد المواعيد، الاعتراض وطلب سجل المكالمات إذا كذّب المندوب العميل، أو إيقاف التسليم إذا ألغى العميل في الشات).`
-    );
-  }
-
-  if (tickets.length > 0) {
-    const ticketLines = tickets
-      .map((t) => `- تذكرة ${t.externalId || t.id}${t.code ? ` (شحنة ${t.code})` : ''}${t.latestMessagePreview ? `: "${t.latestMessagePreview}"` : ''}`)
-      .join('\n');
-    sections.push(
-      `3) تذاكر شركة الشحن المفتوحة/الواردة:\n${ticketLines}\nلكل تذكرة: راجعي shipping_ticket_get و customer_chat_history، وردّي عبر shipping_ticket_reply بالمعلومات/التأكيدات/الاعتراضات المطلوبة، ولا توافقي تلقائياً على أي تعويضات مالية أو خصومات.`
-    );
-  }
-
-  sections.push('اختمي بملخص قصير بالأرقام لما تم تنفيذه وما يحتاج متابعة بشرية إن وجد.');
-  return sections.join('\n\n');
 }
 
 async function runCompanyCycle(companyId, options = {}, deps = {}) {
@@ -349,88 +365,105 @@ async function runCompanyCycle(companyId, options = {}, deps = {}) {
       return { success: true, skipped: true, reason: 'NO_PENDING_WORK' };
     }
 
-    const claimedReturns = await claimLedgerItems(prisma, companyId, pending.returns, 'return');
-    const claimedTickets = await claimLedgerItems(prisma, companyId, pending.tickets, 'ticket');
-    const claimedConvs = await claimLedgerItems(
-      prisma,
-      companyId,
-      pending.shipmentConversations,
-      'shipconv'
-    );
+    let returnsDone = 0;
+    let convsDone = 0;
+    let ticketsDone = 0;
+    const notesSummary = [];
 
-    if (claimedReturns.length === 0 && claimedTickets.length === 0 && claimedConvs.length === 0) {
-      return { success: true, skipped: true, reason: 'ALL_CLAIMED' };
-    }
-
-    const allKeys = [
-      ...claimedReturns.map((i) => i.ledgerKey),
-      ...claimedTickets.map((i) => i.ledgerKey),
-      ...claimedConvs.map((i) => i.ledgerKey),
-    ];
-
-    const dayKey = new Date().toISOString().slice(0, 10);
-    const threadId = `autonomous-support-${companyId}-${dayKey}`;
-    const prompt = buildAutonomousPrompt({
-      returns: claimedReturns,
-      tickets: claimedTickets,
-      shipmentConversations: claimedConvs,
-    });
-
-    try {
-      const agentRes = await chatWithAgent({
+    for (const ret of pending.returns) {
+      const outcome = await runSingleMicroTask({
+        prisma,
         companyId,
-        agentId: agent.id,
-        message: prompt,
-        threadId,
-        conversationId: threadId,
-        customerId: 'autonomous-cron',
-        channel: 'dashboard',
-        memoryContext: { chatMode: 'manager', source: 'autonomous_cron' },
-      });
-
-      await finalizeLedgerItems(prisma, allKeys, 'COMPLETED');
-
-      const summary = String(agentRes?.reply || agentRes?.result?.reply || '').slice(0, 300);
-      if (prisma.aiNotification?.create) {
-        await prisma.aiNotification
-          .create({
-            data: {
-              companyId,
-              type: 'AGENT_AUTONOMOUS_SUPPORT_RUN',
-              severity: 'info',
-              title: `تشغيل تلقائي: ${agent.name || 'وكيل الدعم'}`,
-              message:
-                summary ||
-                `تمت معالجة ${claimedReturns.length} مرتجع، ${claimedConvs.length} محادثة شحنة، ${claimedTickets.length} تذكرة.`,
-              metadata: JSON.stringify({
-                agentId: agent.id,
-                agentName: agent.name,
-                returns: claimedReturns.map((r) => r.orderNumber),
-                shipmentConversations: claimedConvs.map((c) => c.code),
-                tickets: claimedTickets.map((t) => t.externalId || t.id),
-              }),
-            },
-          })
-          .catch(() => null);
-      }
-
-      return {
-        success: true,
-        skipped: false,
-        agentId: agent.id,
-        agentName: agent.name,
-        processed: {
-          returns: claimedReturns.length,
-          shipmentConversations: claimedConvs.length,
-          tickets: claimedTickets.length,
+        agent,
+        item: ret,
+        kind: 'return',
+        prompt: buildReturnMicroPrompt(ret),
+        threadPrefix: 'auto-ret',
+        chatWithAgent,
+        verifyFn: async () => {
+          if (!prisma.returnRequest?.findUnique) return true;
+          const fresh = await prisma.returnRequest.findUnique({
+            where: { id: ret.id },
+            select: { isReviewed: true, adminNotes: true },
+          }).catch(() => null);
+          if (!fresh) return false;
+          return Boolean(fresh.isReviewed) || String(fresh.adminNotes || '') !== String(ret.prevAdminNotes || '');
         },
-        reply: summary,
-      };
-    } catch (execErr) {
-      await finalizeLedgerItems(prisma, allKeys, 'FAILED');
-      console.error(`[AUTONOMOUS-SUPPORT] Agent execution failed for ${companyId}:`, execErr.message);
-      return { success: false, error: execErr.message };
+      });
+      if (outcome.verified) {
+        returnsDone++;
+        notesSummary.push(`مرتجع ${ret.orderNumber}`);
+      }
     }
+
+    for (const conv of pending.shipmentConversations) {
+      const outcome = await runSingleMicroTask({
+        prisma,
+        companyId,
+        agent,
+        item: conv,
+        kind: 'shipconv',
+        prompt: buildShipConvMicroPrompt(conv),
+        threadPrefix: 'auto-sc',
+        chatWithAgent,
+      });
+      if (outcome.verified) {
+        convsDone++;
+        notesSummary.push(`شحنة ${conv.code}`);
+      }
+    }
+
+    for (const ticket of pending.tickets) {
+      const outcome = await runSingleMicroTask({
+        prisma,
+        companyId,
+        agent,
+        item: ticket,
+        kind: 'ticket',
+        prompt: buildTicketMicroPrompt(ticket),
+        threadPrefix: 'auto-tk',
+        chatWithAgent,
+      });
+      if (outcome.verified) {
+        ticketsDone++;
+        notesSummary.push(`تذكرة ${ticket.externalId || ticket.id}`);
+      }
+    }
+
+    const totalDone = returnsDone + convsDone + ticketsDone;
+    if (totalDone > 0 && prisma.aiNotification?.create) {
+      await prisma.aiNotification
+        .create({
+          data: {
+            companyId,
+            type: 'AGENT_AUTONOMOUS_SUPPORT_RUN',
+            severity: 'info',
+            title: `تشغيل تلقائي: ${agent.name || 'ياسمين'}`,
+            message: `تمت المعالجة والحفظ: ${returnsDone} مرتجع، ${convsDone} محادثة شحنة، ${ticketsDone} تذكرة (${notesSummary.join('، ')}).`,
+            metadata: JSON.stringify({
+              agentId: agent.id,
+              agentName: agent.name,
+              returnsDone,
+              convsDone,
+              ticketsDone,
+            }),
+          },
+        })
+        .catch(() => null);
+    }
+
+    return {
+      success: true,
+      skipped: false,
+      agentId: agent.id,
+      agentName: agent.name,
+      processed: {
+        returns: returnsDone,
+        shipmentConversations: convsDone,
+        tickets: ticketsDone,
+      },
+      summary: notesSummary,
+    };
   } finally {
     inFlightCompanies.delete(companyId);
   }
@@ -490,7 +523,9 @@ module.exports = {
   resolveSupportAgentFromList,
   resolveSupportAgent,
   collectPendingWork,
-  buildAutonomousPrompt,
+  buildReturnMicroPrompt,
+  buildShipConvMicroPrompt,
+  buildTicketMicroPrompt,
   runCompanyCycle,
   runEnabledCompanies,
   scheduleCompanyCycle,

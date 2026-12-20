@@ -58,11 +58,12 @@ async function runTests() {
     assert.equal(chatCalled, false);
   }
 
-  // 3. Active cycle claims pending return + ticket + unread shipment conv, avoids financial disputes, and calls chatWithAgent
+  // 3. Micro-tasks execute one item per call, avoid financial tickets, and verify DB writes
   {
-    const ledgerRows = [];
+    const ledgerByKey = new Map();
     const notifications = [];
-    let capturedChatArgs = null;
+    const chatCalls = [];
+    let retReviewedInDb = false;
 
     const mockPrisma = {
       returnRequest: {
@@ -70,9 +71,14 @@ async function runTests() {
           {
             id: 'ret_1',
             trackingNumber: '3944',
-            order: { orderNumber: 'ORD-145743-802', turboTrackingNumber: '3944' },
+            adminNotes: 'auto created',
+            order: { orderNumber: 'ORD-230530-776', turboTrackingNumber: '3944' },
           },
         ],
+        findUnique: async () => ({
+          isReviewed: retReviewedInDb,
+          adminNotes: retReviewedInDb ? 'تم الحفظ [بواسطة: ياسمين]' : 'auto created',
+        }),
       },
       carrierTicket: {
         findMany: async () => [
@@ -91,15 +97,19 @@ async function runTests() {
       },
       aiRuntimeLedger: {
         findFirst: async () => null,
-        findUnique: async () => null,
+        findUnique: async ({ where }) => ledgerByKey.get(where.idempotencyKey) || null,
         create: async ({ data }) => {
-          ledgerRows.push({ ...data });
+          ledgerByKey.set(data.idempotencyKey, { id: `l_${ledgerByKey.size + 1}`, ...data });
           return data;
         },
-        updateMany: async ({ data }) => {
-          for (const row of ledgerRows) {
-            row.status = data.status;
+        update: async ({ where, data }) => {
+          for (const v of ledgerByKey.values()) {
+            if (v.id === where.id) Object.assign(v, data);
           }
+        },
+        updateMany: async ({ where, data }) => {
+          const row = ledgerByKey.get(where.idempotencyKey);
+          if (row) Object.assign(row, data);
         },
       },
       aiNotification: {
@@ -143,46 +153,82 @@ async function runTests() {
         },
         listAgents: async () => [{ id: 'agent_y', name: 'ياسمين', role: 'CUSTOMER_SUPPORT', status: 'ACTIVE' }],
         chatWithAgent: async (args) => {
-          capturedChatArgs = args;
-          return { success: true, reply: 'تمت معالجة المرتجع والمحادثات.' };
+          chatCalls.push(args);
+          if (args.message.includes('ORD-230530-776')) {
+            retReviewedInDb = true;
+          }
+          return { success: true, reply: 'تمت المعالجة' };
         },
       }
     );
 
     assert.equal(res.skipped, false);
-    assert.deepEqual(res.processed, {
-      returns: 1,
-      shipmentConversations: 1,
-      tickets: 1,
-    });
-    assert.equal(capturedChatArgs.agentId, 'agent_y');
-    assert.equal(capturedChatArgs.channel, 'dashboard');
-    assert.equal(capturedChatArgs.memoryContext?.chatMode, 'manager');
-    assert.ok(capturedChatArgs.message.includes('ORD-145743-802'));
-    assert.ok(capturedChatArgs.message.includes('39499999'));
-    assert.ok(capturedChatArgs.message.includes('3199001'));
-    assert.ok(!capturedChatArgs.message.includes('3199002'), 'Financial ticket must not be auto-dispatched');
-    assert.equal(ledgerRows.length, 3);
-    assert.ok(ledgerRows.every((r) => r.status === 'COMPLETED'));
+    assert.deepEqual(res.processed, { returns: 1, shipmentConversations: 1, tickets: 1 });
+    assert.equal(chatCalls.length, 3, 'Each pending item runs in its own focused micro-task');
+    assert.ok(chatCalls.every((c) => c.channel === 'dashboard' && c.memoryContext?.chatMode === 'manager'));
+    assert.ok(!chatCalls.some((c) => c.message.includes('3199002')), 'Financial ticket must never auto-execute');
+    assert.equal(ledgerByKey.size, 3);
+    assert.ok([...ledgerByKey.values()].every((r) => r.status === 'COMPLETED'));
     assert.equal(notifications.length, 1);
   }
 
-  // 4. scheduleCompanyCycle debounces duplicate triggers and runs promptly after delayMs
+  // 4. Unpersisted return write does NOT mark ledger COMPLETED (marks FAILED for retry)
+  {
+    const ledgerByKey = new Map();
+    const mockPrisma = {
+      returnRequest: {
+        findMany: async () => [
+          { id: 'ret_unwritten', adminNotes: 'old', order: { orderNumber: 'ORD-UNWRITTEN' } },
+        ],
+        findUnique: async () => ({ isReviewed: false, adminNotes: 'old' }),
+      },
+      carrierTicket: { findMany: async () => [] },
+      company: { findUnique: async () => null },
+      aiRuntimeLedger: {
+        findFirst: async () => null,
+        findUnique: async () => null,
+        create: async ({ data }) => {
+          ledgerByKey.set(data.idempotencyKey, { id: 'l1', ...data });
+          return data;
+        },
+        updateMany: async ({ where, data }) => {
+          const row = ledgerByKey.get(where.idempotencyKey);
+          if (row) Object.assign(row, data);
+        },
+      },
+    };
+
+    const res = await autonomousSupportService.runCompanyCycle(
+      'comp_2',
+      {},
+      {
+        prisma: mockPrisma,
+        ticketThreadService: {
+          getSettings: async () => ({ enabled: true, autoReturns: true, autoReply: false, autoShipmentConversations: false }),
+          applyReplyPolicy: ticketThreadService.applyReplyPolicy,
+        },
+        listAgents: async () => [{ id: 'agent_y', name: 'ياسمين', role: 'CUSTOMER_SUPPORT', status: 'ACTIVE' }],
+        chatWithAgent: async () => ({ success: true, reply: 'فحصت فقط ولم أحفظ' }),
+      }
+    );
+
+    assert.equal(res.processed.returns, 0);
+    const ledgerRow = ledgerByKey.get('autosupport:v2:ret:comp_2:ret_unwritten');
+    assert.equal(ledgerRow.status, 'FAILED');
+  }
+
+  // 5. scheduleCompanyCycle debounces duplicate triggers
   {
     let calls = 0;
     const first = autonomousSupportService.scheduleCompanyCycle(
       'comp_sched',
       { delayMs: 25 },
-      {
-        ticketThreadService: { getSettings: async () => { calls++; return { enabled: false }; } },
-      }
+      { ticketThreadService: { getSettings: async () => { calls++; return { enabled: false }; } } }
     );
     const second = autonomousSupportService.scheduleCompanyCycle(
       'comp_sched',
       { delayMs: 25 },
-      {
-        ticketThreadService: { getSettings: async () => { calls++; return { enabled: false }; } },
-      }
+      { ticketThreadService: { getSettings: async () => { calls++; return { enabled: false }; } } }
     );
     assert.equal(first, true);
     assert.equal(second, false);

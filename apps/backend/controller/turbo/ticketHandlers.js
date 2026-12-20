@@ -430,6 +430,7 @@ const replyToTicket = async (req, res) => {
     const imageFile = req.file || (Array.isArray(req.files) ? (req.files.find(f => /image|media|file|attachment|screenshot/i.test(f.fieldname)) || req.files[0]) : null);
     if (!id) return res.status(400).json({ success: false, error: 'Ticket ID is required', message: 'معرف التذكرة مطلوب' });
 
+    const agentAttr = extractVerifiedAgentIdentity(req);
     let finalMessage = (message || content || '').trim();
     if (!finalMessage) {
       if (imageFile) {
@@ -437,11 +438,8 @@ const replyToTicket = async (req, res) => {
       } else {
         return res.status(400).json({ success: false, error: 'Message or image is required', message: 'يرجى كتابة رد أو إرفاق صورة' });
       }
-    } else {
-      const agentAttr = extractVerifiedAgentIdentity(req);
-      if (agentAttr.isAiAgent && agentAttr.agentName) {
-        finalMessage = appendAgentSignature(finalMessage, agentAttr.agentName);
-      }
+    } else if (agentAttr.isAiAgent && agentAttr.agentName) {
+      finalMessage = appendAgentSignature(finalMessage, agentAttr.agentName);
     }
 
     const activeCompanyId = resolveCompanyId(req);
@@ -497,6 +495,46 @@ const replyToTicket = async (req, res) => {
         error: lastErrorMessage || 'فشل إرسال الرد على التذكرة في Turbo',
         message: lastErrorMessage || 'فشل إرسال الرد على التذكرة في Turbo'
       });
+    }
+
+    // Mirror Turbo reply into local CarrierTicket inbox so /shipping/carrier-inbox stays in sync immediately
+    if (successfulCompanyId) {
+      try {
+        const prisma = getSharedPrismaClient();
+        const ticketThreadService = require('../../services/shipping/ticketThreadService');
+        const thread = await prisma.carrierTicket.findUnique({
+          where: {
+            companyId_providerKey_externalId: {
+              companyId: successfulCompanyId,
+              providerKey: 'TURBO',
+              externalId: String(id),
+            },
+          },
+          select: { id: true },
+        });
+        if (thread) {
+          const authorName =
+            agentAttr.isAiAgent && agentAttr.agentName
+              ? `${agentAttr.agentName} (AI)`
+              : req.user?.name ||
+                [req.user?.firstName, req.user?.lastName].filter(Boolean).join(' ').trim() ||
+                'المتجر';
+          await ticketThreadService.appendMessage(thread.id, {
+            companyId: successfulCompanyId,
+            direction: 'OUTBOUND',
+            externalId: String(successResult?.data?.id || successResult?.id || `turbo-out-${Date.now()}`),
+            body: finalMessage,
+            authorName,
+            sentAt: new Date(),
+          });
+          await prisma.carrierTicket.update({
+            where: { id: thread.id },
+            data: { unreadCount: 0, status: 'RESOLVED' },
+          });
+        }
+      } catch (mirrorErr) {
+        console.warn('[TURBO-CONTROLLER] Mirror ticket reply to CarrierInbox skipped:', mirrorErr.message);
+      }
     }
 
     res.json({ success: true, data: successResult, message: 'تم إرسال الرد بنجاح' });
