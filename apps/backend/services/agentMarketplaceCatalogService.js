@@ -301,6 +301,17 @@ const BUILTIN_AGENT_META = {
     position: 'وكيل تصميم صور السوشيال ميديا',
     summary: 'توليد وتجهيز الصور الإعلانية ومنشورات السوشيال ميديا المتوافقة مع هوية المتجر.',
   },
+  'content-analytics-agent': {
+    category: 'marketing',
+    kind: 'solo',
+    tier: 'free',
+    priceMonthly: 0,
+    channels: ['dashboard'],
+    department: 'marketing',
+    sortOrder: 112,
+    position: 'محللة نتائج المحتوى والنشر عبر المنصات',
+    summary: 'تحليل أداء المنشورات والمشاهدات والتفاعل وأوقات النشر وأتمتة التعليقات عبر فيسبوك وإنستجرام وتيك توك ويوتيوب.',
+  },
   'browser-copilot-agent': {
     category: 'executive',
     kind: 'solo',

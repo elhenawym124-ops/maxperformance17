@@ -171,9 +171,9 @@ def test_app_cards_zero_forbidden_promise_or_discount_phrases():
 # 1. App Cards Unit Tests
 # ===========================================================================
 
-def test_app_cards_total_count_is_38():
-    """Verify that APP_CARDS contains exactly 38 application cards (27 original + 11 bundle additions)."""
-    assert len(APP_CARDS) == 38, f"Expected exactly 38 cards, found {len(APP_CARDS)}"
+def test_app_cards_total_count_is_39():
+    """Verify that APP_CARDS contains exactly 39 application cards (27 original + 11 bundle additions + social-publishing)."""
+    assert len(APP_CARDS) == 39, f"Expected exactly 39 cards, found {len(APP_CARDS)}"
 
 
 def test_all_17_store_complete_bundle_slugs_have_cards():
@@ -189,7 +189,7 @@ def test_all_17_store_complete_bundle_slugs_have_cards():
 
 def test_every_card_has_exact_five_questions_and_non_empty_metadata():
     """Every single card in APP_CARDS must have exactly 5 questions and non-empty screens, limits, name_ar, summary_ar."""
-    assert len(APP_CARDS) == 38, f"Expected 38 cards, got {len(APP_CARDS)}"
+    assert len(APP_CARDS) == 39, f"Expected 39 cards, got {len(APP_CARDS)}"
     for slug, card in APP_CARDS.items():
         assert card.get("name_ar"), f"Slug '{slug}' has empty name_ar"
         assert _has_arabic(card["name_ar"]), f"Slug '{slug}' name_ar is not Arabic"
@@ -248,10 +248,10 @@ def test_get_app_card_nonexistent_returns_none():
 
 
 def test_list_app_slugs_returns_sorted_list():
-    """list_app_slugs() must return a sorted list containing all 38 required slugs."""
+    """list_app_slugs() must return a sorted list containing all 39 required slugs."""
     slugs = list_app_slugs()
     assert isinstance(slugs, list)
-    assert len(slugs) == 38, f"Expected 38 slugs, got {len(slugs)}"
+    assert len(slugs) == 39, f"Expected 39 slugs, got {len(slugs)}"
     assert slugs == sorted(slugs)
     for req in REQUIRED_APP_SLUGS:
         assert req in slugs, f"Required slug '{req}' missing from list_app_slugs()"

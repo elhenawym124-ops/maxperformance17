@@ -57,6 +57,11 @@ async function mockCall(config) {
                 default: { url: 'https://example.com/mock-avatar.png' },
               },
             },
+            statistics: {
+              viewCount: '12500',
+              subscriberCount: '1420',
+              videoCount: '18',
+            },
             contentDetails: {
               relatedPlaylists: {
                 uploads: 'UU' + String(channelId).replace(/^UC/, ''),
@@ -167,6 +172,12 @@ async function mockCall(config) {
           snippet: {
             title: `QA Video ${vidId}`,
             description: 'Uploaded via QA',
+            publishedAt: new Date(Date.now() - idx * 86400000).toISOString(),
+          },
+          statistics: {
+            viewCount: String((idx + 1) * 450),
+            likeCount: String((idx + 1) * 32),
+            commentCount: String((idx + 1) * 7),
           },
           contentDetails: {
             duration: mockDurations[vidId] || `PT${(idx + 1) * 10}M00S`,

@@ -7,6 +7,10 @@ router.get('/targets', verifyToken.authenticateToken, controller.getTargets);
 router.get('/stats', verifyToken.authenticateToken, controller.getStats);
 router.get('/calendar', verifyToken.authenticateToken, controller.getCalendar);
 router.get('/analytics', verifyToken.authenticateToken, controller.getAnalytics);
+router.get('/analytics/overview', verifyToken.authenticateToken, controller.getAnalyticsOverview);
+router.get('/analytics/posts', verifyToken.authenticateToken, controller.getAnalyticsPosts);
+router.get('/analytics/post-detail', verifyToken.authenticateToken, controller.getAnalyticsPostDetail);
+router.get('/analytics/automations', verifyToken.authenticateToken, controller.getAnalyticsAutomations);
 router.get('/readiness', verifyToken.authenticateToken, controller.getReadiness);
 
 router.get('/posts', verifyToken.authenticateToken, controller.listPosts);

@@ -141,6 +141,12 @@ ADVANCED_TOOL_NAMES: set[str] = {
     # Store Suite (Complete Store Bundle)
     "unified_inbox_manage",
     "facebook_pages_connected_list",
+    # Content & Publishing Analytics (/publishing)
+    "content_analytics_overview",
+    "content_top_posts",
+    "content_post_detail",
+    "content_automation_performance",
+    "content_publishing_readiness",
     # Carrier ticket threads & customer answering (shipping-agent T26)
     "shipping_thread_list",
     "shipping_thread_get",
@@ -487,6 +493,11 @@ support_ticket_link_tool = _registry.resolve("support_ticket_link")
 help_guide_tool = _registry.resolve("help_guide")
 web_search_tool = _registry.resolve("web_search")
 web_fetch_tool = _registry.resolve("web_fetch")
+content_analytics_overview_tool = _registry.resolve("content_analytics_overview")
+content_top_posts_tool = _registry.resolve("content_top_posts")
+content_post_detail_tool = _registry.resolve("content_post_detail")
+content_automation_performance_tool = _registry.resolve("content_automation_performance")
+content_publishing_readiness_tool = _registry.resolve("content_publishing_readiness")
 
 # Backward-compatible re-exports of Input models from definitions modules.
 from src.tools.definitions.web import (  # noqa: E402 F401

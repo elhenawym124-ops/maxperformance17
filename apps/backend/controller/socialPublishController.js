@@ -1,6 +1,7 @@
 const socialPublishService = require('../services/social/socialPublishService');
 const socialTargetsService = require('../services/social/socialTargetsService');
 const socialPlatformReadiness = require('../services/social/socialPlatformReadiness');
+const socialContentAnalyticsService = require('../services/social/socialContentAnalyticsService');
 
 function companyIdOf(req) {
   return req.user?.companyId || null;
@@ -193,6 +194,71 @@ const getStats = async (req, res) => {
   }
 };
 
+const getAnalyticsOverview = async (req, res) => {
+  const companyId = companyIdOf(req);
+  if (!companyId) return res.status(401).json({ success: false, error: 'غير مصرح' });
+
+  try {
+    const data = await socialContentAnalyticsService.getOverview({
+      companyId,
+      days: req.query.days,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return fail(res, error, 'تعذر تحميل ملخص تحليلات المحتوى');
+  }
+};
+
+const getAnalyticsPosts = async (req, res) => {
+  const companyId = companyIdOf(req);
+  if (!companyId) return res.status(401).json({ success: false, error: 'غير مصرح' });
+
+  try {
+    const data = await socialContentAnalyticsService.getTopContent({
+      companyId,
+      days: req.query.days,
+      platform: req.query.platform,
+      sortBy: req.query.sortBy,
+      limit: req.query.limit,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return fail(res, error, 'تعذر تحميل ترتيب أداء المنشورات');
+  }
+};
+
+const getAnalyticsPostDetail = async (req, res) => {
+  const companyId = companyIdOf(req);
+  if (!companyId) return res.status(401).json({ success: false, error: 'غير مصرح' });
+
+  try {
+    const data = await socialContentAnalyticsService.getPostPerformance({
+      companyId,
+      postId: req.query.postId || null,
+      platform: req.query.platform || null,
+      externalId: req.query.externalId || null,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return fail(res, error, 'تعذر تحميل تفاصيل أداء المنشور');
+  }
+};
+
+const getAnalyticsAutomations = async (req, res) => {
+  const companyId = companyIdOf(req);
+  if (!companyId) return res.status(401).json({ success: false, error: 'غير مصرح' });
+
+  try {
+    const data = await socialContentAnalyticsService.getAutomationAnalytics({
+      companyId,
+      days: req.query.days,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return fail(res, error, 'تعذر تحميل تحليلات أتمتة التفاعل');
+  }
+};
+
 module.exports = {
   getTargets,
   createPost,
@@ -201,6 +267,10 @@ module.exports = {
   getPost,
   getCalendar,
   getAnalytics,
+  getAnalyticsOverview,
+  getAnalyticsPosts,
+  getAnalyticsPostDetail,
+  getAnalyticsAutomations,
   getReadiness,
   publishNow,
   cancelPost,

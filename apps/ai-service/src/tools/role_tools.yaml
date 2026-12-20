@@ -26,6 +26,12 @@ roles:
     - conversion_tools_read
     - conversion_tool_toggle
     - conversion_tool_set_threshold
+    - content_analytics_overview
+    - content_top_posts
+    - content_post_detail
+    - content_automation_performance
+    - content_publishing_readiness
+    - facebook_pages_connected_list
     - payment_settings_read
     - shipping_rates
     - shipping_company_governorates
@@ -73,6 +79,11 @@ roles:
     - returns_settings_manage
     - unified_inbox_manage
     - facebook_pages_connected_list
+    - content_analytics_overview
+    - content_top_posts
+    - content_post_detail
+    - content_automation_performance
+    - content_publishing_readiness
     - whatsapp_send
     - orders_campaign_attribution_report
     - facebook_ad_account_info
@@ -289,6 +300,12 @@ roles:
     - conversion_tools_read
     - conversion_tool_toggle
     - conversion_tool_set_threshold
+    - content_analytics_overview
+    - content_top_posts
+    - content_post_detail
+    - content_automation_performance
+    - content_publishing_readiness
+    - facebook_pages_connected_list
     - handoff_to_agent
 
 
@@ -313,6 +330,12 @@ roles:
     - conversion_tools_read
     - conversion_tool_toggle
     - conversion_tool_set_threshold
+    - content_analytics_overview
+    - content_top_posts
+    - content_post_detail
+    - content_automation_performance
+    - content_publishing_readiness
+    - facebook_pages_connected_list
 
   MEDIA_BUYER:
     - product_search
@@ -341,6 +364,11 @@ roles:
     - facebook_ad_update_budget
     - facebook_ad_search_targeting
     - facebook_ad_inspect_targeting
+    - content_analytics_overview
+    - content_top_posts
+    - content_post_detail
+    - content_automation_performance
+    - content_publishing_readiness
 
 
 
@@ -509,6 +537,12 @@ roles:
     - conversion_tools_read
     - conversion_tool_toggle
     - conversion_tool_set_threshold
+    - content_analytics_overview
+    - content_top_posts
+    - content_post_detail
+    - content_automation_performance
+    - content_publishing_readiness
+    - facebook_pages_connected_list
     - payment_settings_read
     - payment_methods_configure
 
@@ -567,6 +601,12 @@ roles:
     - conversion_tools_read
     - conversion_tool_toggle
     - conversion_tool_set_threshold
+    - content_analytics_overview
+    - content_top_posts
+    - content_post_detail
+    - content_automation_performance
+    - content_publishing_readiness
+    - facebook_pages_connected_list
     - payment_settings_read
     - payment_methods_configure
     - session_search
@@ -631,6 +671,12 @@ roles:
     - conversion_tools_read
     - conversion_tool_toggle
     - conversion_tool_set_threshold
+    - content_analytics_overview
+    - content_top_posts
+    - content_post_detail
+    - content_automation_performance
+    - content_publishing_readiness
+    - facebook_pages_connected_list
     - discount_create_draft
     - coupon_validate
     - lead_score
@@ -675,6 +721,12 @@ roles:
     - conversion_tools_read
     - conversion_tool_toggle
     - conversion_tool_set_threshold
+    - content_analytics_overview
+    - content_top_posts
+    - content_post_detail
+    - content_automation_performance
+    - content_publishing_readiness
+    - facebook_pages_connected_list
     - discount_create_draft
     - coupon_validate
     - shipping_rates
@@ -792,3 +844,24 @@ roles:
     - handoff_to_agent
     - record_learned_rule
     - manage_agent_skill
+
+  CONTENT_ANALYST:
+    - content_analytics_overview
+    - content_top_posts
+    - content_post_detail
+    - content_automation_performance
+    - content_publishing_readiness
+    - facebook_pages_connected_list
+    - orders_campaign_attribution_report
+    - sales_revenue
+    - company_snapshot
+    - product_search
+    - product_top_selling
+    - product_performance
+    - competitor_get_ads
+    - competitor_search
+    - unified_inbox_manage
+    - audit_read
+    - session_search
+    - manage_todo
+    - handoff_to_agent

@@ -1,0 +1,50 @@
+{
+  "slug": "content-analytics-agent",
+  "name": "ليلى — محللة نتائج المحتوى والنشر",
+  "role": "CONTENT_ANALYST",
+  "version": "1.0.0",
+  "modelPolicy": {
+    "default": "deepseek-flash",
+    "fallback": "groq/openai/gpt-oss-120b"
+  },
+  "instructions": {
+    "agents": "AGENTS.md",
+    "soul": "SOUL.md",
+    "tools": "TOOLS.md",
+    "persona": "PERSONA.md"
+  },
+  "personaMeta": {
+    "language": "arabic",
+    "dialect": "egyptian",
+    "tone": "analytical",
+    "formality": "semi-formal"
+  },
+  "guardrails": {
+    "requireDraftOrders": false,
+    "singleQuestionPerTurn": false
+  },
+  "allowedTools": [
+    "content_analytics_overview",
+    "content_top_posts",
+    "content_post_detail",
+    "content_automation_performance",
+    "content_publishing_readiness",
+    "facebook_pages_connected_list",
+    "orders_campaign_attribution_report",
+    "sales_revenue",
+    "product_top_selling",
+    "competitor_get_ads",
+    "handoff_to_agent"
+  ],
+  "allowedSkills": [
+    "content-results-analysis",
+    "campaign-report"
+  ],
+  "channels": [
+    "dashboard"
+  ],
+  "budget": {
+    "dailyUsd": 3,
+    "maxToolCallsPerRun": 8
+  }
+}

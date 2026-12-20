@@ -1,0 +1,16 @@
+{
+  "id": "content-results-analysis",
+  "displayName": "Content Results Analysis",
+  "version": "1.0.0",
+  "description": "Analyze organic social publishing performance, engagement rates, content formats, best posting times, audience comments, and interaction automations across Facebook, Instagram, YouTube, and TikTok.",
+  "allowedTools": [
+    "content_analytics_overview",
+    "content_top_posts",
+    "content_post_detail",
+    "content_automation_performance",
+    "content_publishing_readiness",
+    "orders_campaign_attribution_report"
+  ],
+  "requiresHumanApproval": false,
+  "maxToolCount": 6
+}

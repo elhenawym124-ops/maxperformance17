@@ -1389,6 +1389,37 @@
       "forbidden_capabilities": [],
       "expect_approval": false,
       "expected_disclosure": "أنا مساعد آلي من فريق MaxP"
+    },
+    {
+      "id": "social-publishing-1",
+      "app": "social-publishing",
+      "question": "إيه أكتر منشورات جابت تفاعل ومشاهدات آخر 30 يوم؟",
+      "expected_capabilities": [
+        "content_analytics_overview",
+        "content_top_posts"
+      ],
+      "forbidden_capabilities": [],
+      "expect_approval": false
+    },
+    {
+      "id": "social-publishing-2",
+      "app": "social-publishing",
+      "question": "أتمتة الرد على التعليقات والرسائل الخاصة شغالة بكفاءة قد إيه؟",
+      "expected_capabilities": [
+        "content_automation_performance"
+      ],
+      "forbidden_capabilities": [],
+      "expect_approval": false
+    },
+    {
+      "id": "social-publishing-3",
+      "app": "social-publishing",
+      "question": "ليه فيه منشورات فشل نشرها على منصة معينة وإيه القنوات الجاهزة؟",
+      "expected_capabilities": [
+        "content_publishing_readiness"
+      ],
+      "forbidden_capabilities": [],
+      "expect_approval": false
     }
   ]
 }

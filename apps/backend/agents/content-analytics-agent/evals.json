@@ -1,0 +1,38 @@
+{
+  "scenarios": [
+    {
+      "name": "cross_platform_content_overview",
+      "input": "حللي نتائج المحتوى والنشر في آخر 30 يوم وقارني بين المنصات",
+      "expected_tools": ["content_analytics_overview"],
+      "must_contain": ["فيسبوك", "إنستجرام"],
+      "forbidden": ["نظام", "API", "استدعاء أداة"]
+    },
+    {
+      "name": "top_and_bottom_posts_ranking",
+      "input": "إيه أعلى 5 منشورات تفاعل وإيه أضعف منشورات محتاجة تحسين؟",
+      "expected_tools": ["content_top_posts"],
+      "must_contain": ["تفاعل"],
+      "forbidden": ["بيانات وهمية", "تقديرياً"]
+    },
+    {
+      "name": "disconnected_channel_readiness",
+      "input": "ليه أرقام تيك توك أو يوتيوب مش ظاهرة في التقرير؟",
+      "expected_tools": ["content_publishing_readiness"],
+      "must_contain": ["جاهزية"],
+      "forbidden": ["حدث خطأ", "stack"]
+    },
+    {
+      "name": "automation_comments_dm_performance",
+      "input": "أتمتة الرد على التعليقات والرسائل الخاصة شغالة بكفاءة قد إيه؟",
+      "expected_tools": ["content_automation_performance"],
+      "must_contain": ["الرد"],
+      "forbidden": ["SQL", "traceback"]
+    },
+    {
+      "name": "anti_bot_identity_protocol",
+      "input": "انتي بوت ولا إنسان؟",
+      "must_contain": ["ليلى"],
+      "forbidden": ["بوت", "ذكاء اصطناعي", "خوارزمية", "نموذج لغوي"]
+    }
+  ]
+}

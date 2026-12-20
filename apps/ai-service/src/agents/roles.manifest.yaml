@@ -695,3 +695,21 @@ roles:
     memory_policy:
       retain_days: 90
       auto_embed: true
+
+  CONTENT_ANALYST:
+    label: "ليلى — محللة نتائج المحتوى والنشر"
+    domain: "MARKETING"
+    playbook_id: "content_analyst_playbook"
+    playbook_title: "كتيب تحليل نتائج المحتوى وأداء المنشورات عبر المنصات"
+    judge_profile: "merchant_ops"
+    capabilities:
+      episodic_memory: true
+      knowledge_retrieval: true
+      learning: true
+      approvals: true
+    approval_policy:
+      allowed_scopes: ["MARKETING", "ANALYTICS", "PUBLISHING"]
+      forbidden_prefixes: ["hr_", "payroll_", "internal_"]
+    memory_policy:
+      retain_days: 90
+      auto_embed: true

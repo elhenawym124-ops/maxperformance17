@@ -42,6 +42,7 @@ _TOOL_DOMAIN_PREFIXES: tuple[tuple[str, str], ...] = (
     ("order", "orders"),
     ("customer", "crm"),
     ("sales_", "analytics"),
+    ("content_", "analytics"),
     ("company_snapshot", "analytics"),
     ("discount", "discounts"),
     ("coupon", "discounts"),

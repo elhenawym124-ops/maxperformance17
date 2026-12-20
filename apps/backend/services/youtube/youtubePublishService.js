@@ -28,6 +28,7 @@ const STATUS_MAP = {
 
 const RESUMABLE_UPLOAD_BASE = 'https://www.googleapis.com/upload/youtube/v3/videos';
 const YOUTUBE_VIDEOS_API = 'https://www.googleapis.com/youtube/v3/videos';
+const YOUTUBE_CHANNELS_API = 'https://www.googleapis.com/youtube/v3/channels';
 const DEFAULT_MAX_UPLOADS_PER_DAY = 10;
 
 function startOfToday() {
@@ -489,6 +490,196 @@ async function updateScheduledVideo({ companyId, id, title, description, tags, p
   });
 }
 
+function toInt(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/**
+ * Fetch YouTube channel statistics and per-video performance (views, likes, comments)
+ * for videos published through the platform.
+ */
+async function getChannelAndVideoAnalytics({ companyId, limit = 25 } = {}) {
+  if (!companyId) {
+    return { connected: false, reason: 'companyId is required', channel: null, summary: null, videos: [] };
+  }
+
+  const db = prisma();
+  let accessToken;
+  let account;
+  try {
+    const resolved = await getAccountAccessToken(companyId);
+    account = resolved.account;
+    accessToken = resolved.accessToken;
+  } catch (err) {
+    return {
+      connected: false,
+      reason: err?.message || 'اربط قناة YouTube أولاً',
+      code: err?.code || 'NO_ACCOUNT',
+      channel: null,
+      summary: null,
+      videos: [],
+    };
+  }
+
+  const safeLimit = Math.min(Math.max(Number(limit) || 25, 1), 50);
+  const headers = { Authorization: `Bearer ${accessToken}` };
+
+  let channel = {
+    channelId: account.channelId,
+    channelTitle: account.channelTitle || account.channelId,
+    avatarUrl: account.avatarUrl || null,
+    subscriberCount: null,
+    totalViewCount: null,
+    videoCount: null,
+  };
+
+  try {
+    const chRes = await youtubeTransport.call({
+      method: 'GET',
+      url: `${YOUTUBE_CHANNELS_API}?part=snippet,statistics&mine=true`,
+      headers,
+    });
+    const chItem = chRes?.data?.items?.[0];
+    if (chItem) {
+      channel = {
+        channelId: chItem.id || account.channelId,
+        channelTitle: chItem.snippet?.title || account.channelTitle || account.channelId,
+        avatarUrl: chItem.snippet?.thumbnails?.default?.url || account.avatarUrl || null,
+        subscriberCount: toInt(chItem.statistics?.subscriberCount),
+        totalViewCount: toInt(chItem.statistics?.viewCount),
+        videoCount: toInt(chItem.statistics?.videoCount),
+      };
+    }
+  } catch (err) {
+    // Non-fatal: continue to video-level stats if channel call fails
+  }
+
+  const [ytRows, targetRows] = await Promise.all([
+    db.youTubeVideo.findMany({
+      where: { companyId, status: 'PUBLISHED', youtubeVideoId: { not: null } },
+      orderBy: { publishedAt: 'desc' },
+      take: safeLimit,
+      select: {
+        id: true,
+        youtubeVideoId: true,
+        title: true,
+        description: true,
+        publishedAt: true,
+      },
+    }),
+    db.socialPostTarget
+      ? db.socialPostTarget.findMany({
+          where: { companyId, platform: 'YOUTUBE', status: 'PUBLISHED', externalId: { not: null } },
+          orderBy: { publishedAt: 'desc' },
+          take: safeLimit,
+          select: {
+            postId: true,
+            externalId: true,
+            permalink: true,
+            publishedAt: true,
+          },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const localByVideoId = new Map();
+  for (const row of ytRows || []) {
+    if (row.youtubeVideoId && !localByVideoId.has(row.youtubeVideoId)) {
+      localByVideoId.set(row.youtubeVideoId, {
+        localId: row.id,
+        title: row.title,
+        description: row.description,
+        publishedAt: row.publishedAt,
+      });
+    }
+  }
+  for (const t of targetRows || []) {
+    if (t.externalId && !localByVideoId.has(t.externalId)) {
+      localByVideoId.set(t.externalId, {
+        postId: t.postId,
+        permalink: t.permalink,
+        publishedAt: t.publishedAt,
+      });
+    }
+  }
+
+  const videoIds = Array.from(localByVideoId.keys()).slice(0, safeLimit);
+  if (!videoIds.length) {
+    return {
+      connected: true,
+      channel,
+      summary: {
+        trackedVideos: 0,
+        totalViews: 0,
+        totalLikes: 0,
+        totalComments: 0,
+        avgEngagementRatePct: 0,
+      },
+      videos: [],
+    };
+  }
+
+  let ytItems = [];
+  let warning = null;
+  try {
+    const vidRes = await youtubeTransport.call({
+      method: 'GET',
+      url: `${YOUTUBE_VIDEOS_API}?part=snippet,statistics,status&id=${encodeURIComponent(videoIds.join(','))}`,
+      params: { id: videoIds.join(',') },
+      headers,
+    });
+    ytItems = Array.isArray(vidRes?.data?.items) ? vidRes.data.items : [];
+  } catch (err) {
+    warning = err?.response?.data?.error?.message || err?.message || 'تعذر جلب إحصائيات فيديوهات YouTube';
+  }
+
+  const videos = ytItems.map((item) => {
+    const stats = item.statistics || {};
+    const viewCount = toInt(stats.viewCount);
+    const likeCount = toInt(stats.likeCount);
+    const commentCount = toInt(stats.commentCount);
+    const engagementTotal = likeCount + commentCount;
+    const engagementRatePct = viewCount > 0 ? Number(((engagementTotal / viewCount) * 100).toFixed(2)) : 0;
+    const local = localByVideoId.get(item.id) || {};
+    return {
+      videoId: item.id,
+      postId: local.postId || null,
+      title: item.snippet?.title || local.title || item.id,
+      description: item.snippet?.description || local.description || '',
+      publishedAt: item.snippet?.publishedAt || local.publishedAt || null,
+      privacyStatus: item.status?.privacyStatus || null,
+      permalink: local.permalink || `https://youtu.be/${item.id}`,
+      viewCount,
+      likeCount,
+      commentCount,
+      engagementTotal,
+      engagementRatePct,
+    };
+  });
+
+  const totalViews = videos.reduce((sum, v) => sum + v.viewCount, 0);
+  const totalLikes = videos.reduce((sum, v) => sum + v.likeCount, 0);
+  const totalComments = videos.reduce((sum, v) => sum + v.commentCount, 0);
+  const avgEngagementRatePct = totalViews > 0
+    ? Number((((totalLikes + totalComments) / totalViews) * 100).toFixed(2))
+    : 0;
+
+  return {
+    connected: true,
+    channel,
+    summary: {
+      trackedVideos: videos.length,
+      totalViews,
+      totalLikes,
+      totalComments,
+      avgEngagementRatePct,
+    },
+    videos,
+    ...(warning ? { warning } : {}),
+  };
+}
+
 module.exports = {
   STATUS_MAP,
   DEFAULT_MAX_UPLOADS_PER_DAY,
@@ -502,4 +693,5 @@ module.exports = {
   cancel,
   retry,
   updateScheduledVideo,
+  getChannelAndVideoAnalytics,
 };

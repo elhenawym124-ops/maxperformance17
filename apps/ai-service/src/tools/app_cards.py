@@ -549,6 +549,23 @@ APP_CARDS: dict[str, dict[str, Any]] = {
             "أي نشر إعلان بيمر على موافقة قبل التنفيذ",
         ],
     },
+    "social-publishing": {
+        "name_ar": "مركز النشر وتحليل المحتوى",
+        "summary_ar": "نشر وجدولة المحتوى الموحد عبر فيسبوك وإنستجرام وتيك توك ويوتيوب وتليجرام وواتساب، مع تقويم المحتوى وأتمتة التفاعل وتحليلات الأداء.",
+        "screens": ["/publishing", "/publishing/calendar", "/publishing/library", "/publishing/analytics", "/publishing/interactions", "/publishing/templates", "/publishing/channels"],
+        "top_questions": [
+            "إيه أكتر منشورات جابت تفاعل ومشاهدات آخر 30 يوم؟",
+            "أي نوع محتوى شغال أحسن عندي (فيديو ولا صور ولا نصوص)؟",
+            "إيه أفضل أيام وساعات النشر بناءً على التفاعل الفعلي؟",
+            "أتمتة الرد على التعليقات والرسائل الخاصة شغالة بكفاءة قد إيه؟",
+            "ليه فيه منشورات فشل نشرها على منصة معينة وإيه القنوات الجاهزة؟",
+        ],
+        "capability_domains": ["analytics", "social", "publishing", "marketing"],
+        "limits": [
+            "مقاييس التفاعل الحية تعتمد على ربط القنوات ومنح صلاحيات القراءة (مثل read_insights في فيسبوك و video.list في تيك توك)",
+            "تيك توك بدون صلاحية video.list يعرض قائمة الفيديوهات بدون عدادات التفاعل",
+        ],
+    },
 }
 
 # Legacy and common aliases to map to canonical app cards
