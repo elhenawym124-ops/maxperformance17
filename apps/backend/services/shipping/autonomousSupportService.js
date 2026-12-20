@@ -27,6 +27,7 @@ const MAX_SHIP_CONVS_PER_CYCLE = 4;
 const MAX_TICKETS_PER_CYCLE = 4;
 
 const inFlightCompanies = new Set();
+const scheduledCompanyTimers = new Map();
 
 function parseSettingsObject(raw) {
   if (!raw) return {};
@@ -464,6 +465,27 @@ async function runEnabledCompanies(deps = {}) {
   return { success: true, ranCompanies: results.length, results };
 }
 
+function scheduleCompanyCycle(companyId, options = {}, deps = {}) {
+  if (!companyId) return false;
+  if (scheduledCompanyTimers.has(companyId) || inFlightCompanies.has(companyId)) {
+    return false;
+  }
+
+  const delayMs = Math.max(0, Math.min(Number(options.delayMs) || 5000, 60000));
+  const timer = setTimeout(() => {
+    scheduledCompanyTimers.delete(companyId);
+    runCompanyCycle(companyId, options, deps).catch((err) => {
+      console.warn(`[AUTONOMOUS-SUPPORT] Scheduled cycle failed for ${companyId}:`, err.message);
+    });
+  }, delayMs);
+
+  if (typeof timer.unref === 'function') {
+    timer.unref();
+  }
+  scheduledCompanyTimers.set(companyId, timer);
+  return true;
+}
+
 module.exports = {
   resolveSupportAgentFromList,
   resolveSupportAgent,
@@ -471,4 +493,5 @@ module.exports = {
   buildAutonomousPrompt,
   runCompanyCycle,
   runEnabledCompanies,
+  scheduleCompanyCycle,
 };

@@ -179,6 +179,12 @@ async function evaluate(companyId) {
                   trackingNumber: shipment.trackingNumber || shipment.barcode
                 }
               });
+              try {
+                const { scheduleCompanyCycle } = require('./autonomousSupportService');
+                scheduleCompanyCycle(companyId, { delayMs: 5000 });
+              } catch (_) {
+                // Non-blocking autonomous trigger
+              }
             }
           } catch (retErr) {
             console.warn('[RTO-SERVICE] Optional ReturnRequest creation skipped:', retErr.message);

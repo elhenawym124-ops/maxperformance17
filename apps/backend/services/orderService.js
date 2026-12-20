@@ -3462,6 +3462,13 @@ class OrderService {
         }
       });
 
+      try {
+        const { scheduleCompanyCycle } = require('./shipping/autonomousSupportService');
+        scheduleCompanyCycle(order.companyId, { delayMs: 5000 });
+      } catch (_) {
+        // Non-blocking autonomous trigger
+      }
+
     } catch (error) {
       if (error.code === 'P2002') {
         return;

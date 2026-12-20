@@ -529,6 +529,12 @@ async function ensureShippingReturnRequestsSynced(companyId) {
                 data: records,
                 skipDuplicates: true
             });
+            try {
+                const { scheduleCompanyCycle } = require('../services/shipping/autonomousSupportService');
+                scheduleCompanyCycle(companyId, { delayMs: 5000 });
+            } catch (_) {
+                // Non-blocking autonomous trigger
+            }
         }
     } catch (e) {
         console.error('⚠️ [RETURN-AUTO-SYNC] Error auto-syncing shipping returns:', e.message);
@@ -820,7 +826,15 @@ exports.createReturnRequest = async (req, res) => {
         await logReturnActivity(getPrisma(), request.id, req.user?.id, 'CREATED', 'Return request created');
 
         // Try auto-approval
-        const finalRequest = await tryAutoApprove(getPrisma(), request, req.user.effectiveCompanyId || req.user.companyId);
+        const finalRequest = await tryAutoApprove(getPrisma(), request, effectiveCompanyId);
+        if (!finalRequest?.isReviewed) {
+            try {
+                const { scheduleCompanyCycle } = require('../services/shipping/autonomousSupportService');
+                scheduleCompanyCycle(effectiveCompanyId, { delayMs: 5000 });
+            } catch (_) {
+                // Non-blocking autonomous trigger
+            }
+        }
 
         res.json(finalRequest);
     } catch (error) {

@@ -167,6 +167,29 @@ async function runTests() {
     assert.equal(notifications.length, 1);
   }
 
+  // 4. scheduleCompanyCycle debounces duplicate triggers and runs promptly after delayMs
+  {
+    let calls = 0;
+    const first = autonomousSupportService.scheduleCompanyCycle(
+      'comp_sched',
+      { delayMs: 25 },
+      {
+        ticketThreadService: { getSettings: async () => { calls++; return { enabled: false }; } },
+      }
+    );
+    const second = autonomousSupportService.scheduleCompanyCycle(
+      'comp_sched',
+      { delayMs: 25 },
+      {
+        ticketThreadService: { getSettings: async () => { calls++; return { enabled: false }; } },
+      }
+    );
+    assert.equal(first, true);
+    assert.equal(second, false);
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal(calls, 1);
+  }
+
   console.log('ALL autonomousSupportService TESTS PASSED');
 }
 
