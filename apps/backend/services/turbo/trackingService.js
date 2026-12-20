@@ -93,6 +93,40 @@ class TrackingService {
     }
   }
 
+  _extractTrackingFields(shipment, fallbackCode = '') {
+    if (!shipment || typeof shipment !== 'object') return {};
+    const status = shipment.status || shipment.status_text || 'created';
+    const rawAttempts =
+      shipment.logs ||
+      shipment.history ||
+      shipment.attempts ||
+      shipment.status_history ||
+      shipment.timeline ||
+      [];
+    const deliveryAttempts = Array.isArray(rawAttempts) ? rawAttempts : [];
+    const receivedAmount =
+      shipment.received_amount ??
+      shipment.receivedAmount ??
+      shipment.collected_amount ??
+      shipment.collectedAmount ??
+      null;
+    return {
+      code: String(shipment.code || shipment.bar_code || fallbackCode || ''),
+      status,
+      status_code: shipment.status_code || null,
+      internalStatus: status,
+      captainName: shipment.captain || shipment.captain_name || shipment.captainName || null,
+      captainPhone: shipment.captain_number1 || shipment.captain_phone || shipment.captainPhone || null,
+      captainPhone2: shipment.captain_number2 || null,
+      branchName: shipment.branch || shipment.expected_branch || shipment.branchName || null,
+      delayReason: shipment.delay_reason || shipment.delayReason || null,
+      returnReason: shipment.return_reason || shipment.returnReason || null,
+      receivedAmount: receivedAmount !== null && receivedAmount !== '' ? Number(receivedAmount) : null,
+      deliveryAttempts,
+      raw: shipment,
+    };
+  }
+
   async trackShipment(trackingNumber) {
     try {
       const apiKey = await this._client.getApiKey();
@@ -107,7 +141,7 @@ class TrackingService {
         const searchItems = searchData?.result || searchData?.data;
         if (searchData && (searchData.success === 1 || searchData.success === true) && searchItems) {
           const shipment = Array.isArray(searchItems) ? searchItems[0] : searchItems;
-          if (shipment) return { success: true, data: { code: trackingNumberStr, status: shipment.status || shipment.status_text || 'created', status_code: shipment.status_code || null, internalStatus: shipment.status || shipment.status_text || 'created', raw: shipment } };
+          if (shipment) return { success: true, data: this._extractTrackingFields(shipment, trackingNumberStr) };
         }
         return { success: false, error: 'Shipment not found in Turbo' };
       } catch (searchErr) {
@@ -119,7 +153,7 @@ class TrackingService {
       try {
         const statusResp = await axios.post(`${this._client.baseUrl}/get-status`, { authentication_key: apiKey, main_client_code: mainClientCode || 37321, from: from90, to: today }, { headers, timeout: this._client.timeout });
         const found = (statusResp.data?.data || []).find(s => String(s.code) === trackingNumberStr || String(s.bar_code) === trackingNumberStr || String(s.invoice_number) === trackingNumberStr);
-        if (found) return { success: true, data: { code: found.code, status: found.status, status_code: found.status_code, internalStatus: found.status, raw: found } };
+        if (found) return { success: true, data: this._extractTrackingFields(found, trackingNumberStr) };
       } catch (statusErr) {
         console.warn(`⚠️ [TURBO-TRACK] get-status fallback failed for ${trackingNumberStr}:`, statusErr.response?.status, statusErr.response?.data?.message || statusErr.message);
       }

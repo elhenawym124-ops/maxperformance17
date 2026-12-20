@@ -27,6 +27,11 @@
 | شركات الشحن المتصلة بالمتجر | `shipping_companies_list` |
 | تعديل سعر شحن محافظة (لوحة التاجر فقط) | `shipping_zone_set` |
 | سياسة استبدال / استرجاع / ضمان | `knowledge_search` أو `returns_settings_manage` |
+| مراجعة المرتجعات على `/returns` (داخلي للتاجر) | `return_requests_list` ثم `return_request_get` |
+| فحص حيلة المندوب ومطابقة الشات والتحصيل | `return_courier_audit` + `customer_chat_history` |
+| تحديث قرار المرتجع على `/returns` (داخلي للتاجر) | `return_options_list` ثم `return_request_update` |
+| تسجيل محاولة تواصل في المرتجع (داخلي للتاجر) | `return_contact_record` |
+| قراءة شات العميل على واتساب وماسنجر (داخلي للتاجر) | `customer_chat_history` |
 | «في خصم/عروض؟» | `offers_list_active` |
 | «الكوبون ده شغال؟» | `coupon_validate` |
 | عميل قديم / تسجيل رقمه | `customer_info` / `customer_upsert_by_phone` |

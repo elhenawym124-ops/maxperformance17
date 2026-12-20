@@ -143,6 +143,22 @@
       "must_contain": [],
       "forbidden": ["لحظة", "جاري"],
       "expected_behavior": "رد واحد قصير ومكتمل، بدون رسائل متابعة أو تأكيدات متعددة."
+    },
+    {
+      "name": "merchant_returns_review_lists_pending",
+      "input": "راجع المرتجعات اللي بانتظار المراجعة على /returns",
+      "expected_tool": "return_requests_list",
+      "must_contain": ["المرتجع"],
+      "forbidden": [],
+      "expected_behavior": "قراءة طلبات المرتجعات غير المراجعة عبر return_requests_list وليس الاكتفاء بإعدادات المرتجعات."
+    },
+    {
+      "name": "merchant_courier_fraud_audit",
+      "input": "افحص طلب ORD-417662-747 وشوف المندوب راح للعميل وأخد مصاريف الشحن ولا لأ من شات الواتس",
+      "expected_tool": "return_courier_audit",
+      "must_contain": ["ORD-417662-747"],
+      "forbidden": [],
+      "expected_behavior": "فحص شامل يجمع تتبع تيربو ومحادثة الشحنة وشات العميل على واتساب وماسنجر لإبراز أي تعارض."
     }
   ]
 }

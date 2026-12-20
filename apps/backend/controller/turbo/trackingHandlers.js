@@ -15,22 +15,48 @@ const trackShipment = async (req, res) => {
       order = await safeQuery(() => prisma.order.findFirst({
         where: {
           companyId,
-          OR: [{ turboTrackingNumber: orderId }, { turboShipmentId: orderId }],
+          OR: [{ id: orderId }, { turboTrackingNumber: orderId }, { turboShipmentId: orderId }],
         },
         include: { company: { select: { id: true, turboApiKey: true, turboEnabled: true } } },
       }), 3);
     }
-    if (!order) order = await safeQuery(() => prisma.order.findUnique({ where: { id: orderId }, include: { company: { select: { id: true, turboApiKey: true, turboEnabled: true } } } }), 3);
-    if (!order) return res.status(404).json({ success: false, error: 'Order not found', searchedValue: orderId });
-    if (order.companyId !== companyId) return res.status(403).json({ success: false, error: 'Unauthorized access to this order' });
-    if (!order.turboTrackingNumber) return res.status(400).json({ success: false, error: 'No tracking number found for this order' });
-    const turboService = new TurboService(order.company.turboApiKey, companyId);
-    const statusResult = await turboService.fetchAllStatuses();
-    if (!statusResult?.success || !statusResult.shipments.length) return res.status(400).json({ success: false, error: 'Tracking not available', message: 'لا توجد بيانات تتبع متاحة من Turbo في آخر 30 يوم' });
-    const key = order.turboShipmentId || order.turboTrackingNumber;
-    const matched = statusResult.shipments.find(s => s.code === key || s.barCode === key);
-    if (!matched) return res.status(404).json({ success: false, error: 'Shipment not found in Turbo', message: 'لم يتم العثور على الشحنة في نظام Turbo خلال آخر 30 يوم' });
-    if (matched.internalStatus !== order.turboShipmentStatus) {
+    if (!order && prisma.guestOrder?.findFirst) {
+      const guest = await safeQuery(() => prisma.guestOrder.findFirst({
+        where: {
+          companyId,
+          OR: [{ id: orderId }, { orderNumber: orderId }, { turboTrackingNumber: orderId }, { turboShipmentId: orderId }],
+        },
+        include: { company: { select: { id: true, turboApiKey: true, turboEnabled: true } } },
+      }), 3);
+      if (guest) order = { ...guest, tableType: 'GuestOrder' };
+    }
+
+    let companyApiKey = order?.company?.turboApiKey || null;
+    if (!companyApiKey) {
+      const comp = await safeQuery(() => prisma.company.findUnique({ where: { id: companyId }, select: { turboApiKey: true } }), 2);
+      companyApiKey = comp?.turboApiKey || null;
+    }
+
+    const key = order?.turboShipmentId || order?.turboTrackingNumber || (/^\d+$/.test(String(orderId || '').trim()) ? String(orderId).trim() : null);
+    if (!order && !key) return res.status(404).json({ success: false, error: 'Order not found', searchedValue: orderId });
+    if (order && order.companyId !== companyId) return res.status(403).json({ success: false, error: 'Unauthorized access to this order' });
+    if (!key) return res.status(400).json({ success: false, error: 'No tracking number found for this order' });
+
+    const turboService = new TurboService(companyApiKey, companyId);
+    let matched = null;
+    const directRes = await turboService.trackShipment(key).catch(() => null);
+    if (directRes?.success && directRes.data) {
+      matched = directRes.data;
+    }
+    if (!matched) {
+      const statusResult = await turboService.fetchAllStatuses();
+      if (statusResult?.success && statusResult.shipments?.length) {
+        matched = statusResult.shipments.find(s => String(s.code) === String(key) || String(s.barCode) === String(key)) || null;
+      }
+    }
+    if (!matched) return res.status(404).json({ success: false, error: 'Shipment not found in Turbo', message: 'لم يتم العثور على الشحنة في نظام Turbo' });
+
+    if (order && matched.internalStatus && matched.internalStatus !== order.turboShipmentStatus) {
       const upd = { turboShipmentStatus: matched.internalStatus, turboMetadata: serializeTurboMetadata(order.turboMetadata, matched.raw || matched), updatedAt: new Date() };
       let trackedStatus = null;
       if (matched.internalStatus === 'delivered') { upd.status = 'DELIVERED'; upd.paymentStatus = 'COMPLETED'; trackedStatus = 'DELIVERED'; }
@@ -60,10 +86,39 @@ const trackShipment = async (req, res) => {
         }
       }
 
-      if (order.orderNumber) await prisma.order.updateMany({ where: { orderNumber: order.orderNumber, companyId }, data: upd });
-      else if (order.id) await prisma.order.update({ where: { id: order.id }, data: upd });
+      if (!order.tableType && order.orderNumber) await prisma.order.updateMany({ where: { orderNumber: order.orderNumber, companyId }, data: upd });
+      else if (!order.tableType && order.id) await prisma.order.update({ where: { id: order.id }, data: upd });
     }
-    res.json({ success: true, data: matched });
+
+    let orderStatusHistory = [];
+    if (order && !order.tableType && order.id && prisma.orderStatusHistory?.findMany) {
+      orderStatusHistory = await prisma.orderStatusHistory.findMany({
+        where: { orderId: order.id },
+        orderBy: { createdAt: 'desc' },
+        take: 15,
+        select: { oldStatus: true, status: true, reason: true, changedByName: true, createdAt: true },
+      }).catch(() => []);
+    }
+
+    const raw = matched.raw || {};
+    const receivedAmount =
+      matched.receivedAmount ??
+      (raw.received_amount !== undefined && raw.received_amount !== null && raw.received_amount !== '' ? Number(raw.received_amount) : null);
+
+    res.json({
+      success: true,
+      data: {
+        ...matched,
+        captainName: matched.captainName || matched.captain || raw.captain || order?.turboCaptainName || null,
+        captainPhone: matched.captainPhone || matched.captainNumber1 || raw.captain_number1 || order?.turboCaptainPhone || null,
+        branchName: matched.branchName || matched.branch || raw.branch || raw.expected_branch || order?.turboBranchName || null,
+        delayReason: matched.delayReason || raw.delay_reason || order?.turboDelayReason || null,
+        returnReason: matched.returnReason || raw.return_reason || order?.turboReturnReason || null,
+        receivedAmount,
+        deliveryAttempts: Array.isArray(matched.deliveryAttempts) ? matched.deliveryAttempts : [],
+        orderStatusHistory,
+      },
+    });
   } catch (error) {
     console.error('❌ [TURBO-CONTROLLER] Error tracking shipment:', error);
     res.status(500).json({ success: false, error: error.message || 'Failed to track shipment' });

@@ -354,8 +354,9 @@ router.put('/settings', async (req, res) => {
 
     if (typeof body.enabled === 'boolean') updates.enabled = body.enabled;
     if (typeof body.autoReply === 'boolean') updates.autoReply = body.autoReply;
+    if (typeof body.autoDiscover === 'boolean') updates.autoDiscover = body.autoDiscover;
     if (Array.isArray(body.autoReplyIntents)) {
-      const allowed = ['ADDRESS', 'APPOINTMENT'];
+      const allowed = ['ADDRESS', 'APPOINTMENT', 'POSTPONE_CONFIRM', 'RETURN_CHECK'];
       updates.autoReplyIntents = body.autoReplyIntents.filter((intent) => allowed.includes(intent));
     }
     if (body.maxPerRun !== undefined) {

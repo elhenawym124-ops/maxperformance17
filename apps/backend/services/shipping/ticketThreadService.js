@@ -4,7 +4,8 @@ const { getSharedPrismaClient } = require('../sharedDatabase');
 const DEFAULT_SETTINGS = {
   enabled: false,
   autoReply: false,
-  autoReplyIntents: ['ADDRESS', 'APPOINTMENT'],
+  autoDiscover: false,
+  autoReplyIntents: ['ADDRESS', 'APPOINTMENT', 'POSTPONE_CONFIRM'],
   maxPerRun: 25,
 };
 
@@ -312,8 +313,8 @@ class TicketThreadService {
       return 'NEEDS_APPROVAL';
     }
 
-    // Address / appointment / phone confirmation intents
-    const allowedIntents = settings.autoReplyIntents || ['ADDRESS', 'APPOINTMENT'];
+    // Address / appointment / phone / postpone confirmation intents
+    const allowedIntents = settings.autoReplyIntents || ['ADDRESS', 'APPOINTMENT', 'POSTPONE_CONFIRM'];
     const checks = [];
 
     if (allowedIntents.includes('ADDRESS')) {
@@ -321,6 +322,12 @@ class TicketThreadService {
     }
     if (allowedIntents.includes('APPOINTMENT')) {
       checks.push('موعد', 'ميعاد', 'توقيت', 'وقت', 'appointment', 'time', 'هاتف', 'تليفون', 'رقم', 'phone');
+    }
+    if (allowedIntents.includes('POSTPONE_CONFIRM')) {
+      checks.push('تأجيل', 'تاجيل', 'مؤجل', 'postpone', 'العميل لا يرد', 'مش بيرد', 'مغلق');
+    }
+    if (allowedIntents.includes('RETURN_CHECK')) {
+      checks.push('تأكيد المرتجع', 'رفض الاستلام', 'الراسل');
     }
 
     const matchesIntent = checks.some((term) => text.toLowerCase().includes(term.toLowerCase()));

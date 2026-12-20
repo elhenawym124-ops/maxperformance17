@@ -24,6 +24,9 @@ const SESSION_TTL_SECONDS = 15 * 60;
 // Extend when new domains are activated.
 const BRIDGE_PERMISSION_KEYS = [
   'orders.view',
+  'orders.edit',
+  'orders.returns.view',
+  'orders.returns.edit',
   'products.view',
   'products.create',
   'products.edit',

@@ -167,8 +167,18 @@ roles:
     - shipping_thread_get
     - shipping_thread_reply
     - returns_settings_manage
+    - return_requests_list
+    - return_request_get
+    - return_options_list
+    - return_request_update
+    - return_contact_record
+    - return_courier_audit
+    - returns_requests_list
+    - returns_request_get
+    - returns_request_review
     - customer_info
     - customer_upsert_by_phone
+    - customer_chat_history
     - knowledge_search
     - knowledge_ask_merchant
     - session_search

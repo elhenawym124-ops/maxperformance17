@@ -308,6 +308,32 @@ router.post('/education/demo-day/:id/attendee', requireServiceToken, async (req,
   }
 });
 
+/**
+ * Customer omnichannel chat history for internal/dashboard AI agents (service token only).
+ * Aggregates WhatsApp Baileys messages (whatsapp_messages), omnichannel conversations
+ * (Messenger / Facebook / Cloud WhatsApp), and automated WhatsApp notification logs.
+ */
+router.get('/customer-chat-history', requireServiceToken, async (req, res) => {
+  try {
+    const companyId = String(req.query?.companyId || req.get('x-company-id') || '').trim();
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId مطلوب' });
+
+    const { getCustomerChatHistory } = require('../services/customerChatHistoryService');
+    const result = await getCustomerChatHistory({
+      companyId,
+      phone: req.query?.phone ? String(req.query.phone) : null,
+      orderNumber: req.query?.orderNumber ? String(req.query.orderNumber) : null,
+      customerId: req.query?.customerId ? String(req.query.customerId) : null,
+      channel: req.query?.channel ? String(req.query.channel) : 'ALL',
+      limit: req.query?.limit ? Number(req.query.limit) : 40,
+    });
+    return res.json(result);
+  } catch (error) {
+    console.error('[internal][customer-chat-history] failed:', error.message);
+    return res.status(500).json({ success: false, error: 'تعذر قراءة سجل محادثات العميل' });
+  }
+});
+
 module.exports = router;
 module.exports.buildCapabilityManifest = buildCapabilityManifest;
 module.exports.mountPathOf = mountPathOf;

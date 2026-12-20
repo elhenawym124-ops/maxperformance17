@@ -210,6 +210,14 @@ async function syncTickets(options = {}) {
     const cId = item.companyId;
     const settings = await ticketThreadService.getSettings(cId);
 
+    if (settings.enabled === true && settings.autoDiscover === true) {
+      try {
+        await discoverTickets({ companyId: cId, providerKey: 'TURBO', limit: Math.min(settings.maxPerRun || 15, 25) });
+      } catch (discErr) {
+        console.warn(`[CARRIER-SYNC] Auto-discover error for ${cId}:`, discErr.message);
+      }
+    }
+
     const maxPerRun = settings.maxPerRun || 25;
     const openThreads = await prisma.carrierTicket.findMany({
       where: {

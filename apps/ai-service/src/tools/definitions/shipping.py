@@ -1007,6 +1007,10 @@ async def shipment_track(input_data: ShipmentTrackInput) -> dict[str, Any]:
         "captainPhone": captain_phone,
         "branchName": branch_name,
         "delayReason": (carrier_tracking and (carrier_tracking.get("delayReason") or carrier_tracking.get("turboDelayReason"))) or (order_info and (order_info.get("delayReason") or order_info.get("turboDelayReason"))) or "",
+        "returnReason": (carrier_tracking and (carrier_tracking.get("returnReason") or carrier_tracking.get("turboReturnReason"))) or (order_info and (order_info.get("returnReason") or order_info.get("turboReturnReason"))) or "",
+        "receivedAmount": (carrier_tracking and carrier_tracking.get("receivedAmount")),
+        "deliveryAttempts": (carrier_tracking and carrier_tracking.get("deliveryAttempts")) or [],
+        "orderStatusHistory": (carrier_tracking and carrier_tracking.get("orderStatusHistory")) or [],
         "shipments": (order_info and order_info.get("shipments")) or [],
         "liveCarrierData": carrier_tracking,
     }
@@ -1211,6 +1215,10 @@ async def courier_status(input_data: CourierStatusInput) -> dict[str, Any]:
     captain_phone = track_res.get("captainPhone") or live_data.get("captainPhone") or ""
     branch_name = track_res.get("branchName") or live_data.get("branchName") or ""
     delay_reason = track_res.get("delayReason") or live_data.get("delayReason") or live_data.get("turboDelayReason") or ""
+    return_reason = track_res.get("returnReason") or live_data.get("returnReason") or ""
+    received_amount = track_res.get("receivedAmount") if track_res.get("receivedAmount") is not None else live_data.get("receivedAmount")
+    delivery_attempts = track_res.get("deliveryAttempts") or live_data.get("deliveryAttempts") or []
+    status_history = track_res.get("orderStatusHistory") or live_data.get("orderStatusHistory") or []
 
     return {
         "found": True,
@@ -1223,6 +1231,10 @@ async def courier_status(input_data: CourierStatusInput) -> dict[str, Any]:
         "captainPhone": captain_phone or None,
         "branchName": branch_name or None,
         "delayReason": delay_reason or None,
+        "returnReason": return_reason or None,
+        "receivedAmount": received_amount,
+        "deliveryAttempts": delivery_attempts,
+        "orderStatusHistory": status_history,
         "customerName": track_res.get("customerName"),
         "governorate": track_res.get("governorate"),
         "city": track_res.get("city"),
@@ -1240,6 +1252,8 @@ def _format_courier_status(result: dict[str, Any]) -> str:
     branch = res.get("branchName")
     status = res.get("status") or "قيد التوصيل"
     delay_reason = res.get("delayReason")
+    return_reason = res.get("returnReason")
+    received_amount = res.get("receivedAmount")
 
     lines = [f"بيانات وحالة المندوب للطلب #{order_num}:"]
     lines.append(f"• شركة الشحن: {carrier}")
@@ -1252,6 +1266,10 @@ def _format_courier_status(result: dict[str, Any]) -> str:
     if branch:
         lines.append(f"• فرع التوصيل: {branch}")
     lines.append(f"• حالة الشحنة: {status}")
+    if received_amount is not None:
+        lines.append(f"• المبلغ المحصل عند شركة الشحن (receivedAmount): {received_amount}")
+    if return_reason:
+        lines.append(f"• سبب المرتجع: {return_reason}")
     if delay_reason:
         lines.append(f"• ملاحظات / سبب التأخير: {delay_reason}")
     return "\n".join(lines)

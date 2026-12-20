@@ -65,6 +65,16 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
         "facebook_broadcast_24h_manage",
         "loyalty_retention_manage",
         "growth_automation_manage",
+        "return_requests_list",
+        "return_request_get",
+        "return_options_list",
+        "return_request_update",
+        "return_contact_record",
+        "return_courier_audit",
+        "customer_chat_history",
+        "returns_requests_list",
+        "returns_request_get",
+        "returns_request_review",
     }
 )
 
@@ -187,6 +197,19 @@ def merge_role_shipping_tools(
         if ticket_tool in role_granted and ticket_tool not in canonical_set:
             _add(tools, ticket_tool)
             canonical_set.add(ticket_tool)
+
+    for returns_or_chat_tool in (
+        "return_requests_list",
+        "return_request_get",
+        "return_options_list",
+        "return_request_update",
+        "return_contact_record",
+        "return_courier_audit",
+        "customer_chat_history",
+    ):
+        if returns_or_chat_tool in role_granted and returns_or_chat_tool not in canonical_set:
+            _add(tools, returns_or_chat_tool)
+            canonical_set.add(returns_or_chat_tool)
 
     return tools
 

@@ -905,6 +905,34 @@ class BackendClient:
             headers={"x-company-id": company_id},
         )
 
+    async def get_customer_chat_history(
+        self,
+        company_id: str,
+        *,
+        phone: str | None = None,
+        order_number: str | None = None,
+        customer_id: str | None = None,
+        channel: str = "ALL",
+        limit: int = 40,
+    ) -> dict[str, Any]:
+        """Fetch customer WhatsApp + Messenger chat history and notification logs."""
+        params: dict[str, Any] = {
+            "companyId": company_id,
+            "channel": channel or "ALL",
+            "limit": limit,
+        }
+        if phone:
+            params["phone"] = phone
+        if order_number:
+            params["orderNumber"] = order_number
+        if customer_id:
+            params["customerId"] = customer_id
+        return await self._request(
+            "GET", "/api/v1/internal/customer-chat-history",
+            params=params,
+            headers={"x-company-id": company_id},
+        )
+
     # ── Audit APIs ──
 
     async def get_audit_trail(

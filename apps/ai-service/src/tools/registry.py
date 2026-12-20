@@ -154,6 +154,12 @@ ADVANCED_TOOL_NAMES: set[str] = {
     # Turbo direct shipment conversations (محادثات الشحنات)
     "shipment_conversation_list",
     "shipment_conversation_get",
+    # Returns review & omnichannel customer audit (merchant/admin gated via MERCHANT_OPS_ONLY_TOOLS)
+    "return_requests_list",
+    "return_request_get",
+    "return_options_list",
+    "return_courier_audit",
+    "customer_chat_history",
     # Voice order confirmation postpone
     "order_postpone",
 }
@@ -327,6 +333,9 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     "shipping_ticket_create",
     "shipping_ticket_reply",
     "shipment_conversation_send",
+    # Returns management & contact logging (merchant/admin gated via MERCHANT_OPS_ONLY_TOOLS)
+    "return_request_update",
+    "return_contact_record",
     "delayed_orders_check",
     "order_target_settings",
     "manage_todo",

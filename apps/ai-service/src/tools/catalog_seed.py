@@ -36,6 +36,9 @@ CURATED_CAPABILITIES: list[dict] = [
                 "dateFrom": {"type": "string", "description": "Filter returns created on or after date (YYYY-MM-DD, e.g. '2026-09-29')"},
                 "dateTo": {"type": "string", "description": "Filter returns created on or before date (YYYY-MM-DD, e.g. '2026-09-29')"},
                 "status": {"type": "string", "description": "Filter by return status: PENDING, APPROVED, REJECTED, COMPLETED (optional)"},
+                "isReviewed": {"type": "string", "description": "Filter by review state: 'true' or 'false' (optional)"},
+                "orderStatus": {"type": "string", "description": "Filter by order status e.g. RETURNED, DELAYED-WITH-CAPTAIN (optional)"},
+                "whatsappStatus": {"type": "string", "description": "Filter by WhatsApp notification status: SENT, NOT_SENT, FAILED, PENDING (optional)"},
                 "search": {"type": "string", "description": "Search by orderNumber, trackingNumber, or customer phone/name"},
                 "page": {"type": "integer", "description": "Page number (default 1)"},
                 "limit": {"type": "integer", "description": "Max results per page (default 50, max 100)"},
@@ -75,11 +78,11 @@ CURATED_CAPABILITIES: list[dict] = [
         "name": "returns_request_review",
         "domain": "returns",
         "description_en": (
-            "Record the review decision on a return request: mark it reviewed, set the refund "
-            "amount and admin notes (approve/reject is applied by the store team from the review). "
-            "REQUIRES MERCHANT APPROVAL."
+            "Record the review decision on a return request on /returns: mark it reviewed, set responsible party, "
+            "return reason, return type (on sender / on customer), shipping company, shipping return cost, "
+            "settlement amount, refund amount, customer notes, and admin notes. REQUIRES MERCHANT APPROVAL."
         ),
-        "usage_hint_ar": "استخدمها لتسجيل مراجعة طلب المرتجع (مبلغ الاسترداد والملاحظات) — بعد موافقة التاجر",
+        "usage_hint_ar": "استخدمها لتحديث قرار مراجعة طلب المرتجع على صفحة /returns (الجهة المسؤولة، السبب، نوع المرتجع، تكلفة الشحن الراجع، التسوية، والملاحظات)",
         "endpoint": "/api/v1/returns/requests/:id",
         "http_method": "PUT",
         "input_schema": {
@@ -87,8 +90,15 @@ CURATED_CAPABILITIES: list[dict] = [
             "properties": {
                 "id": {"type": "string", "description": "Return request ID"},
                 "isReviewed": {"type": "boolean", "description": "Mark the request as reviewed"},
+                "responsibleParty": {"type": "string", "description": "CUSTOMER, STORE, SHIPPING, or OTHER"},
+                "reasonId": {"type": "string", "description": "ReturnReason ID"},
+                "returnTypeId": {"type": "string", "description": "ReturnType ID (e.g. علي الراسل / علي العميل)"},
+                "shippingCompanyId": {"type": "string", "description": "ShippingCompany ID"},
+                "shippingReturnCost": {"type": "number", "description": "Return shipping cost"},
+                "settlementAmount": {"type": "number", "description": "Net settlement amount"},
                 "refundAmount": {"type": "number", "description": "Approved refund amount"},
-                "adminNotes": {"type": "string", "description": "Decision notes for the store team"},
+                "customerNotes": {"type": "string", "description": "Customer notes"},
+                "adminNotes": {"type": "string", "description": "Internal review decision notes"},
             },
             "required": ["id"],
         },
