@@ -832,6 +832,14 @@ export default defineConfig(({ mode }) => {
               return 'app-shared-core';
             }
 
+            // returnService is shared by returns, settings (rating) and the
+            // WhatsApp chat panel. Unpinned, Rollup absorbed it into
+            // route-settings, so /returns statically pulled route-settings and
+            // its cascade (~40 chunks / ~4MB brotli) before rendering.
+            if (normalizedId.endsWith('/src/services/returnService.ts')) {
+              return 'returns-service';
+            }
+
             // Chart wrappers import recharts (vendor-viz, 195KB brotli) but
             // are only used by analytics pages. Leaving them matched by the
             // ui-primitives pattern below made EVERY page — storefront
