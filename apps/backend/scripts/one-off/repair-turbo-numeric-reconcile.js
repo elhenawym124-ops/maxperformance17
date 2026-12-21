@@ -37,6 +37,19 @@ function toNullableString(value) {
   return text || null;
 }
 
+function parseFailedUpdateMetadata(reconcileReason) {
+  if (!reconcileReason) return null;
+  const match = String(reconcileReason).match(/\n\s*metadata:\s*"((?:\\.|[^"\\])*)"\s*(?:\n|$)/);
+  if (!match) return null;
+  try {
+    const inspectedMetadata = JSON.parse(`"${match[1]}"`);
+    const parsed = JSON.parse(inspectedMetadata);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 function buildRepairPlan(shipment, order) {
   const skip = (reason) => ({ ok: false, reason });
 
@@ -51,13 +64,18 @@ function buildRepairPlan(shipment, order) {
   const meta = parseJson(shipment.metadata);
   if (meta.needsReconcile !== true) return skip('NOT_NEEDS_RECONCILE');
 
-  const providerKey = String(meta.providerKey || shipment.carrierType || '').toUpperCase();
+  // The failed update payload lives inside Prisma's reconcileReason when the
+  // provider result never reached the shipment row.
+  const recovered = meta.providerResponse ? null : parseFailedUpdateMetadata(meta.reconcileReason);
+  const providerStatusRaw = meta.providerStatus || (recovered && recovered.providerStatus) || null;
+  const providerKey = String(meta.providerKey || (recovered && recovered.providerKey) || shipment.carrierType || '').toUpperCase();
   if (providerKey !== 'TURBO') return skip('NOT_TURBO');
 
-  const providerStatus = String(meta.providerStatus || '').toUpperCase();
-  if (!providerStatus || providerStatus === 'SKIPPED') return skip('PROVIDER_SKIPPED');
+  const providerStatus = String(providerStatusRaw || '').toUpperCase();
+  if (!providerStatus) return skip('NO_PROVIDER_STATUS');
+  if (providerStatus === 'SKIPPED') return skip('PROVIDER_SKIPPED');
 
-  const response = meta.providerResponse;
+  const response = meta.providerResponse || (recovered && recovered.providerResponse);
   if (!response || typeof response !== 'object') return skip('NO_PROVIDER_RESPONSE');
 
   const tracking = toNullableString(response.bar_code) || toNullableString(response.code);
@@ -87,9 +105,11 @@ function buildRepairPlan(shipment, order) {
   const nextMeta = {
     ...cleanMeta,
     providerKey: 'TURBO',
-    integrationMode: cleanMeta.integrationMode || 'LIVE',
-    providerStatus: meta.providerStatus,
-    providerUpdatedAt: new Date().toISOString(),
+    integrationMode: cleanMeta.integrationMode || (recovered && recovered.integrationMode) || 'LIVE',
+    providerStatus: providerStatusRaw,
+    providerServiceLevel: cleanMeta.providerServiceLevel || (recovered && recovered.providerServiceLevel) || null,
+    providerDemo: Boolean(cleanMeta.providerDemo ?? (recovered && recovered.providerDemo)),
+    providerUpdatedAt: cleanMeta.providerUpdatedAt || (recovered && recovered.providerUpdatedAt) || new Date().toISOString(),
     providerResponse: response,
     providerSkipReason: null,
   };
@@ -103,11 +123,11 @@ function buildRepairPlan(shipment, order) {
     ok: true,
     tracking,
     externalId,
-    status: meta.providerStatus,
+    status: providerStatusRaw,
     decisionId: meta.routing && meta.routing.decisionId ? meta.routing.decisionId : null,
     shipmentData: {
       carrierType: 'TURBO',
-      status: meta.providerStatus,
+      status: providerStatusRaw,
       trackingNumber: tracking,
       externalShipmentId: externalId,
       metadata: JSON.stringify(nextMeta),
@@ -118,7 +138,7 @@ function buildRepairPlan(shipment, order) {
       trackingNumber: tracking,
       turboTrackingNumber: tracking,
       turboShipmentId: externalId,
-      turboShipmentStatus: meta.providerStatus,
+      turboShipmentStatus: providerStatusRaw,
       metadata: JSON.stringify(nextOrderMeta),
     },
   };
