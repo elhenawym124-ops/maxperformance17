@@ -120,6 +120,35 @@ const APP_ROUTE_GUARDS_MODULE_PATTERN =
 // BusinessFilters, BusinessMetrics).
 const APP_BUSINESS_SHELL_MODULE_PATTERN = /\/src\/components\/business\//;
 
+// Modules imported by pages of several route directories. Unpinned, Rollup
+// absorbs each one into the first route chunk that reaches it (by execution
+// order), so every other importer statically imports that WHOLE route chunk.
+// Those edges chained route-orders/-settings/-whatsapp (and most admin
+// routes) into one ~40-chunk / ~4.1MB brotli static cluster (route-admin,
+// super-admin, marketplace, storefront, …) downloaded before render.
+// First match wins.
+const ADMIN_SHARED_CHUNK_RULES: Array<[RegExp, string]> = [
+  [/\/src\/(?:(?:hooks\/(?:useDateFormat|useUnsavedChanges)|utils\/(?:dateFormat|currency|validation|storage|openUrlInNewTab)|constants\/shippingClasses|pages\/admin\/ManualOrder\/utils\/variantAttributes)\.ts|components\/(?:LoadingSpinner|common\/ConfirmDialog)\.tsx)$/, 'admin-shared-common'],
+  [/\/src\/components\/common\/LinkifiedText\.tsx$/, 'admin-linkified-text'],
+  [/\/src\/(?:services\/(?:authService|customerService|customerBlocklistService|broadcastService|apiService|supportService|aiCreditsService|themeMarketplaceService|imageGalleryService)|hooks\/(?:useCustomerByPhone|useCurrency)|utils\/(?:marketplaceWalletHelper|apiHelpers))\.ts$/, 'admin-shared-services'],
+  [/\/src\/(?:components\/orders\/|utils\/(?:printShippingLabel|orderCustomFields|orderDocumentQuantityOffers|carrierDisplay)\.ts$)/, 'admin-shared-orders'],
+  [/\/src\/components\/(?:ai-reply|agent-eval)\//, 'admin-shared-ai-reply'],
+  [/\/src\/(?:components\/(?:facebook-inbox|services)\/|hooks\/inbox\/)/, 'admin-shared-chat'],
+  [/\/src\/(?:components\/ui\/DeferredResponsiveContainer\.tsx|utils\/exportHelpers\.ts)$/, 'admin-shared-charts'],
+  [/\/src\/components\/RichTextEditor\.tsx$/, 'admin-rich-text-editor'],
+  // Storefront settings API also used by admin order/chat screens: without
+  // this, those screens pulled the whole storefront runtime (7 chunks).
+  [/\/src\/(?:services\/storefrontSettingsService|storefront\/utils\/pdpQuickOrderSettings|utils\/storefrontApi|constants\/egyptGovernorates)\.ts$/, 'shared-storefront-settings'],
+  // Page modules embedded by another route directory's pages.
+  [/\/src\/pages\/admin\/OrderWorkflow\//, 'route-order-workflow'],
+  [/\/src\/pages\/admin\/education-management\/(?:EducationSettingsTab|PortalInviteAndPushCard|EducationDiscountsSection|educationSettingsPresets|EducationModeSelector|EducationSectionRow|useEducationSettingsController|types|api|educationSharedHelpers)\.tsx?$/, 'route-education-settings'],
+  [/\/src\/pages\/customers\/components\/MetaTemplatesModal\.tsx$/, 'route-meta-templates'],
+  [/\/src\/pages\/tasks\/components\/(?:CreateTaskModal|TaskModalShell|TaskModalTokens)\.tsx?$/, 'route-create-task'],
+];
+
+const getAdminSharedChunkName = (normalizedId: string): string | undefined =>
+  ADMIN_SHARED_CHUNK_RULES.find(([pattern]) => pattern.test(normalizedId))?.[1];
+
 const shouldFilterStorefrontPreloads = (
   filename: string,
   deps: string[] = [],
@@ -521,8 +550,12 @@ export default defineConfig(({ mode }) => {
                 }
               }
             }
+            // route-storefront-studio also matches the prefix; it is the admin
+            // editor, not storefront boot, and seeding its closure preloaded
+            // admin chunks for every storefront visitor.
             if (
-              /^(?:StorefrontBootstrap|storefront-bootstrap|route-storefront)(?:-|\.)/.test(base)
+              /^(?:StorefrontBootstrap|storefront-bootstrap|route-storefront)(?:-|\.)/.test(base) &&
+              !/^route-storefront-studio-/.test(base)
             ) {
               collectClosure(fileName, storefrontFiles, storefrontSeen, true);
             }
@@ -838,6 +871,11 @@ export default defineConfig(({ mode }) => {
             // its cascade (~40 chunks / ~4MB brotli) before rendering.
             if (normalizedId.endsWith('/src/services/returnService.ts')) {
               return 'returns-service';
+            }
+
+            const adminSharedChunk = getAdminSharedChunkName(normalizedId);
+            if (adminSharedChunk) {
+              return adminSharedChunk;
             }
 
             // Chart wrappers import recharts (vendor-viz, 195KB brotli) but
