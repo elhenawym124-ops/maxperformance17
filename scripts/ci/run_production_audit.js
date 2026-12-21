@@ -1,40 +1,136 @@
-const https = require('https');
-const fs = require('fs');
-const path = require('path');
+const { PrismaClient } = require('@prisma/client');
+const p = new PrismaClient();
 
-const DRY_RUN = 'true';
-const ORDER_NUMBER = 'ALL';
-const REPAIR_URL = 'https://raw.githubusercontent.com/elhenawym124-ops/maxperformance17/main/apps/backend/scripts/one-off/repair-turbo-numeric-reconcile.js';
+async function run() {
+  console.log('=== REAL PRODUCTION QUERIES START ===');
 
-function fetchText(url, redirects = 0) {
-  return new Promise((resolve, reject) => {
-    https.get(url, (res) => {
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects < 5) {
-        res.resume();
-        return resolve(fetchText(res.headers.location, redirects + 1));
-      }
-      if (res.statusCode !== 200) {
-        res.resume();
-        return reject(new Error(`HTTP ${res.statusCode}`));
-      }
-      let data = '';
-      res.setEncoding('utf8');
-      res.on('data', (chunk) => { data += chunk; });
-      res.on('end', () => resolve(data));
-    }).on('error', reject);
+  // --- 1. NOTIFICATIONS AUDIT ---
+  const totalNotifs = await p.notification.count();
+  const unreadNotifs = await p.notification.count({ where: { isRead: false } });
+  const nullUserNotifs = await p.notification.count({ where: { userId: null } });
+
+  const swanCompany = await p.company.findFirst({ where: { slug: 'swan' } });
+  const swanNotifs = swanCompany ? await p.notification.count({ where: { companyId: swanCompany.id } }) : 0;
+
+  // 26 null user notifications after Nov 24
+  const nullSinceNov24 = await p.notification.findMany({
+    where: {
+      userId: null,
+      createdAt: { gte: new Date('2026-11-24T07:00:00Z') }
+    },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true, type: true, title: true, createdAt: true, companyId: true }
   });
+
+  const typeCounts = {};
+  for (const n of nullSinceNov24) {
+    typeCounts[n.type] = (typeCounts[n.type] || 0) + 1;
+  }
+
+  // Candidate active non-trashed orders
+  const candidateOrders = await p.order.findMany({
+    where: {
+      status: { notIn: ['TRASH', 'CANCELLED'] }
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+    select: { id: true, orderNumber: true, status: true, companyId: true, createdAt: true, customerName: true, total: true }
+  });
+
+  let matchedOrderNotif = null;
+  for (const ord of candidateOrders) {
+    const notif = await p.notification.findFirst({
+      where: {
+        companyId: ord.companyId,
+        userId: { not: null },
+        isRead: false,
+        OR: [
+          { title: { contains: ord.orderNumber } },
+          { message: { contains: ord.orderNumber } }
+        ]
+      }
+    });
+    if (notif) {
+      matchedOrderNotif = { order: ord, notification: notif };
+      break;
+    }
+  }
+
+  const recentOrderNotifications = await p.notification.findMany({
+    where: {
+      userId: { not: null },
+      isRead: false,
+      OR: [
+        { type: { contains: 'ORDER' } },
+        { title: { contains: 'ORD-' } },
+        { message: { contains: 'ORD-' } }
+      ]
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 5
+  });
+
+  console.log('NOTIFICATIONS_AUDIT_REAL:' + JSON.stringify({
+    total: totalNotifs,
+    unread: unreadNotifs,
+    nullUser: nullUserNotifs,
+    swanCompanyId: swanCompany ? swanCompany.id : null,
+    swanTotal: swanNotifs,
+    nullSinceNov24Count: nullSinceNov24.length,
+    nullSinceNov24Types: typeCounts,
+    nullSinceNov24Sample: nullSinceNov24.slice(0, 5),
+    matchedOrderNotif: matchedOrderNotif,
+    recentOrderNotifications: recentOrderNotifications
+  }, null, 2));
+
+  // --- 2. TURBO SHIPMENTS AUDIT ---
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const totalOrders30d = await p.order.count({ where: { createdAt: { gte: thirtyDaysAgo } } });
+  const totalTurbo30d = await p.shipment.count({
+    where: {
+      carrierType: { contains: 'TURBO', mode: 'insensitive' },
+      createdAt: { gte: thirtyDaysAgo }
+    }
+  });
+
+  const dupOrders = await p.$queryRaw`
+    SELECT "orderId", count(*)::int as cnt
+    FROM "shipments"
+    WHERE UPPER("carrierType") LIKE '%TURBO%'
+    AND "createdAt" >= ${thirtyDaysAgo}
+    AND "orderId" IS NOT NULL
+    GROUP BY "orderId"
+    HAVING count(*) > 1
+  `;
+
+  const specificShipments = await p.shipment.findMany({
+    where: {
+      trackingNumber: { in: ['39185858', '39185859', '39185936', '39185938'] }
+    }
+  });
+
+  const ord751652 = await p.order.findFirst({
+    where: { orderNumber: { contains: '751652' } },
+    include: { shipments: true }
+  });
+
+  const ord105695 = await p.order.findFirst({
+    where: { orderNumber: { contains: '105695' } },
+    include: { shipments: true }
+  });
+
+  console.log('TURBO_AUDIT_REAL:' + JSON.stringify({
+    totalOrders30d,
+    totalTurbo30d,
+    dupOrdersCount: dupOrders.length,
+    dupOrdersSample: dupOrders.slice(0, 10),
+    specificShipments,
+    ord751652,
+    ord105695
+  }, null, 2));
+
+  console.log('=== REAL PRODUCTION QUERIES END ===');
+  process.exit(0);
 }
 
-(async () => {
-  const target = path.resolve(process.cwd(), 'scripts/one-off/repair-turbo-numeric-reconcile.js');
-  const code = await fetchText(REPAIR_URL);
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, code);
-  process.env.DRY_RUN = DRY_RUN;
-  process.env.ORDER_NUMBER = ORDER_NUMBER;
-  const repair = require(target);
-  await repair.main();
-})().catch((error) => {
-  console.error('TEMP_REPAIR_RUNNER_FAILED', error);
-  process.exitCode = 1;
-});
+run().catch(e => { console.error('QUERY_ERROR:', e); process.exit(1); });
