@@ -73,7 +73,7 @@ class ReturnRequestUpdateInput(BaseModel):
     )
     reason_id: str | None = Field(
         default=None,
-        description="ReturnReason ID (fetch valid IDs using return_options_list)",
+        description="ReturnReason ID or exact reason name from return_options_list.reasons (required when is_reviewed=True)",
     )
     return_type_id: str | None = Field(
         default=None,
@@ -81,7 +81,7 @@ class ReturnRequestUpdateInput(BaseModel):
     )
     shipping_company_id: str | None = Field(
         default=None,
-        description="ShippingCompany ID (fetch from return_options_list)",
+        description="ShippingCompany ID, slug, or name (e.g. 'Turbo') from return_options_list.shippingCompanies",
     )
     shipping_return_cost: float | None = Field(
         default=None,
@@ -183,6 +183,8 @@ async def _fetch_return_types(client: Any, company_id: str) -> list[dict[str, An
             "name": t.get("name"),
             "code": t.get("code"),
             "codeLabel": _RETURN_TYPE_CODE_LABELS.get(str(t.get("code") or "")),
+            "costModel": t.get("costModel"),
+            "fixedAmount": float(t["fixedAmount"]) if t.get("fixedAmount") is not None else None,
             "shippingCompanyId": t.get("shippingCompanyId"),
             "shippingCompany": (t.get("shippingCompany") or {}).get("name"),
         }
@@ -191,11 +193,14 @@ async def _fetch_return_types(client: Any, company_id: str) -> list[dict[str, An
     ]
 
 
-def _match_return_type(types: list[dict[str, Any]], value: str, shipping_company_id: str | None) -> str | None:
-    """Map an ID, name, code, or label (e.g. 'علي الراسل') to a valid ReturnType ID."""
+def _match_return_type_obj(
+    types: list[dict[str, Any]], value: str, shipping_company_id: str | None
+) -> dict[str, Any] | None:
+    """Map an ID, name, code, or label (e.g. 'علي الراسل') to a valid ReturnType record."""
     raw = str(value or "").strip()
-    if any(t["id"] == raw for t in types):
-        return raw
+    exact_id = next((t for t in types if t.get("id") == raw), None)
+    if exact_id:
+        return exact_id
     wanted = _norm_ar(raw)
     code = next((c for c, label in _RETURN_TYPE_CODE_LABELS.items() if wanted in (_norm_ar(label), c.lower())), None)
     candidates = [
@@ -206,7 +211,136 @@ def _match_return_type(types: list[dict[str, Any]], value: str, shipping_company
         return None
     preferred = next((t for t in candidates if shipping_company_id and t.get("shippingCompanyId") == shipping_company_id), None)
     generic = next((t for t in candidates if not t.get("shippingCompanyId")), None)
-    return (preferred or generic or candidates[0])["id"]
+    return preferred or generic or candidates[0]
+
+
+def _match_return_type(types: list[dict[str, Any]], value: str, shipping_company_id: str | None) -> str | None:
+    """Map an ID, name, code, or label (e.g. 'علي الراسل') to a valid ReturnType ID."""
+    matched = _match_return_type_obj(types, value, shipping_company_id)
+    return matched["id"] if matched else None
+
+
+async def _fetch_return_reasons(client: Any, company_id: str) -> list[dict[str, Any]]:
+    res = await client.request_capability(
+        "GET",
+        "/api/v1/returns/reasons",
+        params={"companyId": company_id},
+    )
+    rows = res.get("data") if isinstance(res, dict) else res
+    compact: list[dict[str, Any]] = []
+    for r in (rows if isinstance(rows, list) else []):
+        if not isinstance(r, dict) or not r.get("id"):
+            continue
+        cat = r.get("returnReasonCategory") or r.get("category") or {}
+        compact.append({
+            "id": r.get("id"),
+            "reason": r.get("reason") or r.get("name") or "",
+            "category": cat.get("name") if isinstance(cat, dict) else None,
+            "defaultRole": cat.get("defaultRole") if isinstance(cat, dict) else None,
+        })
+    return compact
+
+
+def _match_return_reason(
+    reasons: list[dict[str, Any]], value: str, responsible_party: str | None = None
+) -> str | None:
+    """Map an ID or Arabic reason text (including 'reason - category' format) to a ReturnReason ID."""
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    if any(r["id"] == raw for r in reasons):
+        return raw
+
+    wanted = _norm_ar(raw)
+    wanted_base = _norm_ar(raw.split(" - ")[0]) if " - " in raw else wanted
+
+    exact = [
+        r for r in reasons
+        if _norm_ar(r.get("reason")) in (wanted, wanted_base)
+    ]
+    if exact:
+        if responsible_party:
+            role_match = next(
+                (r for r in exact if str(r.get("defaultRole") or "").upper() == responsible_party.upper()),
+                None,
+            )
+            if role_match:
+                return role_match["id"]
+        return exact[0]["id"]
+
+    partial = [
+        r for r in reasons
+        if wanted_base and (wanted_base in _norm_ar(r.get("reason")) or _norm_ar(r.get("reason")) in wanted_base)
+    ]
+    if partial:
+        if responsible_party:
+            role_match = next(
+                (r for r in partial if str(r.get("defaultRole") or "").upper() == responsible_party.upper()),
+                None,
+            )
+            if role_match:
+                return role_match["id"]
+        if len(partial) == 1:
+            return partial[0]["id"]
+    return None
+
+
+async def _fetch_shipping_companies(client: Any, company_id: str) -> list[dict[str, Any]]:
+    res = await client.request_capability(
+        "GET",
+        "/api/v1/returns/return-shipping-companies",
+        params={"companyId": company_id, "activeOnly": "true"},
+    )
+    rows = res.get("data") if isinstance(res, dict) else res
+    return [
+        {
+            "id": c.get("id"),
+            "name": c.get("name"),
+            "slug": c.get("slug"),
+        }
+        for c in (rows if isinstance(rows, list) else [])
+        if isinstance(c, dict) and c.get("id")
+    ]
+
+
+def _match_shipping_company(companies: list[dict[str, Any]], value: str) -> str | None:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    if any(c["id"] == raw for c in companies):
+        return raw
+    wanted = _norm_ar(raw)
+    matched = next(
+        (
+            c for c in companies
+            if _norm_ar(c.get("name")) == wanted
+            or _norm_ar(c.get("slug")) == wanted
+            or wanted in _norm_ar(c.get("name"))
+        ),
+        None,
+    )
+    return matched["id"] if matched else None
+
+
+def _suggest_shipping_return_cost(type_obj: dict[str, Any] | None, req_obj: dict[str, Any]) -> float | None:
+    if not isinstance(type_obj, dict):
+        return None
+    cost_model = str(type_obj.get("costModel") or "").upper()
+    if cost_model == "FIXED" and type_obj.get("fixedAmount") is not None:
+        return float(type_obj["fixedAmount"])
+    if cost_model == "NONE":
+        return 0.0
+    if cost_model == "FULL":
+        order_obj = req_obj.get("order") or {}
+        raw_ship = order_obj.get("shippingCost")
+        if raw_ship is None:
+            raw_ship = order_obj.get("shipping")
+        if raw_ship is not None:
+            try:
+                return float(raw_ship)
+            except (TypeError, ValueError):
+                return None
+    return None
 
 
 async def _resolve_return_request(client: Any, company_id: str, identifier: str) -> dict[str, Any] | None:
@@ -350,21 +484,13 @@ async def return_options_list(input_data: ReturnOptionsListInput) -> dict[str, A
     client = get_backend_client()
     try:
         reasons_res, companies_res, types_res = await asyncio.gather(
-            client.request_capability("GET", "/api/v1/returns/reasons", params={"companyId": company_id}),
-            client.request_capability(
-                "GET",
-                "/api/v1/returns/return-shipping-companies",
-                params={"companyId": company_id, "activeOnly": "true"},
-            ),
+            _fetch_return_reasons(client, company_id),
+            _fetch_shipping_companies(client, company_id),
             _fetch_return_types(client, company_id),
             return_exceptions=True,
         )
         reasons = reasons_res if isinstance(reasons_res, list) else []
-        shipping_companies = (
-            companies_res.get("data", [])
-            if isinstance(companies_res, dict)
-            else (companies_res if isinstance(companies_res, list) else [])
-        )
+        shipping_companies = companies_res if isinstance(companies_res, list) else []
         return {
             "success": True,
             "responsibleParties": [
@@ -403,21 +529,82 @@ async def return_request_update(input_data: ReturnRequestUpdateInput) -> dict[st
         payload: dict[str, Any] = {"companyId": company_id}
         if input_data.is_reviewed is not None:
             payload["isReviewed"] = input_data.is_reviewed
+        effective_party = input_data.responsible_party or req_obj.get("responsibleParty")
         if input_data.responsible_party is not None:
             payload["responsibleParty"] = input_data.responsible_party
-        if input_data.reason_id is not None:
+
+        effective_shipping_company_id = req_obj.get("shippingCompanyId")
+        if input_data.shipping_company_id:
+            try:
+                companies = await _fetch_shipping_companies(client, company_id)
+            except Exception:
+                companies = None
+            resolved_sc = (
+                input_data.shipping_company_id
+                if companies is None
+                else _match_shipping_company(companies, input_data.shipping_company_id)
+            )
+            if not resolved_sc:
+                return _executed_result("RETURN_REQUEST_UPDATE", {
+                    "success": False,
+                    "error": "SHIPPING_COMPANY_NOT_FOUND",
+                    "message": f"شركة الشحن '{input_data.shipping_company_id}' غير موجودة. اختاري id من shippingCompanies.",
+                    "shippingCompanies": companies,
+                })
+            payload["shippingCompanyId"] = resolved_sc
+            effective_shipping_company_id = resolved_sc
+        elif input_data.shipping_company_id is not None:
+            payload["shippingCompanyId"] = input_data.shipping_company_id
+
+        if input_data.reason_id:
+            try:
+                reasons = await _fetch_return_reasons(client, company_id)
+            except Exception:
+                reasons = None
+            resolved_reason = (
+                input_data.reason_id
+                if reasons is None
+                else _match_return_reason(reasons, input_data.reason_id, effective_party)
+            )
+            if not resolved_reason:
+                return _executed_result("RETURN_REQUEST_UPDATE", {
+                    "success": False,
+                    "error": "RETURN_REASON_NOT_FOUND",
+                    "message": f"سبب الإرجاع '{input_data.reason_id}' غير موجود. اختاري id أو اسم صحيح من reasons.",
+                    "reasons": reasons,
+                })
+            payload["reasonId"] = resolved_reason
+        elif input_data.reason_id is not None:
             payload["reasonId"] = input_data.reason_id
+
+        if bool(input_data.is_reviewed) and not payload.get("reasonId") and not req_obj.get("reasonId"):
+            try:
+                reasons = await _fetch_return_reasons(client, company_id)
+            except Exception:
+                reasons = []
+            return _executed_result("RETURN_REQUEST_UPDATE", {
+                "success": False,
+                "error": "RETURN_REASON_REQUIRED",
+                "message": "يجب تحديد reason_id (سبب الإرجاع) من القائمة قبل اعتماد المراجعة is_reviewed=true.",
+                "reasons": reasons,
+            })
+
+        matched_type_obj: dict[str, Any] | None = None
         if input_data.return_type_id:
             # An invalid returnTypeId fails the whole PUT (FK) and nothing is saved.
             try:
                 types = await _fetch_return_types(client, company_id)
             except Exception:
                 types = None  # types endpoint down: send the value as-is
-            resolved = input_data.return_type_id if types is None else _match_return_type(
-                types,
-                input_data.return_type_id,
-                input_data.shipping_company_id or req_obj.get("shippingCompanyId"),
-            )
+            if types is None:
+                resolved = input_data.return_type_id
+            else:
+                matched_type_obj = _match_return_type_obj(
+                    types,
+                    input_data.return_type_id,
+                    effective_shipping_company_id,
+                )
+                resolved = matched_type_obj["id"] if matched_type_obj else None
             if not resolved:
                 return _executed_result("RETURN_REQUEST_UPDATE", {
                     "success": False,
@@ -428,10 +615,13 @@ async def return_request_update(input_data: ReturnRequestUpdateInput) -> dict[st
             payload["returnTypeId"] = resolved
         elif input_data.return_type_id is not None:
             payload["returnTypeId"] = input_data.return_type_id
-        if input_data.shipping_company_id is not None:
-            payload["shippingCompanyId"] = input_data.shipping_company_id
+
         if input_data.shipping_return_cost is not None:
             payload["shippingReturnCost"] = input_data.shipping_return_cost
+        elif matched_type_obj and req_obj.get("shippingReturnCost") is None:
+            suggested_cost = _suggest_shipping_return_cost(matched_type_obj, req_obj)
+            if suggested_cost is not None:
+                payload["shippingReturnCost"] = suggested_cost
         if input_data.settlement_amount is not None:
             payload["settlementAmount"] = input_data.settlement_amount
         if input_data.refund_amount is not None:

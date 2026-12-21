@@ -541,6 +541,8 @@ async function ensureShippingReturnRequestsSynced(companyId) {
     }
 }
 
+exports.ensureShippingReturnRequestsSynced = ensureShippingReturnRequestsSynced;
+
 // Return Requests
 exports.getReturnRequests = async (req, res) => {
     try {

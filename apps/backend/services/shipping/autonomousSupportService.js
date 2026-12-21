@@ -99,7 +99,18 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
   const tickets = [];
   const shipmentConversations = [];
 
-  // 1) Unreviewed PENDING returns on /returns
+  // 1) Unreviewed PENDING returns on /returns (sync missed shipping returns first when running live)
+  if (settings.autoReturns === true && deps.syncShippingReturns !== false && !deps.prisma) {
+    try {
+      const { ensureShippingReturnRequestsSynced } = require('../../controller/returnController');
+      if (typeof ensureShippingReturnRequestsSynced === 'function') {
+        await ensureShippingReturnRequestsSynced(companyId);
+      }
+    } catch (syncErr) {
+      console.warn(`[AUTONOMOUS-SUPPORT] Sync shipping returns failed for ${companyId}:`, syncErr.message);
+    }
+  }
+
   if (settings.autoReturns === true && prisma.returnRequest?.findMany) {
     const candidates = await prisma.returnRequest.findMany({
       where: {
@@ -300,11 +311,17 @@ function buildReturnMicroPrompt(ret) {
     `مهمة تلقائية لمرتجع واحد فقط على /returns: ${ret.orderNumber}${ret.trackingNumber ? ` (شحنة ${ret.trackingNumber})` : ''}.`,
     'الخطوات المطلوبة فوراً بالترتيب:',
     '1) استدعي return_request_get و return_options_list و return_courier_audit و customer_chat_history لهذا الطلب.',
-    '2) حدّدي القرار بناءً على شات الواتساب وتيربو:',
-    '   - إذا تبيّن تلاعب أو كذب من المندوب أو عدم تواصل مع العميل رغم تأكيده في الواتساب: اجعلي المسؤول SHIPPING والنوع «علي الراسل» (code SENDER_PAYS).',
-    '   - إذا رفض العميل فعلاً في الواتساب أو طلب الإلغاء/التبديل لأسباب العميل: اجعلي المسؤول CUSTOMER والنوع المناسب (غالباً «علي العميل» code RECIPIENT_PAYS).',
+    '2) حدّدي القرار بدقة بناءً على شات الواتساب وتيربو:',
+    '   - إذا تبيّن تلاعب أو كذب من المندوب أو عدم تواصل مع العميل رغم تأكيده في الواتساب: اجعلي responsible_party = "SHIPPING" والنوع «علي الراسل» (code SENDER_PAYS).',
+    '   - إذا رفض العميل فعلاً في الواتساب أو طلب الإلغاء/التبديل لأسباب العميل: اجعلي responsible_party = "CUSTOMER" والنوع المناسب (غالباً «علي العميل» code RECIPIENT_PAYS).',
     '   - return_type_id = قيمة id من returnTypes في نتيجة return_options_list، ويُفضّل النوع الخاص بنفس شركة الشحن.',
-    '3) يجب تنفيذ return_request_update الآن حفظاً للنتيجة: مرري responsible_party و reason_id و return_type_id و shipping_company_id و admin_notes (ملخص الدليل) و is_reviewed: true (إلا لو يوجد نزاع مالي يحتاج المالك فقط، وقتها اكتبي التنبيه في admin_notes مع is_reviewed: false).',
+    '   - reason_id إجباري دائماً (اختاري من return_options_list.reasons ولا تتركيه فارغاً أبداً):',
+    '     • لو المسؤول SHIPPING أو تقصير/تأخير/كذب من المندوب: اختاري «مرتجع بسبب الشحن» (إلا لو طلب R-ORD جزئي فاختاري «مرتجع جزئي»، وممنوع اختيار «استبدال» لمشاكل الشحن!).',
+    '     • لو طلب مرتجع جزئي (يبدأ بـ R-ORD): اختاري «مرتجع جزئي».',
+    '     • لو العميل لغى: «العميل لاغي» أو «العميل لاغي قبل وصول المنتج اليه».',
+    '     • لو العميل لا يرد فعلاً / مقفول / متهرب: اختاري السبب المطابق من reasons («العميل لا يرد» / «الموبايل مقفول» / «تهرب من العميل»).',
+    '     • لا تختاري «استبدال» إلا إذا طلب العميل صراحةً استبدال مقاس/منتج في شات الواتساب.',
+    '3) يجب تنفيذ return_request_update الآن حفظاً للنتيجة: مرري responsible_party و reason_id و return_type_id و shipping_company_id و shipping_return_cost (من fixedAmount أو تكلفة شحن الطلب) و admin_notes (ملخص الدليل) و is_reviewed: true (إلا لو يوجد نزاع مالي يحتاج المالك فقط، وقتها اكتبي التنبيه في admin_notes مع is_reviewed: false).',
   ].join('\n');
 }
 

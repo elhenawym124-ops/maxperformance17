@@ -74,17 +74,28 @@ def test_merchant_only_tools_blocked_on_customer_channel():
     }.issubset(merchant_tools)
 
 
+_REASONS = [
+    {"id": "rsn_1", "reason": "رفض الاستلام", "returnReasonCategory": {"name": "العميل", "defaultRole": "CUSTOMER"}},
+    {"id": "rsn_ship", "reason": "مرتجع بسبب الشحن", "returnReasonCategory": {"name": "مرتجع بسبب الشحن", "defaultRole": "SHIPPING"}},
+    {"id": "rsn_noans_cust", "reason": "العميل لا يرد", "returnReasonCategory": {"name": "العميل", "defaultRole": "CUSTOMER"}},
+    {"id": "rsn_noans_ship", "reason": "العميل لا يرد", "returnReasonCategory": {"name": "الشحن", "defaultRole": "SHIPPING"}},
+]
+_COMPANIES = {"data": [{"id": "sc_turbo", "name": "Turbo", "slug": "turbo"}]}
+
+
 def test_return_request_update_sends_all_fields():
-    mock_client = SimpleNamespace(
-        request_capability=AsyncMock(
-            side_effect=[
-                {"data": [{"id": "ret_1", "order": {"orderNumber": "ORD-417662-747"}}]},
-                {"id": "ret_1", "order": {"orderNumber": "ORD-417662-747"}},
-                {"success": True, "data": [{"id": "rtype_sender", "name": "علي الراسل", "code": "SENDER_PAYS"}]},
-                {"id": "ret_1", "isReviewed": True, "responsibleParty": "SHIPPING"},
-            ]
-        )
-    )
+    def _route(method, path, **kwargs):
+        if method == "PUT" and path == "/api/v1/returns/requests/ret_1":
+            return {"id": "ret_1", "isReviewed": True, "responsibleParty": "SHIPPING"}
+        return {
+            "/api/v1/returns/requests": {"data": [{"id": "ret_1", "order": {"orderNumber": "ORD-417662-747"}}]},
+            "/api/v1/returns/requests/ret_1": {"id": "ret_1", "order": {"orderNumber": "ORD-417662-747"}},
+            "/api/v1/returns/reasons": _REASONS,
+            "/api/v1/returns/return-shipping-companies": _COMPANIES,
+            "/api/v1/returns/return-types": _RETURN_TYPES,
+        }[path]
+
+    mock_client = SimpleNamespace(request_capability=AsyncMock(side_effect=_route))
     with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
         res = asyncio.run(
             return_request_update(
@@ -108,6 +119,7 @@ def test_return_request_update_sends_all_fields():
     assert put_call.args[1] == "/api/v1/returns/requests/ret_1"
     body = put_call.kwargs["json_body"]
     assert body["responsibleParty"] == "SHIPPING"
+    assert body["reasonId"] == "rsn_1"
     assert body["returnTypeId"] == "rtype_sender"
     assert body["shippingReturnCost"] == 70.0
     assert body["isReviewed"] is True
@@ -117,9 +129,9 @@ _RETURN_TYPES = {
     "success": True,
     "data": [
         {"id": "rt_generic_sender", "name": "علي الراسل", "code": "SENDER_PAYS", "shippingCompanyId": None},
-        {"id": "rt_turbo_sender", "name": "على الراسل", "code": "SENDER_PAYS", "shippingCompanyId": "sc_turbo",
+        {"id": "rt_turbo_sender", "name": "على الراسل", "code": "SENDER_PAYS", "costModel": "FIXED", "fixedAmount": 75, "shippingCompanyId": "sc_turbo",
          "shippingCompany": {"name": "Turbo"}},
-        {"id": "rt_turbo_customer", "name": "علي العميل", "code": "RECIPIENT_PAYS", "shippingCompanyId": "sc_turbo"},
+        {"id": "rt_turbo_customer", "name": "علي العميل", "code": "RECIPIENT_PAYS", "costModel": "NONE", "shippingCompanyId": "sc_turbo"},
     ],
 }
 
@@ -129,7 +141,7 @@ def test_return_options_list_includes_return_types():
 
     def _route(method, path, **_):
         return {
-            "/api/v1/returns/reasons": [{"id": "rsn_1", "name": "رفض الاستلام"}],
+            "/api/v1/returns/reasons": [{"id": "rsn_1", "reason": "رفض الاستلام", "returnReasonCategory": {"name": "العميل", "defaultRole": "CUSTOMER"}}],
             "/api/v1/returns/return-shipping-companies": {"data": [{"id": "sc_turbo", "name": "Turbo"}]},
             "/api/v1/returns/return-types": _RETURN_TYPES,
         }[path]
@@ -141,19 +153,23 @@ def test_return_options_list_includes_return_types():
     assert set(by_id) == {"rt_generic_sender", "rt_turbo_sender", "rt_turbo_customer"}
     assert by_id["rt_turbo_sender"]["codeLabel"] == "علي الراسل"
     assert by_id["rt_turbo_sender"]["shippingCompany"] == "Turbo"
+    assert by_id["rt_turbo_sender"]["fixedAmount"] == 75.0
+    assert res["reasons"][0]["reason"] == "رفض الاستلام"
 
 
-def _update_client(types_response):
-    return SimpleNamespace(
-        request_capability=AsyncMock(
-            side_effect=[
-                {"data": [{"id": "ret_1", "shippingCompanyId": "sc_turbo", "order": {"orderNumber": "ORD-1"}}]},
-                {"id": "ret_1", "shippingCompanyId": "sc_turbo", "order": {"orderNumber": "ORD-1"}},
-                types_response,
-                {"id": "ret_1"},
-            ]
-        )
-    )
+def _update_client(types_response, reasons_response=_REASONS):
+    def _route(method, path, **_):
+        if method == "PUT" and path == "/api/v1/returns/requests/ret_1":
+            return {"id": "ret_1"}
+        return {
+            "/api/v1/returns/requests": {"data": [{"id": "ret_1", "shippingCompanyId": "sc_turbo", "order": {"orderNumber": "ORD-1", "shipping": 70}}]},
+            "/api/v1/returns/requests/ret_1": {"id": "ret_1", "shippingCompanyId": "sc_turbo", "order": {"orderNumber": "ORD-1", "shipping": 70}},
+            "/api/v1/returns/reasons": reasons_response,
+            "/api/v1/returns/return-shipping-companies": _COMPANIES,
+            "/api/v1/returns/return-types": types_response,
+        }[path]
+
+    return SimpleNamespace(request_capability=AsyncMock(side_effect=_route))
 
 
 def test_return_request_update_resolves_return_type_label_for_shipping_company():
@@ -168,6 +184,53 @@ def test_return_request_update_resolves_return_type_label_for_shipping_company()
     put_call = mock_client.request_capability.call_args_list[-1]
     assert put_call.args[0] == "PUT"
     assert put_call.kwargs["json_body"]["returnTypeId"] == "rt_turbo_sender"
+    assert put_call.kwargs["json_body"]["shippingReturnCost"] == 75.0
+
+
+def test_return_request_update_resolves_reason_name_and_requires_reason_when_reviewed():
+    mock_client = _update_client(_RETURN_TYPES)
+    with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
+        res_missing = asyncio.run(
+            return_request_update(
+                ReturnRequestUpdateInput(
+                    company_id="comp_1",
+                    return_id_or_order="ORD-1",
+                    responsible_party="SHIPPING",
+                    is_reviewed=True,
+                )
+            )
+        )
+        res_unknown = asyncio.run(
+            return_request_update(
+                ReturnRequestUpdateInput(
+                    company_id="comp_1",
+                    return_id_or_order="ORD-1",
+                    reason_id="سبب غير موجود",
+                    is_reviewed=True,
+                )
+            )
+        )
+        res_ok = asyncio.run(
+            return_request_update(
+                ReturnRequestUpdateInput(
+                    company_id="comp_1",
+                    return_id_or_order="ORD-1",
+                    responsible_party="SHIPPING",
+                    reason_id="مرتجع بسبب الشحن - مرتجع بسبب الشحن",
+                    shipping_company_id="Turbo",
+                    return_type_id="علي الراسل",
+                    is_reviewed=True,
+                )
+            )
+        )
+    assert res_missing["result"]["error"] == "RETURN_REASON_REQUIRED"
+    assert res_unknown["result"]["error"] == "RETURN_REASON_NOT_FOUND"
+    assert res_ok["result"]["success"] is True
+    put_body = mock_client.request_capability.call_args_list[-1].kwargs["json_body"]
+    assert put_body["reasonId"] == "rsn_ship"
+    assert put_body["shippingCompanyId"] == "sc_turbo"
+    assert put_body["returnTypeId"] == "rt_turbo_sender"
+    assert put_body["shippingReturnCost"] == 75.0
 
 
 def test_return_request_update_rejects_unknown_return_type_without_saving():
