@@ -68,7 +68,7 @@ export const IncompleteOrdersStatsBar: React.FC<IncompleteOrdersStatsBarProps> =
           const Icon = card.icon;
           return (
             <div key={idx} className="p-3 sm:p-4 flex flex-col justify-between min-w-0">
-              <div className="flex items-center justify-between gap-1.5 text-xs font-medium leading-snug text-muted-foreground mb-1.5">
+              <div className="flex items-center justify-between gap-1.5 text-xs font-semibold leading-snug text-muted-foreground mb-1.5">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Icon className={`h-3.5 w-3.5 shrink-0 ${card.color}`} />
                   <span className="leading-snug">{card.label}</span>
@@ -85,7 +85,7 @@ export const IncompleteOrdersStatsBar: React.FC<IncompleteOrdersStatsBarProps> =
                 )}
               </div>
               {card.sub && (
-                <div className="text-xs leading-snug text-muted-foreground mt-1 tabular-nums break-words">
+                <div className="text-[11px] leading-snug text-muted-foreground mt-1 tabular-nums break-words">
                   {card.sub}
                 </div>
               )}
