@@ -3726,10 +3726,10 @@ class OrderService {
    */
   async autoCreateTurboShipmentForOrder(orderOrId, companyId, options = {}) {
     const prisma = this.getPrisma();
-    // With unified distribution groups active, Turbo is a normal member of the routing
-    // engine — delegate the whole auto-create decision so no separate Turbo path races it.
+    // Staged auto-create uses the routing engine when distribution groups are active.
+    // Manual force dispatch has no stage and must stay an explicit direct-to-Turbo action.
     try {
-      if (prisma?.shippingDistributionGroup?.findFirst) {
+      if (options.stage && prisma?.shippingDistributionGroup?.findFirst) {
         const activeGroup = await prisma.shippingDistributionGroup.findFirst({
           where: { companyId, isActive: true },
           select: { id: true },

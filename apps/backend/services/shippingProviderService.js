@@ -88,6 +88,11 @@ const safeJsonParse = (value, fallback = {}) => {
 
 const safeJsonStringify = (value) => JSON.stringify(value || {});
 
+const toNullableString = (value) => {
+  if (value === null || value === undefined || value === '') return null;
+  return String(value);
+};
+
 const normalizeProviderKey = (value, carrier = {}) => {
   const explicit = String(value || '').trim().toUpperCase();
   if (Object.values(PROVIDER_KEYS).includes(explicit)) {
@@ -361,8 +366,8 @@ const updateShipmentFromProviderResult = async (prisma, shipment, provider, resu
     data: {
       carrierType: provider.providerKey,
       status: result.status || 'CREATED',
-      trackingNumber: result.trackingNumber || shipment.trackingNumber || null,
-      externalShipmentId: result.externalShipmentId || result.shipmentId || shipment.externalShipmentId || null,
+      trackingNumber: toNullableString(result.trackingNumber) || toNullableString(shipment.trackingNumber),
+      externalShipmentId: toNullableString(result.externalShipmentId) || toNullableString(result.shipmentId) || toNullableString(shipment.externalShipmentId),
       labelUrl: result.labelUrl || shipment.labelUrl || null,
       serviceLevel: result.serviceLevel || shipment.serviceLevel || provider.serviceLevel || null,
       cost: result.cost !== undefined && result.cost !== null ? result.cost : (shipment.cost || Number(shipment.order?.shipping || 0)),
@@ -432,7 +437,7 @@ const updateShipmentFromProviderResult = async (prisma, shipment, provider, resu
           ...(provider.providerKey === 'TURBO'
             ? {
                 turboTrackingNumber: String(finalTrackingNumber),
-                turboShipmentId: result.externalShipmentId || result.shipmentId || shipment.externalShipmentId || null,
+                turboShipmentId: toNullableString(result.externalShipmentId) || toNullableString(result.shipmentId) || toNullableString(shipment.externalShipmentId),
                 turboShipmentStatus: 'turbo_sent',
               }
             : {}),

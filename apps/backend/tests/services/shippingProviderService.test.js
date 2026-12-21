@@ -5,6 +5,10 @@ describe("shippingProviderService", () => {
     jest.clearAllMocks();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   test("ensures the temporary demo carriers for a company", async () => {
     const prisma = {
       shippingCompany: {
@@ -135,6 +139,94 @@ describe("shippingProviderService", () => {
       expect.objectContaining({
         data: expect.objectContaining({
           carrierType: "TURBO",
+        }),
+      }),
+    );
+  });
+
+  test("persists numeric Turbo shipment IDs as strings on shipment and order", async () => {
+    const TurboService = require("../../services/turboService");
+    jest.spyOn(TurboService.prototype, "formatOrderForTurbo").mockReturnValue({
+      orderNumber: "ORD-942132-023",
+      customerName: "رضوى صبرى",
+      customerPhone: "01116633943",
+      shippingAddress: "الصداقة الجديدة ورا حضانه أنصار السنة",
+      governorate: "أسوان",
+      city: "الصداقة الجديدة",
+      items: [{ name: "سنيكرات سوان", quantity: 1 }],
+      totalValue: 460,
+      shipping: 110,
+    });
+    jest.spyOn(TurboService.prototype, "createShipment").mockResolvedValue({
+      success: true,
+      shipmentId: 39489180,
+      trackingNumber: 39489180,
+      status: "turbo_sent",
+      labelUrl: null,
+      data: { code: 39489180, bar_code: 39489180, invoice_number: "ORD-942132-023" },
+    });
+    const prisma = {
+      shipment: {
+        update: jest.fn(async ({ data }) => ({ id: "shipment-numeric-1", ...data })),
+      },
+      order: {
+        update: jest.fn(async ({ data }) => ({ id: "order-numeric-1", ...data })),
+      },
+    };
+    const shipment = {
+      id: "shipment-numeric-1",
+      companyId: "company-1",
+      orderId: "order-numeric-1",
+      shippingCompanyId: "carrier-turbo",
+      trackingNumber: null,
+      externalShipmentId: null,
+      labelUrl: null,
+      serviceLevel: null,
+      cost: 110,
+      metadata: JSON.stringify({ source: "AUTO_CREATE_DISTRIBUTION" }),
+      order: {
+        id: "order-numeric-1",
+        status: "confirmed",
+        shipping: 110,
+        metadata: "{}",
+      },
+      shippingCompany: {
+        id: "carrier-turbo",
+        name: "Turbo",
+        providerKey: "TURBO",
+        integrationMode: "LIVE",
+        settings: JSON.stringify({
+          autoCreateShipments: true,
+          apiKey: "turbo-test-key",
+          integrationMode: "LIVE",
+        }),
+      },
+    };
+
+    const updated = await shippingProviderService.createProviderShipment(prisma, shipment, {
+      allowLiveCreate: true,
+      force: true,
+    });
+
+    expect(updated.trackingNumber).toBe("39489180");
+    expect(updated.externalShipmentId).toBe("39489180");
+    expect(prisma.shipment.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          trackingNumber: "39489180",
+          externalShipmentId: "39489180",
+          status: "turbo_sent",
+        }),
+      }),
+    );
+    expect(prisma.order.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          providerKey: "TURBO",
+          trackingNumber: "39489180",
+          turboTrackingNumber: "39489180",
+          turboShipmentId: "39489180",
+          turboShipmentStatus: "turbo_sent",
         }),
       }),
     );

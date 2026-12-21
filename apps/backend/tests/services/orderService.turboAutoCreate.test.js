@@ -88,6 +88,9 @@ describe('OrderService - Turbo Auto-Shipment Creation & Idempotency', () => {
           turboAutoCreate: true,
           turboApiKey: 'test-api-key'
         })
+      },
+      shippingDistributionGroup: {
+        findFirst: jest.fn().mockResolvedValue(null)
       }
     };
 
@@ -935,6 +938,54 @@ describe('OrderService - Turbo Auto-Shipment Creation & Idempotency', () => {
       } finally {
         await releaseDispatchLock(blocker);
       }
+    });
+
+    test('26. Manual force dispatch bypasses active distribution groups and sends directly to Turbo', async () => {
+      const shippingProviderService = require('../../services/shippingProviderService');
+      const delegationSpy = jest
+        .spyOn(shippingProviderService, 'autoCreateNonTurboShipmentsForOrder')
+        .mockResolvedValue({ skipped: true, reason: 'SHOULD_NOT_DELEGATE' });
+      mockPrisma.shippingDistributionGroup.findFirst.mockResolvedValue({ id: 'grp_1' });
+      const order = {
+        id: 'ord_1',
+        orderNumber: 'ORD-123',
+        companyId: 'comp_1',
+        customerPhone: '01012345678',
+        turboShipmentId: null,
+        customer: { name: 'John' },
+        orderItems: [{ id: 'item_1' }],
+        company: { turboEnabled: true, turboAutoCreate: true, turboApiKey: 'key_123' }
+      };
+
+      const result = await orderService.autoCreateTurboShipmentForOrder(order, 'comp_1', { force: true });
+
+      expect(result.success).toBe(true);
+      expect(delegationSpy).not.toHaveBeenCalled();
+      expect(mockCreateShipment).toHaveBeenCalledTimes(1);
+    });
+
+    test('27. Staged auto-create still delegates to distribution engine when a group is active', async () => {
+      const shippingProviderService = require('../../services/shippingProviderService');
+      const delegationSpy = jest
+        .spyOn(shippingProviderService, 'autoCreateNonTurboShipmentsForOrder')
+        .mockResolvedValue({ success: true, shipmentId: 'dist-1', trackingNumber: '39489180' });
+      mockPrisma.shippingDistributionGroup.findFirst.mockResolvedValue({ id: 'grp_1' });
+      const order = {
+        id: 'ord_1',
+        orderNumber: 'ORD-123',
+        companyId: 'comp_1',
+        customerPhone: '01012345678',
+        turboShipmentId: null,
+        customer: { name: 'John' },
+        orderItems: [{ id: 'item_1' }],
+        company: { turboEnabled: true, turboAutoCreate: true, turboApiKey: 'key_123' }
+      };
+
+      const result = await orderService.autoCreateTurboShipmentForOrder(order, 'comp_1', { stage: 'ON_CONFIRM' });
+
+      expect(result.success).toBe(true);
+      expect(delegationSpy).toHaveBeenCalledWith(mockPrisma, 'ord_1', 'comp_1', { stage: 'ON_CONFIRM' });
+      expect(mockCreateShipment).not.toHaveBeenCalled();
     });
   });
 });
