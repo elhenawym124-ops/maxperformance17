@@ -2,6 +2,15 @@ const assert = require('node:assert/strict');
 const autonomousSupportService = require('../../services/shipping/autonomousSupportService');
 const ticketThreadService = require('../../services/shipping/ticketThreadService');
 
+// Shape of ai-service /admin/agents/chat tool_calls entries for write tools.
+function executedTool(tool, success) {
+  return {
+    tool,
+    status: 'success',
+    result: { status: 'EXECUTED', action: tool.toUpperCase(), result: { success } },
+  };
+}
+
 async function runTests() {
   // 1. Disabled automation skips without invoking AI
   {
@@ -157,7 +166,12 @@ async function runTests() {
           if (args.message.includes('ORD-230530-776')) {
             retReviewedInDb = true;
           }
-          return { success: true, reply: 'تمت المعالجة' };
+          const sentTool = args.message.includes('39499999') ? 'shipment_conversation_send' : 'shipping_ticket_reply';
+          return {
+            status: 'ok',
+            reply: 'تمت المعالجة',
+            tool_calls: [executedTool(sentTool, true)],
+          };
         },
       }
     );
@@ -215,6 +229,114 @@ async function runTests() {
     assert.equal(res.processed.returns, 0);
     const ledgerRow = ledgerByKey.get('autosupport:v2:ret:comp_2:ret_unwritten');
     assert.equal(ledgerRow.status, 'FAILED');
+  }
+
+  // 4b. toolCallSucceeded reads the inner backend result, not the pipeline status
+  {
+    const { toolCallSucceeded } = autonomousSupportService;
+    assert.equal(toolCallSucceeded({ tool_calls: [executedTool('shipping_ticket_reply', true)] }, 'shipping_ticket_reply'), true);
+    assert.equal(toolCallSucceeded({ tool_calls: [executedTool('shipping_ticket_reply', false)] }, 'shipping_ticket_reply'), false);
+    assert.equal(toolCallSucceeded({ tool_calls: [executedTool('shipping_ticket_get', true)] }, 'shipping_ticket_reply'), false);
+    assert.equal(toolCallSucceeded({ status: 'ok', reply: 'تم الرد' }, 'shipping_ticket_reply'), false);
+    assert.equal(
+      toolCallSucceeded({ tool_calls: [{ tool: 'shipping_ticket_reply', status: 'awaiting_approval' }] }, 'shipping_ticket_reply'),
+      false
+    );
+  }
+
+  // 4c. Reply not actually sent => FAILED, retried on later cycles up to 3 attempts, no "done" notification
+  {
+    const ledgerByKey = new Map();
+    const notifications = [];
+    let chatCount = 0;
+    const mockPrisma = {
+      returnRequest: { findMany: async () => [] },
+      carrierTicket: {
+        findMany: async () => [{ id: 't_1', externalId: '3199001', code: '3941', unreadCount: 1 }],
+      },
+      carrierTicketMessage: {
+        findFirst: async () => ({ id: 'm1', externalId: 'ext1', direction: 'INBOUND', body: 'برجاء تأكيد موعد التسليم' }),
+      },
+      company: { findUnique: async () => null },
+      aiRuntimeLedger: {
+        findFirst: async () => null,
+        findUnique: async ({ where }) => ledgerByKey.get(where.idempotencyKey) || null,
+        create: async ({ data }) => {
+          ledgerByKey.set(data.idempotencyKey, { id: 'l1', ...data });
+          return data;
+        },
+        update: async ({ where, data }) => {
+          for (const v of ledgerByKey.values()) if (v.id === where.id) Object.assign(v, data);
+        },
+        updateMany: async ({ where, data }) => {
+          const row = ledgerByKey.get(where.idempotencyKey);
+          if (row) Object.assign(row, data);
+        },
+      },
+      aiNotification: { create: async ({ data }) => notifications.push(data) },
+    };
+    const deps = {
+      prisma: mockPrisma,
+      ticketThreadService: {
+        getSettings: async () => ({
+          enabled: true,
+          autoReturns: false,
+          autoReply: true,
+          autoShipmentConversations: false,
+          autoReplyIntents: ['ADDRESS', 'APPOINTMENT', 'POSTPONE_CONFIRM'],
+        }),
+        applyReplyPolicy: ticketThreadService.applyReplyPolicy,
+      },
+      listAgents: async () => [{ id: 'agent_y', name: 'ياسمين', role: 'CUSTOMER_SUPPORT', status: 'ACTIVE' }],
+      // Agent talks about replying but the send itself failed at Turbo.
+      chatWithAgent: async () => {
+        chatCount++;
+        return { status: 'ok', reply: 'تم الرد على التذكرة', tool_calls: [executedTool('shipping_ticket_reply', false)] };
+      },
+    };
+
+    const key = 'autosupport:v2:ticket:comp_3:t_1:ext1';
+    for (let cycle = 1; cycle <= 4; cycle++) {
+      const res = await autonomousSupportService.runCompanyCycle('comp_3', {}, deps);
+      if (cycle <= 3) assert.equal(res.processed.tickets, 0);
+      else assert.equal(res.reason, 'NO_PENDING_WORK', 'Stops retrying after 3 attempts');
+      assert.equal(ledgerByKey.get(key).status, 'FAILED');
+    }
+    assert.equal(chatCount, 3);
+    assert.equal(JSON.parse(ledgerByKey.get(key).metadata).attempts, 3);
+    assert.equal(notifications.length, 0);
+  }
+
+  // 4d. An ai-service error turn is never counted as done (default verify)
+  {
+    const ledgerByKey = new Map();
+    const mockPrisma = {
+      returnRequest: { findMany: async () => [] },
+      carrierTicket: {
+        findMany: async () => [{ id: 't_2', externalId: '3199003', code: '3943', unreadCount: 1 }],
+      },
+      carrierTicketMessage: {
+        findFirst: async () => ({ id: 'm3', externalId: 'ext3', direction: 'INBOUND', body: 'برجاء تأكيد العنوان' }),
+      },
+      company: { findUnique: async () => null },
+      aiRuntimeLedger: {
+        findFirst: async () => null,
+        findUnique: async ({ where }) => ledgerByKey.get(where.idempotencyKey) || null,
+        create: async ({ data }) => ledgerByKey.set(data.idempotencyKey, { id: 'l2', ...data }),
+        updateMany: async ({ where, data }) => Object.assign(ledgerByKey.get(where.idempotencyKey), data),
+      },
+    };
+    const res = await autonomousSupportService.runCompanyCycle('comp_4', {}, {
+      prisma: mockPrisma,
+      ticketThreadService: {
+        getSettings: async () => ({ enabled: true, autoReply: true, autoReplyIntents: ['ADDRESS'] }),
+        applyReplyPolicy: ticketThreadService.applyReplyPolicy,
+      },
+      listAgents: async () => [{ id: 'agent_y', name: 'ياسمين', role: 'CUSTOMER_SUPPORT', status: 'ACTIVE' }],
+      chatWithAgent: async () => ({ status: 'error', error: 'LLM timeout', tool_calls: [] }),
+    });
+    assert.equal(res.processed.tickets, 0);
+    assert.equal(ledgerByKey.get('autosupport:v2:ticket:comp_4:t_2:ext3').status, 'FAILED');
   }
 
   // 5. scheduleCompanyCycle debounces duplicate triggers

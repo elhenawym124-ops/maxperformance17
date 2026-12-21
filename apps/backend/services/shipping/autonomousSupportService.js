@@ -26,6 +26,32 @@ const COOLDOWN_HOURS = 12;
 const MAX_RETURNS_PER_CYCLE = 3;
 const MAX_SHIP_CONVS_PER_CYCLE = 3;
 const MAX_TICKETS_PER_CYCLE = 3;
+const MAX_REPLY_ATTEMPTS = 3;
+
+function ledgerAttempts(row) {
+  return Number(parseSettingsObject(row?.metadata).attempts) || 1;
+}
+
+/** A FAILED reply is retried on later cycles until MAX_REPLY_ATTEMPTS. */
+function isRetryableReply(row) {
+  return row?.status === 'FAILED' && ledgerAttempts(row) < MAX_REPLY_ATTEMPTS;
+}
+
+/**
+ * True only when the agent really ran `toolName` and the backend accepted it.
+ * Write tools wrap their output as {status:'EXECUTED', result:{success}}, so the
+ * pipeline's own status says "success" even when the send failed.
+ */
+function toolCallSucceeded(res, toolName) {
+  const calls = Array.isArray(res?.tool_calls) ? res.tool_calls : [];
+  return calls.some((tc) => {
+    if (!tc || (tc.tool || tc.name) !== toolName) return false;
+    if (tc.status && tc.status !== 'success') return false;
+    const out = tc.result && typeof tc.result === 'object' ? tc.result : {};
+    const inner = out.result && typeof out.result === 'object' ? out.result : out;
+    return inner.success === true;
+  });
+}
 
 const inFlightCompanies = new Set();
 const scheduledCompanyTimers = new Map();
@@ -145,9 +171,9 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
       const msgStamp = latestMsg.externalId || latestMsg.id;
       const key = `autosupport:v2:ticket:${companyId}:${ticket.id}:${msgStamp}`;
       const existing = prisma.aiRuntimeLedger?.findUnique
-        ? await prisma.aiRuntimeLedger.findUnique({ where: { idempotencyKey: key }, select: { id: true } }).catch(() => null)
+        ? await prisma.aiRuntimeLedger.findUnique({ where: { idempotencyKey: key }, select: { id: true, status: true, metadata: true } }).catch(() => null)
         : null;
-      if (existing) continue;
+      if (existing && !isRetryableReply(existing)) continue;
 
       tickets.push({
         id: ticket.id,
@@ -192,9 +218,9 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
             .slice(0, 40);
           const key = `autosupport:v2:shipconv:${companyId}:${code}:${stamp || 'u'}`;
           const existing = prisma.aiRuntimeLedger?.findUnique
-            ? await prisma.aiRuntimeLedger.findUnique({ where: { idempotencyKey: key }, select: { id: true } }).catch(() => null)
+            ? await prisma.aiRuntimeLedger.findUnique({ where: { idempotencyKey: key }, select: { id: true, status: true, metadata: true } }).catch(() => null)
             : null;
-          if (existing) continue;
+          if (existing && !isRetryableReply(existing)) continue;
 
           shipmentConversations.push({
             code,
@@ -218,14 +244,22 @@ async function claimLedgerItem(prisma, companyId, item, kind) {
   try {
     const existing = await prisma.aiRuntimeLedger.findUnique({
       where: { idempotencyKey: item.ledgerKey },
-      select: { id: true, status: true },
+      select: { id: true, status: true, metadata: true },
     }).catch(() => null);
 
     if (existing) {
       if (existing.status === 'RUNNING') return false;
       await prisma.aiRuntimeLedger.update({
         where: { id: existing.id },
-        data: { status: 'RUNNING', lockedAt: new Date(), completedAt: null },
+        data: {
+          status: 'RUNNING',
+          lockedAt: new Date(),
+          completedAt: null,
+          metadata: JSON.stringify({
+            ...parseSettingsObject(existing.metadata),
+            attempts: ledgerAttempts(existing) + 1,
+          }),
+        },
       });
     } else {
       await prisma.aiRuntimeLedger.create({
@@ -234,7 +268,7 @@ async function claimLedgerItem(prisma, companyId, item, kind) {
           idempotencyKey: item.ledgerKey,
           channel: 'AUTONOMOUS_SUPPORT',
           status: 'RUNNING',
-          metadata: JSON.stringify({ kind, itemId: item.id || item.code }),
+          metadata: JSON.stringify({ kind, itemId: item.id || item.code, attempts: 1 }),
         },
       });
     }
@@ -267,8 +301,9 @@ function buildReturnMicroPrompt(ret) {
     'الخطوات المطلوبة فوراً بالترتيب:',
     '1) استدعي return_request_get و return_options_list و return_courier_audit و customer_chat_history لهذا الطلب.',
     '2) حدّدي القرار بناءً على شات الواتساب وتيربو:',
-    '   - إذا تبيّن تلاعب أو كذب من المندوب أو عدم تواصل مع العميل رغم تأكيده في الواتساب: اجعلي المسؤول SHIPPING والنوع «علي الراسل».',
-    '   - إذا رفض العميل فعلاً في الواتساب أو طلب الإلغاء/التبديل لأسباب العميل: اجعلي المسؤول CUSTOMER والنوع المناسب من return_options_list.',
+    '   - إذا تبيّن تلاعب أو كذب من المندوب أو عدم تواصل مع العميل رغم تأكيده في الواتساب: اجعلي المسؤول SHIPPING والنوع «علي الراسل» (code SENDER_PAYS).',
+    '   - إذا رفض العميل فعلاً في الواتساب أو طلب الإلغاء/التبديل لأسباب العميل: اجعلي المسؤول CUSTOMER والنوع المناسب (غالباً «علي العميل» code RECIPIENT_PAYS).',
+    '   - return_type_id = قيمة id من returnTypes في نتيجة return_options_list، ويُفضّل النوع الخاص بنفس شركة الشحن.',
     '3) يجب تنفيذ return_request_update الآن حفظاً للنتيجة: مرري responsible_party و reason_id و return_type_id و shipping_company_id و admin_notes (ملخص الدليل) و is_reviewed: true (إلا لو يوجد نزاع مالي يحتاج المالك فقط، وقتها اكتبي التنبيه في admin_notes مع is_reviewed: false).',
   ].join('\n');
 }
@@ -306,7 +341,9 @@ async function runSingleMicroTask({ prisma, companyId, agent, item, kind, prompt
       memoryContext: { chatMode: 'manager', source: 'autonomous_cron' },
     });
 
-    const verified = verifyFn ? await verifyFn(res) : Boolean(res && res.success !== false);
+    const verified = verifyFn
+      ? await verifyFn(res)
+      : Boolean(res && res.success !== false && res.status !== 'error');
     await finalizeLedgerItem(prisma, item.ledgerKey, verified ? 'COMPLETED' : 'FAILED');
     return { executed: true, verified, reply: res?.reply || res?.result?.reply || '' };
   } catch (err) {
@@ -406,6 +443,7 @@ async function runCompanyCycle(companyId, options = {}, deps = {}) {
         prompt: buildShipConvMicroPrompt(conv),
         threadPrefix: 'auto-sc',
         chatWithAgent,
+        verifyFn: async (res) => toolCallSucceeded(res, 'shipment_conversation_send'),
       });
       if (outcome.verified) {
         convsDone++;
@@ -423,6 +461,7 @@ async function runCompanyCycle(companyId, options = {}, deps = {}) {
         prompt: buildTicketMicroPrompt(ticket),
         threadPrefix: 'auto-tk',
         chatWithAgent,
+        verifyFn: async (res) => toolCallSucceeded(res, 'shipping_ticket_reply'),
       });
       if (outcome.verified) {
         ticketsDone++;
@@ -522,6 +561,7 @@ function scheduleCompanyCycle(companyId, options = {}, deps = {}) {
 module.exports = {
   resolveSupportAgentFromList,
   resolveSupportAgent,
+  toolCallSucceeded,
   collectPendingWork,
   buildReturnMicroPrompt,
   buildShipConvMicroPrompt,

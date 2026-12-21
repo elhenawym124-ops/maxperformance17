@@ -80,6 +80,7 @@ def test_return_request_update_sends_all_fields():
             side_effect=[
                 {"data": [{"id": "ret_1", "order": {"orderNumber": "ORD-417662-747"}}]},
                 {"id": "ret_1", "order": {"orderNumber": "ORD-417662-747"}},
+                {"success": True, "data": [{"id": "rtype_sender", "name": "علي الراسل", "code": "SENDER_PAYS"}]},
                 {"id": "ret_1", "isReviewed": True, "responsibleParty": "SHIPPING"},
             ]
         )
@@ -110,6 +111,78 @@ def test_return_request_update_sends_all_fields():
     assert body["returnTypeId"] == "rtype_sender"
     assert body["shippingReturnCost"] == 70.0
     assert body["isReviewed"] is True
+
+
+_RETURN_TYPES = {
+    "success": True,
+    "data": [
+        {"id": "rt_generic_sender", "name": "علي الراسل", "code": "SENDER_PAYS", "shippingCompanyId": None},
+        {"id": "rt_turbo_sender", "name": "على الراسل", "code": "SENDER_PAYS", "shippingCompanyId": "sc_turbo",
+         "shippingCompany": {"name": "Turbo"}},
+        {"id": "rt_turbo_customer", "name": "علي العميل", "code": "RECIPIENT_PAYS", "shippingCompanyId": "sc_turbo"},
+    ],
+}
+
+
+def test_return_options_list_includes_return_types():
+    from src.tools.definitions.returns import ReturnOptionsListInput, return_options_list
+
+    def _route(method, path, **_):
+        return {
+            "/api/v1/returns/reasons": [{"id": "rsn_1", "name": "رفض الاستلام"}],
+            "/api/v1/returns/return-shipping-companies": {"data": [{"id": "sc_turbo", "name": "Turbo"}]},
+            "/api/v1/returns/return-types": _RETURN_TYPES,
+        }[path]
+
+    mock_client = SimpleNamespace(request_capability=AsyncMock(side_effect=_route))
+    with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
+        res = asyncio.run(return_options_list(ReturnOptionsListInput(company_id="comp_1")))
+    by_id = {t["id"]: t for t in res["returnTypes"]}
+    assert set(by_id) == {"rt_generic_sender", "rt_turbo_sender", "rt_turbo_customer"}
+    assert by_id["rt_turbo_sender"]["codeLabel"] == "علي الراسل"
+    assert by_id["rt_turbo_sender"]["shippingCompany"] == "Turbo"
+
+
+def _update_client(types_response):
+    return SimpleNamespace(
+        request_capability=AsyncMock(
+            side_effect=[
+                {"data": [{"id": "ret_1", "shippingCompanyId": "sc_turbo", "order": {"orderNumber": "ORD-1"}}]},
+                {"id": "ret_1", "shippingCompanyId": "sc_turbo", "order": {"orderNumber": "ORD-1"}},
+                types_response,
+                {"id": "ret_1"},
+            ]
+        )
+    )
+
+
+def test_return_request_update_resolves_return_type_label_for_shipping_company():
+    mock_client = _update_client(_RETURN_TYPES)
+    with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
+        res = asyncio.run(
+            return_request_update(
+                ReturnRequestUpdateInput(company_id="comp_1", return_id_or_order="ORD-1", return_type_id="علي الراسل")
+            )
+        )
+    assert res["result"]["success"] is True
+    put_call = mock_client.request_capability.call_args_list[-1]
+    assert put_call.args[0] == "PUT"
+    assert put_call.kwargs["json_body"]["returnTypeId"] == "rt_turbo_sender"
+
+
+def test_return_request_update_rejects_unknown_return_type_without_saving():
+    mock_client = _update_client(_RETURN_TYPES)
+    with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
+        res = asyncio.run(
+            return_request_update(
+                ReturnRequestUpdateInput(company_id="comp_1", return_id_or_order="ORD-1", return_type_id="rt_made_up",
+                                         is_reviewed=True)
+            )
+        )
+    assert res["result"]["success"] is False
+    assert res["result"]["error"] == "RETURN_TYPE_NOT_FOUND"
+    assert len(res["result"]["returnTypes"]) == 3
+    assert all(c.args[0] != "PUT" for c in mock_client.request_capability.call_args_list)
 
 
 def test_return_courier_audit_flags_fraud_discrepancy():
