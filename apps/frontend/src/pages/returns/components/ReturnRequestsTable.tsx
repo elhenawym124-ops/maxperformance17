@@ -1,12 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { Package, RefreshCw } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Package, X } from "lucide-react";
 import type {
+  ReturnListSortBy,
+  ReturnListSortOrder,
   ReturnRequest,
   ReviewDisplayConfig,
 } from "../../../services/returnService";
 import { ReturnRequestsTableRow } from "./ReturnRequestsTableRow";
 import { ReturnRequestsPagination } from "./ReturnRequestsPagination";
 import { ReturnRequestsMobileList } from "./ReturnRequestsMobileList";
+import {
+  ReturnRequestsCardSkeleton,
+  ReturnRequestsTableSkeleton,
+} from "./ReturnRequestsSkeleton";
 
 export type ReturnDetailsTabKey = "details" | "contact" | "activity" | "whatsapp";
 
@@ -38,8 +44,20 @@ export interface ReturnRequestsTableProps {
   setPage: React.Dispatch<React.SetStateAction<number>>;
   totalPages: number;
   total: number;
-  t: (key: string) => string;
+  t: (key: string, options?: Record<string, unknown>) => string;
+  sortBy?: ReturnListSortBy;
+  sortOrder?: ReturnListSortOrder;
+  onSort?: (field: ReturnListSortBy) => void;
+  hasActiveFilters?: boolean;
+  onClearFilters?: () => void;
 }
+
+type Column = {
+  key: keyof ReviewDisplayConfig;
+  label: string;
+  sortField?: ReturnListSortBy;
+  className?: string;
+};
 
 export const ReturnRequestsTable: React.FC<ReturnRequestsTableProps> = ({
   requests,
@@ -53,26 +71,80 @@ export const ReturnRequestsTable: React.FC<ReturnRequestsTableProps> = ({
   totalPages,
   total,
   t,
+  sortBy,
+  sortOrder,
+  onSort,
+  hasActiveFilters,
+  onClearFilters,
 }) => {
   const isMobile = useIsBelowSm();
-  const loadingState = (
-    <div className="text-center py-12 text-muted-foreground space-y-2">
-      <RefreshCw className="size-5 animate-spin mx-auto text-primary" />
-      <p>{t("returns.k_144")}</p>
-    </div>
-  );
+
+  const columns: Column[] = (
+    [
+      { key: "showOrderColumn", label: t("returns.k_143") },
+      { key: "showCustomerColumn", label: t("returns.k_49") },
+      { key: "showReasonColumn", label: t("returns.k_57") },
+      { key: "showResponsiblePartyColumn", label: t("returns.k_59") },
+      { key: "showTrackingColumn", label: t("returns.k_221") },
+      { key: "showFinancialColumn", label: t("returns.k_227"), sortField: "settlementAmount" },
+      { key: "showWhatsappColumn", label: t("returns.k_list_whatsapp_column") },
+      { key: "showDateColumn", label: t("returns.k_65"), sortField: "createdAt" },
+      { key: "showActionsColumn", label: t("returns.k_67"), className: "text-center" },
+    ] as Column[]
+  ).filter((col) => displayConfig?.[col.key] !== false);
+
   const emptyState = (
     <div className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
       <Package size={32} className="opacity-40" />
       <span className="text-xs">{t("returns.k_145")}</span>
+      {hasActiveFilters && onClearFilters && (
+        <button
+          type="button"
+          onClick={onClearFilters}
+          className="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border border-border/70 bg-background hover:bg-muted text-foreground transition active:scale-[0.97]"
+        >
+          <X className="size-3.5" />
+          <span>{t("returns.k_list_clear_filters")}</span>
+        </button>
+      )}
     </div>
   );
+
+  const renderHeader = (col: Column) => {
+    if (!col.sortField || !onSort) {
+      return (
+        <th key={col.key} className={`px-4 py-2.5 ${col.className ?? "text-start"}`}>
+          {col.label}
+        </th>
+      );
+    }
+    const active = sortBy === col.sortField;
+    const Icon = !active ? ChevronsUpDown : sortOrder === "asc" ? ArrowUp : ArrowDown;
+    return (
+      <th
+        key={col.key}
+        className="px-4 py-2.5 text-start"
+        aria-sort={active ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}
+      >
+        <button
+          type="button"
+          onClick={() => onSort(col.sortField!)}
+          className={`inline-flex items-center gap-1 rounded hover:text-foreground transition-colors active:scale-[0.97] ${
+            active ? "text-foreground" : ""
+          }`}
+        >
+          <span>{col.label}</span>
+          <Icon className={`size-3 ${active ? "" : "opacity-50"}`} />
+        </button>
+      </th>
+    );
+  };
 
   return (
     <>
       {isMobile ? (
         loading ? (
-          loadingState
+          <ReturnRequestsCardSkeleton />
         ) : requests.length === 0 ? (
           emptyState
         ) : (
@@ -85,64 +157,34 @@ export const ReturnRequestsTable: React.FC<ReturnRequestsTableProps> = ({
           />
         )
       ) : (
-      <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-border/60 text-right">
-          <thead className="bg-muted/30 text-xs font-semibold text-muted-foreground">
-            <tr>
-              {displayConfig?.showOrderColumn !== false && (
-                <th className="px-4 py-2.5">{t("returns.k_143")}</th>
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-border/60 text-start">
+            <thead className="bg-muted/30 text-xs font-semibold text-muted-foreground">
+              <tr>{columns.map(renderHeader)}</tr>
+            </thead>
+            <tbody className="divide-y divide-border/60 text-xs" aria-busy={loading}>
+              {loading ? (
+                <ReturnRequestsTableSkeleton columns={columns.length} />
+              ) : requests.length === 0 ? (
+                <tr>
+                  <td colSpan={columns.length || 1}>{emptyState}</td>
+                </tr>
+              ) : (
+                requests.map((request) => (
+                  <ReturnRequestsTableRow
+                    key={request.id}
+                    request={request}
+                    displayConfig={displayConfig}
+                    responsiblePartyLabel={responsiblePartyLabel}
+                    copyTracking={copyTracking}
+                    onSelectRequest={onSelectRequest}
+                    t={t}
+                  />
+                ))
               )}
-              {displayConfig?.showCustomerColumn !== false && (
-                <th className="px-4 py-2.5">{t("returns.k_49")}</th>
-              )}
-              {displayConfig?.showReasonColumn !== false && (
-                <th className="px-4 py-2.5">{t("returns.k_57")}</th>
-              )}
-              {displayConfig?.showResponsiblePartyColumn !== false && (
-                <th className="px-4 py-2.5">{t("returns.k_59")}</th>
-              )}
-              {displayConfig?.showTrackingColumn !== false && (
-                <th className="px-4 py-2.5">{t("returns.k_221")}</th>
-              )}
-              {displayConfig?.showFinancialColumn !== false && (
-                <th className="px-4 py-2.5">{t("returns.k_227")}</th>
-              )}
-              {displayConfig?.showWhatsappColumn !== false && (
-                <th className="px-4 py-2.5">إشعارات الواتساب</th>
-              )}
-              {displayConfig?.showDateColumn !== false && (
-                <th className="px-4 py-2.5">{t("returns.k_65")}</th>
-              )}
-              {displayConfig?.showActionsColumn !== false && (
-                <th className="px-4 py-2.5 text-center">{t("returns.k_67")}</th>
-              )}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/60 text-xs">
-            {loading ? (
-              <tr>
-                <td colSpan={99}>{loadingState}</td>
-              </tr>
-            ) : requests.length === 0 ? (
-              <tr>
-                <td colSpan={99}>{emptyState}</td>
-              </tr>
-            ) : (
-              requests.map((request) => (
-                <ReturnRequestsTableRow
-                  key={request.id}
-                  request={request}
-                  displayConfig={displayConfig}
-                  responsiblePartyLabel={responsiblePartyLabel}
-                  copyTracking={copyTracking}
-                  onSelectRequest={onSelectRequest}
-                  t={t}
-                />
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+            </tbody>
+          </table>
+        </div>
       )}
 
       {/* Unified Pagination Bar */}

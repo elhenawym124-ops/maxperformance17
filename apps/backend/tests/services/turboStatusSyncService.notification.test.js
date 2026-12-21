@@ -166,6 +166,43 @@ describe('turboStatusSyncService auto status change → notification routing', (
     expect(mockPrisma.guestOrder.update).toHaveBeenCalledTimes(1);
   });
 
+  test('status note shows the Arabic turbo label instead of the raw canonical code', async () => {
+    mockPrisma.order.update.mockResolvedValue({ ...baseOrder, status: 'RETURNED' });
+
+    await syncTurboStatusToOrder({
+      orderId: 'order-1',
+      orderNumber: 'ORD-100',
+      companyId: 'company-1',
+      rawStatus: '5', // returned_to_company
+      payload: { code: 'ORD-100', isWebhook: true, source: 'webhook', return_reason: 'رفض الاستلام' },
+      isGuestOrder: false,
+    });
+
+    expect(orderService.updateOrderStatus).toHaveBeenCalledTimes(1);
+    const notes = orderService.updateOrderStatus.mock.calls[0][3];
+    expect(notes).toBe('رفض الاستلام (تحديث تلقائي من تربو - مرتجعات بالشركة)');
+    // Canonical code is still what gets stored.
+    expect(mockPrisma.order.update.mock.calls[0][0].data.turboShipmentStatus).toBe('returned_to_company');
+  });
+
+  test('status note omits unknown canonical codes', async () => {
+    mockPrisma.company.findUnique.mockResolvedValue({
+      settings: JSON.stringify({ turboStatusMapping: { mystery_code: { orderStatus: 'SHIPPED' } } }),
+    });
+
+    await syncTurboStatusToOrder({
+      orderId: 'order-1',
+      orderNumber: 'ORD-100',
+      companyId: 'company-1',
+      rawStatus: 'mystery_code',
+      payload: { code: 'ORD-100', isWebhook: true, source: 'webhook' },
+      isGuestOrder: false,
+    });
+
+    expect(orderService.updateOrderStatus).toHaveBeenCalledTimes(1);
+    expect(orderService.updateOrderStatus.mock.calls[0][3]).toBe('تحديث تلقائي من تربو');
+  });
+
   test('keeps working (does not throw) when orderService update fails — falls back to direct status write', async () => {
     orderService.updateOrderStatus.mockRejectedValue(new Error('transition blocked'));
 

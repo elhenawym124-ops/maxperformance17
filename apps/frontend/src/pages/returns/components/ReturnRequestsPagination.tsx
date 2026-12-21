@@ -5,7 +5,7 @@ export interface ReturnRequestsPaginationProps {
   setPage: React.Dispatch<React.SetStateAction<number>>;
   totalPages: number;
   total: number;
-  t: (key: string) => string;
+  t: (key: string, options?: Record<string, unknown>) => string;
 }
 
 export const ReturnRequestsPagination: React.FC<
@@ -15,8 +15,8 @@ export const ReturnRequestsPagination: React.FC<
 
   return (
     <div className="border-t border-border/70 p-3 bg-muted/10 flex flex-wrap items-center justify-between gap-2">
-      <span className="text-xs font-mono text-muted-foreground">
-        {t("returns.k_149")} {total} · صفحة {page} من {totalPages}
+      <span className="text-xs tabular-nums text-muted-foreground">
+        {t("returns.k_149")} {total} · {t("returns.k_list_page_of", { page, totalPages })}
       </span>
 
       <div className="flex items-center gap-1">
@@ -24,9 +24,9 @@ export const ReturnRequestsPagination: React.FC<
           type="button"
           onClick={() => setPage((p) => Math.max(1, p - 1))}
           disabled={page <= 1}
-          className="h-7 px-2.5 text-xs font-medium rounded border border-border/80 bg-background/80 hover:bg-muted text-foreground disabled:opacity-40 transition active:scale-[0.98]"
+          className="h-7 px-2.5 text-xs font-medium rounded border border-border/70 bg-background hover:bg-muted text-foreground disabled:opacity-40 transition active:scale-[0.97]"
         >
-          السابق
+          {t("returns.k_list_prev")}
         </button>
         {Array.from({ length: totalPages }, (_, i) => i + 1)
           .filter(
@@ -40,10 +40,11 @@ export const ReturnRequestsPagination: React.FC<
               <button
                 type="button"
                 onClick={() => setPage(p)}
-                className={`h-7 min-w-7 px-2 text-xs font-mono tabular-nums rounded transition ${
+                aria-current={page === p ? "page" : undefined}
+                className={`h-7 min-w-7 px-2 text-xs font-mono tabular-nums rounded transition active:scale-[0.97] ${
                   page === p
                     ? "bg-primary text-primary-foreground font-bold shadow-2xs"
-                    : "border border-border/80 bg-background/80 hover:bg-muted text-foreground"
+                    : "border border-border/70 bg-background hover:bg-muted text-foreground"
                 }`}
               >
                 {p}
@@ -54,9 +55,9 @@ export const ReturnRequestsPagination: React.FC<
           type="button"
           onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           disabled={page >= totalPages}
-          className="h-7 px-2.5 text-xs font-medium rounded border border-border/80 bg-background/80 hover:bg-muted text-foreground disabled:opacity-40 transition active:scale-[0.98]"
+          className="h-7 px-2.5 text-xs font-medium rounded border border-border/70 bg-background hover:bg-muted text-foreground disabled:opacity-40 transition active:scale-[0.97]"
         >
-          التالي
+          {t("returns.k_list_next")}
         </button>
       </div>
     </div>

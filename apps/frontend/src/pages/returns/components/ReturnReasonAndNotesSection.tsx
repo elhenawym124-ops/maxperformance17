@@ -1,4 +1,5 @@
 import React from 'react';
+import { RETURN_FIELD_CLASS } from './returnDetailsConstants';
 
 export interface ReturnReasonItem {
   id: string;
@@ -29,6 +30,16 @@ export interface ReturnReasonAndNotesSectionProps {
   t: (key: string) => string;
 }
 
+const LABEL_CLASS = 'mb-1.5 block text-xs font-medium text-muted-foreground';
+
+// Real data often repeats the reason as its description; show it only when it adds something.
+export const formatReasonLabel = (reason: ReturnReasonItem): string => {
+  const description = reason.description?.trim();
+  return description && description !== reason.reason?.trim()
+    ? `${reason.reason} - ${description}`
+    : reason.reason;
+};
+
 export const ReturnReasonAndNotesSection: React.FC<ReturnReasonAndNotesSectionProps> = ({
   responsibleParty,
   setResponsibleParty,
@@ -58,91 +69,97 @@ export const ReturnReasonAndNotesSection: React.FC<ReturnReasonAndNotesSectionPr
 
   return (
     <>
-      <div>
-        <label className="block text-xs font-medium text-muted-foreground mb-1">
-          {t('returns.k_202')}
-        </label>
-        <select
-          value={responsibleParty}
-          onChange={(e) => {
-            setResponsibleParty(e.target.value);
-            setReasonId('');
-          }}
-          className="w-full text-sm border-border dark:bg-muted dark:text-white rounded-md"
-        >
-          <option value="">{t('returns.k_30')}</option>
-          {responsiblePartyOptions.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="return-responsible-party" className={LABEL_CLASS}>
+            {t('returns.k_202')}
+          </label>
+          <select
+            id="return-responsible-party"
+            value={responsibleParty}
+            onChange={(e) => {
+              setResponsibleParty(e.target.value);
+              setReasonId('');
+            }}
+            className={RETURN_FIELD_CLASS}
+          >
+            <option value="">{t('returns.k_party_placeholder')}</option>
+            {responsiblePartyOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <div>
-        <label className="block text-xs font-medium text-muted-foreground mb-1">
-          {t('returns.k_154')}
-        </label>
-        <select
-          value={reasonId}
-          onChange={(e) => {
-            const selectedReason = reasons.find((r) => r.id === e.target.value);
-            setReasonId(e.target.value);
-            if (selectedReason?.category?.defaultRole) {
-              setResponsibleParty(selectedReason.category.defaultRole);
-            }
-          }}
-          className="w-full text-sm border-border dark:bg-muted dark:text-white rounded-md"
-        >
-          <option value="">{t('returns.k_30')}</option>
-          {matchingCategories.map((cat) => (
-            <optgroup key={cat.id} label={cat.name}>
-              {reasons
-                .filter((r) => r.categoryId === cat.id)
-                .map((reason) => (
+        <div>
+          <label htmlFor="return-reason" className={LABEL_CLASS}>
+            {t('returns.k_154')}
+          </label>
+          <select
+            id="return-reason"
+            value={reasonId}
+            onChange={(e) => {
+              const selectedReason = reasons.find((r) => r.id === e.target.value);
+              setReasonId(e.target.value);
+              if (selectedReason?.category?.defaultRole) {
+                setResponsibleParty(selectedReason.category.defaultRole);
+              }
+            }}
+            className={RETURN_FIELD_CLASS}
+          >
+            <option value="">{t('returns.k_30')}</option>
+            {matchingCategories.map((cat) => (
+              <optgroup key={cat.id} label={cat.name}>
+                {reasons
+                  .filter((r) => r.categoryId === cat.id)
+                  .map((reason) => (
+                    <option key={reason.id} value={reason.id}>
+                      {formatReasonLabel(reason)}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+            {otherReasons.length > 0 && (
+              <optgroup label={t('returns.k_31')}>
+                {otherReasons.map((reason) => (
                   <option key={reason.id} value={reason.id}>
-                    {reason.reason}
-                    {reason.description && ` - ${reason.description}`}
+                    {formatReasonLabel(reason)}
                   </option>
                 ))}
-            </optgroup>
-          ))}
-          {otherReasons.length > 0 && (
-            <optgroup label={t('returns.k_31')}>
-              {otherReasons.map((reason) => (
-                <option key={reason.id} value={reason.id}>
-                  {reason.reason}
-                  {reason.description && ` - ${reason.description}`}
-                </option>
-              ))}
-            </optgroup>
-          )}
-        </select>
+              </optgroup>
+            )}
+          </select>
+        </div>
       </div>
 
-      <div>
-        <label className="block text-xs font-medium text-muted-foreground mb-1">
-          {t('returns.k_156')}
-        </label>
-        <textarea
-          value={customerNotes}
-          onChange={(e) => setCustomerNotes(e.target.value)}
-          rows={2}
-          placeholder={t('returns.k_35')}
-          className="w-full text-sm border-border dark:bg-muted dark:text-white rounded-md"
-        />
-      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="return-customer-notes" className={LABEL_CLASS}>
+            {t('returns.k_156')}
+          </label>
+          <textarea
+            id="return-customer-notes"
+            value={customerNotes}
+            onChange={(e) => setCustomerNotes(e.target.value)}
+            rows={2}
+            placeholder={t('returns.k_35')}
+            className={RETURN_FIELD_CLASS}
+          />
+        </div>
 
-      <div>
-        <label className="block text-xs font-medium text-muted-foreground mb-1">
-          {t('returns.k_207')}
-        </label>
-        <textarea
-          value={adminNotes}
-          onChange={(e) => setAdminNotes(e.target.value)}
-          rows={2}
-          className="w-full text-sm border-border dark:bg-muted dark:text-white rounded-md"
-        />
+        <div>
+          <label htmlFor="return-admin-notes" className={LABEL_CLASS}>
+            {t('returns.k_207')}
+          </label>
+          <textarea
+            id="return-admin-notes"
+            value={adminNotes}
+            onChange={(e) => setAdminNotes(e.target.value)}
+            rows={2}
+            className={RETURN_FIELD_CLASS}
+          />
+        </div>
       </div>
     </>
   );

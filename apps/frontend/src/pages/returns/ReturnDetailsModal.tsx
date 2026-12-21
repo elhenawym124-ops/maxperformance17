@@ -7,6 +7,7 @@ import { ReturnDetailsTab } from './components/ReturnDetailsTab';
 import { ReturnContactHistoryTab } from './components/ReturnContactHistoryTab';
 import { ReturnActivityTimelineTab } from './components/ReturnActivityTimelineTab';
 import { ReturnWhatsappLogsTab } from './components/ReturnWhatsappLogsTab';
+import { formatReturnDateTime } from './components/returnDateFormat';
 import type { ReturnDetailsTabKey } from './components/ReturnRequestsTable';
 
 export interface ReturnDetailsModalProps {
@@ -80,28 +81,35 @@ const ReturnDetailsModal: React.FC<ReturnDetailsModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [requestClose]);
 
+  const tabs: { key: ReturnDetailsTabKey; label: string; count?: number }[] = [
+    { key: 'details', label: String(t('returns.k_190')) },
+    { key: 'contact', label: String(t('returns.k_191')) },
+    { key: 'activity', label: String(t('returns.k_192')) },
+    { key: 'whatsapp', label: 'إشعارات الواتساب', count: whatsappLogs.length },
+  ];
+
   return (
     <div
-      className="fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/35 sm:items-center sm:p-4"
       dir="rtl"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="return-details-title"
-        className="bg-card rounded-lg w-full max-w-2xl h-[80vh] flex flex-col shadow-xl mx-2 md:mx-0"
+        className="flex h-dvh w-full flex-col bg-card sm:h-[80vh] sm:max-w-2xl sm:rounded-lg sm:border sm:border-border/70 sm:shadow-xl"
       >
         {/* Header */}
-        <div className="p-4 border-b border-border dark:border-border flex justify-between items-center bg-muted dark:bg-muted rounded-t-lg">
-          <div>
-            <h2
-              id="return-details-title"
-              className="text-lg font-bold text-foreground dark:text-white flex items-center gap-2"
-            >
-              {t('returns.k_189')}{request.order?.orderNumber}
+        <div className="flex items-start justify-between gap-3 border-b border-border/70 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-4">
+          <div className="min-w-0">
+            <h2 id="return-details-title" className="text-base font-semibold text-foreground sm:text-lg">
+              {t('returns.k_189')}{' '}
+              <span className="font-mono tabular-nums" dir="ltr">
+                {request.order?.orderNumber}
+              </span>
             </h2>
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {new Date(request.createdAt).toLocaleString('ar-EG')}
+            <p className="text-xs text-muted-foreground tabular-nums sm:text-sm">
+              {formatReturnDateTime(request.createdAt)}
             </p>
           </div>
           <button
@@ -109,63 +117,37 @@ const ReturnDetailsModal: React.FC<ReturnDetailsModalProps> = ({
             onClick={requestClose}
             aria-label={String(t('returns.k_220'))}
             autoFocus
-            className="text-muted-foreground/80 hover:text-foreground dark:hover:text-muted-foreground transition-colors"
+            className="-me-1 shrink-0 rounded-md p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-[0.97]"
           >
-            <X size={24} />
+            <X size={20} />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-border dark:border-border">
-          <button
-            onClick={() => setActiveTab('details')}
-            className={`flex-1 py-3 text-sm font-medium transition-colors border-b-2 ${
-              activeTab === 'details'
-                ? 'border-blue-600 dark:border-primary text-primary dark:text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground'
-            }`}
-          >
-            {t('returns.k_190')}
-          </button>
-          <button
-            onClick={() => setActiveTab('contact')}
-            className={`flex-1 py-3 text-sm font-medium transition-colors border-b-2 ${
-              activeTab === 'contact'
-                ? 'border-blue-600 dark:border-primary text-primary dark:text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground'
-            }`}
-          >
-            {t('returns.k_191')}
-          </button>
-          <button
-            onClick={() => setActiveTab('activity')}
-            className={`flex-1 py-3 text-sm font-medium transition-colors border-b-2 ${
-              activeTab === 'activity'
-                ? 'border-blue-600 dark:border-primary text-primary dark:text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground'
-            }`}
-          >
-            {t('returns.k_192')}
-          </button>
-          <button
-            onClick={() => setActiveTab('whatsapp')}
-            className={`flex-1 py-3 text-sm font-medium transition-colors border-b-2 flex items-center justify-center gap-1.5 ${
-              activeTab === 'whatsapp'
-                ? 'border-blue-600 dark:border-primary text-primary dark:text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground'
-            }`}
-          >
-            <span>إشعارات الواتساب</span>
-            {whatsappLogs.length > 0 && (
-              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-foreground border border-border/60">
-                {whatsappLogs.length}
-              </span>
-            )}
-          </button>
+        <div className="flex shrink-0 overflow-x-auto scrollbar-none border-b border-border/70">
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition active:scale-[0.97] ${
+                activeTab === tab.key
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <span>{tab.label}</span>
+              {tab.count ? (
+                <span className="rounded-full border border-border/70 bg-muted px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-foreground">
+                  {tab.count}
+                </span>
+              ) : null}
+            </button>
+          ))}
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-6 bg-card">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {activeTab === 'details' && (
             <ReturnDetailsTab
               request={request}
@@ -231,18 +213,20 @@ const ReturnDetailsModal: React.FC<ReturnDetailsModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-border dark:border-border bg-muted dark:bg-muted rounded-b-lg flex justify-end gap-2">
+        <div className="flex shrink-0 justify-end gap-2 border-t border-border/70 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
           <button
+            type="button"
             onClick={requestClose}
-            className="px-4 py-2 bg-card border border-border rounded-md text-sm text-foreground hover:bg-muted/50 transition-colors"
+            className="flex-1 rounded-md border border-border/70 bg-card px-4 py-2 text-sm text-foreground transition hover:bg-muted active:scale-[0.97] sm:flex-none"
           >
             {t('returns.k_220')}
           </button>
           {activeTab === 'details' && (
             <button
+              type="button"
               onClick={handleSaveReview}
               disabled={submittingReview}
-              className="px-6 py-2 bg-primary dark:bg-primary text-white rounded-md text-sm font-bold hover:bg-primary dark:hover:bg-primary transition-colors disabled:opacity-50"
+              className="flex-1 rounded-md bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary disabled:active:scale-100 sm:flex-none"
             >
               {submittingReview ? t('returns.k_105') : t('returns.k_134')}
             </button>

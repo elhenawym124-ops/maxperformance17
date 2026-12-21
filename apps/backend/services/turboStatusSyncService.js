@@ -4,7 +4,7 @@
  */
 
 const { getSharedPrismaClient, safeQuery } = require('./sharedDatabase');
-const { getSystemStatusFromTurbo, getSystemStatusFromTurboWithCustomMapping } = require('../utils/statusNormalizer');
+const { getSystemStatusFromTurbo, getSystemStatusFromTurboWithCustomMapping, TURBO_STATUS_DEFINITIONS } = require('../utils/statusNormalizer');
 const { GUEST_ORDER_STATUS_MAP } = require('../utils/turbo/constants');
 const { ensureReturnOrder } = require('./partialReturnService');
 const { isValidOrderStatusEnum, resolveOrderStatusForStorage } = require('../utils/orderStatusEnum');
@@ -66,6 +66,13 @@ function extractCarrierDeliveryDate(payload) {
     if (!Number.isNaN(d.getTime())) return d;
   }
   return null;
+}
+
+// Merchant-facing notes show the Arabic label, never the raw canonical code; unknown codes are omitted.
+function getTurboStatusLabelAr(canonicalTurboStatus) {
+  return Object.prototype.hasOwnProperty.call(TURBO_STATUS_DEFINITIONS, canonicalTurboStatus)
+    ? TURBO_STATUS_DEFINITIONS[canonicalTurboStatus].labelAr
+    : null;
 }
 
 /**
@@ -409,9 +416,10 @@ async function syncTurboStatusToOrder({
     if (guestStatusChanged) {
       try {
         const turboReason = payload.return_reason || payload.return_status_text || payload.delay_reason;
+        const statusLabel = getTurboStatusLabelAr(canonicalTurboStatus);
         const noteText = turboReason
-          ? `${turboReason} (تحديث تلقائي من تربو - ${canonicalTurboStatus})`
-          : `تحديث تلقائي من تربو (${canonicalTurboStatus})`;
+          ? `${turboReason} (تحديث تلقائي من تربو${statusLabel ? ` - ${statusLabel}` : ''})`
+          : (statusLabel ? `تحديث تلقائي من تربو (${statusLabel})` : 'تحديث تلقائي من تربو');
         await orderService.updateGuestOrderStatus(
           existingGuestOrder.orderNumber,
           companyId,
@@ -792,11 +800,12 @@ async function syncTurboStatusToOrder({
   // نمرّر له الكود الأصلي (orderStatus) — وهو هيحلّ mapsToSystem ويتأكد إن storage صالح.
   const effectiveCompanyId = companyId || existingOrder.companyId;
   const turboReason = payload.return_reason || payload.return_status_text || payload.delay_reason;
+  const statusLabel = getTurboStatusLabelAr(canonicalTurboStatus);
   const noteText = turboReason
-    ? `${turboReason} (تحديث تلقائي من تربو - ${canonicalTurboStatus})`
+    ? `${turboReason} (تحديث تلقائي من تربو${statusLabel ? ` - ${statusLabel}` : ''})`
     : (isExchangedDeliveredRecovery
       ? `تم التسليم للكابتن ${payload.captain_name || payload.captain || updateData.turboCaptainName || ''} (تحديث تلقائي من تربو بعد الاستبدال)`
-      : `تحديث تلقائي من تربو (${canonicalTurboStatus})`);
+      : (statusLabel ? `تحديث تلقائي من تربو (${statusLabel})` : 'تحديث تلقائي من تربو'));
 
   if (statusChanged) {
     try {

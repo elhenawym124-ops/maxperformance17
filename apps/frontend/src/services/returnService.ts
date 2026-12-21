@@ -148,6 +148,9 @@ export interface ReturnShippingCompany {
   returnTypes: ReturnType[];
 }
 
+export type ReturnListSortBy = "createdAt" | "refundAmount" | "settlementAmount";
+export type ReturnListSortOrder = "asc" | "desc";
+
 export const returnService = {
   getRequests: (params?: {
     status?: string;
@@ -160,6 +163,10 @@ export const returnService = {
     dateFrom?: string;
     dateTo?: string;
     startDate?: string;
+    responsibleParty?: string;
+    reasonId?: string;
+    sortBy?: ReturnListSortBy;
+    sortOrder?: ReturnListSortOrder;
     page?: number;
     limit?: number;
   }) =>

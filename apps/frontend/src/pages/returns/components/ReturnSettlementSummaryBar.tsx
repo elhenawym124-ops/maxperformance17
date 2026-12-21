@@ -1,10 +1,18 @@
 import React from 'react';
-import { Coins, CheckCircle2, XCircle } from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import type { ReturnRequest } from '../../../services/returnService';
+import { ReturnAmount } from './ReturnAmount';
 
 export interface ReturnSettlementSummaryBarProps {
   request: ReturnRequest;
 }
+
+const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="flex items-center justify-between gap-3">
+    <dt className="text-muted-foreground">{label}</dt>
+    <dd className="flex items-center gap-1.5">{children}</dd>
+  </div>
+);
 
 export const ReturnSettlementSummaryBar: React.FC<ReturnSettlementSummaryBarProps> = ({
   request,
@@ -20,62 +28,55 @@ export const ReturnSettlementSummaryBar: React.FC<ReturnSettlementSummaryBarProp
   const orderCurrency = request.order?.currency || 'EGP';
 
   return (
-    <div className="bg-amber-50 dark:bg-warning/20 p-4 rounded-lg border border-warning dark:border-warning/30">
-      <h3 className="text-sm font-bold text-warning dark:text-warning mb-3 flex items-center gap-2">
-        <Coins size={16} className="text-warning dark:text-warning" />
-        التسوية المالية
-      </h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+    <section className="space-y-3 pb-4">
+      <h3 className="text-sm font-semibold text-foreground">التسوية المالية</h3>
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-md bg-muted/40 px-3 py-2.5 text-sm sm:grid-cols-2">
         {request.order?.codDepositPaid && (
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">دفعة مسبقة (COD Deposit):</span>
-            <span className="font-medium text-foreground tabular-nums font-mono flex items-center gap-1.5">
-              <span>
-                {request.order.codDepositAmount} {orderCurrency}
+          <Row label="دفعة مسبقة (COD Deposit)">
+            <ReturnAmount
+              value={request.order.codDepositAmount}
+              currency={orderCurrency}
+              className="font-medium text-foreground"
+            />
+            {request.order.codDepositRefunded ? (
+              <span className="inline-flex items-center gap-1 rounded bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
+                <CheckCircle2 size={12} />
+                مستردة
               </span>
-              {request.order.codDepositRefunded ? (
-                <span className="inline-flex items-center gap-1 text-success dark:text-success font-semibold text-xs bg-success/10 dark:bg-success/15 px-2 py-0.5 rounded border border-success dark:border-success">
-                  <CheckCircle2 size={12} />
-                  مستردة
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-destructive dark:text-destructive font-semibold text-xs bg-destructive/10 dark:bg-destructive/15 px-2 py-0.5 rounded border border-destructive dark:border-destructive">
-                  <XCircle size={12} />
-                  لم تسترد
-                </span>
-              )}
-            </span>
-          </div>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">
+                <XCircle size={12} />
+                لم تسترد
+              </span>
+            )}
+          </Row>
         )}
         {request.shippingReturnCost !== undefined && request.shippingReturnCost !== null && (
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">تكلفة الشحن الراجع:</span>
-            <span className="font-bold text-destructive dark:text-destructive tabular-nums font-mono">
-              {request.shippingReturnCost} {orderCurrency}
-            </span>
-          </div>
+          <Row label="تكلفة الشحن الراجع">
+            <ReturnAmount
+              value={request.shippingReturnCost}
+              currency={orderCurrency}
+              className="font-semibold text-destructive"
+            />
+          </Row>
         )}
         {request.settlementAmount !== undefined && request.settlementAmount !== null && (
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">صافي التسوية:</span>
-            <span
-              className={`font-bold tabular-nums font-mono ${
-                Number(request.settlementAmount) >= 0
-                  ? 'text-success dark:text-success'
-                  : 'text-destructive dark:text-destructive'
+          <Row label="صافي التسوية">
+            <ReturnAmount
+              value={request.settlementAmount}
+              currency={orderCurrency}
+              className={`font-semibold ${
+                Number(request.settlementAmount) >= 0 ? 'text-success' : 'text-destructive'
               }`}
-            >
-              {request.settlementAmount} {orderCurrency}
-            </span>
-          </div>
+            />
+          </Row>
         )}
         {request.productCondition && (
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">حالة المنتج عند الاستلام:</span>
+          <Row label="حالة المنتج عند الاستلام">
             <span className="font-medium text-foreground">{request.productCondition}</span>
-          </div>
+          </Row>
         )}
-      </div>
-    </div>
+      </dl>
+    </section>
   );
 };

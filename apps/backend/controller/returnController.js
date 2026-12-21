@@ -381,7 +381,7 @@ const RECEIVED_RETURN_STATUSES = new Set([
 ]);
 
 // Helper to auto-sync returned orders from ANY shipping company into returnRequest table
-async function ensureShippingReturnRequestsSynced(companyId) {
+async function syncShippingReturnRequests(companyId) {
     try {
         const prisma = getPrisma();
         const settings = await prisma.returnSettings.findUnique({
@@ -542,7 +542,37 @@ async function ensureShippingReturnRequestsSynced(companyId) {
         }
     } catch (e) {
         console.error('⚠️ [RETURN-AUTO-SYNC] Error auto-syncing shipping returns:', e.message);
+        throw e;
     }
+}
+
+// The list page fires parallel list calls (page + other tab's count): share one in-flight
+// sync per company, and skip re-syncing for a short cooldown after a successful run.
+const RETURN_SYNC_COOLDOWN_MS = 60 * 1000;
+const returnSyncInFlight = new Map();
+const returnSyncLastSuccessAt = new Map();
+
+function ensureShippingReturnRequestsSynced(companyId) {
+    const inFlight = returnSyncInFlight.get(companyId);
+    if (inFlight) return inFlight;
+
+    const lastSuccessAt = returnSyncLastSuccessAt.get(companyId);
+    if (lastSuccessAt !== undefined && Date.now() - lastSuccessAt < RETURN_SYNC_COOLDOWN_MS) {
+        return Promise.resolve();
+    }
+
+    const run = syncShippingReturnRequests(companyId)
+        .then(() => {
+            returnSyncLastSuccessAt.set(companyId, Date.now());
+        })
+        .catch(() => {
+            // Already logged; the list must still load. No cooldown, so the next call retries.
+        })
+        .finally(() => {
+            returnSyncInFlight.delete(companyId);
+        });
+    returnSyncInFlight.set(companyId, run);
+    return run;
 }
 
 exports.ensureShippingReturnRequestsSynced = ensureShippingReturnRequestsSynced;
@@ -570,17 +600,39 @@ async function normalizeLegacyExchangeReturnRequests(prisma, companyId) {
     }
 }
 
+const RETURN_LIST_RESPONSIBLE_PARTIES = new Set(['CUSTOMER', 'STORE', 'SHIPPING', 'OTHER']);
+const RETURN_LIST_NULLABLE_SORT_FIELDS = new Set(['refundAmount', 'settlementAmount']);
+
+function parseReturnListFilters({ responsibleParty, reasonId } = {}) {
+    const filters = {};
+    if (typeof responsibleParty === 'string' && RETURN_LIST_RESPONSIBLE_PARTIES.has(responsibleParty)) {
+        filters.responsibleParty = responsibleParty;
+    }
+    if (typeof reasonId === 'string' && reasonId.trim()) {
+        filters.reasonId = reasonId.trim();
+    }
+    return filters;
+}
+
+function buildReturnListOrderBy(sortBy, sortOrder) {
+    const direction = sortOrder === 'asc' ? 'asc' : 'desc';
+    if (RETURN_LIST_NULLABLE_SORT_FIELDS.has(sortBy)) {
+        return [{ [sortBy]: { sort: direction, nulls: 'last' } }, { createdAt: 'desc' }];
+    }
+    return [{ createdAt: sortBy === 'createdAt' ? direction : 'desc' }];
+}
+
 // Return Requests
 exports.getReturnRequests = async (req, res) => {
     try {
-        const { orderId, customerId, search, orderStatus, status, isReviewed, whatsappStatus, dateFrom, dateTo, page: pageStr, limit: limitStr } = req.query;
+        const { orderId, customerId, search, orderStatus, status, isReviewed, whatsappStatus, dateFrom, dateTo, page: pageStr, limit: limitStr, sortBy, sortOrder } = req.query;
         const effectiveCompanyId = req.user.effectiveCompanyId || req.user.companyId;
 
         // Auto-sync any returned shipping orders for company
         await ensureShippingReturnRequestsSynced(effectiveCompanyId);
         await normalizeLegacyExchangeReturnRequests(getPrisma(), effectiveCompanyId);
 
-        const where = { companyId: effectiveCompanyId };
+        const where = { companyId: effectiveCompanyId, ...parseReturnListFilters(req.query) };
 
         if (orderId) where.orderId = orderId;
         if (customerId) where.customerId = customerId;
@@ -734,7 +786,7 @@ exports.getReturnRequests = async (req, res) => {
                         select: { firstName: true, lastName: true }
                     }
                 },
-                orderBy: { createdAt: 'desc' }
+                orderBy: buildReturnListOrderBy(sortBy, sortOrder)
             }),
             getPrisma().returnRequest.count({ where })
         ]);

@@ -5,12 +5,13 @@ import { render, screen, fireEvent, waitFor, act, cleanup } from '@testing-libra
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ReturnDetailsModal from '../ReturnDetailsModal';
 import { returnService } from '../../../services/returnService';
+import { formatReturnDateTime } from '../components/returnDateFormat';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => {
       const translations: Record<string, string> = {
-        'returns.k_189': 'طلب رقم #',
+        'returns.k_189': 'طلب إرجاع',
         'returns.k_190': 'تفاصيل ومراجعة',
         'returns.k_191': 'محاولات التواصل',
         'returns.k_192': 'سجل النشاط',
@@ -184,7 +185,9 @@ describe('ReturnDetailsModal Suite', () => {
       );
     });
 
-    expect(screen.getByText(/ORD-998877/)).toBeInTheDocument();
+    expect(screen.getByText("ORD-998877")).toHaveAttribute("dir", "ltr");
+    expect(screen.getByRole("heading", { name: "طلب إرجاع ORD-998877" })).toBeInTheDocument();
+    expect(screen.getByText(formatReturnDateTime(mockRequest.createdAt))).toBeInTheDocument();
     expect(screen.getByText(/التسوية المالية/)).toBeInTheDocument();
     expect(screen.getByText(/مستردة/)).toBeInTheDocument();
 

@@ -9,108 +9,80 @@ import {
   PlusCircle,
 } from 'lucide-react';
 
+// Shared hairline input style for the return details forms.
+export const RETURN_FIELD_CLASS =
+  'w-full rounded-md border border-border/70 bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50';
+
 export const ACTION_CONFIG: Record<
   string,
   {
     label: string;
     icon: React.ComponentType<{ size?: number; className?: string }>;
     badgeClass: string;
-    borderClass: string;
     dotClass: string;
   }
 > = {
   REVIEWED: {
     label: 'مراجعة واعتماد المرتجع',
     icon: CheckCircle2,
-    badgeClass:
-      'bg-emerald-50 text-success dark:bg-success/15 dark:text-success border-success dark:border-success/40',
-    borderClass: 'border-emerald-500 dark:border-success',
-    dotClass: 'bg-emerald-500 dark:border-success',
+    badgeClass: 'bg-success/10 text-success border-success/30',
+    dotClass: 'bg-success',
   },
   AUTO_CREATED: {
     label: 'إنشاء طلب إرجاع تلقائي',
     icon: Bot,
-    badgeClass:
-      'bg-blue-50 text-primary dark:bg-primary/15 dark:text-primary border-primary dark:border-primary/40',
-    borderClass: 'border-blue-500 dark:border-primary',
-    dotClass: 'bg-blue-500 dark:bg-primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary/30',
+    dotClass: 'bg-primary',
   },
   CONTACT_ATTEMPT: {
     label: 'تسجيل محاولة تواصل',
     icon: Phone,
-    badgeClass:
-      'bg-purple-50 text-primary dark:bg-primary/15 dark:text-primary border-primary dark:border-primary/40',
-    borderClass: 'border-purple-500 dark:border-primary',
-    dotClass: 'bg-purple-500 dark:bg-primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary/30',
+    dotClass: 'bg-primary',
   },
   STATUS_CHANGE: {
     label: 'تغيير حالة المرتجع',
     icon: ArrowRightLeft,
-    badgeClass:
-      'bg-amber-50 text-warning dark:bg-warning/15 dark:text-warning border-warning dark:border-warning/40',
-    borderClass: 'border-amber-500 dark:border-warning',
-    dotClass: 'bg-amber-500 dark:bg-warning',
+    badgeClass: 'bg-warning/15 text-foreground border-warning/40',
+    dotClass: 'bg-warning',
   },
   NOTE_ADDED: {
     label: 'ملاحظة إدارية',
     icon: FileText,
-    badgeClass:
-      'bg-muted/30 text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border',
-    borderClass: 'border-slate-400 dark:border-border',
-    dotClass: 'bg-muted/300 dark:bg-muted',
+    badgeClass: 'bg-muted text-foreground border-border/70',
+    dotClass: 'bg-muted-foreground',
   },
   UPDATED: {
     label: 'تعديل بيانات المرتجع',
     icon: Edit3,
-    badgeClass:
-      'bg-indigo-50 text-primary dark:bg-primary/15 dark:text-primary border-primary dark:border-primary/40',
-    borderClass: 'border-indigo-500 dark:border-primary',
-    dotClass: 'bg-indigo-500 dark:bg-primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary/30',
+    dotClass: 'bg-primary',
   },
   CREATED: {
     label: 'إنشاء طلب إرجاع يدوي',
     icon: PlusCircle,
-    badgeClass:
-      'bg-cyan-50 text-info dark:bg-info/15 dark:text-info border-info dark:border-info/40',
-    borderClass: 'border-cyan-500 dark:border-info',
-    dotClass: 'bg-cyan-500 dark:bg-info',
+    badgeClass: 'bg-info/10 text-info border-info/30',
+    dotClass: 'bg-info',
   },
+};
+
+const NEUTRAL_BADGE = 'bg-muted text-foreground border-border/70';
+
+const ROLE_BADGES: Record<string, { label: string; className: string }> = {
+  OWNER: { label: 'مالك الحساب', className: 'bg-warning/15 text-foreground border-warning/40' },
+  ADMIN: { label: 'مدير', className: 'bg-primary/10 text-primary border-primary/30' },
+  MODERATOR: { label: 'مشرف', className: 'bg-primary/10 text-primary border-primary/30' },
+  EMPLOYEE: { label: 'موظف', className: NEUTRAL_BADGE },
 };
 
 export const renderRoleBadge = (role?: string) => {
   if (!role) return null;
-  const upper = role.toUpperCase();
-  if (upper === 'OWNER') {
-    return (
-      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warning/10 text-warning border border-warning dark:bg-warning/15 dark:text-warning dark:border-warning/40">
-        مالك الحساب
-      </span>
-    );
-  }
-  if (upper === 'ADMIN') {
-    return (
-      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary dark:bg-primary/15 dark:text-primary dark:border-primary/40">
-        مدير
-      </span>
-    );
-  }
-  if (upper === 'MODERATOR') {
-    return (
-      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary dark:bg-primary/15 dark:text-primary dark:border-primary/40">
-        مشرف
-      </span>
-    );
-  }
-  if (upper === 'EMPLOYEE') {
-    return (
-      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-muted text-foreground border border-border dark:bg-muted dark:text-muted-foreground dark:border-border">
-        موظف
-      </span>
-    );
-  }
+  const badge = ROLE_BADGES[role.toUpperCase()];
   return (
-    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-muted text-foreground border border-border dark:bg-muted dark:text-muted-foreground dark:border-border">
-      {role}
+    <span
+      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${badge?.className ?? NEUTRAL_BADGE}`}
+    >
+      {badge?.label ?? role}
     </span>
   );
 };

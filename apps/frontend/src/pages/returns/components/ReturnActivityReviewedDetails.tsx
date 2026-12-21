@@ -6,6 +6,14 @@ import type {
   ReturnType,
 } from '../../../services/returnService';
 import { parseResponsibleParty } from './returnDetailsConstants';
+import { ReturnAmount } from './ReturnAmount';
+
+const ReviewedRow: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="flex items-center justify-between gap-3 py-0.5">
+    <dt className="text-muted-foreground">{label}</dt>
+    <dd>{children}</dd>
+  </div>
+);
 
 export interface ReturnActivityReviewedDetailsProps {
   details: Record<string, unknown> | null;
@@ -67,11 +75,10 @@ export const ReturnActivityReviewedDetails: React.FC<ReturnActivityReviewedDetai
     settlement != null ||
     admNotes ||
     custNotes;
-
   if (!hasFields) {
     return (
-      <div className="text-xs text-success dark:text-success bg-success/10 dark:bg-success/15 p-2.5 rounded-lg border border-success dark:border-success/40 flex items-center gap-2">
-        <CheckCircle2 size={15} className="text-success dark:text-success shrink-0" />
+      <div className="flex items-center gap-2 rounded-md bg-success/10 p-2.5 text-xs text-foreground">
+        <CheckCircle2 size={15} className="shrink-0 text-success" />
         <span>تمت مراجعة طلب الإرجاع واعتماده بنجاح.</span>
       </div>
     );
@@ -80,83 +87,54 @@ export const ReturnActivityReviewedDetails: React.FC<ReturnActivityReviewedDetai
   const currency = request.order?.currency || 'ج.م';
 
   return (
-    <div className="bg-card/90 rounded-lg p-3 border border-success dark:border-success/30 space-y-2">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+    <div className="space-y-2 rounded-md bg-muted/40 p-3 text-xs">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
         {resParty && (
-          <div className="flex items-center justify-between p-2 rounded bg-muted dark:bg-muted border border-border dark:border-border">
-            <span className="text-muted-foreground">الجهة المسؤولة:</span>
-            <span className="font-bold text-foreground px-2 py-0.5 rounded bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
-              {resParty}
-            </span>
-          </div>
+          <ReviewedRow label="الجهة المسؤولة:">
+            <span className="rounded bg-primary/10 px-2 py-0.5 font-semibold text-primary">{resParty}</span>
+          </ReviewedRow>
         )}
-
         {reasonTitle && (
-          <div className="flex items-center justify-between p-2 rounded bg-muted dark:bg-muted border border-border dark:border-border">
-            <span className="text-muted-foreground">سبب الإرجاع:</span>
-            <span className="font-semibold text-foreground dark:text-muted-foreground">
-              {reasonTitle}
-            </span>
-          </div>
+          <ReviewedRow label="سبب الإرجاع:">
+            <span className="font-semibold text-foreground">{reasonTitle}</span>
+          </ReviewedRow>
         )}
-
         {shippingName && (
-          <div className="flex items-center justify-between p-2 rounded bg-muted dark:bg-muted border border-border dark:border-border">
-            <span className="text-muted-foreground">شركة الشحن:</span>
-            <span className="font-medium text-foreground dark:text-muted-foreground">
-              {shippingName}
-            </span>
-          </div>
+          <ReviewedRow label="شركة الشحن:">
+            <span className="font-medium text-foreground">{shippingName}</span>
+          </ReviewedRow>
         )}
-
         {returnTypeName && (
-          <div className="flex items-center justify-between p-2 rounded bg-muted dark:bg-muted border border-border dark:border-border">
-            <span className="text-muted-foreground">نوع المرتجع:</span>
-            <span className="font-medium text-foreground dark:text-muted-foreground">
-              {returnTypeName}
-            </span>
-          </div>
+          <ReviewedRow label="نوع المرتجع:">
+            <span className="font-medium text-foreground">{returnTypeName}</span>
+          </ReviewedRow>
         )}
-
         {returnCost != null && returnCost !== '' && (
-          <div className="flex items-center justify-between p-2 rounded bg-muted dark:bg-muted border border-border dark:border-border">
-            <span className="text-muted-foreground">تكلفة الشحن الراجع:</span>
-            <span className="font-bold text-destructive dark:text-destructive tabular-nums font-mono">
-              {String(returnCost)} {currency}
-            </span>
-          </div>
+          <ReviewedRow label="تكلفة الشحن الراجع:">
+            <ReturnAmount value={String(returnCost)} currency={currency} className="font-semibold text-destructive" />
+          </ReviewedRow>
         )}
-
         {settlement != null && settlement !== '' && (
-          <div className="flex items-center justify-between p-2 rounded bg-muted dark:bg-muted border border-border dark:border-border">
-            <span className="text-muted-foreground">صافي التسوية:</span>
-            <span
-              className={`font-bold tabular-nums font-mono ${
-                Number(settlement) >= 0
-                  ? 'text-success dark:text-success'
-                  : 'text-destructive dark:text-destructive'
-              }`}
-            >
-              {String(settlement)} {currency}
-            </span>
-          </div>
+          <ReviewedRow label="صافي التسوية:">
+            <ReturnAmount
+              value={String(settlement)}
+              currency={currency}
+              className={`font-semibold ${Number(settlement) >= 0 ? 'text-success' : 'text-destructive'}`}
+            />
+          </ReviewedRow>
         )}
-      </div>
+      </dl>
 
       {admNotes && (
-        <div className="text-xs p-2 rounded bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning/30">
-          <span className="text-amber-800 dark:text-warning font-semibold block mb-0.5">
-            ملاحظات الإدارة:
-          </span>
+        <div className="border-t border-border/70 pt-2">
+          <span className="mb-0.5 block font-semibold text-muted-foreground">ملاحظات الإدارة:</span>
           <p className="text-foreground">{admNotes}</p>
         </div>
       )}
 
       {custNotes && (
-        <div className="text-xs p-2 rounded bg-muted dark:bg-muted border border-border dark:border-border">
-          <span className="text-muted-foreground dark:text-muted-foreground font-semibold block mb-0.5">
-            ملاحظات العميل:
-          </span>
+        <div className="border-t border-border/70 pt-2">
+          <span className="mb-0.5 block font-semibold text-muted-foreground">ملاحظات العميل:</span>
           <p className="text-foreground">{custNotes}</p>
         </div>
       )}

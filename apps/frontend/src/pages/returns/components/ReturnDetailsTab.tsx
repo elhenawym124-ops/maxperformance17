@@ -1,6 +1,5 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Shield } from 'lucide-react';
 import type {
   ReturnRequest,
   ReturnShippingCompany,
@@ -68,14 +67,11 @@ export const ReturnDetailsTab: React.FC<ReturnDetailsTabProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="space-y-6">
+    <div className="divide-y divide-border/70">
       <ReturnSettlementSummaryBar request={request} />
 
-      <div className="bg-white dark:bg-muted border-2 border-primary dark:border-primary/30 p-4 rounded-lg space-y-4">
-        <h3 className="text-sm font-bold text-primary dark:text-primary flex items-center gap-2">
-          <Shield size={16} /> {t('returns.k_201')}
-        </h3>
-
+      <section className="space-y-4 py-4 first:pt-0">
+        <h3 className="text-sm font-semibold text-foreground">{t('returns.k_201')}</h3>
         <ReturnReasonAndNotesSection
           responsibleParty={responsibleParty}
           setResponsibleParty={setResponsibleParty}
@@ -90,7 +86,10 @@ export const ReturnDetailsTab: React.FC<ReturnDetailsTabProps> = ({
           setAdminNotes={setAdminNotes}
           t={t}
         />
+      </section>
 
+      <section className="space-y-4 pt-4">
+        <h3 className="text-sm font-semibold text-foreground">الشحن والتسوية</h3>
         <ReturnShippingSettlementSection
           request={request}
           shippingCompanyId={shippingCompanyId}
@@ -106,7 +105,7 @@ export const ReturnDetailsTab: React.FC<ReturnDetailsTabProps> = ({
           setSettlementAmount={setSettlementAmount}
           t={t}
         />
-      </div>
+      </section>
     </div>
   );
 };

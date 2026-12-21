@@ -21,6 +21,7 @@ vi.mock("react-i18next", () => ({
         "returns.k_228": "تكلفة الشحن الراجع",
         "returns.k_229": "صافي التسوية",
         "returns.k_30": "-- اختر --",
+        "returns.k_party_placeholder": "-- اختر الجهة --",
       };
       return map[key] || key;
     },
@@ -30,6 +31,10 @@ vi.mock("react-i18next", () => ({
 afterEach(() => {
   cleanup();
 });
+
+// Amounts render as an LTR-isolated span: <span dir="ltr"><span>50</span> <span>EGP</span></span>
+const amount = (text: string) => (_: string, el: Element | null) =>
+  el?.getAttribute("dir") === "ltr" && el.textContent === text;
 
 describe("ReturnDetailsTab", () => {
   const mockRequest = {
@@ -97,10 +102,10 @@ describe("ReturnDetailsTab", () => {
     render(<ReturnDetailsTab {...defaultProps} />);
 
     expect(screen.getByText("التسوية المالية")).toBeInTheDocument();
-    expect(screen.getByText(/50 EGP/)).toBeInTheDocument();
+    expect(screen.getByText(amount("50 EGP"))).toBeInTheDocument();
     expect(screen.getByText("لم تسترد")).toBeInTheDocument();
-    expect(screen.getByText(/40 EGP/)).toBeInTheDocument();
-    expect(screen.getByText(/310 EGP/)).toBeInTheDocument();
+    expect(screen.getByText(amount("40 EGP"))).toBeInTheDocument();
+    expect(screen.getByText(amount("310 EGP"))).toBeInTheDocument();
     expect(screen.getByText("بحالة جيدة")).toBeInTheDocument();
   });
 
@@ -119,7 +124,7 @@ describe("ReturnDetailsTab", () => {
   it("renders shipping and settlement inputs and suggested cost", () => {
     render(<ReturnDetailsTab {...defaultProps} />);
 
-    expect(screen.getByText(/35 EGP/)).toBeInTheDocument();
+    expect(screen.getByText(amount("35 EGP"))).toBeInTheDocument();
     expect(screen.getByDisplayValue("40")).toBeInTheDocument();
     expect(screen.getByDisplayValue("310")).toBeInTheDocument();
 
@@ -146,5 +151,38 @@ describe("ReturnDetailsTab", () => {
     );
 
     expect(screen.getByDisplayValue("الخامه وحشه")).toBeInTheDocument();
+  });
+
+  it("applies the suggested shipping cost when the field differs", () => {
+    const setShippingReturnCost = vi.fn();
+    render(<ReturnDetailsTab {...defaultProps} setShippingReturnCost={setShippingReturnCost} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "تطبيق" }));
+    expect(setShippingReturnCost).toHaveBeenCalledWith("35");
+  });
+
+  it("hides the apply button when the field already matches the suggestion", () => {
+    render(<ReturnDetailsTab {...defaultProps} shippingReturnCost="35" />);
+
+    expect(screen.getByText(amount("35 EGP"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "تطبيق" })).not.toBeInTheDocument();
+  });
+
+  it("uses the party placeholder and hides reason descriptions that repeat the reason", () => {
+    render(
+      <ReturnDetailsTab
+        {...defaultProps}
+        reasons={[
+          ...defaultProps.reasons,
+          { id: "reas-dup", reason: "مرتجع بسبب الشحن", description: "مرتجع بسبب الشحن", categoryId: "cat-1" },
+          { id: "reas-desc", reason: "لون مختلف", description: "غير مطابق للصورة", categoryId: "cat-1" },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("option", { name: "-- اختر الجهة --" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "مرتجع بسبب الشحن" })).toBeInTheDocument();
+    expect(screen.queryByText("مرتجع بسبب الشحن - مرتجع بسبب الشحن")).not.toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "لون مختلف - غير مطابق للصورة" })).toBeInTheDocument();
   });
 });

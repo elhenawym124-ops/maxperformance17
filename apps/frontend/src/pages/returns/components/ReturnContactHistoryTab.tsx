@@ -2,6 +2,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Phone, MessageCircle, Calendar } from 'lucide-react';
 import { ContactAttempt } from '../../../services/returnService';
+import { CONTACT_RESULTS_MAP, RETURN_FIELD_CLASS } from './returnDetailsConstants';
+import { formatReturnDateTime } from './returnDateFormat';
 
 interface ReturnContactHistoryTabProps {
   handleAddContact: (e: React.FormEvent) => void;
@@ -14,6 +16,8 @@ interface ReturnContactHistoryTabProps {
   loadingLogs: boolean;
   contactHistory: ContactAttempt[];
 }
+
+const LABEL_CLASS = 'mb-1.5 block text-xs font-medium text-muted-foreground';
 
 export const ReturnContactHistoryTab: React.FC<ReturnContactHistoryTabProps> = ({
   handleAddContact,
@@ -29,37 +33,34 @@ export const ReturnContactHistoryTab: React.FC<ReturnContactHistoryTabProps> = (
   const { t } = useTranslation();
 
   return (
-    <div className="space-y-6">
+    <div className="divide-y divide-border/70">
       {/* Add Attempt Form */}
-      <form
-        onSubmit={handleAddContact}
-        className="bg-muted/30 dark:bg-muted p-4 rounded-lg border border-border dark:border-border"
-      >
-        <h3 className="text-sm font-bold text-foreground dark:text-white mb-4 flex items-center gap-2">
-          <Phone size={16} /> {t('returns.k_209')}
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+      <form onSubmit={handleAddContact} className="space-y-4 pb-4">
+        <h3 className="text-sm font-semibold text-foreground">{t('returns.k_209')}</h3>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-medium text-muted-foreground mb-1">
+            <label htmlFor="return-contact-method" className={LABEL_CLASS}>
               {t('returns.k_210')}
             </label>
             <select
+              id="return-contact-method"
               value={contactMethod}
               onChange={(e) => setContactMethod(e.target.value)}
-              className="w-full text-sm border-border dark:bg-muted dark:text-white rounded-md shadow-xs focus:border-primary dark:focus:border-primary focus:ring-primary"
+              className={RETURN_FIELD_CLASS}
             >
               <option value="PHONE">{t('returns.k_126')}</option>
               <option value="WHATSAPP">{t('returns.k_127')}</option>
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-muted-foreground mb-1">
+            <label htmlFor="return-contact-result" className={LABEL_CLASS}>
               {t('returns.k_211')}
             </label>
             <select
+              id="return-contact-result"
               value={contactResult}
               onChange={(e) => setContactResult(e.target.value)}
-              className="w-full text-sm border-border dark:bg-muted dark:text-white rounded-md shadow-xs focus:border-primary dark:focus:border-primary focus:ring-primary"
+              className={RETURN_FIELD_CLASS}
             >
               <option value="NO_ANSWER">{t('returns.k_128')}</option>
               <option value="ANSWERED">{t('returns.k_129')}</option>
@@ -69,79 +70,75 @@ export const ReturnContactHistoryTab: React.FC<ReturnContactHistoryTabProps> = (
             </select>
           </div>
         </div>
-        <div className="mb-4">
-          <label className="block text-xs font-medium text-muted-foreground mb-1">
+        <div>
+          <label htmlFor="return-contact-notes" className={LABEL_CLASS}>
             {t('returns.k_213')}
           </label>
           <textarea
+            id="return-contact-notes"
             value={contactNotes}
             onChange={(e) => setContactNotes(e.target.value)}
-            className="w-full text-sm border-border dark:bg-muted dark:text-white rounded-md shadow-xs focus:border-primary dark:focus:border-primary focus:ring-primary"
+            className={RETURN_FIELD_CLASS}
             rows={2}
             placeholder={t('returns.k_132')}
           />
         </div>
         <button
           type="submit"
-          className="w-full bg-primary dark:bg-primary text-white py-2 px-4 rounded-md text-sm font-medium hover:bg-primary dark:hover:bg-primary transition-colors"
+          className="w-full rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.97] sm:w-auto sm:px-6"
         >
           {t('returns.k_214')}
         </button>
       </form>
 
       {/* History List */}
-      <div className="space-y-4">
-        <h3 className="text-sm font-bold text-foreground">{t('returns.k_215')}</h3>
+      <section className="space-y-3 pt-4">
+        <h3 className="text-sm font-semibold text-foreground">{t('returns.k_215')}</h3>
         {loadingLogs ? (
-          <p className="text-center text-muted-foreground text-sm">{t('returns.k_144')}</p>
+          <p className="text-center text-sm text-muted-foreground">{t('returns.k_144')}</p>
         ) : contactHistory.length === 0 ? (
-          <div className="text-center py-8 bg-muted dark:bg-muted rounded-lg text-muted-foreground/80 text-sm">
+          <div className="rounded-md bg-muted/40 py-8 text-center text-sm text-muted-foreground">
             {t('returns.k_216')}
           </div>
         ) : (
-          contactHistory.map((attempt) => (
-            <div
-              key={attempt.id}
-              className="bg-white dark:bg-muted border border-border dark:border-border p-4 rounded-lg flex items-start gap-3"
-            >
-              <div
-                className={`p-2 rounded-full ${
-                  attempt.method === 'WHATSAPP'
-                    ? 'bg-green-100 dark:bg-success/15 text-success dark:text-success'
-                    : 'bg-blue-100 dark:bg-primary/15 text-primary dark:text-primary'
-                }`}
-              >
-                {attempt.method === 'WHATSAPP' ? (
-                  <MessageCircle size={16} />
-                ) : (
-                  <Phone size={16} />
-                )}
-              </div>
-              <div className="flex-1">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <span className="font-bold text-sm text-foreground block mb-1">
-                      {attempt.user?.firstName} {attempt.user?.lastName}
-                    </span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
-                      {attempt.result}
+          <ul className="divide-y divide-border/70">
+            {contactHistory.map((attempt) => (
+              <li key={attempt.id} className="flex items-start gap-3 py-3 first:pt-0">
+                <div
+                  className={`shrink-0 rounded-full p-2 ${
+                    attempt.method === 'WHATSAPP'
+                      ? 'bg-success/10 text-success'
+                      : 'bg-primary/10 text-primary'
+                  }`}
+                >
+                  {attempt.method === 'WHATSAPP' ? <MessageCircle size={16} /> : <Phone size={16} />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <span className="mb-1 block text-sm font-semibold text-foreground">
+                        {attempt.user?.firstName} {attempt.user?.lastName}
+                      </span>
+                      <span className="rounded-full border border-border/70 bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                        {CONTACT_RESULTS_MAP[attempt.result] || attempt.result}
+                      </span>
+                    </div>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                      <Calendar size={12} />
+                      {formatReturnDateTime(attempt.createdAt)}
                     </span>
                   </div>
-                  <span className="text-xs text-muted-foreground/80 flex items-center gap-1 tabular-nums">
-                    <Calendar size={12} />
-                    {new Date(attempt.createdAt).toLocaleString('ar-EG')}
-                  </span>
+                  {attempt.notes && (
+                    <p className="mt-2 rounded-md bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+                      "{attempt.notes}"
+                    </p>
+                  )}
                 </div>
-                {attempt.notes && (
-                  <p className="mt-2 text-sm text-muted-foreground bg-muted dark:bg-muted p-2 rounded">
-                    "{attempt.notes}"
-                  </p>
-                )}
-              </div>
-            </div>
-          ))
+              </li>
+            ))}
+          </ul>
         )}
-      </div>
+      </section>
     </div>
   );
 };

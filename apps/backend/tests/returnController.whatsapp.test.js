@@ -219,3 +219,79 @@ describe('returnController WhatsApp notification logs integration', () => {
     expect(res.body.whatsappSummary.failedCount).toBe(1);
   });
 });
+
+describe('returnController.getReturnRequests list filters and sorting', () => {
+  const makeRes = () => ({ status: jest.fn().mockReturnThis(), json: jest.fn() });
+  const listCall = () => mockPrisma.returnRequest.findMany.mock.calls.at(-1)[0];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPrisma.order.findMany.mockResolvedValue([]);
+    mockPrisma.returnSettings.findUnique.mockResolvedValue(null);
+    mockPrisma.returnRequest.findMany.mockResolvedValue([]);
+    mockPrisma.returnRequest.count.mockResolvedValue(0);
+  });
+
+  test('applies responsibleParty and reasonId to both the list and the count', async () => {
+    await returnController.getReturnRequests(
+      { query: { responsibleParty: 'SHIPPING', reasonId: 'reason-1' }, user: { companyId: 'comp-filters' } },
+      makeRes()
+    );
+
+    expect(listCall().where).toEqual(
+      expect.objectContaining({ companyId: 'comp-filters', responsibleParty: 'SHIPPING', reasonId: 'reason-1' })
+    );
+    expect(mockPrisma.returnRequest.count.mock.calls.at(-1)[0].where).toEqual(
+      expect.objectContaining({ responsibleParty: 'SHIPPING', reasonId: 'reason-1' })
+    );
+  });
+
+  test('ignores unknown responsibleParty values and empty reasonId', async () => {
+    await returnController.getReturnRequests(
+      { query: { responsibleParty: 'ALL', reasonId: '  ' }, user: { companyId: 'comp-filters' } },
+      makeRes()
+    );
+
+    expect(listCall().where).not.toHaveProperty('responsibleParty');
+    expect(listCall().where).not.toHaveProperty('reasonId');
+  });
+
+  test('defaults to createdAt desc and honors createdAt asc', async () => {
+    await returnController.getReturnRequests({ query: {}, user: { companyId: 'comp-sort' } }, makeRes());
+    expect(listCall().orderBy).toEqual([{ createdAt: 'desc' }]);
+
+    await returnController.getReturnRequests(
+      { query: { sortBy: 'createdAt', sortOrder: 'asc' }, user: { companyId: 'comp-sort' } },
+      makeRes()
+    );
+    expect(listCall().orderBy).toEqual([{ createdAt: 'asc' }]);
+  });
+
+  test('sorts nullable money columns with nulls last and a createdAt tie-breaker', async () => {
+    await returnController.getReturnRequests(
+      { query: { sortBy: 'refundAmount', sortOrder: 'asc' }, user: { companyId: 'comp-sort' } },
+      makeRes()
+    );
+    expect(listCall().orderBy).toEqual([
+      { refundAmount: { sort: 'asc', nulls: 'last' } },
+      { createdAt: 'desc' },
+    ]);
+
+    await returnController.getReturnRequests(
+      { query: { sortBy: 'settlementAmount' }, user: { companyId: 'comp-sort' } },
+      makeRes()
+    );
+    expect(listCall().orderBy).toEqual([
+      { settlementAmount: { sort: 'desc', nulls: 'last' } },
+      { createdAt: 'desc' },
+    ]);
+  });
+
+  test('falls back to createdAt desc for non-whitelisted sort params', async () => {
+    await returnController.getReturnRequests(
+      { query: { sortBy: 'customer.phone', sortOrder: 'sideways' }, user: { companyId: 'comp-sort' } },
+      makeRes()
+    );
+    expect(listCall().orderBy).toEqual([{ createdAt: 'desc' }]);
+  });
+});

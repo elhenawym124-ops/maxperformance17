@@ -94,6 +94,12 @@ describe("ReturnRequestsTable", () => {
         "returns.k_136": "ممتاز",
         "returns.k_228": "شحن الإرجاع",
         "returns.k_229": "صافي التسوية",
+        "returns.k_224": "نسخ كود الشحنة",
+        "returns.k_list_view": "عرض",
+        "returns.k_list_whatsapp_column": "إشعارات الواتساب",
+        "returns.k_list_whatsapp_open_log": "عرض سجل إشعارات الواتساب لهذا الطلب",
+        "returns.k_list_success_rate": "نسبة النجاح",
+        "returns.k_list_clear_filters": "مسح الفلاتر",
       };
       return map[key] || key;
     },
@@ -108,7 +114,7 @@ describe("ReturnRequestsTable", () => {
     expect(screen.getByText("مقاس غير مناسب")).toBeInTheDocument();
     expect(screen.getAllByText("العميل").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("RT-100200")).toBeInTheDocument();
-    expect(screen.getByText("350 EGP")).toBeInTheDocument();
+    expect(screen.getByText("350").closest("[dir='ltr']")).not.toBeNull();
     expect(screen.getByText("إشعارات الواتساب")).toBeInTheDocument();
     expect(screen.getByText("تم الإرسال")).toBeInTheDocument();
     expect(screen.getByText("إشعار مرتجع")).toBeInTheDocument();
@@ -187,5 +193,101 @@ describe("ReturnRequestsTable", () => {
     } finally {
       window.matchMedia = original;
     }
+  });
+
+  it("formats the date as DD/MM/YYYY and shows the success score in an LTR span", () => {
+    render(<ReturnRequestsTable {...defaultProps} />);
+
+    expect(screen.getByText("15/10/2026")).toBeInTheDocument();
+    const score = screen.getByText("92.5%");
+    expect(score).toHaveAttribute("dir", "ltr");
+  });
+
+  it("hides a zero success score when the customer has no rating", () => {
+    const base = mockRequests[0]!;
+    const noHistory = {
+      ...base,
+      customer: { ...base.customer!, customerRating: "UNKNOWN", successScore: 0 },
+    } as ReturnRequest;
+    render(<ReturnRequestsTable {...defaultProps} requests={[noHistory]} />);
+
+    expect(screen.queryByText(/نسبة النجاح/)).not.toBeInTheDocument();
+  });
+
+  it("falls back to the order's carrier tracking number", () => {
+    const base = mockRequests[0]!;
+    const turboOnly = {
+      ...base,
+      trackingNumber: undefined,
+      order: { ...base.order!, turboTrackingNumber: "TURBO-555" },
+    } as ReturnRequest;
+    render(<ReturnRequestsTable {...defaultProps} requests={[turboOnly]} />);
+
+    expect(screen.getByText("TURBO-555")).toBeInTheDocument();
+  });
+
+  it("opens details on row click while inner controls keep their own action", () => {
+    const onSelectRequest = vi.fn();
+    const copyTracking = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ReturnRequestsTable
+        {...defaultProps}
+        onSelectRequest={onSelectRequest}
+        copyTracking={copyTracking}
+      />,
+    );
+
+    fireEvent.click(screen.getByTitle("نسخ كود الشحنة"));
+    expect(copyTracking).toHaveBeenCalledWith("RT-100200");
+    expect(onSelectRequest).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText("مقاس غير مناسب"));
+    expect(onSelectRequest).toHaveBeenCalledWith(mockRequests[0]);
+  });
+
+  it("renders sortable headers with aria-sort and reports the clicked field", () => {
+    const onSort = vi.fn();
+    render(
+      <ReturnRequestsTable
+        {...defaultProps}
+        sortBy="settlementAmount"
+        sortOrder="asc"
+        onSort={onSort}
+      />,
+    );
+
+    const financial = screen.getByRole("columnheader", { name: /البيانات المالية/ });
+    expect(financial).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getByRole("columnheader", { name: /التاريخ/ })).toHaveAttribute("aria-sort", "none");
+
+    fireEvent.click(screen.getByRole("button", { name: /التاريخ/ }));
+    expect(onSort).toHaveBeenCalledWith("createdAt");
+  });
+
+  it("offers clear filters in the empty state only when filters are active", () => {
+    const onClearFilters = vi.fn();
+    const { rerender } = render(
+      <ReturnRequestsTable {...defaultProps} requests={[]} onClearFilters={onClearFilters} />,
+    );
+    expect(screen.queryByRole("button", { name: /مسح الفلاتر/ })).not.toBeInTheDocument();
+
+    rerender(
+      <ReturnRequestsTable
+        {...defaultProps}
+        requests={[]}
+        hasActiveFilters
+        onClearFilters={onClearFilters}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /مسح الفلاتر/ }));
+    expect(onClearFilters).toHaveBeenCalled();
+  });
+
+  it("shows skeleton rows instead of a spinner while loading", () => {
+    const { container } = render(<ReturnRequestsTable {...defaultProps} loading />);
+
+    expect(container.querySelectorAll("tbody tr").length).toBeGreaterThan(1);
+    expect(container.querySelector(".animate-pulse")).not.toBeNull();
+    expect(container.querySelector(".animate-spin")).toBeNull();
   });
 });

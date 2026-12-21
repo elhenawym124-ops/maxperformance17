@@ -21,38 +21,32 @@ export const WHATSAPP_STATUS_CONFIG: Record<
 > = {
   READ: {
     label: "تمت القراءة",
-    badgeClass:
-      "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+    badgeClass: "bg-success/15 text-success border-success/30",
     Icon: CheckCheck,
   },
   DELIVERED: {
     label: "تم الاستلام",
-    badgeClass:
-      "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+    badgeClass: "bg-success/10 text-success border-success/25",
     Icon: CheckCheck,
   },
   SENT: {
     label: "تم الإرسال",
-    badgeClass:
-      "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+    badgeClass: "bg-success/10 text-success border-success/25",
     Icon: Check,
   },
   PENDING: {
     label: "قيد الإرسال",
-    badgeClass:
-      "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25",
+    badgeClass: "bg-warning/10 text-warning border-warning/25",
     Icon: Clock,
   },
   FAILED: {
     label: "فشل الإرسال",
-    badgeClass:
-      "bg-rose-500/10 text-destructive border-destructive/25",
+    badgeClass: "bg-destructive/10 text-destructive border-destructive/25",
     Icon: XCircle,
   },
   NOT_SENT: {
     label: "لم يُرسل",
-    badgeClass:
-      "bg-muted/60 text-muted-foreground border-border/60",
+    badgeClass: "bg-muted/60 text-muted-foreground border-border/60",
     Icon: MessageCircle,
   },
 };
@@ -85,13 +79,10 @@ export function getWhatsappEventLabel(
   log?: Pick<ReturnWhatsappLogItem, "eventType" | "rawEventType"> | null,
 ): string {
   if (!log) return "";
-  if (log.eventType && WHATSAPP_EVENT_LABELS[log.eventType]) {
-    return WHATSAPP_EVENT_LABELS[log.eventType];
-  }
-  if (log.rawEventType && WHATSAPP_EVENT_LABELS[log.rawEventType]) {
-    return WHATSAPP_EVENT_LABELS[log.rawEventType];
-  }
-  return log.rawEventType || log.eventType || "إشعار واتساب";
+  const label =
+    (log.eventType && WHATSAPP_EVENT_LABELS[log.eventType]) ||
+    (log.rawEventType && WHATSAPP_EVENT_LABELS[log.rawEventType]);
+  return label || log.rawEventType || log.eventType || "إشعار واتساب";
 }
 
 export function getWhatsappLogTimestamp(log?: ReturnWhatsappLogItem | null): string | null {
@@ -103,7 +94,8 @@ export function formatWhatsappTimestamp(iso?: string | null): string {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("ar-EG", {
+  // Latin digits, matching the rest of the row (dates, codes, amounts).
+  return date.toLocaleString("ar-EG-u-nu-latn", {
     month: "short",
     day: "numeric",
     hour: "2-digit",

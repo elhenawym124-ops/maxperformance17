@@ -5,8 +5,10 @@ import type {
   ReviewDisplayConfig,
 } from "../../../services/returnService";
 import type { ReturnDetailsTabKey } from "./ReturnRequestsTable";
-import { getRatingBadge } from "./ReturnRequestsTableRow";
+import { getRatingBadge, partyBadgeClass } from "./ReturnRequestsTableRow";
+import { ReturnAmount } from "./ReturnAmount";
 import { ReturnWhatsappStatusBadge } from "./returnWhatsappUtils";
+import { formatReturnDate } from "./returnDateFormat";
 
 export interface ReturnRequestsMobileListProps {
   requests: ReturnRequest[];
@@ -15,13 +17,6 @@ export interface ReturnRequestsMobileListProps {
   onSelectRequest: (request: ReturnRequest, tab?: ReturnDetailsTabKey) => void;
   t: (key: string) => string;
 }
-
-const partyClass = (party?: string | null) =>
-  party === "CUSTOMER"
-    ? "bg-destructive/10 text-destructive border-destructive/20"
-    : party === "STORE"
-      ? "bg-success/10 text-success border-success/20"
-      : "bg-muted text-muted-foreground border-border/60";
 
 /** Card list shown below `sm` instead of the 9-column table. */
 export const ReturnRequestsMobileList: React.FC<ReturnRequestsMobileListProps> = ({
@@ -52,7 +47,7 @@ export const ReturnRequestsMobileList: React.FC<ReturnRequestsMobileListProps> =
                   </span>
                   {show("showDateColumn") && (
                     <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                      {new Date(request.createdAt).toLocaleDateString()}
+                      {formatReturnDate(request.createdAt)}
                     </span>
                   )}
                 </div>
@@ -75,7 +70,7 @@ export const ReturnRequestsMobileList: React.FC<ReturnRequestsMobileListProps> =
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                   {show("showResponsiblePartyColumn") && request.responsibleParty && (
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full font-medium border ${partyClass(
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full font-medium border ${partyBadgeClass(
                         request.responsibleParty,
                       )}`}
                     >
@@ -91,11 +86,11 @@ export const ReturnRequestsMobileList: React.FC<ReturnRequestsMobileListProps> =
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                     {show("showFinancialColumn") && settlement !== undefined && settlement !== null ? (
                       <span
-                        className={`font-mono tabular-nums font-bold ${
+                        className={`font-bold ${
                           settlement >= 0 ? "text-success" : "text-destructive"
                         }`}
                       >
-                        {t("returns.k_229")}: {settlement} {currency}
+                        {t("returns.k_229")}: <ReturnAmount value={settlement} currency={currency} />
                       </span>
                     ) : (
                       <span />

@@ -9,6 +9,7 @@ import {
 } from '../../../services/returnService';
 import { ACTION_CONFIG, renderRoleBadge } from './returnDetailsConstants';
 import { ReturnActivityDetails } from './ReturnActivityDetails';
+import { formatReturnDateTime } from './returnDateFormat';
 
 interface ReturnActivityTimelineTabProps {
   request: ReturnRequest;
@@ -20,6 +21,30 @@ interface ReturnActivityTimelineTabProps {
   shippingCompanies: ReturnShippingCompany[];
   returnTypes: ReturnType[];
 }
+
+const FALLBACK_ACTION = {
+  icon: Info,
+  badgeClass: 'bg-muted text-foreground border-border/70',
+  dotClass: 'bg-muted-foreground',
+};
+
+const chipClass = (active: boolean) =>
+  `flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition active:scale-[0.97] ${
+    active
+      ? 'bg-primary text-primary-foreground'
+      : 'bg-muted text-muted-foreground hover:text-foreground'
+  }`;
+
+const parseDetails = (details: unknown): Record<string, unknown> | null => {
+  if (details && typeof details === 'object') return details as Record<string, unknown>;
+  if (typeof details !== 'string') return null;
+  try {
+    const candidate = JSON.parse(details);
+    return candidate && typeof candidate === 'object' ? (candidate as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+};
 
 export const ReturnActivityTimelineTab: React.FC<ReturnActivityTimelineTabProps> = ({
   request,
@@ -33,170 +58,133 @@ export const ReturnActivityTimelineTab: React.FC<ReturnActivityTimelineTabProps>
 }) => {
   const { t } = useTranslation();
 
+  if (loadingLogs) {
+    return (
+      <div className="py-12 text-center text-muted-foreground">
+        <div className="mb-2 inline-block h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <p className="text-sm">{t('returns.k_144')}</p>
+      </div>
+    );
+  }
+
+  const visibleLogs = activityLog.filter((l) => !activityFilter || l.action === activityFilter);
+
   return (
     <div className="space-y-4">
-      {loadingLogs ? (
-        <div className="text-center py-12 text-muted-foreground">
-          <div className="inline-block w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mb-2" />
-          <p className="text-sm">{t('returns.k_144')}</p>
+      {/* Action Filters */}
+      <div className="-mx-4 flex gap-2 overflow-x-auto scrollbar-none border-b border-border/70 px-4 pb-3 sm:mx-0 sm:px-0">
+        <button type="button" onClick={() => setActivityFilter('')} className={chipClass(activityFilter === '')}>
+          {t('returns.k_13')}
+          <span className="font-mono text-[10px] tabular-nums opacity-70">({activityLog.length})</span>
+        </button>
+        {Array.from(new Set(activityLog.map((l) => l.action))).map((action) => (
+          <button
+            key={action}
+            type="button"
+            onClick={() => setActivityFilter(action)}
+            className={chipClass(activityFilter === action)}
+          >
+            {ACTION_CONFIG[action]?.label || action}
+            <span className="font-mono text-[10px] tabular-nums opacity-70">
+              ({activityLog.filter((l) => l.action === action).length})
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {visibleLogs.length === 0 ? (
+        <div className="rounded-md bg-muted/40 py-12 text-center text-sm text-muted-foreground">
+          {t('returns.k_217')}
         </div>
       ) : (
-        <>
-          {/* Action Filters */}
-          <div className="flex gap-2 flex-wrap border-b border-border dark:border-border pb-3">
-            <button
-              onClick={() => setActivityFilter('')}
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-                activityFilter === ''
-                  ? 'bg-blue-600 dark:bg-primary text-white shadow-xs'
-                  : 'bg-muted text-muted-foreground hover:bg-muted dark:hover:bg-muted'
-              }`}
-            >
-              {t('returns.k_13')}{' '}
-              <span className="tabular-nums">({activityLog.length})</span>
-            </button>
-            {Array.from(new Set(activityLog.map((l) => l.action))).map((action) => {
-              const meta = ACTION_CONFIG[action];
-              const count = activityLog.filter((l) => l.action === action).length;
-              return (
-                <button
-                  key={action}
-                  onClick={() => setActivityFilter(action)}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 ${
-                    activityFilter === action
-                      ? 'bg-blue-600 dark:bg-primary text-white shadow-xs'
-                      : 'bg-muted text-muted-foreground hover:bg-muted dark:hover:bg-muted'
-                  }`}
-                >
-                  {meta?.label || action}
-                  <span className="opacity-70 text-[10px] tabular-nums">({count})</span>
-                </button>
-              );
-            })}
-          </div>
+        <ol className="relative ms-2 space-y-6 border-s-2 border-border/70">
+          {visibleLogs.map((log) => {
+            const actionMeta = ACTION_CONFIG[log.action] || { ...FALLBACK_ACTION, label: log.action };
+            const ActionIcon = actionMeta.icon;
+            const parsedDetails = parseDetails(log.details);
+            const aiActorName =
+              parsedDetails?.actorType === 'AI_AGENT' &&
+              typeof parsedDetails?.actorName === 'string' &&
+              parsedDetails.actorName.trim()
+                ? parsedDetails.actorName.trim()
+                : null;
+            const isSystem = Boolean(aiActorName) || !log.user || !log.user.id;
+            const fullName =
+              aiActorName ||
+              (log.user
+                ? [log.user.firstName, log.user.lastName].filter(Boolean).join(' ') ||
+                  log.user.email ||
+                  'مستخدم'
+                : 'النظام الآلي');
+            const initials = fullName
+              .split(' ')
+              .filter(Boolean)
+              .map((n) => n[0])
+              .slice(0, 2)
+              .join('');
 
-          {activityLog.filter((l) => !activityFilter || l.action === activityFilter).length === 0 ? (
-            <div className="text-center py-12 bg-muted dark:bg-muted rounded-xl border border-dashed border-border dark:border-border text-muted-foreground/80 text-sm">
-              {t('returns.k_217')}
-            </div>
-          ) : (
-            <div className="relative border-r-2 border-border dark:border-border me-4 space-y-6">
-              {activityLog
-                .filter((l) => !activityFilter || l.action === activityFilter)
-                .map((log) => {
-                  const actionMeta = ACTION_CONFIG[log.action] || {
-                    label: log.action,
-                    icon: Info,
-                    badgeClass:
-                      'bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border',
-                    borderClass: 'border-gray-400 dark:border-border',
-                    dotClass: 'bg-gray-400 dark:bg-muted',
-                  };
-                  const ActionIcon = actionMeta.icon;
-                  let parsedDetails: Record<string, unknown> | null = null;
-                  if (log.details && typeof log.details === 'object') {
-                    parsedDetails = log.details as Record<string, unknown>;
-                  } else if (typeof log.details === 'string') {
-                    try {
-                      const candidate = JSON.parse(log.details);
-                      if (candidate && typeof candidate === 'object') {
-                        parsedDetails = candidate as Record<string, unknown>;
-                      }
-                    } catch {
-                      parsedDetails = null;
-                    }
-                  }
-                  const aiActorName =
-                    parsedDetails?.actorType === 'AI_AGENT' &&
-                    typeof parsedDetails?.actorName === 'string' &&
-                    parsedDetails.actorName.trim()
-                      ? parsedDetails.actorName.trim()
-                      : null;
-                  const isSystem = Boolean(aiActorName) || !log.user || !log.user.id;
-                  const fullName =
-                    aiActorName ||
-                    (log.user
-                      ? [log.user.firstName, log.user.lastName].filter(Boolean).join(' ') ||
-                        log.user.email ||
-                        'مستخدم'
-                      : 'النظام الآلي');
-                  const initials = fullName
-                    .split(' ')
-                    .filter(Boolean)
-                    .map((n) => n[0])
-                    .slice(0, 2)
-                    .join('');
+            return (
+              <li key={log.id} className="relative -ms-[9px] flex items-start gap-3">
+                {/* Timeline Dot */}
+                <div className="mt-0.5 shrink-0 rounded-full border-2 border-border/70 bg-card p-1">
+                  <div className={`h-2.5 w-2.5 rounded-full ${actionMeta.dotClass}`} />
+                </div>
 
-                  return (
-                    <div key={log.id} className="relative flex items-start gap-3 mr-[-9px]">
-                      {/* Timeline Dot */}
-                      <div className="bg-card p-1 rounded-full border-2 border-border dark:border-border shadow-xs shrink-0 mt-0.5">
-                        <div className={`w-2.5 h-2.5 rounded-full ${actionMeta.dotClass}`} />
+                <div className="min-w-0 flex-1 space-y-2.5">
+                  {/* Header: Action Badge + Timestamp */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold ${actionMeta.badgeClass}`}
+                    >
+                      <ActionIcon size={14} />
+                      {actionMeta.label}
+                    </span>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                      <Calendar size={12} />
+                      {formatReturnDateTime(log.createdAt)}
+                    </span>
+                  </div>
+
+                  {/* Who did it */}
+                  <div className="flex items-center gap-2.5">
+                    {isSystem ? (
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        <Bot size={16} />
                       </div>
-
-                      {/* Card Surface */}
-                      <div className="flex-1 bg-muted dark:bg-muted p-4 rounded-xl border border-border dark:border-border shadow-xs space-y-3">
-                        {/* Header: Action Badge + Timestamp */}
-                        <div className="flex justify-between items-center flex-wrap gap-2">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border shadow-2xs ${actionMeta.badgeClass}`}
-                          >
-                            <ActionIcon size={14} />
-                            {actionMeta.label}
-                          </span>
-                          <span className="text-xs text-muted-foreground/80 flex items-center gap-1 tabular-nums">
-                            <Calendar size={12} />
-                            {new Date(log.createdAt).toLocaleString('ar-EG')}
-                          </span>
-                        </div>
-
-                        {/* Who did it */}
-                        <div className="flex items-center gap-2.5 pt-0.5">
-                          {isSystem ? (
-                            <div className="w-8 h-8 rounded-full bg-primary/15 dark:bg-primary/15 flex items-center justify-center text-primary shrink-0 border border-primary/30">
-                              <Bot size={16} />
-                            </div>
-                          ) : (
-                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-2xs">
-                              {initials || <User size={14} />}
-                            </div>
-                          )}
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-sm text-foreground">
-                              {fullName}
-                            </span>
-                            {!aiActorName && log.user?.role && renderRoleBadge(log.user.role)}
-                            {isSystem && (
-                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/30 dark:bg-primary/15 dark:text-primary dark:border-primary/40">
-                                {aiActorName ? 'وكيل ذكي' : 'تلقائي'}
-                              </span>
-                            )}
-                            {!aiActorName && log.user?.email && (
-                              <span
-                                className="text-xs text-muted-foreground/80 hidden sm:inline"
-                                dir="ltr"
-                              >
-                                ({log.user.email})
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* What was done */}
-                        <ReturnActivityDetails
-                          log={log}
-                          request={request}
-                          reasons={reasons}
-                          shippingCompanies={shippingCompanies}
-                          returnTypes={returnTypes}
-                        />
+                    ) : (
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                        {initials || <User size={14} />}
                       </div>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-foreground">{fullName}</span>
+                      {!aiActorName && log.user?.role && renderRoleBadge(log.user.role)}
+                      {isSystem && (
+                        <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                          {aiActorName ? 'وكيل ذكي' : 'تلقائي'}
+                        </span>
+                      )}
+                      {!aiActorName && log.user?.email && (
+                        <span className="hidden text-xs text-muted-foreground sm:inline" dir="ltr">
+                          ({log.user.email})
+                        </span>
+                      )}
                     </div>
-                  );
-                })}
-            </div>
-          )}
-        </>
+                  </div>
+
+                  {/* What was done */}
+                  <ReturnActivityDetails
+                    log={log}
+                    request={request}
+                    reasons={reasons}
+                    shippingCompanies={shippingCompanies}
+                    returnTypes={returnTypes}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       )}
     </div>
   );

@@ -1,14 +1,24 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   returnService,
+  ReturnReason,
+  ReturnReasonCategory,
   ReturnRequest,
   ReviewDisplayConfig,
 } from "../../../services/returnService";
 import { apiClient } from "../../../services/apiClient";
 import type { ReturnDetailsTabKey } from "../components/ReturnRequestsTable";
+import {
+  buildReturnListParams,
+  useReturnListFilters,
+  type ReturnListQuery,
+} from "./useReturnListFilters";
+import { useReturnExcelExport } from "./useReturnExcelExport";
+
+type OrderStatusRow = { code: string; name?: string; statusType?: string };
 
 export const useReturnManagementData = () => {
   const { t } = useTranslation();
@@ -17,36 +27,30 @@ export const useReturnManagementData = () => {
   const [selectedRequest, setSelectedRequest] = useState<ReturnRequest | null>(null);
   const [selectedRequestTab, setSelectedRequestTab] = useState<ReturnDetailsTabKey>("details");
 
-  // Display Config
   const [displayConfig, setDisplayConfig] = useState<ReviewDisplayConfig | null>(null);
 
-  // Categories for responsible party names
-  const [categories, setCategories] = useState<any[]>([]);
+  // Categories give responsible-party names and the party filter options.
+  const [categories, setCategories] = useState<ReturnReasonCategory[]>([]);
   const responsiblePartyLabel = useMemo(() => {
     const m: Record<string, string> = {};
-    categories.forEach((cat: any) => {
+    categories.forEach((cat) => {
       if (!m[cat.defaultRole]) m[cat.defaultRole] = cat.name;
     });
     return (role?: string | null) => (role ? m[role] || role : "-");
   }, [categories]);
+  const partyOptions = useMemo(() => {
+    const seen = new Set<string>();
+    return categories
+      .filter((cat) => cat.defaultRole && !seen.has(cat.defaultRole) && seen.add(cat.defaultRole))
+      .map((cat) => ({ value: cat.defaultRole, label: cat.name }));
+  }, [categories]);
 
-  // Filters & Search
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [orderStatusFilter, setOrderStatusFilter] = useState<string>("");
-  const [whatsappStatusFilter, setWhatsappStatusFilter] = useState<string>("");
-  const [searchTerm, setSearchTerm] = useState(searchParams.get("search") ?? "");
-  const [debouncedSearch, setDebouncedSearch] = useState(searchTerm);
-  useEffect(() => {
-    const id = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
-    return () => clearTimeout(id);
-  }, [searchTerm]);
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-
-  // Order statuses for secondary filter
+  const [reasons, setReasons] = useState<ReturnReason[]>([]);
   const [orderStatuses, setOrderStatuses] = useState<{ code: string; label: string }[]>([]);
 
-  // Pagination
+  const filterState = useReturnListFilters();
+  const { filters, reviewTab } = filterState;
+
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -54,57 +58,42 @@ export const useReturnManagementData = () => {
   const [otherTabTotal, setOtherTabTotal] = useState<number | null>(null);
   const requestSeq = useRef(0);
 
-  // Review Tab: "pending" = unreviewed (default), "reviewed" = completed
-  const [reviewTab, setReviewTab] = useState<"pending" | "reviewed">(
-    searchParams.get("tab") === "reviewed" ? "reviewed" : "pending",
-  );
-
   // ?preview=1 -> auto-open the details modal for the first loaded request
+  const [searchParams] = useSearchParams();
   const previewRequested = searchParams.get("preview") === "1";
   const previewAppliedRef = useRef(false);
 
-  const handleReviewTabChange = (tab: "pending" | "reviewed") => {
-    setReviewTab(tab);
-    const next = new URLSearchParams(searchParams);
-    if (tab === "pending") next.delete("tab");
-    else next.set("tab", "reviewed");
-    setSearchParams(next, { replace: true });
-  };
+  const startDate = displayConfig?.ordersStartDate;
+  const filterKey = JSON.stringify(buildReturnListParams(filters, reviewTab, startDate));
+  const listParams = useMemo(
+    () => JSON.parse(filterKey) as ReturnListQuery,
+    [filterKey],
+  );
+  const otherTab = reviewTab === "reviewed" ? "pending" : "reviewed";
 
   const fetchData = async () => {
     const seq = ++requestSeq.current;
     setLoading(true);
     try {
-      const params: Record<string, any> = { page, limit: 20 };
-      params.isReviewed = reviewTab === "reviewed" ? "true" : "false";
-      if (orderStatusFilter) params.orderStatus = orderStatusFilter;
-      if (whatsappStatusFilter) params.whatsappStatus = whatsappStatusFilter;
-      if (debouncedSearch) params.search = debouncedSearch;
-      if (dateFrom) params.dateFrom = dateFrom;
-      if (dateTo) params.dateTo = dateTo;
-      if (displayConfig?.ordersStartDate) params.startDate = displayConfig.ordersStartDate;
-      const otherParams = {
-        ...params,
-        page: 1,
-        limit: 1,
-        isReviewed: reviewTab === "reviewed" ? "false" : "true",
-      };
+      const otherParams = buildReturnListParams(filters, otherTab, startDate);
       const [reqRes, otherRes] = await Promise.all([
-        returnService.getRequests(params),
-        returnService.getRequests(otherParams).catch(() => null),
+        returnService.getRequests({ ...listParams, page, limit: 20 }),
+        returnService.getRequests({ ...otherParams, page: 1, limit: 1 }).catch(() => null),
       ]);
       // A newer request started while this one was in flight: drop the stale result.
       if (seq !== requestSeq.current) return;
-      setRequests(reqRes.data.data);
+      const rows = reqRes.data.data;
+      setRequests(rows);
       setTotal(reqRes.data.total);
       setTotalPages(reqRes.data.totalPages);
       setOtherTabTotal(otherRes?.data?.total ?? null);
-      if (previewRequested && !previewAppliedRef.current && reqRes.data.data.length > 0) {
+      const first = rows[0];
+      if (previewRequested && !previewAppliedRef.current && first) {
         previewAppliedRef.current = true;
-        setSelectedRequest(reqRes.data.data[0]);
+        setSelectedRequest(first);
       }
-    } catch (error) {
-      if (seq === requestSeq.current) toast.error("Failed to load data");
+    } catch {
+      if (seq === requestSeq.current) toast.error(t("returns.k_list_load_failed"));
     } finally {
       if (seq === requestSeq.current) setLoading(false);
     }
@@ -112,32 +101,30 @@ export const useReturnManagementData = () => {
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, orderStatusFilter, whatsappStatusFilter, dateFrom, dateTo, reviewTab]);
+  }, [filterKey]);
 
   useEffect(() => {
     fetchData();
-  }, [debouncedSearch, orderStatusFilter, whatsappStatusFilter, dateFrom, dateTo, page, displayConfig, reviewTab]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterKey, page]);
 
   const pendingTotal = reviewTab === "pending" ? total : otherTabTotal;
   const reviewedTotal = reviewTab === "reviewed" ? total : otherTabTotal;
 
-  // Load order statuses for secondary filter
   useEffect(() => {
     apiClient
-      .get("/order-status", { _skipErrorToast: true })
+      .get<{ success?: boolean; data?: OrderStatusRow[] }>("/order-status", {
+        _skipErrorToast: true,
+      })
       .then((res) => {
-        if (res.data?.success && Array.isArray(res.data.data)) {
-          const fetched = res.data.data
-            .filter((s: any) => s.statusType !== "payment")
-            .map((s: any) => ({ code: s.code, label: s.name || s.code }));
-          if (fetched.length > 0) setOrderStatuses(fetched);
-        }
+        const rows = res.data?.success && Array.isArray(res.data.data) ? res.data.data : [];
+        const fetched = rows
+          .filter((s) => s.statusType !== "payment")
+          .map((s) => ({ code: s.code, label: s.name || s.code }));
+        if (fetched.length > 0) setOrderStatuses(fetched);
       })
       .catch(() => {});
-  }, []);
 
-  // Load display settings
-  useEffect(() => {
     returnService
       .getSettings()
       .then((res) => {
@@ -145,15 +132,23 @@ export const useReturnManagementData = () => {
         if (config) setDisplayConfig(config);
       })
       .catch(() => {});
-  }, []);
 
-  // Load categories for responsible party names
-  useEffect(() => {
     returnService
       .getCategories()
-      .then((res) => setCategories(res.data))
+      .then((res) => setCategories(Array.isArray(res.data) ? res.data : []))
+      .catch(() => {});
+
+    returnService
+      .getReasons()
+      .then((res) => setReasons(Array.isArray(res.data) ? res.data : []))
       .catch(() => {});
   }, []);
+
+  const { exporting, exportExcel } = useReturnExcelExport({
+    params: listParams,
+    responsiblePartyLabel,
+    t,
+  });
 
   const copyTracking = async (value: string) => {
     try {
@@ -179,26 +174,19 @@ export const useReturnManagementData = () => {
     handleSelectRequest,
     displayConfig,
     responsiblePartyLabel,
-    orderStatusFilter,
-    setOrderStatusFilter,
-    whatsappStatusFilter,
-    setWhatsappStatusFilter,
-    searchTerm,
-    setSearchTerm,
-    dateFrom,
-    setDateFrom,
-    dateTo,
-    setDateTo,
+    partyOptions,
+    reasons,
     orderStatuses,
+    ...filterState,
     page,
     setPage,
     totalPages,
     total,
     pendingTotal,
     reviewedTotal,
-    reviewTab,
-    handleReviewTabChange,
     fetchData,
     copyTracking,
+    exporting,
+    exportExcel,
   };
 };

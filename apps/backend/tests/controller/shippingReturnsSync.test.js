@@ -271,6 +271,86 @@ describe('returnController.getReturnRequests shipping auto-sync', () => {
   });
 });
 
+describe('returnController.getReturnRequests shipping auto-sync throttle', () => {
+  const makeReq = (companyId) => ({ user: { effectiveCompanyId: companyId, companyId }, query: {} });
+  const makeRes = () => ({ json: jest.fn(), status: jest.fn().mockReturnThis() });
+  // order.findMany is only called by the auto-sync inside getReturnRequests.
+  const syncRuns = () => mockPrisma.order.findMany.mock.calls.length;
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  const spies = [];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPrisma.returnSettings.findUnique.mockResolvedValue(null);
+    mockPrisma.order.findMany.mockResolvedValue([]);
+    mockPrisma.returnRequest.findMany.mockResolvedValue([]);
+    mockPrisma.returnRequest.count.mockResolvedValue(0);
+  });
+
+  afterEach(() => {
+    // Restore only our spies: restoreAllMocks could also wipe the shared mockPrisma defaults.
+    spies.splice(0).forEach((spy) => spy.mockRestore());
+  });
+
+  test('concurrent list calls for one company share a single in-flight sync', async () => {
+    let releaseSync;
+    mockPrisma.order.findMany.mockImplementationOnce(
+      () => new Promise((resolve) => { releaseSync = () => resolve([]); })
+    );
+
+    const resA = makeRes();
+    const resB = makeRes();
+    const first = returnController.getReturnRequests(makeReq('dedupe-co'), resA);
+    const second = returnController.getReturnRequests(makeReq('dedupe-co'), resB);
+    await flush();
+
+    expect(syncRuns()).toBe(1);
+    // Second caller waits for the shared sync instead of listing early.
+    expect(mockPrisma.returnRequest.findMany).not.toHaveBeenCalled();
+
+    releaseSync();
+    await Promise.all([first, second]);
+
+    expect(syncRuns()).toBe(1);
+    expect(mockPrisma.returnRequest.findMany).toHaveBeenCalledTimes(2);
+    expect(resA.json).toHaveBeenCalled();
+    expect(resB.json).toHaveBeenCalled();
+  });
+
+  test('skips the sync during the 60s cooldown after a success, then runs again', async () => {
+    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    spies.push(nowSpy);
+
+    await returnController.getReturnRequests(makeReq('cooldown-co'), makeRes());
+    expect(syncRuns()).toBe(1);
+
+    nowSpy.mockReturnValue(1_000_000 + 59_000);
+    await returnController.getReturnRequests(makeReq('cooldown-co'), makeRes());
+    expect(syncRuns()).toBe(1);
+
+    // Cooldown is per company.
+    await returnController.getReturnRequests(makeReq('other-co'), makeRes());
+    expect(syncRuns()).toBe(2);
+
+    nowSpy.mockReturnValue(1_000_000 + 61_000);
+    await returnController.getReturnRequests(makeReq('cooldown-co'), makeRes());
+    expect(syncRuns()).toBe(3);
+  });
+
+  test('a failed sync sets no cooldown and does not block the list', async () => {
+    spies.push(jest.spyOn(console, 'error').mockImplementation(() => {}));
+    mockPrisma.order.findMany.mockRejectedValueOnce(new Error('db timeout'));
+
+    const res = makeRes();
+    await returnController.getReturnRequests(makeReq('failing-co'), res);
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ data: [], total: 0 }));
+
+    await returnController.getReturnRequests(makeReq('failing-co'), makeRes());
+    expect(syncRuns()).toBe(2);
+  });
+});
+
 describe('multi-carrier return status mappings', () => {
   beforeEach(() => {
     jest.clearAllMocks();

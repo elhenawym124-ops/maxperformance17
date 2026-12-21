@@ -89,6 +89,7 @@ const ContentSkeleton: React.FC = () => (
 const ADMIN_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/dashboard", title: "لوحة التحكم" },
   { prefix: "/orders", title: "إدارة الطلبات والمبيعات" },
+  { prefix: "/returns", title: "المرتجعات" },
   { prefix: "/products", title: "إدارة المنتجات والمخزون" },
   { prefix: "/customers", title: "إدارة العملاء" },
   { prefix: "/leads", title: "العملاء المحتملين (Leads)" },

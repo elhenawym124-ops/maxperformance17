@@ -54,7 +54,7 @@ export const ReturnActivityDetails: React.FC<ReturnActivityDetailsProps> = ({
   }
 
   return (
-    <div className="text-xs bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border text-foreground">
+    <div className="break-words rounded-md bg-muted/40 p-2.5 text-xs text-foreground">
       {typeof details === 'string' ? details : JSON.stringify(details)}
     </div>
   );

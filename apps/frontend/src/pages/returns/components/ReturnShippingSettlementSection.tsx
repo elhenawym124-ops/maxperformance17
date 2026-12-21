@@ -5,6 +5,8 @@ import type {
   ReturnShippingCompany,
   ReturnType,
 } from '../../../services/returnService';
+import { RETURN_FIELD_CLASS } from './returnDetailsConstants';
+import { ReturnAmount } from './ReturnAmount';
 
 export interface ReturnShippingSettlementSectionProps {
   request: ReturnRequest;
@@ -21,6 +23,9 @@ export interface ReturnShippingSettlementSectionProps {
   setSettlementAmount: (val: string) => void;
   t: (key: string) => string;
 }
+
+const LABEL_CLASS = 'mb-1.5 block text-xs font-medium text-muted-foreground';
+const AMOUNT_FIELD_CLASS = `${RETURN_FIELD_CLASS} font-mono tabular-nums text-end`;
 
 export const ReturnShippingSettlementSection: React.FC<ReturnShippingSettlementSectionProps> = ({
   request,
@@ -43,18 +48,22 @@ export const ReturnShippingSettlementSection: React.FC<ReturnShippingSettlementS
 
   const suggestedCost = selectedReturnType ? getSuggestedCost(selectedReturnType) : null;
   const currency = request.order?.currency || t('returns.k_22') || 'EGP';
+  const canApplySuggested =
+    suggestedCost !== null &&
+    (shippingReturnCost.trim() === '' || Number(shippingReturnCost) !== suggestedCost);
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="block text-xs font-medium text-muted-foreground mb-1">
+          <label htmlFor="return-shipping-company" className={LABEL_CLASS}>
             {t('returns.k_254')}
           </label>
           <select
+            id="return-shipping-company"
             value={shippingCompanyId}
             onChange={(e) => handleShippingCompanyChange(e.target.value)}
-            className="w-full text-sm border-border dark:bg-muted dark:text-white rounded-md"
+            className={RETURN_FIELD_CLASS}
           >
             <option value="">{t('returns.k_264') || '-- اختر شركة الشحن --'}</option>
             {shippingCompanies.map((sc) => (
@@ -65,14 +74,15 @@ export const ReturnShippingSettlementSection: React.FC<ReturnShippingSettlementS
           </select>
         </div>
         <div>
-          <label className="block text-xs font-medium text-muted-foreground mb-1">
+          <label htmlFor="return-type" className={LABEL_CLASS}>
             {t('returns.k_255')}
           </label>
           <select
+            id="return-type"
             value={returnTypeId}
             onChange={(e) => handleReturnTypeChange(e.target.value)}
             disabled={returnTypes.length === 0}
-            className="w-full text-sm border-border dark:bg-muted dark:text-white rounded-md disabled:opacity-50"
+            className={RETURN_FIELD_CLASS}
           >
             <option value="">{t('returns.k_265') || '-- اختر نوع المرتجع --'}</option>
             {returnTypes.map((rt) => (
@@ -85,42 +95,53 @@ export const ReturnShippingSettlementSection: React.FC<ReturnShippingSettlementS
       </div>
 
       {suggestedCost !== null && (
-        <p className="text-xs text-foreground flex items-center gap-1.5 font-medium bg-primary/10 p-2.5 rounded-md border border-primary/30">
+        <div className="flex items-center gap-2 rounded-md bg-primary/10 px-3 py-2 text-xs font-medium text-foreground">
           <Truck size={14} className="shrink-0 text-primary" />
-          <span>
+          <span className="flex-1">
             {t('returns.k_256')}:{' '}
-            <strong className="font-bold text-primary tabular-nums font-mono">
-              {suggestedCost} {currency}
-            </strong>
+            <ReturnAmount value={suggestedCost} currency={currency} className="font-semibold text-primary" />
           </span>
-        </p>
+          {canApplySuggested && (
+            <button
+              type="button"
+              onClick={() => setShippingReturnCost(String(suggestedCost))}
+              className="shrink-0 rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.97]"
+            >
+              تطبيق
+            </button>
+          )}
+        </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="block text-xs font-medium text-muted-foreground mb-1">
+          <label htmlFor="return-shipping-cost" className={LABEL_CLASS}>
             {t('returns.k_228')}
           </label>
           <input
+            id="return-shipping-cost"
             type="number"
             step="0.01"
+            dir="ltr"
             value={shippingReturnCost}
             onChange={(e) => setShippingReturnCost(e.target.value)}
             placeholder="0.00"
-            className="w-full text-sm border-border dark:bg-muted dark:text-white rounded-md tabular-nums font-mono"
+            className={AMOUNT_FIELD_CLASS}
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-muted-foreground mb-1">
+          <label htmlFor="return-settlement-amount" className={LABEL_CLASS}>
             {t('returns.k_229')}
           </label>
           <input
+            id="return-settlement-amount"
             type="number"
             step="0.01"
+            dir="ltr"
             value={settlementAmount}
             onChange={(e) => setSettlementAmount(e.target.value)}
             placeholder="0.00"
-            className="w-full text-sm border-border dark:bg-muted dark:text-white rounded-md tabular-nums font-mono"
+            className={AMOUNT_FIELD_CLASS}
           />
         </div>
       </div>

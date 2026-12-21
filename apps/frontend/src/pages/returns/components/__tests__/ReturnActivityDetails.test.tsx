@@ -10,6 +10,9 @@ afterEach(() => {
   cleanup();
 });
 
+const amount = (text: string) => (_: string, el: Element | null) =>
+  el?.getAttribute("dir") === "ltr" && el.textContent === text;
+
 describe("ReturnActivityDetails", () => {
   const mockRequest = {
     id: "ret-1",
@@ -54,8 +57,8 @@ describe("ReturnActivityDetails", () => {
     expect(screen.getByText("بوسطة")).toBeInTheDocument();
     expect(screen.getByText("نوع المرتجع:")).toBeInTheDocument();
     expect(screen.getByText("استبدال فوري")).toBeInTheDocument();
-    expect(screen.getByText(/40 EGP/)).toBeInTheDocument();
-    expect(screen.getByText(/310 EGP/)).toBeInTheDocument();
+    expect(screen.getByText(amount("40 EGP"))).toBeInTheDocument();
+    expect(screen.getByText(amount("310 EGP"))).toBeInTheDocument();
     expect(screen.getByText("تم التدقيق والموافقة")).toBeInTheDocument();
   });
 
