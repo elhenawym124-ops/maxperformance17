@@ -4,6 +4,7 @@ const { MEGA_STATUS_MAP } = require('../services/mega/megaStatusMap');
 const { generateMegaWaybillHTML } = require('./mega/waybillTemplate');
 const crypto = require('crypto');
 const { parseSettings, encryptCredential, decryptCredential } = require('../services/mega/megaCredentials');
+const { buildOrderDispatchLockKeys } = require('../services/shipping/shipmentDispatchLock');
 
 const INVALID_SHIPPING_STATUSES = [
   'DUPLICATE_ORDER',
@@ -53,14 +54,6 @@ const findOtherCarrierDispatch = (shipments = []) =>
       (s.trackingNumber || s.externalShipmentId) &&
       !INACTIVE_SHIPMENT_STATUSES.has(String(s.status || '').toUpperCase()),
   ) || null;
-
-// Same keys as the auto-create and Turbo dispatch paths so a click, a bulk run and an
-// automation can never book the same order twice.
-const dispatchLockKeys = (companyId, order) => [
-  `provider:${companyId}:${order.id}`,
-  `${companyId}:${order.id}`,
-  order.orderNumber ? `${companyId}:${order.orderNumber}` : null,
-];
 
 const persistMegaShipmentResult = async ({
   prisma,
@@ -203,7 +196,7 @@ const createShipmentForOrder = async ({ prisma, companyId, userId, orderId }) =>
   if (!ref) throw shippingError('الطلب غير موجود', 404);
 
   const { acquireDispatchLock, releaseDispatchLock } = require('../services/shipping/shipmentDispatchLock');
-  const lock = await acquireDispatchLock(dispatchLockKeys(companyId, ref));
+  const lock = await acquireDispatchLock(buildOrderDispatchLockKeys(companyId, ref));
   if (!lock.acquired) {
     throw shippingError('جاري إرسال هذا الطلب لشركة الشحن بالفعل. انتظر لحظات ثم حدّث الصفحة.', 409, 'SHIPMENT_IN_FLIGHT');
   }
@@ -344,7 +337,7 @@ exports.bulkCreateShipments = async (req, res) => {
     const locks = [];
     const inFlight = new Set();
     for (const ref of refs) {
-      const lock = await acquireDispatchLock(dispatchLockKeys(companyId, ref));
+      const lock = await acquireDispatchLock(buildOrderDispatchLockKeys(companyId, ref));
       if (lock.acquired) locks.push(lock);
       else inFlight.add(String(ref.id));
     }

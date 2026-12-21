@@ -3750,7 +3750,12 @@ class OrderService {
     } catch (distributionErr) {
       console.warn('⚠️ [TURBO-AUTO] distribution delegation failed, using legacy Turbo path:', distributionErr.message);
     }
-    const { acquireDispatchLock, releaseDispatchLock, syncTurboShipmentRecord } = require('./shipping/shipmentDispatchLock');
+    const {
+      acquireDispatchLock,
+      releaseDispatchLock,
+      syncTurboShipmentRecord,
+      buildOrderDispatchLockKeys,
+    } = require('./shipping/shipmentDispatchLock');
     let order = orderOrId;
     const targetOrderId = typeof orderOrId === 'string' ? orderOrId : (orderOrId?.id || orderOrId?.orderNumber);
     const lockKey = `${companyId}:${targetOrderId}`;
@@ -3813,10 +3818,46 @@ class OrderService {
       }
       for (const k of canonicalKeys) _inFlightTurboShipmentLocks.add(k);
 
-      lockHandle = await acquireDispatchLock([targetOrderId ? lockKey : null, ...canonicalKeys]);
+      // Share the provider/canonical lock keys with the non-Turbo and manual dispatch
+      // paths. Without `provider:company:orderId` here, Turbo auto-create and Mega
+      // legacy auto-create can both call their carrier API in the same window.
+      const sharedDispatchKeys = [
+        ...buildOrderDispatchLockKeys(companyId, order),
+        order.orderNumber ? `guest:${companyId}:${order.orderNumber}` : null,
+      ];
+      lockHandle = await acquireDispatchLock(sharedDispatchKeys);
       if (!lockHandle.acquired) {
         console.log(`ℹ️ [TURBO-AUTO] Distributed shipment lock active for ${order.orderNumber}`);
         return { skipped: true, reason: 'IN_FLIGHT' };
+      }
+
+      // The caller may have handed us an order snapshot captured before it waited
+      // on the lock. Re-read the DB truth so another carrier that finished in
+      // that window can never be overwritten or double-booked.
+      if (order.id && typeof prisma.order?.findFirst === 'function') {
+        const freshOrder = await prisma.order
+          .findFirst({
+            where: { id: order.id, companyId },
+            select: {
+              id: true,
+              status: true,
+              trackingNumber: true,
+              turboTrackingNumber: true,
+              turboShipmentId: true,
+              shipments: {
+                select: {
+                  id: true,
+                  status: true,
+                  trackingNumber: true,
+                  externalShipmentId: true,
+                },
+              },
+            },
+          })
+          .catch(() => null);
+        if (freshOrder) {
+          order = { ...order, ...freshOrder };
+        }
       }
 
       // 🛡️ Guard: Never ship original EXCHANGED orders or cancelled/duplicate orders
@@ -3834,7 +3875,8 @@ class OrderService {
       }
 
       // Idempotency: skip if already has Turbo shipment or tracking code
-      const existingTracking = order.turboTrackingNumber || (order.shipments || []).find(s => s.trackingNumber)?.trackingNumber;
+      const shipmentTracking = (order.shipments || []).find(s => s.trackingNumber || s.externalShipmentId);
+      const existingTracking = order.turboTrackingNumber || order.trackingNumber || shipmentTracking?.trackingNumber || shipmentTracking?.externalShipmentId;
       if (order.turboShipmentId || existingTracking) {
         console.log(`ℹ️ [TURBO-AUTO] Skipping shipment creation for ${order.orderNumber}: already has shipment (id: ${order.turboShipmentId || 'N/A'}, tracking: ${existingTracking || 'N/A'})`);
         return { skipped: true, reason: 'ALREADY_HAS_SHIPMENT', shipmentId: order.turboShipmentId, trackingNumber: existingTracking };
@@ -4193,7 +4235,12 @@ class OrderService {
         }
       }
     } catch (_) {}
-    const { acquireDispatchLock, releaseDispatchLock, syncTurboShipmentRecord } = require('./shipping/shipmentDispatchLock');
+    const {
+      acquireDispatchLock,
+      releaseDispatchLock,
+      syncTurboShipmentRecord,
+      buildOrderDispatchLockKeys,
+    } = require('./shipping/shipmentDispatchLock');
     let guest = guestOrderOrId;
     const targetGuestId = typeof guestOrderOrId === 'string' ? guestOrderOrId : (guestOrderOrId?.id || guestOrderOrId?.orderNumber);
     const lockKey = `guest:${companyId}:${targetGuestId}`;
@@ -4239,7 +4286,13 @@ class OrderService {
       }
       for (const k of canonicalKeys) _inFlightTurboShipmentLocks.add(k);
 
-      lockHandle = await acquireDispatchLock([targetGuestId ? lockKey : null, ...canonicalKeys]);
+      const sharedDispatchKeys = [
+        ...buildOrderDispatchLockKeys(companyId, { id: guest.id, orderNumber: guest.orderNumber }),
+        `guest:${companyId}:${guest.id}`,
+        guest.orderNumber ? `guest:${companyId}:${guest.orderNumber}` : null,
+        guest.orderNumber ? `provider:${companyId}:${guest.orderNumber}` : null,
+      ].filter(Boolean);
+      lockHandle = await acquireDispatchLock(sharedDispatchKeys);
       if (!lockHandle.acquired) {
         console.log(`ℹ️ [TURBO-AUTO-GUEST] Distributed shipment lock active for ${guest.orderNumber}`);
         return { skipped: true, reason: 'IN_FLIGHT' };

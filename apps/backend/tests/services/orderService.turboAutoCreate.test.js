@@ -912,5 +912,29 @@ describe('OrderService - Turbo Auto-Shipment Creation & Idempotency', () => {
       expect(result.success).toBe(true);
       expect(mockCreateShipment).toHaveBeenCalled();
     });
+
+    test('25. Respects the shared provider lock held by another auto-create path', async () => {
+      const { acquireDispatchLock, releaseDispatchLock } = require('../../services/shipping/shipmentDispatchLock');
+      const order = {
+        id: 'ord_lock_1',
+        orderNumber: 'ORD-LOCK-1',
+        companyId: 'comp_lock',
+        customerPhone: '01012345678',
+        turboShipmentId: null,
+        customer: { name: 'John' },
+        orderItems: [{ id: 'item_1' }],
+        company: { turboEnabled: true, turboAutoCreate: true, turboApiKey: 'key_123' }
+      };
+      // The non-Turbo/Mega path takes the provider-prefixed lock. Turbo must
+      // attempt the same key, otherwise both carriers can create a waybill.
+      const blocker = await acquireDispatchLock(['provider:comp_lock:ord_lock_1']);
+      try {
+        const result = await orderService.autoCreateTurboShipmentForOrder(order, 'comp_lock');
+        expect(result).toEqual(expect.objectContaining({ skipped: true, reason: 'IN_FLIGHT' }));
+        expect(mockCreateShipment).not.toHaveBeenCalled();
+      } finally {
+        await releaseDispatchLock(blocker);
+      }
+    });
   });
 });

@@ -1279,8 +1279,8 @@ const autoCreateNonTurboShipmentsForOrder = async (prisma, orderOrId, companyId,
     return { skipped: true, reason: 'NO_ELIGIBLE_CARRIER' };
   }
 
-  const { acquireDispatchLock, releaseDispatchLock } = require('./shipping/shipmentDispatchLock');
-  const lock = await acquireDispatchLock([`provider:${companyId}:${orderId}`]);
+  const { acquireDispatchLock, releaseDispatchLock, buildOrderDispatchLockKeys } = require('./shipping/shipmentDispatchLock');
+  const lock = await acquireDispatchLock(buildOrderDispatchLockKeys(companyId, { id: orderId }));
   if (!lock.acquired) {
     return { skipped: true, reason: 'IN_FLIGHT' };
   }
@@ -1305,8 +1305,13 @@ const autoCreateNonTurboShipmentsForOrder = async (prisma, orderOrId, companyId,
     const existingDispatched = (order.shipments || []).find(
       (s) => s.trackingNumber || s.externalShipmentId,
     );
-    if (existingDispatched) {
-      return { skipped: true, reason: 'ALREADY_HAS_SHIPMENT', trackingNumber: existingDispatched.trackingNumber };
+    const existingTrackingCode = order.trackingNumber || order.turboTrackingNumber || order.turboShipmentId || null;
+    if (existingDispatched || existingTrackingCode) {
+      return {
+        skipped: true,
+        reason: 'ALREADY_HAS_SHIPMENT',
+        trackingNumber: existingDispatched?.trackingNumber || existingDispatched?.externalShipmentId || existingTrackingCode,
+      };
     }
 
     const { selectCarrierForOrder, getTodayCarrierCounts } = require('./shipping/carrierRoutingService');

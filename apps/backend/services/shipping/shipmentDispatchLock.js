@@ -4,6 +4,28 @@ const redisCacheService = require('../redisCacheService');
 const _localInFlightLocks = new Map();
 
 /**
+ * Canonical lock keys shared by EVERY path that can create a carrier waybill for an
+ * order (Turbo auto-create, non-Turbo auto-create, manual Turbo and manual Mega).
+ * Keeping these in one place is what stops two carriers from booking the same
+ * order while the distribution group is off or between confirmation retries.
+ */
+function buildOrderDispatchLockKeys(companyId, orderOrId) {
+  if (!companyId) return [];
+  const isObject = orderOrId && typeof orderOrId === 'object';
+  const orderId = isObject ? orderOrId.id : orderOrId;
+  const orderNumber = isObject ? orderOrId.orderNumber : null;
+  return Array.from(
+    new Set(
+      [
+        orderId ? `provider:${companyId}:${orderId}` : null,
+        orderId ? `${companyId}:${orderId}` : null,
+        orderNumber ? `${companyId}:${orderNumber}` : null,
+      ].filter(Boolean),
+    ),
+  );
+}
+
+/**
  * Acquire distributed (Redis) or local in-memory locks for a set of canonical order keys.
  * Ensures duplicate concurrent dispatches across PM2 workers or order/guestOrder twins are blocked.
  */
@@ -116,6 +138,24 @@ async function syncTurboShipmentRecord(prisma, {
     const resolvedStatus = status || 'turbo_sent';
 
     if (existingShipment) {
+      const existingCarrier = String(existingShipment.carrierType || '').toUpperCase();
+      const existingStatus = String(existingShipment.status || '').toUpperCase();
+      const existingHasLiveTracking = Boolean(
+        existingShipment.trackingNumber || existingShipment.externalShipmentId,
+      );
+      // Never mutate (and effectively erase) another carrier's live waybill when
+      // persisting a Turbo booking. Dual bookings must be resolved explicitly.
+      if (
+        existingCarrier &&
+        existingCarrier !== 'TURBO' &&
+        existingHasLiveTracking &&
+        !['CANCELLED', 'FAILED'].includes(existingStatus)
+      ) {
+        console.warn(
+          `⚠️ [SHIPMENT-SYNC] Refusing to overwrite active ${existingCarrier} shipment ${existingShipment.id} with TURBO ${resolvedTracking} for order ${order.id}`,
+        );
+        return existingShipment;
+      }
       return await prisma.shipment.update({
         where: { id: existingShipment.id },
         data: {
@@ -157,6 +197,7 @@ async function syncTurboShipmentRecord(prisma, {
 }
 
 module.exports = {
+  buildOrderDispatchLockKeys,
   acquireDispatchLock,
   releaseDispatchLock,
   syncTurboShipmentRecord,
