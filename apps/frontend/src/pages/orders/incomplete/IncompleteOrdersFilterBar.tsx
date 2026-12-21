@@ -58,7 +58,7 @@ export const IncompleteOrdersFilterBar: React.FC<IncompleteOrdersFilterBarProps>
             value={searchInput}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t("orders.incompleteSearchPlaceholder")}
-            className="w-full ps-9 pe-9 py-2 border border-border/70 rounded-lg bg-muted/30 text-xs sm:text-sm leading-normal text-foreground placeholder:text-muted-foreground focus:bg-card focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all"
+            className="w-full ps-9 pe-9 py-2 border border-border/70 rounded-lg bg-muted/30 text-xs leading-normal text-foreground placeholder:text-muted-foreground focus:bg-card focus:border-border focus:ring-1 focus:ring-ring outline-none transition-all"
           />
         </div>
 
