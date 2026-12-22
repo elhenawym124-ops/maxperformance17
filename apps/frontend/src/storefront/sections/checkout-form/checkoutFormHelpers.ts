@@ -1,3 +1,4 @@
+import { getGovernorateByName } from '../../../constants/egyptGovernorates';
 import type { CheckoutFormVariant, GovernorateOption } from './checkoutFormTypes';
 
 export const fieldIds = {
@@ -235,6 +236,12 @@ export const governorates: GovernorateOption[] = [
   { value: 'North Sinai', label: 'شمال سيناء' },
   { value: 'Sohag', label: 'سوهاج' },
 ];
+
+/** The checkout list's value for a governorate saved in another spelling (IP lookup, quick order, map). */
+export const toCheckoutGovernorate = (name: string): string => {
+  const label = getGovernorateByName(name || '')?.nameAr;
+  return governorates.find((governorate) => governorate.label === label)?.value ?? name;
+};
 
 export const governorateAliases: Record<string, string[]> = {
   Cairo: ['cairo', 'القاهرة', 'مدينة نصر', 'nasr city', 'new cairo', 'جسر السويس', 'الألف مسكن', 'الالف مسكن', 'النزهة الجديدة', 'النزهه الجديده', 'حدائق حلوان', 'شيراتون', 'مساكن شيراتون', 'عين شمس', 'الزيتون', 'حلوان', 'المعادي', 'مصر الجديدة', 'مصر الجديده'],

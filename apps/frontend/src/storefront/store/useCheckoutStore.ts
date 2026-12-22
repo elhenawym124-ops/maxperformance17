@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { getGovernorateByName } from "../../constants/egyptGovernorates";
 import type { CustomerLocationData } from "../utils/locationCaptureSettings";
 
 export interface CheckoutFormData {
@@ -125,7 +126,9 @@ export const useCheckoutStore = create<CheckoutStore>()(
           // Any governorate set here outranks the IP guess; a different one also
           // makes the guessed city wrong.
           const base =
-            data.governorate === state.ipPrefill?.governorate
+            state.ipPrefill &&
+            getGovernorateByName(data.governorate) ===
+              getGovernorateByName(state.ipPrefill.governorate)
               ? state.formData
               : withoutIpPrefill(state.formData, state.ipPrefill);
           return { formData: { ...base, ...data }, ipPrefill: null };

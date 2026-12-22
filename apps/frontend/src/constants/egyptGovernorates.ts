@@ -2,6 +2,8 @@ export interface Governorate {
   id: string;
   nameAr: string;
   nameEn: string;
+  /** Spelling the checkout form saves, where it differs from nameEn. */
+  checkoutNameEn?: string;
   region: "cairo" | "delta" | "canal" | "sinai" | "upper" | "red-sea";
   regionNameAr: string;
   popular: boolean;
@@ -38,6 +40,7 @@ export const EGYPT_GOVERNORATES: Governorate[] = [
     id: "qalyubia",
     nameAr: "القليوبية",
     nameEn: "Qalyubia",
+    checkoutNameEn: "Qaliubiya",
     region: "cairo",
     regionNameAr: "القاهرة الكبرى",
     popular: true,
@@ -104,6 +107,7 @@ export const EGYPT_GOVERNORATES: Governorate[] = [
     id: "gharbia",
     nameAr: "الغربية",
     nameEn: "Gharbia",
+    checkoutNameEn: "Gharbiya",
     region: "delta",
     regionNameAr: "الوجه البحري",
     popular: false,
@@ -144,6 +148,7 @@ export const EGYPT_GOVERNORATES: Governorate[] = [
     id: "monufia",
     nameAr: "المنوفية",
     nameEn: "Monufia",
+    checkoutNameEn: "Menofia",
     region: "delta",
     regionNameAr: "الوجه البحري",
     popular: false,
@@ -230,6 +235,7 @@ export const EGYPT_GOVERNORATES: Governorate[] = [
     id: "asyut",
     nameAr: "أسيوط",
     nameEn: "Asyut",
+    checkoutNameEn: "Assiut",
     region: "upper",
     regionNameAr: "الصعيد",
     popular: false,
@@ -322,7 +328,11 @@ export const getGovernorateByName = (name: string) => {
   const exactMatch = EGYPT_GOVERNORATES.find((gov) => {
     const ar = normalizeGovernorateName(gov.nameAr);
     const en = normalizeGovernorateName(gov.nameEn);
-    return ar === normalized || en === normalized;
+    return (
+      ar === normalized ||
+      en === normalized ||
+      gov.checkoutNameEn?.toLowerCase() === normalized
+    );
   });
   if (exactMatch) return exactMatch;
 

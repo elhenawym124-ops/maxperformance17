@@ -1,5 +1,5 @@
 import React from 'react';
-import { fieldIds, governorates } from './checkoutFormHelpers';
+import { fieldIds, governorates, toCheckoutGovernorate } from './checkoutFormHelpers';
 import type { useCheckoutStore } from '../../store/useCheckoutStore';
 import { useStorefrontLocale } from '../../i18n/useStorefrontLocale';
 import {
@@ -122,7 +122,7 @@ export const CheckoutShippingSection: React.FC<CheckoutShippingSectionProps> = (
             <select
               id={fieldIds.governorate}
               name="governorate"
-              value={formData.governorate}
+              value={toCheckoutGovernorate(formData.governorate)}
               onChange={handleChange}
               autoComplete="address-level1"
               required

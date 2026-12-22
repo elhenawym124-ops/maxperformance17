@@ -15,6 +15,7 @@ import type { AutoFillAddressPatch } from '../../components/CustomerLocationPick
 import { getGovernorateByName } from '../../../constants/egyptGovernorates';
 import { useIpGovernorateDetection } from '../../hooks/useIpGovernorateDetection';
 import { markGovernorateChosen } from '../../utils/ipGovernorate';
+import { detectGovernorateFromAddress } from '../checkout-form/checkoutFormHelpers';
 import { getCompanyId, storefrontApi } from '../../../utils/storefrontApi';
 import { resolvePreviewThemeId } from '../../preview/previewContext';
 import { getOrderAttributionPayload } from '../../utils/orderAttribution';
@@ -42,7 +43,7 @@ export const usePdpQuickOrderController = ({
   const { settings: storefrontSettings } = useStorefrontSettings();
   const { trackAddToCartEvent, trackInitiateCheckoutEvent } =
     useStorefrontFacebookTracking();
-  const { formData, updateFormData, resetCheckout } = useCheckoutStore();
+  const { formData, ipPrefill, updateFormData, resetCheckout } = useCheckoutStore();
   useIpGovernorateDetection();
   const selection = usePdpSelectionStore((state) => state.selection);
   const quantity = usePdpSelectionStore((state) => state.quantity);
@@ -463,17 +464,20 @@ export const usePdpQuickOrderController = ({
         : alternatePhoneField.required,
   };
 
+  const resolvedAddress = effectiveAddressField.enabled
+    ? formData.address?.trim() || ''
+    : '';
+  // The customer's own choice first, then the typed address, then the IP guess.
   const normalizedGovValue = useMemo(() => {
-    if (!formData.governorate) return '';
-    const matched = getGovernorateByName(formData.governorate);
-    return matched ? matched.nameEn : formData.governorate;
-  }, [formData.governorate]);
+    const chosen = ipPrefill ? '' : formData.governorate?.trim();
+    const governorate =
+      chosen || detectGovernorateFromAddress(resolvedAddress) || formData.governorate;
+    if (!governorate) return '';
+    return getGovernorateByName(governorate)?.nameEn ?? governorate;
+  }, [formData.governorate, ipPrefill, resolvedAddress]);
 
   const resolvedGovernorate = effectiveGovernorateField.enabled
     ? normalizedGovValue || formData.governorate?.trim() || ''
-    : '';
-  const resolvedAddress = effectiveAddressField.enabled
-    ? formData.address?.trim() || ''
     : '';
   const resolvedFullName = effectiveFullNameField.enabled
     ? formData.customerName?.trim() || ''

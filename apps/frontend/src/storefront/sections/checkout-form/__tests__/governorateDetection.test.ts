@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   detectGovernorateFromAddress,
+  governorates,
   stripStreetAndLandmarkGovPhrases,
+  toCheckoutGovernorate,
 } from '../checkoutFormHelpers';
+import { getGovernorateByName } from '../../../../constants/egyptGovernorates';
 
 describe('checkout governorate auto-detection', () => {
   it.each([
@@ -60,4 +63,14 @@ describe('checkout governorate auto-detection', () => {
     expect(stripStreetAndLandmarkGovPhrases('شارع الفيوم، الجيزة')).not.toContain('الفيوم');
     expect(stripStreetAndLandmarkGovPhrases('شارع الفيوم، الجيزة')).toContain('الجيزه');
   });
+
+  it.each(governorates.map(({ value, label }) => [label, value]))(
+    'the checkout and the quick order agree on %s',
+    (label, value) => {
+      const quickOrder = getGovernorateByName(value);
+      expect(quickOrder?.nameAr).toBe(label);
+      expect(toCheckoutGovernorate(quickOrder?.nameEn || '')).toBe(value);
+      expect(toCheckoutGovernorate(value)).toBe(value);
+    },
+  );
 });

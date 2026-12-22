@@ -115,6 +115,31 @@ describe('IP governorate guess is the weakest source', () => {
     expect(form()).toMatchObject(ALEXANDRIA);
   });
 
+  it.each([
+    ['Gharbia', 'الغربية'],
+    ['Monufia', 'المنوفية'],
+    ['Qalyubia', 'القليوبية'],
+    ['Asyut', 'أسيوط'],
+  ])('shows the IP guess %s as %s', async (governorate, label) => {
+    vi.spyOn(ipGovernorate, 'detectGovernorateByIp').mockResolvedValue({ governorate, city: '' });
+    openPage();
+    await waitForGovernorate(governorate);
+    const select = screen.getByLabelText<HTMLSelectElement>('المحافظة');
+    expect(select.selectedOptions[0]?.text).toBe(label);
+  });
+
+  it('keeps the guessed city when the address confirms it in the other spelling', async () => {
+    vi.spyOn(ipGovernorate, 'detectGovernorateByIp').mockResolvedValue({
+      governorate: 'Gharbia',
+      city: 'طنطا',
+    });
+    openPage();
+    await waitForGovernorate('Gharbia');
+    typeAddress('طنطا شارع البحر');
+    await waitForGovernorate('Gharbiya');
+    expect(form().city).toBe('طنطا');
+  });
+
   it('gives way to the typed address after a reload', async () => {
     openPage();
     await waitForGovernorate('Alexandria');
