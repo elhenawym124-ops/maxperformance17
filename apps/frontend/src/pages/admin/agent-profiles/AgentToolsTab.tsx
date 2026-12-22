@@ -8,10 +8,10 @@ import {
   ShieldCheck,
   ShieldAlert,
   SlidersHorizontal,
-  FileCode,
-  Layers,
+  ChevronDown,
   Unlock,
   Zap,
+  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +39,18 @@ interface ToolMeta {
   group?: string;
 }
 
+interface AgentToolItem {
+  name: string;
+  label: string;
+  description?: string;
+  sideEffects: "read" | "write";
+  group?: string;
+}
+
+type ToolState = "read" | "approval" | "auto";
+
+type TypeFilter = "all" | "read" | "write" | "approval";
+
 /** Mirrors the server gate: these stay behind approval even in open mode. */
 const ALWAYS_APPROVAL_TOOLS = new Set([
   "order_refund",
@@ -53,18 +65,109 @@ const ALWAYS_APPROVAL_TOOLS = new Set([
 
 const canonicalTool = (name: string) => name.replace(/\./g, "_");
 
+/** The registry also reports verbs as groups ("get", "list", "bridge"): those are no group at all. */
+const UNGROUPED = "other";
+
+/** Domain groups in display order; every other key falls into the last bucket. */
 const KNOWN_GROUP_LABELS: Record<string, string> = {
   order: "طلبات ومبيعات",
+  orders: "طلبات ومبيعات",
   product: "كتالوج المنتجات",
+  products: "كتالوج المنتجات",
   inventory: "المخزون والمستودعات",
   customer: "بيانات العملاء",
+  customers: "بيانات العملاء",
   shipping: "الشحن والتوصيل",
+  shipment: "الشحن والتوصيل",
+  courier: "المندوبون والتوصيل",
+  return: "المرتجعات",
+  returns: "المرتجعات",
+  coupon: "الكوبونات والعروض",
+  offers: "الكوبونات والعروض",
+  sales: "المبيعات والتقارير",
+  payment: "المدفوعات",
+  invoice: "الفواتير",
   facebook: "فيسبوك وانستجرام",
+  tiktok: "تيك توك",
+  pixel: "بيكسل فيسبوك",
+  content: "المحتوى والنشر",
+  competitor: "المنافسون",
+  landing: "صفحات الهبوط",
+  conversion: "التحويلات",
+  loyalty: "الولاء والنقاط",
+  affiliate: "الأفليت",
+  affiliates: "الأفليت",
+  reviews: "التقييمات",
+  review: "التقييمات",
   whatsapp: "واتساب ماسنجر",
+  support: "الدعم",
+  handoff: "التحويل بين الوكلاء",
+  webhook: "Webhooks",
+  webhooks: "Webhooks",
+  web: "الويب والمواقع",
+  audit: "السجل والمراجعة",
+  hr: "الفريق والموارد البشرية",
+  employee: "الفريق والموارد البشرية",
+  team: "الفريق",
+  tasks: "المهام",
+  agency: "وكالة التسويق",
+  booking: "الحجوزات",
+  hotel: "الفنادق",
+  education: "التعليم والأكاديميات",
+  medical: "العيادات والطبي",
+  smart_seller: "البائع الذكي",
+  store: "المتجر",
+  analytics: "التحليلات",
+  admin: "الإدارة",
+  knowledge_base: "قاعدة المعرفة",
+  agent: "إدارة الوكلاء",
   governance: "الحوكمة والرقابة",
   system: "النظام والبيئة",
   mcp: "بروتوكول MCP",
 };
+
+const GROUP_ORDER = Object.keys(KNOWN_GROUP_LABELS);
+
+/** Groups may be dotted ("agent.assign"); unknown keys are not groups. */
+const groupKeyOf = (tItem: AgentToolItem) => {
+  const key = String(tItem.group || "").toLowerCase().split(".")[0];
+  return Object.prototype.hasOwnProperty.call(KNOWN_GROUP_LABELS, key) ? key : UNGROUPED;
+};
+
+const groupLabel = (key: string) => KNOWN_GROUP_LABELS[key];
+
+/** Catalogue order first, ungrouped tools last. */
+const groupRank = (key: string) => (key === UNGROUPED ? GROUP_ORDER.length : GROUP_ORDER.indexOf(key));
+
+/** A header above a single tool says no more than a meta label on its row. */
+const MIN_GROUP_SIZE = 2;
+
+/** Quiet by default; only the states that need the merchant's attention carry colour. */
+const STATE_META: Record<ToolState, { icon: LucideIcon; labelKey: string; fallback: string; className: string }> = {
+  read: {
+    icon: ShieldCheck,
+    labelKey: "agentProfiles.tools.sideEffectRead",
+    fallback: "قراءة واستعلام",
+    className: "border-border/70 text-muted-foreground",
+  },
+  approval: {
+    icon: ShieldAlert,
+    labelKey: "agentProfiles.tools.needsApproval",
+    fallback: "بموافقة",
+    className: "border-warning/30 bg-warning/10 text-warning",
+  },
+  auto: {
+    icon: Zap,
+    labelKey: "agentProfiles.tools.autoExecute",
+    fallback: "تنفيذ فوري",
+    className: "border-success/30 bg-success/10 text-success",
+  },
+};
+
+const SEGMENT =
+  "cursor-pointer rounded-md px-3 py-1.5 min-h-[34px] text-xs font-medium transition-colors active:scale-[0.98] disabled:cursor-default disabled:opacity-60 sm:min-h-[28px] sm:px-2.5 sm:py-1";
+
+const SEGMENT_TRACK = "flex items-center rounded-lg border border-border/40 bg-muted/50 p-0.5";
 
 export default function AgentToolsTab({
   allowedTools,
@@ -80,7 +183,8 @@ export default function AgentToolsTab({
 
   const [toolMetadata, setToolMetadata] = useState<Map<string, ToolMeta>>(new Map());
   const [searchQuery, setSearchQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState<"all" | "read" | "write" | "approval">("all");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
 
   /** A write tool needs the merchant only when the policy says so. */
   const needsApproval = useCallback(
@@ -91,6 +195,9 @@ export default function AgentToolsTab({
     },
     [isOpenMode],
   );
+
+  const otherGroupLabel = t("agentProfiles.tools.otherGroup", "أدوات أخرى");
+  const labelOfGroup = useCallback((key: string) => groupLabel(key) ?? otherGroupLabel, [otherGroupLabel]);
 
   /* ── Load tools metadata ── */
   useEffect(() => {
@@ -160,16 +267,6 @@ export default function AgentToolsTab({
     });
   }, [allowedTools, toolMetadata]);
 
-  /* ── Stats ── */
-  const readToolsCount = useMemo(
-    () => enrichedTools.filter((tItem) => tItem.sideEffects === "read").length,
-    [enrichedTools]
-  );
-  const writeToolsCount = useMemo(
-    () => enrichedTools.filter((tItem) => tItem.sideEffects === "write").length,
-    [enrichedTools]
-  );
-
   /* ── Filtered tools ── */
   const filteredTools = useMemo(() => {
     let list = enrichedTools;
@@ -188,231 +285,233 @@ export default function AgentToolsTab({
           tItem.name.toLowerCase().includes(q) ||
           tItem.label.toLowerCase().includes(q) ||
           tItem.description?.toLowerCase().includes(q) ||
-          tItem.group?.toLowerCase().includes(q)
+          tItem.group?.toLowerCase().includes(q) ||
+          labelOfGroup(groupKeyOf(tItem)).toLowerCase().includes(q),
       );
     }
     return list;
-  }, [enrichedTools, typeFilter, searchQuery, needsApproval]);
+  }, [enrichedTools, typeFilter, searchQuery, needsApproval, labelOfGroup]);
+
+  /* ── One number per filter replaces the old stat cards ── */
+  const counts = useMemo(
+    () => ({
+      all: enrichedTools.length,
+      read: enrichedTools.filter((tItem) => tItem.sideEffects === "read").length,
+      write: enrichedTools.filter((tItem) => tItem.sideEffects === "write").length,
+      approval: enrichedTools.filter((tItem) => needsApproval(tItem)).length,
+    }),
+    [enrichedTools, needsApproval],
+  );
+
+  /* ── Grouped list: full domains get a section, lone tools stay in one flat run ── */
+  const groupedTools = useMemo(() => {
+    const buckets = new Map<string, AgentToolItem[]>();
+    for (const tItem of filteredTools) {
+      const key = groupKeyOf(tItem);
+      const bucket = buckets.get(key);
+      if (bucket) bucket.push(tItem);
+      else buckets.set(key, [tItem]);
+    }
+    const sections: Array<[string, AgentToolItem[]]> = [];
+    const singles: AgentToolItem[] = [];
+    for (const [key, items] of [...buckets.entries()].sort(([a], [b]) => groupRank(a) - groupRank(b))) {
+      if (items.length >= MIN_GROUP_SIZE) sections.push([key, items]);
+      else singles.push(...items);
+    }
+    return { sections, singles };
+  }, [filteredTools]);
+
+  /* A search or a filter always shows every match, whatever was folded away. */
+  const forceOpen = Boolean(searchQuery.trim()) || typeFilter !== "all";
+  const toggleGroup = (key: string) =>
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  const filterTab = (value: TypeFilter, label: string, count: number, activeClass: string) => (
+    <button
+      type="button"
+      aria-pressed={typeFilter === value}
+      onClick={() => setTypeFilter(value)}
+      className={cn(
+        "flex flex-1 items-center justify-center gap-1.5",
+        SEGMENT,
+        typeFilter === value
+          ? cn("bg-card font-semibold shadow-sm", activeClass)
+          : "text-muted-foreground hover:text-foreground",
+      )}
+    >
+      {label}
+      <span className="font-mono text-[11px] font-normal tabular-nums opacity-80">{count}</span>
+    </button>
+  );
+
+  /** `group` is only passed on the flat run, where no section header names the domain. */
+  const toolRow = (tItem: AgentToolItem, group?: string) => {
+    const state: ToolState = tItem.sideEffects !== "write" ? "read" : needsApproval(tItem) ? "approval" : "auto";
+    const StateIcon = STATE_META[state].icon;
+
+    return (
+      <li key={tItem.name} className="px-3 py-2.5 transition-colors hover:bg-muted/40 sm:px-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="min-w-0 truncate text-[13px] font-semibold text-foreground" title={tItem.name}>
+            {tItem.label}
+          </span>
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium",
+              STATE_META[state].className,
+            )}
+          >
+            <StateIcon className="size-3" />
+            {t(STATE_META[state].labelKey, STATE_META[state].fallback)}
+          </span>
+        </div>
+        {(tItem.description || group) && (
+          <div className="mt-0.5 flex items-baseline gap-3">
+            {/* `dir="auto"`: an English line keeps its own head and clips at its end, yet still hugs the column edge. */}
+            {tItem.description && (
+              <p
+                dir="auto"
+                className="min-w-0 truncate text-xs leading-relaxed text-muted-foreground rtl:text-right ltr:text-left"
+                title={tItem.description}
+              >
+                {tItem.description}
+              </p>
+            )}
+            {group && <span className="ms-auto shrink-0 text-[11px] text-muted-foreground">{group}</span>}
+          </div>
+        )}
+      </li>
+    );
+  };
 
   return (
-    <div className="max-w-4xl space-y-4 sm:space-y-5">
-      {/* ── Execution policy: who approves write tools ── */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-card px-3 py-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-          {isOpenMode ? (
-            <Unlock className="size-3.5 text-warning" />
-          ) : (
-            <ShieldCheck className="size-3.5 text-primary" />
-          )}
-          {t("agentProfiles.tools.execution", "التنفيذ")}
-        </span>
-        <div className="flex items-center rounded-lg border border-border/40 bg-muted/50 p-0.5">
-          <button
-            type="button"
-            aria-pressed={!isOpenMode}
-            disabled={approvalSaving}
-            onClick={() => onSetApprovalMode?.("required")}
-            className={cn(
-              "rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-60",
-              !isOpenMode
-                ? "bg-card text-primary font-semibold shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 sm:gap-4">
+      {/* ── Header + toolbar in one strip ── */}
+      <div className="rounded-xl border border-border/70 bg-card shadow-xs">
+        {/* Execution policy: who approves write tools */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5 p-3 sm:px-4 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2 sm:me-auto">
+            <Wrench className="size-4 shrink-0 stroke-[1.5] text-primary" />
+            <h3 className="text-sm font-semibold text-foreground">{t("agentProfiles.tools.title", "الأدوات")}</h3>
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">{allowedTools.length}</span>
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate("/admin/ai-hub?tab=tools")}
+            className="ms-auto h-9 gap-1.5 text-xs sm:order-last sm:ms-0 sm:h-8"
           >
-            {t("agentProfiles.tools.modeRequired", "موافقة قبل التنفيذ")}
-          </button>
-          <button
-            type="button"
-            aria-pressed={isOpenMode}
-            disabled={approvalSaving}
-            onClick={() => onSetApprovalMode?.("open")}
-            title={
-              t(
-                "agentProfiles.tools.modeOpenHint",
-                "أدوات الكتابة تتنفذ فورًا — ما عدا الدفع والاسترجاع والإلغاء وتعديل الوكيل",
-              ) || undefined
-            }
-            className={cn(
-              "rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-60",
-              isOpenMode
-                ? "bg-warning/15 text-warning font-semibold shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
+            <SlidersHorizontal className="size-3 text-primary" />
+            <span>{t("agentProfiles.tools.manageTools", "إدارة صلاحيات الأدوات")}</span>
+            <ExternalLink className="size-3 opacity-60 ms-0.5" />
+          </Button>
+
+          <div className="flex basis-full items-center gap-2 sm:basis-auto">
+            {isOpenMode ? (
+              <Unlock className="size-3.5 shrink-0 text-warning" />
+            ) : (
+              <ShieldCheck className="size-3.5 shrink-0 text-primary" />
             )}
-          >
-            {t("agentProfiles.tools.modeOpen", "مفتوح")}
-          </button>
-        </div>
-      </div>
-      {/* ── Summary Stats Banner (Compact on Mobile) ── */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <div className="rounded-xl border border-border/70 bg-card p-2 sm:p-3.5 flex flex-col sm:flex-row items-center sm:items-center text-center sm:text-start gap-1 sm:gap-3">
-          <div className="size-7 sm:size-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Wrench className="size-3.5 sm:size-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] sm:text-xs text-muted-foreground truncate">{t("agentProfiles.tools.totalAllowed", "إجمالي الأدوات")}</p>
-            <p className="text-base sm:text-xl font-black text-foreground">{allowedTools.length}</p>
+            <span className="shrink-0 text-xs font-semibold text-foreground">
+              {t("agentProfiles.tools.execution", "التنفيذ")}
+            </span>
+            <div className={SEGMENT_TRACK}>
+              <button
+                type="button"
+                aria-pressed={!isOpenMode}
+                disabled={approvalSaving}
+                onClick={() => onSetApprovalMode?.("required")}
+                className={cn(
+                  SEGMENT,
+                  !isOpenMode
+                    ? "bg-card font-semibold text-primary shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t("agentProfiles.tools.modeRequired", "موافقة قبل التنفيذ")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={isOpenMode}
+                disabled={approvalSaving}
+                onClick={() => onSetApprovalMode?.("open")}
+                title={t(
+                  "agentProfiles.tools.modeOpenHint",
+                  "أدوات الكتابة تتنفذ فورًا، ما عدا الدفع والاسترجاع والإلغاء وتعديل الوكيل",
+                )}
+                className={cn(
+                  SEGMENT,
+                  isOpenMode
+                    ? "bg-warning/15 font-semibold text-warning shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t("agentProfiles.tools.modeOpen", "مفتوح")}
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card p-2 sm:p-3.5 flex flex-col sm:flex-row items-center sm:items-center text-center sm:text-start gap-1 sm:gap-3">
-          <div className="size-7 sm:size-10 rounded-lg bg-primary/10 text-primary dark:text-primary flex items-center justify-center shrink-0">
-            <ShieldCheck className="size-3.5 sm:size-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] sm:text-xs text-muted-foreground truncate">{t("agentProfiles.tools.readTools", "أدوات قراءة")}</p>
-            <p className="text-base sm:text-xl font-black text-primary dark:text-primary">{readToolsCount}</p>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border/70 bg-card p-2 sm:p-3.5 flex flex-col sm:flex-row items-center sm:items-center text-center sm:text-start gap-1 sm:gap-3">
-          <div className="size-7 sm:size-10 rounded-lg bg-warning/10 text-warning dark:text-warning flex items-center justify-center shrink-0">
-            <ShieldAlert className="size-3.5 sm:size-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] sm:text-xs text-muted-foreground truncate">{t("agentProfiles.tools.writeTools", "أدوات تنفيذ")}</p>
-            <p className="text-base sm:text-xl font-black text-warning dark:text-warning">{writeToolsCount}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Filter Bar & Actions ── */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 max-w-full sm:max-w-md">
+        {/* Search + filters */}
+        <div className="flex flex-col gap-2 border-t border-border/50 p-3 sm:flex-row sm:items-center sm:px-4 sm:py-2.5">
           <div className="relative flex-1">
-            <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/50 pointer-events-none" />
+            <Search className="absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/50 pointer-events-none" />
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t("agentProfiles.tools.searchPlaceholder", "بحث في اسم الأداة أو الوصف...")}
-              className="h-9 sm:h-8 pe-8 text-base sm:text-xs bg-card"
+              aria-label={t("agentProfiles.tools.search", "بحث")}
+              className="h-9 pe-8 text-base sm:h-8 sm:text-xs"
             />
           </div>
 
-          <div className="flex items-center bg-muted/50 p-0.5 rounded-lg border border-border/40 shrink-0 justify-center">
-            <button
-              onClick={() => setTypeFilter("all")}
-              className={cn(
-                "flex-1 sm:flex-initial px-3 py-1.5 min-h-[34px] sm:min-h-[28px] text-xs rounded-md font-medium transition-all text-center",
-                typeFilter === "all"
-                  ? "bg-card text-foreground shadow-sm font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {t("common.all", "الكل")}
-            </button>
-            <button
-              onClick={() => setTypeFilter("read")}
-              className={cn(
-                "flex-1 sm:flex-initial px-3 py-1.5 min-h-[34px] sm:min-h-[28px] text-xs rounded-md font-medium transition-all text-center",
-                typeFilter === "read"
-                  ? "bg-card text-primary dark:text-primary shadow-sm font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {t("agentProfiles.tools.filterRead", "قراءة")}
-            </button>
-            <button
-              onClick={() => setTypeFilter("write")}
-              className={cn(
-                "flex-1 sm:flex-initial px-3 py-1.5 min-h-[34px] sm:min-h-[28px] text-xs rounded-md font-medium transition-all text-center",
-                typeFilter === "write"
-                  ? "bg-card text-warning dark:text-warning shadow-sm font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {t("agentProfiles.tools.filterWrite", "تنفيذ")}
-            </button>
-            <button
-              onClick={() => setTypeFilter("approval")}
-              className={cn(
-                "flex-1 sm:flex-initial px-3 py-1.5 min-h-[34px] sm:min-h-[28px] text-xs rounded-md font-medium transition-all text-center",
-                typeFilter === "approval"
-                  ? "bg-card text-warning dark:text-warning shadow-sm font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {t("agentProfiles.tools.filterApproval", "بموافقة")}
-            </button>
+          <div className={SEGMENT_TRACK}>
+            {filterTab("all", t("common.all", "الكل"), counts.all, "text-foreground")}
+            {filterTab("read", t("agentProfiles.tools.filterRead", "قراءة"), counts.read, "text-foreground")}
+            {filterTab("write", t("agentProfiles.tools.filterWrite", "تنفيذ"), counts.write, "text-warning")}
+            {filterTab("approval", t("agentProfiles.tools.filterApproval", "بموافقة"), counts.approval, "text-warning")}
           </div>
         </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => navigate("/admin/ai-hub?tab=tools")}
-          className="h-9 sm:h-8 text-xs gap-1.5 bg-card w-full sm:w-auto justify-center"
-        >
-          <SlidersHorizontal className="size-3 text-primary" />
-          <span>{t("agentProfiles.tools.manageTools", "إدارة صلاحيات الأدوات")}</span>
-          <ExternalLink className="size-3 opacity-60 ms-0.5" />
-        </Button>
       </div>
 
-      {/* ── Tools Cards Grid / Empty State ── */}
+      {/* ── Tools list / Empty state ── */}
       {filteredTools.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
-          {filteredTools.map((tItem) => {
-            const isWrite = tItem.sideEffects === "write";
-            const groupName = tItem.group
-              ? KNOWN_GROUP_LABELS[tItem.group.toLowerCase()] || tItem.group
-              : null;
+        <div className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs">
+          {groupedTools.sections.map(([key, items]) => {
+            const open = forceOpen || !collapsedGroups.has(key);
+            const showHeader = groupedTools.sections.length > 1 || key !== UNGROUPED;
 
             return (
-              <div
-                key={tItem.name}
-                className={cn(
-                  "p-3 sm:p-3.5 rounded-xl border bg-card transition-all duration-150 flex flex-col justify-between gap-2 sm:gap-2.5",
-                  isWrite
-                    ? "border-warning/20 hover:border-warning/40"
-                    : "border-border/70 hover:border-primary/40"
+              <section key={key}>
+                {showHeader && (
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => toggleGroup(key)}
+                    className="flex w-full cursor-pointer items-center gap-2 bg-muted/50 px-3 py-2 text-start transition-colors hover:bg-muted/80 active:scale-[0.995] sm:px-4"
+                  >
+                    <ChevronDown
+                      className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">{labelOfGroup(key)}</span>
+                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{items.length}</span>
+                  </button>
                 )}
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-1.5">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <FileCode className="size-3.5 text-muted-foreground shrink-0" />
-                      <span className="truncate text-xs font-bold text-foreground" title={tItem.name}>
-                        {tItem.label}
-                      </span>
-                    </div>
-
-                    {isWrite ? (
-                      needsApproval(tItem) ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-warning dark:text-warning bg-warning/10 border border-warning/20 px-2 py-0.5 rounded-full shrink-0">
-                          <ShieldAlert className="size-2.5" />
-                          {t("agentProfiles.tools.needsApproval", "بموافقة")}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-success bg-success/10 border border-success/20 px-2 py-0.5 rounded-full shrink-0">
-                          <Zap className="size-2.5" />
-                          {t("agentProfiles.tools.autoExecute", "تنفيذ فوري")}
-                        </span>
-                      )
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary dark:text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full shrink-0">
-                        <ShieldCheck className="size-2.5" />
-                        {t("agentProfiles.tools.sideEffectRead", "قراءة واستعلام")}
-                      </span>
-                    )}
-                  </div>
-
-                  {tItem.description ? (
-                    <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                      {tItem.description}
-                    </p>
-                  ) : null}
-                </div>
-
-                {groupName && (
-                  <div className="pt-2 border-t border-border/40 flex items-center gap-1 text-[11px] text-muted-foreground">
-                    <Layers className="size-3 opacity-60" />
-                    <span>{groupName}</span>
-                  </div>
-                )}
-              </div>
+                {open && <ul className="divide-y divide-border/40 border-t border-border/50 first:border-t-0">{items.map((tItem) => toolRow(tItem))}</ul>}
+              </section>
             );
           })}
+          {groupedTools.singles.length > 0 && (
+            <ul className="divide-y divide-border/40">
+              {groupedTools.singles.map((tItem) => toolRow(tItem, labelOfGroup(groupKeyOf(tItem))))}
+            </ul>
+          )}
         </div>
       ) : allowedTools.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border/80 bg-card/50 p-8 text-center space-y-3">
@@ -426,21 +525,17 @@ export default function AgentToolsTab({
             <p className="text-xs text-muted-foreground leading-relaxed">
               {t(
                 "agentProfiles.tools.emptyDesc",
-                `لم يتم منح أي صلاحيات أدوات لـ ${agentName} حتى الآن. يمكنك تزويده بصلاحيات من لوحة الأدوات.`
+                `لم يتم منح أي صلاحيات أدوات لـ ${agentName} حتى الآن. يمكنك تزويده بصلاحيات من لوحة الأدوات.`,
               )}
             </p>
           </div>
-          <Button
-            size="sm"
-            onClick={() => navigate("/admin/ai-hub?tab=tools")}
-            className="h-8 text-xs gap-1.5"
-          >
+          <Button size="sm" onClick={() => navigate("/admin/ai-hub?tab=tools")} className="h-8 text-xs gap-1.5">
             <Wrench className="size-3" />
             {t("agentProfiles.tools.assignTools", "تخصيص أدوات للوكيل")}
           </Button>
         </div>
       ) : (
-        <div className="rounded-xl border border-border bg-card p-6 text-center text-xs text-muted-foreground">
+        <div className="rounded-xl border border-border/70 bg-card p-6 text-center text-xs text-muted-foreground shadow-xs">
           {t("agentProfiles.tools.noMatch", "لا توجد أدوات مطابقة لبحثك.")}
         </div>
       )}
