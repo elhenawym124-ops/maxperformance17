@@ -1266,4 +1266,12 @@ module.exports = {
   matchAreaInList,
   reverseGeocodeCoords,
   clearTurboResolverCaches,
+  // Shared with services/mega/megaAiAreaResolver.js
+  resolveAiCandidates,
+  reserveAiKeyUsage,
+  releaseAiKeyUsage,
+  callChatCompletionWithRetry,
+  resolveModelForCandidate,
+  sanitizePromptValue,
+  parseJsonResponse,
 };

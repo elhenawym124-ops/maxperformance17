@@ -20,6 +20,7 @@ const {
 } = require('../utils/shippingSanitizer');
 const { decryptMegaSettings } = require('./mega/megaCredentials');
 const { normalizeMegaStatusText } = require('./mega/megaStatusMap');
+const { resolveMegaSectorWithAi } = require('./mega/megaAiAreaResolver');
 
 const DEFAULT_API_URL = 'https://hazem-halan.com/api/shipment.php';
 const SECTORS_TTL_MS = 30 * 60 * 1000;
@@ -60,6 +61,13 @@ const splitKeywords = (value) =>
     .split(/[,،;|\n]+/)
     .map((part) => normalizeMegaStatusText(part))
     .filter((part) => part.length >= 2);
+
+/** Mega prefixes districts ("حي بورفؤاد") and stores some names twice ("عزبة النخلعزبة النخل"). */
+const bareSectorName = (name) => {
+  const text = normalizeMegaStatusText(String(name || '').trim().replace(/^(?:حي|حى|مركز)\s+/, ''));
+  const half = text.slice(0, text.length / 2);
+  return half && half + half === text ? half : text;
+};
 
 class MegaService {
   constructor(options = {}, companyId = null) {
@@ -242,7 +250,7 @@ class MegaService {
     return data;
   }
 
-  findMatchingSector(sectors, text, keyword) {
+  findMatchingSector(sectors, text, keyword, city = '') {
     const normalizedText = normalizeMegaStatusText(text);
     const normalizedKeyword = normalizeMegaStatusText(keyword);
 
@@ -294,6 +302,14 @@ class MegaService {
       );
     if (areaMatches.length > 0) return areaMatches[0].sector;
 
+    // Exact city only: bare names such as "العرب" are too common to search for in a street line.
+    const normalizedCity = normalizeMegaStatusText(city);
+    const byCity = normalizedCity && sectors.find((sector) =>
+      mentionsGovernorate(sector) &&
+      normalizedCity !== normalizeMegaStatusText(sector.gov_name) &&
+      bareSectorName(sector.name) === normalizedCity);
+    if (byCity) return byCity;
+
     // Governorate only: accept a sector that IS the governorate (e.g. "الإسكندرية"), never the
     // first area of it. Cairo has 65 sectors and no catch-all, so "القاهرة + landmark" used to
     // land on "15 مايو" and send the courier to the wrong side of the city.
@@ -339,7 +355,7 @@ class MegaService {
     }
 
     const searchText = [orderData.governorate, orderData.city, orderData.address].filter(Boolean).join(' ');
-    const byAddress = this.findMatchingSector(list, searchText, orderKeyword);
+    const byAddress = this.findMatchingSector(list, searchText, orderKeyword, orderData.city);
     if (hasId(byAddress)) {
       return { payload: { sector_id: byAddress.id }, sector: byAddress, source: orderKeyword ? 'order' : 'address' };
     }
@@ -349,7 +365,21 @@ class MegaService {
     }
     if (fallbackKeyword) return keywordResult();
 
-    throw new Error('عنوان الطلب لا يحدد المنطقة (مثل: مدينة نصر، فيصل). عدّل العنوان أو المدينة ثم أعد الإرسال.');
+    const unresolved = new Error('عنوان الطلب لا يحدد المنطقة (مثل: مدينة نصر، فيصل). عدّل العنوان أو المدينة ثم أعد الإرسال.');
+    unresolved.code = 'MEGA_AREA_UNRESOLVED';
+    throw unresolved;
+  }
+
+  /** Name match first; the AI only sees addresses that would otherwise be refused. */
+  async resolveSectorWithAi(orderData = {}, sectors = []) {
+    try {
+      return this.resolveSectorDetailed(orderData, sectors);
+    } catch (error) {
+      if (error.code !== 'MEGA_AREA_UNRESOLVED') throw error;
+      const sector = await resolveMegaSectorWithAi({ companyId: this.companyId, orderData, sectors });
+      if (!sector) throw error;
+      return { payload: { sector_id: sector.id }, sector, source: 'ai' };
+    }
   }
 
   resolveSectorFromList(orderData = {}, sectors = []) {
@@ -384,7 +414,7 @@ class MegaService {
           throw error;
         }
       }
-      resolved = this.resolveSectorDetailed(orderData, sectors);
+      resolved = await this.resolveSectorWithAi(orderData, sectors);
     } catch (error) {
       return { sectorId: null, sectorName: null, governorate: null, keyword: null, source: null, deliveryCost: null, error: error.message };
     }
@@ -422,7 +452,7 @@ class MegaService {
       if (keywordSetting) return { keyword: keywordSetting };
       throw error;
     }
-    return this.resolveSectorFromList(orderData, sectors);
+    return (await this.resolveSectorWithAi(orderData, sectors)).payload;
   }
 
   buildShipmentPayload(orderData = {}, sector = {}, settings = {}) {
@@ -550,7 +580,7 @@ class MegaService {
     for (let index = 0; index < list.length; index += 1) {
       const orderData = list[index] || {};
       try {
-        const sector = this.resolveSectorFromList(orderData, sectors);
+        const sector = (await this.resolveSectorWithAi(orderData, sectors)).payload;
         const payload = this.buildShipmentPayload(orderData, sector, settings);
         prepared.push({
           index,
