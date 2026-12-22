@@ -57,14 +57,13 @@ const run = async (query) => {
 describe('companiesController.getUsersStatistics', () => {
   beforeEach(() => {
     queries = {};
-    rows = { messages: [], orders: [], exchanges: [], unique: [{ count: 0 }] };
+    rows = { messages: [], orders: [], exchanges: [] };
     mockPrisma.userCompany.findMany.mockResolvedValue([member('chat', 'Chat'), member('phone', 'Phone'), member('idle', 'Idle')]);
     mockPrisma.$queryRaw.mockImplementation(async (strings, ...values) => {
       const q = flatten(strings, values);
       const name = q.text.includes('"messagesCount"') ? 'messages'
         : q.text.includes('"ordersCount"') ? 'orders'
-        : q.text.includes('"exchangedOrdersCount"') ? 'exchanges'
-        : 'unique';
+        : 'exchanges';
       queries[name] = q;
       return rows[name];
     });
@@ -74,7 +73,7 @@ describe('companiesController.getUsersStatistics', () => {
 
   it('applies no date bounds when period=all', async () => {
     await run({ period: 'all' });
-    ['messages', 'orders', 'exchanges', 'unique'].forEach((name) => expect(dates(name)).toHaveLength(0));
+    ['messages', 'orders', 'exchanges'].forEach((name) => expect(dates(name)).toHaveLength(0));
   });
 
   it('still defaults to today when neither dates nor period are sent', async () => {
@@ -100,12 +99,22 @@ describe('companiesController.getUsersStatistics', () => {
     ]);
   });
 
-  it('excludes broadcasts and auto confirmations from replies, unique conversations and conversion', async () => {
+  it('excludes broadcasts and auto confirmations from replies and conversion', async () => {
     await run({});
-    ['messages', 'orders', 'unique'].forEach((name) => {
+    ['messages', 'orders'].forEach((name) => {
       expect(queries[name].text).toContain(`NOT LIKE '%"isBroadcast":true%'`);
       expect(queries[name].text).toContain(`NOT LIKE '%"isOrderConfirmation":true%'`);
     });
+  });
+
+  it('reads replies of the team members only and returns the unique conversations total', async () => {
+    rows.messages = [
+      { userId: 'chat', conversationsCount: 10, messagesCount: 40, totalConversations: 12 },
+      { userId: 'phone', conversationsCount: 5, messagesCount: 9, totalConversations: 12 },
+    ];
+    const data = await run({ period: 'all' });
+    expect(queries.messages.params[0]).toEqual(['chat', 'phone', 'idle']);
+    expect(data.totalUniqueConversations).toBe(12);
   });
 
   it('counts exchanges by their replacement order', async () => {

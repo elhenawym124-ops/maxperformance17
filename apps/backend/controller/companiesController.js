@@ -3946,17 +3946,25 @@ const getUsersStatistics = async (req, res) => {
     `;
 
     // 5. Database-level aggregation: Messages
+    // Starts from the team's own messages (senderId index): scanning every company message times out on "all time".
     const messageStats = await prisma.$queryRaw`
-      SELECT 
-        m."senderId" AS "userId",
-        COUNT(DISTINCT m."conversationId")::int AS "conversationsCount",
-        COUNT(m.id)::int AS "messagesCount"
-      FROM "messages" m
-      JOIN "conversations" c ON c.id = m."conversationId"
-      WHERE c."companyId" = ${companyId}
-        AND ${staffReply}
-        ${normalizedChannel ? PrismaModule.sql`AND c."channel" = ${normalizedChannel}` : PrismaModule.empty}
-      GROUP BY m."senderId"
+      WITH replies AS (
+        SELECT m."senderId", m."conversationId", COUNT(*) AS n
+        FROM "messages" m
+        JOIN "conversations" c ON c.id = m."conversationId"
+        WHERE m."senderId" = ANY(${Array.from(usersMap.keys())}::text[])
+          AND c."companyId" = ${companyId}
+          AND ${staffReply}
+          ${normalizedChannel ? PrismaModule.sql`AND c."channel" = ${normalizedChannel}` : PrismaModule.empty}
+        GROUP BY m."senderId", m."conversationId"
+      )
+      SELECT
+        "senderId" AS "userId",
+        COUNT(*)::int AS "conversationsCount",
+        SUM(n)::int AS "messagesCount",
+        (SELECT COUNT(DISTINCT "conversationId") FROM replies)::int AS "totalConversations"
+      FROM replies
+      GROUP BY "senderId"
     `;
 
     // 6. Database-level aggregation: Orders
@@ -4086,16 +4094,8 @@ const getUsersStatistics = async (req, res) => {
       );
     }
 
-    // Calculate unique total conversations for the company in date range
-    const totalUniqueResult = await prisma.$queryRaw`
-      SELECT COUNT(DISTINCT m."conversationId")::int AS "count"
-      FROM "messages" m
-      JOIN "conversations" c ON c.id = m."conversationId"
-      WHERE c."companyId" = ${companyId}
-        AND ${staffReply}
-        ${normalizedChannel ? PrismaModule.sql`AND c."channel" = ${normalizedChannel}` : PrismaModule.empty}
-    `;
-    const totalCompanyConversations = totalUniqueResult[0]?.count || 0;
+    // Unique conversations across the team (one conversation answered by two employees counts once)
+    const totalCompanyConversations = messageStats?.[0]?.totalConversations || 0;
 
     res.json({
       success: true,
