@@ -2431,6 +2431,179 @@ export const STATIONERY_CATALOG: ArchetypeCatalog = {
   ],
 };
 
+// 085–088 (قطع غيار سيارات): كانت بترجع FASHION_CATALOG (منتجات نسائية على قالب
+// قطع غيار). الكتالوج ده بيغطي الـ٦ أقسام اللي القوالب نفسها بتشاور عليها في
+// لينكات /shop?category=... و categoryTitles: brakes · filters · oils · ignition ·
+// suspension · tires — والصور من أصول قالب 087 نفسها (متاحة لكل القوالب).
+const AUTOMOTIVE_ASSET_BASE = '/assets/themes/tpl-087-souq-auto-market';
+
+export const AUTOMOTIVE_CATALOG: ArchetypeCatalog = {
+  categories: [
+    {
+      id: 'brakes',
+      name: 'فرامل',
+      nameEn: 'Brakes',
+      slug: 'brakes',
+      description: 'أقراص وتيل فرامل أمامي وخلفي بمقاسات المصنع.',
+      image: `${AUTOMOTIVE_ASSET_BASE}/p-brake-disc-1.jpg`,
+    },
+    {
+      id: 'filters',
+      name: 'فلاتر',
+      nameEn: 'Filters',
+      slug: 'filters',
+      description: 'فلاتر هواء وزيت وتكييف بأرقام OEM.',
+      image: `${AUTOMOTIVE_ASSET_BASE}/p-air-filter-1.jpg`,
+    },
+    {
+      id: 'oils',
+      name: 'زيوت وسوائل',
+      nameEn: 'Oils & Fluids',
+      slug: 'oils',
+      description: 'زيوت محرك تخليقية ومعدنية بمواصفات معتمدة.',
+      image: `${AUTOMOTIVE_ASSET_BASE}/p-oil-1.jpg`,
+    },
+    {
+      id: 'ignition',
+      name: 'كهرباء وإشعال',
+      nameEn: 'Ignition & Electrical',
+      slug: 'ignition',
+      description: 'بوجيهات وموبينة وحساسات إشعال.',
+      image: `${AUTOMOTIVE_ASSET_BASE}/p-spark-plugs-1.jpg`,
+    },
+    {
+      id: 'suspension',
+      name: 'تعليق ومساعدين',
+      nameEn: 'Suspension',
+      slug: 'suspension',
+      description: 'مساعدين وسوست وقطع تعليق أمامي وخلفي.',
+      image: `${AUTOMOTIVE_ASSET_BASE}/p-shock-1.jpg`,
+    },
+    {
+      id: 'tires',
+      name: 'إطارات وجنوط',
+      nameEn: 'Tires & Wheels',
+      slug: 'tires',
+      description: 'إطارات بمقاسات شائعة ضمان سنة ضد عيوب الصناعة.',
+      image: `${AUTOMOTIVE_ASSET_BASE}/p-tire-1.jpg`,
+    },
+  ],
+  products: [
+    {
+      id: 'brake-pads-ceramic',
+      slug: 'brake-pads-ceramic',
+      name: 'طقم فحمات فرامل سيراميك — أمامي',
+      description: 'طقم ٤ فحمات سيراميك بمستوى ضوضاء منخفض ومقاومة حرارة عالية، مع ملحقات التركيب.',
+      price: 1250,
+      comparePrice: 1450,
+      images: [
+        `${AUTOMOTIVE_ASSET_BASE}/p-brake-pads-1.jpg`,
+        `${AUTOMOTIVE_ASSET_BASE}/p-brake-pads-2.jpg`,
+      ],
+      categoryId: 'brakes',
+      tags: ['فرامل', 'سيراميك', 'أمامي'],
+    },
+    {
+      id: 'brake-disc-front-pair',
+      slug: 'brake-disc-front-pair',
+      name: 'زوج أقراص فرامل أمامية مهوّاة',
+      description: 'قرصان مهوّيان ٢٨٠ مم بطبقة ضد الصدأ — للتركيب على المحور الأمامي.',
+      price: 2450,
+      comparePrice: 2800,
+      images: [
+        `${AUTOMOTIVE_ASSET_BASE}/p-brake-disc-1.jpg`,
+        `${AUTOMOTIVE_ASSET_BASE}/p-brake-disc-2.jpg`,
+      ],
+      categoryId: 'brakes',
+      tags: ['فرامل', 'أقراص', 'أمامي'],
+    },
+    {
+      id: 'air-filter-panel',
+      slug: 'air-filter-panel',
+      name: 'فلتر هواء بمقاس المصنع',
+      description: 'ورق مُلبّد بطبقتين وترشيح ٩٩٪ — يتغير كل ١٥ ألف كم.',
+      price: 380,
+      comparePrice: 440,
+      images: [
+        `${AUTOMOTIVE_ASSET_BASE}/p-air-filter-1.jpg`,
+        `${AUTOMOTIVE_ASSET_BASE}/p-air-filter-2.jpg`,
+      ],
+      categoryId: 'filters',
+      tags: ['فلاتر', 'هواء', 'OEM'],
+    },
+    {
+      id: 'engine-oil-5w30-4l',
+      slug: 'engine-oil-5w30-4l',
+      name: 'زيت محرك تخليقي 5W-30 — ٤ لتر',
+      description: 'زيت تخليقي بالكامل بمواصفات API SP و ACEA C3 — مناسب للبنزين والديزل الحديث.',
+      price: 1450,
+      comparePrice: 1650,
+      images: [
+        `${AUTOMOTIVE_ASSET_BASE}/p-oil-1.jpg`,
+        `${AUTOMOTIVE_ASSET_BASE}/p-oil-2.jpg`,
+      ],
+      categoryId: 'oils',
+      tags: ['زيوت', '5W-30', 'تخليقي'],
+    },
+    {
+      id: 'spark-plugs-iridium-set',
+      slug: 'spark-plugs-iridium-set',
+      name: 'طقم بوجيهات إيريديوم — ٤ قطع',
+      description: 'سن إيريديوم بعمر افتراضي ٦٠ ألف كم واحتراق أنظف واستهلاك أقل.',
+      price: 620,
+      comparePrice: 720,
+      images: [
+        `${AUTOMOTIVE_ASSET_BASE}/p-spark-plugs-1.jpg`,
+        `${AUTOMOTIVE_ASSET_BASE}/p-spark-plugs-2.jpg`,
+      ],
+      categoryId: 'ignition',
+      tags: ['بوجيهات', 'إشعال', 'إيريديوم'],
+    },
+    {
+      id: 'rear-shock-absorber-pair',
+      slug: 'rear-shock-absorber-pair',
+      name: 'زوج مساعدين خلفي — غاز',
+      description: 'مساعدان بغاز مضغوط لثبات أعلى على المطبات، ضمان ٦ شهور.',
+      price: 2900,
+      comparePrice: 3300,
+      images: [
+        `${AUTOMOTIVE_ASSET_BASE}/p-shock-1.jpg`,
+        `${AUTOMOTIVE_ASSET_BASE}/p-shock-2.jpg`,
+      ],
+      categoryId: 'suspension',
+      tags: ['مساعدين', 'خلفي', 'تعليق'],
+    },
+    {
+      id: 'front-coil-spring-pair',
+      slug: 'front-coil-spring-pair',
+      name: 'زوج سوستة (ياي) أمامي',
+      description: 'سوستتان أماميتان بارتفاع المصنع ومقاومة أعلى للصدا.',
+      price: 1150,
+      comparePrice: 1350,
+      images: [
+        `${AUTOMOTIVE_ASSET_BASE}/p-spring-1.jpg`,
+        `${AUTOMOTIVE_ASSET_BASE}/p-spring-2.jpg`,
+      ],
+      categoryId: 'suspension',
+      tags: ['سوست', 'أمامي', 'تعليق'],
+    },
+    {
+      id: 'tire-205-55-r16',
+      slug: 'tire-205-55-r16',
+      name: 'إطار 205/55 R16 — صيفي',
+      description: 'إطار صيفي بمزيج مقاوم للحرارة وضمان سنة ضد عيوب الصناعة.',
+      price: 1850,
+      comparePrice: 2100,
+      images: [
+        `${AUTOMOTIVE_ASSET_BASE}/p-tire-1.jpg`,
+        `${AUTOMOTIVE_ASSET_BASE}/p-tire-2.jpg`,
+      ],
+      categoryId: 'tires',
+      tags: ['إطارات', 'R16', 'صيفي'],
+    },
+  ],
+};
+
 export const localizeArchetypeCatalog = (
   catalog: ArchetypeCatalog,
   themeId: string,
@@ -2469,6 +2642,10 @@ export const resolveArchetypeCatalog = (themeId: string): ArchetypeCatalog => {
       "082": PETS_CATALOG,
       "083": PETS_CATALOG,
       "084": PETS_CATALOG,
+      "085": AUTOMOTIVE_CATALOG, // قطع غيار سيارات
+      "086": AUTOMOTIVE_CATALOG,
+      "087": AUTOMOTIVE_CATALOG,
+      "088": AUTOMOTIVE_CATALOG,
       "089": SPORTS_CATALOG,
       "090": SPORTS_CATALOG,
       "091": SPORTS_CATALOG,
