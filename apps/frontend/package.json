@@ -43,6 +43,7 @@
     "audit:storefront-themes": "tsx src/storefront/scripts/audit-storefront-themes.ts",
     "validate:blueprints": "tsx src/storefront/scripts/validate-blueprints.ts",
     "test:storefront-themes": "vitest run src/storefront/__tests__",
+    "test:storefront-catalog": "vitest run src/storefront/preview/__tests__/archetypeCatalogMapping.test.ts",
     "test:studio": "node scripts/run-studio-tests.mjs",
     "check:storefront-perf": "node ../../scripts/guard-storefront-performance.js"
   },

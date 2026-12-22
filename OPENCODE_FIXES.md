@@ -380,3 +380,22 @@ vitest 9/9 · backend 13/13 · commit + push + sha جديد.
 **NIT:** index على requestedEndAt · `pendingOvertimeRequest` مش معروض في renderer · raw `error.message` في 500 · مفيش سكرين شوت للديسكتوب (Electron مش بيتشغل هنا).
 **بَمب:** `apps/desktop/package.json` 1.0.106 → 1.0.107 (تعديل main.ts في نفس الكوميت).
 **الدليل:** `node --check apps/backend/services/shiftService.js` OK · esbuild parse `main.ts` OK · `node --test apps/desktop/tests/shiftLock.test.mjs` 15/15 · push على origin/main (ls-remote + merge-base).
+
+---
+
+# OPENCODE_FIXES — 37310ee1 (مراجعة 2026-12-23 01:30→01:39 على `76c2c1dc6`) — FIX_FIRST
+
+**Verdict: FIX_FIRST — 2 BLOCKER / 1 BUG / 1 RISK / 1 NIT · معايير 2/7** (opencode/deepseek-v4.1-flash-free · 521ث · tests NOT_RUN عند المراجع لأن node_modules فاضي).
+**تحقق Hermes (بوابة تحقق إجبارية):** كل `file:line` اتأكد في نفس الكوميت `76c2c1dc6` بـ`git show 76c2c1dc6:<file> | sed -n '<line>p'` + `git grep -n ... 76c2c1dc6` → التقرير **مقبول** (مفيش finding على كود مش موجود في الكوميت).
+
+| # | النوع | الملاحظة (في نفس الكوميت) | الحالة / الإصلاح | الدليل |
+|---|---|---|---|---|
+| ١ | BLOCKER | `docs/reports/template-audit-2026-12-14.md:12` — 080–099: 36 ملف، 1 عدّى، 35 مردود، متوسط 3.5% · 085/086/088 = 0% ومردود (813/828/852)؛ الكوميت ضاف كتالوج معاينة بس مش سكشنات ثيمات → معيار «٩٠٪ عناصر جديدة» مش اتحرك | **مفتوح — جوهر التاسك** (إعادة بناء/معيار القوالب) مش إصلاح كود جولة | `git show 76c2c1dc6:docs/reports/template-audit-2026-12-14.md \| sed -n '12p;813p;828p;844p;852p'` |
+| ٢ | BLOCKER | `docs/reports/template-live-links-2026-12-15.md:76-77` — لقطات المرجع مش موجودة ودرجة «المطابقة ≥95%» غير مقاس · حكم تصميم Antigravity مش موجود لأي قالب | **owner_wait** (٤٩ لقطة مرجع × 1440/390 + جلسة تصميم Antigravity) | `git show 76c2c1dc6:docs/reports/template-live-links-2026-12-15.md \| sed -n '76,77p'` |
+| ٣ | BUG | `archetypeDatasets.ts:2441-2489` أقسام الكتالوج brakes/filters/oils/ignition/suspension/tires بس، و`tpl-086-flexbay-parts.json:70,105,315` + `tpl-088-warsha-auto.json:234,246,279` بيشاورا على `/shop?category=parts` → صفحة القسم فاضية | **اتصلح 23/12:** `PREVIEW_CATEGORY_GROUPS = { parts: [brakes,filters,oils,ignition,suspension,tires] }` في `themePreviewData.ts` (matchesCategory) + `MARKETPLACE_PREVIEW_CATEGORY_GROUPS` في `marketplaceSampleData.ts` (getMarketplacePreviewProducts) + ٣ تستات جديدة في `archetypeCatalogMapping.test.ts` | `git grep -n "category=parts" 76c2c1dc6 -- apps/frontend/src/storefront/themes` · vitest 49/49 |
+| ٤ | RISK | `apps/frontend/package.json:45` — `test:storefront-themes` بيشغّل `src/storefront/__tests__` بس (مش preview/__tests__) · `deploy.yml:446-447` بينفذ ملفين محددين · مفيش أي workflow بيشاور على التست الجديد | **اتصلح جزئيًا 23/12:** سكربت `test:storefront-catalog` اتضاف في `apps/frontend/package.json` ✓ — أما سطر CI في `.github/workflows/deploy.yml` فالـpush اترفض من GitHub: «refusing to allow a Personal Access Token to create or update workflow without `workflow` scope» → السطر جاهز في الـworktree والتصعيد للمالكة (توكن بـworkflow scope أو إضافته بإيدها). | `git show 76c2c1dc6:apps/frontend/package.json \| sed -n '45p'` · `git show HEAD:apps/frontend/package.json \| grep -n test:storefront-catalog` |
+| ٥ | NIT | `archetypeCatalogMapping.test.ts:145` — `path.resolve(process.cwd(), 'public')` (يتكسر لو vitest اتشغل من root) | **اتصلح 23/12:** `path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../public')` — اتشغل من root ومن apps/frontend: 49/49 | `git show 76c2c1dc6:apps/frontend/src/storefront/preview/__tests__/archetypeCatalogMapping.test.ts \| sed -n '145p'` |
+
+**ملفات الإصلاح:** `themePreviewData.ts` · `marketplaceSampleData.ts` · `archetypeCatalogMapping.test.ts` · `apps/frontend/package.json` (مدفوعة على main) · `.github/workflows/deploy.yml` (سطر CI — **مش مدفوع**: الـPAT بدون workflow scope؛ متروك التصعيد للمالكة).
+**اختبار:** `vitest run src/storefront/preview/__tests__/archetypeCatalogMapping.test.ts` → 49/49 PASS. `themePreviewData.test.ts:100` (cyber-gear) فشل pre-existing على base.
+**اللي فاضل (للمالكة/جولات قادمة):** BLOCKER ١+٢ (owner_wait) · إعادة بوابة ٤ على الكوميت الجديد بعد النشر.

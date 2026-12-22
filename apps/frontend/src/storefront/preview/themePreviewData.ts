@@ -1451,12 +1451,20 @@ const PREVIEW_CATEGORY_ALIASES: Record<string, string> = {
   'storage-organization': 'storage',
 };
 
+// 2026-12-23: قوالب قطع الغيار (085–088) بتشاور على /shop?category=parts كاسم عام
+// لكل أقسام كتالوج قطع الغيار الستة — من غير المجموعة دي الصفحة بترجع فاضية
+// (BUG من مراجعة OpenCode على 76c2c1dc6).
+const PREVIEW_CATEGORY_GROUPS: Record<string, string[]> = {
+  parts: ['brakes', 'filters', 'oils', 'ignition', 'suspension', 'tires'],
+};
+
 const matchesCategory = (
   product: ThemePreviewProduct,
   categoryValue: string,
 ): boolean => {
   const normalizedToken = normalizeText(categoryValue);
   const normalizedValue = PREVIEW_CATEGORY_ALIASES[normalizedToken] || normalizedToken;
+  const acceptedValues = PREVIEW_CATEGORY_GROUPS[normalizedValue] || [normalizedValue];
   return [
     product.categoryId,
     product.category?.id,
@@ -1464,7 +1472,7 @@ const matchesCategory = (
     product.category?.name,
   ]
     .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
-    .some((value) => normalizeText(value) === normalizedValue);
+    .some((value) => acceptedValues.includes(normalizeText(value)));
 };
 
 const matchesSearch = (

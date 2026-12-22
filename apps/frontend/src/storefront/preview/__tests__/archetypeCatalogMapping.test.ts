@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -12,6 +13,12 @@ import {
   STATIONERY_CATALOG,
   resolveArchetypeCatalog,
 } from '../archetypeDatasets';
+import { getMarketplacePreviewProducts } from '../marketplaceSampleData';
+import {
+  filterThemePreviewProducts,
+  type ThemePreviewDataset,
+  type ThemePreviewProduct,
+} from '../themePreviewData';
 
 // 2026-12-22: القوالب 085–088 (قطع غيار سيارات) كانت بترجع FASHION_CATALOG في
 // المعاينة لأن DELIVERED_CATALOG مفيهاش مفاتيحهم. التست ده بيقفل الباب على أي
@@ -142,7 +149,9 @@ describe('AUTOMOTIVE_CATALOG — تكامل البيانات', () => {
   });
 
   it('كل صور الكتالوج (أقسام + منتجات) موجودة فعلًا تحت public/assets', () => {
-    const publicDir = path.resolve(process.cwd(), 'public');
+    // NIT من مراجعة OpenCode: مسار مستقل عن process.cwd() (يشتغل من root أو apps/frontend)
+    const testDir = path.dirname(fileURLToPath(import.meta.url));
+    const publicDir = path.resolve(testDir, '../../../../public');
     const urls = [
       ...AUTOMOTIVE_CATALOG.categories.map((c) => c.image),
       ...AUTOMOTIVE_CATALOG.products.flatMap((p) => p.images),
@@ -152,6 +161,44 @@ describe('AUTOMOTIVE_CATALOG — تكامل البيانات', () => {
     for (const url of urls) {
       expect(url.startsWith('/assets/themes/')).toBe(true);
       expect(fs.existsSync(path.join(publicDir, url))).toBe(true);
+    }
+  });
+});
+
+// 2026-12-23 (BUG من مراجعة OpenCode على 76c2c1dc6): قوالب 086/088 بتشاور على
+// /shop?category=parts — لازم الصفحة ترجع كل منتجات قطع الغيار مش فاضية.
+const AUTOMOTIVE_DATASET: ThemePreviewDataset = {
+  themeId: 'tpl-086-flexbay-parts',
+  version: '1.0.0',
+  companyName: 'FlexBay Parts',
+  companySlug: 'flexbay-parts',
+  storeName: 'FlexBay Parts',
+  currency: 'EGP',
+  description: 'كتالوج قطع غيار سيارات للمعاينة',
+  categories: AUTOMOTIVE_CATALOG.categories,
+  products: AUTOMOTIVE_CATALOG.products as ThemePreviewProduct[],
+};
+
+describe('category=parts في قوالب قطع الغيار (085–088)', () => {
+  it('filterThemePreviewProducts: category=parts بيرجع كل منتجات قطع الغيار (مش فاضي)', () => {
+    const res = filterThemePreviewProducts(AUTOMOTIVE_DATASET, { category: 'parts', limit: 50 });
+    expect(res.pagination.total).toBe(AUTOMOTIVE_CATALOG.products.length);
+    expect(res.data.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('filterThemePreviewProducts: قسم محدد (brakes) لسه بيرجع منتجاته بس', () => {
+    const res = filterThemePreviewProducts(AUTOMOTIVE_DATASET, { category: 'brakes', limit: 50 });
+    expect(res.pagination.total).toBeGreaterThan(0);
+    expect(res.pagination.total).toBeLessThan(AUTOMOTIVE_CATALOG.products.length);
+    expect(res.data.every((p) => p.categoryId === 'brakes')).toBe(true);
+  });
+
+  it('getMarketplacePreviewProducts: category=parts لـtpl-086/088 مش فاضي', () => {
+    for (const themeId of ['tpl-086-flexbay-parts', 'tpl-088-warsha-auto']) {
+      const res = getMarketplacePreviewProducts({ category: 'parts', limit: 50 }, themeId);
+      expect(res).not.toBeNull();
+      expect(res?.pagination.total).toBe(AUTOMOTIVE_CATALOG.products.length);
+      expect(res?.data.length).toBeGreaterThanOrEqual(8);
     }
   });
 });

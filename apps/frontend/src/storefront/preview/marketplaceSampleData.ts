@@ -7544,6 +7544,12 @@ const normalizeSearch = (value: unknown): string =>
     .trim()
     .toLowerCase();
 
+// 2026-12-23: «parts» في قوالب قطع الغيار (085–088) = كل أقسام كتالوج قطع الغيار
+// الستة — نفس مجموعة themePreviewData.PREVIEW_CATEGORY_GROUPS.
+const MARKETPLACE_PREVIEW_CATEGORY_GROUPS: Record<string, string[]> = {
+  parts: ["brakes", "filters", "oils", "ignition", "suspension", "tires"],
+};
+
 const getPreviewSearchParams = (): URLSearchParams | null => {
   if (typeof window === "undefined") {
     return null;
@@ -7621,7 +7627,9 @@ export const getMarketplacePreviewProducts = (
         product.category?.id || product.categoryId,
       );
       const categoryName = normalizeSearch(product.category?.name);
-      if (category !== categoryId && category !== categoryName) {
+      const acceptedCategories =
+        MARKETPLACE_PREVIEW_CATEGORY_GROUPS[category] || [category];
+      if (!acceptedCategories.includes(categoryId) && category !== categoryName) {
         return false;
       }
     }
