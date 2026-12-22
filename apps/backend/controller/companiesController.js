@@ -3801,7 +3801,7 @@ const verifyCompanyDNS = async (req, res) => {
 const getUsersStatistics = async (req, res) => {
   try {
     const { companyId } = req.params;
-    const { startDate, endDate, channel, activeOnly } = req.query;
+    const { startDate, endDate, period, channel, activeOnly } = req.query;
 
     // Validate companyId
     if (!companyId || companyId === "null" || companyId === "undefined") {
@@ -3835,7 +3835,7 @@ const getUsersStatistics = async (req, res) => {
       if (hasEndDate) {
         endUtc = getEndOfDayInTimezone(new Date(endDate.trim()), timezone);
       }
-    } else {
+    } else if (period !== "all") {
       const now = new Date();
       startUtc = getStartOfDayInTimezone(now, timezone);
       endUtc = getEndOfDayInTimezone(now, timezone);
@@ -3935,6 +3935,16 @@ const getUsersStatistics = async (req, res) => {
 
     const normalizedChannel = channel && channel !== "all" ? channel.trim().toUpperCase() : null;
 
+    // Broadcasts and auto order confirmations are stored under an employee's senderId, but nobody typed them.
+    const staffReply = PrismaModule.sql`
+        m."isFromCustomer" = false
+        AND m."senderId" IS NOT NULL
+        AND COALESCE(m."metadata", '') NOT LIKE '%"isBroadcast":true%'
+        AND COALESCE(m."metadata", '') NOT LIKE '%"isOrderConfirmation":true%'
+        ${startUtc ? PrismaModule.sql`AND m."createdAt" >= ${startUtc}` : PrismaModule.empty}
+        ${endUtc ? PrismaModule.sql`AND m."createdAt" <= ${endUtc}` : PrismaModule.empty}
+    `;
+
     // 5. Database-level aggregation: Messages
     const messageStats = await prisma.$queryRaw`
       SELECT 
@@ -3944,21 +3954,24 @@ const getUsersStatistics = async (req, res) => {
       FROM "messages" m
       JOIN "conversations" c ON c.id = m."conversationId"
       WHERE c."companyId" = ${companyId}
-        AND m."isFromCustomer" = false
-        AND m."senderId" IS NOT NULL
-        ${startUtc ? PrismaModule.sql`AND m."createdAt" >= ${startUtc}` : PrismaModule.empty}
-        ${endUtc ? PrismaModule.sql`AND m."createdAt" <= ${endUtc}` : PrismaModule.empty}
+        AND ${staffReply}
         ${normalizedChannel ? PrismaModule.sql`AND c."channel" = ${normalizedChannel}` : PrismaModule.empty}
       GROUP BY m."senderId"
     `;
 
     // 6. Database-level aggregation: Orders
+    // convertedConversations = conversations this employee replied to in the period that also produced their order
     const orderStats = await prisma.$queryRaw`
       SELECT 
         COALESCE(o."createdBy", c."assignedUserId") AS "userId",
         COUNT(o.id)::int AS "ordersCount",
         COALESCE(SUM(oi_agg.pieces), 0)::int AS "piecesCount",
-        COUNT(DISTINCT o."conversationId")::int AS "convertedConversations",
+        COUNT(DISTINCT CASE WHEN EXISTS (
+          SELECT 1 FROM "messages" m
+          WHERE m."conversationId" = o."conversationId"
+            AND m."senderId" = COALESCE(o."createdBy", c."assignedUserId")
+            AND ${staffReply}
+        ) THEN o."conversationId" END)::int AS "convertedConversations",
         COALESCE(SUM(o.total), 0)::float AS "totalRevenue"
       FROM "orders" o
       LEFT JOIN "conversations" c ON c.id = o."conversationId"
@@ -3977,6 +3990,8 @@ const getUsersStatistics = async (req, res) => {
     `;
 
     // 6.1. Database-level aggregation: Exchanged Orders
+    // An exchange is its replacement order (requestType = 'exchange'); the original stays DELIVERED.
+    // Older originals marked EXCHANGED count only when no replacement order points back to them.
     const exchangedOrderStats = await prisma.$queryRaw`
       SELECT 
         COALESCE(o."createdBy", c."assignedUserId") AS "userId",
@@ -3984,7 +3999,19 @@ const getUsersStatistics = async (req, res) => {
       FROM "orders" o
       LEFT JOIN "conversations" c ON c.id = o."conversationId"
       WHERE o."companyId" = ${companyId}
-        AND o.status::text = 'EXCHANGED'
+        AND o.status::text NOT IN ('CANCELLED', 'DUPLICATE_ORDER', 'REFUNDED', 'RETURNED', 'TRASH', 'LOST')
+        AND (
+          o."requestType" = 'exchange'
+          OR (o.status::text = 'EXCHANGED' AND NOT EXISTS (
+            SELECT 1 FROM "orders" r
+            WHERE r."companyId" = o."companyId"
+              AND r."requestType" = 'exchange'
+              AND (
+                r."metadata" LIKE '%"originalOrderId":"' || o.id || '"%'
+                OR r."metadata" LIKE '%"originalOrderNumber":"' || o."orderNumber" || '"%'
+              )
+          ))
+        )
         ${startUtc ? PrismaModule.sql`AND o."createdAt" >= ${startUtc}` : PrismaModule.empty}
         ${endUtc ? PrismaModule.sql`AND o."createdAt" <= ${endUtc}` : PrismaModule.empty}
         ${normalizedChannel ? PrismaModule.sql`AND c."channel" = ${normalizedChannel}` : PrismaModule.empty}
@@ -4052,10 +4079,10 @@ const getUsersStatistics = async (req, res) => {
         b.totalRevenue - a.totalRevenue
     );
 
-    // Optional activeOnly filter: only return employees who replied/sent messages
+    // Optional activeOnly filter: only return employees who replied or registered orders
     if (activeOnly === "true" || activeOnly === true) {
       statistics = statistics.filter(
-        (st) => (st.conversationsCount || 0) > 0 || (st.messagesCount || 0) > 0
+        (st) => (st.conversationsCount || 0) > 0 || (st.messagesCount || 0) > 0 || (st.ordersCount || 0) > 0
       );
     }
 
@@ -4065,10 +4092,7 @@ const getUsersStatistics = async (req, res) => {
       FROM "messages" m
       JOIN "conversations" c ON c.id = m."conversationId"
       WHERE c."companyId" = ${companyId}
-        AND m."isFromCustomer" = false
-        AND m."senderId" IS NOT NULL
-        ${startUtc ? PrismaModule.sql`AND m."createdAt" >= ${startUtc}` : PrismaModule.empty}
-        ${endUtc ? PrismaModule.sql`AND m."createdAt" <= ${endUtc}` : PrismaModule.empty}
+        AND ${staffReply}
         ${normalizedChannel ? PrismaModule.sql`AND c."channel" = ${normalizedChannel}` : PrismaModule.empty}
     `;
     const totalCompanyConversations = totalUniqueResult[0]?.count || 0;

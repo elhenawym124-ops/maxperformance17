@@ -148,6 +148,8 @@ const EmployeeStatsReport = () => {
         const params = new URLSearchParams();
         if (activeRange.startDate) params.append("startDate", activeRange.startDate);
         if (activeRange.endDate) params.append("endDate", activeRange.endDate);
+        // Without dates the API defaults to today, so "all time" must be asked for explicitly
+        if (!activeRange.startDate && !activeRange.endDate) params.append("period", "all");
         if (selectedChannel && selectedChannel !== "all") {
           params.append("channel", selectedChannel);
         }
@@ -205,11 +207,11 @@ const EmployeeStatsReport = () => {
   }, [user?.companyId, selectedChannel]);
 
   // Single source of truth: Active employees definition
-  // تعريف «نشط» = (conversationsCount > 0) أو (messagesCount > 0) — الموظف اللي رد فعلًا.
+  // تعريف «نشط» = رد على عملاء أو سجّل طلبات — عشان إجمالي الطلبات والمبيعات مايبقاش ناقص.
   // وأي موظف كل أرقامه صفر يتشال من التقرير بالكامل (الجدول والعدّاد والتصدير والشارتات)
   const activeEmployees = useMemo(() => {
     return (statistics || []).filter(
-      (st) => (st.conversationsCount || 0) > 0 || (st.messagesCount || 0) > 0
+      (st) => (st.conversationsCount || 0) > 0 || (st.messagesCount || 0) > 0 || (st.ordersCount || 0) > 0
     );
   }, [statistics]);
 
@@ -222,10 +224,7 @@ const EmployeeStatsReport = () => {
     const revenue = activeEmployees.reduce((s, st) => s + (st.totalRevenue || 0), 0);
     const converted = activeEmployees.reduce((s, st) => s + (st.convertedConversations || 0), 0);
 
-    const conversion =
-      conversations > 0
-        ? ((Math.min(converted > 0 ? converted : orders, conversations) / conversations) * 100).toFixed(1)
-        : "0.0";
+    const conversion = conversations > 0 ? ((converted / conversations) * 100).toFixed(1) : "0.0";
 
     return {
       conversations,

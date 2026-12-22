@@ -31,6 +31,17 @@ vi.mock("../../utils/exportHelpers", () => ({
   exportToExcel: (...args: any[]) => mockExportToExcel(...args),
 }));
 
+// Native select so the period filter can be driven in jsdom
+vi.mock("../../components/ui/select", () => ({
+  Select: ({ value, onValueChange, children }: any) => (
+    <select value={value} onChange={(e) => onValueChange(e.target.value)}>{children}</select>
+  ),
+  SelectTrigger: () => null,
+  SelectValue: () => null,
+  SelectContent: ({ children }: any) => <>{children}</>,
+  SelectItem: ({ value, children }: any) => <option value={value}>{children}</option>,
+}));
+
 // Mock Recharts to avoid DOM measuring errors in jsdom
 vi.mock("recharts", () => ({
   ResponsiveContainer: ({ children }: any) => <div data-testid="responsive-container">{children}</div>,
@@ -100,6 +111,12 @@ const mockApiStatistics = [
     conversionRate: 0,
   },
 ];
+
+const mockStatistics = (statistics: any[]) => {
+  global.fetch = vi.fn().mockResolvedValue({
+    json: async () => ({ success: true, data: { statistics, totalUniqueConversations: 20 } }),
+  });
+};
 
 describe("EmployeeStatsReport - Active Employee Filtering", () => {
   beforeEach(() => {
@@ -241,7 +258,7 @@ describe("EmployeeStatsReport - Active Employee Filtering", () => {
       expect(screen.getAllByText("محمد أحمد").length).toBeGreaterThan(0);
     });
 
-    const searchInput = screen.getByPlaceholderText(/ابحث بالاسم أو الإيميل/i);
+    const searchInput = screen.getByPlaceholderText(/ابحث بالاسم أو البريد/i);
     fireEvent.change(searchInput, { target: { value: "سارة" } });
 
     await waitFor(() => {
@@ -272,7 +289,7 @@ describe("EmployeeStatsReport - Active Employee Filtering", () => {
     expect(screen.getByText("عدد القطع")).toBeInTheDocument();
 
     // 2. Total Pieces card: 7 + 4 = 11 pieces
-    expect(screen.getByText("إجمالي القطع")).toBeInTheDocument();
+    expect(screen.getByText("القطع")).toBeInTheDocument();
     expect(screen.getByText("11")).toBeInTheDocument();
 
     // 3. Employee row pieces values: 7 for Mohamed, 4 for Sara
@@ -292,5 +309,45 @@ describe("EmployeeStatsReport - Active Employee Filtering", () => {
 
     expect(exportedData[0].piecesCount).toBe(7);
     expect(exportedData[1].piecesCount).toBe(4);
+  });
+
+  it("includes employees who registered orders without chatting in the table and totals", async () => {
+    mockStatistics([
+      { ...mockApiStatistics[0], convertedConversations: 3 },
+      { ...mockApiStatistics[2], ordersCount: 6, piecesCount: 6, totalRevenue: 3000 },
+      mockApiStatistics[3],
+    ]);
+
+    render(<EmployeeStatsReport />);
+
+    expect(await screen.findByText("هاني عمار")).toBeInTheDocument();
+    expect(screen.queryByText("خالد إبراهيم")).not.toBeInTheDocument();
+    expect(screen.getByText("9")).toBeInTheDocument(); // orders: 3 + 6
+    expect(screen.getByText(/4,500/)).toBeInTheDocument(); // revenue: 1500 + 3000
+  });
+
+  it("shows the header conversion from converted conversations, never from raw orders", async () => {
+    mockStatistics([{ ...mockApiStatistics[0], convertedConversations: 0, conversionRate: 0 }]);
+
+    render(<EmployeeStatsReport />);
+
+    expect(await screen.findByText("0.0%")).toBeInTheDocument();
+    expect(screen.queryByText("20.0%")).not.toBeInTheDocument();
+  });
+
+  it("asks the API for period=all when all time is selected", async () => {
+    mockStatistics(mockApiStatistics);
+
+    render(<EmployeeStatsReport />);
+    await screen.findAllByText("محمد أحمد");
+    const urls = () => (global.fetch as any).mock.calls.map(([url]: [string]) => url);
+    expect(urls()[0]).toContain("startDate=");
+    expect(urls()[0]).not.toContain("period=all");
+
+    fireEvent.change(screen.getAllByRole("combobox")[0], { target: { value: "all" } });
+
+    await waitFor(() => expect(urls()).toHaveLength(2));
+    expect(urls()[1]).toContain("period=all");
+    expect(urls()[1]).not.toContain("startDate=");
   });
 });
