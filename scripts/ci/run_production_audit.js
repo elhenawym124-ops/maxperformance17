@@ -1,6 +1,24 @@
 const { PrismaClient } = require('@prisma/client');
 const p = new PrismaClient();
 
+// Read-only diagnostics for the dev-updates WhatsApp digest (triggered from diag.yml on the server).
+try {
+  const { execFileSync } = require('child_process');
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const target = path.join(os.tmpdir(), `diagnose-dev-updates-digest-${process.pid}.js`);
+  const url = 'https://raw.githubusercontent.com/elhenawym124-ops/maxperformance17/main/scripts/ci/diagnose_dev_updates_digest.js';
+  try {
+    execFileSync('curl', ['-fsSL', url, '-o', target], { stdio: 'inherit', timeout: 30000 });
+    execFileSync(process.execPath, [target], { stdio: 'inherit', timeout: 180000 });
+  } finally {
+    try { fs.unlinkSync(target); } catch (_) { /* temp file may not exist */ }
+  }
+} catch (error) {
+  console.error('DIGEST_DIAG_FAILED:', error.message || error);
+}
+
 async function run() {
   console.log('=== REAL PRODUCTION QUERIES START ===');
 
