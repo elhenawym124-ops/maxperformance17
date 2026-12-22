@@ -25,6 +25,9 @@ _PUBLISH_EVERY_S = 0.08
 # Filtering rereads the whole text, on the event loop every other chat shares:
 # wait this many times what the last update cost, so a long reply updates less often.
 _COST_BACKOFF = 10
+# ...but never longer than this: the first update after a restart also builds the
+# tool-name filter, and that one slow update must not hold back the whole reply.
+_MAX_PAUSE_S = 0.5
 
 # Never shown live: reasoning still being written, tool-call syntax, JSON
 # contracts and scratchpad prefixes. validate_reply turns these into a reply.
@@ -98,7 +101,7 @@ class LiveReply:
         if started >= self._next_at:
             self._publish(_presentable(self._ctx, self._text, finished=False))
             cost = time.monotonic() - started
-            self._next_at = started + max(_PUBLISH_EVERY_S, cost * _COST_BACKOFF)
+            self._next_at = started + min(max(_PUBLISH_EVERY_S, cost * _COST_BACKOFF), _MAX_PAUSE_S)
 
     def finish(self, response: Any) -> None:
         if getattr(response, "tool_calls", None):

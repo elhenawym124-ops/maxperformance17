@@ -90,6 +90,29 @@ def test_text_beside_a_tool_call_is_cleared(ctx):
     assert any(screens) and screens[-1] == ""
 
 
+def test_one_slow_update_does_not_hold_back_the_rest(ctx, monkeypatch):
+    """The first update after a restart is slow once; the reply must keep flowing."""
+    monkeypatch.undo()
+    clock = SimpleNamespace(now=100.0)
+    costs = iter([0.45])
+    shown_at: list[float] = []
+
+    def slow_once(_ctx, text, *, finished):
+        clock.now += next(costs, 0.005)
+        return text
+
+    monkeypatch.setattr(live_events, "time", SimpleNamespace(monotonic=lambda: clock.now))
+    monkeypatch.setattr(live_events, "_presentable", slow_once)
+    with live_listener(lambda *_: shown_at.append(clock.now)):
+        live = LiveReply.start(ctx)
+        for _ in range(200):  # a four-second reply
+            live.feed("كلمة ")
+            clock.now += 0.02
+    gaps = [b - a for a, b in zip(shown_at, shown_at[1:])]
+    assert max(gaps) < 0.6
+    assert len(shown_at) > 20
+
+
 def test_nobody_watching_means_no_live_reply(ctx):
     assert LiveReply.start(ctx) is None
 
