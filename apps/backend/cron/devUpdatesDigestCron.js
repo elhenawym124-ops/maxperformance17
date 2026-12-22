@@ -31,7 +31,7 @@ function startDevUpdatesDigestCron() {
       try {
         const result = await sendDevUpdatesDigest();
         console.log(
-          `✅ [DEV-UPDATES-CRON] commits=${result.commits} authors=${result.authors} recipients=${result.recipients.join(',')} ` +
+          `✅ [DEV-UPDATES-CRON] commits=${result.commits} authors=${result.authors} parts=${result.partsCount || 1} recipients=${result.recipients.join(',')} ` +
             `sent=${result.results.filter((item) => item.sent).length}/${result.results.length}` +
             (result.skipped ? ` skipped=${result.skipped}` : '') +
             (result.success ? '' : ` failure=${result.reason || 'delivery_failed'}`),

@@ -23,6 +23,9 @@ const GITHUB_OWNER = 'elhenawym124-ops';
 const GITHUB_REPO = 'maxperformance17';
 const MAX_COMMITS = 40;
 const TIME_ZONE = 'Africa/Cairo';
+const MAX_WHATSAPP_TEXT = 4096;
+// Leave room for the repeated title/time/total header, part label and footer.
+const DIGEST_PART_BUDGET = 3600;
 
 function digitsOnly(value) {
   const digits = String(value || '').replace(/\D/g, '');
@@ -309,6 +312,65 @@ function formatDigest({
 }
 
 /**
+ * Meta Cloud rejects text messages longer than 4096 characters. Split long digests
+ * on line boundaries instead of dropping updates; short digests stay byte-for-byte the same.
+ */
+function splitDigestMessage(text, limit = MAX_WHATSAPP_TEXT) {
+  const raw = String(text || '');
+  if (raw.length <= limit) return [raw];
+
+  const lines = raw.split('\n');
+  const header = lines.slice(0, 3);
+  const body = lines.slice(3);
+  while (body.length && body[body.length - 1].trim() === '') body.pop();
+  let footer = '';
+  if (body.length && /^https?:\/\//.test(body[body.length - 1].trim())) {
+    footer = body.pop().trim();
+  }
+  while (body.length && body[0].trim() === '') body.shift();
+
+  const budget = Math.min(DIGEST_PART_BUDGET, Math.max(200, limit - 320));
+  const chunks = [];
+  let current = [];
+  let currentAuthor = null;
+
+  const pushChunk = () => {
+    while (current.length && current[current.length - 1] === '') current.pop();
+    if (current.length) chunks.push(current);
+    current = [];
+  };
+
+  for (const rawLine of body) {
+    if (rawLine.trim() === '') {
+      if (current.length && current[current.length - 1] !== '') current.push('');
+      continue;
+    }
+
+    let line = rawLine.length > budget ? `${rawLine.slice(0, budget - 1)}…` : rawLine;
+    const isAuthor = line.startsWith('— ');
+    const isCommit = line.startsWith('• ');
+    if (isAuthor) currentAuthor = line;
+
+    const extra = (current.length ? 1 : 0) + line.length;
+    if (current.length && current.join('\n').length + extra > budget) {
+      pushChunk();
+      if (isCommit && currentAuthor) current.push(currentAuthor);
+    }
+    if (isCommit && current.length === 0 && currentAuthor) current.push(currentAuthor);
+    current.push(line);
+  }
+  pushChunk();
+
+  if (!chunks.length) return [raw];
+  return chunks.map((chunk, index) => {
+    const partTitle = `${header[0]} (${index + 1}/${chunks.length})`;
+    const partLines = [partTitle, ...header.slice(1), '', ...chunk];
+    if (index === chunks.length - 1 && footer) partLines.push('', footer);
+    return partLines.join('\n');
+  });
+}
+
+/**
  * إرسال النص: جلسات Baileys المتصلة أولاً (نص حر بدون قوالب)، وإلا Meta Cloud.
  * `deps` للاختبار فقط — الافتراضي بيحمّل الخدمات الحقيقية.
  * بيتنفذ دائمًا خارج نطاق الشركة (bypass) لأن تنبيهات المنصة عابرة للتينانت.
@@ -423,10 +485,13 @@ async function sendDevUpdatesDigest({
 } = {}) {
   const collected = await collectCommitsAsync({ repoRoot, sinceHours: hours, now, env });
   const digest = formatDigest({ commits: collected.commits, sinceHours: hours, now });
+  const parts = splitDigestMessage(digest.text);
   const recipients = (phones && phones.length ? phones : resolvePhones(env)).map(digitsOnly).filter(Boolean);
 
   const base = {
     text: digest.text,
+    parts,
+    partsCount: parts.length,
     commits: digest.total,
     authors: digest.authors,
     recipients,
@@ -450,7 +515,29 @@ async function sendDevUpdatesDigest({
 
   const results = [];
   for (const phone of recipients) {
-    results.push(await deliverText({ phone, text: digest.text, deps }));
+    let partsSent = 0;
+    let via = null;
+    const errors = [];
+    for (let index = 0; index < parts.length; index += 1) {
+      const outcome = await deliverText({ phone, text: parts[index], deps });
+      if (outcome.sent) {
+        partsSent += 1;
+        via = outcome.via;
+        continue;
+      }
+      const detail = (outcome.errors || []).slice(0, 4).join(' | ');
+      errors.push(`part ${index + 1}/${parts.length}: ${outcome.reason || 'send_failed'}${detail ? ` | ${detail}` : ''}`);
+      break;
+    }
+    const sent = partsSent === parts.length;
+    results.push({
+      phone,
+      sent,
+      ...(via ? { via } : {}),
+      parts: parts.length,
+      partsSent,
+      ...(sent ? {} : { reason: partsSent > 0 ? 'partial_failure' : 'send_failed', errors }),
+    });
   }
 
   return {
@@ -466,6 +553,8 @@ module.exports = {
   DEFAULT_REPO_URL,
   MAX_COMMITS,
   TIME_ZONE,
+  MAX_WHATSAPP_TEXT,
+  DIGEST_PART_BUDGET,
   digitsOnly,
   resolvePhones,
   resolveRepoRoot,
@@ -477,6 +566,7 @@ module.exports = {
   collectCommitsAsync,
   formatStamp,
   formatDigest,
+  splitDigestMessage,
   deliverText,
   sendDevUpdatesDigest,
 };

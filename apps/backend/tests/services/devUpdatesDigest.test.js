@@ -20,9 +20,11 @@ const {
   collectCommits,
   formatStamp,
   formatDigest,
+  splitDigestMessage,
   deliverText,
   sendDevUpdatesDigest,
   DEFAULT_PHONES,
+  MAX_WHATSAPP_TEXT,
 } = require('../../services/devUpdatesDigestService');
 
 function makeTempRepo() {
@@ -117,6 +119,108 @@ describe('devUpdatesDigestService', () => {
     const { text, total } = formatDigest({ commits: [], now: new Date('2026-12-10T18:30:00.000Z') });
     assert.strictEqual(total, 0);
     assert.ok(text.includes('مفيش تحديثات جديدة'));
+  });
+
+  test('splitDigestMessage keeps every update and every part within Meta text limit', () => {
+    const commits = Array.from({ length: 80 }, (_, index) => ({
+      hash: `h${String(index).padStart(8, '0')}`,
+      author: index % 2 ? 'Shrouk Magdi' : 'Mokhtar',
+      subject: `fix(area-${index}): ${'تحديث طويل '.repeat(7)}${index}`,
+    }));
+    const { text, total } = formatDigest({
+      commits,
+      sinceHours: 24,
+      now: new Date('2026-12-10T18:30:00.000Z'),
+      max: 100,
+      repoUrl: 'https://github.com/example/repo',
+    });
+
+    assert.strictEqual(total, 80);
+    assert.ok(text.length > MAX_WHATSAPP_TEXT, `expected long digest, got ${text.length}`);
+    const parts = splitDigestMessage(text);
+    assert.ok(parts.length > 1);
+    for (const [index, part] of parts.entries()) {
+      assert.ok(part.length <= MAX_WHATSAPP_TEXT, `part ${index + 1} is ${part.length} chars`);
+      assert.ok(part.includes(`(${index + 1}/${parts.length})`), part.slice(0, 160));
+      assert.ok(part.includes('إجمالي التحديثات: 80'));
+    }
+
+    const combined = parts.join('\n');
+    for (const commit of commits) {
+      const occurrences = combined.split(`[${commit.hash}]`).length - 1;
+      assert.strictEqual(occurrences, 1, `commit ${commit.hash} should appear exactly once`);
+    }
+    assert.ok(parts[parts.length - 1].includes('https://github.com/example/repo'));
+    assert.ok(!parts[0].includes('https://github.com/example/repo'));
+  });
+
+  test('sendDevUpdatesDigest sends all parts and only succeeds when every part is delivered', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dev-updates-parts-'));
+    const snapshot = path.join(dir, 'commits.txt');
+    const now = new Date();
+    const lines = Array.from({ length: 40 }, (_, index) =>
+      `h${String(index).padStart(8, '0')}\x1fMokhtar\x1f${now.toISOString()}\x1ffix(part-${index}): ${'تحديث طويل '.repeat(9)}${index}`,
+    );
+    fs.writeFileSync(snapshot, lines.join('\n'));
+    const env = { DEV_UPDATES_COMMITS_SNAPSHOT: snapshot };
+    try {
+      const delivered = [];
+      const ok = await sendDevUpdatesDigest({
+        repoRoot: dir,
+        sinceHours: 24,
+        now,
+        env,
+        phones: ['201555256213'],
+        deps: {
+          sessions: [{ id: 'meta-main', provider: 'META_CLOUD' }],
+          whatsAppMessageHandler: {
+            sendText: async (_sessionId, _to, text) => {
+              delivered.push(text);
+              return { messageId: `wamid-${delivered.length}` };
+            },
+          },
+          metaCloudProvider: { sendText: async () => { throw new Error('not expected'); } },
+        },
+      });
+
+      assert.ok(ok.partsCount > 1, `expected multiple parts, got ${ok.partsCount}`);
+      assert.strictEqual(ok.success, true);
+      assert.strictEqual(delivered.length, ok.partsCount);
+      assert.ok(delivered.every((part) => part.length <= MAX_WHATSAPP_TEXT));
+      assert.strictEqual(ok.results.length, 1);
+      assert.strictEqual(ok.results[0].sent, true);
+      assert.strictEqual(ok.results[0].parts, ok.partsCount);
+      assert.strictEqual(ok.results[0].partsSent, ok.partsCount);
+
+      let attempts = 0;
+      const failed = await sendDevUpdatesDigest({
+        repoRoot: dir,
+        sinceHours: 24,
+        now,
+        env,
+        phones: ['201555256213'],
+        deps: {
+          sessions: [{ id: 'meta-main', provider: 'META_CLOUD' }],
+          whatsAppMessageHandler: {
+            sendText: async () => {
+              attempts += 1;
+              if (attempts === 2) throw new Error('Param text.body must be at most 4096 characters long.');
+              return { messageId: `wamid-${attempts}` };
+            },
+          },
+          metaCloudProvider: { sendText: async () => { throw new Error('Meta provider fallback failed'); } },
+        },
+      });
+
+      assert.strictEqual(failed.success, false);
+      assert.strictEqual(failed.results[0].sent, false);
+      assert.strictEqual(failed.results[0].reason, 'partial_failure');
+      assert.strictEqual(failed.results[0].partsSent, 1);
+      assert.strictEqual(attempts, 2, 'stops sending remaining parts after the first failure');
+      assert.ok(failed.results[0].errors[0].includes('part 2/'));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test('collectCommits reads a real git repository', () => {
