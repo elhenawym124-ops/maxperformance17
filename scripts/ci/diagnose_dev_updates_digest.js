@@ -175,13 +175,33 @@ function collectLogMatches(logFiles) {
   const pattern = /DEV-UPDATES|devUpdatesDigest|send-dev-updates|dev_updates_digest/i;
   for (const [file, stat] of sorted) {
     let matches = [];
+    let context = null;
     try {
       const text = readTail(file, 6 * 1024 * 1024);
-      matches = text.split(/\r?\n/).filter((line) => pattern.test(line)).slice(-25).map((line) => redact(line.slice(0, 1200)));
+      const lines = text.split(/\r?\n/);
+      matches = lines.filter((line) => pattern.test(line)).slice(-25).map((line) => redact(line.slice(0, 1200)));
+      if (/err|error/i.test(path.basename(file))) {
+        const ranges = [];
+        lines.forEach((line, index) => {
+          if (/devUpdatesDigest(Service|Cron)|DEV-UPDATES-CRON/.test(line)) {
+            ranges.push([Math.max(0, index - 12), Math.min(lines.length - 1, index + 2)]);
+          }
+        });
+        const merged = [];
+        for (const [start, end] of ranges) {
+          const last = merged[merged.length - 1];
+          if (last && start <= last[1] + 1) last[1] = Math.max(last[1], end);
+          else merged.push([start, end]);
+        }
+        context = merged.slice(-6).map(([start, end]) =>
+          lines.slice(start, end + 1).map((line) => redact(line.slice(0, 1600))).join('\n'));
+      }
     } catch (error) {
       matches = [`<read failed: ${error.message || error}>`];
     }
-    output.push({ file, size: stat.size, mtime: stat.mtime.toISOString(), matches });
+    const entry = { file, size: stat.size, mtime: stat.mtime.toISOString(), matches };
+    if (context && context.length) entry.context = context;
+    output.push(entry);
   }
   return output;
 }
@@ -213,7 +233,8 @@ function runDryRunCli() {
     maxBuffer: 8 * 1024 * 1024,
   });
   const stdout = String(result.stdout || '');
-  const idx = stdout.indexOf('{');
+  const marker = stdout.match(/\{\s*\n\s*"text"/);
+  const idx = marker ? marker.index : stdout.indexOf('{');
   let parsed = null;
   if (idx !== -1) {
     try { parsed = JSON.parse(stdout.slice(idx)); } catch (_) { parsed = null; }
@@ -265,15 +286,12 @@ async function inspectWhatsAppSessions(pm2Env) {
       return {
         total: rows.length,
         counts,
-        sessions: rows.map((row) => ({
+        connected: rows.filter((row) => row.status === 'CONNECTED').map((row) => ({
           id: String(row.id).slice(0, 10),
           company: row.company ? row.company.slug || row.company.name : null,
-          name: row.name,
           provider: row.provider,
           status: row.status,
-          phone: maskPhone(row.phoneNumber || row.metaDisplayPhoneNumber),
           lastConnectedAt: row.lastConnectedAt,
-          lastDisconnectedAt: row.lastDisconnectedAt,
           updatedAt: row.updatedAt,
         })),
       };
@@ -362,7 +380,13 @@ async function main() {
     printSection('RUNTIME_ENV_DRY_RUN', { error: redact(String(error.stack || error.message || error).slice(0, 1200)) });
   }
 
-  printSection('WHATSAPP_SESSIONS', await inspectWhatsAppSessions(backendEnv));
+  const sessions = await inspectWhatsAppSessions(backendEnv);
+  printSection('WHATSAPP_SESSIONS', {
+    total: sessions.total,
+    counts: sessions.counts,
+    connected: sessions.connected,
+    error: sessions.error,
+  });
 }
 
 main().catch((error) => {
