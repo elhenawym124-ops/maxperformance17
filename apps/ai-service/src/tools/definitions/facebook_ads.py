@@ -5,7 +5,7 @@ import uuid
 import urllib.parse
 import re
 from typing import Any, Literal
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import structlog
 from agent_framework import FunctionTool
@@ -125,7 +125,7 @@ class FacebookAdUpdateStatusInput(BaseModel):
 
 class FacebookAdUpdateBudgetInput(BaseModel):
     campaign_id: str = Field(..., description="معرف الحملة الإعلانية على فيسبوك (Meta Campaign ID) المطلوب تعديل ميزانيتها")
-    daily_budget: float = Field(..., description="الميزانية اليومية الجديدة بعملة المتجر (مثلاً 500 ج.م)")
+    daily_budget: float = Field(..., description="الميزانية اليومية الجديدة بعملة المتجر بالجنيه (سقف أمان أقصى 10,000 ج.م/يوم)")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -909,6 +909,47 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
         store_delivery_rate = (store_delivered_count / store_orders_count) if store_orders_count > 0 else 1.0
         store_cancellation_rate = (store_cancelled_count / store_orders_count) if store_orders_count > 0 else 0.0
 
+        # 1.2 Real store attribution (30-day) matched to campaigns via order UTM metadata
+        store_attr_30d = await _load_store_attribution_by_campaign(session, company_id, days=30)
+        store_by_campaign = store_attr_30d["by_campaign"]
+
+        # 1.3 Insights freshness (latest insight date + last sync timestamp)
+        freshness_res = await session.execute(
+            text("""
+                SELECT MAX(i.date) AS latest_date, MAX(i."createdAt") AS latest_synced
+                FROM public.facebook_ad_insights i
+                JOIN public.facebook_ads a ON a.id = i."adId"
+                WHERE a."companyId" = :cid
+            """),
+            {"cid": company_id},
+        )
+        freshness_row = freshness_res.first()
+        latest_date_raw = freshness_row.latest_date if freshness_row else None
+        latest_synced_raw = freshness_row.latest_synced if freshness_row else None
+
+        def _as_utc(value: Any) -> Any:
+            if value is None:
+                return None
+            if getattr(value, "tzinfo", None) is None:
+                return value.replace(tzinfo=timezone.utc)
+            return value.astimezone(timezone.utc)
+
+        latest_date_utc = _as_utc(latest_date_raw)
+        latest_synced_utc = _as_utc(latest_synced_raw)
+        stale_reference = latest_synced_utc or latest_date_utc
+        is_stale = stale_reference is None or (datetime.now(timezone.utc) - stale_reference) > timedelta(hours=24)
+        data_freshness = {
+            "latest_insight_date": latest_date_utc.isoformat() if latest_date_utc else None,
+            "latest_insight_synced_at": latest_synced_utc.isoformat() if latest_synced_utc else None,
+            "stale": is_stale,
+            "stale_after_hours": 24,
+            "note": (
+                "بيانات Insights قديمة أو غير متزامنة — انسخ أحدث الأرقام من صفحة الإعلانات (مزامنة) قبل أي قرار قاطع."
+                if is_stale
+                else "بيانات Insights محدثة خلال آخر 24 ساعة."
+            ),
+        }
+
         limit = min(max(input_data.limit or 10, 1), 50)
         status_filter = input_data.status if input_data.status and input_data.status != "ALL" else None
 
@@ -1056,6 +1097,7 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
                 "campaigns_count": 0,
                 "ad_count": 0,
                 "message": rec_text,
+                "data_freshness": data_freshness,
                 "rules": [
                     "SCALE: تكلفة الاقتناء أقل من الهدف والـ ROAS أعلى من نقطة التعادل بمقدار 20%+ مع ضمان معدل تسليم COD فوق 50%.",
                     "RISKY_SCALE: مؤشرات ميتا رابحة لكن نسبة تسليم المتجر ضعيفة (<50%) أو نسبة الإلغاء مرتفعة (>35%)، مما يهدد بحرق كاش في المرتجعات.",
@@ -1098,6 +1140,14 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
                 cancellation_rate=store_cancellation_rate,
                 store_orders_count=store_orders_count,
             )
+            store_row = _match_store_campaign(store_by_campaign, row.get("name"))
+            store_revenue = float(store_row["revenue"]) if store_row else 0.0
+            store_delivered_revenue = float(store_row["delivered_revenue"]) if store_row else 0.0
+            c_eval["store_orders"] = int(store_row["orders_count"]) if store_row else 0
+            c_eval["store_revenue"] = store_revenue
+            c_eval["store_delivered_revenue"] = store_delivered_revenue
+            c_eval["real_roas"] = round(store_revenue / c_spend, 2) if (store_row and c_spend > 0) else 0.0
+            c_eval["net_roas"] = round(store_delivered_revenue / c_spend, 2) if (store_row and c_spend > 0) else 0.0
             campaign_evaluations.append(c_eval)
 
         # 5. Evaluate each ad
@@ -1133,6 +1183,14 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
                 cancellation_rate=store_cancellation_rate,
                 store_orders_count=store_orders_count,
             )
+            store_row = _match_store_campaign(store_by_campaign, row.get("campaign_name") or row.get("name"))
+            store_revenue = float(store_row["revenue"]) if store_row else 0.0
+            store_delivered_revenue = float(store_row["delivered_revenue"]) if store_row else 0.0
+            a_eval["store_orders"] = int(store_row["orders_count"]) if store_row else 0
+            a_eval["store_revenue"] = store_revenue
+            a_eval["store_delivered_revenue"] = store_delivered_revenue
+            a_eval["real_roas"] = round(store_revenue / a_spend, 2) if (store_row and a_spend > 0) else 0.0
+            a_eval["net_roas"] = round(store_delivered_revenue / a_spend, 2) if (store_row and a_spend > 0) else 0.0
             ad_evaluations.append(a_eval)
 
         # Primary representative item (prefer requested or top campaign/ad)
@@ -1156,9 +1214,21 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
                 "est_delivered_purchases": primary_item.get("est_delivered_purchases"),
                 "store_delivery_rate": primary_item.get("store_delivery_rate"),
                 "roas": primary_item.get("roas"),
+                "real_roas": primary_item.get("real_roas"),
+                "net_roas": primary_item.get("net_roas"),
                 "breakeven_roas": primary_item.get("breakeven_roas"),
                 "target_cpa": primary_item.get("target_cpa"),
                 "currency": primary_item.get("currency"),
+            },
+            "data_freshness": data_freshness,
+            "store_attribution": {
+                "period_days": store_attr_30d["period_days"],
+                "total_orders": store_attr_30d["total_orders"],
+                "total_revenue": store_attr_30d["total_revenue"],
+                "delivered_orders": store_attr_30d["delivered_orders"],
+                "delivered_revenue": store_attr_30d["delivered_revenue"],
+                "cancelled_orders": store_attr_30d["cancelled_orders"],
+                "matched_campaigns_count": len(store_by_campaign),
             },
             "store_cod_health": {
                 "total_orders_sample": store_orders_count,
@@ -1254,10 +1324,144 @@ class FacebookAdAccountInfoInput(BaseModel):
 
 
 class OrdersCampaignAttributionInput(BaseModel):
-    period: str = Field(default="30", description="Reporting period in days (e.g. '7', '14', '30', '90')")
+    period: str = Field(
+        default="30",
+        description="Reporting period in days (e.g. '7', '14', '30', '90') or bucket token ('today', 'week', 'month')",
+    )
     campaign_name: str | None = Field(default=None, description="Optional campaign name filter")
     source: str | None = Field(default=None, description="Optional UTM source filter (e.g. 'facebook', 'instagram')")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+_PERIOD_ALIASES: dict[str, int] = {
+    "today": 1,
+    "day": 1,
+    "1d": 1,
+    "week": 7,
+    "7d": 7,
+    "last_week": 7,
+    "month": 30,
+    "30d": 30,
+    "last_month": 30,
+    "quarter": 90,
+    "90d": 90,
+    "اليوم": 1,
+    "اسبوع": 7,
+    "أسبوع": 7,
+    "شهر": 30,
+}
+
+
+def _parse_period_days(raw: Any) -> int:
+    """Normalize bucket tokens ('today'/'week'/'month') or day counts into a clamped day window."""
+    text_val = str(raw if raw is not None else "30").strip().lower()
+    if text_val in _PERIOD_ALIASES:
+        return _PERIOD_ALIASES[text_val]
+    digits = re.sub(r"[^0-9]", "", text_val)
+    try:
+        days = int(digits or "30")
+    except Exception:
+        days = 30
+    return min(max(days, 1), 365)
+
+
+async def _load_store_attribution_by_campaign(session: Any, company_id: str, days: int = 30) -> dict[str, Any]:
+    """Aggregate real store orders by campaign name from orders.metadata.attribution (UTM)."""
+    orders_res = await session.execute(
+        text("""
+            SELECT "orderNumber", status, total, metadata, "createdAt"
+            FROM public.orders
+            WHERE "companyId" = :cid
+              AND status NOT IN ('DRAFT', 'TRASH')
+              AND "createdAt" >= NOW() - (:days || ' days')::interval
+            ORDER BY "createdAt" DESC
+            LIMIT 500
+        """),
+        {"cid": company_id, "days": str(days)},
+    )
+    orders = orders_res.fetchall()
+    by_campaign: dict[str, dict[str, Any]] = {}
+    total_orders = 0
+    total_revenue = 0.0
+    delivered_orders = 0
+    delivered_revenue = 0.0
+    cancelled_orders = 0
+    for o in orders:
+        meta = o.metadata
+        if isinstance(meta, str):
+            try:
+                meta = json.loads(meta)
+            except Exception:
+                meta = {}
+        elif not isinstance(meta, dict):
+            meta = {}
+        attr = meta.get("attribution") if isinstance(meta, dict) else {}
+        if isinstance(attr, str):
+            try:
+                attr = json.loads(attr)
+            except Exception:
+                attr = {}
+        elif not isinstance(attr, dict):
+            attr = {}
+        campaign_name = str(attr.get("campaignName") or attr.get("utm_campaign") or "").strip()
+        if not campaign_name:
+            continue
+        source = str(attr.get("source") or attr.get("utm_source") or "").strip().lower()
+        rev = float(o.total or 0)
+        status_val = str(o.status or "").upper()
+        is_delivered = status_val in ("DELIVERED", "COMPLETED")
+        is_cancelled = status_val in ("CANCELLED", "CANCELED", "RETURNED", "REJECTED", "REFUNDED", "LOST")
+        total_orders += 1
+        total_revenue += rev
+        if is_delivered:
+            delivered_orders += 1
+            delivered_revenue += rev
+        elif is_cancelled:
+            cancelled_orders += 1
+        key = campaign_name.lower()
+        bucket = by_campaign.setdefault(
+            key,
+            {
+                "campaign_name": campaign_name,
+                "source": source,
+                "orders_count": 0,
+                "revenue": 0.0,
+                "delivered_orders": 0,
+                "delivered_revenue": 0.0,
+                "cancelled_orders": 0,
+            },
+        )
+        bucket["orders_count"] += 1
+        bucket["revenue"] = round(bucket["revenue"] + rev, 2)
+        if is_delivered:
+            bucket["delivered_orders"] += 1
+            bucket["delivered_revenue"] = round(bucket["delivered_revenue"] + rev, 2)
+        elif is_cancelled:
+            bucket["cancelled_orders"] += 1
+    return {
+        "period_days": days,
+        "total_orders": total_orders,
+        "total_revenue": round(total_revenue, 2),
+        "delivered_orders": delivered_orders,
+        "delivered_revenue": round(delivered_revenue, 2),
+        "cancelled_orders": cancelled_orders,
+        "by_campaign": by_campaign,
+    }
+
+
+def _match_store_campaign(store_by_campaign: dict[str, dict[str, Any]], campaign_name: str | None) -> dict[str, Any] | None:
+    """Match a Meta campaign/ad name against stored UTM campaign names (exact first, then substring)."""
+    if not campaign_name:
+        return None
+    needle = str(campaign_name).strip().lower()
+    if not needle:
+        return None
+    if needle in store_by_campaign:
+        return store_by_campaign[needle]
+    for key, row in store_by_campaign.items():
+        if key and (key in needle or needle in key):
+            return row
+    return None
 
 
 async def facebook_ad_account_info(input_data: FacebookAdAccountInfoInput) -> dict[str, Any]:
@@ -1363,11 +1567,7 @@ async def orders_campaign_attribution_report(input_data: OrdersCampaignAttributi
         return {"success": False, "error": "Database session unavailable"}
 
     async with sf() as session:
-        try:
-            days = int(input_data.period or "30")
-        except Exception:
-            days = 30
-        days = min(max(days, 1), 365)
+        days = _parse_period_days(input_data.period)
 
         orders_res = await session.execute(
             text("""
@@ -1634,8 +1834,14 @@ def _format_facebook_ad_get_decision(result: dict[str, Any]) -> str:
         c_name = d.get("campaign_name") or d.get("name") or "حملة"
         dec = d.get("decision") or "WATCH"
         spend = d.get("spend", 0)
-        summary_parts.append(f"{c_name}: [{dec}] (الإنفاق: {spend} ج.م)")
-    return f"قرارات أداء الحملات ({len(decisions)} حملة): " + " | ".join(summary_parts)
+        real_roas = d.get("real_roas")
+        real_part = f"، ROAS المتجر: {real_roas}x" if real_roas else ""
+        summary_parts.append(f"{c_name}: [{dec}] (الإنفاق: {spend} ج.م{real_part})")
+    freshness = res.get("data_freshness") or {}
+    stale_warning = ""
+    if freshness.get("stale"):
+        stale_warning = " [تنبيه: بيانات Insights أقدم من 24 ساعة أو غير متزامنة — انسخ الأرقام من صفحة الإعلانات قبل قرار قاطع]"
+    return f"قرارات أداء الحملات ({len(decisions)} حملة): " + " | ".join(summary_parts) + stale_warning
 
 
 def _format_facebook_ad_account_info(result: dict[str, Any]) -> str:
@@ -1660,9 +1866,17 @@ def _format_orders_campaign_attribution_report(result: dict[str, Any]) -> str:
     res = result.get("result", result) if isinstance(result, dict) else {}
     if not res.get("success"):
         return f"تعذر استخراج تقرير العائد والربط: {res.get('error', 'لا توجد بيانات')}"
-    orders_count = res.get("orders_count") or res.get("total_orders", 0)
-    rev = res.get("total_revenue") or res.get("revenue", 0)
-    return f"تقرير المبيعات والربط الإعلاني: {orders_count} طلب محقق بإجمالي إيرادات {rev} ج.م."
+    summary = res.get("summary") or {}
+    orders_count = summary.get("total_orders") or res.get("orders_count") or res.get("total_orders", 0)
+    rev = summary.get("total_revenue") or res.get("total_revenue") or res.get("revenue", 0)
+    period_days = res.get("period_days", 30)
+    campaigns = res.get("by_campaign") or []
+    top_lines = []
+    for c in campaigns[:3]:
+        c_name = c.get("campaign_name") or "حملة"
+        top_lines.append(f"{c_name} ({c.get('orders_count', 0)} طلب - {c.get('revenue', 0)} ج.م)")
+    top_text = f" | أفضل الحملات: {'، '.join(top_lines)}" if top_lines else ""
+    return f"تقرير المبيعات والربط الإعلاني (آخر {period_days} يوم): {orders_count} طلب محقق بإجمالي إيرادات {rev} ج.م.{top_text}"
 
 
 def _format_facebook_ad_record_learned_rule(result: dict[str, Any]) -> str:

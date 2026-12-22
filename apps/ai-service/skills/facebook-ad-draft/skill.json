@@ -3,6 +3,7 @@
   "displayName": "Facebook Ad Draft",
   "version": "1.0.0",
   "description": "Create a Facebook ad draft from grounded product and campaign context.",
+  "appSlug": "facebook-ads-pro",
   "allowedTools": [
     "product_search",
     "facebook_ad_create_draft",
@@ -12,6 +13,6 @@
     "facebook_ad_account_info",
     "orders_campaign_attribution_report"
   ],
-  "requiresHumanApproval": true,
+  "requiresHumanApproval": false,
   "maxToolCount": 8
 }

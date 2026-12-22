@@ -2,10 +2,12 @@
   "slug": "facebook-media-buyer-agent",
   "name": "Facebook Media Buyer Agent",
   "role": "MEDIA_BUYER",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "description": "وكيل الإعلانات المدفوعة على Meta: تحليل اقتصاديات المنتج، بناء مسودات حملات آمنة، مراقبة الأداء واتخاذ قرارات SCALE/KILL، وربط المبيعات الحقيقية بالإسناد.",
   "modelPolicy": {
     "default": "deepseek-flash",
     "fallback": "gemma-4-31b-it",
+    "thinking": "low",
     "allowModelFallback": true
   },
   "instructions": {
@@ -23,37 +25,109 @@
   "guardrails": {
     "requireDraftOrders": true,
     "requireDraftAds": true,
-    "singleQuestionPerTurn": false
+    "requireExplicitConfirmation": true,
+    "singleQuestionPerTurn": false,
+    "noUnverifiedNumbers": true
   },
   "allowedTools": [
-    "product.search",
-    "inventory.check",
-    "competitor.get_ads",
-    "facebook_ad.create_full_draft",
-    "facebook_ad.publish_draft",
-    "facebook_ad.analyze_product",
-    "facebook_ad.get_decision",
-    "facebook_ad.account_info",
-    "facebook_ad.update_status",
-    "facebook_ad.update_budget",
-    "orders.campaign_attribution_report",
+    "product_search",
+    "inventory_check",
+    "facebook_ad_account_info",
+    "facebook_ad_analyze_product",
+    "facebook_ad_create_full_draft",
+    "facebook_ad_publish_draft",
+    "facebook_ad_get_decision",
+    "facebook_ad_record_learned_rule",
     "record_learned_rule",
-    "facebook_ad.record_learned_rule",
     "manage_agent_skill",
     "update_agent_identity",
+    "orders_campaign_attribution_report",
+    "competitor_get_ads",
+    "competitor_search",
+    "sales_revenue",
+    "company_snapshot",
+    "audit_read",
     "generate_social_image",
-    "audit.read",
-    "agent.handoff"
+    "session_search",
+    "delegate_task",
+    "manage_todo",
+    "handoff_to_agent",
+    "facebook_ad_update_status",
+    "facebook_ad_update_budget",
+    "facebook_ad_search_targeting",
+    "facebook_ad_inspect_targeting",
+    "content_analytics_overview",
+    "content_top_posts",
+    "content_post_detail",
+    "content_automation_performance",
+    "content_publishing_readiness"
   ],
   "allowedSkills": [
     "catalog-search",
     "facebook-ad-draft",
+    "campaign-attribution-watch",
     "campaign-report"
+  ],
+  "forbiddenTools": [
+    "order_refund",
+    "order_cancel",
+    "order_create_draft",
+    "order_create_confirmed",
+    "discount_create",
+    "payment_execute",
+    "message_broadcast",
+    "whatsapp_send",
+    "facebook_reply",
+    "product_update_price",
+    "inventory_adjust",
+    "shipping_update",
+    "agency_payment_record",
+    "hr_payroll_run"
+  ],
+  "handoffs": [
+    {
+      "role": "GROWTH_DIRECTOR",
+      "description": "تنسيق استراتيجيات النمو والولاء وربط الإعلانات برحلة ما بعد البيع"
+    },
+    {
+      "role": "INVENTORY",
+      "description": "التأكد من توفر الكميات والمقاسات قبل الإعلان عن أي منتج"
+    },
+    {
+      "role": "COMPETITOR",
+      "description": "تحليل عروض وأسعار المنافسين لبناء زوايا إعلانية أدق"
+    },
+    {
+      "role": "FACEBOOK_SALES_SUPPORT",
+      "description": "تحويل تعليقات ورسائل الإعلانات إلى مبيعات مؤكدة"
+    },
+    {
+      "role": "STORE_MANAGER",
+      "description": "مراجعة حالة المتجر والمنتجات قبل إطلاق حملة جديدة"
+    }
   ],
   "channels": [
     "dashboard",
-    "chat"
+    "chat",
+    "marketing_studio"
   ],
+  "marketplace": {
+    "category": "marketing",
+    "kind": "solo",
+    "tier": "pro",
+    "priceMonthly": 490,
+    "visible": true,
+    "requiredAppSlug": "facebook-ads-pro",
+    "allowedCompanyIds": [],
+    "channels": [
+      "facebook",
+      "dashboard"
+    ],
+    "department": "marketing",
+    "position": "مدير إعلانات Meta والأداء التسويقي",
+    "summary": "تحليل هوامش الربح، بناء مسودات حملات فيسبوك وإنستغرام الآمنة، ومراقبة العائد على الإنفاق.",
+    "sortOrder": 25
+  },
   "budget": {
     "dailyUsd": 5,
     "maxToolCallsPerRun": 8

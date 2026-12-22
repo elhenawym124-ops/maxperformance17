@@ -3,6 +3,7 @@
   "displayName": "Campaign Attribution Watch",
   "version": "1.0.0",
   "description": "قراءة تقارير إسناد الطلبات للحملات ومراقبة اقتصاديات الإعلانات وقرار Scale/Kill/Watch.",
+  "appSlug": "campaign-attribution",
   "triggerPhrases": [
     "تقرير الحملات",
     "إسناد الطلبات",

@@ -18,7 +18,13 @@ from src.tools.names import canonical_tool_name
 _APP_PREFIXES: tuple[tuple[str, str], ...] = (
     ("education_", "education-app"),
     ("agency_", "marketing-agency-pro"),
+    ("facebook_ad_", "facebook-ads-pro"),
 )
+
+# Exact-name bindings for tools whose name doesn't share the app prefix.
+_EXACT_APP_TOOLS: dict[str, str] = {
+    "orders_campaign_attribution_report": "campaign-attribution",
+}
 
 
 def app_slug_for_tool(name: str | None) -> str | None:
@@ -26,6 +32,10 @@ def app_slug_for_tool(name: str | None) -> str | None:
     canonical = canonical_tool_name(name)
     if not canonical:
         return None
+
+    exact = _EXACT_APP_TOOLS.get(canonical)
+    if exact:
+        return exact
 
     for prefix, app_slug in _APP_PREFIXES:
         if canonical.startswith(prefix):
