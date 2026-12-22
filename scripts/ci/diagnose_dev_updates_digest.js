@@ -387,33 +387,6 @@ async function main() {
     connected: sessions.connected,
     error: sessions.error,
   });
-
-  // TEMP-VERIFY: one live delivery check after the 4096-char split fix; remove after verification.
-  try {
-    const svc = require(path.join(APP_DIR, 'services', 'devUpdatesDigestService.js'));
-    const runtimeEnv = { ...process.env, ...backendEnv };
-    const live = await svc.sendDevUpdatesDigest({ force: true, hours: 24, env: runtimeEnv });
-    printSection('LIVE_SEND_CHECK', {
-      success: live.success,
-      partsCount: live.partsCount,
-      commits: live.commits,
-      authors: live.authors,
-      skipped: live.skipped,
-      reason: live.reason || null,
-      recipients: (live.recipients || []).map(maskPhone),
-      results: (live.results || []).map((item) => ({
-        phone: maskPhone(item.phone),
-        sent: item.sent,
-        via: item.via || null,
-        parts: item.parts,
-        partsSent: item.partsSent,
-        reason: item.reason || null,
-        errors: (item.errors || []).slice(0, 4).map((error) => redact(String(error).slice(0, 300))),
-      })),
-    });
-  } catch (error) {
-    printSection('LIVE_SEND_CHECK', { error: redact(String(error.stack || error.message || error).slice(0, 1200)) });
-  }
 }
 
 main().catch((error) => {
