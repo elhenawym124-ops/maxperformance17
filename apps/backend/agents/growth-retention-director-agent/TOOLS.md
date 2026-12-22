@@ -14,7 +14,7 @@
   - `UPDATE_REENGAGEMENT`: ضبط `inactive_days` ومفاتيح حلقات الاسترجاع (`loop_occasion`، `loop_inactive`، `loop_points`).
 
 ## 3. أتمتة واتساب وقوالب ميتا ورحلة العميل والجدولة 24/7 (`growth_automation_manage`)
-- قراءة فورية: `READ_WHATSAPP_ENGINES` (كل محركات أتمتة واتساب الـ 8 وحالتها وإحصائيات 7 أيام)، `LIST_META_TEMPLATES` (القوالب المحلية وقوالب ميتا المعتمدة)، `LIST_FLOWS` (رحلات ما بعد الشراء الحالية)، `LIST_SCHEDULES` (`ai_agent_schedules`).
+- قراءة فورية: `READ_WHATSAPP_ENGINES` (كل محركات أتمتة واتساب وحالتها وإحصائيات 7 أيام)، `LIST_META_TEMPLATES` (القوالب المحلية وقوالب ميتا المعتمدة حتى 200 قالب)، `LIST_FLOWS` (رحلات ما بعد الشراء الحالية)، `GET_FLOW_STEPS` (قراءة خطوات ومحتوى وقوالب أي رحلة قبل تفعيلها)، `LIST_SCHEDULES` (`ai_agent_schedules`).
 - تعديل واعتماد (**يتطلب اعتماد التاجر**):
   - `TOGGLE_WHATSAPP_ENGINE`: تشغيل/إيقاف محركات `lead_followup`، `abandoned_cart`، `order_lifecycle`، `product_auto_send`، `retention_cadence`، `birthday_automation`، `occasions_campaigns`.
   - `CREATE_META_TEMPLATE` (مع خيار `publish_to_meta=true`)، `SYNC_META_TEMPLATES`، `BIND_META_TEMPLATE` لإنشاء وربط قوالب ميتا واتساب.

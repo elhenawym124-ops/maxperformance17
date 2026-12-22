@@ -17,6 +17,7 @@ CONDITIONAL_READ_ACTIONS: dict[str, frozenset[str]] = {
         "READ_WHATSAPP_ENGINES",
         "LIST_META_TEMPLATES",
         "LIST_FLOWS",
+        "GET_FLOW_STEPS",
         "LIST_SCHEDULES",
     }),
 }

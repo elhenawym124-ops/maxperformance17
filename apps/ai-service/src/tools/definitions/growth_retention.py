@@ -626,6 +626,7 @@ class GrowthAutomationManageInput(BaseModel):
         "SYNC_META_TEMPLATES",
         "BIND_META_TEMPLATE",
         "LIST_FLOWS",
+        "GET_FLOW_STEPS",
         "CREATE_FLOW",
         "TOGGLE_FLOW",
         "ADD_FLOW_STEP",
@@ -762,9 +763,16 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
                 return_exceptions=True,
             )
             local_list = []
+            local_total = 0
             if not isinstance(local_res, Exception):
                 raw_local = local_res.get("templates", local_res.get("data", local_res)) if isinstance(local_res, dict) else local_res
                 if isinstance(raw_local, list):
+                    local_total = len(raw_local)
+                    ordered_local = sorted(
+                        (t for t in raw_local if isinstance(t, dict)),
+                        key=lambda t: str(t.get("updatedAt") or t.get("createdAt") or ""),
+                        reverse=True,
+                    )
                     local_list = [
                         {
                             "id": t.get("id"),
@@ -774,13 +782,14 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
                             "metaTemplateName": t.get("metaTemplateName"),
                             "metaTemplateStatus": t.get("metaTemplateStatus"),
                         }
-                        for t in raw_local[:40]
-                        if isinstance(t, dict)
+                        for t in ordered_local[:200]
                     ]
             meta_list = []
+            meta_total = 0
             if not isinstance(meta_res, Exception):
                 raw_meta = meta_res.get("templates", meta_res.get("data", meta_res)) if isinstance(meta_res, dict) else meta_res
                 if isinstance(raw_meta, list):
+                    meta_total = len(raw_meta)
                     meta_list = [
                         {
                             "name": t.get("name"),
@@ -788,14 +797,16 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
                             "category": t.get("category"),
                             "language": t.get("language"),
                         }
-                        for t in raw_meta[:40]
+                        for t in raw_meta[:200]
                         if isinstance(t, dict)
                     ]
             return {
                 "success": True,
                 "action": action,
+                "localTemplatesTotal": local_total,
                 "localTemplatesCount": len(local_list),
                 "localTemplates": local_list,
+                "metaAvailableTotal": meta_total,
                 "metaAvailableCount": len(meta_list),
                 "metaAvailable": meta_list,
                 "metaError": str(meta_res) if isinstance(meta_res, Exception) else None,
@@ -807,27 +818,49 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
             body_text = (input_data.content or "").strip()
             if not name or not ev or not body_text:
                 return {"success": False, "error": "TEMPLATE_NAME_EVENT_AND_CONTENT_REQUIRED"}
+            resolved_session = None
+            if input_data.publish_to_meta:
+                resolved_session = await _resolve_meta_session_id(client, company_id, input_data.session_id)
+                if not resolved_session:
+                    return {"success": False, "error": "NO_META_CLOUD_SESSION_CONNECTED"}
+            category = input_data.template_category or "UTILITY"
             created = await client._request(
                 "POST",
                 "/api/v1/whatsapp-notifications/templates",
                 json_body={
                     "companyId": company_id,
                     "name": name[:120],
-                    "category": input_data.template_category or "UTILITY",
+                    "category": category,
                     "eventType": ev,
                     "content": body_text,
                     "channel": "META_CLOUD",
                 },
             )
+            if isinstance(created, dict) and created.get("success") is False:
+                return {"success": False, "action": action, "error": created.get("error") or "TEMPLATE_CREATE_FAILED"}
             tpl_data = created.get("template", created.get("data", created)) if isinstance(created, dict) else {}
             tpl_id = str(tpl_data.get("id") or "")
+            if not tpl_id:
+                return {"success": False, "action": action, "error": "TEMPLATE_CREATE_NO_ID", "response": created}
             publish_res = None
-            if input_data.publish_to_meta and tpl_id:
+            if input_data.publish_to_meta:
                 publish_res = await client._request(
                     "POST",
                     f"/api/v1/whatsapp-notifications/templates/{tpl_id}/publish",
-                    json_body={"companyId": company_id},
+                    json_body={
+                        "companyId": company_id,
+                        "sessionId": resolved_session,
+                        "metaCategory": category,
+                    },
                 )
+                if isinstance(publish_res, dict) and publish_res.get("success") is False:
+                    return {
+                        "success": False,
+                        "action": action,
+                        "templateId": tpl_id,
+                        "publishedToMeta": False,
+                        "error": publish_res.get("error") or "META_PUBLISH_FAILED",
+                    }
             return {
                 "success": True,
                 "action": action,
@@ -846,14 +879,15 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
             return {"success": True, "action": action, "result": res}
 
         if action == "BIND_META_TEMPLATE":
-            if not input_data.template_id or not input_data.session_id or not input_data.meta_template_name:
+            resolved_session = await _resolve_meta_session_id(client, company_id, input_data.session_id)
+            if not input_data.template_id or not resolved_session or not input_data.meta_template_name:
                 return {"success": False, "error": "TEMPLATE_ID_SESSION_AND_META_NAME_REQUIRED"}
             res = await client._request(
                 "POST",
                 f"/api/v1/whatsapp-notifications/templates/{input_data.template_id}/bind-meta",
                 json_body={
                     "companyId": company_id,
-                    "sessionId": input_data.session_id,
+                    "sessionId": resolved_session,
                     "metaTemplateName": input_data.meta_template_name,
                     "metaTemplateLanguage": input_data.meta_template_language or "ar",
                 },
@@ -868,6 +902,17 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
             )
             data = res.get("data", res) if isinstance(res, dict) else res
             return {"success": True, "action": action, "flows": data}
+
+        if action == "GET_FLOW_STEPS":
+            if not input_data.flow_id:
+                return {"success": False, "error": "FLOW_ID_REQUIRED"}
+            res = await client._request(
+                "GET",
+                f"/api/v1/whatsapp/automation/flows/{input_data.flow_id}/steps",
+                params={"companyId": company_id},
+            )
+            data = res.get("data", res) if isinstance(res, dict) else res
+            return {"success": True, "action": action, "flowId": input_data.flow_id, "steps": data}
 
         if action == "CREATE_FLOW":
             fname = (input_data.flow_name or "").strip()

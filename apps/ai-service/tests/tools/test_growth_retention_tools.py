@@ -37,6 +37,7 @@ def test_growth_retention_tools_classified_fail_closed():
     assert is_read_action("growth_automation_manage", {"action": "READ_WHATSAPP_ENGINES"}) is True
     assert is_read_action("growth_automation_manage", {"action": "LIST_META_TEMPLATES"}) is True
     assert is_read_action("growth_automation_manage", {"action": "LIST_FLOWS"}) is True
+    assert is_read_action("growth_automation_manage", {"action": "GET_FLOW_STEPS"}) is True
     assert is_read_action("growth_automation_manage", {"action": "LIST_SCHEDULES"}) is True
     assert is_read_action("growth_automation_manage", {"action": "TOGGLE_WHATSAPP_ENGINE"}) is False
     assert is_read_action("growth_automation_manage", {"action": "CREATE_META_TEMPLATE"}) is False
@@ -262,6 +263,7 @@ async def test_growth_automation_toggle_and_schedule_validation():
 async def test_growth_automation_meta_templates_and_flows():
     fake_client = AsyncMock()
     fake_client._request = AsyncMock(side_effect=[
+        {"sessions": [{"id": "sess_meta_1", "provider": "META_CLOUD", "status": "CONNECTED"}]},
         {"success": True, "template": {"id": "tpl_1"}},
         {"success": True, "status": "PENDING"},
         {"success": True, "data": {"id": "flow_1"}},
@@ -292,8 +294,13 @@ async def test_growth_automation_meta_templates_and_flows():
         assert t_res["success"] is True
         assert t_res["templateId"] == "tpl_1"
         assert t_res["publishedToMeta"] is True
-        assert fake_client._request.await_args_list[0].args == ("POST", "/api/v1/whatsapp-notifications/templates")
-        assert fake_client._request.await_args_list[1].args == ("POST", "/api/v1/whatsapp-notifications/templates/tpl_1/publish")
+        assert fake_client._request.await_args_list[1].args == ("POST", "/api/v1/whatsapp-notifications/templates")
+        assert fake_client._request.await_args_list[2].args == ("POST", "/api/v1/whatsapp-notifications/templates/tpl_1/publish")
+        assert fake_client._request.await_args_list[2].kwargs["json_body"] == {
+            "companyId": "comp_swan",
+            "sessionId": "sess_meta_1",
+            "metaCategory": "UTILITY",
+        }
 
         f_res = await growth_automation_manage(
             GrowthAutomationManageInput(
@@ -305,7 +312,7 @@ async def test_growth_automation_meta_templates_and_flows():
             )
         )
         assert f_res["success"] is True
-        assert fake_client._request.await_args_list[2].args == ("POST", "/api/v1/whatsapp/automation/flows")
+        assert fake_client._request.await_args_list[3].args == ("POST", "/api/v1/whatsapp/automation/flows")
 
         s_res = await growth_automation_manage(
             GrowthAutomationManageInput(
@@ -319,7 +326,7 @@ async def test_growth_automation_meta_templates_and_flows():
             )
         )
         assert s_res["success"] is True
-        assert fake_client._request.await_args_list[3].args == ("POST", "/api/v1/whatsapp/automation/flows/flow_1/steps")
+        assert fake_client._request.await_args_list[4].args == ("POST", "/api/v1/whatsapp/automation/flows/flow_1/steps")
 
         ov = await growth_automation_manage(
             GrowthAutomationManageInput(action="READ_WHATSAPP_ENGINES", company_id="comp_swan")
@@ -392,3 +399,43 @@ async def test_whatsapp_scheduled_broadcast_toggle_flow_and_auto_session():
         assert tpl_res["metaAvailableCount"] == 1
         assert tpl_res["metaError"] is None
         assert fake_client._request.await_args_list[5].kwargs["params"]["sessionId"] == "sess_meta_1"
+
+
+@pytest.mark.asyncio
+async def test_get_flow_steps_and_approval_rejects_success_false():
+    from types import SimpleNamespace
+    from src.tools.gateway import ToolResultStatus
+    from src.workflows.approval import execute_approved_action
+
+    fake_client = AsyncMock()
+    fake_client._request = AsyncMock(return_value={"success": True, "data": [{"id": "st1", "stepOrder": 1}]})
+    with patch("src.tools.definitions.growth_retention.get_backend_client", return_value=fake_client):
+        res = await growth_automation_manage(
+            GrowthAutomationManageInput(action="GET_FLOW_STEPS", flow_id="flow_1", company_id="comp_swan")
+        )
+    assert res["success"] is True
+    assert res["flowId"] == "flow_1"
+    assert len(res["steps"]) == 1
+    assert fake_client._request.await_args_list[0].args == ("GET", "/api/v1/whatsapp/automation/flows/flow_1/steps")
+
+    fake_repo = AsyncMock()
+    fake_repo.transition_status = AsyncMock(
+        return_value=SimpleNamespace(
+            status="executing",
+            action_type="growth_automation_manage",
+            company_id="comp_swan",
+            action_args={"action": "CREATE_META_TEMPLATE"},
+        )
+    )
+    fake_repo.update_status = AsyncMock()
+    fake_gateway = AsyncMock()
+    fake_gateway.execute = AsyncMock(
+        return_value={"status": ToolResultStatus.SUCCESS, "result": {"success": False, "error": "META_PUBLISH_FAILED"}}
+    )
+    with (
+        patch("src.workflows.approval.ApprovalRepository", return_value=fake_repo),
+        patch("src.tools.gateway.gateway", fake_gateway),
+    ):
+        with pytest.raises(ValueError, match="META_PUBLISH_FAILED"):
+            await execute_approved_action("draft_fail_1", AsyncMock())
+    fake_repo.update_status.assert_awaited_once_with("draft_fail_1", status="failed")

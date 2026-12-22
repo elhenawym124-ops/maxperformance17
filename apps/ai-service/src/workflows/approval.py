@@ -412,9 +412,26 @@ async def execute_approved_action(
     gateway_status = gateway_result.get("status")
 
     if gateway_status == ToolResultStatus.SUCCESS:
+        tool_result = gateway_result.get("result")
+        # Composite tools catch backend errors and return {"success": False, "error": ...};
+        # never mark an approval completed when the tool itself reported failure.
+        if isinstance(tool_result, dict) and tool_result.get("success") is False:
+            err_msg = str(
+                tool_result.get("error")
+                or tool_result.get("message")
+                or "Tool reported failure."
+            )
+            await repo.update_status(draft_id, status="failed")
+            logger.error(
+                "approval execution tool returned success=false",
+                draft_id=draft_id,
+                action_type=approval.action_type,
+                error=err_msg,
+            )
+            raise ValueError(err_msg)
         # 2. Successfully completed
         await repo.update_status(draft_id, status="completed")
-        return gateway_result.get("result")
+        return tool_result
 
     message = str(
         gateway_result.get("error")
