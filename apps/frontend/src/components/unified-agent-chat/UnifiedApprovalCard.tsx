@@ -63,6 +63,14 @@ function describeApproval(tool: string, args: Record<string, unknown>): string {
     return `رفع طلب لفريق منصة MaxP${reqTitle ? `: «${reqTitle}»` : ""}`;
   }
 
+  if (tool === "competitor_save") {
+    // List every item: the merchant approves exactly what will be saved.
+    const list = (value: unknown) => (Array.isArray(value) ? (value as Array<Record<string, unknown>>) : []);
+    const products = list(args["products"]).map((p) => `${p["name"]} (${p["price"]} ${p["currency"] || "EGP"})`);
+    const ads = list(args["ads"]).map((ad) => `إعلان: ${String(ad["headline"] || ad["text"] || "").slice(0, 70)}`);
+    return [`حفظ بيانات منافس${name ? ` «${name}»` : ""}`, ...products, ...ads].join("\n");
+  }
+
   const label = getAgentToolLabel(tool);
   const details = Object.entries(ARG_LABELS)
     .map(([key, ar]) => {
@@ -138,7 +146,7 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
             )}
           </div>
 
-          <p className="break-words text-xs text-foreground/90">
+          <p className="whitespace-pre-line break-words text-xs text-foreground/90">
             {describeApproval(approval.tool, approval.args)}
           </p>
 

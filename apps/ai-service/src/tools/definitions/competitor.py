@@ -1,18 +1,19 @@
 from __future__ import annotations
 
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Any
 
 from agent_framework import FunctionTool
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 import src.db.session as _db_mod
 from src.tools.definitions._helpers import _executed_result
-from src.tools.repositories.competitor_repository import CompetitorRepository
+from src.tools.repositories.competitor_repository import CompetitorRepository, identity_key
 
 
 class CompetitorSearchInput(BaseModel):
-    query: str = Field(description="Search text to find competitors by name")
-    limit: int = Field(default=10, description="Maximum number of results")
+    query: str = Field(default="", description="Name or URL to search for. Leave empty to list all tracked competitors")
+    limit: int = Field(default=50, description="Maximum number of results")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -41,9 +42,58 @@ class CompetitorGenerateReportInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
+def _web_url(value: str | None) -> str | None:
+    """Saved URLs become links in the dashboard, so only http(s) is accepted."""
+    url = (value or "").strip()
+    if not url:
+        return None
+    if "://" not in url:
+        url = f"https://{url}"
+    if not url.lower().startswith(("http://", "https://")):
+        raise ValueError("Only http(s) URLs are allowed")
+    return url
+
+
+WebUrl = Annotated[str | None, AfterValidator(_web_url)]
+
+
+class CompetitorProductItem(BaseModel):
+    name: str = Field(min_length=1, description="Product name as shown by the competitor")
+    price: float = Field(gt=0, description="Current price")
+    currency: str = Field(default="EGP", description="Price currency code")
+    url: WebUrl = Field(default=None, description="Product page URL")
+    sku: str | None = Field(default=None, description="Competitor SKU, if shown")
+
+
+class CompetitorAdItem(BaseModel):
+    text: str = Field(min_length=1, description="Ad text")
+    headline: str | None = Field(default=None, description="Ad headline")
+    platform: str = Field(default="facebook", description="facebook, instagram, tiktok, google...")
+    destination_url: WebUrl = Field(default=None, description="Page the ad links to")
+
+
+class CompetitorSaveInput(BaseModel):
+    competitor_id: str | None = Field(default=None, description="ID of an already tracked competitor. Omit for a new one")
+    name: str | None = Field(default=None, description="Competitor name. Always pass it: the merchant sees it on the approval card")
+    url: WebUrl = Field(default=None, description="Competitor website. Stored only for a new competitor")
+    description: str | None = Field(default=None, description="Short description. Stored only for a new competitor")
+    products: list[CompetitorProductItem] = Field(
+        default_factory=list, max_length=20,
+        description="Products to save. A product that is already saved gets its price updated instead of a duplicate",
+    )
+    ads: list[CompetitorAdItem] = Field(default_factory=list, max_length=10, description="Ads to save")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class CompetitorPriceChangesInput(BaseModel):
+    competitor_id: str | None = Field(default=None, description="Limit to one competitor. Omit for all competitors")
+    days: int = Field(default=30, ge=1, le=365, description="How many days back to look")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
 async def competitor_search(input_data: CompetitorSearchInput) -> dict[str, Any]:
     company_id = input_data.company_id or ""
-    if not company_id or not input_data.query:
+    if not company_id:
         return {"competitors": []}
 
     sf = _db_mod.async_session
@@ -126,12 +176,137 @@ async def competitor_generate_report(input_data: CompetitorGenerateReportInput) 
     async with sf() as sess:
         repo = CompetitorRepository(sess)
         result = await repo.generate_report(input_data.competitor_id, input_data.report_type, company_id=company_id)
-    return _executed_result("COMPETITOR_REPORT_GENERATED", result)
+    if result.get("success") is False:
+        raise ValueError("المنافس غير موجود")  # a returned failure would be announced as a success
+    stats = result["stats"]
+    average = f"{stats['averagePrice']:g} {stats['currency']}" if stats["averagePrice"] is not None else "غير متاح"
+    # "message" is the only part of the result the merchant sees after approving.
+    return {
+        **_executed_result("COMPETITOR_REPORT_GENERATED", result),
+        "message": (
+            f"{result['competitorName']}: المنتجات {stats['totalProducts']} (متاح {stats['availableProducts']})، "
+            f"متوسط السعر {average}، الإعلانات {stats['totalAds']}"
+        ),
+    }
+
+
+def _same_product(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """SKU or URL decides when both sides have one; otherwise the name does."""
+    for key in ("sku", "url", "name"):
+        left, right = identity_key(a.get(key)), identity_key(b.get(key))
+        if left and right:
+            return left == right
+    return False
+
+
+async def competitor_save(input_data: CompetitorSaveInput) -> dict[str, Any]:
+    """Save a competitor with its products and ads. Runs only after merchant approval.
+
+    Failures raise, so the approval is recorded as failed instead of executed.
+    """
+    from src.tools.backend_client import BackendAPIError, get_backend_client
+
+    company_id = input_data.company_id or ""
+    name = (input_data.name or "").strip()
+    if not company_id:
+        raise ValueError("company_id is required")
+    if not input_data.competitor_id and not name:
+        raise ValueError("اسم المنافس مطلوب")
+
+    products: list[dict[str, Any]] = []
+    ads: list[dict[str, Any]] = []
+    async with _db_mod.async_session() as sess:
+        repo = CompetitorRepository(sess)
+        competitor = await repo.find_competitor(company_id, input_data.competitor_id, name, input_data.url)
+        if competitor:
+            products, ads = await repo.get_saved_items(company_id, competitor["id"])
+    if input_data.competitor_id and not competitor:
+        raise ValueError("المنافس غير موجود")
+
+    async def call(method: str, path: str, body: dict[str, Any]) -> dict[str, Any]:
+        response = await get_backend_client().request_capability(
+            method, f"/api/v1/competitors{path}", json_body={**body, "companyId": company_id}
+        )
+        return response.get("data") or {}
+
+    created = competitor is None
+    if competitor is None:
+        competitor = await call("POST", "", {
+            "name": name, "url": input_data.url, "description": input_data.description,
+        })
+    base = f"/{competitor['id']}"
+
+    counts = {"productsAdded": 0, "pricesUpdated": 0, "unchanged": 0, "adsAdded": 0}
+    failed: list[str] = []
+    for item in input_data.products:
+        product = item.model_dump()
+        saved = next((p for p in products if _same_product(p, product)), None)
+        try:
+            if saved is None:
+                products.append({**product, "id": (await call("POST", f"{base}/products", product)).get("id")})
+                counts["productsAdded"] += 1
+            elif float(saved["price"] or 0) == item.price and saved["currency"] == item.currency:
+                counts["unchanged"] += 1
+            else:
+                await call("PUT", f"{base}/products/{saved['id']}/price", {"price": item.price, "currency": item.currency})
+                saved.update(price=item.price, currency=item.currency)
+                counts["pricesUpdated"] += 1
+        except BackendAPIError as exc:
+            failed.append(f"{item.name}: {exc.message}")
+
+    for ad in input_data.ads:
+        if any(identity_key(a["copy"]) == identity_key(ad.text) for a in ads):
+            counts["unchanged"] += 1
+            continue
+        try:
+            await call("POST", f"{base}/ads", {
+                "platform": ad.platform, "headline": ad.headline, "copy": ad.text,
+                "destinationUrl": ad.destination_url,
+            })
+            ads.append({"copy": ad.text})
+            counts["adsAdded"] += 1
+        except BackendAPIError as exc:
+            failed.append(f"{ad.headline or ad.text[:40]}: {exc.message}")
+
+    if failed and not created and not any(counts.values()):
+        raise RuntimeError("تعذر الحفظ: " + "، ".join(failed))
+
+    parts = [
+        "تمت إضافة المنافس" if created else "",
+        f"{counts['productsAdded']} منتج جديد" if counts["productsAdded"] else "",
+        f"{counts['pricesUpdated']} سعر اتحدّث" if counts["pricesUpdated"] else "",
+        f"{counts['adsAdded']} إعلان جديد" if counts["adsAdded"] else "",
+        f"{counts['unchanged']} موجود من غير تغيير" if counts["unchanged"] else "",
+        f"{len(failed)} لم يُحفظ ({'، '.join(failed)})" if failed else "",
+    ]
+    return {
+        "success": True,
+        "status": "EXECUTED",
+        "message": f"{competitor['name']}: " + ("، ".join(p for p in parts if p) or "موجود بالفعل"),
+        "competitorId": competitor["id"],
+        "created": created,
+        **counts,
+        "failed": failed,
+    }
+
+
+async def competitor_price_changes(input_data: CompetitorPriceChangesInput) -> dict[str, Any]:
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"changes": []}
+
+    since = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=input_data.days)
+    async with _db_mod.async_session() as sess:
+        changes = await CompetitorRepository(sess).get_price_changes(company_id, since, input_data.competitor_id)
+    result: dict[str, Any] = {"days": input_data.days, "changes": changes}
+    if not changes:
+        result["message"] = "لا توجد تغييرات أسعار مسجلة في هذه الفترة. التغيير يظهر بعد حفظ سعر جديد لمنتج مسجل."
+    return result
 
 
 competitor_search_tool = FunctionTool(
     name="competitor_search",
-    description="Search competitors by name or URL.",
+    description="Search tracked competitors by name or URL, or list all of them when query is empty.",
     func=competitor_search,
     input_model=CompetitorSearchInput,
 )
@@ -145,7 +320,7 @@ competitor_get_products_tool = FunctionTool(
 
 competitor_price_compare_tool = FunctionTool(
     name="competitor_price_compare",
-    description="Compare prices between your products and a competitor's products.",
+    description="Compare a competitor's product prices with your own matching products. matchedBy=similar_name is a guess to confirm; yourProduct=null means no match was found.",
     func=competitor_price_compare,
     input_model=CompetitorPriceCompareInput,
 )
@@ -164,10 +339,26 @@ competitor_generate_report_tool = FunctionTool(
     input_model=CompetitorGenerateReportInput,
 )
 
+competitor_save_tool = FunctionTool(
+    name="competitor_save",
+    description="Save a competitor with its products and ads in one step, or update prices of saved products. Save only data the merchant gave you or you read on a cited page. REQUIRES MERCHANT APPROVAL.",
+    func=competitor_save,
+    input_model=CompetitorSaveInput,
+)
+
+competitor_price_changes_tool = FunctionTool(
+    name="competitor_price_changes",
+    description="List recorded competitor price increases and decreases over the last days, newest first.",
+    func=competitor_price_changes,
+    input_model=CompetitorPriceChangesInput,
+)
+
 __all_tools__ = [
     competitor_search_tool,
     competitor_get_products_tool,
     competitor_price_compare_tool,
     competitor_get_ads_tool,
     competitor_generate_report_tool,
+    competitor_save_tool,
+    competitor_price_changes_tool,
 ]

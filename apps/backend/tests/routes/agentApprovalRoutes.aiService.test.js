@@ -57,6 +57,17 @@ describe('agentApprovalRoutes AI service resume integration', () => {
     });
   });
 
+  test.each([
+    ['competitor_generate_report', 'تقرير المنافسين'],
+    ['competitor_save', 'حفظ بيانات منافس'],
+  ])('shows the outcome of %s under its Arabic name', async (tool, label) => {
+    mockResumeWorkflow.mockResolvedValue({ status: 'ok', action_type: tool, result_summary: 'نون: المنتجات 4' });
+
+    const response = await request(app).post('/api/v1/agent/approvals/draft-1/approve').send({});
+
+    expect(response.body.note).toContain(`«${label}» بنجاح — نون: المنتجات 4`);
+  });
+
   test('notifies maxp-ai-service resume after rejection', async () => {
     const response = await request(app)
       .post('/api/v1/agent/approvals/draft-1/reject')

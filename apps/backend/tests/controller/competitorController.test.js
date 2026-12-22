@@ -21,6 +21,7 @@ jest.mock('../../services/competitorService', () => ({
   update: jest.fn(),
   remove: jest.fn(),
   addProduct: jest.fn(),
+  updateProductPrice: jest.fn(),
   listProducts: jest.fn(),
   getPriceHistory: jest.fn(),
   addAd: jest.fn(),
@@ -145,6 +146,39 @@ describe('CompetitorController', () => {
       await controller.addProduct(req, res);
 
       expect(res.status).toHaveBeenCalledWith(201);
+    });
+  });
+
+  describe('updateProductPrice', () => {
+    const request = (price) => ({ user: { companyId: 'company-1' }, params: { id: 'c1', productId: 'p1' }, body: { price } });
+
+    it('updates the price within the company', async () => {
+      const res = createResponse();
+      CompetitorService.updateProductPrice.mockResolvedValue({ id: 'p1', price: 90 });
+
+      await controller.updateProductPrice(request('90'), res);
+
+      expect(CompetitorService.updateProductPrice).toHaveBeenCalledWith('company-1', 'p1', 90, 'EGP');
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+    });
+
+    it.each([undefined, 'abc', 0, -5])('rejects invalid price %p', async (price) => {
+      const res = createResponse();
+      CompetitorService.updateProductPrice.mockClear();
+
+      await controller.updateProductPrice(request(price), res);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(CompetitorService.updateProductPrice).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 for a product outside the company', async () => {
+      const res = createResponse();
+      CompetitorService.updateProductPrice.mockResolvedValue(null);
+
+      await controller.updateProductPrice(request(90), res);
+
+      expect(res.status).toHaveBeenCalledWith(404);
     });
   });
 

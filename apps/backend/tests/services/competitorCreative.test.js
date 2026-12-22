@@ -80,4 +80,10 @@ describe('Competitor Creatives Handling (Package C)', () => {
       })
     );
   });
+
+  it('strips markup from the competitor name', () => {
+    const svg = competitorCreativeService.generateAdCardSvg({ copy: 'x' }, 'H&M <script>alert(1)</script>');
+    expect(svg).toContain('HM scriptalert(1)/script');
+    expect(svg).not.toContain('<script>');
+  });
 });

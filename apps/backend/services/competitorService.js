@@ -88,7 +88,8 @@ class CompetitorService {
 
   static async create(companyId, data) {
     const { name, url, platform, logo, description, notes, activityType, location, targetMarket, foundedYear, employeeCount, strengths, weaknesses, socialProfiles, status, founderName, founderLink, country, city, monthlyPrice, yearlyPrice, pricingNotes, trafficSource, activityImages, featureImages, mediaNotes, comparisons, devIdeas } = data;
-    const slug = data.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    // Keep Arabic letters: stripping them left an empty slug, and the second Arabic-named competitor failed the unique index.
+    const slug = data.slug || name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
     // Transaction to create competitor and related social profiles
     const createdCompetitor = await getSharedPrismaClient().$transaction(async (tx) => {
       const comp = await tx.competitor.create({

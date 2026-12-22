@@ -1,0 +1,292 @@
+"""Competitor tools against real rows (in-memory SQLite): tenant isolation,
+price comparison, price changes, and saving through the backend after approval."""
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+from sqlalchemy import create_engine, text
+from sqlalchemy.pool import StaticPool
+
+from src.tools.definitions.competitor import (
+    CompetitorGenerateReportInput,
+    CompetitorGetAdsInput,
+    CompetitorPriceChangesInput,
+    CompetitorPriceCompareInput,
+    CompetitorSaveInput,
+    CompetitorSearchInput,
+    competitor_generate_report,
+    competitor_get_ads,
+    competitor_price_changes,
+    competitor_price_compare,
+    competitor_save,
+    competitor_search,
+)
+from src.tools.repositories.competitor_repository import CompetitorRepository
+
+SCHEMA = [
+    'CREATE TABLE companies (id TEXT, currency TEXT)',
+    'CREATE TABLE competitors (id TEXT, name TEXT, url TEXT, description TEXT, "companyId" TEXT,'
+    ' slug TEXT, logo TEXT, "isActive" BOOLEAN DEFAULT TRUE)',
+    'CREATE TABLE competitor_price_history ("productId" TEXT, price NUMERIC, currency TEXT, "recordedAt" TEXT)',
+    'CREATE TABLE competitor_products ("competitorId" TEXT, name TEXT, price NUMERIC, currency TEXT,'
+    ' sku TEXT, barcode TEXT, "isAvailable" BOOLEAN, "lastSeen" TEXT, id TEXT, url TEXT)',
+    'CREATE TABLE competitor_ads (id TEXT, "competitorId" TEXT, platform TEXT, "adId" TEXT, "creativeUrl" TEXT,'
+    ' copy TEXT, headline TEXT, cta TEXT, "destinationUrl" TEXT, status TEXT, "firstSeen" TEXT,'
+    ' "lastSeen" TEXT, "createdAt" TEXT, metadata TEXT)',
+    'CREATE TABLE products (name TEXT, price NUMERIC, sku TEXT, barcode TEXT, "companyId" TEXT,'
+    ' "isActive" BOOLEAN, "deletedAt" TEXT, "updatedAt" TEXT)',
+    "INSERT INTO companies VALUES ('mine', 'EGP'), ('other', 'EGP')",
+    "INSERT INTO competitors (id, name, url, description, \"companyId\") VALUES ('c1', 'Rival', 'https://www.rival.com/', NULL, 'mine'), ('c2', 'Secret', NULL, NULL, 'other')",
+    "INSERT INTO competitor_ads (id, \"competitorId\", headline, \"createdAt\") VALUES"
+    " ('a1', 'c1', 'my rival ad', '2026-12-01'), ('a2', 'c2', 'other tenant ad', '2026-12-01')",
+    "INSERT INTO competitor_products (\"competitorId\", name, price, currency, sku, barcode, \"isAvailable\", \"lastSeen\") VALUES"
+    " ('c1', 'Leather Bag', 200, 'EGP', 'SKU-1', NULL, TRUE, '5'),"
+    " ('c1', 'حذاء رياضي أبيض', 400, 'EGP', NULL, NULL, TRUE, '4'),"
+    " ('c1', 'شنطة سفر كبيرة', 900, 'EGP', NULL, NULL, TRUE, '3'),"
+    " ('c1', 'Imported Watch', 100, 'USD', 'SKU-9', NULL, TRUE, '2'),"
+    " ('c1', 'No Price', NULL, 'EGP', 'SKU-1', NULL, FALSE, '1')",
+    "INSERT INTO products VALUES"
+    " ('My Bag', 250, 'sku-1', NULL, 'mine', TRUE, NULL, '1'),"
+    " ('حذاء رياضي', 300, NULL, NULL, 'mine', TRUE, NULL, '1'),"
+    " ('شنطة', 150, NULL, NULL, 'mine', TRUE, NULL, '1'),"
+    " ('Watch', 5000, 'SKU-9', NULL, 'mine', TRUE, NULL, '1'),"
+    " ('شنطة سفر كبيرة', 1, NULL, NULL, 'other', TRUE, NULL, '1'),"
+    " ('شنطة سفر كبيرة', 2, NULL, NULL, 'mine', TRUE, '2026-01-01', '1'),"
+    " ('شنطة سفر كبيرة', 3, NULL, NULL, 'mine', FALSE, NULL, '1')",
+]
+
+
+@pytest.fixture(autouse=True)
+def db(monkeypatch):
+    engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    conn = engine.connect()
+    for statement in SCHEMA:
+        conn.execute(text(statement))
+    conn.execute(text("UPDATE competitor_products SET id = 'p' || rowid"))
+
+    class _Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def execute(self, sql, params=None):
+            return conn.execute(sql, params or {})
+
+    monkeypatch.setattr("src.db.session.async_session", _Session)
+    yield conn
+    conn.close()
+    engine.dispose()
+
+
+async def test_ads_are_scoped_to_the_company():
+    repo = CompetitorRepository(__import__("src.db.session", fromlist=["x"]).async_session())
+    assert [a["id"] for a in await repo.get_competitor_ads("c1", company_id="mine")] == ["a1"]
+    assert await repo.get_competitor_ads("c2", company_id="mine") == []
+
+
+async def test_missing_ads_return_empty_not_canned_market_data(monkeypatch):
+    async def none(self, *args, **kwargs):
+        return []
+
+    # ILIKE lookups are PostgreSQL-only; the direct-id lookup above runs for real.
+    monkeypatch.setattr(CompetitorRepository, "search_competitors", none)
+    monkeypatch.setattr(CompetitorRepository, "search_competitor_ads", none)
+    result = await competitor_get_ads(CompetitorGetAdsInput(competitor_id="c2", company_id="mine"))
+    assert result["ads"] == []
+    assert result["status"] == "NO_TRACKED_COMPETITOR_ADS"
+
+
+async def test_report_refuses_another_companys_competitor():
+    with pytest.raises(ValueError, match="غير موجود"):
+        await competitor_generate_report(CompetitorGenerateReportInput(competitor_id="c2", company_id="mine"))
+
+
+async def test_approved_report_shows_its_numbers_to_the_merchant(db):
+    from src.api.resume import _execution_result_summary
+
+    async def shown_after_approval() -> str | None:
+        report = CompetitorGenerateReportInput(competitor_id="c1", company_id="mine")
+        result = await competitor_generate_report(report)
+        return _execution_result_summary("competitor_generate_report", {"status": "completed", "result": result})
+
+    # EGP and USD prices have no meaningful common average.
+    assert await shown_after_approval() == "Rival: المنتجات 5 (متاح 4)، متوسط السعر غير متاح، الإعلانات 1"
+    db.execute(text("DELETE FROM competitor_products WHERE currency = 'USD'"))
+    assert await shown_after_approval() == "Rival: المنتجات 4 (متاح 3)، متوسط السعر 500 EGP، الإعلانات 1"
+    db.execute(text("DELETE FROM competitor_products"))
+    assert await shown_after_approval() == "Rival: المنتجات 0 (متاح 0)، متوسط السعر غير متاح، الإعلانات 1"
+
+
+async def test_price_compare_uses_the_merchants_own_products():
+    result = await competitor_price_compare(CompetitorPriceCompareInput(competitor_id="c1", company_id="mine"))
+    rows = {p["productName"]: p for p in result["products"]}
+
+    bag = rows["Leather Bag"]
+    assert (bag["yourProduct"], bag["yourPrice"], bag["matchedBy"]) == ("My Bag", 250.0, "sku")
+    assert (bag["yourPriceMinusCompetitor"], bag["yourPriceDiffPercent"]) == (50.0, 25.0)
+
+    shoe = rows["حذاء رياضي أبيض"]
+    assert (shoe["yourProduct"], shoe["matchedBy"], shoe["yourPriceDiffPercent"]) == ("حذاء رياضي", "similar_name", -25.0)
+
+    # Generic one-word name, other tenant, deleted and inactive products never match.
+    assert rows["شنطة سفر كبيرة"]["yourProduct"] is None
+    # Different currencies and missing prices are shown but never subtracted.
+    assert rows["Imported Watch"]["yourPrice"] == 5000.0
+    assert rows["Imported Watch"]["yourPriceDiffPercent"] is None
+    assert rows["No Price"]["price"] is None
+    assert rows["No Price"]["yourPriceDiffPercent"] is None
+    assert (result["yourProductCount"], result["matchedCount"]) == (4, 4)
+
+
+async def test_price_compare_refuses_another_companys_competitor():
+    result = await competitor_price_compare(CompetitorPriceCompareInput(competitor_id="c2", company_id="mine"))
+    assert result == {"found": False, "error": "Competitor not found"}
+
+
+async def test_empty_search_lists_every_tracked_competitor_of_the_company():
+    result = await competitor_search(CompetitorSearchInput(company_id="mine"))
+    assert [(c["name"], c["productCount"], c["adCount"]) for c in result["competitors"]] == [("Rival", 5, 1)]
+
+
+def _record_price(conn, product_id: str, price: float, days_ago: int, currency: str = "EGP") -> None:
+    at = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days_ago)
+    conn.execute(
+        text("INSERT INTO competitor_price_history VALUES (:p, :v, :c, :at)"),
+        {"p": product_id, "v": price, "c": currency, "at": str(at)},
+    )
+
+
+async def test_price_changes_reports_real_moves_only(db):
+    conn = db
+    conn.execute(text("INSERT INTO competitor_products (id, \"competitorId\", name) VALUES ('x1', 'c2', 'Hidden')"))
+    for days_ago, price in ((60, 100), (10, 80), (5, 80), (2, 100)):
+        _record_price(conn, "p1", price, days_ago)
+    _record_price(conn, "p2", 400, 90)
+    _record_price(conn, "p2", 500, 45)  # outside the 30-day window
+    _record_price(conn, "p4", 100, 9, "USD")
+    _record_price(conn, "p4", 5000, 3, "EGP")  # currency switch, not a price move
+    _record_price(conn, "x1", 10, 9)
+    _record_price(conn, "x1", 20, 1)  # another company
+
+    result = await competitor_price_changes(CompetitorPriceChangesInput(company_id="mine"))
+    assert [(c["productName"], c["oldPrice"], c["newPrice"], c["changePercent"]) for c in result["changes"]] == [
+        ("Leather Bag", 80.0, 100.0, 25.0),
+        ("Leather Bag", 100.0, 80.0, -20.0),
+    ]
+    other = await competitor_price_changes(CompetitorPriceChangesInput(company_id="mine", competitor_id="c2"))
+    assert other["changes"] == []
+    assert "message" in other
+
+
+class _Backend:
+    def __init__(self, fail_on: str | None = None) -> None:
+        self.calls: list[tuple[str, str, dict]] = []
+        self.fail_on = fail_on
+
+    async def request_capability(self, method, path, params=None, json_body=None):
+        from src.tools.backend_client import BackendAPIError
+
+        if self.fail_on and json_body.get("name") == self.fail_on:
+            raise BackendAPIError("rejected", status_code=400)
+        self.calls.append((method, path.removeprefix("/api/v1/competitors"), json_body))
+        return {"success": True, "data": {"id": f"new{len(self.calls)}", "name": json_body.get("name")}}
+
+
+@pytest.fixture
+def backend(monkeypatch):
+    fake = _Backend()
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: fake)
+    return fake
+
+
+async def test_save_creates_a_new_competitor_with_its_products_and_ads(backend):
+    result = await competitor_save(CompetitorSaveInput(
+        company_id="mine", name="متجر الأناقة", url="elegance.example",
+        products=[{"name": "شنطة", "price": 300, "url": "https://elegance.example/bag"}, {"name": "محفظة", "price": 90}],
+        ads=[{"text": "خصم 20%", "headline": "عرض"}],
+    ))
+    assert [(m, p) for m, p, _ in backend.calls] == [
+        ("POST", ""), ("POST", "/new1/products"), ("POST", "/new1/products"), ("POST", "/new1/ads"),
+    ]
+    assert all(body["companyId"] == "mine" for _, _, body in backend.calls)
+    assert backend.calls[0][2]["url"] == "https://elegance.example"
+    assert (result["created"], result["productsAdded"], result["adsAdded"], result["failed"]) == (True, 2, 1, [])
+
+
+async def test_save_updates_known_prices_instead_of_duplicating(backend):
+    result = await competitor_save(CompetitorSaveInput(
+        company_id="mine", name="another spelling", url="http://rival.com",  # same site as c1
+        products=[
+            {"name": "Renamed bag", "price": 180, "sku": "sku-1"},
+            {"name": "حذاء رياضي أبيض", "price": 400},
+            {"name": "Brand new", "price": 50},
+            {"name": "Brand new", "price": 50},
+        ],
+    ))
+    assert [(m, p, b["price"]) for m, p, b in backend.calls] == [
+        ("PUT", "/c1/products/p1/price", 180), ("POST", "/c1/products", 50),
+    ]
+    assert (result["created"], result["pricesUpdated"], result["productsAdded"], result["unchanged"]) == (False, 1, 1, 2)
+
+
+async def test_save_never_writes_to_another_companys_competitor(backend):
+    with pytest.raises(ValueError, match="غير موجود"):
+        await competitor_save(CompetitorSaveInput(company_id="mine", competitor_id="c2", products=[{"name": "X", "price": 1}]))
+    assert backend.calls == []
+
+
+async def test_save_reports_partial_failure_and_fails_when_nothing_was_saved(monkeypatch):
+    fake = _Backend(fail_on="Bad")
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: fake)
+    bad, good = {"name": "Bad", "price": 5}, {"name": "Good", "price": 5}
+    result = await competitor_save(CompetitorSaveInput(company_id="mine", competitor_id="c1", products=[bad, good]))
+    assert result["failed"] == ["Bad: rejected"] and result["productsAdded"] == 1
+    assert "Bad" in result["message"]
+    with pytest.raises(RuntimeError, match="Bad"):
+        await competitor_save(CompetitorSaveInput(company_id="mine", competitor_id="c1", products=[bad]))
+
+
+@pytest.mark.parametrize("payload", [
+    {"url": "javascript://alert(1)"},
+    {"products": [{"name": "X", "price": 0}]},
+    {"products": [{"name": "X", "price": 1, "url": "file:///etc/passwd"}]},
+    {"products": [{"name": str(i), "price": 1} for i in range(21)]},
+])
+def test_save_rejects_unsafe_or_invalid_input(payload):
+    with pytest.raises(ValidationError):
+        CompetitorSaveInput(name="X", **payload)
+
+
+async def test_agent_cannot_save_without_merchant_approval(backend):
+    from src.tools.gateway import gateway
+    from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, get_tool
+
+    assert get_tool("competitor_save").approval_mode == "always_require"
+    assert "competitor_save" not in DIRECT_WRITE_TOOL_NAMES
+    request = {"name": "New one", "approved": True}
+    pending = await gateway.execute("competitor.save", "mine", input_data=request)
+    assert str(getattr(pending["status"], "value", pending["status"])).lower() == "awaiting_approval"
+    assert backend.calls == []
+
+    done = await gateway.execute("competitor.save", "mine", input_data=request, approval_granted=True)
+    assert done["result"]["created"] is True and len(backend.calls) == 1
+
+
+def test_agent_manifest_tools_are_registered_and_documented():
+    from src.tools.names import canonical_tool_name
+    from src.tools.registry import get_all_tools
+
+    folder = Path(__file__).resolve().parents[3] / "backend" / "agents" / "competitor-analysis"
+    tools = json.loads((folder / "agent.json").read_text(encoding="utf-8"))["allowedTools"]
+    docs = (folder / "TOOLS.md").read_text(encoding="utf-8")
+    registered = {t.name for t in get_all_tools()}
+    assert {"web.search", "web.fetch", "competitor.save", "competitor.price.changes"} <= set(tools)
+    for tool in tools:
+        assert canonical_tool_name(tool) in registered
+        assert f"`{tool}`" in docs

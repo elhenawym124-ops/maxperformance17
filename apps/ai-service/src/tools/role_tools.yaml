@@ -413,6 +413,8 @@ roles:
     - competitor_price_compare
     - competitor_get_ads
     - competitor_generate_report
+    - competitor_save
+    - competitor_price_changes
     - product_search
     - inventory_check
     - audit_read

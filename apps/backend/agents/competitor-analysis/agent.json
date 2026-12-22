@@ -19,6 +19,10 @@
     "competitor.price.compare",
     "competitor.get.ads",
     "competitor.generate.report",
+    "competitor.save",
+    "competitor.price.changes",
+    "web.search",
+    "web.fetch",
     "product.search",
     "inventory.check",
     "audit.read"

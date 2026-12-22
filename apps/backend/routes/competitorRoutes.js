@@ -20,6 +20,7 @@ router.delete('/:id', controller.remove);
 
 router.get('/:id/products', controller.listProducts);
 router.post('/:id/products', controller.addProduct);
+router.put('/:id/products/:productId/price', controller.updateProductPrice);
 router.get('/:id/products/:productId/price-history', controller.getPriceHistory);
 router.get('/:id/ads', controller.listAds);
 router.post('/:id/ads', controller.addAd);

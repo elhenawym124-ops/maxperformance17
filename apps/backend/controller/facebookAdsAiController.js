@@ -819,7 +819,12 @@ class FacebookAdsAiController {
           } else if (decTool) {
             finalReply = `تم فحص أداء الحملات وتحليل قرارات الـ SCALE والـ KILL بنجاح 📊`;
           } else if (compTool) {
-            finalReply = `تم استخراج استخبارات إعلانات المنافسين ومؤشرات السوق المصري 🔎`;
+            const compAds = compTool.result?.ads;
+            finalReply = compAds?.length
+              ? `لقيت ${compAds.length} إعلان للمنافسين المسجلين عندك 🔎`
+              : compAds
+                ? 'مفيش إعلانات منافسين مسجلة عندك للبحث ده.'
+                : 'راجعت إعلانات المنافسين المسجلة عندك 🔎';
           } else if (searchTool) {
             const sRes = searchTool.result || {};
             const items = sRes.results || [];

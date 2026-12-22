@@ -106,4 +106,29 @@ describe("UnifiedApprovalCard", () => {
     expect(screen.getByText(/رفع طلب لفريق منصة MaxP: «ربط شركة شحن جديدة»/)).toBeTruthy();
     expect(screen.getByText("التاجر يطلب ربط مباشر ببوالص شركة شحن إضافية.")).toBeTruthy();
   });
+
+  it("lists every product and ad a competitor save will write", () => {
+    render(
+      <UnifiedApprovalCard
+        busy={false}
+        onDecide={vi.fn()}
+        approval={{
+          id: "draft_competitor_1",
+          tool: "competitor_save",
+          args: {
+            name: "نون",
+            products: [
+              { name: "شنطة", price: 300 },
+              { name: "Watch", price: 90, currency: "USD" },
+            ],
+            ads: [{ text: "خصم 20%" }],
+          },
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText("حفظ بيانات منافس «نون» شنطة (300 EGP) Watch (90 USD) إعلان: خصم 20%"),
+    ).toBeTruthy();
+  });
 });

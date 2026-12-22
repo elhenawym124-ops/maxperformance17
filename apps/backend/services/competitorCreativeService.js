@@ -84,7 +84,7 @@ class CompetitorCreativeService {
 
   <!-- Competitor Name & Headline -->
   <g transform="translate(48, 105)">
-    <text x="0" y="16" fill="#60a5fa" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600">${competitorName || 'منافس رادار MaxP'}</text>
+    <text x="0" y="16" fill="#60a5fa" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600">${(competitorName || 'منافس رادار MaxP').replace(/[<>&"]/g, '')}</text>
     <text x="0" y="48" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="800" textLength="504" lengthAdjust="spacingAndGlyphs">${title.slice(0, 50)}</text>
   </g>
 

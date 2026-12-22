@@ -349,6 +349,8 @@ const APPROVAL_ACTION_LABELS = {
   conversion_tool_set_threshold: 'ضبط عتبة أداة تحويل',
   product_configure_conversion: 'إعداد أداة تحويل لمنتج',
   product_create: 'إنشاء منتج جديد',
+  competitor_save: 'حفظ بيانات منافس',
+  competitor_generate_report: 'تقرير المنافسين',
   inventory_adjust: 'تعديل مخزون',
   record_learned_rule: 'تثبيت قاعدة تشغيلية',
   manage_agent_skill: 'تعديل مهارة الوكيل',
@@ -372,6 +374,13 @@ function summarizeApprovalArgs(actionType, args = {}) {
     return `${args.enable ? 'تفعيل' : 'إيقاف'} «${args.tool_key || args.toolKey || ''}»`;
   }
   if (actionType === 'product_create') return args.name ? `«${args.name}»` : '';
+  if (actionType === 'competitor_save') {
+    const products = Array.isArray(args.products) ? args.products.length : 0;
+    const ads = Array.isArray(args.ads) ? args.ads.length : 0;
+    return [args.name ? `«${args.name}»` : '', products ? `${products} منتج` : '', ads ? `${ads} إعلان` : '']
+      .filter(Boolean)
+      .join(' · ');
+  }
   if (actionType === 'record_learned_rule') return args.rule_title ? `«${args.rule_title}»` : '';
   if (actionType === 'report_platform_request') return args.title ? `«${args.title}»` : '';
   if (actionType === 'update_agent_instructions') {

@@ -123,7 +123,7 @@ describe('CompetitorService', () => {
       const result = await CompetitorService.create('company-1', input);
 
       expect(mockPrisma.competitor.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ name: 'مكتبة المنافس', companyId: 'company-1' }),
+        data: expect.objectContaining({ name: 'مكتبة المنافس', slug: 'مكتبة-المنافس', companyId: 'company-1' }),
       });
       expect(result).toBeDefined();
     });

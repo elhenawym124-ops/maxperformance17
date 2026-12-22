@@ -218,7 +218,8 @@ async def test_competitor_generate_report_executes_backend_after_sdk_approval(mo
 
     async def mock_generate_report(self, competitor_id, report_type, company_id=None):
         captured["company_id"] = company_id
-        return {"reportId": "rep_1", "competitorId": competitor_id, "type": report_type}
+        stats = {"totalProducts": 2, "availableProducts": 1, "averagePrice": 10.0, "currency": "EGP", "totalAds": 0}
+        return {"success": True, "reportType": report_type, "competitorName": competitor_id, "stats": stats}
 
     class _MockSession:
         async def __aenter__(self): return self

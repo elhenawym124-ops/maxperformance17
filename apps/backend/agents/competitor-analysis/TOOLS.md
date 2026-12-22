@@ -2,12 +2,17 @@
 
 ## المسموح بها
 
-- `competitor.search` — البحث عن منافسين بالاسم
-- `competitor.getProducts` — عرض منتجات منافس معين
-- `competitor.priceCompare` — مقارنة أسعارك بأسعار المنافس
-- `competitor.getAds` — عرض إعلانات المنافس
-- `competitor.generateReport` — إنشاء تقرير تحليلي
+- `competitor.search` — البحث عن منافس مسجل بالاسم أو الرابط، أو عرض كل المنافسين إذا كان البحث فارغاً
+- `competitor.get.products` — عرض منتجات منافس معين
+- `competitor.price.compare` — مقارنة أسعار المنافس بأسعار منتجاتك المقابلة
+- `competitor.get.ads` — عرض إعلانات المنافس المسجلة ومدة تشغيلها
+- `competitor.price.changes` — الأسعار التي ارتفعت أو انخفضت خلال فترة
+- `competitor.save` — حفظ منافس ومنتجاته وإعلاناته، أو تحديث أسعار منتجاته (بموافقة التاجر)
+- `competitor.generate.report` — إنشاء تقرير مختصر (بموافقة التاجر)
+- `web.search` — البحث على الإنترنت
+- `web.fetch` — قراءة صفحة من رابطها
 - `product.search` — البحث في منتجات المتجر
+- `inventory.check` — فحص مخزون المتجر
 - `audit.read` — قراءة سجل القرارات
 
 ## القواعد

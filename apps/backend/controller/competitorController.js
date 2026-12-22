@@ -195,6 +195,22 @@ exports.listProducts = async (req, res) => {
   }
 };
 
+exports.updateProductPrice = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const price = Number(req.body.price);
+    if (!Number.isFinite(price) || price <= 0) {
+      return res.status(400).json({ success: false, error: 'السعر لازم يكون رقم أكبر من صفر' });
+    }
+    const product = await CompetitorService.updateProductPrice(companyId, req.params.productId, price, req.body.currency || 'EGP');
+    if (!product) return res.status(404).json({ success: false, error: t('competitor.product_not_found') });
+    res.json({ success: true, data: product });
+  } catch (error) {
+    console.error('Error updating competitor product price:', error);
+    res.status(500).json({ success: false, error: 'تعذر تحديث سعر المنتج' });
+  }
+};
+
 exports.getPriceHistory = async (req, res) => {
   try {
     const { companyId } = req.user;
