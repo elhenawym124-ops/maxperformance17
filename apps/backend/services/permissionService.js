@@ -447,8 +447,27 @@ const hasPermission = (permissions, permissionKey) => {
   return aliases.some(alias => permissions.includes(alias));
 };
 
+/**
+ * Companies where the user is an active member holding permissionKey (an OWNER
+ * holds all). Pass companyIds to check only those. Runs outside the tenant scope,
+ * which would look every role up in the caller's current company.
+ */
+const getCompanyIdsWithPermission = (userId, permissionKey, companyIds = null) =>
+  require('./tenantContext').bypass(async () => {
+    const memberships = await getSharedPrismaClient().userCompany.findMany({
+      where: { userId, isActive: true, ...(companyIds ? { companyId: { in: companyIds } } : {}) },
+      select: { companyId: true, role: true, roleRef: { select: { key: true } } },
+    });
+    const allowed = await Promise.all(memberships.map(async (m) =>
+      (m.roleRef?.key || m.role) === 'OWNER' ||
+      hasPermission(await getUserPermissions(userId, m.companyId), permissionKey)
+    ));
+    return memberships.filter((_, i) => allowed[i]).map((m) => m.companyId);
+  });
+
 module.exports = {
   getPermissions,
+  getCompanyIdsWithPermission,
   getCompanyRoles,
   getCompanyRoleByKey,
   createCustomRole,

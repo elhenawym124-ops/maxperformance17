@@ -1621,13 +1621,9 @@ router.get("/stores", verifyToken.authenticateToken, async (req, res) => {
       if (req.user?.companyId) allowedSet.add(req.user.companyId);
       if (req.user?.id) {
         try {
-          const memberships = await getSharedPrismaClient().userCompany.findMany({
-            where: { userId: req.user.id, isActive: true },
-            select: { companyId: true },
-          });
-          memberships.forEach((m) => {
-            if (m.companyId) allowedSet.add(m.companyId);
-          });
+          const permitted = await require("../services/permissionService")
+            .getCompanyIdsWithPermission(req.user.id, "orders.view");
+          permitted.forEach((id) => allowedSet.add(id));
         } catch (e) {
           console.warn("⚠️ [AFFILIATE-STORES] Failed to fetch user companies:", e.message);
         }

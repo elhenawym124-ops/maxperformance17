@@ -3791,10 +3791,10 @@ router.post('/incomplete/:cartId/send-whatsapp', verifyToken.authenticateToken, 
 /**
  * استخراج وفحص الشركات المستهدفة للطلب بناء على الصلاحيات وعضوية المستخدم:
  * - SUPER_ADMIN: أي شركة مطلوبة في القائمة، أو شركته إن لم تُحدد.
- * - مستخدم عادي: تتقاطع القائمة المطلوبة مع عضوياته النشطة في UserCompany + شركته الحالية.
+ * - مستخدم عادي: شركته الحالية + أي شركة مطلوبة هو عضو نشط فيها ودوره هناك يملك permissionKey.
  * - إذا طلب شركة لا يملك صلاحية عليها -> isAuthorized = false و targetCompanyIds = []
  */
-const resolveUserTargetCompanies = async (req, merchant = null) => {
+const resolveUserTargetCompanies = async (req, merchant = null, permissionKey = 'orders.view') => {
   const requestedCompanies = parseCompanyIds(req.query.companyId, req.query.companyIds);
   const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
 
@@ -3814,15 +3814,12 @@ const resolveUserTargetCompanies = async (req, merchant = null) => {
   const allowedSet = new Set();
   if (req.user?.companyId) allowedSet.add(req.user.companyId);
   if (merchant?.companyId) allowedSet.add(merchant.companyId);
-  if (req.user?.id) {
+  const otherCompanies = requestedCompanies.filter((id) => !allowedSet.has(id));
+  if (req.user?.id && otherCompanies.length > 0) {
     try {
-      const memberships = await getSharedPrismaClient().userCompany.findMany({
-        where: { userId: req.user.id, isActive: true },
-        select: { companyId: true }
-      });
-      memberships.forEach((m) => {
-        if (m.companyId) allowedSet.add(m.companyId);
-      });
+      const permitted = await require('../services/permissionService')
+        .getCompanyIdsWithPermission(req.user.id, permissionKey, otherCompanies);
+      permitted.forEach((id) => allowedSet.add(id));
     } catch (e) {
       console.warn('⚠️ [ORDERS] Failed to fetch user companies:', e.message);
     }
@@ -3885,9 +3882,7 @@ const runWithCompanyScope = (companyIds, operation) => {
   const needsBypass =
     list.length > 1 || (list.length === 1 && ctxCompanyId && list[0] !== ctxCompanyId);
   if (needsBypass) {
-    // Await inside: a Prisma query runs when awaited, so returning it unawaited
-    // would run it after the bypass ends, on the caller's own company.
-    return tenantContext.bypass(async () => await operation());
+    return tenantContext.bypass(operation);
   }
   return operation();
 };
@@ -9567,7 +9562,7 @@ router.get('/export', verifyToken.authenticateToken, requireDbPermission('orders
       isAuthorized,
       primaryCompanyId,
       companyWhere
-    } = await resolveUserTargetCompanies(req, null);
+    } = await resolveUserTargetCompanies(req, null, 'orders.export');
 
     if (!isAuthorized || targetCompanyIds.length === 0 || !companyWhere) {
       return res.status(403).json({ success: false, message: 'Unauthorized' });
