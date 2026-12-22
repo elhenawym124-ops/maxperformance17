@@ -95,6 +95,16 @@ function clearAuthToken(): void {
 app.setName('MaxP Agent Studio');
 app.setAppUserModelId('online.maxp.agent');
 
+// Packaged builds carry their own version; unpackaged runs would report Electron's instead.
+function getAppVersion(): string {
+  if (app.isPackaged) return app.getVersion();
+  try {
+    return String(process.env.npm_package_version || require('../../../package.json').version);
+  } catch {
+    return app.getVersion();
+  }
+}
+
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
   app.quit();
@@ -122,6 +132,22 @@ function toggleWindow() {
   }
 }
 
+// ── Developer Diagnostics ────────────────────────────────────────
+// AGENT_STUDIO_DIAG_DIR=<dir> [AGENT_STUDIO_DIAG_WAIT_MS=2500]: screenshot + bridge check, then exit.
+async function runDiagnosticsIfRequested() {
+  const dir = process.env.AGENT_STUDIO_DIAG_DIR;
+  if (!dir || !mainWindow) return;
+  await new Promise((resolve) => setTimeout(resolve, Number(process.env.AGENT_STUDIO_DIAG_WAIT_MS || 2500)));
+  const contents = mainWindow.webContents;
+  const bridge = await contents.executeJavaScript('typeof window.electronAPI').catch(() => 'error');
+  const version = await contents.executeJavaScript('window.electronAPI?.getAppVersion?.()').catch(() => 'error');
+  const shot = path.join(dir, 'diag.png');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(shot, (await contents.capturePage()).toPNG());
+  console.log(`[Diag] electronAPI=${bridge} version=${version} screenshot=${shot}`);
+  app.exit(0);
+}
+
 // ── Window Initialization ────────────────────────────────────────
 function createWindow() {
   store.init();
@@ -139,7 +165,7 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true,
-      sandbox: false,
+      sandbox: true,
     },
   });
 
@@ -149,6 +175,7 @@ function createWindow() {
     console.log('[Main] MaxP Agent Studio UI loaded successfully');
     mainWindow?.show();
     mainWindow?.focus();
+    void runDiagnosticsIfRequested();
   });
 
   mainWindow.webContents.on('did-fail-load', (_e, errorCode, errorDescription) => {
@@ -265,13 +292,27 @@ ipcMain.handle(IPC_CHANNELS.WINDOW_IS_MAXIMIZED, () => {
   return mainWindow?.isMaximized() || false;
 });
 
+// Only MaxP hosts (platform or the configured server) may be opened in the system browser.
+function isAllowedExternalUrl(rawUrl: string): boolean {
+  try {
+    const { protocol, hostname } = new URL(rawUrl);
+    if (protocol !== 'https:' && protocol !== 'http:') return false;
+    const serverHost = new URL(store.get('serverUrl', 'https://maxp.online')).hostname;
+    return hostname === serverHost || hostname === 'maxp.online' || hostname.endsWith('.maxp.online');
+  } catch {
+    return false;
+  }
+}
+
 ipcMain.handle(IPC_CHANNELS.OPEN_EXTERNAL, (_, url: string) => {
-  if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+  if (isAllowedExternalUrl(url)) {
     shell.openExternal(url);
     return { success: true };
   }
   return { success: false, error: 'Invalid URL' };
 });
+
+ipcMain.handle(IPC_CHANNELS.APP_GET_VERSION, () => getAppVersion());
 
 // Auth Handlers
 ipcMain.handle(IPC_CHANNELS.LOGIN, async (_, { email, password, serverUrl }) => {
@@ -363,82 +404,32 @@ ipcMain.handle(IPC_CHANNELS.GET_ACTIVE_WINDOW, async () => {
 ipcMain.handle(IPC_CHANNELS.GET_AGENTS, async () => {
   const serverUrl = store.get('serverUrl', 'https://maxp.online');
   const token = loadAuthToken();
+  if (!token) return { success: false, error: 'UNAUTHENTICATED', agents: [] };
 
-  // 1. Fetch live tenant agents from platform backend
-  if (token) {
-    try {
-      const res = await axios.get(`${serverUrl}/api/v1/agent-manager/agents`, {
-        headers: { Authorization: `Bearer ${token}` },
-        timeout: 10000,
-      });
-      if (res.data?.success && Array.isArray(res.data.agents) && res.data.agents.length > 0) {
-        const liveAgents: AgentInfo[] = res.data.agents.map((a: any) => ({
-          id: String(a.id || a.slug),
-          slug: a.slug || a.template_slug || a.role?.toLowerCase() || String(a.id),
-          name: a.name || 'وكيل MaxP',
-          role: a.role || 'AGENT',
-          icon: a.icon || (a.role === 'MEDIA_BUYER' ? '🎯' : a.role === 'CEO' ? '👔' : '🤖'),
-          description: a.description || 'وكيل ذكي متصل بالمنصة',
-          model: a.model || 'DeepSeek-V3',
-          status: (a.status === 'ACTIVE' || !a.status) ? 'ACTIVE' : 'IDLE',
-          badge: a.departmentName || (a.role === 'MEDIA_BUYER' ? 'Meta Graph API v21' : 'MaxP Core'),
-        }));
-        return { success: true, agents: liveAgents };
-      }
-    } catch (err: any) {
-      console.warn('[DesktopAgents] Could not fetch live agents from server, using core squad:', err.message);
+  try {
+    const res = await axios.get(`${serverUrl}/api/v1/agent-manager/agents`, {
+      headers: { Authorization: `Bearer ${token}` },
+      timeout: 10000,
+    });
+    if (res.data?.success && Array.isArray(res.data.agents)) {
+      // Only what the server returns for this tenant: no built-in fallback list.
+      const agents: AgentInfo[] = res.data.agents.map((a: any) => ({
+        id: String(a.id || a.slug),
+        slug: a.slug || a.template_slug || a.role?.toLowerCase() || String(a.id),
+        name: a.name || 'وكيل MaxP',
+        role: a.role || 'AGENT',
+        icon: a.icon || '',
+        description: a.description || '',
+        model: a.model || '',
+        status: (a.status === 'ACTIVE' || !a.status) ? 'ACTIVE' : 'IDLE',
+        badge: a.departmentName || '',
+      }));
+      return { success: true, agents };
     }
+    return { success: false, error: res.data?.message || 'تعذر جلب وكلاء الشركة', agents: [] };
+  } catch (err: any) {
+    return { success: false, error: err.response?.data?.message || err.message || 'تعذر الاتصال بالخادم', agents: [] };
   }
-
-  // Built-in core MaxP Squad Agents matching the platform
-  const squadAgents: AgentInfo[] = [
-    {
-      id: 'facebook-media-buyer-agent',
-      slug: 'facebook-media-buyer-agent',
-      name: 'Facebook Media Buyer',
-      role: 'MEDIA_BUYER',
-      icon: '🎯',
-      description: 'إدارة الحملات، مراقبة ROAS، صياغة زوايا البيع، وتطبيق قرارات SCALE و KILL.',
-      model: 'DeepSeek-V3',
-      status: 'ACTIVE',
-      badge: 'Meta Graph API v21',
-    },
-    {
-      id: 'order-confirmation-agent',
-      slug: 'order-confirmation-agent',
-      name: 'منى — تأكيد الطلبات',
-      role: 'ORDER_CONFIRMATION',
-      icon: '📦',
-      description: 'متابعة أوردرات COD المعلقة، حساب الشحن مع تيربو وبوسطة، ومتابعة العملاء.',
-      model: 'Llama 3.3 70B',
-      status: 'ACTIVE',
-      badge: 'Turbo Logistics',
-    },
-    {
-      id: 'creative-video-studio',
-      slug: 'creative-video-studio',
-      name: 'Creative Video Studio',
-      role: 'CREATIVE_STUDIO',
-      icon: '🎬',
-      description: 'توليد ريلز وفيديوهات إعلانية 9:16 احترافية بالصوت المتزامن من صور المنتجات.',
-      model: 'Google Veo 3.1',
-      status: 'ACTIVE',
-      badge: 'Veo 3.1 Audio',
-    },
-    {
-      id: 'inventory-pricing-agent',
-      slug: 'inventory-pricing-agent',
-      name: 'مساعد المخزون والتسعير',
-      role: 'INVENTORY_PRICING',
-      icon: '📊',
-      description: 'مراقبة نفاد المخزون، اقتراح عروض الكميات، وحساب هوامش الربح.',
-      model: 'DeepSeek-V3',
-      status: 'ACTIVE',
-      badge: 'Live ERP Stock',
-    },
-  ];
-
-  return { success: true, agents: squadAgents };
 });
 
 ipcMain.handle(IPC_CHANNELS.GET_PRODUCTS, async () => {
@@ -471,11 +462,19 @@ ipcMain.handle(IPC_CHANNELS.GET_PRODUCTS, async () => {
   }
 });
 
+// Telemetry is whatever the server reported plus locally measured latency. Never invented.
+function measuredTelemetry(serverTelemetry: any, startedAt: number) {
+  return { ...(serverTelemetry || {}), latencyMs: Date.now() - startedAt };
+}
+
 ipcMain.handle(IPC_CHANNELS.SEND_AGENT_MESSAGE, async (_, { agentSlug, agentId, message, product, productId, screenContext }) => {
   const serverUrl = store.get('serverUrl', 'https://maxp.online');
   const token = loadAuthToken();
-  const user: any = store.get('user');
+  const user: any = store.get('currentUser');
   const companyId = user?.companyId;
+  // Threads are scoped by tenant AND user: teammates never share one desktop session.
+  const scopeKey = `${companyId || 'unknown'}_${user?.id || 'user'}`;
+  const startedAt = Date.now();
 
   if (!token) {
     return { success: false, error: 'انتهت الجلسة، يرجى إعادة تسجيل الدخول.' };
@@ -483,16 +482,16 @@ ipcMain.handle(IPC_CHANNELS.SEND_AGENT_MESSAGE, async (_, { agentSlug, agentId, 
 
   try {
     // 1. Media Buyer / Marketing Agent
-    const isMarketingAgent = 
-      agentSlug === 'facebook-media-buyer-agent' || 
-      agentSlug?.includes('media_buyer') || 
+    const isMarketingAgent =
+      agentSlug === 'facebook-media-buyer-agent' ||
+      agentSlug?.includes('media_buyer') ||
       agentSlug?.includes('facebook') ||
       agentSlug?.includes('marketing');
 
     if (isMarketingAgent) {
       const payload: any = {
         message,
-        threadId: `desktop_copilot_${companyId || 'company'}`,
+        threadId: `desktop_copilot_${scopeKey}`,
       };
 
       if (agentId && !agentId.startsWith('facebook-media-buyer')) {
@@ -521,7 +520,7 @@ ipcMain.handle(IPC_CHANNELS.SEND_AGENT_MESSAGE, async (_, { agentSlug, agentId, 
         `${serverUrl}/api/v1/facebook-ads/ai/chat`,
         payload,
         {
-          headers: { 
+          headers: {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json',
           },
@@ -537,11 +536,11 @@ ipcMain.handle(IPC_CHANNELS.SEND_AGENT_MESSAGE, async (_, { agentSlug, agentId, 
         };
       }
 
-      // Extract real card if tools were called or draft generated
+      // The draft card shows only what the agent's tool call actually returned.
       let card: any = null;
       const toolCalls = data.tool_calls || data.toolCalls || [];
-      const draftTool = toolCalls.find((t: any) => 
-        (t.name || t.tool) === 'facebook_ad_create_full_draft' || 
+      const draftTool = toolCalls.find((t: any) =>
+        (t.name || t.tool) === 'facebook_ad_create_full_draft' ||
         (t.name || t.tool) === 'facebook_ad_analyze_product'
       );
 
@@ -551,14 +550,12 @@ ipcMain.handle(IPC_CHANNELS.SEND_AGENT_MESSAGE, async (_, { agentSlug, agentId, 
           type: 'CAMPAIGN_DRAFT',
           data: {
             draftId: data.draft_id || args.draft_id,
-            productName: args.product_name || product?.name || 'المنتج المحدد',
-            headline: args.headline || args.ad_copy || 'حملة إعلانية مقترحة',
-            budgetAmount: args.daily_budget || args.budget || 350,
-            targetAudience: Array.isArray(args.target_locations) 
-              ? `${args.target_locations.join('، ')} (18-45)` 
-              : 'مصر • متسوقون متفاعلون أونلاين',
-            angleTitle: args.angle || args.concept || 'عرض القيمة المباشر مع شحن سريع',
-          }
+            productName: args.product_name || product?.name || '',
+            headline: args.headline || args.ad_copy || '',
+            budgetAmount: args.daily_budget || args.budget,
+            targetAudience: Array.isArray(args.target_locations) ? args.target_locations.join('، ') : '',
+            angleTitle: args.angle || args.concept || '',
+          },
         };
       }
 
@@ -566,24 +563,22 @@ ipcMain.handle(IPC_CHANNELS.SEND_AGENT_MESSAGE, async (_, { agentSlug, agentId, 
         success: true,
         text: data.reply || 'تم استلام رد الوكيل بنجاح.',
         card,
-        telemetry: data.telemetry || {
-          model: 'DeepSeek-V3',
-          latencyMs: 640,
-          tokensUsed: Math.round(message.length / 3),
-        },
+        telemetry: measuredTelemetry(data.telemetry, startedAt),
       };
     }
 
-    // 2. Central Store AI Agent (CEO / Ops / Inventory / Support)
-    console.log('[DesktopBridge] Forwarding message to /ai/chat/message:', { message });
+    // 2. Company agents: the selected agent decides who answers (default copilot otherwise)
+    console.log('[DesktopBridge] Forwarding message to /ai/chat/message:', { agentId, agentSlug });
     const res = await axios.post(
       `${serverUrl}/api/v1/ai/chat/message`,
       {
         message,
-        sessionId: `desktop_session_${companyId || 'company'}_${agentSlug || 'general'}`,
+        sessionId: `desktop_session_${scopeKey}_${agentSlug || 'general'}`,
+        ...(agentId ? { agentId } : {}),
+        ...(agentSlug ? { agentSlug } : {}),
       },
       {
-        headers: { 
+        headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
@@ -596,11 +591,7 @@ ipcMain.handle(IPC_CHANNELS.SEND_AGENT_MESSAGE, async (_, { agentSlug, agentId, 
       return {
         success: true,
         text: data.reply || 'تم استلام الرد بنجاح.',
-        telemetry: {
-          model: data.modelSelection?.model || data.agentInfo?.name || 'MaxP AI Core',
-          latencyMs: 500,
-          tokensUsed: Math.round(message.length / 3),
-        },
+        telemetry: measuredTelemetry({ model: data.modelSelection?.model || data.agentInfo?.name }, startedAt),
       };
     } else {
       return {
@@ -610,20 +601,15 @@ ipcMain.handle(IPC_CHANNELS.SEND_AGENT_MESSAGE, async (_, { agentSlug, agentId, 
     }
   } catch (err: any) {
     console.error('[DesktopBridge] Error calling platform agent endpoint:', err.response?.data || err.message);
-    const errorMsg = 
-      err.response?.data?.error || 
-      err.response?.data?.message || 
-      err.message || 
+    const errorMsg =
+      err.response?.data?.error ||
+      err.response?.data?.message ||
+      err.message ||
       'تعذر الاتصال بالسيرفر السحابي';
-    
+
     return {
       success: false,
-      text: `⚠️ لم يتمكن الوكيل من الرد: ${errorMsg}`,
-      telemetry: {
-        model: 'MaxP Cloud Engine',
-        latencyMs: 0,
-        status: 'ERROR',
-      }
+      text: `لم يتمكن الوكيل من الرد: ${errorMsg}`,
     };
   }
 });
@@ -673,7 +659,8 @@ function initAutoUpdater() {
     autoUpdater.autoInstallOnAppQuit = true;
     autoUpdater.setFeedURL({
       provider: 'generic',
-      url: 'https://maxp.online/download/',
+      // Dedicated feed: the shared /download/ manifest belongs to MaxP Workspace.
+      url: 'https://maxp.online/download/agent-studio/',
     });
 
     autoUpdater.on('checking-for-update', () => {

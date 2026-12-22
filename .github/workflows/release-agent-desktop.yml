@@ -44,6 +44,18 @@ jobs:
         working-directory: apps/agent-desktop
         run: npm ci
 
+      - name: Verify Tag Matches package.json Version
+        if: ${{ github.event_name == 'push' }}
+        shell: bash
+        run: |
+          PKG_VERSION=$(node -p "require('./apps/agent-desktop/package.json').version")
+          TAG_VERSION="${GITHUB_REF_NAME#agent-v}"
+          if [ "$PKG_VERSION" != "$TAG_VERSION" ]; then
+            echo "::error::Tag is agent-v${TAG_VERSION} but apps/agent-desktop/package.json is ${PKG_VERSION}. Bump the version or move the tag."
+            exit 1
+          fi
+          echo "Tag agent-v${TAG_VERSION} matches package.json ${PKG_VERSION}"
+
       - name: Build TypeScript Main and Vite Renderer
         working-directory: apps/agent-desktop
         run: npm run build
@@ -52,6 +64,10 @@ jobs:
         working-directory: apps/agent-desktop
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Code signing turns on automatically once a certificate is stored in these secrets
+          # (base64 or URL of the .pfx + its password). Until then the build stays unsigned.
+          WIN_CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CSC_KEY_PASSWORD }}
         run: npx electron-builder --win nsis --publish never
 
       - name: Verify Generated Artifacts
@@ -110,22 +126,34 @@ jobs:
           SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
         run: |
           echo "Publishing MaxP Agent Studio installer to server..."
-          SETUP_FILE=$(find apps/agent-desktop/release/ -name "*.exe" | head -n 1)
-          
-          ssh -4 -i "$HOME/.ssh/maxp_deploy_key" -p "$SERVER_PORT" \
-            -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
-            "$SERVER_USER@$SERVER_HOST" \
-            "mkdir -p /var/www/frontend2/dist/download /var/www/frontend2/dist/downloads"
+          RELEASE_DIR=apps/agent-desktop/release
+          SETUP_FILE=$(find "$RELEASE_DIR" -maxdepth 1 -name "*.exe" | head -n 1)
+          BLOCKMAP_FILE=$(find "$RELEASE_DIR" -maxdepth 1 -name "*.blockmap" | head -n 1)
+          for f in "$SETUP_FILE" "$RELEASE_DIR/latest.yml"; do
+            if [ ! -f "$f" ]; then echo "Missing release artifact: $f"; exit 1; fi
+          done
 
-          # Upload installer atomically via .tmp
-          scp -4 -i "$HOME/.ssh/maxp_deploy_key" -P "$SERVER_PORT" \
-            -o StrictHostKeyChecking=accept-new \
-            "$SETUP_FILE" "$SERVER_USER@$SERVER_HOST:/var/www/frontend2/dist/download/MaxP-Agent-Studio-Setup.exe.tmp"
+          # Nginx serves /download/ from /var/www/maxp-downloads (release-desktop.yml does the same).
+          # The auto-updater reads its own subdirectory: the root manifest belongs to MaxP Workspace.
+          FEED_DIR=/var/www/maxp-downloads/agent-studio
+          SSH_KEY="$HOME/.ssh/maxp_deploy_key"
+          SSH_OPTS=(-i "$SSH_KEY" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20)
+          SCP_OPTS=(-i "$SSH_KEY" -P "$SERVER_PORT" -o StrictHostKeyChecking=accept-new)
+          TARGET="$SERVER_USER@$SERVER_HOST"
 
-          # Atomically swap temp installer to production destination
-          ssh -4 -i "$HOME/.ssh/maxp_deploy_key" -p "$SERVER_PORT" \
-            -o StrictHostKeyChecking=accept-new \
-            "$SERVER_USER@$SERVER_HOST" \
-            "mv -f /var/www/frontend2/dist/download/MaxP-Agent-Studio-Setup.exe.tmp /var/www/frontend2/dist/download/MaxP-Agent-Studio-Setup.exe && cp -f /var/www/frontend2/dist/download/MaxP-Agent-Studio-Setup.exe /var/www/frontend2/dist/downloads/MaxP-Agent-Studio-Setup.exe 2>/dev/null || true"
+          ssh -4 "${SSH_OPTS[@]}" -p "$SERVER_PORT" "$TARGET" "mkdir -p $FEED_DIR /var/www/maxp-downloads"
 
-          echo "MaxP Agent Studio successfully published to https://maxp.online/download/MaxP-Agent-Studio-Setup.exe"
+          # Upload via .tmp, then swap. latest.yml moves last so it never points at a missing installer.
+          scp -4 "${SCP_OPTS[@]}" "$SETUP_FILE" "$TARGET:$FEED_DIR/MaxP-Agent-Studio-Setup.exe.tmp"
+          scp -4 "${SCP_OPTS[@]}" "$RELEASE_DIR/latest.yml" "$TARGET:$FEED_DIR/latest.yml.tmp"
+          if [ -n "$BLOCKMAP_FILE" ]; then
+            scp -4 "${SCP_OPTS[@]}" "$BLOCKMAP_FILE" "$TARGET:$FEED_DIR/MaxP-Agent-Studio-Setup.exe.blockmap.tmp"
+          fi
+
+          ssh -4 "${SSH_OPTS[@]}" -p "$SERVER_PORT" "$TARGET" \
+            "cd $FEED_DIR && mv -f MaxP-Agent-Studio-Setup.exe.tmp MaxP-Agent-Studio-Setup.exe \
+             && { [ ! -f MaxP-Agent-Studio-Setup.exe.blockmap.tmp ] || mv -f MaxP-Agent-Studio-Setup.exe.blockmap.tmp MaxP-Agent-Studio-Setup.exe.blockmap; } \
+             && mv -f latest.yml.tmp latest.yml \
+             && cp -f MaxP-Agent-Studio-Setup.exe /var/www/maxp-downloads/MaxP-Agent-Studio-Setup.exe"
+
+          echo "MaxP Agent Studio published: https://maxp.online/download/MaxP-Agent-Studio-Setup.exe (update feed: /download/agent-studio/)"

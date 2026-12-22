@@ -13,6 +13,11 @@ export const TitleBar: React.FC<TitleBarProps> = ({
 }) => {
   const { mode, toggleTheme } = useTheme();
   const [isMaximized, setIsMaximized] = useState(false);
+  const [appVersion, setAppVersion] = useState('');
+
+  useEffect(() => {
+    window.electronAPI?.getAppVersion?.().then(setAppVersion).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (window.electronAPI?.windowIsMaximized) {
@@ -49,7 +54,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           <span className="text-xs font-black tracking-tight text-white flex items-center gap-1.5">
             <span>MaxP Agent Studio</span>
             <span className="text-[10px] font-mono text-indigo-400 px-1.5 py-0.2 bg-indigo-950/60 border border-indigo-800/40 rounded">
-              v1.0
+              {appVersion ? `v${appVersion}` : ''}
             </span>
           </span>
         </div>

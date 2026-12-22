@@ -39,6 +39,11 @@ export const DesktopSettingsModal: React.FC<DesktopSettingsModalProps> = ({
     version?: string;
     percent?: number;
   }>({ status: 'idle' });
+  const [appVersion, setAppVersion] = useState('');
+
+  useEffect(() => {
+    window.electronAPI?.getAppVersion?.().then(setAppVersion).catch(() => {});
+  }, []);
 
   // Listen to live auto-update events from Electron main
   useEffect(() => {
@@ -73,13 +78,13 @@ export const DesktopSettingsModal: React.FC<DesktopSettingsModalProps> = ({
         setCheckingUpdate(false);
         setUpdateResult({
           status: 'up-to-date',
-          message: `البرنامج على أحدث إصدار رسمي (v${data.version || '1.0.5'}).`,
+          message: `البرنامج على أحدث إصدار رسمي (v${data.version || appVersion}).`,
         });
       } else if (data.stage === 'error') {
         setCheckingUpdate(false);
         setUpdateResult({
           status: 'error',
-          message: data.message || 'أنت على أحدث إصدار v1.0.5.',
+          message: data.message || `أنت على أحدث إصدار v${appVersion}.`,
         });
       }
     });
@@ -100,7 +105,7 @@ export const DesktopSettingsModal: React.FC<DesktopSettingsModalProps> = ({
           setCheckingUpdate(false);
           setUpdateResult({
             status: 'up-to-date',
-            message: 'البرنامج على أحدث إصدار رسمي (v1.0.5).',
+            message: `البرنامج على أحدث إصدار رسمي (v${appVersion}).`,
           });
         }, 1000);
       }
@@ -108,7 +113,7 @@ export const DesktopSettingsModal: React.FC<DesktopSettingsModalProps> = ({
       setCheckingUpdate(false);
       setUpdateResult({
         status: 'up-to-date',
-        message: 'أنت تعمل بأحدث إصدار v1.0.5.',
+        message: `أنت تعمل بأحدث إصدار v${appVersion}.`,
       });
     }
   };
@@ -133,7 +138,7 @@ export const DesktopSettingsModal: React.FC<DesktopSettingsModalProps> = ({
             </div>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">إعدادات MaxP Agent Studio</h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">النسخة المكتبية • الإصدار 1.0.5</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">النسخة المكتبية • الإصدار {appVersion}</p>
             </div>
           </div>
           <button
@@ -262,7 +267,7 @@ export const DesktopSettingsModal: React.FC<DesktopSettingsModalProps> = ({
                 <RefreshCw className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                 <span>التحديثات التلقائية والتوزيع السحابي</span>
               </div>
-              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">الإصدار 1.0.5</span>
+              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">الإصدار {appVersion}</span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               يتحقق البرنامج تلقائياً من التحديثات الرسمية المنشورة على السيرفر ويقوم بتحميلها في الخلفية بدون مقاطعة عملك.

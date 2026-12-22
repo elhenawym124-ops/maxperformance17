@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.main.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["src/main/preload.ts", "src/shared/**/*"],
+  "exclude": ["node_modules", "dist", "src/renderer"]
+}

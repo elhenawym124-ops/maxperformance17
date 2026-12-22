@@ -57,25 +57,41 @@ export const AgentCockpitPage: React.FC<AgentCockpitPageProps> = ({ user, onLogo
     loadProducts();
   }, []);
 
+  const systemNotice = (text: string): ChatMessage => ({
+    id: `sys-${Date.now()}`,
+    sender: 'system',
+    text,
+    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  });
+
   const loadAgents = async () => {
-    if (window.electronAPI?.getAgents) {
-      const res = await window.electronAPI.getAgents();
-      if (res?.success && Array.isArray(res.agents) && res.agents.length > 0) {
-        setAgents(res.agents);
-        const first = res.agents[0];
-        setSelectedAgent(first);
-        setMessages([
-          {
-            id: 'init-1',
-            sender: 'agent',
-            agentSlug: first.slug,
-            text: `مرحباً بك في **MaxP Agent Studio** 🎯\nأنا **${first.name}** (${first.badge || 'فريق الوكلاء'})\n\n${first.description || 'أنا جاهز لمساعدتك في إدارة مهامك بكفاءة.'}\n\nاختر المنتج الذي ترغب بالعمل عليه من الأعلى أو اكتب أمرك مباشرة.`,
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            telemetry: { model: first.model, latencyMs: 380, tokensUsed: 120 },
-          },
-        ]);
-      }
+    if (!window.electronAPI?.getAgents) return;
+    const res = await window.electronAPI.getAgents();
+    if (res?.success && Array.isArray(res.agents) && res.agents.length > 0) {
+      setAgents(res.agents);
+      const first = res.agents[0];
+      setSelectedAgent(first);
+      setMessages([
+        {
+          id: 'init-1',
+          sender: 'agent',
+          agentSlug: first.slug,
+          text: `مرحباً بك في MaxP Agent Studio\nأنا ${first.name}${first.badge ? ` (${first.badge})` : ''}\n\n${first.description || 'أنا جاهز لمساعدتك في إدارة مهامك بكفاءة.'}\n\nاختر المنتج الذي ترغب بالعمل عليه من الأعلى أو اكتب أمرك مباشرة.`,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+      return;
     }
+    // Honest state: no invented fallback agents, no invented numbers.
+    setAgents([]);
+    setSelectedAgent(null);
+    setMessages([
+      systemNotice(
+        res?.success
+          ? 'لا يوجد وكلاء مفعّلون لشركتك حتى الآن. فعّل وكيلاً من المنصة ثم أعد فتح التطبيق.'
+          : `تعذر تحميل وكلاء شركتك: ${res?.error || 'خطأ غير معروف'}`,
+      ),
+    ]);
   };
 
   const loadProducts = async () => {
@@ -112,9 +128,8 @@ export const AgentCockpitPage: React.FC<AgentCockpitPageProps> = ({ user, onLogo
         id: `agt-switch-${Date.now()}`,
         sender: 'agent',
         agentSlug: agent.slug,
-        text: `تم تفعيل **${agent.name}** (${agent.badge || 'فريق الوكلاء'}).\n\n${agent.description || 'كيف يمكنني مساعدتك الآن؟'}`,
+        text: `تم تفعيل ${agent.name}${agent.badge ? ` (${agent.badge})` : ''}.\n\n${agent.description || 'كيف يمكنني مساعدتك الآن؟'}`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        telemetry: { model: agent.model, latencyMs: 250 },
       },
     ]);
   };

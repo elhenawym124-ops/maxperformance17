@@ -34,6 +34,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   openExternal: (url: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.OPEN_EXTERNAL, url),
 
+  // App
+  getAppVersion: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_VERSION),
+
   // Window Controls
   windowMinimize: () =>
     ipcRenderer.invoke(IPC_CHANNELS.WINDOW_MINIMIZE),
