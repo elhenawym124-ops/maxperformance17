@@ -1048,7 +1048,8 @@ END $$;
 SQL
 
 # Ensure the btree indexes behind the orders list itself (GET /orders-new/simple
-# without a search): newest carts, customers by phone, and the billing-hold check.
+# without a search): newest carts, customers by phone, the billing-hold check, and
+# the total order count (answered from the index alone).
 # On a 95k-order tenant those steps took ~1.5s of a 2.2s request (Server-Timing).
 # Kept here, not in the Prisma schema: `db push` would build them with a plain
 # CREATE INDEX that blocks writes. Same re-ensure and non-fatal rules as above.
@@ -1056,17 +1057,20 @@ echo "🚀 Ensuring orders list indexes..."
 drop_invalid_index idx_guest_carts_company_created
 drop_invalid_index idx_customers_company_phone
 drop_invalid_index idx_orders_company_billing_hold
+drop_invalid_index idx_orders_company_status_not_held
 sudo -u postgres psql -d maxp -v ON_ERROR_STOP=1 <<'SQL' || echo "⚠️ Orders list indexes FAILED — /orders stays slow (deploy continues)"
 SET statement_timeout = 0;
 SET lock_timeout = '30s';
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_guest_carts_company_created ON guest_carts ("companyId", "createdAt" DESC, id DESC);
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_customers_company_phone ON customers ("companyId", phone);
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_company_billing_hold ON orders ("companyId") WHERE "billingHoldAt" IS NOT NULL;
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_company_status_not_held ON orders ("companyId", status) WHERE "billingHoldAt" IS NULL;
 SELECT i.indexrelid::regclass AS orders_list_index, i.indisvalid AS valid, pg_size_pretty(pg_relation_size(i.indexrelid)) AS size
 FROM pg_index i
 WHERE i.indexrelid IN (to_regclass('public.idx_guest_carts_company_created'),
                        to_regclass('public.idx_customers_company_phone'),
-                       to_regclass('public.idx_orders_company_billing_hold'));
+                       to_regclass('public.idx_orders_company_billing_hold'),
+                       to_regclass('public.idx_orders_company_status_not_held'));
 SQL
 
 
