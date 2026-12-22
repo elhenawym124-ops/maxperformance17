@@ -439,3 +439,41 @@ async def test_get_flow_steps_and_approval_rejects_success_false():
         with pytest.raises(ValueError, match="META_PUBLISH_FAILED"):
             await execute_approved_action("draft_fail_1", AsyncMock())
     fake_repo.update_status.assert_awaited_once_with("draft_fail_1", status="failed")
+
+
+@pytest.mark.asyncio
+async def test_approval_service_approve_fails_on_tool_success_false():
+    from types import SimpleNamespace
+    from src.services.approval_service import ApprovalService
+    from src.tools.gateway import ToolResultStatus
+
+    svc = ApprovalService(AsyncMock())
+    approval = SimpleNamespace(
+        draft_id="draft_svc_fail_1",
+        status="pending",
+        action_type="growth_automation_manage",
+        company_id="comp_swan",
+        action_args={"action": "CREATE_META_TEMPLATE"},
+        thread_id="t1",
+        customer_id="u1",
+        approval_metadata={},
+    )
+    svc._repo = AsyncMock()
+    svc._repo.get_by_draft_id = AsyncMock(return_value=approval)
+    svc._repo.transition_status = AsyncMock(return_value=approval)
+    svc._repo.update_status = AsyncMock()
+    svc._notify = AsyncMock()
+
+    fake_gateway = AsyncMock()
+    fake_gateway.execute = AsyncMock(
+        return_value={"status": ToolResultStatus.SUCCESS, "result": {"success": False, "error": "REAL_BACKEND_400"}}
+    )
+    with (
+        patch("src.tools.gateway.gateway", fake_gateway),
+        patch("src.services.approval_service._log_approval_execution", new=AsyncMock()),
+    ):
+        out = await svc.approve("draft_svc_fail_1", decided_by="merchant")
+
+    assert out["status"] == "failed"
+    assert out["message"] == "REAL_BACKEND_400"
+    svc._repo.update_status.assert_awaited_with("draft_svc_fail_1", status="failed")

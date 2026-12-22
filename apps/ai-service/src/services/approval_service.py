@@ -430,6 +430,40 @@ class ApprovalService:
 
             result = gateway_result.get("result")
 
+            # Composite tools catch backend errors and return {"success": False, "error": ...}.
+            # Never mark an approval completed or report success when the tool itself failed.
+            if isinstance(result, dict) and result.get("success") is False:
+                err_msg = str(
+                    result.get("error")
+                    or result.get("message")
+                    or "Execution failed."
+                )
+                await self._repo.update_status(approval.draft_id, status="failed")
+                logger.error(
+                    "approval execution tool returned success=false",
+                    draft_id=approval.draft_id,
+                    action_type=approval.action_type,
+                    error=err_msg,
+                )
+                await _log_approval_execution(
+                    approval,
+                    company_id=approval.company_id,
+                    executed=False,
+                    error=err_msg,
+                )
+                await self._notify("approval.execution_failed", {
+                    "draft_id": approval.draft_id,
+                    "action_type": approval.action_type,
+                    "company_id": approval.company_id,
+                    "error": err_msg,
+                })
+                return {
+                    "draft_id": approval.draft_id,
+                    "status": "failed",
+                    "message": err_msg,
+                    "result": result,
+                }
+
             await self._repo.update_status(approval.draft_id, status="completed")
             logger.info("approval executed successfully", draft_id=approval.draft_id)
 
