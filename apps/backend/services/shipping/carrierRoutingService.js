@@ -38,6 +38,20 @@ function parseList(value) {
   return trimmed.split(/[,،\n]+/).map((v) => v.trim()).filter(Boolean);
 }
 
+// Rules repeat the same governorate names for every order, and normalizing one
+// is costly string matching (~0.1ms, thousands of calls per orders page). The
+// result depends only on the name, so compute it once.
+const ruleGovernorates = new Map();
+function normalizeRuleGovernorate(name) {
+  let normalized = ruleGovernorates.get(name);
+  if (normalized === undefined) {
+    normalized = normalizeGovernorateName(name) || name;
+    if (ruleGovernorates.size >= 2000) ruleGovernorates.clear();
+    ruleGovernorates.set(name, normalized);
+  }
+  return normalized;
+}
+
 function getCarrierRoutingPolicy(carrier = {}) {
   const settings = parseSettings(carrier.settings);
   const rawPriority = Number(settings.routingPriority);
@@ -46,7 +60,7 @@ function getCarrierRoutingPolicy(carrier = {}) {
   const coverageGovernorates = [
     ...new Set(
       parseList(settings.coverageGovernorates)
-        .map((name) => normalizeGovernorateName(name) || name)
+        .map(normalizeRuleGovernorate)
         .filter(Boolean),
     ),
   ];
@@ -181,6 +195,7 @@ module.exports = {
   DEFAULT_PRIORITY,
   parseSettings,
   parseList,
+  normalizeRuleGovernorate,
   getCarrierRoutingPolicy,
   selectCarrierForOrder,
   getTodayCarrierCounts,

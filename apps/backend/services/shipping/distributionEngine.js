@@ -12,6 +12,7 @@
 const {
   getCarrierRoutingPolicy,
   getTodayCarrierCounts,
+  normalizeRuleGovernorate,
   selectCarrierForOrder,
 } = require('./carrierRoutingService');
 const { normalizeGovernorateName } = require('../../utils/orderLocationNormalizer');
@@ -182,15 +183,11 @@ function groupMatchesScope(scopeRaw, order, ctx, { now = new Date(), timeZone = 
   const scope = parseJsonObject(scopeRaw);
   if (Object.keys(scope).length === 0) return true;
 
-  const includedGovs = normalizeList(scope.governorates ?? scope.includedGovernorates).map(
-    (name) => normalizeGovernorateName(name) || name,
-  );
+  const includedGovs = normalizeList(scope.governorates ?? scope.includedGovernorates).map(normalizeRuleGovernorate);
   if (includedGovs.length > 0) {
     if (!ctx.normalizedGovernorate || !includedGovs.includes(ctx.normalizedGovernorate)) return false;
   }
-  const excludedGovs = normalizeList(scope.excludedGovernorates).map(
-    (name) => normalizeGovernorateName(name) || name,
-  );
+  const excludedGovs = normalizeList(scope.excludedGovernorates).map(normalizeRuleGovernorate);
   if (excludedGovs.length > 0 && ctx.normalizedGovernorate && excludedGovs.includes(ctx.normalizedGovernorate)) {
     return false;
   }
