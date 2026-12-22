@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import secrets
@@ -54,6 +55,7 @@ from src.db.session import fresh_session, get_session
 from src.llm.agent_client_factory import build_provider_client_async
 from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL
 from src.pipeline.agent_scope import agent_scope
+from src.pipeline.live_events import live_listener
 from src.tools.registry import get_all_tools
 from src.services.model_resolver import resolver as model_resolver
 from src.workflows.approval import create_approval_draft
@@ -1243,37 +1245,34 @@ async def chat_with_agent_stream(body: AgentChatRequest):
         payload = {"type": event_type, "thread_id": thread_id, **data}
         return f"event: {event_type}\ndata: {json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
 
+    # Tools and reply text arrive here while the agent works; None = turn over.
+    events: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
+
+    async def _run() -> AgentChatResponse:
+        with live_listener(lambda event, data: events.put_nowait((event, data))):
+            async with fresh_session() as stream_session:
+                return await chat_with_agent(body, stream_session)
+
     async def _gen():
         yield _sse("run_started", {"agent_id": body.agent_id, "channel": body.channel or "dashboard"})
+        run = asyncio.create_task(_run())
+        run.add_done_callback(lambda _: events.put_nowait(None))
         try:
-            async with fresh_session() as stream_session:
-                resp = await chat_with_agent(body, stream_session)
+            while (event := await events.get()) is not None:
+                yield _sse(*event)
+            resp = run.result()
             tool_calls = resp.tool_calls or []
-            for idx, tc in enumerate(tool_calls):
-                if not isinstance(tc, dict):
-                    continue
-                t_name = str(tc.get("tool") or tc.get("name") or tc.get("action_type") or f"tool_{idx}")
-                yield _sse("tool_call_start", {"tool": t_name, "index": idx})
-                yield _sse("tool_call_end", {
-                    "tool": t_name,
-                    "index": idx,
-                    "status": tc.get("status", "success"),
-                })
-                if tc.get("draft_id"):
+            for tc in tool_calls:
+                if isinstance(tc, dict) and tc.get("draft_id"):
                     yield _sse("approval_required", {
                         "draft_id": tc.get("draft_id"),
-                        "action_type": tc.get("action_type") or t_name,
+                        "action_type": tc.get("action_type") or tc.get("tool") or tc.get("name"),
                         "action_args": tc.get("action_args") or tc.get("arguments") or {},
                     })
 
-            reply = resp.reply or ""
-            chunk_size = 48
-            for pos in range(0, len(reply), chunk_size):
-                yield _sse("text_delta", {"delta": reply[pos : pos + chunk_size]})
-
             yield _sse("run_finished", {
                 "status": resp.status,
-                "reply": reply,
+                "reply": resp.reply or "",
                 "error": resp.error,
                 "error_code": resp.error_code,
                 "draft_id": resp.draft_id,
@@ -1287,6 +1286,9 @@ async def chat_with_agent_stream(body: AgentChatRequest):
         except Exception as exc:
             logger.error("agent_chat_stream_failed", error=str(exc), agent_id=body.agent_id)
             yield _sse("run_error", {"error": "تعذر توليد رد من الوكيل — أعد المحاولة."})
+        finally:
+            # The merchant pressed stop or left: the agent must not keep working.
+            run.cancel()
 
     return StreamingResponse(
         _gen(),

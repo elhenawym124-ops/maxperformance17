@@ -4,6 +4,7 @@ import asyncio
 import json
 import re
 import time
+import uuid
 from decimal import Decimal
 from typing import Any
 
@@ -14,6 +15,7 @@ from src.guardrails.input import INPUT_GUARDRAILS
 from src.llm.client import LLMClient, ProviderResponse
 from src.tools.agent_budget import resolve_max_rounds, resolve_max_tool_calls
 from src.pipeline.context import PipelineContext
+from src.pipeline.live_events import LiveReply, emit_live, live_listener
 from src.pipeline.provider_errors import provider_error_result
 from src.skills.integration import _iter_allowed_skills_meta as _iter_skill_meta, get_skills_block
 from src.skills.registry import get_skill_registry
@@ -613,6 +615,16 @@ def _is_direct_write_tool(func_name: str) -> bool:
         return False
 
 
+async def _execute_tool_live(ctx: PipelineContext, registry: Any, tc: dict) -> dict:
+    """Execute one tool call, reporting its start and end to whoever is watching."""
+    step = {"tool": tc.get("function", {}).get("name", ""), "call_id": uuid.uuid4().hex[:8]}
+    emit_live("tool_call_start", **step)
+    with live_listener(None):
+        result = await _execute_one_tool(ctx, registry, tc)
+    emit_live("tool_call_end", **step, status=result.get("status", "error"))
+    return result
+
+
 async def _execute_tool_calls(ctx: PipelineContext, registry: Any, tool_calls: list[dict]) -> list[dict]:
     """Execute tool calls with read/write partitioning.
 
@@ -635,13 +647,13 @@ async def _execute_tool_calls(ctx: PipelineContext, registry: Any, tool_calls: l
 
     if parallel_idx:
         parallel_results = await asyncio.gather(
-            *[_execute_one_tool(ctx, registry, tool_calls[i]) for i in parallel_idx]
+            *[_execute_tool_live(ctx, registry, tool_calls[i]) for i in parallel_idx]
         )
         for i, res in zip(parallel_idx, parallel_results):
             results[i] = res
 
     for i in sequential_idx:
-        results[i] = await _execute_one_tool(ctx, registry, tool_calls[i])
+        results[i] = await _execute_tool_live(ctx, registry, tool_calls[i])
 
     return [r or {"tool": "unknown", "status": "error", "error": "tool result missing"} for r in results]
 
@@ -1568,6 +1580,16 @@ async def _prepare_google_cached_call(
     return None, messages
 
 
+async def _generate(ctx: PipelineContext, client: Any, gen_kwargs: dict[str, Any]) -> ProviderResponse:
+    """Run one model call, showing its text as it is written when someone is watching."""
+    live = LiveReply.start(ctx)
+    if live is None:
+        return await client.generate(**gen_kwargs)
+    response = await client.generate(**gen_kwargs, on_text=live.feed)
+    live.finish(response)
+    return response
+
+
 async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> ProviderResponse:
     """Make the primary LLM call with skills as available tools.
 
@@ -1682,7 +1704,7 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
     if reasoning_effort:
         gen_kwargs["reasoning_effort"] = reasoning_effort
 
-    response = await client.generate(**gen_kwargs)
+    response = await _generate(ctx, client, gen_kwargs)
     if getattr(response, "reasoning_content", None):
         ctx.reasoning_content = response.reasoning_content
     return response
@@ -1791,7 +1813,7 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
         gen_kwargs["reasoning_effort"] = reasoning_effort
 
     try:
-        response = await client.generate(**gen_kwargs)
+        response = await _generate(ctx, client, gen_kwargs)
     except Exception as raw_exc:
         err_low = str(raw_exc).lower()
         status_code = getattr(raw_exc, "status_code", None)
@@ -1838,7 +1860,7 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
                 next_provider=routing.provider,
                 next_key=routing.key_name,
             )
-            response = await retry_client.generate(**gen_kwargs)
+            response = await _generate(ctx, retry_client, gen_kwargs)
             ctx.llm_client = retry_client
         except Exception as retry_exc:
             logger.warning(

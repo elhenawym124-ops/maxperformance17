@@ -688,14 +688,18 @@ class LLMClient:
         if per_call_headers:
             extra_params["extra_headers"] = per_call_headers
 
-        response = await client.chat.completions.create(
-            model=target_model,
-            messages=body_messages,
-            temperature=opts.get("temperature"),
-            max_tokens=opts.get("max_tokens"),
-            top_p=opts.get("top_p"),
+        request = {
+            "model": target_model,
+            "messages": body_messages,
+            "temperature": opts.get("temperature"),
+            "max_tokens": opts.get("max_tokens"),
+            "top_p": opts.get("top_p"),
             **extra_params,
-        )
+        }
+        if opts.get("on_text"):
+            response = await self._stream_openai_compat(client, request, opts["on_text"])
+        else:
+            response = await client.chat.completions.create(**request)
 
         choice = response.choices[0]
         message = choice.message
@@ -774,6 +778,75 @@ class LLMClient:
             raw=response.model_dump(),
             finish_reason=finish_reason,
             reasoning_content=reasoning_content,
+        )
+
+    async def _stream_openai_compat(self, client: Any, request: dict[str, Any], on_text: Any) -> Any:
+        """Send ``request`` as a stream: text goes to ``on_text`` as it arrives.
+
+        Returns the assembled ChatCompletion, so the caller handles tool calls,
+        usage and reasoning exactly as it does for a non-streamed response.
+        """
+        import openai
+        from openai.types.chat import ChatCompletion
+
+        try:
+            stream = await client.chat.completions.create(
+                **request, stream=True, stream_options={"include_usage": True}
+            )
+        except (openai.BadRequestError, openai.UnprocessableEntityError) as exc:
+            # Not every gateway accepts stream_options or streamed tool calls.
+            logger.warning("llm_stream_rejected", provider=self.provider, model=self.model, error=str(exc)[:200])
+            return await client.chat.completions.create(**request)
+
+        text: list[str] = []
+        reasoning: list[str] = []
+        calls: dict[int, dict[str, Any]] = {}
+        head: dict[str, Any] = {}
+        usage: dict[str, Any] | None = None
+        finish_reason = None
+        async with stream:
+            async for chunk in stream:
+                head = head or {"id": chunk.id, "created": chunk.created, "model": chunk.model}
+                if chunk.usage is not None:
+                    usage = chunk.usage.model_dump()
+                if not chunk.choices:
+                    continue
+                choice = chunk.choices[0]
+                finish_reason = choice.finish_reason or finish_reason
+                delta = choice.delta
+                if delta is None:
+                    continue
+                if getattr(delta, "reasoning_content", None):
+                    reasoning.append(delta.reasoning_content)
+                if delta.content:
+                    text.append(delta.content)
+                    on_text(delta.content)
+                for part in delta.tool_calls or []:
+                    index = part.index if part.index is not None else len(calls)
+                    call = calls.setdefault(
+                        index, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}}
+                    )
+                    call["id"] = part.id or call["id"]
+                    if part.function:
+                        call["function"]["name"] += part.function.name or ""
+                        call["function"]["arguments"] += part.function.arguments or ""
+
+        return ChatCompletion.construct(
+            **head,
+            object="chat.completion",
+            usage=usage,
+            choices=[
+                {
+                    "index": 0,
+                    "finish_reason": finish_reason,
+                    "message": {
+                        "role": "assistant",
+                        "content": "".join(text),
+                        "tool_calls": [calls[i] for i in sorted(calls)] or None,
+                        "reasoning_content": "".join(reasoning) or None,
+                    },
+                }
+            ],
         )
 
     def _build_response_format(self, output_schema: Any) -> dict[str, Any]:

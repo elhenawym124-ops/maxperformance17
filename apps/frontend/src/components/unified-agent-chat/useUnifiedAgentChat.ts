@@ -37,6 +37,13 @@ function parseArgs(raw: unknown): Record<string, unknown> {
   return asRecord(raw);
 }
 
+function toolStatus(raw: unknown): UnifiedToolExecution["status"] {
+  const status = String(raw || "success").toLowerCase();
+  if (status === "awaiting_approval" || status === "pending_approval") return "awaiting_approval";
+  if (status === "failed") return "failed";
+  return status === "error" || status === "parse_error" ? "error" : "success";
+}
+
 function normalizeToolCalls(raw: unknown): UnifiedToolExecution[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -45,18 +52,9 @@ function normalizeToolCalls(raw: unknown): UnifiedToolExecution[] {
       const fn = asRecord(rec.function);
       const name = String(fn.name || rec.tool || rec.name || rec.action_type || "").trim();
       if (!name) return null;
-      const rawStatus = String(rec.status || "success").toLowerCase();
-      const status: UnifiedToolExecution["status"] =
-        rawStatus === "awaiting_approval" || rawStatus === "pending_approval"
-          ? "awaiting_approval"
-          : rawStatus === "failed"
-            ? "failed"
-            : rawStatus === "error" || rawStatus === "parse_error"
-              ? "error"
-              : "success";
       return {
         name,
-        status,
+        status: toolStatus(rec.status),
         draftId: rec.draft_id ? String(rec.draft_id) : undefined,
       } as UnifiedToolExecution;
     })
@@ -86,7 +84,6 @@ export function useUnifiedAgentChat({
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState<UnifiedAttachment[]>([]);
   const [sending, setSending] = useState(false);
-  const [activeToolName, setActiveToolName] = useState<string | null>(null);
   const [decidingId, setDecidingId] = useState<string | null>(null);
   const [historyReady, setHistoryReady] = useState(false);
   const [failedText, setFailedText] = useState<string | null>(null);
@@ -223,7 +220,6 @@ export function useUnifiedAgentChat({
       abortRef.current = null;
     }
     setSending(false);
-    setActiveToolName(null);
     setMessages((prev) =>
       prev.map((m) => (m.streaming ? { ...m, streaming: false, text: m.text || "تم إيقاف الرد." } : m)),
     );
@@ -248,7 +244,6 @@ export function useUnifiedAgentChat({
       setFailedText(null);
       setInput("");
       setSending(true);
-      setActiveToolName(null);
 
       const userMsgId = uid();
       const agentMsgId = uid();
@@ -365,9 +360,27 @@ export function useUnifiedAgentChat({
               setActiveId(sid);
               localStorage.setItem(storageKey, sid);
             } else if (type === "tool_call_start" && evt.tool) {
-              setActiveToolName(String(evt.tool));
+              const step: UnifiedToolExecution = {
+                name: String(evt.tool),
+                status: "running",
+                callId: String(evt.call_id || ""),
+              };
+              setMessages((prev) =>
+                prev.map((m) => (m.id === agentMsgId ? { ...m, toolCalls: [...(m.toolCalls ?? []), step] } : m)),
+              );
             } else if (type === "tool_call_end") {
-              setActiveToolName(null);
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === agentMsgId
+                    ? {
+                        ...m,
+                        toolCalls: m.toolCalls?.map((step) =>
+                          step.callId === evt.call_id ? { ...step, status: toolStatus(evt.status) } : step,
+                        ),
+                      }
+                    : m,
+                ),
+              );
             } else if (type === "approval_required" && evt.draft_id) {
               turnApprovals.push({
                 id: String(evt.draft_id),
@@ -375,13 +388,15 @@ export function useUnifiedAgentChat({
                 args: parseArgs(evt.action_args),
               });
             } else if (type === "text_delta" && typeof evt.delta === "string") {
-              streamedText += evt.delta;
+              // "replace" starts the text over: the draft shown so far was not the reply.
+              streamedText = evt.replace ? evt.delta : streamedText + evt.delta;
               setMessages((prev) =>
                 prev.map((m) => (m.id === agentMsgId ? { ...m, text: streamedText } : m)),
               );
             } else if (type === "run_finished") {
               gotFinished = true;
-              const finalReply = String(evt.reply || streamedText || "").trim();
+              // Only the server's reply counts: an empty one means the live draft was refused.
+              const finalReply = String(evt.reply ?? streamedText).trim();
               finalTools = normalizeToolCalls(evt.tool_calls);
               const status = String(evt.status || "ok");
               setMessages((prev) =>
@@ -423,6 +438,7 @@ export function useUnifiedAgentChat({
                 : m,
             ),
           );
+          setFailedText(text);
         }
         mergeApprovals(turnApprovals);
         refreshSessions().then((list) => list && setSessions(list));
@@ -440,7 +456,6 @@ export function useUnifiedAgentChat({
         setFailedText(text);
       } finally {
         abortRef.current = null;
-        setActiveToolName(null);
         setSending(false);
       }
     },
@@ -555,7 +570,8 @@ export function useUnifiedAgentChat({
     attachments,
     setAttachments,
     sending,
-    activeToolName,
+    activeToolName:
+      messages.find((m) => m.streaming)?.toolCalls?.find((step) => step.status === "running")?.name ?? null,
     decidingId,
     historyReady,
     failedText,

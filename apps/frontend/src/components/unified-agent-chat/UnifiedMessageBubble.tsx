@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getAgentToolLabel } from "@/lib/agentLabels";
 import AgentChatMessageBody from "../../pages/admin/agent-profiles/AgentChatMessageBody";
+import { LiveToolSteps } from "./LiveToolSteps";
 import { extractQuickActions } from "./roleStarters";
 import type { UnifiedChatMessage } from "./types";
 
@@ -162,8 +163,14 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
               : "border border-border/70 bg-muted/35 text-foreground",
           )}
         >
+          {message.streaming && toolCalls.length > 0 && (
+            <div className={cn(message.text && "mb-2 border-b border-border/50 pb-2")}>
+              <LiveToolSteps steps={toolCalls} />
+            </div>
+          )}
+
           {/* Tool execution transparency pill */}
-          {!isUser && toolCalls.length > 0 && (
+          {!isUser && !message.streaming && toolCalls.length > 0 && (
             <div className="mb-2 border-b border-border/50 pb-1.5">
               <button
                 type="button"
@@ -202,7 +209,7 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
             <span className="whitespace-pre-wrap">{message.text}</span>
           ) : message.text ? (
             <AgentChatMessageBody text={message.text} />
-          ) : (
+          ) : toolCalls.length > 0 ? null : (
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="size-1.5 rounded-full bg-primary animate-pulse" />
               جاري صياغة الرد...

@@ -141,7 +141,7 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   );
 }
 
-export default function AgentChatMessageBody({ text }: { text: string }) {
+function AgentChatMessageBody({ text }: { text: string }) {
   const blocks: React.ReactNode[] = [];
   const lines = text.split("\n");
   let items: string[] = [];
@@ -220,3 +220,6 @@ export default function AgentChatMessageBody({ text }: { text: string }) {
 
   return <div className="space-y-0.5">{blocks}</div>;
 }
+
+// A reply being written re-renders the chat many times a second: parse only the text that changed.
+export default React.memo(AgentChatMessageBody);

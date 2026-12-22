@@ -340,7 +340,7 @@ def _collect_known_tool_names(ctx: PipelineContext) -> set[str]:
     return names
 
 
-def _sanitize_final_text(ctx: PipelineContext, raw_text: str) -> str:
+def _sanitize_final_text(ctx: PipelineContext, raw_text: str, *, log: bool = True) -> str:
     """Apply protocol formatting cleanup, secret scrubbing, and tool-name sanitization."""
     txt = _strip_internal_tags(raw_text)
     txt = _BOLD_MD_RE.sub(r"\1", txt)
@@ -349,7 +349,7 @@ def _sanitize_final_text(ctx: PipelineContext, raw_text: str) -> str:
     txt = _SLOP_EMOJI_RE.sub("", txt)
 
     txt, scrubbed_risks = _scrub_output_risks(txt)
-    if scrubbed_risks:
+    if scrubbed_risks and log:
         logger.warning("output_risks_scrubbed", risks=scrubbed_risks)
 
     try:
@@ -357,7 +357,7 @@ def _sanitize_final_text(ctx: PipelineContext, raw_text: str) -> str:
 
         known_tools = _collect_known_tool_names(ctx)
         txt, scrubbed_tools = scrub_tool_names(txt, known_tools)
-        if scrubbed_tools:
+        if scrubbed_tools and log:
             logger.info("reply_tool_names_scrubbed", names=scrubbed_tools)
     except Exception as scrub_err:
         logger.warning("reply_tool_names_scrub_failed", error=str(scrub_err))

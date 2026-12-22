@@ -6,6 +6,8 @@ export interface UnifiedToolExecution {
   name: string;
   status: "running" | "success" | "failed" | "awaiting_approval" | "error";
   draftId?: string;
+  /** Pairs a live step's start with its end. */
+  callId?: string;
 }
 
 export interface UnifiedAttachment {
