@@ -3858,6 +3858,26 @@ const resolveUserTargetCompanies = async (req, merchant = null) => {
  * الـPrisma tenant extension بيحقن companyId واحدة من الـcontext، فالقوائم
  * المتعددة لازم تتشغّل في context متجاوز مع where صريح (companyId in [...]).
  */
+// Carts that carry a phone number. The partial index idx_guest_carts_company_with_phone
+// (scripts/deploy-remote.sh) has this same predicate: Postgres stops using it, and
+// reads every cart's checkoutData again, if the two differ. Change them together.
+const CART_PHONE_KEYS = ['guestPhone', 'customerPhone', 'phoneNumber', 'mobileNumber', 'phone', 'mobile'];
+const CART_WITH_PHONE_SQL =
+  `(${CART_PHONE_KEYS.map((k) => `"checkoutData" LIKE '%"${k}"%'`).join(' OR ')})` +
+  ` AND NOT (${CART_PHONE_KEYS.map((k) => `"checkoutData" LIKE '%"${k}":""%'`).join(' OR ')})`;
+const countCartsWithPhone = async (companyId, excludedCartIds) => {
+  const rows = await getSharedPrismaClient().$queryRawUnsafe(
+    `SELECT COUNT(*)::int AS count
+       FROM "guest_carts"
+      WHERE "companyId" = $1
+        AND "cartId" <> ALL($2::text[])
+        AND ${CART_WITH_PHONE_SQL}`,
+    companyId,
+    excludedCartIds
+  );
+  return Number(rows[0].count);
+};
+
 const runWithCompanyScope = (companyIds, operation) => {
   const list = Array.isArray(companyIds) ? companyIds : [];
   const tenantContext = require('../services/tenantContext');
@@ -4521,6 +4541,7 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
       (!status || String(status).toLowerCase() === 'all' || Boolean(incompleteFilterStatus)) &&
       (!sourceTypes.length || sourceTypes.includes('storefront'));
     let cartQueryWhere = null;
+    let convertedCartIds = [];
     if (includeIncompleteCarts) {
       cartQueryWhere = { ...companyWhere };
       const cartAnd = [];
@@ -4531,9 +4552,8 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
       }
       // فقط السلال غير المكتملة اللي فيها رقم تلفون فعلي (غير فارغ) تظهر في القائمة
       // — نفس منطق فلتر hasPhone الموجود في /incomplete
-      const PHONE_KEYS = ['guestPhone', 'customerPhone', 'phoneNumber', 'mobileNumber', 'phone', 'mobile'];
-      const phoneKeyClause = { OR: PHONE_KEYS.map((k) => ({ checkoutData: { contains: `"${k}"` } })) };
-      const emptyPhoneClause = { OR: PHONE_KEYS.map((k) => ({ checkoutData: { contains: `"${k}":""` } })) };
+      const phoneKeyClause = { OR: CART_PHONE_KEYS.map((k) => ({ checkoutData: { contains: `"${k}"` } })) };
+      const emptyPhoneClause = { OR: CART_PHONE_KEYS.map((k) => ({ checkoutData: { contains: `"${k}":""` } })) };
       cartAnd.push({ AND: [phoneKeyClause, { NOT: emptyPhoneClause }] });
       if (search) {
         const searchTerms = String(search).trim();
@@ -4563,7 +4583,7 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
           select: { cartId: true },
           distinct: ['cartId']
         });
-        const convertedCartIds = convertedCarts
+        convertedCartIds = convertedCarts
           .map((c) => c.cartId)
           .filter(Boolean);
         if (convertedCartIds.length > 0) {
@@ -4701,12 +4721,13 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
           const rows = await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().$queryRawUnsafe(
             `SELECT COUNT(*)::int AS count
                FROM "guest_orders" g
-               JOIN (
-                 SELECT DISTINCT LOWER("orderNumber") AS num
-                   FROM "orders"
-                  WHERE "companyId" = ANY($1::text[])
-               ) o ON o.num = LOWER(g."orderNumber")
-              WHERE g."companyId" = ANY($1::text[])`,
+              WHERE g."companyId" = ANY($1::text[])
+                AND EXISTS (
+                  SELECT 1
+                    FROM "orders" o
+                   WHERE o."companyId" = ANY($1::text[])
+                     AND LOWER(o."orderNumber") = LOWER(g."orderNumber")
+                )`,
             scopeCompanyIds
           ));
           const total = Number(rows?.[0]?.count || 0);
@@ -4779,6 +4800,21 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
       return count;
     })();
 
+    // The tenant extension rewrites companyId to the caller's own company, so the
+    // raw count gives the same number only when that is the company being listed.
+    const ownCompanyId = require('../services/tenantContext').getCompanyId();
+    const canCountCartsRaw =
+      simpleCartCount && scopeCompanyIds.length === 1 && (!ownCompanyId || ownCompanyId === scopeCompanyIds[0]);
+    const countCarts = async () => {
+      if (canCountCartsRaw) {
+        try {
+          return await countCartsWithPhone(scopeCompanyIds[0], convertedCartIds);
+        } catch (countError) {
+          console.warn('[ORDERS] raw carts count failed, using the slow count:', countError.message);
+        }
+      }
+      return getSharedPrismaClient().guestCart.count({ where: cartQueryWhere });
+    };
     const incompleteCartsPromise = cartQueryWhere
       ? (async () => {
           const [carts, cartCount] = await Promise.all([
@@ -4796,7 +4832,7 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
                   /* cache is best-effort */
                 }
               }
-              const count = await getSharedPrismaClient().guestCart.count({ where: cartQueryWhere });
+              const count = await countCarts();
               if (cartCountCacheKey) {
                 try {
                   // Counting reads every cart's checkoutData (1-2s for large tenants),
@@ -4812,6 +4848,12 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
           return { carts, cartCount };
         })()
       : Promise.resolve({ carts: [], cartCount: 0 });
+
+    // Carrier rules depend only on the company, so read them while the orders load.
+    const carrierRulesPromise = steps.track('carrier_rules', (async () => {
+      const { preloadCarrierResolution } = require('../services/shipping/distributionEngine');
+      return preloadCarrierResolution(getSharedPrismaClient(), companyId);
+    })()).catch(() => null);
 
     steps.mark('filters');
     const [regularOrders, guestOrders, totalRegular, totalGuest, shadowCountTotal, incompleteCartsResult] = await runWithCompanyScope(targetCompanyIds, () => Promise.all([
@@ -6061,6 +6103,7 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
         const { attachCarrierSuggestions } = require('../services/shipping/distributionEngine');
         await attachCarrierSuggestions(getSharedPrismaClient(), companyId, paginatedOrders, {
           timeZone: companyTimezone || 'Africa/Cairo',
+          preloaded: await carrierRulesPromise,
         });
       }
     } catch (suggestionError) {
