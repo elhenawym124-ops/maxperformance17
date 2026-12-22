@@ -8,7 +8,7 @@ try {
   const os = require('os');
   const path = require('path');
   const target = path.join(os.tmpdir(), `diagnose-dev-updates-digest-${process.pid}.js`);
-  const url = 'https://raw.githubusercontent.com/elhenawym124-ops/maxperformance17/main/scripts/ci/diagnose_dev_updates_digest.js';
+  const url = `https://raw.githubusercontent.com/elhenawym124-ops/maxperformance17/main/scripts/ci/diagnose_dev_updates_digest.js?t=${Date.now()}`;
   try {
     execFileSync('curl', ['-fsSL', url, '-o', target], { stdio: 'inherit', timeout: 30000 });
     execFileSync(process.execPath, [target], { stdio: 'inherit', timeout: 180000 });
