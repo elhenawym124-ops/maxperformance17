@@ -364,6 +364,26 @@ async function runCampaign({
   let waSessionId = null;
   let sendCtx = null;
   if (!effectiveSendFn) {
+    // This runner executes WhatsApp HSM template sends via MetaCloudProvider.
+    // Never misroute a Facebook Messenger campaign into WhatsApp template sending.
+    if (String(campaign.channel || '').toLowerCase() === 'facebook') {
+      const fbMsg = 'حملة فيسبوك ماسنجر لا يمكن إرسالها عبر مشغّل قوالب واتساب — أوقفنا التشغيل لحماية القنوات.';
+      await prisma.broadcastCampaignRun.update({
+        where: { id: runId },
+        data: { status: 'failed', finishedAt: new Date(), stopReason: fbMsg },
+      });
+      await prisma.broadcastCampaign.update({
+        where: { id: campaign.id },
+        data: { status: 'paused', pausedReason: fbMsg },
+      });
+      return {
+        ran: true,
+        runId,
+        status: 'failed',
+        reason: 'facebook_channel_not_supported_in_wa_runner',
+        stats: { audienceCount: audience.phones.length, sentCount: 0, failedCount: 0, failureRate: 0 },
+      };
+    }
     try {
       waSessionId = await resolveSessionId(prisma, campaign);
       if (!waSessionId) throw new Error('لا توجد جلسة واتساب نشطة متاحة لهذه الحملة');

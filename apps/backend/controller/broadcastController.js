@@ -528,7 +528,10 @@ exports.updateCampaign = async (req, res) => {
     console.log('✏️ [UPDATE CAMPAIGN] بدء تحديث الحملة');
     const companyId = req.user.companyId;
     const { campaignId } = req.params;
-    const updateData = req.body;
+    const updateData = { ...req.body };
+    if (Array.isArray(updateData.blockedWords)) {
+      updateData.blockedWords = JSON.stringify(updateData.blockedWords);
+    }
     console.log(`🔍 [UPDATE CAMPAIGN] معرف الشركة: ${companyId}, معرف الحملة: ${campaignId}`);
     console.log('📝 [UPDATE CAMPAIGN] بيانات التحديث:', Object.keys(updateData));
 
@@ -1848,7 +1851,7 @@ exports.getSettings = async (req, res) => {
           requireApprovalForHighVolume: false,
           highVolumeThreshold: 1000,
           enableContentFiltering: false,
-          blockedWords: [],
+          blockedWords: '[]',
           messagesPerMinute: 60,
           messagesPerHour: 1000,
           messagesPerDay: 10000,
@@ -1883,7 +1886,10 @@ exports.updateSettings = async (req, res) => {
   try {
     console.log('🔧 [UPDATE SETTINGS] بدء تحديث إعدادات البرودكاست');
     const companyId = req.user.companyId;
-    const updateData = req.body;
+    const updateData = { ...req.body };
+    if (Array.isArray(updateData.blockedWords)) {
+      updateData.blockedWords = JSON.stringify(updateData.blockedWords);
+    }
     console.log(`🔍 [UPDATE SETTINGS] معرف الشركة: ${companyId}`);
     console.log('📝 [UPDATE SETTINGS] بيانات التحديث:', Object.keys(updateData));
 
