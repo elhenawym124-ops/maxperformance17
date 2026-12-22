@@ -331,6 +331,7 @@ if [ -f "$DEPLOY_STAGING/ai-service.tar.gz" ]; then
   sudo rsync -a --delete \
     --exclude .env \
     --exclude .venv \
+    --exclude ".last_*" \
     "$DEPLOY_STAGING/ai_service_extract/ai-service/" /var/www/ai-service/
 
   if [ -f "/tmp/ai_service_env_backup.env" ]; then
@@ -357,12 +358,17 @@ if [ -f "$DEPLOY_STAGING/ai-service.tar.gz" ]; then
   fi
 
   cd /var/www/ai-service
-  if [ "${AI_CHANGED:-true}" = "true" ] || [ ! -d ".venv" ]; then
+  # AI_CHANGED only covers the files of the last push: a superseded or failed push
+  # would lose these steps. The hash is that of the last source that completed them.
+  AI_HASH=$(cd "$DEPLOY_STAGING/ai_service_extract/ai-service" && find . -type f -exec sha256sum {} + | sort | sha256sum | awk '{print $1}')
+  if [ "${AI_CHANGED:-true}" = "true" ] || [ ! -d ".venv" ] || [ "$(cat .last_ai_service_hash 2>/dev/null)" != "$AI_HASH" ]; then
+    AI_STEPS_OK=true
     echo "🐍 Installing/updating Python dependencies..."
     "$UV_BIN" sync --frozen 2>&1 | tail -5
+    [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "⚠️ uv sync failed (non-fatal)"; AI_STEPS_OK=false; }
 
     echo "🗄️ Running ai-service database migrations..."
-    "$UV_BIN" run alembic upgrade head 2>&1 || echo "⚠️ Migration failed (non-fatal)"
+    "$UV_BIN" run alembic upgrade head 2>&1 || { echo "⚠️ Migration failed (non-fatal)"; AI_STEPS_OK=false; }
 
     # NOTE: agent-template seeding intentionally runs AFTER the backend tarball is
     # synced (search "🌱 Seeding agent templates"). Seeding here reads
@@ -370,7 +376,13 @@ if [ -f "$DEPLOY_STAGING/ai-service.tar.gz" ]; then
     # agent contract was seeded one deploy late.
 
     echo "📋 Migrating custom_instructions to PERSONA.md..."
-    "$UV_BIN" run python -m scripts.migrate_custom_instructions_to_persona 2>&1 || echo "⚠️ Migration skipped (non-fatal)"
+    "$UV_BIN" run python -m scripts.migrate_custom_instructions_to_persona 2>&1 || { echo "⚠️ Migration skipped (non-fatal)"; AI_STEPS_OK=false; }
+
+    if [ "$AI_STEPS_OK" = "true" ]; then
+      echo "$AI_HASH" > .last_ai_service_hash
+    else
+      rm -f .last_ai_service_hash # retry on the next deploy
+    fi
   else
     echo "⚡ AI service dependencies unchanged — skipping uv sync & migrations"
   fi
@@ -1083,8 +1095,9 @@ SQL
 
 # Step 7.5: Sync file-defined marketplace apps/bundles into DB before the app boots.
 # This keeps production (CATALOG_SOURCE=db) from hiding newly shipped catalog entries.
-# Skipped when the workflow already determined no catalog files changed (saves ~30s).
-if [ "${CATALOG_CHANGED:-true}" = "true" ]; then
+# Skipped when no catalog file changed since the last deploy that completed this step (saves ~30s).
+CATALOG_HASH=$(find catalog/marketplace prisma/seeds -type f -exec sha256sum {} + | sort | sha256sum | awk '{print $1}')
+if [ "${CATALOG_CHANGED:-true}" = "true" ] || [ "$(cat .last_catalog_hash 2>/dev/null)" != "$CATALOG_HASH" ]; then
   echo "🧩 Syncing missing marketplace catalog entries..."
   NODE_ENV=production timeout 600 npm run catalog:sync-target -- --only-missing --fail-on-missing || {
       echo "❌ Marketplace catalog sync failed or left unresolved catalog entries"
@@ -1138,6 +1151,7 @@ if [ "${CATALOG_CHANGED:-true}" = "true" ]; then
     echo "❌ [FATAL] deactivate_old_marketplace_apps.js failed — aborting deployment (seed fail-closed)"
     exit 1
   }
+  echo "$CATALOG_HASH" > .last_catalog_hash
 else
   echo "ℹ️ Skipping marketplace catalog sync (no catalog files changed)"
 fi
