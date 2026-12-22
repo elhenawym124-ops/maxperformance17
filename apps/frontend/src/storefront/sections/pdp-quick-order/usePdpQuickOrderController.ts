@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useCheckoutStore } from '../../store/useCheckoutStore';
+import { useCheckoutStore, withoutIpPrefill } from '../../store/useCheckoutStore';
 import { usePdpSelectionStore } from '../../store/usePdpSelectionStore';
 import { useQuantityOfferSelectionStore } from '../../store/useQuantityOfferSelectionStore';
 import { useCartStore } from '../../store/useCartStore';
@@ -14,6 +14,7 @@ import {
 import type { AutoFillAddressPatch } from '../../components/CustomerLocationPicker';
 import { getGovernorateByName } from '../../../constants/egyptGovernorates';
 import { useIpGovernorateDetection } from '../../hooks/useIpGovernorateDetection';
+import { markGovernorateChosen } from '../../utils/ipGovernorate';
 import { getCompanyId, storefrontApi } from '../../../utils/storefrontApi';
 import { resolvePreviewThemeId } from '../../preview/previewContext';
 import { getOrderAttributionPayload } from '../../utils/orderAttribution';
@@ -336,14 +337,17 @@ export const usePdpQuickOrderController = ({
   };
 
   const handleLocationAddressAutoFill = (patch: AutoFillAddressPatch) => {
+    const current = useCheckoutStore.getState();
+    const known = withoutIpPrefill(current.formData, current.ipPrefill);
     const updates: Record<string, string> = {};
-    if (patch.address && !formData.address?.trim()) {
+    if (patch.address && !known.address?.trim()) {
       updates.address = patch.address;
     }
-    if (patch.city && !formData.city?.trim()) {
+    if (patch.city && !known.city?.trim()) {
       updates.city = patch.city;
     }
-    if (patch.governorate && !formData.governorate?.trim()) {
+    if (patch.governorate && !known.governorate?.trim()) {
+      markGovernorateChosen();
       updates.governorate = patch.governorate;
     }
     if (Object.keys(updates).length > 0) {
@@ -638,9 +642,7 @@ export const usePdpQuickOrderController = ({
     >,
   ) => {
     const { name, value } = event.target;
-    if (name === 'governorate' && typeof window !== 'undefined' && window.sessionStorage) {
-      window.sessionStorage.setItem('sf-gov-manual-selection', 'true');
-    }
+    if (name === 'governorate') markGovernorateChosen();
     updateFormData({ [name]: value });
   };
 

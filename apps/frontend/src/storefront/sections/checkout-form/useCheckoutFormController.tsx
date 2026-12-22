@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useCheckoutStore } from '../../store/useCheckoutStore';
+import { useCheckoutStore, withoutIpPrefill } from '../../store/useCheckoutStore';
 import { useCartStore } from '../../store/useCartStore';
 import { storefrontApi } from '../../../utils/storefrontApi';
 import { useStorefrontTheme } from '../../engine/ThemeProvider';
 import { isKhemetLuxeTheme } from '../../utils/navigationGuards';
 import { useTierProgress } from '../../hooks/useTierProgress';
+import { markGovernorateChosen } from '../../utils/ipGovernorate';
 import type { CustomerLocationData } from '../../utils/locationCaptureSettings';
 import type { AutoFillAddressPatch } from '../../components/CustomerLocationPicker';
 import { useActiveThemePreviewDataset } from '../../hooks/useActiveThemePreviewDataset';
@@ -19,7 +20,7 @@ import {
 } from './checkoutFormHelpers';
 
 export const useCheckoutFormController = ({ section, settings }: CheckoutFormProps) => {
-  const { formData, updateFormData, setPaymentMethod, setPendingCouponCode } = useCheckoutStore();
+  const { formData, ipPrefill, updateFormData, setPaymentMethod, setPendingCouponCode } = useCheckoutStore();
   const { items: cartItems, restoreItems } = useCartStore();
   const previewDataset = useActiveThemePreviewDataset();
   const sampleProduct = previewDataset?.products?.[0];
@@ -51,21 +52,24 @@ export const useCheckoutFormController = ({ section, settings }: CheckoutFormPro
 
   const handleLocationAddressAutoFill = useCallback(
     (patch: AutoFillAddressPatch) => {
+      const current = useCheckoutStore.getState();
+      const known = withoutIpPrefill(current.formData, current.ipPrefill);
       const updates: Record<string, string> = {};
-      if (patch.address && !formData.address?.trim()) {
+      if (patch.address && !known.address?.trim()) {
         updates.address = patch.address;
       }
-      if (patch.city && !formData.city?.trim()) {
+      if (patch.city && !known.city?.trim()) {
         updates.city = patch.city;
       }
-      if (patch.governorate && !formData.governorate?.trim()) {
+      if (patch.governorate && !known.governorate?.trim()) {
+        markGovernorateChosen();
         updates.governorate = patch.governorate;
       }
       if (Object.keys(updates).length > 0) {
         updateFormData(updates);
       }
     },
-    [formData.address, formData.city, formData.governorate, updateFormData],
+    [updateFormData],
   );
 
   // استرجاع السلة وبيانات العميل تلقائياً عند فتح رابط واتساب (?recoverCart=...)
@@ -89,6 +93,7 @@ export const useCheckoutFormController = ({ section, settings }: CheckoutFormPro
       }
 
       if (checkoutData && typeof checkoutData === 'object') {
+        if (checkoutData.governorate) markGovernorateChosen();
         updateFormData({
           ...(checkoutData.customerName ? { customerName: checkoutData.customerName } : {}),
           ...(checkoutData.phone ? { phone: checkoutData.phone } : {}),
@@ -160,6 +165,7 @@ export const useCheckoutFormController = ({ section, settings }: CheckoutFormPro
     event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
   ) => {
     const { name, value } = event.target;
+    if (name === 'governorate') markGovernorateChosen();
     updateFormData({ [name]: value });
   };
 
@@ -180,22 +186,24 @@ export const useCheckoutFormController = ({ section, settings }: CheckoutFormPro
   );
 
   useEffect(() => {
-    if (formData.governorate?.trim()) {
+    const known = withoutIpPrefill(formData, ipPrefill);
+    if (known.governorate?.trim()) {
       return;
     }
 
     const timer = setTimeout(() => {
-      const detectedFromCity = detectGovernorate(formData.city || '');
-      const detectedFromAddress = detectGovernorate(formData.address || '');
+      const detectedFromCity = detectGovernorate(known.city || '');
+      const detectedFromAddress = detectGovernorate(known.address || '');
       const detectedGovernorate = detectedFromCity || detectedFromAddress;
 
       if (detectedGovernorate) {
+        markGovernorateChosen();
         updateFormData({ governorate: detectedGovernorate });
       }
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [detectGovernorate, formData.address, formData.city, formData.governorate, updateFormData]);
+  }, [detectGovernorate, formData.address, formData.city, formData.governorate, ipPrefill, updateFormData]);
 
   const inputClassName =
     isWomenFashionCheckout

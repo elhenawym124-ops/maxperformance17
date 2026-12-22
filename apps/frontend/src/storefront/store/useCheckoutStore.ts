@@ -57,8 +57,16 @@ export interface StorefrontTierProgress {
   loyaltySystem: string;
 }
 
+/** What the visitor's IP prefilled; an empty city means the lookup did not fill it. */
+export interface IpPrefill {
+  governorate: string;
+  city: string;
+}
+
 interface CheckoutStore {
   formData: CheckoutFormData;
+  /** Set while the governorate is still only a guess from the visitor's IP. */
+  ipPrefill: IpPrefill | null;
   paymentMethod: 'cod' | 'card' | 'wallet';
   appliedCoupon: AppliedCheckoutCoupon | null;
   pendingCouponCode: string | null;
@@ -66,6 +74,7 @@ interface CheckoutStore {
 
   // Actions
   updateFormData: (data: Partial<CheckoutFormData>) => void;
+  prefillFromIp: (governorate: string, city: string | null) => void;
   setPaymentMethod: (method: 'cod' | 'card' | 'wallet') => void;
   setAppliedCoupon: (coupon: AppliedCheckoutCoupon | null) => void;
   setPendingCouponCode: (code: string | null) => void;
@@ -85,19 +94,57 @@ const initialFormData: CheckoutFormData = {
   customerLocation: null,
 };
 
+/** The form with the IP guess blanked out, i.e. only what better sources filled in. */
+export const withoutIpPrefill = (
+  formData: CheckoutFormData,
+  ipPrefill: IpPrefill | null | undefined,
+): CheckoutFormData =>
+  ipPrefill
+    ? {
+        ...formData,
+        governorate: "",
+        city: formData.city === ipPrefill.city ? "" : formData.city,
+      }
+    : formData;
+
 export const useCheckoutStore = create<CheckoutStore>()(
   persist(
     (set) => ({
       formData: initialFormData,
+      ipPrefill: null,
       paymentMethod: 'cod',
       appliedCoupon: null,
       pendingCouponCode: null,
       tierProgress: null,
 
       updateFormData: (data) => {
-        set((state) => ({
-          formData: { ...state.formData, ...data },
-        }));
+        set((state) => {
+          if (data.governorate === undefined) {
+            return { formData: { ...state.formData, ...data } };
+          }
+          // Any governorate set here outranks the IP guess; a different one also
+          // makes the guessed city wrong.
+          const base =
+            data.governorate === state.ipPrefill?.governorate
+              ? state.formData
+              : withoutIpPrefill(state.formData, state.ipPrefill);
+          return { formData: { ...base, ...data }, ipPrefill: null };
+        });
+      },
+
+      prefillFromIp: (governorate, city) => {
+        set((state) => {
+          const known = withoutIpPrefill(state.formData, state.ipPrefill);
+          const guessedCity = known.city?.trim() ? "" : city || "";
+          return {
+            formData: {
+              ...known,
+              governorate,
+              ...(guessedCity ? { city: guessedCity } : {}),
+            },
+            ipPrefill: { governorate, city: guessedCity },
+          };
+        });
       },
 
       setPaymentMethod: (method) => {
@@ -121,7 +168,7 @@ export const useCheckoutStore = create<CheckoutStore>()(
       },
 
       resetCheckout: () => {
-        set({ formData: initialFormData, paymentMethod: 'cod', appliedCoupon: null, pendingCouponCode: null, tierProgress: null });
+        set({ formData: initialFormData, ipPrefill: null, paymentMethod: 'cod', appliedCoupon: null, pendingCouponCode: null, tierProgress: null });
       },
     }),
     {

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useCheckoutStore } from "../store/useCheckoutStore";
-import { detectGovernorateByIp } from "../utils/ipGovernorate";
+import { CHOSEN_GOVERNORATE_KEY, detectGovernorateByIp } from "../utils/ipGovernorate";
 
 /**
  * Pre-selects the customer's governorate from their IP as soon as the
@@ -21,7 +21,7 @@ export const useIpGovernorateDetection = (
     const { formData } = useCheckoutStore.getState();
     const isManuallySelected =
       typeof window !== "undefined" &&
-      window.sessionStorage?.getItem("sf-gov-manual-selection") === "true";
+      window.sessionStorage?.getItem(CHOSEN_GOVERNORATE_KEY) === "true";
     if (formData?.governorate?.trim() && isManuallySelected) return;
 
     let active = true;
@@ -36,7 +36,7 @@ export const useIpGovernorateDetection = (
         const current = useCheckoutStore.getState().formData;
         const isManuallySelected =
           typeof window !== "undefined" &&
-          window.sessionStorage?.getItem("sf-gov-manual-selection") === "true";
+          window.sessionStorage?.getItem(CHOSEN_GOVERNORATE_KEY) === "true";
 
         const isCairoDefault =
           current.governorate === "Cairo" ||
@@ -49,10 +49,7 @@ export const useIpGovernorateDetection = (
           !current.governorate?.trim() ||
           (!isManuallySelected && isCairoDefault && isDifferentThanTarget)
         ) {
-          useCheckoutStore.getState().updateFormData({
-            governorate,
-            ...(city ? { city } : {}),
-          });
+          useCheckoutStore.getState().prefillFromIp(governorate, city);
         }
       });
     };

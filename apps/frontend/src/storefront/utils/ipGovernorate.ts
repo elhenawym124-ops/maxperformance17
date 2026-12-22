@@ -13,6 +13,19 @@ import { EGYPT_GOVERNORATES, getGovernorateByName } from "../../constants/egyptG
 const GEO_API_URL = "https://ipwho.is/";
 const CACHE_KEY = "sf-ip-governorate";
 const SESSION_ATTEMPTED_KEY = "sf-ip-governorate-attempted";
+export const CHOSEN_GOVERNORATE_KEY = "sf-gov-manual-selection";
+
+/**
+ * Remembers that the governorate came from the customer (picked, typed address,
+ * shared location), so a late IP result or a reload never replaces it.
+ */
+export const markGovernorateChosen = (): void => {
+  try {
+    window.sessionStorage.setItem(CHOSEN_GOVERNORATE_KEY, "true");
+  } catch {
+    // Ignore storage failures.
+  }
+};
 
 export interface IpGovernorateResult {
   governorate: string | null;
