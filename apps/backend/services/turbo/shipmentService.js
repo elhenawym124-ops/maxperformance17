@@ -36,6 +36,11 @@ function cleanEgyptianPhone(raw) {
   return (digits.startsWith('01') && digits.length === 11) ? digits : null;
 }
 
+function subtractPaidDeposit(amount, { codDepositPaid, codDepositAmount }) {
+  const deposit = codDepositPaid ? Number(codDepositAmount) || 0 : 0;
+  return deposit > 0 ? Number(Math.max(0, amount - deposit).toFixed(2)) : amount;
+}
+
 function matchBestAreaFromTurboList(areas, candidateArea, fullAddressText, govName) {
   if (!Array.isArray(areas) || areas.length === 0) {
     return candidateArea || govName || 'المركز الرئيسي';
@@ -384,10 +389,7 @@ class ShipmentService {
       const isExplicitPrepaid = ['PAID', 'PREPAID'].includes(methodStr) && !isUnpaidStatus;
       const isLegacyImplicitPrepaid = !paymentStatusStr && ['PAID', 'PREPAID', 'PAYMOB', 'FAWRY', 'ONLINE', 'CARD', 'CREDIT_CARD', 'VISA'].includes(methodStr);
       const isPrepaid = isPaidStatus || isExplicitPrepaid || isLegacyImplicitPrepaid;
-      let codAmount = (isOrderVal === 2 || isPrepaid) ? 0 : parseFloat(totalValue || orderData.total || 0);
-      if (codAmount > 0 && orderData.codDepositPaid && Number(orderData.codDepositAmount) > 0) {
-        codAmount = Math.max(0, codAmount - Number(orderData.codDepositAmount));
-      }
+      const codAmount = (isOrderVal === 2 || isPrepaid) ? 0 : subtractPaidDeposit(parseFloat(totalValue || orderData.total || 0), orderData);
 
       const finalTurboNotes = cleanShippingNotes(notes || `Order #${orderNumber}`, undefined, secondPhone);
 
@@ -606,7 +608,7 @@ class ShipmentService {
       const isExplicitPrepaid = ['PAID', 'PREPAID'].includes(methodStr) && !isUnpaidStatus;
       const isLegacyImplicitPrepaid = !paymentStatusStr && ['PAID', 'PREPAID', 'PAYMOB', 'FAWRY', 'ONLINE', 'CARD', 'CREDIT_CARD', 'VISA'].includes(methodStr);
       const isPrepaid = isPaidStatus || isExplicitPrepaid || isLegacyImplicitPrepaid;
-      const codAmount = (isOrderVal === 2 || isPrepaid) ? 0 : totalValue;
+      const codAmount = (isOrderVal === 2 || isPrepaid) ? 0 : subtractPaidDeposit(totalValue, formattedData);
       let rawPhoneDigits = String(formattedData.customerPhone || '').replace(/\D/g, '');
       let validPhone = rawPhoneDigits;
       if (validPhone.startsWith('20') && validPhone.length === 12) validPhone = validPhone.slice(2);

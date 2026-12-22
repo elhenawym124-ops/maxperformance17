@@ -213,6 +213,8 @@ function formatOrderForTurbo(order, customer, items) {
     totalValue: totalValue,
     paymentMethod: order.paymentMethod || 'CASH',
     paymentStatus: order.paymentStatus || null,
+    codDepositPaid: Boolean(order.codDepositPaid),
+    codDepositAmount: Number(order.codDepositAmount || 0),
     notes: cleanedNotes,
     createdAt: order.createdAt || new Date().toISOString(),
     phone2: resolvedPhone2,
