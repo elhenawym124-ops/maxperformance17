@@ -177,22 +177,34 @@ export const stripStreetAndLandmarkGovPhrases = (value: string) => {
   if (!value) return '';
   let cleaned = normalizeArabicKeepDelimiters(value);
   const roadRegex = new RegExp(
-    `(^|[\\s,،\\-–\\/|])(?:طريق|محور|كوبري|نفق|جسر|كورنيش)\\s+${MULTI_WORD_ROAD_TOKENS}(?:\\s+${MULTI_WORD_ROAD_TOKENS})*(?=[\\s,،\\-–\\/|]|$)`,
+    `(^|[\\s\\d,،\\-–\\/|])(?:طريق|محور|كوبري|نفق|جسر|كورنيش)\\s+${MULTI_WORD_ROAD_TOKENS}(?:\\s+${MULTI_WORD_ROAD_TOKENS})*(?=[\\s,،\\-–\\/|]|$)`,
     'gi',
   );
   cleaned = cleaned.replace(roadRegex, '$1 ');
   const multiPlaceRegex = new RegExp(
-    `(^|[\\s,،\\-–\\/|])${STREET_OR_LANDMARK_PREFIX}\\s+${MULTI_WORD_PLACE_NAMES}(?=[\\s,،\\-–\\/|]|$)`,
+    `(^|[\\s\\d,،\\-–\\/|])${STREET_OR_LANDMARK_PREFIX}\\s+${MULTI_WORD_PLACE_NAMES}(?=[\\s,،\\-–\\/|]|$)`,
     'gi',
   );
   cleaned = cleaned.replace(multiPlaceRegex, '$1 ');
   const singlePlaceRegex = new RegExp(
-    `(^|[\\s,،\\-–\\/|])${STREET_OR_LANDMARK_PREFIX}\\s+[^\\s,،\\-–\\/|]+(?=[\\s,،\\-–\\/|]|$)`,
+    `(^|[\\s\\d,،\\-–\\/|])${STREET_OR_LANDMARK_PREFIX}\\s+[^\\s,،\\-–\\/|]+(?=[\\s,،\\-–\\/|]|$)`,
     'gi',
   );
   cleaned = cleaned.replace(singlePlaceRegex, '$1 ');
   return cleaned.replace(/\s+/g, ' ').trim();
 };
+
+// "شرقية/غربية" بعد هذه الأحياء تصف جزءاً من الحي وليست محافظة (عين شمس الشرقية، العمرانية الغربية).
+// مطابقة لـ DIRECTIONAL_NEIGHBOURHOOD_RE في apps/backend/utils/turbo/governorateMapper.js
+const DIRECTIONAL_NEIGHBOURHOOD_RE =
+  /(^|[\s\d,،\-–/|])(عين\s+شمس|(?:ال)?عمرانيه|عزبه\s+النخل|(?:ال)?مرج|مساكن)\s+(?:ال)?(?:شرقيه|غربيه)(?=[\s,،\-–/|]|$)/g;
+
+const getGovernorateSearchText = (value: string) =>
+  normalizeArabic(
+    stripStreetAndLandmarkGovPhrases(
+      normalizeArabicKeepDelimiters(value).replace(DIRECTIONAL_NEIGHBOURHOOD_RE, '$1$2'),
+    ),
+  );
 
 export const governorates: GovernorateOption[] = [
   { value: 'Cairo', label: 'القاهرة' },
@@ -261,7 +273,7 @@ export const governorateAliases: Record<string, string[]> = {
 export const detectGovernorateFromAddress = (value: string): string => {
   const normalizedFull = normalizeArabic(value);
   if (!normalizedFull) return '';
-  const normalizedStripped = normalizeArabic(stripStreetAndLandmarkGovPhrases(value));
+  const normalizedStripped = getGovernorateSearchText(value);
   const isLandmarkAlias = (nAlias: string) => /^(?:جسر|ميدان|كوبري|طريق)\s/.test(nAlias);
   let bestGovernorate = '';
   let bestLength = 0;
