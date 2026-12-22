@@ -217,6 +217,43 @@ def test_publishing_readiness_fetches_readiness_and_targets():
     assert len(res["targets"]) == 1
 
 
+def test_publishing_readiness_reaches_the_model_whole_with_hundreds_of_pages():
+    """233 Facebook pages used to push YouTube out of what the agent could read."""
+    from src.pipeline.stages.skills_pipeline import _compact_for_llm
+
+    accounts = {
+        "FACEBOOK": [f"Roze store {i}" for i in range(233)],
+        "INSTAGRAM": [f"sola_{i}" for i in range(40)],
+        "YOUTUBE": ["MaxP Social"],
+        "WHATSAPP": ["swan"],
+    }
+    readiness = {
+        "platforms": [
+            {
+                "platform": name,
+                "requirements": [{"key": f"{name}_{i}", "label": "صلاحية النشر معتمدة", "met": True} for i in range(6)],
+                "connected": len(names),
+                "accounts": names,
+            }
+            for name, names in accounts.items()
+        ]
+    }
+    targets = [
+        {"platform": name, "targets": [{"ref": f"{i:015d}", "name": n, "detail": "connected"} for i, n in enumerate(names)]}
+        for name, names in accounts.items()
+    ]
+    client = types.SimpleNamespace(_request=AsyncMock(side_effect=[{"data": readiness}, {"data": targets}]))
+    with patch("src.tools.definitions.content_analytics.get_backend_client", return_value=client):
+        res = _run(content_publishing_readiness(ContentPublishingReadinessInput(company_id="comp_1")))
+
+    seen = _compact_for_llm(res, tool_name="content_publishing_readiness")
+    assert "truncated" not in seen
+    assert seen["readiness"]["platforms"] == readiness["platforms"]  # every platform, every account name
+    facebook, _, youtube, _ = res["targets"]
+    assert facebook["total"] == 233 and len(facebook["targets"]) == 20
+    assert youtube == targets[2]
+
+
 def test_social_publishing_app_card_and_role_configs():
     card = get_app_card("social-publishing")
     assert card is not None

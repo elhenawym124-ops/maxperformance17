@@ -244,6 +244,19 @@ class ContentPublishingReadinessInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
+# An oversized result reaches the model cut to its beginning, so one platform with
+# hundreds of pages hid every platform after it. ``readiness`` already names every
+# connected account; past this many, ``targets`` lists a sample and the total.
+_TARGETS_PER_PLATFORM = 20
+
+
+def _sample_targets(block: Any) -> Any:
+    listed = block.get("targets") if isinstance(block, dict) else None
+    if not isinstance(listed, list) or len(listed) <= _TARGETS_PER_PLATFORM:
+        return block
+    return {**block, "total": len(listed), "targets": listed[:_TARGETS_PER_PLATFORM]}
+
+
 async def content_publishing_readiness(
     input_data: ContentPublishingReadinessInput,
 ) -> dict[str, Any]:
@@ -262,7 +275,7 @@ async def content_publishing_readiness(
         return {
             "success": True,
             "readiness": readiness if isinstance(readiness, (dict, list)) else [],
-            "targets": targets if isinstance(targets, (dict, list)) else [],
+            "targets": [_sample_targets(block) for block in targets] if isinstance(targets, list) else [],
         }
     except Exception as exc:
         logger.error("content_publishing_readiness_failed", company_id=company_id, error=str(exc))
