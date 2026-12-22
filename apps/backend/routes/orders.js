@@ -13,6 +13,7 @@ const {
 } = require('../utils/orderStatusFilter');
 const { EFFECTIVE_ORDER_STATUS_SQL, effectiveOrderStatusSql } = require('../utils/orderEffectiveStatus');
 const { getPhoneVariants, normalizePhone } = require('../utils/phoneNormalization');
+const { startStepTimer } = require('../utils/stepTimer');
 
 const simpleOrderService = require('../services/simpleOrderService');
 const orderService = require('../services/orderService');
@@ -3869,7 +3870,9 @@ const runWithCompanyScope = (companyIds, operation) => {
   return operation();
 };
 
-router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
+router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req, res) => {
+  const steps = req.stepTimer;
+  steps.mark('auth');
   try {
     // الحصول على companyId من المستخدم المصادق عليه
     // التأكد من وجود req.user و companyId (verifyToken.authenticateToken يجب أن يضمن ذلك)
@@ -3922,6 +3925,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
       });
     }
 
+    steps.mark('company');
     const companyId = primaryCompanyId;
 
     // Debug logging (development only)
@@ -3990,6 +3994,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
     }
     if (req.query.includeIncomplete === 'true') showIncompleteCarts = true;
 
+    steps.mark('settings');
     const nowSimple = new Date();
     const lostThreshold = new Date(nowSimple.getTime() - lostAfterHours * 60 * 60 * 1000);
     const cartActiveClause = {
@@ -4021,7 +4026,11 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
     if (probeCacheKey) {
       try {
         const cachedProbe = await redisCacheService.get(probeCacheKey);
-        if (cachedProbe) return res.json(cachedProbe);
+        if (cachedProbe) {
+          steps.mark('probe_cache');
+          res.set('Server-Timing', steps.header());
+          return res.json(cachedProbe);
+        }
       } catch (_) {
         /* cache is best-effort */
       }
@@ -4074,6 +4083,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
     };
 
     const duplicateSettings = await orderService.getDuplicateSettings(companyId);
+    steps.mark('holds');
 
     addMerchantOrderScope(whereClause, merchant);
     disableGuestOrderScope(guestWhereClause, merchant);
@@ -4801,9 +4811,10 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
         })()
       : Promise.resolve({ carts: [], cartCount: 0 });
 
+    steps.mark('filters');
     const [regularOrders, guestOrders, totalRegular, totalGuest, shadowCountTotal, incompleteCartsResult] = await runWithCompanyScope(targetCompanyIds, () => Promise.all([
       // Fetch Regular Orders
-      getSharedPrismaClient().order.findMany({
+      steps.track('orders', getSharedPrismaClient().order.findMany({
         where: whereClause,
         take: fetchLimit,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -4874,23 +4885,24 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
           },
           ...buildScopedMerchantOrderInclude(merchant)
         }
-      }),
+      })),
       // Fetch Guest Orders
-      getSharedPrismaClient().guestOrder.findMany({
+      steps.track('guests', getSharedPrismaClient().guestOrder.findMany({
         where: guestWhereClause,
         take: fetchLimit,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }]
-      }),
+      })),
       // Count Total Regular (for pagination metadata)
       // 🛡️ PRODUCTION-FIX (custom-filter-count): بعد دمج الفلتر المخصص في whereClause
       // (id.in) الـ count العادي بقا صحيح دايمًا ومع كل الفلاتر — قبل كده كان بيتجاهل
       // بحث/دفع/تعيين فكان عدّاد الباجينيشن بيكبر غلط.
-      regularCountPromise,
+      steps.track('count_orders', regularCountPromise),
       // Count Total Guest (for pagination metadata)
-      guestCountPromise,
-      shadowCountPromise,
-      incompleteCartsPromise
+      steps.track('count_guests', guestCountPromise),
+      steps.track('count_shadow', shadowCountPromise),
+      steps.track('carts', incompleteCartsPromise)
     ]));
+    steps.mark('main');
 
     // ── Guest↔Regular reconciliation ─────────────────────────────────────
     // A converted/confirmed guest keeps its guest_orders row with a STALE
@@ -5070,6 +5082,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
       }
     }
 
+    steps.mark('guest_twins');
     const guestShippingZones =
       guestOrders.length > 0 && guestOrders.some((order) => toSafeOrderAmount(order.shippingCost) <= 0)
         ? await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().shippingZone.findMany({
@@ -5102,6 +5115,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
     }
 
     // 🏷️ جلب إحصائيات تقييم وصحة العملاء الحقيقية (Real Customer Health Stats Engine)
+    steps.mark('zones');
     const allPhones = [...new Set([
       ...regularOrders.map(o => o.customerPhone || o.customer?.phone).filter(Boolean),
       ...guestOrders.map(o => o.guestPhone).filter(Boolean)
@@ -5171,7 +5185,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
 
       if (allPhoneVariants.length > 0) {
         promises.push(
-          prismaClient.customer.findMany({
+          steps.track('customers', prismaClient.customer.findMany({
             where: { companyId, phone: { in: allPhoneVariants } },
             select: { id: true, phone: true, customerRating: true, successScore: true, deliveryRate: true, totalDelivered: true, totalOrdersCount: true, metadata: true }
           }).then(found => {
@@ -5184,7 +5198,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
             });
           }).catch(err => {
             console.warn('⚠️ [ORDERS] Failed to batch fetch customers by phone:', err.message);
-          })
+          }))
         );
 
         const queryPhones = (typeof prismaClient.$queryRawUnsafe === 'function'
@@ -5213,7 +5227,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
         });
 
         promises.push(
-          queryPhones.then(groups => {
+          steps.track('stats_phone', queryPhones).then(groups => {
             groups.forEach(g => {
               if (!g.customerPhone) return;
               const st = String(g.status || '').toUpperCase();
@@ -5263,7 +5277,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
         });
 
         promises.push(
-          queryCustomerIds.then(groups => {
+          steps.track('stats_customer', queryCustomerIds).then(groups => {
             groups.forEach(g => {
               if (!g.customerId) return;
               const st = String(g.status || '').toUpperCase();
@@ -5291,6 +5305,8 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
     } catch (batchErr) {
       console.warn('⚠️ [ORDERS] Failed in batch customer health aggregation:', batchErr.message);
     }
+
+    steps.mark('customer_stats');
 
     const parseCustomerRatingMeta = (customer) => {
       if (!customer?.metadata) return {};
@@ -6037,6 +6053,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
       console.log(`📊 [ORDERS] Returning ${paginatedOrders.length} orders (Page ${page}/${Math.ceil(totalOrders / limit)})`);
     }
 
+    steps.mark('format');
     try {
       if (Array.isArray(paginatedOrders) && paginatedOrders.length > 0) {
         const { attachCarrierSuggestions } = require('../services/shipping/distributionEngine');
@@ -6048,6 +6065,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
       console.warn('[ORDERS] /simple carrier suggestions failed:', suggestionError.message);
     }
 
+    steps.mark('carriers');
     const responsePayload = {
       success: true,
       data: paginatedOrders,
@@ -6070,6 +6088,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
         /* cache is best-effort */
       }
     }
+    res.set('Server-Timing', steps.header());
     res.json(responsePayload);
 
   } catch (error) {
