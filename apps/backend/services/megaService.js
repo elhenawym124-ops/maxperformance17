@@ -458,7 +458,10 @@ class MegaService {
   buildShipmentPayload(orderData = {}, sector = {}, settings = {}) {
     const phoneDigits = String(orderData.recipientPhone || '').replace(/\D/g, '');
     if (!phoneDigits) {
-      throw new Error('رقم هاتف العميل مطلوب لإنشاء شحنة ميجا');
+      const phoneError = new Error('رقم هاتف العميل مطلوب لإنشاء شحنة ميجا');
+      phoneError.code = 'MEGA_VALIDATION_ERROR';
+      phoneError.preDispatch = true;
+      throw phoneError;
     }
     const phone2Digits = String(orderData.recipientPhone2 || '').replace(/\D/g, '');
     const productName = String(orderData.contents || orderData.notes || 'منتجات متنوعة').slice(0, 250);
@@ -505,9 +508,11 @@ class MegaService {
     await this.ensureCredentials();
     const startedAt = new Date().toISOString();
 
+    let dispatchedToProvider = false;
     try {
       const sector = await this.resolveSector(orderData);
       const shipment = this.buildShipmentPayload(orderData, sector, this.settings || {});
+      dispatchedToProvider = true;
       const { data, status } = await this.postAction('addBulkShipments', {
         user: this.apiName,
         password: this.apiPassword,
@@ -544,7 +549,13 @@ class MegaService {
         ? extractErrorText(error.providerBody)
         : (error.message || 'خطأ غير معروف');
       console.error(`[MEGA] createShipment failed at ${startedAt}:`, errorText);
-      throw new Error(`خطأ في ربط ميجا: ${errorText}`);
+      const wrapped = new Error(`خطأ في ربط ميجا: ${errorText}`);
+      if (error.code) wrapped.code = error.code;
+      if (!dispatchedToProvider || error.preDispatch) {
+        wrapped.preDispatch = true;
+        if (!wrapped.code) wrapped.code = 'MEGA_VALIDATION_ERROR';
+      }
+      throw wrapped;
     }
   }
 

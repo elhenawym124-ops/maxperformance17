@@ -759,10 +759,17 @@ const createProviderShipment = async (prisma, shipmentOrId, options = {}) => {
         data: result.data,
       });
     } catch (error) {
+      const isPreDispatch =
+        error?.preDispatch === true ||
+        error?.code === 'MEGA_AREA_UNRESOLVED' ||
+        error?.code === 'MEGA_VALIDATION_ERROR';
+      const prefix = isPreDispatch
+        ? (error.code || 'MEGA_VALIDATION_ERROR')
+        : 'MEGA_API_ERROR';
       return updateShipmentFromProviderResult(prisma, shipment, provider, {
         success: false,
         skipped: true,
-        reason: `MEGA_API_ERROR: ${error.message}`,
+        reason: `${prefix}: ${error.message}`,
         serviceLevel: provider.serviceLevel,
       });
     }
