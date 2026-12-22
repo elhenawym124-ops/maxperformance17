@@ -1,0 +1,64 @@
+import {
+  BookOpen,
+  History,
+  LayoutDashboard,
+  MessageSquare,
+  MessagesSquare,
+  Play,
+  Shield,
+  Wrench,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+import type { AgentProfileResponse } from "../ai-agent-sandbox/services/sandboxApi";
+import type { AgentProfilesTab } from "./types";
+
+export interface AgentSection {
+  key: AgentProfilesTab;
+  labelKey: string;
+  fallback: string;
+  icon: LucideIcon;
+  count?: (profile: AgentProfileResponse) => number;
+}
+
+/** Listed at the top of the sidebar. */
+export const AGENT_SECTIONS: AgentSection[] = [
+  { key: "overview", labelKey: "agentProfiles.tabs.overview", fallback: "نظرة عامة", icon: LayoutDashboard },
+  { key: "channels", labelKey: "agentProfiles.tabs.channels", fallback: "القنوات", icon: MessagesSquare },
+  {
+    key: "tools",
+    labelKey: "agentProfiles.tabs.tools",
+    fallback: "الأدوات",
+    icon: Wrench,
+    count: (profile) => profile.allowedTools?.length ?? 0,
+  },
+  {
+    key: "skills",
+    labelKey: "agentProfiles.tabs.skills",
+    fallback: "المهارات",
+    icon: Zap,
+    count: (profile) => profile.skills?.length ?? 0,
+  },
+  { key: "guardrails", labelKey: "agentProfiles.tabs.guardrails", fallback: "قواعد الرد", icon: BookOpen },
+  { key: "automation", labelKey: "agentProfiles.tabs.automation", fallback: "التشغيل التلقائي", icon: Play },
+  { key: "history", labelKey: "agentProfiles.tabs.history", fallback: "سجل التغييرات", icon: History },
+];
+
+/** Pinned to the bottom of the sidebar. */
+export const IDENTITY_SECTION: AgentSection = {
+  key: "settings",
+  labelKey: "agentProfiles.tabs.identity",
+  fallback: "الهوية والعقل",
+  icon: Shield,
+};
+
+/** Reached through "new chat" and the conversation list, so it has no row of its own. */
+const CHAT_SECTION: AgentSection = {
+  key: "chat",
+  labelKey: "agentProfiles.tabs.chat",
+  fallback: "محادثة الوكيل",
+  icon: MessageSquare,
+};
+
+export const findAgentSection = (key: AgentProfilesTab): AgentSection =>
+  [...AGENT_SECTIONS, IDENTITY_SECTION].find((section) => section.key === key) ?? CHAT_SECTION;

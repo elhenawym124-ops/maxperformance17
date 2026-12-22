@@ -18,6 +18,41 @@
    ============================================================ */
 .ap-chrome.polaris-track {
   margin-block: 0;
+  padding: 0;
+}
+
+/* One surface edge to edge: the shell gutter would frame the page as a card. */
+.app-shell-content:has(> div > .ap-chrome) {
+  padding-inline: 0;
+  padding-top: 0;
+}
+
+@media (min-width: 1024px) {
+  .app-shell-content:has(> div > .ap-chrome) {
+    padding-bottom: 0;
+  }
+}
+
+/* The platform's dark muted/input are navy; next to the Polaris greys of this
+   page they read as stray blue boxes. Same steps, neutral hue. */
+.dark .ap-chrome,
+.dark .ap-drawer {
+  --color-muted: #2c2c2c;
+  --color-input: #303030;
+}
+
+/* The phone drawer is portalled out of `.polaris-track`: give it the same surface. */
+.dark .ap-drawer {
+  --color-card: #202020;
+  --color-border: #303030;
+  --color-background: #1a1a1a;
+}
+
+/* Quiet scrollbars: the platform's wide navy track draws a stripe down the page. */
+.ap-chrome .overflow-y-auto:not(.scrollbar-none),
+.ap-drawer .overflow-y-auto:not(.scrollbar-none) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
 }
 
 .app-shell-content > div:has(> .ap-chrome) {
@@ -34,12 +69,6 @@
 }
 
 @media (max-width: 639px) {
-  /* The shell already insets the page; the Polaris canvas gutter on top of it
-     just shifted every band 16px further in. Drop it on phones only. */
-  .ap-chrome.polaris-track {
-    padding: 0;
-  }
-
   /* Sections reach the same edge as the header and the tab bar. */
   .ap-body {
     padding-inline: 0;

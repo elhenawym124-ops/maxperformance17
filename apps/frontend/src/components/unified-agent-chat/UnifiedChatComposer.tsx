@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  ArrowUp,
   FileSpreadsheet,
   FileText,
   Mic,
   MicOff,
   Paperclip,
-  Send,
   Slash,
   Square,
   X,
@@ -29,6 +29,8 @@ interface UnifiedChatComposerProps {
   onSend: () => void;
   onStop: () => void;
   inputRef?: React.RefObject<HTMLTextAreaElement | null>;
+  /** Thin strip on top of the box: who is being written to, and in which mode. */
+  contextBar?: React.ReactNode;
 }
 
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -56,6 +58,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   onSend,
   onStop,
   inputRef,
+  contextBar,
 }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const recognitionRef = useRef<any>(null);
@@ -168,7 +171,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
     <div className="relative space-y-2">
       {/* Slash Command Picker */}
       {showSlash && filteredCommands.length > 0 && (
-        <div className="rounded-lg border border-border/70 bg-card p-1 shadow-sm">
+        <div className="rounded-xl border border-border/70 bg-card p-1 shadow-sm">
           {filteredCommands.map((cmd) => (
             <button
               key={cmd.command}
@@ -187,132 +190,140 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
         </div>
       )}
 
-      {/* Attachments Strip */}
-      {attachments.length > 0 && (
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
-          {attachments.map((att) => (
-            <div
-              key={att.id}
-              className={cn(
-                "relative shrink-0 overflow-hidden rounded-lg border border-border/70 bg-muted/40",
-                att.type === "image" ? "size-12" : "flex h-9 items-center gap-1.5 ps-2 pe-6",
-              )}
-            >
-              {att.type === "image" ? (
-                <img src={att.dataUrl} alt={att.name} className="size-full object-cover" />
-              ) : (
-                <>
-                  {att.type === "audio" ? (
-                    <Mic className="size-3.5 text-primary" />
-                  ) : att.type === "excel" ? (
-                    <FileSpreadsheet className="size-3.5 text-primary" />
-                  ) : (
-                    <FileText className="size-3.5 text-primary" />
+      <div className="rounded-2xl border border-border/70 bg-muted/50 transition-colors focus-within:border-primary/50">
+        {contextBar && <div className="flex items-center gap-2 px-3 py-1.5">{contextBar}</div>}
+        <div className={cn("space-y-1.5 rounded-2xl bg-card p-2", contextBar && "border-t border-border/70")}>
+          {/* Attachments Strip */}
+          {attachments.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
+              {attachments.map((att) => (
+                <div
+                  key={att.id}
+                  className={cn(
+                    "relative shrink-0 overflow-hidden rounded-lg border border-border/70 bg-muted/40",
+                    att.type === "image" ? "size-12" : "flex h-9 items-center gap-1.5 ps-2 pe-6",
                   )}
-                  <span className="max-w-[110px] truncate text-[11px] text-foreground">{att.name}</span>
-                </>
-              )}
+                >
+                  {att.type === "image" ? (
+                    <img src={att.dataUrl} alt={att.name} className="size-full object-cover" />
+                  ) : (
+                    <>
+                      {att.type === "audio" ? (
+                        <Mic className="size-3.5 text-primary" />
+                      ) : att.type === "excel" ? (
+                        <FileSpreadsheet className="size-3.5 text-primary" />
+                      ) : (
+                        <FileText className="size-3.5 text-primary" />
+                      )}
+                      <span className="max-w-[110px] truncate text-[11px] text-foreground">{att.name}</span>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setAttachments((prev) => prev.filter((item) => item.id !== att.id))}
+                    className="absolute top-1 end-1 rounded-full bg-black/70 p-0.5 text-white hover:bg-destructive cursor-pointer"
+                    aria-label="إزالة المرفق"
+                  >
+                    <X className="size-2.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <Textarea
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                if (canSend) onSend();
+              }
+            }}
+            placeholder={`اكتب رسالة أو وجّه ${agentName}… (اكتب / للأوامر السريعة)`}
+            aria-label={`اكتب رسالة إلى ${agentName}`}
+            className="max-h-48 min-h-[56px] resize-none border-0 px-2 py-1.5 leading-relaxed focus-visible:ring-0 dark:bg-transparent"
+          />
+
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                accept={SUPPORTED_ATTACHMENT_ACCEPT}
+                className="hidden"
+                onChange={handleFileChange}
+              />
               <button
                 type="button"
-                onClick={() => setAttachments((prev) => prev.filter((item) => item.id !== att.id))}
-                className="absolute top-1 end-1 rounded-full bg-black/70 p-0.5 text-white hover:bg-destructive cursor-pointer"
-                aria-label="إزالة المرفق"
+                onClick={() => fileRef.current?.click()}
+                className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                title="إرفاق صورة أو صوت أو PDF أو Excel أو Word"
+                aria-label="إرفاق ملف"
               >
-                <X className="size-2.5" />
+                <Paperclip className="size-3.5" />
+                <span className="hidden sm:inline">إرفاق</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowSlash((v) => !v)}
+                className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                title="أوامر سريعة"
+                aria-label="أوامر سريعة"
+              >
+                <Slash className="size-3.5" />
+                <span className="hidden sm:inline">أوامر</span>
               </button>
             </div>
-          ))}
-        </div>
-      )}
 
-      <Textarea
-        ref={inputRef}
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            if (canSend) onSend();
-          }
-        }}
-        placeholder={`اكتب رسالة أو وجّه ${agentName}… (اكتب / للأوامر السريعة)`}
-        aria-label={`اكتب رسالة إلى ${agentName}`}
-        className="min-h-[64px] resize-y text-sm leading-relaxed"
-      />
-
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
-          <input
-            ref={fileRef}
-            type="file"
-            multiple
-            accept={SUPPORTED_ATTACHMENT_ACCEPT}
-            className="hidden"
-            onChange={handleFileChange}
-          />
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-            title="إرفاق صورة أو صوت أو PDF أو Excel أو Word"
-            aria-label="إرفاق ملف"
-          >
-            <Paperclip className="size-3.5" />
-            <span className="hidden sm:inline">إرفاق</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowSlash((v) => !v)}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-            title="أوامر سريعة"
-            aria-label="أوامر سريعة"
-          >
-            <Slash className="size-3.5" />
-            <span className="hidden sm:inline">أوامر</span>
-          </button>
-
-          {hasSpeechApi && (
-            <button
-              type="button"
-              onClick={toggleVoiceInput}
-              className={cn(
-                "inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] transition-colors cursor-pointer",
-                listening
-                  ? "bg-destructive/15 text-destructive font-semibold"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            <div className="flex shrink-0 items-center gap-1">
+              {hasSpeechApi && (
+                <button
+                  type="button"
+                  onClick={toggleVoiceInput}
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] transition-colors cursor-pointer",
+                    listening
+                      ? "bg-destructive/15 text-destructive font-semibold"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                  title={listening ? "إيقاف التسجيل الصوتي" : "توجيه صوتي"}
+                  aria-label="توجيه صوتي"
+                >
+                  {listening ? <MicOff className="size-3.5 animate-pulse" /> : <Mic className="size-3.5" />}
+                  <span className="hidden sm:inline">{listening ? "يستمع..." : "صوت"}</span>
+                </button>
               )}
-              title={listening ? "إيقاف التسجيل الصوتي" : "توجيه صوتي"}
-              aria-label="توجيه صوتي"
-            >
-              {listening ? <MicOff className="size-3.5 animate-pulse" /> : <Mic className="size-3.5" />}
-              <span className="hidden sm:inline">{listening ? "يستمع..." : "صوت"}</span>
-            </button>
-          )}
+              {sending ? (
+                <Button
+                  size="icon"
+                  variant="destructive"
+                  className="size-9 rounded-full active:scale-[0.97]"
+                  onClick={onStop}
+                  disabled={stopping}
+                  aria-label={stopping ? "جاري الإيقاف..." : "إيقاف"}
+                  title={stopping ? "جاري الإيقاف..." : "إيقاف"}
+                >
+                  <Square className="size-3.5 fill-current" />
+                </Button>
+              ) : (
+                <Button
+                  size="icon"
+                  className="size-9 rounded-full active:scale-[0.97]"
+                  onClick={onSend}
+                  disabled={!canSend}
+                  aria-label="إرسال"
+                  title="إرسال"
+                >
+                  <ArrowUp className="size-4" />
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
-
-        {sending ? (
-          <Button
-            size="sm"
-            variant="destructive"
-            className="h-8 gap-1.5 px-3 text-xs active:scale-[0.97]"
-            onClick={onStop}
-            disabled={stopping}
-          >
-            <Square className="size-3 fill-current" />
-            {stopping ? "جاري الإيقاف..." : "إيقاف"}
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            className="h-8 gap-1.5 px-3 text-xs active:scale-[0.97]"
-            onClick={onSend}
-            disabled={!canSend}
-          >
-            <Send className="size-3.5" />
-            إرسال
-          </Button>
-        )}
       </div>
     </div>
   );

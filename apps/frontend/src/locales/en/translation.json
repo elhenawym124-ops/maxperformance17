@@ -7199,7 +7199,16 @@
       "unsavedConfirm": "You have unsaved changes. Continue?",
       "loadError": "Failed to load agents",
       "activeTab": "Active",
-      "archivedTab": "Archived"
+      "archivedTab": "Archived",
+      "newChat": "New chat",
+      "chats": "Conversations",
+      "searchChats": "Search conversations",
+      "noChats": "No conversations",
+      "chatActions": "Conversation options",
+      "renameChat": "Rename",
+      "deleteChat": "Delete conversation",
+      "expand": "Expand menu",
+      "collapse": "Collapse menu"
     },
     "icon": {
       "label": "Icon"
@@ -7228,7 +7237,12 @@
       "noSelectionHint": "Select an agent to view details",
       "sandbox": "Sandbox",
       "training": "Training",
-      "routing": "Channels"
+      "routing": "Channels",
+      "openMenu": "Open menu",
+      "sideChat": "Side chat",
+      "copyChatLink": "Copy conversation link",
+      "chatLinkCopied": "Conversation link copied",
+      "copyFailed": "Could not copy"
     },
     "channel": {
       "facebook": "Facebook",

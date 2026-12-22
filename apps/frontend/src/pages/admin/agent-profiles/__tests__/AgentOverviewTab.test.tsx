@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import React from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import AgentOverviewTab from "../AgentOverviewTab";
 import { AgentProfilesSidebar } from "../AgentProfilesSidebar";
 
@@ -137,6 +137,9 @@ describe("AgentProfilesSidebar — category grouping", () => {
     onTabChange: () => {},
     onOpenCreate: () => {},
     setTab: () => {},
+    profile: null,
+    activeTab: "overview" as const,
+    chatNav: null,
   };
 
   test("collapsed rail frees the content width and still selects agents", () => {
@@ -164,21 +167,13 @@ describe("AgentProfilesSidebar — category grouping", () => {
   test("groups agents under Arabic category headers in manifest order", () => {
     render(
       <MemoryRouter>
-        <AgentProfilesSidebar
-          agents={agents}
-          filteredAgents={agents}
-          agentsLoading={false}
-          selectedId="a1"
-          onSelectAgent={() => {}}
-          searchQuery=""
-          onSearchChange={() => {}}
-          agentsListTab="active"
-          onTabChange={() => {}}
-          onOpenCreate={() => {}}
-          setTab={() => {}}
-        />
+        <AgentProfilesSidebar {...baseSidebarProps} />
       </MemoryRouter>,
     );
+
+    // Folded to the open agent first; the whole team is one press away
+    expect(screen.queryByText("خدمة العملاء")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^فريق الايجنت/ }));
 
     const headers = screen.getAllByText(/خدمة العملاء|التسويق والإعلانات|الطلبات والشحن والمخزون/);
     expect(headers.length).toBeGreaterThanOrEqual(3);

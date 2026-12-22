@@ -57,9 +57,9 @@ export const AgentUpdateBanner: React.FC<AgentUpdateBannerProps> = ({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 py-2.5 border-b border-primary/20 bg-primary/5 shrink-0">
-      <ArrowUpCircle className="size-4 text-primary shrink-0 stroke-[1.5]" />
-      <p className="text-xs font-semibold text-foreground">
+    <div className="flex flex-wrap items-center gap-2 px-3 py-1 lg:px-4 border-b border-border/70 bg-primary/5 shrink-0">
+      <ArrowUpCircle className="size-3.5 text-primary shrink-0 stroke-[1.5]" />
+      <p className="text-xs text-foreground">
         {t("agentProfiles.update.title", "تحديث متاح للقالب")}
       </p>
       {confirming ? (
@@ -81,7 +81,7 @@ export const AgentUpdateBanner: React.FC<AgentUpdateBannerProps> = ({
       <div className="flex items-center gap-1.5 ms-auto shrink-0">
         {confirming ? (
           <>
-            <Button size="sm" className="h-8 text-xs" onClick={handleUpdate} disabled={loading}>
+            <Button size="sm" className="h-7 text-xs" onClick={handleUpdate} disabled={loading}>
               {loading ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
@@ -92,7 +92,7 @@ export const AgentUpdateBanner: React.FC<AgentUpdateBannerProps> = ({
             <Button
               size="sm"
               variant="ghost"
-              className="h-8 text-xs"
+              className="h-7 text-xs"
               onClick={() => setConfirming(false)}
               disabled={loading}
             >
@@ -100,7 +100,7 @@ export const AgentUpdateBanner: React.FC<AgentUpdateBannerProps> = ({
             </Button>
           </>
         ) : (
-          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setConfirming(true)}>
+          <Button size="sm" variant="ghost" className="h-7 text-xs text-primary hover:text-primary" onClick={() => setConfirming(true)}>
             {t("agentProfiles.update.action", "تحديث")}
           </Button>
         )}

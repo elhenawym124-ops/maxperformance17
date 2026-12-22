@@ -7199,7 +7199,16 @@
       "unsavedConfirm": "لديك تغييرات غير محفوظة. هل تريد المتابعة؟",
       "loadError": "فشل تحميل الوكلاء",
       "activeTab": "النشطين",
-      "archivedTab": "المؤرشفين"
+      "archivedTab": "المؤرشفين",
+      "newChat": "محادثة جديدة",
+      "chats": "المحادثات",
+      "searchChats": "بحث في المحادثات",
+      "noChats": "لا توجد محادثات",
+      "chatActions": "خيارات المحادثة",
+      "renameChat": "تعديل العنوان",
+      "deleteChat": "حذف المحادثة",
+      "expand": "توسيع القائمة",
+      "collapse": "طي القائمة"
     },
     "icon": {
       "label": "أيقونة"
@@ -7228,7 +7237,12 @@
       "noSelectionHint": "اختر وكيلاً لعرض التفاصيل",
       "sandbox": "الساندبوكس",
       "training": "التدريب",
-      "routing": "القنوات"
+      "routing": "القنوات",
+      "openMenu": "فتح القائمة",
+      "sideChat": "محادثة جانبية",
+      "copyChatLink": "نسخ رابط المحادثة",
+      "chatLinkCopied": "تم نسخ رابط المحادثة",
+      "copyFailed": "تعذر النسخ"
     },
     "channel": {
       "facebook": "فيسبوك",

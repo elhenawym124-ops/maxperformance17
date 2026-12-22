@@ -56,3 +56,14 @@ export interface UnifiedChatSession {
     createdAt?: string | null;
   }>;
 }
+
+/** What the page sidebar needs to list and open this agent's conversations. */
+export interface AgentChatNav {
+  ready: boolean;
+  sessions: UnifiedChatSession[];
+  activeId: string | null;
+  /** null starts a new conversation. */
+  open: (session: UnifiedChatSession | null) => void;
+  rename: (sessionId: string, title: string) => Promise<void>;
+  remove: (sessionId: string) => Promise<void>;
+}

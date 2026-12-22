@@ -73,6 +73,10 @@ const archivedAgents = [
   },
 ];
 
+/** The team list is folded to the open agent until it is asked for. */
+const unfoldTeam = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole("button", { name: /^فريق الايجنت/ }));
+
 describe("AgentProfilesPage — Active / Archived tabs navigation", () => {
   beforeAll(() => {
     Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
@@ -91,6 +95,7 @@ describe("AgentProfilesPage — Active / Archived tabs navigation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.setItem("user", JSON.stringify({ companyId: "comp_1" }));
+    localStorage.removeItem("agentProfiles.teamOpen");
 
     vi.mocked(sandboxApi.getAgents).mockResolvedValue({
       success: true,
@@ -164,6 +169,7 @@ describe("AgentProfilesPage — Active / Archived tabs navigation", () => {
     });
 
     // Click the "النشطين" (Active) tab button in the sidebar
+    await unfoldTeam(user);
     const activeTabBtn = screen.getByRole("button", { name: "النشطين" });
     await user.click(activeTabBtn);
 
@@ -207,6 +213,7 @@ describe("AgentProfilesPage — Active / Archived tabs navigation", () => {
       expect(screen.getByText("استعادة الوكيل")).toBeInTheDocument();
     });
 
+    await unfoldTeam(user);
     const activeTabBtn = screen.getByRole("button", { name: "النشطين" });
     await user.click(activeTabBtn);
 
@@ -294,8 +301,9 @@ describe("AgentProfilesPage — Active / Archived tabs navigation", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByPlaceholderText("بحث...")).toBeInTheDocument();
+      expect(screen.getByTestId("agent-overview-tab")).toBeInTheDocument();
     });
+    await unfoldTeam(user);
 
     const searchInput = screen.getByPlaceholderText("بحث...");
     await user.type(searchInput, "غير موجود");

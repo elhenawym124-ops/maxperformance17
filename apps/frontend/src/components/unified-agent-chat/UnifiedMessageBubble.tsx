@@ -157,21 +157,19 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
 
         <div
           className={cn(
-            "w-full break-words rounded-xl px-3 py-2 text-[13px] leading-relaxed",
-            isUser
-              ? "bg-primary text-primary-foreground"
-              : "border border-border/70 bg-muted/35 text-foreground",
+            "w-full break-words text-[13.5px] leading-relaxed",
+            isUser ? "rounded-2xl bg-primary px-3.5 py-2 text-primary-foreground" : "px-0.5 text-foreground",
           )}
         >
           {message.streaming && toolCalls.length > 0 && (
-            <div className={cn(message.text && "mb-2 border-b border-border/50 pb-2")}>
+            <div className={cn(message.text && "mb-2")}>
               <LiveToolSteps steps={toolCalls} />
             </div>
           )}
 
           {/* Tool execution transparency pill */}
           {!isUser && !message.streaming && toolCalls.length > 0 && (
-            <div className="mb-2 border-b border-border/50 pb-1.5">
+            <div className="mb-2">
               <button
                 type="button"
                 onClick={() => setToolsOpen((v) => !v)}

@@ -10,7 +10,7 @@ import {
   Archive,
   Loader2,
   GitFork,
-  ChevronDown,
+  Menu,
   Plus,
   CreditCard,
   MoreHorizontal,
@@ -29,8 +29,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { getAgentCategoryLabel, getAgentRoleLabel } from "@/lib/agentCategories";
-
-const initialsOf = (name: string) => (name || "").trim().charAt(0).toUpperCase() || "أ";
+import { initialsOf } from "./AgentTeamList";
 
 const MENU_ITEM =
   "gap-2 rounded-md px-2 py-1.5 text-xs font-medium focus:bg-muted focus:text-foreground";
@@ -66,6 +65,10 @@ interface AgentProfileHeaderProps {
   refreshLoading: boolean;
   onOpenDrawer?: () => void;
   onCreateAgent?: () => void;
+  /** Name of the open section — on phones the sidebar that shows it is closed. */
+  sectionLabel: string;
+  /** Section-specific icon buttons, placed before refresh. */
+  children?: React.ReactNode;
 }
 
 export default function AgentProfileHeader({
@@ -91,6 +94,8 @@ export default function AgentProfileHeader({
   refreshLoading,
   onOpenDrawer,
   onCreateAgent,
+  sectionLabel,
+  children,
 }: AgentProfileHeaderProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -208,127 +213,84 @@ export default function AgentProfileHeader({
     </span>
   );
 
-  /* ── Compact identity block (avatar + name + category/status) ── */
-  const identityCompact = (withChevron: boolean) => (
-    <>
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-border/70 bg-primary/10 text-[11px] font-bold text-primary">
-        {initialsOf(draftName)}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-center gap-1">
-          <span className="truncate text-[13px] font-bold text-foreground">
-            {draftName}
-          </span>
-          {withChevron && (
-            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-y-0.5" />
-          )}
-        </span>
-        <span className="mt-0.5 flex items-center gap-1 text-[10.5px] text-muted-foreground">
-          <span className="truncate">{getAgentCategoryLabel(agentCategory)}</span>
-          <span className="inline-block size-1 shrink-0 rounded-full bg-border" />
-          <span className="shrink-0">{statusLabel}</span>
-          {openModeChip}
-        </span>
-      </span>
-    </>
+  const openMenuLabel = t("agentProfiles.header.openMenu", "فتح القائمة");
+  const avatar = (
+    <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary/10 text-[11px] font-bold text-primary">
+      {initialsOf(draftName)}
+    </span>
   );
-  return (
-    <div className="shrink-0 border-b border-border/70 bg-card">
-      {/* ── Compact (< xl): identity, live status, overflow — one row ── */}
-      <div className="flex items-center gap-2 px-3 py-2 xl:hidden">
-        {onOpenDrawer ? (
-          <button
-            type="button"
-            onClick={onOpenDrawer}
-            className="group flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-0.5 text-start transition-transform active:scale-[0.99]"
-            aria-label={t("agentProfiles.sidebar.title", "فريق الايجنت")}
-          >
-            {identityCompact(true)}
-          </button>
-        ) : (
-          <div className="flex min-w-0 flex-1 items-center gap-2 px-1 py-0.5">
-            {identityCompact(false)}
-          </div>
-        )}
 
+  return (
+    <div className="shrink-0 border-b border-border/70">
+      {/* ── Phone / tablet: drawer button, identity, live status, overflow ── */}
+      <div className="flex h-12 items-center gap-1.5 px-2 lg:hidden">
+        <button
+          type="button"
+          onClick={onOpenDrawer}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1 text-start transition-transform active:scale-[0.99]"
+          aria-label={openMenuLabel}
+        >
+          <Menu className="size-5 shrink-0 text-muted-foreground stroke-[1.5]" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13px] font-semibold text-foreground">{draftName}</span>
+            <span className="flex items-center gap-1 text-[10.5px] text-muted-foreground">
+              <span className="truncate">{sectionLabel}</span>
+              <span aria-hidden="true">·</span>
+              <span className="shrink-0">{statusLabel}</span>
+              {openModeChip}
+            </span>
+          </span>
+        </button>
         {statusToggle(false)}
+        {children}
         {actionsMenu(true)}
       </div>
 
-      {/* ── Desktop: identity, live status, actions — a single 60px band ── */}
-      <div className="hidden items-center gap-3 px-5 py-2.5 xl:flex">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border/70 bg-primary/10 text-xs font-bold text-primary">
-            {initialsOf(draftName)}
+      {/* ── Desktop: one thin line ── */}
+      <div className="hidden h-12 items-center gap-2.5 px-4 lg:flex">
+        {avatar}
+        {/* The name is edited in the identity form below — the header mirrors it live. */}
+        <h2 className="truncate text-sm font-semibold text-foreground">{draftName}</h2>
+        {statusToggle(true)}
+        {openModeChip}
+
+        {subscription && (
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-medium",
+              subscription.status === "SUSPENDED"
+                ? "bg-destructive/10 text-destructive"
+                : "bg-primary/10 text-primary",
+            )}
+            title={t("agentProfiles.header.subscription", "اشتراك الوكيل")}
+          >
+            <CreditCard className="size-3 stroke-[1.5]" />
+            <span>
+              {subscription.status === "SUSPENDED"
+                ? t("agentProfiles.header.subSuspended", "موقوف لنقص الرصيد")
+                : t("agentProfiles.header.subPro", "اشتراك Pro")}
+            </span>
+            {subscription.nextBillingAt && subscription.status === "ACTIVE" && (
+              <span className="font-mono tabular-nums opacity-80">
+                · {new Date(subscription.nextBillingAt).toLocaleDateString("en-CA")}
+              </span>
+            )}
           </span>
+        )}
 
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2">
-              {/* The name is edited in the identity form below — the header mirrors it live. */}
-              <h2 className="truncate text-[15px] font-bold leading-tight text-foreground">
-                {draftName}
-              </h2>
+        <span className="hidden min-w-0 flex-1 truncate text-[11.5px] text-muted-foreground xl:block">
+          {[
+            roleLabel,
+            showCategory ? categoryLabel : "",
+            channels
+              .map((ch) => t(`agentProfiles.channel.${String(ch).toLowerCase()}`, getAgentChannelLabel(ch)))
+              .join("، "),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
 
-              {statusToggle(true)}
-              {openModeChip}
-
-              {subscription && (
-                <span
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-medium",
-                    subscription.status === "SUSPENDED"
-                      ? "bg-destructive/10 text-destructive"
-                      : "bg-primary/10 text-primary",
-                  )}
-                  title={t("agentProfiles.header.subscription", "اشتراك الوكيل")}
-                >
-                  <CreditCard className="size-3 stroke-[1.5]" />
-                  <span>
-                    {subscription.status === "SUSPENDED"
-                      ? t("agentProfiles.header.subSuspended", "موقوف لنقص الرصيد")
-                      : t("agentProfiles.header.subPro", "اشتراك Pro")}
-                  </span>
-                  {subscription.nextBillingAt && subscription.status === "ACTIVE" && (
-                    <span className="font-mono tabular-nums opacity-80">
-                      · {new Date(subscription.nextBillingAt).toLocaleDateString("en-CA")}
-                    </span>
-                  )}
-                </span>
-              )}
-            </div>
-
-            <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
-              <span className="truncate">{roleLabel}</span>
-              {showCategory && (
-                <>
-                  <span className="size-0.5 shrink-0 rounded-full bg-muted-foreground/40" />
-                  <span className="shrink-0">{categoryLabel}</span>
-                </>
-              )}
-              {channels.length > 0 && (
-                <>
-                  <span
-                    className="size-0.5 shrink-0 rounded-full bg-muted-foreground/40"
-                    aria-hidden="true"
-                  />
-                  <span className="flex min-w-0 items-center gap-1 overflow-hidden">
-                    {channels.map((ch) => (
-                      <span
-                        key={ch}
-                        title={String(ch)}
-                        className="whitespace-nowrap rounded bg-muted/70 px-1.5 py-px text-[10.5px] font-medium text-muted-foreground"
-                      >
-                        {t(`agentProfiles.channel.${String(ch).toLowerCase()}`, getAgentChannelLabel(ch))}
-                      </span>
-                    ))}
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="ms-auto flex shrink-0 items-center gap-1">
           {editing ? (
             <>
               <Button
@@ -372,6 +334,8 @@ export default function AgentProfileHeader({
               </Button>
             )
           )}
+
+          {children}
 
           <Button
             variant="ghost"
