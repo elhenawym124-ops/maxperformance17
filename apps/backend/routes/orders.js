@@ -4723,7 +4723,7 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
 
     const simpleCartCount = !incompleteFilterStatus && !search && !startDate && !endDate;
     const cartCountCacheKey = cartQueryWhere && simpleCartCount
-      ? `orders:incomplete-count:${companyId}`
+      ? `orders:incomplete-count:${scopeCompanyIds.slice().sort().join(',')}`
       : null;
 
     // Cache the two pagination counts for the default (unfiltered) list too.
@@ -4799,7 +4799,9 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
               const count = await getSharedPrismaClient().guestCart.count({ where: cartQueryWhere });
               if (cartCountCacheKey) {
                 try {
-                  await redisCacheService.set(cartCountCacheKey, count, 30);
+                  // Counting reads every cart's checkoutData (1-2s for large tenants),
+                  // so the total may trail new carts by up to 5 minutes. Rows are live.
+                  await redisCacheService.set(cartCountCacheKey, count, 300);
                 } catch (_) {
                   /* cache is best-effort */
                 }
