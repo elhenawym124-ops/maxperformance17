@@ -11,6 +11,7 @@ const {
   normalizeArabic,
   containsArabicTerm,
   stripStreetAndLandmarkGovPhrases,
+  getGovernorateSearchText,
 } = require('../../utils/turbo/governorateMapper');
 const { resolveAiKey, callChatCompletion } = require('../radiologyAiDraftService');
 const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('../orderEventLogger');
@@ -236,7 +237,7 @@ function stripAlPrefix(normalized) {
 
 function detectExplicitGovInText(text, governments) {
   if (!text || !Array.isArray(governments) || governments.length === 0) return null;
-  const nStripped = normalizeArabic(stripStreetAndLandmarkGovPhrases(text));
+  const nStripped = getGovernorateSearchText(text);
   if (!nStripped) return null;
   const sortedGovs = [...governments].sort(
     (a, b) => normalizeArabic(b?.name).length - normalizeArabic(a?.name).length
@@ -923,7 +924,18 @@ function staysInInferredGov(govObj, inferredGov) {
   const confidence = Number.isFinite(rawConfidence) ? Math.min(1, Math.max(0, rawConfidence)) : 0;
   const reason = String(parsed?.reason || '').trim().slice(0, 300);
 
-  if (!guessedArea || isGenericOrEmptyLocation(guessedArea) || confidence < config.confidenceThreshold) {
+  const guessedGovObj = findMatchingGovernment(guessedGov, governments);
+  const targetGov =
+    (guessedGovObj && isAllowedGovForExplicit(guessedGovObj, explicitGovInStreet) && staysInInferredGov(guessedGovObj, initialGov)
+      ? guessedGovObj
+      : null) || initialGov;
+  // Turbo lists some capitals under the governorate's own name (كفر الشيخ، دمياط، الأقصر، السويس)
+  const nGuessedArea = normalizeArabic(guessedArea);
+  const capitalArea = targetGov && !GREATER_CAIRO_GOVS.has(targetGov.name) && nGuessedArea === normalizeArabic(targetGov.name)
+    ? (await getAreasForGov(targetGov)).find((a) => normalizeArabic(a.name) === nGuessedArea)
+    : null;
+
+  if (!guessedArea || (!capitalArea && isGenericOrEmptyLocation(guessedArea)) || confidence < config.confidenceThreshold) {
     return {
       resolved: false,
       reason: 'LOW_CONFIDENCE_OR_EMPTY',
@@ -933,14 +945,9 @@ function staysInInferredGov(govObj, inferredGov) {
   }
 
   // 3) Programmatic Review: verify guessedArea exists in Turbo's map & auto-resolve governorate from the area's owner
-  const guessedGovObj = findMatchingGovernment(guessedGov, governments);
-  const targetGov =
-    (guessedGovObj && isAllowedGovForExplicit(guessedGovObj, explicitGovInStreet) && staysInInferredGov(guessedGovObj, initialGov)
-      ? guessedGovObj
-      : null) || initialGov;
   if (targetGov) {
     const targetAreas = await getAreasForGov(targetGov);
-    const verifiedArea = matchAreaInList(targetAreas, guessedArea, '', targetGov.name);
+    const verifiedArea = capitalArea || matchAreaInList(targetAreas, guessedArea, '', targetGov.name);
     if (verifiedArea) {
       return {
         resolved: true,

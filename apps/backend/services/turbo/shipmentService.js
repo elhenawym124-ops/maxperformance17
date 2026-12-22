@@ -262,7 +262,8 @@ class ShipmentService {
       const rawCity = city || addressFields.city || '';
       const fullAddressContext = `${cleanAddress} ${rawShippingAddressString(shippingAddress, customerAddress)}`;
 
-      let cleanGovernorate = getTurboGovernorateName(rawGov, rawCity, fullAddressContext);
+      // المنطقة المؤكدة من خريطة تربو تُرسل بمحافظتها كما هي، دون إعادة استنتاجها من نص العنوان
+      let cleanGovernorate = (orderData.verifiedTurboArea && rawGov) || getTurboGovernorateName(rawGov, rawCity, fullAddressContext);
       if (!cleanGovernorate && rawCity) {
         cleanGovernorate = findGovernmentByCity(rawCity, governments, fullAddressContext);
       }

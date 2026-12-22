@@ -1947,6 +1947,14 @@ try {
   console.error("❌ [ACTIVITY-RETENTION] Failed to start activity log retention cron:", error.message);
 }
 
+// 🔑 AI key daily usage reset — يصفّر عدّاد ai_keys.currentUsage منتصف الليل حتى لا تتوقف المفاتيح بعد بلوغ الحد
+try {
+  const { startAiKeyUsageResetCron } = require("./cron/aiKeyUsageResetCron");
+  startAiKeyUsageResetCron();
+} catch (error) {
+  console.error("❌ [AI-KEY-USAGE-RESET] Failed to start daily usage reset cron:", error.message);
+}
+
 // 🗑️ Agency archive purge — الحذف النهائي لسجلات الوكالة المؤرشفة بعد 30 يوم
 try {
   const { startAgencyArchivePurgeCron } = require("./cron/agencyArchivePurgeCron");

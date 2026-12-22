@@ -4,6 +4,7 @@ const {
   findGovernmentByCity,
   normalizeArabic,
   stripStreetAndLandmarkGovPhrases,
+  getGovernorateSearchText,
   containsArabicTerm
 } = require('../../utils/turbo/governorateMapper');
 
@@ -155,14 +156,15 @@ class LocationService {
 
     // 1) Explicit governorate outside street/landmark phrases → restrict search to those govs only.
     //    (e.g. "جسر السويس" must not be treated as a Suez mention)
-    const matchedGovs = nStrippedQuery
+    const nGovQuery = getGovernorateSearchText(query);
+    const matchedGovs = nGovQuery
       ? govs.filter((g) => {
           const gn = normalize(g.name);
           if (!gn || gn.length < 3) return false;
           const bare = gn.startsWith('ال') ? gn.slice(2) : gn;
           return (
-            containsArabicTerm(nStrippedQuery, gn) ||
-            (bare.length >= 4 && containsArabicTerm(nStrippedQuery, bare))
+            containsArabicTerm(nGovQuery, gn) ||
+            (bare.length >= 4 && containsArabicTerm(nGovQuery, bare))
           );
         })
       : [];

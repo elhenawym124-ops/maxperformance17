@@ -85,7 +85,9 @@ function normalizeArabicKeepDelimiters(text) {
     .replace(/ؤ/g, 'و')
     .replace(/ئ/g, 'ي')
     .replace(/[\u064B-\u065F\u0670]/g, '')
-    .replace(/\u0640/g, '');
+    .replace(/\u0640/g, '')
+    // العنوان قد يصل كـ JSON خام أو منتهياً بنقطة؛ تبقى نقطة "ش." لأنها جزء من بادئة الشارع
+    .replace(/["'“”«»(){}[\]:;؛؟!\\]|(?<!ش)\./g, ' ');
 }
 
 const STREET_OR_LANDMARK_PREFIX =
@@ -106,26 +108,50 @@ function stripStreetAndLandmarkGovPhrases(text) {
   let cleaned = normalizeArabicKeepDelimiters(text);
   // 1. محاور وطرق وجسور متعددة الكلمات (مثل طريق مصر اسكندريه الصحراوي، جسر السويس، كوبري 6 اكتوبر)
   const roadRegex = new RegExp(
-    `(^|[\\s,،\\-–\\/|])(?:طريق|محور|كوبري|نفق|جسر|كورنيش)\\s+${MULTI_WORD_ROAD_TOKENS}(?:\\s+${MULTI_WORD_ROAD_TOKENS})*(?=[\\s,،\\-–\\/|]|$)`,
+    `(^|[\\s\\d,،\\-–\\/|])(?:(?:شارع|ش\\.?)\\s+مصر\\s+(?:ال)?اسكندريه|(?:طريق|محور|كوبري|نفق|جسر|كورنيش)\\s+${MULTI_WORD_ROAD_TOKENS}(?:\\s+${MULTI_WORD_ROAD_TOKENS})*)(?=[\\s,،\\-–\\/|]|$)`,
     'gi'
   );
   cleaned = cleaned.replace(roadRegex, '$1 ');
 
   // 2. أي بادئة شارع/معلم متبوعة باسم مركب (مثل شارع 6 اكتوبر، ميدان بني سويف، برج كفر الشيخ)
   const multiPlaceRegex = new RegExp(
-    `(^|[\\s,،\\-–\\/|])${STREET_OR_LANDMARK_PREFIX}\\s+${MULTI_WORD_PLACE_NAMES}(?=[\\s,،\\-–\\/|]|$)`,
+    `(^|[\\s\\d,،\\-–\\/|])${STREET_OR_LANDMARK_PREFIX}\\s+${MULTI_WORD_PLACE_NAMES}(?=[\\s,،\\-–\\/|]|$)`,
     'gi'
   );
   cleaned = cleaned.replace(multiPlaceRegex, '$1 ');
 
   // 3. أي بادئة شارع/معلم متبوعة بكلمة واحدة (مثل شارع بورسعيد، جسر السويس، ميدان الاسماعيليه، عمارات العبور، حديقه بدر)
   const singlePlaceRegex = new RegExp(
-    `(^|[\\s,،\\-–\\/|])${STREET_OR_LANDMARK_PREFIX}\\s+[^\\s,،\\-–\\/|]+(?=[\\s,،\\-–\\/|]|$)`,
+    `(^|[\\s\\d,،\\-–\\/|])${STREET_OR_LANDMARK_PREFIX}\\s+[^\\s,،\\-–\\/|]+(?=[\\s,،\\-–\\/|]|$)`,
     'gi'
   );
   cleaned = cleaned.replace(singlePlaceRegex, '$1 ');
 
   return cleaned.replace(/\s+/g, ' ').trim();
+}
+
+// "شرقية/غربية" بعد هذه الأحياء تصف جزءاً من الحي وليست محافظة (عين شمس الشرقية، العمرانية الغربية)
+const DIRECTIONAL_NEIGHBOURHOOD_RE =
+  /(^|[\s\d,،\-–\/|])(عين\s+شمس|(?:ال)?عمرانيه|عزبه\s+النخل|(?:ال)?مرج|مساكن)\s+(?:ال)?(?:شرقيه|غربيه)(?=[\s,،\-–\/|]|$)/g;
+
+/**
+ * النص الذي يجوز قراءة اسم المحافظة منه: بدون أسماء الشوارع/المعالم وبدون صفات الأحياء الاتجاهية
+ */
+function getGovernorateSearchText(text) {
+  return normalizeArabic(stripStreetAndLandmarkGovPhrases(
+    normalizeArabicKeepDelimiters(text).replace(DIRECTIONAL_NEIGHBOURHOOD_RE, '$1$2')
+  ));
+}
+
+// "ش محسن رشدي" اسم شخص وليس حي رشدي بالإسكندرية، فلا يكفي لنقل طلب محافظته القاهرة/الجيزة
+const RUSHDY_STREET_RE =
+  /(^|[\s\d,،\-–\/|])(?:شارع|ش\.?)\s+[^\s,،\-–\/|]+\s+رشدي(?=[\s,،\-–\/|]|$)/g;
+
+/**
+ * استنتاج المحافظة من سياق طلب محافظته المختارة القاهرة/الجيزة/أطرافهما
+ */
+function inferRelocationGovernorate(text) {
+  return inferGovernorateFromText(normalizeArabicKeepDelimiters(text).replace(RUSHDY_STREET_RE, '$1 '));
 }
 
 const LANDMARK_DISTRICT_PREFIXES = [
@@ -148,7 +174,7 @@ function inferGovernorateFromText(text, allowedGovs = null) {
   if (!text) return null;
   const normalizedFull = normalizeArabic(text);
   if (!normalizedFull || normalizedFull.length < 2) return null;
-  const normalizedStripped = normalizeArabic(stripStreetAndLandmarkGovPhrases(text));
+  const normalizedStripped = getGovernorateSearchText(text);
   const allowedSet = Array.isArray(allowedGovs) ? new Set(allowedGovs.map(g => normalizeArabic(g))) : null;
   const isAllowed = (gov) => !allowedSet || allowedSet.has(normalizeArabic(gov));
   const CAIRO_GIZA_ZONES = ['القاهرة', 'الجيزة', 'أطراف القاهرة والجيزة'];
@@ -277,7 +303,7 @@ function getTurboGovernorateName(governorate, contextCity = '', fullAddress = ''
   if (isCompoundShippingZone(cleanedGov) || trimmed === '28') {
     const combinedContext = `${contextCity || ''} ${fullAddress || ''}`;
     // التحقق إذا كان العميل أدخل محافظة أخرى بعيدة صراحة في العنوان (مثل الإسكندرية، الدقهلية، سوهاج)
-    const otherGov = inferGovernorateFromText(combinedContext);
+    const otherGov = inferRelocationGovernorate(combinedContext);
     if (otherGov && !['القاهرة', 'الجيزة', 'أطراف القاهرة والجيزة'].includes(otherGov)) {
       return otherGov;
     }
@@ -337,7 +363,7 @@ function getTurboGovernorateName(governorate, contextCity = '', fullAddress = ''
     ['القاهرة', 'الجيزة', 'أطراف القاهرة والجيزة'].includes(explicitDirectGov) &&
     (contextCity || fullAddress)
   ) {
-    const inferredContext = inferGovernorateFromText(`${contextCity || ''} ${fullAddress || ''}`);
+    const inferredContext = inferRelocationGovernorate(`${contextCity || ''} ${fullAddress || ''}`);
     if (inferredContext && inferredContext !== explicitDirectGov) {
       return inferredContext;
     }
@@ -447,6 +473,7 @@ module.exports = {
   normalizeArabic,
   containsArabicTerm,
   stripStreetAndLandmarkGovPhrases,
+  getGovernorateSearchText,
   isCompoundShippingZone,
   isUnspecified,
   inferGovernorateFromText,
