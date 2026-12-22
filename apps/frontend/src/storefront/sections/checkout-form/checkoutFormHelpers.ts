@@ -197,7 +197,7 @@ export const stripStreetAndLandmarkGovPhrases = (value: string) => {
 // "شرقية/غربية" بعد هذه الأحياء تصف جزءاً من الحي وليست محافظة (عين شمس الشرقية، العمرانية الغربية).
 // مطابقة لـ DIRECTIONAL_NEIGHBOURHOOD_RE في apps/backend/utils/turbo/governorateMapper.js
 const DIRECTIONAL_NEIGHBOURHOOD_RE =
-  /(^|[\s\d,،\-–/|])(عين\s+شمس|(?:ال)?عمرانيه|عزبه\s+النخل|(?:ال)?مرج|مساكن)\s+(?:ال)?(?:شرقيه|غربيه)(?=[\s,،\-–/|]|$)/g;
+  /(^|[\s\d,،\-–/|])([وفبل]{0,2}(?:عين\s+شمس|(?:ال)?عمرانيه|عزبه\s+النخل|(?:ال)?مرج|مساكن))\s+(?:ال)?(?:شرقيه|غربيه)(?=[\s,،\-–/|]|$)/g;
 
 const getGovernorateSearchText = (value: string) =>
   normalizeArabic(

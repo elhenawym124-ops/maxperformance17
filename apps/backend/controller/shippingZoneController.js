@@ -100,7 +100,7 @@ const governorateSeedData = [
     code: 'qalyubia',
     nameAr: 'القليوبية',
     nameEn: 'Qalyubia',
-    aliases: ['القليوبية', 'القليوبيه', 'قليوبية', 'قليوبيه', 'qalyubia', 'qalyubiya', 'qalubia', 'kalubia']
+    aliases: ['القليوبية', 'القليوبيه', 'قليوبية', 'قليوبيه', 'qalyubia', 'qalyubiya', 'qaliubiya', 'qalubia', 'kalubia']
   },
   {
     code: 'alexandria',
@@ -118,7 +118,7 @@ const governorateSeedData = [
     code: 'gharbia',
     nameAr: 'الغربية',
     nameEn: 'Gharbia',
-    aliases: ['الغربية', 'الغربيه', 'gharbia', 'tanta', 'طنطا', 'المحلة', 'المحله']
+    aliases: ['الغربية', 'الغربيه', 'gharbia', 'gharbiya', 'tanta', 'طنطا', 'المحلة', 'المحله']
   },
   {
     code: 'sharqia',
@@ -130,7 +130,7 @@ const governorateSeedData = [
     code: 'monufia',
     nameAr: 'المنوفية',
     nameEn: 'Monufia',
-    aliases: ['المنوفية', 'المنوفيه', 'monufia', 'monoufia', 'شبين الكوم', 'شبين']
+    aliases: ['المنوفية', 'المنوفيه', 'monufia', 'monoufia', 'menofia', 'شبين الكوم', 'شبين']
   },
   {
     code: 'kafr-el-sheikh',
