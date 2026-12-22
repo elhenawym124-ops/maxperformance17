@@ -136,6 +136,9 @@ def test_other_agents_budgets_are_untouched():
 
         budget = data.get("budget")
         if isinstance(budget, dict):
+            if entry == "competitor-analysis":  # search, read the store, save, then compare in one request
+                assert resolve_max_rounds(budget) == 6
+                continue
             # No other agent must have maxRounds configured
             assert "maxRounds" not in budget, f"Agent '{entry}' should not have maxRounds set in budget: {budget}"
             # All other agents resolve to default 4 rounds

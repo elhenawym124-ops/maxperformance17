@@ -702,6 +702,9 @@ def _max_rounds(ctx: PipelineContext) -> int:
     budget = getattr(cfg, "budget", None) if cfg is not None else None
     if budget is None and isinstance(agent, dict):
         budget = agent.get("budget") or (agent.get("config", {}).get("budget") if isinstance(agent.get("config"), dict) else None)
+    policies = getattr(cfg, "policies", None)
+    if budget is None and isinstance(policies, dict) and policies.get("max_rounds"):
+        budget = {"maxRounds": policies["max_rounds"]}  # agent.json budget.maxRounds
     return resolve_max_rounds(budget)
 
 

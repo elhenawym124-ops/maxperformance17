@@ -1,14 +1,33 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
+from urllib.parse import urlparse
 
 from agent_framework import FunctionTool
 from pydantic import AfterValidator, BaseModel, Field
 
 import src.db.session as _db_mod
+from src.agents.compactor import DEFAULT_COMPACT_FIT_CHARS
 from src.tools.definitions._helpers import _executed_result
 from src.tools.repositories.competitor_repository import CompetitorRepository, identity_key
+
+
+def fit_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The leading rows the model receives whole.
+
+    Past this size the compactor strips every row after the third down to a few
+    generic fields, which silently loses old, saved and own prices.
+    """
+    kept: list[dict[str, Any]] = []
+    size = 0
+    for row in rows:
+        size += len(json.dumps(row, ensure_ascii=False, default=str)) + 2
+        if size > DEFAULT_COMPACT_FIT_CHARS:
+            break
+        kept.append(row)
+    return kept
 
 
 class CompetitorSearchInput(BaseModel):
@@ -49,8 +68,10 @@ def _web_url(value: str | None) -> str | None:
         return None
     if "://" not in url:
         url = f"https://{url}"
-    if not url.lower().startswith(("http://", "https://")):
+    parts = urlparse(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
         raise ValueError("Only http(s) URLs are allowed")
+    _ = parts.port  # raises ValueError when malformed, e.g. "javascript:alert(1)"
     return url
 
 
@@ -100,7 +121,10 @@ async def competitor_search(input_data: CompetitorSearchInput) -> dict[str, Any]
     async with sf() as sess:
         repo = CompetitorRepository(sess)
         competitors = await repo.search_competitors(company_id, input_data.query, input_data.limit)
-    return {"competitors": competitors}
+    for competitor in competitors:
+        competitor["description"] = (competitor["description"] or "")[:150]
+    shown = fit_rows(competitors)
+    return {"competitors": shown, "hasMore": len(shown) < len(competitors) or len(competitors) == input_data.limit}
 
 
 async def competitor_get_products(input_data: CompetitorGetProductsInput) -> dict[str, Any]:
@@ -112,7 +136,10 @@ async def competitor_get_products(input_data: CompetitorGetProductsInput) -> dic
     async with sf() as sess:
         repo = CompetitorRepository(sess)
         products = await repo.get_competitor_products(input_data.competitor_id, input_data.limit, company_id=company_id)
-    return {"products": products}
+    for product in products:
+        product["description"] = (product.get("description") or "")[:150]
+    shown = fit_rows(products)
+    return {"products": shown, "hasMore": len(shown) < len(products) or len(products) == input_data.limit}
 
 
 async def competitor_price_compare(input_data: CompetitorPriceCompareInput) -> dict[str, Any]:
@@ -123,7 +150,10 @@ async def competitor_price_compare(input_data: CompetitorPriceCompareInput) -> d
     sf = _db_mod.async_session
     async with sf() as sess:
         repo = CompetitorRepository(sess)
-        return await repo.get_price_comparison(company_id, input_data.competitor_id)
+        result = await repo.get_price_comparison(company_id, input_data.competitor_id)
+    rows = sorted(result.get("products") or [], key=lambda p: p["yourProduct"] is None)
+    shown = fit_rows(rows)
+    return {**result, "products": shown, "hasMore": len(shown) < len(rows)} if rows else result
 
 
 async def competitor_get_ads(input_data: CompetitorGetAdsInput) -> dict[str, Any]:
@@ -298,7 +328,8 @@ async def competitor_price_changes(input_data: CompetitorPriceChangesInput) -> d
     since = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=input_data.days)
     async with _db_mod.async_session() as sess:
         changes = await CompetitorRepository(sess).get_price_changes(company_id, since, input_data.competitor_id)
-    result: dict[str, Any] = {"days": input_data.days, "changes": changes}
+    shown = fit_rows(changes)
+    result: dict[str, Any] = {"days": input_data.days, "changes": shown, "hasMore": len(shown) < len(changes)}
     if not changes:
         result["message"] = "لا توجد تغييرات أسعار مسجلة في هذه الفترة. التغيير يظهر بعد حفظ سعر جديد لمنتج مسجل."
     return result

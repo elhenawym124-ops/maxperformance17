@@ -21,6 +21,7 @@
     "competitor.generate.report",
     "competitor.save",
     "competitor.price.changes",
+    "competitor.read.store",
     "web.search",
     "web.fetch",
     "product.search",
@@ -35,6 +36,7 @@
   ],
   "budget": {
     "dailyUsd": 2,
-    "maxToolCallsPerRun": 8
+    "maxToolCallsPerRun": 8,
+    "maxRounds": 6
   }
 }

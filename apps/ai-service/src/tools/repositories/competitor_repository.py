@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Any
+from urllib.parse import unquote
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,8 +11,8 @@ from src.tools.repositories.base import BaseRepository
 
 
 def identity_key(value: Any) -> str:
-    """Comparable form of a name or URL: no scheme, www, trailing slash, or case."""
-    key = str(value or "").strip().casefold()
+    """Comparable form of a name or URL: no scheme, www, percent-encoding, trailing slash, or case."""
+    key = unquote(str(value or "")).strip().casefold()
     return key.removeprefix("https://").removeprefix("http://").removeprefix("www.").rstrip("/")
 
 

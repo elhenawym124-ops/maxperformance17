@@ -254,6 +254,7 @@ async def test_save_reports_partial_failure_and_fails_when_nothing_was_saved(mon
 
 @pytest.mark.parametrize("payload", [
     {"url": "javascript://alert(1)"},
+    {"url": "javascript:alert(1)"},
     {"products": [{"name": "X", "price": 0}]},
     {"products": [{"name": "X", "price": 1, "url": "file:///etc/passwd"}]},
     {"products": [{"name": str(i), "price": 1} for i in range(21)]},

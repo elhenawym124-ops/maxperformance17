@@ -200,9 +200,13 @@ async def fetch_page(
     max_redirects: int = 3,
     respect_robots: bool = True,
     use_cache: bool = True,
+    raw: bool = False,
     audit: AuditFn | None = None,
 ) -> dict[str, Any]:
-    """Fetch one URL under the tenant's web policy. Never raises for fetch errors."""
+    """Fetch one URL under the tenant's web policy. Never raises for fetch errors.
+
+    ``raw`` returns the untouched response text as ``body`` (for JSON catalogs) and skips the cache.
+    """
     start = time.monotonic()
     render_mode = (render or "auto").strip().lower()
     if render_mode not in {"auto", "never", "always"}:
@@ -258,7 +262,7 @@ async def fetch_page(
 
     cache_key = _cache_key(url)
     hit = _FETCH_CACHE.get(cache_key)
-    if use_cache and hit and time.monotonic() < hit[1]:
+    if use_cache and not raw and hit and time.monotonic() < hit[1]:
         payload = build_fetch_payload(
             hit[0], max_chars, int((time.monotonic() - start) * 1000), cached=True
         )
@@ -320,6 +324,11 @@ async def fetch_page(
     else:
         await _audit("TOO_MANY_REDIRECTS")
         return _blocked("TOO_MANY_REDIRECTS", "Too many redirects")
+
+    if raw:
+        note_fetch(company_id)
+        await _audit("SUCCESS", results=1)
+        return {"success": True, "url": current_url, "body": body}
 
     content_type = ""
     try:

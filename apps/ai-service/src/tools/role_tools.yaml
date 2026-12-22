@@ -416,6 +416,7 @@ roles:
     - competitor_generate_report
     - competitor_save
     - competitor_price_changes
+    - competitor_read_store
     - product_search
     - inventory_check
     - audit_read

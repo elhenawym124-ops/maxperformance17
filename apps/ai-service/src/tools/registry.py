@@ -106,6 +106,7 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "competitor_price_compare",
     "competitor_get_ads",
     "competitor_price_changes",
+    "competitor_read_store",
     "audit_read",
     "hr_attendance_today",
     "hr_team_attendance",

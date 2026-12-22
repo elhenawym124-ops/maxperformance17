@@ -124,6 +124,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   competitor_get_products: "منتجات منافس",
   competitor_price_changes: "تغيّر أسعار المنافسين",
   competitor_price_compare: "مقارنة الأسعار",
+  competitor_read_store: "قراءة منتجات متجر منافس",
   competitor_save: "حفظ بيانات منافس",
   competitor_search: "البحث عن منافس",
 

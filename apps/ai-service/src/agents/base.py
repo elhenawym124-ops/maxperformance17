@@ -279,6 +279,7 @@ class BaseAgent:
             policies={
                 "max_tool_calls_per_run": profile.budget.get("maxToolCallsPerRun", 10),
                 "daily_usd": profile.budget.get("dailyUsd"),
+                "max_rounds": profile.budget.get("maxRounds"),
                 "model_policy": profile.model_policy,
                 "guardrails": profile.guardrails,
                 **(overrides.get("policies") or {}),
