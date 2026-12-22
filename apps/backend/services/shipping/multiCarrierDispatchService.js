@@ -60,6 +60,23 @@ const parseSettings = (raw) => {
 
 const parseMetadata = (raw) => parseSettings(raw);
 
+const isActiveShipment = (shipment) => String(shipment?.status || '').toUpperCase() !== 'CANCELLED';
+const hasWaybill = (shipment) => Boolean(shipment?.trackingNumber || shipment?.externalShipmentId);
+
+// Failures where the carrier may have accepted the parcel before its answer was lost.
+const AMBIGUOUS_FAILURE =
+  /TIMEOUT|TIMED OUT|NETWORK|FETCH FAILED|ECONN|ENOTFOUND|EAI_AGAIN|EPIPE|ABORT|SOCKET|(?:HTTP|STATUS CODE) (?:408|5\d\d)|استجابة غير|[{<]/i;
+
+/** True only when the carrier clearly refused the attempt, so re-sending cannot duplicate a waybill. */
+const wasClearlyRejected = (shipment) => {
+  if (!SWITCHABLE_SHIPMENT_STATUSES.has(String(shipment.status || '').toUpperCase())) return false;
+  const meta = parseMetadata(shipment.metadata);
+  const failure = String(meta.providerSkipReason || '').trim();
+  if (!failure || String(meta.providerStatus || '').toUpperCase() !== 'SKIPPED') return false;
+  if (meta.reconcileReason && String(meta.reconcileReason).trim() !== failure) return false;
+  return !AMBIGUOUS_FAILURE.test(failure);
+};
+
 const buildLocalTracking = () =>
   `TRK-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 
@@ -403,21 +420,48 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
       const targetMode = shippingProviderService.normalizeIntegrationMode(target.integrationMode, targetProviderKey);
       const isManualTarget = targetMode === 'MANUAL' || targetProviderKey === 'MANUAL';
 
-      const activeShipments = (order.shipments || []).filter(
-        (s) => String(s.status || '').toUpperCase() !== 'CANCELLED',
-      );
+      let activeShipments = (order.shipments || []).filter(isActiveShipment);
+      let retryingRejected = false;
 
       // If every active shipment already points to this company, skip (even without shippingCompanyId).
       if (activeShipments.length > 0 && activeShipments.every((s) => s.shippingCompanyId === target.id || (!s.shippingCompanyId && shippingProviderService.normalizeProviderKey(s.carrierType, {}) === targetProviderKey))) {
-        await releaseAutoDecision('ALREADY_ON_TARGET');
-        summary.skipped += 1;
-        summary.results.skipped.push({
-          orderId: order.id,
-          orderNumber: order.orderNumber,
-          reason: `الطلب مسجل بالفعل على ${target.name}`,
-          trackingNumber: activeShipments[0].trackingNumber || null,
-        });
-        continue;
+        let skipReason = `الطلب مسجل بالفعل على ${target.name}`;
+
+        // A row without a waybill is a failed attempt, not a booking. The order was read before
+        // the lock, so re-read it: a parallel dispatch may have booked it in the meantime.
+        if (!isManualTarget && !activeShipments.some(hasWaybill)) {
+          const current = await prisma.order.findFirst({
+            where: { id: order.id, companyId },
+            select: {
+              providerKey: true,
+              trackingNumber: true,
+              turboTrackingNumber: true,
+              turboShipmentId: true,
+              shipments: { orderBy: { createdAt: 'asc' }, include: { shippingCompany: true } },
+            },
+          });
+          activeShipments = (current?.shipments || []).filter(isActiveShipment);
+          const bookedOnOrder =
+            (String(current?.providerKey || '').toUpperCase() === targetProviderKey && current.trackingNumber) ||
+            (targetProviderKey === 'TURBO' && (current?.turboTrackingNumber || current?.turboShipmentId));
+
+          if (current && !bookedOnOrder && !activeShipments.some(hasWaybill)) {
+            retryingRejected = activeShipments.every(wasClearlyRejected);
+            skipReason = `محاولة سابقة على ${target.name} لم يتأكد ردها. راجع لوحة ${target.name} أولًا، ولو الطلب غير موجود أنشئ الشحنة من تفاصيل الطلب`;
+          }
+        }
+
+        if (!retryingRejected) {
+          await releaseAutoDecision('ALREADY_ON_TARGET');
+          summary.skipped += 1;
+          summary.results.skipped.push({
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            reason: skipReason,
+            trackingNumber: activeShipments[0]?.trackingNumber || null,
+          });
+          continue;
+        }
       }
 
       // 1) Cancel the current carrier shipment(s) before switching.
@@ -439,11 +483,13 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
           companyId,
           shipment: existing,
           mode: cancelResult.mode,
-          reason,
+          reason: retryingRejected ? 'إعادة إرسال محاولة سابقة بدون بوليصة' : reason,
           actorId: user?.id || null,
           actorName: user?.name || null,
           nextCarrierName: target.name,
         });
+        // A rejected attempt never had a waybill, so don't report it as a cancelled shipment.
+        if (retryingRejected) continue;
         cancelledPrevious.push({
           shipmentId: existing.id,
           carrierName: existingCarrierName,
