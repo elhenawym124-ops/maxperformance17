@@ -3865,14 +3865,14 @@ const CART_PHONE_KEYS = ['guestPhone', 'customerPhone', 'phoneNumber', 'mobileNu
 const CART_WITH_PHONE_SQL =
   `(${CART_PHONE_KEYS.map((k) => `"checkoutData" LIKE '%"${k}"%'`).join(' OR ')})` +
   ` AND NOT (${CART_PHONE_KEYS.map((k) => `"checkoutData" LIKE '%"${k}":""%'`).join(' OR ')})`;
-const countCartsWithPhone = async (companyId, excludedCartIds) => {
+const countCartsWithPhone = async (companyIds, excludedCartIds) => {
   const rows = await getSharedPrismaClient().$queryRawUnsafe(
     `SELECT COUNT(*)::int AS count
        FROM "guest_carts"
-      WHERE "companyId" = $1
+      WHERE "companyId" = ANY($1::text[])
         AND "cartId" <> ALL($2::text[])
         AND ${CART_WITH_PHONE_SQL}`,
-    companyId,
+    companyIds,
     excludedCartIds
   );
   return Number(rows[0].count);
@@ -3885,7 +3885,9 @@ const runWithCompanyScope = (companyIds, operation) => {
   const needsBypass =
     list.length > 1 || (list.length === 1 && ctxCompanyId && list[0] !== ctxCompanyId);
   if (needsBypass) {
-    return tenantContext.bypass(operation);
+    // Await inside: a Prisma query runs when awaited, so returning it unawaited
+    // would run it after the bypass ends, on the caller's own company.
+    return tenantContext.bypass(async () => await operation());
   }
   return operation();
 };
@@ -4575,14 +4577,14 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
       // استبعاد السلال اللي اتحولت بالفعل لطلب حقيقي (فشل حذفها وقت التحويل)
       // حتى لا تظهر السلة + الطلب المحول كسطرين متكررين في القائمة.
       try {
-        const convertedCarts = await getSharedPrismaClient().cartConversionLog.findMany({
+        const convertedCarts = await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().cartConversionLog.findMany({
           where: {
-            companyId,
+            ...companyWhere,
             convertedAt: { gte: lostThreshold }
           },
           select: { cartId: true },
           distinct: ['cartId']
-        });
+        }));
         convertedCartIds = convertedCarts
           .map((c) => c.cartId)
           .filter(Boolean);
@@ -4800,15 +4802,10 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
       return count;
     })();
 
-    // The tenant extension rewrites companyId to the caller's own company, so the
-    // raw count gives the same number only when that is the company being listed.
-    const ownCompanyId = require('../services/tenantContext').getCompanyId();
-    const canCountCartsRaw =
-      simpleCartCount && scopeCompanyIds.length === 1 && (!ownCompanyId || ownCompanyId === scopeCompanyIds[0]);
     const countCarts = async () => {
-      if (canCountCartsRaw) {
+      if (simpleCartCount) {
         try {
-          return await countCartsWithPhone(scopeCompanyIds[0], convertedCartIds);
+          return await countCartsWithPhone(scopeCompanyIds, convertedCartIds);
         } catch (countError) {
           console.warn('[ORDERS] raw carts count failed, using the slow count:', countError.message);
         }
@@ -4816,7 +4813,7 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
       return getSharedPrismaClient().guestCart.count({ where: cartQueryWhere });
     };
     const incompleteCartsPromise = cartQueryWhere
-      ? (async () => {
+      ? runWithCompanyScope(targetCompanyIds, async () => {
           const [carts, cartCount] = await Promise.all([
             getSharedPrismaClient().guestCart.findMany({
               where: cartQueryWhere,
@@ -4846,7 +4843,7 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
             })()
           ]);
           return { carts, cartCount };
-        })()
+        })
       : Promise.resolve({ carts: [], cartCount: 0 });
 
     // Carrier rules depend only on the company, so read them while the orders load.
