@@ -28,6 +28,15 @@ const TARGET_QP = {
   settings: '{}',
 };
 
+const TARGET_MEGA = {
+  id: 'target-mega',
+  name: 'Mega (ميجا)',
+  providerKey: 'MEGA',
+  integrationMode: 'LIVE',
+  isActive: true,
+  settings: '{}',
+};
+
 const TARGET_MANUAL = {
   id: 'target-manual',
   name: 'شحن يدوي',
@@ -258,6 +267,110 @@ describe('multiCarrierDispatchService.bulkDispatchOrders', () => {
     expect(result.results.skipped[0].reason).toContain('مسجل بالفعل');
     expect(prisma.shipment.update).not.toHaveBeenCalled();
     expect(prisma.shipment.create).not.toHaveBeenCalled();
+  });
+
+  describe('stuck rows without a waybill on the target carrier', () => {
+    const REJECTED = 'MEGA_API_ERROR: خطأ في ربط ميجا: عنوان الطلب لا يحدد المنطقة';
+
+    // Same metadata autoCreateShipmentsViaDistribution leaves behind after a failed attempt.
+    const rejectedMeta = (reason = REJECTED, overrides = {}) => JSON.stringify({
+      source: 'AUTO_CREATE_DISTRIBUTION',
+      providerStatus: 'SKIPPED',
+      providerSkipReason: reason,
+      needsReconcile: true,
+      reconcileReason: reason,
+      ...overrides,
+    });
+
+    const stuckRow = (metadata) => ({
+      id: 'stuck-row',
+      companyId: 'company-1',
+      status: 'PENDING',
+      carrierType: 'MEGA',
+      trackingNumber: null,
+      externalShipmentId: null,
+      shippingCompanyId: TARGET_MEGA.id,
+      metadata,
+    });
+
+    async function dispatch({ metadata, current = {}, target = TARGET_MEGA }) {
+      const row = { ...stuckRow(metadata), shippingCompanyId: target.id, carrierType: target.providerKey };
+      const prisma = buildPrisma({ orders: [buildOrder({ shipments: [row] })], target });
+      prisma.order.findFirst = jest.fn(async () => ({ shipments: [row], ...current }));
+      getSharedPrismaClient.mockReturnValue(prisma);
+      const createProviderSpy = jest
+        .spyOn(shippingProviderService, 'createProviderShipment')
+        .mockResolvedValue({ success: true });
+      const run = () => multiCarrierDispatchService.bulkDispatchOrders({
+        companyId: 'company-1',
+        orderRefs: ['1001'],
+        shippingCompanyId: target.id,
+      });
+      return { prisma, createProviderSpy, run };
+    }
+
+    const expectNothingSent = ({ prisma, createProviderSpy }) => {
+      expect(prisma.shipment.update).not.toHaveBeenCalled();
+      expect(prisma.shipment.create).not.toHaveBeenCalled();
+      expect(createProviderSpy).not.toHaveBeenCalled();
+    };
+
+    test('re-sends when the carrier clearly rejected the earlier attempt', async () => {
+      const ctx = await dispatch({ metadata: rejectedMeta() });
+      const result = await ctx.run();
+
+      expect(result).toMatchObject({ success: 1, failed: 0, skipped: 0 });
+      expect(result.results.success[0].cancelledPrevious).toEqual([]);
+      expect(ctx.prisma.shipment.update).toHaveBeenCalledWith(expect.objectContaining({
+        where: { id: 'stuck-row' },
+        data: expect.objectContaining({ status: 'CANCELLED' }),
+      }));
+      expect(ctx.prisma.shipment.create).toHaveBeenCalledTimes(1);
+      expect(ctx.createProviderSpy).toHaveBeenCalledTimes(1);
+    });
+
+    test('shows the carrier reason when the re-send is rejected again', async () => {
+      const ctx = await dispatch({ metadata: rejectedMeta() });
+      ctx.prisma.shipment.findUnique.mockResolvedValue({
+        id: 'new-shipment', status: 'PENDING', trackingNumber: null, externalShipmentId: null, metadata: rejectedMeta(),
+      });
+      const result = await ctx.run();
+
+      expect(result).toMatchObject({ success: 0, failed: 1, skipped: 0 });
+      expect(result.results.failed[0].error).toContain('عنوان الطلب لا يحدد المنطقة');
+      expect(result.results.failed[0].error).not.toContain('تم إلغاء');
+    });
+
+    test.each([
+      ['timeout', rejectedMeta('MEGA_API_ERROR: خطأ في ربط ميجا: timeout of 25000ms exceeded')],
+      ['connection reset', rejectedMeta('MEGA_API_ERROR: خطأ في ربط ميجا: read ECONNRESET')],
+      ['carrier 5xx', rejectedMeta('MEGA_API_ERROR: خطأ في ربط ميجا: Request failed with status code 502')],
+      ['unreadable answer', rejectedMeta('MEGA_API_ERROR: خطأ في ربط ميجا: استجابة غير متوقعة من خادم ميجا')],
+      ['waybill created but not saved', JSON.stringify({ needsReconcile: true, reconcileReason: 'Invalid `prisma.shipment.update()` invocation' })],
+      ['later failure hides an older rejection', rejectedMeta(REJECTED, { reconcileReason: 'Invalid `prisma.shipment.update()` invocation' })],
+      ['no recorded outcome', '{}'],
+    ])('warns instead of re-sending when the outcome is unknown: %s', async (_name, metadata) => {
+      const ctx = await dispatch({ metadata });
+      const result = await ctx.run();
+
+      expect(result).toMatchObject({ success: 0, failed: 0, skipped: 1 });
+      expect(result.results.skipped[0].reason).toContain('لم يتأكد ردها');
+      expect(result.results.skipped[0].reason).not.toContain('مسجل بالفعل');
+      expectNothingSent(ctx);
+    });
+
+    test.each([
+      ['on the shipment row', TARGET_MEGA, { shipments: [{ id: 'stuck-row', status: 'CREATED', trackingNumber: 'HZ1' }] }],
+      ['on the order (Mega)', TARGET_MEGA, { providerKey: 'MEGA', trackingNumber: 'HZ1' }],
+      ['on the order (Turbo)', { ...TARGET_MEGA, id: 'target-turbo', name: 'Turbo', providerKey: 'TURBO' }, { turboTrackingNumber: '39500535' }],
+    ])('never re-sends when a waybill turned up after the first read: %s', async (_name, target, current) => {
+      const ctx = await dispatch({ metadata: rejectedMeta(), target, current });
+      const result = await ctx.run();
+
+      expect(result).toMatchObject({ success: 0, failed: 0, skipped: 1 });
+      expect(result.results.skipped[0].reason).toContain('مسجل بالفعل');
+      expectNothingSent(ctx);
+    });
   });
 
   test('manual target creates a local shipment row and links it to the order', async () => {
