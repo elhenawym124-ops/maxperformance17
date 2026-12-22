@@ -2113,6 +2113,202 @@ facebook_ad_inspect_targeting_tool = FunctionTool(
 )
 
 
+class FacebookAdScheduleReviewInput(BaseModel):
+    schedule_type: Literal["DAILY", "INTERVAL"] = Field(
+        default="DAILY",
+        description="DAILY (runs at target_time Africa/Cairo) or INTERVAL (every interval_minutes)",
+    )
+    target_time: str | None = Field(
+        default="09:00",
+        description="HH:MM (24h) in the schedule timezone for DAILY schedules",
+    )
+    interval_minutes: int | None = Field(
+        default=60,
+        description="Minutes between runs for INTERVAL schedules (clamped 15-1440)",
+    )
+    timezone_name: str = Field(default="Africa/Cairo", description="IANA timezone name")
+    prompt_instruction: str | None = Field(
+        default=None,
+        description="Optional custom instruction for the scheduled Media Buyer review run",
+    )
+    schedule_id: str | None = Field(
+        default=None,
+        description="Existing schedule ID to update instead of creating/upserting one",
+    )
+    enabled: bool = Field(default=True, description="Whether the recurring review schedule is active")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+_MEDIA_BUYER_DEFAULT_REVIEW_INSTRUCTION = (
+    "راجع أداء الحملات الإعلانية الحالية الآن: استدعِ facebook_ad.get_decision و orders.campaign_attribution_report، "
+    "قارن أرقام Meta المعلنة بالعائد الحقيقي من أوردرات المتجر (real_roas)، ولخّص للتاجر أفضل وأسوأ الحملات "
+    "مع قرار واضح (SCALE / KILL / WATCH / FIX) وتوصية عملية واحدة. لو بيانات Insights قديمة (stale) نبه التاجر."
+)
+
+
+def _serialize_schedule_row(row: Any) -> dict[str, Any]:
+    mapping = getattr(row, "_mapping", None)
+    data = dict(mapping) if mapping is not None else dict(row)
+    nxt = data.get("nextRunAt")
+    if hasattr(nxt, "isoformat"):
+        data["nextRunAt"] = nxt.isoformat()
+    return data
+
+
+async def facebook_ad_schedule_review(input_data: FacebookAdScheduleReviewInput) -> dict[str, Any]:
+    """Create/update the tenant's recurring Media Buyer campaign review in ai_agent_schedules."""
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    sf = _db_mod.async_session
+    if not sf:
+        return {"success": False, "error": "Database session unavailable"}
+
+    sched_type = (input_data.schedule_type or "DAILY").upper()
+    if sched_type not in ("DAILY", "INTERVAL"):
+        return {"success": False, "error": "INVALID_SCHEDULE_TYPE"}
+    tz_name = (input_data.timezone_name or "Africa/Cairo").strip() or "Africa/Cairo"
+    target_time = (input_data.target_time or "09:00").strip() if sched_type == "DAILY" else None
+    if sched_type == "DAILY" and (not target_time or not re.match(r"^([01]\d|2[0-3]):([0-5]\d)$", target_time)):
+        return {"success": False, "error": "INVALID_TARGET_TIME_HH_MM"}
+    interval_min = max(15, min(1440, int(input_data.interval_minutes or 60)))
+
+    from src.tools.definitions.growth_retention import _compute_next_run_utc
+
+    next_run_at = _compute_next_run_utc(sched_type, interval_min, target_time, tz_name)
+    instruction = (input_data.prompt_instruction or "").strip()[:1000] or _MEDIA_BUYER_DEFAULT_REVIEW_INSTRUCTION
+    context_json = json.dumps(
+        {
+            "source": "facebook_ad_schedule_review",
+            "instruction": instruction,
+            "channel": "dashboard",
+        },
+        ensure_ascii=False,
+    )
+
+    async with sf() as session:
+        agent_row = (
+            await session.execute(
+                text("""
+                    SELECT id FROM ai.agents
+                    WHERE company_id = :cid AND role = 'MEDIA_BUYER' AND status = 'ACTIVE'
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                """),
+                {"cid": company_id},
+            )
+        ).first()
+        target_agent_id = str(agent_row[0]) if agent_row else ""
+        if not target_agent_id:
+            return {"success": False, "error": "NO_ACTIVE_MEDIA_BUYER_AGENT"}
+
+        if input_data.schedule_id:
+            upd = await session.execute(
+                text("""
+                    UPDATE ai_agent_schedules
+                    SET "taskType" = 'MEDIA_BUYER',
+                        "scheduleType" = :sched_type,
+                        "targetTime" = :target_time,
+                        "intervalMinutes" = :interval_min,
+                        timezone = :tz_name,
+                        enabled = :enabled,
+                        "nextRunAt" = :next_run,
+                        context = CAST(:ctx AS jsonb),
+                        "updatedAt" = NOW()
+                    WHERE id = :sid AND "companyId" = :cid
+                    RETURNING id, "agentId", "taskType", "scheduleType", "targetTime",
+                              "intervalMinutes", timezone, enabled, "nextRunAt"
+                """),
+                {
+                    "sid": input_data.schedule_id,
+                    "cid": company_id,
+                    "sched_type": sched_type,
+                    "target_time": target_time,
+                    "interval_min": interval_min,
+                    "tz_name": tz_name,
+                    "enabled": bool(input_data.enabled),
+                    "next_run": next_run_at,
+                    "ctx": context_json,
+                },
+            )
+            row = upd.mappings().first()
+            await session.commit()
+            if not row:
+                return {"success": False, "error": "SCHEDULE_NOT_FOUND"}
+            return {"success": True, "action": "UPDATE", "schedule": _serialize_schedule_row(row)}
+
+        new_id = f"mb_sched_{uuid.uuid4().hex[:16]}"
+        ins = await session.execute(
+            text("""
+                INSERT INTO ai_agent_schedules (
+                    id, "companyId", "agentId", "taskType", "scheduleType",
+                    "targetTime", "intervalMinutes", timezone, enabled,
+                    "nextRunAt", context, "createdBy", "createdAt", "updatedAt"
+                ) VALUES (
+                    :id, :cid, :agent_id, 'MEDIA_BUYER', :sched_type,
+                    :target_time, :interval_min, :tz_name, :enabled,
+                    :next_run, CAST(:ctx AS jsonb), 'media_buyer', NOW(), NOW()
+                )
+                ON CONFLICT ("companyId", "agentId", "taskType") DO UPDATE SET
+                    "scheduleType" = EXCLUDED."scheduleType",
+                    "targetTime" = EXCLUDED."targetTime",
+                    "intervalMinutes" = EXCLUDED."intervalMinutes",
+                    timezone = EXCLUDED.timezone,
+                    enabled = EXCLUDED.enabled,
+                    "nextRunAt" = EXCLUDED."nextRunAt",
+                    context = EXCLUDED.context,
+                    "updatedAt" = NOW()
+                RETURNING id, "agentId", "taskType", "scheduleType", "targetTime",
+                          "intervalMinutes", timezone, enabled, "nextRunAt"
+            """),
+            {
+                "id": new_id,
+                "cid": company_id,
+                "agent_id": target_agent_id,
+                "sched_type": sched_type,
+                "target_time": target_time,
+                "interval_min": interval_min,
+                "tz_name": tz_name,
+                "enabled": bool(input_data.enabled),
+                "next_run": next_run_at,
+                "ctx": context_json,
+            },
+        )
+        row = ins.mappings().first()
+        await session.commit()
+        return {"success": True, "action": "UPSERT", "schedule": _serialize_schedule_row(row)}
+
+
+def _format_facebook_ad_schedule_review(result: dict[str, Any]) -> str:
+    res = result.get("result", result) if isinstance(result, dict) else {}
+    if not res.get("success"):
+        err = res.get("error", "خطأ غير معروف")
+        if err == "NO_ACTIVE_MEDIA_BUYER_AGENT":
+            return "تعذر جدولة المراجعة: مفيش وكيل إعلانات مفعّل للمتجر حالياً."
+        return f"تعذر جدولة مراجعة الحملات: {err}"
+    sched = res.get("schedule") or {}
+    if (sched.get("scheduleType") or "DAILY") == "DAILY":
+        when = f"يومياً الساعة {sched.get('targetTime') or '09:00'} بتوقيت {(sched.get('timezone') or 'Africa/Cairo')}"
+    else:
+        when = f"كل {sched.get('intervalMinutes') or 60} دقيقة"
+    status = "مفعّلة" if sched.get("enabled", True) else "موقوفة"
+    return f"تم ضبط جدول مراجعة الحملات ({when}) — الحالة: {status}، معرف الجدول: {sched.get('id', '')}."
+
+
+facebook_ad_schedule_review_tool = FunctionTool(
+    name="facebook_ad_schedule_review",
+    description=(
+        "Create or update a recurring Media Buyer campaign review schedule (DAILY at HH:MM Africa/Cairo "
+        "or INTERVAL every N minutes) in ai_agent_schedules. Runs the tenant's MEDIA_BUYER agent automatically "
+        "and delivers the review to the merchant outbox. Requires merchant approval."
+    ),
+    func=facebook_ad_schedule_review,
+    input_model=FacebookAdScheduleReviewInput,
+    format_result=_format_facebook_ad_schedule_review,
+)
+
+
 __all_tools__ = [
     facebook_ad_analyze_product_tool,
     facebook_ad_create_full_draft_tool,
@@ -2125,6 +2321,7 @@ __all_tools__ = [
     facebook_ad_update_budget_tool,
     facebook_ad_search_targeting_tool,
     facebook_ad_inspect_targeting_tool,
+    facebook_ad_schedule_review_tool,
 ]
 
 

@@ -261,6 +261,7 @@ WRITE_TOOL_NAMES: set[str] = {
     "facebook_ad_update_status",
     "facebook_ad_update_budget",
     "facebook_ad_record_learned_rule",
+    "facebook_ad_schedule_review",
     # Education vertical writes
     "education_enroll",
     "education_schedule_session",

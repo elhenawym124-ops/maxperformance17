@@ -1,6 +1,7 @@
 """Behavior tests for the Media Buyer tools (mocked DB session, no network)."""
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -26,6 +27,9 @@ class _Result:
     def fetchall(self):
         return list(self._rows)
 
+    def mappings(self):
+        return self
+
 
 class _FakeSession:
     def __init__(self, handler):
@@ -39,6 +43,9 @@ class _FakeSession:
 
     async def execute(self, stmt, params=None):
         return self._handler(str(stmt), params or {})
+
+    async def commit(self):
+        return None
 
 
 def _wire_session(monkeypatch, handler):
@@ -232,3 +239,110 @@ async def test_get_decision_fresh_data_not_stale(monkeypatch):
     assert res["data_freshness"]["stale"] is False
     assert res["campaigns"][0]["real_roas"] == 0.0
     assert res["store_attribution"]["total_orders"] == 0
+
+
+@pytest.mark.asyncio
+async def test_schedule_review_creates_daily_schedule(monkeypatch):
+    now = datetime.now(timezone.utc)
+    captured: dict[str, Any] = {}
+
+    def handler(sql: str, params: dict[str, Any]):
+        if "SELECT id FROM ai.agents" in sql:
+            captured["agent_query"] = params
+            return _Result([("agent_mb_1",)])
+        if "INSERT INTO ai_agent_schedules" in sql:
+            captured["insert"] = params
+            return _Result([_Row({
+                "id": params["id"],
+                "agentId": params["agent_id"],
+                "taskType": "MEDIA_BUYER",
+                "scheduleType": params["sched_type"],
+                "targetTime": params["target_time"],
+                "intervalMinutes": params["interval_min"],
+                "timezone": params["tz_name"],
+                "enabled": params["enabled"],
+                "nextRunAt": now,
+            })])
+        raise AssertionError(f"Unexpected SQL: {sql[:120]}")
+
+    _wire_session(monkeypatch, handler)
+    res = await fb.facebook_ad_schedule_review(
+        fb.FacebookAdScheduleReviewInput(company_id="c1", schedule_type="DAILY", target_time="09:00")
+    )
+    assert res["success"] is True
+    assert res["action"] == "UPSERT"
+    assert res["schedule"]["taskType"] == "MEDIA_BUYER"
+    assert res["schedule"]["targetTime"] == "09:00"
+    assert res["schedule"]["agentId"] == "agent_mb_1"
+    assert res["schedule"]["enabled"] is True
+    assert res["schedule"]["nextRunAt"] == now.isoformat()
+    assert captured["agent_query"] == {"cid": "c1"}
+    ctx = json.loads(captured["insert"]["ctx"])
+    assert ctx["source"] == "facebook_ad_schedule_review"
+    assert ctx["channel"] == "dashboard"
+    assert "get_decision" in ctx["instruction"]
+    assert "campaign_attribution_report" in ctx["instruction"]
+
+    formatted = fb._format_facebook_ad_schedule_review({"success": True, **res})
+    assert "يومياً الساعة 09:00" in formatted
+    assert res["schedule"]["id"] in formatted
+
+
+@pytest.mark.asyncio
+async def test_schedule_review_updates_existing_and_validates(monkeypatch):
+    custom = "راجع حملات الأسبوع وقارنها بالشهر اللي فات"
+
+    def handler(sql: str, params: dict[str, Any]):
+        if "SELECT id FROM ai.agents" in sql:
+            return _Result([("agent_mb_1",)])
+        if "UPDATE ai_agent_schedules" in sql:
+            assert params["sid"] == "sched_existing"
+            assert json.loads(params["ctx"])["instruction"] == custom
+            return _Result([_Row({
+                "id": "sched_existing",
+                "agentId": "agent_mb_1",
+                "taskType": "MEDIA_BUYER",
+                "scheduleType": "INTERVAL",
+                "targetTime": None,
+                "intervalMinutes": params["interval_min"],
+                "timezone": "Africa/Cairo",
+                "enabled": False,
+                "nextRunAt": datetime.now(timezone.utc),
+            })])
+        raise AssertionError(f"Unexpected SQL: {sql[:120]}")
+
+    _wire_session(monkeypatch, handler)
+    res = await fb.facebook_ad_schedule_review(
+        fb.FacebookAdScheduleReviewInput(
+            company_id="c1",
+            schedule_id="sched_existing",
+            schedule_type="INTERVAL",
+            interval_minutes=5,  # clamped to 15
+            enabled=False,
+            prompt_instruction=custom,
+        )
+    )
+    assert res["success"] is True
+    assert res["action"] == "UPDATE"
+    assert res["schedule"]["intervalMinutes"] == 15
+
+    # Invalid time is rejected before any DB call.
+    bad = await fb.facebook_ad_schedule_review(
+        fb.FacebookAdScheduleReviewInput(company_id="c1", schedule_type="DAILY", target_time="25:99")
+    )
+    assert bad["success"] is False
+    assert bad["error"] == "INVALID_TARGET_TIME_HH_MM"
+
+    # Missing MEDIA_BUYER agent is reported clearly.
+    def no_agent_handler(sql: str, params: dict[str, Any]):
+        if "SELECT id FROM ai.agents" in sql:
+            return _Result([])
+        raise AssertionError(f"Unexpected SQL: {sql[:120]}")
+
+    _wire_session(monkeypatch, no_agent_handler)
+    none_res = await fb.facebook_ad_schedule_review(
+        fb.FacebookAdScheduleReviewInput(company_id="c1")
+    )
+    assert none_res["success"] is False
+    assert none_res["error"] == "NO_ACTIVE_MEDIA_BUYER_AGENT"
+    assert "مفيش وكيل إعلانات" in fb._format_facebook_ad_schedule_review(none_res)

@@ -840,8 +840,11 @@ async def handle_telegram_message(job: dict[str, Any]) -> None:
 
 # ── Scheduled Agent Task (RoutineExecutorService port) ───────────────────
 
-
-# ── Scheduled Agent Task (RoutineExecutorService port) ───────────────────
+_MEDIA_BUYER_DEFAULT_REVIEW_PROMPT = (
+    "راجع أداء الحملات الإعلانية الحالية الآن: استدعِ facebook_ad.get_decision و orders.campaign_attribution_report، "
+    "قارن أرقام Meta المعلنة بالعائد الحقيقي من أوردرات المتجر (real_roas)، ولخّص للتاجر أفضل وأسوأ الحملات "
+    "مع قرار واضح (SCALE / KILL / WATCH / FIX) وتوصية عملية واحدة. لو بيانات Insights قديمة (stale) نبه التاجر."
+)
 
 
 async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
@@ -911,11 +914,26 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
             session=session,
         )
 
+    context_instruction = ""
+    if isinstance(task_context, dict):
+        context_instruction = str(task_context.get("instruction") or "").strip()
+    if task_type == "MEDIA_BUYER" and not context_instruction:
+        context_instruction = _MEDIA_BUYER_DEFAULT_REVIEW_PROMPT
+    task_description = context_instruction or f"Routine scheduled execution of type: {task_type}"
+    task_channel = "chat"
+    if task_type == "MEDIA_BUYER":
+        task_channel = (
+            str(task_context.get("channel") or "dashboard")
+            if isinstance(task_context, dict)
+            else "dashboard"
+        )
     task_obj = {
-        "description": f"Routine scheduled execution of type: {task_type}",
+        "description": task_description,
+        "current_message": task_description,
         "job_id": job_id,
         "task_id": task_id,
         "context": task_context,
+        "channel": task_channel,
     }
 
     try:
@@ -978,6 +996,38 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
                     "metadata": json.dumps({"jobId": job_id, "action": action, "scheduleId": schedule_id}),
                 },
             )
+
+            # 3.5 Deliver Media Buyer scheduled review to the merchant outbox (idempotent per day)
+            if task_type == "MEDIA_BUYER" and status == "SUCCESS":
+                reply_text = str(result_data.get("reply") or result_data.get("summary") or "").strip()
+                if reply_text:
+                    review_day = datetime.utcnow().strftime("%Y-%m-%d")
+                    outbox_key = f"media_buyer_review:{company_id}:{schedule_id or task_id}:{review_day}"
+                    await session.execute(
+                        text("""
+                            INSERT INTO ai_delivery_outbox (
+                                id, "companyId", "outboxKey", channel, status, "messageType",
+                                payload, "resultSnapshot", "createdAt", "updatedAt"
+                            ) VALUES (
+                                :id, :cid, :key, 'INTERNAL', 'DELIVERED', 'MEDIA_BUYER_REVIEW',
+                                :payload, :snapshot, NOW(), NOW()
+                            )
+                            ON CONFLICT ("outboxKey") DO NOTHING
+                        """),
+                        {
+                            "id": _generate_id(),
+                            "cid": company_id,
+                            "key": outbox_key,
+                            "payload": reply_text,
+                            "snapshot": json.dumps(
+                                {
+                                    "deliveredAt": datetime.utcnow().isoformat(),
+                                    "scheduleId": schedule_id,
+                                    "taskId": task_id,
+                                }
+                            ),
+                        },
+                    )
 
             # 4. Release schedule lock and update telemetry
             if schedule_id:

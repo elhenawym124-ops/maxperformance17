@@ -106,6 +106,7 @@ def test_soul_referenced_tools_are_allowed():
         "handoff_to_agent",
         "update_agent_identity",
         "orders_campaign_attribution_report",
+        "facebook_ad_schedule_review",
     ):
         assert name in resolved, name
 
@@ -125,6 +126,7 @@ def test_ads_write_tools_are_declared_write_tools():
         "facebook_ad_update_status",
         "facebook_ad_update_budget",
         "facebook_ad_record_learned_rule",
+        "facebook_ad_schedule_review",
     ):
         assert name in WRITE_TOOL_NAMES, name
 
@@ -203,6 +205,7 @@ def test_resolved_tools_include_ads_stack():
         "facebook_ad_update_budget",
         "facebook_ad_search_targeting",
         "facebook_ad_inspect_targeting",
+        "facebook_ad_schedule_review",
         "orders_campaign_attribution_report",
         "session_search",
         "delegate_task",

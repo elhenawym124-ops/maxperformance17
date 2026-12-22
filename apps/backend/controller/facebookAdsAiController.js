@@ -558,6 +558,7 @@ class FacebookAdsAiController {
               'handoff_to_agent',
               'facebook_ad_search_targeting',
               'facebook_ad_inspect_targeting',
+              'facebook_ad_schedule_review',
               'content_analytics_overview',
               'content_top_posts',
               'content_post_detail',

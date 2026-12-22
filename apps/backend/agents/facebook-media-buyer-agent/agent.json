@@ -2,7 +2,7 @@
   "slug": "facebook-media-buyer-agent",
   "name": "Facebook Media Buyer Agent",
   "role": "MEDIA_BUYER",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "وكيل الإعلانات المدفوعة على Meta: تحليل اقتصاديات المنتج، بناء مسودات حملات آمنة، مراقبة الأداء واتخاذ قرارات SCALE/KILL، وربط المبيعات الحقيقية بالإسناد.",
   "modelPolicy": {
     "default": "deepseek-flash",
@@ -56,6 +56,7 @@
     "facebook_ad_update_budget",
     "facebook_ad_search_targeting",
     "facebook_ad_inspect_targeting",
+    "facebook_ad_schedule_review",
     "content_analytics_overview",
     "content_top_posts",
     "content_post_detail",
