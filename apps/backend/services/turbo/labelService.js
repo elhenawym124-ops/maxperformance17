@@ -2,6 +2,7 @@ const axios = require('axios');
 const { handleError } = require('../../utils/turbo/errorHandler');
 const { getBestShippingAddressFields } = require('../../utils/turbo/addressParser');
 const { cleanLocationName } = require('../../utils/turbo/addressParser');
+const { calculateCollectableCodAmount } = require('../../utils/shippingFinancialUtils');
 
 class LabelService {
   constructor(apiClient) {
@@ -84,6 +85,8 @@ class LabelService {
     let cityName = city || addressFields.city || '';
     if (cityName.includes(':')) { const parts = cityName.split(':'); cityName = parts[1] || parts[0]; }
 
+    const orderTotal = totalValue || orderData.total || 0; // already includes shipping
+
     return {
       turboOrderCode: shipmentId, orderId, orderNumber, orderDate: createdAt || new Date().toISOString(),
       status: orderData.turboShipmentStatus || 'غير محدد', senderName: 'غير محدد', senderAddress: '', senderCity: '', senderPhone: '',
@@ -91,9 +94,10 @@ class LabelService {
       receiverEmail: customerEmail || '', receiverAddress: address, receiverAddress2: addressFields.secondaryAddress || '',
       receiverCity: cityName, receiverState: governorate || '', receiverCountry: 'Egypt',
       items: items.map(item => ({ name: item.productName || item.name || '', quantity: item.quantity || 0, weight: item.weight || 0, price: item.price || 0, total: (item.price || 0) * (item.quantity || 0) })),
-      itemsCount: items.length, totalWeight: totalWeight || 0, subtotal: orderData.subtotal || totalValue || 0,
-      totalValue: (orderData.total || (totalValue || 0) + (shipping || 0)), shippingCost: shipping || 0,
-      actualShippingCost: orderData.actualShippingCost || 0, amountToCollect: orderData.total || (totalValue || 0) + (shipping || 0),
+      itemsCount: items.length, totalWeight: totalWeight || 0, subtotal: orderData.subtotal || orderTotal,
+      totalValue: orderTotal, shippingCost: shipping || 0,
+      actualShippingCost: orderData.actualShippingCost || 0,
+      amountToCollect: orderData.orderType === 'RETURN' ? 0 : calculateCollectableCodAmount({ ...orderData, total: orderTotal }),
       returnAmount: 0, notes, canOpen: 1
     };
   }

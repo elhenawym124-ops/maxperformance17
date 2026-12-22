@@ -1,7 +1,7 @@
 function generateWaybillHTML(waybillData) {
   const {
     orderNumber, turboOrderCode, orderDate, receiverName, receiverPhone, receiverPhone2,
-    receiverAddress, receiverCity, receiverState, items = [], totalValue, shippingCost,
+    receiverAddress, receiverCity, receiverState, items = [], subtotal, shippingCost,
     amountToCollect, notes
   } = waybillData;
 
@@ -59,7 +59,7 @@ ${receiverPhone2 ? `<div class="detail-row"><span class="detail-label">هاتف 
 <tbody>${items.map(item => `<tr><td>${item.name || 'منتج'}</td><td>${item.quantity || 0}</td><td>${(item.price || 0).toFixed(2)} ج.م</td><td>${(item.total || 0).toFixed(2)} ج.م</td></tr>`).join('')}</tbody>
 </table>
 <div class="totals">
-<div class="total-row"><span>قيمة المنتجات:</span><span>${(totalValue || 0).toFixed(2)} ج.م</span></div>
+<div class="total-row"><span>قيمة المنتجات:</span><span>${(subtotal || 0).toFixed(2)} ج.م</span></div>
 <div class="total-row"><span>تكلفة الشحن:</span><span>${(shippingCost || 0).toFixed(2)} ج.م</span></div>
 <div class="total-row final"><span>المبلغ المستحق:</span><span>${(amountToCollect || 0).toFixed(2)} ج.م</span></div>
 </div></div>
