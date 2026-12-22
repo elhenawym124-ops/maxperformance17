@@ -94,6 +94,7 @@ describe("UnifiedAgentChat live turn", () => {
     await act(async () => server.close());
     expect(await screen.findByRole("button", { name: /إعادة الإرسال/ })).toBeTruthy();
     expect(screen.getByText("نص ناقص")).toBeTruthy();
+    expect(screen.getByText(/انقطع الاتصال قبل اكتمال الرد/)).toBeTruthy();
   });
 
   it("stops the agent itself and only says so once it has stopped", async () => {
@@ -134,5 +135,15 @@ describe("UnifiedAgentChat live turn", () => {
     expect(screen.getByText("لسه شغال")).toBeTruthy();
     await press();
     expect(stopAgentChat).toHaveBeenCalledTimes(2);
+  });
+
+  it("never shows a technical error when the message cannot be sent", async () => {
+    await push("run_finished", { status: "ok", reply: "تم", tool_calls: [] });
+    await act(async () => server.close());
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("connect ECONNREFUSED 127.0.0.1:8000"); }));
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "تاني" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /إرسال/ })));
+    expect(await screen.findByText("تعذر إرسال الرسالة للوكيل")).toBeTruthy();
+    expect(screen.queryByText(/ECONNREFUSED/)).toBeNull();
   });
 });

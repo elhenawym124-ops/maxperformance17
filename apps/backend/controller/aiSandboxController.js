@@ -2762,10 +2762,9 @@ async function streamAgentChatMessage(req, res) {
         message: error?.details || error?.message || 'تعذر إرسال الرسالة للوكيل',
       });
     }
-    if (!res.writableEnded) {
-      res.write(`event: run_error\ndata: ${JSON.stringify({ type: 'run_error', error: error?.message || 'stream_failed' })}\n\n`);
-      res.end();
-    }
+    // Cut mid-reply (the AI service restarted or timed out): ending without a
+    // finish event makes the chat keep the partial reply and offer a retry.
+    if (!res.writableEnded) res.end();
   }
 }
 

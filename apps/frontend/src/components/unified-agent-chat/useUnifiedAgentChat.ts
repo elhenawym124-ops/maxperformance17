@@ -440,7 +440,7 @@ export function useUnifiedAgentChat({
           setMessages((prev) =>
             prev.map((m) =>
               m.id === agentMsgId
-                ? { ...m, streaming: false, text: streamedText || "الوكيل لم يُكمل الرد — أعد المحاولة." }
+                ? { ...m, streaming: false, text: `${streamedText}\n\nانقطع الاتصال قبل اكتمال الرد — أعد المحاولة.`.trim() }
                 : m,
             ),
           );
@@ -450,7 +450,8 @@ export function useUnifiedAgentChat({
         refreshSessions().then((list) => list && setSessions(list));
       } catch (err: unknown) {
         const raw = err instanceof Error ? err.message : "";
-        const readable = raw && !/failed to fetch|network ?error|load failed/i.test(raw);
+        // Technical errors arrive in English; only a message written for the merchant is shown.
+        const readable = /[\u0600-\u06FF]/.test(raw);
         setMessages((prev) =>
           prev.map((m) =>
             m.id === agentMsgId
