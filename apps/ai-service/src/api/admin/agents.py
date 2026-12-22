@@ -22,6 +22,7 @@ from src.agents.base import BaseAgent
 from src.agents.loader import get_template, list_templates, seed_templates
 from src.api.admin.agents_schemas import (
     AgentChatRequest,
+    AgentChatStopRequest,
     AgentChatResponse,
     AgentCreate,
     AgentFileSkill,
@@ -1234,6 +1235,22 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
     )
 
 
+# Streamed turns in progress, so a stop request can reach them. In memory: the
+# service runs one process; more than one would need a shared signal.
+_running_turns: dict[tuple[str, str], asyncio.Task[AgentChatResponse]] = {}
+
+
+@router.post("/agents/chat/stop")
+async def stop_agent_chat(body: AgentChatStopRequest) -> dict[str, bool]:
+    """Stop the turn running in one conversation; its stream then ends as ``stopped``."""
+    run = _running_turns.get((body.company_id, body.thread_id))
+    if run is None or run.done():
+        return {"stopped": False}
+    if not run.cancelling():  # a second press must not cut a change being finished
+        run.cancel()
+    return {"stopped": True}
+
+
 @router.post("/agents/chat/stream")
 async def chat_with_agent_stream(body: AgentChatRequest):
     """AG-UI SSE streaming endpoint for agent-profile & studio unified chat."""
@@ -1254,12 +1271,29 @@ async def chat_with_agent_stream(body: AgentChatRequest):
                 return await chat_with_agent(body, stream_session)
 
     async def _gen():
-        yield _sse("run_started", {"agent_id": body.agent_id, "channel": body.channel or "dashboard"})
         run = asyncio.create_task(_run())
         run.add_done_callback(lambda _: events.put_nowait(None))
+        turn_key = (body.company_id, thread_id)
+        _running_turns[turn_key] = run
+        shown, finished_tools = "", []
         try:
+            yield _sse("run_started", {"agent_id": body.agent_id, "channel": body.channel or "dashboard"})
             while (event := await events.get()) is not None:
-                yield _sse(*event)
+                name, data = event
+                if name == "text_delta":
+                    shown = data["delta"] if data.get("replace") else shown + data["delta"]
+                elif name == "tool_call_end" and data["status"] != "awaiting_approval":
+                    finished_tools.append({"tool": data["tool"], "status": data["status"]})
+                yield _sse(name, data)
+            if run.cancelled():
+                # Saved as the reply, so the next turn knows this one was cut short.
+                yield _sse("run_finished", {
+                    "status": "stopped",
+                    "reply": f"{shown}\n\nتم إيقاف الرد.".strip(),
+                    "agent_id": body.agent_id,
+                    "tool_calls": finished_tools,
+                })
+                return
             resp = run.result()
             tool_calls = resp.tool_calls or []
             for tc in tool_calls:
@@ -1287,8 +1321,9 @@ async def chat_with_agent_stream(body: AgentChatRequest):
             logger.error("agent_chat_stream_failed", error=str(exc), agent_id=body.agent_id)
             yield _sse("run_error", {"error": "تعذر توليد رد من الوكيل — أعد المحاولة."})
         finally:
-            # The merchant pressed stop or left: the agent must not keep working.
             run.cancel()
+            if _running_turns.get(turn_key) is run:
+                del _running_turns[turn_key]
 
     return StreamingResponse(
         _gen(),

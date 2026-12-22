@@ -289,6 +289,79 @@ async def test_leaving_stops_the_agent(stream):
     await asyncio.wait_for(stopped.wait(), 2)
 
 
+def _stop(company_id="c", thread_id="t"):
+    return agents_api.stop_agent_chat(agents_api.AgentChatStopRequest(company_id=company_id, thread_id=thread_id))
+
+
+async def test_stop_ends_the_agent_and_keeps_what_was_done(stream):
+    kept_working = False
+
+    async def turn(_body, _session):
+        nonlocal kept_working
+        emit_live("tool_call_start", tool="order_search", call_id="1")
+        emit_live("tool_call_end", tool="order_search", call_id="1", status="success")
+        # Its approval card is only made when the turn completes, so it was not done.
+        emit_live("tool_call_end", tool="order_cancel", call_id="2", status="awaiting_approval")
+        emit_live("text_delta", delta="عندك طلب", replace=True)
+        await asyncio.sleep(60)
+        kept_working = True
+
+    frames = await stream(turn)
+    for _ in range(5):
+        await anext(frames)
+    assert await _stop(company_id="other") == {"stopped": False}
+    assert await _stop() == {"stopped": True}
+    (last,) = [_event(f) async for f in frames]
+    assert (last["type"], last["status"]) == ("run_finished", "stopped")
+    assert last["reply"] == "عندك طلب\n\nتم إيقاف الرد."
+    assert last["tool_calls"] == [{"tool": "order_search", "status": "success"}]
+    assert not kept_working
+    assert await _stop() == {"stopped": False}
+    assert agents_api._running_turns == {}
+
+
+async def test_stop_before_any_text_still_says_so(stream):
+    async def turn(_body, _session):
+        await asyncio.sleep(60)
+
+    frames = await stream(turn)
+    await anext(frames)
+    await _stop()
+    assert [_event(f)["reply"] async for f in frames] == ["تم إيقاف الرد."]
+
+
+@pytest.mark.parametrize(("tool", "finishes"), [("order_confirm", True), ("order_search", False)])
+async def test_a_change_already_sent_is_finished_and_reported(ctx, monkeypatch, tool, finishes):
+    """Through the real pipeline runtime: a started write completes, nothing after it runs."""
+    from src.pipeline.runner import execute_pipeline
+
+    ran: list[str] = []
+
+    async def slow_tool(_ctx, _registry, tc):
+        await asyncio.sleep(0.2)
+        ran.append(tc["function"]["name"])
+        return {"tool": tc["function"]["name"], "status": "success"}
+
+    async def tools(c):
+        await sp._execute_tool_calls(c, None, [{"function": {"name": tool}}, {"function": {"name": "order_confirm"}}])
+        return c
+
+    async def next_stage(c):
+        ran.append("next stage")
+        return c
+
+    monkeypatch.setattr(sp, "_execute_one_tool", slow_tool)
+    ended: list[str] = []
+    with live_listener(lambda event, data: ended.append(data["tool"]) if event == "tool_call_end" else None):
+        run = asyncio.create_task(execute_pipeline(ctx, [tools, next_stage]))
+        await asyncio.sleep(0.1)
+        run.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await run
+    await asyncio.sleep(0.3)
+    assert ran == ended == ([tool] if finishes else [])
+
+
 async def test_failure_is_reported(stream):
     async def turn(_body, _session):
         raise agents_api.HTTPException(status_code=502, detail="boom")

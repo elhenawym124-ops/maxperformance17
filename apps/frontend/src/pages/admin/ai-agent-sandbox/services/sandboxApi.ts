@@ -475,6 +475,14 @@ export const sandboxApi = {
     });
   },
 
+  /** Stops the agent itself; the open stream then ends with status "stopped". */
+  async stopAgentChat(agentId: string, sessionId: string): Promise<{ success: boolean; stopped: boolean }> {
+    return request(`ai-sandbox/agents/${agentId}/chat/stop`, {
+      method: "POST",
+      body: JSON.stringify({ sessionId }),
+    });
+  },
+
   async renameAgentChatSession(
     agentId: string,
     sessionId: string,

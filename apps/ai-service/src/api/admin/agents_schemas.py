@@ -164,6 +164,11 @@ class AgentChatRequest(BaseModel):
     request_id: str | None = Field(default=None, description="Correlation ID linking incoming request to execution")
 
 
+class AgentChatStopRequest(BaseModel):
+    company_id: str = Field(..., min_length=1)
+    thread_id: str = Field(..., min_length=1)
+
+
 class AgentChatResponse(BaseModel):
     status: Literal["ok", "awaiting_approval", "error"]
     thread_id: str

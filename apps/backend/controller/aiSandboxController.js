@@ -2594,15 +2594,30 @@ async function sendAgentChatMessage(req, res) {
 }
 
 /**
+ * POST /api/v1/ai-sandbox/agents/:agentId/chat/stop
+ * Stops the agent itself; the open stream then finishes with status "stopped".
+ */
+async function stopAgentChatMessage(req, res) {
+  try {
+    const sessionId = String(req.body?.sessionId || '').trim();
+    const companyId = await resolveEffectiveCompanyId(req, req.params.agentId);
+    if (!sessionId || !companyId) {
+      return res.status(400).json({ success: false, error: 'sessionId and companyId required' });
+    }
+    const result = await aiServiceAdminClient.stopAgentChat({ companyId, threadId: sessionId });
+    return res.json({ success: true, stopped: result?.stopped === true });
+  } catch (error) {
+    console.error('[AI-SANDBOX] stopAgentChatMessage error:', error);
+    return res.status(502).json({ success: false, error: 'AGENT_CHAT_STOP_FAILED' });
+  }
+}
+
+/**
  * POST /api/v1/ai-sandbox/agents/:agentId/chat/stream
- * AG-UI SSE streaming proxy for Unified Agent Chat (supports Stop, attachments & manager/customer_preview modes).
+ * AG-UI SSE streaming proxy for Unified Agent Chat (supports attachments & manager/customer_preview modes).
+ * Leaving the page does not stop the agent: its reply is still saved. Stopping goes through stopAgentChatMessage.
  */
 async function streamAgentChatMessage(req, res) {
-  const abortController = new AbortController();
-  req.on('close', () => {
-    if (!res.writableEnded) abortController.abort();
-  });
-
   try {
     const { agentId } = req.params;
     const mode = String(req.body?.mode || 'manager').trim().toLowerCase() === 'customer_preview'
@@ -2668,7 +2683,6 @@ async function streamAgentChatMessage(req, res) {
       channel: mode === 'customer_preview' ? 'store_chat' : 'dashboard',
       memoryContext,
       attachments: attachments.length > 0 ? attachments : undefined,
-      signal: abortController.signal,
     });
 
     if (!upstream.ok || !upstream.body) {
@@ -2740,10 +2754,6 @@ async function streamAgentChatMessage(req, res) {
 
     if (!res.writableEnded) res.end();
   } catch (error) {
-    if (abortController.signal.aborted) {
-      if (!res.writableEnded) res.end();
-      return;
-    }
     console.error('[AI-SANDBOX] streamAgentChatMessage error:', error);
     if (!res.headersSent) {
       return res.status(error?.statusCode || 502).json({
@@ -2905,6 +2915,7 @@ module.exports = {
   listAgentChatSessions,
   sendAgentChatMessage,
   streamAgentChatMessage,
+  stopAgentChatMessage,
   renameAgentChatSession,
   deleteAgentChatSession,
   submitAgentChatFeedback,

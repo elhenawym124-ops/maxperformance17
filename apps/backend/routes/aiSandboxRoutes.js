@@ -11,6 +11,7 @@ const {
   listAgentChatSessions,
   sendAgentChatMessage,
   streamAgentChatMessage,
+  stopAgentChatMessage,
   renameAgentChatSession,
   deleteAgentChatSession,
   submitAgentChatFeedback,
@@ -45,6 +46,7 @@ router.patch('/agents/:agentId/chat/sessions/:sessionId', renameAgentChatSession
 router.delete('/agents/:agentId/chat/sessions/:sessionId', deleteAgentChatSession);
 router.post('/agents/:agentId/chat', sendAgentChatMessage);
 router.post('/agents/:agentId/chat/stream', streamAgentChatMessage);
+router.post('/agents/:agentId/chat/stop', stopAgentChatMessage);
 router.post('/agents/:agentId/chat/feedback', submitAgentChatFeedback);
 router.post('/agents/:agentId/reconcile', reconcileAgentInstance);
 router.get('/models', listModels);

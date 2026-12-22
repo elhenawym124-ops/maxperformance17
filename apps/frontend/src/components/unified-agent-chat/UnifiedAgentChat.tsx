@@ -86,6 +86,7 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
     applySession,
     sendMessage,
     stopGeneration,
+    stopping,
     decideApproval,
     renameSession,
     deleteSession,
@@ -454,7 +455,8 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
             setAttachments={setAttachments}
             sending={sending}
             onSend={() => void sendMessage()}
-            onStop={stopGeneration}
+            stopping={stopping}
+            onStop={() => void stopGeneration()}
             inputRef={inputRef}
           />
         </div>

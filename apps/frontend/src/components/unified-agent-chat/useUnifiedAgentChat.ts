@@ -92,7 +92,10 @@ export function useUnifiedAgentChat({
   const [linkProblem, setLinkProblem] = useState<"missing" | "failed" | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const abortRef = useRef<AbortController | null>(null);
+  const [stopping, setStopping] = useState(false);
+  /** The conversation the agent is working in, known once its turn has started. */
+  const runningIdRef = useRef<string | null>(null);
+  const stopAskedRef = useRef(false);
   const storageKey = `agent-chat-session:${agentId}`;
 
   const applySession = useCallback(
@@ -214,17 +217,20 @@ export function useUnifiedAgentChat({
     loadPending();
   }, [loadPending]);
 
-  const stopGeneration = useCallback(() => {
-    if (abortRef.current) {
-      abortRef.current.abort();
-      abortRef.current = null;
+  // The turn ends when the stream says so, not on the click: until then the agent
+  // may still be finishing a change. Asked too early, the stop waits for the start.
+  const stopGeneration = useCallback(async () => {
+    stopAskedRef.current = true;
+    setStopping(true);
+    if (!runningIdRef.current) return;
+    try {
+      await sandboxApi.stopAgentChat(agentId, runningIdRef.current);
+    } catch {
+      stopAskedRef.current = false;
+      setStopping(false);
+      toast.error("تعذر إيقاف الوكيل — أعد المحاولة");
     }
-    setSending(false);
-    setMessages((prev) =>
-      prev.map((m) => (m.streaming ? { ...m, streaming: false, text: m.text || "تم إيقاف الرد." } : m)),
-    );
-    toast.info("تم إيقاف تنفيذ الطلب");
-  }, []);
+  }, [agentId]);
 
   const mergeApprovals = useCallback((fresh: UnifiedApprovalDraft[]) => {
     if (!fresh.length) return;
@@ -268,9 +274,6 @@ export function useUnifiedAgentChat({
         },
       ]);
 
-      const ac = new AbortController();
-      abortRef.current = ac;
-
       const payload = {
         sessionId: activeId || undefined,
         message: text,
@@ -294,13 +297,12 @@ export function useUnifiedAgentChat({
             Accept: "text/event-stream",
           },
           body: JSON.stringify(payload),
-          signal: ac.signal,
         });
 
         const contentType = res.headers.get("content-type") || "";
         if (!res.ok || !res.body || !contentType.includes("text/event-stream")) {
           // Graceful fallback to non-streaming endpoint if proxy/older backend returned JSON
-          const fallback = await sandboxApi.sendAgentChatMessage(agentId, payload, ac.signal);
+          const fallback = await sandboxApi.sendAgentChatMessage(agentId, payload);
           if (!fallback?.success) {
             throw new Error(String((fallback as { message?: string })?.message || "تعذر إرسال الرسالة"));
           }
@@ -359,6 +361,9 @@ export function useUnifiedAgentChat({
               const sid = String(evt.sessionId);
               setActiveId(sid);
               localStorage.setItem(storageKey, sid);
+            } else if (type === "run_started" && evt.thread_id) {
+              runningIdRef.current = String(evt.thread_id);
+              if (stopAskedRef.current) void stopGeneration();
             } else if (type === "tool_call_start" && evt.tool) {
               const step: UnifiedToolExecution = {
                 name: String(evt.tool),
@@ -416,6 +421,7 @@ export function useUnifiedAgentChat({
                     : m,
                 ),
               );
+              if (status === "stopped") toast.info("تم إيقاف تنفيذ الطلب");
               if (!finalReply && status !== "awaiting_approval") setFailedText(text);
             } else if (type === "run_error") {
               gotFinished = true;
@@ -443,7 +449,6 @@ export function useUnifiedAgentChat({
         mergeApprovals(turnApprovals);
         refreshSessions().then((list) => list && setSessions(list));
       } catch (err: unknown) {
-        if ((err as { name?: string })?.name === "AbortError") return;
         const raw = err instanceof Error ? err.message : "";
         const readable = raw && !/failed to fetch|network ?error|load failed/i.test(raw);
         setMessages((prev) =>
@@ -455,11 +460,13 @@ export function useUnifiedAgentChat({
         );
         setFailedText(text);
       } finally {
-        abortRef.current = null;
+        runningIdRef.current = null;
+        stopAskedRef.current = false;
+        setStopping(false);
         setSending(false);
       }
     },
-    [activeId, agentId, attachments, input, mergeApprovals, mode, refreshSessions, sending, storageKey],
+    [activeId, agentId, attachments, input, mergeApprovals, mode, refreshSessions, sending, stopGeneration, storageKey],
   );
 
   const decideApproval = useCallback(
@@ -570,6 +577,7 @@ export function useUnifiedAgentChat({
     attachments,
     setAttachments,
     sending,
+    stopping,
     activeToolName:
       messages.find((m) => m.streaming)?.toolCalls?.find((step) => step.status === "running")?.name ?? null,
     decidingId,

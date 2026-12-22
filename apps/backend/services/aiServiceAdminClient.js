@@ -241,6 +241,11 @@ async function streamChatWithAgent({
   });
 }
 
+/** Stop the streamed turn running in one conversation. */
+async function stopAgentChat({ companyId, threadId }) {
+  return request('POST', '/admin/agents/chat/stop', { company_id: companyId, thread_id: threadId });
+}
+
 /**
  * Post-action conversation re-evaluation for the orders agent chat.
  * Non-blocking: the caller fires it after the action already succeeded.
@@ -779,6 +784,7 @@ module.exports = {
   listAgents,
   chatWithAgent,
   streamChatWithAgent,
+  stopAgentChat,
   evaluateSandboxResponse,
   updateGlobalConfig,
   setProviderPriority,

@@ -620,7 +620,18 @@ async def _execute_tool_live(ctx: PipelineContext, registry: Any, tc: dict) -> d
     step = {"tool": tc.get("function", {}).get("name", ""), "call_id": uuid.uuid4().hex[:8]}
     emit_live("tool_call_start", **step)
     with live_listener(None):
-        result = await _execute_one_tool(ctx, registry, tc)
+        call = asyncio.ensure_future(_execute_one_tool(ctx, registry, tc))
+    if not _is_direct_write_tool(step["tool"]):
+        result = await call
+    else:
+        try:
+            result = await asyncio.shield(call)
+        except asyncio.CancelledError:
+            # Stopped after the change was sent: it cannot be taken back, so let
+            # it finish and report it instead of claiming it never happened.
+            result = await call
+            emit_live("tool_call_end", **step, status=result.get("status", "error"))
+            raise
     emit_live("tool_call_end", **step, status=result.get("status", "error"))
     return result
 

@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
+const stopAgentChat = vi.hoisted(() => vi.fn());
 vi.mock("../../pages/admin/ai-agent-sandbox/services/sandboxApi", () => ({
-  sandboxApi: { listAgentChatSessions: async () => ({ sessions: [] }) },
+  sandboxApi: { listAgentChatSessions: async () => ({ sessions: [] }), stopAgentChat },
 }));
 
 import { UnifiedAgentChat } from "./UnifiedAgentChat";
@@ -18,8 +19,12 @@ const push = (type: string, data: Record<string, unknown> = {}) =>
   });
 const steps = () => screen.queryAllByRole("listitem").map((li) => `${li.textContent}:${li.dataset.status}`);
 
+const stopButton = () => screen.getByRole("button", { name: /إيقاف/ }) as HTMLButtonElement;
+const press = () => act(async () => void fireEvent.click(stopButton()));
+
 beforeEach(async () => {
   localStorage.clear();
+  stopAgentChat.mockReset().mockResolvedValue({ success: true, stopped: true });
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) =>
@@ -89,5 +94,45 @@ describe("UnifiedAgentChat live turn", () => {
     await act(async () => server.close());
     expect(await screen.findByRole("button", { name: /إعادة الإرسال/ })).toBeTruthy();
     expect(screen.getByText("نص ناقص")).toBeTruthy();
+  });
+
+  it("stops the agent itself and only says so once it has stopped", async () => {
+    await push("run_started", { thread_id: "s1" });
+    await push("text_delta", { delta: "عندك طلب", replace: true });
+    await press();
+    expect(stopAgentChat).toHaveBeenCalledExactlyOnceWith("a1", "s1");
+    expect(stopButton().disabled).toBe(true);
+
+    // A change that had already started is finished and still shown.
+    await push("tool_call_start", { tool: "order_confirm", call_id: "1" });
+    await push("tool_call_end", { tool: "order_confirm", call_id: "1", status: "success" });
+    await push("run_finished", {
+      status: "stopped",
+      reply: "عندك طلب\n\nتم إيقاف الرد.",
+      tool_calls: [{ tool: "order_confirm", status: "success" }],
+    });
+    await act(async () => server.close());
+    expect(screen.getByText("تم إيقاف الرد.")).toBeTruthy();
+    expect(screen.getByText("نفّذ أداة واحدة")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /إرسال/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /إعادة الإرسال/ })).toBeNull();
+  });
+
+  it("a stop pressed before the agent starts is sent when it does", async () => {
+    await press();
+    expect(stopAgentChat).not.toHaveBeenCalled();
+    await push("run_started", { thread_id: "s1" });
+    expect(stopAgentChat).toHaveBeenCalledExactlyOnceWith("a1", "s1");
+  });
+
+  it("a stop that fails can be pressed again and the reply keeps coming", async () => {
+    stopAgentChat.mockRejectedValueOnce(new Error("502"));
+    await push("run_started", { thread_id: "s1" });
+    await press();
+    expect(stopButton().disabled).toBe(false);
+    await push("text_delta", { delta: "لسه شغال", replace: true });
+    expect(screen.getByText("لسه شغال")).toBeTruthy();
+    await press();
+    expect(stopAgentChat).toHaveBeenCalledTimes(2);
   });
 });
