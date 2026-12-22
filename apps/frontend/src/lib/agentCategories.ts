@@ -104,6 +104,10 @@ const AGENT_ROLE_LABELS: Record<string, string> = {
   COURSE_COACH: "كوتش دورات",
   HOTEL: "فندق",
   HR_ASSISTANT: "شؤون موظفين",
+  AGENCY_MANAGER: "مدير وكالة",
+  CONTENT_ANALYST: "تحليل محتوى",
+  GROWTH_DIRECTOR: "مدير نمو",
+  CUSTOM: "مخصص",
 };
 
 export function getAgentRoleLabel(role?: string | null): string {

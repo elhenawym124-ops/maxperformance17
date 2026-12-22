@@ -91,6 +91,9 @@ export function useUnifiedAgentChat({
   const [historyReady, setHistoryReady] = useState(false);
   const [failedText, setFailedText] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  /** The ?chat= link could not be opened: it does not exist, or the list failed to load. */
+  const [linkProblem, setLinkProblem] = useState<"missing" | "failed" | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const abortRef = useRef<AbortController | null>(null);
   const storageKey = `agent-chat-session:${agentId}`;
@@ -107,6 +110,7 @@ export function useUnifiedAgentChat({
           toolCalls: normalizeToolCalls(msg.toolCalls),
         })),
       );
+      setLinkProblem(null);
       if (session?.id) localStorage.setItem(storageKey, session.id);
       else localStorage.removeItem(storageKey);
     },
@@ -114,12 +118,12 @@ export function useUnifiedAgentChat({
   );
 
   const refreshSessions = useCallback(
-    async (pinnedSessionId?: string): Promise<UnifiedChatSession[]> => {
+    async (pinnedSessionId?: string): Promise<UnifiedChatSession[] | null> => {
       try {
         const res = await sandboxApi.listAgentChatSessions(agentId, pinnedSessionId);
         return (res.sessions || []) as unknown as UnifiedChatSession[];
       } catch {
-        return [];
+        return null;
       }
     },
     [agentId],
@@ -131,33 +135,41 @@ export function useUnifiedAgentChat({
     setHistoryReady(false);
     setPending([]);
     setFailedText(null);
-    refreshSessions(initialChatRef.current || undefined).then((list) => {
+    setLinkProblem(null);
+    refreshSessions(initialChatRef.current || undefined).then((loaded) => {
       if (!alive) return;
+      const list = loaded ?? [];
       setSessions(list);
       const fromUrl = initialChatRef.current;
       const wanted = fromUrl || localStorage.getItem(storageKey);
       const found = list.find((s) => s.id === wanted) || null;
       if (fromUrl && !found) {
-        toast.error("المحادثة المطلوبة في الرابط غير موجودة");
+        // Never swap in another conversation: say so and keep the link as it was.
+        setActiveId(null);
+        setMessages([]);
+        setLinkProblem(loaded ? "missing" : "failed");
+      } else {
+        applySession(found || list[0] || null);
       }
-      applySession(found || list[0] || null);
+      // The link belongs to the first agent opened, not to every agent picked after it.
+      if (loaded) initialChatRef.current = null;
       setHistoryReady(true);
     });
     return () => {
       alive = false;
     };
-  }, [agentId, applySession, refreshSessions, storageKey]);
+  }, [agentId, applySession, refreshSessions, reloadKey, storageKey]);
 
   // Sync ?chat= URL param when full tab mode
   useEffect(() => {
-    if (!syncUrl || !historyReady) return;
+    if (!syncUrl || !historyReady || (linkProblem && !activeId)) return;
     const wanted = activeId || "";
     if ((chatFromUrl || "") === wanted) return;
     const next = new URLSearchParams(searchParams);
     if (wanted) next.set("chat", wanted);
     else next.delete("chat");
     setSearchParams(next, { replace: true });
-  }, [activeId, chatFromUrl, historyReady, searchParams, setSearchParams, syncUrl]);
+  }, [activeId, chatFromUrl, historyReady, linkProblem, searchParams, setSearchParams, syncUrl]);
 
   // Turn elapsed timer
   useEffect(() => {
@@ -319,7 +331,7 @@ export function useUnifiedAgentChat({
             ? fallback.drafts.map((d) => ({ id: String(d.id), tool: String(d.tool || ""), args: parseArgs(d.args) }))
             : [];
           mergeApprovals(drafts);
-          refreshSessions().then(setSessions);
+          refreshSessions().then((list) => list && setSessions(list));
           return;
         }
 
@@ -413,7 +425,7 @@ export function useUnifiedAgentChat({
           );
         }
         mergeApprovals(turnApprovals);
-        refreshSessions().then(setSessions);
+        refreshSessions().then((list) => list && setSessions(list));
       } catch (err: unknown) {
         if ((err as { name?: string })?.name === "AbortError") return;
         const raw = err instanceof Error ? err.message : "";
@@ -548,6 +560,8 @@ export function useUnifiedAgentChat({
     historyReady,
     failedText,
     elapsed,
+    linkProblem,
+    retryLink: () => setReloadKey((key) => key + 1),
     applySession,
     sendMessage,
     stopGeneration,

@@ -81,6 +81,8 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
     decidingId,
     failedText,
     elapsed,
+    linkProblem,
+    retryLink,
     applySession,
     sendMessage,
     stopGeneration,
@@ -342,7 +344,28 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
 
         {/* Messages Timeline */}
         <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
-          {messages.length === 0 ? (
+          {messages.length === 0 && linkProblem ? (
+            <div role="alert" className="mx-auto flex max-w-md flex-col items-center py-10 text-center">
+              <h3 className="text-sm font-semibold text-foreground">
+                {linkProblem === "missing" ? "المحادثة غير موجودة" : "تعذر تحميل المحادثة"}
+              </h3>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {linkProblem === "failed" && (
+                  <Button size="sm" onClick={retryLink}>
+                    إعادة المحاولة
+                  </Button>
+                )}
+                {sessions[0] && (
+                  <Button size="sm" onClick={() => applySession(sessions[0] ?? null)}>
+                    آخر محادثة
+                  </Button>
+                )}
+                <Button size="sm" variant="outline" onClick={() => applySession(null)}>
+                  محادثة جديدة
+                </Button>
+              </div>
+            </div>
+          ) : messages.length === 0 ? (
             <div className="mx-auto flex max-w-md flex-col items-center justify-center py-10 text-center space-y-4">
               <div className="flex size-10 items-center justify-center rounded-xl border border-border/70 bg-muted/40 text-primary">
                 <MessageSquare className="size-5" />

@@ -94,3 +94,86 @@ describe("AgentChatMessageBody bidi safety", () => {
     expect(runs).toContain("webhook");
   });
 });
+
+describe("AgentChatMessageBody brackets and figures", () => {
+  const runsOf = (text: string) => {
+    const { container } = render(<AgentChatMessageBody text={text} />);
+    expect(container.textContent).toBe(text);
+    return Array.from(container.querySelectorAll("bdi")).map((n) => n.textContent);
+  };
+
+  test("a closing bracket stays with the Arabic text that opened it", () => {
+    expect(runsOf("كلها على تيك توك (3) وتليجرام (3)؛ مفيش نشر.")).toEqual(["3", "3"]);
+    expect(runsOf("قناة (MaxP Social) مربوطة")).toEqual(["MaxP Social"]);
+    expect(runsOf("(3) WhatsApp Business")).toEqual(["3", "WhatsApp Business"]);
+  });
+
+  test("a bracket opened inside the run stays in the run", () => {
+    expect(runsOf("استخدم fn(x) هنا")).toEqual(["fn(x)"]);
+  });
+
+  test("sentence punctuation is not pulled into the figure", () => {
+    expect(runsOf("بنسبة نجاح 66.67%.")).toEqual(["66.67%"]);
+  });
+
+  test("a figure is never split at its own separators", () => {
+    expect(runsOf("المبيعات 1,250,000.50 جنيه يوم 2026-12-20، تمام")).toEqual([
+      "1,250,000.50",
+      "2026-12-20",
+    ]);
+    expect(runsOf("افتح https://maxp.online/admin/ai-hub?tab=tools وشوف")).toEqual([
+      "https://maxp.online/admin/ai-hub?tab=tools",
+    ]);
+    expect(runsOf("مربوط بـ API؟ أو API?")).toEqual(["API", "API"]);
+  });
+
+  test("a sign stays attached to its figure", () => {
+    expect(runsOf("نزلت -5% في الطلب #1234 من 5-10")).toEqual(["-5%", "#1234", "5-10"]);
+  });
+});
+
+describe("AgentChatMessageBody blocks", () => {
+  test("a pipe table renders as a table, never as raw pipes", () => {
+    const { container } = render(
+      <AgentChatMessageBody
+        text={[
+          "الحالة:",
+          "| القناة | مربوطة؟ | السبب |",
+          "|---|:---:|---|",
+          "| فيسبوك (5 صفحات) | أيوه | **توكن** باطل |",
+          "| يوتيوب | أيوه |",
+          "",
+          "بعد الجدول",
+        ].join("\n")}
+      />,
+    );
+    expect(container.querySelectorAll("th")).toHaveLength(3);
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(2);
+    // A short row is padded, so columns never shift.
+    expect(container.querySelectorAll("tbody td")).toHaveLength(6);
+    expect(container.querySelector("td strong")?.textContent).toBe("توكن");
+    expect(container.textContent).not.toContain("|");
+    expect(container.textContent).toContain("بعد الجدول");
+  });
+
+  test("a pipe in prose is not a table", () => {
+    const { container } = render(<AgentChatMessageBody text={"نعم | لا\nسطر عادي"} />);
+    expect(container.querySelector("table")).toBeNull();
+    expect(container.textContent).toContain("نعم | لا");
+  });
+
+  test("numbered lines become one list and keep their numbering after a gap", () => {
+    const { container } = render(
+      <AgentChatMessageBody text={"1. فيسبوك\n2. إنستجرام\n- نقطة\n3. يوتيوب"} />,
+    );
+    const ordered = Array.from(container.querySelectorAll("ol"));
+    expect(ordered.map((ol) => ol.querySelectorAll("li").length)).toEqual([2, 1]);
+    expect(ordered.map((ol) => ol.getAttribute("start"))).toEqual(["1", "3"]);
+    expect(container.querySelectorAll("ul li")).toHaveLength(1);
+  });
+
+  test("a year at the start of a line is not a list item", () => {
+    const { container } = render(<AgentChatMessageBody text="2026. سنة جديدة" />);
+    expect(container.querySelector("ol")).toBeNull();
+  });
+});

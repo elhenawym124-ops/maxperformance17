@@ -4,6 +4,8 @@
  * escalation tokens) into merchant-readable Arabic.
  */
 
+import { AGENT_TOOL_LABELS } from "./agentToolLabels";
+
 export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: string }> = {
   product_search: {
     label: "بحث المنتجات",
@@ -180,7 +182,12 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
 /** Arabic label for a tool id (normalizing dotted/underscored forms), never returning empty. */
 export const getAgentToolLabel = (toolName: string): string => {
   const normalized = String(toolName || "").trim().toLowerCase().replace(/[.-]/g, "_");
-  return AGENT_TOOL_CATALOG[normalized]?.label ?? AGENT_TOOL_CATALOG[toolName]?.label ?? normalized.replace(/_/g, " ");
+  return (
+    AGENT_TOOL_CATALOG[normalized]?.label ??
+    AGENT_TOOL_CATALOG[toolName]?.label ??
+    AGENT_TOOL_LABELS[normalized] ??
+    normalized.replace(/_/g, " ")
+  );
 };
 
 /** Arabic one-liner for a tool id, or null when the catalogue has nothing better to say. */
