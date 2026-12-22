@@ -11,7 +11,7 @@ export interface ShippingCompany {
   phone?: string;
   email?: string;
   website?: string;
-  apiKey?: string;
+  hasApiCredentials?: boolean;
   apiUrl?: string;
   providerKey?: string;
   integrationMode?: string;

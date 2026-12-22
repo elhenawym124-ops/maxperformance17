@@ -51,7 +51,7 @@ const mockCompanyData = {
   phone: "01099887766",
   email: "support@turbo.eg",
   website: "https://turbo.eg",
-  apiKey: "tb_live_secret_key_1234567890abcdef",
+  hasApiCredentials: true,
   apiUrl: "https://api.turbo.eg/v1/dispatch",
   providerKey: "TURBO",
   integrationMode: "LIVE",
@@ -66,7 +66,7 @@ const mockManualCompanyData = {
   phone: "01011112222",
   email: "cairo@fleet.local",
   website: "",
-  apiKey: "",
+  hasApiCredentials: false,
   apiUrl: "",
   providerKey: "MANUAL",
   integrationMode: "MANUAL",
@@ -130,7 +130,7 @@ describe("ShippingCompanyDetail", () => {
       expect(screen.getByText("01099887766")).toBeInTheDocument();
       expect(screen.getByText("support@turbo.eg")).toBeInTheDocument();
       expect(screen.getByText("https://turbo.eg")).toBeInTheDocument();
-      expect(screen.getByText(/tb_live_secret_key_/)).toBeInTheDocument();
+      expect(screen.getByText("بيانات الاعتماد محفوظة")).toBeInTheDocument();
       expect(screen.getByText("https://api.turbo.eg/v1/dispatch")).toBeInTheDocument();
     });
   });

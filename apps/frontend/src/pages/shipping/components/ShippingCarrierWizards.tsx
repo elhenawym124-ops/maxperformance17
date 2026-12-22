@@ -99,9 +99,10 @@ export const QpExpressWizard: React.FC<CarrierWizardsProps> = ({
   </div>
 );
 
-export const BostaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFormData">> = ({
+export const BostaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFormData" | "editingCompany">> = ({
   formData,
   setFormData,
+  editingCompany,
 }) => (
   <div className="space-y-3.5">
     <div className="p-3.5 bg-gradient-to-r from-warning/90 to-warning/60 dark:from-warning/40 dark:to-warning/20 rounded-xl border border-warning dark:border-warning/60 space-y-2">
@@ -125,10 +126,10 @@ export const BostaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFo
       </label>
       <input
         type="text"
-        required
+        required={!editingCompany?.hasApiCredentials}
         value={formData.apiKey}
         onChange={(e) => setFormData((prev) => ({ ...prev, apiKey: e.target.value }))}
-        placeholder="ألصق الـ API Key من لوحة تحكم حسابك في بوستا..."
+        placeholder={editingCompany?.hasApiCredentials ? "•••••••• (اتركها للإبقاء على الحالية)" : "ألصق الـ API Key من لوحة تحكم حسابك في بوستا..."}
         className="w-full px-3 py-2 text-xs sm:text-sm border border-border rounded-lg bg-white dark:bg-muted text-foreground font-mono focus:ring-2 focus:ring-warning"
       />
       <p className="text-[11px] text-muted-foreground mt-0.5">يمكنك نسخه من حسابك في بوستا: الإعدادات ⇦ مفاتيح API</p>
@@ -149,9 +150,10 @@ export const BostaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFo
   </div>
 );
 
-export const TurboWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFormData">> = ({
+export const TurboWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFormData" | "editingCompany">> = ({
   formData,
   setFormData,
+  editingCompany,
 }) => (
   <div className="space-y-3.5">
     <div className="p-3.5 bg-gradient-to-r from-primary/90 to-primary/60 dark:from-primary/40 dark:to-primary/20 rounded-xl border border-primary dark:border-primary/60 space-y-2">
@@ -175,10 +177,10 @@ export const TurboWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFo
       <input
         type="password"
         autoComplete="new-password"
-        required
+        required={!editingCompany?.hasApiCredentials}
         value={formData.apiKey}
         onChange={(e) => setFormData((prev) => ({ ...prev, apiKey: e.target.value }))}
-        placeholder="مفتاح الـ API الخاص بحساب تربو..."
+        placeholder={editingCompany?.hasApiCredentials ? "•••••••• (اتركها للإبقاء على الحالية)" : "مفتاح الـ API الخاص بحساب تربو..."}
         className="w-full px-3 py-2 text-xs sm:text-sm border border-border rounded-lg bg-white dark:bg-muted text-foreground font-mono focus:ring-2 focus:ring-primary"
       />
     </div>
@@ -689,7 +691,7 @@ export const LgWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFormD
         </label>
         <input
           type="password"
-          required={!editingCompany || (!formData.password && !formData.apiPassword)}
+          required={!editingCompany?.hasApiCredentials}
           value={formData.password || formData.apiPassword}
           onChange={(e) => {
             const val = e.target.value;

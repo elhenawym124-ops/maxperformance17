@@ -6,17 +6,15 @@ const shippingProviderService = require('../services/shippingProviderService');
 const {
   encryptHashtagSettings,
   decryptHashtagSettings,
-  redactHashtagCompany,
   parseSettings: parseHashtagSettings,
 } = require('../services/hashtag/hashtagCredentials');
 const {
   encryptMegaSettings,
   decryptMegaSettings,
-  redactMegaCompany,
   parseSettings: parseMegaSettings,
 } = require('../services/mega/megaCredentials');
+const { redactShippingCompany, keepStoredSecrets } = require('../services/shipping/shippingCompanySecrets');
 
-const redactShippingCompany = (company) => redactMegaCompany(redactHashtagCompany(company));
 router.use('/distribution', require('./shippingDistributionRoutes'));
 
 const buildSlug = (value) =>
@@ -482,7 +480,7 @@ router.post('/demo-carriers', verifyToken.authenticateToken, async (req, res) =>
     res.json({
       success: true,
       message: 'تم تجهيز شركات الشحن الديمو',
-      data: carriers,
+      data: carriers.map(redactShippingCompany),
     });
   } catch (error) {
     console.error('Error ensuring demo shipping carriers:', error);
@@ -503,7 +501,7 @@ router.post('/ensure-defaults', verifyToken.authenticateToken, async (req, res) 
     res.json({
       success: true,
       message: 'تم تجهيز شركات الشحن المعتمدة بنجاح',
-      data: companies,
+      data: companies.map(redactShippingCompany),
     });
   } catch (error) {
     console.error('Error ensuring default shipping carriers:', error);
@@ -805,6 +803,9 @@ router.put('/:id', verifyToken.authenticateToken, async (req, res) => {
       { ...req.body, slug: companySlug || existing.slug },
       existing,
     );
+    // The form is not given the stored secrets, so a blank one means "unchanged".
+    const nextApiKey = apiKey || existing.apiKey;
+    providerFields.settings = keepStoredSecrets(providerFields.settings, existing.settings);
 
     if (providerFields.providerKey === 'MAXP_NETWORK') {
       const parsedSettings = shippingProviderService.safeJsonParse(providerFields.settings, {});
@@ -883,7 +884,7 @@ router.put('/:id', verifyToken.authenticateToken, async (req, res) => {
         phone: phone !== undefined ? phone : existing.phone,
         email: email !== undefined ? email : existing.email,
         website: website !== undefined ? website : existing.website,
-        apiKey: providerFields.providerKey === 'HASHTAG' || providerFields.providerKey === 'MEGA' ? null : (apiKey !== undefined ? apiKey : existing.apiKey),
+        apiKey: providerFields.providerKey === 'HASHTAG' || providerFields.providerKey === 'MEGA' ? null : nextApiKey,
         apiUrl: finalApiUrl,
         ...providerFields,
         isActive: isActive !== undefined ? isActive : existing.isActive,
@@ -891,17 +892,15 @@ router.put('/:id', verifyToken.authenticateToken, async (req, res) => {
     });
 
     if (providerFields.providerKey === 'BOSTA') {
-      const activeKey = apiKey || existing.apiKey;
-      if (activeKey) {
+      if (nextApiKey) {
         await prisma.company.update({
           where: { id: companyId },
-          data: { bostaApiKey: activeKey, bostaEnabled: isActive !== undefined ? isActive : existing.isActive },
+          data: { bostaApiKey: nextApiKey, bostaEnabled: isActive !== undefined ? isActive : existing.isActive },
         }).catch(err => console.warn('Non-blocking bosta sync error:', err.message));
       }
     }
 
     if (providerFields.providerKey === 'TURBO' || existing.providerKey === 'TURBO') {
-      const activeKey = apiKey !== undefined ? apiKey : existing.apiKey;
       const activeStatus = isActive !== undefined ? isActive : existing.isActive;
       const parsedSettings = shippingProviderService.safeJsonParse(
         providerFields.settings !== undefined ? providerFields.settings : existing.settings,
@@ -917,8 +916,8 @@ router.put('/:id', verifyToken.authenticateToken, async (req, res) => {
       await prisma.company.update({
         where: { id: companyId },
         data: {
-          turboApiKey: activeKey || undefined,
-          turboEnabled: Boolean(activeStatus && activeKey),
+          turboApiKey: nextApiKey || undefined,
+          turboEnabled: Boolean(activeStatus && nextApiKey),
           ...(autoCreate !== undefined ? { turboAutoCreate: autoCreate } : {}),
           ...(parsedClientCode && !isNaN(parsedClientCode) ? { turboMainClientCode: parsedClientCode } : {}),
           ...(senderNum ? { turboSenderNumber: String(senderNum) } : {}),
@@ -1209,7 +1208,6 @@ router.post('/:id/test-connection', verifyToken.authenticateToken, async (req, r
           status: 'CONNECTED',
           message: result.message || 'تم التحقق من بيانات الاتصال بشركة هاشتاج بنجاح',
           data: {
-            apiName,
             testedAt: result.testedAt,
             httpStatus: result.httpStatus,
           },
@@ -1274,7 +1272,6 @@ router.post('/:id/test-connection', verifyToken.authenticateToken, async (req, r
           status: 'CONNECTED',
           message: result.message || 'تم التحقق من بيانات الاتصال بشركة ميجا بنجاح',
           data: {
-            apiName,
             testedAt: result.testedAt,
             httpStatus: result.httpStatus,
           },

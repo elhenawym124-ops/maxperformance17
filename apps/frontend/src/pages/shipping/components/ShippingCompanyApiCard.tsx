@@ -21,20 +21,14 @@ export const ShippingCompanyApiCard: React.FC<ShippingCompanyApiCardProps> = ({
       </div>
 
       <div className="space-y-3">
-        {company.apiKey || company.hasApiCredentials ? (
+        {company.hasApiCredentials ? (
           <div className="space-y-1.5 p-3 rounded-lg bg-muted/15 border border-border/40">
             <div className="text-[11px] font-mono text-muted-foreground uppercase">
-              {company.apiKey ? "API KEY CREDENTIAL" : "API CREDENTIALS"}
+              API CREDENTIALS
             </div>
-            {company.apiKey ? (
-              <div className="font-mono text-xs bg-muted/30 px-2.5 py-1.5 rounded border border-border/50 text-foreground break-all">
-                {company.apiKey.length > 24 ? `${company.apiKey.substring(0, 20)}••••••••` : company.apiKey}
-              </div>
-            ) : (
-              <div className="text-xs bg-muted/30 px-2.5 py-1.5 rounded border border-border/50 text-foreground">
-                بيانات الاعتماد محفوظة ومشفرة (API NAME + API PASSWORD)
-              </div>
-            )}
+            <div className="text-xs bg-muted/30 px-2.5 py-1.5 rounded border border-border/50 text-foreground">
+              بيانات الاعتماد محفوظة
+            </div>
           </div>
         ) : (
           <div className="p-3 rounded-lg bg-muted/10 border border-border/40 text-xs text-muted-foreground italic">

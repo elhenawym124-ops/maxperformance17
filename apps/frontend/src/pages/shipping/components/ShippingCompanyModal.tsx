@@ -162,6 +162,7 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
             <BostaWizard
               formData={formData}
               setFormData={setFormData}
+              editingCompany={editingCompany}
             />
           )}
 
@@ -169,6 +170,7 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
             <TurboWizard
               formData={formData}
               setFormData={setFormData}
+              editingCompany={editingCompany}
             />
           )}
 

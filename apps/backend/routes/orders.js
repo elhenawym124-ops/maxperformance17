@@ -24,6 +24,7 @@ const cashbackService = require('../services/cashbackService');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const redisCacheService = require('../services/redisCacheService');
 const preparationQueueService = require('../services/preparationQueueService');
+const { PUBLIC_SHIPPING_COMPANY_SELECT } = require('../services/shipping/shippingCompanySecrets');
 const {
   resolveDiscountReason,
   resolveDiscountDisplaySummary,
@@ -8451,7 +8452,7 @@ router.get('/simple/:orderNumber', verifyToken.authenticateToken, async (req, re
         },
         shipments: {
           include: {
-            shippingCompany: true
+            shippingCompany: { select: PUBLIC_SHIPPING_COMPANY_SELECT }
           },
           orderBy: {
             createdAt: 'desc'
@@ -8465,7 +8466,7 @@ router.get('/simple/:orderNumber', verifyToken.authenticateToken, async (req, re
               }
             },
             returnType: true,
-            shippingCompany: true
+            shippingCompany: { select: PUBLIC_SHIPPING_COMPANY_SELECT }
           },
           orderBy: {
             createdAt: 'desc'

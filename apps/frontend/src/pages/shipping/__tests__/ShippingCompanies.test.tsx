@@ -32,7 +32,7 @@ const mockCompanies = [
     slug: "qp-express",
     providerKey: "QP_EXPRESS",
     integrationMode: "LIVE",
-    apiKey: "test-key-qp",
+    hasApiCredentials: true,
     isActive: true,
     createdAt: "2026-01-01T00:00:00Z",
   },
@@ -138,6 +138,51 @@ describe("ShippingCompanies Suite", () => {
       expect(screen.getByText("اسم شركة الشحن أو المندوب *")).toBeInTheDocument();
       expect(screen.getByLabelText(/إنشاء الشحنات تلقائياً/)).toBeInTheDocument();
     });
+  });
+
+  it.each([
+    ["TURBO", "turbo"],
+    ["BOSTA", "bosta"],
+  ])("saves %s settings without retyping the stored API key", async (providerKey, slug) => {
+    (apiClient.get as any).mockResolvedValue({
+      data: {
+        success: true,
+        data: [
+          {
+            id: "c-1",
+            name: "Carrier One",
+            slug,
+            providerKey,
+            integrationMode: "MANUAL",
+            isActive: true,
+            apiKey: null,
+            hasApiCredentials: true,
+            settings: JSON.stringify({ aiAreaResolverEnabled: true, aiAreaResolverOnCreate: false }),
+            createdAt: "2026-01-01T00:00:00Z",
+          },
+        ],
+      },
+    });
+    (apiClient.put as any).mockResolvedValue({ data: { success: true } });
+
+    render(
+      <BrowserRouter>
+        <ShippingCompanies />
+      </BrowserRouter>
+    );
+
+    fireEvent.click(await screen.findByText("إعدادات الربط والـ API"));
+
+    const keyInput = await screen.findByPlaceholderText(/اتركها للإبقاء على الحالية/);
+    expect(keyInput).toHaveValue("");
+    expect(keyInput).not.toBeRequired();
+
+    fireEvent.submit(keyInput.closest("form")!);
+
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledTimes(1));
+    const [url, payload] = (apiClient.put as any).mock.calls[0];
+    expect(url).toBe("/shipping-companies/c-1");
+    expect(payload).toMatchObject({ apiKey: "", integrationMode: "LIVE" });
   });
 
   it("hides delete button for all built-in carriers (Turbo, Bosta, QP Express, Hashtag) and keeps it for custom carrier", async () => {

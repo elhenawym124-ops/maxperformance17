@@ -11,6 +11,7 @@ const { classifyCarrierShipmentStage } = require('../utils/statusNormalizer');
 const { recordShipmentEvent } = require('../services/shipping/shipmentEventService');
 const policyService = require('../services/shipping/policyService');
 const shippingPortalController = require('../controller/shippingPortalController');
+const { PUBLIC_SHIPPING_COMPANY_SELECT } = require('../services/shipping/shippingCompanySecrets');
 
 // 🛡️ Courier mobile share-link tokens are scoped to the internal fleet module (/api/v1/couriers).
 // They must never reach external-carrier operations: creating, cancelling, or syncing shipments
@@ -609,7 +610,7 @@ router.post('/create', verifyToken.authenticateToken, blockCourierMobileToken, a
             ? JSON.stringify({ notes: manualDeliveryNotes, pricingSource })
             : JSON.stringify({ pricingSource }),
         },
-        include: { shippingCompany: true },
+        include: { shippingCompany: { select: PUBLIC_SHIPPING_COMPANY_SELECT } },
       });
 
       await recordShipmentEvent(prisma, {
@@ -679,7 +680,7 @@ router.post('/create', verifyToken.authenticateToken, blockCourierMobileToken, a
           currency: order.currency || 'EGP',
           metadata: manualDeliveryNotes ? JSON.stringify({ notes: manualDeliveryNotes }) : null,
         },
-        include: { shippingCompany: true, order: true },
+        include: { shippingCompany: { select: PUBLIC_SHIPPING_COMPANY_SELECT }, order: true },
       });
 
       await recordShipmentEvent(prisma, {
@@ -701,7 +702,7 @@ router.post('/create', verifyToken.authenticateToken, blockCourierMobileToken, a
           carrierType: shippingCompany?.providerKey || shipment.carrierType,
           trackingNumber: trackingNumber || shipment.trackingNumber,
         },
-        include: { shippingCompany: true, order: true },
+        include: { shippingCompany: { select: PUBLIC_SHIPPING_COMPANY_SELECT }, order: true },
       });
     }
 

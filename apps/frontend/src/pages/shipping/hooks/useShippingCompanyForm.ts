@@ -136,7 +136,7 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
       phone: company.phone || '',
       email: company.email || '',
       website: company.website || '',
-      apiKey: company.apiKey || settings.apiKey || '',
+      apiKey: '',
       apiUrl:
         company.apiUrl ||
         (company.providerKey === 'QP_EXPRESS'
@@ -175,9 +175,9 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
       logoUrl: settings.logoUrl || '',
       isActive: autoActivate ? true : company.isActive,
       username: settings.username || settings.apiName || '',
-      password: settings.password || settings.apiPassword || '',
-      apiName: settings.apiName || settings.username || company.apiKey || '',
-      apiPassword: settings.apiPassword || settings.password || '',
+      password: '',
+      apiName: settings.apiName || settings.username || '',
+      apiPassword: '',
       customerId: settings.customerId ? String(settings.customerId) : '',
       defaultNotes: settings.defaultNotes || '',
       pickupAddress: settings.pickupAddress || '',
@@ -265,9 +265,9 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
           ? 'INTERNAL'
           : formData.providerKey === 'QP_EXPRESS' && (formData.username || formData.password)
           ? 'LIVE'
-          : formData.providerKey === 'BOSTA' && formData.apiKey
+          : formData.providerKey === 'BOSTA' && (formData.apiKey || editingCompany?.hasApiCredentials)
           ? 'LIVE'
-          : formData.providerKey === 'TURBO' && formData.apiKey
+          : formData.providerKey === 'TURBO' && (formData.apiKey || editingCompany?.hasApiCredentials)
           ? 'LIVE'
           : formData.providerKey === 'HASHTAG' && (formData.apiName || formData.apiPassword || formData.username || formData.password || formData.apiKey)
           ? 'LIVE'

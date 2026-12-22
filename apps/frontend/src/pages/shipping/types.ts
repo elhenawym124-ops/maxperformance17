@@ -6,7 +6,6 @@ export interface ShippingCompany {
   phone?: string;
   email?: string;
   website?: string;
-  apiKey?: string;
   apiUrl?: string;
   providerKey?: string;
   integrationMode?: string;

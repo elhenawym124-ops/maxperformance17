@@ -30,7 +30,7 @@ export const ShippingCompanyCardsView: React.FC<ShippingCompanyCardsViewProps> =
   return (
     <div className="p-3 sm:p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
       {displayedCompanies.map((company) => {
-        const hasApiKey = Boolean(company.apiKey) || Boolean(company.hasApiCredentials);
+        const hasApiKey = Boolean(company.hasApiCredentials);
         const isLive = company.integrationMode === "LIVE";
         const isDemo = company.integrationMode === "DEMO";
 

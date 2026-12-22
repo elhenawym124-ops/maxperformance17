@@ -5,6 +5,10 @@ const { calculateCustomerScore } = require('../services/customerRatingService');
 const cashbackService = require('../services/cashbackService');
 const customerLoyaltyService = require('../services/hr/customerLoyaltyService');
 const { extractVerifiedAgentIdentity } = require('../utils/agentAttribution');
+const {
+    PUBLIC_SHIPPING_COMPANY_SELECT,
+    redactShippingCompany
+} = require('../services/shipping/shippingCompanySecrets');
 
 const RETURN_WHATSAPP_EVENT_TYPES = new Set([
     'ORDER_RETURNED',
@@ -942,7 +946,7 @@ exports.updateReturnRequest = async (req, res) => {
             include: {
                 returnReason: true,
                 returnType: true,
-                shippingCompany: true
+                shippingCompany: { select: PUBLIC_SHIPPING_COMPANY_SELECT }
             }
         });
 
@@ -1688,7 +1692,7 @@ exports.getReturnShippingCompanies = async (req, res) => {
             else if (!isFilterActive || turbo.isActive) companies.unshift(turbo);
         }
 
-        res.json({ success: true, data: companies });
+        res.json({ success: true, data: companies.map(redactShippingCompany) });
     } catch (error) {
         console.error('❌ [GET_RETURN_SHIPPING_COMPANIES] ERROR:', error.message);
         res.status(500).json({ error: 'Failed to fetch shipping companies', details: error.message });

@@ -131,7 +131,7 @@ async function trackShipment(companyId, params = {}) {
         select: {
           orderNumber: true,
           status: true,
-          shippingCompany: true,
+          shippingCompany: { select: { name: true } },
           trackingNumber: true,
           governorate: true,
           city: true,
@@ -154,7 +154,7 @@ async function trackShipment(companyId, params = {}) {
     found: true,
     orderNumber: orderRecord.orderNumber,
     status: orderRecord.status,
-    carrier: orderRecord.shippingCompany || 'شركة شحن معتمدة',
+    carrier: orderRecord.shippingCompany?.name || 'شركة شحن معتمدة',
     trackingNumber: orderRecord.trackingNumber || 'قيد الإصدار',
     destination: `${orderRecord.governorate || ''} - ${orderRecord.city || ''}`.trim() || 'القاهرة',
     lastUpdate: orderRecord.updatedAt,
