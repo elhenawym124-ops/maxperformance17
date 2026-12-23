@@ -4,6 +4,7 @@ const { v4: uuidv4 } = require('uuid');
 const verifyToken = require('../utils/verifyToken');
 const router = express.Router();
 const { checkAppAccess } = require('../middleware/checkAppAccess');
+const { staffOnly } = require('../middleware/staffOnly');
 
 const {
   PRISMA_ORDER_STATUS_ENUM,
@@ -113,7 +114,7 @@ const getKnownStatusCodes = () => {
 loadKnownStatusCodes();
 
 // API endpoint to refresh the cache (called when custom statuses change)
-router.post('/refresh-status-cache', verifyToken.authenticateToken, async (req, res) => {
+router.post('/refresh-status-cache', verifyToken.authenticateToken, staffOnly(), async (req, res) => {
   try {
     _knownStatusCodes = null;
     _knownStatusCodesPromise = null;
@@ -129,10 +130,6 @@ const {
   isMerchantUser,
   requireMerchantAccountForUser
 } = require('../utils/merchantAccountScope');
-
-// Apply order-core access check to all routes in this router
-router.use(verifyToken.authenticateToken);
-router.use(verifyToken.requireCompanyAccess);
 
 const isSystemBulkStatusNote = (note) => {
   if (!note || typeof note !== 'string') return false;
@@ -150,7 +147,7 @@ const isSystemBulkStatusNote = (note) => {
 const requireOrderCoreAccess = checkAppAccess('order-core');
 const MERCHANT_ALLOWED_ORDER_ROUTES = [
   { method: 'GET', pattern: /^\/simple\/?$/ },
-  { method: 'GET', pattern: /^\/simple\/(?!stats\/?$)[^/]+\/?$/ },
+  { method: 'GET', pattern: /^\/simple\/(?!(?:stats|new-list)\/?$)[^/]+\/?$/ },
   { method: 'POST', pattern: /^\/simple\/[^/]+\/status\/?$/ },
   { method: 'POST', pattern: /^\/simple\/[^/]+\/viewed\/?$/ }
 ];
@@ -166,6 +163,15 @@ const isBadgeCountRoute = (path) => {
   const normalized = String(path || '').replace(/\/+$/, '');
   return normalized === '/simple/new-count';
 };
+
+// Apply order-core access check to all routes in this router
+router.use(verifyToken.authenticateToken);
+// Before requireCompanyAccess: that one judges the role in ?companyId, while the handlers below
+// authenticate again and work on the company of the token.
+router.use(staffOnly((req) => (
+  isMerchantUser(req.user) ? isMerchantAllowedOrderRoute(req) : req.user.role === 'AFFILIATE' && isBadgeCountRoute(req.path)
+)));
+router.use(verifyToken.requireCompanyAccess);
 
 router.use((req, res, next) => {
   if (isMerchantUser(req.user)) {
@@ -198,6 +204,10 @@ router.use((req, res, next) => {
   if (isBadgeCountRoute(req.path)) return next();
   return requireDbPermission('orders.view')(req, res, next);
 });
+
+// A paid order is shipped with nothing to collect. Goes after the route's own authenticateToken, so the
+// permission is the one held in the company whose order changes.
+const canChangePayment = requireDbPermission(['orders.status.change', 'orders.edit']);
 
 
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
@@ -6798,7 +6808,7 @@ router.post('/simple/:orderNumber/viewed', verifyToken.authenticateToken, async 
 router.get('/simple/new-count', verifyToken.authenticateToken, async (req, res) => {
   try {
     const companyId = req.user?.companyId || req.headers['x-company-id'] || req.companyId;
-    if (!companyId || req.user?.role === 'AFFILIATE') {
+    if (!companyId || req.user?.role === 'AFFILIATE' || isMerchantUser(req.user)) {
       return res.json({ success: true, data: { count: 0, orders: 0, guestOrders: 0 } });
     }
 
@@ -6972,7 +6982,7 @@ router.post('/simple/mark-all-viewed', verifyToken.authenticateToken, async (req
 });
 
 // تحديث حالة الدفع للطلب البسيط
-router.post('/simple/:orderNumber/payment-status', verifyToken.authenticateToken, async (req, res) => {
+router.post('/simple/:orderNumber/payment-status', verifyToken.authenticateToken, canChangePayment, async (req, res) => {
   try {
     const { orderNumber } = req.params;
     const { paymentStatus, notes } = req.body;
@@ -7926,7 +7936,7 @@ router.post('/simple/:orderNumber/discount-approval', verifyToken.authenticateTo
 
 // الحصول على طلب بسيط محدد بالرقم
 // Verify / reject a wallet payment proof uploaded by the customer at checkout
-router.post('/simple/:orderNumber/wallet-proof/verify', verifyToken.authenticateToken, async (req, res) => {
+router.post('/simple/:orderNumber/wallet-proof/verify', verifyToken.authenticateToken, canChangePayment, async (req, res) => {
   try {
     if (!req.user) {
       return res.status(401).json({ success: false, message: 'غير مصرح - يجب تسجيل الدخول' });

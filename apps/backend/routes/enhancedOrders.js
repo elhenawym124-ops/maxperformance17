@@ -14,6 +14,7 @@ const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('../services/orderEventLo
 
 const verifyToken = require("../utils/verifyToken");
 const { checkAppAccess } = require('../middleware/checkAppAccess');
+const { staffOnly } = require('../middleware/staffOnly');
 
 const DEFAULT_MIGRATION_COMPANY_ID = 'cmdt8nrjq003vufuss47dqc45';
 const { EGYPT_TIMEZONE } = require('../utils/dateUtils');
@@ -121,6 +122,10 @@ router.use((req, res, next) => {
 
   return next();
 });
+// Affiliates only open the manual order page and submit it.
+router.use(staffOnly((req) => (
+  req.user.role === 'AFFILIATE' && ['GET /manual-access', 'POST /'].includes(`${req.method} ${req.path}`)
+)));
 
 // دالة لتحويل payment method إلى القيم المطلوبة في schema
 function mapPaymentMethod(method) {
@@ -1073,6 +1078,8 @@ router.post('/', manualOrderAccess, async (req, res) => {
 
       // Affiliate info
       ...(affiliateId && { affiliateId, orderSource }),
+      // Only staff may say an order is already paid; a paid order is shipped with nothing to collect.
+      ...(req.user.role === 'AFFILIATE' && { paymentStatus: 'PENDING' }),
 
       // Creator info (strictly stamped from authenticated user)
       createdBy: creatorUser?.id || null,

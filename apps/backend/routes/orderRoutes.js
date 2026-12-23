@@ -4,10 +4,12 @@ const orderController = require('../controller/orderController');
 const bulkSearchController = require('../controller/bulkSearchController');
 const verifyToken = require('../utils/verifyToken');
 const { checkAppAccess } = require('../middleware/checkAppAccess');
+const { staffOnly } = require('../middleware/staffOnly');
 
 // Apply authentication and company access check
 router.use(verifyToken.authenticateToken);
 router.use(verifyToken.requireCompanyAccess);
+router.use(staffOnly());
 router.use(checkAppAccess('order-core'));
 
 router.get('/', orderController.getAllOrders);
