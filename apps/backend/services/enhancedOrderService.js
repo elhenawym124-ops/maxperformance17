@@ -3671,6 +3671,32 @@ class EnhancedOrderService {
         }
       }
 
+      // Fallback: resolve carrier shipment tracking numbers (e.g. Mega HZ-xxxxxxx)
+      if (!order && orderId) {
+        console.log('🔍 [ENHANCED-ORDER] Not found by ID/orderNumber/turbo, trying shipment trackingNumber:', orderId);
+        const shipment = await this.getPrisma().shipment.findFirst({
+          where: {
+            trackingNumber: { equals: orderId, mode: 'insensitive' },
+            companyId: companyId
+          },
+          select: { orderId: true }
+        });
+
+        if (shipment?.orderId) {
+          order = await this.getPrisma().order.findFirst({
+            where: {
+              id: shipment.orderId,
+              companyId: companyId
+            },
+            include
+          });
+
+          if (order) {
+            console.log('✅ [ENHANCED-ORDER] Found in Order table by shipment trackingNumber');
+          }
+        }
+      }
+
       if (!order) {
         return {
           success: false,

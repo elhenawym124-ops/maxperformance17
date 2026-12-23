@@ -15,6 +15,8 @@ const mockPrisma = {
     update: jest.fn(),
   },
   conversation: { findUnique: jest.fn() },
+  guestOrder: { findFirst: jest.fn() },
+  shipment: { findFirst: jest.fn() },
 };
 
 jest.mock("../../services/sharedDatabase", () => ({
@@ -257,5 +259,71 @@ describe("EnhancedOrderService findOrCreateCustomer phone matching", () => {
 
     expect(mockPrisma.customer.create).toHaveBeenCalled();
     expect(result.id).toBe("new-customer");
+  });
+});
+
+describe("EnhancedOrderService getOrderById shipment tracking lookup", () => {
+  const order = {
+    id: "order-1",
+    orderNumber: "ORD-686357-990",
+    customerName: "سيد الساعدي",
+    customerEmail: null,
+    customerPhone: "01000000000",
+    customerAddress: "3 ش جمال خطاب",
+    city: "بشتيل",
+    status: "PROCESSING",
+    paymentStatus: "PENDING",
+    paymentMethod: "CASH",
+    subtotal: 900,
+    tax: 0,
+    shipping: 70,
+    total: 970,
+    currency: "EGP",
+    confidence: null,
+    extractionMethod: "manual",
+    conversationId: null,
+    notes: null,
+    createdAt: new Date("2026-12-23T12:00:00.000Z"),
+    updatedAt: new Date("2026-12-23T12:00:00.000Z"),
+    isViewed: false,
+    orderItems: [],
+    statusHistory: [],
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPrisma.order.findUnique.mockResolvedValue(null);
+    mockPrisma.guestOrder.findFirst.mockResolvedValue(null);
+    mockPrisma.order.findFirst.mockImplementation(async ({ where }) => {
+      if (where?.id === "order-1") return order;
+      return null;
+    });
+  });
+
+  test("resolves a Mega waybill tracking number (HZ...) to its order", async () => {
+    mockPrisma.shipment.findFirst.mockResolvedValue({ orderId: "order-1" });
+
+    const service = new EnhancedOrderService();
+    const result = await service.getOrderById("HZ6003599", "company-1");
+
+    expect(mockPrisma.shipment.findFirst).toHaveBeenCalledWith({
+      where: {
+        trackingNumber: { equals: "HZ6003599", mode: "insensitive" },
+        companyId: "company-1",
+      },
+      select: { orderId: true },
+    });
+    expect(result.success).toBe(true);
+    expect(result.order.id).toBe("order-1");
+    expect(result.order.orderNumber).toBe("ORD-686357-990");
+  });
+
+  test("returns not found when no order or shipment matches", async () => {
+    mockPrisma.shipment.findFirst.mockResolvedValue(null);
+
+    const service = new EnhancedOrderService();
+    const result = await service.getOrderById("HZ0000000", "company-1");
+
+    expect(result).toEqual({ success: false, message: "الطلب غير موجود" });
   });
 });
