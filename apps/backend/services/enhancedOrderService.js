@@ -398,55 +398,58 @@ class EnhancedOrderService {
       const costs = await this.calculateOrderCosts(data);
 
       // فحص التكرار قبل إنشاء الطلب
-      const duplicateSettings = await orderService.getDuplicateSettings(data.companyId);
-      let duplicateMatch = null;
-      const customerPhoneToCheck = customer?.phone || data.customerPhone;
-      const customerEmailToCheck = customer?.email || data.customerEmail;
-      if (
-        duplicateSettings?.enabled !== false &&
-        (customerPhoneToCheck || customerEmailToCheck)
-      ) {
-        duplicateMatch = await orderService.findDuplicateOrder({
-          companyId: data.companyId,
-          customerPhone: customerPhoneToCheck,
-          customerEmail: customerEmailToCheck,
-          total: costs?.total,
-          items: data.orderItems || data.items || [],
-          settings: duplicateSettings,
-          includeGuest: duplicateSettings.compareStorefrontOrders ?? duplicateSettings.includeStoreOrders
-        });
-      }
+      // طلبات الاستبدال مستثناة: مرتبطة بطلب أصلي مُسلّم وقد تطابق نفس العميل/المنتج بطبيعتها
+      if (!isExchangeOrder) {
+        const duplicateSettings = await orderService.getDuplicateSettings(data.companyId);
+        let duplicateMatch = null;
+        const customerPhoneToCheck = customer?.phone || data.customerPhone;
+        const customerEmailToCheck = customer?.email || data.customerEmail;
+        if (
+          duplicateSettings?.enabled !== false &&
+          (customerPhoneToCheck || customerEmailToCheck)
+        ) {
+          duplicateMatch = await orderService.findDuplicateOrder({
+            companyId: data.companyId,
+            customerPhone: customerPhoneToCheck,
+            customerEmail: customerEmailToCheck,
+            total: costs?.total,
+            items: data.orderItems || data.items || [],
+            settings: duplicateSettings,
+            includeGuest: duplicateSettings.compareStorefrontOrders ?? duplicateSettings.includeStoreOrders
+          });
+        }
 
-      if (duplicateMatch && (duplicateSettings?.action === 'block' || duplicateSettings?.action === 'ignore')) {
-        const existingOrder = await this.getPrisma().order.findUnique({
-          where: { id: duplicateMatch.order.id },
-          include: { customer: true, conversation: true, orderItems: true }
-        });
+        if (duplicateMatch && (duplicateSettings?.action === 'block' || duplicateSettings?.action === 'ignore')) {
+          const existingOrder = await this.getPrisma().order.findUnique({
+            where: { id: duplicateMatch.order.id },
+            include: { customer: true, conversation: true, orderItems: true }
+          });
 
-        return {
-          success: true,
-          order: existingOrder ? this.transformOrderForResponse(existingOrder) : duplicateMatch.order,
-          duplicate: true,
-          duplicateOf: duplicateMatch.order.id,
-          message: 'تم رفض إنشاء الطلب لوجود طلب مكرر'
-        };
-      }
+          return {
+            success: true,
+            order: existingOrder ? this.transformOrderForResponse(existingOrder) : duplicateMatch.order,
+            duplicate: true,
+            duplicateOf: duplicateMatch.order.id,
+            message: 'تم رفض إنشاء الطلب لوجود طلب مكرر'
+          };
+        }
 
-      if (duplicateMatch) {
-        const originalStatus = data.status || 'PENDING';
-        data.status = 'DUPLICATE_ORDER';
-        data.duplicateInfo = {
-          duplicateOfId: duplicateMatch.order.id,
-          duplicateOfOrderNumber: duplicateMatch.order.orderNumber,
-          detectedAt: new Date().toISOString(),
-          windowMinutes: duplicateSettings?.windowMinutes ?? (duplicateSettings?.windowEnabled ? duplicateSettings.windowMinutes : null),
-          criteria: duplicateSettings?.criterion || duplicateSettings?.criteria,
-          criterion: duplicateSettings?.criterion || duplicateSettings?.criteria,
-          originalStatus
-        };
-        if (duplicateSettings?.notifyTeam ?? duplicateSettings?.alertTeam) {
-          orderService.alertTeamAboutDuplicate(data.companyId, customerPhoneToCheck, duplicateMatch.order, null)
-            .catch(err => console.warn('⚠️ [DUPLICATE-ALERT]', err.message));
+        if (duplicateMatch) {
+          const originalStatus = data.status || 'PENDING';
+          data.status = 'DUPLICATE_ORDER';
+          data.duplicateInfo = {
+            duplicateOfId: duplicateMatch.order.id,
+            duplicateOfOrderNumber: duplicateMatch.order.orderNumber,
+            detectedAt: new Date().toISOString(),
+            windowMinutes: duplicateSettings?.windowMinutes ?? (duplicateSettings?.windowEnabled ? duplicateSettings.windowMinutes : null),
+            criteria: duplicateSettings?.criterion || duplicateSettings?.criteria,
+            criterion: duplicateSettings?.criterion || duplicateSettings?.criteria,
+            originalStatus
+          };
+          if (duplicateSettings?.notifyTeam ?? duplicateSettings?.alertTeam) {
+            orderService.alertTeamAboutDuplicate(data.companyId, customerPhoneToCheck, duplicateMatch.order, null)
+              .catch(err => console.warn('⚠️ [DUPLICATE-ALERT]', err.message));
+          }
         }
       }
 
