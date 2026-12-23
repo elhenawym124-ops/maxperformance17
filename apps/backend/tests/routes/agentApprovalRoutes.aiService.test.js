@@ -119,6 +119,17 @@ describe('agentApprovalRoutes AI service resume integration', () => {
       expect(response.body.count).toBe(2);
     });
 
+    test('the approved list includes what was approved and then executed', async () => {
+      await request(app).get('/api/v1/agent/approvals?status=approved');
+
+      const { status } = mockListApprovals.mock.calls.at(-1)[0];
+      expect(status.split(',')).toEqual(expect.arrayContaining(['approved', 'completed', 'failed']));
+      expect(mockFindMany.mock.calls.at(-1)[0].where.status.in).toEqual(
+        expect.arrayContaining(['APPROVED', 'COMPLETED', 'approved']),
+      );
+      expect(status).not.toMatch(/pending|rejected|expired/);
+    });
+
     test('still lists the older requests when the AI service is down', async () => {
       mockListApprovals.mockRejectedValue(new Error('down'));
 

@@ -111,3 +111,44 @@ def test_reasoning_content_stripped_for_other_providers():
         )
         assert "reasoning_content" not in normalized[0], provider
         assert normalized[0]["content"] == ""
+
+
+# ── Stray Chinese words in an Arabic reply ────────────────────────────
+
+async def _clean(monkeypatch, reply, answer, message="إيه أهم خطوة؟", evidence=()):
+    from src.pipeline.stages import validate_reply as vr
+
+    asked = []
+
+    async def model(ctx, messages):
+        asked.append(messages[-1]["content"])
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(vr, "_raw_llm_call", model)
+    ctx = SimpleNamespace(message=message, tool_evidence=list(evidence))
+    return await vr._replace_stray_cjk(ctx, reply), asked
+
+
+async def test_only_the_lines_with_stray_chinese_are_rewritten(monkeypatch):
+    reply = "1. راجع السعر 900\n2. اعمل إعلان 去打 المنافس\n3. تابع"
+    fixed, asked = await _clean(monkeypatch, reply, "2. اعمل إعلان ينافس المنافس")
+    assert fixed == "1. راجع السعر 900\n2. اعمل إعلان ينافس المنافس\n3. تابع"
+    assert asked == ["2. اعمل إعلان 去打 المنافس"]
+
+
+async def test_stray_chinese_is_removed_when_the_rewrite_fails(monkeypatch):
+    for answer in (RuntimeError("down"), "سطر\nزيادة", "لسه 去打 موجودة"):
+        fixed, _ = await _clean(monkeypatch, "اعمل إعلان 去打 المنافس", answer)
+        assert fixed == "اعمل إعلان المنافس"
+
+
+async def test_chinese_that_belongs_in_the_reply_stays(monkeypatch):
+    for reply, extra in (
+        ("你好，价格是 900", {}),
+        ("معنى 你好 هو أهلًا", {"message": "يعني إيه 你好"}),
+        ("المنتج اسمه 小米", {"evidence": [{"tool": "web_fetch", "result": {"name": "小米"}}]}),
+    ):
+        fixed, asked = await _clean(monkeypatch, reply, "x", **extra)
+        assert (fixed, asked) == (reply, [])

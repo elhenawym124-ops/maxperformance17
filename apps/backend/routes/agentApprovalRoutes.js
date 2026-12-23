@@ -146,11 +146,16 @@ async function mirrorApprovalOutcome(companyId, threadId, note) {
   }
 }
 
+// An approved draft is executed right away, so it is stored under its outcome, never as "approved".
+const APPROVED_STATUSES = ['approved', 'executing', 'completed', 'executed', 'failed', 'blocked'];
+
 router.get('/', async (req, res) => {
   try {
     const companyId = resolveTenantCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
-    const status = String(req.query.status || 'pending');
+    const requested = String(req.query.status || 'pending').toLowerCase();
+    const statuses = requested === 'approved' ? APPROVED_STATUSES : [requested];
+    const status = statuses.join(',');
 
     if (!isAiServiceEnabled(companyId)) {
       // Agent drafts live in the AI service for every company; the env allowlist is only a rollout switch.
@@ -162,7 +167,7 @@ router.get('/', async (req, res) => {
       const rows = await prisma.aiToolApprovalRequest.findMany({
         where: {
           companyId,
-          status: { in: [status.toLowerCase(), status.toUpperCase()] },
+          status: { in: statuses.flatMap((s) => [s, s.toUpperCase()]) },
         },
         orderBy: { createdAt: 'desc' },
         take: 50,

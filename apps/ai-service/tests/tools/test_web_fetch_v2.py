@@ -121,6 +121,23 @@ async def test_extracts_markdown_structure_meta_and_wraps_untrusted(monkeypatch)
     assert "FAQPage" in result["meta"]["jsonld_types"]
 
 
+def test_crossed_out_prices_are_marked_in_the_text():
+    from src.web.extract import html_to_markdown_text
+
+    text = html_to_markdown_text(
+        "<h3>اونلاين</h3><h3>وجهاً لوجه</h3>"
+        '<h3 class="text-lg text-gray-500 line-through me-2">EGP 1125</h3><h3 class="text-lg">EGP 900</h3>'
+        "<p><del><span><bdi>300 ج</bdi></span></del> <ins>250 ج</ins></p>"
+        '<div style="text-decoration:line-through"><div>2,250</div> جنيه</div><div>1,800 جنيه</div>'
+        '<a class="hover:line-through">عرض 5</a><s>نفدت</s><span>خصم 10%</span>'
+    )
+    assert "[مشطوب: EGP 1125]" in text and "[مشطوب: EGP 900" not in text
+    assert "300 ج" in text.split("[مشطوب:")[2].split("]")[0]
+    marked = text.split("[مشطوب:")[3].split("]")[0]
+    assert "2,250" in marked and "جنيه" in marked and "1,800" not in marked
+    assert text.count("مشطوب") == 3
+
+
 @pytest.mark.asyncio
 async def test_reader_fallback_only_when_static_page_is_thin(monkeypatch):
     _serve(monkeypatch, SPA_SHELL)

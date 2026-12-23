@@ -14,12 +14,14 @@ from sqlalchemy.pool import StaticPool
 from src.tools.definitions.competitor import (
     CompetitorGenerateReportInput,
     CompetitorGetAdsInput,
+    CompetitorGetProductsInput,
     CompetitorPriceChangesInput,
     CompetitorPriceCompareInput,
     CompetitorSaveInput,
     CompetitorSearchInput,
     competitor_generate_report,
     competitor_get_ads,
+    competitor_get_products,
     competitor_price_changes,
     competitor_price_compare,
     competitor_save,
@@ -119,20 +121,46 @@ async def test_report_refuses_another_companys_competitor():
         await competitor_generate_report(CompetitorGenerateReportInput(competitor_id="c2", company_id="mine"))
 
 
-async def test_approved_report_shows_its_numbers_to_the_merchant(db):
+async def test_approved_report_is_saved_and_tells_the_merchant_what_is_in_it(monkeypatch):
     from src.api.resume import _execution_result_summary
 
-    async def shown_after_approval() -> str | None:
-        report = CompetitorGenerateReportInput(competitor_id="c1", company_id="mine")
-        result = await competitor_generate_report(report)
-        return _execution_result_summary("competitor_generate_report", {"status": "completed", "result": result})
+    calls: list[tuple] = []
+    products = [{"price": "500", "currency": "EGP"}, {"price": 200, "currency": "EGP"}, {"price": 100, "currency": "USD"}, {"price": None}]
 
-    # EGP and USD prices have no meaningful common average.
-    assert await shown_after_approval() == "Rival: المنتجات 5 (متاح 4)، متوسط السعر غير متاح، الإعلانات 1"
-    db.execute(text("DELETE FROM competitor_products WHERE currency = 'USD'"))
-    assert await shown_after_approval() == "Rival: المنتجات 4 (متاح 3)، متوسط السعر 500 EGP، الإعلانات 1"
-    db.execute(text("DELETE FROM competitor_products"))
-    assert await shown_after_approval() == "Rival: المنتجات 0 (متاح 0)، متوسط السعر غير متاح، الإعلانات 1"
+    class _Reports:
+        async def request_capability(self, method, path, params=None, json_body=None):
+            calls.append((method, path, json_body))
+            return {"success": True, "data": {
+                "id": "r1", "data": json.dumps({"products": products}),
+                "insights": json.dumps({"totalProducts": 4, "totalAds": 1, "priceChangesCount": 2}),
+            }}
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _Reports())
+    result = await competitor_generate_report(
+        CompetitorGenerateReportInput(competitor_id="c1", report_type="comprehensive", company_id="mine")
+    )
+    assert calls == [
+        ("POST", "/api/v1/competitors/c1/reports/generate", {"type": "comprehensive", "companyId": "mine"}),
+    ]
+    # Each currency keeps its own range: EGP and USD prices have no meaningful common average.
+    assert _execution_result_summary("competitor_generate_report", {"status": "completed", "result": result}) == (
+        "Rival: التقرير اتحفظ في صفحة تقارير المنافسين. "
+        "المنتجات 4 (من 200 إلى 500 EGP، 100 USD)، الإعلانات 1، منتجات سعرها اتغيّر 2"
+    )
+
+
+async def test_one_call_returns_every_competitors_products_of_this_company_only(db):
+    for column in ("category", "description"):
+        db.execute(text(f"ALTER TABLE competitor_products ADD COLUMN {column} TEXT"))
+    db.execute(text("INSERT INTO competitors (id, name, \"companyId\") VALUES ('c3', 'Academy', 'mine')"))
+    db.execute(text(
+        "INSERT INTO competitor_products (\"competitorId\", name, price, currency) VALUES"
+        " ('c3', 'Robotics', 900, 'EGP'), ('c2', 'Hidden', 1, 'EGP')"
+    ))
+    result = await competitor_get_products(CompetitorGetProductsInput(company_id="mine"))
+    assert (result["competitorsWithProducts"], result["totalProducts"], result["hasMore"]) == (2, 6, False)
+    assert {p["competitorName"] for p in result["products"]} == {"Rival", "Academy"}
+    assert "Hidden" not in {p["name"] for p in result["products"]}
 
 
 async def test_price_compare_uses_the_merchants_own_products():
@@ -154,6 +182,8 @@ async def test_price_compare_uses_the_merchants_own_products():
     assert rows["No Price"]["price"] is None
     assert rows["No Price"]["yourPriceDiffPercent"] is None
     assert (result["yourProductCount"], result["matchedCount"]) == (4, 4)
+    # What the merchant sells under another name is listed, so it is not reported as missing.
+    assert [p["name"] for p in result["yourUnmatchedProducts"]] == ["شنطة"]
 
 
 async def test_price_compare_refuses_another_companys_competitor():
@@ -245,6 +275,27 @@ async def test_save_updates_known_prices_instead_of_duplicating(backend):
         ("PUT", "/c1/products/p1/price", 180), ("POST", "/c1/products", 50),
     ]
     assert (result["created"], result["pricesUpdated"], result["productsAdded"], result["unchanged"]) == (False, 1, 1, 2)
+
+
+@pytest.mark.parametrize("page", ["https://academy.example/courses", "https://academy.example/"])
+async def test_products_listed_on_one_page_stay_separate(backend, page):
+    courses = [
+        {"name": name, "price": price, "currency": "EGP", "url": page}
+        for name, price in (("Junior", 900), ("Web", 1800), ("Python", 1200))
+    ]
+    result = await competitor_save(CompetitorSaveInput(company_id="mine", name="Academy", url="academy.example", products=courses))
+    assert (result["productsAdded"], result["pricesUpdated"]) == (3, 0)
+    assert [m for m, _, _ in backend.calls] == ["POST"] * 4
+
+
+async def test_saved_products_sharing_a_page_are_updated_by_name(backend, db):
+    db.execute(text("UPDATE competitor_products SET url = 'https://rival.com/all' WHERE name IN ('حذاء رياضي أبيض', 'شنطة سفر كبيرة')"))
+    result = await competitor_save(CompetitorSaveInput(company_id="mine", competitor_id="c1", products=[
+        {"name": "شنطة سفر كبيرة", "price": 950, "currency": "EGP", "url": "https://rival.com/all"},
+        {"name": "New on that page", "price": 10, "currency": "EGP", "url": "https://rival.com/all"},
+    ]))
+    assert [(m, p) for m, p, _ in backend.calls] == [("PUT", "/c1/products/p3/price"), ("POST", "/c1/products")]
+    assert (result["pricesUpdated"], result["productsAdded"]) == (1, 1)
 
 
 async def test_save_never_writes_to_another_companys_competitor(backend):

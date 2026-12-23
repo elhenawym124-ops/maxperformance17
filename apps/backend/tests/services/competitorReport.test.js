@@ -97,7 +97,7 @@ describe('CompetitorService.generateReport (Package A)', () => {
     // 1. Verify summary format: «X إعلان (Y جديد) · Z باقة · W ميزة · تغيّر سعر N»
     expect(report.summary).toContain('2 إعلان');
     expect(report.summary).toContain('1 جديد');
-    expect(report.summary).toContain('1 باقة');
+    expect(report.summary).toContain('2 منتج (1 باقة)');
     expect(report.summary).toContain('2 ميزة');
     expect(report.summary).toContain('تغيّر سعر 1');
 

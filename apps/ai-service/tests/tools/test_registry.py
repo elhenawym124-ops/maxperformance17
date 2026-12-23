@@ -216,10 +216,14 @@ async def test_order_cancel_executes_backend_after_sdk_approval(monkeypatch):
 async def test_competitor_generate_report_executes_backend_after_sdk_approval(monkeypatch):
     captured = {}
 
-    async def mock_generate_report(self, competitor_id, report_type, company_id=None):
-        captured["company_id"] = company_id
-        stats = {"totalProducts": 2, "availableProducts": 1, "averagePrice": 10.0, "currency": "EGP", "totalAds": 0}
-        return {"success": True, "reportType": report_type, "competitorName": competitor_id, "stats": stats}
+    async def find_competitor(self, company_id, competitor_id=None, name=None, url=None):
+        return {"id": competitor_id, "name": "Rival"}
+
+    class _Backend:
+        async def request_capability(self, method, path, params=None, json_body=None):
+            captured.update(method=method, path=path, body=json_body)
+            insights = {"totalProducts": 1, "totalAds": 0, "priceChangesCount": 0}
+            return {"data": {"id": "r1", "data": '{"products": []}', "insights": __import__("json").dumps(insights)}}
 
     class _MockSession:
         async def __aenter__(self): return self
@@ -228,12 +232,17 @@ async def test_competitor_generate_report_executes_backend_after_sdk_approval(mo
     monkeypatch.setattr("src.db.session.async_session", lambda: _MockSession())
 
     from src.tools.repositories.competitor_repository import CompetitorRepository
-    monkeypatch.setattr(CompetitorRepository, "generate_report", mock_generate_report)
+    monkeypatch.setattr(CompetitorRepository, "find_competitor", find_competitor)
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _Backend())
     result = await competitor_generate_report(CompetitorGenerateReportInput(
         competitor_id="cmp_1", report_type="weekly", company_id="comp1",
     ))
     assert result["status"] == "EXECUTED"
-    assert captured["company_id"] == "comp1"
+    assert captured == {
+        "method": "POST",
+        "path": "/api/v1/competitors/cmp_1/reports/generate",
+        "body": {"type": "weekly", "companyId": "comp1"},
+    }
 
 
 def test_auto_discovery_finds_all_domain_tools():
@@ -539,4 +548,3 @@ async def test_shipping_customer_answer_deterministic(monkeypatch):
     assert not_found_res["success"] is True
     assert not_found_res["found"] is False
     assert "لم يتم العثور" in not_found_res["answer"]
-

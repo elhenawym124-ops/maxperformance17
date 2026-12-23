@@ -170,6 +170,41 @@ async def _raw_llm_call_with_tools(ctx: PipelineContext, messages: list[dict[str
     return final.text or ""
 
 
+_CJK_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+")
+_ARABIC_RE = re.compile(r"[\u0621-\u064a]")
+
+
+async def _replace_stray_cjk(ctx: PipelineContext, reply: str) -> str:
+    """Some models drop a Chinese word into an Arabic sentence. Only those lines are rewritten."""
+    if not _CJK_RE.search(reply) or not _ARABIC_RE.search(reply):
+        return reply
+    known = f"{ctx.message}{json.dumps(ctx.tool_evidence, ensure_ascii=False, default=str)}"
+
+    def has_stray(line: str) -> bool:
+        return any(word not in known for word in _CJK_RE.findall(line))
+
+    lines = reply.split("\n")
+    stray = [i for i, line in enumerate(lines) if has_stray(line)]
+    if not stray:
+        return reply
+    fixed: list[str] = []
+    try:
+        fixed = (await _raw_llm_call(ctx, [
+            {"role": "system", "content": (
+                "Each line below has Chinese or Japanese words by mistake. Return the same lines, in the same order and "
+                "language, with those words replaced by their meaning. Change nothing else and add nothing."
+            )},
+            {"role": "user", "content": "\n".join(lines[i] for i in stray)},
+        ])).strip().split("\n")
+    except Exception as exc:
+        logger.warning("stray_cjk_rewrite_failed", error=str(exc)[:200])
+    if len(fixed) != len(stray) or any(has_stray(line) for line in fixed):
+        fixed = [re.sub(r" {2,}", " ", _CJK_RE.sub("", lines[i])) for i in stray]
+    for i, line in zip(stray, fixed):
+        lines[i] = line
+    return "\n".join(lines)
+
+
 def _strip_internal_tags(text: str) -> str:
     """Strip model reasoning/protocol tags (`<thought>`, `<think>`, `<antThinking>`, `<function>`)."""
     if not text:
@@ -504,7 +539,7 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
         logger.warning("validate_reply_final_attachment_strip_failed", error=str(hook_err))
 
     if ctx.final_reply:
-        ctx.final_reply = _sanitize_final_text(ctx, ctx.final_reply)
+        ctx.final_reply = _sanitize_final_text(ctx, await _replace_stray_cjk(ctx, ctx.final_reply))
 
     if ctx.escalation_requested:
         ctx.final_reply = None

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from urllib.parse import urlparse
 
 from agent_framework import FunctionTool
@@ -14,7 +14,7 @@ from src.tools.definitions._helpers import _executed_result
 from src.tools.repositories.competitor_repository import CompetitorRepository, identity_key
 
 
-def fit_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def fit_rows(rows: list[dict[str, Any]], max_chars: int = DEFAULT_COMPACT_FIT_CHARS) -> list[dict[str, Any]]:
     """The leading rows the model receives whole.
 
     Past this size the compactor strips every row after the third down to a few
@@ -24,7 +24,7 @@ def fit_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     size = 0
     for row in rows:
         size += len(json.dumps(row, ensure_ascii=False, default=str)) + 2
-        if size > DEFAULT_COMPACT_FIT_CHARS:
+        if size > max_chars:
             break
         kept.append(row)
     return kept
@@ -37,7 +37,9 @@ class CompetitorSearchInput(BaseModel):
 
 
 class CompetitorGetProductsInput(BaseModel):
-    competitor_id: str = Field(description="The competitor ID")
+    competitor_id: str | None = Field(
+        default=None, description="The competitor ID. Omit to get the products of every tracked competitor in one call",
+    )
     is_available: bool | None = Field(default=None, description="Filter by availability")
     limit: int = Field(default=20, description="Maximum number of products")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
@@ -57,7 +59,10 @@ class CompetitorGetAdsInput(BaseModel):
 
 class CompetitorGenerateReportInput(BaseModel):
     competitor_id: str = Field(description="Competitor ID to analyze")
-    report_type: str = Field(default="weekly", description="Report type: weekly or comprehensive")
+    competitor_name: str | None = Field(
+        default=None, description="Competitor name. Always pass it: the merchant sees it on the approval card",
+    )
+    report_type: Literal["weekly", "comprehensive"] = Field(default="weekly", description="Report type")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -85,7 +90,7 @@ class CompetitorProductItem(BaseModel):
         min_length=3, max_length=3,
         description="ISO code of the currency the price is stated in: EGP, USD, SAR... Never guess it: ask the merchant when it is not stated",
     )
-    url: WebUrl = Field(default=None, description="Product page URL")
+    url: WebUrl = Field(default=None, description="The product's own page. Omit it when the page lists several products")
     sku: str | None = Field(default=None, description="Competitor SKU, if shown")
 
 
@@ -132,12 +137,21 @@ async def competitor_search(input_data: CompetitorSearchInput) -> dict[str, Any]
 
 async def competitor_get_products(input_data: CompetitorGetProductsInput) -> dict[str, Any]:
     company_id = input_data.company_id or ""
-    if not company_id or not input_data.competitor_id:
+    if not company_id:
         return {"products": []}
 
     sf = _db_mod.async_session
     async with sf() as sess:
         repo = CompetitorRepository(sess)
+        if not input_data.competitor_id:
+            products = await repo.get_all_products(company_id)
+            shown = fit_rows(products)
+            return {
+                "competitorsWithProducts": len({p["competitorId"] for p in products}),
+                "totalProducts": len(products),
+                "products": shown,
+                "hasMore": len(shown) < len(products),
+            }
         products = await repo.get_competitor_products(input_data.competitor_id, input_data.limit, company_id=company_id)
     for product in products:
         product["description"] = (product.get("description") or "")[:150]
@@ -156,7 +170,14 @@ async def competitor_price_compare(input_data: CompetitorPriceCompareInput) -> d
         result = await repo.get_price_comparison(company_id, input_data.competitor_id)
     rows = sorted(result.get("products") or [], key=lambda p: p["yourProduct"] is None)
     shown = fit_rows(rows)
-    return {**result, "products": shown, "hasMore": len(shown) < len(rows)} if rows else result
+    own = result.pop("yourUnmatchedProducts", None)
+    if own is None:
+        return result
+    own_shown = fit_rows(own, 6000)
+    return {
+        **result, "products": shown, "hasMore": len(shown) < len(rows),
+        "yourUnmatchedProducts": own_shown, "yourUnmatchedHasMore": len(own_shown) < len(own),
+    }
 
 
 async def competitor_get_ads(input_data: CompetitorGetAdsInput) -> dict[str, Any]:
@@ -201,32 +222,62 @@ async def competitor_get_ads(input_data: CompetitorGetAdsInput) -> dict[str, Any
 
 
 async def competitor_generate_report(input_data: CompetitorGenerateReportInput) -> dict[str, Any]:
+    """Create the report the merchant opens in the competitor reports page."""
+    from src.tools.backend_client import get_backend_client
+
     company_id = input_data.company_id or ""
     if not company_id or not input_data.competitor_id:
         return {"success": False, "error": "Missing params"}
 
-    sf = _db_mod.async_session
-    async with sf() as sess:
-        repo = CompetitorRepository(sess)
-        result = await repo.generate_report(input_data.competitor_id, input_data.report_type, company_id=company_id)
-    if result.get("success") is False:
+    async with _db_mod.async_session() as sess:
+        competitor = await CompetitorRepository(sess).find_competitor(company_id, input_data.competitor_id)
+    if not competitor:
         raise ValueError("المنافس غير موجود")  # a returned failure would be announced as a success
-    stats = result["stats"]
-    average = f"{stats['averagePrice']:g} {stats['currency']}" if stats["averagePrice"] is not None else "غير متاح"
+
+    response = await get_backend_client().request_capability(
+        "POST", f"/api/v1/competitors/{competitor['id']}/reports/generate",
+        json_body={"type": input_data.report_type, "companyId": company_id},
+    )
+    report = response["data"]
+    items = json.loads(report["data"])["products"]
+    prices: dict[str, list[float]] = {}
+    for item in items:
+        if item.get("price"):
+            prices.setdefault(item.get("currency") or "EGP", []).append(float(item["price"]))
+    ranges = [
+        f"{min(p):g} {currency}" if min(p) == max(p) else f"من {min(p):g} إلى {max(p):g} {currency}"
+        for currency, p in prices.items()
+    ]
+    insights = json.loads(report["insights"])
     # "message" is the only part of the result the merchant sees after approving.
     return {
-        **_executed_result("COMPETITOR_REPORT_GENERATED", result),
+        **_executed_result("COMPETITOR_REPORT_GENERATED", {"reportId": report["id"], "stats": insights}),
         "message": (
-            f"{result['competitorName']}: المنتجات {stats['totalProducts']} (متاح {stats['availableProducts']})، "
-            f"متوسط السعر {average}، الإعلانات {stats['totalAds']}"
+            f"{competitor['name']}: التقرير اتحفظ في صفحة تقارير المنافسين. "
+            f"المنتجات {insights['totalProducts']}{' (' + '، '.join(ranges) + ')' if ranges else ''}، "
+            f"الإعلانات {insights['totalAds']}، منتجات سعرها اتغيّر {insights['priceChangesCount']}"
         ),
     }
 
 
-def _same_product(a: dict[str, Any], b: dict[str, Any]) -> bool:
-    """SKU or URL decides when both sides have one; otherwise the name does."""
+def _shared_urls(*groups: list[dict[str, Any]], home: str | None) -> set[str]:
+    """Pages listing several products (or the competitor's own page): they identify none of them."""
+    shared = {identity_key(home)}
+    for group in groups:
+        pages: dict[str, str] = {}
+        for product in group:
+            url, name = identity_key(product.get("url")), identity_key(product.get("name"))
+            if pages.setdefault(url, name) != name:
+                shared.add(url)
+    return shared
+
+
+def _same_product(a: dict[str, Any], b: dict[str, Any], shared_urls: set[str]) -> bool:
+    """SKU or product page decides when both sides have one; otherwise the name does."""
     for key in ("sku", "url", "name"):
         left, right = identity_key(a.get(key)), identity_key(b.get(key))
+        if key == "url" and shared_urls & {left, right}:
+            continue
         if left and right:
             return left == right
     return False
@@ -271,9 +322,10 @@ async def competitor_save(input_data: CompetitorSaveInput) -> dict[str, Any]:
 
     counts = {"productsAdded": 0, "pricesUpdated": 0, "unchanged": 0, "adsAdded": 0}
     failed: list[str] = []
-    for item in input_data.products:
-        product = item.model_dump()
-        saved = next((p for p in products if _same_product(p, product)), None)
+    requested = [item.model_dump() for item in input_data.products]
+    shared_urls = _shared_urls(products, requested, home=competitor.get("url") or input_data.url)
+    for item, product in zip(input_data.products, requested):
+        saved = next((p for p in products if _same_product(p, product, shared_urls)), None)
         try:
             if saved is None:
                 products.append({**product, "id": (await call("POST", f"{base}/products", product)).get("id")})
@@ -347,14 +399,14 @@ competitor_search_tool = FunctionTool(
 
 competitor_get_products_tool = FunctionTool(
     name="competitor_get_products",
-    description="List products of a specific competitor.",
+    description="List a competitor's saved products, or every tracked competitor's products in one call when competitor_id is omitted. Use the single call for any report on all competitors.",
     func=competitor_get_products,
     input_model=CompetitorGetProductsInput,
 )
 
 competitor_price_compare_tool = FunctionTool(
     name="competitor_price_compare",
-    description="Compare a competitor's product prices with your own matching products. matchedBy=similar_name is a guess to confirm; yourProduct=null means no match was found.",
+    description="Compare a competitor's product prices with your own matching products. matchedBy=similar_name is a guess to confirm; yourProduct=null means no name matched, not that you do not offer it: check yourUnmatchedProducts first.",
     func=competitor_price_compare,
     input_model=CompetitorPriceCompareInput,
 )
@@ -368,7 +420,7 @@ competitor_get_ads_tool = FunctionTool(
 
 competitor_generate_report_tool = FunctionTool(
     name="competitor_generate_report",
-    description="Generate a competitor analysis report (weekly or comprehensive). REQUIRES MERCHANT APPROVAL.",
+    description="Create a report about one competitor and save it in the competitor reports page. Needs the merchant's approval.",
     func=competitor_generate_report,
     input_model=CompetitorGenerateReportInput,
 )

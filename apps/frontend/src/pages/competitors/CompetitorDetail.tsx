@@ -130,7 +130,7 @@ const CompetitorDetail: React.FC = () => {
   const [showPackageModal, setShowPackageModal] = useState(false);
   const [packageForm, setPackageForm] = useState({ name: '', price: '', currency: 'EGP', category: 'باقة', description: '', cycle: 'monthly' });
   const [packageLoading, setPackageLoading] = useState(false);
-  const [productsSubTab, setProductsSubTab] = useState<'packages' | 'all'>('packages');
+  const [chosenProductsTab, setProductsSubTab] = useState<'packages' | 'all' | null>(null);
 
   // Credentials State (Encrypted AES-GCM)
   const [credentials, setCredentials] = useState<any>(null);
@@ -523,6 +523,8 @@ const CompetitorDetail: React.FC = () => {
   const taskStats = getTaskStats();
   const techList: string[] = competitor?.metadata?.tech || [];
   const packagesList = products.filter(p => p.category === 'باقة');
+  // Products saved by the agent are not packages: open on them instead of an empty list.
+  const productsSubTab = chosenProductsTab ?? (products.length > 0 && packagesList.length === 0 ? 'all' : 'packages');
 
   return (
     <div className="p-4 sm:p-6 space-y-4" dir={i18n.dir()}>

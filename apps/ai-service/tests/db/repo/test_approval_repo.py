@@ -128,3 +128,15 @@ async def test_update_status_rejected(repo, mock_session):
     assert result is not None
     assert result.status == "rejected"
     mock_session.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_list_by_company_accepts_several_statuses(repo, mock_session):
+    result = MagicMock()
+    result.scalars.return_value.all.return_value = []
+    mock_session.execute.return_value = result
+
+    await repo.list_by_company("co_1", status="completed,failed")
+
+    params = mock_session.execute.await_args.args[0].compile().params
+    assert ["completed", "failed"] in params.values()

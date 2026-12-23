@@ -13,6 +13,7 @@ from pydantic import ValidationError
 
 from src.guardrails.input import INPUT_GUARDRAILS
 from src.llm.client import LLMClient, ProviderResponse
+from src.pipeline.save_claim import claims_unsent_save, save_claim_followup
 from src.tools.agent_budget import resolve_max_rounds, resolve_max_tool_calls
 from src.pipeline.context import PipelineContext
 from src.pipeline.live_events import LiveReply, emit_live, live_listener
@@ -1120,6 +1121,13 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
         logger.warning("skills_pipeline_empty_response_retrying")
         provider_response = await _llm_call(ctx, system_prompt, skills)
 
+    if not provider_response.tool_calls:
+        tool_dicts = _build_skill_tool_dicts(skills, ctx)
+        if claims_unsent_save(provider_response.text, [], tool_dicts):
+            messages = await _build_followup_messages(ctx, provider_response, [])
+            messages[-1:] = save_claim_followup(provider_response.text)
+            provider_response = await _raw_llm_call(ctx, messages, tools=tool_dicts, tool_choice="auto")
+
     # 5. Handle tool calls
     executed: list[dict] = []
     if provider_response.tool_calls:
@@ -1233,6 +1241,7 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
             max_rounds = _max_rounds(ctx)
             current_round = 0
             final_response = provider_response
+            save_checked = False
             call_cap = _max_tool_calls(ctx)
             while current_round < max_rounds:
                 current_round += 1
@@ -1344,6 +1353,10 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                             "tool_call_id": tc.get("id", f"call_{current_round}_{idx}"),
                             "content": json.dumps(result_content, ensure_ascii=False, cls=DecimalEncoder, default=str),
                         })
+                elif not save_checked and claims_unsent_save(final_response.text, executed, tool_dicts):
+                    save_checked = True
+                    max_rounds += 2  # the save call, then the reply about it
+                    followup_messages += save_claim_followup(final_response.text)
                 else:
                     break
 
@@ -1351,6 +1364,10 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                 logger.warning("skills_pipeline_followup_empty_retrying")
                 text_messages = _strip_tool_messages(followup_messages, executed)
                 final_response = await _raw_llm_call(ctx, text_messages, tools=[], tool_choice="none")
+
+            if not save_checked and claims_unsent_save(final_response.text, executed, tool_dicts):
+                followup_messages += save_claim_followup(final_response.text, can_call=False)
+                final_response = await _raw_llm_call(ctx, followup_messages, tools=[], tool_choice="none")
 
             ctx.final_reply = final_response.text or await _synthesize_fallback_reply(ctx, executed)
             ctx.llm_response = final_response.text or ""

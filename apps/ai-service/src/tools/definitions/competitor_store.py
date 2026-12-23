@@ -16,7 +16,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 import src.db.session as _db_mod
-from src.tools.definitions.competitor import WebUrl, _same_product, fit_rows
+from src.tools.definitions.competitor import WebUrl, _same_product, _shared_urls, fit_rows
 from src.tools.definitions.web import _log_audit_call
 from src.tools.repositories.competitor_repository import CompetitorRepository
 from src.web.core import fetch_page
@@ -248,8 +248,9 @@ async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[st
     result: dict[str, Any] = {"success": True, "url": url, "source": source, "untrusted": True}
     if saved:
         seen: set[str] = set()
+        shared_urls = _shared_urls(saved, products, home=competitor["url"])
         for product in products:
-            match = next((s for s in saved if _same_product(s, product)), None)
+            match = next((s for s in saved if _same_product(s, product, shared_urls)), None)
             if match is None:
                 product["status"] = "new"
                 continue

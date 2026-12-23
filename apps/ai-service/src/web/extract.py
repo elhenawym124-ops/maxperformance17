@@ -41,9 +41,34 @@ def pick_main_html(raw_html: str) -> str:
     return best or raw_html
 
 
+_STRUCK_OPEN_RE = re.compile(
+    r"""<(?:(del|s|strike)\b[^<>]*|(\w+)\b[^<>]*(?:["'\s]|text-decoration(?:-line)?:)line-through\b[^<>]*)>""",
+    re.IGNORECASE,
+)
+
+
+def mark_struck_prices(raw_html: str) -> str:
+    """Say in the text that a price is crossed out; plain text would show it as a current one."""
+    out: list[str] = []
+    pos = 0
+    while match := _STRUCK_OPEN_RE.search(raw_html, pos):
+        tag = match.group(1) or match.group(2)
+        depth, end = 1, match.end()
+        for other in re.finditer(rf"<(/?){tag}\b[^<>]*>", raw_html[match.end() : match.end() + 2000], re.IGNORECASE):
+            depth += -1 if other.group(1) else 1
+            if depth == 0:
+                end = match.end() + other.start()
+                break
+        inner = raw_html[match.end() : end]
+        out.append(raw_html[pos : match.end()])
+        out.append(f"[مشطوب: {inner}]" if re.search(r"\d", re.sub(r"<[^>]+>", "", inner)) else inner)
+        pos = end
+    return "".join(out) + raw_html[pos:]
+
+
 def html_to_markdown_text(raw_html: str) -> str:
     """Structure-preserving stdlib extractor (headings, lists, paragraphs)."""
-    text = strip_noise_blocks(pick_main_html(raw_html))
+    text = mark_struck_prices(strip_noise_blocks(pick_main_html(raw_html)))
     text = re.sub(
         r"<h([1-6])[^>]*>(.*?)</h\1>",
         lambda m: "\n" + "#" * int(m.group(1)) + " " + m.group(2) + "\n",

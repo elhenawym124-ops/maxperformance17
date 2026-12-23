@@ -670,8 +670,8 @@ class CompetitorService {
         changeCount: p.priceHistory.length - 1,
       }));
 
-    // Arabic summary: «X إعلان (Y جديد) · Z باقة · W ميزة · تغيّر سعر N»
-    const summary = `${ads.length} إعلان (${newAds.length} جديد) · ${packages.length} باقة · ${features.length} ميزة · تغيّر سعر ${priceChanges.length}`;
+    // Arabic summary: «X إعلان (Y جديد) · P منتج (Z باقة) · W ميزة · تغيّر سعر N»
+    const summary = `${ads.length} إعلان (${newAds.length} جديد) · ${products.length} منتج (${packages.length} باقة) · ${features.length} ميزة · تغيّر سعر ${priceChanges.length}`;
 
     const title = t('competitor.report_title', 'ar', {
       type: type === 'weekly' ? t('competitor.report_type_weekly') : t('competitor.report_type_full'),

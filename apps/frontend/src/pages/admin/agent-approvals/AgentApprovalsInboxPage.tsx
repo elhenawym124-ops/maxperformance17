@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { describeApproval } from '../../../components/unified-agent-chat/describeApproval';
 import { apiClient } from '../../../services/apiClient';
 import { cn } from '../../../lib/utils';
 
@@ -38,17 +39,7 @@ const STATUS_TABS: { key: ApprovalStatus; label: string }[] = [
   { key: 'expired', label: 'منتهية' },
 ];
 
-const ACTION_LABELS: Record<string, string> = {
-  'products.update_price': 'تعديل سعر منتج',
-  'orders.cancel': 'إلغاء طلب',
-  'orders.confirm': 'تأكيد طلب',
-  'discounts.create': 'إنشاء كوبون خصم',
-  'inventory.adjust': 'تعديل المخزون',
-  'shipping.update': 'تحديث بيانات الشحن',
-  record_learned_rule: 'حفظ قاعدة تشغيلية جديدة',
-  manage_agent_skill: 'تعديل مهارة وكيل',
-  agent_spawn: 'إنشاء وكيل جديد',
-};
+const FAILED_STATUSES = ['failed', 'blocked'];
 
 function formatDateTime(value?: string | null): string {
   if (!value) return '—';
@@ -192,8 +183,8 @@ const AgentApprovalsInboxPage: React.FC = () => {
           items.map((item) => {
             const id = item.draft_id || item.id || '';
             const toolKey = item.action_type || item.toolName || 'action';
-            const title = ACTION_LABELS[toolKey] || toolKey;
             const args = item.action_args || item.params || {};
+            const [title, ...details] = describeApproval(toolKey, args).split('\n');
             const isBusy = busyId === id;
             const isPending = (item.status || statusFilter).toLowerCase() === 'pending';
 
@@ -203,15 +194,17 @@ const AgentApprovalsInboxPage: React.FC = () => {
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-foreground">{title}</span>
-                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border border-border/70 bg-muted text-muted-foreground">
-                        {toolKey}
-                      </span>
-                      {item.channel && (
-                        <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border border-border/70 text-muted-foreground">
-                          {item.channel}
+                      {FAILED_STATUSES.includes((item.status || '').toLowerCase()) && (
+                        <span className="text-[11px] px-1.5 py-0.5 rounded bg-destructive/10 text-destructive">
+                          فشل التنفيذ
                         </span>
                       )}
                     </div>
+                    {details.length > 0 && (
+                      <p className="whitespace-pre-line break-words text-xs text-foreground/90 leading-relaxed">
+                        {details.join('\n')}
+                      </p>
+                    )}
                     {item.reasoning && (
                       <p className="text-xs text-muted-foreground leading-relaxed">{item.reasoning}</p>
                     )}
@@ -225,14 +218,17 @@ const AgentApprovalsInboxPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Payload Preview */}
-                {args && Object.keys(args).length > 0 && (
-                  <pre
-                    dir="ltr"
-                    className="rounded-lg border border-border/70 bg-muted/40 p-2.5 text-[11px] font-mono tabular-nums text-foreground overflow-x-auto max-h-40"
-                  >
-                    {JSON.stringify(args, null, 2)}
-                  </pre>
+                {/* Whoever decides must be able to see everything the short description leaves out */}
+                {isPending && details.length === 0 && Object.keys(args).length > 0 && (
+                  <details className="text-xs text-muted-foreground">
+                    <summary className="cursor-pointer w-fit">كل البيانات</summary>
+                    <pre
+                      dir="ltr"
+                      className="mt-2 rounded-lg border border-border/70 bg-muted/40 p-2.5 text-[11px] font-mono tabular-nums text-foreground overflow-x-auto max-h-40"
+                    >
+                      {JSON.stringify(args, null, 2)}
+                    </pre>
+                  </details>
                 )}
 
                 {/* Actions */}

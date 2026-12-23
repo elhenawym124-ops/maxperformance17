@@ -130,6 +130,22 @@ class CompetitorRepository(BaseRepository):
         rows = await self._session.execute(sql, {"comp_id": competitor_id, "cid": company_id, "lim": limit})
         return [dict(r._mapping) for r in rows]
 
+    async def get_all_products(self, company_id: str) -> list[dict[str, Any]]:
+        """Every tracked competitor's products, so a full report needs one call instead of one per competitor."""
+        rows = await self._session.execute(text("""
+            SELECT c.id AS "competitorId", c.name AS "competitorName", p.name, p.price, p.currency,
+                   p."isAvailable", p.category, p.description
+            FROM competitor_products p
+            JOIN competitors c ON c.id = p."competitorId"
+            WHERE c."companyId" = :cid
+            ORDER BY c.name, p.name
+            LIMIT 500
+        """), {"cid": company_id})
+        products = [dict(r._mapping) for r in rows]
+        for product in products:
+            product["description"] = (product["description"] or "")[:80]
+        return [{k: v for k, v in p.items() if v not in (None, "")} for p in products]
+
     async def get_price_comparison(self, company_id: str, competitor_id: str) -> dict[str, Any]:
         comp_row = await self._session.execute(text("""
             SELECT c.id, c.name, co.currency
@@ -161,6 +177,7 @@ class CompetitorRepository(BaseRepository):
         own_products = [dict(r._mapping) for r in own_rows]
 
         compared = [_compare_product(p, own_products, comp.currency or "EGP") for p in products]
+        matched = {p["yourProduct"] for p in compared}
         return {
             "found": True,
             "competitorName": comp.name,
@@ -169,6 +186,10 @@ class CompetitorRepository(BaseRepository):
             "yourProductCount": len(own_products),
             "matchedCount": sum(1 for p in compared if p["yourProduct"]),
             "products": compared,
+            # Names rarely match across companies, so the caller must see these before calling anything a gap.
+            "yourUnmatchedProducts": [
+                {"name": p["name"], "price": p["price"]} for p in own_products if p["name"] not in matched
+            ],
         }
 
     async def find_competitor(
@@ -286,48 +307,3 @@ class CompetitorRepository(BaseRepository):
         """)
         rows = await self._session.execute(sql, {"cid": company_id, "pattern": pattern, "lim": limit})
         return [_ad_row(dict(r._mapping)) for r in rows]
-
-    async def generate_report(
-        self, competitor_id: str, report_type: str = "weekly", company_id: str | None = None
-    ) -> dict[str, Any]:
-        if not company_id:
-            return {"success": False, "error": "company_id is required"}
-        comp_row = await self._session.execute(text("""
-            SELECT id, name, url, description FROM competitors WHERE id = :cid AND "companyId" = :coid LIMIT 1
-        """), {"cid": competitor_id, "coid": company_id})
-        comp = comp_row.first()
-        if not comp:
-            return {"success": False, "error": "Competitor not found"}
-
-        products_row = await self._session.execute(text("""
-            SELECT COUNT(*) AS cnt,
-                   CASE WHEN COUNT(DISTINCT currency) = 1 THEN AVG(price) END AS avg_price,
-                   MIN(currency) AS currency,
-                   COUNT(*) FILTER (WHERE "isAvailable" = TRUE) AS available
-            FROM competitor_products
-            WHERE "competitorId" = :cid
-        """), {"cid": competitor_id})
-        _pr_first = products_row.first()
-        stats = dict(_pr_first._mapping) if _pr_first else {}
-
-        ads_row = await self._session.execute(text("""
-            SELECT COUNT(*) AS cnt FROM competitor_ads WHERE "competitorId" = :cid
-        """), {"cid": competitor_id})
-        _ad_first = ads_row.first()
-        ad_count = _ad_first.cnt if _ad_first else 0
-
-        return {
-            "success": True,
-            "reportType": report_type,
-            "competitorName": comp.name,
-            "competitorUrl": comp.url,
-            "stats": {
-                "totalProducts": stats.get("cnt", 0),
-                "availableProducts": stats.get("available", 0),
-                # None when there are no prices, or they mix currencies.
-                "averagePrice": round(float(stats["avg_price"]), 2) if stats.get("avg_price") is not None else None,
-                "currency": stats.get("currency"),
-                "totalAds": ad_count,
-            },
-            "generatedAt": str(datetime.utcnow()),
-        }
