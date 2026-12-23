@@ -417,3 +417,21 @@ vitest 9/9 · backend 13/13 · commit + push + sha جديد.
 | ٥ | NIT | تكرار خريطة المجموعة في ملفين | **مفتوح** — محاولة توحيدها في `previewCategoryGroups.ts` كسرت `Build Frontend` (chunk-eval-order guard: `themesManifestRaw … before initialization`، deploy run 51207678427) فاتراجعت؛ التكرار مقصود دلوقتي | `run-2026-12-23/build_fail_e844518cf.log:1408-1410` |
 
 **اللي فاضل:** BLOCKER ١+٢ (owner_wait) · RISK CI (workflow scope) · إعادة بوابة ٤ على 4b34b5007 (تمت — نفس الجدول فوق).
+
+---
+
+# OPENCODE_FIXES — 37310ee1 جولة ٤ (مراجعة 2026-12-23 03:35→03:39 على `c61a0959d`) — FIX_FIRST
+
+**Verdict: FIX_FIRST — 2 BLOCKER / 0 BUG / 1 RISK / 1 NIT · معايير 2/7** (229ث · opencode/deepseek-v4.1-flash-free · tests NOT_RUN عند المراجع لأن node_modules فاضي).
+**تحقق Hermes:** كل `file:line` اتأكد في نفس الكوميت `c61a0959d` (`git show c61a0959d:<file> | sed -n '<line>p'`): `docs/reports/TEMPLATE_STANDARD_90.md:28,60-70,95-106` · `docs/reports/template-audit-2026-12-14.md:11-12,546,548,871` · `docs/reports/template-live-links-2026-12-15.md:76-77` · `catalogCategories.ts:174-179` · `catalogCategories.test.ts:78` · `OPENCODE_FIXES.md:393,413` — التقرير مقبول.
+
+| # | النوع | الملاحظة (في نفس الكوميت) | الحالة / الإصلاح | الدليل |
+|---|---|---|---|---|
+| ١ | BLOCKER | `docs/reports/template-audit-2026-12-14.md:11-12` — 251 ثيم · 38 عدّوا 90% · 080–099: 1/36 · 001–037: 13/33 | **مفتوح — owner_wait (جوهر التاسك)** | نفس الملف :11-12 + `TEMPLATE_STANDARD_90.md:28` |
+| ٢ | BLOCKER | `template-live-links-2026-12-15.md:76-77` — 49 لقطة مرجع مش موجودة ودرجة «المطابقة ≥95%» غير مقاسة · حكم تصميم Antigravity مش موجود لأي قالب | **owner_wait** | نفس الملف :76-77 + `template-audit-2026-12-14.md:548,871` |
+| ٣ | RISK | `template-audit-2026-12-14.md:546` — 005–008 مالهاش ملف ثيم على main (من التسليم القديم) | **مفتوح — للمالكة** (مش من شغل الكوميت ده) | نفس السطر :546 |
+| ٤ | NIT | `catalogCategories.test.ts:78` — ٣ توكنز من الأربعة بتتطبّع (`toString`→`tostring` · `hasOwnProperty`→`hasownproperty` · `__proto__`→`-proto-`) فمش بتلمس prototype | **مش محتاج تعديل** — الدالة العامة `resolveCatalogCategoryByToken` بتطبّع التوكن قبل البحث، فـ`constructor` هو المفتاح الوحيد اللي ممكن يصطدم بـprototype والتست بيغطيه (بالإضافة لـ`sneakers→womens-shoes`) | `catalogCategories.ts:174-179` |
+
+**ملفات الإصلاح:** مفيش تعديلات كود جديدة في الجولة دي — الكوميت `c61a0959d` نفسه (2 ملفات: `catalogCategories.ts` + تست) هو اللي اتفحص.
+**اختبار:** Hermes: `vitest run src/storefront/__tests__/catalogCategories.test.ts src/storefront/preview/__tests__/archetypeCatalogMapping.test.ts` → **56/56 PASS** (2 ملفات · 4.13ث) · node manual عند المراجع: constructor/toString/__proto__/hasOwnProperty → null · sneakers → womens-shoes.
+**اللي فاضل:** BLOCKER ١+٢ (owner_wait) · RISK 005–008 · NIT (لا شيء).
