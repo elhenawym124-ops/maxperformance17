@@ -27,7 +27,7 @@ export const IncompleteCheckoutMetadataCard: React.FC<
             <div className="text-xs font-medium leading-snug text-muted-foreground">
               {t("orders.incompleteStartedAt") || "وقت البدء"}
             </div>
-            <div className="mt-1 tabular-nums text-foreground">
+            <div className="mt-1 font-mono tabular-nums text-foreground">
               {order.checkoutStartedAt
                 ? formatDate(order.checkoutStartedAt)
                 : t("orders.notSpecified") || "غير محدد"}
@@ -37,7 +37,7 @@ export const IncompleteCheckoutMetadataCard: React.FC<
             <div className="text-xs font-medium leading-snug text-muted-foreground">
               {t("orders.incompleteExpiresAt") || "وقت الانتهاء"}
             </div>
-            <div className="mt-1 tabular-nums text-foreground">
+            <div className="mt-1 font-mono tabular-nums text-foreground">
               {order.expiresAt
                 ? formatDate(order.expiresAt)
                 : t("orders.notSpecified") || "غير محدد"}

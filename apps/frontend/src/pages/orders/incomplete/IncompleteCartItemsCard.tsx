@@ -163,14 +163,14 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
                           </p>
                         )}
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm leading-snug text-muted-foreground">
-                          <span className="tabular-nums">
+                          <span className="font-mono tabular-nums">
                             {quantity} × {formatPrice(price)}
                           </span>
                         </div>
                       </div>
 
                       <div className="text-end shrink-0">
-                        <div className="text-sm sm:text-base font-bold leading-snug tabular-nums text-foreground">
+                        <div className="text-sm sm:text-base font-bold leading-snug font-mono tabular-nums text-foreground">
                           {formatPrice(lineTotal)}
                         </div>
                       </div>
@@ -198,7 +198,7 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
               <span className="text-muted-foreground">
                 {t("orderDetails.subtotal", { defaultValue: "قيمة المنتجات" })}
               </span>
-              <span className="tabular-nums text-foreground">
+              <span className="font-mono tabular-nums text-foreground">
                 {formatPrice(subtotal)}
               </span>
             </div>
@@ -207,7 +207,7 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
                 <span className="text-muted-foreground">
                   {t("orderDetails.shipping", { defaultValue: "الشحن" })}
                 </span>
-                <span className="tabular-nums text-foreground">
+                <span className="font-mono tabular-nums text-foreground">
                   {formatPrice(shipping)}
                 </span>
               </div>
@@ -217,7 +217,7 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
                 <span className="text-muted-foreground">
                   {t("orderDetails.discount", { defaultValue: "الخصم" })}
                 </span>
-                <span className="tabular-nums text-destructive">
+                <span className="font-mono tabular-nums text-destructive">
                   -{formatPrice(discount)}
                 </span>
               </div>
@@ -227,7 +227,7 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
                 <span className="text-muted-foreground">
                   {t("orderDetails.tax", { defaultValue: "الضريبة" })}
                 </span>
-                <span className="tabular-nums text-foreground">
+                <span className="font-mono tabular-nums text-foreground">
                   {formatPrice(tax)}
                 </span>
               </div>
@@ -236,7 +236,7 @@ export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = (
               <span className="font-bold text-foreground">
                 {t("orders.total", { defaultValue: "الإجمالي" })}
               </span>
-              <span className="tabular-nums font-bold text-base text-primary">
+              <span className="font-mono tabular-nums font-bold text-base text-primary">
                 {formatPrice(total || 0)}
               </span>
             </div>

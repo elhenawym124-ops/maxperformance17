@@ -64,7 +64,7 @@ export const IncompleteActionBar: React.FC<IncompleteActionBarProps> = ({
               </span>
             </h1>
             {totalLabel && (
-              <span className="sm:hidden inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 text-xs font-bold leading-snug tabular-nums shrink-0">
+              <span className="sm:hidden inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 text-xs font-bold leading-snug font-mono tabular-nums shrink-0">
                 {totalLabel}
               </span>
             )}

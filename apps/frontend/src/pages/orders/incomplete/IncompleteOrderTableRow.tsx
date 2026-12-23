@@ -197,7 +197,7 @@ export const IncompleteOrderTableRow: React.FC<IncompleteOrderTableRowProps> = (
             : "…"}
         </div>
         {lastUpdated && (
-          <div className="text-xs leading-snug text-muted-foreground mt-0.5 tabular-nums">
+          <div className="text-xs leading-snug text-muted-foreground mt-0.5 font-mono tabular-nums">
             {formatDateTimeCompact(lastUpdated, lang)}
           </div>
         )}

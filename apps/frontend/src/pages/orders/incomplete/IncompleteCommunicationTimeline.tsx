@@ -91,7 +91,7 @@ export const IncompleteCommunicationTimeline: React.FC<
                 >
                   {log.status}
                 </span>
-                <div className="text-xs leading-snug tabular-nums text-muted-foreground mt-1">
+                <div className="text-xs leading-snug font-mono tabular-nums text-muted-foreground mt-1">
                   {formatDateTimeCompact(log.sentAt || log.createdAt, lang)}
                 </div>
               </div>
@@ -131,7 +131,7 @@ export const IncompleteCommunicationTimeline: React.FC<
                   )}
                 </div>
               </div>
-              <div className="text-xs leading-snug tabular-nums text-muted-foreground shrink-0">
+              <div className="text-xs leading-snug font-mono tabular-nums text-muted-foreground shrink-0">
                 {formatDateTimeCompact(log.createdAt, lang)}
               </div>
             </div>
