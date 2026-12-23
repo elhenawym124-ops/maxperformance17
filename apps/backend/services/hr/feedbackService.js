@@ -139,7 +139,7 @@ class FeedbackService {
       const feedback = await this.prisma.feedback.findFirst({
         where: { id: feedbackId, companyId },
         include: {
-          company: true
+          company: { select: { id: true, name: true } }
         }
       });
 

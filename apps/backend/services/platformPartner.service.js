@@ -295,7 +295,7 @@ class PlatformPartnerService {
         orderBy: { createdAt: "desc" },
         skip: commSkip,
         take: Number(commLimit),
-        include: { company: true },
+        include: { company: { select: { id: true, name: true } } },
       }),
       prisma.partnerCommission.count({ where: { partnerId: partner.id } }),
       prisma.partnerPayout.findMany({
