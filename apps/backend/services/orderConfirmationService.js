@@ -230,13 +230,26 @@ class OrderConfirmationService {
 
     const baseCriteria = [];
     const sqlBaseCriteria = [];
+    const effectivePendingOnly = statuses.length === 1 && statuses[0] === 'PENDING';
     if (sources.length) {
       baseCriteria.push({ sourceType: { in: sources } });
       sqlBaseCriteria.push(Prisma.sql`o."sourceType" IN (${Prisma.join(sources)})`);
     }
     if (statuses.length) {
-      baseCriteria.push({ status: { in: statuses } });
-      sqlBaseCriteria.push(Prisma.sql`o."status" IN (${Prisma.join(statuses)})`);
+      if (effectivePendingOnly) {
+        // Match the orders list: custom/preparation statuses override raw PENDING.
+        baseCriteria.push({
+          status: 'PENDING',
+          AND: [
+            { OR: [{ customStatusCode: null }, { customStatusCode: '' }] },
+            { OR: [{ metadata: null }, { NOT: { metadata: { contains: '"preparationStatus"' } } }] }
+          ]
+        });
+        sqlBaseCriteria.push(Prisma.sql`UPPER(o."status"::text) = 'PENDING'`);
+      } else {
+        baseCriteria.push({ status: { in: statuses } });
+        sqlBaseCriteria.push(Prisma.sql`o."status" IN (${Prisma.join(statuses)})`);
+      }
     }
 
     if (!baseCriteria.length) {
@@ -266,8 +279,19 @@ class OrderConfirmationService {
     sqlConditions.push(Prisma.sql`o."confirmedAt" IS NULL`);
 
     if (filters.status) {
-      where.AND.push({ status: String(filters.status).toUpperCase() });
-      sqlConditions.push(Prisma.sql`o."status" = ${String(filters.status).toUpperCase()}`);
+      const filterStatus = String(filters.status).toUpperCase();
+      if (filterStatus === 'PENDING') {
+        where.AND.push({
+          status: 'PENDING',
+          AND: [
+            { OR: [{ customStatusCode: null }, { customStatusCode: '' }] },
+            { OR: [{ metadata: null }, { NOT: { metadata: { contains: '"preparationStatus"' } } }] }
+          ]
+        });
+      } else {
+        where.AND.push({ status: filterStatus });
+      }
+      sqlConditions.push(Prisma.sql`o."status" = ${filterStatus}`);
     }
 
     if (filters.sourceType) {
@@ -522,7 +546,7 @@ class OrderConfirmationService {
       const sources = settings.requireSourceTypes;
       const statuses = settings.requireStatuses.map((s) => String(s).toUpperCase());
       const matchMode = normalizeMatchMode(settings.requireMatchMode);
-      const statusColumn = 'o."status"::text';
+      const statusColumn = `(${effectiveOrderStatusSql('o')})`;
       const requireAll = matchMode === 'all' && sources.length && statuses.length;
       const baseParts = [
         sources.length ? builder.inList('o."sourceType"', sources) : null,
@@ -625,6 +649,14 @@ class OrderConfirmationService {
 
       if (filters.status) {
         builder.add(builder.inList('g."status"', normalizeStatusVariants([filters.status])));
+      }
+
+      const pendingConfigured = statuses.some((s) => String(s).toUpperCase() === 'PENDING')
+        || (filters.status && String(filters.status).toUpperCase() === 'PENDING');
+      if (pendingConfigured) {
+        builder.add(
+          `(g."metadata" IS NULL OR (g."metadata" NOT LIKE '%"preparationStatus"%' AND g."metadata" NOT LIKE '%"primaryOrderId"%'))`
+        );
       }
 
       if (filters.startDate || filters.endDate) {

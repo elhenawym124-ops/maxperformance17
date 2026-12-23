@@ -1,5 +1,6 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const orderService = require('../services/orderService');
+const { effectiveOrderStatusSql } = require('../utils/orderEffectiveStatus');
 
 /**
  * Agent Workspace Controller
@@ -46,6 +47,50 @@ const deactivateWorkspaceAssignment = (prisma, companyId, orderId) => {
     },
     data: { isActive: false }
   });
+};
+
+// PENDING in the orders list is judged by effective status (custom status →
+// preparation stage → raw enum) and hides billing-hold orders. The workspace
+// must use the same ids so both screens show the same pending set.
+const getEffectivePendingOrderIds = async (prisma, companyId) => {
+  if (!prisma || typeof prisma.$queryRawUnsafe !== 'function') return null;
+  try {
+    const rows = await prisma.$queryRawUnsafe(
+      `SELECT "id" FROM "orders"
+        WHERE "companyId" = $1
+          AND UPPER(${effectiveOrderStatusSql()}) = 'PENDING'
+          AND "billingHoldAt" IS NULL`,
+      companyId
+    );
+    if (!Array.isArray(rows)) return null;
+    return rows.map((row) => row && row.id).filter(Boolean);
+  } catch (error) {
+    console.warn('⚠️ [AGENT-WORKSPACE] Failed to resolve effective pending order ids:', error.message);
+    return null;
+  }
+};
+
+// Guest rows that have a regular twin with the same order number are shadows
+// of the regular order and must not be counted as separate pending orders.
+const getTwinGuestOrderIds = async (prisma, companyId) => {
+  if (!prisma || typeof prisma.$queryRawUnsafe !== 'function') return [];
+  try {
+    const rows = await prisma.$queryRawUnsafe(
+      `SELECT g."id" FROM "guest_orders" g
+        WHERE g."companyId" = $1
+          AND EXISTS (
+            SELECT 1 FROM "orders" o
+             WHERE o."companyId" = g."companyId"
+               AND LOWER(BTRIM(o."orderNumber")) = LOWER(BTRIM(g."orderNumber"))
+               AND BTRIM(g."orderNumber") <> ''
+          )`,
+      companyId
+    );
+    return Array.isArray(rows) ? rows.map((row) => row && row.id).filter(Boolean) : [];
+  } catch (error) {
+    console.warn('⚠️ [AGENT-WORKSPACE] Failed to resolve twin guest order ids:', error.message);
+    return [];
+  }
 };
 
 const requireManager = (req, res, next) => {
@@ -147,7 +192,7 @@ const getPhoneSearchVariants = (raw) => {
   return Array.from(variants);
 };
 
-const buildWorkspaceWhere = (companyId, userId, { requestedStatus = '', followUpOnly = false, todayOnly = false, assignedTo = '', isManager = false, search = '' } = {}) => {
+const buildWorkspaceWhere = (companyId, userId, { requestedStatus = '', followUpOnly = false, todayOnly = false, assignedTo = '', isManager = false, search = '', effectivePendingOrderIds = null } = {}) => {
   const where = { companyId, isActive: true };
 
   if (isManager && assignedTo && assignedTo !== 'all' && assignedTo !== 'unassigned') {
@@ -173,9 +218,12 @@ const buildWorkspaceWhere = (companyId, userId, { requestedStatus = '', followUp
   };
 
   if (requestedStatus) {
+    const pendingOrderCondition = requestedStatus === 'PENDING' && Array.isArray(effectivePendingOrderIds)
+      ? { orderId: { in: effectivePendingOrderIds } }
+      : { order: { status: requestedStatus } };
     statusCondition = {
       OR: [
-        { order: { status: requestedStatus } },
+        pendingOrderCondition,
         { guestOrder: { status: { in: [requestedStatus.toUpperCase(), requestedStatus.toLowerCase()] }, ...guestMetadataFilter } }
       ]
     };
@@ -358,24 +406,30 @@ const getWorkspaceStats = async (prisma, companyId, userId, { assignedTo = '', i
         { NOT: { metadata: { contains: '"primaryOrderId"' } } }
       ]
     };
+    const twinGuestIds = await getTwinGuestOrderIds(prisma, companyId);
+    const effectivePendingIds = await getEffectivePendingOrderIds(prisma, companyId);
+    const pendingOrderIdFilter = Array.isArray(effectivePendingIds) ? { id: { in: effectivePendingIds } } : {};
+    const twinGuestFilter = twinGuestIds.length ? { id: { notIn: twinGuestIds } } : {};
     const [unassignedRegular, unassignedGuest, unassignedTodayRegular, unassignedTodayGuest, incomplete] = await Promise.all([
-      prisma.order.count({ where: { companyId, assignedTo: null, confirmedAt: null, status: 'PENDING' } }),
+      prisma.order.count({ where: { companyId, assignedTo: null, confirmedAt: null, billingHoldAt: null, status: 'PENDING', ...pendingOrderIdFilter } }),
       prisma.guestOrder.count({
         where: {
           companyId,
           status: { in: ['pending', 'PENDING'] },
           orderAssignments: { none: { isActive: true } },
-          ...guestMetadataFilter
+          ...guestMetadataFilter,
+          ...twinGuestFilter
         }
       }),
-      prisma.order.count({ where: { companyId, assignedTo: null, confirmedAt: null, createdAt: { gte: startOfToday }, status: 'PENDING' } }),
+      prisma.order.count({ where: { companyId, assignedTo: null, confirmedAt: null, billingHoldAt: null, createdAt: { gte: startOfToday }, status: 'PENDING', ...pendingOrderIdFilter } }),
       prisma.guestOrder.count({
         where: {
           companyId,
           createdAt: { gte: startOfToday },
           status: { in: ['pending', 'PENDING'] },
           orderAssignments: { none: { isActive: true } },
-          ...guestMetadataFilter
+          ...guestMetadataFilter,
+          ...twinGuestFilter
         }
       }),
       countWorkspaceIncompleteCarts(prisma, companyId)
@@ -407,11 +461,15 @@ const getWorkspaceStats = async (prisma, companyId, userId, { assignedTo = '', i
       { NOT: { metadata: { contains: '"primaryOrderId"' } } }
     ]
   };
+  const twinGuestIds = await getTwinGuestOrderIds(prisma, companyId);
+  const effectivePendingIds = await getEffectivePendingOrderIds(prisma, companyId);
 
   const statusWhere = (status) => ({
     ...base,
     OR: [
-      { order: { status } },
+      status === 'PENDING' && Array.isArray(effectivePendingIds)
+        ? { orderId: { in: effectivePendingIds } }
+        : { order: { status } },
       { guestOrder: { status: { in: [status.toUpperCase(), status.toLowerCase()] }, ...guestStatsMetadataFilter } }
     ]
   });
@@ -461,10 +519,27 @@ const getWorkspaceStats = async (prisma, companyId, userId, { assignedTo = '', i
   };
 
 
+  // Managers on the company-wide view expect the pending counter to match the
+  // orders list: every effective-PENDING order, assigned or still unassigned.
+  let unifiedPendingCount = null;
+  if (isManager && (!assignedTo || assignedTo === 'all') && Array.isArray(effectivePendingIds)) {
+    const guestPendingCount = await prisma.guestOrder.count({
+      where: {
+        companyId,
+        status: { in: ['pending', 'PENDING'] },
+        ...guestStatsMetadataFilter,
+        ...(twinGuestIds.length ? { id: { notIn: twinGuestIds } } : {})
+      }
+    });
+    unifiedPendingCount = effectivePendingIds.length + guestPendingCount;
+  }
+
   const [total, today, pending, processing, confirmed, cancelled, followup] = await Promise.all([
     prisma.orderAssignment.count({ where: excludedWhere }),
     prisma.orderAssignment.count({ where: todayWhere }),
-    prisma.orderAssignment.count({ where: statusWhere('PENDING') }),
+    unifiedPendingCount !== null
+      ? Promise.resolve(unifiedPendingCount)
+      : prisma.orderAssignment.count({ where: statusWhere('PENDING') }),
     prisma.orderAssignment.count({ where: statusWhere('PROCESSING') }),
     prisma.orderAssignment.count({ where: statusWhere('CONFIRMED') }),
     prisma.orderAssignment.count({ where: statusWhere('CANCELLED') }),
@@ -742,9 +817,16 @@ const getMyOrders = async (req, res) => {
 
     const prisma = getSharedPrismaClient();
 
+    // Managers looking at the pending queue should see the exact same pending
+    // set as the orders list: effective-PENDING orders whether assigned or not.
+    const managerAllPendingView = isManager
+      && requestedStatus === 'PENDING'
+      && !followUpOnly
+      && (!assignedTo || assignedTo === 'all');
+
     // If a manager does not specify assignedTo filter, check if they have personal calls.
     // If they have 0 calls assigned to their name, default to 'all' so they never see an empty screen.
-    if (isManager && !assignedTo) {
+    if (isManager && !assignedTo && !managerAllPendingView) {
       const personalCount = await prisma.orderAssignment.count({
         where: { companyId, assignedTo: userId, isActive: true }
       });
@@ -753,22 +835,23 @@ const getMyOrders = async (req, res) => {
       }
     }
 
-    // Unassigned Pool View for Managers
-    if (isManager && assignedTo === 'unassigned') {
+    // Unassigned Pool View + company-wide Pending View for Managers
+    if (isManager && (assignedTo === 'unassigned' || managerAllPendingView)) {
+      const isUnassignedPool = assignedTo === 'unassigned';
       const cleanSearch = String(search || '').trim().replace(/^[#№]/, '').trim();
       const normalizedSearch = normalizeDigits(cleanSearch);
       const phoneVariants = getPhoneSearchVariants(cleanSearch);
 
       const regularWhere = {
         companyId,
-        assignedTo: null,
-        confirmedAt: null,
+        ...(isUnassignedPool ? { assignedTo: null, confirmedAt: null } : {}),
+        billingHoldAt: null,
         status: requestedStatus ? requestedStatus : 'PENDING'
       };
       const guestWhere = {
         companyId,
         status: { in: requestedStatus ? [requestedStatus.toLowerCase(), requestedStatus.toUpperCase()] : ['pending', 'PENDING'] },
-        orderAssignments: { none: { isActive: true } },
+        ...(isUnassignedPool ? { orderAssignments: { none: { isActive: true } } } : {}),
         OR: [
           { metadata: null },
           { NOT: { metadata: { contains: '"primaryOrderId"' } } }
@@ -776,19 +859,14 @@ const getMyOrders = async (req, res) => {
       };
 
       // استبعاد صفوف الظل للضيوف التي لها توأم أصلي في جدول orders بنفس الشركة ورقم الطلب عبر NOT EXISTS
-      try {
-        if (typeof prisma.$queryRawUnsafe === 'function') {
-          const twinRows = await prisma.$queryRawUnsafe(
-            `SELECT g."id" FROM "guest_orders" g WHERE g."companyId" = $1 AND EXISTS (SELECT 1 FROM "orders" o WHERE o."companyId" = g."companyId" AND LOWER(BTRIM(o."orderNumber")) = LOWER(BTRIM(g."orderNumber")) AND BTRIM(g."orderNumber") <> '')`,
-            companyId
-          );
-          const twinGuestIds = Array.isArray(twinRows) ? twinRows.map((r) => r.id).filter(Boolean) : [];
-          if (twinGuestIds.length > 0) {
-            guestWhere.id = { notIn: twinGuestIds };
-          }
-        }
-      } catch (err) {
-        console.warn('Failed to query twin guest orders with NOT EXISTS:', err.message);
+      const twinGuestIds = await getTwinGuestOrderIds(prisma, companyId);
+      if (twinGuestIds.length > 0) {
+        guestWhere.id = { notIn: twinGuestIds };
+      }
+
+      const effectivePendingIds = await getEffectivePendingOrderIds(prisma, companyId);
+      if ((requestedStatus || 'PENDING') === 'PENDING' && Array.isArray(effectivePendingIds)) {
+        regularWhere.id = { in: effectivePendingIds };
       }
 
       if (todayOnly) {
@@ -906,6 +984,26 @@ const getMyOrders = async (req, res) => {
       const formattedGuest = guestOrders.map((g) => formatWorkspaceOrderRecord(g, true, null, null, null));
       const combined = [...formattedRegular, ...formattedGuest];
 
+      if (managerAllPendingView && combined.length > 0 && typeof prisma.user?.findMany === 'function') {
+        try {
+          const userIds = Array.from(new Set(combined.map((o) => o.assignedTo).filter(Boolean)));
+          if (userIds.length > 0) {
+            const users = await prisma.user.findMany({
+              where: { id: { in: userIds } },
+              select: { id: true, firstName: true, lastName: true, email: true }
+            });
+            const userNameMap = new Map(
+              (users || []).map((u) => [u.id, `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email || u.id])
+            );
+            combined.forEach((o) => {
+              if (o.assignedTo && !o.assignedToName) o.assignedToName = userNameMap.get(o.assignedTo) || null;
+            });
+          }
+        } catch (_userLookupError) {
+          // اسم الموظف تحسين بصري فقط — لا يوقف الطابور
+        }
+      }
+
       if (cleanSearch) {
         const s = String(cleanSearch).trim().toLowerCase();
         const getRank = (order) => {
@@ -952,7 +1050,18 @@ const getMyOrders = async (req, res) => {
       });
     }
 
-    const where = buildWorkspaceWhere(companyId, userId, { requestedStatus, followUpOnly, todayOnly, assignedTo, isManager, search });
+    const effectivePendingOrderIds = requestedStatus === 'PENDING'
+      ? await getEffectivePendingOrderIds(prisma, companyId)
+      : null;
+    const where = buildWorkspaceWhere(companyId, userId, {
+      requestedStatus,
+      followUpOnly,
+      todayOnly,
+      assignedTo,
+      isManager,
+      search,
+      effectivePendingOrderIds
+    });
 
     let orderBy = [{ assignedAt: 'desc' }];
     if (sort === 'oldest') {
@@ -1309,22 +1418,36 @@ const getTeamWorkload = async (req, res) => {
     }
 
     const prisma = getSharedPrismaClient();
+    const guestMetadataFilter = {
+      OR: [
+        { metadata: null },
+        { NOT: { metadata: { contains: '"primaryOrderId"' } } }
+      ]
+    };
+    const twinGuestIds = await getTwinGuestOrderIds(prisma, companyId);
+    const effectivePendingIds = await getEffectivePendingOrderIds(prisma, companyId);
+    const pendingOrderIdFilter = Array.isArray(effectivePendingIds) ? { id: { in: effectivePendingIds } } : {};
+    const twinGuestFilter = twinGuestIds.length ? { id: { notIn: twinGuestIds } } : {};
 
-    // 1. Count unassigned orders
+    // 1. Count unassigned orders (same effective-PENDING + twin rules as the orders list)
     const [unassignedRegular, unassignedGuest] = await Promise.all([
       prisma.order.count({
         where: {
           companyId,
           assignedTo: null,
           confirmedAt: null,
-          status: 'PENDING'
+          billingHoldAt: null,
+          status: 'PENDING',
+          ...pendingOrderIdFilter
         }
       }),
       prisma.guestOrder.count({
         where: {
           companyId,
           status: { in: ['pending', 'PENDING'] },
-          orderAssignments: { none: { isActive: true } }
+          orderAssignments: { none: { isActive: true } },
+          ...guestMetadataFilter,
+          ...twinGuestFilter
         }
       })
     ]);
@@ -1349,8 +1472,10 @@ const getTeamWorkload = async (req, res) => {
             isActive: true,
             assignedTo: { in: eligibleUserIds },
             OR: [
-              { order: { status: 'PENDING' } },
-              { guestOrder: { status: { in: ['pending', 'PENDING'] } } }
+              Array.isArray(effectivePendingIds)
+                ? { orderId: { in: effectivePendingIds } }
+                : { order: { status: 'PENDING' } },
+              { guestOrder: { status: { in: ['pending', 'PENDING'] }, ...guestMetadataFilter } }
             ]
           },
           _count: { assignedTo: true }

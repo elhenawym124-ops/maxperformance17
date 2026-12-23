@@ -975,6 +975,49 @@ describe('agentWorkspaceController manager fleet operations', () => {
     });
   });
 
+  test('manager pending view mirrors the orders list: effective PENDING incl. unassigned', async () => {
+    const regularA = createOrder('p1', 'PENDING', { assignedTo: 'agent-1' });
+    const regularB = createOrder('p2', 'PENDING', { assignedTo: null });
+    const prismaMock = {
+      $queryRawUnsafe: jest.fn((sql) => {
+        if (sql.includes('EXISTS')) return Promise.resolve([]);
+        if (sql.includes('SELECT "id" FROM "orders"')) {
+          return Promise.resolve([{ id: regularA.id }, { id: regularB.id }]);
+        }
+        return Promise.resolve([]);
+      }),
+      order: {
+        findMany: jest.fn().mockResolvedValue([regularA, regularB]),
+        count: jest.fn().mockResolvedValue(2)
+      },
+      guestOrder: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0)
+      },
+      orderAssignment: {
+        count: jest.fn().mockResolvedValue(0)
+      },
+      user: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'agent-1', firstName: 'Agent', lastName: 'One', email: 'a@test.local' }])
+      }
+    };
+    getSharedPrismaClient.mockReturnValue(prismaMock);
+
+    const res = createResponse();
+    await agentWorkspaceController.getMyOrders({
+      ...managerReq,
+      query: { status: 'PENDING', withStats: 'true' }
+    }, res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.payload.pagination.total).toBe(2);
+    expect(res.payload.data.map((o) => o.id)).toEqual(expect.arrayContaining(['p1', 'p2']));
+    expect(res.payload.stats.pending).toBe(2);
+    const orderQueryWhere = prismaMock.order.findMany.mock.calls[0][0].where;
+    expect(orderQueryWhere.id).toEqual({ in: ['p1', 'p2'] });
+    expect(orderQueryWhere.billingHoldAt).toBeNull();
+  });
+
   test('stats for the unassigned filter reflect the unassigned pool, not the whole team', async () => {
     const prismaMock = {
       order: {
