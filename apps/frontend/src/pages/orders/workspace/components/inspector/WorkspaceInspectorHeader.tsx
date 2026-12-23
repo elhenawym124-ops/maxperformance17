@@ -71,7 +71,7 @@ export const WorkspaceInspectorHeader: React.FC<WorkspaceInspectorHeaderProps> =
               № {order.orderNumber}
             </span>
             {order.isIncomplete && (
-              <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold text-warning dark:bg-warning/60 dark:border dark:border-warning/60 dark:text-warning">
+              <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold text-warning dark:bg-warning/15 dark:border dark:border-warning/60 dark:text-warning">
                 {isArabic ? 'سلة متروكة' : 'Abandoned Cart'}
               </span>
             )}
@@ -88,8 +88,8 @@ export const WorkspaceInspectorHeader: React.FC<WorkspaceInspectorHeaderProps> =
               <span
                 className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                   followUpDue
-                    ? 'bg-destructive/15 text-destructive dark:bg-destructive/60 dark:text-destructive'
-                    : 'bg-primary/10 text-primary dark:bg-primary/60 dark:border dark:border-primary/60 dark:text-primary'
+                    ? 'bg-destructive/15 text-destructive dark:bg-destructive/15 dark:text-destructive'
+                    : 'bg-primary/10 text-primary dark:bg-primary/15 dark:border dark:border-primary/60 dark:text-primary'
                 }`}
               >
                 <CalendarIcon className="h-3 w-3" />
@@ -110,7 +110,7 @@ export const WorkspaceInspectorHeader: React.FC<WorkspaceInspectorHeaderProps> =
             <button
               type="button"
               onClick={onOpenWhatsAppDrawer}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-success/30 bg-success/10 px-2.5 text-xs font-bold text-success transition-transform active:scale-[0.98] hover:bg-success/20 dark:border-success/50 dark:bg-success/50 dark:text-success"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-success/30 bg-success/10 px-2.5 text-xs font-bold text-success transition-transform active:scale-[0.98] hover:bg-success/20 dark:border-success/50 dark:bg-success/15 dark:text-success"
               title={isArabic ? 'فتح واتساب المنصة (محادثة كاملة، قوالب، إرسال مباشر)' : 'Open Platform WhatsApp'}
             >
               <ChatBubbleOvalLeftEllipsisIcon className="h-4 w-4" />
@@ -154,7 +154,7 @@ export const WorkspaceInspectorHeader: React.FC<WorkspaceInspectorHeaderProps> =
               onClick={onToggleRail}
               className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-bold transition-transform active:scale-[0.98] ${
                 isRailOpen
-                  ? 'border-primary/40 bg-primary/10 text-primary dark:border-primary/60 dark:bg-primary/50 dark:text-primary'
+                  ? 'border-primary/40 bg-primary/10 text-primary dark:border-primary/60 dark:bg-primary/15 dark:text-primary'
                   : 'border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/60 hover:text-foreground dark:dark:border-border dark:dark:bg-muted dark:dark:text-muted-foreground dark:hover:dark:hover:bg-muted'
               }`}
               title={isArabic ? 'عرض/إخفاء سجل العميل والرادار' : 'Toggle customer trust dossier'}

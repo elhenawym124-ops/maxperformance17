@@ -46,7 +46,7 @@ export const SupervisorDispatchStrip: React.FC<SupervisorDispatchStripProps> = (
           onClick={() => onSelectAgent('unassigned')}
           className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
             isUnassignedSelected
-              ? 'bg-warning text-warning shadow-xs dark:bg-warning dark:text-warning'
+              ? 'bg-warning text-warning-foreground shadow-xs dark:bg-warning dark:text-warning-foreground'
               : 'border border-warning/30 bg-warning/10 text-warning hover:bg-warning/20 dark:text-warning'
           }`}
           title={isArabic ? 'عرض الطلبات غير الموزعة' : 'View unassigned orders'}

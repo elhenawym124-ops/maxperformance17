@@ -66,7 +66,7 @@ export const WorkspaceInspectorActionBar: React.FC<WorkspaceInspectorActionBarPr
             type="button"
             onClick={() => onOpenFollowUp(order)}
             disabled={isReadOnly || isBusy}
-            className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition-all active:scale-[0.98] hover:bg-primary/20 disabled:opacity-50 dark:border-primary/50 dark:bg-primary/40 dark:text-primary"
+            className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition-all active:scale-[0.98] hover:bg-primary/20 disabled:opacity-50 dark:border-primary/50 dark:bg-primary/15 dark:text-primary"
           >
             <CalendarIcon className="h-4 w-4" />
             <span>{t('orders.scheduleFollowUp')}</span>
@@ -76,7 +76,7 @@ export const WorkspaceInspectorActionBar: React.FC<WorkspaceInspectorActionBarPr
             type="button"
             onClick={() => onCancel(order)}
             disabled={isCancelled || isBusy}
-            className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-bold text-destructive transition-all active:scale-[0.98] hover:bg-destructive/20 disabled:opacity-50 dark:border-destructive/50 dark:bg-destructive/40 dark:text-destructive"
+            className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-bold text-destructive transition-all active:scale-[0.98] hover:bg-destructive/20 disabled:opacity-50 dark:border-destructive/50 dark:bg-destructive/15 dark:text-destructive"
           >
             <XCircleIcon className="h-4 w-4" />
             <span>{t('orders.cancelOrder')}</span>
@@ -114,7 +114,7 @@ export const WorkspaceInspectorActionBar: React.FC<WorkspaceInspectorActionBarPr
             type="button"
             onClick={() => onCancel(order)}
             disabled={isCancelled || isBusy}
-            className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-bold text-destructive transition-all active:scale-[0.98] hover:bg-destructive/20 disabled:opacity-50 dark:border-destructive/50 dark:bg-destructive/40 dark:text-destructive"
+            className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-bold text-destructive transition-all active:scale-[0.98] hover:bg-destructive/20 disabled:opacity-50 dark:border-destructive/50 dark:bg-destructive/15 dark:text-destructive"
           >
             <XCircleIcon className="h-4 w-4" />
             <span>{t('orders.cancelOrder')}</span>

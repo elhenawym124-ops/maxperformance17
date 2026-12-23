@@ -112,7 +112,7 @@ export const TurboShipmentChatModal: React.FC<TurboShipmentChatModalProps> = ({
         {/* Modal Header */}
         <div className="px-4 py-3.5 border-b border-border dark:dark:border-border flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-primary/10 dark:bg-primary/40 text-primary">
+            <div className="p-2 rounded-xl bg-primary/10 dark:bg-primary/15 text-primary">
               <ChatBubbleLeftRightIcon className="h-5 w-5" />
             </div>
             <div>
@@ -211,7 +211,7 @@ export const TurboShipmentChatModal: React.FC<TurboShipmentChatModalProps> = ({
         {/* Input Bar or Closed Notice */}
         <div className="p-3 border-t border-border dark:dark:border-border bg-white dark:dark:bg-muted">
           {!canSend ? (
-            <div className="p-2.5 rounded-xl bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning flex items-center gap-2 text-xs text-warning dark:text-warning">
+            <div className="p-2.5 rounded-xl bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning flex items-center gap-2 text-xs text-warning dark:text-warning">
               <LockClosedIcon className="h-4 w-4 shrink-0" />
               <span>
                 المحادثة مغلقة على هذه الشحنة (مضى أكثر من 24 ساعة على تنفيذها أو تم إنهاؤها).

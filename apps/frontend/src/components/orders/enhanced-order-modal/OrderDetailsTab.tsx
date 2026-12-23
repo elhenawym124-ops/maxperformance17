@@ -130,7 +130,7 @@ export const OrderDetailsTab: React.FC<OrderDetailsTabProps> = ({
                               t("orders.productNotSpecified")}
                           </p>
                           {isPostPurchaseOfferItem(item) && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-warning/10 text-warning dark:bg-warning/60 dark:text-warning border border-warning dark:border-warning/60 shadow-xs">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning border border-warning dark:border-warning/60 shadow-xs">
                               <span>🎁 عرض بعد الشراء</span>
                               {item.originalPrice &&
                                 Number(item.originalPrice) >
@@ -153,12 +153,12 @@ export const OrderDetailsTab: React.FC<OrderDetailsTabProps> = ({
                           item.metadata?.size) && (
                           <div className="text-[11px] mt-1 flex items-center gap-2 flex-nowrap overflow-x-auto max-w-full">
                             {(item.productColor || item.metadata?.color) && (
-                              <span className="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary font-medium border border-primary dark:border-primary">
+                              <span className="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary font-medium border border-primary dark:border-primary">
                                 {item.productColor || item.metadata?.color}
                               </span>
                             )}
                             {(item.productSize || item.metadata?.size) && (
-                              <span className="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary font-medium border border-primary dark:border-primary">
+                              <span className="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary font-medium border border-primary dark:border-primary">
                                 {item.productSize || item.metadata?.size}
                               </span>
                             )}

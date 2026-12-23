@@ -29,7 +29,7 @@ export const MerchantOperationsKpis: React.FC<MerchantOperationsKpisProps> = ({
         subValue: t("merchant.statSubValues.ordersCount", { count: totals.inShippingOrdersCount }),
         icon: TruckIcon,
         className:
-          "border-info bg-info/10 text-info dark:border-info dark:bg-info/40 dark:text-info",
+          "border-info bg-info/10 text-info dark:border-info/60 dark:bg-info/15 dark:text-info",
       },
       {
         label: t("merchant.statCards.delivered"),
@@ -37,7 +37,7 @@ export const MerchantOperationsKpis: React.FC<MerchantOperationsKpisProps> = ({
         subValue: t("merchant.statSubValues.ordersCount", { count: totals.deliveredOrdersCount }),
         icon: CheckCircleIcon,
         className:
-          "border-success bg-success/10 text-success dark:border-success dark:bg-success/40 dark:text-success",
+          "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/15 dark:text-success",
       },
       {
         label: t("merchant.statCards.payable"),
@@ -45,7 +45,7 @@ export const MerchantOperationsKpis: React.FC<MerchantOperationsKpisProps> = ({
         subValue: t("merchant.statSubValues.piecesCount", { count: totals.pendingPayablePieces }),
         icon: CubeIcon,
         className:
-          "border-primary bg-primary/10 text-primary dark:border-primary dark:bg-primary/40 dark:text-primary",
+          "border-primary bg-primary/10 text-primary dark:border-primary/60 dark:bg-primary/15 dark:text-primary",
       },
       {
         label: t("merchant.statCards.notCompleted"),
@@ -53,7 +53,7 @@ export const MerchantOperationsKpis: React.FC<MerchantOperationsKpisProps> = ({
         subValue: t("merchant.statSubValues.ordersCount", { count: totals.notDeliveredOrdersCount }),
         icon: XCircleIcon,
         className:
-          "border-destructive bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/40 dark:text-destructive",
+          "border-destructive bg-destructive/10 text-destructive dark:border-destructive/60 dark:bg-destructive/15 dark:text-destructive",
       },
     ],
     [t, totals],
@@ -75,7 +75,7 @@ export const MerchantOperationsKpis: React.FC<MerchantOperationsKpisProps> = ({
         subValue: t("merchant.statSubValues.piecesCount", { count: totals.payablePieces }),
         icon: BanknotesIcon,
         className:
-          "border-success bg-success/50 text-success dark:border-success dark:bg-success/40 dark:text-success",
+          "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/15 dark:text-success",
       },
       {
         label: t("merchant.moneyCards.inShippingValue"),
@@ -83,7 +83,7 @@ export const MerchantOperationsKpis: React.FC<MerchantOperationsKpisProps> = ({
         subValue: t("merchant.statSubValues.piecesCount", { count: totals.inShippingPieces }),
         icon: TruckIcon,
         className:
-          "border-info bg-info/50 text-info dark:border-info dark:bg-info/40 dark:text-info",
+          "border-info bg-info/10 text-info dark:border-info/60 dark:bg-info/15 dark:text-info",
       },
       {
         label: t("merchant.moneyCards.shippingCost"),
@@ -94,7 +94,7 @@ export const MerchantOperationsKpis: React.FC<MerchantOperationsKpisProps> = ({
             : t("merchant.moneyCards.noPaymentsRecorded"),
         icon: BanknotesIcon,
         className:
-          "border-warning bg-warning/50 text-warning dark:border-warning dark:bg-warning/40 dark:text-warning",
+          "border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning",
       },
     ],
     [formatPrice, t, totals],

@@ -65,15 +65,15 @@ export function useConfirmationRowDerivedState(
       paymentBadge = {
         label: isPaid ? "محفظة إلكترونية - مدفوع" : "محفظة إلكترونية - مراجعة الدفع",
         className: isPaid
-          ? "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success"
-          : "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
+          ? "bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success"
+          : "bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning",
       };
     } else if (paymentMethodUpper.includes("INSTAPAY")) {
       paymentBadge = {
         label: isPaid ? "إنستاباي - مدفوع" : "إنستاباي - مراجعة الدفع",
         className: isPaid
-          ? "bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary"
-          : "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
+          ? "bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary"
+          : "bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning",
       };
     } else if (
       paymentMethodUpper.includes("CARD") ||
@@ -83,14 +83,14 @@ export function useConfirmationRowDerivedState(
       paymentBadge = {
         label: isPaid ? "بطاقة بنكية - مدفوع أونلاين" : "بطاقة بنكية - مراجعة الدفع",
         className: isPaid
-          ? "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success"
-          : "bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
+          ? "bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success"
+          : "bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary",
       };
     } else if (isPaid) {
       paymentBadge = {
         label: "مدفوع مسبقاً",
         className:
-          "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
+          "bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success",
       };
     }
 

@@ -59,7 +59,7 @@ export const OrdersDuplicateReport: React.FC<OrdersDuplicateReportProps> = ({
           <button
             type="button"
             onClick={() => navigate("/orders?status=DUPLICATE_ORDER")}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md text-warning dark:text-warning bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning/60 hover:bg-warning dark:hover:bg-warning/40 transition-all active:scale-[0.97]"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md text-warning dark:text-warning bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning/60 hover:bg-warning/15 dark:hover:bg-warning/20 transition-all active:scale-[0.97]"
           >
             <MagnifyingGlassIcon className="h-3.5 w-3.5" />
             <span>عرض كل المكرر</span>

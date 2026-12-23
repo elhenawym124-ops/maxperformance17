@@ -148,7 +148,7 @@ export const ReportsKpiCards: React.FC<ReportsKpiCardsProps> = ({ kpis, isArabic
           <span className="text-2xl font-bold tracking-tight tabular-nums text-foreground dark:dark:text-muted-foreground">
             {kpis.openOrders.value}
           </span>
-          <span className="text-[10px] rounded bg-primary/10 text-primary dark:bg-primary/50 dark:text-primary px-1.5 py-0.5 font-semibold">
+          <span className="text-[10px] rounded bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary px-1.5 py-0.5 font-semibold">
             {isArabic ? 'قيد العمل' : 'active'}
           </span>
         </div>

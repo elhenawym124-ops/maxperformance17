@@ -759,12 +759,12 @@ const OrderModal: React.FC<OrderModalProps> = ({
 
                           <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto max-w-full mt-2">
                             {item.productColor && (
-                              <span className="text-[11px] font-semibold bg-primary dark:bg-primary/20 text-primary dark:text-primary px-2 py-0.5 rounded whitespace-nowrap shrink-0">
+                              <span className="text-[11px] font-semibold bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary px-2 py-0.5 rounded whitespace-nowrap shrink-0">
                                 🎨 {item.productColor}
                               </span>
                             )}
                             {item.productSize && (
-                              <span className="text-[11px] font-semibold bg-primary dark:bg-primary/20 text-primary dark:text-primary px-2 py-0.5 rounded whitespace-nowrap shrink-0">
+                              <span className="text-[11px] font-semibold bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary px-2 py-0.5 rounded whitespace-nowrap shrink-0">
                                 📏 {item.productSize}
                               </span>
                             )}

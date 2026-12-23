@@ -92,7 +92,7 @@ const MerchantOperationsSummary = ({
       </div>
 
       {error ? (
-        <div className="rounded-xl border border-destructive bg-destructive/10 px-4 py-3 text-sm text-destructive dark:border-destructive dark:bg-destructive/40 dark:text-destructive">
+        <div className="rounded-xl border border-destructive bg-destructive/10 px-4 py-3 text-sm text-destructive dark:border-destructive dark:bg-destructive/15 dark:text-destructive">
           {error}
         </div>
       ) : null}

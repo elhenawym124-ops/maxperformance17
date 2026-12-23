@@ -220,7 +220,7 @@ export const TurboRecordsTable: React.FC<TurboRecordsTableProps> = ({
                         </span>
                       )}
                       {order.turboBranchName && (
-                        <span className="text-xs text-primary dark:text-primary bg-primary/10 dark:bg-primary/30 px-2 py-0.5 rounded border border-primary dark:border-primary font-medium">
+                        <span className="text-xs text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 px-2 py-0.5 rounded border border-primary dark:border-primary font-medium">
                           فرع: {order.turboBranchName}
                           {order.turboBranchPhone
                             ? ` (${order.turboBranchPhone})`
@@ -229,7 +229,7 @@ export const TurboRecordsTable: React.FC<TurboRecordsTableProps> = ({
                       )}
                       {(order.turboReturnReason ||
                         order.turboLiveStatus?.returnReason) && (
-                        <span className="text-xs text-destructive dark:text-destructive bg-destructive/10 dark:bg-destructive/30 px-2 py-0.5 rounded border border-destructive dark:border-destructive font-medium">
+                        <span className="text-xs text-destructive dark:text-destructive bg-destructive/10 dark:bg-destructive/15 px-2 py-0.5 rounded border border-destructive dark:border-destructive font-medium">
                           {t("orders.k_39")}{" "}
                           {order.turboReturnReason ||
                             order.turboLiveStatus?.returnReason}
@@ -237,7 +237,7 @@ export const TurboRecordsTable: React.FC<TurboRecordsTableProps> = ({
                       )}
                       {(order.turboDelayReason ||
                         order.turboLiveStatus?.delayReason) && (
-                        <span className="text-xs text-warning dark:text-warning bg-warning/10 dark:bg-warning/30 px-2 py-0.5 rounded border border-warning dark:border-warning font-medium">
+                        <span className="text-xs text-warning dark:text-warning bg-warning/10 dark:bg-warning/15 px-2 py-0.5 rounded border border-warning dark:border-warning font-medium">
                           {t("orders.k_40")}{" "}
                           {order.turboDelayReason ||
                             order.turboLiveStatus?.delayReason}

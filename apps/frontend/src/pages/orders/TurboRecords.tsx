@@ -43,85 +43,85 @@ export const TurboRecords: React.FC = () => {
       key: "all",
       label: t("orders.k_67"),
       color:
-        "border-primary dark:border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary",
+        "border-primary dark:border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary",
     },
     {
       key: "active",
       label: t("orders.k_66"),
       color:
-        "border-warning dark:border-warning bg-warning/10 dark:bg-warning/30 text-warning dark:text-warning font-bold",
+        "border-warning dark:border-warning bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning font-bold",
     },
     {
       key: "merchant_preparing",
       label: t("orders.k_68"),
       color:
-        "border-primary dark:border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary font-bold",
+        "border-primary dark:border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-bold",
     },
     {
       key: "preparing",
       label: t("orders.k_69"),
       color:
-        "border-primary dark:border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary font-semibold",
+        "border-primary dark:border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-semibold",
     },
     {
       key: "processing",
       label: t("orders.k_47"),
       color:
-        "border-primary dark:border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary",
+        "border-primary dark:border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary",
     },
     {
       key: "out_for_delivery",
       label: t("orders.k_28"),
       color:
-        "border-info dark:border-info bg-info/10 dark:bg-info/30 text-info dark:text-info",
+        "border-info dark:border-info bg-info/10 dark:bg-info/15 text-info dark:text-info",
     },
     {
       key: "delayed",
       label: t("orders.k_9"),
       color:
-        "border-warning dark:border-warning bg-warning/10 dark:bg-warning/30 text-warning dark:text-warning",
+        "border-warning dark:border-warning bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning",
     },
     {
       key: "delivered",
       label: t("orders.deliveredOrders"),
       color:
-        "border-success dark:border-success bg-success/10 dark:bg-success/30 text-success dark:text-success",
+        "border-success dark:border-success bg-success/10 dark:bg-success/15 text-success dark:text-success",
     },
     {
       key: "remitted",
       label: t("orders.k_70"),
       color:
-        "border-success dark:border-success bg-success/10 dark:bg-success/30 text-success dark:text-success",
+        "border-success dark:border-success bg-success/10 dark:bg-success/15 text-success dark:text-success",
     },
     {
       key: "returned_to_company",
       label: t("orders.k_18"),
       color:
-        "border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive",
+        "border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive",
     },
     {
       key: "returned_received",
       label: t("orders.k_72"),
       color:
-        "border-primary dark:border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary",
+        "border-primary dark:border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary",
     },
     {
       key: "returned_to_customer",
       label: t("orders.k_73"),
       color:
-        "border-primary dark:border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary",
+        "border-primary dark:border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary",
     },
     {
       key: "returned_resent",
       label: t("orders.k_20"),
       color:
-        "border-info dark:border-info bg-info/10 dark:bg-info/30 text-info dark:text-info",
+        "border-info dark:border-info bg-info/10 dark:bg-info/15 text-info dark:text-info",
     },
     {
       key: "returned_missing",
       label: t("orders.k_21"),
       color:
-        "border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive",
+        "border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive",
     },
     {
       key: "returned_destroyed",
@@ -202,7 +202,7 @@ export const TurboRecords: React.FC = () => {
           <span className="text-xs font-semibold text-muted-foreground">
             {t("orders.k_32")}
           </span>
-          <span className="px-3 py-1 bg-primary text-primary rounded-full text-xs font-bold font-mono">
+          <span className="px-3 py-1 bg-primary text-primary-foreground rounded-full text-xs font-bold font-mono">
             {filterOptions.find((f) => f.key === filterType)?.label ||
               filterType}
           </span>

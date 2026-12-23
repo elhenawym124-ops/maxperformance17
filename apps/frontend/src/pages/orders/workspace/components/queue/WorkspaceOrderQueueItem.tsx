@@ -93,7 +93,7 @@ export const WorkspaceOrderQueueItem: React.FC<WorkspaceOrderQueueItemProps> = (
             #{order.orderNumber}
           </span>
           {order.isIncomplete ? (
-            <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold text-warning dark:bg-warning/60 dark:border dark:border-warning/60 dark:text-warning">
+            <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold text-warning dark:bg-warning/15 dark:border dark:border-warning/60 dark:text-warning">
               {isArabic ? 'سلة متروكة' : 'Abandoned Cart'}
             </span>
           ) : order.type === 'GUEST' ? (
@@ -102,7 +102,7 @@ export const WorkspaceOrderQueueItem: React.FC<WorkspaceOrderQueueItemProps> = (
             </span>
           ) : null}
           {overdue && (
-            <span className="inline-flex items-center gap-1 rounded bg-destructive/15 px-1.5 py-0.5 text-[10px] font-bold text-destructive dark:bg-destructive/60 dark:border dark:border-destructive/60 dark:text-destructive">
+            <span className="inline-flex items-center gap-1 rounded bg-destructive/15 px-1.5 py-0.5 text-[10px] font-bold text-destructive dark:bg-destructive/15 dark:border dark:border-destructive/60 dark:text-destructive">
               <ExclamationTriangleIcon className="h-3 w-3" />
               {isArabic ? 'عاجل' : 'Urgent'}
             </span>
@@ -116,8 +116,8 @@ export const WorkspaceOrderQueueItem: React.FC<WorkspaceOrderQueueItemProps> = (
               }
               className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums font-mono ${
                 order.riskData.level === 'high'
-                  ? 'bg-destructive/15 text-destructive dark:bg-destructive/60 dark:border dark:border-destructive/60 dark:text-destructive'
-                  : 'bg-warning/15 text-warning dark:bg-warning/60 dark:border dark:border-warning/60 dark:text-warning'
+                  ? 'bg-destructive/15 text-destructive dark:bg-destructive/15 dark:border dark:border-destructive/60 dark:text-destructive'
+                  : 'bg-warning/15 text-warning dark:bg-warning/15 dark:border dark:border-warning/60 dark:text-warning'
               }`}
               dir="ltr"
             >
@@ -152,8 +152,8 @@ export const WorkspaceOrderQueueItem: React.FC<WorkspaceOrderQueueItemProps> = (
             <span
               className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                 followUpDue
-                  ? 'bg-destructive/15 text-destructive dark:bg-destructive/60 dark:text-destructive'
-                  : 'bg-primary/10 text-primary dark:bg-primary/60 dark:border dark:border-primary/60 dark:text-primary'
+                  ? 'bg-destructive/15 text-destructive dark:bg-destructive/15 dark:text-destructive'
+                  : 'bg-primary/10 text-primary dark:bg-primary/15 dark:border dark:border-primary/60 dark:text-primary'
               }`}
             >
               {followUpDue

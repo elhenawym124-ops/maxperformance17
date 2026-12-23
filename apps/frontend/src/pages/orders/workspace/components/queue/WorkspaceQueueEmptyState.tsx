@@ -44,7 +44,7 @@ export const WorkspaceQueueEmptyState: React.FC<WorkspaceQueueEmptyStateProps> =
     if (inStream) {
       return (
         <div className="m-3 rounded-xl border border-warning/30 bg-warning/10 p-3.5 text-center dark:border-warning/30 dark:bg-warning/20">
-          <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-warning/20 text-warning dark:bg-warning/25 dark:text-warning">
+          <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-warning/20 text-warning dark:bg-warning/15 dark:text-warning">
             <ExclamationTriangleIcon className="h-5 w-5" />
           </div>
           <h4 className="mt-2 text-xs font-bold text-warning dark:text-warning">

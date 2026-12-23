@@ -64,7 +64,7 @@ export function useOrdersStatusDisplays({
           text: returnLabel,
           labelKey: display.secondary?.labelKey || "orders.turboReturnedToCompany",
           className:
-            "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold bg-destructive/10 text-destructive border border-destructive dark:bg-destructive/30 dark:text-destructive",
+            "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold bg-destructive/10 text-destructive border border-destructive dark:bg-destructive/15 dark:text-destructive",
           style: undefined,
         };
       }
@@ -101,11 +101,11 @@ export function useOrdersStatusDisplays({
     switch (status) {
       case "completed":
       case "paid":
-        return "bg-success/10 text-success dark:bg-success/30 dark:text-success";
+        return "bg-success/10 text-success dark:bg-success/15 dark:text-success";
       case "pending":
-        return "bg-warning/10 text-warning dark:bg-warning/30 dark:text-warning";
+        return "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning";
       case "failed":
-        return "bg-destructive/10 text-destructive dark:bg-destructive/30 dark:text-destructive";
+        return "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive";
       case "unavailable":
         return "bg-muted text-foreground dark:dark:bg-muted dark:dark:text-muted-foreground";
       default:

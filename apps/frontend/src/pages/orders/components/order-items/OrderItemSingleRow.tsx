@@ -82,7 +82,7 @@ export const OrderItemSingleRow: React.FC<OrderItemSingleRowProps> = ({
                   {item.productName}
                 </h4>
                 {isPostPurchaseOfferItem(item) && (
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-bold bg-warning/10 text-warning dark:bg-warning/60 dark:text-warning border border-warning dark:border-warning/60 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-bold bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning border border-warning dark:border-warning/60 shadow-xs">
                     <GiftIcon className="w-3.5 h-3.5 text-warning dark:text-warning" />
                     <span>عرض بعد الشراء</span>
                     {item.originalPrice && Number(item.originalPrice) > Number(item.price) && (

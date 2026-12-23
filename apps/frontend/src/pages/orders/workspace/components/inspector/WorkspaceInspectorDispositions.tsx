@@ -18,17 +18,17 @@ export const WorkspaceInspectorDispositions: React.FC<WorkspaceInspectorDisposit
     {
       key: 'unreached',
       label: isArabic ? 'لم يرد' : 'Unreached',
-      color: 'hover:bg-warning/10 hover:text-warning dark:hover:bg-warning/30 dark:hover:text-warning',
+      color: 'hover:bg-warning/10 hover:text-warning dark:hover:bg-warning/15 dark:hover:text-warning',
     },
     {
       key: 'busy',
       label: isArabic ? 'مشغول / مغلق' : 'Busy',
-      color: 'hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/30 dark:hover:text-destructive',
+      color: 'hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/15 dark:hover:text-destructive',
     },
     {
       key: 'callback',
       label: isArabic ? 'إعادة اتصال' : 'Callback',
-      color: 'hover:bg-primary/10 hover:text-primary dark:hover:bg-primary/30 dark:hover:text-primary',
+      color: 'hover:bg-primary/10 hover:text-primary dark:hover:bg-primary/15 dark:hover:text-primary',
     },
     {
       key: 'wrong_number',
@@ -38,7 +38,7 @@ export const WorkspaceInspectorDispositions: React.FC<WorkspaceInspectorDisposit
     {
       key: 'reached',
       label: isArabic ? 'تم الرد' : 'Answered',
-      color: 'hover:bg-success/10 hover:text-success dark:hover:bg-success/30 dark:hover:text-success',
+      color: 'hover:bg-success/10 hover:text-success dark:hover:bg-success/15 dark:hover:text-success',
     },
   ];
 

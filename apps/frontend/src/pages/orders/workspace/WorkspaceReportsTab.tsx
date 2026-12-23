@@ -53,7 +53,7 @@ export const WorkspaceReportsTab: React.FC<WorkspaceReportsTabProps> = ({ isMana
 
       {/* Error Banner */}
       {error && (
-        <div className="mb-4 flex items-center justify-between rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive dark:border-destructive/60 dark:bg-destructive/40 dark:text-destructive">
+        <div className="mb-4 flex items-center justify-between rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive dark:border-destructive/60 dark:bg-destructive/15 dark:text-destructive">
           <span>{error}</span>
           <button
             type="button"

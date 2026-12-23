@@ -97,13 +97,13 @@ export const STATUS_LABEL_KEYS: Record<MerchantOperationStatus, string> = {
 
 export const STATUS_CLASSES: Record<MerchantOperationStatus, string> = {
   PREPARATION:
-    "border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/70 dark:text-warning",
+    "border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning",
   IN_SHIPPING:
-    "border-info bg-info/10 text-info dark:border-info/60 dark:bg-info/70 dark:text-info",
+    "border-info bg-info/10 text-info dark:border-info/60 dark:bg-info/15 dark:text-info",
   DELIVERED:
-    "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/70 dark:text-success",
+    "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/15 dark:text-success",
   NOT_DELIVERED:
-    "border-destructive bg-destructive/10 text-destructive dark:border-destructive/60 dark:bg-destructive/70 dark:text-destructive",
+    "border-destructive bg-destructive/10 text-destructive dark:border-destructive/60 dark:bg-destructive/15 dark:text-destructive",
 };
 
 export const toNumber = (value: unknown): number => {

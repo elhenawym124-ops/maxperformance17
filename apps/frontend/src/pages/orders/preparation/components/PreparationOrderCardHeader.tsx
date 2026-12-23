@@ -141,7 +141,7 @@ const PreparationOrderCardHeader = ({
               const origNum = order.originalOrderNumber || (order.metadata as any)?.originalOrderNumber;
               if (!origId && !origNum) return null;
               return (
-                <span className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary dark:border-primary/50 dark:bg-primary/60 dark:text-primary">
+                <span className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary dark:border-primary/50 dark:bg-primary/15 dark:text-primary">
                   <span>استبدال</span>
                   {origNum ? (
                     <Link

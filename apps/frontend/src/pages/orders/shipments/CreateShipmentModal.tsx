@@ -109,7 +109,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
         {/* Header */}
         <div className="px-5 py-4 border-b border-border dark:dark:border-border flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-success/10 dark:bg-success/50 text-success dark:text-success">
+            <div className="p-2 rounded-xl bg-success/10 dark:bg-success/15 text-success dark:text-success">
               <TruckIcon className="h-5 w-5" />
             </div>
             <div>

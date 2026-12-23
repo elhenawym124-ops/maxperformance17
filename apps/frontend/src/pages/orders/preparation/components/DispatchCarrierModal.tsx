@@ -87,7 +87,7 @@ export const DispatchCarrierModal: React.FC<DispatchCarrierModalProps> = ({
     >
       <div className="space-y-4 py-2">
         {carriers.length === 0 ? (
-          <div className="rounded-xl border border-warning bg-warning/10 p-4 text-center dark:border-warning dark:bg-warning/40">
+          <div className="rounded-xl border border-warning bg-warning/10 p-4 text-center dark:border-warning dark:bg-warning/15">
             <ExclamationCircleIcon className="mx-auto h-10 w-10 text-warning mb-2" />
             <p className="text-sm font-semibold text-warning dark:text-warning">
               لا توجد شركة شحن مفعلة حالياً
@@ -110,7 +110,7 @@ export const DispatchCarrierModal: React.FC<DispatchCarrierModalProps> = ({
               اختر شركة الشحن التي ترغب في توجيه وإصدار بوالص الـ ({sendCount}) طلب المحددة من خلالها:
             </p>
 
-            <div className="rounded-xl border border-primary bg-primary/70 p-2.5 text-xs text-primary dark:border-primary/50 dark:bg-primary/40 dark:text-primary">
+            <div className="rounded-xl border border-primary/40 bg-primary/10 p-2.5 text-xs text-primary dark:border-primary/50 dark:bg-primary/15 dark:text-primary">
               {isHeldMode ? (
                 <span>
                   {t(
@@ -137,7 +137,7 @@ export const DispatchCarrierModal: React.FC<DispatchCarrierModalProps> = ({
                     onClick={() => setSelectedCarrierId(carrier.id)}
                     className={
                       isSelected
-                        ? "flex items-center justify-between p-3 rounded-xl border cursor-pointer transition border-primary bg-primary/70 dark:bg-primary/40 dark:border-primary ring-2 ring-primary/20"
+                        ? "flex items-center justify-between p-3 rounded-xl border cursor-pointer transition border-primary bg-primary/70 dark:bg-primary/15 dark:border-primary ring-2 ring-primary/20"
                         : "flex items-center justify-between p-3 rounded-xl border cursor-pointer transition border-border dark:dark:border-border bg-card hover:border-border"
                     }
                   >

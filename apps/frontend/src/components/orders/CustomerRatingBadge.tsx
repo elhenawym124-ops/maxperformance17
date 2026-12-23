@@ -28,7 +28,7 @@ export const CUSTOMER_RATING_OPTIONS: CustomerRatingOption[] = [
     label: "عميل ممتاز",
     shortLabel: "ممتاز",
     badgeClass:
-      "bg-success/10 text-success border-success/80 dark:bg-success/40 dark:text-success dark:border-success/60",
+      "bg-success/10 text-success border-success/80 dark:bg-success/15 dark:text-success dark:border-success/60",
     dotClass: "bg-success ring-success/20",
     barColor: "bg-success",
     icon: StarIcon,
@@ -38,7 +38,7 @@ export const CUSTOMER_RATING_OPTIONS: CustomerRatingOption[] = [
     label: "عميل جيد",
     shortLabel: "جيد",
     badgeClass:
-      "bg-info/10 text-info border-info/80 dark:bg-info/40 dark:text-info dark:border-info/60",
+      "bg-info/10 text-info border-info/80 dark:bg-info/15 dark:text-info dark:border-info/60",
     dotClass: "bg-info ring-info/20",
     barColor: "bg-info",
     icon: CheckCircleIcon,
@@ -48,7 +48,7 @@ export const CUSTOMER_RATING_OPTIONS: CustomerRatingOption[] = [
     label: "عميل متوسط",
     shortLabel: "متوسط",
     badgeClass:
-      "bg-warning/10 text-warning border-warning/80 dark:bg-warning/40 dark:text-warning dark:border-warning/60",
+      "bg-warning/10 text-warning border-warning/80 dark:bg-warning/15 dark:text-warning dark:border-warning/60",
     dotClass: "bg-warning ring-warning/20",
     barColor: "bg-warning",
     icon: MinusCircleIcon,
@@ -58,7 +58,7 @@ export const CUSTOMER_RATING_OPTIONS: CustomerRatingOption[] = [
     label: "عميل ضعيف / مخاطرة",
     shortLabel: "ضعيف",
     badgeClass:
-      "bg-destructive/10 text-destructive border-destructive/80 dark:bg-destructive/40 dark:text-destructive dark:border-destructive/60",
+      "bg-destructive/10 text-destructive border-destructive/80 dark:bg-destructive/15 dark:text-destructive dark:border-destructive/60",
     dotClass: "bg-destructive ring-destructive/20",
     barColor: "bg-destructive",
     icon: ExclamationTriangleIcon,
@@ -241,7 +241,7 @@ export function computeHealthScore({
   let tier: "high" | "medium" | "low" = "medium";
   let tierLabel = "عميل متوسط • موثوق جزئياً";
   let badgeClass =
-    "bg-warning/10 text-warning border-warning/90 dark:bg-warning/40 dark:text-warning dark:border-warning/60";
+    "bg-warning/10 text-warning border-warning/90 dark:bg-warning/15 dark:text-warning dark:border-warning/60";
   let iconClass = "text-warning dark:text-warning";
   let barColor = "bg-warning";
 
@@ -256,21 +256,21 @@ export function computeHealthScore({
     tier = "high";
     tierLabel = "عميل موثوق • عالي الجودة";
     badgeClass =
-      "bg-success/10 text-success border-success/90 dark:bg-success/40 dark:text-success dark:border-success/60";
+      "bg-success/10 text-success border-success/90 dark:bg-success/15 dark:text-success dark:border-success/60";
     iconClass = "text-success dark:text-success";
     barColor = "bg-success";
   } else if (score >= 7.0) {
     tier = "medium";
     tierLabel = "عميل جيد • موثوق";
     badgeClass =
-      "bg-info/10 text-info border-info/80 dark:bg-info/40 dark:text-info dark:border-info/60";
+      "bg-info/10 text-info border-info/80 dark:bg-info/15 dark:text-info dark:border-info/60";
     iconClass = "text-info dark:text-info";
     barColor = "bg-info";
   } else if (score < 5.0) {
     tier = "low";
     tierLabel = "عميل عالي المخاطر • حذر";
     badgeClass =
-      "bg-destructive/10 text-destructive border-destructive/90 dark:bg-destructive/40 dark:text-destructive dark:border-destructive/60";
+      "bg-destructive/10 text-destructive border-destructive/90 dark:bg-destructive/15 dark:text-destructive dark:border-destructive/60";
     iconClass = "text-destructive dark:text-destructive";
     barColor = "bg-destructive";
   }

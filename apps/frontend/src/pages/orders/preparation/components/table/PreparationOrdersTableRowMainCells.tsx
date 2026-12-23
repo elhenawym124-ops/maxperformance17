@@ -85,7 +85,7 @@ export const PreparationOrdersTableRowMainCells: React.FC<PreparationOrdersTable
           </span>
           <PreparationCarrierBadge order={order} />
           {shortageFollowUpVisual ? (
-            <span className="rounded border border-warning/20 bg-warning/10 px-1.5 py-0.2 text-[10px] font-mono font-semibold text-warning dark:border-warning/60 dark:bg-warning/60 dark:text-warning">
+            <span className="rounded border border-warning/20 bg-warning/10 px-1.5 py-0.2 text-[10px] font-mono font-semibold text-warning dark:border-warning/40 dark:bg-warning/15 dark:text-warning">
               {shortageFollowUpVisual.label}
             </span>
           ) : null}
@@ -94,7 +94,7 @@ export const PreparationOrdersTableRowMainCells: React.FC<PreparationOrdersTable
             const origNum = order.originalOrderNumber || (order.metadata as any)?.originalOrderNumber;
             if (!origId && !origNum) return null;
             return (
-              <span className="inline-flex items-center gap-1 rounded border border-primary/30 bg-primary/10 px-1.5 py-0.2 text-[10px] font-semibold text-primary dark:border-primary/50 dark:bg-primary/60 dark:text-primary">
+              <span className="inline-flex items-center gap-1 rounded border border-primary/30 bg-primary/10 px-1.5 py-0.2 text-[10px] font-semibold text-primary dark:border-primary/50 dark:bg-primary/15 dark:text-primary">
                 <span>استبدال</span>
                 {origNum ? (
                   <Link
@@ -241,8 +241,8 @@ export const PreparationOrdersTableRowMainCells: React.FC<PreparationOrdersTable
           <span
             className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-mono font-semibold ${
               order.isReady
-                ? "border border-success/30 bg-success/10 text-success dark:bg-success/60 dark:border-success/60 dark:text-success"
-                : "border border-destructive/30 bg-destructive/10 text-destructive dark:bg-destructive/60 dark:border-destructive/60 dark:text-destructive"
+                ? "border border-success/30 bg-success/10 text-success dark:bg-success/15 dark:border-success/60 dark:text-success"
+                : "border border-destructive/30 bg-destructive/10 text-destructive dark:bg-destructive/15 dark:border-destructive/60 dark:text-destructive"
             }`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${order.isReady ? "bg-success" : "bg-destructive"}`} />
@@ -258,7 +258,7 @@ export const PreparationOrdersTableRowMainCells: React.FC<PreparationOrdersTable
         <td className="px-3 py-2.5">
           {(order.printCount ?? 0) > 0 ? (
             <span
-              className="inline-flex items-center gap-1 rounded border border-success/30 bg-success/10 px-2 py-0.5 text-[10px] font-mono font-semibold text-success dark:bg-success/60 dark:border-success/60 dark:text-success"
+              className="inline-flex items-center gap-1 rounded border border-success/30 bg-success/10 px-2 py-0.5 text-[10px] font-mono font-semibold text-success dark:bg-success/15 dark:border-success/60 dark:text-success"
               title={order.printedAt ? formatDate(order.printedAt) : ""}
             >
               <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

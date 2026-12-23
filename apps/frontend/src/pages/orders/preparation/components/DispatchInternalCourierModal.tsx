@@ -91,7 +91,7 @@ export const DispatchInternalCourierModal: React.FC<DispatchInternalCourierModal
             <ArrowPathIcon className="w-6 h-6 animate-spin text-muted-foreground" />
           </div>
         ) : couriers.length === 0 ? (
-          <div className="rounded-xl border border-warning bg-warning/10 p-4 text-center dark:border-warning dark:bg-warning/40">
+          <div className="rounded-xl border border-warning bg-warning/10 p-4 text-center dark:border-warning dark:bg-warning/15">
             <ExclamationCircleIcon className="mx-auto h-8 w-8 text-warning mb-2" />
             <p className="font-semibold text-warning dark:text-warning">
               لا يوجد مناديب مسجلين في الأسطول الداخلي
@@ -136,11 +136,11 @@ export const DispatchInternalCourierModal: React.FC<DispatchInternalCourierModal
                           <div className="font-semibold text-foreground flex items-center gap-1.5">
                             <span>{c.name}</span>
                             {c.documentsStatus === 'VERIFIED' ? (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-success/10 text-success dark:bg-success/40 dark:text-success border border-success">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success">
                                 موثق
                               </span>
                             ) : (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive border border-destructive">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive">
                                 غير موثق
                               </span>
                             )}
@@ -155,8 +155,8 @@ export const DispatchInternalCourierModal: React.FC<DispatchInternalCourierModal
                         <span
                           className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
                             c.status === 'AVAILABLE'
-                              ? 'bg-success/10 text-success dark:bg-success/40 dark:text-success'
-                              : 'bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning'
+                              ? 'bg-success/10 text-success dark:bg-success/15 dark:text-success'
+                              : 'bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning'
                           }`}
                         >
                           {c.status === 'AVAILABLE' ? 'متاح بالمقر' : 'في الميدان'}

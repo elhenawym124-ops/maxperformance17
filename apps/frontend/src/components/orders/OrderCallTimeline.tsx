@@ -74,28 +74,28 @@ export const OrderCallTimeline: React.FC<OrderCallTimelineProps> = ({ orderId, c
     const res = String(result || "").toLowerCase();
     if (res === "reached") {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-success/10 dark:bg-success/50 text-success dark:text-success border border-success dark:border-success">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-success/10 dark:bg-success/15 text-success dark:text-success border border-success dark:border-success">
           <CheckCircle2 className="w-3 h-3" /> تم الرد والتأكيد
         </span>
       );
     }
     if (res === "busy") {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-warning/10 dark:bg-warning/50 text-warning dark:text-warning border border-warning dark:border-warning">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning border border-warning dark:border-warning">
           <PhoneOff className="w-3 h-3" /> الخط مشغول
         </span>
       );
     }
     if (res === "wrong_number") {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-destructive/10 dark:bg-destructive/50 text-destructive dark:text-destructive border border-destructive dark:border-destructive">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive border border-destructive dark:border-destructive">
           <AlertCircle className="w-3 h-3" /> الرقم خاطئ
         </span>
       );
     }
     if (res === "pending") {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary/10 dark:bg-primary/50 text-primary dark:text-primary border border-primary dark:border-primary">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary dark:border-primary">
           <Clock className="w-3 h-3 animate-spin" /> قيد الاتصال
         </span>
       );
@@ -143,7 +143,7 @@ export const OrderCallTimeline: React.FC<OrderCallTimelineProps> = ({ orderId, c
                   </span>
                   {getResultBadge(log.result)}
                   {isSim && (
-                    <span className="px-2 py-0.5 rounded text-[10px] bg-primary dark:bg-primary text-primary dark:text-primary font-medium">
+                    <span className="px-2 py-0.5 rounded text-[10px] bg-primary text-primary-foreground dark:bg-primary dark:text-primary-foreground font-medium">
                       SIMULATION
                     </span>
                   )}

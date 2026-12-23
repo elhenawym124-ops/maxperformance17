@@ -61,7 +61,7 @@ export const ConfirmationOrderCustomerInfo: React.FC<ConfirmationOrderCustomerIn
               {paymentBadge.label}
             </span>
             {isPrepaid && (
-              <span className="text-[11px] px-2 py-0.5 rounded-md border border-warning bg-warning/10 text-warning dark:border-warning dark:bg-warning/40 dark:text-warning font-semibold">
+              <span className="text-[11px] px-2 py-0.5 rounded-md border border-warning bg-warning/10 text-warning dark:border-warning dark:bg-warning/15 dark:text-warning font-semibold">
                 قيد المراجعة والمطابقة
               </span>
             )}
