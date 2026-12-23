@@ -46,7 +46,7 @@ export const AgentGeneralSettings: React.FC<AgentGeneralSettingsProps> = ({ agen
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="flex w-full max-w-3xl flex-col gap-5">
       <section>
         {heading(t("agentProfiles.settings.updates", "تحديثات الوكلاء"))}
         <AgentUpdatesList agents={agents} />

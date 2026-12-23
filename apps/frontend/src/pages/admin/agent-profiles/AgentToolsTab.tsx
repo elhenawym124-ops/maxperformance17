@@ -390,7 +390,7 @@ export default function AgentToolsTab({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 sm:gap-4">
+    <div className="flex w-full max-w-4xl flex-col gap-3 sm:gap-4">
       {/* ── Header + toolbar in one strip ── */}
       <div className="rounded-xl border border-border/70 bg-card shadow-xs">
         {/* Execution policy: who approves write tools */}
