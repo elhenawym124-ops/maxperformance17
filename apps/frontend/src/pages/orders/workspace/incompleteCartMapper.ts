@@ -58,15 +58,41 @@ export function mapIncompleteCart(cart: any, isArabic: boolean): WorkspaceOrder 
     followUpDate: null,
     createdAt: cart.checkoutStartedAt || cart.updatedAt || new Date().toISOString(),
     notes: cart.checkoutData?.notes || '',
-    items: rawItems.map((it: any) => ({
-      productName: it.productName || it.name || (isArabic ? 'منتج' : 'Product'),
-      quantity: Number(it.quantity) || 1,
-      price: Number(it.price || it.basePrice || 0),
-      total: (Number(it.price || it.basePrice || 0)) * (Number(it.quantity) || 1),
-      productColor: it.color || it.productColor || it.attributes?.Color || it.attributes?.color || null,
-      productSize: it.size || it.productSize || it.attributes?.Size || it.attributes?.size || null,
-      productImage: it.image || it.productImage || it.attributes?.image || null,
-    })),
+    items: rawItems.map((it: any, idx: number) => {
+      let metadata = it.metadata;
+      if (typeof metadata === 'string') {
+        try {
+          metadata = JSON.parse(metadata);
+        } catch {
+          metadata = undefined;
+        }
+      }
+      const attributes =
+        it.attributes && typeof it.attributes === 'object'
+          ? it.attributes
+          : (metadata && typeof metadata === 'object' && metadata.attributeValues) || {};
+      const price = Number(it.price ?? it.basePrice ?? it.unitPrice ?? 0) || 0;
+      const quantity = Math.max(1, Number(it.quantity) || 1);
+      return {
+        ...it,
+        id: it.id || it.variantId || `cart-item-${idx}`,
+        productId: it.productId || it.product?.id || null,
+        variantId: it.variantId || it.variant?.id || null,
+        productName: it.productName || it.name || it.title || (isArabic ? 'منتج' : 'Product'),
+        name: it.productName || it.name || it.title || (isArabic ? 'منتج' : 'Product'),
+        quantity,
+        price,
+        total: price * quantity,
+        productColor: it.color || it.productColor || attributes.Color || attributes.color || null,
+        productSize: it.size || it.productSize || attributes.Size || attributes.size || null,
+        productImage: it.image || it.productImage || attributes.image || null,
+        productSku: it.productSku || it.sku || it.variant?.sku || null,
+        sku: it.sku || it.productSku || it.variant?.sku || null,
+        metadata: metadata && typeof metadata === 'object' ? metadata : undefined,
+        product: it.product,
+        variants: it.variants || it.product?.variants || it.product?.productVariants,
+      };
+    }),
     attribution: cart.attribution || null,
   };
 }

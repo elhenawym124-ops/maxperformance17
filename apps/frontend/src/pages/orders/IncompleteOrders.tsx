@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { getDirection } from "../../i18n";
 import { useAuth } from "../../hooks/useAuthSimple";
 import { useCompany } from "../../contexts/CompanyContext";
@@ -217,9 +217,12 @@ export const IncompleteOrders: React.FC = () => {
       {/* Modals & Dialogs */}
       <IncompleteOrdersModals
         confirmConvertCartId={confirmConvertCartId}
-        onConfirmConvert={() =>
-          confirmConvertCartId && handleConvert(confirmConvertCartId)
-        }
+        orders={orders}
+        convertingCartId={convertingCartId}
+        onConfirmConvert={(overridePayload) => {
+          if (!confirmConvertCartId) return;
+          return handleConvert(confirmConvertCartId, overridePayload);
+        }}
         onCancelConvert={() => setConfirmConvertCartId(null)}
         contactCartId={contactCartId}
         contactMethod={contactMethod}

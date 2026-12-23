@@ -12,6 +12,7 @@ import { WorkspaceInspectorItemsSection } from './components/inspector/Workspace
 import { WorkspaceInspectorDispositions } from './components/inspector/WorkspaceInspectorDispositions';
 import { WorkspaceInspectorActionBar } from './components/inspector/WorkspaceInspectorActionBar';
 import { WorkspaceForwardOrderModal } from './components/inspector/WorkspaceForwardOrderModal';
+import { IncompleteConvertModal } from '../incomplete/IncompleteConvertModal';
 
 export interface WorkspaceInspectorProps {
   order: WorkspaceOrder | null;
@@ -25,7 +26,10 @@ export interface WorkspaceInspectorProps {
   isManager?: boolean;
   agents?: AgentWorkload[];
   onAssignOrder?: (orderId: string, targetUserId: string) => Promise<void>;
-  onConvertIncomplete?: (cartId: string) => Promise<void>;
+  onConvertIncomplete?: (
+    cartId: string,
+    overridePayload?: Record<string, unknown>
+  ) => Promise<void>;
   onSaveItems?: (
     orderId: string,
     items: WorkspaceOrderItem[],
@@ -75,11 +79,13 @@ export const WorkspaceInspector: React.FC<WorkspaceInspectorProps> = ({
   const [isEditingItems, setIsEditingItems] = useState(false);
   const [isWhatsAppDrawerOpen, setIsWhatsAppDrawerOpen] = useState(false);
   const [isForwardOpen, setIsForwardOpen] = useState(false);
+  const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
 
   // Close WhatsApp drawer whenever order switches
   useEffect(() => {
     setIsWhatsAppDrawerOpen(false);
     setIsForwardOpen(false);
+    setIsConvertModalOpen(false);
   }, [order?.id]);
 
   if (!order) {
@@ -96,6 +102,14 @@ export const WorkspaceInspector: React.FC<WorkspaceInspectorProps> = ({
   const isReadOnly = isCancelled;
   const isBusy = Boolean(busyAction);
 
+  const handleConfirmOrOpenConvert = (targetOrder: WorkspaceOrder) => {
+    if (targetOrder.isIncomplete && onConvertIncomplete) {
+      setIsConvertModalOpen(true);
+      return;
+    }
+    onConfirm(targetOrder);
+  };
+
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-card p-4 text-xs space-y-4 dark:dark:bg-muted text-foreground dark:dark:text-muted-foreground">
       {/* 1. Customer & Header Controls */}
@@ -105,7 +119,7 @@ export const WorkspaceInspector: React.FC<WorkspaceInspectorProps> = ({
         onOpenDetailsModal={onOpenDetailsModal}
         onOpenWhatsAppDrawer={() => setIsWhatsAppDrawerOpen(true)}
         onOpenForward={() => setIsForwardOpen(true)}
-        onConfirm={onConfirm}
+        onConfirm={handleConfirmOrOpenConvert}
         onCancel={onCancel}
         onLogCall={onLogCall}
         onOpenFollowUp={onOpenFollowUp}
@@ -152,10 +166,41 @@ export const WorkspaceInspector: React.FC<WorkspaceInspectorProps> = ({
         onConfirm={onConfirm}
         onCancel={onCancel}
         onOpenFollowUp={onOpenFollowUp}
-        onConvertIncomplete={onConvertIncomplete}
+        onConvertIncomplete={
+          onConvertIncomplete ? () => { setIsConvertModalOpen(true); } : undefined
+        }
         isArabic={isArabic}
         t={t}
       />
+
+      {order.isIncomplete && (
+        <IncompleteConvertModal
+          open={isConvertModalOpen}
+          order={{
+            id: order.cartId || order.id,
+            cartId: order.cartId || order.id,
+            orderNumber: order.orderNumber,
+            items: order.items,
+            customerName: order.customerName,
+            customerPhone: order.customerPhone,
+            governorate: order.governorate,
+            city: order.city,
+            shippingAddress: order.shippingAddress,
+            notes: order.notes,
+            subtotal: order.subtotal,
+            shipping: order.shipping,
+            discount: order.discount,
+            total: order.total,
+          }}
+          converting={busyAction === 'confirm'}
+          onClose={() => setIsConvertModalOpen(false)}
+          onConvert={async (overridePayload) => {
+            if (!onConvertIncomplete) return;
+            await onConvertIncomplete(order.cartId || order.id, overridePayload);
+            setIsConvertModalOpen(false);
+          }}
+        />
+      )}
 
       {/* Embedded Platform WhatsApp Drawer */}
       <WorkspaceWhatsAppDrawer

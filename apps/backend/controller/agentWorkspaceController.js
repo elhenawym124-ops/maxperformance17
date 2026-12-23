@@ -162,6 +162,17 @@ const SIZE_ATTR_ALIASES = ['المقاس', 'مقاس', 'Size', 'size', 'pa_size'
 const normalizeTextMatch = (s) =>
   s ? String(s).toLowerCase().replace(/[إأآا]/g, 'ا').replace(/[ىي]/g, 'ي').replace(/[ةه]/g, 'ه').trim() : '';
 
+const parseJsonSafe = (value, fallback) => {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === 'object') return value;
+  try {
+    const parsed = JSON.parse(value);
+    return parsed === null || parsed === undefined ? fallback : parsed;
+  } catch (_e) {
+    return fallback;
+  }
+};
+
 
 const getPhoneSearchVariants = (raw) => {
   const normalized = normalizeDigits(raw);
@@ -571,6 +582,19 @@ const assertWorkspaceOrderOwnership = async (prisma, companyId, userId, id, isMa
     const guest = await prisma.guestOrder.findFirst({ where: { id, companyId } });
     if (guest) return { type: 'GUEST', assignment: null };
   }
+
+  // السلات المتروكة غير مسندة لأي موظف وتظهر لكل موظفي الشركة في تاب السلات المتروكة،
+  // فنسمح بتعديل بياناتها قبل التحويل لطلب قيد الانتظار.
+  const cart = prisma.guestCart && typeof prisma.guestCart.findFirst === 'function'
+    ? await prisma.guestCart.findFirst({
+        where: {
+          companyId,
+          OR: [{ id }, { cartId: id }]
+        },
+        select: { id: true, cartId: true, companyId: true }
+      })
+    : null;
+  if (cart) return { type: 'CART', assignment: null, cart };
 
   const err = new Error('لا تملك صلاحية التعامل مع هذا الطلب');
   err.statusCode = 403;
@@ -2019,6 +2043,104 @@ const updateOrderItems = async (req, res) => {
           notes: updatedNotes !== undefined ? updatedNotes : regularOrder.notes
         }
       });
+    } else if (type === 'CART') {
+      const cart = await prisma.guestCart.findFirst({
+        where: { companyId, OR: [{ id }, { cartId: id }] }
+      });
+      if (!cart) return res.status(404).json({ success: false, error: 'السلة غير موجودة' });
+
+      const savedCartItems = [];
+      for (const item of items) {
+        const productId = item.productId || item.product?.id || null;
+        if (!productId) {
+          return res.status(400).json({ success: false, error: 'يجب اختيار منتج صحيح' });
+        }
+
+        const product = await prisma.product.findUnique({
+          where: { id: productId },
+          select: { id: true, companyId: true }
+        });
+        if (!product || product.companyId !== companyId) {
+          return res.status(400).json({ success: false, error: 'المنتج غير موجود' });
+        }
+
+        const variantId = item.variantId || item.metadata?.variantId || null;
+        if (variantId) {
+          const variant = await prisma.productVariant.findUnique({
+            where: { id: variantId },
+            include: { product: { select: { id: true, companyId: true } } }
+          });
+          if (!variant || variant.productId !== productId || variant.product?.companyId !== companyId) {
+            return res.status(400).json({ success: false, error: 'الاختيار غير موجود' });
+          }
+        }
+
+        const resolvedColor = item.productColor || item.color || null;
+        const resolvedSize = item.productSize != null && String(item.productSize).trim() !== ''
+          ? String(item.productSize).trim()
+          : (item.size != null && String(item.size).trim() !== '' ? String(item.size).trim() : null);
+        const itemQuantity = Math.max(1, parseInt(item.quantity, 10) || 1);
+        const itemPrice = Math.max(0, parseFloat(item.price) || 0);
+        const itemMetadata = parseJsonSafe(item.metadata, {});
+        const itemName = item.productName || item.name || 'منتج';
+
+        savedCartItems.push({
+          productId,
+          variantId: variantId || null,
+          name: itemName,
+          productName: itemName,
+          quantity: itemQuantity,
+          price: itemPrice,
+          basePrice: Number.isFinite(Number(item.basePrice)) ? Number(item.basePrice) : itemPrice,
+          total: itemQuantity * itemPrice,
+          color: resolvedColor,
+          productColor: resolvedColor,
+          size: resolvedSize,
+          productSize: resolvedSize,
+          image: item.productImage || item.image || null,
+          productImage: item.productImage || item.image || null,
+          sku: item.sku || item.productSku || null,
+          productSku: item.sku || item.productSku || null,
+          attributes: {
+            ...(item.attributes && typeof item.attributes === 'object' ? item.attributes : {}),
+            ...(resolvedColor ? { Color: resolvedColor } : {}),
+            ...(resolvedSize ? { Size: resolvedSize } : {})
+          },
+          metadata: itemMetadata
+        });
+      }
+
+      const existingCheckoutData = parseJsonSafe(cart.checkoutData, {});
+      const nextCheckoutData = {
+        ...existingCheckoutData,
+        subtotal: calculatedSubtotal,
+        shippingCost: parsedShipping,
+        discountAmount: parsedDiscount,
+        total: calculatedTotal,
+        ...(notes !== undefined ? { notes } : {})
+      };
+
+      await prisma.guestCart.update({
+        where: { id: cart.id },
+        data: {
+          items: JSON.stringify(savedCartItems),
+          total: calculatedTotal,
+          checkoutData: JSON.stringify(nextCheckoutData)
+        }
+      });
+
+      return res.json({
+        success: true,
+        message: 'تم تحديث منتجات الطلب بنجاح',
+        data: {
+          subtotal: calculatedSubtotal,
+          shipping: parsedShipping,
+          discount: parsedDiscount,
+          total: calculatedTotal,
+          items: savedCartItems,
+          notes: notes !== undefined ? notes : (nextCheckoutData.notes || '')
+        }
+      });
     } else {
       const guestOrder = await prisma.guestOrder.findFirst({ where: { id, companyId } });
       if (!guestOrder) return res.status(404).json({ success: false, error: 'الطلب غير موجود' });
@@ -2215,6 +2337,39 @@ const updateOrderCustomer = async (req, res) => {
             }
           });
         }
+      });
+
+      return res.json({ success: true, message: 'تم تحديث بيانات العميل بنجاح' });
+    } else if (type === 'CART') {
+      const cart = await prisma.guestCart.findFirst({
+        where: { companyId, OR: [{ id }, { cartId: id }] }
+      });
+      if (!cart) return res.status(404).json({ success: false, error: 'السلة غير موجودة' });
+
+      const checkoutData = parseJsonSafe(cart.checkoutData, {});
+      if (customerName !== undefined) {
+        checkoutData.customerName = customerName;
+        checkoutData.guestName = customerName;
+        if ('fullName' in checkoutData) checkoutData.fullName = customerName;
+        if ('name' in checkoutData) checkoutData.name = customerName;
+      }
+      if (customerPhone !== undefined) {
+        checkoutData.customerPhone = customerPhone;
+        checkoutData.guestPhone = customerPhone;
+        checkoutData.phone = customerPhone;
+        if ('phoneNumber' in checkoutData) checkoutData.phoneNumber = customerPhone;
+        if ('mobileNumber' in checkoutData) checkoutData.mobileNumber = customerPhone;
+        if ('mobile' in checkoutData) checkoutData.mobile = customerPhone;
+      }
+      if (secondaryPhone !== undefined) checkoutData.secondaryPhone = secondaryPhone;
+      if (governorate !== undefined) checkoutData.governorate = governorate;
+      if (city !== undefined) checkoutData.city = city;
+      if (shippingAddress !== undefined) checkoutData.address = shippingAddress;
+      if (notes !== undefined) checkoutData.notes = notes;
+
+      await prisma.guestCart.update({
+        where: { id: cart.id },
+        data: { checkoutData: JSON.stringify(checkoutData) }
       });
 
       return res.json({ success: true, message: 'تم تحديث بيانات العميل بنجاح' });

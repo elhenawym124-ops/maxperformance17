@@ -14,7 +14,7 @@ interface WorkspaceInspectorActionBarProps {
   onConfirm: (order: WorkspaceOrder) => void;
   onCancel: (order: WorkspaceOrder) => void;
   onOpenFollowUp: (order: WorkspaceOrder) => void;
-  onConvertIncomplete?: (cartId: string) => Promise<void>;
+  onConvertIncomplete?: (cartId: string) => void | Promise<void>;
   isArabic: boolean;
   t: (key: string) => string;
 }

@@ -10,7 +10,6 @@ interface IncompleteActionBarProps {
   totalLabel?: string;
   hasOrder: boolean;
   converting: boolean;
-  hasCustomerPhone: boolean;
   formatDate: (value: string) => string;
   onBack: () => void;
   onConvertToOrder: () => void;
@@ -26,7 +25,6 @@ export const IncompleteActionBar: React.FC<IncompleteActionBarProps> = ({
   totalLabel,
   hasOrder,
   converting,
-  hasCustomerPhone,
   formatDate,
   onBack,
   onConvertToOrder,
@@ -94,15 +92,8 @@ export const IncompleteActionBar: React.FC<IncompleteActionBarProps> = ({
               <button
                 type="button"
                 onClick={onConvertToOrder}
-                disabled={converting || !hasCustomerPhone}
+                disabled={converting}
                 className="inline-flex items-center justify-center gap-1.5 h-9 sm:h-auto px-3 sm:py-2 border border-primary/30 text-xs sm:text-sm font-semibold rounded-xl text-primary bg-primary/10 hover:bg-primary/20 whitespace-nowrap shrink-0 transition active:scale-97 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
-                title={
-                  !hasCustomerPhone
-                    ? t("orders.incompleteConvertNoPhone", {
-                        defaultValue: "لا يمكن التحويل لعدم وجود هاتف",
-                      })
-                    : undefined
-                }
               >
                 {converting ? (
                   <RotateCw className="h-4 w-4 shrink-0 animate-spin" />

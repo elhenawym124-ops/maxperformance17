@@ -5,8 +5,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import { RotateCw, AlertCircle } from "lucide-react";
 import { useCurrency } from "../../hooks/useCurrency";
 import { useDateFormat } from "../../hooks/useDateFormat";
-import ConfirmDialog from "../../components/common/ConfirmDialog";
 import IncompleteCancelModal from "./components/IncompleteCancelModal";
+import { IncompleteConvertModal } from "./incomplete/IncompleteConvertModal";
 import OrderAttributionCard from "./components/OrderAttributionCard";
 import OrderSessionDetailsCard from "./components/OrderSessionDetailsCard";
 import { IncompleteActionBar } from "./incomplete/IncompleteActionBar";
@@ -52,7 +52,6 @@ export const IncompleteOrderDetails: React.FC = () => {
     customerOverrides,
     setCustomerOverrides,
     openEdit,
-    hasEffectivePhone,
     canShowAttribution,
     customerInfo,
     shippingInfo,
@@ -78,7 +77,6 @@ export const IncompleteOrderDetails: React.FC = () => {
         totalLabel={order ? formatPrice(order.total || 0) : undefined}
         hasOrder={Boolean(order)}
         converting={converting}
-        hasCustomerPhone={hasEffectivePhone}
         formatDate={formatDate}
         onBack={() => navigate("/orders/incomplete")}
         onConvertToOrder={() => setShowConfirm(true)}
@@ -179,17 +177,23 @@ export const IncompleteOrderDetails: React.FC = () => {
         </div>
       )}
 
-      <ConfirmDialog
+      <IncompleteConvertModal
         open={showConfirm}
-        title={t("orders.incompleteConfirmTitle", { defaultValue: "تحويل السلة لطلب" })}
-        content={t("orders.incompleteConfirmContent", {
-          defaultValue: "هل أنت متأكد من رغبتك في تحويل هذه السلة إلى طلب حقيقي ومؤكد؟",
-        })}
-        confirmLabel={t("orders.incompleteQuickConvert", { defaultValue: "تحويل الآن" })}
-        cancelLabel={t("orders.incompleteCancel", { defaultValue: "إلغاء" })}
-        confirmColor="success"
-        onConfirm={handleConvertToOrder}
-        onCancel={() => setShowConfirm(false)}
+        order={
+          order
+            ? {
+                id: order.cartId || decodedCartId,
+                cartId: order.cartId || decodedCartId,
+                items: order.items,
+                checkoutData: order.checkoutData as Record<string, any> | undefined,
+                total: order.total,
+              }
+            : null
+        }
+        converting={converting}
+        initialOverrides={customerOverrides}
+        onClose={() => setShowConfirm(false)}
+        onConvert={handleConvertToOrder}
       />
 
       <IncompleteOrdersContactModal

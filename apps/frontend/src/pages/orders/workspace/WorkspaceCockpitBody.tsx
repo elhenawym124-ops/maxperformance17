@@ -47,7 +47,10 @@ export interface WorkspaceCockpitBodyProps {
   handleOpenDetailsModal: (order: WorkspaceOrder) => void;
   teamWorkload: { unassignedCount: number; agents: AgentWorkload[] };
   handleAssignOrder: (orderId: string, agentId: string) => Promise<void>;
-  handleConvertIncomplete: (cartId: string) => Promise<void>;
+  handleConvertIncomplete: (
+    cartId: string,
+    overridePayload?: Record<string, unknown>
+  ) => Promise<void>;
   handleUpdateOrderItems: (
     orderId: string,
     items: WorkspaceOrderItem[],

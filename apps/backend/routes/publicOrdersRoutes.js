@@ -1647,7 +1647,12 @@ router.post('/', async (req, res) => {
       Number.isFinite(Number(req.body.shippingCost)) &&
       Number(req.body.shippingCost) >= 0;
     const clientShippingCost = hasExplicitClientShipping ? Number(req.body.shippingCost) : null;
-    if (clientShippingCost !== null && clientShippingCost > 0) {
+    // الموظف أثناء تحويل سلة غير مكتملة يقدر يحدد الشحن حتى لو 0 (شحن مجاني)؛
+    // أما شيك آوت المتجر فيظل يتجاهل 0 ويحسب من منطقة الشحن.
+    const clientExplicitShipping = Boolean(
+      hasExplicitClientShipping && (clientShippingCost > 0 || isVerifiedAdminConvert)
+    );
+    if (clientExplicitShipping) {
       shippingCost = clientShippingCost;
 
       if (matchingZone) {
@@ -1763,7 +1768,7 @@ router.post('/', async (req, res) => {
         ? Number(req.body.discountAmount) || 0
         : undefined,
       markVoucherUsed: true,
-      clientExplicitShipping: Boolean(hasExplicitClientShipping && clientShippingCost > 0),
+      clientExplicitShipping,
       deferOnlineDiscount: true,
     });
 

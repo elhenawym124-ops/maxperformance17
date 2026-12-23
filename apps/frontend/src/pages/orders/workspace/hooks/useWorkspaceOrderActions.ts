@@ -46,7 +46,10 @@ export interface UseWorkspaceOrderActionsReturn {
     result?: string,
     explicitNotes?: string,
   ) => Promise<void>;
-  handleConvertIncomplete: (cartId: string) => Promise<void>;
+  handleConvertIncomplete: (
+    cartId: string,
+    overridePayload?: Record<string, unknown>,
+  ) => Promise<void>;
   handleUpdateOrderItems: (
     orderId: string,
     newItems: WorkspaceOrderItem[],
@@ -126,18 +129,21 @@ export const useWorkspaceOrderActions = ({
   );
 
   const handleConvertIncomplete = useCallback(
-    async (cartId: string) => {
+    async (cartId: string, overridePayload?: Record<string, unknown>) => {
       const prevOrders = [...ordersRef.current];
       const prevSelectedId = selectedOrderIdRef.current;
       advanceToNextOrder(cartId);
       try {
         setOrderBusyState(cartId, "confirm");
-        const response = await apiClient.post(`/orders-new/incomplete/${cartId}/convert`);
-        if (response.data?.success) {
+        const response = await apiClient.post(
+          `/orders-new/incomplete/${encodeURIComponent(cartId)}/convert`,
+          overridePayload && Object.keys(overridePayload).length > 0 ? overridePayload : undefined,
+        );
+        if ((response.data as any)?.success) {
           toast.success(
             isArabic
-              ? "تم استرجاع وتحويل السلة بنجاح إلى طلب مؤكد!"
-              : "Cart recovered and converted to order!",
+              ? "تم تحويل السلة بنجاح إلى طلب قيد الانتظار"
+              : "Cart converted to a pending order",
           );
           emitAgentActivity({
             orderId: cartId,

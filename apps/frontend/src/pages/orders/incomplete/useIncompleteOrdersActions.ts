@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { apiClient } from "../../../services/apiClient";
 import type { IncompleteConvertResponse, IncompleteOrder } from "../incompleteUtils";
-import { getCustomerContact } from "../incompleteUtils";
 import { exportIncompleteOrdersCsv } from "./exportIncompleteOrdersCsv";
 
 export interface UseIncompleteOrdersActionsProps {
@@ -14,7 +13,6 @@ export interface UseIncompleteOrdersActionsProps {
 }
 
 export function useIncompleteOrdersActions({
-  orders,
   setOrders,
   buildParams,
   handleRetry,
@@ -52,12 +50,20 @@ export function useIncompleteOrdersActions({
     }
   };
 
-  const handleConvert = async (cartId: string) => {
+  const handleConvert = async (
+    cartId: string,
+    overridePayload?: Record<string, unknown>
+  ) => {
     if (!cartId) return;
     setConvertingCartId(cartId);
     try {
+      const requestBody =
+        overridePayload && Object.keys(overridePayload).length > 0
+          ? overridePayload
+          : undefined;
       const response = await apiClient.post<IncompleteConvertResponse>(
-        `/orders-new/incomplete/${encodeURIComponent(cartId)}/convert`
+        `/orders-new/incomplete/${encodeURIComponent(cartId)}/convert`,
+        requestBody
       );
       const data = response.data;
       if (data?.success) {
@@ -80,7 +86,7 @@ export function useIncompleteOrdersActions({
           try {
             const forceRes = await apiClient.post<IncompleteConvertResponse>(
               `/orders-new/incomplete/${encodeURIComponent(cartId)}/convert`,
-              { force: true }
+              { ...(overridePayload || {}), force: true }
             );
             if (forceRes.data?.success) {
               toast.success(t("orders.incompleteConvertSuccess"));
@@ -210,15 +216,8 @@ export function useIncompleteOrdersActions({
   };
 
   const handleConfirmConvert = (cartId: string) => {
-    const targetOrder = orders.find((o) => o.cartId === cartId);
-    const phone = targetOrder
-      ? getCustomerContact(targetOrder.checkoutData)?.phone
-      : null;
-    if (phone) {
-      setConfirmConvertCartId(cartId);
-    } else {
-      toast.error(t("orders.incompleteConvertNoPhone"));
-    }
+    // نفتح نافذة التحويل دائمًا حتى لو السلة ناقصة الهاتف — الموظف يقدر يعدّل البيانات أو يكمل مباشرة.
+    setConfirmConvertCartId(cartId);
   };
 
   return {

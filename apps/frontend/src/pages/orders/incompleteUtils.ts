@@ -77,6 +77,7 @@ export interface IncompleteWhatsAppLogEntry {
 export interface IncompleteOrder {
   cartId: string;
   itemsCount: number;
+  items?: IncompleteOrderItem[];
   total: number;
   checkoutData?: CheckoutData;
   attribution?: OrderAttributionData | null;

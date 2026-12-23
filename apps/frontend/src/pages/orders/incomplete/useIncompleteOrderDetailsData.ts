@@ -214,10 +214,15 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
     setEditOverridesMode(mode);
   };
 
-  const handleConvertToOrder = async () => {
+  const handleConvertToOrder = async (
+    extraOverrides?: Record<string, unknown>
+  ) => {
     if (!decodedCartId) return;
     const cartId = encodeURIComponent(decodedCartId);
-    const overrides = buildOverridePayload();
+    const overrides = {
+      ...(buildOverridePayload() as Record<string, unknown>),
+      ...(extraOverrides || {}),
+    };
     const overrideBody = Object.keys(overrides).length > 0 ? overrides : undefined;
     setConverting(true);
     try {

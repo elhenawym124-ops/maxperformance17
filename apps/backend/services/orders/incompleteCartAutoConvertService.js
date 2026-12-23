@@ -98,12 +98,25 @@ async function convertSingleIncompleteCart({
     }
 
     // بيانات العميل: تعديلات الموظف (overrideBody) تسبق بيانات الشيك آوت المحفوظة
-    const guestName = overrideBody?.customerName || checkoutData.guestName || checkoutData.fullName || checkoutData.customerName || checkoutData.name || 'عميل';
-    const guestPhone = overrideBody?.customerPhone || checkoutData.guestPhone || checkoutData.customerPhone || checkoutData.phoneNumber || checkoutData.mobileNumber || checkoutData.phone || checkoutData.mobile || '';
-    const guestEmail = overrideBody?.customerEmail || checkoutData.guestEmail || checkoutData.customerEmail || checkoutData.emailAddress || checkoutData.email || '';
-    const governorate = overrideBody?.governorate || checkoutData.governorate || checkoutData.city || checkoutData.gov || '';
-    const address = overrideBody?.address || checkoutData.address || checkoutData.street || checkoutData.addressLine1 || '';
-    const notes = overrideBody?.notes || checkoutData.notes || '';
+    // نعتمد وجود المفتاح نفسه (مش truthy فقط) حتى يقدر الموظف يمسح ملاحظة أو يعدلها لقيمة فاضية.
+    const pickOverride = (key, fallback) => {
+      if (!overrideBody || !Object.prototype.hasOwnProperty.call(overrideBody, key)) return fallback;
+      const value = overrideBody[key];
+      return value === undefined || value === null ? fallback : value;
+    };
+    const guestName = pickOverride('customerName', checkoutData.guestName || checkoutData.fullName || checkoutData.customerName || checkoutData.name || 'عميل');
+    const guestPhone = pickOverride('customerPhone', checkoutData.guestPhone || checkoutData.customerPhone || checkoutData.phoneNumber || checkoutData.mobileNumber || checkoutData.phone || checkoutData.mobile || '');
+    const guestEmail = pickOverride('customerEmail', checkoutData.guestEmail || checkoutData.customerEmail || checkoutData.emailAddress || checkoutData.email || '');
+    const governorate = pickOverride('governorate', checkoutData.governorate || checkoutData.city || checkoutData.gov || '');
+    const address = pickOverride('address', checkoutData.address || checkoutData.street || checkoutData.addressLine1 || '');
+    const notes = pickOverride('notes', checkoutData.notes || '');
+    const rawOverrideShippingCost = pickOverride('shippingCost', undefined);
+    const shippingCostOverride = rawOverrideShippingCost !== undefined
+      && rawOverrideShippingCost !== ''
+      && Number.isFinite(Number(rawOverrideShippingCost))
+      && Number(rawOverrideShippingCost) >= 0
+      ? Number(rawOverrideShippingCost)
+      : undefined;
 
     if (!guestPhone || (!forceConvert && !isValidCustomerPhone(guestPhone))) {
       return {
@@ -187,12 +200,13 @@ async function convertSingleIncompleteCart({
       notes,
       shippingAddress: {
         governorate,
-        city: overrideBody?.city || checkoutData.city || governorate,
+        city: pickOverride('city', checkoutData.city || governorate),
         street: address,
         address,
         addressLine1: address,
       },
       ...(resolvedItems && resolvedItems.length > 0 ? { items: resolvedItems } : {}),
+      ...(shippingCostOverride !== undefined ? { shippingCost: shippingCostOverride } : {}),
       ...(couponCode ? { couponCode } : {}),
       ...(discountAmount !== undefined && !isNaN(discountAmount) ? { discountAmount } : {}),
       ...(appliedDiscount ? { appliedDiscount } : {}),
@@ -203,11 +217,35 @@ async function convertSingleIncompleteCart({
 
     const internalPort = process.env.PORT || 3007;
 
+    // توقيع توكن قصير العمر لطلب التحويل الداخلي حتى يعرف public/orders إنه تحويل موظف
+    // (يتيح اعتماد تعديلات الخصم/الشحن بدون اعتماد خصم إضافي وبدون قيود مخزون المتجر).
+    let adminConvertAuthorization = null;
+    try {
+      const jwt = require('jsonwebtoken');
+      const { getJwtSecret } = require('../../utils/jwtSecret');
+      const actorId = user?.id || user?.userId || 'system-admin-convert';
+      const token = jwt.sign(
+        {
+          userId: actorId,
+          id: actorId,
+          role: 'ADMIN',
+          companyId,
+          purpose: 'incomplete-cart-convert',
+        },
+        process.env.JWT_SECRET || getJwtSecret(),
+        { expiresIn: '2m' },
+      );
+      adminConvertAuthorization = `Bearer ${token}`;
+    } catch (_tokenError) {
+      adminConvertAuthorization = null;
+    }
+
     const createResponse = await axios.post(`http://127.0.0.1:${internalPort}/api/v1/public/orders?companyId=${encodeURIComponent(companyId)}`, orderPayload, {
       headers: {
         'Content-Type': 'application/json',
         'x-cart-id': cartId,
         'x-admin-convert': 'true',
+        ...(adminConvertAuthorization ? { Authorization: adminConvertAuthorization } : {}),
       },
       timeout: 30000,
     });

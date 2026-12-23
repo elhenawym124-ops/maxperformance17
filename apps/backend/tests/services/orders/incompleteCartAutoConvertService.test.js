@@ -3,6 +3,8 @@ jest.mock('../../../services/sharedDatabase', () => ({
   getSharedPrismaClient: jest.fn(),
 }));
 
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret';
+
 const axios = require('axios');
 const { getSharedPrismaClient } = require('../../../services/sharedDatabase');
 
@@ -86,5 +88,87 @@ describe('convertSingleIncompleteCart permanent catalog error dismissal', () => 
         result: 'auto_convert_permanent_error',
       }),
     });
+  });
+});
+
+describe('convertSingleIncompleteCart order edit overrides', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('forwards edited customer, items, shipping and discount overrides to the created pending order', async () => {
+    const mockPrisma = {
+      cartConversionLog: {
+        findFirst: jest.fn(async () => null),
+        create: jest.fn(async () => ({ id: 'log-1' })),
+      },
+      cartContactLog: { create: jest.fn() },
+    };
+    getSharedPrismaClient.mockReturnValue(mockPrisma);
+    axios.post.mockResolvedValue({
+      data: { success: true, data: { id: 'order-1', orderNumber: 'ORD-EDIT-1', total: 215 } },
+    });
+
+    const editedItems = [
+      {
+        productId: 'prod-1',
+        variantId: 'var-2',
+        name: 'Edited Shoe',
+        productName: 'Edited Shoe',
+        quantity: 2,
+        price: 100,
+        productColor: 'Black',
+        productSize: '42',
+      },
+    ];
+
+    const result = await convertSingleIncompleteCart({
+      companyId: 'comp-1',
+      cartId: 'cart_edit_1',
+      forceConvert: true,
+      overrideBody: {
+        customerName: 'Edited Customer',
+        customerPhone: '01012345678',
+        customerEmail: 'edited@test.local',
+        governorate: 'Cairo',
+        city: 'Maadi',
+        address: 'Edited Address 12',
+        notes: '',
+        items: editedItems,
+        shippingCost: 25,
+        discountAmount: 10,
+      },
+      cart: {
+        cartId: 'cart_edit_1',
+        total: 500,
+        checkoutData: JSON.stringify({
+          guestName: 'Old Customer',
+          guestPhone: '01000000000',
+          governorate: 'Giza',
+          address: 'Old Address',
+          notes: 'Old Notes',
+        }),
+        items: JSON.stringify([{ productId: 'old-prod', name: 'Old Shoe', quantity: 1, price: 500 }]),
+      },
+    });
+
+    expect(result).toEqual(expect.objectContaining({ success: true, orderNumber: 'ORD-EDIT-1' }));
+    const [, payload, requestOptions] = axios.post.mock.calls[axios.post.mock.calls.length - 1];
+    expect(requestOptions.headers.Authorization).toMatch(/^Bearer\s+/);
+    expect(payload).toEqual(expect.objectContaining({
+      guestName: 'Edited Customer',
+      guestPhone: '01012345678',
+      guestEmail: 'edited@test.local',
+      notes: '',
+      items: editedItems,
+      shippingCost: 25,
+      discountAmount: 10,
+      shippingAddress: expect.objectContaining({
+        governorate: 'Cairo',
+        city: 'Maadi',
+        address: 'Edited Address 12',
+        street: 'Edited Address 12',
+      }),
+    }));
   });
 });

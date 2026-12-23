@@ -1,14 +1,15 @@
 import React from "react";
-import { useTranslation } from "react-i18next";
-import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import IncompleteCancelModal from "../components/IncompleteCancelModal";
 import IncompleteOrdersContactModal from "./IncompleteOrdersContactModal";
+import { IncompleteConvertModal } from "./IncompleteConvertModal";
 import type { IncompleteOrder } from "../incompleteUtils";
 import { getCustomerName, getCustomerContact } from "../incompleteUtils";
 
 export interface IncompleteOrdersModalsProps {
   confirmConvertCartId: string | null;
-  onConfirmConvert: () => void;
+  orders: IncompleteOrder[];
+  convertingCartId: string | null;
+  onConfirmConvert: (overridePayload?: Record<string, unknown>) => void | Promise<void>;
   onCancelConvert: () => void;
   contactCartId: string | null;
   contactMethod: string;
@@ -28,6 +29,8 @@ export interface IncompleteOrdersModalsProps {
 
 export const IncompleteOrdersModals: React.FC<IncompleteOrdersModalsProps> = ({
   confirmConvertCartId,
+  orders,
+  convertingCartId,
   onConfirmConvert,
   onCancelConvert,
   contactCartId,
@@ -45,19 +48,18 @@ export const IncompleteOrdersModals: React.FC<IncompleteOrdersModalsProps> = ({
   onCloseCancelModal,
   onCancelSuccess,
 }) => {
-  const { t } = useTranslation();
+  const convertOrder = confirmConvertCartId
+    ? orders.find((o) => o.cartId === confirmConvertCartId) || null
+    : null;
 
   return (
     <>
-      <ConfirmDialog
+      <IncompleteConvertModal
         open={Boolean(confirmConvertCartId)}
-        title={t("orders.incompleteConfirmTitle")}
-        content={t("orders.incompleteConfirmContent")}
-        confirmLabel={t("orders.incompleteQuickConvert")}
-        cancelLabel={t("orders.incompleteCancel")}
-        confirmColor="success"
-        onConfirm={onConfirmConvert}
-        onCancel={onCancelConvert}
+        order={convertOrder}
+        converting={convertingCartId === confirmConvertCartId}
+        onClose={onCancelConvert}
+        onConvert={onConfirmConvert}
       />
 
       <IncompleteOrdersContactModal
