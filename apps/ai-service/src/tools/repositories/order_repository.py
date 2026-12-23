@@ -243,7 +243,8 @@ class OrderRepository(BaseRepository):
                    o."turboShipmentId", o."turboTrackingNumber", o."turboShipmentStatus",
                    o."turboCaptainName", o."turboCaptainPhone", o."turboBranchName",
                    o."turboBranchPhone", o."turboDelayReason", o."turboReturnReason",
-                   o."turboExpectedBranch", o."turboLabelUrl"
+                   o."turboExpectedBranch", o."turboLabelUrl",
+                   o."isScheduled", o."scheduledDeliveryDate", o."scheduledNotes"
             FROM orders o
         """
 

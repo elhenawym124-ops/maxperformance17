@@ -117,6 +117,9 @@ const trackShipment = async (req, res) => {
         receivedAmount,
         deliveryAttempts: Array.isArray(matched.deliveryAttempts) ? matched.deliveryAttempts : [],
         orderStatusHistory,
+        isScheduled: Boolean(order?.isScheduled),
+        scheduledDeliveryDate: order?.scheduledDeliveryDate || null,
+        scheduledNotes: order?.scheduledNotes || null,
       },
     });
   } catch (error) {

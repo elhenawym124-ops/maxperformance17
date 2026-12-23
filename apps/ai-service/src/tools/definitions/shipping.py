@@ -6,6 +6,11 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field, model_validator
 
 from src.tools.definitions._helpers import _executed_result
+from src.tools.shipping_appointments import (
+    appointment_from_messages,
+    appointment_info,
+    is_delay_courier_ticket,
+)
 
 
 def _carrier_label(value: Any) -> str:
@@ -740,6 +745,39 @@ async def shipping_ticket_get(input_data: ShippingTicketGetInput) -> dict[str, A
         return {"success": False, "error": str(exc)}
 
 
+async def _load_order_for_appointment_guard(company_id: str, code: str) -> dict[str, Any] | None:
+    """Best-effort order lookup for the scheduled-delivery appointment guard."""
+    import src.db.session as _db_mod
+    from src.tools.repositories.order_repository import OrderRepository
+
+    session_factory = getattr(_db_mod, "async_session", None)
+    if session_factory is None:
+        return None
+    try:
+        async with session_factory() as sess:
+            return await OrderRepository(sess).get_order(company_id, code)
+    except Exception:
+        return None
+
+
+async def _load_conversation_appointment(client: Any, company_id: str, order: dict[str, Any] | None, fallback_code: str) -> dict[str, Any]:
+    """Best-effort postponement appointment lookup from the Turbo shipment conversation."""
+    src = order if isinstance(order, dict) else {}
+    conv_code = str(src.get("turboTrackingNumber") or src.get("turboShipmentId") or fallback_code or "").strip()
+    if not conv_code:
+        return appointment_info(None)
+    try:
+        res = await client.get_shipment_conversation_messages(company_id, conv_code)
+    except Exception:
+        return appointment_info(None)
+    if not isinstance(res, dict) or res.get("success") is False:
+        return appointment_info(None)
+    messages = res.get("messages")
+    if not isinstance(messages, list) and isinstance(res.get("data"), dict):
+        messages = res["data"].get("messages")
+    return appointment_from_messages(messages if isinstance(messages, list) else [])
+
+
 async def shipping_ticket_create(input_data: ShippingTicketCreateInput) -> dict[str, Any]:
     """Create a new support ticket with the shipping company for a shipment/issue."""
     company_id = input_data.company_id or ""
@@ -750,6 +788,7 @@ async def shipping_ticket_create(input_data: ShippingTicketCreateInput) -> dict[
 
     client = get_backend_client()
     try:
+        explicit_category = input_data.category_id is not None
         category_id = input_data.category_id
         if not category_id:
             # Without a shipment-scoped category Turbo stores related_value=null,
@@ -759,6 +798,34 @@ async def shipping_ticket_create(input_data: ShippingTicketCreateInput) -> dict[
                 category_id = _pick_shipment_category(cats)
             except Exception:
                 category_id = None
+
+        if input_data.code and is_delay_courier_ticket(
+            category_id=category_id,
+            explicit_category=explicit_category,
+            content=input_data.content,
+        ):
+            order = await _load_order_for_appointment_guard(company_id, input_data.code)
+            appointment = appointment_info(order)
+            if not appointment["appointmentNotDue"]:
+                conv_appointment = await _load_conversation_appointment(client, company_id, order, input_data.code)
+                if conv_appointment["appointmentNotDue"]:
+                    appointment = conv_appointment
+            if appointment["appointmentNotDue"]:
+                label = appointment["scheduledDeliveryLabel"] or appointment["scheduledDeliveryDate"]
+                return _executed_result("SHIPPING_TICKET_CREATE", {
+                    "success": False,
+                    "errorCode": "APPOINTMENT_NOT_DUE",
+                    "error": (
+                        f"موعد التوصيل المتفق عليه مع العميل لسه مجاش ({label}). "
+                        "ممنوع فتح تذكرة تأخير للمندوب أو الشحنة قبل الموعد — "
+                        "طمّن العميل إن الميعاد لسه جاي واستنى لحد ما يعدي."
+                    ),
+                    "appointment": {
+                        "scheduledDeliveryDate": appointment["scheduledDeliveryDate"],
+                        "scheduledDeliveryLabel": label,
+                        "scheduledNotes": appointment["scheduledNotes"],
+                    },
+                })
 
         result = await client.create_shipping_ticket(
             company_id=company_id,
@@ -877,6 +944,7 @@ async def shipment_conversation_get(input_data: ShipmentConversationGetInput) ->
                     "time": str(m.get("created_at") or m.get("grouped_message_date") or ""),
                     "attachment": m.get("attachment") or m.get("media_url") or m.get("image"),
                 })
+        appointment = appointment_from_messages(raw_msgs if isinstance(raw_msgs, list) else [])
         return {
             "success": True,
             "code": code,
@@ -884,6 +952,9 @@ async def shipment_conversation_get(input_data: ShipmentConversationGetInput) ->
             "canSend": bool(result.get("can_send", True)),
             "messages": messages,
             "matchedOrder": result.get("matchedOrder"),
+            "postponedAppointmentDate": appointment["scheduledDeliveryDate"],
+            "postponedAppointmentLabel": appointment["scheduledDeliveryLabel"],
+            "appointmentNotDue": appointment["appointmentNotDue"],
         }
     except Exception as exc:
         return {"success": False, "code": code, "error": str(exc), "messages": []}
@@ -990,9 +1061,15 @@ async def shipment_track(input_data: ShipmentTrackInput) -> dict[str, Any]:
         or ("تربو للشحن (Turbo)" if carrier_tracking else "غير محدد بعد")
     )
     final_tracking = resolved_tracking or turbo_tracking or code
+    appointment = appointment_info(order_info)
 
     return {
         "found": True,
+        "isScheduled": appointment["isScheduled"],
+        "scheduledDeliveryDate": appointment["scheduledDeliveryDate"],
+        "scheduledDeliveryLabel": appointment["scheduledDeliveryLabel"],
+        "scheduledNotes": appointment["scheduledNotes"],
+        "appointmentNotDue": appointment["appointmentNotDue"],
         "trackingCode": final_tracking,
         "trackingNumber": final_tracking,
         "orderNumber": (order_info and order_info.get("orderNumber")) or code,
@@ -1051,9 +1128,15 @@ def _format_shipment_track(result: dict[str, Any]) -> str:
     date_part = f" | تاريخ الشحن: {shipped_at}" if shipped_at else ""
     order_part = f"الطلب #{order_num} — " if order_num else ""
     status_part = f"{order_status} ({status})" if order_status and order_status != status else status
+    appointment_part = ""
+    if res.get("scheduledDeliveryDate"):
+        appt_label = res.get("scheduledDeliveryLabel") or res.get("scheduledDeliveryDate")
+        appointment_part = f" | موعد التوصيل المتفق عليه: {appt_label}"
+        if res.get("scheduledNotes"):
+            appointment_part += f" ({res.get('scheduledNotes')})"
     return (
         f"{order_part}شركة الشحن: {carrier} | رقم البوليصة/التتبع: {tracking_num} | "
-        f"الحالة: {status_part}{date_part}{captain}{branch}."
+        f"الحالة: {status_part}{date_part}{captain}{branch}{appointment_part}."
     )
 
 
@@ -1123,7 +1206,7 @@ shipping_ticket_get_tool = FunctionTool(
 
 shipping_ticket_create_tool = FunctionTool(
     name="shipping_ticket_create",
-    description="Open a new support ticket with the shipping company (e.g. requesting re-delivery, reporting delivery delay, updating phone/address instructions for the delivery captain).",
+    description="Open a new support ticket with the shipping company (e.g. requesting re-delivery, reporting delivery delay, updating phone/address instructions for the delivery captain). Do NOT open a courier-late/delivery-delay ticket before the customer's scheduled delivery appointment has passed — check scheduledDeliveryDate/appointmentNotDue from order_lookup or shipment_track first; the tool rejects early delay tickets with APPOINTMENT_NOT_DUE.",
     func=shipping_ticket_create,
     input_model=ShippingTicketCreateInput,
     format_result=_format_shipping_ticket_create,

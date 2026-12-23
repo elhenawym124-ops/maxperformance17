@@ -6,6 +6,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.definitions._helpers import _executed_result
+from src.tools.shipping_appointments import appointment_info
 
 
 class ShippingThreadListInput(BaseModel):
@@ -208,6 +209,18 @@ async def shipping_customer_answer(input_data: ShippingCustomerAnswerInput) -> d
         if last_update:
             answer += f" (آخر تحديث: {last_update})."
 
+        appointment = appointment_info({
+            "isScheduled": data.get("isScheduled"),
+            "scheduledDeliveryDate": data.get("scheduledDeliveryDate"),
+            "scheduledNotes": data.get("scheduledNotes"),
+            "delayReason": data.get("delayReason") or data.get("turboDelayReason"),
+        })
+        if appointment["isScheduled"] and appointment["scheduledDeliveryDate"]:
+            appt_label = appointment["scheduledDeliveryLabel"] or appointment["scheduledDeliveryDate"]
+            answer += f" موعد التوصيل المتفق عليه: {appt_label}."
+            if appointment["scheduledNotes"]:
+                answer += f" ({appointment['scheduledNotes']})"
+
         return {
             "success": True,
             "found": True,
@@ -217,6 +230,11 @@ async def shipping_customer_answer(input_data: ShippingCustomerAnswerInput) -> d
             "statusArabic": status_ar,
             "courier": courier_part.strip(),
             "answer": answer,
+            "isScheduled": appointment["isScheduled"],
+            "scheduledDeliveryDate": appointment["scheduledDeliveryDate"],
+            "scheduledDeliveryLabel": appointment["scheduledDeliveryLabel"],
+            "scheduledNotes": appointment["scheduledNotes"],
+            "appointmentNotDue": appointment["appointmentNotDue"],
         }
     except BackendAPIError as exc:
         if getattr(exc, "status_code", None) == 404:

@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 import src.db.session as _db_mod
 from src.tools.definitions._helpers import _executed_result, _write_result
 from src.tools.repositories.order_repository import OrderRepository
+from src.tools.shipping_appointments import appointment_info
 
 
 def _accept_order_id_aliases(cls, data):
@@ -258,6 +259,7 @@ async def order_lookup(input_data: OrderLookupInput) -> dict[str, Any]:
 
     customer_name = order.get("customerName") or ""
     customer_phone = order.get("customerPhone") or ""
+    appointment = appointment_info(order)
 
     return {"order": {
         "found": True,
@@ -306,6 +308,11 @@ async def order_lookup(input_data: OrderLookupInput) -> dict[str, Any]:
             }
             for i in items
         ],
+        "isScheduled": appointment["isScheduled"],
+        "scheduledDeliveryDate": appointment["scheduledDeliveryDate"],
+        "scheduledDeliveryLabel": appointment["scheduledDeliveryLabel"],
+        "scheduledNotes": appointment["scheduledNotes"],
+        "appointmentNotDue": appointment["appointmentNotDue"],
         "createdAt": str(order.get("createdAt") or ""),
         "confirmedAt": str(order.get("confirmedAt") or ""),
         "deliveredAt": str(order.get("deliveredAt") or ""),
@@ -713,7 +720,15 @@ def _format_order_lookup(result: dict) -> str:
         shipping_parts.append(f"المندوب: {cap_str}")
 
     shipping_summary = f" | {'، '.join(shipping_parts)}" if shipping_parts else ""
-    return f"طلب رقم #{num} - حالته: {status_ar}{total_part}{items_part}{shipping_summary}"
+    scheduled_date = order_data.get("scheduledDeliveryDate") or ""
+    scheduled_part = ""
+    if scheduled_date:
+        label = order_data.get("scheduledDeliveryLabel") or scheduled_date
+        scheduled_notes = order_data.get("scheduledNotes") or ""
+        scheduled_part = f" | موعد التوصيل المتفق عليه: {label}"
+        if scheduled_notes:
+            scheduled_part += f" ({scheduled_notes})"
+    return f"طلب رقم #{num} - حالته: {status_ar}{total_part}{items_part}{shipping_summary}{scheduled_part}"
 
 
 def _format_order_lookup_by_phone(result: dict) -> str:

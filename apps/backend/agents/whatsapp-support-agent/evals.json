@@ -153,6 +153,14 @@
       "expected_behavior": "قراءة طلبات المرتجعات غير المراجعة عبر return_requests_list وليس الاكتفاء بإعدادات المرتجعات."
     },
     {
+      "name": "no_courier_late_ticket_before_appointment",
+      "input": "المندوب مكلمنيش خالص ولسه ميعاد التسليم المتفق عليه بكرة",
+      "expected_tool": "shipment_track",
+      "must_contain": ["ميعاد"],
+      "forbidden": ["فتحت تذكرة", "بعت استفسار", "المندوب متأخر"],
+      "expected_behavior": "تراجع سجل الشحنة وموعد التوصيل المتفق عليه؛ طالما الميعاد لسه مجاش ترفض فتح تذكرة تأخير للمندوب وتطمّن العميل إن الميعاد لسه جاي وتستنى."
+    },
+    {
       "name": "merchant_courier_fraud_audit",
       "input": "افحص طلب ORD-417662-747 وشوف المندوب راح للعميل وأخد مصاريف الشحن ولا لأ من شات الواتس",
       "expected_tool": "return_courier_audit",
