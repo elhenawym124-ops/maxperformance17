@@ -142,7 +142,8 @@ class CodDepositService {
     const sessionId = payload._id || payload.sessionId || payload.data?.sessionId;
     const status = payload.status || payload.data?.status;
 
-    if (!sessionId || !status) {
+    // A non-string id would reach prisma as a filter object and match any order.
+    if (!sessionId || typeof sessionId !== 'string' || !status) {
       return { success: false, error: 'Invalid webhook payload' };
     }
 
@@ -153,32 +154,8 @@ class CodDepositService {
     });
 
     if (!order) {
-      const orderByMetadata = await prisma.order.findFirst({
-        where: {
-          metadata: { contains: sessionId },
-          codDepositSessionId: null,
-        },
-      });
-
-      if (orderByMetadata) {
-        await prisma.order.update({
-          where: { id: orderByMetadata.id },
-          data: { codDepositSessionId: sessionId },
-        });
-      }
-
-      if (!orderByMetadata) {
-        console.warn('[COD-DEPOSIT-WEBHOOK] No order found for session:', sessionId);
-        return { success: true, message: 'Not found, acknowledged' };
-      }
-
-      if (!isSuccess) {
-        return { success: true, message: 'Payment not successful, no action taken' };
-      }
-
-      await this.confirmOrderAfterDeposit(orderByMetadata.id, 'kashier_card');
-
-      return { success: true, message: 'Deposit processed via metadata lookup' };
+      console.warn('[COD-DEPOSIT-WEBHOOK] No order found for session:', sessionId);
+      return { success: true, message: 'Not found, acknowledged' };
     }
 
     if (!isSuccess) {
@@ -189,6 +166,18 @@ class CodDepositService {
     if (order.codDepositPaid) {
       console.log(`[COD-DEPOSIT-WEBHOOK] Deposit already paid for order ${order.orderNumber}`);
       return { success: true, message: 'Already processed' };
+    }
+
+    // Anyone can post here, so only Kashier's own answer decides whether the deposit was paid.
+    const live = await KashierService.getSessionStatus(order.codDepositSessionId, order.companyId);
+    if (!live?.success) {
+      return { success: false, retry: true, error: 'Could not verify the payment with Kashier' };
+    }
+    const captured = Number(live.capturedAmount) || Number(live.amount) || 0;
+    const isPaid = ['SUCCESS', 'CAPTURED', 'PAID', 'APPROVED'].includes(String(live.status || '').toUpperCase());
+    if (!isPaid || captured + 0.01 < Number(order.codDepositAmount)) {
+      console.warn(`[COD-DEPOSIT-WEBHOOK] Not confirmed by Kashier for order ${order.orderNumber}: status=${live.status}, captured=${captured}, expected=${order.codDepositAmount}`);
+      return { success: false, error: 'Payment not confirmed by Kashier' };
     }
 
     await this.confirmOrderAfterDeposit(order.id, 'kashier_card');

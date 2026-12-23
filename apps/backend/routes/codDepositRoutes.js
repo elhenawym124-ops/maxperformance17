@@ -5,9 +5,16 @@ const fs = require('fs');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const CodDepositService = require('../services/codDepositService');
 const { extractSubdomainMiddleware, requireCompany } = require('../middleware/subdomainMiddleware');
+const verifyToken = require('../utils/verifyToken');
+const { requireDbPermission } = require('../middleware/rbacMiddleware');
 
 const router = express.Router();
 const getPrisma = () => getSharedPrismaClient();
+
+// A paid deposit lowers what the courier collects, so only staff may record one or change its rules.
+// Login alone is not enough: customer and courier tokens also pass authenticateToken.
+const staffWith = (permission) => [verifyToken.authenticateToken, requireDbPermission(permission)];
+const staffCompanyId = (req) => req.user.effectiveCompanyId || req.user.companyId;
 
 // Multer setup for deposit proof screenshots
 const proofStorage = multer.diskStorage({
@@ -82,7 +89,7 @@ router.post('/cod-deposit/webhook', async (req, res) => {
     const result = await CodDepositService.handleDepositWebhook(payload);
 
     if (!result.success) {
-      return res.status(400).json(result);
+      return res.status(result.retry ? 503 : 400).json(result);
     }
 
     res.json(result);
@@ -124,9 +131,8 @@ router.get('/cod-deposit/status/:orderId', extractSubdomainMiddleware, requireCo
   }
 });
 
-router.put('/cod-deposit/settings', extractSubdomainMiddleware, requireCompany, async (req, res) => {
+router.put('/cod-deposit/settings', staffWith('orders.settings.manage'), async (req, res) => {
   try {
-    const { company } = req;
     const { enabled, type, value, minAmount, maxAmount } = req.body;
 
     const prisma = getPrisma();
@@ -154,7 +160,7 @@ router.put('/cod-deposit/settings', extractSubdomainMiddleware, requireCompany, 
     }
 
     await prisma.storefrontSettings.update({
-      where: { companyId: company.id },
+      where: { companyId: staffCompanyId(req) },
       data: updateData,
     });
 
@@ -295,9 +301,9 @@ router.post('/cod-deposit/proof/upload', extractSubdomainMiddleware, requireComp
   }
 });
 
-router.put('/cod-deposit/proof/:id/verify', extractSubdomainMiddleware, requireCompany, async (req, res) => {
+router.put('/cod-deposit/proof/:id/verify', staffWith('orders.status.change'), async (req, res) => {
   try {
-    const { company, user } = req;
+    const { user } = req;
     const { id } = req.params;
     const { transferRef, walletNumber } = req.body;
 
@@ -310,7 +316,7 @@ router.put('/cod-deposit/proof/:id/verify', extractSubdomainMiddleware, requireC
     if (!proof) {
       return res.status(404).json({ success: false, error: 'Proof not found' });
     }
-    if (proof.order.companyId !== company.id) {
+    if (proof.order.companyId !== staffCompanyId(req)) {
       return res.status(403).json({ success: false, error: 'Unauthorized' });
     }
     if (proof.status !== 'PENDING') {
@@ -346,9 +352,9 @@ router.put('/cod-deposit/proof/:id/verify', extractSubdomainMiddleware, requireC
   }
 });
 
-router.put('/cod-deposit/proof/:id/reject', extractSubdomainMiddleware, requireCompany, async (req, res) => {
+router.put('/cod-deposit/proof/:id/reject', staffWith('orders.status.change'), async (req, res) => {
   try {
-    const { company, user } = req;
+    const { user } = req;
     const { id } = req.params;
     const { rejectReason } = req.body;
 
@@ -361,7 +367,7 @@ router.put('/cod-deposit/proof/:id/reject', extractSubdomainMiddleware, requireC
     if (!proof) {
       return res.status(404).json({ success: false, error: 'Proof not found' });
     }
-    if (proof.order.companyId !== company.id) {
+    if (proof.order.companyId !== staffCompanyId(req)) {
       return res.status(403).json({ success: false, error: 'Unauthorized' });
     }
     if (proof.status !== 'PENDING') {
@@ -385,9 +391,8 @@ router.put('/cod-deposit/proof/:id/reject', extractSubdomainMiddleware, requireC
   }
 });
 
-router.get('/cod-deposit/proof/:orderId', extractSubdomainMiddleware, requireCompany, async (req, res) => {
+router.get('/cod-deposit/proof/:orderId', staffWith('orders.view'), async (req, res) => {
   try {
-    const { company } = req;
     const { orderId } = req.params;
 
     const prisma = getPrisma();
@@ -399,7 +404,7 @@ router.get('/cod-deposit/proof/:orderId', extractSubdomainMiddleware, requireCom
     if (!order) {
       return res.status(404).json({ success: false, error: 'Order not found' });
     }
-    if (order.companyId !== company.id) {
+    if (order.companyId !== staffCompanyId(req)) {
       return res.status(403).json({ success: false, error: 'Unauthorized' });
     }
 
