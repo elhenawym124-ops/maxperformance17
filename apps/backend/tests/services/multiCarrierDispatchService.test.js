@@ -176,6 +176,58 @@ describe('multiCarrierDispatchService.bulkDispatchOrders', () => {
     });
   });
 
+  describe('orders that already hold a waybill', () => {
+    const booked = {
+      id: 'old-turbo-shipment',
+      companyId: 'company-1',
+      status: 'CREATED',
+      carrierType: 'TURBO',
+      trackingNumber: 'TURBO-1',
+      externalShipmentId: 'TURBO-1',
+      shippingCompanyId: 'old-turbo',
+      metadata: '{}',
+      shippingCompany: { id: 'old-turbo', name: 'Turbo', providerKey: 'TURBO', integrationMode: 'LIVE', settings: '{}' },
+    };
+    const run = async (order, options) => {
+      const prisma = buildPrisma({ orders: [buildOrder(order)] });
+      getSharedPrismaClient.mockReturnValue(prisma);
+      jest.spyOn(shippingProviderService, 'createProviderShipment').mockResolvedValue({ success: true });
+      const result = await multiCarrierDispatchService.bulkDispatchOrders({
+        companyId: 'company-1',
+        orderRefs: ['1001'],
+        shippingCompanyId: TARGET_QP.id,
+        ...options,
+      });
+      return { prisma, result };
+    };
+
+    test('stay on their carrier, untouched, unless switching is allowed', async () => {
+      const { prisma, result } = await run({ shipments: [booked] }, { allowSwitch: false });
+
+      expect(result).toMatchObject({ success: 0, failed: 0, skipped: 1 });
+      expect(result.results.skipped[0].reason).toBe('له بوليصة على Turbo رقم TURBO-1');
+      expect(prisma.shipment.update).not.toHaveBeenCalled();
+      expect(prisma.shipment.create).not.toHaveBeenCalled();
+    });
+
+    test('are still sent when the only earlier attempt has no waybill or was cancelled', async () => {
+      const noWaybill = { ...booked, status: 'PENDING', trackingNumber: null, externalShipmentId: null };
+      for (const shipment of [noWaybill, { ...booked, status: 'CANCELLED' }]) {
+        const { result } = await run({ shipments: [shipment] }, { allowSwitch: false });
+        expect(result.success).toBe(1);
+      }
+    });
+
+    test('never get a second waybill when Turbo is recorded on the order only', async () => {
+      for (const allowSwitch of [true, false]) {
+        const { prisma, result } = await run({ turboTrackingNumber: 'T-9' }, { allowSwitch });
+        expect(result.skipped).toBe(1);
+        expect(result.results.skipped[0].trackingNumber).toBe('T-9');
+        expect(prisma.shipment.create).not.toHaveBeenCalled();
+      }
+    });
+  });
+
   test('refuses to switch when the current shipment is already picked up / in transit', async () => {
     const inTransit = {
       id: 'old-bosta-shipment',

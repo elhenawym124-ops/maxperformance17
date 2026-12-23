@@ -31,7 +31,7 @@ export interface PreparationQueueDialogsContainerProps {
   setShowDispatchModal: (val: boolean) => void;
   selectedOrdersCount: number;
   activeCarriers: any[];
-  handleDispatchToCarrier: (carrier: any) => void;
+  handleDispatchToCarrier: (carrier: any, allowSwitch?: boolean) => void;
   sendingToTurbo: boolean;
   isHeldMode?: boolean;
 
@@ -153,7 +153,7 @@ export const PreparationQueueDialogsContainer: React.FC<PreparationQueueDialogsC
         onClose={() => setShowDispatchModal(false)}
         ordersCount={selectedOrdersCount}
         carriers={activeCarriers}
-        onConfirm={(carrier) => void handleDispatchToCarrier(carrier)}
+        onConfirm={(carrier, allowSwitch) => void handleDispatchToCarrier(carrier, allowSwitch)}
         loading={sendingToTurbo}
         isHeldMode={isHeldMode}
       />

@@ -75,7 +75,8 @@ describe("DispatchCarrierModal", () => {
         id: "carrier-2",
         name: "تربو",
         providerKey: "TURBO",
-      })
+      }),
+      false
     );
   });
 
@@ -134,5 +135,62 @@ describe("DispatchCarrierModal", () => {
     expect(
       screen.getByText("سيتم إصدار بوالص الشحن وتحديث حالة الطلبات تلقائياً إلى جاهز للشحن.")
     ).toBeInTheDocument();
+  });
+
+  it("switches orders from another carrier only after ticking the choice", () => {
+    const onConfirm = jest.fn();
+    const switchable = { ...mockCarriers[1], switchableOrders: ["ORD-1", "ORD-2"] };
+    render(
+      <MemoryRouter>
+        <DispatchCarrierModal
+          isOpen={true}
+          onClose={jest.fn()}
+          ordersCount={2}
+          carriers={[switchable, mockCarriers[0]]}
+          onConfirm={onConfirm}
+          loading={false}
+        />
+      </MemoryRouter>
+    );
+    const confirm = () => screen.getByRole("button", { name: /تأكيد وشحن عبر/ });
+
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+    expect(confirm()).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(confirm());
+    expect(onConfirm).toHaveBeenCalledWith(switchable, true);
+
+    fireEvent.click(screen.getByText("كيو بي إكسبريس"));
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("تربو"));
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+  });
+
+  it("counts and names orders already booked with the selected carrier", () => {
+    const renderWith = (ordersCount: number) => (
+      <MemoryRouter>
+        <DispatchCarrierModal
+          isOpen={true}
+          onClose={jest.fn()}
+          ordersCount={ordersCount}
+          carriers={[{ ...mockCarriers[1], bookedOrders: ["ORD-1"] }, mockCarriers[0]]}
+          onConfirm={jest.fn()}
+          loading={false}
+        />
+      </MemoryRouter>
+    );
+    const { rerender } = render(renderWith(3));
+
+    expect(screen.getByRole("status")).toHaveTextContent("1 طلب له بوليصة بالفعل ولن يُرسل: ORD-1");
+    expect(screen.getByText(/بوالص الـ \(2\) طلب/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /تأكيد وشحن عبر تربو/ })).toBeEnabled();
+
+    rerender(renderWith(1));
+    expect(screen.getByRole("button", { name: /تأكيد وشحن عبر تربو/ })).toBeDisabled();
+
+    fireEvent.click(screen.getByText("كيو بي إكسبريس"));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /تأكيد وشحن عبر كيو بي/ })).toBeEnabled();
   });
 });

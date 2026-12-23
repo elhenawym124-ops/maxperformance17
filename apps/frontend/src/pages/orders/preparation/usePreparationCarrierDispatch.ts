@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { apiClient } from "../../../services/apiClient";
@@ -13,6 +13,20 @@ export interface UsePreparationCarrierDispatchParams {
   fetchAll: () => Promise<void> | void;
   clearBulkControls: () => void;
 }
+
+/** Where an order's waybill puts it for the chosen carrier: "kept" is never re-sent, "other" needs an explicit switch. */
+const getWaybillState = (order: PreparationOrder | null, carrier: ActiveCarrier): "kept" | "other" | null => {
+  const shipments = order?.shipments || [];
+  if (shipments.length === 0) return order?.turboTrackingNumber ? "kept" : null;
+  const live = shipments.filter((s) => String(s.status || "").toUpperCase() !== "CANCELLED");
+  if (!live.some((s) => s.trackingNumber || s.externalShipmentId)) return null;
+  const sameCarrier = live.every((s) =>
+    s.shippingCompanyId
+      ? s.shippingCompanyId === carrier.id
+      : String(s.carrierType || "").toUpperCase() === String(carrier.providerKey || "").toUpperCase(),
+  );
+  return sameCarrier || carrier.id === "AUTO" ? "kept" : "other";
+};
 
 export function usePreparationCarrierDispatch({
   selectedOrders,
@@ -57,6 +71,20 @@ export function usePreparationCarrierDispatch({
     void fetchActiveCarriers();
   }, [fetchActiveCarriers]);
 
+  const carriersWithBooked = useMemo(
+    () =>
+      activeCarriers.map((carrier) => ({
+        ...carrier,
+        bookedOrders: selectedOrders.filter(
+          (orderNumber) => getWaybillState(getOrderByNumber(orderNumber), carrier) === "kept",
+        ),
+        switchableOrders: selectedOrders.filter(
+          (orderNumber) => getWaybillState(getOrderByNumber(orderNumber), carrier) === "other",
+        ),
+      })),
+    [activeCarriers, getOrderByNumber, selectedOrders],
+  );
+
   const handleOpenDispatchModal = useCallback(() => {
     if (selectedOrders.length === 0) {
       toast.error(t("preparation.page.selectOrderFirst"));
@@ -68,11 +96,18 @@ export function usePreparationCarrierDispatch({
   }, [fetchActiveCarriers, selectedOrders, t]);
 
   const handleDispatchToCarrier = useCallback(
-    async (carrier: ActiveCarrier) => {
+    async (carrier: ActiveCarrier, allowSwitch = false) => {
       if (selectedOrders.length === 0) {
         toast.error(t("preparation.page.selectOrderFirst"));
         return;
       }
+
+      const left = new Set([
+        ...(carrier.bookedOrders || []),
+        ...(allowSwitch ? [] : carrier.switchableOrders || []),
+      ]);
+      const orderIds = selectedOrders.filter((orderNumber) => !left.has(orderNumber));
+      if (orderIds.length === 0) return;
 
       try {
         setSendingToTurbo(true);
@@ -92,8 +127,9 @@ export function usePreparationCarrierDispatch({
             error?: string;
           };
         } = await apiClient.post("/shipments/bulk-dispatch", {
-          orderIds: selectedOrders,
+          orderIds,
           shippingCompanyId: carrier.id,
+          allowSwitch,
         });
 
         if (response.data?.success) {
@@ -159,7 +195,7 @@ export function usePreparationCarrierDispatch({
   );
 
   return {
-    activeCarriers,
+    activeCarriers: carriersWithBooked,
     showDispatchModal,
     setShowDispatchModal,
     sendingToTurbo,

@@ -15,6 +15,10 @@ export interface ActiveCarrier {
   providerKey: string;
   integrationMode?: string;
   isActive?: boolean;
+  /** Selected orders that already hold a waybill and are never re-sent to this carrier. */
+  bookedOrders?: string[];
+  /** Selected orders that hold another carrier's waybill; sent only when the user asks to switch them. */
+  switchableOrders?: string[];
 }
 
 interface DispatchCarrierModalProps {
@@ -22,7 +26,7 @@ interface DispatchCarrierModalProps {
   onClose: () => void;
   ordersCount: number;
   carriers: ActiveCarrier[];
-  onConfirm: (carrier: ActiveCarrier) => void;
+  onConfirm: (carrier: ActiveCarrier, allowSwitch: boolean) => void;
   loading: boolean;
   isHeldMode?: boolean;
 }
@@ -38,6 +42,12 @@ export const DispatchCarrierModal: React.FC<DispatchCarrierModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const [selectedCarrierId, setSelectedCarrierId] = useState<string>("");
+  const [switchRequested, setSwitchRequested] = useState(false);
+
+  // Switching cancels waybills, so the choice never carries over to another carrier or opening.
+  useEffect(() => {
+    setSwitchRequested(false);
+  }, [isOpen, selectedCarrierId]);
 
   useEffect(() => {
     if (isOpen && carriers.length > 0) {
@@ -49,9 +59,14 @@ export const DispatchCarrierModal: React.FC<DispatchCarrierModalProps> = ({
 
   const selectedCarrier = carriers.find((c) => c.id === selectedCarrierId) || carriers[0];
 
+  const bookedOrders = selectedCarrier?.bookedOrders || [];
+  const switchCount = selectedCarrier?.switchableOrders?.length || 0;
+  const allowSwitch = switchRequested && switchCount > 0;
+  const sendCount = ordersCount - bookedOrders.length - (allowSwitch ? 0 : switchCount);
+
   const handleConfirm = () => {
     if (selectedCarrier) {
-      onConfirm(selectedCarrier);
+      onConfirm(selectedCarrier, allowSwitch);
     }
   };
 
@@ -64,8 +79,8 @@ export const DispatchCarrierModal: React.FC<DispatchCarrierModalProps> = ({
       }}
       onClose={onClose}
       title="شحن وتجهيز الطلبات"
-      description={`إرسال ${ordersCount} طلب إلى شركة الشحن`}
-      subtitle={`إرسال ${ordersCount} طلب إلى شركة الشحن`}
+      description={`إرسال ${sendCount} طلب إلى شركة الشحن`}
+      subtitle={`إرسال ${sendCount} طلب إلى شركة الشحن`}
       showCancel={false}
       busy={loading}
       size="md"
@@ -92,7 +107,7 @@ export const DispatchCarrierModal: React.FC<DispatchCarrierModalProps> = ({
         ) : (
           <>
             <p className="text-xs text-muted-foreground">
-              اختر شركة الشحن التي ترغب في توجيه وإصدار بوالص الـ ({ordersCount}) طلب المحددة من خلالها:
+              اختر شركة الشحن التي ترغب في توجيه وإصدار بوالص الـ ({sendCount}) طلب المحددة من خلالها:
             </p>
 
             <div className="rounded-xl border border-primary bg-primary/70 p-2.5 text-xs text-primary dark:border-primary/50 dark:bg-primary/40 dark:text-primary">
@@ -112,10 +127,6 @@ export const DispatchCarrierModal: React.FC<DispatchCarrierModalProps> = ({
                 </span>
               )}
             </div>
-
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
-              لو الطلب مسجل على شركة شحن أخرى، هنلغي الشحنة القديمة عند الشركة أولاً ثم ننشئ شحنة جديدة. ولو الشحنة القديمة استلمها المندوب بالفعل مش هينفع التحويل وهنعرض السبب.
-            </p>
 
             <div className="space-y-2 max-h-60 overflow-y-auto pe-1">
               {carriers.map((carrier) => {
@@ -169,6 +180,36 @@ export const DispatchCarrierModal: React.FC<DispatchCarrierModalProps> = ({
               })}
             </div>
 
+            {bookedOrders.length > 0 && (
+              <p role="status" className="text-xs font-medium text-foreground">
+                {bookedOrders.length} طلب له بوليصة بالفعل ولن يُرسل:{" "}
+                <bdi dir="ltr" className="font-mono tabular-nums">
+                  {bookedOrders.slice(0, 3).join(", ")}
+                  {bookedOrders.length > 3 ? ` +${bookedOrders.length - 3}` : ""}
+                </bdi>
+              </p>
+            )}
+
+            {switchCount > 0 && (
+              <label className="flex cursor-pointer items-start gap-2 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  checked={allowSwitch}
+                  disabled={loading}
+                  onChange={(e) => setSwitchRequested(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                />
+                <span>
+                  <span className="block font-medium">
+                    تحويل {switchCount} طلب له بوليصة على شركة أخرى إلى {selectedCarrier?.name}
+                  </span>
+                  <span className="text-muted-foreground">
+                    البوليصة الحالية تتلغي الأول. لو الشركة ما بتسمحش بالإلغاء، الطلب يفضل عليها.
+                  </span>
+                </span>
+              </label>
+            )}
+
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-border dark:dark:border-border">
               <button
                 type="button"
@@ -181,7 +222,7 @@ export const DispatchCarrierModal: React.FC<DispatchCarrierModalProps> = ({
               <button
                 type="button"
                 onClick={handleConfirm}
-                disabled={loading || !selectedCarrier}
+                disabled={loading || !selectedCarrier || sendCount <= 0}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-primary rounded-lg hover:bg-primary disabled:opacity-50 transition shadow-sm"
               >
                 {loading ? (

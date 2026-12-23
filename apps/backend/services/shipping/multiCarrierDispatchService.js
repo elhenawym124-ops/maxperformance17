@@ -30,6 +30,7 @@ const SWITCHABLE_SHIPMENT_STATUSES = new Set(['PENDING', 'CREATED']);
 const STATUS_LABELS_AR = {
   PENDING: 'قيد الانتظار',
   CREATED: 'تم إنشاء البوليصة',
+  TURBO_SENT: 'مرسلة لشركة تربو',
   ASSIGNED: 'تم الإسناد',
   PICKED_UP: 'تم الاستلام',
   SHIPPED: 'تم الشحن',
@@ -240,8 +241,9 @@ async function markShipmentCancelled(prisma, { companyId, shipment, mode, reason
  * @param {string} params.shippingCompanyId Target shipping company ID
  * @param {Object} [params.user]
  * @param {string} [params.reason]
+ * @param {boolean} [params.allowSwitch] false leaves orders that hold another carrier's waybill untouched
  */
-async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId, user = null, reason = null }) {
+async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId, user = null, reason = null, allowSwitch = true }) {
   const prisma = getSharedPrismaClient();
   if (!companyId) {
     const error = new Error('معرف الشركة مطلوب');
@@ -462,6 +464,25 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
           });
           continue;
         }
+      }
+
+      // A Turbo waybill kept only on the order has no shipment row to cancel, so it can never be switched here.
+      const orderOnlyTurbo = (order.shipments || []).length === 0 && (order.turboTrackingNumber || order.turboShipmentId);
+      const bookedElsewhere = allowSwitch ? null : activeShipments.find(hasWaybill);
+      if (orderOnlyTurbo || bookedElsewhere) {
+        const waybill = orderOnlyTurbo || bookedElsewhere.trackingNumber || bookedElsewhere.externalShipmentId;
+        const bookedCarrier = orderOnlyTurbo
+          ? getCarrierLabel('TURBO', 'TURBO')
+          : bookedElsewhere.shippingCompany?.name || getCarrierLabel(bookedElsewhere.carrierType, bookedElsewhere.carrierType);
+        await releaseAutoDecision('ALREADY_BOOKED');
+        summary.skipped += 1;
+        summary.results.skipped.push({
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          reason: `له بوليصة على ${bookedCarrier} رقم ${waybill}`,
+          trackingNumber: waybill,
+        });
+        continue;
       }
 
       // 1) Cancel the current carrier shipment(s) before switching.

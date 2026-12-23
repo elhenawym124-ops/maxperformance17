@@ -758,7 +758,7 @@ router.post('/create', verifyToken.authenticateToken, blockCourierMobileToken, a
 router.post('/bulk-dispatch', verifyToken.authenticateToken, blockCourierMobileToken, async (req, res) => {
   try {
     const { companyId } = req.user;
-    const { orderIds, shippingCompanyId, reason } = req.body || {};
+    const { orderIds, shippingCompanyId, reason, allowSwitch } = req.body || {};
     const multiCarrierDispatchService = require('../services/shipping/multiCarrierDispatchService');
     const result = await multiCarrierDispatchService.bulkDispatchOrders({
       companyId,
@@ -766,6 +766,7 @@ router.post('/bulk-dispatch', verifyToken.authenticateToken, blockCourierMobileT
       shippingCompanyId,
       user: req.user,
       reason,
+      allowSwitch: allowSwitch !== false,
     });
     return res.json({ success: true, data: result });
   } catch (error) {
