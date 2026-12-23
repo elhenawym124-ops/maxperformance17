@@ -16,8 +16,6 @@ import {
 interface UseCheckoutOrderStateOptions {
   cartItems: CartItem[];
   isAffiliate: boolean;
-  governorate: string;
-  phone: string;
   searchParamExchangeOrder?: string | null;
   searchParamReturnOrder?: string | null;
 }
@@ -25,8 +23,6 @@ interface UseCheckoutOrderStateOptions {
 export function useCheckoutOrderState({
   cartItems,
   isAffiliate,
-  governorate,
-  phone,
   searchParamExchangeOrder,
   searchParamReturnOrder,
 }: UseCheckoutOrderStateOptions) {
@@ -107,35 +103,6 @@ export function useCheckoutOrderState({
   const totalDiscount = couponDiscount + manualDiscount;
   const grandTotal = subtotal - totalDiscount + shippingCost;
 
-  // Fetch shipping cost when governorate changes
-  useEffect(() => {
-    const fetchShippingCost = async () => {
-      if (!governorate || governorate.length < 2) {
-        setShippingInfo(null);
-        return;
-      }
-
-      try {
-        setLoadingShipping(true);
-        const response = await apiClient.get(
-          `/shipping-zones/find-price?governorate=${encodeURIComponent(governorate)}`,
-        );
-
-        if (response.data.success) {
-          setShippingInfo(response.data.data);
-        }
-      } catch (error) {
-        console.error("Shipping fetch error:", error);
-        setShippingInfo(null);
-      } finally {
-        setLoadingShipping(false);
-      }
-    };
-
-    const timeoutId = setTimeout(fetchShippingCost, 500);
-    return () => clearTimeout(timeoutId);
-  }, [governorate]);
-
   // Apply Coupon
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) {
@@ -191,14 +158,8 @@ export function useCheckoutOrderState({
     setScheduledNotes("");
   };
 
-  // Stock warnings and Policy checks
+  // Stock warnings
   const stockWarnings = cartItems.filter((item) => item.quantity > item.stock);
-  const isExchangeOrReturn = requestType === "exchange" || requestType === "return";
-  const previousOrderRequired = isExchangeOrReturn && (exchangeReturnPolicy?.requirePreviousOrder ?? false);
-  const phoneDigitsCount = phone.replace(/\D/g, "").length;
-  const previousOrderMissing = previousOrderRequired && phoneDigitsCount >= 9 && eligiblePreviousOrders.length === 0;
-  const explicitOrderLinkMissing = previousOrderRequired && Boolean(exchangeReturnPolicy?.requireExplicitOrderLink) && !selectedPreviousOrder;
-  const previousOrderPreventsOrder = previousOrderMissing || explicitOrderLinkMissing;
 
   const selectedOrderObj = useMemo(() => {
     return eligiblePreviousOrders.find(
@@ -255,11 +216,5 @@ export function useCheckoutOrderState({
     handleRemoveCoupon,
     resetOrderState,
     stockWarnings,
-    isExchangeOrReturn,
-    previousOrderRequired,
-    phoneDigitsCount,
-    previousOrderMissing,
-    explicitOrderLinkMissing,
-    previousOrderPreventsOrder,
   };
 }

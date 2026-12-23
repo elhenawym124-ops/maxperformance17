@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -41,8 +41,6 @@ const CheckoutColumn: React.FC<CheckoutColumnProps> = ({
   const orderState = useCheckoutOrderState({
     cartItems,
     isAffiliate,
-    governorate: "", // temporary; will connect with customer governorate below
-    phone: "",
     searchParamExchangeOrder: searchParamExchange,
     searchParamReturnOrder: searchParamReturn,
   });
@@ -60,9 +58,58 @@ const CheckoutColumn: React.FC<CheckoutColumnProps> = ({
     initialWholesaleCustomer,
   });
 
+  // Shipping cost follows the selected customer governorate
+  useEffect(() => {
+    let active = true;
+    const fetchShippingCost = async () => {
+      if (!customer.governorate || customer.governorate.length < 2) {
+        orderState.setShippingInfo(null);
+        return;
+      }
+
+      try {
+        orderState.setLoadingShipping(true);
+        const response = await apiClient.get(
+          `/shipping-zones/find-price?governorate=${encodeURIComponent(customer.governorate)}`,
+        );
+
+        if (active && response.data.success) {
+          orderState.setShippingInfo(response.data.data);
+        }
+      } catch (error) {
+        console.error("Shipping fetch error:", error);
+        if (active) orderState.setShippingInfo(null);
+      } finally {
+        if (active) orderState.setLoadingShipping(false);
+      }
+    };
+
+    const timeoutId = setTimeout(fetchShippingCost, 500);
+    return () => {
+      active = false;
+      clearTimeout(timeoutId);
+    };
+  }, [customer.governorate]);
+
   const blockPreventsOrder =
     Boolean(customer.customerBlock?.blocked) &&
     !(customer.canOverrideBlockedCustomer && customer.allowBlockedCustomerOverride);
+
+  const isExchangeOrReturn =
+    orderState.requestType === "exchange" || orderState.requestType === "return";
+  const phoneDigitsCount = customer.phone.replace(/\D/g, "").length;
+  const previousOrderRequired =
+    isExchangeOrReturn && (orderState.exchangeReturnPolicy?.requirePreviousOrder ?? false);
+  const previousOrderMissing =
+    previousOrderRequired &&
+    phoneDigitsCount >= 9 &&
+    orderState.eligiblePreviousOrders.length === 0;
+  const explicitOrderLinkMissing =
+    previousOrderRequired &&
+    Boolean(orderState.exchangeReturnPolicy?.requireExplicitOrderLink) &&
+    !orderState.selectedPreviousOrder;
+  const previousOrderPreventsOrder =
+    previousOrderMissing || explicitOrderLinkMissing;
 
   const resetAll = () => {
     customer.resetCustomerForm();
@@ -79,13 +126,13 @@ const CheckoutColumn: React.FC<CheckoutColumnProps> = ({
       toast.error(t("manualOrder.k_58"));
       return;
     }
-    if (orderState.previousOrderMissing) {
+    if (previousOrderMissing) {
       toast.error(
         `لا يمكن إنشاء طلب ${orderState.requestType === "return" ? "مرتجع" : "استبدال"}: يتطلب وجود طلب سابق مؤهل لهذا العميل وفقاً لسياسة المتجر.`,
       );
       return;
     }
-    if (orderState.explicitOrderLinkMissing) {
+    if (explicitOrderLinkMissing) {
       toast.error("يرجى اختيار الطلب السابق المرتبط بالاستبدال أو المرتجع.");
       return;
     }
@@ -168,7 +215,7 @@ const CheckoutColumn: React.FC<CheckoutColumnProps> = ({
         returnAmount: orderState.returnAmount
           ? parseFloat(orderState.returnAmount)
           : undefined,
-        ...(orderState.isExchangeOrReturn
+        ...(isExchangeOrReturn
           ? {
               originalOrderId:
                 orderState.selectedPreviousOrder ||
@@ -355,9 +402,9 @@ const CheckoutColumn: React.FC<CheckoutColumnProps> = ({
           notes={customer.notes}
           setNotes={customer.setNotes}
           isEn={isEn}
-          isExchangeOrReturn={orderState.isExchangeOrReturn}
-          phoneDigitsCount={orderState.phoneDigitsCount}
-          previousOrderMissing={orderState.previousOrderMissing}
+          isExchangeOrReturn={isExchangeOrReturn}
+          phoneDigitsCount={phoneDigitsCount}
+          previousOrderMissing={previousOrderMissing}
           eligiblePreviousOrders={orderState.eligiblePreviousOrders}
           exchangeReturnPolicy={orderState.exchangeReturnPolicy}
           selectedPreviousOrder={orderState.selectedPreviousOrder}
@@ -393,9 +440,9 @@ const CheckoutColumn: React.FC<CheckoutColumnProps> = ({
         loadingShipping={orderState.loadingShipping}
         governorate={customer.governorate}
         blockPreventsOrder={blockPreventsOrder}
-        previousOrderMissing={orderState.previousOrderMissing}
-        explicitOrderLinkMissing={orderState.explicitOrderLinkMissing}
-        previousOrderPreventsOrder={orderState.previousOrderPreventsOrder}
+        previousOrderMissing={previousOrderMissing}
+        explicitOrderLinkMissing={explicitOrderLinkMissing}
+        previousOrderPreventsOrder={previousOrderPreventsOrder}
         stockWarnings={orderState.stockWarnings}
         onCreateOrder={handleCreateOrder}
         t={t}

@@ -695,11 +695,18 @@ router.post('/', manualOrderAccess, async (req, res) => {
     }
 
     // 🔄 التحقق من سياسة الاستبدال والاسترجاع (اشتراط وجود طلب سابق)
-    const isExchangeOrReturn =
+    const isExchangeRequest =
       req.body?.requestType === 'exchange' ||
+      String(req.body?.status || '').toUpperCase() === 'EXCHANGED';
+    const isExchangeOrReturn =
+      isExchangeRequest ||
       req.body?.requestType === 'return' ||
-      String(req.body?.status || '').toUpperCase() === 'EXCHANGED' ||
       String(req.body?.status || '').toUpperCase() === 'RETURNED';
+
+    const requestedOriginalRefs = [
+      req.body?.originalOrderId,
+      req.body?.originalOrderNumber,
+    ].filter(Boolean);
 
     let validatedOriginalOrder = null;
     if (isExchangeOrReturn) {
@@ -724,10 +731,9 @@ router.post('/', manualOrderAccess, async (req, res) => {
           });
         }
 
-        const requestedOriginalId = req.body?.originalOrderId || req.body?.originalOrderNumber;
-        if (requestedOriginalId) {
+        if (requestedOriginalRefs.length > 0) {
           validatedOriginalOrder = eligibleOrders.find(
-            o => o.id === requestedOriginalId || o.orderNumber === requestedOriginalId
+            o => requestedOriginalRefs.includes(o.id) || requestedOriginalRefs.includes(o.orderNumber)
           );
           if (!validatedOriginalOrder && policy.requireExplicitOrderLink && !isExchangeRequest) {
             return res.status(400).json({
@@ -738,32 +744,45 @@ router.post('/', manualOrderAccess, async (req, res) => {
           }
         }
 
-        if (!validatedOriginalOrder && !requestedOriginalId) {
+        if (!validatedOriginalOrder && requestedOriginalRefs.length === 0) {
           validatedOriginalOrder = eligibleOrders[0];
         }
+      } else if (isExchangeRequest && requestedOriginalRefs.length === 0) {
+        // الاستبدال مربوط دائماً بطلب أصلي مُسلّم (حارس التسليم)، حتى لو كانت السياسة لا تشترط طلباً سابقاً.
+        const deliveredOrders = await orderService.findEligiblePreviousOrders({
+          companyId: req.user.companyId,
+          customerId: possibleFacebookId ? null : req.body?.customerId,
+          customerPhone: req.body?.customerPhone,
+          policy: {
+            requirePreviousOrder: false,
+            allowedStatuses: ['DELIVERED'],
+            timeLimitDays: 0,
+            requireExplicitOrderLink: false,
+          },
+        });
+        validatedOriginalOrder = deliveredOrders?.[0] || null;
       }
     }
 
     // 🔄 فحص منع استبدال مكرر وحارس التسليم (Task 4b5b8635 & Exchange Guard)
-    const isExchangeRequest =
-      req.body?.requestType === 'exchange' ||
-      String(req.body?.status || '').toUpperCase() === 'EXCHANGED';
-
     let originalOrderRecord = validatedOriginalOrder;
     if (isExchangeRequest) {
-      const targetOrigId = validatedOriginalOrder?.id || req.body?.originalOrderId || null;
-      const targetOrigNum = validatedOriginalOrder?.orderNumber || req.body?.originalOrderNumber || null;
+      const targetRefs = Array.from(new Set([
+        validatedOriginalOrder?.id,
+        validatedOriginalOrder?.orderNumber,
+        ...requestedOriginalRefs,
+      ].filter(Boolean).map(String)));
 
-      let effectiveOrigId = targetOrigId;
-      let effectiveOrigNum = targetOrigNum;
+      let effectiveOrigId = validatedOriginalOrder?.id || null;
+      let effectiveOrigNum = validatedOriginalOrder?.orderNumber || null;
 
-      if (!originalOrderRecord && (effectiveOrigId || effectiveOrigNum)) {
+      if (!originalOrderRecord && targetRefs.length > 0) {
         originalOrderRecord = await getSharedPrismaClient().order.findFirst({
           where: {
             companyId: req.user.companyId,
             OR: [
-              ...(effectiveOrigId ? [{ id: effectiveOrigId }] : []),
-              ...(effectiveOrigNum ? [{ orderNumber: effectiveOrigNum }] : [])
+              ...targetRefs.map(ref => ({ id: ref })),
+              ...targetRefs.map(ref => ({ orderNumber: ref })),
             ]
           },
           select: {
@@ -794,7 +813,9 @@ router.post('/', manualOrderAccess, async (req, res) => {
         return res.status(400).json({
           success: false,
           code: eligibility.code,
-          message: eligibility.message
+          message: eligibility.code === 'ORIGINAL_ORDER_REQUIRED'
+            ? 'لا يمكن إنشاء طلب استبدال: لا يوجد طلب سابق مُسلّم لهذا العميل لربط الاستبدال به.'
+            : eligibility.message
         });
       }
 
@@ -1090,10 +1111,13 @@ router.post('/', manualOrderAccess, async (req, res) => {
       ...(validatedOriginalOrder ? {
         originalOrderId: validatedOriginalOrder.id,
         originalOrderNumber: validatedOriginalOrder.orderNumber,
-      } : (req.body?.originalOrderId ? {
-        originalOrderId: req.body.originalOrderId,
-        originalOrderNumber: req.body.originalOrderNumber || null,
-      } : {})),
+      } : originalOrderRecord ? {
+        originalOrderId: originalOrderRecord.id,
+        originalOrderNumber: originalOrderRecord.orderNumber,
+      } : requestedOriginalRefs.length > 0 ? {
+        originalOrderId: req.body?.originalOrderId || null,
+        originalOrderNumber: req.body?.originalOrderNumber || null,
+      } : {}),
 
       ...(wholesaleCtx && {
         orderSource: 'WHOLESALE',
