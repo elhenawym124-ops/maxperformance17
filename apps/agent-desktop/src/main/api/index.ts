@@ -9,6 +9,7 @@ import type {
   ApprovalRecord,
   AuthState,
   ChatAttachment,
+  ChatFeedback,
   ChatSendResult,
   ChatMode,
   ChatStreamEvent,
@@ -136,9 +137,17 @@ export const api = {
       .then((data) => data as unknown as ChatSendResult);
   },
 
-  sendFeedback(payload: Record<string, unknown>): Promise<unknown> {
-    const agentId = String(payload.agentId || '');
-    return client.request('POST', `${agentPath(agentId)}/chat/feedback`, { body: payload });
+  /** Safe to repeat: the server ignores a second stop while the first one is finishing. */
+  stopChat(agentId: string, sessionId: string): Promise<boolean> {
+    return client
+      .request<Json>('POST', `${agentPath(agentId)}/chat/stop`, { body: { sessionId }, retry: true })
+      .then((data) => data?.stopped === true);
+  },
+
+  sendFeedback({ agentId, ...body }: ChatFeedback): Promise<boolean> {
+    return client
+      .request<Json>('POST', `${agentPath(agentId)}/chat/feedback`, { body })
+      .then((data) => data?.guardrailSaved === true);
   },
 
   async listApprovals(status = 'pending'): Promise<ApprovalRecord[]> {

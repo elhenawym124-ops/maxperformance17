@@ -47,6 +47,9 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     attachments,
     setAttachments,
     sending,
+    stopping,
+    interrupted,
+    checkInterrupted,
     activeToolName,
     decidingId,
     failedText,
@@ -297,7 +300,11 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
             <div className="mx-auto flex max-w-[880px] items-center gap-2 px-1 text-[11px] text-muted-foreground">
               <Loader2 className="size-3.5 animate-spin text-primary" />
               <span>
-                {activeToolName ? `جاري تنفيذ: ${getAgentToolLabel(activeToolName)}…` : "جاري التفكير وتجهيز الرد…"}
+                {stopping
+                  ? "جاري الإيقاف…"
+                  : activeToolName
+                    ? `جاري تنفيذ: ${getAgentToolLabel(activeToolName)}…`
+                    : "جاري التفكير وتجهيز الرد…"}
               </span>
               {elapsed > 0 && <span className="font-mono tabular-nums">({elapsed}s)</span>}
             </div>
@@ -312,6 +319,16 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
               <Button size="sm" variant="outline" className="h-6 gap-1 px-2 text-[11px]" onClick={() => void sendMessage(failedText)}>
                 <RotateCcw className="size-3" />
                 إعادة الإرسال
+              </Button>
+            </div>
+          )}
+
+          {interrupted && !sending && (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/5 px-2.5 py-1.5 text-xs">
+              <span className="truncate text-warning">انقطع الاتصال، وقد يكون الوكيل نفّذ الطلب</span>
+              <Button size="sm" variant="outline" className="h-6 gap-1 px-2 text-[11px]" onClick={() => void checkInterrupted()}>
+                <RotateCcw className="size-3" />
+                تحديث المحادثة
               </Button>
             </div>
           )}
@@ -337,8 +354,9 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
             attachments={attachments}
             setAttachments={setAttachments}
             sending={sending}
+            stopping={stopping}
             onSend={() => void sendMessage()}
-            onStop={stopGeneration}
+            onStop={() => void stopGeneration()}
             inputRef={inputRef}
           />
         </div>

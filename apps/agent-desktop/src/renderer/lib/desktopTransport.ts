@@ -9,6 +9,7 @@ import type {
   ChatStreamEvent,
   ChatStreamRequest,
   ChatTransport,
+  TurnFailure,
 } from '@shared/contract';
 
 /** The renderer's only way out: the contextBridge API exposed by the preload script. */
@@ -25,17 +26,8 @@ function unwrap<T>(result: Result<T>): WithData<T> {
   return result as WithData<T>;
 }
 
-export function abortError(): Error {
-  return Object.assign(new Error('Aborted'), { name: 'AbortError' });
-}
-
-/** A stream the main process could not open as SSE: the hook retries through `send`. */
-export function fallbackError(message: string): Error & { fallback: boolean } {
-  return Object.assign(new Error(message || 'تعذر فتح البث الحي مع الوكيل'), { fallback: true });
-}
-
-function streamFailure(envelope: ChatStreamEndEnvelope): Error {
-  return envelope.fallback ? fallbackError(envelope.error || '') : new Error(envelope.error || 'تعذر إرسال الرسالة للوكيل');
+function streamFailure({ error, fallback, uncertain }: ChatStreamEndEnvelope): TurnFailure {
+  return Object.assign(new Error(error), { fallback, uncertain });
 }
 
 /**
@@ -63,11 +55,15 @@ export const desktopTransport: ChatTransport = {
     return bridge().approvals.decide(request);
   },
 
-  async sendFeedback(payload): Promise<void> {
-    unwrap(await bridge().chat.feedback(payload as unknown as Record<string, string>));
+  async sendFeedback(payload) {
+    return unwrap(await bridge().chat.feedback(payload));
   },
 
-  stream(request: ChatStreamRequest, onEvent: (event: ChatStreamEvent) => void, signal: AbortSignal): Promise<void> {
+  async stopTurn(agentId, sessionId): Promise<boolean> {
+    return unwrap(await bridge().chat.stop(agentId, sessionId)).stopped;
+  },
+
+  stream(request: ChatStreamRequest, onEvent: (event: ChatStreamEvent) => void): Promise<void> {
     const api = bridge();
     return new Promise<void>((resolve, reject) => {
       let requestId = '';
@@ -81,25 +77,13 @@ export const desktopTransport: ChatTransport = {
         if (envelope.error) finish(() => reject(streamFailure(envelope)));
         else finish(() => resolve());
       });
-      const onAbort = () => {
-        if (requestId) void api.chat.streamAbort(requestId);
-        finish(() => reject(abortError()));
-      };
-
       const finish = (settle: () => void) => {
         if (settled) return;
         settled = true;
         offEvent();
         offEnd();
-        signal.removeEventListener('abort', onAbort);
         settle();
       };
-
-      signal.addEventListener('abort', onAbort, { once: true });
-      if (signal.aborted) {
-        onAbort();
-        return;
-      }
 
       api.chat
         .streamStart(request)

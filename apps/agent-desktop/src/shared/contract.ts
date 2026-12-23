@@ -102,7 +102,7 @@ export interface ChatStreamRequest {
 /** SSE frames emitted by the backend stream endpoint. Unknown types pass through. */
 export type ChatStreamEvent =
   | { type: 'session_ready'; sessionId: string; mode?: ChatMode }
-  | { type: 'run_started' }
+  | { type: 'run_started'; thread_id?: string }
   | { type: 'tool_call_start'; tool: string; call_id?: string }
   | { type: 'tool_call_end'; call_id?: string; tool?: string; status?: string }
   | { type: 'text_delta'; delta: string; replace?: boolean }
@@ -110,6 +110,23 @@ export type ChatStreamEvent =
   | { type: 'run_finished'; reply?: string; tool_calls?: unknown[]; status?: string; error?: string }
   | { type: 'run_error'; error: string }
   | { type: 'unknown'; event: string; data: Record<string, unknown> };
+
+/** POST /ai-sandbox/agents/:agentId/chat/feedback */
+export interface ChatFeedback {
+  agentId: string;
+  rating: 'up' | 'down';
+  userPrompt?: string;
+  agentReply?: string;
+  correction?: string;
+}
+
+/** Why a turn could not be streamed, and what that says about sending it again. */
+export interface TurnFailure extends Error {
+  /** The stream route does not exist on this server: the non-stream route is safe to use. */
+  fallback?: boolean;
+  /** The agent may already be working on the message: sending it again could run it twice. */
+  uncertain?: boolean;
+}
 
 export interface ApprovalDraftDto {
   id: string;
@@ -125,6 +142,7 @@ export interface ChatSendResult {
   status?: string;
   error?: string;
   message?: string;
+  code?: string;
   drafts?: ApprovalDraftDto[];
 }
 
@@ -165,19 +183,12 @@ export interface ChatTransport {
   deleteSession(agentId: string, sessionId: string): Promise<void>;
   listPendingApprovals(): Promise<ApprovalRecord[]>;
   decideApproval(request: ApprovalDecisionRequest): Promise<ApprovalDecision>;
-  sendFeedback(payload: {
-    agentId: string;
-    sessionId: string | null | undefined;
-    messageId: string;
-    rating: 'up' | 'down';
-    comment?: string;
-  }): Promise<void>;
-  /** Streams one turn. Resolves when the stream ends; rejects with Error otherwise. */
-  stream(
-    request: ChatStreamRequest,
-    onEvent: (event: ChatStreamEvent) => void,
-    signal: AbortSignal,
-  ): Promise<void>;
+  /** `guardrailSaved` says whether a correction really became a permanent rule. */
+  sendFeedback(payload: ChatFeedback): Promise<{ guardrailSaved: boolean }>;
+  /** Streams one turn. Resolves when the stream ends; rejects with a `TurnFailure` otherwise. */
+  stream(request: ChatStreamRequest, onEvent: (event: ChatStreamEvent) => void): Promise<void>;
+  /** Stops the agent itself; its open stream then ends with status "stopped". False = nothing was running. */
+  stopTurn(agentId: string, sessionId: string): Promise<boolean>;
   send(request: ChatStreamRequest): Promise<ChatSendResult>;
 }
 
@@ -212,7 +223,7 @@ export const IPC = {
   AGENTS_SESSION_DELETE: 'agents:sessions:delete',
 
   CHAT_STREAM_START: 'chat:stream:start',
-  CHAT_STREAM_ABORT: 'chat:stream:abort',
+  CHAT_STOP: 'chat:stop',
   CHAT_SEND: 'chat:send',
   CHAT_FEEDBACK: 'chat:feedback',
 
@@ -253,8 +264,9 @@ export interface ChatStreamEndEnvelope {
   requestId: string;
   error?: string;
   code?: string;
-  /** The server answered with plain JSON: retry through the non-stream route. */
+  /** See `TurnFailure`. */
   fallback?: boolean;
+  uncertain?: boolean;
 }
 
 /** Emitted by the main-process watcher; `count` is the number of approvals waiting for the user. */

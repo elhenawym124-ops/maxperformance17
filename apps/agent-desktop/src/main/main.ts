@@ -1,6 +1,6 @@
 import { app, BrowserWindow, globalShortcut } from 'electron';
 import { initStore, session, settings } from './store';
-import { createMainWindow, focusMainWindow, markQuitting, sendToRenderer, toggleMainWindow } from './window';
+import { createMainWindow, focusMainWindow, markQuitting, registerToggleShortcut, sendToRenderer } from './window';
 import { createTray } from './tray';
 import { initAutoUpdater } from './updater';
 import { abortAllStreams, registerIpcHandlers } from './ipc';
@@ -23,7 +23,9 @@ if (!gotTheLock) {
     registerIpcHandlers();
     createMainWindow();
     createTray();
-    registerGlobalShortcut();
+    if (!registerToggleShortcut(settings.get().globalShortcut)) {
+      console.warn('[Shortcuts] could not register the show/hide shortcut');
+    }
     initAutoUpdater();
 
     if (session.isAuthenticated) startApprovalWatcher();
@@ -43,22 +45,7 @@ if (!gotTheLock) {
   app.on('before-quit', () => markQuitting());
 }
 
-function registerGlobalShortcut(): void {
-  try {
-    const accelerator = settings.get().globalShortcut;
-    globalShortcut.register(accelerator, () => toggleMainWindow());
-  } catch (err) {
-    console.warn('[Shortcuts] could not register the global shortcut:', (err as Error).message);
-  }
-}
-
 bus.on('quit', () => app.quit());
-
-// The user changed the hotkey in settings: swap the registered accelerator.
-bus.on('shortcut-changed', () => {
-  globalShortcut.unregisterAll();
-  registerGlobalShortcut();
-});
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();

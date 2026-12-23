@@ -74,7 +74,7 @@ export function toChatStreamEvent(frame: SseFrame): ChatStreamEvent | null {
         ...(record.mode ? { mode: record.mode as 'manager' | 'customer_preview' } : {}),
       };
     case 'run_started':
-      return { type };
+      return { type, ...(record.thread_id ? { thread_id: String(record.thread_id) } : {}) };
     case 'tool_call_start':
       return {
         type,

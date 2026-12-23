@@ -20,10 +20,8 @@ function trayTooltip(): string {
 export function createTray(): void {
   if (tray) return;
 
-  let icon = nativeImage.createFromPath(path.join(__dirname, '../../assets/icon.ico'));
-  if (icon.isEmpty()) icon = nativeImage.createEmpty();
-
-  tray = new Tray(icon);
+  // Compiled to dist/main/main, three levels below the app root that holds assets/.
+  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, '../../../assets/icon.ico')));
   tray.setToolTip(trayTooltip());
   tray.setContextMenu(
     Menu.buildFromTemplate([

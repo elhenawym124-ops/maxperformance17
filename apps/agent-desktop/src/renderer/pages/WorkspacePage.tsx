@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bot, ExternalLink } from 'lucide-react';
+import { toast } from 'sonner';
 import type { AgentRecord, AuthUser, CompanyBranding } from '@shared/contract';
-import { AgentChatPanel, relativeAr, useAgentChat } from '@/components/chat';
+import { AgentChatPanel, approvalBelongsTo, relativeAr, useAgentChat } from '@/components/chat';
 import type { AgentChatController, SessionListProps, UnifiedChatSession } from '@/components/chat';
 import { CommandPalette } from '@/components/shell/CommandPalette';
 import type { PaletteItem } from '@/components/shell/CommandPalette';
@@ -38,7 +39,10 @@ const AgentWorkspace: React.FC<{
     storagePrefix: `agent-studio:${userId}`,
   });
 
-  const { sessions, activeId, historyReady, applySession, newSession, renameSession, deleteSession } = chat;
+  const { sessions, activeId, historyReady, applySession, newSession, renameSession, deleteSession, reloadPending } = chat;
+  // An approval can be raised or decided anywhere (WhatsApp, the web): keep the cards current.
+  useEffect(() => bridge().approvals.onChanged(() => void reloadPending()), [reloadPending]);
+
   // The parent stores a snapshot; keep its identity out of the deps so this never loops.
   const reportRef = useRef(onSnapshot);
   reportRef.current = onSnapshot;
@@ -83,7 +87,6 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [pendingApprovals, setPendingApprovals] = useState(0);
   const [online, setOnline] = useState(navigator.onLine);
   const [snapshot, setSnapshot] = useState<ChatSnapshot | null>(null);
-  const panelRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const setFromNavigator = () => setOnline(navigator.onLine);
@@ -121,17 +124,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     };
   }, [api]);
 
-  useEffect(() => {
-    const offApprovals = api.approvals.onChanged((payload) => setPendingApprovals(payload.count));
-    // A toast click means "take me to what needs a decision": show the active agent's approval cards.
-    const offClick = api.os.onNotificationClicked(() => {
-      panelRef.current?.scrollIntoView({ block: 'end' });
-    });
-    return () => {
-      offApprovals();
-      offClick();
-    };
-  }, [api]);
+  useEffect(() => api.approvals.onChanged((payload) => setPendingApprovals(payload.count)), [api]);
 
   const activeAgent = useMemo(
     () => agents.find((agent) => agent.id === activeAgentId) || agents[0] || null,
@@ -141,6 +134,25 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   useEffect(() => {
     if (activeAgent) localStorage.setItem(lastAgentKey(user.id), activeAgent.id);
   }, [activeAgent, user.id]);
+
+  /** Takes the user to a chat that shows a waiting approval; ones no agent owns are decided on the platform. */
+  const openApprovals = useCallback(async () => {
+    const result = await api.approvals.list('pending');
+    if (!result.success) {
+      toast.error(result.error);
+      return;
+    }
+    const waitingIn = (agent: AgentRecord) => result.approvals.some((row) => approvalBelongsTo(row, agent.id));
+    if (result.approvals.length === 0) toast.info('لا توجد موافقات بانتظارك');
+    else if (activeAgent && waitingIn(activeAgent)) return;
+    else {
+      const next = agents.find(waitingIn);
+      if (next) setActiveAgentId(next.id);
+      else void api.os.openExternal(`${app.serverUrl}/admin/agent-approvals`);
+    }
+  }, [activeAgent, agents, api, app.serverUrl]);
+
+  useEffect(() => api.os.onNotificationClicked(() => void openApprovals()), [api, openApprovals]);
 
   const onSnapshot = useCallback((next: ChatSnapshot) => setSnapshot(next), []);
 
@@ -188,7 +200,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           void app.updateSettings({ theme: theme === 'dark' ? 'light' : 'dark' })
         }
         onOpenSearch={onPaletteOpen}
-        onOpenApprovals={() => panelRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })}
+        onOpenApprovals={() => void openApprovals()}
       />
 
       <div className="flex min-h-0 flex-1">
@@ -211,7 +223,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           onLogout={() => void app.logout()}
         />
 
-        <main ref={panelRef} className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
           {agentsLoading ? (
             <p role="status" className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
               جارٍ تحميل وكلاء شركتك…

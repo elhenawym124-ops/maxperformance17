@@ -25,6 +25,7 @@ interface UnifiedChatComposerProps {
   attachments: UnifiedAttachment[];
   setAttachments: React.Dispatch<React.SetStateAction<UnifiedAttachment[]>>;
   sending: boolean;
+  stopping?: boolean;
   onSend: () => void;
   onStop: () => void;
   inputRef?: React.RefObject<HTMLTextAreaElement>;
@@ -51,6 +52,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   attachments,
   setAttachments,
   sending,
+  stopping = false,
   onSend,
   onStop,
   inputRef,
@@ -303,9 +305,10 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
             variant="destructive"
             className="h-8 gap-1.5 px-3 text-xs active:scale-[0.97]"
             onClick={onStop}
+            disabled={stopping}
           >
             <Square className="size-3 fill-current" />
-            إيقاف
+            {stopping ? "جاري الإيقاف…" : "إيقاف"}
           </Button>
         ) : (
           <Button

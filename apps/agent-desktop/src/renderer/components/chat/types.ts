@@ -33,6 +33,8 @@ export interface UnifiedApprovalDraft {
   id: string;
   tool: string;
   args: Record<string, unknown>;
+  /** The conversation that raised it, when it was raised here: its history gets the outcome. */
+  threadId?: string | null;
 }
 
 export interface UnifiedInstructionSnapshot {

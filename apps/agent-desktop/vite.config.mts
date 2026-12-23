@@ -35,8 +35,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: [path.resolve(__dirname, 'src/renderer/test/setup.ts')],
-    // Globs are relative to `root` (src/renderer); shared code is tested from its own folder.
-    include: ['**/*.test.{ts,tsx}', '../shared/**/*.test.ts'],
+    // Globs are relative to `root` (src/renderer); shared and main code is tested from its own folder.
+    include: ['**/*.test.{ts,tsx}', '../shared/**/*.test.ts', '../main/**/*.test.ts'],
     css: false,
     pool: 'threads',
   },

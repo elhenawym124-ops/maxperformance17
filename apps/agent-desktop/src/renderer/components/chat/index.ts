@@ -1,4 +1,4 @@
-export { useAgentChat } from "./useAgentChat";
+export { approvalBelongsTo, useAgentChat } from "./useAgentChat";
 export type { AgentChatController, UseAgentChatOptions } from "./useAgentChat";
 export { AgentChatPanel } from "./AgentChatPanel";
 export type { AgentChatPanelProps } from "./AgentChatPanel";

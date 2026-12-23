@@ -7,6 +7,7 @@ import type {
   ApprovalRecord,
   ApprovalsChangedPayload,
   AuthState,
+  ChatFeedback,
   ChatSendResult,
   ChatStreamEndEnvelope,
   ChatStreamEventEnvelope,
@@ -39,7 +40,7 @@ export interface ElectronAPI {
   };
   settings: {
     get(): Promise<AppSettings>;
-    set(patch: Partial<AppSettings>): Promise<AppSettings>;
+    set(patch: Partial<AppSettings>): Promise<AppSettings | { success: false; error: string }>;
   };
   auth: {
     login(payload: LoginPayload): Promise<LoginResult>;
@@ -55,9 +56,9 @@ export interface ElectronAPI {
   };
   chat: {
     streamStart(request: ChatStreamRequest): Promise<Result<{ requestId: string }>>;
-    streamAbort(requestId: string): Promise<void>;
-    send(request: ChatStreamRequest): Promise<ChatSendResult & { code?: string }>;
-    feedback(payload: Record<string, unknown>): Promise<Result<Record<string, never>>>;
+    stop(agentId: string, sessionId: string): Promise<Result<{ stopped: boolean }>>;
+    send(request: ChatStreamRequest): Promise<ChatSendResult>;
+    feedback(payload: ChatFeedback): Promise<Result<{ guardrailSaved: boolean }>>;
     onEvent(callback: (envelope: ChatStreamEventEnvelope) => void): Unsubscribe;
     onEnd(callback: (envelope: ChatStreamEndEnvelope) => void): Unsubscribe;
   };

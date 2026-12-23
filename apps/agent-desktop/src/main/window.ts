@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, globalShortcut, shell } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import { session, settings } from './store';
@@ -61,7 +61,8 @@ export function createMainWindow(): BrowserWindow {
     return { action: 'deny' };
   });
   windowRef.webContents.on('will-navigate', (event, url) => {
-    if (url.startsWith('file://')) return;
+    if (url === windowRef.webContents.getURL()) return; // a reload
+    // Includes file:// — a page dropped on the window would otherwise inherit the bridge.
     event.preventDefault();
     if (isAllowedExternalUrl(url)) void shell.openExternal(url);
   });
@@ -109,6 +110,21 @@ export function toggleMainWindow(): void {
   if (!windowRef) return;
   if (windowRef.isVisible() && windowRef.isFocused()) windowRef.hide();
   else focusMainWindow();
+}
+
+let toggleShortcut = '';
+
+/** Claims the show/hide hotkey. When it is invalid or taken, the previous one stays in place. */
+export function registerToggleShortcut(accelerator: string): boolean {
+  if (accelerator === toggleShortcut) return true;
+  try {
+    if (!globalShortcut.register(accelerator, toggleMainWindow)) return false;
+  } catch {
+    return false;
+  }
+  if (toggleShortcut) globalShortcut.unregister(toggleShortcut);
+  toggleShortcut = accelerator;
+  return true;
 }
 
 export function sendToRenderer(channel: string, payload?: unknown): void {

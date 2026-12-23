@@ -5,16 +5,16 @@ import { session, settings } from './store';
 import { getAppVersion } from './version';
 import { getPlatform } from './device';
 import { checkForUpdates, quitAndInstall } from './updater';
-import { getMainWindow, isAllowedExternalUrl, sendToRenderer } from './window';
+import { getMainWindow, isAllowedExternalUrl, registerToggleShortcut, sendToRenderer } from './window';
 import { notify } from './notifier';
 import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from './watcher';
 import { refreshTrayLabel } from './tray';
-import { bus } from './bus';
 import type { NotifyPayload } from '../shared/bridge';
 import { IPC, IPC_EVENTS } from '../shared/contract';
 import type {
   AppSettings,
   ApprovalDecisionRequest,
+  ChatFeedback,
   ChatStreamEvent,
   ChatStreamRequest,
   LoginPayload,
@@ -62,7 +62,8 @@ function startStream(request: ChatStreamRequest): { success: boolean; requestId:
         requestId,
         error: apiError.message,
         code: apiError.code,
-        ...(apiError.fallback ? { fallback: true } : {}),
+        fallback: apiError.fallback,
+        uncertain: apiError.uncertain,
       });
     } finally {
       activeStreams.delete(requestId);
@@ -85,11 +86,13 @@ export function registerIpcHandlers(): void {
 
   handle(IPC.SETTINGS_GET, () => settings.get());
   handle(IPC.SETTINGS_SET, (patch: Partial<AppSettings>) => {
+    if (patch?.globalShortcut && !registerToggleShortcut(patch.globalShortcut)) {
+      throw new Error('الاختصار غير صالح أو محجوز لبرنامج آخر');
+    }
     const next = settings.set(patch ?? {});
     if (patch && 'launchAtLogin' in patch) {
       app.setLoginItemSettings({ openAtLogin: Boolean(patch.launchAtLogin) });
     }
-    if (patch && patch.globalShortcut) bus.emit('shortcut-changed');
     return next;
   });
 
@@ -120,18 +123,18 @@ export function registerIpcHandlers(): void {
   });
 
   handle(IPC.CHAT_STREAM_START, (request: ChatStreamRequest) => startStream(request));
-  handle(IPC.CHAT_STREAM_ABORT, (requestId: string) => {
-    activeStreams.get(String(requestId))?.abort();
-    return { success: true };
-  });
+  handle(IPC.CHAT_STOP, async (agentId: string, sessionId: string) => ({
+    success: true,
+    stopped: await api.stopChat(String(agentId), String(sessionId)),
+  }));
   handle(IPC.CHAT_SEND, async (request: ChatStreamRequest) => {
     const result = await api.sendChat(request);
     return { ...result, success: result?.success !== false };
   });
-  handle(IPC.CHAT_FEEDBACK, async (payload: Record<string, unknown>) => {
-    await api.sendFeedback(payload ?? {});
-    return { success: true };
-  });
+  handle(IPC.CHAT_FEEDBACK, async (payload: ChatFeedback) => ({
+    success: true,
+    guardrailSaved: await api.sendFeedback(payload),
+  }));
 
   handle(IPC.APPROVALS_LIST, async (status?: string) => ({
     success: true,

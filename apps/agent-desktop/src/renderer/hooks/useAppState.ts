@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import type { AppSettings, AuthUser, CompanyBranding, LoginPayload, LoginResult } from '@shared/contract';
 import { bridge } from '../lib/desktopTransport';
 
@@ -90,7 +91,9 @@ export function useAppState(): AppState {
   }, []);
 
   const updateSettings = useCallback(async (patch: Partial<AppSettings>) => {
-    setSettings(await bridge().settings.set(patch));
+    const next = await bridge().settings.set(patch);
+    if ('success' in next) toast.error(next.error);
+    else setSettings(next);
   }, []);
 
   return {

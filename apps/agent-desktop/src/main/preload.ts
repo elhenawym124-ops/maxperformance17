@@ -34,7 +34,7 @@ const electronAPI: ElectronAPI = {
   },
   chat: {
     streamStart: (request) => invoke(IPC.CHAT_STREAM_START, request),
-    streamAbort: (requestId) => invoke(IPC.CHAT_STREAM_ABORT, requestId),
+    stop: (agentId, sessionId) => invoke(IPC.CHAT_STOP, agentId, sessionId),
     send: (request) => invoke(IPC.CHAT_SEND, request),
     feedback: (payload) => invoke(IPC.CHAT_FEEDBACK, payload),
     onEvent: (callback) => subscribe(IPC_EVENTS.CHAT_STREAM_EVENT, callback),

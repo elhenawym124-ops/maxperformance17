@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { useAgentChat } from "./useAgentChat";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { approvalBelongsTo, useAgentChat } from "./useAgentChat";
 import type { AgentChatSession, ChatStreamEvent, ChatTransport } from "@shared/contract";
 
 const sessions: AgentChatSession[] = [
@@ -25,16 +25,19 @@ const sessions: AgentChatSession[] = [
   },
 ];
 
-/** A stream the test drives by hand: emit frames, then end it (or abort it). */
+beforeEach(() => localStorage.clear());
+
+/** A stream the test drives by hand: emit frames, then end it or cut it. */
 function controllableStream() {
   let emit: ((event: ChatStreamEvent) => void) | null = null;
   let finish: (() => void) | null = null;
+  let cut: ((error: Error) => void) | null = null;
   const stream = vi.fn(
-    (_request: unknown, onEvent: (event: ChatStreamEvent) => void, signal: AbortSignal) =>
-      new Promise<void>((resolve) => {
+    (_request: unknown, onEvent: (event: ChatStreamEvent) => void) =>
+      new Promise<void>((resolve, reject) => {
         emit = onEvent;
         finish = resolve;
-        signal.addEventListener("abort", () => resolve());
+        cut = reject;
       }),
   );
   return {
@@ -49,6 +52,11 @@ function controllableStream() {
         finish?.();
       });
     },
+    cut: async (flags: { fallback?: boolean; uncertain?: boolean } = {}) => {
+      await act(async () => {
+        cut?.(Object.assign(new Error("net::ERR_CONNECTION_RESET"), flags));
+      });
+    },
   };
 }
 
@@ -59,7 +67,8 @@ function makeTransport(control: ReturnType<typeof controllableStream>): ChatTran
     deleteSession: vi.fn(async () => {}),
     listPendingApprovals: vi.fn(async () => []),
     decideApproval: vi.fn(async () => ({ success: true })),
-    sendFeedback: vi.fn(async () => {}),
+    sendFeedback: vi.fn(async () => ({ guardrailSaved: true })),
+    stopTurn: vi.fn(async () => true),
     stream: control.stream,
     send: vi.fn(async () => ({ success: true, reply: "رد بديل", sessionId: "s-new" })),
   };
@@ -121,21 +130,198 @@ describe("useAgentChat", () => {
     expect(lastAgentMessage(hook).text).toBe("وجدت ٣ أوردرات");
   });
 
-  it("stop() aborts the turn and ignores late frames", async () => {
+  it("stop() stops the agent on the server and waits for its last word", async () => {
+    const control = controllableStream();
+    const transport = makeTransport(control);
+    const hook = await mount(transport);
+
+    send(hook, "غيّر السعر");
+    await control.emit({ type: "session_ready", sessionId: "s-1" });
+    await control.emit({ type: "run_started", thread_id: "s-1" });
+    await act(async () => hook.result.current.stop());
+
+    expect(transport.stopTurn).toHaveBeenCalledExactlyOnceWith("agent-1", "s-1");
+    expect(hook.result.current.stopping).toBe(true);
+    expect(hook.result.current.sending).toBe(true);
+
+    await control.emit({ type: "run_finished", reply: "تم إيقاف الرد.", status: "stopped" });
+    await control.end();
+    expect(lastAgentMessage(hook).text).toBe("تم إيقاف الرد.");
+    expect(hook.result.current.stopping).toBe(false);
+    expect(hook.result.current.sending).toBe(false);
+  });
+
+  it("a stop pressed before the turn starts is sent as soon as it does", async () => {
+    const control = controllableStream();
+    const transport = makeTransport(control);
+    const hook = await mount(transport);
+
+    send(hook, "اكتب");
+    await act(async () => hook.result.current.stop());
+    expect(transport.stopTurn).not.toHaveBeenCalled();
+    await control.emit({ type: "run_started", thread_id: "s-9" });
+    expect(transport.stopTurn).toHaveBeenCalledExactlyOnceWith("agent-1", "s-9");
+  });
+
+  it("a failed stop can be pressed again", async () => {
+    const control = controllableStream();
+    const transport = makeTransport(control);
+    transport.stopTurn = vi.fn().mockRejectedValueOnce(new Error("502")).mockResolvedValue(true);
+    const hook = await mount(transport);
+
+    send(hook, "اكتب");
+    await control.emit({ type: "run_started", thread_id: "s-1" });
+    await act(async () => hook.result.current.stop());
+    expect(hook.result.current.stopping).toBe(false);
+    await act(async () => hook.result.current.stop());
+    expect(transport.stopTurn).toHaveBeenCalledTimes(2);
+  });
+
+  it("a turn cut after it started is checked, never offered as a resend", async () => {
+    const control = controllableStream();
+    const transport = makeTransport(control);
+    const hook = await mount(transport);
+
+    send(hook, "سؤال جديد");
+    await control.emit({ type: "session_ready", sessionId: "s-1" });
+    await control.emit({ type: "text_delta", delta: "جزء" });
+    await control.cut();
+
+    expect(transport.send).not.toHaveBeenCalled();
+    expect(hook.result.current.failedText).toBeNull();
+    expect(hook.result.current.interrupted).toBe(true);
+    expect(lastAgentMessage(hook).text).toContain("جزء");
+
+    // The agent finished on the server meanwhile: the check shows its reply.
+    const answered = {
+      ...sessions[0],
+      messages: [
+        ...sessions[0].messages,
+        { id: "m-8", role: "user" as const, text: "سؤال جديد", createdAt: null },
+        { id: "m-9", role: "agent" as const, text: "الرد الكامل", createdAt: null },
+      ],
+    };
+    vi.mocked(transport.listSessions).mockResolvedValue([answered, sessions[1]]);
+    await act(async () => hook.result.current.checkInterrupted());
+    expect(lastAgentMessage(hook).text).toBe("الرد الكامل");
+    expect(hook.result.current.interrupted).toBe(false);
+  });
+
+  it("offers the resend once the server shows the message never arrived", async () => {
     const control = controllableStream();
     const hook = await mount(makeTransport(control));
 
-    send(hook, "اكتب");
-    await control.emit({ type: "text_delta", delta: "جزء أول" });
-    act(() => {
-      hook.result.current.stop();
-    });
-    expect(hook.result.current.sending).toBe(false);
+    send(hook, "لم تصل");
+    await control.cut({ uncertain: true });
+    expect(hook.result.current.interrupted).toBe(true);
+    await act(async () => hook.result.current.checkInterrupted());
+    expect(hook.result.current.interrupted).toBe(false);
+    expect(hook.result.current.failedText).toBe("لم تصل");
+  });
 
-    await control.emit({ type: "text_delta", delta: " متأخر" });
-    expect(lastAgentMessage(hook).text).toBe("جزء أول");
+  it("offers the resend at once when the message never left the machine", async () => {
+    const control = controllableStream();
+    const hook = await mount(makeTransport(control));
+
+    send(hook, "بدون إنترنت");
+    await control.cut();
+    expect(hook.result.current.failedText).toBe("بدون إنترنت");
+    expect(hook.result.current.interrupted).toBe(false);
+    expect(lastAgentMessage(hook).text).toBe("تعذر إرسال الرسالة للوكيل");
+  });
+
+  it("opening another conversation mid-turn never redirects the next message", async () => {
+    const control = controllableStream();
+    const transport = makeTransport(control);
+    const hook = await mount(transport);
+
+    act(() => hook.result.current.newSession());
+    send(hook, "محادثة جديدة");
+    act(() => hook.result.current.selectSession(sessions[1]));
+    await control.emit({ type: "session_ready", sessionId: "s-new" });
+    expect(hook.result.current.activeId).toBe("s-2");
+    await control.emit({ type: "run_error", error: "الوكيل مشغول" });
     await control.end();
-    expect(lastAgentMessage(hook).text).toBe("جزء أول");
+    expect(hook.result.current.failedText).toBeNull();
+
+    send(hook, "رد على الثانية");
+    expect(control.stream).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sessionId: "s-2", message: "رد على الثانية" }),
+      expect.any(Function),
+    );
+  });
+
+  it("shows the finished reply when the user left the conversation and came back", async () => {
+    const control = controllableStream();
+    const transport = makeTransport(control);
+    const hook = await mount(transport);
+
+    send(hook, "سؤال");
+    await control.emit({ type: "session_ready", sessionId: "s-1" });
+    act(() => hook.result.current.selectSession(sessions[1]));
+    act(() => hook.result.current.selectSession(sessions[0]));
+    vi.mocked(transport.listSessions).mockResolvedValue([
+      { ...sessions[0], messages: [{ id: "m-9", role: "agent", text: "الرد النهائي", createdAt: null }] },
+    ]);
+    await control.emit({ type: "run_finished", reply: "الرد النهائي", status: "ok" });
+    await control.end();
+    await waitFor(() => expect(lastAgentMessage(hook)?.text).toBe("الرد النهائي"));
+  });
+
+  it("sends a correction as the rule it becomes, and says when it was not saved", async () => {
+    const control = controllableStream();
+    const transport = makeTransport(control);
+    const hook = await mount(transport);
+
+    let saved: boolean | undefined;
+    await act(async () => {
+      saved = await hook.result.current.sendFeedback("m-2", "down", "راجع السعر أولًا");
+    });
+    expect(saved).toBe(true);
+    expect(transport.sendFeedback).toHaveBeenCalledWith({
+      agentId: "agent-1",
+      rating: "down",
+      userPrompt: "مرحبا",
+      agentReply: "أهلاً بك",
+      correction: "راجع السعر أولًا",
+    });
+
+    vi.mocked(transport.sendFeedback).mockResolvedValue({ guardrailSaved: false });
+    await act(async () => {
+      saved = await hook.result.current.sendFeedback("m-2", "down", "راجع السعر أولًا");
+    });
+    expect(saved).toBe(false);
+  });
+
+  it("picks up approvals raised while the chat is open", async () => {
+    const control = controllableStream();
+    const transport = makeTransport(control);
+    const hook = await mount(transport);
+    vi.mocked(transport.listPendingApprovals).mockResolvedValue([
+      { id: "d-1", tool: "", action_type: "product_update_price", agentId: "agent-1" },
+      { id: "d-2", tool: "", action_type: "product_update_price", agentId: "agent-2" },
+    ]);
+
+    await act(async () => hook.result.current.reloadPending());
+    expect(hook.result.current.pending.map((item) => item.id)).toEqual(["d-1"]);
+    expect(approvalBelongsTo({ id: "d-3", tool: "", action_type: "order_cancel" }, "agent-1")).toBe(false);
+  });
+
+  it("records a decision in the conversation that raised it", async () => {
+    const control = controllableStream();
+    const transport = makeTransport(control);
+    const hook = await mount(transport);
+
+    send(hook, "غيّر السعر");
+    await control.emit({ type: "session_ready", sessionId: "s-1" });
+    await control.emit({ type: "approval_required", draft_id: "d-1", action_type: "product_update_price" });
+    await control.emit({ type: "run_finished", reply: "مستني موافقتك", status: "awaiting_approval" });
+    await control.end();
+    act(() => hook.result.current.selectSession(sessions[1]));
+    await act(async () => {
+      await hook.result.current.decideApproval(hook.result.current.pending[0], true);
+    });
+    expect(transport.decideApproval).toHaveBeenCalledWith(expect.objectContaining({ id: "d-1", threadId: "s-1" }));
   });
 
   it("surfaces run_error as an error message", async () => {

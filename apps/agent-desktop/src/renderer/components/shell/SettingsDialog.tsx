@@ -124,7 +124,6 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
               type="text"
               value={shortcut}
               onChange={(event) => setShortcut(event.target.value)}
-              onBlur={() => setShortcut(app.settings.globalShortcut)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && shortcut.trim()) void app.updateSettings({ globalShortcut: shortcut.trim() });
               }}

@@ -15,8 +15,9 @@ export class ApiError extends Error {
     message: string,
     readonly status = 0,
     readonly code?: string,
-    /** True when a stream request came back as plain JSON and the non-stream route should be used. */
+    /** See `TurnFailure` in the contract. */
     readonly fallback = false,
+    readonly uncertain = false,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -74,6 +75,9 @@ export interface RequestOptions {
 }
 
 const NETWORK_RETRY_DELAYS_MS = [500, 1500];
+
+/** Chromium errors raised before a request leaves this machine, so sending it again is safe. */
+const NEVER_SENT = /ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|CONNECTION_REFUSED|ADDRESS_UNREACHABLE|PROXY_CONNECTION_FAILED|CERT_)/;
 
 /** Repeats a request that never got an answer; anything the server rejected is returned as is. */
 async function withNetworkRetry<T>(run: () => Promise<T>, delays: readonly number[] = NETWORK_RETRY_DELAYS_MS): Promise<T> {
@@ -160,12 +164,16 @@ export class ApiClient {
     return this.refreshing;
   }
 
-  /**
-   * Streams one chat turn as SSE. Throws ApiError with `fallback = true` when the server answered
-   * with plain JSON instead of an event stream, so the caller can use the non-stream route.
-   */
+  /** Streams one chat turn as SSE. Its errors say whether the agent may already have the message. */
   async stream(path: string, body: unknown, onEvent: (event: ChatStreamEvent) => void, signal: AbortSignal): Promise<void> {
-    const response = await this.openEventStream(path, body, signal);
+    let response: Response;
+    try {
+      response = await this.openEventStream(path, body, signal);
+    } catch (err) {
+      if (signal.aborted) return;
+      const neverSent = NEVER_SENT.test(String((err as Error)?.message));
+      throw new ApiError('تعذر الاتصال بالخادم', 0, undefined, false, !neverSent);
+    }
     const contentType = response.headers.get('content-type') || '';
     if (!response.ok || !response.body || !contentType.includes('text/event-stream')) {
       const text = await response.text().catch(() => '');
@@ -175,8 +183,11 @@ export class ApiClient {
       } catch {
         parsed = null;
       }
-      const message = pickMessage(parsed, text.slice(0, 300) || 'تعذر فتح البث الحي مع الوكيل');
-      throw new ApiError(message, response.status, pickCode(parsed), true);
+      const code = pickCode(parsed);
+      // Without a code the answer is not from our backend: a missing route never ran the turn, a gateway error might have.
+      const routeMissing = !code && (response.status === 404 || response.status === 405);
+      const gatewayError = !code && !routeMissing && (response.ok || response.status >= 500);
+      throw new ApiError(pickMessage(parsed, 'تعذر فتح البث الحي مع الوكيل'), response.status, code, routeMissing, gatewayError);
     }
 
     const reader = response.body.getReader();
@@ -196,9 +207,9 @@ export class ApiClient {
       const tail = parser.flush();
       if (tail) emit(tail);
     } catch (err) {
-      // The user pressed stop: the aborted request is a normal end, not a failure.
+      // Signed out or quitting: the aborted request is a normal end, not a failure.
       if (signal.aborted) return;
-      throw toApiError(err);
+      throw new ApiError('انقطع الاتصال بالخادم', 0, undefined, false, true);
     } finally {
       reader.releaseLock();
     }

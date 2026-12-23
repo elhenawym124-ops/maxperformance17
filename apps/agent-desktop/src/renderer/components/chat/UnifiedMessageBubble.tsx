@@ -35,7 +35,7 @@ interface UnifiedMessageBubbleProps {
   agentName: string;
   isLastAgentMessage?: boolean;
   onQuickAction?: (prompt: string) => void;
-  onFeedback?: (messageId: string, rating: "up" | "down", correction?: string) => Promise<void>;
+  onFeedback?: (messageId: string, rating: "up" | "down", correction?: string) => Promise<boolean>;
 }
 
 export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
@@ -97,7 +97,8 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
     if (!onFeedback || !correctionText.trim()) return;
     setSavingFeedback(true);
     try {
-      await onFeedback(message.id, "down", correctionText.trim());
+      // Not saved: keep the text so it can be sent again.
+      if (!(await onFeedback(message.id, "down", correctionText.trim()))) return;
       setCorrecting(false);
       setCorrectionText("");
     } finally {
