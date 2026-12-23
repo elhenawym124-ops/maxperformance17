@@ -2,6 +2,10 @@ const express = require('express');
 const router = express.Router();
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const { authenticateToken } = require('../utils/verifyToken');
+const { outsideRole } = require('../middleware/staffOnly');
+
+// Company notifications (no userId) name customers and orders, so merchants and affiliates only get their own.
+const addressedTo = (user, userId) => (outsideRole(user) ? [{ userId }] : [{ userId }, { userId: null }]);
 
 // ✅ FIX: Don't create prisma instance at module load time
 // Always use getPrisma() inside async functions
@@ -32,15 +36,8 @@ router.get('/recent', authenticateToken, async (req, res) => {
     // بناء الـ where clause
     const whereClause = {
       ...(companyId && { companyId }),
-      OR: [
-        { userId: null } // إشعارات عامة للشركة
-      ]
+      OR: userId ? addressedTo(req.user, userId) : [{ userId: null }]
     };
-
-    // إضافة userId فقط لو موجود
-    if (userId) {
-      whereClause.OR.push({ userId: userId });
-    }
 
     // فلترة حسب النوع إذا تم تحديده
     if (type) {
@@ -151,10 +148,7 @@ router.post('/:notificationId/read', authenticateToken, async (req, res) => {
           where: {
             id: notificationId,
             companyId: companyId,
-            OR: [
-              { userId: userId },
-              { userId: null }
-            ]
+            OR: addressedTo(req.user, userId)
           },
           data: {
             isRead: true,
@@ -209,10 +203,7 @@ router.delete('/:notificationId', authenticateToken, async (req, res) => {
           where: {
             id: notificationId,
             companyId: companyId,
-            OR: [
-              { userId: userId },
-              { userId: null }
-            ]
+            OR: addressedTo(req.user, userId)
           }
         });
       });
@@ -261,10 +252,7 @@ router.post('/mark-all-read', authenticateToken, async (req, res) => {
       return await prisma.notification.updateMany({
         where: {
           companyId: companyId,
-          OR: [
-            { userId: userId },
-            { userId: null }
-          ],
+          OR: addressedTo(req.user, userId),
           isRead: false
         },
         data: {

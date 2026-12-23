@@ -1,6 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const devTaskController = require('../controller/devTaskController_minimal');
+const { authenticateToken } = require('../utils/verifyToken');
+
+router.use(authenticateToken);
 
 // Team Management Routes
 router.get('/team', devTaskController.getAllTeamMembers);

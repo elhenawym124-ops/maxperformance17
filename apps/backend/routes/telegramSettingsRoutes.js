@@ -5,9 +5,11 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 // const prisma = new PrismaClient();
 const telegramBotService = require('../services/TelegramBotService');
 const { globalSecurity } = require('../middleware/globalSecurity');
+const { authenticateToken } = require('../utils/verifyToken');
 
 // Apply security middleware
 router.use(globalSecurity);
+router.use(authenticateToken);
 
 // Connect/Add Bot
 router.post('/connect', async (req, res) => {

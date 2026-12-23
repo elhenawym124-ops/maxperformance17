@@ -6,6 +6,9 @@
 const express = require('express');
 const router = express.Router();
 const tenantSkillsService = require('../services/tenantSkillsService');
+const { authenticateToken } = require('../utils/verifyToken');
+
+router.use(authenticateToken);
 
 // Middleware to ensure companyId exists from auth or header
 function resolveTenant(req, res, next) {

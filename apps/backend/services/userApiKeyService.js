@@ -15,6 +15,7 @@ const {
   executeWithRetry,
 } = require('./sharedDatabase');
 const permissionService = require('./permissionService');
+const { roleInCompany } = require('../utils/merchantAccountScope');
 
 const USER_API_KEY_PREFIX = 'mxp_usr_';
 const VISIBLE_PREFIX_LENGTH = 16; // e.g. "mxp_usr_a1b2c3d4"
@@ -273,7 +274,7 @@ async function resolveUserCompanyMembership(prisma, user, companyId) {
     }
   }
 
-  return { allowed: true, effectiveRole };
+  return { allowed: true, effectiveRole: roleInCompany(user, companyId, effectiveRole) };
 }
 
 /**

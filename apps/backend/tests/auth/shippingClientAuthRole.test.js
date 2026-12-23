@@ -199,7 +199,7 @@ describe("SHIP-W13: Shipping client role and auth/me truth preservation", () => 
         authorization: `Bearer ${token}`,
       },
       method: "GET",
-      path: "/api/v1/client-portal/shipping",
+      path: "/api/v1/shipping-client/me",
     };
     const res = createResponse();
     const next = jest.fn();

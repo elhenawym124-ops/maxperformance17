@@ -6,6 +6,11 @@ const SHARED_COMPANY_WAREHOUSE_TYPE = 'company';
 
 const isMerchantUser = (user) => user?.role === MERCHANT_ROLE;
 
+// The first request of a merchant used to give them an AGENT membership (see permissionService), which made
+// them staff. That row is not a job in the company; any other role in it was chosen by someone.
+const roleInCompany = (user, companyId, membershipRole) =>
+  isMerchantUser(user) && user.companyId === companyId && membershipRole === 'AGENT' ? MERCHANT_ROLE : membershipRole;
+
 const normalizeEmail = (value = '') => String(value || '').trim().toLowerCase();
 
 const buildStatusError = (message, statusCode = 403) => {
@@ -326,5 +331,6 @@ module.exports = {
   isMerchantUser,
   requireMerchantAccountForUser,
   resolveMerchantAccount,
+  roleInCompany,
   syncMerchantProductStock
 };

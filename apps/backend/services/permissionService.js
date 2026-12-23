@@ -1,4 +1,5 @@
 const { getSharedPrismaClient } = require('./sharedDatabase');
+const { MERCHANT_ROLE, roleInCompany } = require('../utils/merchantAccountScope');
 
 // ── In-Memory Permission Cache (60s TTL) with Instant Invalidation ──
 const PERMISSION_CACHE_TTL_MS = 60 * 1000;
@@ -310,8 +311,9 @@ const getUserPermissions = async (userId, companyId) => {
   }
 
   // Fast-path: dedicated client / external portal roles are not internal company staff members
+  let userRoleRecord = null;
   try {
-    const userRoleRecord = await prisma.user.findUnique({
+    userRoleRecord = await prisma.user.findUnique({
       where: { id: userId },
       select: { role: true, companyId: true },
     });
@@ -332,6 +334,12 @@ const getUserPermissions = async (userId, companyId) => {
       },
     },
   });
+
+  // A merchant sees only their own products and is not staff: no AGENT membership, no AGENT permissions.
+  const membershipRole = userCompany ? userCompany.roleRef?.key || userCompany.role : 'AGENT';
+  if (roleInCompany(userRoleRecord, companyId, membershipRole) === MERCHANT_ROLE) {
+    return cacheAndReturn(['products.view']);
+  }
 
   if (!userCompany) {
     try {

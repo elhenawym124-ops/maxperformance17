@@ -289,7 +289,7 @@ router.post('/settings/disconnect', verifyToken.authenticateToken, verifyToken.r
 });
 
 // Send reply from Dashboard -> Telegram User
-router.post('/bot/send', async (req, res) => {
+router.post('/bot/send', verifyToken.authenticateToken, async (req, res) => {
     try {
         const { conversationId, content, attachment } = req.body;
 

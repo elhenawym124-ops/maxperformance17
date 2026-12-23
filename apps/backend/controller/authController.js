@@ -16,6 +16,7 @@ const { getJwtSecret, getJwtRefreshSecret } = require('../utils/jwtSecret');
 const { isSessionRevoked } = require('../utils/sessionRevocation');
 const businessSpecialtyService = require('../services/businessSpecialtyService');
 const { filterActiveCompanyAppSlugs, isCompanyAppInstallationValid } = require('../middleware/checkAppAccess');
+const { roleInCompany } = require('../utils/merchantAccountScope');
 const normalizeEmail = (value = '') => value.trim().toLowerCase();
 
 const sanitizeInstalledApps = (rawInstalledApps = [], company = null) => {
@@ -1187,7 +1188,7 @@ const login = async (req, res) => {
         return user.role;
       }
       const assoc = user.userCompanies?.find(uc => uc.companyId === cid);
-      return assoc?.roleRef?.key || (assoc ? assoc.role : user.role);
+      return roleInCompany(user, cid, assoc?.roleRef?.key || (assoc ? assoc.role : user.role));
     };
 
     // Add main company first
@@ -1527,7 +1528,7 @@ const me = async (req, res) => {
         return user.role;
       }
       const assoc = user.userCompanies.find(uc => uc.companyId === cid);
-      return assoc?.roleRef?.key || (assoc ? assoc.role : user.role);
+      return roleInCompany(user, cid, assoc?.roleRef?.key || (assoc ? assoc.role : user.role));
     };
 
     // Add main company first
@@ -1591,7 +1592,7 @@ const me = async (req, res) => {
 
         // If this secondary company is the current one, update active role (unless user is global SUPER_ADMIN)
         if (user.role !== 'SUPER_ADMIN' && user.role !== 'SHIPPING_CLIENT' && uc.companyId === decoded.companyId) {
-          currentActiveRole = uc.roleRef?.key || uc.role;
+          currentActiveRole = findRoleInCompany(uc.companyId);
         }
       }
     }

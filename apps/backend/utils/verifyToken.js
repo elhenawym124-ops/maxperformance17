@@ -7,6 +7,8 @@ const {
 } = require('../services/sharedDatabase');
 const { getJwtSecret, isMissingAuthSecretError } = require('./jwtSecret');
 const permissionService = require('../services/permissionService');
+const { outsidersOnTheirRoutes } = require('../middleware/staffOnly');
+const { roleInCompany } = require('./merchantAccountScope');
 
 /**
  * Load user permissions from the new Role-based permission system
@@ -76,8 +78,8 @@ function resolveRequestCompanyId(req) {
   );
 }
 
-// Authentication middleware
-const authenticateToken = async (req, res, next) => {
+// Finds out who the token belongs to. authenticateToken below adds what they may reach.
+const identifyToken = async (req, res, next) => {
   console.log('🔐 [VERIFY-TOKEN] authenticateToken called for:', req.method, req.path);
   console.log('🔐 [VERIFY-TOKEN] Headers:', req.headers.authorization ? 'Token present' : 'No token');
 
@@ -511,6 +513,8 @@ const authenticateToken = async (req, res, next) => {
 
     if (user.role === 'SHIPPING_CLIENT') {
       effectiveRole = 'SHIPPING_CLIENT';
+      // Works for one company and has no membership to check another one against.
+      effectiveCompanyId = user.companyId;
     } else if (user.role === 'SUPER_ADMIN' && !effectiveCompanyId) {
       // Fallback for SUPER_ADMIN when no header is supplied (desktop clients, internal services).
       // Points to the platform company (max-p) — the super admin's single bound company.
@@ -570,6 +574,7 @@ const authenticateToken = async (req, res, next) => {
             console.warn('[VERIFY-TOKEN] Failed to resolve role by roleId:', e.message?.substring(0, 100));
           }
         }
+        effectiveRole = roleInCompany(user, effectiveCompanyId, effectiveRole);
       }
     }
 
@@ -691,6 +696,9 @@ const authenticateToken = async (req, res, next) => {
   }
 };
 
+const authenticateToken = (req, res, next) =>
+  identifyToken(req, res, (error) => (error ? next(error) : outsidersOnTheirRoutes(req, res, next)));
+
 // Company access middleware
 const requireCompanyAccess = async (req, res, next) => {
   if (process.env.NODE_ENV === 'development') {
@@ -778,7 +786,7 @@ const requireCompanyAccess = async (req, res, next) => {
       // authenticateToken (سطر 542). الاعتماد على العمود المنسوخ userCompany.role
       // وحده كان بيخفّض مالك الشركة لـ AGENT بمجرد ما أي عملية مزامنة تكتب فيه،
       // فيفقد صلاحيات الإدارة رغم أن roleId بيشاور على دور المالك.
-      req.user.role = membership.roleRef?.key || membership.role;
+      req.user.role = roleInCompany(user, targetCompanyId, membership.roleRef?.key || membership.role);
     }
 
     // Load DB-based permissions for this company context
@@ -792,7 +800,7 @@ const requireCompanyAccess = async (req, res, next) => {
 
     // Update tenant context to match the validated company scope.
     const tenantContext = require('../services/tenantContext');
-    return tenantContext.run(targetCompanyId, () => next());
+    return tenantContext.run(targetCompanyId, () => outsidersOnTheirRoutes(req, res, next));
   } catch (error) {
     console.error('❌ [COMPANY-ACCESS] Error:', error);
     if (isDatabaseAvailabilityError(error)) {
@@ -895,7 +903,7 @@ const optionalAuth = async (req, res, next) => {
       req.headers['x-api-key'] ||
       req.headers['X-Api-Key'];
     if (token) {
-      return authenticateToken(req, res, next);
+      return identifyToken(req, res, next); // the route is open to everyone
     }
     next();
   } catch {

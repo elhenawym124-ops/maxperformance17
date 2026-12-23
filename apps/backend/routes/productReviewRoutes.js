@@ -1,15 +1,16 @@
 const express = require('express');
 const router = express.Router();
 const productReviewController = require('../controller/productReviewController');
+const { authenticateToken } = require('../utils/verifyToken');
 
 /**
  * 🔐 Admin Routes للتقييمات والمراجعات (Protected)
  * Note: These routes are mounted at /api/v1/reviews in server.js
- * They are protected by globalSecurity middleware (includes globalAuthentication)
+ * globalSecurity only checks the signature of the token; authenticateToken checks who it belongs to.
  */
+router.use(authenticateToken);
 
 // Get all reviews (Admin)
-// Note: globalSecurity middleware handles authentication, no need for verifyToken.authenticateToken here
 router.get('/', productReviewController.getAllReviews);
 
 // Bulk Action (Admin) - Must be before dynamic routes
