@@ -150,8 +150,8 @@ export const useReturnDetailsModal = (
         responsibleParty,
         adminNotes,
         isReviewed,
-        returnTypeId: returnTypeId || undefined,
-        shippingCompanyId: shippingCompanyId || undefined,
+        returnTypeId: returnTypeId || null,
+        shippingCompanyId: shippingCompanyId || null,
         shippingReturnCost:
           shippingReturnCost === '' ? null : parseFloat(shippingReturnCost),
         settlementAmount:

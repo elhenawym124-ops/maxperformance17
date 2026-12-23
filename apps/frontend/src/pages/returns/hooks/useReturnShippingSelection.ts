@@ -6,6 +6,11 @@ import {
   type ReturnShippingCompany,
 } from '../../../services/returnService';
 
+const collectActiveReturnTypes = (companies: ReturnShippingCompany[]): ReturnType[] =>
+  companies
+    .flatMap((c) => c.returnTypes || [])
+    .filter((rt) => rt.isActive !== false);
+
 export const useReturnShippingSelection = (
   request: ReturnRequest,
   setShippingReturnCost: (val: string) => void
@@ -73,12 +78,25 @@ export const useReturnShippingSelection = (
           }
         }
 
+        const allActiveTypes = collectActiveReturnTypes(activeCompanies);
+
         if (resolvedCompanyId) {
           setShippingCompanyId(resolvedCompanyId);
           const company = activeCompanies.find((c) => c.id === resolvedCompanyId);
-          const activeTypes = (company?.returnTypes || []).filter(
+          const companyTypes = (company?.returnTypes || []).filter(
             (rt) => rt.isActive !== false
           );
+          // Carriers with no configured types (e.g. Mega) or a stored type from another
+          // carrier must still render the current selection instead of a blank select.
+          const storedType = request.returnTypeId
+            ? allActiveTypes.find((rt) => rt.id === request.returnTypeId)
+            : undefined;
+          const activeTypes =
+            companyTypes.length > 0
+              ? storedType && !companyTypes.some((rt) => rt.id === storedType.id)
+                ? [...companyTypes, storedType]
+                : companyTypes
+              : allActiveTypes;
           setReturnTypes(activeTypes);
 
           if (
@@ -89,17 +107,12 @@ export const useReturnShippingSelection = (
           ) {
             const matchedType =
               activeTypes.find((rt) => rt.id === request.returnTypeId) ||
-              activeCompanies
-                .flatMap((c) => c.returnTypes || [])
-                .find((rt) => rt.id === request.returnTypeId);
+              allActiveTypes.find((rt) => rt.id === request.returnTypeId);
             if (matchedType) {
               applyReturnTypeCost(matchedType);
             }
           }
         } else {
-          const allActiveTypes = activeCompanies
-            .flatMap((c) => c.returnTypes || [])
-            .filter((rt) => rt.isActive !== false);
           setReturnTypes(allActiveTypes);
 
           if (
@@ -123,18 +136,16 @@ export const useReturnShippingSelection = (
   const handleShippingCompanyChange = (value: string) => {
     setShippingCompanyId(value);
     setReturnTypeId('');
+    const allActiveTypes = collectActiveReturnTypes(shippingCompanies);
     if (!value) {
-      const allActiveTypes = shippingCompanies
-        .flatMap((c) => c.returnTypes || [])
-        .filter((rt) => rt.isActive !== false);
       setReturnTypes(allActiveTypes);
       return;
     }
     const company = shippingCompanies.find((c) => c.id === value);
-    const activeTypes = (company?.returnTypes || []).filter(
+    const companyTypes = (company?.returnTypes || []).filter(
       (rt) => rt.isActive !== false
     );
-    setReturnTypes(activeTypes);
+    setReturnTypes(companyTypes.length > 0 ? companyTypes : allActiveTypes);
   };
 
   const handleReturnTypeChange = (value: string) => {
