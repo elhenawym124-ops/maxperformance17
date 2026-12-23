@@ -412,8 +412,8 @@ vitest 9/9 · backend 13/13 · commit + push + sha جديد.
 |---|---|---|---|---|
 | ١ | BLOCKER | `docs/reports/template-audit-2026-12-14.md:11-12` — 251 ثيم · 38 عدّوا 90% · 080–099: 1/36 · 001–037: 13/33 | **مفتوح — owner_wait/جوهر التاسك** | `git show 4b34b5007:docs/reports/template-audit-2026-12-14.md \| sed -n '11,12p'` |
 | ٢ | BLOCKER | `template-live-links-2026-12-15.md:76-77` side-by-side ≥95% غير مقاس + حكم Antigravity مش موجود | **owner_wait** | نفس الملف :76-77 |
-| ٣ | BUG | `PREVIEW_CATEGORY_GROUPS[token]` على object عادي بترجع دوال prototype (`constructor`/`toString`) → `.includes is not a function` | **اتصلح 23/12:** وحدة مشتركة `previewCategoryGroups.ts` (Object.create(null) + resolvePreviewCategoryGroup) + hasOwnProperty لـPREVIEW_CATEGORY_ALIASES + استعمالها في الفلترتين + تست (50/50) | `themePreviewData.ts:1455-1470` · `previewCategoryGroups.ts:1-15` · vitest 50/50 |
+| ٣ | BUG | `PREVIEW_CATEGORY_GROUPS[token]` على object عادي بترجع دوال prototype (`constructor`/`toString`) → `.includes is not a function` | **اتصلح 23/12:** الخريطة بقت `Object.assign(Object.create(null), …)` في الملفين + hasOwnProperty لـPREVIEW_CATEGORY_ALIASES + `?? [token]` + تست (50/50) | `themePreviewData.ts:1455-1474` · `marketplaceSampleData.ts:7547-7553` · vitest 50/50 |
 | ٤ | RISK | `test:storefront-catalog` مش متوصل بـCI (`deploy.yml` مش متعدل — الـPAT بدون workflow scope) | **مفتوح — للمالكة** (السطر جاهز في patch) | `run-2026-12-23/ci_wire_catalog_test.patch` |
-| ٥ | NIT | تكرار خريطة المجموعة في ملفين | **اتصلح:** وحدة shared واحدة | `previewCategoryGroups.ts` |
+| ٥ | NIT | تكرار خريطة المجموعة في ملفين | **مفتوح** — محاولة توحيدها في `previewCategoryGroups.ts` كسرت `Build Frontend` (chunk-eval-order guard: `themesManifestRaw … before initialization`، deploy run 51207678427) فاتراجعت؛ التكرار مقصود دلوقتي | `run-2026-12-23/build_fail_e844518cf.log:1408-1410` |
 
 **اللي فاضل:** BLOCKER ١+٢ (owner_wait) · RISK CI (workflow scope) · إعادة بوابة ٤ على 4b34b5007 (تمت — نفس الجدول فوق).
