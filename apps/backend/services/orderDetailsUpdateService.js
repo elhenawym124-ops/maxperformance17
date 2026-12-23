@@ -242,7 +242,7 @@ class OrderDetailsUpdateService {
     };
   }
 
-  async syncTurboForRegularOrder(updatedOrder, companyId, orderNumber) {
+  async syncTurboForRegularOrder(updatedOrder, companyId, orderNumber, overrides = {}) {
     if (!updatedOrder?.turboShipmentId || !updatedOrder.company?.turboEnabled || !updatedOrder.company?.turboApiKey) {
       return {
         attempted: false,
@@ -260,7 +260,7 @@ class OrderDetailsUpdateService {
         updatedOrder.customer,
         updatedOrder.orderItems || []
       );
-      await turboService.updateShipment(updatedOrder.turboShipmentId, orderData);
+      await turboService.updateShipment(updatedOrder.turboShipmentId, { ...orderData, ...overrides });
 
       return {
         attempted: true,

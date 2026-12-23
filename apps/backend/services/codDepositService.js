@@ -1,6 +1,10 @@
 const KashierService = require('./kashierService');
 const orderService = require('./orderService');
+const orderDetailsUpdateService = require('./orderDetailsUpdateService');
+const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('./orderEventLogger');
 const { getSharedPrismaClient } = require('./sharedDatabase');
+const { normalizeTurboStatus, SYSTEM_STATUS_MAPPING } = require('../utils/statusNormalizer');
+const { normalizeArabic } = require('../utils/turbo/governorateMapper');
 
 const getPrisma = () => getSharedPrismaClient();
 
@@ -196,7 +200,7 @@ class CodDepositService {
       throw new Error(`Order ${orderId} not found`);
     }
 
-    await prisma.order.update({
+    const paidOrder = await prisma.order.update({
       where: { id: orderId },
       data: {
         codDepositPaid: true,
@@ -208,6 +212,11 @@ class CodDepositService {
           codDepositConfirmedAt: new Date().toISOString(),
           codDepositMethod: method,
         }),
+      },
+      include: {
+        customer: true,
+        orderItems: { include: { product: true, productVariant: true } },
+        company: { select: { id: true, turboApiKey: true, turboEnabled: true } },
       },
     });
 
@@ -230,7 +239,51 @@ class CodDepositService {
       console.error('[COD-DEPOSIT] Status update error (non-fatal):', statusError.message);
     }
 
+    // Not awaited: a slow or failing Turbo must not hold up the deposit confirmation.
+    this.syncTurboAfterDeposit(paidOrder).catch((turboError) => {
+      console.error(`[COD-DEPOSIT] Turbo sync crashed for order ${order.orderNumber}:`, turboError.message);
+    });
+
     console.log(`[COD-DEPOSIT] Order ${order.orderNumber} confirmed after deposit payment`);
+  }
+
+  // A shipment created before the deposit still carries the full total.
+  // One created afterwards (on confirm) already gets the reduced amount.
+  static async syncTurboAfterDeposit(order) {
+    if (!order.turboShipmentId) return;
+
+    const turboStatus = normalizeTurboStatus(order.turboShipmentStatus);
+    const isClosed = turboStatus === 'archived'
+      || ['DELIVERED', 'RETURNED', 'CANCELLED'].includes(SYSTEM_STATUS_MAPPING[turboStatus]?.orderStatus);
+
+    // Turbo's edit rewrites the whole waybill, so send back the area it was created with
+    // instead of letting it be guessed again from the address text.
+    const { turboAreaResolution: resolved } = JSON.parse(order.metadata || '{}');
+    const areaUnchanged = resolved?.status === 'resolved' && normalizeArabic(resolved.area) === normalizeArabic(order.city);
+
+    const sync = isClosed
+      ? { updated: false, error: `الشحنة مقفولة في تربو (${turboStatus})` }
+      : await orderDetailsUpdateService.syncTurboForRegularOrder(
+          order,
+          order.companyId,
+          order.orderNumber,
+          areaUnchanged ? { verifiedTurboArea: resolved.area } : {},
+        );
+    if (sync.updated) return;
+
+    const reason = sync.error || 'تربو غير مفعّل في إعدادات الشركة';
+    console.error(`[COD-DEPOSIT] Turbo amount not updated for order ${order.orderNumber}: ${reason}`);
+    await logOrderEvent({
+      companyId: order.companyId,
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      action: ORDER_EVENT_ACTIONS.ORDER_UPDATED,
+      userId: 'SYSTEM_COD_DEPOSIT',
+      userName: 'COD Deposit System',
+      description: `تم دفع عربون ${order.codDepositAmount} ج، لكن مبلغ التحصيل في شحنة تربو ${order.turboShipmentId} لم يتغير: ${reason}`,
+      severity: 'HIGH',
+      isSuccess: false,
+    });
   }
 
   static async getDepositStatus(orderId) {

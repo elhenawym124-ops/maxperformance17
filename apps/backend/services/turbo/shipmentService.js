@@ -41,6 +41,19 @@ function subtractPaidDeposit(amount, { codDepositPaid, codDepositAmount }) {
   return deposit > 0 ? Number(Math.max(0, amount - deposit).toFixed(2)) : amount;
 }
 
+function formatItemsSummary(items) {
+  return items.map(item => {
+    const qty = item.quantity || 1;
+    const name = item.productName || item.name || 'منتج';
+    const details = [];
+    if (item.color) details.push(`اللون: ${item.color}`);
+    if (item.size) details.push(`المقاس: ${item.size}`);
+    if (details.length === 0 && item.variantName) details.push(item.variantName);
+    const variantSuffix = details.length > 0 ? ` (${details.join(' - ')})` : '';
+    return `[${qty} ${name}${variantSuffix}]`;
+  }).join(' - ');
+}
+
 function matchBestAreaFromTurboList(areas, candidateArea, fullAddressText, govName) {
   if (!Array.isArray(areas) || areas.length === 0) {
     return candidateArea || govName || 'المركز الرئيسي';
@@ -320,16 +333,7 @@ class ShipmentService {
       const secondPhone = cleanEgyptianPhone(rawSecondPhone);
 
       const formattedSummary = Array.isArray(items) && items.length > 0
-        ? items.map(item => {
-            const qty = item.quantity || 1;
-            const name = item.productName || item.name || 'منتج';
-            const details = [];
-            if (item.color) details.push(`اللون: ${item.color}`);
-            if (item.size) details.push(`المقاس: ${item.size}`);
-            if (details.length === 0 && item.variantName) details.push(item.variantName);
-            const variantSuffix = details.length > 0 ? ` (${details.join(' - ')})` : '';
-            return `[${qty} ${name}${variantSuffix}]`;
-          }).join(' - ')
+        ? formatItemsSummary(items)
         : (notes || `طلب #${orderNumber}`);
 
       const rawReqType = String(orderData.requestType || orderData.orderType || orderData.type || '').trim().toLowerCase();
@@ -517,7 +521,7 @@ class ShipmentService {
       const updateRawCity = formattedData.city || addressFields.city || '';
       const updateFullAddressContext = `${cleanAddress} ${rawShippingAddressString(formattedData.shippingAddress, formattedData.customerAddress)}`;
 
-      let cleanGovernorate = getTurboGovernorateName(updateRawGov, updateRawCity, updateFullAddressContext);
+      let cleanGovernorate = (formattedData.verifiedTurboArea && updateRawGov) || getTurboGovernorateName(updateRawGov, updateRawCity, updateFullAddressContext);
       if (!cleanGovernorate && updateRawCity) {
         cleanGovernorate = findGovernmentByCity(updateRawCity, governments, updateFullAddressContext);
       }
@@ -569,7 +573,7 @@ class ShipmentService {
       const totalValue = parseFloat(formattedData.totalValue || formattedData.total || 0);
       const items = formattedData.items || formattedData.orderItems || [];
       const formattedSummary = Array.isArray(items) && items.length > 0
-        ? items.map(item => `[${item.quantity || 1} ${item.productName || item.name || 'منتج'}]`).join(' - ')
+        ? formatItemsSummary(items)
         : (formattedData.notes || `طلب #${formattedData.orderNumber || shipmentId}`);
 
       let isOrderVal = 0, returnAmt = 0, defaultReturnSummary = 'لا يوجد مرتجع';
