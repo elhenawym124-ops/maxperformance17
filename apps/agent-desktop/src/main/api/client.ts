@@ -1,0 +1,219 @@
+import { net } from 'electron';
+import axios from 'axios';
+import { session } from '../store';
+import { getDeviceFingerprint } from '../device';
+import { getAppVersion } from '../version';
+import { SseParser, toChatStreamEvent, SseFrame } from '../../shared/sse';
+import type { ChatStreamEvent } from '../../shared/contract';
+
+/** Identifies this client to the backend (auth session config, device registry, logs). */
+export const CLIENT_ID = 'maxp-agent-studio';
+const DEFAULT_TIMEOUT_MS = 20_000;
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status = 0,
+    readonly code?: string,
+    /** True when a stream request came back as plain JSON and the non-stream route should be used. */
+    readonly fallback = false,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+type Json = Record<string, unknown>;
+
+function pickMessage(data: unknown, fallback: string): string {
+  if (!data || typeof data !== 'object') return fallback;
+  const record = data as Json;
+  for (const key of ['message', 'error']) {
+    const value = record[key];
+    if (typeof value === 'string' && value.trim()) return value;
+  }
+  return fallback;
+}
+
+function pickCode(data: unknown): string | undefined {
+  if (!data || typeof data !== 'object') return undefined;
+  const { error, code } = data as Json;
+  const candidate = typeof error === 'string' ? error : code;
+  return typeof candidate === 'string' && /^[A-Z][A-Z0-9_]{3,}$/.test(candidate) ? candidate : undefined;
+}
+
+export function toApiError(err: unknown): ApiError {
+  if (err instanceof ApiError) return err;
+  const source = err as { response?: { status?: number; data?: unknown }; message?: string } | null;
+  const status = source?.response?.status ?? 0;
+  const data = source?.response?.data;
+  const fallback = status ? 'حدث خطأ غير متوقع' : 'تعذر الاتصال بالخادم';
+  return new ApiError(pickMessage(data, source?.message || fallback), status, pickCode(data));
+}
+
+function baseHeaders(token: string | null): Record<string, string> {
+  const headers: Record<string, string> = {
+    'x-client': CLIENT_ID,
+    'x-device-fingerprint': getDeviceFingerprint(),
+    'x-app-version': getAppVersion(),
+    Accept: 'application/json',
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+export interface RequestOptions {
+  baseUrl?: string;
+  query?: Record<string, string | number | boolean | undefined>;
+  body?: unknown;
+  /** Pass `null` for anonymous calls; `undefined` uses the stored session token. */
+  token?: string | null;
+  timeout?: number;
+  /** For requests that are safe to repeat (login, refresh): retry when the connection drops. */
+  retry?: boolean;
+}
+
+const NETWORK_RETRY_DELAYS_MS = [500, 1500];
+
+/** Repeats a request that never got an answer; anything the server rejected is returned as is. */
+async function withNetworkRetry<T>(run: () => Promise<T>, delays: readonly number[] = NETWORK_RETRY_DELAYS_MS): Promise<T> {
+  try {
+    return await run();
+  } catch (err) {
+    const apiError = toApiError(err);
+    if (apiError.status !== 0 || delays.length === 0) throw apiError;
+    await new Promise((resolve) => setTimeout(resolve, delays[0]));
+    return withNetworkRetry(run, delays.slice(1));
+  }
+}
+
+export class ApiClient {
+  private refreshing: Promise<boolean> | null = null;
+  /** Set by the app shell so a dead session reaches the renderer. */
+  onSessionExpired: (() => void) | null = null;
+
+  async request<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, options: RequestOptions = {}): Promise<T> {
+    const ownsToken = options.token !== undefined;
+    const token = ownsToken ? (options.token ?? null) : session.token;
+    // Reads survive a dropped connection; a chat message or a decision must never run twice.
+    const delays = method === 'GET' || options.retry ? NETWORK_RETRY_DELAYS_MS : [];
+    const send = (withToken: string | null) =>
+      withNetworkRetry(
+        () =>
+          axios
+            .request<T>({
+              baseURL: options.baseUrl || session.serverUrl,
+              url: path,
+              method,
+              params: options.query,
+              data: options.body,
+              headers: baseHeaders(withToken),
+              timeout: options.timeout ?? DEFAULT_TIMEOUT_MS,
+            })
+            .then((res) => res.data),
+        delays,
+      );
+
+    try {
+      return await send(token);
+    } catch (err) {
+      const apiError = toApiError(err);
+      // Login and refresh manage their own token: a 401 there is final, never a retry.
+      if (apiError.status !== 401 || ownsToken) throw apiError;
+      // A rejected token with nothing to refresh with means the session is over.
+      if (!session.refreshToken) {
+        session.clear();
+        this.onSessionExpired?.();
+        throw apiError;
+      }
+      if (!(await this.refreshAccessToken())) throw apiError;
+      return send(session.token);
+    }
+  }
+
+  /** Single-flight refresh. A rejected refresh token ends the session; a network blip keeps it. */
+  refreshAccessToken(): Promise<boolean> {
+    if (this.refreshing) return this.refreshing;
+    this.refreshing = (async () => {
+      const refreshToken = session.refreshToken;
+      if (!refreshToken) return false;
+      try {
+        const data = await this.request<{ accessToken?: string; refreshToken?: string }>('POST', '/api/v1/auth/refresh', {
+          body: { refreshToken },
+          token: null,
+          retry: true,
+        });
+        if (!data?.accessToken) return false;
+        session.token = data.accessToken;
+        session.refreshToken = data.refreshToken || refreshToken;
+        return true;
+      } catch (err) {
+        if (toApiError(err).status > 0) {
+          session.clear();
+          this.onSessionExpired?.();
+        }
+        return false;
+      } finally {
+        this.refreshing = null;
+      }
+    })();
+    return this.refreshing;
+  }
+
+  /**
+   * Streams one chat turn as SSE. Throws ApiError with `fallback = true` when the server answered
+   * with plain JSON instead of an event stream, so the caller can use the non-stream route.
+   */
+  async stream(path: string, body: unknown, onEvent: (event: ChatStreamEvent) => void, signal: AbortSignal): Promise<void> {
+    const response = await this.openEventStream(path, body, signal);
+    const contentType = response.headers.get('content-type') || '';
+    if (!response.ok || !response.body || !contentType.includes('text/event-stream')) {
+      const text = await response.text().catch(() => '');
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = null;
+      }
+      const message = pickMessage(parsed, text.slice(0, 300) || 'تعذر فتح البث الحي مع الوكيل');
+      throw new ApiError(message, response.status, pickCode(parsed), true);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    const parser = new SseParser();
+    const emit = (frame: SseFrame) => {
+      const event = toChatStreamEvent(frame);
+      if (event) onEvent(event);
+    };
+
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parser.push(decoder.decode(value, { stream: true })).forEach(emit);
+      }
+      const tail = parser.flush();
+      if (tail) emit(tail);
+    } catch (err) {
+      // The user pressed stop: the aborted request is a normal end, not a failure.
+      if (signal.aborted) return;
+      throw toApiError(err);
+    } finally {
+      reader.releaseLock();
+    }
+  }
+
+  private async openEventStream(path: string, body: unknown, signal: AbortSignal): Promise<Response> {
+    const open = (token: string | null) =>
+      net.fetch(`${session.serverUrl}${path}`, {
+        method: 'POST',
+        headers: { ...baseHeaders(token), 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        body: JSON.stringify(body),
+        signal: signal as unknown as AbortSignal,
+      });
+    const response = await open(session.token);
+    if (response.status !== 401) return response;
+    return (await this.refreshAccessToken()) ? open(session.token) : response;
+  }
+}

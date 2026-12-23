@@ -1,0 +1,289 @@
+// Contract between the renderer (React), the preload bridge and the main process.
+// Shapes mirror the backend routes under /api/v1 that Agent Studio talks to.
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  companyId: string;
+  companyName?: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+  serverUrl: string;
+}
+
+export interface AuthState {
+  isLoggedIn: boolean;
+  user: AuthUser | null;
+  serverUrl: string;
+}
+
+export type AuthFailureReason = 'INVALID_CREDENTIALS' | 'NETWORK' | 'DEVICE_BLOCKED' | 'UNKNOWN';
+
+export interface LoginResult {
+  success: boolean;
+  user?: AuthUser;
+  error?: string;
+  reason?: AuthFailureReason;
+}
+
+// ── Company branding (GET /public/portal/branding) ───────────────────────────
+export interface CompanyBranding {
+  name: string;
+  logo: string | null;
+  primaryColor: string | null;
+  secondaryColor: string | null;
+  themeMode: 'light' | 'dark' | string | null;
+  companyId?: string | null;
+  slug?: string | null;
+}
+
+// ── Agents (GET /ai-sandbox/agents) ──────────────────────────────────────────
+export interface AgentRecord {
+  id: string;
+  name: string;
+  role: string;
+  category?: string | null;
+  icon?: string | null;
+  description?: string | null;
+  model?: string | null;
+  status?: string | null;
+  templateSlug?: string | null;
+  departmentId?: string | null;
+  departmentKey?: string | null;
+  departmentName?: string | null;
+  departmentIcon?: string | null;
+  managerType?: string | null;
+  skills?: string[];
+  allowedTools?: string[];
+}
+
+// ── Sessions (GET /ai-sandbox/agents/:agentId/chat/sessions) ─────────────────
+export interface AgentChatMessage {
+  id: string;
+  role: 'agent' | 'user';
+  text: string;
+  toolCalls?: unknown[];
+  createdAt?: string | null;
+}
+
+export interface AgentChatSession {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messageCount: number;
+  preview: string;
+  messages: AgentChatMessage[];
+}
+
+// ── Chat (POST /ai-sandbox/agents/:agentId/chat[/stream]) ────────────────────
+export type ChatMode = 'manager' | 'customer_preview';
+
+export interface ChatAttachment {
+  type: 'image' | 'audio' | 'pdf' | 'excel' | 'word';
+  mimeType: string;
+  name: string;
+  dataUrl: string;
+}
+
+export interface ChatStreamRequest {
+  agentId: string;
+  sessionId?: string | null;
+  message: string;
+  mode: ChatMode;
+  attachments?: ChatAttachment[];
+}
+
+/** SSE frames emitted by the backend stream endpoint. Unknown types pass through. */
+export type ChatStreamEvent =
+  | { type: 'session_ready'; sessionId: string; mode?: ChatMode }
+  | { type: 'run_started' }
+  | { type: 'tool_call_start'; tool: string; call_id?: string }
+  | { type: 'tool_call_end'; call_id?: string; tool?: string; status?: string }
+  | { type: 'text_delta'; delta: string; replace?: boolean }
+  | { type: 'approval_required'; draft_id: string; action_type?: string; action_args?: unknown }
+  | { type: 'run_finished'; reply?: string; tool_calls?: unknown[]; status?: string; error?: string }
+  | { type: 'run_error'; error: string }
+  | { type: 'unknown'; event: string; data: Record<string, unknown> };
+
+export interface ApprovalDraftDto {
+  id: string;
+  tool: string;
+  args: unknown;
+}
+
+export interface ChatSendResult {
+  success: boolean;
+  sessionId?: string;
+  reply?: string;
+  toolCalls?: unknown[];
+  status?: string;
+  error?: string;
+  message?: string;
+  drafts?: ApprovalDraftDto[];
+}
+
+// ── Approvals (GET /agent-approvals, POST /agent-approvals/:id/approve|reject) ─
+export interface ApprovalRecord {
+  id: string;
+  tool: string;
+  args?: unknown;
+  thread_id?: string | null;
+  agent_id?: string | null;
+  created_at?: string | null;
+  action_type?: string;
+  action_args?: unknown;
+  [key: string]: unknown;
+}
+
+export interface ApprovalDecisionRequest {
+  id: string;
+  approved: boolean;
+  reason?: string;
+  /** The backend mirrors the outcome into this chat session's history. */
+  threadId?: string | null;
+  tool?: string;
+  agentId?: string;
+}
+
+export interface ApprovalDecision {
+  success: boolean;
+  /** Outcome text the backend wrote into the session ledger (shown as a note). */
+  note?: string;
+  error?: string;
+}
+
+// ── Renderer-side transport the chat hook depends on ──────────────────────────
+export interface ChatTransport {
+  listSessions(agentId: string, pinnedSessionId?: string | null): Promise<AgentChatSession[]>;
+  renameSession(agentId: string, sessionId: string, title: string): Promise<void>;
+  deleteSession(agentId: string, sessionId: string): Promise<void>;
+  listPendingApprovals(): Promise<ApprovalRecord[]>;
+  decideApproval(request: ApprovalDecisionRequest): Promise<ApprovalDecision>;
+  sendFeedback(payload: {
+    agentId: string;
+    sessionId: string | null | undefined;
+    messageId: string;
+    rating: 'up' | 'down';
+    comment?: string;
+  }): Promise<void>;
+  /** Streams one turn. Resolves when the stream ends; rejects with Error otherwise. */
+  stream(
+    request: ChatStreamRequest,
+    onEvent: (event: ChatStreamEvent) => void,
+    signal: AbortSignal,
+  ): Promise<void>;
+  send(request: ChatStreamRequest): Promise<ChatSendResult>;
+}
+
+// ── Generic results ──────────────────────────────────────────────────────────
+export interface IpcError {
+  message: string;
+  status?: number;
+  code?: string;
+}
+
+export interface IpcResult<T> {
+  success: boolean;
+  error?: string;
+  reason?: AuthFailureReason;
+  data?: T;
+}
+
+// ── IPC channel names ────────────────────────────────────────────────────────
+export const IPC = {
+  APP_GET_VERSION: 'app:get-version',
+  APP_GET_PLATFORM: 'app:get-platform',
+  SETTINGS_GET: 'settings:get',
+  SETTINGS_SET: 'settings:set',
+
+  AUTH_LOGIN: 'auth:login',
+  AUTH_LOGOUT: 'auth:logout',
+  AUTH_GET_STATE: 'auth:get-state',
+
+  AGENTS_LIST: 'agents:list',
+  AGENTS_SESSIONS: 'agents:sessions',
+  AGENTS_SESSION_RENAME: 'agents:sessions:rename',
+  AGENTS_SESSION_DELETE: 'agents:sessions:delete',
+
+  CHAT_STREAM_START: 'chat:stream:start',
+  CHAT_STREAM_ABORT: 'chat:stream:abort',
+  CHAT_SEND: 'chat:send',
+  CHAT_FEEDBACK: 'chat:feedback',
+
+  APPROVALS_LIST: 'approvals:list',
+  APPROVALS_DECIDE: 'approvals:decide',
+
+  BRANDING_GET: 'branding:get',
+
+  OS_CAPTURE_SCREEN: 'os:capture-screen',
+  OS_OPEN_EXTERNAL: 'os:open-external',
+  OS_NOTIFY: 'os:notify',
+
+  WINDOW_MINIMIZE: 'window:minimize',
+  WINDOW_TOGGLE_MAXIMIZE: 'window:toggle-maximize',
+  WINDOW_CLOSE: 'window:close',
+  WINDOW_IS_MAXIMIZED: 'window:is-maximized',
+
+  UPDATE_CHECK: 'update:check',
+  UPDATE_QUIT_AND_INSTALL: 'update:quit-and-install',
+} as const;
+
+/** Main → renderer push events. */
+export const IPC_EVENTS = {
+  CHAT_STREAM_EVENT: 'chat:stream:event',
+  CHAT_STREAM_END: 'chat:stream:end',
+  UPDATE_STATUS: 'update:status',
+  AUTH_EXPIRED: 'auth:expired',
+  NOTIFICATION_CLICKED: 'notification:clicked',
+  APPROVALS_CHANGED: 'approvals:changed',
+} as const;
+
+export interface ChatStreamEventEnvelope {
+  requestId: string;
+  event: ChatStreamEvent;
+}
+
+export interface ChatStreamEndEnvelope {
+  requestId: string;
+  error?: string;
+  code?: string;
+  /** The server answered with plain JSON: retry through the non-stream route. */
+  fallback?: boolean;
+}
+
+/** Emitted by the main-process watcher; `count` is the number of approvals waiting for the user. */
+export interface ApprovalsChangedPayload {
+  count: number;
+}
+
+export type UpdateStage = 'checking' | 'available' | 'downloading' | 'up-to-date' | 'downloaded' | 'error';
+
+export interface UpdateStatusPayload {
+  stage: UpdateStage;
+  version?: string;
+  percent?: number;
+  message?: string;
+}
+
+export interface AppSettings {
+  /** Hide to tray instead of quitting when the window is closed. */
+  minimizeToTray: boolean;
+  launchAtLogin: boolean;
+  notificationsEnabled: boolean;
+  theme: 'light' | 'dark' | 'system';
+  globalShortcut: string;
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  minimizeToTray: true,
+  launchAtLogin: false,
+  notificationsEnabled: true,
+  theme: 'system',
+  globalShortcut: 'Alt+Space',
+};

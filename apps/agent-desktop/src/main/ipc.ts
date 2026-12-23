@@ -1,0 +1,189 @@
+import { app, desktopCapturer, ipcMain, shell } from 'electron';
+import { randomUUID } from 'crypto';
+import { api, client, toApiError } from './api';
+import { session, settings } from './store';
+import { getAppVersion } from './version';
+import { getPlatform } from './device';
+import { checkForUpdates, quitAndInstall } from './updater';
+import { getMainWindow, isAllowedExternalUrl, sendToRenderer } from './window';
+import { notify } from './notifier';
+import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from './watcher';
+import { refreshTrayLabel } from './tray';
+import { bus } from './bus';
+import type { NotifyPayload } from '../shared/bridge';
+import { IPC, IPC_EVENTS } from '../shared/contract';
+import type {
+  AppSettings,
+  ApprovalDecisionRequest,
+  ChatStreamEvent,
+  ChatStreamRequest,
+  LoginPayload,
+} from '../shared/contract';
+
+type Failure = { success: false; error: string; code?: string };
+
+/** Wraps a handler so thrown errors resolve as `{ success: false }` carrying the server's message. */
+function handle<A extends unknown[]>(channel: string, fn: (...args: A) => unknown): void {
+  ipcMain.handle(channel, async (_event, ...args: unknown[]): Promise<unknown> => {
+    try {
+      return await fn(...(args as A));
+    } catch (err) {
+      const apiError = toApiError(err);
+      return { success: false, error: apiError.message, code: apiError.code } satisfies Failure;
+    }
+  });
+}
+
+// ── Live chat streams ────────────────────────────────────────────────────────
+const activeStreams = new Map<string, AbortController>();
+
+export function abortAllStreams(): void {
+  for (const controller of activeStreams.values()) controller.abort();
+  activeStreams.clear();
+}
+
+/** Registers the stream and returns at once; frames flow back over CHAT_STREAM_EVENT. */
+function startStream(request: ChatStreamRequest): { success: boolean; requestId: string } {
+  const requestId = randomUUID();
+  const controller = new AbortController();
+  activeStreams.set(requestId, controller);
+
+  void (async () => {
+    try {
+      await api.streamChat(
+        request,
+        (event: ChatStreamEvent) => sendToRenderer(IPC_EVENTS.CHAT_STREAM_EVENT, { requestId, event }),
+        controller.signal,
+      );
+      sendToRenderer(IPC_EVENTS.CHAT_STREAM_END, { requestId });
+    } catch (err) {
+      const apiError = toApiError(err);
+      sendToRenderer(IPC_EVENTS.CHAT_STREAM_END, {
+        requestId,
+        error: apiError.message,
+        code: apiError.code,
+        ...(apiError.fallback ? { fallback: true } : {}),
+      });
+    } finally {
+      activeStreams.delete(requestId);
+    }
+  })();
+
+  return { success: true, requestId };
+}
+
+async function captureScreen(): Promise<{ success: true; dataUrl: string } | Failure> {
+  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1280, height: 720 } });
+  const primary = sources[0];
+  if (!primary) return { success: false, error: 'No screen found' };
+  return { success: true, dataUrl: primary.thumbnail.toDataURL() };
+}
+
+export function registerIpcHandlers(): void {
+  ipcMain.handle(IPC.APP_GET_VERSION, () => getAppVersion());
+  ipcMain.handle(IPC.APP_GET_PLATFORM, () => getPlatform());
+
+  handle(IPC.SETTINGS_GET, () => settings.get());
+  handle(IPC.SETTINGS_SET, (patch: Partial<AppSettings>) => {
+    const next = settings.set(patch ?? {});
+    if (patch && 'launchAtLogin' in patch) {
+      app.setLoginItemSettings({ openAtLogin: Boolean(patch.launchAtLogin) });
+    }
+    if (patch && patch.globalShortcut) bus.emit('shortcut-changed');
+    return next;
+  });
+
+  handle(IPC.AUTH_LOGIN, async (payload: LoginPayload) => {
+    const result = await api.login(payload);
+    if (result.success) startApprovalWatcher();
+    return result;
+  });
+  handle(IPC.AUTH_LOGOUT, () => {
+    abortAllStreams();
+    stopApprovalWatcher();
+    session.clear();
+  });
+  handle(IPC.AUTH_GET_STATE, () => api.getAuthState());
+
+  handle(IPC.AGENTS_LIST, () => api.listAgents());
+  handle(IPC.AGENTS_SESSIONS, async (agentId: string, pinnedSessionId?: string | null) => ({
+    success: true,
+    sessions: await api.listSessions(String(agentId), pinnedSessionId),
+  }));
+  handle(IPC.AGENTS_SESSION_RENAME, async (agentId: string, sessionId: string, title: string) => {
+    await api.renameSession(String(agentId), String(sessionId), String(title ?? ''));
+    return { success: true };
+  });
+  handle(IPC.AGENTS_SESSION_DELETE, async (agentId: string, sessionId: string) => {
+    await api.deleteSession(String(agentId), String(sessionId));
+    return { success: true };
+  });
+
+  handle(IPC.CHAT_STREAM_START, (request: ChatStreamRequest) => startStream(request));
+  handle(IPC.CHAT_STREAM_ABORT, (requestId: string) => {
+    activeStreams.get(String(requestId))?.abort();
+    return { success: true };
+  });
+  handle(IPC.CHAT_SEND, async (request: ChatStreamRequest) => {
+    const result = await api.sendChat(request);
+    return { ...result, success: result?.success !== false };
+  });
+  handle(IPC.CHAT_FEEDBACK, async (payload: Record<string, unknown>) => {
+    await api.sendFeedback(payload ?? {});
+    return { success: true };
+  });
+
+  handle(IPC.APPROVALS_LIST, async (status?: string) => ({
+    success: true,
+    approvals: await api.listApprovals(status || 'pending'),
+  }));
+  handle(IPC.APPROVALS_DECIDE, async (request: ApprovalDecisionRequest) => {
+    const decision = await api.decideApproval(request);
+    kickApprovalWatcher();
+    return decision;
+  });
+
+  handle(IPC.BRANDING_GET, async () => {
+    const branding = await api.getBranding();
+    refreshTrayLabel();
+    return { success: true, branding };
+  });
+
+  handle(IPC.OS_CAPTURE_SCREEN, () => captureScreen());
+  handle(IPC.OS_OPEN_EXTERNAL, (url: string) => {
+    if (!isAllowedExternalUrl(String(url))) return { success: false, error: 'الرابط غير مسموح به' };
+    void shell.openExternal(String(url));
+    return { success: true };
+  });
+  handle(IPC.OS_NOTIFY, (payload: NotifyPayload) => ({ success: notify(payload) }));
+
+  handle(IPC.WINDOW_MINIMIZE, () => {
+    getMainWindow()?.minimize();
+    return true;
+  });
+  handle(IPC.WINDOW_TOGGLE_MAXIMIZE, () => {
+    const windowRef = getMainWindow();
+    if (!windowRef) return false;
+    if (windowRef.isMaximized()) {
+      windowRef.unmaximize();
+      return false;
+    }
+    windowRef.maximize();
+    return true;
+  });
+  handle(IPC.WINDOW_CLOSE, () => {
+    getMainWindow()?.hide();
+    return true;
+  });
+  handle(IPC.WINDOW_IS_MAXIMIZED, () => getMainWindow()?.isMaximized() || false);
+
+  handle(IPC.UPDATE_CHECK, async () => ({ success: true, ...(await checkForUpdates()) }));
+  handle(IPC.UPDATE_QUIT_AND_INSTALL, () => quitAndInstall());
+
+  // A rejected refresh token ends the session everywhere at once.
+  client.onSessionExpired = () => {
+    abortAllStreams();
+    stopApprovalWatcher();
+    sendToRenderer(IPC_EVENTS.AUTH_EXPIRED, {});
+  };
+}

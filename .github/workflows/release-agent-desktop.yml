@@ -56,6 +56,12 @@ jobs:
           fi
           echo "Tag agent-v${TAG_VERSION} matches package.json ${PKG_VERSION}"
 
+      - name: Typecheck and Test
+        working-directory: apps/agent-desktop
+        run: |
+          npm run typecheck
+          npm test
+
       - name: Build TypeScript Main and Vite Renderer
         working-directory: apps/agent-desktop
         run: npm run build

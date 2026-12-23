@@ -1,0 +1,197 @@
+import { ApiClient, toApiError } from './client';
+import { brandingCache, session } from '../store';
+import { describeDevice } from '../device';
+import type {
+  AgentChatSession,
+  AgentRecord,
+  ApprovalDecision,
+  ApprovalDecisionRequest,
+  ApprovalRecord,
+  AuthState,
+  ChatAttachment,
+  ChatSendResult,
+  ChatMode,
+  ChatStreamEvent,
+  CompanyBranding,
+  LoginPayload,
+  LoginResult,
+  AuthUser,
+} from '../../shared/contract';
+
+export { ApiError, toApiError } from './client';
+
+export const client = new ApiClient();
+
+type Json = Record<string, any>;
+
+function toAuthUser(raw: Json | undefined): AuthUser {
+  return {
+    id: String(raw?.id ?? raw?.userId ?? ''),
+    name: [raw?.firstName, raw?.lastName].filter(Boolean).join(' ') || String(raw?.name || raw?.email || ''),
+    email: String(raw?.email ?? ''),
+    role: String(raw?.role ?? ''),
+    companyId: String(raw?.companyId ?? raw?.company?.id ?? raw?.effectiveCompanyId ?? ''),
+    companyName: raw?.company?.name || raw?.companyName || undefined,
+  };
+}
+
+const agentPath = (agentId: string) => `/api/v1/ai-sandbox/agents/${encodeURIComponent(agentId)}`;
+
+function chatBody(request: { sessionId?: string | null; message: string; mode: ChatMode; attachments?: ChatAttachment[] }) {
+  return {
+    sessionId: request.sessionId || undefined,
+    message: request.message,
+    mode: request.mode,
+    ...(request.attachments?.length ? { attachments: request.attachments } : {}),
+  };
+}
+
+export const api = {
+  async login(input: LoginPayload): Promise<LoginResult> {
+    const serverUrl = (input.serverUrl || 'https://maxp.online').trim().replace(/\/+$/, '');
+    try {
+      const data = await client.request<Json>('POST', '/api/v1/auth/login', {
+        baseUrl: serverUrl,
+        token: null,
+        timeout: 30_000,
+        retry: true,
+        body: { email: input.email.trim(), password: input.password },
+      });
+      const token = data?.token || data?.data?.token;
+      if (!token) {
+        return { success: false, reason: 'INVALID_CREDENTIALS', error: data?.message || data?.error || 'بيانات الدخول غير صحيحة' };
+      }
+      const user = toAuthUser(data.user || data?.data?.user);
+      session.save({
+        token,
+        refreshToken: data.refreshToken || data?.data?.refreshToken || null,
+        user,
+        serverUrl,
+      });
+      // Best effort: lets the company see and classify this machine under its devices.
+      void api.registerDevice();
+      return { success: true, user };
+    } catch (err) {
+      const apiError = toApiError(err);
+      const reason =
+        apiError.status === 0
+          ? 'NETWORK'
+          : apiError.code === 'DEVICE_BLOCKED' || apiError.status === 403
+            ? 'DEVICE_BLOCKED'
+            : 'INVALID_CREDENTIALS';
+      return { success: false, error: apiError.message, reason };
+    }
+  },
+
+  logout(): void {
+    session.clear();
+  },
+
+  getAuthState(): AuthState {
+    return { isLoggedIn: session.isAuthenticated, user: session.user, serverUrl: session.serverUrl };
+  },
+
+  async registerDevice(): Promise<void> {
+    if (!session.isAuthenticated) return;
+    try {
+      await client.request('POST', '/api/v1/devices/register', { body: describeDevice(), timeout: 10_000 });
+    } catch (err) {
+      console.warn('[Device] registration skipped:', (err as Error).message);
+    }
+  },
+
+  listAgents(): Promise<{ success: boolean; agents: AgentRecord[]; error?: string }> {
+    return client.request<Json>('GET', '/api/v1/ai-sandbox/agents').then((data) => ({
+      success: Boolean(data?.success),
+      agents: Array.isArray(data?.agents) ? data.agents : [],
+      error: data?.error,
+    }));
+  },
+
+  listSessions(agentId: string, pinnedSessionId?: string | null): Promise<AgentChatSession[]> {
+    return client
+      .request<Json>('GET', `${agentPath(agentId)}/chat/sessions`, { query: { sessionId: pinnedSessionId || undefined } })
+      .then((data) => (Array.isArray(data?.sessions) ? data.sessions : []));
+  },
+
+  renameSession(agentId: string, sessionId: string, title: string): Promise<unknown> {
+    return client.request('PATCH', `${agentPath(agentId)}/chat/sessions/${encodeURIComponent(sessionId)}`, { body: { title } });
+  },
+
+  deleteSession(agentId: string, sessionId: string): Promise<unknown> {
+    return client.request('DELETE', `${agentPath(agentId)}/chat/sessions/${encodeURIComponent(sessionId)}`);
+  },
+
+  streamChat(
+    request: { agentId: string; sessionId?: string | null; message: string; mode: ChatMode; attachments?: ChatAttachment[] },
+    onEvent: (event: ChatStreamEvent) => void,
+    signal: AbortSignal,
+  ): Promise<void> {
+    return client.stream(`${agentPath(request.agentId)}/chat/stream`, chatBody(request), onEvent, signal);
+  },
+
+  sendChat(request: { agentId: string; sessionId?: string | null; message: string; mode: ChatMode; attachments?: ChatAttachment[] }): Promise<ChatSendResult> {
+    return client
+      .request<Json>('POST', `${agentPath(request.agentId)}/chat`, { body: chatBody(request), timeout: 120_000 })
+      .then((data) => data as unknown as ChatSendResult);
+  },
+
+  sendFeedback(payload: Record<string, unknown>): Promise<unknown> {
+    const agentId = String(payload.agentId || '');
+    return client.request('POST', `${agentPath(agentId)}/chat/feedback`, { body: payload });
+  },
+
+  async listApprovals(status = 'pending'): Promise<ApprovalRecord[]> {
+    const data = await client.request<Json>('GET', '/api/v1/agent-approvals', { query: { status } });
+    return Array.isArray(data?.approvals) ? data.approvals : [];
+  },
+
+  async decideApproval(request: ApprovalDecisionRequest): Promise<ApprovalDecision> {
+    const action = request.approved ? 'approve' : 'reject';
+    try {
+      const data = await client.request<Json>('POST', `/api/v1/agent-approvals/${encodeURIComponent(request.id)}/${action}`, {
+        body: {
+          threadId: request.threadId || undefined,
+          tool: request.tool,
+          agentId: request.agentId,
+          reason: request.reason?.trim() || (request.approved ? 'اعتماد من محادثة الوكيل' : 'رفض من محادثة الوكيل'),
+        },
+      });
+      if (data?.success === false) return { success: false, error: String(data.message || data.error || 'تعذر تسجيل القرار') };
+      return { success: true, note: data?.note ? String(data.note) : undefined };
+    } catch (err) {
+      return { success: false, error: toApiError(err).message };
+    }
+  },
+
+  /** The company's public branding; falls back to what the login response carried. */
+  async getBranding(): Promise<CompanyBranding> {
+    const user = session.user;
+    const fallback: CompanyBranding = {
+      name: user?.companyName || 'MaxP',
+      logo: null,
+      primaryColor: null,
+      secondaryColor: null,
+      themeMode: 'light',
+      companyId: user?.companyId || null,
+    };
+    try {
+      const data = await client.request<Json>('GET', '/api/v1/public/portal/branding', { query: { companyId: user?.companyId } });
+      const raw = data?.data || data?.branding || data;
+      const branding: CompanyBranding = {
+        name: String(raw?.name || fallback.name),
+        logo: raw?.logo ? String(raw.logo) : null,
+        primaryColor: raw?.primaryColor ? String(raw.primaryColor) : null,
+        secondaryColor: raw?.secondaryColor ? String(raw.secondaryColor) : null,
+        themeMode: raw?.themeMode ? String(raw.themeMode) : 'light',
+        companyId: raw?.companyId || user?.companyId || null,
+        slug: raw?.slug || null,
+      };
+      brandingCache.set(branding);
+      return branding;
+    } catch (err) {
+      console.warn('[Branding] using login data only:', (err as Error).message);
+      return brandingCache.get() || fallback;
+    }
+  },
+};

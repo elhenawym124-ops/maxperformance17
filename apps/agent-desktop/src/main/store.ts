@@ -1,0 +1,152 @@
+import { app, safeStorage } from 'electron';
+import fs from 'fs';
+import path from 'path';
+import { AppSettings, AuthUser, CompanyBranding, DEFAULT_SETTINGS } from '../shared/contract';
+
+/** Same file name as v1 so existing logins and settings survive the upgrade. */
+const FILE_NAME = 'agent-studio-config.json';
+
+class FileStore {
+  private file = '';
+  private data: Record<string, unknown> = {};
+
+  init(): void {
+    try {
+      this.file = path.join(app.getPath('userData'), FILE_NAME);
+      if (fs.existsSync(this.file)) {
+        const parsed = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+        if (parsed && typeof parsed === 'object') this.data = parsed;
+      }
+    } catch {
+      this.data = {};
+    }
+  }
+
+  get<T>(key: string, fallback: T): T {
+    const value = this.data[key];
+    return value === undefined ? fallback : (value as T);
+  }
+
+  set(key: string, value: unknown): void {
+    this.data[key] = value;
+    this.persist();
+  }
+
+  delete(key: string): void {
+    delete this.data[key];
+    this.persist();
+  }
+
+  private persist(): void {
+    try {
+      if (!this.file) this.file = path.join(app.getPath('userData'), FILE_NAME);
+      fs.writeFileSync(this.file, JSON.stringify(this.data, null, 2), 'utf8');
+    } catch (err) {
+      console.warn('[Store] could not persist config:', (err as Error).message);
+    }
+  }
+}
+
+const store = new FileStore();
+
+function encryptionAvailable(): boolean {
+  try {
+    return safeStorage.isEncryptionAvailable();
+  } catch {
+    return false;
+  }
+}
+
+/** Secrets go through the OS keychain (DPAPI on Windows); plain text only when unavailable. */
+function setSecret(key: string, value: string | null): void {
+  try {
+    if (value && encryptionAvailable()) {
+      store.set(`${key}Enc`, safeStorage.encryptString(value).toString('base64'));
+      store.delete(key);
+      return;
+    }
+  } catch {
+    // fall through to plain storage
+  }
+  if (value) store.set(key, value);
+  else store.delete(key);
+}
+
+function getSecret(key: string): string | null {
+  try {
+    const encrypted = store.get<string | null>(`${key}Enc`, null);
+    if (encrypted && encryptionAvailable()) {
+      return safeStorage.decryptString(Buffer.from(encrypted, 'base64'));
+    }
+  } catch {
+    // fall through to plain storage
+  }
+  return store.get<string | null>(key, null);
+}
+
+export const session = {
+  save(input: { token: string; refreshToken: string | null; user: AuthUser; serverUrl: string }): void {
+    setSecret('authToken', input.token);
+    setSecret('refreshToken', input.refreshToken);
+    store.set('currentUser', input.user);
+    store.set('serverUrl', input.serverUrl);
+  },
+
+  clear(): void {
+    for (const key of ['authTokenEnc', 'authToken', 'refreshTokenEnc', 'refreshToken', 'currentUser']) {
+      store.delete(key);
+    }
+  },
+
+  get token(): string | null {
+    return getSecret('authToken');
+  },
+  set token(value: string | null) {
+    setSecret('authToken', value);
+  },
+
+  get refreshToken(): string | null {
+    return getSecret('refreshToken');
+  },
+  set refreshToken(value: string | null) {
+    setSecret('refreshToken', value);
+  },
+
+  get user(): AuthUser | null {
+    return store.get<AuthUser | null>('currentUser', null);
+  },
+
+  get serverUrl(): string {
+    const url = store.get<string | null>('serverUrl', null);
+    return url ? url.replace(/\/+$/, '') : 'https://maxp.online';
+  },
+
+  get isAuthenticated(): boolean {
+    return Boolean(this.token && this.user);
+  },
+};
+
+export const settings = {
+  get(): AppSettings {
+    return { ...DEFAULT_SETTINGS, ...store.get<Partial<AppSettings>>('settings', {}) };
+  },
+  set(patch: Partial<AppSettings>): AppSettings {
+    const next = { ...settings.get(), ...patch };
+    store.set('settings', next);
+    return next;
+  },
+};
+
+/** Last known company branding, so the tray and offline screens keep the company's identity. */
+export const brandingCache = {
+  get(): CompanyBranding | null {
+    return store.get<CompanyBranding | null>('companyBranding', null);
+  },
+  set(value: CompanyBranding | null): void {
+    store.set('companyBranding', value);
+  },
+};
+
+export function initStore(): void {
+  store.init();
+}

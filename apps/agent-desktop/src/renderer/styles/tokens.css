@@ -1,0 +1,218 @@
+/* MaxP design tokens — Petrol & Persimmon (AGENTS.md §2), Tailwind v4 CSS-first.
+   Single source for the desktop renderer: raw hex lives here and nowhere else. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./fonts.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+}
+
+:root {
+  /* Constitutional brand */
+  --petrol: #013735;
+  --petrol-hover: #014744;
+  --petrol-tint: #e6f1ef;
+  --petrol-tint-2: #d4e7e4;
+  --on-petrol: #ffffff;
+
+  --persimmon: #e2603f;
+  --persimmon-hover: #cb5334;
+  --persimmon-tint: #fef0eb;
+  --persimmon-ink: #b83d1c;
+  --on-persimmon: #ffffff;
+
+  /* Polaris-track neutrals */
+  --p-canvas: #f4f6f5;
+  --p-surface: #ffffff;
+  --p-subtle: #fafbfb;
+  --p-hover: #edf2f0;
+  --p-border: #d8e2df;
+  --p-border-subdued: #e7eeec;
+
+  /* Semantic (shadcn names) */
+  --background: var(--p-canvas);
+  --foreground: #1b2624;
+  --card: var(--p-surface);
+  --card-foreground: #1b2624;
+  --popover: var(--p-surface);
+  --popover-foreground: #1b2624;
+  --primary: var(--petrol);
+  --primary-foreground: var(--on-petrol);
+  --secondary: #e6edeb;
+  --secondary-foreground: #22312e;
+  --muted: #edf2f0;
+  --muted-foreground: #5c6d69;
+  --accent: #e6edeb;
+  --accent-foreground: #22312e;
+  --destructive: #d9423f;
+  --destructive-foreground: #ffffff;
+  --border: var(--p-border);
+  --input: var(--p-border);
+  --ring: var(--petrol);
+  --success: #1f8f6b;
+  --warning: #b7791f;
+  --info: #0d7fc4;
+
+  /* Company branding, applied at runtime (empty = MaxP identity) */
+  --company-primary: var(--petrol);
+}
+
+.dark {
+  --petrol: #3ec8b7;
+  --petrol-hover: #50d9c8;
+  --petrol-tint: #112d2a;
+  --petrol-tint-2: #163d39;
+  --on-petrol: #04211f;
+
+  --persimmon: #ff8a68;
+  --persimmon-hover: #ffa185;
+  --persimmon-tint: #2a1510;
+  --persimmon-ink: #ffab92;
+  --on-persimmon: #1e0904;
+
+  --p-canvas: #0b1413;
+  --p-surface: #101c1a;
+  --p-subtle: #0e1816;
+  --p-hover: #172825;
+  --p-border: #223734;
+  --p-border-subdued: #1b2e2b;
+
+  --background: var(--p-canvas);
+  --foreground: #e4ebe9;
+  --card: var(--p-surface);
+  --card-foreground: #e4ebe9;
+  --popover: #13211f;
+  --popover-foreground: #e4ebe9;
+  --primary: var(--petrol);
+  --primary-foreground: var(--on-petrol);
+  --secondary: #1a2b28;
+  --secondary-foreground: #cfdad7;
+  --muted: #162522;
+  --muted-foreground: #8fa3a0;
+  --accent: #1a2b28;
+  --accent-foreground: #cfdad7;
+  --destructive: #f0736f;
+  --destructive-foreground: #1e0904;
+  --border: var(--p-border);
+  --input: var(--p-border);
+  --ring: var(--petrol);
+  --success: #4cc596;
+  --warning: #e2b25a;
+  --info: #5ab4ee;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-50: var(--petrol-tint);
+  --color-primary-100: var(--petrol-tint);
+  --color-primary-200: var(--petrol-tint-2);
+  --color-primary-300: var(--petrol-tint-2);
+  --color-primary-400: var(--petrol);
+  --color-primary-500: var(--petrol);
+  --color-primary-600: var(--petrol);
+  --color-primary-700: var(--petrol-hover);
+  --color-primary-800: var(--petrol-hover);
+  --color-primary-900: var(--petrol-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+
+  --color-petrol: var(--petrol);
+  --color-petrol-hover: var(--petrol-hover);
+  --color-petrol-tint: var(--petrol-tint);
+  --color-petrol-tint-2: var(--petrol-tint-2);
+  --color-on-petrol: var(--on-petrol);
+  --color-persimmon: var(--persimmon);
+  --color-persimmon-hover: var(--persimmon-hover);
+  --color-persimmon-tint: var(--persimmon-tint);
+  --color-persimmon-ink: var(--persimmon-ink);
+  --color-on-persimmon: var(--on-persimmon);
+  --color-company-primary: var(--company-primary);
+  --color-canvas: var(--p-canvas);
+  --color-surface: var(--p-surface);
+  --color-surface-subtle: var(--p-subtle);
+  --color-surface-hover: var(--p-hover);
+  --color-line: var(--p-border);
+  --color-line-subdued: var(--p-border-subdued);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+  }
+
+  /* Arabic script never takes letter-spacing (cursive ligatures). */
+  [dir='rtl'],
+  [dir='rtl'] * {
+    letter-spacing: normal !important;
+  }
+
+  /* Numbers, telemetry, codes */
+  .font-mono,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--foreground) 18%, transparent);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}

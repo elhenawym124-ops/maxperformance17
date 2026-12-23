@@ -1,101 +1,73 @@
-import React, { useState, useEffect } from 'react';
-import { TitleBar } from './components/TitleBar';
-import { LoginPage } from './pages/LoginPage';
-import { AgentCockpitPage } from './pages/AgentCockpitPage';
+import React, { useEffect, useState } from 'react';
+import { Toaster } from 'sonner';
+import { useAppState } from '@/hooks/useAppState';
+import { useUpdater } from '@/hooks/useUpdater';
+import { applyTheme, resolveTheme, watchSystemTheme } from '@/lib/theme';
+import type { ThemeMode } from '@/lib/theme';
+import { LoginPage } from '@/pages/LoginPage';
+import { WorkspacePage } from '@/pages/WorkspacePage';
+import { SettingsDialog } from '@/components/shell/SettingsDialog';
 
-declare global {
-  interface Window {
-    electronAPI: {
-      login: (data: { email: string; password: string; serverUrl: string }) => Promise<{ success: boolean; user?: any; error?: string }>;
-      logout: () => Promise<boolean>;
-      getAuthState: () => Promise<{ isLoggedIn: boolean; user: any; serverUrl: string }>;
-      getAuthToken: () => Promise<{ token: string }>;
-      getAgents: () => Promise<{ success: boolean; agents: any[] }>;
-      getProducts: () => Promise<{ success: boolean; products: any[] }>;
-      sendAgentMessage: (data: { agentSlug: string; agentId?: string; message: string; product?: any; productId?: string; screenContext?: string }) => Promise<{ success: boolean; text: string; card?: any; telemetry?: any }>;
-      triggerAction: (actionData: { action: string; payload: any }) => Promise<{ success: boolean; result?: any; message?: string }>;
-      captureScreen: () => Promise<{ success: boolean; dataUrl?: string; error?: string }>;
-      getActiveWindow: () => Promise<{ success: boolean; title?: string; owner?: string }>;
-      openExternal: (url: string) => Promise<{ success: boolean; error?: string }>;
-      windowMinimize: () => Promise<boolean>;
-      windowToggleMaximize: () => Promise<boolean>;
-      windowClose: () => Promise<boolean>;
-      windowIsMaximized: () => Promise<boolean>;
-      checkForUpdates: () => Promise<any>;
-      quitAndInstallUpdate: () => Promise<void>;
-      onUpdateStatus: (callback: (data: any) => void) => (() => void);
-    };
-  }
-}
-
-export const App: React.FC = () => {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [user, setUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+/** Boot → login → workspace. Owns theme, global shortcuts and the settings dialog. */
+export default function App() {
+  const app = useAppState();
+  const updater = useUpdater();
+  const [theme, setTheme] = useState<ThemeMode>(() => resolveTheme('system'));
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
-    checkAuth();
-  }, []);
+    const mode = resolveTheme(app.settings.theme);
+    applyTheme(mode);
+    setTheme(mode);
+    return watchSystemTheme(app.settings.theme, (next) => {
+      applyTheme(next);
+      setTheme(next);
+    });
+  }, [app.settings.theme]);
 
-  const checkAuth = async () => {
-    try {
-      if (window.electronAPI?.getAuthState) {
-        const authState = await window.electronAPI.getAuthState();
-        setIsLoggedIn(authState.isLoggedIn);
-        setUser(authState.user);
+  useEffect(() => {
+    document.title = app.branding?.name ? `${app.branding.name} — MaxP Agent Studio` : 'MaxP Agent Studio';
+  }, [app.branding]);
+
+  useEffect(() => {
+    if (app.status !== 'loggedIn') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
       }
-    } catch {
-      setIsLoggedIn(false);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleLogin = async (email: string, password: string, serverUrl: string) => {
-    if (!window.electronAPI?.login) {
-      return { success: false, error: 'Electron API غير مهيأ' };
-    }
-    const res = await window.electronAPI.login({ email, password, serverUrl });
-    if (res.success) {
-      setIsLoggedIn(true);
-      setUser(res.user);
-    }
-    return res;
-  };
-
-  const handleLogout = async () => {
-    if (window.electronAPI?.logout) {
-      await window.electronAPI.logout();
-    }
-    setIsLoggedIn(false);
-    setUser(null);
-  };
-
-  if (loading) {
-    return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-950 text-white">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
-          <span className="text-xs font-mono text-slate-400">جاري تهيئة MaxP Agent Studio...</span>
-        </div>
-      </div>
-    );
-  }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [app.status]);
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden font-sans">
-      {/* Frameless Top Window Bar */}
-      <TitleBar storeName={user?.companyName || 'متجر سوان'} isLoggedIn={isLoggedIn} />
+    <>
+      <Toaster position="top-center" theme={theme} />
 
-      {/* Main Workspace Surface */}
-      <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
-        {isLoggedIn ? (
-          <AgentCockpitPage user={user} onLogout={handleLogout} />
-        ) : (
-          <LoginPage onLogin={handleLogin} />
-        )}
-      </main>
-    </div>
+      {app.status === 'booting' && (
+        <div className="flex h-full items-center justify-center bg-background" role="status" aria-label="جارٍ التحميل">
+          <span className="text-sm text-muted-foreground">جارٍ التحميل…</span>
+        </div>
+      )}
+
+      {app.status === 'loggedOut' && (
+        <LoginPage serverUrl={app.serverUrl} expired={app.expired} onLogin={app.login} />
+      )}
+
+      {app.status === 'loggedIn' && (
+        <WorkspacePage
+          app={app}
+          theme={theme}
+          paletteOpen={paletteOpen}
+          onPaletteOpen={() => setPaletteOpen(true)}
+          onPaletteClose={() => setPaletteOpen(false)}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      )}
+
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} app={app} updater={updater} />
+    </>
   );
-};
-export default App;
+}

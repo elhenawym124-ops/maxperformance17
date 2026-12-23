@@ -1,60 +1,70 @@
-import { contextBridge, ipcRenderer } from 'electron';
-import { IPC_CHANNELS } from '../shared/types';
+import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
+import { IPC, IPC_EVENTS } from '../shared/contract';
+import type { ElectronAPI, Unsubscribe } from '../shared/bridge';
 
-/**
- * Preload script for MaxP Agent Studio.
- * Exposes a clean, secure API bridge between the React Cockpit and Electron Main.
- */
-contextBridge.exposeInMainWorld('electronAPI', {
-  // Auth
-  login: (data: { email: string; password: string; serverUrl: string }) =>
-    ipcRenderer.invoke(IPC_CHANNELS.LOGIN, data),
-  logout: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.LOGOUT),
-  getAuthState: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.GET_AUTH_STATE),
-  getAuthToken: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.GET_TOKEN),
+// Sandboxed preload: only `electron` may be required, so this file is bundled into one piece.
+const invoke = (channel: string, ...args: unknown[]): Promise<any> => ipcRenderer.invoke(channel, ...args);
 
-  // Agents & Cockpit
-  getAgents: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.GET_AGENTS),
-  getProducts: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.GET_PRODUCTS),
-  sendAgentMessage: (data: { agentSlug: string; agentId?: string; message: string; product?: any; productId?: string; screenContext?: string }) =>
-    ipcRenderer.invoke(IPC_CHANNELS.SEND_AGENT_MESSAGE, data),
-  triggerAction: (actionData: { action: string; payload: any }) =>
-    ipcRenderer.invoke(IPC_CHANNELS.TRIGGER_ACTION, actionData),
+const subscribe = <T>(channel: string, callback: (payload: T) => void): Unsubscribe => {
+  const listener = (_event: IpcRendererEvent, payload: unknown) => callback(payload as T);
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+};
 
-  // OS & System Capabilities
-  captureScreen: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.CAPTURE_SCREEN),
-  getActiveWindow: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.GET_ACTIVE_WINDOW),
-  openExternal: (url: string) =>
-    ipcRenderer.invoke(IPC_CHANNELS.OPEN_EXTERNAL, url),
-
-  // App
-  getAppVersion: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_VERSION),
-
-  // Window Controls
-  windowMinimize: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.WINDOW_MINIMIZE),
-  windowToggleMaximize: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.WINDOW_TOGGLE_MAXIMIZE),
-  windowClose: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.WINDOW_CLOSE),
-  windowIsMaximized: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.WINDOW_IS_MAXIMIZED),
-
-  // Auto Updater
-  checkForUpdates: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.CHECK_FOR_UPDATES),
-  quitAndInstallUpdate: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.QUIT_AND_INSTALL),
-  onUpdateStatus: (callback: (data: any) => void) => {
-    const listener = (_: any, data: any) => callback(data);
-    ipcRenderer.on('update:status', listener);
-    return () => ipcRenderer.removeListener('update:status', listener);
+const electronAPI: ElectronAPI = {
+  app: {
+    getVersion: () => invoke(IPC.APP_GET_VERSION),
+    getPlatform: () => invoke(IPC.APP_GET_PLATFORM),
   },
-});
+  settings: {
+    get: () => invoke(IPC.SETTINGS_GET),
+    set: (patch) => invoke(IPC.SETTINGS_SET, patch),
+  },
+  auth: {
+    login: (payload) => invoke(IPC.AUTH_LOGIN, payload),
+    logout: () => invoke(IPC.AUTH_LOGOUT),
+    getState: () => invoke(IPC.AUTH_GET_STATE),
+    onExpired: (callback) => subscribe(IPC_EVENTS.AUTH_EXPIRED, callback),
+  },
+  agents: {
+    list: () => invoke(IPC.AGENTS_LIST),
+    sessions: (agentId, pinnedSessionId) => invoke(IPC.AGENTS_SESSIONS, agentId, pinnedSessionId ?? null),
+    renameSession: (agentId, sessionId, title) => invoke(IPC.AGENTS_SESSION_RENAME, agentId, sessionId, title),
+    deleteSession: (agentId, sessionId) => invoke(IPC.AGENTS_SESSION_DELETE, agentId, sessionId),
+  },
+  chat: {
+    streamStart: (request) => invoke(IPC.CHAT_STREAM_START, request),
+    streamAbort: (requestId) => invoke(IPC.CHAT_STREAM_ABORT, requestId),
+    send: (request) => invoke(IPC.CHAT_SEND, request),
+    feedback: (payload) => invoke(IPC.CHAT_FEEDBACK, payload),
+    onEvent: (callback) => subscribe(IPC_EVENTS.CHAT_STREAM_EVENT, callback),
+    onEnd: (callback) => subscribe(IPC_EVENTS.CHAT_STREAM_END, callback),
+  },
+  approvals: {
+    list: (status) => invoke(IPC.APPROVALS_LIST, status),
+    decide: (request) => invoke(IPC.APPROVALS_DECIDE, request),
+    onChanged: (callback) => subscribe(IPC_EVENTS.APPROVALS_CHANGED, callback),
+  },
+  branding: {
+    get: () => invoke(IPC.BRANDING_GET),
+  },
+  os: {
+    captureScreen: () => invoke(IPC.OS_CAPTURE_SCREEN),
+    openExternal: (url) => invoke(IPC.OS_OPEN_EXTERNAL, url),
+    notify: (payload) => invoke(IPC.OS_NOTIFY, payload),
+    onNotificationClicked: (callback) => subscribe(IPC_EVENTS.NOTIFICATION_CLICKED, callback),
+  },
+  window: {
+    minimize: () => invoke(IPC.WINDOW_MINIMIZE),
+    toggleMaximize: () => invoke(IPC.WINDOW_TOGGLE_MAXIMIZE),
+    close: () => invoke(IPC.WINDOW_CLOSE),
+    isMaximized: () => invoke(IPC.WINDOW_IS_MAXIMIZED),
+  },
+  updates: {
+    check: () => invoke(IPC.UPDATE_CHECK),
+    quitAndInstall: () => invoke(IPC.UPDATE_QUIT_AND_INSTALL),
+    onStatus: (callback) => subscribe(IPC_EVENTS.UPDATE_STATUS, callback),
+  },
+};
+
+contextBridge.exposeInMainWorld('electronAPI', electronAPI);
