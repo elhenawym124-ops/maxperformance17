@@ -22,7 +22,6 @@ describe("Elevated Preparation Filter Components", () => {
     const tabsProps = {
       activeFilter: "ALL",
       statusCounts: { CONFIRMED: 5 },
-      stageCounts: {} as any,
       filterTabs: [{ statusCode: "CONFIRMED", name: "مؤكد" }],
       visibleOrdersCount: 20,
       localSearch: "",
@@ -32,9 +31,6 @@ describe("Elevated Preparation Filter Components", () => {
       hasAdvancedFilters: false,
       hasActiveFilters: false,
       resetAll: jest.fn(),
-      tabCodes: new Set(["CONFIRMED"]),
-      primaryTabByStage: new Map(),
-      unrepresentedCountsByStage: {},
       visibleFilterSections: ["tabs", "search"],
       onFilterChange: jest.fn(),
     };

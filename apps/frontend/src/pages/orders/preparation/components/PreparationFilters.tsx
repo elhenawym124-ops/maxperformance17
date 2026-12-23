@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, useMemo, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PreparationTabsBar } from "./PreparationTabsBar";
 import { PreparationToggleBar } from "./PreparationToggleBar";
 import { PreparationAdvancedGrid } from "./PreparationAdvancedGrid";
 import { useProductFilterOptions, type ProductOption } from "./useProductFilterOptions";
-import { normalizeStatusToStage } from "../helpers";
 import type { PreparationFilterSection } from "../constants";
 import type {
   ItemCountFilter,
@@ -77,7 +76,7 @@ export interface ProductSuggestion {
 export const PreparationFilters = ({
   activeFilter,
   statusCounts,
-  stageCounts,
+  stageCounts: _stageCounts,
   filterTabs,
   visibleOrdersCount,
   search,
@@ -189,39 +188,12 @@ export const PreparationFilters = ({
     setLocalSearch("");
   };
 
-  const tabCodes = useMemo(() => new Set(filterTabs.map((t) => t.statusCode)), [filterTabs]);
-
-  const primaryTabByStage = useMemo(() => {
-    const map = new Map<string, string>();
-    filterTabs.forEach((tab) => {
-      const stage = normalizeStatusToStage(tab.statusCode);
-      if (stage && !map.has(stage)) {
-        map.set(stage, tab.statusCode);
-      }
-    });
-    return map;
-  }, [filterTabs]);
-
-  const unrepresentedCountsByStage = useMemo(() => {
-    const counts: Record<string, number> = {};
-    Object.entries(statusCounts || {}).forEach(([statusCode, count]) => {
-      if (!tabCodes.has(statusCode)) {
-        const stage = normalizeStatusToStage(statusCode);
-        if (stage) {
-          counts[stage] = (counts[stage] || 0) + Number(count || 0);
-        }
-      }
-    });
-    return counts;
-  }, [statusCounts, tabCodes]);
-
   return (
     <div className="sticky top-0 z-10 rounded-xl border border-border/70 bg-card/95 shadow-xs backdrop-blur-md">
       {/* Stage Tabs & Search Bar */}
       <PreparationTabsBar
         activeFilter={activeFilter}
         statusCounts={statusCounts}
-        stageCounts={stageCounts}
         filterTabs={filterTabs}
         visibleOrdersCount={visibleOrdersCount}
         localSearch={localSearch}
@@ -231,9 +203,6 @@ export const PreparationFilters = ({
         hasAdvancedFilters={hasAdvancedFilters}
         hasActiveFilters={hasActiveFilters}
         resetAll={resetAll}
-        tabCodes={tabCodes}
-        primaryTabByStage={primaryTabByStage}
-        unrepresentedCountsByStage={unrepresentedCountsByStage}
         visibleFilterSections={visibleFilterSections}
         onFilterChange={onFilterChange}
       />

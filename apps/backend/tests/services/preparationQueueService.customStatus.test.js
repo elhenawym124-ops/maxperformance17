@@ -262,6 +262,84 @@ describe('preparationQueueService custom status support (BDONKODTERBO & custom s
       expect(result.summary.statusCounts.BDONKODTERBO).toBeUndefined();
     });
 
+    it('counts standard and custom tabs by the same filter that returns their rows', async () => {
+      mockSharedPrisma.company.findUnique.mockResolvedValue({
+        id: 'company_swan',
+        settings: JSON.stringify({ orderPreparation: { includeCustomStatuses: true } })
+      });
+      mockSharedPrisma.orderStatusConfig.findMany.mockResolvedValue([
+        { code: 'BDONKODTERBO', name: 'بدون كود تروب', statusType: 'preparation', mapsToSystem: 'PENDING', isActive: true }
+      ]);
+
+      const regularOrders = Array.from({ length: 4 }, (_, index) => ({
+        id: `std_${index}`,
+        orderNumber: `ORD-STD-${index}`,
+        status: 'CONFIRMED',
+        customStatusCode: null,
+        customerName: 'عميل مؤكد',
+        customerPhone: '01000000001',
+        total: 250,
+        orderItems: [{ productId: 'prod_1', quantity: 1, productName: 'منتج أ' }],
+        metadata: JSON.stringify({ preparationStatus: 'PENDING_PREPARATION' })
+      }));
+      const customOrders = Array.from({ length: 6 }, (_, index) => ({
+        id: `custom_${index}`,
+        orderNumber: `ORD-CUSTOM-${index}`,
+        status: 'PENDING',
+        customStatusCode: 'BDONKODTERBO',
+        customerName: 'عميل مخصص',
+        customerPhone: '01000000002',
+        total: 250,
+        orderItems: [{ productId: 'prod_1', quantity: 1, productName: 'منتج أ' }],
+        metadata: JSON.stringify({ preparationStatus: 'PENDING_PREPARATION' })
+      }));
+      const allOrders = [...regularOrders, ...customOrders];
+      const candidateRows = allOrders.map((order) => ({
+        orderType: 'regular',
+        id: order.id,
+        orderNumber: order.orderNumber,
+        createdAt: new Date()
+      }));
+
+      mockSharedPrisma.order.findMany.mockResolvedValue(allOrders);
+      mockSharedPrisma.guestOrder.findMany.mockResolvedValue([]);
+      mockSharedPrisma.inventory.findMany.mockResolvedValue([
+        {
+          productId: 'prod_1',
+          warehouseId: 'wh_1',
+          quantity: 10,
+          available: 10,
+          reserved: 0,
+          warehouse: { id: 'wh_1', name: 'المخزن الرئيسي' },
+          product: { id: 'prod_1', name: 'منتج أ', sku: 'SKU-A' }
+        }
+      ]);
+
+      const loadQueue = async (stage) => {
+        mockSharedPrisma.$queryRawUnsafe
+          .mockResolvedValueOnce(candidateRows)
+          .mockResolvedValueOnce([]);
+        return getPreparationQueue({
+          user: swanUser,
+          query: { page: 1, limit: 96, stage }
+        });
+      };
+
+      const allQueue = await loadQueue('ALL');
+      expect(allQueue.data).toHaveLength(10);
+      expect(allQueue.summary.stageCounts.WAITING).toBe(10);
+      expect(allQueue.summary.statusCounts.PENDING_PREPARATION).toBe(4);
+      expect(allQueue.summary.statusCounts.BDONKODTERBO).toBe(6);
+
+      const pendingPreparationQueue = await loadQueue('PENDING_PREPARATION');
+      expect(pendingPreparationQueue.data).toHaveLength(4);
+      expect(pendingPreparationQueue.data.every((order) => order.customStatusCode === null)).toBe(true);
+
+      const customQueue = await loadQueue('BDONKODTERBO');
+      expect(customQueue.data).toHaveLength(6);
+      expect(customQueue.data.every((order) => order.customStatusCode === 'BDONKODTERBO')).toBe(true);
+    });
+
     it('excludes custom statuses if company settings explicitly disables includeCustomStatuses', async () => {
       mockSharedPrisma.company.findUnique.mockResolvedValue({
         id: 'company_swan',

@@ -1,13 +1,10 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, SlidersHorizontal, Search, X } from "lucide-react";
-import { normalizeStatusToStage } from "../helpers";
-import type { StageCounts } from "../types";
 
 export interface PreparationTabsBarProps {
   activeFilter: string;
   statusCounts: Record<string, number>;
-  stageCounts: StageCounts;
   filterTabs: { statusCode: string; name: string }[];
   visibleOrdersCount: number;
   localSearch: string;
@@ -17,9 +14,6 @@ export interface PreparationTabsBarProps {
   hasAdvancedFilters: boolean;
   hasActiveFilters: boolean;
   resetAll: () => void;
-  tabCodes: Set<string>;
-  primaryTabByStage: Map<string, string>;
-  unrepresentedCountsByStage: Record<string, number>;
   visibleFilterSections: string[];
   onFilterChange: (filter: string) => void;
 }
@@ -27,7 +21,6 @@ export interface PreparationTabsBarProps {
 export const PreparationTabsBar: React.FC<PreparationTabsBarProps> = ({
   activeFilter,
   statusCounts,
-  stageCounts,
   filterTabs,
   visibleOrdersCount,
   localSearch,
@@ -37,8 +30,6 @@ export const PreparationTabsBar: React.FC<PreparationTabsBarProps> = ({
   hasAdvancedFilters,
   hasActiveFilters,
   resetAll,
-  primaryTabByStage,
-  unrepresentedCountsByStage,
   visibleFilterSections,
   onFilterChange,
 }) => {
@@ -70,19 +61,7 @@ export const PreparationTabsBar: React.FC<PreparationTabsBarProps> = ({
           </button>
 
           {filterTabs.map((tab) => {
-            const mappedStage = normalizeStatusToStage(tab.statusCode);
-            const hasDirectCount = statusCounts[tab.statusCode] !== undefined;
-            const isPrimary = mappedStage ? primaryTabByStage.get(mappedStage) === tab.statusCode : false;
-            const unrepresentedCount =
-              hasDirectCount && isPrimary && mappedStage
-                ? unrepresentedCountsByStage[mappedStage] || 0
-                : 0;
-            const count =
-              (hasDirectCount
-                ? statusCounts[tab.statusCode]
-                : mappedStage && stageCounts[mappedStage] !== undefined
-                ? stageCounts[mappedStage]
-                : 0) + unrepresentedCount;
+            const count = Number(statusCounts[tab.statusCode] || 0);
             const isActive = activeFilter === tab.statusCode;
 
             return (

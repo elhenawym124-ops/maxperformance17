@@ -779,6 +779,31 @@ const createPreparationStageCounts = () => ({
   ON_HOLD_PREP: 0
 });
 
+const matchesPreparationStageFilter = (order, activeStage) => {
+  if (!activeStage || activeStage === 'ALL') return true;
+  const resolvedStage = normalizePreparationStage(activeStage) || activeStage;
+  const isCustomStageFilter = !STANDARD_PREPARATION_STATUS_CODES.has(activeStage);
+  if (isCustomStageFilter) {
+    return order.customStatusCode === activeStage || order.normalizedStatus === activeStage;
+  }
+  const isCustomOrder = Boolean(
+    order.customStatusCode && !STANDARD_PREPARATION_STATUS_CODES.has(order.customStatusCode)
+  );
+  if (isCustomOrder) return false;
+  return order.stage === resolvedStage || order.stage === activeStage;
+};
+
+// Each status tab's counter must match the rows that its own stage filter returns.
+const countPreparationOrderForStatusTabs = (statusCounts, order) => {
+  const candidateCodes = new Set(STANDARD_PREPARATION_STATUS_CODES);
+  if (order.customStatusCode) candidateCodes.add(order.customStatusCode);
+  if (order.normalizedStatus) candidateCodes.add(order.normalizedStatus);
+  candidateCodes.forEach((code) => {
+    if (!matchesPreparationStageFilter(order, code)) return;
+    statusCounts[code] = (statusCounts[code] || 0) + 1;
+  });
+};
+
 const dedupePreparationWarehouseName = (names) => {
   const counter = new Map();
 
@@ -2103,7 +2128,6 @@ const getPreparationQueue = async ({ user, query }) => {
   const page = Math.max(1, parseInt(query.page, 10) || 1);
   const limit = Math.max(1, parseInt(query.limit, 10) || 12);
   const activeStage = toPreparationUpper(query.stage || 'ALL');
-  const resolvedStage = activeStage === 'ALL' ? 'ALL' : normalizePreparationStage(activeStage) || activeStage;
   const searchTerm = String(query.search || '').trim();
   const searchQuery = searchTerm.toLowerCase();
   const selectedWarehouseId = String(query.warehouseId || '').trim();
@@ -2314,19 +2338,12 @@ const getPreparationQueue = async ({ user, query }) => {
         return;
       }
 
-      const isCustomOrder = Boolean(
-        order.customStatusCode && !STANDARD_PREPARATION_STATUS_CODES.has(order.customStatusCode)
-      );
-
       filteredTotal += 1;
       stageCounts.ALL += 1;
       if (order.stage) {
         stageCounts[order.stage] = (stageCounts[order.stage] || 0) + 1;
       }
-      statusCounts[order.normalizedStatus] = (statusCounts[order.normalizedStatus] || 0) + 1;
-      if (order.customStatusCode && order.customStatusCode !== order.normalizedStatus) {
-        statusCounts[order.customStatusCode] = (statusCounts[order.customStatusCode] || 0) + 1;
-      }
+      countPreparationOrderForStatusTabs(statusCounts, order);
 
       if (order.isReady) {
         readyCount += 1;
@@ -2358,18 +2375,7 @@ const getPreparationQueue = async ({ user, query }) => {
         readyToShipCount += 1;
       }
 
-      const isCustomStageFilter = !STANDARD_PREPARATION_STATUS_CODES.has(activeStage) && activeStage !== 'ALL';
-
-      const matchesStage = (() => {
-        if (resolvedStage === 'ALL' || activeStage === 'ALL') return true;
-        if (isCustomStageFilter) {
-          return order.customStatusCode === activeStage || order.normalizedStatus === activeStage;
-        }
-        if (isCustomOrder) {
-          return false;
-        }
-        return order.stage === resolvedStage || order.stage === activeStage;
-      })();
+      const matchesStage = matchesPreparationStageFilter(order, activeStage);
 
       if (matchesStage) {
         visibleTotal += 1;
