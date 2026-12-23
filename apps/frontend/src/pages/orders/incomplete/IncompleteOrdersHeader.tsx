@@ -23,7 +23,7 @@ export const IncompleteOrdersHeader: React.FC<IncompleteOrdersHeaderProps> = ({
         <h1 className="text-xl font-bold font-heading leading-tight tracking-tight text-foreground sm:text-2xl">
           {t("orders.incompleteTitle")}
         </h1>
-        <p className="text-xs font-normal leading-relaxed text-muted-foreground mt-1">
+        <p className="text-xs font-normal text-muted-foreground mt-1">
           {t("orders.incompleteSubtitle")}
         </p>
       </div>
