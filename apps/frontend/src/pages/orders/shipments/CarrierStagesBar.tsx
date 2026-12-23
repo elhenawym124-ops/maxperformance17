@@ -8,6 +8,7 @@ import {
   ExclamationTriangleIcon,
   CheckCircleIcon,
   ArrowUturnLeftIcon,
+  ArchiveBoxIcon,
   TrashIcon,
   QuestionMarkCircleIcon,
   ArrowPathRoundedSquareIcon,
@@ -61,7 +62,7 @@ export interface StageDefinition {
   icon: React.ElementType;
 }
 
-// Complete 14 Operational Stages matching Turbo Express & Multi-Carrier Operations
+// Operational stages shared by every carrier (Turbo's legacy stage keys included).
 export const ALL_OPERATIONAL_STAGES: StageDefinition[] = [
   { key: "ALL", label: "كل الشحنات", countKey: "all", tone: "neutral", icon: Squares2X2Icon },
   { key: "incomplete", label: "غير مكتملة", countKey: "incomplete", tone: "warn", icon: DocumentMinusIcon },
@@ -71,12 +72,14 @@ export const ALL_OPERATIONAL_STAGES: StageDefinition[] = [
   { key: "delayed", label: "مؤجلة مع المندوب", countKey: "delayed", tone: "warn", icon: ExclamationTriangleIcon },
   { key: "delivered", label: "تم التسليم", countKey: "delivered", tone: "done", icon: CheckCircleIcon },
   { key: "returned_to_company", label: "مرتجعات في الشركة", countKey: "returned_to_company", tone: "danger", icon: ArrowUturnLeftIcon },
+  { key: "returned_to_customer", label: "مرتجعة للعميل", countKey: "returned_to_customer", tone: "done", icon: ArrowUturnLeftIcon },
   { key: "returned_destroyed", label: "مرتجعات معدومة", countKey: "returned_destroyed", tone: "danger", icon: TrashIcon },
   { key: "returned_missing", label: "مرتجعات مفقودة", countKey: "returned_missing", tone: "warn", icon: QuestionMarkCircleIcon },
   { key: "returned_resent", label: "معاد ارسالها", countKey: "returned_resent", tone: "info", icon: ArrowPathRoundedSquareIcon },
   { key: "remitted", label: "تم التوريد", countKey: "remitted", tone: "done", icon: BanknotesIcon },
   { key: "returned_received", label: "مرتجعات وصلتني", countKey: "returned_received", tone: "danger", icon: InboxArrowDownIcon },
   { key: "cancelled", label: "ملغي", countKey: "cancelled", tone: "neutral", icon: XCircleIcon },
+  { key: "archived", label: "مؤرشفة", countKey: "archived", tone: "neutral", icon: ArchiveBoxIcon },
 ];
 
 // Seven stages that carry the daily work sit in the open; the rest live behind
@@ -92,12 +95,14 @@ const PRIMARY_KEYS = [
 ];
 const MORE_KEYS = [
   "returned_to_company",
+  "returned_to_customer",
   "returned_destroyed",
   "returned_missing",
   "returned_resent",
   "returned_received",
   "remitted",
   "cancelled",
+  "archived",
 ];
 
 const byKey = (key: string) => ALL_OPERATIONAL_STAGES.find((s) => s.key === key)!;

@@ -18,12 +18,14 @@ const counts = {
   delayed: 233,
   delivered: 2076,
   returned_to_company: 2035,
+  returned_to_customer: 17,
   returned_destroyed: 8,
   returned_missing: 3,
   returned_resent: 51,
   remitted: 640,
   returned_received: 77,
   cancelled: 120,
+  archived: 4,
 };
 
 const renderBar = (over: Record<string, unknown> = {}) => {
@@ -60,6 +62,8 @@ describe("CarrierStagesBar", () => {
 
     const item = screen.getByRole("menuitemradio", { name: /مرتجعات في الشركة/ });
     expect(item).toHaveTextContent("2035");
+    expect(screen.getByRole("menuitemradio", { name: /مرتجعة للعميل/ })).toHaveTextContent("17");
+    expect(screen.getByRole("menuitemradio", { name: /مؤرشفة/ })).toHaveTextContent("4");
 
     fireEvent.click(item);
     expect(onSelectStage).toHaveBeenCalledWith("returned_to_company");

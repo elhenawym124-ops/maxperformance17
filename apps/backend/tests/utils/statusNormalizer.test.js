@@ -8,6 +8,9 @@ const {
   normalizeTurboStatus,
   getSystemStatusFromTurbo,
   getSystemStatusFromTurboWithCustomMapping,
+  classifyCarrierShipmentStage,
+  getCarrierStageStatusCandidates,
+  CARRIER_STAGE_KEYS,
   CANONICAL_TURBO_MAP,
   SYSTEM_STATUS_MAPPING,
 } = require('../../utils/statusNormalizer');
@@ -126,6 +129,69 @@ describe('statusNormalizer utility', () => {
       const result = getSystemStatusFromTurboWithCustomMapping('delayed', null);
       expect(result.canonicalTurboStatus).toBe('delayed');
       expect(result.orderStatus).toBe('SHIPPED');
+    });
+
+    test('explicit null mapping means leave the order status unchanged', () => {
+      const result = getSystemStatusFromTurboWithCustomMapping('delivered', {
+        delivered: { orderStatus: null },
+      });
+      expect(result.canonicalTurboStatus).toBe('delivered');
+      expect(result.orderStatus).toBeNull();
+      expect(result.paymentStatus).toBeNull();
+    });
+
+    test('explicit null cancelled mapping does not fall back to CANCELLED', () => {
+      const result = getSystemStatusFromTurboWithCustomMapping('cancelled', {
+        cancelled: { orderStatus: null },
+      });
+      expect(result.orderStatus).toBeNull();
+      expect(result.paymentStatus).toBeNull();
+    });
+  });
+
+  describe('classifyCarrierShipmentStage', () => {
+    test.each([
+      ['CREATED', 'turbo_sent'],
+      ['PENDING', 'turbo_sent'],
+      ['CONFIRMED', 'processing'],
+      ['PROCESSING', 'processing'],
+      ['processing', 'processing'],
+      ['in_transit', 'out_for_delivery'],
+      ['SHIPPED', 'out_for_delivery'],
+      ['ON_HOLD', 'delayed'],
+      ['POSTPONED', 'delayed'],
+      ['FAILED', 'delayed'],
+      ['exception', 'delayed'],
+      ['PARTIALLY_DELIVERED', 'delivered'],
+      ['EXCHANGED', 'delivered'],
+      ['RETURNED', 'returned_to_company'],
+      ['PARTIALLY_RETURNED', 'returned_to_company'],
+      ['REFUNDED', 'returned_to_company'],
+      ['returned_to_customer', 'returned_to_customer'],
+      ['damaged', 'returned_destroyed'],
+      ['lost', 'returned_missing'],
+      ['investigation', 'returned_missing'],
+      ['ARCHIVED', 'archived'],
+      ['UNKNOWN', 'incomplete'],
+      ['', 'incomplete'],
+    ])('maps %p to %p', (rawStatus, expectedStage) => {
+      expect(classifyCarrierShipmentStage(rawStatus)).toBe(expectedStage);
+    });
+
+    test('does not let a legacy Turbo order status override the shipment status', () => {
+      expect(classifyCarrierShipmentStage('PARTIALLY_DELIVERED')).toBe('delivered');
+    });
+
+    test('every candidate accepted by the list filter classifies to that same stage', () => {
+      for (const stage of CARRIER_STAGE_KEYS) {
+        const candidates = getCarrierStageStatusCandidates(stage);
+        expect(Array.isArray(candidates)).toBe(true);
+        expect(candidates.length).toBeGreaterThan(0);
+        for (const candidate of candidates) {
+          expect(classifyCarrierShipmentStage(candidate)).toBe(stage);
+        }
+      }
+      expect(getCarrierStageStatusCandidates('not-a-stage')).toBeNull();
     });
   });
 });

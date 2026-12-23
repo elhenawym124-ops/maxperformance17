@@ -4,6 +4,8 @@
  * and valid system OrderStatus & PaymentStatus enums.
  */
 
+const { STATUS_FILTER_ALIASES } = require('./turbo/constants');
+
 const CANONICAL_TURBO_MAP = {
   // Saved locally / Created (تجهيز التاجر) — لم يُسلَّم لتربو بعد
   'created': 'turbo_saved',
@@ -222,12 +224,19 @@ const getSystemStatusFromTurboWithCustomMapping = (rawStatus, customMapping) => 
   const canonical = normalizeTurboStatus(rawStatus);
   const defaultResult = getSystemStatusFromTurbo(rawStatus);
 
-  if (customMapping && customMapping[canonical] && customMapping[canonical].orderStatus) {
-    const mappedOrderStatus = customMapping[canonical].orderStatus;
+  // A configured `{ orderStatus: null }` means "leave the order status alone".
+  // Do not treat it as missing configuration and fall back to the default mapping.
+  if (
+    customMapping &&
+    Object.prototype.hasOwnProperty.call(customMapping, canonical) &&
+    customMapping[canonical] !== null &&
+    typeof customMapping[canonical] === 'object'
+  ) {
+    const mappedOrderStatus = customMapping[canonical].orderStatus || null;
     return {
       canonicalTurboStatus: canonical,
       orderStatus: mappedOrderStatus,
-      paymentStatus: mappedOrderStatus === 'DELIVERED' ? 'COMPLETED' : null
+      paymentStatus: mappedOrderStatus === 'DELIVERED' ? 'COMPLETED' : null,
     };
   }
 
@@ -257,99 +266,168 @@ const TURBO_STATUS_DEFINITIONS = {
 };
 
 /**
- * 🎯 Unified Carrier Shipment Stage Classifier
- * Classifies any shipment status string or Turbo status into one of the 13 canonical operational carrier stages.
- * Guaranteed consistent across UI filters, shipment statements, and stage metrics cards.
- *
- * @param {string|null} rawStatus - Shipment status (e.g. from prisma.shipment.status)
- * @param {string|null} [turboStatus] - Order Turbo shipment status (from order.turboShipmentStatus)
- * @returns {string} One of: incomplete, turbo_sent, processing, out_for_delivery, delayed,
- *                   delivered, returned_to_company, returned_destroyed, returned_missing,
- *                   returned_resent, remitted, returned_received, cancelled
+ * Canonical operational shipment stages used by the stage cards, the list filter,
+ * and the per-stage metrics. Keep the legacy Turbo keys for API/UI compatibility,
+ * but drive them from the same status aliases for every carrier.
  */
-const classifyCarrierShipmentStage = (rawStatus, turboStatus = null) => {
-  const s = String(turboStatus || rawStatus || '').toLowerCase().trim();
+const CARRIER_STAGE_KEYS = Object.freeze([
+  'incomplete',
+  'turbo_sent',
+  'processing',
+  'out_for_delivery',
+  'delayed',
+  'delivered',
+  'returned_to_company',
+  'returned_to_customer',
+  'returned_received',
+  'returned_resent',
+  'returned_missing',
+  'returned_destroyed',
+  'remitted',
+  'cancelled',
+  'archived',
+]);
+
+// STATUS_FILTER_ALIASES is the legacy Turbo list. Extend it with the statuses emitted
+// by the other live carrier maps (Bosta, QP Express, Hashtag, LG Express, Mega) and
+// by the shared carrierStatusSync table.
+const CARRIER_STAGE_EXTRA_ALIASES = Object.freeze({
+  incomplete: ['unknown', 'unclassified'],
+  turbo_sent: ['new', 'pickup_requested', 'waiting_for_pickup'],
+  processing: [
+    'confirmed',
+    'picked',
+    'picked_up',
+    'received',
+    'received_at_warehouse',
+    'at_warehouse',
+    'in_warehouse',
+    'under_preparation',
+    'ready_to_ship',
+  ],
+  out_for_delivery: [
+    'dispatched',
+    'with_courier',
+    'with_delegate',
+    'under_delivery',
+    'on_the_way',
+    'on_the_road',
+    'transit',
+    'in_transit_between_hubs',
+  ],
+  delayed: ['postponed', 'exception', 'failed', 'failed_delivery', 'delivery_failed', 'rescheduled', 'failed_attempt'],
+  delivered: [
+    'partially_delivered',
+    'partial_delivery',
+    'partial_delivered',
+    'delivery_success',
+    'delivered_to_customer',
+    'exchanged',
+  ],
+  returned_to_company: [
+    'returned_at_company',
+    'returned_to_sender',
+    'returned_to_business',
+    'partially_returned',
+    'partial_returned',
+    'refunded',
+  ],
+  returned_to_customer: [],
+  returned_received: [],
+  returned_resent: [],
+  returned_missing: ['missing', 'investigation'],
+  returned_destroyed: ['damaged'],
+  remitted: [],
+  cancelled: ['rejected'],
+  archived: [],
+});
+
+const CARRIER_STAGE_STATUS_ALIASES = Object.freeze(
+  Object.fromEntries(
+    CARRIER_STAGE_KEYS.map((stage) => {
+      const legacy = STATUS_FILTER_ALIASES[stage] || [];
+      const savedAliases = stage === 'turbo_sent' ? (STATUS_FILTER_ALIASES.turbo_saved || []) : [];
+      const extras = CARRIER_STAGE_EXTRA_ALIASES[stage] || [];
+      return [stage, Object.freeze([...new Set([...legacy, ...savedAliases, ...extras])])];
+    }),
+  ),
+);
+
+const normalizeCarrierStageStatus = (rawStatus) =>
+  String(rawStatus ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[\s_\-./\\]+/g, '');
+
+const CARRIER_STAGE_BY_STATUS = new Map();
+for (const stage of CARRIER_STAGE_KEYS) {
+  for (const alias of CARRIER_STAGE_STATUS_ALIASES[stage]) {
+    const key = normalizeCarrierStageStatus(alias);
+    if (key && !CARRIER_STAGE_BY_STATUS.has(key)) CARRIER_STAGE_BY_STATUS.set(key, stage);
+  }
+}
+
+/**
+ * Returns the raw statuses that the stage filter must accept for a stage.
+ * The caller can pass these to Prisma (`status: { in: candidates }`) and get
+ * exactly the same result set as classifyCarrierShipmentStage().
+ *
+ * @param {string} stageKey
+ * @returns {string[]|null} null when stageKey is not a canonical stage.
+ */
+const getCarrierStageStatusCandidates = (stageKey) => {
+  const aliases = CARRIER_STAGE_STATUS_ALIASES[String(stageKey || '').toLowerCase()];
+  if (!aliases) return null;
+  const candidates = new Set();
+  for (const alias of aliases) {
+    const value = String(alias ?? '').trim();
+    if (!value) continue;
+    candidates.add(value);
+    candidates.add(value.toLowerCase());
+    candidates.add(value.toUpperCase());
+  }
+  return [...candidates];
+};
+
+/**
+ * 🎯 Unified Carrier Shipment Stage Classifier (single source of truth)
+ *
+ * Every raw shipment status — Turbo, Bosta, QP Express, Hashtag, LG Express, Mega,
+ * or the shared carrierStatusSync table — resolves to one canonical stage here.
+ * The stage metrics and the list filter both read from this mapping, so a card's
+ * count is the number of rows returned when that card is clicked.
+ *
+ * Do NOT pass `order.turboShipmentStatus` here for non-Turbo carriers: it is a
+ * Turbo-only legacy field and can override the carrier's own status.
+ *
+ * @param {string|null} rawStatus - prisma.shipment.status
+ * @returns {string} One of CARRIER_STAGE_KEYS
+ */
+const classifyCarrierShipmentStage = (rawStatus) => {
+  const s = String(rawStatus || '').toLowerCase().trim();
   if (!s) return 'incomplete';
 
-  // Specific incomplete codes
-  if (['incomplete', 'status_18', 'status_99', '18', '99'].includes(s) || s.includes('غير مكتمل')) {
-    return 'incomplete';
-  }
+  const byAlias = CARRIER_STAGE_BY_STATUS.get(normalizeCarrierStageStatus(s));
+  if (byAlias) return byAlias;
 
-  // Waiting / Sent to carrier (Code 1, Code 2, turbo_sent, booked)
-  if (
-    ['turbo_sent', 'sent', 'waiting', 'pending', 'status_1', 'status_2', '1', '2', 'booked'].includes(s) ||
-    s.includes('انتظار') || s.includes('بانتظار') || s.includes('التسليم لتربو')
-  ) {
-    return 'turbo_sent';
-  }
+  // Arabic descriptive statuses that are not exact provider codes.
+  if (s.includes('غير مكتمل')) return 'incomplete';
+  if (s.includes('مرتجعة للعميل') || s.includes('للعميل')) return 'returned_to_customer';
+  if (s.includes('وصلتني') || s.includes('وصلت الشحنة للمرسل')) return 'returned_received';
+  if (s.includes('معاد إرسال') || s.includes('معاد ارسال') || s.includes('اعادة ارسال') || s.includes('إعادة إرسال')) return 'returned_resent';
+  if (s.includes('مفقود') || s.includes('ضائع')) return 'returned_missing';
+  if (s.includes('معدوم') || s.includes('تالف') || s.includes('إعدام') || s.includes('تلف')) return 'returned_destroyed';
+  if (s.includes('تسليم') || s.includes('استلام')) return 'delivered';
+  if (s.includes('موردة') || s.includes('توريد') || s.includes('تحصيل')) return 'remitted';
+  if (s.includes('مؤجل') || s.includes('تأجيل') || s.includes('معلق')) return 'delayed';
+  if (s.includes('ملغي') || s.includes('إلغاء')) return 'cancelled';
+  if (s.includes('تنفيذ') || s.includes('المقبوله')) return 'processing';
+  if (s.includes('مندوب') || s.includes('كابتن') || s.includes('توزيع') || s.includes('في الطريق')) return 'out_for_delivery';
+  if (s.includes('انتظار') || s.includes('بانتظار') || s.includes('التسليم لتربو')) return 'turbo_sent';
+  if (s.includes('مرتجع') || s.includes('مسترجع') || s.includes('راجع')) return 'returned_to_company';
 
-  // Branch Processing (Code 3)
-  if (
-    ['processing', 'underway', 'accepted', 'status_3', '3', 'preparing'].includes(s) ||
-    s.includes('تنفيذ') || s.includes('المقبوله')
-  ) {
-    return 'processing';
-  }
-
-  // Out for delivery / With Courier (Code 4)
-  if (
-    ['out_for_delivery', 'under delivery', 'with captain', 'in transit', 'shipped', 'delivering', 'status_4', '4'].includes(s) ||
-    s.includes('مسلمة للمندوب') || s.includes('توصيل') || s.includes('في الطريق')
-  ) {
-    return 'out_for_delivery';
-  }
-
-  // Delayed / On Hold (Code 13)
-  if (
-    ['delayed', 'on hold', 'on_hold', 'status_13', '13'].includes(s) ||
-    s.includes('مؤجل') || s.includes('تأجيل') || s.includes('معلق')
-  ) {
-    return 'delayed';
-  }
-
-  // Delivered (Code 7)
-  if (
-    ['delivered', 'completed', 'status_7', '7'].includes(s) ||
-    s.includes('تسليم') || s.includes('استلام')
-  ) {
-    return 'delivered';
-  }
-
-  // Returned - Subtypes
-  if (['returned_destroyed', 'status_12', 'status_17', '12', '17'].includes(s) || s.includes('معدوم') || s.includes('تالف')) {
-    return 'returned_destroyed';
-  }
-  if (['returned_missing', 'lost', 'status_11', 'status_16', '11', '16'].includes(s) || s.includes('مفقود') || s.includes('ضائع')) {
-    return 'returned_missing';
-  }
-  if (['returned_resent', 'status_10', 'status_15', '10', '15'].includes(s) || s.includes('ارسال') || s.includes('إرسال')) {
-    return 'returned_resent';
-  }
-  if (['remitted', 'supplied', 'status_8', 'status_19', '8', '19'].includes(s) || s.includes('توريد') || s.includes('تحصيل')) {
-    return 'remitted';
-  }
-  if (['returned_received', 'status_20', '20'].includes(s) || s.includes('وصلتني')) {
-    return 'returned_received';
-  }
-  if (
-    ['returned_to_company', 'returned with company', 'returned', 'status_5', 'status_14', '5', '14', 'returned_to_customer'].includes(s) ||
-    s.includes('مرتجع') || s.includes('راجع')
-  ) {
-    return 'returned_to_company';
-  }
-
-  // Cancelled (Code 6)
-  if (['cancelled', 'canceled', 'status_6', '6'].includes(s) || s.includes('ملغي') || s.includes('إلغاء')) {
-    return 'cancelled';
-  }
-
-  // Local drafts (created / turbo_saved) with tracking are waiting pickup
-  if (['turbo_saved', 'created', 'draft'].includes(s)) {
-    return 'turbo_sent';
-  }
-
-  return 'turbo_sent';
+  return 'incomplete';
 };
 
 module.exports = {
@@ -359,5 +437,8 @@ module.exports = {
   normalizeTurboStatus,
   getSystemStatusFromTurbo,
   getSystemStatusFromTurboWithCustomMapping,
-  classifyCarrierShipmentStage
+  classifyCarrierShipmentStage,
+  CARRIER_STAGE_KEYS,
+  CARRIER_STAGE_STATUS_ALIASES,
+  getCarrierStageStatusCandidates,
 };

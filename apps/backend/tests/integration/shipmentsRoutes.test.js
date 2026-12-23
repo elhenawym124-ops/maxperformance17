@@ -8,6 +8,9 @@ const mockPrisma = {
     create: jest.fn(),
     update: jest.fn(),
   },
+  shipmentEvent: {
+    create: jest.fn().mockResolvedValue({ id: 'event-1' }),
+  },
   order: {
     findFirst: jest.fn(),
     findMany: jest.fn().mockResolvedValue([]),
@@ -78,16 +81,14 @@ describe('Unified Shipments Routes (/api/v1/shipments)', () => {
         limit: 10,
         totalPages: 5,
       });
-      // The handler now derives inTransit/delivered/returned from carrier stage counts
-      // (allCarrierShipments + classifyShipmentStage), not from shipment.groupBy.
-      // 'IN_TRANSIT' without a turbo status classifies as 'incomplete', so the aggregate
-      // stage counters are 0 for this single mocked row; statusCounts still comes from groupBy.
+      // Stage counters are derived from the same complete status groupBy the list
+      // summary uses. IN_TRANSIT is delivered to the courier stage for every carrier.
       expect(res.body.summary).toEqual(
         expect.objectContaining({
           totalShipments: 42,
-          inTransit: 0,
-          delivered: 0,
-          returned: 0,
+          inTransit: 10,
+          delivered: 30,
+          returned: 2,
           pendingRemittanceAmount: 1200,
           statusCounts: {
             IN_TRANSIT: 10,
@@ -95,11 +96,15 @@ describe('Unified Shipments Routes (/api/v1/shipments)', () => {
             RETURNED: 2,
           },
           carrierStatusCounts: expect.objectContaining({
-            all: 1,
-            incomplete: 1,
+            all: 42,
+            out_for_delivery: 10,
+            delivered: 30,
+            returned_to_company: 2,
           }),
         })
       );
+      // Stage counters are now built from the groupBy, not from a sampled row list.
+      expect(mockPrisma.shipment.findMany).toHaveBeenCalledTimes(1);
     });
 
     it('filters shipments by shippingCompanyId', async () => {
@@ -116,11 +121,60 @@ describe('Unified Shipments Routes (/api/v1/shipments)', () => {
       expect(mockPrisma.shipment.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            companyId: 'test-company-1',
-            shippingCompanyId: 'comp-xyz',
+            AND: expect.arrayContaining([
+              { companyId: 'test-company-1' },
+              { shippingCompanyId: 'comp-xyz' },
+            ]),
           }),
         }),
       );
+    });
+
+    it('counts Mega statuses with the shared classifier and filters by those same candidates', async () => {
+      mockPrisma.shipment.count.mockResolvedValue(11);
+      mockPrisma.shipment.findMany.mockResolvedValue([]);
+      mockPrisma.shipment.groupBy.mockResolvedValue([
+        { status: 'CREATED', _count: { id: 3 } },
+        { status: 'PENDING', _count: { id: 1 } },
+        { status: 'PROCESSING', _count: { id: 2 } },
+        { status: 'PARTIALLY_DELIVERED', _count: { id: 1 } },
+        { status: 'OUT_FOR_DELIVERY', _count: { id: 2 } },
+        { status: 'ON_HOLD', _count: { id: 1 } },
+        { status: 'CANCELLED', _count: { id: 1 } },
+      ]);
+      mockPrisma.shipment.aggregate.mockResolvedValue({ _sum: { cost: 0 } });
+
+      const countsRes = await request(app)
+        .get('/api/v1/shipments')
+        .query({ carrierType: 'MEGA' });
+
+      expect(countsRes.status).toBe(200);
+      expect(countsRes.body.summary.totalShipments).toBe(11);
+      expect(countsRes.body.summary.carrierStatusCounts).toEqual(
+        expect.objectContaining({
+          all: 11,
+          turbo_sent: 4,
+          processing: 2,
+          out_for_delivery: 2,
+          delayed: 1,
+          delivered: 1,
+          cancelled: 1,
+        }),
+      );
+
+      const filteredRes = await request(app)
+        .get('/api/v1/shipments')
+        .query({ carrierType: 'MEGA', status: 'turbo_sent' });
+
+      expect(filteredRes.status).toBe(200);
+      const filteredWhere = mockPrisma.shipment.findMany.mock.calls.at(-1)[0].where;
+      expect(filteredWhere.AND).toContainEqual({
+        status: { in: expect.arrayContaining(['CREATED', 'PENDING', 'created', 'pending']) },
+      });
+      // Stage filtering must not mix the order lifecycle (or the Turbo-only field)
+      // into the shipment status filter.
+      expect(JSON.stringify(filteredWhere)).not.toContain('"order":{"status"');
+      expect(JSON.stringify(filteredWhere)).not.toContain('turboShipmentStatus');
     });
   });
 

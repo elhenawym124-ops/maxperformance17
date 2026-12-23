@@ -6,6 +6,7 @@ const { invalidateWebhookCache } = require('../services/orderWebhookService');
 const verifyToken = require('../utils/verifyToken');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
 const { TURBO_STATUS_DEFINITIONS, SYSTEM_STATUS_MAPPING } = require('../utils/statusNormalizer');
+const { isValidOrderStatusEnum } = require('../utils/orderStatusEnum');
 
 const COMPANY_SETTINGS_SELECT = Object.freeze({
   id: true,
@@ -1077,8 +1078,12 @@ const TURBO_STATUS_ORDER_MAP_DEFAULTS = Object.fromEntries(
   Object.entries(SYSTEM_STATUS_MAPPING).map(([key, val]) => [key, { orderStatus: val.orderStatus }])
 );
 
+// The page is visible to either shipping viewer. Writes additionally need the
+// normal settings-write role (OWNER / COMPANY_ADMIN / MANAGER / settings.manage).
+const requireTurboMappingAccess = requireDbPermission(['orders.shipping.view', 'orders.turbo.view']);
+
 // Get turbo status mapping
-router.get('/turbo-status-mapping', verifyToken.authenticateToken, async (req, res) => {
+router.get('/turbo-status-mapping', verifyToken.authenticateToken, requireTurboMappingAccess, async (req, res) => {
   try {
     const companyId = req.user?.companyId;
     if (!companyId) {
@@ -1118,15 +1123,15 @@ router.get('/turbo-status-mapping', verifyToken.authenticateToken, async (req, r
 });
 
 // Update turbo status mapping
-router.put('/turbo-status-mapping', verifyToken.authenticateToken, async (req, res) => {
+router.put('/turbo-status-mapping', verifyToken.authenticateToken, requireTurboMappingAccess, requireSettingsWrite, async (req, res) => {
   try {
     const companyId = req.user?.companyId;
     if (!companyId) {
       return res.status(403).json({ success: false, message: 'معرف الشركة مطلوب', code: 'COMPANY_ID_REQUIRED' });
     }
 
-    const { mapping } = req.body;
-    if (!mapping || typeof mapping !== 'object') {
+    const { mapping } = req.body || {};
+    if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) {
       return res.status(400).json({ success: false, message: 'بيانات mapping غير صالحة' });
     }
 
@@ -1138,12 +1143,50 @@ router.put('/turbo-status-mapping', verifyToken.authenticateToken, async (req, r
     let currentSettings = {};
     try { currentSettings = company?.settings ? JSON.parse(company.settings) : {}; } catch (e) { currentSettings = {}; }
 
-    // Validate: only allow canonical Turbo statuses
-    const validKeys = Object.keys(TURBO_STATUS_DEFINITIONS);
+    // Validate keys (canonical Turbo statuses) and values (real system status or
+    // an active custom status that maps to a legal system status).
+    const validKeys = new Set(Object.keys(TURBO_STATUS_DEFINITIONS));
     const cleanMapping = {};
+    const nonEnumTargets = new Set();
     for (const [key, val] of Object.entries(mapping)) {
-      if (validKeys.includes(key)) {
-        cleanMapping[key] = { orderStatus: val?.orderStatus || null };
+      if (!validKeys.has(key)) continue;
+      const rawOrderStatus = val && typeof val === 'object' ? val.orderStatus : null;
+      const normalizedOrderStatus =
+        rawOrderStatus === null || rawOrderStatus === undefined || String(rawOrderStatus).trim() === ''
+          ? null
+          : String(rawOrderStatus).trim().toUpperCase();
+      cleanMapping[key] = { orderStatus: normalizedOrderStatus };
+      if (normalizedOrderStatus && !isValidOrderStatusEnum(normalizedOrderStatus)) {
+        nonEnumTargets.add(normalizedOrderStatus);
+      }
+    }
+
+    if (nonEnumTargets.size > 0) {
+      const prisma = getSharedPrismaClient();
+      const customStatuses = prisma?.orderStatusConfig?.findMany
+        ? await prisma.orderStatusConfig.findMany({
+            where: { companyId, isActive: true },
+            select: { code: true, mapsToSystem: true },
+          })
+        : [];
+      const validCustomTargets = new Map(
+        customStatuses
+          .filter((status) => isValidOrderStatusEnum(String(status.mapsToSystem || '').toUpperCase()))
+          .map((status) => [String(status.code || '').trim().toUpperCase(), String(status.code || '').trim()]),
+      );
+      const invalidTargets = [...nonEnumTargets].filter((status) => !validCustomTargets.has(status));
+      if (invalidTargets.length > 0) {
+        return res.status(400).json({
+          success: false,
+          code: 'INVALID_TURBO_STATUS_MAPPING',
+          message: `حالات الطلب غير صالحة في الربط: ${invalidTargets.join(', ')}`,
+          invalidStatuses: invalidTargets,
+        });
+      }
+      for (const value of Object.values(cleanMapping)) {
+        if (value.orderStatus && !isValidOrderStatusEnum(value.orderStatus)) {
+          value.orderStatus = validCustomTargets.get(value.orderStatus) || value.orderStatus;
+        }
       }
     }
 
@@ -1166,5 +1209,3 @@ router.put('/turbo-status-mapping', verifyToken.authenticateToken, async (req, r
 });
 
 module.exports = router;
-
-

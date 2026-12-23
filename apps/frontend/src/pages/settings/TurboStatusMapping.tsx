@@ -79,26 +79,27 @@ export const TurboStatusMapping: React.FC = () => {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [mapping, setMapping] = useState<StatusMapping>({});
   const [orderStatuses, setOrderStatuses] = useState<OrderStatusOption[]>([]);
 
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(false);
       const [mappingRes, statusesRes] = await Promise.all([
         apiClient.get("/settings/turbo-status-mapping"),
         apiClient.get("/order-status"),
       ]);
 
-      if (mappingRes.data?.success) {
-        setMapping(mappingRes.data.data.mapping || {});
-      }
+      if (!mappingRes.data?.success) throw new Error("mapping load failed");
+      setMapping(mappingRes.data.data.mapping || {});
 
-      if (statusesRes.data?.success && Array.isArray(statusesRes.data.data)) {
-        setOrderStatuses(statusesRes.data.data);
-      }
+      if (!statusesRes.data?.success || !Array.isArray(statusesRes.data.data)) throw new Error("statuses load failed");
+      setOrderStatuses(statusesRes.data.data);
     } catch (error: unknown) {
       console.error("Error loading data:", error);
+      setLoadError(true);
       tToast.error("TurboStatusMapping.failed_load_4efb");
     } finally {
       setLoading(false);
@@ -148,6 +149,29 @@ export const TurboStatusMapping: React.FC = () => {
       <div className="flex flex-col items-center justify-center min-h-[350px] text-muted-foreground gap-2.5" dir="rtl">
         <Loader2 className="w-6 h-6 animate-spin text-primary" />
         <span className="text-xs font-medium">جاري تحميل حالات وربط شركة Turbo Express...</span>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="p-4 sm:p-6 max-w-5xl mx-auto" dir="rtl">
+        <div className="bg-card border border-border/70 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
+            <div>
+              <h1 className="text-sm font-bold text-foreground">تعذر تحميل جدول ربط الحالات</h1>
+              <p className="text-xs text-muted-foreground mt-1">لم يتم تحميل الإعدادات الحالية، ولم يتم حفظ أي تغيير.</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={fetchData}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-3 py-2 text-xs font-medium text-foreground hover:bg-muted active:scale-[0.98]"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
       </div>
     );
   }
@@ -239,7 +263,7 @@ export const TurboStatusMapping: React.FC = () => {
                           className="w-full sm:w-60 rounded-lg border border-border/70 bg-background px-3 py-1.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer"
                           dir={isRtl ? "rtl" : "ltr"}
                         >
-                          <option value="">-- لا يوجد تغيير (تجاهل) --</option>
+                          <option value="">-- لا تغيّر حالة الطلب (اتركها كما هي) --</option>
                           {orderStatuses
                             .filter((s) => s.code !== "TRASH")
                             .map((s) => (
@@ -262,9 +286,9 @@ export const TurboStatusMapping: React.FC = () => {
       <div className="bg-primary/5 border border-primary/20 rounded-xl p-3.5 flex items-start gap-3">
         <AlertTriangle className="w-4 h-4 text-primary shrink-0 mt-0.5" />
         <div className="text-xs text-foreground space-y-1">
-          <span className="font-semibold block">ملاحظات هامة لتشغيل المزامنة:</span>
+          <span className="font-semibold block">ملاحظة:</span>
           <p className="text-muted-foreground leading-relaxed text-[11px]">
-            عند اختيار «لا يوجد تغيير»، سيتم الاحتفاظ بحالة الطلب الحالية في النظام دون تعديل عند وصول إشعار هذه الحالة من Turbo. الحالات التي تعين على «تم التسليم» تقوم تلقائياً بتحديث حالة الدفع إلى «مكتمل».
+            عند اختيار «لا تغيّر حالة الطلب»، تتحدّث حالة الشحنة وبيانات التتبع من Turbo بينما تبقى حالة الطلب كما هي. تعيين الحالة على «تم التسليم» يحدّث حالة الدفع تلقائياً إلى «مكتمل».
           </p>
         </div>
       </div>

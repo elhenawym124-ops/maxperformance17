@@ -7,7 +7,11 @@ const TurboService = require('../services/turboService');
 const BostaService = require('../services/bostaService');
 const QpExpressService = require('../services/qpExpressService');
 const { STATUS_FILTER_ALIASES } = require('../utils/turbo/constants');
-const { classifyCarrierShipmentStage } = require('../utils/statusNormalizer');
+const {
+  classifyCarrierShipmentStage,
+  getCarrierStageStatusCandidates,
+  CARRIER_STAGE_KEYS,
+} = require('../utils/statusNormalizer');
 const { recordShipmentEvent } = require('../services/shipping/shipmentEventService');
 const policyService = require('../services/shipping/policyService');
 const shippingPortalController = require('../controller/shippingPortalController');
@@ -150,25 +154,6 @@ router.get('/', verifyToken.authenticateToken, blockCourierMobileToken, async (r
       andConditions.push({ carrierType });
     }
 
-    if (status && status !== 'ALL') {
-      const sKey = String(status).toLowerCase().trim();
-      const targetAliases = STATUS_FILTER_ALIASES[sKey] || [status, sKey, sKey.toUpperCase()];
-      const { VALID_ORDER_STATUS_ENUM } = require('../utils/orderStatusEnum');
-      const validOrderStatuses = targetAliases
-        .map(a => String(a || '').toUpperCase().trim())
-        .filter(a => VALID_ORDER_STATUS_ENUM.has(a));
-      const statusOrBranches = [
-        { status: { in: targetAliases } },
-        { order: { turboShipmentStatus: { in: targetAliases } } },
-      ];
-      if (validOrderStatuses.length > 0) {
-        statusOrBranches.push({ order: { status: { in: validOrderStatuses } } });
-      }
-      andConditions.push({
-        OR: statusOrBranches,
-      });
-    }
-
     if (dateFrom || dateTo) {
       const dateCondition = {};
       if (dateFrom) dateCondition.gte = new Date(dateFrom);
@@ -209,9 +194,58 @@ router.get('/', verifyToken.authenticateToken, blockCourierMobileToken, async (r
       });
     }
 
+    // Stage counters are counted from every row matching the current company/carrier/
+    // date/search filters, BEFORE the selected stage narrows the list. This is the
+    // same base where-clause the stage filter below is applied on top of.
+    const baseWhere = { AND: [...andConditions] };
+
+    if (status && status !== 'ALL') {
+      const sKey = String(status).toLowerCase().trim();
+      const stageCandidates = getCarrierStageStatusCandidates(sKey);
+
+      if (stageCandidates) {
+        // A stage filter is a shipment-stage filter. Do not OR it with order.status
+        // or order.turboShipmentStatus: those are different lifecycles (and the
+        // Turbo column is legacy data for other carriers). Both the card count and
+        // this filter now use the same status -> stage mapping.
+        const stageStatusFilter = { status: { in: stageCandidates } };
+        if (sKey === 'incomplete') {
+          // classifyCarrierShipmentStage() uses incomplete as its fallback bucket.
+          andConditions.push({
+            OR: [
+              stageStatusFilter,
+              { status: null },
+              { status: '' },
+              { status: { startsWith: 'status_', mode: 'insensitive' } },
+            ],
+          });
+        } else {
+          andConditions.push(stageStatusFilter);
+        }
+      } else {
+        // Backward compatibility for callers that pass a raw provider status rather
+        // than a canonical stage key.
+        const targetAliases = STATUS_FILTER_ALIASES[sKey] || [status, sKey, sKey.toUpperCase()];
+        const { VALID_ORDER_STATUS_ENUM } = require('../utils/orderStatusEnum');
+        const validOrderStatuses = targetAliases
+          .map(a => String(a || '').toUpperCase().trim())
+          .filter(a => VALID_ORDER_STATUS_ENUM.has(a));
+        const statusOrBranches = [
+          { status: { in: targetAliases } },
+          { order: { turboShipmentStatus: { in: targetAliases } } },
+        ];
+        if (validOrderStatuses.length > 0) {
+          statusOrBranches.push({ order: { status: { in: validOrderStatuses } } });
+        }
+        andConditions.push({
+          OR: statusOrBranches,
+        });
+      }
+    }
+
     const where = { AND: andConditions };
 
-    const [total, shipments, countsByStatus, pendingAmountAggr, allCarrierShipments] = await Promise.all([
+    const [total, shipments, countsByStatus, pendingAmountAggr] = await Promise.all([
       prisma.shipment.count({ where }),
       prisma.shipment.findMany({
         where,
@@ -277,7 +311,7 @@ router.get('/', verifyToken.authenticateToken, blockCourierMobileToken, async (r
       }),
       prisma.shipment.groupBy({
         by: ['status'],
-        where: { companyId },
+        where: baseWhere,
         _count: { id: true },
       }),
       prisma.shipment.aggregate({
@@ -287,78 +321,35 @@ router.get('/', verifyToken.authenticateToken, blockCourierMobileToken, async (r
         },
         _sum: { cost: true },
       }),
-      prisma.shipment.findMany({
-        where: {
-          companyId,
-          ...(shippingCompanyId && shippingCompanyId !== 'ALL' ? { shippingCompanyId } : {}),
-        },
-        select: {
-          status: true,
-          order: {
-            select: {
-              turboShipmentStatus: true,
-            },
-          },
-        },
-        // 🛡️ Bounded (was unbounded — every list read streamed the company's ENTIRE
-        // shipment history just to classify stage counters in JS). Stage counters now
-        // reflect the latest 5,000 shipments of the filter; summary.totalShipments
-        // still comes from the exact count so totals never lie.
-        orderBy: { createdAt: 'desc' },
-        take: 5000,
-      }),
     ]);
 
     const totalPages = Math.ceil(total / take) || 1;
 
-    // Summarize status metrics
+    // Summarize status metrics and stage counts from the same complete groupBy.
+    // Never sample only the latest N rows here: the cards must add up to the full
+    // filtered population, and clicking a card must return exactly that count.
     const statusCounts = {};
-    let deliveredCount = 0;
-    let inTransitCount = 0;
-    let returnedCount = 0;
+    const carrierStagesCounts = CARRIER_STAGE_KEYS.reduce(
+      (acc, stage) => ({ ...acc, [stage]: 0 }),
+      { all: 0 },
+    );
 
     countsByStatus.forEach((item) => {
-      statusCounts[item.status] = item._count.id;
-      const s = String(item.status || '').toUpperCase();
-      if (s === 'DELIVERED' || s === 'COMPLETED') {
-        deliveredCount += item._count.id;
-      } else if (s.includes('TRANSIT') || s.includes('SHIPPED') || s.includes('OUT_FOR_DELIVERY') || s === 'DELIVERING') {
-        inTransitCount += item._count.id;
-      } else if (s.includes('RETURN') || s.includes('CANCELLED') || s.includes('FAILED')) {
-        returnedCount += item._count.id;
+      const count = item._count.id;
+      statusCounts[item.status] = count;
+      const stage = classifyCarrierShipmentStage(item.status);
+      if (Object.prototype.hasOwnProperty.call(carrierStagesCounts, stage)) {
+        carrierStagesCounts[stage] += count;
       }
     });
+    carrierStagesCounts.all = CARRIER_STAGE_KEYS.reduce(
+      (totalForStages, stage) => totalForStages + carrierStagesCounts[stage],
+      0,
+    );
 
-    // Granular 13-stage Operational Carrier counts (Turbo & All Carriers)
-    const carrierStagesCounts = {
-      all: 0,
-      incomplete: 0,
-      turbo_sent: 0,
-      processing: 0,
-      out_for_delivery: 0,
-      delayed: 0,
-      delivered: 0,
-      returned_to_company: 0,
-      returned_destroyed: 0,
-      returned_missing: 0,
-      returned_resent: 0,
-      remitted: 0,
-      returned_received: 0,
-      cancelled: 0,
-    };
-
-    const classifyShipmentStage = (rawStatus, turboStatus) => classifyCarrierShipmentStage(rawStatus, turboStatus);
-
-    allCarrierShipments.forEach((item) => {
-      const stage = classifyShipmentStage(item.status, item.order?.turboShipmentStatus);
-      if (carrierStagesCounts[stage] !== undefined) {
-        carrierStagesCounts[stage]++;
-      }
-    });
-    carrierStagesCounts.all = allCarrierShipments.length;
-
-    // If company shipments table is still empty or smaller than Turbo orders, enrich with live Turbo orders
-    if (carrierStagesCounts.all === 0 || (!shippingCompanyId || shippingCompanyId === 'ALL')) {
+    // If the company has never materialised shipment rows, fall back to the legacy
+    // Turbo order counters so old workspaces still show stage totals.
+    if (carrierStagesCounts.all === 0 && (!shippingCompanyId || shippingCompanyId === 'ALL')) {
       const turboOrdersCounts = await prisma.order.groupBy({
         by: ['turboShipmentStatus'],
         where: {
@@ -375,16 +366,13 @@ router.get('/', verifyToken.authenticateToken, blockCourierMobileToken, async (r
         let additionalOrders = 0;
         turboOrdersCounts.forEach((item) => {
           const count = item._count.id;
-          const stage = classifyShipmentStage(item.turboShipmentStatus, item.turboShipmentStatus);
-          // Only add if not already captured in shipments
-          if (carrierStagesCounts.all === 0) {
-            carrierStagesCounts[stage] = (carrierStagesCounts[stage] || 0) + count;
+          const stage = classifyCarrierShipmentStage(item.turboShipmentStatus);
+          if (Object.prototype.hasOwnProperty.call(carrierStagesCounts, stage)) {
+            carrierStagesCounts[stage] += count;
             additionalOrders += count;
           }
         });
-        if (carrierStagesCounts.all === 0) {
-          carrierStagesCounts.all = additionalOrders;
-        }
+        carrierStagesCounts.all += additionalOrders;
       }
     }
 
@@ -393,7 +381,7 @@ router.get('/', verifyToken.authenticateToken, blockCourierMobileToken, async (r
       totalShipments: effectiveTotal,
       inTransit: carrierStagesCounts.processing + carrierStagesCounts.out_for_delivery + carrierStagesCounts.delayed,
       delivered: carrierStagesCounts.delivered + carrierStagesCounts.remitted,
-      returned: carrierStagesCounts.returned_to_company + carrierStagesCounts.returned_destroyed + carrierStagesCounts.returned_missing + carrierStagesCounts.returned_received,
+      returned: carrierStagesCounts.returned_to_company + carrierStagesCounts.returned_to_customer + carrierStagesCounts.returned_destroyed + carrierStagesCounts.returned_missing + carrierStagesCounts.returned_received,
       pendingRemittanceAmount: Number(pendingAmountAggr?._sum?.cost || 0),
       statusCounts,
       carrierStatusCounts: carrierStagesCounts,
