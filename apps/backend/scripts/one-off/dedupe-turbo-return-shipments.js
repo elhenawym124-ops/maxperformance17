@@ -67,6 +67,19 @@ function isCancelledOrFailed(status) {
   return ['CANCELLED', 'FAILED'].includes(norm(status).toUpperCase());
 }
 
+const STATUS_EQUIVALENTS = {
+  'تم التسليم': 'delivered',
+  'تم التوريد': 'remitted',
+  'مرتجعات معدومة': 'returned_destroyed',
+  'مرتجعات وصلتني': 'returned_received',
+};
+
+function canonicalStatusCode(status) {
+  const raw = norm(status);
+  if (!raw) return '';
+  return (STATUS_EQUIVALENTS[raw] || raw).toUpperCase();
+}
+
 function shipmentKeyFields(shipment) {
   return {
     id: shipment.id,
@@ -279,7 +292,7 @@ function planCompanyCleanup({ orders = [], shipments = [], referencedShipmentIds
       norm(s.carrierType).toUpperCase(),
       norm(s.trackingNumber).toUpperCase(),
       norm(s.externalShipmentId).toUpperCase(),
-      norm(s.status).toUpperCase(),
+      canonicalStatusCode(s.status),
     ].join('|');
     if (!exactGroups.has(key)) exactGroups.set(key, []);
     exactGroups.get(key).push(s);
@@ -330,6 +343,31 @@ function planCompanyCleanup({ orders = [], shipments = [], referencedShipmentIds
         if (row.id === keep.id) continue;
         planShipmentDelete(row, 'FAILED_RETRY_NO_WAYBILL');
       }
+    }
+  }
+
+  // 5) Legacy cancelled orders with two live Turbo rows: keep the row matching
+  // the order's own tracking and drop the orphan duplicate attempt.
+  const ordersById = new Map(orders.map(o => [o.id, o]));
+  const cancelledLike = new Set(['CANCELLED', 'DUPLICATE_ORDER', 'TRASH']);
+  const legacyCarrierGroups = new Map();
+  for (const s of shipments) {
+    if (deletedIds.has(s.id) || !s.orderId) continue;
+    const key = `${s.orderId}|${norm(s.carrierType).toUpperCase()}`;
+    if (!legacyCarrierGroups.has(key)) legacyCarrierGroups.set(key, []);
+    legacyCarrierGroups.get(key).push(s);
+  }
+  for (const rows of legacyCarrierGroups.values()) {
+    const activeRows = rows.filter(s => !deletedIds.has(s.id));
+    if (activeRows.length <= 1) continue;
+    const order = ordersById.get(activeRows[0].orderId);
+    if (!order || !cancelledLike.has(norm(order.status).toUpperCase())) continue;
+    const ownTracking = norm(order.turboTrackingNumber || order.turboShipmentId);
+    const keep = activeRows.find(s => ownTracking && norm(s.trackingNumber) === ownTracking)
+      || activeRows.slice().sort(byCreatedAtAsc)[0];
+    for (const row of activeRows) {
+      if (row.id === keep.id) continue;
+      planShipmentDelete(row, 'OBSOLETE_CANCELLED_ORDER_DUPLICATE_ROW');
     }
   }
 

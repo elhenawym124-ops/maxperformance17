@@ -89,6 +89,21 @@ describe('dedupe-turbo-return-shipments planner', () => {
     expect(plan.shipmentUpdates).toEqual([]);
   });
 
+  test('cleans legacy duplicate rows for cancelled orders and equivalent Arabic statuses', () => {
+    const orders = [
+      { id: 'ord-cancelled', orderNumber: 'ORD-105695-607', status: 'CANCELLED', turboTrackingNumber: '39185936', turboShipmentId: '39185936', turboShipmentStatus: 'turbo_sent' },
+      { id: 'ord-remitted', orderNumber: 'ORD-627727-415', status: 'DELIVERED', turboTrackingNumber: '38070562', turboShipmentId: '38070562', turboShipmentStatus: 'remitted' },
+    ];
+    const shipments = [
+      { id: 'c1', orderId: 'ord-cancelled', carrierType: 'TURBO', status: 'turbo_sent', trackingNumber: '39185936', externalShipmentId: '39185936', metadata: '{}', createdAt: d('2026-11-23T10:19:04Z'), updatedAt: d('2026-11-23T10:19:04Z') },
+      { id: 'c2', orderId: 'ord-cancelled', carrierType: 'TURBO', status: 'turbo_sent', trackingNumber: '39185938', externalShipmentId: '39185938', metadata: '{}', createdAt: d('2026-11-23T10:19:04Z'), updatedAt: d('2026-11-23T10:19:04Z') },
+      { id: 'r1', orderId: 'ord-remitted', carrierType: 'TURBO', status: 'remitted', trackingNumber: '38070562', externalShipmentId: '38070562', metadata: '{}', createdAt: d('2026-07-16T08:38:00Z'), updatedAt: d('2026-10-18T08:37:00Z') },
+      { id: 'r2', orderId: 'ord-remitted', carrierType: 'TURBO', status: 'تم التوريد', trackingNumber: '38070562', externalShipmentId: '38070562', metadata: '{}', createdAt: d('2026-07-21T12:40:00Z'), updatedAt: d('2026-09-13T12:26:00Z') },
+    ];
+    const plan = planCompanyCleanup({ orders, shipments });
+    expect(plan.shipmentDeletes.map(x => x.id).sort()).toEqual(['c2', 'r2']);
+  });
+
   test('collapses failed no-waybill retry rows and skips settlement-referenced deletes', () => {
     const orders = [{
       id: 'ord-mega', orderNumber: 'ORD-160178-782',
