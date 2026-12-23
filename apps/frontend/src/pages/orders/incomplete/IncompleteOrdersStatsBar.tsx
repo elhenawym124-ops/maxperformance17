@@ -81,7 +81,7 @@ export const IncompleteOrdersStatsBar: React.FC<IncompleteOrdersStatsBarProps> =
                     {card.value.toLocaleString("en-US")}
                   </span>
                 ) : (
-                  <span dir="ltr" className="inline-block font-mono tabular-nums">
+                  <span className="inline-block font-mono tabular-nums">
                     {card.value}
                   </span>
                 )}

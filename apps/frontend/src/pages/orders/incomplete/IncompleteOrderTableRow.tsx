@@ -172,7 +172,7 @@ export const IncompleteOrderTableRow: React.FC<IncompleteOrderTableRowProps> = (
           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-border/60 bg-muted/30 text-sm font-bold leading-snug tabular-nums text-foreground"
           title={getValueLabel(valueTier, t)}
         >
-          <span className="font-mono">{formatPrice(order.total || 0)}</span>
+          <span className="font-mono tabular-nums">{formatPrice(order.total || 0)}</span>
         </div>
       </td>
 
