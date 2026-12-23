@@ -1092,6 +1092,28 @@ WHERE i.indexrelid IN (to_regclass('public.idx_guest_carts_company_created'),
                        to_regclass('public.idx_guest_carts_company_with_phone'));
 SQL
 
+# Ensure the index behind the employee report (GET /companies/:id/users/statistics).
+# "All time" read every staff message from the 7 GB messages table (28s cold on a
+# 133k-reply tenant, statement timeout is 30s); this answers it from the index alone.
+# The predicate must stay the same as staffReply in companiesController.js or Postgres
+# will not use the index. Same re-ensure and non-fatal rules as above; the 10min cap
+# keeps a slow build from eating the deploy's SSH time limit.
+echo "🚀 Ensuring employee report index..."
+drop_invalid_index idx_messages_staff_replies
+sudo -u postgres psql -d maxp -v ON_ERROR_STOP=1 <<'SQL' || echo "⚠️ Employee report index FAILED — /employee-stats all-time stays slow (deploy continues)"
+SET statement_timeout = '10min';
+SET lock_timeout = '60s';
+\timing on
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_messages_staff_replies ON messages ("senderId", "createdAt", "conversationId")
+WHERE "isFromCustomer" = false
+  AND "senderId" IS NOT NULL
+  AND COALESCE("metadata", '') NOT LIKE '%"isBroadcast":true%'
+  AND COALESCE("metadata", '') NOT LIKE '%"isOrderConfirmation":true%';
+SELECT i.indexrelid::regclass AS employee_report_index, i.indisvalid AS valid, pg_size_pretty(pg_relation_size(i.indexrelid)) AS size
+FROM pg_index i
+WHERE i.indexrelid = to_regclass('public.idx_messages_staff_replies');
+SQL
+
 
 # Step 7.5: Sync file-defined marketplace apps/bundles into DB before the app boots.
 # This keeps production (CATALOG_SOURCE=db) from hiding newly shipped catalog entries.

@@ -1,3 +1,6 @@
+const fs = require('fs');
+const path = require('path');
+
 const mockPrisma = {
   company: { findUnique: jest.fn().mockResolvedValue({ id: 'comp-1', timezone: 'Africa/Cairo' }) },
   userCompany: { findMany: jest.fn() },
@@ -115,6 +118,16 @@ describe('companiesController.getUsersStatistics', () => {
     const data = await run({ period: 'all' });
     expect(queries.messages.params[0]).toEqual(['chat', 'phone', 'idle']);
     expect(data.totalUniqueConversations).toBe(12);
+  });
+
+  it('keeps the reply filter identical to the deploy index predicate, or Postgres ignores the index', async () => {
+    await run({ period: 'all' });
+    const script = fs.readFileSync(path.join(__dirname, '../../../../scripts/deploy-remote.sh'), 'utf8');
+    const predicate = script.match(/idx_messages_staff_replies ON messages[^;]*?WHERE ([^;]+);/)[1];
+    const normalize = (sql) => sql.replace(/\bm\./g, '').replace(/\s+/g, ' ').trim();
+    predicate.split(/\sAND\s/).forEach((clause) => {
+      expect(normalize(queries.messages.text)).toContain(normalize(clause));
+    });
   });
 
   it('counts exchanges by their replacement order', async () => {
