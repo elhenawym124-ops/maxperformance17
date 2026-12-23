@@ -280,7 +280,11 @@ export const PreparationOrdersTableRowMainCells: React.FC<PreparationOrdersTable
           <span className="font-mono tabular-nums text-xs font-semibold text-foreground">
             {order.turboTrackingNumber ||
               (order.shipments?.length
-                ? order.shipments.map((s) => s.trackingNumber).filter(Boolean).join(", ")
+                ? order.shipments
+                    .filter((s) => !["CANCELLED", "FAILED"].includes(String(s.status || "").toUpperCase()))
+                    .map((s) => s.trackingNumber)
+                    .filter(Boolean)
+                    .join(", ")
                 : null) ||
               "…"}
           </span>

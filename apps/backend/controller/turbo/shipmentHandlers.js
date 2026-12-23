@@ -5,6 +5,7 @@ const { validateOrderForTurbo } = require('../../utils/turbo/shipmentValidator')
 const { findOrderByNumber, parseTurboMetadata, buildTurboShipmentSearchKeys, buildTurboUnlinkUpdateData, hasTurboLink, findOrderForTurboLocalAction } = require('./helpers');
 const { serializeTurboMetadata } = require('../../utils/turbo/turboMetadata');
 const { resolveAndApplyTurboLocation } = require('../../services/turbo/turboAiAreaResolver');
+const { syncTurboShipmentRecord } = require('../../services/shipping/shipmentDispatchLock');
 
 const createShipment = async (req, res) => {
   try {
@@ -157,50 +158,17 @@ const createShipment = async (req, res) => {
     }
     else if (order.id) { await safeQuery(() => prisma.order.update({ where: { id: order.id }, data: updateData }), 3); }
 
-    // Sync to prisma.shipment for unified shipments logs
-    try {
-      const turboCarrier = await prisma.shippingCompany.findFirst({
-        where: { companyId, providerKey: 'TURBO' },
-        select: { id: true },
+    // Sync to prisma.shipment for unified shipments logs (never mutating other-carrier or cancelled rows)
+    if (order.id) {
+      await syncTurboShipmentRecord(prisma, {
+        companyId,
+        order,
+        shipmentId: result.shipmentId,
+        trackingNumber: result.trackingNumber,
+        status: result.status || 'turbo_sent',
+        labelUrl: result.labelUrl || null,
+        metadata: baseTurboMetadata,
       });
-      const targetOrderId = order.id || null;
-      if (targetOrderId) {
-        const existingShipment = await prisma.shipment.findFirst({ where: { orderId: targetOrderId, companyId } });
-        if (existingShipment) {
-          await prisma.shipment.update({
-            where: { id: existingShipment.id },
-            data: {
-              shippingCompanyId: turboCarrier?.id || existingShipment.shippingCompanyId,
-              carrierType: 'TURBO',
-              trackingNumber: String(result.trackingNumber || ''),
-              externalShipmentId: String(result.shipmentId || ''),
-              status: result.status || 'turbo_sent',
-              labelUrl: result.labelUrl || null,
-            },
-          });
-        } else {
-          await prisma.shipment.create({
-            data: {
-              companyId,
-              orderId: targetOrderId,
-              shippingCompanyId: turboCarrier?.id || null,
-              carrierType: 'TURBO',
-              trackingNumber: String(result.trackingNumber || ''),
-              externalShipmentId: String(result.shipmentId || ''),
-              status: result.status || 'turbo_sent',
-              labelUrl: result.labelUrl || null,
-              destinationGovernorate: order.governorate || null,
-              destinationCity: order.city || null,
-              destinationAddress: order.customerAddress || order.shippingAddress || null,
-              cost: order.shipping !== null && order.shipping !== undefined ? Number(order.shipping) : null,
-              currency: order.currency || 'EGP',
-              metadata: JSON.stringify(baseTurboMetadata),
-            },
-          });
-        }
-      }
-    } catch (syncErr) {
-      console.warn('⚠️ [TURBO] Error syncing shipment to prisma.shipment:', syncErr.message);
     }
     try {
       const company = await prisma.company.findUnique({ where: { id: companyId }, select: { settings: true } });
@@ -447,44 +415,18 @@ const bulkCreateShipments = async (req, res) => {
           await safeQuery(() => prisma.order.update({ where: { id: order.id }, data: updateData }), 3);
         }
 
-        // Sync to prisma.shipment
-        try {
-          if (turboCarrier && order.id) {
-            const existingShipment = await prisma.shipment.findFirst({ where: { orderId: order.id, companyId } });
-            if (existingShipment) {
-              await prisma.shipment.update({
-                where: { id: existingShipment.id },
-                data: {
-                  shippingCompanyId: turboCarrier.id,
-                  carrierType: 'TURBO',
-                  trackingNumber: String(result.trackingNumber || ''),
-                  externalShipmentId: String(result.shipmentId || ''),
-                  status: result.status || 'turbo_sent',
-                  labelUrl: result.labelUrl || null,
-                },
-              });
-            } else {
-              await prisma.shipment.create({
-                data: {
-                  companyId,
-                  orderId: order.id,
-                  shippingCompanyId: turboCarrier.id,
-                  carrierType: 'TURBO',
-                  trackingNumber: String(result.trackingNumber || ''),
-                  externalShipmentId: String(result.shipmentId || ''),
-                  status: result.status || 'turbo_sent',
-                  labelUrl: result.labelUrl || null,
-                  destinationGovernorate: order.governorate || null,
-                  destinationCity: order.city || null,
-                  destinationAddress: order.customerAddress || order.shippingAddress || null,
-                  cost: order.shipping !== null && order.shipping !== undefined ? Number(order.shipping) : null,
-                  currency: order.currency || 'EGP',
-                  metadata: JSON.stringify(result.data || {}),
-                },
-              });
-            }
-          }
-        } catch (_) {}
+        // Sync to prisma.shipment (never mutating other-carrier or cancelled rows)
+        if (order.id) {
+          await syncTurboShipmentRecord(prisma, {
+            companyId,
+            order,
+            shipmentId: result.shipmentId,
+            trackingNumber: result.trackingNumber,
+            status: result.status || 'turbo_sent',
+            labelUrl: result.labelUrl || null,
+            metadata: result.data || {},
+          });
+        }
 
         if (!wasHeldInPrep && automationStatus && automationStatus !== order.status) {
           try {

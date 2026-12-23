@@ -111,7 +111,25 @@ async function resolveMegaSectorWithAi({ companyId, orderData = {}, sectors = []
 
     const prisma = getSharedPrismaClient();
     const config = await loadTurboAiResolverConfig(prisma, companyId);
-    if (!config.aiEnabled) return null;
+    let aiEnabled = config.aiEnabled;
+    // Allow Mega carrier settings to override Turbo's aiAreaResolverEnabled toggle independently.
+    if (prisma?.shippingCompany?.findFirst) {
+      try {
+        const megaCarrier = await prisma.shippingCompany.findFirst({
+          where: { companyId, providerKey: 'MEGA', isActive: true },
+          select: { settings: true },
+        });
+        if (megaCarrier?.settings) {
+          const parsed = typeof megaCarrier.settings === 'string'
+            ? JSON.parse(megaCarrier.settings)
+            : megaCarrier.settings;
+          if (parsed && typeof parsed.aiAreaResolverEnabled === 'boolean') {
+            aiEnabled = parsed.aiAreaResolverEnabled;
+          }
+        }
+      } catch {}
+    }
+    if (!aiEnabled) return null;
 
     const answer = await askAi({ prisma, companyId, model: config.model, user: buildUserPrompt(orderData, candidates) });
     if (!answer) return null;

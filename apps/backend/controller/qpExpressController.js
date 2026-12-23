@@ -7,6 +7,13 @@ const QpExpressService = require('../services/qpExpressService');
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const { calculateCollectableCodAmount } = require('../utils/shippingFinancialUtils');
 const { generateCode128Svg } = require('../utils/barcodeGenerator');
+const {
+  buildOrderDispatchLockKeys,
+  acquireDispatchLock,
+  releaseDispatchLock,
+  findActiveShipmentConflict,
+  resolvePostBookingOrderStatus,
+} = require('../services/shipping/shipmentDispatchLock');
 
 const getService = (req) => {
   const companyId = req.user?.companyId || null;
@@ -17,25 +24,49 @@ const getService = (req) => {
  * إنشاء شحنة جديدة لأوردر موجود في MaxP
  */
 exports.createShipment = async (req, res) => {
+  let lock = null;
   try {
     const service = getService(req);
     const prisma = getSharedPrismaClient();
     const { orderId } = req.params;
     const { notes: customNotes, weight } = req.body || {};
+    const companyId = req.user?.companyId || null;
 
     // 1. Fetch Order from DB (Check order or guestOrder)
-    let order = await safeQuery(() =>
+    const initialOrder = await safeQuery(() =>
       prisma.order.findFirst({
         where: {
           OR: [{ id: orderId }, { orderNumber: orderId }],
-          ...(req.user?.companyId ? { companyId: req.user.companyId } : {}),
+          ...(companyId ? { companyId } : {}),
         },
-        include: {
-          customer: true,
-          orderItems: { include: { product: true } },
-        },
+        select: { id: true, orderNumber: true, companyId: true },
       })
     , 2);
+
+    const lockCompanyId = companyId || initialOrder?.companyId || null;
+    if (initialOrder && lockCompanyId) {
+      lock = await acquireDispatchLock(buildOrderDispatchLockKeys(lockCompanyId, initialOrder));
+      if (!lock.acquired) {
+        return res.status(409).json({
+          success: false,
+          code: 'SHIPMENT_IN_FLIGHT',
+          error: 'جاري إرسال هذا الطلب لشركة الشحن بالفعل. انتظر لحظات ثم حدّث الصفحة.',
+        });
+      }
+    }
+
+    let order = initialOrder
+      ? await safeQuery(() =>
+          prisma.order.findFirst({
+            where: { id: initialOrder.id, ...(lockCompanyId ? { companyId: lockCompanyId } : {}) },
+            include: {
+              customer: true,
+              orderItems: { include: { product: true } },
+              shipments: { orderBy: { createdAt: 'desc' }, take: 10 },
+            },
+          })
+        , 2)
+      : null;
 
     let isGuest = false;
     if (!order) {
@@ -43,7 +74,7 @@ exports.createShipment = async (req, res) => {
         prisma.guestOrder.findFirst({
           where: {
             OR: [{ id: orderId }, { orderNumber: orderId }],
-            ...(req.user?.companyId ? { companyId: req.user.companyId } : {}),
+            ...(companyId ? { companyId } : {}),
           },
         })
       , 2);
@@ -73,6 +104,16 @@ exports.createShipment = async (req, res) => {
         code: 'DISCOUNT_APPROVAL_PENDING',
         error: 'لا يمكن شحن هذا الطلب لـ QP Express قبل اعتماد الخصم من قِبل الإدارة أو إلغائه'
       });
+    }
+
+    if (!isGuest) {
+      const conflict = findActiveShipmentConflict(order.shipments, order, 'QP_EXPRESS');
+      if (conflict) {
+        const msg = conflict.type === 'SAME_CARRIER'
+          ? `يوجد شحنة QP Express مسجلة بالفعل لهذا الطلب (بوليصة #${conflict.trackingNumber})`
+          : `الطلب مشحون بالفعل مع شركة أخرى (${conflict.carrierType} — بوليصة #${conflict.trackingNumber}). ألغِ الشحنة الحالية أولاً.`;
+        return res.status(400).json({ success: false, code: conflict.code, error: msg });
+      }
     }
 
     // 2. Prepare order payload for QP Express
@@ -127,11 +168,13 @@ exports.createShipment = async (req, res) => {
             })
           , 2);
 
-          const existingShipment = await safeQuery(() =>
-            prisma.shipment.findFirst({
-              where: { orderId: order.id, companyId: req.user?.companyId || order.companyId },
-            })
-          , 2);
+          const existingShipment = (order.shipments || []).find(
+            (s) =>
+              String(s.carrierType || '').toUpperCase() === 'QP_EXPRESS' &&
+              !['CANCELLED', 'FAILED'].includes(String(s.status || '').toUpperCase()) &&
+              !s.trackingNumber &&
+              !s.externalShipmentId,
+          ) || null;
 
           if (existingShipment) {
             await safeQuery(() =>
@@ -185,17 +228,22 @@ exports.createShipment = async (req, res) => {
           orderMeta.shippingCarrier = 'QP_EXPRESS';
           orderMeta.qpExpress = result;
 
+          const nextOrderStatus = resolvePostBookingOrderStatus(order.status);
           await safeQuery(() =>
             prisma.order.update({
               where: { id: order.id },
               data: {
-                status: 'SHIPPED',
+                status: nextOrderStatus,
                 customStatusCode: null,
+                shippingCompanyId: qpCompany?.id || undefined,
+                providerKey: 'QP_EXPRESS',
+                trackingNumber: String(result.trackingNumber),
                 metadata: JSON.stringify(orderMeta),
                 statusHistory: {
                   create: {
-                    status: 'SHIPPED',
+                    status: nextOrderStatus,
                     oldStatus: order.status,
+                    providerKey: 'QP_EXPRESS',
                     reason: `تم إنشاء بوليصة QP Express برقم ${result.trackingNumber}`,
                     changedBy: req.user?.id || 'SYSTEM',
                   },
@@ -216,7 +264,7 @@ exports.createShipment = async (req, res) => {
             prisma.guestOrder.update({
               where: { id: order.id },
               data: {
-                status: 'SHIPPED',
+                status: resolvePostBookingOrderStatus(order.status),
                 trackingNumber: String(result.trackingNumber),
                 metadata: JSON.stringify(guestMeta),
               },
@@ -236,6 +284,8 @@ exports.createShipment = async (req, res) => {
   } catch (error) {
     console.error('❌ [QP_EXPRESS] createShipment controller error:', error);
     res.status(500).json({ success: false, error: error.message });
+  } finally {
+    await releaseDispatchLock(lock);
   }
 };
 
@@ -490,17 +540,22 @@ exports.bulkCreateShipments = async (req, res) => {
           orderMeta.shippingCarrier = 'QP_EXPRESS';
           orderMeta.qpExpress = result;
 
+          const nextBulkStatus = resolvePostBookingOrderStatus(order.status);
           await safeQuery(() =>
             prisma.order.update({
               where: { id: order.id },
               data: {
-                status: 'SHIPPED',
+                status: nextBulkStatus,
                 customStatusCode: null,
+                shippingCompanyId: qpCompany?.id || undefined,
+                providerKey: 'QP_EXPRESS',
+                trackingNumber: String(result.trackingNumber),
                 metadata: JSON.stringify(orderMeta),
                 statusHistory: {
                   create: {
-                    status: 'SHIPPED',
+                    status: nextBulkStatus,
                     oldStatus: order.status,
+                    providerKey: 'QP_EXPRESS',
                     reason: `تم إنشاء بوليصة QP Express برقم ${result.trackingNumber}`,
                     changedBy: req.user?.id || 'SYSTEM',
                   },

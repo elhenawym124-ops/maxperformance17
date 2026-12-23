@@ -1,5 +1,12 @@
 const BostaService = require('../services/bostaService');
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
+const {
+  buildOrderDispatchLockKeys,
+  acquireDispatchLock,
+  releaseDispatchLock,
+  findActiveShipmentConflict,
+  resolvePostBookingOrderStatus,
+} = require('../services/shipping/shipmentDispatchLock');
 
 const getService = async (req) => {
   const { companyId } = req.user;
@@ -8,26 +15,38 @@ const getService = async (req) => {
 };
 
 exports.createShipment = async (req, res) => {
+  let lock = null;
   try {
     const { service, prisma } = await getService(req);
     const { orderId } = req.params;
+    const companyId = req.user.companyId;
+
+    const orderRef = await safeQuery(() =>
+      prisma.order.findFirst({
+        where: { OR: [{ id: orderId }, { orderNumber: orderId }], companyId },
+        select: { id: true, orderNumber: true },
+      })
+    , 2);
+    if (!orderRef) return res.status(404).json({ success: false, error: 'الطلب غير موجود' });
+
+    lock = await acquireDispatchLock(buildOrderDispatchLockKeys(companyId, orderRef));
+    if (!lock.acquired) {
+      return res.status(409).json({
+        success: false,
+        code: 'SHIPMENT_IN_FLIGHT',
+        error: 'جاري إرسال هذا الطلب لشركة الشحن بالفعل. انتظر لحظات ثم حدّث الصفحة.',
+      });
+    }
 
     const order = await safeQuery(() =>
       prisma.order.findFirst({
-        where: {
-          OR: [
-            { id: orderId },
-            { orderNumber: orderId },
-          ],
-          companyId: req.user.companyId,
-        },
+        where: { id: orderRef.id, companyId },
         include: {
           customer: true,
           orderItems: { include: { product: true } },
           shipments: {
-            where: { carrierType: 'BOSTA' },
             orderBy: { createdAt: 'desc' },
-            take: 1,
+            take: 10,
           },
         },
       })
@@ -56,20 +75,29 @@ exports.createShipment = async (req, res) => {
       });
     }
 
+    const conflict = findActiveShipmentConflict(order.shipments, order, 'BOSTA');
+    if (conflict) {
+      const msg = conflict.type === 'SAME_CARRIER'
+        ? `يوجد شحنة بوستا مسجلة بالفعل لهذا الطلب (بوليصة #${conflict.trackingNumber})`
+        : `الطلب مشحون بالفعل مع شركة أخرى (${conflict.carrierType} — بوليصة #${conflict.trackingNumber}). ألغِ الشحنة الحالية أولاً.`;
+      return res.status(400).json({ success: false, code: conflict.code, error: msg });
+    }
+
     const payload = service.formatOrderForBosta(order, order.customer);
     const result = await service.createDelivery(payload);
 
-    // Upsert or update shipment in DB
-    const existingShipment = order.shipments?.[0] || await safeQuery(() =>
-      prisma.shipment.findFirst({
-        where: { orderId: order.id, companyId: req.user.companyId, carrierType: 'BOSTA' },
-        orderBy: { createdAt: 'desc' },
-      })
-    , 2);
+    // Update only a pending/untracked Bosta row; keep historical cancelled rows untouched.
+    const existingShipment = (order.shipments || []).find(
+      (s) =>
+        String(s.carrierType || '').toUpperCase() === 'BOSTA' &&
+        !['CANCELLED', 'FAILED'].includes(String(s.status || '').toUpperCase()) &&
+        !s.trackingNumber &&
+        !s.externalShipmentId,
+    ) || null;
 
     const bostaCompany = await safeQuery(() =>
       prisma.shippingCompany.findFirst({
-        where: { companyId: req.user.companyId, providerKey: 'BOSTA' },
+        where: { companyId, providerKey: 'BOSTA' },
         select: { id: true },
       })
     , 2);
@@ -95,7 +123,7 @@ exports.createShipment = async (req, res) => {
       await safeQuery(() =>
         prisma.shipment.create({
           data: {
-            companyId: req.user.companyId,
+            companyId,
             orderId: order.id,
             shippingCompanyId: bostaCompany?.id || null,
             externalShipmentId: result._id,
@@ -122,17 +150,22 @@ exports.createShipment = async (req, res) => {
     orderMeta.shippingCarrier = 'BOSTA';
     orderMeta.bostaDeliveryId = result._id;
 
+    const nextOrderStatus = resolvePostBookingOrderStatus(order.status);
     await safeQuery(() =>
       prisma.order.update({
         where: { id: order.id },
         data: {
-          status: 'SHIPPED',
+          status: nextOrderStatus,
           customStatusCode: null,
+          shippingCompanyId: bostaCompany?.id || undefined,
+          providerKey: 'BOSTA',
+          trackingNumber: String(result.trackingNumber),
           metadata: JSON.stringify(orderMeta),
           statusHistory: {
             create: {
-              status: 'SHIPPED',
+              status: nextOrderStatus,
               oldStatus: order.status,
+              providerKey: 'BOSTA',
               reason: `تم إنشاء بوليصة بوستا برقم ${result.trackingNumber}`,
               changedBy: req.user?.id || 'SYSTEM',
             },
@@ -145,6 +178,8 @@ exports.createShipment = async (req, res) => {
   } catch (error) {
     console.error('[BOSTA] createShipment error:', error);
     res.status(500).json({ success: false, error: error.message });
+  } finally {
+    await releaseDispatchLock(lock);
   }
 };
 

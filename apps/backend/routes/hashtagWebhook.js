@@ -7,6 +7,7 @@
  * plus an OrderStatusHistory row tagged with providerKey = HASHTAG.
  */
 
+const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
@@ -153,12 +154,22 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
     return { success: false, skipped: 'CARRIER_NOT_CONFIGURED' };
   }
 
-  if (options.webhookToken) {
-    const expected = parseSettings(carrier.settings).webhookToken;
-    if (expected && expected !== options.webhookToken) {
-      console.warn(`[HASHTAG-WEBHOOK] Invalid webhook token for company ${order.companyId}`);
+  const expected = String(parseSettings(carrier.settings).webhookToken || '').trim();
+  const provided = options.webhookToken ? String(options.webhookToken).trim() : '';
+  if (expected) {
+    const left = Buffer.from(provided);
+    const right = Buffer.from(expected);
+    const matched = left.length === right.length && crypto.timingSafeEqual(left, right);
+    if (!matched) {
+      console.warn(`[HASHTAG-WEBHOOK] Invalid or missing webhook token for company ${order.companyId}`);
       return { success: false, skipped: 'INVALID_TOKEN' };
     }
+  } else if (
+    process.env.NODE_ENV === 'production' &&
+    String(process.env.HASHTAG_WEBHOOK_ALLOW_UNTOKENED || '').toLowerCase() !== 'true'
+  ) {
+    console.warn(`[HASHTAG-WEBHOOK] Rejected unsigned webhook in production for company ${order.companyId}`);
+    return { success: false, skipped: 'INVALID_TOKEN' };
   }
 
   if (!mapping.isKnown) {

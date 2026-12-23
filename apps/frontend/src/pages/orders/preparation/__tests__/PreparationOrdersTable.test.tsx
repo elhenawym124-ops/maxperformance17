@@ -189,4 +189,30 @@ describe("PreparationOrdersTable Component", () => {
       "preparation.previousStage.shippedBack",
     );
   });
+
+  it("hides CANCELLED and FAILED shipment tracking numbers in the shipping code column", () => {
+    const switchedOrder: PreparationOrder = {
+      ...mockOrder,
+      turboTrackingNumber: null,
+      shipments: [
+        { id: "sh-mega", carrierType: "MEGA", trackingNumber: "HZ6003203", status: "PROCESSING" } as any,
+        { id: "sh-turbo", carrierType: "TURBO", trackingNumber: "39456650", status: "CANCELLED" } as any,
+        { id: "sh-failed", carrierType: "BOSTA", trackingNumber: "BST-FAIL", status: "FAILED" } as any,
+      ],
+    };
+
+    render(
+      <BrowserRouter>
+        <PreparationOrdersTable
+          {...defaultProps}
+          orders={[switchedOrder]}
+          visibleColumns={["shippingCode"] as PreparationTableColumn[]}
+        />
+      </BrowserRouter>
+    );
+
+    expect(screen.getByText("HZ6003203")).toBeInTheDocument();
+    expect(screen.queryByText(/39456650/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/BST-FAIL/)).not.toBeInTheDocument();
+  });
 });

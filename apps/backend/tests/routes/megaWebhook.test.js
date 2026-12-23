@@ -339,10 +339,38 @@ describe('megaWebhook', () => {
     }
   });
 
-  test('"waiting for the call" never puts a booked order back to PENDING', async () => {
-    const prisma = makePrisma();
+  test('"waiting for the call" never puts a booked order back to PENDING and does not downgrade SHIPPED', async () => {
+    const prisma = makePrisma({
+      order: makeOrder({
+        status: 'SHIPPED',
+        shipments: [{ id: 'shipment-1', carrierType: 'MEGA', status: 'SHIPPED', metadata: '{}', trackingNumber: 'WY1', courierId: null }],
+      }),
+    });
     const result = await processMegaWebhook({ waybill: 'WY1', status_id: '100' }, { prisma, companyId: 'comp-1' });
     expect(result.mapsToSystem).toBe('PROCESSING');
+    expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+    expect(prisma.shipment.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'SHIPPED' }),
+      }),
+    );
+  });
+
+  test('PARTIALLY_DELIVERED without actual_cod does not record full order.total as collectedAmount', async () => {
+    const prisma = makePrisma({
+      order: makeOrder({
+        total: 720,
+        status: 'OUT_FOR_DELIVERY',
+        shipments: [{ id: 'shipment-1', carrierType: 'MEGA', status: 'OUT_FOR_DELIVERY', metadata: '{}', trackingNumber: 'WY1', courierId: null }],
+      }),
+    });
+    const result = await processMegaWebhook(
+      { waybill: 'WY1', status_id: '18', status_ar: 'تسليم جزئي' },
+      { prisma, companyId: 'comp-1' },
+    );
+    expect(result.mapsToSystem).toBe('PARTIALLY_DELIVERED');
+    const shipmentUpdate = prisma.shipment.update.mock.calls[0][0].data;
+    expect(shipmentUpdate.collectedAmount).toBeUndefined();
   });
 
   const carrierWith = (settings) => ({

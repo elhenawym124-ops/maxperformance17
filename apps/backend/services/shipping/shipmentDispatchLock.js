@@ -107,6 +107,93 @@ async function releaseDispatchLock(lockHandle) {
   }
 }
 
+const INACTIVE_SHIPMENT_STATUSES = new Set(['CANCELLED', 'FAILED', 'RETURNED']);
+
+const POST_SHIPMENT_ORDER_STATUSES = new Set([
+  'SHIPPED',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+  'PARTIALLY_DELIVERED',
+  'RETURNED',
+  'PARTIALLY_RETURNED',
+  'REFUNDED',
+  'PARTIALLY_REFUNDED',
+  'CANCELLED',
+  'LOST',
+  'EXCHANGED',
+  'TRASH',
+  'DUPLICATE_ORDER',
+]);
+
+/**
+ * Generating a waybill confirms the order; SHIPPED is reserved for an actual
+ * carrier pickup/transit event. Preserves orders already past booking.
+ */
+function resolvePostBookingOrderStatus(currentOrderStatus) {
+  const upper = String(currentOrderStatus || '').toUpperCase();
+  return POST_SHIPMENT_ORDER_STATUSES.has(upper) ? upper : 'CONFIRMED';
+}
+
+/**
+ * Inspect an order and its shipments to detect an existing active booking on
+ * the same carrier or another carrier before calling an external carrier API.
+ */
+function findActiveShipmentConflict(shipments = [], order = {}, targetProviderKey = '') {
+  const target = String(targetProviderKey || '').trim().toUpperCase();
+  const list = Array.isArray(shipments) ? shipments : [];
+
+  for (const s of list) {
+    const tracking = s?.trackingNumber || s?.externalShipmentId || null;
+    if (!tracking) continue;
+    const status = String(s?.status || '').toUpperCase();
+    if (INACTIVE_SHIPMENT_STATUSES.has(status)) continue;
+    const carrier = String(s?.carrierType || '').trim().toUpperCase();
+    if (target && carrier === target) {
+      return {
+        type: 'SAME_CARRIER',
+        code: 'SHIPMENT_ALREADY_EXISTS',
+        carrierType: carrier,
+        trackingNumber: String(tracking),
+      };
+    }
+    return {
+      type: 'OTHER_CARRIER',
+      code: 'SHIPPED_WITH_OTHER_CARRIER',
+      carrierType: carrier || 'OTHER',
+      trackingNumber: String(tracking),
+    };
+  }
+
+  if (target !== 'TURBO' && (order?.turboTrackingNumber || order?.turboShipmentId)) {
+    return {
+      type: 'OTHER_CARRIER',
+      code: 'SHIPPED_WITH_OTHER_CARRIER',
+      carrierType: 'TURBO',
+      trackingNumber: String(order.turboTrackingNumber || order.turboShipmentId),
+    };
+  }
+
+  const orderProvider = String(order?.providerKey || '').trim().toUpperCase();
+  if (order?.trackingNumber && orderProvider && list.length === 0) {
+    if (target && orderProvider === target) {
+      return {
+        type: 'SAME_CARRIER',
+        code: 'SHIPMENT_ALREADY_EXISTS',
+        carrierType: orderProvider,
+        trackingNumber: String(order.trackingNumber),
+      };
+    }
+    return {
+      type: 'OTHER_CARRIER',
+      code: 'SHIPPED_WITH_OTHER_CARRIER',
+      carrierType: orderProvider,
+      trackingNumber: String(order.trackingNumber),
+    };
+  }
+
+  return null;
+}
+
 /**
  * Synchronize a Turbo shipment onto prisma.shipment so unified shipping logs,
  * courier settlement reports, and carrier dashboards stay consistent across manual & auto-create.
@@ -129,8 +216,15 @@ async function syncTurboShipmentRecord(prisma, {
         }).catch(() => null)
       : null;
 
+    // Ignore historical CANCELLED/FAILED rows so Turbo never mutates an old failed/cancelled
+    // shipment from another carrier in place.
     const existingShipment = await prisma.shipment.findFirst({
-      where: { orderId: order.id, companyId },
+      where: {
+        orderId: order.id,
+        companyId,
+        status: { notIn: ['CANCELLED', 'cancelled', 'FAILED', 'failed'] },
+      },
+      orderBy: { createdAt: 'desc' },
     });
 
     const resolvedTracking = String(trackingNumber || shipmentId || '');
@@ -156,17 +250,24 @@ async function syncTurboShipmentRecord(prisma, {
         );
         return existingShipment;
       }
-      return await prisma.shipment.update({
-        where: { id: existingShipment.id },
-        data: {
-          shippingCompanyId: turboCarrier?.id || existingShipment.shippingCompanyId,
-          carrierType: 'TURBO',
-          trackingNumber: resolvedTracking || existingShipment.trackingNumber,
-          externalShipmentId: resolvedExternalId || existingShipment.externalShipmentId,
-          status: resolvedStatus,
-          labelUrl: labelUrl || existingShipment.labelUrl || null,
-        },
-      });
+
+      // Only update in-place when the matched row is an active TURBO (or unassigned) shipment.
+      if (
+        (!existingCarrier || existingCarrier === 'TURBO') &&
+        !['CANCELLED', 'FAILED'].includes(existingStatus)
+      ) {
+        return await prisma.shipment.update({
+          where: { id: existingShipment.id },
+          data: {
+            shippingCompanyId: turboCarrier?.id || existingShipment.shippingCompanyId,
+            carrierType: 'TURBO',
+            trackingNumber: resolvedTracking || existingShipment.trackingNumber,
+            externalShipmentId: resolvedExternalId || existingShipment.externalShipmentId,
+            status: resolvedStatus,
+            labelUrl: labelUrl || existingShipment.labelUrl || null,
+          },
+        });
+      }
     }
 
     const serializedMeta =
@@ -201,4 +302,6 @@ module.exports = {
   acquireDispatchLock,
   releaseDispatchLock,
   syncTurboShipmentRecord,
+  findActiveShipmentConflict,
+  resolvePostBookingOrderStatus,
 };

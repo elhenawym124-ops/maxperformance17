@@ -229,6 +229,7 @@ const PreparationOrderCardHeader = ({
               {order.turboTrackingNumber ||
                 (order.shipments?.length
                   ? order.shipments
+                      .filter((s) => !["CANCELLED", "FAILED"].includes(String(s.status || "").toUpperCase()))
                       .map((s) => s.trackingNumber)
                       .filter(Boolean)
                       .join(", ")

@@ -3,11 +3,19 @@
  * معالجة طلبات الربط مع شركة LG Express (Accurate Logistics)
  */
 
+const crypto = require('crypto');
 const LgService = require('../services/lgService');
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const { calculateCollectableCodAmount } = require('../utils/shippingFinancialUtils');
 const { applyCarrierStatus } = require('../services/shipping/carrierStatusSync');
 const { mapLgStatus } = require('../services/shipping/lgStatusMapping');
+const {
+  buildOrderDispatchLockKeys,
+  acquireDispatchLock,
+  releaseDispatchLock,
+  findActiveShipmentConflict,
+  resolvePostBookingOrderStatus,
+} = require('../services/shipping/shipmentDispatchLock');
 
 const getService = (req) => {
   const companyId = req.user?.companyId || null;
@@ -22,7 +30,11 @@ const findOrder = async (prisma, orderId, companyId) => {
   let order = await safeQuery(() =>
     prisma.order.findFirst({
       where,
-      include: { customer: true, orderItems: { include: { product: true } } },
+      include: {
+        customer: true,
+        orderItems: { include: { product: true } },
+        shipments: { orderBy: { createdAt: 'desc' }, take: 10 },
+      },
     }), 2);
 
   let isGuest = false;
@@ -55,7 +67,14 @@ const persistLgShipment = async ({ prisma, companyId, order, orderData, result }
   const existing = await safeQuery(
     () =>
       prisma.shipment.findFirst({
-        where: { orderId: order.id, companyId, carrierType: 'LG_EXPRESS' },
+        where: {
+          orderId: order.id,
+          companyId,
+          carrierType: 'LG_EXPRESS',
+          status: { notIn: ['CANCELLED', 'cancelled', 'FAILED', 'failed'] },
+          trackingNumber: null,
+          externalShipmentId: null,
+        },
         select: { id: true },
       }),
     1,
@@ -83,18 +102,20 @@ const persistLgShipment = async ({ prisma, companyId, order, orderData, result }
         },
       });
 
+  const nextOrderStatus = resolvePostBookingOrderStatus(order.status);
   await prisma.order
     .update({
       where: { id: order.id },
       data: {
-        status: 'SHIPPED',
+        status: nextOrderStatus,
         trackingNumber: result.trackingNumber,
         providerKey: 'LG_EXPRESS',
         shippingCompanyId: lgCompany?.id || undefined,
         statusHistory: {
           create: {
-            status: 'SHIPPED',
+            status: nextOrderStatus,
             oldStatus: order.status || 'PENDING',
+            providerKey: 'LG_EXPRESS',
             reason: `تم إنشاء البوليصة لدى LG Express (رقم التتبع: ${result.trackingNumber})`,
             changedBy: 'SYSTEM',
           },
@@ -110,11 +131,26 @@ const persistLgShipment = async ({ prisma, companyId, order, orderData, result }
 // POST /lg/orders/:orderId/shipment
 // ---------------------------------------------------------------------------
 exports.createShipment = async (req, res) => {
+  let lock = null;
   try {
     const service = getService(req);
     const prisma = getSharedPrismaClient();
     const { orderId } = req.params;
     const companyId = req.user?.companyId || null;
+
+    const initial = await findOrder(prisma, orderId, companyId);
+    if (!initial.order) return res.status(404).json({ success: false, error: 'Order not found' });
+
+    if (companyId) {
+      lock = await acquireDispatchLock(buildOrderDispatchLockKeys(companyId, initial.order));
+      if (!lock.acquired) {
+        return res.status(409).json({
+          success: false,
+          code: 'SHIPMENT_IN_FLIGHT',
+          error: 'جاري إرسال هذا الطلب لشركة الشحن بالفعل. انتظر لحظات ثم حدّث الصفحة.',
+        });
+      }
+    }
 
     const { order, isGuest } = await findOrder(prisma, orderId, companyId);
     if (!order) return res.status(404).json({ success: false, error: 'Order not found' });
@@ -125,6 +161,16 @@ exports.createShipment = async (req, res) => {
         code: 'INVALID_ORDER_STATUS_FOR_SHIPPING',
         error: `لا يمكن شحن هذا الطلب — الحالة: ${order.status}`,
       });
+    }
+
+    if (!isGuest) {
+      const conflict = findActiveShipmentConflict(order.shipments, order, 'LG_EXPRESS');
+      if (conflict) {
+        const msg = conflict.type === 'SAME_CARRIER'
+          ? `يوجد شحنة LG Express مسجلة بالفعل لهذا الطلب (بوليصة #${conflict.trackingNumber})`
+          : `الطلب مشحون بالفعل مع شركة أخرى (${conflict.carrierType} — بوليصة #${conflict.trackingNumber}). ألغِ الشحنة الحالية أولاً.`;
+        return res.status(400).json({ success: false, code: conflict.code, error: msg });
+      }
     }
 
     const orderData = service.formatOrderForLG(
@@ -148,6 +194,8 @@ exports.createShipment = async (req, res) => {
   } catch (error) {
     console.error('❌ [LG_EXPRESS] createShipment error:', error.message);
     return res.status(500).json({ success: false, error: error.message });
+  } finally {
+    await releaseDispatchLock(lock);
   }
 };
 
@@ -246,6 +294,12 @@ exports.testConnection = async (req, res) => {
   }
 };
 
+const safeTokenEqual = (a, b) => {
+  const left = Buffer.from(String(a || ''));
+  const right = Buffer.from(String(b || ''));
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+};
+
 // ---------------------------------------------------------------------------
 // POST /lg/webhook
 // استقبال إشعارات تحديث الحالة اللحظية من Accurate Logistics / LG Express
@@ -253,16 +307,21 @@ exports.testConnection = async (req, res) => {
 exports.handleWebhook = async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
+    const isProduction = process.env.NODE_ENV === 'production';
+    const allowUntokened = String(process.env.LG_WEBHOOK_ALLOW_UNTOKENED || '').toLowerCase() === 'true';
 
-    const providedToken =
+    const providedToken = String(
       req.headers['x-webhook-token'] ||
       req.headers['x-integration-token'] ||
       req.query?.token ||
-      req.body?.token;
+      req.body?.token ||
+      ''
+    ).trim();
 
     // Global gate: only enforced when LG_WEBHOOK_TOKEN is configured.
-    const expectedToken = process.env.LG_WEBHOOK_TOKEN;
-    if (expectedToken && String(providedToken || '') !== expectedToken) {
+    const expectedToken = String(process.env.LG_WEBHOOK_TOKEN || '').trim();
+    const globalAuthenticated = Boolean(expectedToken && providedToken && safeTokenEqual(providedToken, expectedToken));
+    if (expectedToken && !globalAuthenticated) {
       console.warn('⚠️ [LG_EXPRESS] Webhook rejected: invalid token');
       return res.status(401).json({ success: false, error: 'Invalid webhook token' });
     }
@@ -296,7 +355,8 @@ exports.handleWebhook = async (req, res) => {
     }
 
     // Per-tenant token: يُخزَّن token التكامل الخاص بتاجر معيّن في settings الحاملة
-    // (بدون migration). يُفعَّل فقط إذا وُجد، ويحمي من انتحال حالة شحنة تاجر آخر.
+    // (بدون migration). يُفعَّل دائماً إذا وُجد، ويُرفض الطلب غير الموثّق في الإنتاج.
+    let tenantToken = '';
     if (shipment.shippingCompanyId) {
       try {
         const carrier = await safeQuery(
@@ -310,14 +370,23 @@ exports.handleWebhook = async (req, res) => {
         if (typeof carrierSettings === 'string') {
           try { carrierSettings = JSON.parse(carrierSettings) || {}; } catch { carrierSettings = {}; }
         }
-        const tenantToken = carrierSettings?.webhookToken;
-        if (tenantToken && String(providedToken || '') !== String(tenantToken)) {
-          console.warn('⚠️ [LG_EXPRESS] Webhook rejected: tenant token mismatch');
-          return res.status(401).json({ success: false, error: 'Invalid webhook token' });
-        }
+        tenantToken = String(carrierSettings?.webhookToken || '').trim();
       } catch (tokenErr) {
         console.warn('⚠️ [LG_EXPRESS] Tenant token check warning:', tokenErr.message);
+        if (isProduction && !globalAuthenticated && !allowUntokened) {
+          return res.status(401).json({ success: false, error: 'Webhook authentication unavailable' });
+        }
       }
+    }
+
+    if (tenantToken && (!providedToken || !safeTokenEqual(providedToken, tenantToken))) {
+      console.warn('⚠️ [LG_EXPRESS] Webhook rejected: tenant token mismatch');
+      return res.status(401).json({ success: false, error: 'Invalid webhook token' });
+    }
+
+    if (!expectedToken && !tenantToken && isProduction && !allowUntokened) {
+      console.warn('⚠️ [LG_EXPRESS] Rejected unsigned webhook in production (no global or tenant token configured)');
+      return res.status(401).json({ success: false, error: 'Webhook token required' });
     }
 
     // Map A2X status -> MaxP statuses through the shared mapping (single source

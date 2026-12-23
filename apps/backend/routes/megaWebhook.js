@@ -25,6 +25,26 @@ const PROVIDER_KEY = 'MEGA';
 const DELIVERED_STATUSES = new Set(['DELIVERED', 'PARTIALLY_DELIVERED']);
 // Order states a late/out-of-order carrier event must not revive.
 const LOCKED_ORDER_STATUSES = new Set([...FINAL_SYSTEM_STATUSES, 'TRASH', 'DUPLICATE_ORDER']);
+// Monotonic shipping stages: prevent late warehouse/call scans (PROCESSING) from
+// downgrading a parcel that is already SHIPPED or OUT_FOR_DELIVERY.
+const STAGE_PROGRESS_RANK = {
+  PENDING: 0,
+  CREATED: 0,
+  CONFIRMED: 0,
+  PROCESSING: 0,
+  READY: 0,
+  READY_TO_SHIP: 0,
+  SHIPPED: 1,
+  OUT_FOR_DELIVERY: 2,
+  DELIVERED: 3,
+};
+const isStageDowngrade = (currentStatus, nextStatus) => {
+  const cur = String(currentStatus || '').toUpperCase();
+  const next = String(nextStatus || '').toUpperCase();
+  if (!Object.prototype.hasOwnProperty.call(STAGE_PROGRESS_RANK, cur)) return false;
+  if (!Object.prototype.hasOwnProperty.call(STAGE_PROGRESS_RANK, next)) return false;
+  return STAGE_PROGRESS_RANK[next] < STAGE_PROGRESS_RANK[cur];
+};
 
 const safeEqual = (a, b) => {
   const left = Buffer.from(String(a));
@@ -313,10 +333,14 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     trackingNumber,
     deliveredAt,
   };
+  const hasExplicitActualCod =
+    parsed.actualCod !== null &&
+    parsed.actualCod !== undefined &&
+    !Number.isNaN(Number(parsed.actualCod));
   const collectedAmount = isDelivery
-    ? (parsed.actualCod !== null && parsed.actualCod !== undefined && !Number.isNaN(Number(parsed.actualCod))
+    ? (hasExplicitActualCod
         ? Number(parsed.actualCod)
-        : (Number(order.total) || 0))
+        : (targetStatus === 'DELIVERED' ? (Number(order.total) || 0) : null))
     : null;
 
   // 1) Shipment mirror (the provider-facing record).
@@ -328,6 +352,12 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     ...megaMeta,
     ...withImages(existingShipmentMeta),
   };
+  const currentShipmentStatus = String(shipment?.status || '').toUpperCase();
+  const shipmentDowngrade = Boolean(shipment) && (
+    (FINAL_SYSTEM_STATUSES.has(currentShipmentStatus) && !FINAL_SYSTEM_STATUSES.has(targetStatus)) ||
+    isStageDowngrade(currentShipmentStatus, targetStatus)
+  );
+  const effectiveShipmentStatus = shipmentDowngrade ? shipment.status : targetStatus;
   let shipmentId = shipment?.id || null;
   if (shipment) {
     await safeQuery(() =>
@@ -336,12 +366,12 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
         data: {
           shippingCompanyId: carrier.id,
           carrierType: PROVIDER_KEY,
-          status: targetStatus,
+          status: effectiveShipmentStatus,
           trackingNumber: trackingNumber || shipment.trackingNumber,
           externalShipmentId: parsed.trackingNumber || shipment.externalShipmentId,
           metadata: JSON.stringify(shipmentMeta),
           ...(isDelivery
-            ? { collectedAt: deliveredAt, ...(collectedAmount > 0 ? { collectedAmount } : {}) }
+            ? { collectedAt: deliveredAt, ...(collectedAmount !== null && collectedAmount > 0 ? { collectedAmount } : {}) }
             : {}),
         },
       })
@@ -364,7 +394,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
           currency: order.currency || 'EGP',
           metadata: JSON.stringify(shipmentMeta),
           ...(isDelivery
-            ? { collectedAt: deliveredAt, ...(collectedAmount > 0 ? { collectedAmount } : {}) }
+            ? { collectedAt: deliveredAt, ...(collectedAmount !== null && collectedAmount > 0 ? { collectedAmount } : {}) }
             : {}),
         },
       })
@@ -400,11 +430,14 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
   const currentStatus = String(order.status || '').toUpperCase();
   const alreadyDeliveredByMega =
     isDelivery && currentStatus === 'DELIVERED' && order.providerKey === PROVIDER_KEY && order.deliveredAt;
-  // Webhooks arrive out of order: an "in transit" event after delivery/return/cancel is history,
-  // not a new state for the order.
-  const blockedRegression = LOCKED_ORDER_STATUSES.has(currentStatus) && !FINAL_SYSTEM_STATUSES.has(targetStatus);
+  // Webhooks arrive out of order: an "in transit" event after delivery/return/cancel,
+  // or a warehouse/call scan (PROCESSING) after SHIPPED/OUT_FOR_DELIVERY, is history —
+  // never downgrade the order status.
+  const blockedTerminalRegression = LOCKED_ORDER_STATUSES.has(currentStatus) && !FINAL_SYSTEM_STATUSES.has(targetStatus);
+  const blockedStageDowngrade = isStageDowngrade(currentStatus, targetStatus);
+  const blockedRegression = blockedTerminalRegression || blockedStageDowngrade;
   if (blockedRegression) {
-    console.warn(`[MEGA-WEBHOOK] order=${order.orderNumber} is ${currentStatus}; ignoring non-final ${targetStatus} for the order status.`);
+    console.warn(`[MEGA-WEBHOOK] order=${order.orderNumber} is ${currentStatus}; ignoring regressive ${targetStatus} for the order status.`);
   }
   const statusChanged = currentStatus !== targetStatus && !alreadyDeliveredByMega && !blockedRegression;
 

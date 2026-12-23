@@ -1300,7 +1300,7 @@ const autoCreateNonTurboShipmentsForOrder = async (prisma, orderOrId, companyId,
   try {
     const order = await prisma.order.findFirst({
       where: { id: orderId, companyId },
-      include: { shipments: { select: { id: true, trackingNumber: true, externalShipmentId: true } } },
+      include: { shipments: { select: { id: true, trackingNumber: true, externalShipmentId: true, status: true } } },
     });
     if (!order) return { skipped: false, reason: 'ORDER_NOT_FOUND' };
 
@@ -1315,7 +1315,9 @@ const autoCreateNonTurboShipmentsForOrder = async (prisma, orderOrId, companyId,
     }
 
     const existingDispatched = (order.shipments || []).find(
-      (s) => s.trackingNumber || s.externalShipmentId,
+      (s) =>
+        !['CANCELLED', 'FAILED'].includes(String(s.status || '').toUpperCase()) &&
+        (s.trackingNumber || s.externalShipmentId),
     );
     const existingTrackingCode = order.trackingNumber || order.turboTrackingNumber || order.turboShipmentId || null;
     if (existingDispatched || existingTrackingCode) {

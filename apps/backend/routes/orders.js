@@ -4642,7 +4642,7 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
       // 🛡️ PRODUCTION-FIX (custom-status-persist): التعبير مستورد من utils/orderEffectiveStatus
       // عشان يفضل متطابق مع الإحصائيات وأي استخدام تاني للحالة الفعلية.
       const effectiveStatusExpr = EFFECTIVE_ORDER_STATUS_SQL;
-      const statusIsTerminalExpr = `UPPER("status"::text) IN ('SHIPPED','DELIVERED','CANCELLED','RETURNED','REFUNDED','PARTIALLY_RETURNED','PARTIALLY_REFUNDED','EXCHANGED','DUPLICATE_ORDER','TRASH','LOST')`;
+      const statusIsTerminalExpr = `UPPER("status"::text) IN ('SHIPPED','OUT_FOR_DELIVERY','DELIVERED','CANCELLED','RETURNED','REFUNDED','PARTIALLY_RETURNED','PARTIALLY_REFUNDED','EXCHANGED','DUPLICATE_ORDER','TRASH','LOST')`;
       const statusPlaceholders = customStatusFilter
         .map((_, index) => `$${index + 2}`)
         .join(', ');
