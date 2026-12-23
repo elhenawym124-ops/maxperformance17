@@ -39,6 +39,7 @@ import { apiClient } from '../../services/apiClient';
 import CompetitorStatusBar, { type CompetitorStatus } from './CompetitorStatusBar';
 import { updateCompetitorStatus, useCompetitorStatusSync } from './useCompetitorStatus';
 import CompetitorFeatures from './CompetitorFeatures';
+import { packageCycleLabel } from './packageCycle';
 import { getLocalizedDateTime } from '../../utils/localization';
 import i18n from '../../i18n';
 
@@ -54,6 +55,7 @@ interface CompetitorProduct {
   isAvailable: boolean;
   category: string | null;
   description: string | null;
+  metadata?: unknown;
   lastSeen: string;
 }
 
@@ -912,7 +914,6 @@ const CompetitorDetail: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-border/50">
                     {packagesList.map(p => {
-                      const cycle = (p as any).metadata?.cycle || 'شهري';
                       return (
                         <tr key={p.id} className="hover:bg-muted/20 transition-colors">
                           <td className="p-3 font-semibold text-foreground">{p.name}</td>
@@ -920,8 +921,8 @@ const CompetitorDetail: React.FC = () => {
                             {p.price ? `${Number(p.price).toFixed(2)} ${p.currency || 'EGP'}` : '-'}
                           </td>
                           <td className="p-3">
-                            <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-muted border border-border/60">
-                              {cycle === 'yearly' ? 'سنوي' : 'شهري'}
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted border border-border/60 whitespace-nowrap">
+                              {packageCycleLabel(p.metadata)}
                             </span>
                           </td>
                           <td className="p-3 text-muted-foreground line-clamp-2 max-w-xs">{p.description || '-'}</td>
