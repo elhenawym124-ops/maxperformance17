@@ -1593,15 +1593,17 @@ export const getSidebarConfig = (
             title: isEn ? 'Marketing & Advertising' : t('sidebar.marketingSection'),
             icon: Megaphone,
             items: [
-                // 1. استوديو التسويق الذكي (AI Creative Suite)
+                // 1. استوديو التصاميم والفيديو (AI Creative Suite)
                 {
-                    to: '/advertising/marketing-studio',
+                    to: '/advertising/creative-studio',
                     icon: Sparkles,
-                    label: isEn ? 'AI Marketing Studio' : 'مركز التسويق الذكي (AI Studio)',
-                    children: [
-                        { to: '/advertising/creative-studio', label: isEn ? 'AI Creative Studio' : 'استوديو التصاميم الإعلانية (AI)' },
-                        { to: '/advertising/video-studio', label: isEn ? 'AI Video Studio' : 'استوديو الفيديو AI', hidden: !isAppActive('ai-video-studio') },
-                    ],
+                    label: isEn ? 'AI Creative Studio' : 'استوديو التصاميم الإعلانية (AI)',
+                },
+                {
+                    to: '/advertising/video-studio',
+                    icon: Clapperboard,
+                    label: isEn ? 'AI Video Studio' : 'استوديو الفيديو AI',
+                    hidden: !isAppActive('ai-video-studio'),
                 },
                 // 2. إعلانات Meta (فيسبوك) والحملات
                 {

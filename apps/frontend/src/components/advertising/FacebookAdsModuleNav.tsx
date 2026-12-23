@@ -19,7 +19,6 @@ import {
   Target,
   Users,
   Wand2,
-  Sparkles,
   Palette,
 } from "lucide-react";
 
@@ -28,14 +27,6 @@ interface FacebookAdsModuleNavProps {
 }
 
 const navItems = [
-  {
-    to: "/advertising/marketing-studio",
-    labelAr: "مركز التسويق الذكي",
-    labelEn: "AI Studio",
-    descriptionAr: "فريق الأيجنتس والمخزون",
-    descriptionEn: "Agent Squad & Inventory",
-    icon: Sparkles,
-  },
   {
     to: "/advertising/creative-studio",
     labelAr: "استوديو التصاميم",

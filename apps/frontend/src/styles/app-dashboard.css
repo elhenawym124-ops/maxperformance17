@@ -315,14 +315,12 @@
   body:has(.business-inbox-shell--conversation-active) .app-shell-content,
   body:has(.whatsapp-workspace--chat-active) .app-shell-content,
   body:has([data-chat-active="true"]) .app-shell-content,
-  body:has(.marketing-studio-root) .app-shell-content,
   body:has(.agent-studio-root) .app-shell-content,
   body:has(.orders-page-root) .app-shell-content,
   body:has([data-orders-page]) .app-shell-content,
   .app-shell-root:has(.business-inbox-shell--conversation-active) .app-shell-content,
   .app-shell-root:has(.whatsapp-workspace--chat-active) .app-shell-content,
   .app-shell-root:has([data-chat-active="true"]) .app-shell-content,
-  .app-shell-root:has(.marketing-studio-root) .app-shell-content,
   .app-shell-root:has(.agent-studio-root) .app-shell-content,
   .app-shell-root:has(.orders-page-root) .app-shell-content,
   .app-shell-root:has([data-orders-page]) .app-shell-content {
@@ -387,7 +385,6 @@
 /* Full-height scrollable apps (WhatsApp, etc.): make the intermediate
    layout wrapper fill the app-shell so inner scroll containers work. */
 .app-shell-content:has(> .motion-safe\:animate-fade-in > .whatsapp-workspace-root),
-.app-shell-content:has(.marketing-studio-root),
 .app-shell-content:has(.agent-studio-root),
 .app-shell-content:has(.turbo-tickets-root),
 .app-shell-content:has(.eo-builder-page),
@@ -400,7 +397,6 @@
   max-height: 100% !important;
 }
 
-.app-shell-content > .motion-safe\:animate-fade-in:has(.marketing-studio-root),
 .app-shell-content > .motion-safe\:animate-fade-in:has(.agent-studio-root),
 .app-shell-content > .motion-safe\:animate-fade-in:has(.turbo-tickets-root),
 .app-shell-content > .motion-safe\:animate-fade-in:has(.eo-builder-page),
@@ -542,14 +538,12 @@ body.app-shell-mobile-open {
   body:has(.business-inbox-shell--conversation-active) .admin-bottom-nav,
   body:has(.whatsapp-workspace--chat-active) .admin-bottom-nav,
   body:has([data-chat-active="true"]) .admin-bottom-nav,
-  body:has(.marketing-studio-root) .admin-bottom-nav,
   body:has(.agent-studio-root) .admin-bottom-nav,
   body:has(.turbo-tickets-root) .admin-bottom-nav,
   .app-shell-root--no-bottom-nav .admin-bottom-nav,
   .app-shell-root:has(.business-inbox-shell--conversation-active) .admin-bottom-nav,
   .app-shell-root:has(.whatsapp-workspace--chat-active) .admin-bottom-nav,
   .app-shell-root:has([data-chat-active="true"]) .admin-bottom-nav,
-  .app-shell-root:has(.marketing-studio-root) .admin-bottom-nav,
   .app-shell-root:has(.agent-studio-root) .admin-bottom-nav,
   .app-shell-root:has(.turbo-tickets-root) .admin-bottom-nav {
     display: none !important;

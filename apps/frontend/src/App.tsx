@@ -761,9 +761,6 @@ const FacebookAdsDashboard = React.lazy(
 const TikTokAdsDashboard = React.lazy(
   () => import("./pages/advertising/tiktok/TikTokAdsDashboard"),
 );
-const MarketingAiStudioPage = React.lazy(
-  () => import("./pages/advertising/marketing-studio/MarketingAiStudioPage"),
-);
 const CreativeAiStudioPage = React.lazy(
   () => import("./pages/advertising/creative-studio/CreativeAiStudioPage"),
 );
@@ -2211,7 +2208,7 @@ if (typeof window !== "undefined") {
   p["/pos"] = () => import("./pages/pos/PosPage");
   p["/tickets"] = () => import("./pages/tickets/TurboTickets");
   p["/advertising"] = () => import("./pages/advertising/FacebookAdsDashboard");
-  p["/advertising/marketing-studio"] = () => import("./pages/advertising/marketing-studio/MarketingAiStudioPage");
+  p["/advertising/marketing-studio"] = () => import("./pages/advertising/creative-studio/CreativeAiStudioPage");
   p["/advertising/creative-studio"] = () => import("./pages/advertising/creative-studio/CreativeAiStudioPage");
   p["/advertising/video-studio"] = () => import("./pages/advertising/video-studio/VideoStudioPage");
   p["/affiliates"] = () => import("./pages/affiliates/AffiliateDashboard");
@@ -4972,11 +4969,7 @@ const AppContent = () => {
                 />
                 <Route
                   path="/advertising/marketing-studio"
-                  element={
-                    <Layout>
-                      <MarketingAiStudioPage />
-                    </Layout>
-                  }
+                  element={<Navigate to="/advertising/creative-studio" replace />}
                 />
                 <Route
                   path="/advertising/creative-studio"
@@ -7577,11 +7570,7 @@ const AppContent = () => {
                 />
                 <Route
                   path="/advertising/marketing-studio"
-                  element={
-                    <Layout>
-                      <MarketingAiStudioPage />
-                    </Layout>
-                  }
+                  element={<Navigate to="/advertising/creative-studio" replace />}
                 />
                 <Route
                   path="/advertising/creative-studio"

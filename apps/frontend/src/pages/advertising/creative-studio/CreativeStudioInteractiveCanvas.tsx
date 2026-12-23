@@ -252,27 +252,6 @@ export const CreativeStudioInteractiveCanvas: React.FC<CreativeStudioInteractive
     navigate(`/advertising/facebook-ads/create-ad?launchPrefillId=${launchPrefillId}${selectedProduct.id ? `&productId=${selectedProduct.id}` : ""}`);
   };
 
-  const handleSendToMarketingStudio = () => {
-    if (!selectedProduct) {
-      toast.error("يرجى اختيار منتج أولاً");
-      return;
-    }
-
-    navigate("/advertising/marketing-studio", {
-      state: {
-        prefillProduct: selectedProduct,
-        prefillDraft: {
-          headline: overlay.headline,
-          primaryText: overlay.subheadline,
-          callToAction: overlay.callToAction,
-          price: overlay.price,
-          format: aspectRatio === "9:16" ? "Story / Reels" : "Feed / Square",
-          creativeImageUrl: backgroundUrl || activeProductImage,
-        },
-      },
-    });
-  };
-
   const handleDownloadSnapshot = async () => {
     if (!selectedProduct && !backgroundUrl) {
       toast.error("لا يوجد مشهد أو منتج لتصديره");
@@ -505,15 +484,6 @@ export const CreativeStudioInteractiveCanvas: React.FC<CreativeStudioInteractive
             <span className="hidden sm:inline">إطلاق كإعلان فيسبوك</span>
           </Button>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleSendToMarketingStudio}
-            className="h-8 text-xs px-2 text-foreground dark:text-muted-foreground hover:text-primary cursor-pointer hidden lg:flex"
-            title="المتابعة في استوديو كتابة الحملات التسويقية"
-          >
-            <span>استوديو الحملات</span>
-          </Button>
         </div>
       </div>
 
