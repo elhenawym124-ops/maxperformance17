@@ -63,7 +63,7 @@ export function DashboardTopDoctors({
                       );
                     }
                   }}
-                  className="border-b dark:border-border last:border-b-0 hover:bg-primary/60 dark:hover:bg-primary/20 cursor-pointer transition-colors group"
+                  className="border-b dark:border-border last:border-b-0 hover:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer transition-colors group"
                   title="اضغط لفتح الملف الكامل للطبيب وحالاته"
                 >
                   <td className="py-2.5 px-2 font-medium group-hover:text-primary dark:group-hover:text-primary flex items-center gap-1.5">

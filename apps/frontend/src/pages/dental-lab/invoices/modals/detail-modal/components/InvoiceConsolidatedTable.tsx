@@ -19,7 +19,7 @@ export function InvoiceConsolidatedTable({
 
   return (
     <div className="rounded-xl border dark:border-border overflow-hidden bg-card/40">
-      <div className="bg-primary/70 dark:bg-primary/40 p-2.5 px-3 border-b dark:border-border flex items-center justify-between">
+      <div className="bg-primary/10 dark:bg-primary/40 p-2.5 px-3 border-b dark:border-border flex items-center justify-between">
         <span className="font-bold text-primary dark:text-primary flex items-center gap-1.5 text-xs">
           <FileSpreadsheet className="w-4 h-4 text-primary" />
           تفاصيل حالات الفاتورة المجمعة ({casesCount} حالة - {totalUnits} وحدة)
@@ -46,7 +46,7 @@ export function InvoiceConsolidatedTable({
             {items.map((item, idx) => (
               <tr
                 key={item.caseId || idx}
-                className="hover:bg-primary/40 dark:hover:bg-primary/10 transition-colors"
+                className="hover:bg-primary/10 dark:hover:bg-primary/10 transition-colors"
               >
                 <td className="py-2 px-2.5 text-center text-muted-foreground font-mono text-[11px]">{idx + 1}</td>
                 <td className="py-2 px-2.5 font-bold text-primary dark:text-primary font-mono whitespace-nowrap">

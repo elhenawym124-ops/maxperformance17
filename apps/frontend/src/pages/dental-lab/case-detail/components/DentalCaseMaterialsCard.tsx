@@ -61,7 +61,7 @@ export default function DentalCaseMaterialsCard({
                     </span>
                   )}
                   {usage.material?.shade && (
-                    <span className="px-1.5 py-0.5 rounded bg-warning/10 dark:bg-warning/30 text-warning dark:text-warning font-mono text-[10px]">
+                    <span className="px-1.5 py-0.5 rounded bg-warning/10 dark:bg-warning/30 text-warning-foreground dark:text-warning font-mono text-[10px]">
                       {usage.material.shade}
                     </span>
                   )}

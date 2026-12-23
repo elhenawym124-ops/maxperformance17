@@ -39,7 +39,7 @@ export const BenchFilterBar: React.FC<BenchFilterBarProps> = ({
           onClick={() => onFilterChange("ALL")}
           className={`px-3 py-1.5 rounded-lg font-bold transition whitespace-nowrap ${
             filterPriority === "ALL"
-              ? "bg-muted text-white dark:bg-white dark:text-foreground"
+              ? "bg-primary text-white"
               : "bg-muted dark:bg-muted text-muted-foreground hover:bg-muted"
           }`}
         >
@@ -53,7 +53,7 @@ export const BenchFilterBar: React.FC<BenchFilterBarProps> = ({
             filterPriority === "OVERDUE"
               ? "bg-destructive text-white"
               : overdueCount > 0
-              ? "bg-destructive/10 dark:bg-destructive/40 text-destructive dark:text-destructive border border-destructive dark:border-destructive hover:bg-destructive"
+              ? "bg-destructive/10 dark:bg-destructive/40 text-destructive dark:text-destructive border border-destructive dark:border-destructive hover:bg-destructive/20"
               : "bg-muted dark:bg-muted text-muted-foreground"
           }`}
         >

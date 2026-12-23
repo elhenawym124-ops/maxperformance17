@@ -16,7 +16,7 @@ export function ViewSuppliersModal({
         <div className="flex items-center justify-between pb-3 border-b border-border dark:border-border mb-4">
           <div>
             <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-              <Building2 className="w-5 h-5 text-info dark:text-info" />
+              <Building2 className="w-5 h-5 text-primary dark:text-primary" />
               <span>الشركات والموردين المعتمدين ({suppliers.length})</span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -51,7 +51,7 @@ export function ViewSuppliersModal({
                   <div className="font-bold text-foreground flex items-center gap-2">
                     <span>{s.name}</span>
                     {s.city && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-info dark:bg-info/60 text-info dark:text-info flex items-center gap-1 font-normal">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/60 text-primary dark:text-primary flex items-center gap-1 font-normal">
                         <MapPin className="w-3 h-3" />
                         {s.city}
                       </span>
@@ -96,7 +96,7 @@ export function ViewSuppliersModal({
           <button
             type="button"
             onClick={onOpenAddSupplier}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-info hover:bg-info text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>+ مورد / شركة جديدة</span>

@@ -38,7 +38,7 @@ export const BenchTable: React.FC<BenchTableProps> = ({
                 <tr
                   key={c.id}
                   className={`hover:bg-muted/30/50 dark:hover:bg-muted ${
-                    overdue ? "bg-destructive/30 dark:bg-destructive/20" : ""
+                    overdue ? "bg-destructive/5 dark:bg-destructive/20" : ""
                   }`}
                 >
                   <td className="py-2.5 px-3 font-mono font-bold tabular-nums">
@@ -53,7 +53,7 @@ export const BenchTable: React.FC<BenchTableProps> = ({
                     {c.workTypeName || "…"}
                   </td>
                   <td className="py-2.5 px-3">
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary dark:bg-primary/40 text-primary dark:text-primary">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary">
                       {c.activeStageName || c.status}
                     </span>
                   </td>

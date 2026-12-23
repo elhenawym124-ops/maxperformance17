@@ -131,7 +131,7 @@ export const DentalTechReportsTab: React.FC<DentalTechReportsTabProps> = ({
           <span className="text-xs text-muted-foreground">عدد الحالات المشمولة</span>
           <p className="text-xl font-bold text-foreground mt-1">{reportStats.casesCount}</p>
         </div>
-        <div className="p-3.5 rounded-xl border border-success dark:border-success bg-success/50 dark:bg-success/20">
+        <div className="p-3.5 rounded-xl border border-success dark:border-success bg-success/10 dark:bg-success/20">
           <span className="text-xs text-success dark:text-success font-semibold">أجر الإنتاج للفترة</span>
           <p className="text-xl font-black text-success dark:text-success mt-1">
             +{fmtMoney(reportStats.totalEarned)} <span className="text-xs">ج.م</span>

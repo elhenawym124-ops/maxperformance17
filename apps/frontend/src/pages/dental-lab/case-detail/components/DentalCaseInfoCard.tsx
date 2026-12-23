@@ -52,7 +52,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
           )}
           {c.doctor && c.doctorName && c.doctor.name !== c.doctorName && (
             <span
-              className="text-[10px] px-1.5 py-0.5 rounded bg-warning/10 text-warning dark:text-warning border border-warning/20"
+              className="text-[10px] px-1.5 py-0.5 rounded bg-warning/10 text-warning-foreground dark:text-warning border border-warning/20"
               title="الاسم وقت إنشاء الحالة"
             >
               الاسم وقت التنفيذ: {c.doctorName}

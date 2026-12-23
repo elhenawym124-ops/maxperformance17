@@ -72,7 +72,7 @@ export function DentalCasesBulkBar({
       : [];
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-muted dark:bg-muted backdrop-blur-md text-white px-4 py-3 rounded-xl shadow-2xl border border-border flex items-center gap-3 flex-wrap max-w-[95vw] animate-in fade-in slide-in-from-bottom-5">
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-muted dark:bg-muted backdrop-blur-md text-foreground px-4 py-3 rounded-xl shadow-2xl border border-border flex items-center gap-3 flex-wrap max-w-[95vw] animate-in fade-in slide-in-from-bottom-5">
       <div className="flex items-center gap-2 pe-2 border-l border-border">
         <span className="w-2.5 h-2.5 rounded-full bg-primary animate-ping" />
         <span className="text-xs font-bold whitespace-nowrap font-mono">
@@ -80,7 +80,7 @@ export function DentalCasesBulkBar({
         </span>
         <button
           onClick={onClearSelection}
-          className="text-[11px] text-muted-foreground hover:text-white underline me-1"
+          className="text-[11px] text-muted-foreground hover:text-foreground underline me-1"
         >
           إلغاء
         </button>
@@ -91,7 +91,7 @@ export function DentalCasesBulkBar({
           {/* Bulk Advance Status */}
           <div className="flex items-center gap-1.5">
             <select
-              className="bg-muted border border-border text-xs rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:ring-1 focus:ring-primary"
+              className="bg-muted border border-border text-xs rounded-lg px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               value={bulkStatusTarget}
               onChange={(e) => onBulkStatusTargetChange(e.target.value)}
               disabled={bulkBusy}
@@ -121,7 +121,7 @@ export function DentalCasesBulkBar({
           {/* Bulk Assign Technician */}
           <div className="flex items-center gap-1.5">
             <select
-              className="bg-muted border border-border text-xs rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:ring-1 focus:ring-primary"
+              className="bg-muted border border-border text-xs rounded-lg px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               value={bulkTechTarget}
               onChange={(e) => onBulkTechTargetChange(e.target.value)}
               disabled={bulkBusy}
@@ -158,7 +158,7 @@ export function DentalCasesBulkBar({
           {/* Bulk Priority */}
           <div className="flex items-center gap-1.5">
             <select
-              className="bg-muted border border-border text-xs rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:ring-1 focus:ring-warning"
+              className="bg-muted border border-border text-xs rounded-lg px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-1 focus:ring-warning"
               value={bulkPriorityTarget}
               onChange={(e) =>
                 onBulkPriorityTargetChange(e.target.value as DentalCasePriority)
@@ -183,7 +183,7 @@ export function DentalCasesBulkBar({
           {/* Bulk Transfer to Doctor / Clinic */}
           <div className="flex items-center gap-1.5">
             <select
-              className="bg-muted border border-border text-xs rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:ring-1 focus:ring-success max-w-[170px]"
+              className="bg-muted border border-border text-xs rounded-lg px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-1 focus:ring-success max-w-[170px]"
               value={bulkDoctorTarget}
               onChange={(e) => onBulkDoctorTargetChange(e.target.value)}
               disabled={bulkBusy}

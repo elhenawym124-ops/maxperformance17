@@ -60,7 +60,7 @@ export function QuickOrderStepDoctor({
       </div>
 
       {selectedDoctor && (
-        <div className="p-3.5 rounded-xl border-2 border-primary bg-primary/40 dark:bg-primary/20">
+        <div className="p-3.5 rounded-xl border-2 border-primary bg-primary/10 dark:bg-primary/20">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-sm">
@@ -77,7 +77,7 @@ export function QuickOrderStepDoctor({
             </div>
             <div className="text-end">
               <span className="text-[11px] text-muted-foreground">الرصيد المستحق: </span>
-              <span className="font-bold text-sm text-warning dark:text-warning font-mono tabular-nums">
+              <span className="font-bold text-sm text-warning-foreground dark:text-warning font-mono tabular-nums">
                 {fmtMoney(selectedDoctor.outstanding)} ج.م
               </span>
             </div>

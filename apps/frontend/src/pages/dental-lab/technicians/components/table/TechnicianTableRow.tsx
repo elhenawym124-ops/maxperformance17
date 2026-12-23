@@ -101,7 +101,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
         </div>
         {vac.onVacation && vac.vacation && (
           <div
-            className="inline-flex items-center gap-1 mt-1 text-[11px] font-medium text-warning dark:text-warning bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning/60 rounded px-1.5 py-0.5"
+            className="inline-flex items-center gap-1 mt-1 text-[11px] font-medium text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning/60 rounded px-1.5 py-0.5"
             title={
               vac.vacation.reason
                 ? `السبب: ${vac.vacation.reason}`
@@ -193,7 +193,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
         ) : (
           <button
             onClick={() => onOpenEdit(x)}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-warning dark:text-warning bg-warning/10 dark:bg-warning/30 px-2 py-0.5 rounded border border-warning dark:border-warning hover:bg-warning"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/30 px-2 py-0.5 rounded border border-warning dark:border-warning hover:bg-warning/20"
             title="اضغط لإنشاء أو ربط حساب المنصة"
           >
             <Plus className="w-3 h-3" />
@@ -206,7 +206,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
           onClick={() => onToggleActive(x)}
           className={`text-xs px-2 py-0.5 rounded-full border ${
             x.isActive
-              ? "bg-success text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
+              ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
               : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border"
           }`}
         >

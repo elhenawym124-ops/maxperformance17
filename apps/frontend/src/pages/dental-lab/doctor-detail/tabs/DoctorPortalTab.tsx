@@ -106,7 +106,7 @@ export function DoctorPortalTab({
 
         <button
           onClick={onOpenEditModal}
-          className="w-full px-4 py-2 border border-primary dark:border-primary text-primary dark:text-primary bg-primary/50 dark:bg-primary/20 rounded-xl text-sm font-semibold hover:bg-primary transition-colors"
+          className="w-full px-4 py-2 border border-primary dark:border-primary text-primary dark:text-primary bg-primary/10 dark:bg-primary/20 rounded-xl text-sm font-semibold hover:bg-primary/20 transition-colors"
         >
           تعديل كامل الملف
         </button>

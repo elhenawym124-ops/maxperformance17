@@ -12,7 +12,7 @@ export function MaterialsCategoryTabs({
         onClick={() => onSelectCategory("ALL")}
         className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
           selectedCategory === "ALL"
-            ? "bg-info text-white shadow-sm"
+            ? "bg-primary text-white shadow-sm"
             : "bg-muted dark:bg-muted text-muted-foreground hover:bg-muted"
         }`}
       >
@@ -27,7 +27,7 @@ export function MaterialsCategoryTabs({
             onClick={() => onSelectCategory(key)}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
               selectedCategory === key
-                ? "bg-info text-white shadow-sm"
+                ? "bg-primary text-white shadow-sm"
                 : "bg-muted dark:bg-muted text-muted-foreground hover:bg-muted"
             }`}
           >

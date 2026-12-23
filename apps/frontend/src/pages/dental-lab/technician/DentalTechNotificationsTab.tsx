@@ -51,7 +51,7 @@ export const DentalTechNotificationsTab: React.FC<DentalTechNotificationsTabProp
               {safeOverdue.map((c) => (
                 <div
                   key={c.id}
-                  className="p-3 rounded-xl border border-destructive dark:border-destructive bg-destructive/50 dark:bg-destructive/30 flex items-center justify-between gap-3 text-xs"
+                  className="p-3 rounded-xl border border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/30 flex items-center justify-between gap-3 text-xs"
                 >
                   <div>
                     <div className="flex items-center gap-2">
@@ -73,7 +73,7 @@ export const DentalTechNotificationsTab: React.FC<DentalTechNotificationsTabProp
             </div>
           </div>
         ) : (
-          <div className="p-4 rounded-xl border border-success dark:border-success/40 bg-success/30 dark:bg-success/10 text-xs text-success dark:text-success flex items-center gap-2">
+          <div className="p-4 rounded-xl border border-success dark:border-success/40 bg-success/10 dark:bg-success/10 text-xs text-success dark:text-success flex items-center gap-2">
             <span>🎉 ممتاز! لا توجد أي حالات متأخرة عن موعدها المحدد حالياً.</span>
           </div>
         )}

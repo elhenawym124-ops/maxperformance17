@@ -185,11 +185,11 @@ export function DoctorsTable({
                   </td>
                   <td className="py-3 px-3">
                     {d.creditExceeded ? (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive border border-destructive dark:border-destructive">
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive border border-destructive dark:border-destructive">
                         {t("dentalLab.doctors.ledger.creditExceeded")}
                       </span>
                     ) : (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/40 dark:text-success border border-success dark:border-success">
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/40 dark:text-success border border-success dark:border-success">
                         {t("dentalLab.doctors.ledger.creditOk")}
                       </span>
                     )}
@@ -199,7 +199,7 @@ export function DoctorsTable({
                       onClick={() => onToggleActive(d)}
                       className={`text-xs px-2 py-0.5 rounded-full border ${
                         d.isActive
-                          ? "bg-success text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
+                          ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
                           : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border"
                       }`}
                     >

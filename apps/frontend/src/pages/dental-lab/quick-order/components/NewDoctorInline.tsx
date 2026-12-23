@@ -35,7 +35,7 @@ export function NewDoctorInline({ onCreated, onCancel }: NewDoctorInlineProps) {
   };
 
   return (
-    <div className="rounded-xl border-2 border-dashed border-success dark:border-success bg-success/40 dark:bg-success/10 p-3.5 space-y-2.5">
+    <div className="rounded-xl border-2 border-dashed border-success dark:border-success bg-success/10 dark:bg-success/10 p-3.5 space-y-2.5">
       <div className="flex items-center justify-between">
         <div className="font-semibold text-sm text-success dark:text-success flex items-center gap-1.5">
           <UserPlus className="w-4 h-4" />

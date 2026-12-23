@@ -150,7 +150,7 @@ export function CustomFieldsSettingsSection({
                   onClick={() => toggleField(f)}
                   className={`text-xs px-2 py-0.5 rounded-full border ${
                     f.isActive
-                      ? "bg-success text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
+                      ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
                       : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border"
                   }`}
                 >

@@ -16,7 +16,7 @@ export function DoctorCard({ doctor, selected, onSelect }: DoctorCardProps) {
       className={[
         "w-full text-right rounded-xl border-2 p-3 transition text-start",
         selected
-          ? "border-primary bg-primary/70 dark:bg-primary/25 ring-1 ring-primary"
+          ? "border-primary bg-primary/10 dark:bg-primary/25 ring-1 ring-primary"
           : "border-border dark:border-border hover:border-primary dark:hover:border-primary bg-card",
       ].join(" ")}
     >
@@ -49,7 +49,7 @@ export function DoctorCard({ doctor, selected, onSelect }: DoctorCardProps) {
           <div className="text-muted-foreground">الرصيد المعلق</div>
           <div
             className={`font-bold font-mono tabular-nums ${
-              Number(doctor.outstanding) > 0 ? "text-warning dark:text-warning" : "text-foreground"
+              Number(doctor.outstanding) > 0 ? "text-warning-foreground dark:text-warning" : "text-foreground"
             }`}
             dir="ltr"
           >

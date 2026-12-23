@@ -21,23 +21,23 @@ export const DentalInvoicesDoctorFinancialStrip: React.FC<DentalInvoicesDoctorFi
         </p>
       </div>
 
-      <div className="p-2.5 bg-success/60 dark:bg-success/20 rounded-lg">
+      <div className="p-2.5 bg-success/10 dark:bg-success/20 rounded-lg">
         <span className="text-success dark:text-success block text-[11px]">إجمالي المسدد</span>
         <p className="text-sm sm:text-base font-bold text-success dark:text-success mt-0.5 font-mono">
           {fmtMoney(stats.totalPaid)} ج.م
         </p>
       </div>
 
-      <div className="p-2.5 bg-destructive/60 dark:bg-destructive/20 rounded-lg">
+      <div className="p-2.5 bg-destructive/10 dark:bg-destructive/20 rounded-lg">
         <span className="text-destructive dark:text-destructive block text-[11px]">المديونية الحالية المتبقية</span>
         <p className="text-sm sm:text-base font-bold text-destructive mt-0.5 font-mono">
           {fmtMoney(stats.outstanding)} ج.م
         </p>
       </div>
 
-      <div className="p-2.5 bg-warning/60 dark:bg-warning/20 rounded-lg">
-        <span className="text-warning dark:text-warning block text-[11px]">حالات غير مفوترة</span>
-        <p className="text-sm sm:text-base font-bold text-warning dark:text-warning mt-0.5 font-mono">
+      <div className="p-2.5 bg-warning/10 dark:bg-warning/20 rounded-lg">
+        <span className="text-warning-foreground dark:text-warning block text-[11px]">حالات غير مفوترة</span>
+        <p className="text-sm sm:text-base font-bold text-warning-foreground dark:text-warning mt-0.5 font-mono">
           {stats.uninvoicedCases} حالة ({fmtMoney(stats.uninvoicedAmount)} ج.م)
         </p>
       </div>

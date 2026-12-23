@@ -47,7 +47,7 @@ export default function DentalMaterialsTab() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-foreground flex items-center gap-2.5">
-            <Package className="w-6 h-6 text-info dark:text-info" />
+            <Package className="w-6 h-6 text-primary dark:text-primary" />
             <span>خامات المعمل والموردين (Dental Materials & Supply)</span>
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
@@ -61,14 +61,14 @@ export default function DentalMaterialsTab() {
             onClick={() => setIsViewSuppliersModalOpen(true)}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted dark:bg-muted hover:bg-muted text-foreground text-xs font-bold transition-all border border-border dark:border-border shadow-xs active:scale-95 cursor-pointer"
           >
-            <Building2 className="w-3.5 h-3.5 text-info dark:text-info" />
+            <Building2 className="w-3.5 h-3.5 text-primary dark:text-primary" />
             <span>الموردين والشركات ({suppliers.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setIsAddSupplierModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-info/30 dark:border-info/30 hover:bg-info/10 dark:hover:bg-info/30 text-info dark:text-info text-xs font-bold transition-all shadow-xs active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-primary/30 dark:border-primary/30 hover:bg-primary/10 dark:hover:bg-primary/30 text-primary dark:text-primary text-xs font-bold transition-all shadow-xs active:scale-95 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>مورد جديد</span>
@@ -77,7 +77,7 @@ export default function DentalMaterialsTab() {
           <button
             type="button"
             onClick={() => setIsAddMaterialModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-info hover:bg-info text-white text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary text-white text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>خامة جديدة</span>
@@ -105,7 +105,7 @@ export default function DentalMaterialsTab() {
       {/* Materials List */}
       {isLoading ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="w-6 h-6 animate-spin text-info" />
+          <Loader2 className="w-6 h-6 animate-spin text-primary" />
         </div>
       ) : filteredMaterials.length === 0 ? (
         <div className="text-center py-16 bg-card border border-border dark:border-border rounded-xl p-6">
@@ -119,7 +119,7 @@ export default function DentalMaterialsTab() {
           <button
             type="button"
             onClick={() => setIsAddMaterialModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-info text-white text-xs font-bold hover:bg-info cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>إضافة خامة أولى</span>

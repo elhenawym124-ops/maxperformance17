@@ -10,7 +10,7 @@ export function MaterialsKpiCards({
       <div className="bg-card border border-border dark:border-border rounded-xl p-4 shadow-sm">
         <div className="flex items-center justify-between text-muted-foreground text-xs">
           <span>أنواع الخامات النشطة</span>
-          <Layers className="w-4 h-4 text-info" />
+          <Layers className="w-4 h-4 text-primary" />
         </div>
         <p className="text-2xl font-black text-foreground mt-2 font-mono tabular-nums">
           {summary?.totalMaterials ?? materialsCount}

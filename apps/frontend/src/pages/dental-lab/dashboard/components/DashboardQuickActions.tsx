@@ -23,7 +23,7 @@ export function DashboardQuickActions() {
           <button
             type="button"
             onClick={() => navigate("/dental-lab/cases?tab=OVERDUE")}
-            className="p-3 text-right rounded-lg border border-warning/30 bg-warning/10 hover:bg-warning/20 text-warning text-xs font-semibold transition-colors"
+            className="p-3 text-right rounded-lg border border-warning/30 bg-warning/10 hover:bg-warning/20 text-warning-foreground text-xs font-semibold transition-colors dark:text-warning"
           >
             متابعة الحالات المتأخرة
           </button>

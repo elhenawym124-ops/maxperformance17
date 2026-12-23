@@ -90,7 +90,7 @@ export function DentalInvoicesTable({
                   <tr
                     key={inv.id}
                     onClick={() => onRowClick(inv)}
-                    className="hover:bg-primary/40 dark:hover:bg-primary/10 cursor-pointer transition-colors"
+                    className="hover:bg-primary/10 dark:hover:bg-primary/10 cursor-pointer transition-colors"
                   >
                     <td className="py-3 px-3.5 font-bold text-primary dark:text-primary whitespace-nowrap font-mono">
                       {inv.invoiceNumber || inv.id.slice(0, 8)}

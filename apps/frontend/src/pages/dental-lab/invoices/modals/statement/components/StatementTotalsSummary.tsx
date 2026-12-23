@@ -24,7 +24,7 @@ export const StatementTotalsSummary: React.FC<StatementTotalsSummaryProps> = ({
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-4 print:grid-cols-4 print:border print:border-border print:p-2">
-      <div className="p-3 bg-primary/60 dark:bg-primary/20 border border-primary dark:border-primary/50 rounded-xl print:border-none print:p-1 font-mono tabular-nums">
+      <div className="p-3 bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary/50 rounded-xl print:border-none print:p-1 font-mono tabular-nums">
         <span className="text-[11px] text-muted-foreground font-medium print:text-black font-sans">
           عدد الحالات والوحدات
         </span>
@@ -43,7 +43,7 @@ export const StatementTotalsSummary: React.FC<StatementTotalsSummaryProps> = ({
         </p>
       </div>
 
-      <div className="p-3 bg-success/60 dark:bg-success/20 border border-success dark:border-success/50 rounded-xl print:border-none print:p-1 font-mono tabular-nums">
+      <div className="p-3 bg-success/10 dark:bg-success/20 border border-success dark:border-success/50 rounded-xl print:border-none print:p-1 font-mono tabular-nums">
         <span className="text-[11px] text-success dark:text-success font-medium print:text-black font-sans">
           إجمالي المسدد
         </span>
@@ -52,7 +52,7 @@ export const StatementTotalsSummary: React.FC<StatementTotalsSummaryProps> = ({
         </p>
       </div>
 
-      <div className="p-3 bg-destructive/60 dark:bg-destructive/20 border border-destructive dark:border-destructive/50 rounded-xl print:border-none print:p-1 font-mono tabular-nums">
+      <div className="p-3 bg-destructive/10 dark:bg-destructive/20 border border-destructive dark:border-destructive/50 rounded-xl print:border-none print:p-1 font-mono tabular-nums">
         <span className="text-[11px] text-destructive dark:text-destructive font-medium print:text-black font-sans">
           الرصيد المتبقي المستحق
         </span>

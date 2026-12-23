@@ -60,7 +60,7 @@ export function TechnicianPayoutModal({ tech, onClose, onSaved }: PayoutModalPro
       label: "سلفة نقدية على الحساب",
       desc: "سلفة تخصم لاحقاً من الأرباح",
       color:
-        "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
+        "bg-warning/10 text-warning-foreground border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
     },
     BONUS: {
       label: "مكافأة أداء / حافز",

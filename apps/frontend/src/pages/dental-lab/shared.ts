@@ -742,11 +742,11 @@ export const ROLE_CONFIG: Record<string, { label: string; color: string }> = {
   METAL_CASTING: { label: "فني ميتال وكاستينج", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
   FINISHING_POLISHING: { label: "فني فينشنج وتلميع", color: "bg-success/10 text-success dark:bg-success/40 dark:text-success" },
   QC_INSPECTOR: { label: "مراقب جودة", color: "bg-success/10 text-success dark:bg-success/40 dark:text-success" },
-  RECEPTION_LOGISTICS: { label: "استقبال ولوجستيات", color: "bg-info/10 text-info dark:bg-info/40 dark:text-info" },
+  RECEPTION_LOGISTICS: { label: "استقبال ولوجستيات", color: "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary" },
   SUPERVISOR: { label: "مشرف المعمل", color: "bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive" },
   GENERAL_TECHNICIAN: { label: "فني أسنان عام", color: "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary" },
   // Backward compatibility
-  RECEPTION: { label: "استقبال ولوجستيات", color: "bg-info/10 text-info dark:bg-info/40 dark:text-info" },
+  RECEPTION: { label: "استقبال ولوجستيات", color: "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary" },
   CAD: { label: "مصمم CAD/CAM", color: "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary" },
   TECHNICIAN: { label: "فني أسنان عام", color: "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary" },
   QC: { label: "مراقب جودة QC", color: "bg-success/10 text-success dark:bg-success/40 dark:text-success" },

@@ -145,7 +145,7 @@ export function DoctorDetailKpiCards({
                 onClick={() => onTabChange(tab.id as DetailTab)}
                 className={`flex items-center gap-2 px-4 py-3 border-b-2 font-medium text-sm whitespace-nowrap transition-all touch-manipulation min-h-[44px] ${
                   active
-                    ? "border-primary text-primary dark:text-primary bg-primary/50 dark:bg-primary/20"
+                    ? "border-primary text-primary dark:text-primary bg-primary/10 dark:bg-primary/20"
                     : "border-transparent text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground hover:border-border"
                 }`}
               >
@@ -155,7 +155,7 @@ export function DoctorDetailKpiCards({
                   <span
                     className={`text-xs px-2 py-0.5 rounded-full font-bold font-mono tabular-nums ${
                       active
-                        ? "bg-primary dark:bg-primary text-primary dark:text-primary"
+                        ? "bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                         : "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground"
                     }`}
                   >

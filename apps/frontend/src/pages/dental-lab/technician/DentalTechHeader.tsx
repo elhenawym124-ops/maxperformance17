@@ -45,7 +45,7 @@ export const DentalTechHeader: React.FC<DentalTechHeaderProps> = ({
               <h1 className="text-lg sm:text-xl font-bold text-foreground">
                 {technicianName ? `محطة عمل: ${technicianName}` : "محطة عمل الفني"}
               </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary text-primary dark:bg-primary/40 dark:text-primary">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary">
                 <Sparkles className="w-3 h-3" />
                 {roleLabel}
               </span>
@@ -94,7 +94,7 @@ export const DentalTechHeader: React.FC<DentalTechHeaderProps> = ({
           onClick={onSelectOverdue}
           className={`p-3.5 rounded-xl border cursor-pointer transition shadow-xs ${
             safeOverdue.length > 0
-              ? "border-destructive dark:border-destructive/80 bg-destructive/50 dark:bg-destructive/20 hover:bg-destructive/10"
+              ? "border-destructive dark:border-destructive/80 bg-destructive/5 dark:bg-destructive/20 hover:bg-destructive/10"
               : "border-border dark:border-border bg-white dark:bg-muted"
           }`}
         >

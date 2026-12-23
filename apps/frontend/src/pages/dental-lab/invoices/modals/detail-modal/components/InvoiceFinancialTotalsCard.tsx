@@ -35,7 +35,7 @@ export function InvoiceFinancialTotalsCard({
       </div>
 
       {displayNote && (
-        <div className="p-2.5 bg-warning/60 dark:bg-warning/20 rounded-lg text-warning dark:text-warning">
+        <div className="p-2.5 bg-warning/15 dark:bg-warning/20 rounded-lg text-warning-foreground dark:text-warning">
           <span className="font-semibold">ملاحظات:</span> {displayNote}
         </div>
       )}

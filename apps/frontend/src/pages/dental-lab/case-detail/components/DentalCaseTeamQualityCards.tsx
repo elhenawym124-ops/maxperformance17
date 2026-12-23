@@ -171,7 +171,7 @@ export default function DentalCaseTeamQualityCards({
                       className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
                         r.resolved || r.status === "RESOLVED"
                           ? "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
-                          : "bg-warning text-warning dark:bg-warning/40 dark:text-warning"
+                          : "bg-warning/15 text-warning-foreground dark:bg-warning/40 dark:text-warning"
                       }`}
                     >
                       {r.resolved || r.status === "RESOLVED"
@@ -193,7 +193,7 @@ export default function DentalCaseTeamQualityCards({
                     <button
                       onClick={() => onResolveRefab(r)}
                       disabled={refabBusyId !== null}
-                      className="mt-2 flex items-center gap-1.5 px-3 py-1.5 border border-success text-success bg-success/10 hover:bg-success dark:border-success dark:text-success dark:bg-success/30 dark:hover:bg-success/50 rounded-lg text-xs font-semibold disabled:opacity-50 transition"
+                      className="mt-2 flex items-center gap-1.5 px-3 py-1.5 border border-success text-success bg-success/10 hover:bg-success/20 dark:border-success dark:text-success dark:bg-success/30 dark:hover:bg-success/50 rounded-lg text-xs font-semibold disabled:opacity-50 transition"
                     >
                       {refabBusyId === r.id ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />

@@ -141,7 +141,7 @@ export default function DentalCaseAssignStageModal({
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-bold text-foreground uppercase tracking-wide flex items-center gap-1.5">
               <span>الفنيون المسندون للمرحلة</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-primary text-primary dark:bg-primary/50 dark:text-primary font-bold tabular-nums">
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-primary/10 text-primary dark:bg-primary/50 dark:text-primary font-bold tabular-nums">
                 {assignees.length}
               </span>
             </h4>

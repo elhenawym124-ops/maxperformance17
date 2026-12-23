@@ -52,11 +52,11 @@ export function DashboardTopDebtors({
                   ? navigate(`/dental-lab/doctors/${d.doctorId}`)
                   : navigate("/dental-lab/invoices?status=UNPAID"))
               }
-              className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-destructive/70 dark:hover:bg-destructive/20 cursor-pointer transition-colors group"
+              className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-destructive/10 dark:hover:bg-destructive/20 cursor-pointer transition-colors group"
               title="اضغط لفتح كشف حساب وفواتير الطبيب"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-6 h-6 rounded-full bg-destructive dark:bg-destructive/40 text-destructive dark:text-destructive text-xs flex items-center justify-center shrink-0 font-bold font-mono tabular-nums">
+                <span className="w-6 h-6 rounded-full bg-destructive/10 dark:bg-destructive/40 text-destructive dark:text-destructive text-xs flex items-center justify-center shrink-0 font-bold font-mono tabular-nums">
                   {i + 1}
                 </span>
                 <span className="font-medium text-foreground group-hover:text-destructive dark:group-hover:text-destructive truncate">

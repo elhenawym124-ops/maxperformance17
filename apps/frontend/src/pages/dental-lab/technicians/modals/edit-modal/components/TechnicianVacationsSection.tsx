@@ -33,7 +33,7 @@ export function TechnicianVacationsSection({ modal, setModal }: TechnicianVacati
               ],
             });
           }}
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-warning dark:text-warning bg-warning/10 dark:bg-warning/40 hover:bg-warning dark:hover:bg-warning/50 border border-warning dark:border-warning rounded-lg transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/40 hover:bg-warning/20 dark:hover:bg-warning/50 border border-warning dark:border-warning rounded-lg transition-colors cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>إضافة فترة إجازة</span>

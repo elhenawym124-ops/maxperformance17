@@ -143,8 +143,8 @@ export function WorkTypesTable({
                       <span
                         className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                           w.pricingMode === "PER_UNIT"
-                            ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary"
-                            : "bg-primary text-primary dark:bg-primary/40 dark:text-primary"
+                            ? "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary"
+                            : "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary"
                         }`}
                       >
                         {w.pricingMode === "PER_UNIT"
@@ -206,7 +206,7 @@ export function WorkTypesTable({
                         onClick={() => onToggleActive(w)}
                         className={`text-xs px-2 py-0.5 rounded-full border ${
                           w.isActive
-                            ? "bg-success text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
+                            ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
                             : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border"
                         }`}
                       >

@@ -111,7 +111,7 @@ export const SettlementTable: React.FC<SettlementTableProps> = ({
                   <td className="py-2.5 px-3 whitespace-nowrap">
                     {s.status === "CLOSED" ? (
                       <div className="space-y-0.5">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-success text-success dark:bg-success/40 dark:text-success">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/10 text-success dark:bg-success/40 dark:text-success">
                           <Lock className="w-3 h-3" />
                           <span>معتمد ومغلق</span>
                         </span>
@@ -122,7 +122,7 @@ export const SettlementTable: React.FC<SettlementTableProps> = ({
                         )}
                       </div>
                     ) : s.status === "REOPENED" ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning text-warning dark:bg-warning/40 dark:text-warning">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning/15 text-warning-foreground dark:bg-warning/40 dark:text-warning">
                         <ShieldAlert className="w-3 h-3" />
                         <span>معاد فتحه</span>
                       </span>
@@ -138,7 +138,7 @@ export const SettlementTable: React.FC<SettlementTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenReopen(s)}
-                          className="p-1.5 text-warning bg-warning/10 hover:bg-warning/10 dark:text-warning rounded-lg"
+                          className="p-1.5 text-warning-foreground bg-warning/10 hover:bg-warning/10 dark:text-warning rounded-lg"
                           title="إعادة فتح الشهر للتدقيق"
                         >
                           <Unlock className="w-3.5 h-3.5" />
@@ -171,7 +171,7 @@ export const SettlementTable: React.FC<SettlementTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onShareWhatsApp(s)}
-                          className="p-1.5 text-success bg-success/10 dark:bg-success/30 hover:bg-success rounded-lg"
+                          className="p-1.5 text-success bg-success/10 dark:bg-success/30 hover:bg-success/20 rounded-lg"
                           title="مراسلة الطبيب بتفاصيل التقفيل عبر واتساب"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />

@@ -89,9 +89,9 @@ export function DentalInvoiceSettlementVoucherModal({
               <span
                 className={`inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-bold ${
                   settlement.status === "CLOSED"
-                    ? "bg-success text-success dark:bg-success/40 dark:text-success"
+                    ? "bg-success/10 text-success dark:bg-success/40 dark:text-success"
                     : settlement.status === "REOPENED"
-                    ? "bg-warning text-warning dark:bg-warning/40 dark:text-warning"
+                    ? "bg-warning/15 text-warning-foreground dark:bg-warning/40 dark:text-warning"
                     : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                 }`}
               >
@@ -151,7 +151,7 @@ export function DentalInvoiceSettlementVoucherModal({
                     </td>
                   </tr>
                 )}
-                <tr className="bg-primary/80 dark:bg-primary/40 font-black text-sm">
+                <tr className="bg-primary/10 dark:bg-primary/40 font-black text-sm">
                   <td className="py-3 px-3 text-primary dark:text-primary">
                     (=) صافي الرصيد الختامي المستحق والمرحل للشهر القادم
                   </td>
@@ -179,7 +179,7 @@ export function DentalInvoiceSettlementVoucherModal({
             </p>
           )}
           {settlement.reopenedReason && (
-            <p className="text-[11px] text-warning dark:text-warning bg-warning/10 dark:bg-warning/30 p-2 rounded border border-warning dark:border-warning">
+            <p className="text-[11px] text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/30 p-2 rounded border border-warning dark:border-warning">
               <strong>تنبيه تدقيق:</strong> أُعيد فتح هذا الشهر للسبب التالي: {settlement.reopenedReason} بتاريخ{" "}
               {fmtDateTime(settlement.reopenedAt)}
             </p>

@@ -18,25 +18,25 @@ export function TechnicianLedgerTable({
     switch (type) {
       case "PAYOUT":
         return (
-          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-success text-success dark:bg-success/60 dark:text-success">
+          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success dark:bg-success/60 dark:text-success">
             صرف مستحقات
           </span>
         );
       case "ADVANCE":
         return (
-          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-warning text-warning dark:bg-warning/60 dark:text-warning">
+          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-warning/15 text-warning-foreground dark:bg-warning/60 dark:text-warning">
             سلفة نقدية
           </span>
         );
       case "BONUS":
         return (
-          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-primary text-primary dark:bg-primary/60 dark:text-primary">
+          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary dark:bg-primary/60 dark:text-primary">
             مكافأة أداء
           </span>
         );
       case "DEDUCTION":
         return (
-          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-destructive text-destructive dark:bg-destructive/60 dark:text-destructive">
+          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-destructive/10 text-destructive dark:bg-destructive/60 dark:text-destructive">
             خصم تالف/إعادة
           </span>
         );

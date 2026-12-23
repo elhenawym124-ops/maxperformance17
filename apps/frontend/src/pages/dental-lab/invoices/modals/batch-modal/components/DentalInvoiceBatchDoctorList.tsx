@@ -66,7 +66,7 @@ export const DentalInvoiceBatchDoctorList: React.FC<DentalInvoiceBatchDoctorList
               onClick={() => toggleDoctor(doc.doctorId)}
               className={`p-3 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                 isSelected
-                  ? "bg-primary/60 dark:bg-primary/20"
+                  ? "bg-primary/10 dark:bg-primary/20"
                   : "hover:hover:bg-muted dark:hover:bg-muted"
               }`}
             >

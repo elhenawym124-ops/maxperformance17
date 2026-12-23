@@ -66,7 +66,7 @@ export const DentalCasesFilterModeTabs: React.FC<DentalCasesFilterModeTabsProps>
           }}
           className={`flex items-center gap-1 px-3 py-1 rounded-lg transition-all ${
             viewMode === "TRASH"
-              ? "bg-muted dark:bg-muted text-white shadow-2xs"
+              ? "bg-card text-foreground dark:text-muted-foreground shadow-2xs"
               : "text-muted-foreground dark:text-muted-foreground hover:text-foreground"
           }`}
         >

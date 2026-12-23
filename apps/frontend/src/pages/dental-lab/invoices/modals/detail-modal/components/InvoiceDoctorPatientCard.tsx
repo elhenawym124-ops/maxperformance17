@@ -52,7 +52,7 @@ export function InvoiceDoctorPatientCard({
           </>
         )}
         {invoice.dueDate && (
-          <p className="text-warning mt-1 flex items-center gap-1">
+          <p className="text-warning-foreground dark:text-warning mt-1 flex items-center gap-1">
             <Clock className="w-3 h-3" /> استحقاق: {fmtDate(invoice.dueDate)}
           </p>
         )}

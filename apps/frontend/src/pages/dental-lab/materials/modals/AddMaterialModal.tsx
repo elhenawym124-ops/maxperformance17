@@ -168,7 +168,7 @@ export function AddMaterialModal({
               <button
                 type="button"
                 onClick={onOpenAddSupplier}
-                className="text-xs text-info dark:text-info font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs text-primary dark:text-primary font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>مورد جديد</span>
@@ -199,7 +199,7 @@ export function AddMaterialModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 rounded-xl bg-info hover:bg-info text-white font-bold disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-primary hover:bg-primary text-white font-bold disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? "جاري الحفظ..." : "حفظ الخامة"}
             </button>

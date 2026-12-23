@@ -140,7 +140,7 @@ export function DoctorDetailHeader({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-1.5 px-3 py-2 bg-success/10 text-success dark:bg-success/30 dark:text-success border border-success dark:border-success rounded-xl text-sm font-medium hover:bg-success transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 bg-success/10 text-success dark:bg-success/30 dark:text-success border border-success dark:border-success rounded-xl text-sm font-medium hover:bg-success/20 transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>واتساب</span>
@@ -167,7 +167,7 @@ export function DoctorDetailHeader({
 
         {/* Optional Notes banner */}
         {doctor.notes && (
-          <div className="mt-4 p-3 bg-warning/70 dark:bg-warning/30 border border-warning dark:border-warning/50 rounded-xl text-xs sm:text-sm text-warning dark:text-warning flex items-start gap-2">
+          <div className="mt-4 p-3 bg-warning/15 dark:bg-warning/30 border border-warning dark:border-warning/50 rounded-xl text-xs sm:text-sm text-warning-foreground dark:text-warning flex items-start gap-2">
             <span className="font-bold shrink-0">ملاحظات الطبيب:</span>
             <span>{doctor.notes}</span>
           </div>
