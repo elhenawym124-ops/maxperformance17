@@ -164,7 +164,12 @@ describe("IncompleteOrderTableRow", () => {
 
     expect(screen.getByText("عمرو خالد")).toBeInTheDocument();
     expect(screen.getByText("01298765432")).toBeInTheDocument();
-    expect(screen.getByText(/٤٥٠|450/)).toBeInTheDocument();
+    const amount = screen.getByText(/٤٥٠|450/);
+    expect(amount).toBeInTheDocument();
+    // Amount cell parity with OrdersTableAmountCell.tsx:55 — family on the span itself (theme * rule overrides inheritance), size/weight on the wrapper
+    expect(amount.tagName).toBe("SPAN");
+    expect(amount).toHaveClass("font-mono");
+    expect(amount.parentElement).toHaveClass("text-sm", "font-bold", "tabular-nums");
     expect(screen.getByText("2")).toBeInTheDocument();
   });
 });
