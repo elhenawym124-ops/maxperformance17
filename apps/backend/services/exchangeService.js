@@ -23,6 +23,23 @@ function parseMetadata(raw) {
   }
 }
 
+function readAdminNotes(raw) {
+  if (!raw) return { parsed: {}, isObject: false, raw: null };
+  if (typeof raw === 'object' && !Array.isArray(raw)) {
+    return { parsed: { ...raw }, isObject: true, raw: null };
+  }
+  const text = String(raw);
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return { parsed: { ...parsed }, isObject: true, raw: text };
+    }
+  } catch (_) {
+    // Plain text admin notes are preserved verbatim.
+  }
+  return { parsed: {}, isObject: false, raw: text };
+}
+
 /**
  * التحقق من أهلية الطلب الأصلي للاستبدال
  *
@@ -262,28 +279,75 @@ async function recordExchangeEntity({
     allowUndeliveredOverride: Boolean(allowUndeliveredOverride),
     recordedAt: new Date().toISOString()
   };
+  const exchangeCustomerNote = `طلب استبدال بالطلب #${newOrder.orderNumber}`;
 
   if (returnRequest) {
-    let existingAdminNotes = {};
-    try {
-      existingAdminNotes = parseMetadata(returnRequest.adminNotes);
-    } catch (_) {}
+    const adminNotes = readAdminNotes(returnRequest.adminNotes);
+    // Only system-created exchange rows may be reclassified/linked as EXCHANGE.
+    // A real return request keeps its financial decision and existing notes intact.
+    const isExchangeRow = Boolean(
+      (adminNotes.isObject && adminNotes.parsed.type === 'exchange') ||
+      (exchangeReturnType?.id &&
+        returnRequest.returnTypeId === exchangeReturnType.id &&
+        !returnRequest.reasonId &&
+        !returnRequest.responsibleParty)
+    );
 
-    returnRequest = await prisma.returnRequest.update({
-      where: { id: returnRequest.id },
-      data: {
-        ...(exchangeReturnType?.id ? { returnTypeId: exchangeReturnType.id } : {}),
-        ...(exchangeReturnType?.shippingCompanyId && !returnRequest.shippingCompanyId
-          ? { shippingCompanyId: exchangeReturnType.shippingCompanyId }
-          : {}),
-        adminNotes: JSON.stringify({
-          ...existingAdminNotes,
-          ...exchangeNotesPayload
-        }),
-        customerNotes: `طلب استبدال بالطلب #${newOrder.orderNumber}`,
-        updatedAt: new Date()
+    if (isExchangeRow) {
+      returnRequest = await prisma.returnRequest.update({
+        where: { id: returnRequest.id },
+        data: {
+          ...(exchangeReturnType?.id ? { returnTypeId: exchangeReturnType.id } : {}),
+          ...(exchangeReturnType?.shippingCompanyId && !returnRequest.shippingCompanyId
+            ? { shippingCompanyId: exchangeReturnType.shippingCompanyId }
+            : {}),
+          adminNotes: JSON.stringify({
+            ...adminNotes.parsed,
+            ...(adminNotes.isObject ? {} : adminNotes.raw ? { previousNotes: adminNotes.raw } : {}),
+            ...exchangeNotesPayload
+          }),
+          customerNotes: exchangeCustomerNote,
+          ...(returnRequest.isReviewed
+            ? {}
+            : {
+                isReviewed: true,
+                reviewedAt: new Date(),
+                ...(userId ? { reviewedBy: userId } : {})
+              }),
+          updatedAt: new Date()
+        }
+      });
+    } else {
+      // Preserve the existing return classification, carrier, status and notes.
+      // Record the exchange link in adminNotes without marking the row as an exchange.
+      const exchangeLinkLine = `طلب استبدال مرتبط #${newOrder.orderNumber}${
+        exchangeReason ? ` - السبب: ${exchangeReason}` : ''
+      }`;
+      let nextAdminNotes;
+      if (adminNotes.isObject) {
+        nextAdminNotes = JSON.stringify({
+          ...adminNotes.parsed,
+          exchangeLink: {
+            ...exchangeNotesPayload,
+            type: undefined
+          }
+        });
+      } else if (adminNotes.raw) {
+        nextAdminNotes = adminNotes.raw.includes(newOrder.orderNumber)
+          ? adminNotes.raw
+          : `${adminNotes.raw}\n---\n${exchangeLinkLine}`;
+      } else {
+        nextAdminNotes = exchangeLinkLine;
       }
-    });
+
+      returnRequest = await prisma.returnRequest.update({
+        where: { id: returnRequest.id },
+        data: {
+          adminNotes: nextAdminNotes,
+          updatedAt: new Date()
+        }
+      });
+    }
   } else {
     returnRequest = await prisma.returnRequest.create({
       data: {
@@ -293,8 +357,11 @@ async function recordExchangeEntity({
         ...(exchangeReturnType?.id ? { returnTypeId: exchangeReturnType.id } : {}),
         ...(exchangeReturnType?.shippingCompanyId ? { shippingCompanyId: exchangeReturnType.shippingCompanyId } : {}),
         status: 'APPROVED',
+        isReviewed: true,
+        reviewedAt: new Date(),
+        ...(userId ? { reviewedBy: userId } : {}),
         adminNotes: JSON.stringify(exchangeNotesPayload),
-        customerNotes: `طلب استبدال بالطلب #${newOrder.orderNumber}`
+        customerNotes: exchangeCustomerNote
       }
     });
   }

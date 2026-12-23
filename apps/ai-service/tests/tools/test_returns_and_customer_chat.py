@@ -248,6 +248,48 @@ def test_return_request_update_rejects_unknown_return_type_without_saving():
     assert all(c.args[0] != "PUT" for c in mock_client.request_capability.call_args_list)
 
 
+_TYPES_WITH_EXCHANGE = {
+    "success": True,
+    "data": [
+        *_RETURN_TYPES["data"],
+        {"id": "rt_exchange", "name": "استبدال", "code": "EXCHANGE", "shippingCompanyId": "sc_turbo"},
+    ],
+}
+
+
+def test_exchange_return_type_is_excluded_from_options_and_cannot_be_selected():
+    from src.tools.definitions.returns import ReturnOptionsListInput, return_options_list
+
+    def _route(method, path, **_):
+        return {
+            "/api/v1/returns/reasons": _REASONS,
+            "/api/v1/returns/return-shipping-companies": _COMPANIES,
+            "/api/v1/returns/return-types": _TYPES_WITH_EXCHANGE,
+        }[path]
+
+    mock_client = SimpleNamespace(request_capability=AsyncMock(side_effect=_route))
+    with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
+        res = asyncio.run(return_options_list(ReturnOptionsListInput(company_id="comp_1")))
+    assert "rt_exchange" not in {t["id"] for t in res["returnTypes"]}
+
+    update_client = _update_client(_TYPES_WITH_EXCHANGE)
+    with patch("src.tools.backend_client.get_backend_client", return_value=update_client):
+        update_res = asyncio.run(
+            return_request_update(
+                ReturnRequestUpdateInput(
+                    company_id="comp_1",
+                    return_id_or_order="ORD-1",
+                    reason_id="rsn_1",
+                    return_type_id="استبدال",
+                    is_reviewed=True,
+                )
+            )
+        )
+    assert update_res["result"]["success"] is False
+    assert update_res["result"]["error"] == "RETURN_TYPE_NOT_FOUND"
+    assert all(c.args[0] != "PUT" for c in update_client.request_capability.call_args_list)
+
+
 def test_return_courier_audit_flags_fraud_discrepancy():
     mock_client = SimpleNamespace(
         request_capability=AsyncMock(

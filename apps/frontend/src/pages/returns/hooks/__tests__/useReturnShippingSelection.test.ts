@@ -31,6 +31,15 @@ const turbo = {
       isActive: true,
       shippingCompanyId: "turbo",
     },
+    {
+      id: "rt-exchange",
+      name: "استبدال",
+      code: "EXCHANGE",
+      costModel: "NONE",
+      fixedAmount: null,
+      isActive: true,
+      shippingCompanyId: "turbo",
+    },
   ],
 };
 
@@ -85,5 +94,31 @@ describe("useReturnShippingSelection", () => {
     act(() => result.current.handleShippingCompanyChange("mega"));
     expect(result.current.shippingCompanyId).toBe("mega");
     expect(result.current.returnTypes.map((t) => t.id)).toContain("rt-sender");
+    expect(result.current.returnTypes.map((t) => t.id)).not.toContain("rt-exchange");
+  });
+
+  it("hides EXCHANGE from normal returns but keeps the stored type visible on exchange rows", async () => {
+    getCompaniesMock.mockResolvedValue({ data: { data: [mega, turbo] } });
+
+    const normalRequest = {
+      id: "ret-normal",
+      shippingCompanyId: "turbo",
+      returnTypeId: null,
+      shippingReturnCost: null,
+      order: { shippingCost: 70, currency: "EGP" },
+    } as unknown as ReturnRequest;
+    const normal = renderHook(() => useReturnShippingSelection(normalRequest, jest.fn()));
+    await waitFor(() => expect(normal.result.current.returnTypes.length).toBeGreaterThan(0));
+    expect(normal.result.current.returnTypes.map((t) => t.id)).toEqual(["rt-sender"]);
+
+    const exchangeRequest = {
+      ...normalRequest,
+      id: "ret-exchange",
+      returnTypeId: "rt-exchange",
+    } as unknown as ReturnRequest;
+    const exchange = renderHook(() => useReturnShippingSelection(exchangeRequest, jest.fn()));
+    await waitFor(() =>
+      expect(exchange.result.current.returnTypes.map((t) => t.id)).toContain("rt-exchange")
+    );
   });
 });

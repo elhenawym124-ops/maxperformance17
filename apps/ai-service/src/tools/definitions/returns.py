@@ -77,7 +77,7 @@ class ReturnRequestUpdateInput(BaseModel):
     )
     return_type_id: str | None = Field(
         default=None,
-        description="ReturnType id from return_options_list.returnTypes (code SENDER_PAYS = علي الراسل, RECIPIENT_PAYS = علي العميل); a type name is also accepted",
+        description="Financial ReturnType id from return_options_list.returnTypes (code SENDER_PAYS = علي الراسل, RECIPIENT_PAYS = علي العميل); a type name is also accepted. EXCHANGE/استبدال is system-managed and not selectable here",
     )
     shipping_company_id: str | None = Field(
         default=None,
@@ -170,6 +170,13 @@ def _norm_ar(value: Any) -> str:
     return re.sub(r"\s+", " ", text)
 
 
+def _is_exchange_return_type(t: dict[str, Any]) -> bool:
+    """EXCHANGE/استبدال is an automatic exchange-entity marker, not a financial decision."""
+    if str(t.get("code") or "").strip().upper() == "EXCHANGE":
+        return True
+    return _norm_ar(t.get("name")) == _norm_ar("استبدال")
+
+
 async def _fetch_return_types(client: Any, company_id: str) -> list[dict[str, Any]]:
     res = await client.request_capability(
         "GET",
@@ -189,7 +196,7 @@ async def _fetch_return_types(client: Any, company_id: str) -> list[dict[str, An
             "shippingCompany": (t.get("shippingCompany") or {}).get("name"),
         }
         for t in (rows if isinstance(rows, list) else [])
-        if isinstance(t, dict) and t.get("id")
+        if isinstance(t, dict) and t.get("id") and not _is_exchange_return_type(t)
     ]
 
 
@@ -474,7 +481,7 @@ async def return_request_get(input_data: ReturnRequestGetInput) -> dict[str, Any
 
 
 async def return_options_list(input_data: ReturnOptionsListInput) -> dict[str, Any]:
-    """Fetch valid return reasons, shipping companies, return types (علي الراسل / علي العميل), and responsibleParty options."""
+    """Fetch valid return reasons, shipping companies, financial return types (علي الراسل / علي العميل, excluding system EXCHANGE), and responsibleParty options."""
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "Missing company_id"}
@@ -892,7 +899,7 @@ return_request_get_tool = FunctionTool(
 
 return_options_list_tool = FunctionTool(
     name="return_options_list",
-    description="List valid return reasons, shipping companies, return types (علي الراسل / علي العميل), and responsibleParty values for updating a return on /returns.",
+    description="List valid return reasons, shipping companies, financial return types (علي الراسل / علي العميل), and responsibleParty values for updating a return on /returns.",
     func=return_options_list,
     input_model=ReturnOptionsListInput,
 )

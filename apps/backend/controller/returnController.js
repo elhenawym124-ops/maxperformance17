@@ -547,6 +547,29 @@ async function ensureShippingReturnRequestsSynced(companyId) {
 
 exports.ensureShippingReturnRequestsSynced = ensureShippingReturnRequestsSynced;
 
+// Exchange entities are auto-approved on creation; legacy rows created before
+// isReviewed was set should not stay in the "awaiting review" queue forever.
+async function normalizeLegacyExchangeReturnRequests(prisma, companyId) {
+    if (!companyId || !prisma?.returnRequest?.updateMany) return;
+    try {
+        await prisma.returnRequest.updateMany({
+            where: {
+                companyId,
+                isReviewed: false,
+                status: 'APPROVED',
+                reasonId: null,
+                adminNotes: { contains: '"type":"exchange"' }
+            },
+            data: {
+                isReviewed: true,
+                reviewedAt: new Date()
+            }
+        });
+    } catch (err) {
+        console.warn('⚠️ [RETURNS] Failed normalizing legacy exchange rows:', err.message);
+    }
+}
+
 // Return Requests
 exports.getReturnRequests = async (req, res) => {
     try {
@@ -555,6 +578,7 @@ exports.getReturnRequests = async (req, res) => {
 
         // Auto-sync any returned shipping orders for company
         await ensureShippingReturnRequestsSynced(effectiveCompanyId);
+        await normalizeLegacyExchangeReturnRequests(getPrisma(), effectiveCompanyId);
 
         const where = { companyId: effectiveCompanyId };
 
@@ -919,6 +943,22 @@ exports.updateReturnRequest = async (req, res) => {
 
         if (!oldRequest) {
             return res.status(404).json({ error: 'Return request not found' });
+        }
+
+        const effectiveCompanyId = req.user.effectiveCompanyId || req.user.companyId;
+        if (returnTypeId !== undefined && returnTypeId && returnTypeId !== oldRequest.returnTypeId) {
+            const targetReturnType = await getPrisma().returnType?.findFirst?.({
+                where: { id: returnTypeId, companyId: effectiveCompanyId },
+                select: { id: true, code: true }
+            });
+            const isLegacyExchangeRow =
+                typeof oldRequest.adminNotes === 'string' &&
+                oldRequest.adminNotes.includes('"type":"exchange"');
+            if (targetReturnType?.code === 'EXCHANGE' && !isLegacyExchangeRow) {
+                return res.status(400).json({
+                    error: 'نوع «استبدال» يتم ربطه تلقائياً بطلبات الاستبدال فقط ولا يمكن تعيينه كقرار مالي لمرتجع عادي'
+                });
+            }
         }
 
         const data = {

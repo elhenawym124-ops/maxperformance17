@@ -442,6 +442,8 @@ async function runMigration(arg1, arg2) {
                 customerId: order.customerId,
                 ...(exchangeType?.id && exchangeType.id !== 'dry-run-exchange-type' ? { returnTypeId: exchangeType.id } : {}),
                 status: 'APPROVED',
+                isReviewed: true,
+                reviewedAt: new Date(),
                 adminNotes: JSON.stringify({
                   type: 'exchange',
                   originalOrderId: order.id,

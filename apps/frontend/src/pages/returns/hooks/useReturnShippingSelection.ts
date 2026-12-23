@@ -6,10 +6,17 @@ import {
   type ReturnShippingCompany,
 } from '../../../services/returnService';
 
-const collectActiveReturnTypes = (companies: ReturnShippingCompany[]): ReturnType[] =>
+const isSelectableReturnType = (rt: ReturnType, keepTypeId?: string): boolean =>
+  rt.isActive !== false &&
+  (rt.code !== 'EXCHANGE' || Boolean(keepTypeId) && rt.id === keepTypeId);
+
+const collectActiveReturnTypes = (
+  companies: ReturnShippingCompany[],
+  keepTypeId?: string
+): ReturnType[] =>
   companies
     .flatMap((c) => c.returnTypes || [])
-    .filter((rt) => rt.isActive !== false);
+    .filter((rt) => isSelectableReturnType(rt, keepTypeId));
 
 export const useReturnShippingSelection = (
   request: ReturnRequest,
@@ -78,13 +85,13 @@ export const useReturnShippingSelection = (
           }
         }
 
-        const allActiveTypes = collectActiveReturnTypes(activeCompanies);
+        const allActiveTypes = collectActiveReturnTypes(activeCompanies, request.returnTypeId);
 
         if (resolvedCompanyId) {
           setShippingCompanyId(resolvedCompanyId);
           const company = activeCompanies.find((c) => c.id === resolvedCompanyId);
-          const companyTypes = (company?.returnTypes || []).filter(
-            (rt) => rt.isActive !== false
+          const companyTypes = (company?.returnTypes || []).filter((rt) =>
+            isSelectableReturnType(rt, request.returnTypeId)
           );
           // Carriers with no configured types (e.g. Mega) or a stored type from another
           // carrier must still render the current selection instead of a blank select.
@@ -142,8 +149,8 @@ export const useReturnShippingSelection = (
       return;
     }
     const company = shippingCompanies.find((c) => c.id === value);
-    const companyTypes = (company?.returnTypes || []).filter(
-      (rt) => rt.isActive !== false
+    const companyTypes = (company?.returnTypes || []).filter((rt) =>
+      isSelectableReturnType(rt)
     );
     setReturnTypes(companyTypes.length > 0 ? companyTypes : allActiveTypes);
   };

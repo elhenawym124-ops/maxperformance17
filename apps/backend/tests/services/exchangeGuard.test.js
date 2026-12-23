@@ -181,10 +181,14 @@ describe('exchange recording — recordExchangeEntity', () => {
           orderId: 'orig-100',
           customerId: 'cust-100',
           returnTypeId: 'rtype-exchange-1',
-          status: 'APPROVED'
+          status: 'APPROVED',
+          isReviewed: true,
+          reviewedBy: 'user-heba'
         })
       })
     );
+    const createdData = mockPrisma.returnRequest.create.mock.calls[0][0].data;
+    expect(createdData.reviewedAt).toBeInstanceOf(Date);
     expect(mockPrisma.activityLog.create).toHaveBeenCalledTimes(2);
 
     // 2. returnActivityLog created
@@ -222,5 +226,122 @@ describe('exchange recording — recordExchangeEntity', () => {
     // Verify status was NOT passed as EXCHANGED in update data
     const updateCall = mockPrisma.order.update.mock.calls[0][0];
     expect(updateCall.data.status).toBeUndefined();
+  });
+
+  const exchangeType = {
+    id: 'rtype-exchange-1',
+    shippingCompanyId: 'ship-turbo-1',
+    name: 'استبدال',
+    code: 'EXCHANGE',
+    isActive: true
+  };
+  const originalDelivered = {
+    id: 'orig-300',
+    orderNumber: 'ORD-300',
+    customerId: 'cust-300',
+    status: 'DELIVERED',
+    metadata: null
+  };
+  const replacement = {
+    id: 'new-400',
+    orderNumber: 'ORD-400',
+    status: 'PENDING_PREPARATION'
+  };
+
+  function buildExistingReturnMock(existingReturnRequest) {
+    return {
+      order: {
+        findFirst: jest.fn().mockResolvedValue(originalDelivered),
+        update: jest.fn().mockResolvedValue(originalDelivered)
+      },
+      returnRequest: {
+        findFirst: jest.fn().mockResolvedValue(existingReturnRequest),
+        create: jest.fn().mockResolvedValue({ id: 'ret-created' }),
+        update: jest.fn().mockImplementation(({ data }) =>
+          Promise.resolve({ id: existingReturnRequest.id, ...data })
+        )
+      },
+      returnType: {
+        findFirst: jest.fn().mockResolvedValue(exchangeType),
+        create: jest.fn(),
+        update: jest.fn().mockResolvedValue(exchangeType)
+      },
+      shippingCompany: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'ship-turbo-1' })
+      },
+      returnActivityLog: { create: jest.fn().mockResolvedValue({ id: 'act-1' }) },
+      orderStatusHistory: { create: jest.fn().mockResolvedValue({ id: 'hist-1' }) },
+      activityLog: { create: jest.fn().mockResolvedValue({ id: 'main-act-1' }) }
+    };
+  }
+
+  it('preserves an existing real return request classification, carrier, status and notes', async () => {
+    const existingReturnRequest = {
+      id: 'ret-real-1',
+      orderId: 'orig-300',
+      reasonId: 'reason-1',
+      responsibleParty: 'SHIPPING',
+      returnTypeId: 'rtype-sender',
+      shippingCompanyId: 'ship-mega',
+      status: 'PENDING',
+      isReviewed: false,
+      adminNotes: 'مرتجع بسبب الشحن - ملاحظة أصلية',
+      customerNotes: 'ملاحظة العميل الأصلية'
+    };
+    const mockPrisma = buildExistingReturnMock(existingReturnRequest);
+
+    const result = await recordExchangeEntity({
+      prisma: mockPrisma,
+      companyId: 'comp-swan',
+      originalOrder: originalDelivered,
+      newOrder: replacement,
+      user: { id: 'user-1', firstName: 'User' },
+      exchangeReason: 'استبدال مقاس'
+    });
+
+    expect(result.returnRequestId).toBe('ret-real-1');
+    expect(mockPrisma.returnRequest.create).not.toHaveBeenCalled();
+    expect(mockPrisma.returnRequest.update).toHaveBeenCalledTimes(1);
+    const updateData = mockPrisma.returnRequest.update.mock.calls[0][0].data;
+    expect(updateData.returnTypeId).toBeUndefined();
+    expect(updateData.shippingCompanyId).toBeUndefined();
+    expect(updateData.status).toBeUndefined();
+    expect(updateData.isReviewed).toBeUndefined();
+    expect(updateData.customerNotes).toBeUndefined();
+    expect(updateData.adminNotes).toContain('مرتجع بسبب الشحن - ملاحظة أصلية');
+    expect(updateData.adminNotes).toContain('ORD-400');
+  });
+
+  it('marks an existing system exchange row as reviewed instead of leaving it pending', async () => {
+    const existingExchangeRow = {
+      id: 'ret-ex-1',
+      orderId: 'orig-300',
+      reasonId: null,
+      responsibleParty: null,
+      returnTypeId: 'rtype-exchange-1',
+      shippingCompanyId: 'ship-turbo-1',
+      status: 'APPROVED',
+      isReviewed: false,
+      adminNotes: JSON.stringify({ type: 'exchange', originalOrderNumber: 'ORD-300' }),
+      customerNotes: 'طلب استبدال قديم'
+    };
+    const mockPrisma = buildExistingReturnMock(existingExchangeRow);
+
+    const result = await recordExchangeEntity({
+      prisma: mockPrisma,
+      companyId: 'comp-swan',
+      originalOrder: originalDelivered,
+      newOrder: replacement,
+      user: { id: 'user-2', firstName: 'User' },
+      exchangeReason: 'استبدال مقاس'
+    });
+
+    expect(result.returnRequestId).toBe('ret-ex-1');
+    expect(mockPrisma.returnRequest.create).not.toHaveBeenCalled();
+    const updateData = mockPrisma.returnRequest.update.mock.calls[0][0].data;
+    expect(updateData.returnTypeId).toBe('rtype-exchange-1');
+    expect(updateData.isReviewed).toBe(true);
+    expect(updateData.reviewedAt).toBeInstanceOf(Date);
+    expect(JSON.parse(updateData.adminNotes).newOrderNumber).toBe('ORD-400');
   });
 });

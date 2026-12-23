@@ -292,6 +292,8 @@ describe('Repair Exchanged Delivered Orders Migration', () => {
       expect(createdReturnRequests[0].data.orderId).toBe('cmwxp6yd6000108l0h7q12345');
       expect(createdReturnRequests[0].data.returnTypeId).toBe('rtype-exchange-1');
       expect(createdReturnRequests[0].data.status).toBe('APPROVED');
+      expect(createdReturnRequests[0].data.isReviewed).toBe(true);
+      expect(createdReturnRequests[0].data.reviewedAt).toBeInstanceOf(Date);
       const adminNotes = JSON.parse(createdReturnRequests[0].data.adminNotes);
       expect(adminNotes.type).toBe('exchange');
       expect(adminNotes.originalOrderId).toBe('cmwxp6yd6000108l0h7q12345');
