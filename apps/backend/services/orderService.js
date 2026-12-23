@@ -10,6 +10,7 @@ const {
 } = require('../utils/planLimitPayloads');
 const { serializeTurboMetadata } = require('../utils/turbo/turboMetadata');
 const { VALID_ORDER_STATUS_ENUM } = require('../utils/orderStatusEnum');
+const { computeEffectiveOrderStatus } = require('../utils/orderEffectiveStatus');
 const { PAID_PAYMENT_STATUSES } = require('../utils/orderDiscountUtils');
 const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('./orderEventLogger');
 const turboAiAreaResolver = require('./turbo/turboAiAreaResolver');
@@ -2300,10 +2301,20 @@ class OrderService {
       }
 
       const currentStatus = normalizeOrderStatusCode(order.status);
+      // 🛡️ PRODUCTION-FIX (stale-prep-noop): إنشاء البوليصة بيكتب CONFIRMED ويسيب
+      // metadata.preparationStatus (مثل ON_HOLD_PREP) فالمعروض غير المخزّن، واختيار
+      // CONFIRMED كان بيرجّع نجاح بلا تغيير. للتغيير اليدوي فقط: التحديثات الآلية
+      // (SYSTEM*) ما تفكش تعليق حطّه موظف.
+      const effectiveStatus = computeEffectiveOrderStatus(order);
+      const hasStalePrepStage =
+        Boolean(userId) &&
+        !String(userId).startsWith('SYSTEM') &&
+        !PREP_METADATA_STATUSES.has(currentStatus) &&
+        effectiveStatus !== currentStatus;
       // 🛡️ PRODUCTION-FIX (custom-status-noop): لو عليه كود مخصص، نفس الحالة النظامية
       // المطلوبة صراحةً مش no-op — التاجر عايز يرجّع للحالة النظامية ويشيل الكود المخصص.
       // وإذا كان هناك ملاحظات أو سبب إرجاع جديد، لا نتجاهل التعديل.
-      if (currentStatus === status && !order.customStatusCode && (!notes || !String(notes).trim())) {
+      if (currentStatus === status && !order.customStatusCode && !hasStalePrepStage && (!notes || !String(notes).trim())) {
         return order;
       }
 
@@ -2367,7 +2378,7 @@ class OrderService {
         : null;
       const isEffectiveNoOp = requestedIsCustom
         ? currentCustomCode === originalRequestedStatus
-        : !currentCustomCode && currentStatus === storedStatus;
+        : !currentCustomCode && !hasStalePrepStage && currentStatus === storedStatus;
       if (isEffectiveNoOp) {
         return order;
       }
@@ -2412,7 +2423,9 @@ class OrderService {
             status,
             notes,
             isOverride, // ⚡ Pass correct override flag
-            order
+            hasStalePrepStage && !order.customStatusCode && currentStatus === status
+              ? { ...order, status: effectiveStatus }
+              : order
           );
         } catch (workflowError) {
           if (!workflowError.statusCode) {

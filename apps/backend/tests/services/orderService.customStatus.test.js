@@ -219,6 +219,51 @@ describe('orderService.updateOrderStatus custom-status resolution', () => {
     expect(updateData.customStatusCode).toBeNull();
   });
 
+  describe('PRODUCTION-FIX (stale-prep-noop): order already CONFIRMED but still displayed as ON_HOLD_PREP', () => {
+    // إنشاء البوليصة بيكتب status=CONFIRMED ويسيب metadata.preparationStatus القديمة.
+    const heldOrder = {
+      ...baseOrder,
+      status: 'CONFIRMED',
+      customStatusCode: null,
+      metadata: JSON.stringify({ preparationStatus: 'ON_HOLD_PREP', megaTrackingNumber: 'HZ1' }),
+    };
+    const setStatus = (order, status, notes, userId, options) =>
+      orderService.updateOrderStatus('ORD-100', 'comp_1', status, notes, userId, 'Tester', order, false, options);
+
+    test.each([null, 'العميل أكد'])('manual CONFIRMED clears the stale stage (notes: %s)', async (notes) => {
+      await setStatus(heldOrder, 'CONFIRMED', notes, 'user_1');
+
+      expect(mockPrisma.order.update).toHaveBeenCalledTimes(1);
+      const updateData = mockPrisma.order.update.mock.calls[0][0].data;
+      expect(updateData.status).toBe('CONFIRMED');
+      expect(JSON.parse(updateData.metadata)).toEqual({ megaTrackingNumber: 'HZ1' });
+    });
+
+    test.each([null, 'SYSTEM', 'SYSTEM_WHATSAPP'])('automated update (userId: %s) does not release the hold', async (userId) => {
+      const result = await setStatus(heldOrder, 'CONFIRMED', 'تحديث تلقائي', userId);
+
+      expect(mockPrisma.order.update).not.toHaveBeenCalled();
+      expect(result).toBe(heldOrder);
+    });
+
+    test('re-applying a real preparation stage stays a no-op', async () => {
+      const packaged = { ...heldOrder, status: 'PACKAGED', metadata: JSON.stringify({ preparationStatus: 'PACKAGED' }) };
+      await setStatus(packaged, 'PACKAGED', null, 'user_1');
+
+      expect(mockPrisma.order.update).not.toHaveBeenCalled();
+    });
+
+    test('workflow validation sees the displayed stage, not CONFIRMED -> CONFIRMED', async () => {
+      const orderWorkflowService = require('../../services/orderWorkflowService');
+      const validate = jest.spyOn(orderWorkflowService, 'validateStatusChange').mockResolvedValue({ status: 'allowed' });
+      const order = { ...heldOrder, company: { orderWorkflowConfig: { enabled: true } } };
+      await setStatus(order, 'CONFIRMED', null, 'user_1');
+
+      expect(validate.mock.calls[0][6].status).toBe('ON_HOLD_PREP');
+      validate.mockRestore();
+    });
+  });
+
   test('rejects a custom status with no valid mapsToSystem with a clean Arabic error (not a Prisma 500)', async () => {
     mockPrisma.orderStatusConfig.findFirst.mockResolvedValue({ mapsToSystem: '' });
 
