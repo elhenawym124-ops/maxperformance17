@@ -79,8 +79,10 @@ export function useAgentProfilesState() {
     "active",
   );
 
-  // The page opens on the chat. ?tab=<section> deep-links into the settings sheet.
+  // The page opens on the chat. A ?chat=<sessionId> link always opens the chat;
+  // otherwise ?tab=<section> deep-links into the settings sheet.
   const [tab, setTab] = useState<AgentProfilesTab>(() => {
+    if (searchParams.get("chat")) return "chat";
     const requestedTab = searchParams.get("tab");
     if (isAgentProfilesTab(requestedTab)) return requestedTab;
     return "chat";
@@ -195,10 +197,7 @@ export function useAgentProfilesState() {
       next.set("tab", tab);
       changed = true;
     }
-    if (tab !== "chat" && next.has("chat")) {
-      next.delete("chat");
-      changed = true;
-    }
+    // ?chat= belongs to the chat below the settings sheet — the chat hook owns it.
     if (changed) setSearchParams(next, { replace: true });
   }, [tab, searchParams, setSearchParams]);
 
@@ -300,6 +299,8 @@ export function useAgentProfilesState() {
     profileLoading: loaders.profileLoading,
     profileError: loaders.profileError,
     setProfileError: loaders.setProfileError,
+    agentNotice: loaders.agentNotice,
+    setAgentNotice: loaders.setAgentNotice,
     statusSaving: mutations.statusSaving,
     actionConfirm,
     setActionConfirm,

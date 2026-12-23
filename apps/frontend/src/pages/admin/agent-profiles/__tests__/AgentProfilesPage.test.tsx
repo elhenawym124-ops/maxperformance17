@@ -251,6 +251,35 @@ describe("AgentProfilesPage", () => {
     );
   });
 
+  test("a ?chat= link wins over a stale ?tab= and keeps the conversation param", async () => {
+    renderPage("/admin/agent-profiles?agent=agent_active_1&tab=general&chat=agentchat_old");
+
+    expect(await screen.findByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_1");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByTestId("location")).toHaveTextContent("?agent=agent_active_1&chat=agentchat_old"),
+    );
+  });
+
+  test("opening the settings sheet keeps the active conversation link", async () => {
+    const user = userEvent.setup();
+    renderPage("/admin/agent-profiles?agent=agent_active_1&chat=agentchat_old");
+    await screen.findByTestId("agent-chat");
+
+    await user.click(settingsButton());
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("tab=overview"));
+    expect(screen.getByTestId("location")).toHaveTextContent("chat=agentchat_old");
+  });
+
+  test("says when the linked agent is unavailable instead of hiding it behind the fallback", async () => {
+    renderPage("/admin/agent-profiles?agent=agent_missing");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "الوكيل المطلوب في الرابط غير موجود — تم فتح أول وكيل متاح",
+    );
+    expect(await screen.findByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_1");
+  });
+
   test("switching agent drops the previous agent's conversation from the URL", async () => {
     const user = userEvent.setup();
     renderPage("/admin/agent-profiles?agent=agent_active_1&chat=agentchat_old");

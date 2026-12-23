@@ -1036,6 +1036,20 @@ async function resolveSandboxModelSelection(companyId, { provider, model, keyId,
 }
 
 async function resolveEffectiveCompanyId(req, agentId = null, sessionId = null) {
+  // A SUPER_ADMIN following an ?agent=<id> link shared from a merchant opens the
+  // company that owns that agent, not the platform bound company.
+  if (String(req.user?.role || '').toUpperCase() === 'SUPER_ADMIN' && agentId) {
+    try {
+      const prisma = getSharedPrismaClient();
+      const rows = await prisma.$queryRawUnsafe(`SELECT company_id FROM ai.agents WHERE id = $1 LIMIT 1`, agentId);
+      if (rows && rows[0]?.company_id) {
+        return rows[0].company_id;
+      }
+    } catch (err) {
+      console.warn('[AI-SANDBOX] Failed to resolve company from agentId for SUPER_ADMIN:', err.message);
+    }
+  }
+
   let companyId = req.user?.companyId || req.companyId || req.headers?.['x-company-id'] || req.headers?.['X-Company-Id'] || req.query?.companyId || req.body?.companyId;
 
   if (!companyId && agentId) {
@@ -1141,6 +1155,14 @@ async function getAgentProfile(req, res) {
     // 2026: Agent data from ai-service API — no more Prisma companyAgent reads
     const agentData = await aiServiceAdminClient.getAgent(companyId, agentId);
     if (!agentData) return res.status(404).json({ success: false, error: 'AGENT_NOT_FOUND' });
+    // ai-service fetches by id only — enforce ownership for every non-super-admin.
+    if (
+      String(req.user?.role || '').toUpperCase() !== 'SUPER_ADMIN' &&
+      agentData.company_id &&
+      String(agentData.company_id) !== String(companyId)
+    ) {
+      return res.status(404).json({ success: false, error: 'AGENT_NOT_FOUND' });
+    }
 
     let templateFiles = {};
     let agentJson = {};

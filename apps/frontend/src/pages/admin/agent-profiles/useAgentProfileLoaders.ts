@@ -40,6 +40,9 @@ export function useAgentProfileLoaders({
   const [agentsLoading, setAgentsLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
+  // A ?agent= landing that this account cannot load: kept apart from profileError
+  // so loadProfileData's reset does not wipe it the moment the fallback opens.
+  const [agentNotice, setAgentNotice] = useState<string | null>(null);
   const [templates, setTemplates] = useState<AgentTemplateItem[]>([]);
   const [templatesLoading, setTemplatesLoading] = useState(false);
 
@@ -111,7 +114,7 @@ export function useAgentProfileLoaders({
         } else if (initialTargetId && list.length > 0) {
           // The URL named an agent this account cannot load. Say so instead of
           // silently showing a different agent as if it were the requested one.
-          setProfileError(
+          setAgentNotice(
             t(
               "agentProfiles.load.agentMissing",
               "الوكيل المطلوب في الرابط غير موجود — تم فتح أول وكيل متاح",
@@ -274,6 +277,8 @@ export function useAgentProfileLoaders({
     profileLoading,
     profileError,
     setProfileError,
+    agentNotice,
+    setAgentNotice,
     templates,
     templatesLoading,
     loadAgents,

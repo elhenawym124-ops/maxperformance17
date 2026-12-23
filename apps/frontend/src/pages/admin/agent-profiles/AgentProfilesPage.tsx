@@ -79,6 +79,8 @@ export default function AgentProfilesPage() {
     profileLoading,
     profileError,
     setProfileError,
+    agentNotice,
+    setAgentNotice,
     statusSaving,
     actionConfirm,
     setActionConfirm,
@@ -130,10 +132,13 @@ export default function AgentProfilesPage() {
   const handleSelectAgent = (id: string) => {
     setMobileDrawerOpen(false);
     if (id === selectedId) return;
+    setAgentNotice(null);
     setSwitchingToId(id);
     setSelectedId(id);
     setSearchParams({ agent: id }, { replace: true });
   };
+
+  const alertMessage = profileError ?? agentNotice;
 
   const selectedSubscription = selectedAgent
     ? subscriptions.find(
@@ -277,15 +282,18 @@ export default function AgentProfilesPage() {
               )}
             </AgentProfileHeader>
 
-            {profileError && (
+            {alertMessage && (
               <div
                 role="alert"
                 className="flex items-start gap-3 p-4 bg-destructive/10 border border-destructive/20 rounded-xl max-w-2xl m-3 mb-0 shrink-0 text-destructive text-xs"
               >
                 <AlertCircle className="size-4 shrink-0 mt-0.5" />
-                <span className="flex-1">{profileError}</span>
+                <span className="flex-1">{alertMessage}</span>
                 <button
-                  onClick={() => setProfileError(null)}
+                  onClick={() => {
+                    setProfileError(null);
+                    setAgentNotice(null);
+                  }}
                   className="font-bold"
                 >
                   &times;

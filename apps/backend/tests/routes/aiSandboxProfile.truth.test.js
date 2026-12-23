@@ -131,6 +131,22 @@ describe('GET /ai-sandbox/agents/:id/profile — instance truth', () => {
     expect(res.body.guardrails.requireExplicitConfirmation).toBe(true);
     expect(res.body.personaIsCustom).toBe(false);
   });
+
+  test('refuses to expose an agent owned by another company', async () => {
+    aiServiceAdminClient.getAgent.mockResolvedValueOnce({ ...mockAgent, company_id: 'cm_other' });
+    const res = await request(createApp()).get('/ai-sandbox/agents/agent_yasmine_maxp/profile');
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('AGENT_NOT_FOUND');
+  });
+
+  test("a super admin following an agent link is scoped to the agent's own company", async () => {
+    mockCurrentUser = { id: 'u_sa', role: 'SUPER_ADMIN', companyId: 'cm_maxp' };
+    mockPrisma.$queryRawUnsafe.mockResolvedValueOnce([{ company_id: 'cm_other' }]);
+    aiServiceAdminClient.getAgent.mockResolvedValueOnce({ ...mockAgent, company_id: 'cm_other' });
+    const res = await request(createApp()).get('/ai-sandbox/agents/agent_yasmine_maxp/profile');
+    expect(res.status).toBe(200);
+    expect(aiServiceAdminClient.getAgent).toHaveBeenCalledWith('cm_other', 'agent_yasmine_maxp');
+  });
 });
 
 describe('POST /ai-sandbox/agents/:id/reconcile', () => {
